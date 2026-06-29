@@ -27,7 +27,7 @@ export default createRule<[], MessageIds>({
     },
     messages: {
       invalidDirectionalModifier:
-        "Property '{{property}}' does not support directional modifier '{{modifier}}'.",
+        "Property '{{property}}' does not support directional modifiers. They work on: border, radius, padding, margin, fade, inset.",
     },
     schema: [],
   },

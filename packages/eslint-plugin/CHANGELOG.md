@@ -1,5 +1,11 @@
 # @tenphi/eslint-plugin-tasty
 
+## 1.21.6
+
+### Patch Changes
+
+- [#184](https://github.com/tenphi/eslint-plugin-tasty/pull/184) [`f43822f`](https://github.com/tenphi/eslint-plugin-tasty/commit/f43822f3b65f18dac96a792d5b2263f977b3bec7) Thanks [@tenphi](https://github.com/tenphi)! - The `tasty-lint:check` harness tool declares its usage, so `harnesspm help tasty-lint:check` shows its arguments and options without running it. harnesspm now counts `check`'s exit 1 (lint errors) and the `check-edit` hook's exit 2 (problems handed to the agent) as answers, not failures.
+
 ## 1.21.5
 
 ### Patch Changes

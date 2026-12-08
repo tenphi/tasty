@@ -37,6 +37,7 @@ import { scrollPaddingStyle } from './scrollPadding';
 import { scrollbarStyle } from './scrollbar';
 import { shadowStyle } from './shadow';
 import { transitionStyle } from './transition';
+import { userSelectStyle } from './userSelect';
 import { widthStyle } from './width';
 
 const devMode = isDevEnv();
@@ -184,6 +185,7 @@ export function predefine() {
     blockSizeStyle,
     inlineSizeStyle,
     scrollPaddingStyle,
+    userSelectStyle,
     ...Object.values(logicalStyleHandlers),
   ].forEach((handler) => defineCustomStyle(handler));
 
@@ -541,5 +543,6 @@ export const styleHandlers = {
   scrollbar: wrapHandler(scrollbarStyle),
   shadow: wrapHandler(shadowStyle),
   transition: wrapHandler(transitionStyle),
+  userSelect: wrapHandler(userSelectStyle),
   width: wrapHandler(widthStyle),
 } as const;

@@ -282,7 +282,12 @@ describe('harness files', () => {
   ) as {
     name: string;
     extensions: {
-      'dev.harnesspm': { scripts: Record<string, { file: string }> };
+      'dev.harnesspm': {
+        scripts: Record<
+          string,
+          { file: string; description?: string; usage?: string }
+        >;
+      };
     };
   };
 
@@ -291,6 +296,24 @@ describe('harness files', () => {
       plugin.extensions['dev.harnesspm'].scripts,
     )) {
       expect(existsSync(join(HARNESS, script.file))).toBe(true);
+    }
+  });
+
+  it('gives every tool a usage, the line its --help prints', () => {
+    // `harnesspm help <tool>` prints the manifest's usage without running the
+    // script, so it must say what the script's own --help says.
+    for (const [name, script] of Object.entries(
+      plugin.extensions['dev.harnesspm'].scripts,
+    )) {
+      if (script.description === undefined) continue;
+      const help = execFileSync(
+        process.execPath,
+        [join(HARNESS, script.file), '--help'],
+        { encoding: 'utf8' },
+      );
+      expect(help.split('\n')[0]).toBe(
+        `Usage: npx -y @harnesspm/cli run ${plugin.name}:${name} ${script.usage}`,
+      );
     }
   });
 

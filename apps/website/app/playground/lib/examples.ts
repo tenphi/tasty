@@ -160,5 +160,5 @@ export const ICONS_CODE =
 
 export const SYNCED_DEPS: Record<string, string> = {
   '@tenphi/tasty': '3.19.3',
-  '@tenphi/glaze': '3.4.0',
+  '@tenphi/glaze': '3.4.1',
 };

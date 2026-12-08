@@ -1,5 +1,11 @@
 # @tenphi/tasty
 
+## 3.19.4
+
+### Patch Changes
+
+- [#486](https://github.com/tenphi/tasty/pull/486) [`e81ab5f`](https://github.com/tenphi/tasty/commit/e81ab5f527ef92bf724ae6133622e38ed20afe6f) Thanks [@tenphi](https://github.com/tenphi)! - The `tasty:styles` harness tool declares its usage, so `harnesspm help tasty:styles` shows its arguments and options without running it. Its usage line now also says that `-` reads the styles from stdin.
+
 ## 3.19.3
 
 ### Patch Changes

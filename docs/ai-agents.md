@@ -53,6 +53,7 @@ Prefer the Tasty shorthand over its CSS equivalents:
 | `preset`                                 | `fontSize`, `lineHeight`, `letterSpacing`, `fontWeight`, `fontStyle`, `textTransform` |
 | `font`                                   | `fontFamily`                                                                          |
 | `scrollbar`                              | `scrollbarWidth`, `scrollbarColor`, `scrollbarGutter`                                 |
+| `userSelect`                             | `'-webkit-user-select'` (Tasty emits the prefix)                                      |
 | `gridColumns` / `gridRows` / `gridAreas` | `gridTemplateColumns` / `Rows` / `Areas`                                              |
 | `textOverflow: 'ellipsis / 3'`           | `lineClamp`                                                                           |
 | `hide: true`                             | `display: 'none'`                                                                     |

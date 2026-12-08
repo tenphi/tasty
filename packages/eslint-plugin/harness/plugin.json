@@ -12,10 +12,13 @@
         "check": {
           "file": "./dev.harnesspm/scripts/check.mjs",
           "description": "Lint files or folders with only the tasty/* rules, as the project's Oxlint or ESLint config sets them (else the recommended preset, or --strict), and print each problem with its rule's page",
+          "usage": "<files or folders>... [--strict] [--json]",
+          "answers": [1],
           "allow": true
         },
         "check-edit": {
-          "file": "./dev.harnesspm/scripts/check-edit.mjs"
+          "file": "./dev.harnesspm/scripts/check-edit.mjs",
+          "answers": [2]
         }
       }
     }

@@ -606,7 +606,12 @@ describe('harness files', () => {
         docs: string;
         scripts: Record<
           string,
-          { file: string; description?: string; allow?: boolean }
+          {
+            file: string;
+            description?: string;
+            usage?: string;
+            allow?: boolean;
+          }
         >;
       };
     };
@@ -626,6 +631,22 @@ describe('harness files', () => {
     expect(ext.scripts.check.description).toBeTruthy();
     // Without a description, a script is for hooks only.
     expect(ext.scripts['check-edit'].description).toBeUndefined();
+  });
+
+  it('gives every tool a usage, the line its --help prints', () => {
+    // `harnesspm help <tool>` prints the manifest's usage without running the
+    // script, so it must say what the script's own --help says.
+    for (const [name, script] of Object.entries(ext.scripts)) {
+      if (script.description === undefined) continue;
+      const help = spawnSync(
+        process.execPath,
+        [join(HARNESS, script.file), '--help'],
+        { encoding: 'utf8' },
+      );
+      expect(help.stdout.split('\n')[0]).toBe(
+        `Usage: npx -y @harnesspm/cli run ${plugin.name}:${name} ${script.usage}`,
+      );
+    }
   });
 
   it('runs the check-edit hook after Claude Code edits a file', () => {

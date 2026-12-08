@@ -1,5 +1,11 @@
 # @tenphi/tasty
 
+## 3.19.5
+
+### Patch Changes
+
+- [#489](https://github.com/tenphi/tasty/pull/489) [`90b0237`](https://github.com/tenphi/tasty/commit/90b02371315fa3f11ee5085d3a392ac8056f9160) Thanks [@tenphi](https://github.com/tenphi)! - `userSelect` now emits `-webkit-user-select` alongside `user-select`, so it takes effect in Safari before 27.3, which supports only the prefixed property. The handler is also available as `styleHandlers.userSelect`.
+
 ## 3.19.4
 
 ### Patch Changes

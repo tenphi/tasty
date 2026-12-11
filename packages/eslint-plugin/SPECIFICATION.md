@@ -346,6 +346,7 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 | [`tasty/require-default-state`](docs/rules/require-default-state.md) | State maps without `''` or `_` |
 | [`tasty/valid-default-state-order`](docs/rules/valid-default-state-order.md) | Misplaced or redundant `''` and `_` |
 | [`tasty/prefer-state-negation`](docs/rules/prefer-state-negation.md) | Top-level `:not()` instead of `!` |
+| [`tasty/prefer-local-state-alias`](docs/rules/prefer-local-state-alias.md) | A constant used only in the state keys of one styles object, instead of a local alias |
 | [`tasty/no-own-at-root`](docs/rules/no-own-at-root.md) | `@own()` in root styles |
 
 ### Structure

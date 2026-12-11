@@ -44,6 +44,7 @@ const ruleMap: Record<string, TSESLint.RuleModule<string, unknown[]>> = {
   'valid-default-state-order': rules.validDefaultStateOrder,
   'prefer-auto-calc': rules.preferAutoCalc,
   'prefer-state-negation': rules.preferStateNegation,
+  'prefer-local-state-alias': rules.preferLocalStateAlias,
   'prefer-custom-property-syntax': rules.preferCustomPropertySyntax,
   'prefer-hide': rules.preferHide,
   'prefer-fill-mix': rules.preferFillMix,

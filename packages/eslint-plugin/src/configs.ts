@@ -40,6 +40,7 @@ export const recommended: RulesRecord = {
   'tasty/consistent-token-usage': 'warn',
   'tasty/prefer-auto-calc': 'warn',
   'tasty/prefer-state-negation': 'warn',
+  'tasty/prefer-local-state-alias': 'warn',
   'tasty/prefer-custom-property-syntax': 'warn',
   'tasty/prefer-hide': 'warn',
   'tasty/prefer-fill-mix': 'warn',

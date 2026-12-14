@@ -1,5 +1,11 @@
 # @tenphi/eslint-plugin-tasty
 
+## 1.22.1
+
+### Patch Changes
+
+- [#190](https://github.com/tenphi/eslint-plugin-tasty/pull/190) [`50d2763`](https://github.com/tenphi/eslint-plugin-tasty/commit/50d27636f4c588affa837cdac5bce9ef6f18bf8e) Thanks [@tenphi](https://github.com/tenphi)! - Accept the `setup` key in `tasty.config.*`, which Tasty's harness tools read, instead of warning that it is unknown.
+
 ## 1.22.0
 
 ### Minor Changes

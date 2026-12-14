@@ -6,6 +6,7 @@
  * source and the scripts print them as text or JSON.
  */
 import { relative } from 'node:path';
+import { DEFAULT_PROPERTIES } from './render.mjs';
 
 /** A question the config cannot answer, such as an unknown name. */
 export class InspectError extends Error {
@@ -16,12 +17,23 @@ export class InspectError extends Error {
   }
 }
 
-const PRESET_TOKEN =
-  /^\$(.+?)-(font-size|line-height|letter-spacing|font-weight|bold-font-weight|icon-size|text-transform|font-family|font-style)$/;
+/** The tokens a typography preset generates: `$<preset>-<suffix>`. */
+const PRESET_SUFFIXES = [
+  'font-size',
+  'line-height',
+  'letter-spacing',
+  'font-weight',
+  'bold-font-weight',
+  'icon-size',
+  'text-transform',
+  'font-family',
+  'font-style',
+];
 
 /**
  * The resolved config. Copies of Tasty from before `inspectConfig()` are read
- * the way `render.mjs` reads them.
+ * the way `render.mjs` reads them; they cannot list parse functions, so
+ * `functions` is null for them.
  */
 export function inspect(t) {
   if (typeof t.inspectConfig === 'function') return t.inspectConfig();
@@ -39,10 +51,15 @@ export function inspect(t) {
     states: { ...(t.getGlobalPredefinedStates() ?? {}) },
     units,
     customUnits: Object.keys(units).filter((name) => !builtInUnits.has(name)),
-    functions: [],
+    functions: null,
     cssFunctions: Object.keys(t.getGlobalFunctions?.() ?? {}),
     keyframes: { ...(t.getGlobalKeyframes?.() ?? {}) },
-    properties: { ...(globalThis.__tasty_cfg_properties__ ?? {}) },
+    properties: {
+      ...Object.fromEntries(
+        DEFAULT_PROPERTIES.map((cssName) => [tokenOf(cssName), {}]),
+      ),
+      ...(globalThis.__tasty_cfg_properties__ ?? {}),
+    },
     fontFaces: { ...(t.getGlobalFontFaces?.() ?? {}) },
     counterStyles: { ...(t.getGlobalCounterStyles?.() ?? {}) },
     globalStyles: { ...(globalThis.__tasty_cfg_global_styles__ ?? {}) },
@@ -58,10 +75,25 @@ export function cssVarOf(name) {
     : `--${name.slice(1)}`;
 }
 
-/** The preset a generated token belongs to, such as `h1` for `$h1-font-size`. */
+/** The token a CSS custom property stands for: `--x-color` is `#x`. */
+function tokenOf(cssName) {
+  const name = cssName.slice(2);
+  return name.endsWith('-color') ? `#${name.slice(0, -6)}` : `$${name}`;
+}
+
+/**
+ * The preset a generated token belongs to, such as `h1` for `$h1-font-size`.
+ * A preset name can hold a suffix's words: `$h1-bold-font-weight` belongs to
+ * `h1-bold` when the config has that preset.
+ */
 function presetOf(name, presets) {
-  const match = PRESET_TOKEN.exec(name);
-  return match && presets.includes(match[1]) ? match[1] : undefined;
+  if (!name.startsWith('$')) return undefined;
+  for (const suffix of PRESET_SUFFIXES) {
+    if (!name.endsWith(`-${suffix}`)) continue;
+    const preset = name.slice(1, -suffix.length - 1);
+    if (presets.includes(preset)) return preset;
+  }
+  return undefined;
 }
 
 /** Every `#color` and `$token` a style can use, with where it comes from. */
@@ -134,6 +166,7 @@ function unknownName(kind, name, known) {
 /** Every name the app's config defines, by kind. */
 export function overview(ctx) {
   const config = inspect(ctx.t);
+  const builtInFunctions = ctx.defaults?.functions ?? [];
   const entries = tokenEntries(ctx);
   const own = entries.filter(isProjectToken).map((entry) => entry.name);
   return {
@@ -143,7 +176,9 @@ export function overview(ctx) {
     recipes: Object.keys(config.recipes),
     states: Object.keys(config.states),
     customUnits: config.customUnits,
-    functions: config.functions,
+    functions: (config.functions ?? []).filter(
+      (name) => !builtInFunctions.includes(name),
+    ),
     cssFunctions: config.cssFunctions,
     keyframes: Object.keys(config.keyframes),
     fontFaces: Object.keys(config.fontFaces),
@@ -207,16 +242,17 @@ export function states(ctx) {
     ),
     customUnits: config.customUnits,
     presets: config.presets,
-    functions: config.functions,
+    functions: config.functions ?? [],
     cssFunctions: config.cssFunctions,
   };
 }
 
 /**
- * Compares the names configure() defines with the lists in tasty.config
- * (following `extends`), which the ESLint plugin and the editor check styles
- * against. Per list: the names lint would wrongly flag, and the listed names
- * nothing defines; or `checked: false` when the config leaves the list out.
+ * Compares the names configure() defines with the lists the ESLint plugin
+ * and the editor check styles against: the project's tasty.config files
+ * (following `extends`) over the one @tenphi/tasty ships. Per list: the names
+ * lint would wrongly flag, and the listed names nothing defines; or
+ * `checked: false` when the config leaves the list out.
  */
 export function sync(ctx) {
   const { tastyConfig } = ctx;
@@ -238,14 +274,27 @@ export function sync(ctx) {
       2,
     );
   }
+  if (ctx.loaded.every((entry) => entry.configured === 'nothing')) {
+    throw new InspectError(
+      `${ctx.loaded.map((entry) => entry.module).join(', ')} configured nothing, so there is nothing to compare tasty.config with. Name the module that calls configure() in the setup field of tasty.config.ts, or pass it with --setup.`,
+      2,
+    );
+  }
 
   const config = inspect(ctx.t);
-  const defaults = ctx.defaults ?? {};
+  const builtInFunctions = ctx.defaults?.functions ?? [];
   const entries = tokenEntries(ctx);
+  // Tasty lowercases replace tokens, so `$Title` in tasty.config is `$title`.
+  const replaced = new Set(
+    entries.filter((e) => e.replacedAtParseTime).map((e) => e.name),
+  );
+  const tokenKey = (name) =>
+    replaced.has(name.toLowerCase()) ? name.toLowerCase() : name;
   const runtime = {
     tokens: {
       defined: entries.filter(isProjectToken).map((e) => e.name),
       known: entries.map((e) => e.name),
+      key: tokenKey,
     },
     states: { defined: Object.keys(config.states) },
     presets: { defined: config.presets },
@@ -254,9 +303,9 @@ export function sync(ctx) {
       defined: config.customUnits,
       known: Object.keys(config.units),
     },
-    functions: {
+    functions: config.functions && {
       defined: config.functions.filter(
-        (name) => !(defaults.functions ?? []).includes(name),
+        (name) => !builtInFunctions.includes(name),
       ),
       known: config.functions,
     },
@@ -264,20 +313,27 @@ export function sync(ctx) {
 
   const lists = {};
   let inSync = true;
-  for (const [list, { defined, known = defined }] of Object.entries(runtime)) {
+  for (const [list, names] of Object.entries(runtime)) {
     const listed = tastyConfig.config[list];
-    if (listed === undefined || listed === false) {
+    if (!names || listed === undefined || listed === false) {
       lists[list] = {
         checked: false,
-        reason:
-          listed === false
+        reason: !names
+          ? 'this copy of Tasty cannot list them'
+          : listed === false
             ? 'turned off with false'
             : 'not listed, so lint does not check these names',
       };
       continue;
     }
-    const missing = defined.filter((n) => !listed.includes(n));
-    const undefinedNames = listed.filter((n) => !known.includes(n));
+    const { defined, known = defined, key = (name) => name } = names;
+    const listedKeys = new Set(listed.map(key));
+    const knownKeys = new Set(known.map(key));
+    const missing = defined.filter((n) => !listedKeys.has(key(n)));
+    // Tasty's own config lists its built-ins: the app cannot remove those.
+    const undefinedNames = listed.filter(
+      (n) => !knownKeys.has(key(n)) && !tastyConfig.builtIn.has(n),
+    );
     if (missing.length || undefinedNames.length) inSync = false;
     lists[list] = {
       // Lint flags valid uses of these as unknown names.
@@ -289,10 +345,11 @@ export function sync(ctx) {
 
   return {
     file: show(ctx, tastyConfig.file),
+    // The other files lint merges: parent folders' configs, what they extend.
     ...(tastyConfig.files.length > 1
       ? {
-          extends: tastyConfig.files
-            .slice(0, -1)
+          alsoRead: tastyConfig.files
+            .filter((file) => file !== tastyConfig.file)
             .map((file) => show(ctx, file)),
         }
       : {}),

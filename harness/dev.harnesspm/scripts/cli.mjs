@@ -7,7 +7,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findSetupCandidates, loadSetup, SetupError } from './setup.mjs';
-import { findTastyConfig, readTastyConfig } from './tasty-config.mjs';
+import { readLintConfig } from './tasty-config.mjs';
 
 const PACKAGE_ROOT = realpathSync(
   fileURLToPath(new URL('../../../', import.meta.url)),
@@ -78,11 +78,11 @@ export function show(path) {
 
 /**
  * Loads the app's setup: the `setup` modules, or else the ones the `setup`
- * field of the nearest tasty.config names. Returns what `loadSetup()` does,
+ * field of the project's tasty.config names. Returns what `loadSetup()` does,
  * plus `cwd`, `setupFrom` (the tasty.config file the modules came from),
- * `tastyConfig` (that file read, `{ file, error }` when it could not be, or
- * undefined without one), `warnings`, and `takeWarnings()`, which returns what
- * Tasty has warned since the last call.
+ * `tastyConfig` (what `readLintConfig()` returns for this folder), `warnings`,
+ * and `takeWarnings()`, which returns what Tasty has warned since the last
+ * call.
  *
  * Tasty warns through console.warn, also while a setup module is imported, so
  * that is collected from the start. A setup's console.log goes to stderr
@@ -108,28 +108,21 @@ export async function loadProject(setup) {
   };
 
   const warnings = [];
-  const configFile = findTastyConfig(cwd);
-  let tastyConfig;
-  if (configFile) {
-    try {
-      tastyConfig = await readTastyConfig(configFile);
-    } catch (error) {
-      tastyConfig = { file: configFile, error: messageOf(error) };
-    }
-  }
+  const tastyConfig = await readLintConfig(cwd);
+  if (tastyConfig?.warnings) warnings.push(...tastyConfig.warnings);
 
   let setupFrom;
   if (setup.length === 0 && tastyConfig) {
     if (tastyConfig.error) {
       warnings.push(
-        `Could not read the setup field of ${show(configFile)}: ${tastyConfig.error}`,
+        `Could not read the setup field of ${show(tastyConfig.file)}: ${tastyConfig.error}`,
       );
     } else if (tastyConfig.config.setup) {
       // Shown, and named in warnings, as paths from the current folder.
       setup = tastyConfig.config.setup.map((spec) =>
         isAbsolute(spec) ? asRelativePath(spec) : spec,
       );
-      setupFrom = show(configFile);
+      setupFrom = show(tastyConfig.config.setupFile);
     }
   }
 

@@ -21,14 +21,16 @@ ESLint plugin and the editor check styles against tasty.config.ts, so a name
 missing from it is flagged in valid styles, and a listed name that nothing
 defines passes lint with no value at runtime.
 
-It compares tokens, states, presets, recipes, units and functions, following
-extends. A list the file leaves out, or turns off with false, is not checked.
+It compares tokens, states, presets, recipes, units and functions with the
+lists lint reads: every tasty.config from this folder up to the package root,
+following extends, over the one @tenphi/tasty ships. A list they leave out, or
+turn off with false, is not checked.
 
 ${SETUP_HELP}
 --json         print the result as JSON
 
 Exits with 0 when the names match, 1 when they drift, and 2 when it cannot
-compare them: no tasty.config, or no setup.`;
+compare them: no tasty.config, or no setup that configures Tasty.`;
 
 const LABELS = {
   missingFromTastyConfig: 'missing from tasty.config',
@@ -69,8 +71,8 @@ if (options.json) {
     ),
   );
 } else {
-  const file = report.extends
-    ? `${report.file} (extends ${report.extends.join(', ')})`
+  const file = report.alsoRead
+    ? `${report.file} (with ${report.alsoRead.join(', ')})`
     : report.file;
   const out = [describeSetup(ctx), `Checked ${file}`, ''];
   for (const [list, result] of Object.entries(report.lists)) {

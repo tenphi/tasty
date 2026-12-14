@@ -77,6 +77,20 @@ export interface TastyConfigInspection {
 const BUILT_IN_UNITS = new Set(Object.keys(CUSTOM_UNITS));
 const PRESET_TOKEN = /^\$(.+)-font-size$/;
 
+/** A deep copy of plain objects and arrays; functions and the rest are kept. */
+function copy<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(copy) as T;
+  if (value !== null && typeof value === 'object') {
+    const proto = Object.getPrototypeOf(value);
+    if (proto === Object.prototype || proto === null) {
+      return Object.fromEntries(
+        Object.entries(value).map(([key, item]) => [key, copy(item)]),
+      ) as T;
+    }
+  }
+  return value;
+}
+
 /**
  * Read the resolved configuration. It never configures, renders or locks
  * anything, so it is safe to call before, between and after `configure()`
@@ -91,7 +105,7 @@ const PRESET_TOKEN = /^\$(.+)-font-size$/;
  * ```
  */
 export function inspectConfig(): TastyConfigInspection {
-  const tokens = { ...(getGlobalConfigTokens() ?? {}) };
+  const tokens = copy(getGlobalConfigTokens() ?? {});
   const units = { ...(getGlobalParser().getUnits() ?? CUSTOM_UNITS) };
 
   return {
@@ -101,17 +115,17 @@ export function inspectConfig(): TastyConfigInspection {
       return match ? [match[1]] : [];
     }),
     replaceTokens: { ...getGlobalPredefinedTokens() },
-    recipes: { ...(getGlobalRecipes() ?? {}) },
+    recipes: copy(getGlobalRecipes() ?? {}),
     states: { ...getGlobalPredefinedStates() },
     units,
     customUnits: Object.keys(units).filter((name) => !BUILT_IN_UNITS.has(name)),
     functions: Object.keys(getGlobalParseFunctions()),
     cssFunctions: Object.keys(getGlobalFunctions() ?? {}),
-    keyframes: { ...(getGlobalKeyframes() ?? {}) },
-    properties: { ...getEffectiveProperties() },
-    fontFaces: { ...(getGlobalFontFaces() ?? {}) },
-    counterStyles: { ...(getGlobalCounterStyles() ?? {}) },
-    globalStyles: { ...(getGlobalStyles() ?? {}) },
+    keyframes: copy(getGlobalKeyframes() ?? {}),
+    properties: copy(getEffectiveProperties()),
+    fontFaces: copy(getGlobalFontFaces() ?? {}),
+    counterStyles: copy(getGlobalCounterStyles() ?? {}),
+    globalStyles: copy(getGlobalStyles() ?? {}),
     baseStyleProps: [...getBaseStyleProps()],
     namePrefix: getNamePrefix(),
   };

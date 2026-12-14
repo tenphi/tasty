@@ -96,6 +96,28 @@ describe('inspectConfig', () => {
     expect(t.isConfigLocked()).toBe(false);
   });
 
+  it('copies nested records too', async () => {
+    const t = await freshTasty();
+    t.configure({
+      tokens: { '#primary': { '': '#7a4cff', '@dark': '#a78bfa' } },
+      recipes: { card: { padding: '4x', Title: { preset: 'h3' } } },
+      properties: { $angle: { syntax: '<angle>', initialValue: '0deg' } },
+    });
+
+    const config = t.inspectConfig();
+    (config.tokens['#primary'] as Record<string, string>)['@dark'] = 'red';
+    (config.recipes.card.Title as Record<string, string>).preset = 'h1';
+    config.properties.$angle.initialValue = '90deg';
+
+    const again = t.inspectConfig();
+    expect(again.tokens['#primary']).toEqual({
+      '': '#7a4cff',
+      '@dark': '#a78bfa',
+    });
+    expect(again.recipes.card.Title).toEqual({ preset: 'h3' });
+    expect(again.properties.$angle.initialValue).toBe('0deg');
+  });
+
   it('keeps a function unit as the function', async () => {
     const t = await freshTasty();
     const half = (n: number) => `${n / 2}px`;

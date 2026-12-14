@@ -1,7 +1,7 @@
 /**
  * Loads the app's Tasty setup: imports the modules that configure Tasty and
- * picks the copy of @tenphi/tasty they configured. Shared by `tasty:styles`
- * and the `tasty-mcp` server.
+ * picks the copy of @tenphi/tasty they configured. Shared by the tasty:*
+ * scripts through `cli.mjs`.
  *
  * Every copy of @tenphi/tasty a run can see is tracked by its real folder: a
  * setup module configures the copy it imports, which in a monorepo or with a
@@ -17,6 +17,7 @@ import {
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { inspect } from './inspect.mjs';
 import { configChanged, configFingerprint } from './render.mjs';
 
 /** A problem with the setup the caller should report and stop on. */
@@ -29,8 +30,8 @@ export class SetupError extends Error {}
  * - `projectDir`: the project root, a second place to resolve package paths.
  * - `ownRoot`: the caller's own @tenphi/tasty, used when the app has none.
  *
- * Returns the chosen copy (`t`, `version`, `root`, and its `defaults`: the
- * `inspectConfig()` before any setup ran), what each module did
+ * Returns the chosen copy (`t`, `version`, `root`, and its `defaults`: what
+ * `inspect()` read before any setup ran), what each module did
  * (`loaded`), and `warnings` about modules that changed nothing or setups that
  * configured several copies.
  */
@@ -50,12 +51,8 @@ export async function loadSetup({ cwd, projectDir = cwd, setup, ownRoot }) {
       version: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
         .version,
       t: core,
-      // The config before any setup module ran: Tasty's built-ins. Versions
-      // before inspectConfig() have none to report.
-      defaults:
-        typeof core.inspectConfig === 'function'
-          ? core.inspectConfig()
-          : undefined,
+      // The config before any setup module ran: Tasty's built-ins.
+      defaults: inspect(core),
       setups: [],
     };
     copies.set(root, copy);

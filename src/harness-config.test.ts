@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
+  inspect,
   InspectError,
   overview,
   recipes,
@@ -25,7 +26,7 @@ import {
   sync,
   tokens,
 } from '../harness/dev.harnesspm/scripts/inspect.mjs';
-import { readTastyConfig } from '../harness/dev.harnesspm/scripts/tasty-config.mjs';
+import { readLintConfig } from '../harness/dev.harnesspm/scripts/tasty-config.mjs';
 
 import type * as Core from './core';
 
@@ -138,6 +139,48 @@ describe('tasty:config queries', () => {
     );
   });
 
+  it('tells a preset by its name, also one that ends like a suffix', async () => {
+    const ctx = await setupCtx({
+      presets: { 'h1-bold': { fontSize: '32px', fontWeight: '700' } },
+    });
+    const byName = Object.fromEntries(
+      tokens(ctx).map((entry: { name: string }) => [entry.name, entry]),
+    );
+
+    expect(byName['$h1-bold-font-weight']).toMatchObject({
+      source: 'preset h1-bold',
+    });
+    expect(overview(ctx).valueTokens).toEqual([]);
+  });
+
+  it('leaves the built-in parse functions out of the overview', async () => {
+    const ctx = await setupCtx({
+      functions: { double: (groups) => `calc(2 * ${groups[0].output})` },
+    });
+
+    expect(overview(ctx).functions).toEqual(['double']);
+    expect(states(ctx).functions).toEqual(
+      expect.arrayContaining(['double', ...ctx.defaults.functions]),
+    );
+  });
+
+  it('reads a copy of Tasty from before inspectConfig()', async () => {
+    const t = await freshTasty();
+    const legacy = { ...t, inspectConfig: undefined };
+    const defaults = inspect(legacy);
+    t.configure(config);
+    const ctx = { ...(await setupCtx(config)), t: legacy, defaults };
+
+    expect(inspect(legacy).functions).toBeNull();
+    expect(overview(ctx)).toMatchObject({
+      colorTokens: ['#primary'],
+      functions: [],
+    });
+    expect(tokens(ctx, { name: '$gap' })).toEqual([
+      expect.objectContaining({ source: 'built-in' }),
+    ]);
+  });
+
   it('describes a function unit by name', async () => {
     const result = states(await setupCtx(config));
 
@@ -150,71 +193,175 @@ describe('tasty:config queries', () => {
   });
 
   describe('config sync', () => {
+    // A package with its own tasty.config under a parent folder's, like a
+    // monorepo, over a fake @tenphi/tasty that lists built-in names.
     let dir: string;
+    const write = (file: string, text: unknown) => {
+      mkdirSync(join(dir, file, '..'), { recursive: true });
+      writeFileSync(
+        join(dir, file),
+        typeof text === 'string' ? text : JSON.stringify(text),
+      );
+    };
     beforeAll(() => {
       dir = realpathSync(mkdtempSync(join(tmpdir(), 'tasty-sync-')));
-      writeFileSync(
-        join(dir, 'base.config.json'),
-        JSON.stringify({ tokens: ['#primary', '#white'], states: ['@mobile'] }),
-      );
-      writeFileSync(
-        join(dir, 'tasty.config.mjs'),
+      write('package.json', {});
+      write('node_modules/@tenphi/tasty/package.json', {});
+      write('node_modules/@tenphi/tasty/tasty.config.json', {
+        tokens: ['#white', '$gap', '#tasty-only'],
+        setup: './not-the-app.js',
+      });
+      write('node_modules/@acme/ds/package.json', {});
+      write('node_modules/@acme/ds/tasty.config.json', {
+        states: ['@tablet'],
+      });
+      write('node_modules/@acme/ds/configs/strict.json', {
+        recipes: ['elevated'],
+      });
+      write('tasty.config.json', {
+        extends: '@acme/ds',
+        setup: './src/setup.mjs',
+        tokens: ['#primary'],
+      });
+      write('src/base.config.json', { states: ['@mobile'], recipes: 'card' });
+      write(
+        'src/tasty.config.mjs',
         `export default {
           extends: './base.config.json',
-          setup: './src/setup.mjs',
-          tokens: ['#danger'],
+          tokens: ['#danger', '$Title'],
           recipes: ['card', 'elevated'],
           units: false,
+          funcs: ['double'],
         };\n`,
       );
+      write('other/package.json', {});
+      write('other/tasty.config.json', { extends: '@acme/ds/configs/strict' });
+      write('missing/package.json', {});
+      write('missing/tasty.config.json', { extends: '@acme/none' });
+      write('broken/package.json', {});
+      write('broken/tasty.config.json', { extends: './nope.json' });
+      write('empty/package.json', {});
     });
     afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-    it('reads a tasty.config with what it extends', async () => {
-      const result = await readTastyConfig(join(dir, 'tasty.config.mjs'));
+    it('reads every tasty.config the ESLint plugin reads, merged as it merges them', async () => {
+      const result = await readLintConfig(join(dir, 'src'));
 
+      expect(result.file).toBe(join(dir, 'src/tasty.config.mjs'));
       expect(result.files).toEqual([
-        join(dir, 'base.config.json'),
-        join(dir, 'tasty.config.mjs'),
+        join(dir, 'node_modules/@acme/ds/tasty.config.json'),
+        join(dir, 'tasty.config.json'),
+        join(dir, 'src/base.config.json'),
+        join(dir, 'src/tasty.config.mjs'),
       ]);
       expect(result.config).toEqual({
-        tokens: ['#primary', '#white', '#danger'],
-        states: ['@mobile'],
+        tokens: [
+          '#white',
+          '$gap',
+          '#tasty-only',
+          '#primary',
+          '#danger',
+          '$Title',
+        ],
+        states: ['@tablet', '@mobile'],
         recipes: ['card', 'elevated'],
         units: false,
+        functions: ['double'],
         setup: [join(dir, 'src/setup.mjs')],
+        setupFile: join(dir, 'tasty.config.json'),
       });
+      expect([...result.builtIn]).toEqual(['#white', '$gap', '#tasty-only']);
+      expect(result.warnings).toEqual([
+        expect.stringContaining("'recipes' must be a list of names"),
+      ]);
+    });
+
+    it('resolves extends the way the ESLint plugin does', async () => {
+      const subpath = await readLintConfig(join(dir, 'other'));
+      const missing = await readLintConfig(join(dir, 'missing'));
+      const broken = await readLintConfig(join(dir, 'broken'));
+
+      expect(subpath.config.recipes).toEqual(['elevated']);
+      expect(missing.warnings).toEqual([
+        expect.stringContaining(
+          "names '@acme/none', which has no tasty.config",
+        ),
+      ]);
+      expect(broken.error).toContain('which is not a file');
+      expect(await readLintConfig(join(dir, 'empty'))).toBeUndefined();
     });
 
     it('reports drift both ways, and leaves built-ins alone', async () => {
-      const tastyConfig = await readTastyConfig(join(dir, 'tasty.config.mjs'));
-      const report = sync(await setupCtx(config, { tastyConfig, cwd: dir }));
+      const tastyConfig = await readLintConfig(join(dir, 'src'));
+      const report = sync(
+        await setupCtx(
+          {
+            ...config,
+            replaceTokens: { '$card-padding': '4x', $Title: 'Hello' },
+          },
+          { tastyConfig, cwd: join(dir, 'src') },
+        ),
+      );
 
       expect(report.file).toBe('tasty.config.mjs');
-      expect(report.extends).toEqual(['base.config.json']);
+      expect(report.alsoRead).toEqual([
+        '../node_modules/@acme/ds/tasty.config.json',
+        '../tasty.config.json',
+        'base.config.json',
+      ]);
       expect(report.inSync).toBe(false);
+      // `$Title` is the replace token Tasty keeps as `$title`; `#tasty-only`
+      // comes from Tasty's own config.
       expect(report.lists.tokens).toEqual({
         missingFromTastyConfig: ['$sidebar-width', '$card-padding'],
         notDefinedAtRuntime: ['#danger'],
+      });
+      expect(report.lists.states).toEqual({
+        missingFromTastyConfig: [],
+        notDefinedAtRuntime: ['@tablet'],
       });
       expect(report.lists.recipes).toEqual({
         missingFromTastyConfig: [],
         notDefinedAtRuntime: ['elevated'],
       });
+      expect(report.lists.functions).toEqual({
+        missingFromTastyConfig: [],
+        notDefinedAtRuntime: ['double'],
+      });
       expect(report.lists.units).toMatchObject({ checked: false });
       expect(report.lists.presets).toMatchObject({ checked: false });
     });
 
-    it('cannot compare without a tasty.config or a setup', async () => {
-      const tastyConfig = await readTastyConfig(join(dir, 'tasty.config.mjs'));
+    it('cannot compare without a tasty.config or a setup that configures Tasty', async () => {
+      const tastyConfig = await readLintConfig(join(dir, 'src'));
       const ctx = await setupCtx(config, { cwd: dir });
       const noFile = thrown(() => sync(ctx));
       const noSetup = thrown(() => sync({ ...ctx, tastyConfig, loaded: [] }));
+      const nothing = thrown(() =>
+        sync({
+          ...ctx,
+          tastyConfig,
+          loaded: [{ module: './src/setup.mjs', configured: 'nothing' }],
+        }),
+      );
 
       expect(noFile.exitCode).toBe(2);
       expect(noFile.message).toContain('No tasty.config file');
       expect(noSetup.exitCode).toBe(2);
       expect(noSetup.message).toContain('No setup loaded');
+      expect(nothing.exitCode).toBe(2);
+      expect(nothing.message).toContain('./src/setup.mjs configured nothing');
+    });
+
+    it('cannot list the parse functions of an older copy of Tasty', async () => {
+      const tastyConfig = await readLintConfig(join(dir, 'src'));
+      const ctx = await setupCtx(config, { tastyConfig, cwd: dir });
+      const legacy = { ...ctx.t, inspectConfig: undefined };
+
+      expect(sync({ ...ctx, t: legacy }).lists.functions).toEqual({
+        checked: false,
+        reason: 'this copy of Tasty cannot list them',
+      });
     });
   });
 });

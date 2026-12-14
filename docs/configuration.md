@@ -982,7 +982,7 @@ export default {
 - The module either calls `configure()` when imported or default-exports a `configure()` object, such as a `tasty-zero.config.ts`. The tools import it in Node, so keep it free of components, CSS imports and browser globals. A TypeScript module needs Node 22.18 or later.
 - `@tenphi/eslint-plugin-tasty` 1.22 and earlier do not know the field: they lint as before, and warn once per run that they ignore it.
 
-`tasty:config-sync` checks that the lists in this file match what `configure()` defines. It exits with 1 when `configure()` defines a name the file does not list, which lint would flag in valid styles, or when the file lists a name nothing defines. CI can run it:
+`tasty:config-sync` checks that the lists lint reads match what `configure()` defines. It reads the files the ESLint plugin reads: every `tasty.config.*` from the folder up to the package root, following `extends`, over the one `@tenphi/tasty` ships with its built-in names. It exits with 1 when `configure()` defines a name the files do not list, which lint would flag in valid styles, or when they list a name nothing defines. CI can run it:
 
 ```bash
 npx -y @harnesspm/cli run tasty:config-sync

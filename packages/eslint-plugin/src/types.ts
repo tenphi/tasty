@@ -84,6 +84,11 @@ export interface TastyValidationConfig {
   presetDescriptions?: Record<string, string>;
   /** Read by the Tasty VS Code extension, which shares this file; ignored here. */
   stateDescriptions?: Record<string, string>;
+  /**
+   * The module or modules that call `configure()` at runtime. Read by Tasty's
+   * harness tools, which share this file; ignored here.
+   */
+  setup?: string | string[];
 }
 
 export interface ResolvedConfig {

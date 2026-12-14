@@ -46,6 +46,8 @@ const KNOWN_KEYS = new Set(
     // The Tasty VS Code extension reads these from the same file.
     presetDescriptions: true,
     stateDescriptions: true,
+    // Tasty's harness tools read this from the same file.
+    setup: true,
   } satisfies Record<keyof TastyValidationConfig, true>),
 );
 

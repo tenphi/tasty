@@ -158,6 +158,7 @@ describe('config warnings', () => {
       futureKey: true,
       presetDescriptions: { h1: 'Heading' },
       stateDescriptions: { '@dark': 'Dark theme' },
+      setup: './src/tasty-setup.ts',
     });
     expect(loadConfig(join(root, 'component.ts')).tokens).toEqual(['#brand']);
     expect(warn.mock.calls).toEqual([

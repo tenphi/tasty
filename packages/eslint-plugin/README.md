@@ -139,7 +139,8 @@ nothing usable: a non-string value, a package that cannot be resolved, a package
 without a `tasty.config.*`, or a chain that leads back to itself. A package
 `extends` can also name a file inside the package, such as
 `@my-org/ui/lint/tasty.config`. `presetDescriptions` and `stateDescriptions`,
-which the Tasty VS Code extension reads from the same file, are accepted.
+which the Tasty VS Code extension reads from the same file, and `setup`, which
+Tasty's harness tools read from it, are accepted.
 
 ### Custom style functions
 

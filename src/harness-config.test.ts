@@ -26,7 +26,10 @@ import {
   sync,
   tokens,
 } from '../harness/dev.harnesspm/scripts/inspect.mjs';
-import { readLintConfig } from '../harness/dev.harnesspm/scripts/tasty-config.mjs';
+import {
+  readLintConfig,
+  readSetupConfig,
+} from '../harness/dev.harnesspm/scripts/tasty-config.mjs';
 
 import type * as Core from './core';
 
@@ -174,8 +177,9 @@ describe('tasty:config queries', () => {
     expect(inspect(legacy).functions).toBeNull();
     expect(overview(ctx)).toMatchObject({
       colorTokens: ['#primary'],
-      functions: [],
+      functions: null,
     });
+    expect(states(ctx).functions).toBeNull();
     expect(tokens(ctx, { name: '$gap' })).toEqual([
       expect.objectContaining({ source: 'built-in' }),
     ]);
@@ -207,10 +211,15 @@ describe('tasty:config queries', () => {
       dir = realpathSync(mkdtempSync(join(tmpdir(), 'tasty-sync-')));
       write('package.json', {});
       write('node_modules/@tenphi/tasty/package.json', {});
-      write('node_modules/@tenphi/tasty/tasty.config.json', {
-        tokens: ['#white', '$gap', '#tasty-only'],
-        setup: './not-the-app.js',
-      });
+      // A .ts file under node_modules: Node strips no types there.
+      write(
+        'node_modules/@tenphi/tasty/tasty.config.ts',
+        `// Tasty's built-in names.
+        export default {
+          tokens: ['#white', '$gap', '#tasty-only'],
+          setup: './not-the-app.js',
+        } satisfies Record<string, unknown>;\n`,
+      );
       write('node_modules/@acme/ds/package.json', {});
       write('node_modules/@acme/ds/tasty.config.json', {
         states: ['@tablet'],
@@ -223,7 +232,11 @@ describe('tasty:config queries', () => {
         setup: './src/setup.mjs',
         tokens: ['#primary'],
       });
-      write('src/base.config.json', { states: ['@mobile'], recipes: 'card' });
+      write('src/base.config.json', {
+        extends: '@acme/ds',
+        states: ['@mobile'],
+        recipes: 'card',
+      });
       write(
         'src/tasty.config.mjs',
         `export default {
@@ -241,6 +254,18 @@ describe('tasty:config queries', () => {
       write('broken/package.json', {});
       write('broken/tasty.config.json', { extends: './nope.json' });
       write('empty/package.json', {});
+      write('named/package.json', {});
+      write('named/tasty.config.mjs', "export const tokens = ['#named'];\n");
+      // jiti cannot load it, so it is read as text, as the plugin does.
+      write('text/package.json', {});
+      write(
+        'text/tasty.config.ts',
+        "import { brand } from './missing';\nexport default { tokens: ['#text'] } satisfies Config;\n",
+      );
+      write('bad-setup/package.json', {});
+      write('bad-setup/tasty.config.json', { setup: true, tokens: ['#a'] });
+      write('.git/HEAD', 'ref: refs/heads/main\n');
+      write('packages/app/package.json', {});
     });
     afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -274,6 +299,7 @@ describe('tasty:config queries', () => {
       expect(result.warnings).toEqual([
         expect.stringContaining("'recipes' must be a list of names"),
       ]);
+      expect(result.setupWarnings).toEqual([]);
     });
 
     it('resolves extends the way the ESLint plugin does', async () => {
@@ -289,6 +315,29 @@ describe('tasty:config queries', () => {
       ]);
       expect(broken.error).toContain('which is not a file');
       expect(await readLintConfig(join(dir, 'empty'))).toBeUndefined();
+    });
+
+    it('loads configs as the ESLint plugin does', async () => {
+      const named = await readLintConfig(join(dir, 'named'));
+      const text = await readLintConfig(join(dir, 'text'));
+      const badSetup = await readLintConfig(join(dir, 'bad-setup'));
+
+      expect(named.config.tokens).toContain('#named');
+      expect(text.config.tokens).toContain('#text');
+      expect(badSetup.config).not.toHaveProperty('setup');
+      expect(badSetup.config.tokens).toContain('#a');
+      expect(badSetup.setupWarnings).toEqual([
+        expect.stringContaining("'setup' must be a module path"),
+      ]);
+    });
+
+    it("takes setup from a monorepo's root config for a package without one", async () => {
+      const app = join(dir, 'packages/app');
+      const root = await readSetupConfig(app);
+
+      expect(await readLintConfig(app)).toBeUndefined();
+      expect(root.config.setup).toEqual([join(dir, 'src/setup.mjs')]);
+      expect(root.config.setupFile).toBe(join(dir, 'tasty.config.json'));
     });
 
     it('reports drift both ways, and leaves built-ins alone', async () => {
@@ -346,11 +395,41 @@ describe('tasty:config queries', () => {
       );
 
       expect(noFile.exitCode).toBe(2);
-      expect(noFile.message).toContain('No tasty.config file');
+      expect(noFile.message).toContain('No tasty.config in this package');
       expect(noSetup.exitCode).toBe(2);
       expect(noSetup.message).toContain('No setup loaded');
       expect(nothing.exitCode).toBe(2);
       expect(nothing.message).toContain('./src/setup.mjs configured nothing');
+    });
+
+    it('checks units and functions even when the config leaves them out, as lint does', async () => {
+      const tastyConfig = await readLintConfig(join(dir, 'other'));
+      const report = sync(
+        await setupCtx(config, { tastyConfig, cwd: join(dir, 'other') }),
+      );
+      const emptyStates = sync(
+        await setupCtx(config, {
+          cwd: dir,
+          tastyConfig: { ...tastyConfig, config: { states: [] } },
+        }),
+      );
+
+      expect(report.lists.units).toEqual({
+        missingFromTastyConfig: ['cols'],
+        notDefinedAtRuntime: [],
+      });
+      expect(report.lists.functions).toEqual({
+        missingFromTastyConfig: [],
+        notDefinedAtRuntime: [],
+      });
+      expect(report.lists.states).toEqual({
+        checked: false,
+        reason: 'not listed, so lint does not check these names',
+      });
+      expect(emptyStates.lists.states).toEqual({
+        checked: false,
+        reason: 'the list is empty, so lint does not check these names',
+      });
     });
 
     it('cannot list the parse functions of an older copy of Tasty', async () => {
@@ -486,9 +565,22 @@ describe.runIf(existsSync(BUILD))(
       const noSetup = run('config-sync.mjs');
 
       expect(noConfig.code).toBe(2);
-      expect(noConfig.stderr).toContain('No tasty.config file');
+      expect(noConfig.stderr).toContain('No tasty.config in this package');
       expect(noSetup.code).toBe(2);
       expect(noSetup.stderr).toContain('No setup loaded');
+    });
+
+    it('sees the setup when tasty.config imports it too', () => {
+      write(
+        'tasty.config.mjs',
+        "import './src/setup.mjs';\nexport default { setup: './src/setup.mjs', tokens: ['#primary'], recipes: ['card'] };\n",
+      );
+      const { code, stdout } = run('config-sync.mjs', '--json');
+      const result = JSON.parse(stdout);
+
+      expect(code).toBe(0);
+      expect(result.setup[0].configured).toBe('on import');
+      expect(result.inSync).toBe(true);
     });
 
     it('gives tasty:styles the same setup', () => {

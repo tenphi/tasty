@@ -176,9 +176,10 @@ export function overview(ctx) {
     recipes: Object.keys(config.recipes),
     states: Object.keys(config.states),
     customUnits: config.customUnits,
-    functions: (config.functions ?? []).filter(
-      (name) => !builtInFunctions.includes(name),
-    ),
+    // Null for a copy of Tasty that cannot list them.
+    functions:
+      config.functions &&
+      config.functions.filter((name) => !builtInFunctions.includes(name)),
     cssFunctions: config.cssFunctions,
     keyframes: Object.keys(config.keyframes),
     fontFaces: Object.keys(config.fontFaces),
@@ -242,23 +243,27 @@ export function states(ctx) {
     ),
     customUnits: config.customUnits,
     presets: config.presets,
-    functions: config.functions ?? [],
+    functions: config.functions,
     cssFunctions: config.cssFunctions,
   };
 }
+
+/** Lists lint checks even when the config leaves them out: against `[]`. */
+const ALWAYS_CHECKED = new Set(['units', 'functions']);
 
 /**
  * Compares the names configure() defines with the lists the ESLint plugin
  * and the editor check styles against: the project's tasty.config files
  * (following `extends`) over the one @tenphi/tasty ships. Per list: the names
  * lint would wrongly flag, and the listed names nothing defines; or
- * `checked: false` when the config leaves the list out.
+ * `checked: false` when lint skips the list, as the plugin does: units and
+ * functions unless turned off with false, the others when they are empty.
  */
 export function sync(ctx) {
   const { tastyConfig } = ctx;
   if (!tastyConfig) {
     throw new InspectError(
-      'No tasty.config file at or above this folder. The ESLint plugin and the editor read the names they accept from one; see the TypeScript section of docs/configuration.md.',
+      "No tasty.config in this package, from this folder up to its package.json. The ESLint plugin then checks tokens against Tasty's built-in names only, so it flags the app's own, and the editor suggests none of them. Add a tasty.config.ts that lists them; see the TypeScript section of docs/configuration.md.",
       2,
     );
   }
@@ -314,15 +319,20 @@ export function sync(ctx) {
   const lists = {};
   let inSync = true;
   for (const [list, names] of Object.entries(runtime)) {
-    const listed = tastyConfig.config[list];
-    if (!names || listed === undefined || listed === false) {
+    const listed =
+      tastyConfig.config[list] ?? (ALWAYS_CHECKED.has(list) ? [] : undefined);
+    const skipped =
+      !listed || (listed.length === 0 && !ALWAYS_CHECKED.has(list));
+    if (!names || skipped) {
       lists[list] = {
         checked: false,
         reason: !names
           ? 'this copy of Tasty cannot list them'
           : listed === false
             ? 'turned off with false'
-            : 'not listed, so lint does not check these names',
+            : listed
+              ? 'the list is empty, so lint does not check these names'
+              : 'not listed, so lint does not check these names',
       };
       continue;
     }

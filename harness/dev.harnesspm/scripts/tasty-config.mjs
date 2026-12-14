@@ -12,6 +12,8 @@
  * - Each file merges the chain it `extends` first. A relative `extends` must
  *   name a file; a package name finds the package's tasty.config.*, or a file
  *   inside the package.
+ * - It loads a file with jiti, and when that fails, reads the object literal
+ *   of its `export default` as text.
  * - Lists are unioned; `false` turns a check off where the plugin allows it,
  *   and a list of the wrong shape is ignored with a warning.
  */
@@ -41,21 +43,23 @@ const LIST_KEYS = {
 };
 
 const TASTY_PACKAGE = '@tenphi/tasty';
+const PLUGIN_PACKAGE = '@tenphi/eslint-plugin-tasty';
 
 /**
  * The tasty.config the ESLint plugin uses for files in `dir`, or undefined
  * when the project has no tasty.config file of its own there.
  *
- * Returns `{ file, files, config, builtIn, warnings }`:
+ * Returns `{ file, files, config, builtIn, warnings, setupWarnings }`:
  * - `file`: the nearest project config file;
  * - `files`: every project file read, in merge order (`extends` included);
  * - `config`: the merged lists, `functions` holding `funcs` too, and `setup`
  *   from the nearest file that sets it, with `.` paths resolved, and
  *   `setupFile`, that file;
  * - `builtIn`: the names that @tenphi/tasty's own config lists;
- * - `warnings`: what the plugin would warn about and ignore.
+ * - `warnings`: what the plugin would warn about and ignore;
+ * - `setupWarnings`: a `setup` field the tools ignore.
  *
- * When a file cannot be read, returns `{ file, error }` instead.
+ * When a file cannot be read, returns `{ file, error }` with the warnings.
  */
 export async function readLintConfig(dir) {
   const root = findProjectRoot(resolve(dir));
@@ -64,30 +68,39 @@ export async function readLintConfig(dir) {
   const own = collectConfigFiles(resolve(dir), root);
   if (own.length === 0) return undefined;
 
-  const warnings = [];
-  const files = [];
+  const notes = { files: [], warnings: [], setupWarnings: [] };
   let config = {};
   let builtIn = new Set();
-  try {
-    const packageDir = resolvePackageDir(TASTY_PACKAGE, root);
-    const packageConfig = packageDir ? findConfigInDir(packageDir) : undefined;
-    if (packageConfig) {
+
+  const packageDir = resolvePackageDir(TASTY_PACKAGE, root);
+  const packageConfig = packageDir ? findConfigInDir(packageDir) : undefined;
+  if (packageConfig) {
+    try {
       // Tasty's built-in names. Its `setup`, if it ever had one, is not the app's.
       const {
         setup: _setup,
         setupFile: _setupFile,
         ...base
-      } = await readChain(packageConfig, [], warnings);
+      } = await readChain(packageConfig, { ...notes, files: [] });
       config = base;
       builtIn = new Set(Object.values(base).filter(Array.isArray).flat());
+    } catch (error) {
+      notes.warnings.push(
+        `Could not read ${shown(packageConfig)}, so Tasty's built-in names are not counted: ${messageOf(error)}`,
+      );
     }
+  }
+
+  try {
     for (const file of [...own].reverse()) {
-      config = merge(config, await readChain(file, files, warnings));
+      config = merge(config, await readChain(file, notes));
     }
   } catch (error) {
     return {
       file: own[0],
-      error: error instanceof Error ? error.message : String(error),
+      error: messageOf(error),
+      warnings: notes.warnings,
+      setupWarnings: notes.setupWarnings,
     };
   }
 
@@ -95,7 +108,29 @@ export async function readLintConfig(dir) {
     config.functions = config.funcs;
   }
   delete config.funcs;
-  return { file: own[0], files, config, builtIn, warnings };
+  return {
+    file: own[0],
+    files: [...new Set(notes.files)],
+    config,
+    builtIn,
+    warnings: notes.warnings,
+    setupWarnings: notes.setupWarnings,
+  };
+}
+
+/**
+ * The tasty.config whose `setup` the tools use for a package with no
+ * tasty.config of its own: the nearest one above it, up to the repository
+ * root. Lint does not read it for the package, but a monorepo's root config
+ * can name the setup that every package shares.
+ */
+export async function readSetupConfig(dir) {
+  for (let current = resolve(dir); ; current = dirname(current)) {
+    if (findConfigInDir(current)) return readLintConfig(current);
+    if (existsSync(join(current, '.git')) || dirname(current) === current) {
+      return undefined;
+    }
+  }
 }
 
 /** The nearest folder at or above `dir` with a package.json. */
@@ -139,6 +174,10 @@ function shown(path) {
   return relative(process.cwd(), path) || '.';
 }
 
+function messageOf(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function isFile(path) {
   return statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
 }
@@ -154,12 +193,13 @@ function resolvePackageDir(name, dir) {
 
 /**
  * One config file merged over the chain it extends. Appends every file read
- * to `files`.
+ * to `notes.files`, and what it ignores to `notes.warnings` and
+ * `notes.setupWarnings`.
  */
-async function readChain(file, files, warnings, seen = new Set()) {
+async function readChain(file, notes, seen = new Set()) {
   const path = resolve(file);
   if (seen.has(path)) {
-    warnings.push(
+    notes.warnings.push(
       `${shown(path)} is extended again by its own extends chain. The cycle is ignored.`,
     );
     return {};
@@ -170,39 +210,35 @@ async function readChain(file, files, warnings, seen = new Set()) {
   try {
     own = await loadFile(path);
   } catch (error) {
-    throw new Error(
-      `cannot load ${shown(path)}: ${error instanceof Error ? error.message : String(error)}`,
-      { cause: error },
-    );
+    throw new Error(`cannot load ${shown(path)}: ${messageOf(error)}`, {
+      cause: error,
+    });
   }
   if (!own || typeof own !== 'object' || Array.isArray(own)) {
-    warnings.push(
+    notes.warnings.push(
       `${shown(path)}: the config must be an object. It is ignored.`,
     );
     own = {};
   }
-  own = checkShapes(own, path, warnings);
-
-  let parent = {};
-  const parentFile = resolveExtends(own.extends, path, warnings);
-  if (parentFile) parent = await readChain(parentFile, files, warnings, seen);
-  files.push(path);
-
-  const config = merge(parent, own);
-  if (typeof own.setup === 'string' || Array.isArray(own.setup)) {
-    config.setup = []
+  own = checkShapes(own, path, notes);
+  if (own.setup !== undefined) {
+    own.setup = []
       .concat(own.setup)
-      .filter((spec) => typeof spec === 'string')
       .map((spec) =>
         spec.startsWith('.') ? resolve(dirname(path), spec) : spec,
       );
-    config.setupFile = path;
+    own.setupFile = path;
   }
-  return config;
+
+  let parent = {};
+  const parentFile = resolveExtends(own.extends, path, notes.warnings);
+  if (parentFile) parent = await readChain(parentFile, notes, seen);
+  notes.files.push(path);
+  return merge(parent, own);
 }
 
-/** The lists of `own` the plugin reads, with wrong shapes left out. */
-function checkShapes(own, path, warnings) {
+/** The fields of `own` the tools read, with wrong shapes left out. */
+function checkShapes(own, path, notes) {
   const checked = { ...own };
   for (const [key, allowsFalse] of Object.entries(LIST_KEYS)) {
     const value = checked[key];
@@ -213,10 +249,22 @@ function checkShapes(own, path, warnings) {
     ) {
       continue;
     }
-    warnings.push(
+    notes.warnings.push(
       `${shown(path)}: '${key}' must be ${allowsFalse ? 'false or ' : ''}a list of names, so lint ignores it.`,
     );
     delete checked[key];
+  }
+  const { setup } = checked;
+  if (
+    setup !== undefined &&
+    ![]
+      .concat(setup)
+      .every((spec) => typeof spec === 'string' && spec.length > 0)
+  ) {
+    notes.setupWarnings.push(
+      `${shown(path)}: 'setup' must be a module path or a list of them. It is ignored.`,
+    );
+    delete checked.setup;
   }
   return checked;
 }
@@ -279,37 +327,111 @@ function resolveExtends(target, path, warnings) {
 }
 
 /**
- * Import a config file. Node imports `.js` and `.mjs`, and `.ts` from 22.18
- * on; older Node falls back to jiti, the optional peer Tasty already uses for
- * config files, when the project or Tasty can resolve it.
+ * Load a config file as the plugin does: with jiti, which the plugin depends
+ * on, else with Node's import(). When neither works, as for a .ts file under
+ * node_modules, where Node strips no types, read the object literal that
+ * `export default` names.
  */
 async function loadFile(path) {
   if (path.endsWith('.json')) return JSON.parse(readFileSync(path, 'utf8'));
+  let failure;
   try {
-    return (await import(pathToFileURL(path).href)).default;
-  } catch (error) {
-    const code = error && typeof error === 'object' ? error.code : undefined;
-    if (code !== 'ERR_UNKNOWN_FILE_EXTENSION') throw error;
     const jiti = loadJiti(dirname(path));
-    if (!jiti) {
-      throw new Error(
-        `TypeScript needs Node 22.18 or later, or the jiti package.`,
-        { cause: error },
-      );
-    }
-    return jiti.import(path, { default: true });
+    const mod = jiti
+      ? await jiti.import(path)
+      : await import(pathToFileURL(path).href);
+    const config = mod?.default ?? mod;
+    if (config && typeof config === 'object') return config;
+  } catch (error) {
+    failure = error;
   }
+  const parsed = parseConfigText(readFileSync(path, 'utf8'));
+  if (parsed !== undefined || !failure) return parsed;
+  throw failure;
 }
 
+/** jiti from the config's folder, from the ESLint plugin, or from here. */
 function loadJiti(dir) {
-  const own = fileURLToPath(import.meta.url);
-  for (const base of [join(dir, 'noop.js'), own]) {
+  const pluginDir = resolvePackageDir(PLUGIN_PACKAGE, dir);
+  const bases = [
+    join(dir, 'noop.js'),
+    ...(pluginDir ? [join(pluginDir, 'package.json')] : []),
+    fileURLToPath(import.meta.url),
+  ];
+  for (const base of bases) {
     try {
       const { createJiti } = createRequire(base)('jiti');
       return createJiti(base, { moduleCache: false });
     } catch {
       // Not installed where this base resolves from.
     }
+  }
+  return undefined;
+}
+
+/**
+ * The plugin's fallback: the object literal after `export default`, with
+ * comments, imports and simple type syntax removed, evaluated on its own.
+ * Undefined when there is none, or it does not evaluate.
+ */
+function parseConfigText(source) {
+  const stripped = stripComments(source).replace(/^\s*import\s+.*?;\s*$/gm, '');
+  const match = /export\s+default\s+/.exec(stripped);
+  if (!match) return undefined;
+  const literal = balancedBraces(stripped, match.index + match[0].length);
+  if (!literal) return undefined;
+  const plain = literal
+    .replace(/\bas\s+const\b/g, '')
+    .replace(/\bsatisfies\s+[A-Z]\w*(?:<[^>]*>)?/g, '')
+    .replace(/\bas\s+[A-Z]\w*(?:<[^>]*>)?/g, '');
+  try {
+    return new Function(`return (${plain})`)();
+  } catch {
+    return undefined;
+  }
+}
+
+function stripComments(source) {
+  let result = '';
+  let i = 0;
+  while (i < source.length) {
+    const ch = source[i];
+    if (ch === '"' || ch === "'" || ch === '`') {
+      result += ch;
+      i++;
+      while (i < source.length && source[i] !== ch) {
+        if (source[i] === '\\') result += source[i++];
+        if (i < source.length) result += source[i++];
+      }
+      if (i < source.length) result += source[i++];
+    } else if (ch === '/' && source[i + 1] === '*') {
+      const end = source.indexOf('*/', i + 2);
+      i = end === -1 ? source.length : end + 2;
+    } else if (ch === '/' && source[i + 1] === '/') {
+      while (i < source.length && source[i] !== '\n') i++;
+    } else {
+      result += source[i++];
+    }
+  }
+  return result;
+}
+
+function balancedBraces(content, start) {
+  if (content[start] !== '{') return undefined;
+  let depth = 0;
+  for (let i = start; i < content.length; i++) {
+    const ch = content[i];
+    if (ch === '"' || ch === "'" || ch === '`') {
+      i++;
+      while (i < content.length && content[i] !== ch) {
+        if (content[i] === '\\') i++;
+        i++;
+      }
+      continue;
+    }
+    if (ch === '{') depth++;
+    else if (ch === '}') depth--;
+    if (depth === 0) return content.slice(start, i + 1);
   }
   return undefined;
 }

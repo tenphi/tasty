@@ -24,20 +24,20 @@ import { configChanged, configFingerprint } from './render.mjs';
 export class SetupError extends Error {}
 
 /**
- * Import the `setup` modules and choose the copy of Tasty to render with.
+ * Prepare to import the `setup` modules: load the copies of Tasty the app can
+ * use and note their config before any app code runs. Read the project's
+ * tasty.config after this, since it may import app modules too, then call
+ * `load(setup)`.
  *
  * - `cwd`: the package whose styles are checked; package paths resolve from it.
  * - `projectDir`: the project root, a second place to resolve package paths.
  * - `ownRoot`: the caller's own @tenphi/tasty, used when the app has none.
- *
- * Returns the chosen copy (`t`, `version`, `root`, and its `defaults`: what
- * `inspect()` read before any setup ran), what each module did
- * (`loaded`), and `warnings` about modules that changed nothing or setups that
- * configured several copies.
  */
-export async function loadSetup({ cwd, projectDir = cwd, setup, ownRoot }) {
+export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
   const copies = new Map();
   const show = (path) => relative(cwd, path) || '.';
+  const fingerprints = () =>
+    new Map([...copies.values()].map((c) => [c.root, configFingerprint(c.t)]));
 
   /** Loads a copy of Tasty once; undefined when it has no usable build. */
   async function copyAt(root) {
@@ -62,93 +62,117 @@ export async function loadSetup({ cwd, projectDir = cwd, setup, ownRoot }) {
   const own = await copyAt(ownRoot);
   const appRoot = tastyRootFrom(cwd);
   const app = appRoot === undefined ? undefined : await copyAt(appRoot);
+  const opened = fingerprints();
 
-  const loaded = [];
-  for (const spec of setup) {
-    const file = resolveSetup(spec, cwd, projectDir);
-    const nearRoot = tastyRootFrom(dirname(realpathSync(file)));
-    const near = nearRoot === undefined ? undefined : await copyAt(nearRoot);
-    const before = new Map(
-      [...copies.values()].map((c) => [c.root, configFingerprint(c.t)]),
-    );
-    let mod;
-    try {
-      mod = await import(pathToFileURL(file).href);
-    } catch (error) {
-      throw new SetupError(
-        `cannot import --setup ${spec}: ${importHint(file, error)}`,
-        { cause: error },
-      );
+  /**
+   * Import the `setup` modules and choose the copy of Tasty to render with.
+   *
+   * Returns the chosen copy (`t`, `version`, `root`, and its `defaults`: what
+   * `inspect()` read before any setup ran), what each module did (`loaded`),
+   * and `warnings` about modules that changed nothing or setups that
+   * configured several copies.
+   */
+  async function load(setup) {
+    // Every module's own copy of Tasty is loaded before any module runs, so
+    // its defaults are Tasty's, not what an earlier module configured.
+    const modules = [];
+    for (const spec of setup) {
+      const file = resolveSetup(spec, cwd, projectDir);
+      const nearRoot = tastyRootFrom(dirname(realpathSync(file)));
+      const near = nearRoot === undefined ? undefined : await copyAt(nearRoot);
+      modules.push({ spec, file, near });
     }
-    const config = mod.default;
-    const isConfig =
-      config !== null &&
-      typeof config === 'object' &&
-      Object.getPrototypeOf(config) === Object.prototype;
-    let changed;
-    if (isConfig) {
-      const target = near ?? app ?? own;
+
+    // A tasty.config that imports a setup module runs it before this does,
+    // so what changed since openSetup() counts for the first module.
+    let before = opened;
+    const loaded = [];
+    for (const { spec, file, near } of modules) {
+      for (const [root, fingerprint] of fingerprints()) {
+        if (!before.has(root)) before.set(root, fingerprint);
+      }
+      let mod;
       try {
-        target.t.configure(config);
+        mod = await import(pathToFileURL(file).href);
       } catch (error) {
         throw new SetupError(
-          `configure() rejected the default export of ${spec}: ${error instanceof Error ? error.message : error}`,
+          `cannot import --setup ${spec}: ${importHint(file, error)}`,
           { cause: error },
         );
       }
-      changed = [target];
-    } else {
-      changed = [...copies.values()].filter((c) =>
-        configChanged(before.get(c.root), configFingerprint(c.t)),
+      const config = mod.default;
+      const isConfig =
+        config !== null &&
+        typeof config === 'object' &&
+        Object.getPrototypeOf(config) === Object.prototype;
+      let changed;
+      if (isConfig) {
+        const target = near ?? app ?? own;
+        try {
+          target.t.configure(config);
+        } catch (error) {
+          throw new SetupError(
+            `configure() rejected the default export of ${spec}: ${error instanceof Error ? error.message : error}`,
+            { cause: error },
+          );
+        }
+        changed = [target];
+      } else {
+        changed = [...copies.values()].filter((c) =>
+          configChanged(before.get(c.root), configFingerprint(c.t)),
+        );
+      }
+      loaded.push({
+        module: spec,
+        file,
+        configured: isConfig
+          ? 'default export'
+          : changed.length > 0
+            ? 'on import'
+            : 'nothing',
+        tasty: changed.map((c) => ({ version: c.version, path: show(c.root) })),
+      });
+      for (const c of changed) c.setups.push(spec);
+      before = fingerprints();
+    }
+
+    const configured = [...copies.values()].filter((c) => c.setups.length > 0);
+    const chosen =
+      configured.length === 0
+        ? (app ?? own)
+        : configured.includes(app)
+          ? app
+          : configured.reduce((a, b) =>
+              b.setups.length > a.setups.length ? b : a,
+            );
+
+    const warnings = [];
+    for (const entry of loaded.filter((l) => l.configured === 'nothing')) {
+      warnings.push(
+        `--setup ${entry.module} changed no Tasty config this tool can see. It may call configure() only inside a function, or configure a copy of @tenphi/tasty that neither this package nor the other setup modules use.`,
       );
     }
-    loaded.push({
-      module: spec,
-      file,
-      configured: isConfig
-        ? 'default export'
-        : changed.length > 0
-          ? 'on import'
-          : 'nothing',
-      tasty: changed.map((c) => ({ version: c.version, path: show(c.root) })),
-    });
-    for (const c of changed) c.setups.push(spec);
+    if (configured.length > 1) {
+      const parts = configured.map(
+        (c) => `${c.version} (${show(c.root)}) got ${c.setups.join(', ')}`,
+      );
+      warnings.push(
+        `The --setup modules configure ${configured.length} copies of @tenphi/tasty, so this CSS has only part of the config: ${parts.join('; ')}. This CSS comes from ${chosen.version} (${show(chosen.root)}). The app runs these copies too, each with part of the config: make every package use one version of @tenphi/tasty.`,
+      );
+    }
+
+    return {
+      t: chosen.t,
+      version: chosen.version,
+      root: chosen.root,
+      defaults: chosen.defaults,
+      isOwn: chosen === own,
+      loaded,
+      warnings,
+    };
   }
 
-  const configured = [...copies.values()].filter((c) => c.setups.length > 0);
-  const chosen =
-    configured.length === 0
-      ? (app ?? own)
-      : configured.includes(app)
-        ? app
-        : configured.reduce((a, b) =>
-            b.setups.length > a.setups.length ? b : a,
-          );
-
-  const warnings = [];
-  for (const entry of loaded.filter((l) => l.configured === 'nothing')) {
-    warnings.push(
-      `--setup ${entry.module} changed no Tasty config this tool can see. It may call configure() only inside a function, or configure a copy of @tenphi/tasty that neither this package nor the other setup modules use.`,
-    );
-  }
-  if (configured.length > 1) {
-    const parts = configured.map(
-      (c) => `${c.version} (${show(c.root)}) got ${c.setups.join(', ')}`,
-    );
-    warnings.push(
-      `The --setup modules configure ${configured.length} copies of @tenphi/tasty, so this CSS has only part of the config: ${parts.join('; ')}. This CSS comes from ${chosen.version} (${show(chosen.root)}). The app runs these copies too, each with part of the config: make every package use one version of @tenphi/tasty.`,
-    );
-  }
-
-  return {
-    t: chosen.t,
-    version: chosen.version,
-    root: chosen.root,
-    defaults: chosen.defaults,
-    isOwn: chosen === own,
-    loaded,
-    warnings,
-  };
+  return { load };
 }
 
 /** A file path, or a path inside a package installed in the project. */

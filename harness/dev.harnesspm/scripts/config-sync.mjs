@@ -23,8 +23,10 @@ defines passes lint with no value at runtime.
 
 It compares tokens, states, presets, recipes, units and functions with the
 lists lint reads: every tasty.config from this folder up to the package root,
-following extends, over the one @tenphi/tasty ships. A list they leave out, or
-turn off with false, is not checked.
+following extends, over the one @tenphi/tasty ships. As lint does, it checks
+units and functions also when the config leaves them out, and skips the
+other lists when they are empty or left out. A list turned off with false is
+not checked.
 
 ${SETUP_HELP}
 --json         print the result as JSON
@@ -54,7 +56,12 @@ try {
   if (error instanceof InspectError) fail(error.message, error.exitCode);
   throw error;
 }
-const warnings = [...ctx.warnings, ...ctx.takeWarnings()];
+// What lint ignores in tasty.config matters here, and only here.
+const warnings = [
+  ...(ctx.tastyConfig?.warnings ?? []),
+  ...ctx.warnings,
+  ...ctx.takeWarnings(),
+];
 
 if (options.json) {
   console.log(
@@ -91,7 +98,7 @@ if (options.json) {
     '',
     report.inSync
       ? 'In sync.'
-      : `Out of sync. Add the names missing from ${report.file}, and remove the ones nothing defines.`,
+      : `Out of sync. Add the missing names to ${report.file}, and remove the ones nothing defines from the file that lists them.`,
   );
   if (warnings.length > 0) {
     out.push('', 'Warnings:', ...warnings.map((w) => `- ${w}`));

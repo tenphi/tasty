@@ -308,6 +308,22 @@ function getMergedStyles(
   return entry;
 }
 
+/**
+ * Layer `mods` or `tokens` maps key by key, later ones winning: the option's,
+ * the instance's, then the mod or token props. A missing (or `undefined`)
+ * layer is skipped, and a lone map comes back as is, without a copy.
+ */
+function layerMaps<T extends object>(
+  option: T | null | undefined,
+  instance: T | null | undefined,
+  props: T | undefined,
+): T | undefined {
+  if (!instance && !props) return option ?? undefined;
+  if (!option && !props) return instance ?? undefined;
+  if (!option && !instance) return props;
+  return { ...option, ...instance, ...props } as T;
+}
+
 /** Move the listed props out of `props`, into a new object. */
 function takeProps(
   props: Record<string, unknown>,
@@ -907,6 +923,10 @@ function tastyWrap<
   } = (options ?? {}) as TastyProps<K, V, E, P, M, TP>;
 
   const defaultStyles = (defaultProps as { styles?: Styles }).styles;
+  const { mods: defaultMods, tokens: defaultTokens } = defaultProps as {
+    mods?: Mods;
+    tokens?: Tokens;
+  };
   const variantStylesMap = variants
     ? buildVariantStylesMap(defaultStyles, variants)
     : undefined;
@@ -978,14 +998,21 @@ function tastyWrap<
     } as Record<string, unknown>;
 
     if (variant !== undefined) elementProps.variant = variant;
-    if (propMods) {
-      elementProps.mods = { ...(elementProps.mods as Mods), ...propMods };
+    // Like `styles`, the `mods` and `tokens` options merge under the instance's,
+    // key by key, and mod and token props go on top.
+    if (defaultMods || propMods) {
+      elementProps.mods = layerMaps(
+        defaultMods,
+        restProps.mods as Mods | undefined,
+        propMods as Mods | undefined,
+      );
     }
-    if (propTokens) {
-      elementProps.tokens = {
-        ...(elementProps.tokens as Tokens),
-        ...propTokens,
-      };
+    if (defaultTokens || propTokens) {
+      elementProps.tokens = layerMaps(
+        defaultTokens,
+        restProps.tokens as Tokens | undefined,
+        propTokens,
+      );
     }
 
     return createElement(
@@ -1025,6 +1052,7 @@ function tastyElement<
     variants,
     variant: defaultVariant,
     tokens: defaultTokens,
+    mods: defaultMods,
     elements,
     ...defaultProps
   } = tastyOptions;
@@ -1227,20 +1255,7 @@ function tastyElement<
     }
 
     // Merge tokens: default -> instance -> tokenProps
-    let mergedTokens: Tokens | undefined;
-    if (defaultTokens || tokens || propTokens) {
-      if (!defaultTokens && !propTokens) {
-        mergedTokens = tokens as Tokens;
-      } else if (!tokens && !propTokens) {
-        mergedTokens = defaultTokens;
-      } else {
-        mergedTokens = {
-          ...defaultTokens,
-          ...(tokens as Tokens),
-          ...propTokens,
-        } as Tokens;
-      }
-    }
+    const mergedTokens = layerMaps(defaultTokens, tokens as Tokens, propTokens);
 
     const processedTokenStyle = processTokens(mergedTokens);
 
@@ -1258,9 +1273,12 @@ function tastyElement<
       }
     }
 
-    const mergedMods = propMods
-      ? { ...(mods as Record<string, ModValue>), ...propMods }
-      : (mods as Record<string, ModValue> | undefined);
+    // Merge mods the same way: default -> instance -> modProps
+    const mergedMods = layerMaps(
+      defaultMods as Record<string, ModValue> | undefined,
+      mods as Record<string, ModValue> | undefined,
+      propMods,
+    );
 
     let modDataAttrs: Record<string, unknown> | undefined;
     if (mergedMods) {

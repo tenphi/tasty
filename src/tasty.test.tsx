@@ -1898,6 +1898,27 @@ describe('modProps', () => {
     cleanup();
   });
 
+  it('applies the mods option as defaults under instance mods', () => {
+    const Card = tasty({
+      mods: { primary: true, open: false },
+      modProps: ['isLoading'] as const,
+    });
+
+    const { container, rerender } = render(<Card />);
+    const el = () => container.firstElementChild!;
+
+    expect(el().hasAttribute('data-primary')).toBe(true);
+    expect(el().hasAttribute('mods')).toBe(false);
+
+    rerender(<Card isLoading mods={{ open: true }} />);
+    expect(el().hasAttribute('data-primary')).toBe(true);
+    expect(el().hasAttribute('data-open')).toBe(true);
+    expect(el().hasAttribute('data-is-loading')).toBe(true);
+
+    rerender(<Card mods={{ primary: false }} />);
+    expect(el().hasAttribute('data-primary')).toBe(false);
+  });
+
   it('should support array form modProps', () => {
     const Card = tasty({
       modProps: ['isLoading'] as const,

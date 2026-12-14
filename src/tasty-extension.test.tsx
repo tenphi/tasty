@@ -87,6 +87,51 @@ describe('extension options', () => {
     expect(el.style.getPropertyValue('--size')).toBe('4px');
   });
 
+  it("merges its mods and tokens under the instance's, key by key", () => {
+    const Card = tasty(Base, {
+      tokens: { $bg: 'red', $fg: 'blue' },
+      mods: { primary: true, open: false },
+    });
+    const { container } = render(
+      <Card tokens={{ $bg: 'green' }} mods={{ open: true }} />,
+    );
+    const el = rendered(container.firstElementChild);
+
+    expect(el.hasAttribute('data-primary')).toBe(true);
+    expect(el.hasAttribute('data-open')).toBe(true);
+    expect(el.style.getPropertyValue('--bg')).toBe('green');
+    expect(el.style.getPropertyValue('--fg')).toBe('blue');
+  });
+
+  it('keeps its mods and tokens when a wrapper forwards undefined ones', () => {
+    const Card = tasty(Base, {
+      tokens: { $bg: 'red' },
+      mods: { primary: true },
+    });
+    const { container } = render(<Card tokens={undefined} mods={undefined} />);
+    const el = rendered(container.firstElementChild);
+
+    expect(el.hasAttribute('data-primary')).toBe(true);
+    expect(el.style.getPropertyValue('--bg')).toBe('red');
+  });
+
+  it('puts its modProps and tokenProps over the merged maps', () => {
+    const Card = tasty(Base, {
+      mods: { isActive: false, primary: true },
+      tokens: { $progress: '0' },
+      modProps: ['isActive'] as const,
+      tokenProps: ['progress'] as const,
+    });
+    const { container } = render(
+      <Card isActive progress={0.5} tokens={{ $progress: '0.2' }} />,
+    );
+    const el = rendered(container.firstElementChild);
+
+    expect(el.hasAttribute('data-is-active')).toBe(true);
+    expect(el.hasAttribute('data-primary')).toBe(true);
+    expect(el.style.getPropertyValue('--progress')).toBe('0.5');
+  });
+
   it('applies its variants, with a default variant', () => {
     const Card = tasty(Base, {
       styles: { padding: '1x' },

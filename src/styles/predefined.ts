@@ -353,22 +353,35 @@ function alignHandlerChunks(
 }
 
 /**
- * Warn when replacing a handler takes unrelated style properties down with it.
+ * Style names a built-in handler reads but leaves to another handler to emit:
+ * `scrollbar` reads `overflow` for its `always` mode, and `gap` and `flow` read
+ * `display` (and `gap` reads `flow`) to pick their CSS. Such a handler doesn't
+ * emit the name's plain value, so it can't stand in for the handler that did.
+ */
+const READS_ONLY = new Map<AnyStyleHandler, readonly string[]>([
+  [scrollbarStyle, ['overflow']],
+  [gapStyle, ['display', 'flow']],
+  [flowStyle, ['display']],
+]);
+
+function emitsStyle(handler: AnyStyleHandler, styleName: string): boolean {
+  return !READS_ONLY.get(handler)?.includes(styleName);
+}
+
+/**
+ * The names a replacement takes from the handlers it displaces without taking
+ * them over itself: names it doesn't declare that no remaining handler emits.
  *
  * Built-in handlers are shared across several style names (`displayStyle` also
  * emits `hide`, `overflow`, `whiteSpace`, `textOverflow`), so registering a
- * handler for one of them unregisters the built-in from *all* of its names. The
- * displaced names don't go dark — the pipeline falls back to an auto-generated
- * CSS alias and writes it back into the map — so `hide: true` starts emitting a
- * literal `hide: true` declaration. Silent wrongness, which is worth a warning.
+ * handler for one of them unregisters the built-in from *all* of its names.
  *
  * Must run before the handlers are actually removed.
  */
-function warnAboutOrphanedStyles(
+function findOrphanedStyles(
   lookupStyles: string[],
   handlersToRemove: Set<StyleHandler>,
-  options?: RegisterHandlerOptions,
-): void {
+): Set<string> {
   const incoming = new Set(lookupStyles);
   const orphaned = new Set<string>();
 
@@ -376,16 +389,29 @@ function warnAboutOrphanedStyles(
     for (const oldStyleName of oldHandler.__lookupStyles ?? []) {
       if (incoming.has(oldStyleName)) continue;
 
-      const survivors = (STYLE_HANDLER_MAP[oldStyleName] ?? []).filter(
-        (h) => !handlersToRemove.has(h),
+      const emitters = (STYLE_HANDLER_MAP[oldStyleName] ?? []).filter(
+        (h) => !handlersToRemove.has(h) && emitsStyle(h, oldStyleName),
       );
 
-      if (survivors.length === 0) orphaned.add(oldStyleName);
+      if (emitters.length === 0) orphaned.add(oldStyleName);
     }
   }
 
-  if (orphaned.size === 0) return;
+  return orphaned;
+}
 
+/**
+ * Warn when replacing a handler takes unrelated style properties down with it.
+ *
+ * The orphaned names don't go dark: each falls back to an auto-generated CSS
+ * alias, so `hide: true` starts emitting a literal `hide: true` declaration.
+ * Silent wrongness, which is worth a warning.
+ */
+function warnAboutOrphanedStyles(
+  lookupStyles: string[],
+  orphaned: Set<string>,
+  options?: RegisterHandlerOptions,
+): void {
   console.warn(
     `[Tasty] Custom handler ${describeHandler(lookupStyles, options)} displaced ` +
       `built-in handlers that also handle: ${[...orphaned].sort().join(', ')}. ` +
@@ -439,8 +465,13 @@ export function registerHandler(
     }
   }
 
-  if (handlersToRemove.size > 0 && inDevMode()) {
-    warnAboutOrphanedStyles(lookupStyles, handlersToRemove, options);
+  const orphaned =
+    handlersToRemove.size > 0
+      ? findOrphanedStyles(lookupStyles, handlersToRemove)
+      : undefined;
+
+  if (orphaned?.size && inDevMode()) {
+    warnAboutOrphanedStyles(lookupStyles, orphaned, options);
   }
 
   // Remove conflicting handlers from ALL their lookup styles
@@ -464,6 +495,18 @@ export function registerHandler(
   // Register the new handler under its lookup styles
   for (const styleName of lookupStyles) {
     addStyleHandler(styleName, handler);
+  }
+
+  // An orphaned name with no handler left gets its auto-generated alias from
+  // the pipeline. One left only with handlers that read it (`overflow` with
+  // `scrollbar`) never would, and its plain value would vanish: register the
+  // alias here. Runs in production too: this is a correctness fix.
+  if (orphaned) {
+    for (const styleName of orphaned) {
+      if (STYLE_HANDLER_MAP[styleName]) {
+        addStyleHandler(styleName, createStyle(styleName));
+      }
+    }
   }
 }
 

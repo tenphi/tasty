@@ -150,12 +150,13 @@ The shared groups worth knowing:
 | `fill`                    | `backgroundColor`, `image`, `backgroundImage`, `backgroundPosition`, `backgroundSize`, `backgroundRepeat`, `backgroundAttachment`, `backgroundOrigin`, `backgroundClip`, `background` |
 | `display`                 | `hide`, `whiteSpace`, `textOverflow`, `overflow`, `flow`, `gap`                                                                                                                       |
 | `flow`                    | `gap`                                                                                                                                                                                 |
+| `overflow`                | `display`, `hide`, `whiteSpace`, `textOverflow`, `scrollbar`                                                                                                                          |
 | `preset`                  | `font`, `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `lineHeight`, `letterSpacing`, `textTransform`                                                                           |
 | `padding` / `margin`      | their `Top`/`Right`/`Bottom`/`Left` longhands (`paddingTop`, `marginLeft`, …)                                                                                                         |
 | `inset`                   | `top`, `right`, `bottom`, `left`                                                                                                                                                      |
 | `width` / `height`        | `minWidth`/`maxWidth`, `minHeight`/`maxHeight`                                                                                                                                        |
 
-Replacing `display` also drops a plain `overflow` value, and the warning doesn't name it yet ([#520](https://github.com/tenphi/tasty/issues/520)).
+Some built-ins only read a name: `scrollbar` reads `overflow`, and `gap` and `flow` read `display`. They don't stand in for the handler you displaced, so after you replace `display`, a plain `overflow` falls back to its alias like the rest of the group, and the warning lists it.
 
 A multi-dep handler takes over every group its dependencies touch: `defineHandler(['display', 'flow', 'gap'], …)` takes over `display`, `flow`, and `gap` together, so it must emit `display` and `flex-flow` itself.
 

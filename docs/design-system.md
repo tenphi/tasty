@@ -377,6 +377,8 @@ Match the prop set to the component's role:
 
 Compound components have inner parts — a card has a title, content, and footer; a dialog has a header, body, and actions. Tasty models these as sub-elements.
 
+That fits simple parts. A part with its own interactive states and many styles, such as an input box or a button, or one that renders in a portal, such as a popover, is its own component with a `<part>Styles` prop: see [Methodology — Sub-element or its own component](methodology.md#sub-element-or-its-own-component).
+
 ```tsx
 const Card = tasty({
   styles: {

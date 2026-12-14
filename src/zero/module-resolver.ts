@@ -513,8 +513,10 @@ function resolveWithMapping(
       for (const target of targets) {
         if (typeof target !== 'string') continue;
 
+        // TypeScript allows one `*` per target; replacing every one keeps
+        // that result, as `exports` patterns do.
         const file = resolveFile(
-          path.resolve(mapping.pathsBase, target.replace('*', match.star)),
+          path.resolve(mapping.pathsBase, target.replaceAll('*', match.star)),
         );
 
         if (file) return file;

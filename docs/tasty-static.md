@@ -103,6 +103,8 @@ const primaryButton = tastyStatic(button, {
 });
 ```
 
+The base can come from another file: the plugin follows its import and reads that file (see [Extending a base from another file](#extending-a-base-from-another-file)).
+
 ### tastyStatic(selector, styles)
 
 Generates global styles for a CSS selector. The call is removed from the bundle after transformation.
@@ -182,6 +184,7 @@ module.exports = {
 | `config`                   | `TastyZeroConfig \| () => TastyZeroConfig`       | `{}`          | Inline config object or factory function. Takes precedence over `configFile`.                                                                                                                    |
 | `configDeps`               | `string[]`                                       | `[]`          | Absolute file paths that affect config (for cache invalidation)                                                                                                                                  |
 | `injectImport`             | `boolean`                                        | `true`        | Replace `@tenphi/tasty/static` imports with an import of the generated CSS file. Set to `false` to manage CSS imports manually.                                                                  |
+| `resolve`                  | `(source, importer) => string \| null`           | —             | Maps an import of a base from another file to its path, for aliases the plugin can't follow. See [Extending a base from another file](#extending-a-base-from-another-file).                      |
 | `config.states`            | `Record<string, string>`                         | `{}`          | Predefined state aliases (e.g. `{ '@mobile': '@media(w < 768px)' }`)                                                                                                                             |
 | `config.devMode`           | `boolean`                                        | `false`       | Add source comments to CSS                                                                                                                                                                       |
 | `config.tokens`            | `ConfigTokens`                                   | —             | Design tokens injected as CSS custom properties on `:root`. Values are parsed through the Tasty DSL. Supports state maps for responsive/themed tokens.                                           |
@@ -287,6 +290,8 @@ export default withTastyZero({
 | `configFile` | `string`             | —                    | Path to a TS/JS module that default-exports `TastyZeroConfig`. Recommended for Turbopack compatibility. |
 | `config`     | `TastyZeroConfig`    | —                    | Inline config object. For static configs that don't change during dev.                                  |
 | `configDeps` | `string[]`           | `[]`                 | Extra files the config depends on (for cache invalidation)                                              |
+
+Imports of a base from another file follow the `paths` in your `tsconfig.json` or `jsconfig.json`, the aliases Next.js itself reads, so `@/` imports need no extra setup (see [Extending a base from another file](#extending-a-base-from-another-file)).
 
 ### Turbopack Support
 
@@ -619,6 +624,54 @@ const dangerButton = tastyStatic(button, {
   color: '#white',
 });
 ```
+
+### Extending a base from another file
+
+Import a base and extend it like one defined in the same file:
+
+```tsx
+// components/button.ts
+export const button = tastyStatic({
+  padding: '2x 4x',
+  fill: '#gray.20',
+});
+
+// pages/checkout.ts
+import { button as baseButton } from '../components/button';
+
+const payButton = tastyStatic(baseButton, { fill: '#purple' });
+```
+
+The plugin finds the base through its import, not by its name, so the result is the same whatever order the bundler transforms the files in. When the file that defines the base hasn't been transformed yet, the plugin reads it from disk and evaluates its `tastyStatic()` call.
+
+**Imports it follows:**
+
+- Named, default and namespace imports (`tastyStatic(ui.button, …)`), under any local name
+- Re-exports: `export { button } from './button'`, `export * from './button'` (barrel files), and `export * as ui from './ui'`
+- Relative paths, with or without an extension; a `.js` path also finds the `.ts` file
+- `paths` and `baseUrl` of the nearest `tsconfig.json` or `jsconfig.json`, including the configs it `extends` and, for a solution-style config, the ones it lists in `references`
+- `#` imports from the nearest `package.json` `imports`
+- Packages in `node_modules`, workspace packages included, through `exports` (or `module`, `main`)
+
+**What a base can be:** a `tastyStatic(styles)` or `tastyStatic(base, styles)` call, or a `StaticStyle` the plugin already compiled, such as one a package ships in its build (file or inject mode). Its styles must be static literals, as in any `tastyStatic()` call.
+
+**Other aliases**, such as a Vite `resolve.alias` or a webpack alias with no matching tsconfig `paths`, need the plugin's [`resolve` option](#plugin-options). It's asked before the built-in resolution:
+
+```ts
+import path from 'node:path';
+
+const tastyOptions = {
+  output: 'src/tasty.css',
+  resolve: (source: string) =>
+    source.startsWith('~/')
+      ? path.resolve('src', source.slice(2))
+      : null,
+};
+```
+
+When the plugin can't resolve an import, can't find the export, or finds something other than a `StaticStyle`, the build fails with an error that names the file and line. It never falls back to a style with the same name somewhere else.
+
+**Cached transforms:** bundlers cache each file's transform in dev mode, and some keep it between builds (webpack's filesystem cache, babel-loader's `cacheDirectory`, Turbopack's cache). Babel can't tell them that a file depends on the module its base comes from. So after you edit a base, files in other modules that extend it keep the old styles until they're transformed again: save them, or restart the dev server or clear the cache.
 
 ---
 

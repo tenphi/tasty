@@ -98,6 +98,8 @@ A sub-element is for a simple part that follows the root's states: a label, an i
 
 This keeps customization cheap. All sub-elements of a component share one style chunk, so an extension that changes one sub-element emits the rules of every sub-element again, under a new class. A component's own styles are split into chunks by property group, so an extension emits only the chunks it changes.
 
+Sub-elements share one chunk by design. Each chunk is one more class on the root, with its own cache key, cache lookup and injection on every render. A chunk per sub-element would emit only the sub-element that changed, but the root would carry a class per styled sub-element, and every render would pay for them. In a prototype, rendering styles that were already cached got 18–30% slower with 4 to 8 sub-elements; only the first render of a new variant got faster. Components render the same styles far more often than they meet new ones, so the split is left to you: a part that gets customized on its own becomes its own component, with its own chunks.
+
 Take the part's styles as a `<part>Styles` prop and pass it to the part. `tasty(Component, …)` merges every option whose name ends in `Styles` with the instance's value, as it merges `styles`:
 
 ```tsx
@@ -163,6 +165,8 @@ const PillTextField = tasty(TextField, {
 ```
 
 A part that is its own component no longer sees the root's states. When one of its styles depends on a root state, such as `disabled`, pass that state to it as `mods`.
+
+The linter agrees: `tasty/no-styles-prop` (from `@tenphi/eslint-plugin-tasty` 1.23) allows a component to pass on a `styles` or `*Styles` prop it received, as `TextField` passes `inputBoxStyles` to `InputBox`.
 
 ---
 
@@ -563,6 +567,16 @@ const Span = tasty({
 ```
 
 The wrapped component only needs to forward `className` (and ideally `style` and `ref`) to its underlying DOM node. Tasty-specific props (`qa`, `qaVal`, `mods`, `tokens`, `isDisabled`, `isHidden`, `isChecked`, and any `styleProps`/`modProps`/`tokenProps` you declared) are consumed by the wrapper and converted to `data-*` attributes or CSS custom properties — they never leak to the DOM.
+
+#### Why there is no `className` fallback
+
+`tasty(Component, …)` with a component that doesn't take `styles`, such as React Aria's `Group`, renders it without the styles, and nothing warns. That is by design: the wrapper can't fix it by rendering a class name instead.
+
+- **An extension is a merge.** `tasty(Card, { styles })` merges its styles into `Card`'s, with [extend and replace modes](#extend-mode-vs-replace-mode), `@inherit` and `null` tombstones. `Card` then renders the result in one pass, as rules whose states exclude each other. A class name can only add rules on top: it can't replace a state map or remove a style.
+- **Two sets of classes on one element conflict.** Every Tasty rule has the same specificity, because states sit inside `:where()`: `.t1.t1:where(:hover)` weighs as much as `.t2.t2`. Between the base's classes and an extension's, the rule that comes later in the stylesheet wins. That depends on which class the page inserted first, not on which one is the extension.
+- **The wrapper can't tell the two kinds of component apart.** A component of yours that passes `styles` to its root (see [Make your component extendable](#make-your-component-extendable)) is a plain function, like a third-party one. A fallback to a class name, or a warning, would treat both alike and break or flag the one that works.
+
+A component that renders Tasty's classes, `data-*` attributes and custom properties on a component that has no Tasty styles of its own is `tasty({ as: Component })`, so use that.
 
 ### When to use styleProps vs wrapping
 

@@ -41,9 +41,10 @@ import { checkRequestScope } from './rsc-cache';
 import type { StyleValue, StyleValueStateMap } from './utils/styles';
 
 /**
- * Set the data attribute of one is* prop. For a DOM tag, also turn the prop
- * into its HTML attribute; a component keeps the prop under its own name,
- * because React Aria Components read `isDisabled`, not `disabled`. When both
+ * Set the HTML attribute and the data attribute of one is* prop. A DOM tag
+ * gets only the HTML attribute; a component also keeps the prop under its
+ * own name, because React Aria Components read `isDisabled`, not `disabled`,
+ * while components written for older versions read `disabled`. When both
  * forms are set, the is* prop wins.
  */
 function handleIsProperty(
@@ -58,10 +59,8 @@ function handleIsProperty(
   const isValue = props[isProperty];
   const value = isValue !== undefined ? isValue : props[targetAttribute];
 
-  if (isProperty in props && !isComponent) {
-    if (isValue !== undefined) props[targetAttribute] = isValue;
-    delete props[isProperty];
-  }
+  if (isValue !== undefined) props[targetAttribute] = isValue;
+  if (!isComponent) delete props[isProperty];
 
   if (!(dataAttribute in props) && value) {
     props[dataAttribute] = '';

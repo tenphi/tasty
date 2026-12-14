@@ -680,7 +680,7 @@ describe('tasty() API', () => {
       received = {};
     });
 
-    it('passes isDisabled, isHidden and isChecked on under their own names', () => {
+    it('passes isDisabled, isHidden and isChecked on under both names', () => {
       const Styled = tasty({ as: Toggle, styles: { fill: '#purple' } });
 
       render(<Styled isDisabled isHidden isChecked />);
@@ -689,13 +689,13 @@ describe('tasty() API', () => {
         isDisabled: true,
         isHidden: true,
         isChecked: true,
+        disabled: true,
+        hidden: true,
+        checked: true,
         'data-disabled': '',
         'data-hidden': '',
         'data-checked': '',
       });
-      expect(received).not.toHaveProperty('disabled');
-      expect(received).not.toHaveProperty('hidden');
-      expect(received).not.toHaveProperty('checked');
     });
 
     it('lets the component disable itself', () => {
@@ -715,9 +715,23 @@ describe('tasty() API', () => {
 
       expect(received).toMatchObject({
         isDisabled: true,
+        disabled: true,
         'data-disabled': '',
       });
-      expect(received).not.toHaveProperty('disabled');
+    });
+
+    it('keeps working for a component that reads `disabled`, as older versions passed it', () => {
+      // Written for Tasty 3.22 and older, which passed only `disabled`.
+      function Mapped({ disabled, ...props }: ToggleProps) {
+        return <Toggle {...props} isDisabled={disabled} />;
+      }
+      const Styled = tasty({ as: Mapped });
+
+      const { getByTestId } = render(<Styled isDisabled />);
+
+      const button = getByTestId('toggle') as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button).toHaveAttribute('data-disabled', '');
     });
 
     it('keeps `disabled` for a component that takes it', () => {
@@ -729,12 +743,12 @@ describe('tasty() API', () => {
       expect(received).not.toHaveProperty('isDisabled');
     });
 
-    it('lets isDisabled={false} decide the data attribute over `disabled`', () => {
+    it('lets isDisabled={false} win over `disabled`', () => {
       const Styled = tasty({ as: Toggle });
 
       render(<Styled disabled isDisabled={false} />);
 
-      expect(received).toMatchObject({ disabled: true, isDisabled: false });
+      expect(received).toMatchObject({ disabled: false, isDisabled: false });
       expect(received).not.toHaveProperty('data-disabled');
     });
 

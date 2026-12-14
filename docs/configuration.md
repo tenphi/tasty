@@ -2,7 +2,11 @@
 
 Tasty works without upfront configuration. Use `configure()` when your app or design system is ready to define shared tokens, state aliases, units, recipes, presets, or extension points.
 
-Call it **before any styles are generated** (before first render). For a guided setup, see [Getting Started](getting-started.md). For the higher-level docs map, see the [Docs Hub](README.md).
+Call it **before any styles are generated** — at module scope in your entry file, or in a design-system module every component imports. Once any style has been generated, the configuration is locked: `configure()` warns and does nothing. `resetConfig()` reopens it, but it exists for tests.
+
+Repeated `configure()` calls merge. Each call adds to what earlier calls registered, key by key, in every registry (`states`, `units`, `functions`, `handlers`, `propHandlers`, `baseStyleProps`, `tokens`, `replaceTokens`, `recipes`, `keyframes`, `properties`, `fontFaces`, `counterStyles`); `globalStyles` merges per selector. A later value for the same key wins.
+
+For a guided setup, see [Getting Started](getting-started.md). To package configuration as a plugin, see [Plugins](plugins.md). For the higher-level docs map, see the [Docs Hub](README.md).
 
 ```jsx
 import { configure } from '@tenphi/tasty';
@@ -26,21 +30,8 @@ configure({
     gu: '4px', // `2gu` → `8px`
     cols: (n) => `calc(${n} * var(--col-width))`, // function-based unit
   },
-
-  // Custom functions — a single map for both flavors, discriminated by value type:
-  functions: {
-    // Bare key + function value → parse-time function, called as `double(...)`
-    double: (groups) => {
-      const value = parseFloat(groups[0]?.output || '0');
-      return `${value * 2}px`;
-    },
-    // `$$name` key + object value → declarative CSS @function, called as `$$negative(...)`
-    $$negative: { args: ['$value'], result: '(-1 * $value)' },
-  },
 });
 ```
-
-These docs use `data-schema="dark"` in examples. If your app already standardizes on a different attribute such as `data-theme`, keep the same pattern and swap the attribute name consistently everywhere you define root-state aliases.
 
 ---
 
@@ -52,17 +43,17 @@ These docs use `data-schema="dark"` in examples. If your app already standardize
 | `maxRulesPerSheet`   | `number`                                         | `8192`                                                                               | Maximum rules per injected stylesheet                                                                                                                                                                                                                                                                                                   |
 | `forceTextInjection` | `boolean`                                        | `false` (`true` in test environments only while `configure()` has never been called) | Force text-node CSS injection instead of constructable stylesheets. Set it explicitly in test setup                                                                                                                                                                                                                                     |
 | `devMode`            | `boolean`                                        | auto                                                                                 | Enable development-mode features: performance metrics and debug info. Does not turn on dev warnings; those follow `NODE_ENV` (or `localStorage.TASTY_DEBUG = 'true'` in a browser)                                                                                                                                                      |
-| `states`             | `Record<string, string>`                         | -                                                                                    | Global state aliases for advanced state mapping                                                                                                                                                                                                                                                                                         |
+| `states`             | `Record<string, string>`                         | -                                                                                    | Global state aliases for advanced state mapping. See [Style Mapping](dsl.md#style-mapping)                                                                                                                                                                                                                                              |
 | `parserCacheSize`    | `number`                                         | `1000`                                                                               | Parser LRU cache size                                                                                                                                                                                                                                                                                                                   |
 | `units`              | `Record<string, string \| UnitHandler>`          | Built-in                                                                             | Custom units (merged with built-in). See [built-in units](dsl.md#built-in-units)                                                                                                                                                                                                                                                        |
 | `functions`          | `Record<string, FunctionDefinition \| Function>` | -                                                                                    | Custom functions (merged). Bare keys → parse functions; `$$name` keys → declarative CSS `@function` definitions                                                                                                                                                                                                                         |
-| `handlers`           | `Record<string, StyleHandlerDefinition>`         | Built-in                                                                             | Custom style handlers (replace built-in). See [Custom Style Handlers](#custom-style-handlers)                                                                                                                                                                                                                                           |
-| `propHandlers`       | `Record<string, PropHandlerDefinition>`          | -                                                                                    | Props middleware for every component — props in, props out. See [Props Middleware](#props-middleware)                                                                                                                                                                                                                                   |
-| `baseStyleProps`     | `readonly string[]`                              | -                                                                                    | Style names exposed as props on **every** component. See [Base Style Props](#base-style-props)                                                                                                                                                                                                                                          |
+| `handlers`           | `Record<string, StyleHandlerDefinition>`         | Built-in                                                                             | Custom style handlers (replace built-in). See [Plugins → Custom style handlers](plugins.md#custom-style-handlers)                                                                                                                                                                                                                       |
+| `propHandlers`       | `Record<string, PropHandlerDefinition>`          | -                                                                                    | Props middleware for every component — props in, props out. See [Plugins → Props middleware](plugins.md#props-middleware)                                                                                                                                                                                                               |
+| `baseStyleProps`     | `readonly string[]`                              | -                                                                                    | Style names exposed as props on **every** component. See [Plugins → Base style props](plugins.md#base-style-props)                                                                                                                                                                                                                      |
 | `tokens`             | `Record<string, value \| stateMap>`              | -                                                                                    | Design tokens injected as `:root` CSS custom properties                                                                                                                                                                                                                                                                                 |
 | `replaceTokens`      | `Record<string, string \| number \| boolean>`    | `{ '#clear': 'transparent' }`                                                        | Parse-time token substitution (inline replacement). `boolean` is allowed for `#` color tokens                                                                                                                                                                                                                                           |
-| `keyframes`          | `Record<string, KeyframesSteps>`                 | -                                                                                    | Global keyframes for animations                                                                                                                                                                                                                                                                                                         |
-| `properties`         | `Record<string, PropertyDefinition>`             | -                                                                                    | Global CSS @property definitions                                                                                                                                                                                                                                                                                                        |
+| `keyframes`          | `Record<string, KeyframesSteps>`                 | -                                                                                    | Global keyframes for animations. See [Keyframes](dsl.md#keyframes)                                                                                                                                                                                                                                                                      |
+| `properties`         | `Record<string, PropertyDefinition>`             | -                                                                                    | Global CSS @property definitions. See [Auto Property Types](#auto-property-types)                                                                                                                                                                                                                                                       |
 | `fontFaces`          | `Record<string, FontFaceInput>`                  | -                                                                                    | Global @font-face definitions                                                                                                                                                                                                                                                                                                           |
 | `counterStyles`      | `Record<string, CounterStyleDescriptors>`        | -                                                                                    | Global @counter-style definitions                                                                                                                                                                                                                                                                                                       |
 | `polyfills`          | `{ functions?: boolean }`                        | `{}`                                                                                 | Opt-in polyfills for not-yet-baseline features. `functions: true` inlines `@function` calls into plain CSS at parse time                                                                                                                                                                                                                |
@@ -277,8 +268,8 @@ background: var(--brand-color);
 
 The replacement is strictly more capable — the companion could only be
 decomposed for a color the engine could evaluate at build time, while
-`color-mix()` works on every `<color>`, including a `color-mix()`, a
-`light-dark()`, and a variable Tasty never defined. It is also what
+`color-mix()` works on every `<color>` (see
+[Color Tokens & Opacity](dsl.md#color-tokens--opacity)). It is also what
 `#brand.5` emits.
 
 ---
@@ -348,10 +339,8 @@ configure({
 });
 ```
 
-- `$name` keys become `--name` CSS custom properties
-- `#name` keys become `--name-color` custom properties
-- Tokens do not change units: `2x` stays `16px` whatever `$gap` is. To drive a unit from a token, point the unit at it: `units: { x: 'var(--gap)' }` makes `2x` compile to `calc(2 * var(--gap))`
-- Names keep their case, since CSS custom properties are case-sensitive: `$myVar` is `--myVar` and is referenced as `$myVar`. A leading capital is not supported and folds — `$Foo` and `#Purple` become `--foo` and `--purple-color` — so start names lowercase. Kebab-case (`$my-var`) remains the convention.
+- `$name` keys become `--name` CSS custom properties, and `#name` keys become `--name-color`. Names keep their case; see [Custom Property](dsl.md#custom-property).
+- Tokens do not change units: `2x` stays `16px` whatever `$gap` is. To drive a unit from a token, see [Built-in Units](dsl.md#built-in-units).
 
 Tokens are emitted by the client injector, by the SSR collector (`TastyRegistry`, `tastyIntegration()`, `runWithCollector()`), by the `withTastyNext()` shared stylesheet, and by the Babel plugin. The inline React Server Component path without a collector does not emit them — see [Server-Side Rendering](ssr.md).
 
@@ -359,60 +348,33 @@ Tokens are emitted by the client injector, by the SSR collector (`TastyRegistry`
 
 ## Replace Tokens (Parse-Time Substitution)
 
-Replace tokens are **substituted inline at parse time** — they are baked into the generated CSS, not resolved via CSS custom properties at runtime. This makes them ideal for value aliases and shorthand references.
-
-Use `$name` for value tokens and `#name` for color token aliases:
+`replaceTokens` defines `$name` value aliases and `#name` color aliases. The parser substitutes them inline, so they are baked into the generated CSS instead of being read from custom properties at runtime:
 
 ```jsx
 configure({
   replaceTokens: {
-    $spacing: '2x',
     '$card-padding': '4x',
     '#accent': '#purple',
-    '#surface-hover': '#gray.05',
   },
 });
 ```
 
-When a component uses `padding: '$card-padding'`, the parser replaces it with `'4x'` before generating CSS. When a component uses `fill: '#accent'`, it is replaced with `'#purple'`, which in turn resolves to `var(--purple-color)`.
+The default is `{ '#clear': 'transparent' }`. It is available without calling `configure()`, it survives `resetConfig()`, and an explicit `replaceTokens['#clear']` entry overrides it.
 
-Tasty includes `'#clear': 'transparent'` as a default replace token, available
-without calling `configure()`. It survives `resetConfig()`, and explicit
-`replaceTokens` entries can override it. A replace token resolving to the literal
-`transparent` ignores numeric and custom-property opacity suffixes:
-`#clear`, `#clear.5`, and `#clear.$opacity` all emit `transparent`.
-
-`#clear` no longer reads `--clear-color`, and Tasty no longer registers that
-property by default. If you previously customized `#clear` through `tokens`,
-local token definitions, or CSS, use a different color token or explicitly
-override `replaceTokens['#clear']` instead.
-
-See [Replace Tokens](dsl.md#replace-tokens) in the Style DSL reference.
+How substitution works and how opacity suffixes apply: [Replace Tokens](dsl.md#replace-tokens) and [`#clear` is transparent](dsl.md#clear-is-transparent) in the Style DSL reference.
 
 ---
 
 ## Font Face
 
-Register custom fonts globally so every component can reference them by family name. Values are descriptor objects or arrays (for multiple weights/styles). Rules are injected eagerly when styles are first generated.
+`fontFaces` registers fonts for the whole app, so every component can reference them by family name. Keys are family names; values are descriptor objects, or arrays of them for several weights or styles. The rules are injected eagerly when styles are first generated.
 
 ```ts
 configure({
   fontFaces: {
-    'Brand Sans': [
-      {
-        src: 'url("/fonts/brand-regular.woff2") format("woff2")',
-        fontWeight: 400,
-        fontDisplay: 'swap',
-      },
-      {
-        src: 'url("/fonts/brand-bold.woff2") format("woff2")',
-        fontWeight: 700,
-        fontDisplay: 'swap',
-      },
-    ],
-    Icons: {
-      src: 'url("/fonts/icons.woff2") format("woff2")',
-      fontDisplay: 'block',
+    'Brand Sans': {
+      src: 'url("/fonts/brand-sans.woff2") format("woff2")',
+      fontDisplay: 'swap',
     },
   },
 });
@@ -420,33 +382,25 @@ configure({
 
 Now any component can use `font: '"Brand Sans", sans-serif'` and the browser will already have the `@font-face` rules in the stylesheet.
 
-See [Font Face (`@font-face`)](dsl.md#font-face-font-face) for inline usage inside component styles and the full list of supported descriptors.
+See [Font Face (`@font-face`)](dsl.md#font-face-font-face) for arrays of weights, inline usage inside component styles, and the supported descriptors.
 
 ---
 
 ## Counter Style
 
-Define custom list-marker algorithms globally. Rules are injected eagerly when styles are first generated.
+`counterStyles` defines custom list-marker algorithms for the whole app. Keys are counter-style names; values are descriptor objects. The rules are injected eagerly when styles are first generated.
 
 ```ts
 configure({
   counterStyles: {
-    thumbs: {
-      system: 'cyclic',
-      symbols: '"👍"',
-      suffix: '" "',
-    },
-    'lower-roman-parens': {
-      system: 'extends lower-roman',
-      suffix: '") "',
-    },
+    thumbs: { system: 'cyclic', symbols: '"👍"', suffix: '" "' },
   },
 });
 ```
 
 Components can then reference `listStyleType: 'thumbs'` directly.
 
-See [Counter Style (`@counter-style`)](dsl.md#counter-style-counter-style) for inline usage inside component styles and the full list of supported descriptors.
+See [Counter Style (`@counter-style`)](dsl.md#counter-style-counter-style) for inline usage inside component styles and the supported descriptors.
 
 ---
 
@@ -465,12 +419,6 @@ configure({
 
     // CSS @function — `$$` key, object value
     $$negative: { args: ['$value'], result: '(-1 * $value)' },
-    $$shadow: {
-      args: { '$shadow-color': { syntax: '<color>', default: 'inherit' } },
-      returns: '<color>',
-      $offset: '2px',
-      result: '$offset $offset ($shadow-color, black)',
-    },
   },
 });
 ```
@@ -479,7 +427,7 @@ Components then invoke parse functions as `double(...)` and CSS functions with t
 
 > A key whose prefix doesn't match its value type (an object under a bare key, or a function under a `$$` key) is **ignored with a dev-mode warning**.
 
-See [Functions (`@function`)](dsl.md#functions-function) for inline usage inside component styles, the full descriptor shape, and token conventions. `@function` is an experimental CSS feature — unsupported browsers safely ignore the native rule (see the polyfill below).
+See [Functions (`@function`)](dsl.md#functions-function) for the descriptor shape (typed parameters, return type, local variables), token conventions, inline usage inside component styles, and browser support; see [Polyfills](#polyfills) to inline the calls for browsers without `@function`.
 
 ### Custom color functions
 
@@ -567,21 +515,7 @@ configure({
 
 Recipe values are flat tasty styles (no sub-element keys). They may contain base styles, tokens, local states, `@keyframes`, and `@property`.
 
-**Recipes cannot reference other recipes.** A `recipe` key inside a configured recipe's value is not recursively resolved:
-
-```jsx
-// Unsupported: applying 'elevatedCard' does not expand 'card elevated'.
-configure({
-  recipes: {
-    elevatedCard: {
-      recipe: 'card elevated',
-      padding: '6x',
-    },
-  },
-});
-```
-
-Instead, compose the names where you apply the styles: `styles: { recipe: 'card elevated', padding: '6x' }`. Recipe references are resolved on the component root and independently inside each sub-element's styles (for example, `styles: { Panel: { recipe: 'card elevated' } }`). This sub-element support does not allow one recipe definition to inherit another. Tasty warns in development when a recipe definition contains a `recipe` key.
+**Recipes cannot reference other recipes.** A `recipe` key inside a recipe definition is not expanded, so one definition can't inherit another, and Tasty warns in development. Compose the names where you apply the styles instead: `styles: { recipe: 'card elevated', padding: '6x' }`, not an `elevatedCard` recipe whose value holds `recipe: 'card elevated'`.
 
 For how to apply, compose, and override recipes in components, see [Recipes](dsl.md#recipes) in the Style DSL reference.
 
@@ -596,33 +530,15 @@ configure({
   presets: {
     h1: { fontSize: '32px', lineHeight: '1.2', fontWeight: '700' },
     t2: { fontSize: '16px', lineHeight: '1.5', fontWeight: '400' },
-    tag: {
-      fontSize: '10px',
-      lineHeight: '1.4',
-      letterSpacing: '0.04em',
-      fontWeight: '600',
-    },
   },
 });
 ```
 
-Each preset generates `$name-font-size`, `$name-line-height`, `$name-letter-spacing`, `$name-font-weight`, and optional `$name-bold-font-weight`, `$name-icon-size`, `$name-text-transform`, `$name-font-family`, `$name-font-style` tokens.
-
-Preset values support state maps for responsive or theme-aware typography:
-
-```jsx
-configure({
-  presets: {
-    t2: {
-      fontSize: '16px',
-      lineHeight: '1.5',
-      fontWeight: { '': '400', '@dark': '300' },
-    },
-  },
-});
-```
+Each preset generates `$name-font-size`, `$name-line-height`, `$name-letter-spacing`, `$name-font-weight`, and optional `$name-bold-font-weight`, `$name-icon-size`, `$name-text-transform`, `$name-font-family`, `$name-font-style` tokens. Preset values can be state maps.
 
 The generated tokens are merged **under** explicit `tokens` — if both `presets` and `tokens` define `$t2-font-weight`, the `tokens` value wins. Plugins can also provide `presets`; plugin presets are merged first, then config presets, then explicit tokens on top.
+
+Which fields a preset needs, the `default` preset the others fall back to, and the names a preset can't take: [Typography → Define presets](typography.md#2-define-presets).
 
 ---
 
@@ -655,32 +571,11 @@ Global styles are automatically emitted in all delivery modes: client rendering,
 
 ## Auto Property Types
 
-CSS cannot transition or animate custom properties unless their type is declared via [`@property`](https://developer.mozilla.org/en-US/docs/Web/CSS/@property). Tasty handles this automatically — when a custom property is assigned a concrete value (e.g. `'$scale': 1`, `'$gap': '10px'`, `'#accent': 'purple'`), the type is inferred and a `@property` rule is registered.
+With `autoPropertyTypes` on (the default), a custom property assigned a concrete value gets its type inferred and a `@property` rule registered, so it can transition and animate. What is inferred, and when to declare a property yourself: [Properties (`@property`)](dsl.md#properties-property).
 
-This works across all declaration contexts: component styles, `@keyframes`, global config, and build-time extraction with the Babel plugin. It also resolves `var()` chains — if `$a` references `var(--b)`, the type propagates once `--b` is resolved.
-
-Supported types:
-
-| Detection                              | Inferred syntax |
-| -------------------------------------- | --------------- |
-| `1`, `0.5`, `-3` (bare numbers)        | `<number>`      |
-| `10px`, `2rem`, `100vw` (length units) | `<length>`      |
-| `50%`                                  | `<percentage>`  |
-| `45deg`, `0.5turn` (angle units)       | `<angle>`       |
-| `300ms`, `1s` (time units)             | `<time>`        |
-| `#name` tokens (by naming convention)  | `<color>`       |
-
-Auto-inferred properties use `inherits: true` (the CSS default). Use explicit `@property` when you need different settings:
+`properties` registers `@property` rules for the whole app, with the same keys and definitions as the `@property` key in styles:
 
 ```jsx
-// In component styles
-styles: {
-  '@property': {
-    '$scale': { syntax: '<number>', inherits: false, initialValue: 1 },
-  },
-}
-
-// Or globally
 configure({
   properties: {
     '$scale': { syntax: '<number>', inherits: false, initialValue: 1 },
@@ -698,149 +593,13 @@ configure({ autoPropertyTypes: false });
 
 ## Custom Style Handlers
 
-Override or extend the built-in style property handlers. A handler definition can take three forms:
-
-| Form          | Syntax                             | Description                                                     |
-| ------------- | ---------------------------------- | --------------------------------------------------------------- |
-| Function only | `handler`                          | Triggered by its key name; receives only that property          |
-| Single dep    | `['styleName', handler]`           | Triggered by the specified style property                       |
-| Multi dep     | `[['dep1', 'dep2', ...], handler]` | Triggered by any of the listed properties; receives all of them |
-
-The multi-dep form is useful when output depends on several style properties together (e.g., `gap` needs to know `display` and `flow` to decide the CSS strategy). A handler whose dependencies include a built-in style takes over that style's whole group — see [Replacing a built-in handler](#replacing-a-built-in-handler). Use `defineHandler` for it and the dependency types are inferred from the dependency list, so a typo in the destructure is a type error instead of a silent `undefined`.
-
-```jsx
-import {
-  configure,
-  defineHandler,
-  parseColor,
-  parseStyle,
-  styleHandlers,
-} from '@tenphi/tasty';
-
-configure({
-  handlers: {
-    // Function only — new single-prop handler
-    elevation: ({ elevation }) => {
-      const level = parseInt(elevation) || 1;
-      return {
-        'box-shadow': `0 ${level * 2}px ${level * 4}px rgba(0,0,0,0.1)`,
-        'z-index': String(level * 100),
-      };
-    },
-
-    // Overriding a built-in: declare every style the built-in handled and pass
-    // them all through, or the ones you leave out stop working (see below).
-    fill: defineHandler(
-      [
-        'fill',
-        'backgroundColor',
-        'image',
-        'backgroundImage',
-        'backgroundPosition',
-        'backgroundSize',
-        'backgroundRepeat',
-        'backgroundAttachment',
-        'backgroundOrigin',
-        'backgroundClip',
-        'background',
-      ],
-      (props) => {
-        if (
-          typeof props.fill === 'string' &&
-          props.fill.startsWith('gradient:')
-        ) {
-          return { background: props.fill.slice(9) };
-        }
-        return styleHandlers.fill(props);
-      },
-    ),
-
-    // Multi dep — triggered by either name, receives both
-    stripe: defineHandler(
-      ['stripe', 'stripeColor'],
-      ({ stripe, stripeColor }) => {
-        if (!stripe) return;
-        const width = parseStyle(String(stripe)).output;
-        const color = stripeColor
-          ? parseColor(String(stripeColor)).color
-          : 'currentcolor';
-        return { 'border-left': `${width} solid ${color}` };
-      },
-    ),
-  },
-});
-```
-
-### Return shape
-
-A handler returns a `CSSMap`, an array of them, or nothing:
-
-- Keys are **kebab-case** CSS property names (`'background-color'`, not `backgroundColor`) or `--custom-property` names. A camelCase key warns in development and is emitted verbatim, which the browser ignores.
-- Values are stringified, so numbers are fine (`{ '-webkit-line-clamp': 3 }`).
-- An array value emits one declaration per entry, in order, so the browser keeps the last one it supports: `{ width: ['-webkit-fill-available', '-moz-available', 'stretch'] }` emits three `width` declarations.
-- The reserved `$` key is a **selector suffix**: `{ $: '& > *:not(:last-child)', 'margin-right': gap }` applies the declarations to a nested selector. It accepts an array to fan out over several.
-- Return an array of maps to emit several declaration sets, each with its own `$`.
-
-Values arrive **state-resolved but unparsed** — the raw authored DSL string (`'2x'`, `'#purple.5'`, `true`, `4`). Call the exported `parseStyle()` / `parseColor()` yourself; nothing parses them for you.
-
-### Replacing a built-in handler
-
-Built-in handlers are shared across several style names. Registering a handler for one of those names unregisters the built-in from **all** of them, and the displaced names then fall back to auto-generated CSS aliases — so `hide: true` starts emitting a literal `hide: true` declaration. A development-mode warning lists exactly what was displaced.
-
-The shared groups worth knowing:
-
-| Registering a handler for | Also takes over                                                                                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fill`                    | `backgroundColor`, `image`, `backgroundImage`, `backgroundPosition`, `backgroundSize`, `backgroundRepeat`, `backgroundAttachment`, `backgroundOrigin`, `backgroundClip`, `background` |
-| `display`                 | `hide`, `whiteSpace`, `textOverflow`, `flow`, `gap`                                                                                                                                   |
-| `flow`                    | `gap`                                                                                                                                                                                 |
-| `preset`                  | `font`, `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `lineHeight`, `letterSpacing`, `textTransform`                                                                           |
-| `padding` / `margin`      | their `Top`/`Right`/`Bottom`/`Left` longhands (`paddingTop`, `marginLeft`, …)                                                                                                         |
-| `inset`                   | `top`, `right`, `bottom`, `left`                                                                                                                                                      |
-| `width` / `height`        | `minWidth`/`maxWidth`, `minHeight`/`maxHeight`                                                                                                                                        |
-
-A multi-dep handler takes over every group its dependencies touch: `defineHandler(['display', 'flow', 'gap'], …)` takes over `display`, `flow`, and `gap` together, so it must emit `display` and `flex-flow` itself.
-
-Either declare the whole group and delegate the rest to `styleHandlers.*`, or pick a name that isn't shared.
-
-### Chunk membership
-
-Tasty renders and caches CSS in independent chunks, and a chunk's cache key covers only its own style values. All of a handler's dependencies must therefore live in one chunk. Custom style names are pulled into their handler's chunk automatically at registration; a handler whose dependencies span two _built-in_ chunks (say `fill` and `padding`) warns, because it would be invoked once per chunk with a subset of its inputs.
-
-`configure({ handlers })` must run before the first render, like every other config option.
+`handlers` adds style properties or replaces built-in ones: a handler turns the style properties it declares into CSS declarations. The definition forms, the return shape, the built-in styles that share a handler, and chunk membership are in [Plugins → Custom style handlers](plugins.md#custom-style-handlers).
 
 ---
 
 ## Props Middleware
 
-`propHandlers` are middleware over a component's props — props in, props out. Where a style _handler_ turns a style property into CSS declarations, a prop handler turns a **component prop** into other props, including `styles`. It is the extension point for props whose value isn't a style value.
-
-```jsx
-import { configure, mergeStyles } from '@tenphi/tasty';
-
-configure({
-  propHandlers: {
-    glaze: (props) => {
-      const { glaze, ...rest } = props;
-      if (!glaze) return rest;
-
-      return { ...rest, styles: mergeStyles(glazeStyles(glaze), rest.styles) };
-    },
-  },
-});
-
-<Element glaze="purple" />;
-```
-
-The map key is the handler's name and, by default, the prop that triggers it, so an absent prop costs one property check rather than a call. A tuple overrides that: `['glaze', fn]`, `[['glaze', 'tint'], fn]`, or `['*', fn]` for unconditional.
-
-Handlers run at the very top of every component's render, before any prop is destructured, so one can rewrite `styles`, `mods`, `tokens`, `variant`, `as`, `element`, and `qa`. They run in registration order — plugins first, then direct config — each receiving the previous one's output.
-
-Handlers must be **pure** and must not mutate their input, and should memoize the styles they build per input value: style values are cached by object identity, so mutating one in place yields stale CSS, and a reference-stable object avoids re-serializing on every render.
-
-Injected styles occupy the `styles` slot, so they beat a component's own default styles and lose to a style prop at the call site. Prop handlers do not apply to sub-elements or to build-time `tastyStatic()`, which has no props.
-
-See [Plugins → Props middleware](plugins.md#props-middleware) for the full contract and a worked example.
+`propHandlers` are middleware over every component's props — props in, props out — for props whose value isn't a style value. The trigger, the order, the rules and the limits are in [Plugins → Props middleware](plugins.md#props-middleware).
 
 ---
 
@@ -850,13 +609,9 @@ See [Plugins → Props middleware](plugins.md#props-middleware) for the full con
 
 ```jsx
 configure({ baseStyleProps: ['radius', 'shadow'] });
-
-<Card radius="1r" shadow />;
 ```
 
-`configure()` may run after your components are defined — each factory resolves its prop list lazily.
-
-Each name costs one property check per render of every component, and the effect is app-global, so keep the list short and use a factory's own `styleProps` for anything narrower. Avoid names that collide with real DOM or component props (`width`, `size`, `color`), since every component will then swallow them as styles.
+Which names are accepted, and what each one costs: [Plugins → Base style props](plugins.md#base-style-props).
 
 ---
 

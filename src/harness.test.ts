@@ -336,6 +336,36 @@ describe('harness files', () => {
     expect(Buffer.byteLength(rule)).toBeLessThanOrEqual(640);
   });
 
+  it('keeps the style rules for agents short: details belong in the reference pages', () => {
+    const rules = readFileSync(join(DOCS, 'ai-agents.md'), 'utf8');
+
+    expect(Buffer.byteLength(rules)).toBeLessThanOrEqual(8192);
+  });
+
+  it('links from every docs page only to pages and headings that exist', () => {
+    const broken: string[] = [];
+
+    for (const page of readdirSync(DOCS).filter((f) => f.endsWith('.md'))) {
+      const text = withoutCode(readFileSync(join(DOCS, page), 'utf8'));
+
+      for (const [, link] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+        if (/^[a-z]+:/.test(link)) continue;
+
+        const [path, hash] = link.split('#');
+        const target = path ? join(DOCS, path) : join(DOCS, page);
+
+        if (!target.endsWith('.md')) continue;
+        if (!existsSync(target)) {
+          broken.push(`${page} → ${link}`);
+        } else if (hash && !headingIds(target).has(hash)) {
+          broken.push(`${page} → ${link}`);
+        }
+      }
+    }
+
+    expect(broken).toEqual([]);
+  });
+
   it('links only to docs pages that exist', () => {
     const index = readFileSync(join(DOCS, 'llms.txt'), 'utf8');
     const links = [...index.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]);
@@ -550,4 +580,35 @@ describe.runIf(existsSync(BUILD))('tasty:styles CLI (needs pnpm build)', () => {
 
 function manifestVersion(): string {
   return JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+}
+
+/** Markdown without its fenced code, where `#` lines and links are code. */
+function withoutCode(markdown: string): string {
+  return markdown
+    .replace(/^(```|~~~)[\s\S]*?^\1/gm, '')
+    .replace(/`[^`\n]*`/g, '');
+}
+
+/** The ids GitHub gives a page's headings, the targets of `page.md#id`. */
+function headingIds(file: string): Set<string> {
+  const ids = new Set<string>();
+  const seen = new Map<string, number>();
+  const text = readFileSync(file, 'utf8').replace(
+    /^(```|~~~)[\s\S]*?^\1/gm,
+    '',
+  );
+
+  for (const [, heading] of text.matchAll(/^#{1,6}\s+(.+)$/gm)) {
+    const id = heading
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+      .replace(/\s/g, '-');
+    const count = seen.get(id) ?? 0;
+
+    seen.set(id, count + 1);
+    ids.add(count ? `${id}-${count}` : id);
+  }
+
+  return ids;
 }

@@ -705,6 +705,7 @@ The [Docs Hub](docs/README.md) routes you by role, rendering mode, and task.
 - [Configuration](docs/configuration.md) — Everything `configure()` accepts
 - [Plugins & Extension Points](docs/plugins.md) — Custom style handlers, props middleware, and typing your extension
 - [Style Rules for AI Agents](docs/ai-agents.md) — A condensed brief for writing correct styles
+- Task pages: [Components with Parts](docs/component-parts.md), [Interactive States](docs/interactive-states.md), [Motion](docs/motion.md), [Typography](docs/typography.md) — One job each, for agents and people
 
 **Rendering modes**
 

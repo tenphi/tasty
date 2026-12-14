@@ -1,6 +1,6 @@
 # Style Properties Reference
 
-All standard CSS properties are supported in Tasty and benefit from its syntax sugar: design tokens (`$name`, `#name`), custom units (`2x`, `1r`, `1bw`), color opacity (`#purple.5`), auto-calc (`(100% - 2x)`), and [custom functions](dsl.md#functions-function) (`$$negative(10px)`). Values are parsed through the Tasty engine automatically.
+All standard CSS properties are supported in Tasty and benefit from its syntax sugar: design tokens (`$name`, `#name`), custom units (`2x`, `1r`, `1bw`), color opacity (`#purple.5`), auto-calc (`(100% - 2x)`, with balanced parentheses: Tasty skips an unbalanced value with a warning), and [custom functions](dsl.md#functions-function) (`$$negative(10px)`). Values are parsed through the Tasty engine automatically.
 
 The properties documented below have **custom handlers** with enhanced syntax. They should be **preferred** over their raw CSS equivalents because they:
 
@@ -29,12 +29,20 @@ Use these instead of their raw CSS counterparts:
 | `height` (with `min`/`max` modifiers)                               | `minHeight`, `maxHeight`                                                              |
 | `border`                                                            | `borderColor`, `borderWidth`, `borderStyle`                                           |
 | `radius`                                                            | `borderRadius`                                                                        |
-| `flow`                                                              | `flexDirection`, `gridAutoFlow`                                                       |
+| `flow`                                                              | `flexDirection`, `flexWrap`, `flexFlow`, `gridAutoFlow`                               |
+| `flexGrow`, `flexShrink`, `flexBasis`                               | `flex` (see below)                                                                    |
 | `preset`                                                            | `fontSize`, `lineHeight`, `letterSpacing`, `fontWeight`, `fontStyle`, `textTransform` |
 | `font`                                                              | `fontFamily`                                                                          |
 | `inset` (with direction modifiers)                                  | `top`, `right`, `bottom`, `left`                                                      |
 | `scrollbar`                                                         | Raw scrollbar CSS properties                                                          |
 | `userSelect`                                                        | `-webkit-user-select` (the prefix is emitted for you)                                 |
+
+The `flex` row goes the other way, longhands over the shorthand, because `flex` resets the parts you leave out to values that are not their initial ones: `flex: '0'` sets `flex-basis: 0%`, and `flex` cannot say `flexShrink: 0` alone. The longhands also take separate state maps.
+
+Some properties take one kind of value:
+
+- **Value only, no color and no modifier:** `gap`, `columnGap`, `rowGap`, `opacity`, `zIndex`, `order`, `flexGrow`, `flexShrink`, `flexBasis`, `aspectRatio`, `lineClamp` and `tabSize`.
+- **One color only:** `fill`, `color`, `caretColor` and `accentColor`.
 
 ---
 
@@ -90,6 +98,8 @@ Explicit `whiteSpace` overrides the default white-space set by `textOverflow`.
 Unified direction control for flex and grid layouts.
 
 **Syntax:** `[direction] [wrap|dense]`
+
+**Modifiers:** `row`, `column`, `row-reverse`, `column-reverse`, `wrap`, `nowrap`, `dense`. `flow` replaces `flexDirection`, `flexWrap`, `flexFlow` and `gridAutoFlow`.
 
 | Layout | CSS output                                  |
 | ------ | ------------------------------------------- |
@@ -533,7 +543,7 @@ Typography preset that sets font-size, line-height, letter-spacing, font-weight,
 
 **Syntax:** `name`, `name / modifier...`, or `modifier...` (shorthand)
 
-Preset names are project-specific (e.g. `h1`–`h6`, `t1`–`t4`, `p1`–`p4`). Register them for autocomplete by augmenting `TastyPresetNames`.
+Preset names are project-specific (e.g. `h1`–`h6`, `t1`–`t4`, `p1`–`p4`). Register them for autocomplete by augmenting `TastyPresetNames`. A preset is a name, never a `$name`: Tasty ignores a custom property there and warns. `preset: true` inherits every font value from the parent. To define presets, see [Typography](typography.md).
 
 Use `/` to separate the preset name from one or more space-separated modifiers. When modifiers are used alone (without a name), the preset name defaults to `inherit`. Modifiers can be combined freely because they target different properties.
 
@@ -646,7 +656,7 @@ When easing is provided without a duration, the default timing variable is used 
 | `zIndex`               | `z-index` (same as writing `z-index`)                                                                                                       |
 | `inset`                | `inset`, `top`, `right`, `bottom`, `left`                                                                                                   |
 
-Any other name passes through as a CSS property.
+Any other name passes through as a CSS property. A name is never a `$name`: Tasty ignores a custom property there and warns. To transition a custom property, name it with `$$name` (`--name`) or `##name` (`--name-color`).
 
 When two entries cover the same property, an entry that names that one property wins over a group such as `theme`, in either order: `opacity 120ms ease-in-out, theme` keeps the opacity timing. Otherwise the later entry wins, as in CSS.
 
@@ -745,6 +755,7 @@ plain CSS shorthand order, like `padding`. See the [`padding` rule](#padding).
 | `"2x left right"`           | Fade left and right edges with `2x` width, top/bottom unfaded            |
 | `"3x 1x"`                   | All edges faded — top/bottom `3x`, left/right `1x` (CSS shorthand order) |
 | `"3x top, 1x bottom"`       | Fade top with `3x` width, bottom with `1x` width                         |
+| `true`                      | All edges faded with the default width `2x`                              |
 | `"2x #clear #dark"`         | All edges faded with `2x` width, from `#clear` to `#dark`                |
 | `"top #a #b, bottom #c #d"` | Top fades from `#a` to `#b`, bottom fades from `#c` to `#d`              |
 

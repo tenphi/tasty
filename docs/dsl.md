@@ -88,6 +88,8 @@ fill: {
 }
 ```
 
+Keep an XOR chain to 4 operands or fewer. A chain of _n_ operands expands to 2<sup>_n_-1</sup> branches, and Tasty warns above 4.
+
 Modifier and class names start with a letter and may be a single letter (`x` → `[data-x]`, `.x`). Tasty emits an `INVALID_STATE_KEY` warning for a key it cannot fully read and skips the unreadable parts. That covers characters outside the notation (`1st`, or `@media (w < 600px)` with a space before the parenthesis), an operator missing a state (`hovered &`), and two states with no operator between them (`hovered focused`). A partly read key can apply in states you did not mean, so fix the key rather than rely on what it produces.
 
 #### Default State Ordering
@@ -102,7 +104,7 @@ color: { '': '#text', hovered: '#accent' }
 color: { hovered: '#accent', '': '#text' }
 ```
 
-The bare `''` default still **receives negation** (it is turned off when a higher-priority state matches). For a value that must always apply as a guaranteed floor — even where a query is _unknown_ — use the [`_` fallback floor](#_--fallback-floor) instead. The two can coexist: `''` is the negated default, `_` is the always-on floor. If a map contains only `_` and `''` (no other states), the `''` default is redundant — Tasty keeps the `_` value and drops `''` with a `REDUNDANT_DEFAULT_STATE` warning.
+The bare `''` default still **receives negation** (it is turned off when a higher-priority state matches). For a value that must always apply as a guaranteed floor — even where a query is _unknown_ — use the [`_` fallback floor](#_--fallback-floor) instead. The two can coexist: `''` is the negated default, `_` is the always-on floor. Write `_` first and `''` right after it, so the map reads from the floor up. If a map contains only `_` and `''` (no other states), the `''` default is redundant — Tasty keeps the `_` value and drops `''` with a `REDUNDANT_DEFAULT_STATE` warning.
 
 ### Sub-element
 
@@ -167,6 +169,22 @@ Named color prefixed with `#` that maps to CSS custom properties. Supports opaci
 fill: '#purple.5'; // → color-mix(in oklab, var(--purple-color) 50%, transparent)
 ```
 
+`#name` reads `var(--name-color)`. See [Color Tokens & Opacity](#color-tokens--opacity).
+
+### Custom Property
+
+`$name` is `var(--name)`. Declare it as a `'$name'` key in the same styles object, in the `tokens` prop, or in the config's [`tokens`](configuration.md#design-tokens).
+
+```jsx
+padding: '$card-padding'; // → var(--card-padding)
+border: '1bw $my-style'; // → 1px var(--my-style) var(--border-color)
+```
+
+- A `$name` reference is untyped: it fills the first free slot in a shorthand. Above, `$my-style` lands in the line style's slot, before the default color.
+- Write a color as `#name`. `$name-color` is only for pointing at a raw CSS custom property, one with no token behind it, that holds a color.
+- `preset` and `transition` take token _names_, not values, so a `$name` cannot stand in for one: Tasty warns in development and ignores it.
+- Inside `transition`, `$$name` and `##name` name the custom property itself, not its value: `$$angle` is `--angle`, and `##theme` is `--theme-color`.
+
 ### Modifier
 
 State value via `mods` prop that generates `data-*` attributes:
@@ -191,6 +209,8 @@ fill: '#current',           // → currentcolor
 fill: '#surface+#dark.04',  // #dark at 4% opacity over #surface, as one color
 color: '(#primary, #secondary)',  // Fallback syntax
 ```
+
+The suffix digits are a decimal fraction: `.5` and `.50` are 50%, `.05` is 5%, and `.100` is 10%.
 
 `#white`, `#black`, `#border`, and `#outline` are registered by default (see [Default properties](#default-properties)), and `#clear` is a built-in alias for `transparent` (see [below](#clear-is-transparent)), so they work before you define any tokens.
 
@@ -422,6 +442,8 @@ recognized.
 | `sf` | Stable fraction    | `minmax(0, Nfr)` | `1sf`   | `minmax(0, 1fr)` |
 
 Units compile to plain values. Change the scale with `configure({ units: { x: '4px' } })`, or point a unit at a custom property when it must change at runtime: with `units: { x: 'var(--gap)' }`, `2x` compiles to `calc(2 * var(--gap))`. Setting a `$gap` or `$radius` token does not change the units. Register additional units the same way via [`configure()`](configuration.md#options).
+
+These units, the units from `configure({ units })` and the CSS units are the only ones. Tasty passes any other unit (`2q`) to CSS as written, where the browser drops the declaration; the linter's `valid-custom-unit` reports it.
 
 ---
 

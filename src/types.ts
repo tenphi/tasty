@@ -159,11 +159,11 @@ export interface BasePropsWithoutChildren<
   styles?: Styles;
   /** The list of element modifiers **/
   mods?: Mods;
-  /** Whether the element is hidden (`hidden` attribute is set) */
+  /** Whether the element is hidden. Sets `data-hidden`, and `hidden` on a DOM tag; a component `as` gets `isHidden` itself */
   isHidden?: boolean;
-  /** Whether the element is disabled (`disabled` attribute is set) */
+  /** Whether the element is disabled. Sets `data-disabled`, and `disabled` on a DOM tag; a component `as` gets `isDisabled` itself */
   isDisabled?: boolean;
-  /** Whether the element is checked (`checked` attribute is set) */
+  /** Whether the element is checked. Sets `data-checked`, and `checked` on a DOM tag; a component `as` gets `isChecked` itself */
   isChecked?: boolean;
   /** The CSS style map */
   style?:

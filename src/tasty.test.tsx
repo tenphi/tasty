@@ -650,6 +650,139 @@ describe('tasty() API', () => {
     expect(input).toHaveAttribute('data-hidden', 'custom');
   });
 
+  describe('is* props on a component `as`', () => {
+    interface ToggleProps {
+      isDisabled?: boolean;
+      isHidden?: boolean;
+      isChecked?: boolean;
+      disabled?: boolean;
+      className?: string;
+    }
+
+    let received: Record<string, unknown> = {};
+
+    // Records what it gets, as a React Aria component reads `isDisabled`.
+    function Toggle(props: ToggleProps & Record<string, unknown>) {
+      received = props;
+
+      return (
+        <button
+          data-qa="toggle"
+          disabled={props.isDisabled}
+          data-disabled={props['data-disabled'] as string | undefined}
+          data-checked={props['data-checked'] as string | undefined}
+          data-hidden={props['data-hidden'] as string | undefined}
+        />
+      );
+    }
+
+    beforeEach(() => {
+      received = {};
+    });
+
+    it('passes isDisabled, isHidden and isChecked on under their own names', () => {
+      const Styled = tasty({ as: Toggle, styles: { fill: '#purple' } });
+
+      render(<Styled isDisabled isHidden isChecked />);
+
+      expect(received).toMatchObject({
+        isDisabled: true,
+        isHidden: true,
+        isChecked: true,
+        'data-disabled': '',
+        'data-hidden': '',
+        'data-checked': '',
+      });
+      expect(received).not.toHaveProperty('disabled');
+      expect(received).not.toHaveProperty('hidden');
+      expect(received).not.toHaveProperty('checked');
+    });
+
+    it('lets the component disable itself', () => {
+      const Styled = tasty({ as: Toggle });
+
+      const { getByTestId } = render(<Styled isDisabled />);
+
+      const button = getByTestId('toggle') as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button).toHaveAttribute('data-disabled', '');
+    });
+
+    it('passes them on when the `as` prop renders a component', () => {
+      const Styled = tasty({ styles: { fill: '#purple' } });
+
+      render(<Styled as={Toggle} isDisabled />);
+
+      expect(received).toMatchObject({
+        isDisabled: true,
+        'data-disabled': '',
+      });
+      expect(received).not.toHaveProperty('disabled');
+    });
+
+    it('keeps `disabled` for a component that takes it', () => {
+      const Styled = tasty({ as: Toggle });
+
+      render(<Styled disabled />);
+
+      expect(received).toMatchObject({ disabled: true, 'data-disabled': '' });
+      expect(received).not.toHaveProperty('isDisabled');
+    });
+
+    it('lets isDisabled={false} decide the data attribute over `disabled`', () => {
+      const Styled = tasty({ as: Toggle });
+
+      render(<Styled disabled isDisabled={false} />);
+
+      expect(received).toMatchObject({ disabled: true, isDisabled: false });
+      expect(received).not.toHaveProperty('data-disabled');
+    });
+
+    it('lets an undefined isDisabled leave `disabled` in charge', () => {
+      const Styled = tasty({ as: Toggle });
+
+      render(<Styled disabled isDisabled={undefined} />);
+
+      expect(received).toMatchObject({ disabled: true, 'data-disabled': '' });
+    });
+
+    it('keeps an explicit data attribute', () => {
+      const Styled = tasty({ as: Toggle });
+
+      render(<Styled isDisabled data-disabled="custom" />);
+
+      expect(received).toMatchObject({
+        isDisabled: true,
+        'data-disabled': 'custom',
+      });
+    });
+
+    it('still turns them into HTML attributes for a DOM tag `as`', () => {
+      const Styled = tasty({ as: Toggle });
+
+      const { container } = render(
+        <Styled as="button" isDisabled qa="native" />,
+      );
+
+      const button = getByTestId(container, 'native') as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button).toHaveAttribute('data-disabled', '');
+      expect(button).not.toHaveAttribute('isDisabled');
+    });
+
+    it('keeps `disabled` on a DOM tag when isDisabled is undefined', () => {
+      const Button = tasty({ as: 'button' });
+
+      const { container } = render(
+        <Button disabled isDisabled={undefined} qa="native" />,
+      );
+
+      const button = getByTestId(container, 'native') as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button).toHaveAttribute('data-disabled', '');
+    });
+  });
+
   it('should merge user and generated class names without extra whitespace', () => {
     const Plain = tasty({});
     const Styled = tasty({ styles: { display: 'block' } });

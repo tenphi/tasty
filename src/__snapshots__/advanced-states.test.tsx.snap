@@ -68,10 +68,10 @@ exports[`Advanced State Mapping - CSS Output > @media query states > should gene
 `;
 
 exports[`Advanced State Mapping - CSS Output > @media query states > should generate exclusive CSS for multiple overlapping breakpoints 1`] = `
-"@media (not (width < 480px)) and (not (width < 768px)) {
+"@media (width >= 768px) {
   .t1e0pt8q.t1e0pt8q { padding: 32px; }
 }
-@media (not (width < 480px)) and (width < 768px) {
+@media (480px <= width < 768px) {
   .t1e0pt8q.t1e0pt8q { padding: 16px; }
 }
 @media (width < 480px) {
@@ -89,10 +89,10 @@ exports[`Advanced State Mapping - CSS Output > @media query states > should hand
 `;
 
 exports[`Advanced State Mapping - CSS Output > @media query states > should handle cascading media queries with overlapping ranges 1`] = `
-"@media (not (width <= 1400px)) and (not (width <= 920px)) {
+"@media (width > 1400px) {
   .t19jjzuq.t19jjzuq { grid-template-columns: 1fr 1fr 1fr; }
 }
-@media (not (width <= 920px)) and (width <= 1400px) {
+@media (920px < width <= 1400px) {
   .t19jjzuq.t19jjzuq { grid-template-columns: 1fr 1fr; }
 }
 @media (width <= 920px) {
@@ -238,13 +238,13 @@ exports[`Advanced State Mapping - CSS Output > combined advanced states with reg
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should generate CSS with linked styles with a different set of states 1`] = `
-"@media (not (width < 1200px)) and (not (width < 600px)) {
+"@media (width >= 1200px) {
   .txmvqhk.txmvqhk { display: flex; }
 }
 @media (width < 600px) {
   .txmvqhk.txmvqhk { display: none; }
 }
-@media (not (width < 600px)) and (width < 1200px) {
+@media (600px <= width < 1200px) {
   .txmvqhk.txmvqhk { display: grid; }
 }"
 `;
@@ -336,7 +336,7 @@ exports[`Advanced State Mapping - CSS Output > complex combinations > should han
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should handle combined media and root states on same property 1`] = `
-"@media (not (width < 600px)) and (not (width >= 1200px)) {
+"@media (600px <= width < 1200px) {
   :where(:root:not([data-theme="dark"])) .twax2rq.twax2rq { padding: 32px; }
 }
 @media (width < 600px) {
@@ -412,13 +412,13 @@ exports[`Advanced State Mapping - CSS Output > complex combinations > should han
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should handle three-way media query cascade 1`] = `
-"@media (not (width <= 1200px)) and (not (width <= 400px)) and (not (width <= 800px)) {
+"@media (width > 1200px) {
   .tbt97jw.tbt97jw { grid-template-columns: minmax(1px, 1fr) minmax(1px, 1fr) minmax(1px, 1fr) minmax(1px, 1fr); }
 }
-@media (not (width <= 400px)) and (not (width <= 800px)) and (width <= 1200px) {
+@media (800px < width <= 1200px) {
   .tbt97jw.tbt97jw { grid-template-columns: minmax(1px, 1fr) minmax(1px, 1fr) minmax(1px, 1fr); }
 }
-@media (not (width <= 400px)) and (width <= 800px) {
+@media (400px < width <= 800px) {
   .tbt97jw.tbt97jw { grid-template-columns: minmax(1px, 1fr) minmax(1px, 1fr); }
 }
 @media (width <= 400px) {

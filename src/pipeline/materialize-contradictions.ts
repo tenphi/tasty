@@ -102,7 +102,12 @@ export function hasMediaContradiction(
   // Track dimension conditions for range contradiction detection (non-negated only)
   const dimensionsByDim = new Map<
     string,
-    { lowerBound: number | null; upperBound: number | null }
+    {
+      lowerBound: number | null;
+      lowerInclusive: boolean;
+      upperBound: number | null;
+      upperInclusive: boolean;
+    }
   >();
 
   for (const cond of conditions) {
@@ -125,27 +130,42 @@ export function hasMediaContradiction(
     const rangeKey = `${cond.dimension || 'width'}|${unit}`;
     let bounds = dimensionsByDim.get(rangeKey);
     if (!bounds) {
-      bounds = { lowerBound: null, upperBound: null };
+      bounds = {
+        lowerBound: null,
+        lowerInclusive: true,
+        upperBound: null,
+        upperInclusive: true,
+      };
       dimensionsByDim.set(rangeKey, bounds);
     }
 
     if (cond.lowerBound?.valueNumeric != null) {
-      const value = cond.lowerBound.valueNumeric;
+      const { valueNumeric: value, inclusive } = cond.lowerBound;
       if (bounds.lowerBound === null || value > bounds.lowerBound) {
         bounds.lowerBound = value;
+        bounds.lowerInclusive = inclusive;
+      } else if (value === bounds.lowerBound && !inclusive) {
+        bounds.lowerInclusive = false;
       }
     }
     if (cond.upperBound?.valueNumeric != null) {
-      const value = cond.upperBound.valueNumeric;
+      const { valueNumeric: value, inclusive } = cond.upperBound;
       if (bounds.upperBound === null || value < bounds.upperBound) {
         bounds.upperBound = value;
+        bounds.upperInclusive = inclusive;
+      } else if (value === bounds.upperBound && !inclusive) {
+        bounds.upperInclusive = false;
       }
     }
 
+    // A range is empty when its bounds cross, or meet with either one
+    // exclusive: `600px <= w <= 600px` still matches 600px.
     if (
       bounds.lowerBound !== null &&
       bounds.upperBound !== null &&
-      bounds.lowerBound >= bounds.upperBound
+      (bounds.lowerBound > bounds.upperBound ||
+        (bounds.lowerBound === bounds.upperBound &&
+          !(bounds.lowerInclusive && bounds.upperInclusive)))
     ) {
       return true;
     }

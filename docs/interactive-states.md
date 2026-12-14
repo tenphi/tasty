@@ -13,7 +13,7 @@ A state key in a state map matches an attribute or a pseudo-class on the element
 | Your component, through `mods={{ open, size }}` or `modProps`                        | `open`, `size=small`                              | `[data-open]`, `[data-size="small"]`                 |
 | The `disabled`, `checked` or `hidden` prop (or `isDisabled`, …) of a Tasty component | `disabled`, `checked`, `hidden`                   | `[data-disabled]`, `[data-checked]`, `[data-hidden]` |
 
-On a React Aria component, use React Aria's states, not the pseudo-classes. Its `hovered` ignores the hover a touch screen emulates, and `pressed` follows the keyboard and touch too. What each component sets is in its own docs:
+On a React Aria component, use React Aria's states, not the pseudo-classes. Its `hovered` ignores the hover a touch screen emulates, and `pressed` follows the keyboard and touch too. To disable one, pass `isDisabled`: Tasty passes it on to the component and sets `data-disabled` as well. What each component sets is in its own docs:
 
 | React Aria component      | States                                                                   |
 | ------------------------- | ------------------------------------------------------------------------ |

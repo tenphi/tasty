@@ -906,124 +906,150 @@ function deduplicateTerms(terms: ConditionNode[]): ConditionNode[] {
 // Range Merging
 // ============================================================================
 
+interface RangeBounds {
+  lowerBound?: NumericBound;
+  upperBound?: NumericBound;
+}
+
 /**
- * Merge compatible range conditions
- * e.g., @media(w >= 400px) & @media(w <= 800px) → @media(400px <= w <= 800px)
+ * The bounds a dimension term lets through. A negated single bound is the
+ * opposite bound: `not (w >= 640px)` is `w < 640px`, and `not (w < 480px)`
+ * is `w >= 480px`. A negated range excludes a band, which no one range can
+ * say, so it gives null and stays a term of its own, as does any negation
+ * when `withNegations` is off.
  */
-function mergeRanges(terms: ConditionNode[]): ConditionNode[] {
-  // Group media conditions by dimension
-  const mediaByDim = new Map<
+function allowedBounds(
+  term: MediaCondition | ContainerCondition,
+  withNegations: boolean,
+): RangeBounds | null {
+  if (!term.negated) {
+    return { lowerBound: term.lowerBound, upperBound: term.upperBound };
+  }
+  if (!withNegations) return null;
+  if (term.lowerBound && term.upperBound) return null;
+  if (term.lowerBound) {
+    return {
+      upperBound: { ...term.lowerBound, inclusive: !term.lowerBound.inclusive },
+    };
+  }
+  if (term.upperBound) {
+    return {
+      lowerBound: { ...term.upperBound, inclusive: !term.upperBound.inclusive },
+    };
+  }
+  return null;
+}
+
+/**
+ * Merge the range conditions on one dimension, in one unit, into one range:
+ *
+ *   @media(w >= 400px) & @media(w <= 800px) → @media(400px <= w <= 800px)
+ *
+ * With `withNegations`, a negated single bound merges too, as the opposite
+ * bound: `not @(w >= 640px) & @(w >= 480px)` → `@(480px <= w < 640px)`. The
+ * simplifier leaves negations alone: the exclusive pass and the boolean
+ * reductions find a term's complement by its id, and a merged range would
+ * hide it. Materialization merges them, once that algebra is done.
+ *
+ * A term with nothing to merge with is kept as it is.
+ */
+export function mergeRanges(
+  terms: ConditionNode[],
+  withNegations = false,
+): ConditionNode[] {
+  const groups = new Map<
     string,
-    { conditions: MediaCondition[]; indices: number[] }
-  >();
-  const containerByDim = new Map<
-    string,
-    { conditions: ContainerCondition[]; indices: number[] }
+    {
+      base: MediaCondition | ContainerCondition;
+      ranges: RangeBounds[];
+      indices: number[];
+    }
   >();
 
   terms.forEach((term, index) => {
     if (term.kind !== 'state') return;
     if (term.type !== 'media' && term.type !== 'container') return;
-    if (term.subtype !== 'dimension' || term.negated) return;
+    if (term.subtype !== 'dimension') return;
 
     // Only bounds in the same unit can be tightened into one range; the
     // others stay as separate terms.
     const unit = getRangeUnit(term);
     if (unit === null) return;
 
-    if (term.type === 'media') {
-      const key = `${term.dimension || 'width'}|${unit}`;
-      let group = mediaByDim.get(key);
-      if (!group) {
-        group = { conditions: [], indices: [] };
-        mediaByDim.set(key, group);
-      }
-      group.conditions.push(term);
-      group.indices.push(index);
-    }
+    const range = allowedBounds(term, withNegations);
+    if (!range) return;
 
-    if (term.type === 'container') {
-      const key = `${term.containerName || '_'}:${term.dimension || 'width'}|${unit}`;
-      let group = containerByDim.get(key);
-      if (!group) {
-        group = { conditions: [], indices: [] };
-        containerByDim.set(key, group);
-      }
-      group.conditions.push(term);
-      group.indices.push(index);
+    const dimension = term.dimension || 'width';
+    const key =
+      term.type === 'media'
+        ? `media|${dimension}|${unit}`
+        : `container|${term.containerName || '_'}|${dimension}|${unit}`;
+
+    let group = groups.get(key);
+    if (!group) {
+      group = { base: term, ranges: [], indices: [] };
+      groups.set(key, group);
     }
+    group.ranges.push(range);
+    group.indices.push(index);
   });
 
-  // Track indices to remove
   const indicesToRemove = new Set<number>();
   const mergedTerms: ConditionNode[] = [];
 
-  // Merge media conditions
-  for (const [, group] of mediaByDim) {
-    if (group.conditions.length > 1) {
-      const merged = mergeMediaRanges(group.conditions);
-      if (merged) {
-        group.indices.forEach((i) => indicesToRemove.add(i));
-        mergedTerms.push(merged);
-      }
-    }
+  for (const group of groups.values()) {
+    if (group.ranges.length < 2) continue;
+
+    group.indices.forEach((i) => indicesToRemove.add(i));
+    mergedTerms.push(mergeDimensionRanges(group.base, group.ranges));
   }
 
-  // Merge container conditions
-  for (const [, group] of containerByDim) {
-    if (group.conditions.length > 1) {
-      const merged = mergeContainerRanges(group.conditions);
-      if (merged) {
-        group.indices.forEach((i) => indicesToRemove.add(i));
-        mergedTerms.push(merged);
-      }
-    }
-  }
+  if (mergedTerms.length === 0) return terms;
 
-  // Build result
-  const result: ConditionNode[] = [];
-  terms.forEach((term, index) => {
-    if (!indicesToRemove.has(index)) {
-      result.push(term);
-    }
-  });
+  const result = terms.filter((_, index) => !indicesToRemove.has(index));
   result.push(...mergedTerms);
 
   return result;
 }
 
 /**
- * Tighten bounds by picking the most restrictive lower and upper bounds
- * from a set of conditions that have lowerBound/upperBound fields.
+ * Tighten bounds by picking the most restrictive lower and upper bounds.
+ * On equal values the exclusive bound is the stricter one: `w > 480px`
+ * over `w >= 480px`.
  */
-function tightenBounds(
-  conditions: { lowerBound?: NumericBound; upperBound?: NumericBound }[],
-): { lowerBound?: NumericBound; upperBound?: NumericBound } {
+function tightenBounds(ranges: RangeBounds[]): RangeBounds {
   let lowerBound: NumericBound | undefined;
   let upperBound: NumericBound | undefined;
 
-  for (const cond of conditions) {
-    if (cond.lowerBound) {
-      if (
-        !lowerBound ||
-        (cond.lowerBound.valueNumeric ?? -Infinity) >
-          (lowerBound.valueNumeric ?? -Infinity)
-      ) {
-        lowerBound = cond.lowerBound;
-      }
+  for (const range of ranges) {
+    if (range.lowerBound && isStricterBound(range.lowerBound, lowerBound, 1)) {
+      lowerBound = range.lowerBound;
     }
-    if (cond.upperBound) {
-      if (
-        !upperBound ||
-        (cond.upperBound.valueNumeric ?? Infinity) <
-          (upperBound.valueNumeric ?? Infinity)
-      ) {
-        upperBound = cond.upperBound;
-      }
+    if (range.upperBound && isStricterBound(range.upperBound, upperBound, -1)) {
+      upperBound = range.upperBound;
     }
   }
 
   return { lowerBound, upperBound };
+}
+
+/**
+ * Whether `bound` lets less through than `current`. `direction` is 1 for a
+ * lower bound (a higher value is stricter) and -1 for an upper bound.
+ */
+function isStricterBound(
+  bound: NumericBound,
+  current: NumericBound | undefined,
+  direction: 1 | -1,
+): boolean {
+  if (!current) return true;
+
+  const value = bound.valueNumeric ?? -direction * Infinity;
+  const currentValue = current.valueNumeric ?? -direction * Infinity;
+
+  if (value !== currentValue) return (value - currentValue) * direction > 0;
+
+  return !bound.inclusive && current.inclusive;
 }
 
 function appendBoundsToUniqueId(
@@ -1041,41 +1067,28 @@ function appendBoundsToUniqueId(
   }
 }
 
+/** One positive range on `base`'s dimension, from the tightest of `ranges`. */
 function mergeDimensionRanges<T extends MediaCondition | ContainerCondition>(
-  conditions: T[],
-  idPrefix: string[],
-): T | null {
-  if (conditions.length === 0) return null;
+  base: T,
+  ranges: RangeBounds[],
+): T {
+  const { lowerBound, upperBound } = tightenBounds(ranges);
+  const dimension = base.dimension || 'width';
 
-  const { lowerBound, upperBound } = tightenBounds(conditions);
-  const base = conditions[0];
-
-  const parts = [...idPrefix];
+  const parts =
+    base.type === 'media'
+      ? ['media', 'dim', dimension]
+      : ['container', 'dim', base.containerName || '_', dimension];
   appendBoundsToUniqueId(parts, lowerBound, upperBound);
 
   return {
     ...base,
     negated: false,
-    raw: buildMergedRaw(base.dimension || 'width', lowerBound, upperBound),
+    raw: buildMergedRaw(dimension, lowerBound, upperBound),
     uniqueId: parts.join(':'),
     lowerBound,
     upperBound,
   };
-}
-
-function mergeMediaRanges(conditions: MediaCondition[]): MediaCondition | null {
-  const dim = conditions[0]?.dimension ?? 'width';
-  return mergeDimensionRanges(conditions, ['media', 'dim', dim]);
-}
-
-function mergeContainerRanges(
-  conditions: ContainerCondition[],
-): ContainerCondition | null {
-  const base = conditions[0];
-  if (!base) return null;
-  const name = base.containerName || '_';
-  const dim = base.dimension ?? 'width';
-  return mergeDimensionRanges(conditions, ['container', 'dim', name, dim]);
 }
 
 function buildMergedRaw(

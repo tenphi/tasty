@@ -2164,6 +2164,78 @@ describe('query bounds in different units', () => {
   });
 });
 
+describe('excluded bounds merged into ranges', () => {
+  // The exclusive pass writes the ranges a rule skips as negated bounds.
+  // A negated single bound is the opposite bound, so the CSS merges it with
+  // the rule's other bounds on that dimension into one range.
+  function rulesFor(color: Record<string, string>): [string, string[]][] {
+    return renderStyles({ color }, '.t').map((rule) => [
+      rule.declarations.split(';')[0],
+      rule.atRules ?? [],
+    ]);
+  }
+
+  it.each([
+    ['@media', '@media(w >= 480px)', '@media(w >= 640px)'],
+    ['@container', '@(w >= 480px)', '@(w >= 640px)'],
+    ['@container layout', '@(layout, w >= 480px)', '@(layout, w >= 640px)'],
+  ])('writes one range per rule in %s', (atRule, narrow, wide) => {
+    expect(rulesFor({ '': 'red', [narrow]: 'green', [wide]: 'blue' })).toEqual([
+      ['color: red', [`${atRule} (width < 480px)`]],
+      ['color: green', [`${atRule} (480px <= width < 640px)`]],
+      ['color: blue', [`${atRule} (width >= 640px)`]],
+    ]);
+  });
+
+  it('keeps an excluded bound with nothing to merge with', () => {
+    expect(rulesFor({ '': 'red', '@media(w >= 640px)': 'blue' })).toEqual([
+      ['color: red', ['@media (not (width >= 640px))']],
+      ['color: blue', ['@media (width >= 640px)']],
+    ]);
+  });
+
+  it('keeps an excluded band, which no one range can say', () => {
+    expect(
+      rulesFor({
+        '': 'red',
+        '@media(w >= 800px)': 'green',
+        '@media(480px <= w < 640px)': 'blue',
+      }),
+    ).toContainEqual([
+      'color: red',
+      ['@media (not (480px <= width < 640px)) and (not (width >= 800px))'],
+    ]);
+  });
+
+  it('keeps the one width that two exclusive bounds leave', () => {
+    expect(
+      rulesFor({
+        '': 'red',
+        '@media(w < 600px)': 'green',
+        '@media(w > 600px)': 'blue',
+      }),
+    ).toContainEqual(['color: red', ['@media (600px <= width <= 600px)']]);
+    expect(
+      rulesFor({
+        '': 'red',
+        '@media(w >= 600px) & @media(w <= 600px)': 'blue',
+      }),
+    ).toContainEqual(['color: blue', ['@media (600px <= width <= 600px)']]);
+  });
+
+  it.each([
+    ['@media(w >= 600px) & @media(w > 600px)', '(width > 600px)'],
+    ['@media(w > 600px) & @media(w >= 600px)', '(width > 600px)'],
+    ['@media(w <= 600px) & @media(w < 600px)', '(width < 600px)'],
+    ['@media(w < 600px) & @media(w <= 600px)', '(width < 600px)'],
+  ])('keeps the stricter of two equal bounds in %s', (stateKey, query) => {
+    expect(rulesFor({ '': 'red', [stateKey]: 'blue' })).toContainEqual([
+      'color: blue',
+      [`@media ${query}`],
+    ]);
+  });
+});
+
 describe('Tasty units in query conditions', () => {
   // CSS has its own `x` unit for resolution (an alias of `dppx`), so a unit
   // token only means a Tasty length in a feature that takes a length.

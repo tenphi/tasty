@@ -1,8 +1,8 @@
 # Tasty Style Rules for AI Agents
 
-The rules for correct `@tenphi/tasty` styles, one line each, with a link to the details. [The lint plugin](getting-started.md#eslint-plugin) checks most of them; this page is the source of truth.
+The rules for correct `@tenphi/tasty` styles, one line each, linked to details. [The lint plugin](getting-started.md#eslint-plugin) checks most of them; this page is the source of truth.
 
-For a whole job, read its task page too: [Components with parts](component-parts.md), [Interactive states](interactive-states.md), [Motion](motion.md), [Typography](typography.md). Read a lint rule's page only when the rule reports: its message already says what to change.
+For a whole job, read its task page too: [Components with parts](component-parts.md), [Interactive states](interactive-states.md), [Motion](motion.md), [Typography](typography.md). Read a lint rule's page only when it reports: its message says what to change.
 
 Notation: ❌ wrong → ✅ right.
 
@@ -14,7 +14,7 @@ Notation: ❌ wrong → ✅ right.
 ## 1. Where styles go
 
 - A new component: `tasty({ as: 'div', styles })`. An ad-hoc class: `useStyles(styles)`. At build time: `tastyStatic('.card', styles)`.
-- `tasty(X, { styles })` passes the merged `styles` prop to `X`, so `X` must take one: a `tasty()` component, or yours that passes `styles` to its root. Any other component gets `tasty({ as: X, styles })`: ❌ `tasty(AriaGroup, { styles })` drops them → ✅ `tasty({ as: AriaGroup, styles })`. [Make your component extendable](methodology.md#make-your-component-extendable)
+- `tasty(X, { styles })` passes the merged `styles` prop to `X`, so `X` must take one: a `tasty()` component, or yours that passes `styles` to its root. Else: ❌ `tasty(AriaGroup, { styles })` drops them → ✅ `tasty({ as: AriaGroup, styles })`. [Make your component extendable](methodology.md#make-your-component-extendable)
 - Wrap, don't style each instance: ❌ `<Box styles={{ padding: '2x' }} />` → ✅ `const Box = tasty({ styles: { padding: '2x' } })`.
 - Style values are static. A condition is a state map plus `mods`: ❌ `fill: isOpen ? '#primary' : '#surface'` → ✅ `fill: { '': '#surface', open: '#primary' }` with `mods={{ open: isOpen }}`. A runtime value is a token in the `tokens` prop.
 - No identifiers, calls, computed keys or templates in style values; spell out properties instead of spreading objects. An unavoidable spread gets `// eslint-disable-next-line tasty/no-style-spread -- reason`.
@@ -52,7 +52,8 @@ A property's value can be `{ '': default, state: value, … }`. The last key tha
 - `''` comes first (after `_`), and every map has `''` or `_`, except one that extends a parent's map (below). `_` is a floor that is never negated, for `@supports` and container queries.
 - Maps are flat: ❌ `{ hovered: { pressed: x } }` → ✅ `{ 'hovered & pressed': x }`. A state key never sits at the top level of a styles object.
 - Write `disabled`, `checked` and `hidden`, not `[disabled]`: Tasty sets them from the props.
-- `@media(w < 768px)`, `@(layout, w >= 600px)`, `@supports(display: grid)`, `@root(schema=dark)`, `@parent(hovered)`, `@starting`, and the project's aliases such as `@mobile`. No space before `(`. [Advanced states](dsl.md#advanced-states--prefix)
+- `@media(w < 768px)`, `@(layout, w >= 600px)`, `@supports(display: grid)`, `@root(schema=dark)`, `@parent(hovered)`, `@starting`, and aliases. No space before `(`. [Advanced states](dsl.md#advanced-states--prefix)
+- A repeated condition gets a local alias: `'@wide': '@(w >= 640px)'` in `styles`. [Aliases](dsl.md#style-mapping)
 - `:has()` and `:is()` nest at most two levels; prefer `@parent()`, `@own()` and modifiers.
 - In `tasty(Parent, …)`, a map without `''` merges into the parent's states; one with `''` replaces them. `'@inherit'` keeps the parent's value, `null` removes a state, `false` blocks it. [Extending](dsl.md#extending-vs-replacing-state-maps)
 

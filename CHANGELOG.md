@@ -1,5 +1,17 @@
 # @tenphi/tasty
 
+## 3.23.0
+
+### Minor Changes
+
+- [#517](https://github.com/tenphi/tasty/pull/517) [`e5d11be`](https://github.com/tenphi/tasty/commit/e5d11be3137ace166b6a1e26839f52587ba6767c) Thanks [@tenphi](https://github.com/tenphi)! - `isDisabled`, `isHidden`, and `isChecked` now also reach a component `as` under their own names, so `tasty({ as: AriaComboBox })` with `isDisabled` disables the React Aria component instead of only looking disabled. The component still gets `disabled`, `hidden`, and `checked` as before, so one that reads them keeps working, and Tasty still sets `data-disabled`, `data-hidden`, and `data-checked`. A DOM tag gets only the HTML attributes, as before. An `is*` prop left `undefined`, as a wrapper forwards an optional prop, no longer overrides a `disabled`, `hidden`, or `checked` passed with it.
+
+### Patch Changes
+
+- [#517](https://github.com/tenphi/tasty/pull/517) [`e5d11be`](https://github.com/tenphi/tasty/commit/e5d11be3137ace166b6a1e26839f52587ba6767c) Thanks [@tenphi](https://github.com/tenphi)! - State maps with several width or height ranges now render one range per rule. The ranges a rule skips were written as negations (`@container (not (width >= 480px)) and (not (width >= 640px))`, then `(not (width >= 640px)) and (width >= 480px)`); they now merge with the rule's other bounds on that dimension: `(width < 480px)`, then `(480px <= width < 640px)`. A negated bound with nothing to merge with, and a negated range with two bounds, stay as they are. Two fixes come with it: of two equal bounds, the exclusive one wins (`w >= 600px` and `w > 600px` is `w > 600px`), and a media range that matches one width (`600px <= width <= 600px`) is no longer dropped as empty.
+
+  The agent rules (`ai-agents.md`) now say to give a repeated condition a local alias, such as `'@wide': '@(w >= 640px)'` in `styles`.
+
 ## 3.22.0
 
 ### Minor Changes

@@ -109,6 +109,7 @@ const config = defineDocsConfig({
         items: [
           { label: 'React API', link: '/react-api' },
           { label: 'Zero Runtime', link: '/tasty-static' },
+          { label: 'Zero Runtime Setup', link: '/tasty-static-setup' },
           { label: 'Server-Side Rendering', link: '/ssr' },
         ],
       },

@@ -1917,6 +1917,10 @@ describe('modProps', () => {
 
     rerender(<Card mods={{ primary: false }} />);
     expect(el().hasAttribute('data-primary')).toBe(false);
+
+    // An undefined key or mod prop keeps the option's value.
+    rerender(<Card isLoading={undefined} mods={{ primary: undefined }} />);
+    expect(el().hasAttribute('data-primary')).toBe(true);
   });
 
   it('should support array form modProps', () => {

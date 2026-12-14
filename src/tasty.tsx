@@ -310,8 +310,10 @@ function getMergedStyles(
 
 /**
  * Layer `mods` or `tokens` maps key by key, later ones winning: the option's,
- * the instance's, then the mod or token props. A missing (or `undefined`)
- * layer is skipped, and a lone map comes back as is, without a copy.
+ * the instance's, then the mod or token props. A missing layer is skipped, and
+ * so is an `undefined` value, as `mergeStyles` skips one: a wrapper forwarding
+ * `isActive={props.isActive}` keeps the option's `isActive`. A lone map comes
+ * back as is, without a copy.
  */
 function layerMaps<T extends object>(
   option: T | null | undefined,
@@ -321,7 +323,21 @@ function layerMaps<T extends object>(
   if (!instance && !props) return option ?? undefined;
   if (!option && !props) return instance ?? undefined;
   if (!option && !instance) return props;
-  return { ...option, ...instance, ...props } as T;
+
+  const layered: Record<string, unknown> = { ...option };
+  assignDefined(layered, instance);
+  assignDefined(layered, props);
+  return layered as T;
+}
+
+function assignDefined(
+  target: Record<string, unknown>,
+  source: object | null | undefined,
+): void {
+  if (!source) return;
+  for (const [key, value] of Object.entries(source)) {
+    if (value !== undefined) target[key] = value;
+  }
 }
 
 /** Move the listed props out of `props`, into a new object. */
@@ -560,6 +576,8 @@ type TastyBaseProps<
   variants?: V;
   /** Default tokens for inline CSS custom properties */
   tokens?: Tokens;
+  /** Default mods, merged under the instance's `mods` and mod props */
+  mods?: Mods;
   /** Sub-element definitions for compound components */
   elements?: E;
 } & Pick<BaseProps, 'qa' | 'qaVal'>;
@@ -604,6 +622,7 @@ export type TastyProps<
       | 'modProps'
       | 'tokenProps'
       | 'tokens'
+      | 'mods'
       | 'variant'
     >
   >;

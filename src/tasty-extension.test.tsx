@@ -132,6 +132,29 @@ describe('extension options', () => {
     expect(el.style.getPropertyValue('--progress')).toBe('0.5');
   });
 
+  it('keeps an option key that a forwarded prop or map leaves undefined', () => {
+    const Card = tasty(Base, {
+      mods: { isActive: true, primary: true },
+      tokens: { $progress: '0.1', $size: '4px' },
+      modProps: ['isActive'] as const,
+      tokenProps: ['progress'] as const,
+    });
+    const { container } = render(
+      <Card
+        isActive={undefined}
+        progress={undefined}
+        mods={{ primary: undefined }}
+        tokens={{ $size: undefined }}
+      />,
+    );
+    const el = rendered(container.firstElementChild);
+
+    expect(el.hasAttribute('data-is-active')).toBe(true);
+    expect(el.hasAttribute('data-primary')).toBe(true);
+    expect(el.style.getPropertyValue('--progress')).toBe('0.1');
+    expect(el.style.getPropertyValue('--size')).toBe('4px');
+  });
+
   it('applies its variants, with a default variant', () => {
     const Card = tasty(Base, {
       styles: { padding: '1x' },

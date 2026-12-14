@@ -156,7 +156,7 @@ The shared groups worth knowing:
 | `inset`                   | `top`, `right`, `bottom`, `left`                                                                                                                                                      |
 | `width` / `height`        | `minWidth`/`maxWidth`, `minHeight`/`maxHeight`                                                                                                                                        |
 
-Some built-ins only read a name: `scrollbar` reads `overflow`, and `gap` and `flow` read `display`. They don't stand in for the handler you displaced, so after you replace `display`, a plain `overflow` falls back to its alias like the rest of the group, and the warning lists it.
+Some built-ins read a name without emitting its plain value: `scrollbar` reads `overflow` (and writes one only for `always`), and `gap` and `flow` read `display`. They don't stand in for the handler you displaced, so after you replace `display`, a plain `overflow` falls back to its alias like the rest of the group, and the warning lists it.
 
 A multi-dep handler takes over every group its dependencies touch: `defineHandler(['display', 'flow', 'gap'], …)` takes over `display`, `flow`, and `gap` together, so it must emit `display` and `flex-flow` itself.
 

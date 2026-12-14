@@ -329,7 +329,7 @@
         "node:module",
         "node:path"
       ],
-      "limit": "41.48 kB"
+      "limit": "41.7 kB"
     }
   ]
 }

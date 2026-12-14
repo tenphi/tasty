@@ -583,6 +583,48 @@ describe.runIf(existsSync(BUILD))(
       expect(result.inSync).toBe(true);
     });
 
+    it('loads a setup that imports local files without extensions, as bundlers do', () => {
+      write(
+        'src/tokens.tasty.ts',
+        "export const colorTokens: Record<string, string> = { '#primary': '#7a4cff' };\n",
+      );
+      write(
+        'src/tasty-setup.ts',
+        "import { configure } from '@tenphi/tasty';\nimport { colorTokens } from './tokens.tasty';\nconfigure({ tokens: colorTokens, recipes: { card: { padding: '4x' } } });\n",
+      );
+      write(
+        'tasty.config.mjs',
+        "export default { setup: './src/tasty-setup.ts', tokens: ['#primary'], recipes: ['card'] };\n",
+      );
+      const { code, stdout, stderr } = run('config-sync.mjs', '--json');
+
+      expect(stderr).toBe('');
+      expect(code).toBe(0);
+      expect(JSON.parse(stdout).setup).toMatchObject([
+        { module: './src/tasty-setup.ts', configured: 'on import' },
+      ]);
+    });
+
+    it('configures Tasty with a TypeScript default export', () => {
+      write(
+        'src/tokens.tasty.ts',
+        "export const colorTokens: Record<string, string> = { '#primary': '#7a4cff' };\n",
+      );
+      write(
+        'src/zero.config.ts',
+        "import { colorTokens } from './tokens.tasty';\ntype Config = Record<string, unknown>;\nexport default { tokens: colorTokens, recipes: { card: { padding: '4x' } } } satisfies Config;\n",
+      );
+      const result = JSON.parse(
+        run('config.mjs', '--setup', './src/zero.config.ts', '--json').stdout,
+      );
+
+      expect(result.setup).toMatchObject([
+        { module: './src/zero.config.ts', configured: 'default export' },
+      ]);
+      expect(result.colorTokens).toEqual(['#primary']);
+      expect(result.recipes).toEqual(['card']);
+    });
+
     it('gives tasty:styles the same setup', () => {
       const result = JSON.parse(
         run('styles.mjs', '{"recipe":"card","fill":"#primary"}', '--json')

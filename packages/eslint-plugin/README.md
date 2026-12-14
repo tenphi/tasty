@@ -88,6 +88,7 @@ export default {
   presets: ['h1', 'h2', 'h3', 't1', 't2', 't3'],
   recipes: ['card', 'elevated', 'reset'],
   styles: ['glaze'],
+  baseStyleProps: ['radius'],
   importSources: ['@my-org/design-system'],
   ownedSources: ['@my-org/*'],
 };
@@ -106,6 +107,11 @@ file and relative, absolute, `~`, `#` or `@/` imports count as yours already —
 list a scope here only for a design system you publish from your own monorepo
 (`*` matches any run of characters). An entry also covers its package's subpaths,
 so `@my-org/ui` owns `@my-org/ui/button`.
+
+`baseStyleProps` repeats what your `configure({ baseStyleProps })` call promotes:
+style props every `tasty({ ... })` element takes without listing them in its
+`styleProps`. The plugin reads it to tell a style prop from one the element passes
+on (see [Value validation in JSX](#value-validation-in-jsx)).
 
 A design system can also list the components consumers should customize through
 their props instead of restyling, in `protectedComponents`; consumers inherit the
@@ -478,6 +484,26 @@ a heuristic, so an unrelated component with a matching non-style prop can need a
 rule suppression. Native HTML/SVG attributes and React's singular `style` prop
 are excluded. Bindings, calls, spreads, and interpolated templates are not evaluated.
 By default, these checks do not require TypeScript type services.
+
+A `tasty({ ... })` element declared in the same file is read more closely. It
+takes only its own `styleProps`, Tasty's base style props (`display`, `font`,
+`preset`, `hide`, `whiteSpace`, `opacity`, `transition`), the config's
+`baseStyleProps` and `styles`, and passes every other prop on untouched. So when it
+renders a DOM element (no `as`, or a tag name) or a component from another package,
+only those props are checked:
+
+```tsx
+import { Popover } from 'react-aria-components';
+
+const PopoverElement = tasty({ as: Popover, styles: { fill: '#popover' } });
+
+<PopoverElement maxHeight={280} />; // ✅ React Aria's own prop, in pixels
+```
+
+When the plugin cannot tell (an `as` from your own code or an import source, which
+may take style props itself, an `as` or a spread on the JSX element,
+`tasty(Component, { ... })`, options with a spread, or a `styleProps` that is not a
+literal list), every matching prop is still checked.
 
 A component imported from another package is skipped: a bare specifier that is
 not listed in `importSources` or `ownedSources`, where an entry also covers the

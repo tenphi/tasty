@@ -61,6 +61,13 @@ export interface TastyValidationConfig {
   presets?: string[];
   recipes?: string[];
   styles?: string[];
+  /**
+   * Style props that `configure({ baseStyleProps })` promotes, so every
+   * `tasty({ ... })` element takes them as styles, like Tasty's own base style
+   * props (`display`, `font`, `preset`, `hide`, `whiteSpace`, `opacity`,
+   * `transition`).
+   */
+  baseStyleProps?: string[];
   importSources?: string[];
   /** Custom calls, keyed by exported name, from tracked `importSources`. */
   styleFunctions?: Record<string, StyleFunctionConfig>;
@@ -108,6 +115,8 @@ export interface ResolvedConfig {
    * missing value as the empty list. See `types.compat.ts` for the guard.
    */
   ownedSources?: string[];
+  /** Optional for compatibility with existing consumer-built configs. */
+  baseStyleProps?: string[];
   /** Optional for compatibility with existing consumer-built configs. */
   styleFunctions?: Record<string, StyleFunctionConfig>;
   /** Optional for compatibility with existing consumer-built configs. */

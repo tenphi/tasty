@@ -74,7 +74,7 @@ The plugin should validate style values in these JSX attribute positions:
 
 For individual style props, the plugin can validate the value syntax (color tokens, units, etc.) but needs to know which props are actually tasty style props. Two detection modes:
 
-1. **Heuristic (implemented, no type info)** — validate JSX attributes on uppercase component/member tags whose names match a known Tasty/CSS style property or `config.styles`. Native HTML/SVG tags and singular React `style` props are excluded, as are tags whose root binding (following `const` aliases) is imported from a bare specifier outside `importSources` and `ownedSources` — `<FocusScope contain />` from `react-aria`. An entry in either list covers the paths below it (`@my/ds` covers `@my/ds/button`). Components declared in the file, `tasty()` wrappers, and relative or in-repo imports stay checked. Matching non-style props on unrelated components can still need a rule suppression. With `settings.tasty.typeAwareJSX`, prop types decide, and the package check applies only to props the types leave unclassified.
+1. **Heuristic (implemented, no type info)** — validate JSX attributes on uppercase component/member tags whose names match a known Tasty/CSS style property or `config.styles`. Native HTML/SVG tags and singular React `style` props are excluded, as are tags whose root binding (following `const` aliases) is imported from a bare specifier outside `importSources` and `ownedSources` — `<FocusScope contain />` from `react-aria`. An entry in either list covers the paths below it (`@my/ds` covers `@my/ds/button`). Components declared in the file, `tasty()` wrappers, and relative or in-repo imports stay checked, except that a `tasty({ ... })` element declared in the file takes only its literal `styleProps`, Tasty's `BASE_STYLES`, `config.baseStyleProps` and `config.styles` as styles when it renders a DOM element (no `as`, or a tag name) or a component from such a package; its other props go to that element untouched and are skipped. Any other `as`, an `as` or spread on the JSX element, a wrapped component or options the plugin cannot read keep every matching prop checked. Matching non-style props on unrelated components can still need a rule suppression. With `settings.tasty.typeAwareJSX`, prop types decide, and the package check applies only to props the types leave unclassified.
 2. **Type-aware (future enhancement)** — use the TypeScript type checker to see if the prop type originates from tasty's `Styles` interface. This also enables detecting arbitrary `Styles`-typed variables and expressions, not just call-site arguments.
 
 One rule reads native tags too: `tasty/no-raw-color-values` checks the literal color presentation attributes (`fill`, `stroke`, `color`, `stopColor`, `floodColor`, `lightingColor`, and their kebab-case spellings) of lowercase tags, outside `<clipPath>` and `<mask>`, with the same color checks as style values.
@@ -198,6 +198,14 @@ interface TastyValidationConfig {
    */
   styles?: string[];
 
+  /**
+   * Style props that configure({ baseStyleProps }) promotes: every
+   * tasty({ ... }) element takes them as styles, on top of its own styleProps
+   * and Tasty's BASE_STYLES.
+   * @example ['radius', 'shadow']
+   */
+  baseStyleProps?: string[];
+
 
   /**
    * Import sources to recognize as tasty imports.
@@ -259,6 +267,7 @@ interface ProtectedComponentConfig {
 - Added `recipes` field — validates `recipe` property values.
 - Added `importSources` field — recognizes custom re-exports of tasty.
 - Added `ownedSources` field — marks which base components are this project's to edit.
+- Added `baseStyleProps` field — the style props `configure({ baseStyleProps })` promotes.
 - Added `protectedComponents` field — lists the design-system components consumers should not restyle.
 - Added `requires` field — the plugin versions a config needs.
 - Kept `extends` for config composition.

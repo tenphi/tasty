@@ -157,14 +157,14 @@ tester.run('prefer-fill-mix with Tasty 3.15', rule, {
     {
       code: `
         import { tasty } from '@tenphi/tasty';
-        const Card = tasty({ styles: { fill: '#surface' } });
+        const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
         const card = <Card fill="#surface #dark.04" />;
       `,
       filename: fillMix.replace(/\.ts$/, '.tsx'),
       languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
       output: `
         import { tasty } from '@tenphi/tasty';
-        const Card = tasty({ styles: { fill: '#surface' } });
+        const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
         const card = <Card fill="#dark 4%, #surface" />;
       `,
       errors: [{ messageId: 'twoColorFill' }],
@@ -386,14 +386,14 @@ tester.run('prefer-fill-mix with compound colors', rule, {
     {
       code: `
         import { tasty } from '@tenphi/tasty';
-        const Card = tasty({ styles: { fill: '#surface' } });
+        const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
         const card = <Card fill="#dark 4%, #surface" />;
       `,
       filename: compound.replace(/\.ts$/, '.tsx'),
       languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
       output: `
         import { tasty } from '@tenphi/tasty';
-        const Card = tasty({ styles: { fill: '#surface' } });
+        const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
         const card = <Card fill="#surface+#dark.04" />;
       `,
       errors: [{ messageId: 'commaMix' }],

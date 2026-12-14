@@ -112,6 +112,10 @@ export function styleValueListeners(
       while (tag.type === 'JSXMemberExpression') tag = tag.object;
       // Native HTML/SVG attributes contain CSS, not Tasty's value language.
       if (tag.type !== 'JSXIdentifier' || !/^[A-Z]/.test(tag.name)) return;
+      // A `tasty({ ... })` element passes the props it does not take as styles
+      // on to its DOM element or `as` component, untouched.
+      const styleProps = ctx.tastyElementStyleProps(opening);
+      if (styleProps && !styleProps.has(key)) return;
       // Without prop types, a third-party component is taken to own its props.
       if (!ctx.typeAwareJSX && ctx.isExternalJSXElement(opening)) return;
       if (options.requireTastyJSX && !ctx.isTastyJSXComponent(node, tag.name))

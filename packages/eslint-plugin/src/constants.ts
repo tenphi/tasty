@@ -90,6 +90,21 @@ export const POSITION_STYLES = [
   'inlineScrollPadding',
 ] as const;
 
+/**
+ * Tasty's `BASE_STYLES`: the style props every `tasty({ ... })` element takes,
+ * on top of its own `styleProps` and those `configure({ baseStyleProps })`
+ * promotes. Any other prop goes to the rendered element or `as` component.
+ */
+export const BASE_STYLES = [
+  'display',
+  'font',
+  'preset',
+  'hide',
+  'whiteSpace',
+  'opacity',
+  'transition',
+] as const;
+
 /** Tasty's `DIMENSION_STYLES`: style props that size an element. */
 export const DIMENSION_STYLES = [
   'width',

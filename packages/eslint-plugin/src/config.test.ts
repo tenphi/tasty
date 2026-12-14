@@ -104,6 +104,22 @@ describe('protectedComponents configuration', () => {
   });
 });
 
+describe('baseStyleProps configuration', () => {
+  it('defaults to an empty list and merges along the extends chain', () => {
+    const root = project();
+    expect(loadConfig(join(root, 'component.ts')).baseStyleProps).toEqual([]);
+    writeConfig(join(root, 'base.json'), { baseStyleProps: ['radius'] });
+    writeConfig(join(root, 'tasty.config.json'), {
+      extends: './base.json',
+      baseStyleProps: ['shadow', 'radius'],
+    });
+    expect(loadConfig(join(root, 'other.ts')).baseStyleProps).toEqual([
+      'radius',
+      'shadow',
+    ]);
+  });
+});
+
 describe('requires', () => {
   it('loads a config whose range the installed plugin satisfies', () => {
     const root = project();

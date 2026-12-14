@@ -64,21 +64,23 @@ for (const [rule, property, value, messageId] of cases) {
       'JSX styles sub-element': `<Box styles={{ Outer: { Inner: { ${definition} } } }} />;`,
       'wrapped custom Styles prop': `<Box innerStyles={({ Outer: { ${definition} } } as Styles)!} />;`,
       'JSX literal':
-        factory + `const Box = tasty({}); <Box ${property}="${value}" />;`,
+        factory +
+        `const Box = tasty({ styleProps: ['${property}'] }); <Box ${property}="${value}" />;`,
       'JSX expression':
         factory +
-        `const Box = tasty({}); <Box ${property}={'${value}' as const} />;`,
+        `const Box = tasty({ styleProps: ['${property}'] }); <Box ${property}={'${value}' as const} />;`,
       'JSX template':
-        factory + `const Box = tasty({}); <Box ${property}={\`${value}\`} />;`,
+        factory +
+        `const Box = tasty({ styleProps: ['${property}'] }); <Box ${property}={\`${value}\`} />;`,
       'JSX state map':
         factory +
-        `const Box = tasty({}); <Box ${property}={{ '': '${value}' }} />;`,
+        `const Box = tasty({ styleProps: ['${property}'] }); <Box ${property}={{ '': '${value}' }} />;`,
       'JSX conditional':
         factory +
-        `const Box = tasty({}); <Box ${property}={active ? '${value}' : undefined} />;`,
+        `const Box = tasty({ styleProps: ['${property}'] }); <Box ${property}={active ? '${value}' : undefined} />;`,
       'JSX logical':
         factory +
-        `const Box = tasty({}); <Box ${property}={active && '${value}'} />;`,
+        `const Box = tasty({ styleProps: ['${property}'] }); <Box ${property}={active && '${value}'} />;`,
       'imported component': `import { Box } from '@my/ds'; <Box ${property}="${value}" />;`,
       'namespace component': `import * as UI from '@my/ds'; <UI.Box ${property}="${value}" />;`,
       'custom factory': `import { component } from '@my/ds'; const Box = component({}); <Box ${property}="${value}" />;`,
@@ -204,6 +206,105 @@ it('keeps checking components Tasty may style', () => {
   ).toHaveLength(2);
 });
 
+it('leaves the props a tasty() element passes on to its own component (#195)', () => {
+  // A `tasty({ ... })` element takes its `styleProps` and Tasty's base style
+  // props as styles. Every other prop goes to the DOM element or `as` component.
+  const code =
+    factory +
+    `import { Popover as AriaPopover } from 'react-aria-components';
+    const PopoverElement = tasty({ as: AriaPopover, styles: { fill: '#popover' } });
+    <PopoverElement offset={4} maxHeight={280} fill="red" />;
+    <AriaPopover offset={4} maxHeight={280} fill="red" />;`;
+  for (const rule of [
+    'consistent-token-usage',
+    'no-raw-color-values',
+    'valid-value',
+  ]) {
+    expect(lint(code, rule)).toEqual([]);
+  }
+  // Without `as`, or with a tag name, the prop is a DOM attribute.
+  expect(
+    lint(
+      factory +
+        `const Box = tasty({}); const Label = tasty({ as: 'label' } as const);
+      const Alias = Box;
+      <Box maxHeight={280} />; <Label gap="17px" />; <Alias gap="17px" />;`,
+      'consistent-token-usage',
+    ),
+  ).toEqual([]);
+});
+
+it('checks the props a tasty() element takes as styles (#195)', () => {
+  const code =
+    factory +
+    `import { Popover as AriaPopover } from 'react-aria-components';
+    const PopoverElement = tasty({
+      as: AriaPopover,
+      styleProps: ['maxHeight', 'fill'] as const,
+    });
+    <PopoverElement maxHeight={280} fill="red" />;`;
+  expect(
+    lint(code, 'consistent-token-usage').map((message) => message.messageId),
+  ).toEqual(['rawPixelValue']);
+  expect(lint(code, 'no-raw-color-values')).toHaveLength(1);
+  // Tasty's base style props and configured custom styles, without styleProps.
+  expect(
+    lint(
+      factory +
+        `import { Popover as AriaPopover } from 'react-aria-components';
+      const PopoverElement = tasty({ as: AriaPopover });
+      <PopoverElement transition="fill 200ms" />;`,
+      'no-raw-transition-duration',
+    ),
+  ).toHaveLength(1);
+  expect(
+    lint(
+      factory + `const Box = tasty({}); <Box opacity="1x sideways" />;`,
+      'valid-value',
+    ),
+  ).toHaveLength(1);
+  expect(
+    lint(
+      factory + `const Box = tasty({}); <Box glaze="#missing-color" />;`,
+      'valid-color-token',
+    ),
+  ).toHaveLength(1);
+});
+
+it('reads configured base style props as styles of every tasty() element', () => {
+  const code =
+    factory + `const Box = tasty({}); <Box radius="17px" gap="17px" />;`;
+  expect(
+    lint(
+      code,
+      'consistent-token-usage',
+      resolve('test/fixtures/base-style-props/component.tsx'),
+    ),
+  ).toHaveLength(1);
+  expect(lint(code, 'consistent-token-usage')).toEqual([]);
+});
+
+it('keeps checking tasty() elements whose style props it cannot tell', () => {
+  // An `as` that may take style props itself, a wrapped component, options it
+  // cannot read, and components defined elsewhere.
+  const code =
+    factory +
+    `import { Popover as AriaPopover } from 'react-aria-components';
+    import { Button } from '@my/ds';
+    import { Panel } from './Panel';
+    const Local = (props) => null;
+    const OverButton = tasty({ as: Button });
+    const OverLocal = tasty({ as: Local });
+    const Dynamic = tasty({ as: AriaPopover, styleProps: names });
+    const Spread = tasty({ as: AriaPopover, ...options });
+    const Wrapped = tasty(AriaPopover, {});
+    <OverButton gap="17px" />; <OverLocal gap="17px" />; <Dynamic gap="17px" />;
+    <Spread gap="17px" />; <Wrapped gap="17px" />; <Panel gap="17px" />;
+    const Box = tasty({});
+    <Box as={Button} gap="17px" />; <Box {...props} gap="17px" />;`;
+  expect(lint(code, 'consistent-token-usage')).toHaveLength(8);
+});
+
 it('checks heuristic consumer props without requiring a factory in the file', () => {
   expect(
     lint(`<Box fill="red" />; <UI.Box fill="red" />;`, 'no-raw-color-values'),
@@ -217,7 +318,7 @@ it('recognizes a factory result that shares its name with a type', () => {
   expect(
     lint(
       factory +
-        `const Box = tasty({}); type Box = typeof Box;
+        `const Box = tasty({ styleProps: ['width'] }); type Box = typeof Box;
       <Box width="calc(100% - 1x)" />;`,
       'prefer-auto-calc',
     ),
@@ -395,7 +496,7 @@ it('withholds suggestions when escapes or JSX entities change source offsets', (
 it('does not rewrite token-like text or quoted CSS-variable fallbacks', () => {
   const code =
     factory +
-    `const Box = tasty({});
+    `const Box = tasty({ styleProps: ['content', 'fill'] });
     <Box content={'"var(--gap) !important transparent"'} />;
     <Box fill="#brand-transparent $currentColor var(--gap, 'var(--other)')" />;`;
   expect(lint(code, 'prefer-custom-property-syntax')).toEqual([]);

@@ -252,7 +252,7 @@ jsxTester.run('no-raw-color-values (SVG attributes)', rule, {
       // Tasty components keep the style-value message.
       code: `
         import { tasty } from '@tenphi/tasty';
-        const Block = tasty({});
+        const Block = tasty({ styleProps: ['fill'] });
         <Block fill="#fff" />
       `,
       errors: [{ messageId: 'rawHexColor' }],

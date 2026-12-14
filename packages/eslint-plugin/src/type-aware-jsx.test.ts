@@ -168,6 +168,40 @@ it.each(['tsconfig.json', 'tsconfig.base.json'])(
   },
 );
 
+it('leaves the props a tasty() element passes on to its as component (#195)', () => {
+  // React Aria's `maxHeight` is a number of pixels, not a Tasty value.
+  mkdirSync(join(dir, 'node_modules/react-aria-components'), {
+    recursive: true,
+  });
+  writeFileSync(
+    join(dir, 'node_modules/react-aria-components/package.json'),
+    '{"name":"react-aria-components","types":"index.d.ts"}',
+  );
+  writeFileSync(
+    join(dir, 'node_modules/react-aria-components/index.d.ts'),
+    `export declare const Popover: (props: { offset?: number; maxHeight?: number }) => null;`,
+  );
+  writeFileSync(
+    join(dir, 'tasty.d.ts'),
+    readFileSync(join(dir, 'tasty.d.ts'), 'utf8') +
+      `
+    export declare function tasty<P>(options: {
+      as?: (props: P) => unknown;
+      styles?: Styles;
+      styleProps?: readonly string[];
+    }): (props: P & BaseStyleProps) => null;`,
+  );
+  const code = `import { tasty } from '@tenphi/tasty';
+    import { Popover as AriaPopover } from 'react-aria-components';
+    const PopoverElement = tasty({ as: AriaPopover, styles: { fill: '#popover' } });
+    const SizedPopover = tasty({ as: AriaPopover, styleProps: ['maxHeight'] });
+    <PopoverElement offset={4} maxHeight={280} />;
+    <AriaPopover offset={4} maxHeight={280} />;
+    <SizedPopover maxHeight={280} />;`;
+  expect(rules(code)).toEqual(['tasty/consistent-token-usage']);
+  expect(rules(code, false)).toEqual(['tasty/consistent-token-usage']);
+});
+
 it('falls back for unresolved, untyped, primitive and ambiguous style props', () => {
   const code = `import { PrimitiveBox, UnknownBox, BrokenBox, MixedBox } from './components';
     <PrimitiveBox position="after" gap={17} />;

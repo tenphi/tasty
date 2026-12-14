@@ -17,6 +17,12 @@ numeric inputs to enhanced handlers that convert them to pixels, such as
 Zero, token definitions (`$name` and `#name` keys), quoted CSS text, and URLs
 are allowed.
 
+A prop that a `tasty({ ... })` element passes on is not a style prop. Without
+`styleProps: ['maxHeight']`, `<PopoverElement maxHeight={280} />` on
+`tasty({ as: Popover })` from `react-aria-components` is React Aria's pixel
+number, and is not reported. See
+[Value validation in JSX](../../README.md#value-validation-in-jsx).
+
 A pixel length with an exact unit gets a suggestion that replaces it:
 
 | Pixels                      | Replacement     |

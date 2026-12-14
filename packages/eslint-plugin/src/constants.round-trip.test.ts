@@ -2,6 +2,7 @@ import * as tasty from '@tenphi/tasty';
 import { renderStyles } from '@tenphi/tasty';
 
 import {
+  BASE_STYLES,
   BOOLEAN_TRUE_PROPERTIES,
   COLOR_BEARING_PROPERTIES,
   DIMENSION_STYLES,
@@ -207,6 +208,10 @@ describe('tasty public style lists', () => {
       .sort();
 
     expect(unrecognised).toEqual([]);
+  });
+
+  it('matches the base style props every tasty() element takes', () => {
+    expect(BASE_STYLES).toEqual(exported.BASE_STYLES);
   });
 
   it('matches the copies that allowedStyleProps groups expand to', () => {

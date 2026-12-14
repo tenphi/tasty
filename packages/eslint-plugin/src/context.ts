@@ -3,6 +3,7 @@ import type { RuleContext, Scope } from '@typescript-eslint/utils/ts-eslint';
 import type { ResolvedConfig, StyleFunctionConfig } from './types.js';
 import { loadConfig } from './config.js';
 import {
+  BASE_STYLES,
   DEFAULT_IMPORT_SOURCES,
   KNOWN_CSS_PROPERTIES,
   KNOWN_TASTY_PROPERTIES,
@@ -11,6 +12,7 @@ import {
 import {
   collectLocalStateAliases,
   getKeyName,
+  getStringValue,
   unwrapExpression,
   valueDefinition,
   wildcardPattern,
@@ -352,6 +354,10 @@ export class TastyContext {
   private resolving = new Set<TSESTree.Node>();
   private ownedPatterns: RegExp[] | undefined;
   private externalElements = new WeakMap<TSESTree.Node, boolean>();
+  private elementStyleProps = new WeakMap<
+    TSESTree.Node,
+    ReadonlySet<string> | null
+  >();
 
   constructor(
     private context: RuleContext<string, unknown[]>,
@@ -513,21 +519,118 @@ export class TastyContext {
     if (external === undefined) {
       let tag = element.name;
       while (tag.type === 'JSXMemberExpression') tag = tag.object;
-      const def =
-        tag.type === 'JSXIdentifier' ? this.resolveAlias(tag, tag.name) : null;
-      external = false;
-      if (
-        def?.type === 'ImportBinding' &&
-        def.parent.type === 'ImportDeclaration'
-      ) {
-        const source = def.parent.source.value;
-        external =
-          !this.isOwnedSource(source) &&
-          !specifierPaths(source).some((path) => this.importSources.has(path));
-      }
+      external =
+        tag.type === 'JSXIdentifier' && this.isExternalBinding(tag, tag.name);
       this.externalElements.set(element, external);
     }
     return external;
+  }
+
+  /**
+   * Whether a name (through `const` aliases) is imported from a package Tasty
+   * has no say over, as `isExternalJSXElement` defines it.
+   */
+  private isExternalBinding(reference: TSESTree.Node, name: string): boolean {
+    const def = this.resolveAlias(reference, name);
+    if (
+      def?.type !== 'ImportBinding' ||
+      def.parent.type !== 'ImportDeclaration'
+    ) {
+      return false;
+    }
+    const source = def.parent.source.value;
+    return (
+      !this.isOwnedSource(source) &&
+      !specifierPaths(source).some((path) => this.importSources.has(path))
+    );
+  }
+
+  /**
+   * The props a JSX element takes as styles, when it is a `tasty({ ... })`
+   * element declared in this file (through `const` aliases) that passes every
+   * other prop to something that is not a Tasty component: a DOM element (no
+   * `as`, or a tag name) or a component from a package outside `importSources`
+   * and `ownedSources` (`as: Popover` from `react-aria-components`). The props
+   * are its own `styleProps`, Tasty's `BASE_STYLES`, the configured
+   * `baseStyleProps`, and the configured `styles` (a prop handler may read one).
+   *
+   * Null when the plugin cannot tell: an imported or wrapped component, an
+   * `as` that may take style props itself, or options it cannot read (spreads,
+   * computed keys, a `styleProps` that is not a literal list).
+   */
+  tastyElementStyleProps(
+    element: TSESTree.JSXOpeningElement,
+  ): ReadonlySet<string> | null {
+    if (this.elementStyleProps.has(element)) {
+      return this.elementStyleProps.get(element)!;
+    }
+    const tag = element.name;
+    let result: ReadonlySet<string> | null = null;
+    // An `as` prop renders something else, which may take style props itself.
+    const retargeted = element.attributes.some(
+      (attribute) =>
+        attribute.type === 'JSXSpreadAttribute' ||
+        (attribute.name.type === 'JSXIdentifier' &&
+          attribute.name.name === 'as'),
+    );
+    if (tag.type === 'JSXIdentifier' && !retargeted) {
+      const def = this.resolveAlias(tag, tag.name);
+      if (
+        def?.type === 'Variable' &&
+        def.parent.kind === 'const' &&
+        def.node.init
+      ) {
+        result = this.readElementStyleProps(unwrapExpression(def.node.init));
+      }
+    }
+    this.elementStyleProps.set(element, result);
+    return result;
+  }
+
+  private readElementStyleProps(
+    init: TSESTree.Node,
+  ): ReadonlySet<string> | null {
+    if (init.type !== 'CallExpression' || init.arguments.length !== 1) {
+      return null;
+    }
+    if (this.isTastyCall(init)?.importedName !== 'tasty') return null;
+    const options = unwrapExpression(init.arguments[0]);
+    if (options.type !== 'ObjectExpression') return null;
+
+    // A configured custom style may also be a prop that a `propHandlers`
+    // entry folds into `styles`, so it stays a style prop.
+    const props = new Set<string>([
+      ...BASE_STYLES,
+      ...(this.config.baseStyleProps ?? []),
+      ...this.config.styles,
+    ]);
+    for (const prop of options.properties) {
+      if (prop.type !== 'Property' || prop.computed) return null;
+      const key = getKeyName(prop.key);
+      if (key === 'as') {
+        const as = unwrapExpression(prop.value);
+        if (getStringValue(as) !== null) continue;
+        let root: TSESTree.Node = as;
+        while (root.type === 'MemberExpression' && !root.computed) {
+          root = unwrapExpression(root.object);
+        }
+        if (
+          root.type !== 'Identifier' ||
+          !this.isExternalBinding(root, root.name)
+        ) {
+          return null;
+        }
+      } else if (key === 'styleProps') {
+        const list = unwrapExpression(prop.value);
+        if (list.type !== 'ArrayExpression') return null;
+        for (const item of list.elements) {
+          const name = item && getStringValue(unwrapExpression(item));
+          if (typeof name !== 'string') return null;
+          props.add(name);
+        }
+      }
+    }
+    return props;
   }
 
   isTastyCall(node: TSESTree.CallExpression): TastyImport | undefined {

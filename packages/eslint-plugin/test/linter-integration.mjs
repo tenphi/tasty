@@ -426,11 +426,24 @@ const adapted = (
   styles: adapterOverrides,
 }} />;
 <Local style={inlineStyle} className="external" styles={overrides} />;
+// A component passes on the styles props it received; other values warn.
+function TextField({ inputBoxStyles, extra }) {
+  return <>
+    <Local styles={inputBoxStyles} />
+    <Local styles={extra} />
+  </>;
+}
+const Card = (props) => <Local styles={props.styles} />;
 `;
       writeFileSync(join(dir, 'prop-exceptions.tsx'), propExceptions);
       const expectedExceptions = {
         status: 0,
-        rules: ['no-style-prop', 'no-classname-prop', 'no-styles-prop'].sort(),
+        rules: [
+          'no-style-prop',
+          'no-classname-prop',
+          'no-styles-prop',
+          'no-styles-prop',
+        ].sort(),
       };
       assert.deepEqual(
         run('prop-exceptions.tsx'),

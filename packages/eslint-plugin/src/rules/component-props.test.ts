@@ -26,7 +26,13 @@ const cases = [
     'no-styles-prop',
     'styles',
     'noStylesProp',
-    ['tokens', 'mods', 'tasty(Component, { styles: ... })', 'edge case'],
+    [
+      'tokens',
+      'mods',
+      'tasty(Component, { styles: ... })',
+      "'*Styles' prop it received",
+      'edge case',
+    ],
   ],
 ] as const;
 
@@ -165,6 +171,59 @@ for (const [rule, prop, messageId, guidance] of cases) {
     }
   });
 }
+
+describe('no-styles-prop forwarding', () => {
+  const head = local + `import { forwardRef, memo } from 'react';\n`;
+  for (const [name, source] of Object.entries({
+    'a destructured prop': `function TextField({ inputBoxStyles }) { return <Box styles={inputBoxStyles} />; }`,
+    'a renamed prop': `function TextField({ inputBoxStyles: boxStyles }) { return <Box styles={boxStyles} />; }`,
+    'a prop with a default': `function TextField({ inputBoxStyles = {} }) { return <Box styles={inputBoxStyles} />; }`,
+    'a computed string key': `function TextField({ ['inputBoxStyles']: boxStyles }) { return <Box styles={boxStyles} />; }`,
+    'the styles prop': `const Card = ({ styles }: Props) => <Box styles={styles} />;`,
+    'a props member': `function Card(props) { return <Box styles={props.styles} />; }`,
+    'a props member with a default': `function Card(props = {}) { return <Box styles={props.inputBoxStyles} />; }`,
+    'a computed string member': `function Card(props) { return <Box styles={props['inputBoxStyles']} />; }`,
+    'an optional member': `function Card(props) { return <Box styles={props?.inputBoxStyles} />; }`,
+    'a type assertion': `function TextField({ inputBoxStyles }) { return <Box styles={inputBoxStyles as Styles} />; }`,
+    'an inline spread': `function TextField({ inputBoxStyles }) { return <Box {...{ styles: inputBoxStyles }} />; }`,
+    'a nested function': `function TextField({ inputBoxStyles }) { const render = () => <Box styles={inputBoxStyles} />; return render(); }`,
+    'a function expression': `const TextField = function ({ inputBoxStyles }) { return <Box styles={inputBoxStyles} />; };`,
+    forwardRef: `const TextField = forwardRef(({ inputBoxStyles }, ref) => <Box ref={ref} styles={inputBoxStyles} />);`,
+    'memo and forwardRef': `const TextField = memo(forwardRef(function Inner(props, ref) { return <Box styles={props.inputBoxStyles} />; }));`,
+    'a named forwardRef render function': `const TextField = forwardRef(function render(props, ref) { return <Box styles={props.inputBoxStyles} />; });`,
+    'React.memo': `const TextField = React.memo((props) => <Box styles={props.inputBoxStyles} />) as Component;`,
+    'an anonymous memo export': `export default memo(({ inputBoxStyles }) => <Box styles={inputBoxStyles} />);`,
+  })) {
+    it(`allows passing on ${name}`, () => {
+      expect(check(head + source, 'no-styles-prop').messages).toEqual([]);
+    });
+  }
+  for (const [name, source] of Object.entries({
+    'a prop not named styles or *Styles': `function TextField({ overrides }) { return <Box styles={overrides} />; }`,
+    'a props member not named styles or *Styles': `function Card(props) { return <Box styles={props.overrides} />; }`,
+    'a local variable': `function TextField() { const inputBoxStyles = {}; return <Box styles={inputBoxStyles} />; }`,
+    'a reassigned prop': `function TextField({ inputBoxStyles }) { inputBoxStyles = { ...inputBoxStyles }; return <Box styles={inputBoxStyles} />; }`,
+    'a lowercase function': `function renderBox({ inputBoxStyles }) { return <Box styles={inputBoxStyles} />; }`,
+    'a lowercase const': `const renderBox = ({ inputBoxStyles }) => <Box styles={inputBoxStyles} />;`,
+    'a callback parameter': `function List({ items }) { return items.map((item) => <Box styles={item.styles} />); }`,
+    'a shadowing parameter': `function TextField({ inputBoxStyles }) { const f = (inputBoxStyles) => <Box styles={inputBoxStyles} />; return f(); }`,
+    'a nested destructured value': `function TextField({ parts: { inputBoxStyles } }) { return <Box styles={inputBoxStyles} />; }`,
+    'a member of a destructured prop': `function TextField({ parts }) { return <Box styles={parts.inputBoxStyles} />; }`,
+    'a rest object': `function TextField({ ...inputBoxStyles }) { return <Box styles={inputBoxStyles} />; }`,
+    'a second parameter': `const TextField = forwardRef((props, refStyles) => <Box styles={refStyles.styles} />);`,
+    'a dynamic member': `function Card(props) { return <Box styles={props[key]} />; }`,
+    'a conditional value': `function TextField({ inputBoxStyles }) { return <Box styles={active ? inputBoxStyles : undefined} />; }`,
+    'a merged value': `function TextField({ inputBoxStyles }) { return <Box styles={mergeStyles(base, inputBoxStyles)} />; }`,
+  })) {
+    it(`warns on ${name}`, () => {
+      expect(
+        check(head + source, 'no-styles-prop').messages.map(
+          (message) => message.messageId,
+        ),
+      ).toEqual(['noStylesProp']);
+    });
+  }
+});
 
 it('a prop-specific ignore leaves the other prop warnings visible', () => {
   const messages = linter.verify(

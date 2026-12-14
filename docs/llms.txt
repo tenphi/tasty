@@ -4,8 +4,15 @@
 
 ## Start here
 
-- [Tasty Style Rules for AI Agents](ai-agents.md): the rules for correct styles, with a checklist. Read it before you write or review styles.
+- [Tasty Style Rules for AI Agents](ai-agents.md): the rules for correct styles, one line each, with links to the details. Read it before you write or review styles.
 - [Getting Started](getting-started.md): installation, a first component, configuration, the ESLint plugin, and choosing a rendering mode.
+
+## Tasks
+
+- [Components with Parts](component-parts.md): which parts are sub-elements and which are their own components, `*Styles` props, `mods` for the root's states, portals, restyling with `tasty(Component, …)`.
+- [Interactive States](interactive-states.md): hover, press, focus, selection, invalid, disabled and size; React Aria's `data-*` states; the order of states; `@own()` and `@parent()`.
+- [Motion](motion.md): transitions with semantic names and duration tokens, keyframes, entering and leaving (`@starting`, React Aria overlays), reduced motion.
+- [Typography](typography.md): presets and their modifiers, `font`, and defining presets in the config.
 
 ## Guides
 

@@ -130,7 +130,7 @@ const InputBox = tasty({
       ':hover': '1bw solid #text-secondary',
       ':focus-within': '1bw solid #primary',
     },
-    Input: { flex: 1, preset: 't3', fill: '#clear', border: 'none' },
+    Input: { flexGrow: 1, preset: 't3', fill: '#clear', border: 'none' },
   },
   elements: { Input: 'input' },
 });
@@ -483,7 +483,7 @@ import { tasty } from '@tenphi/tasty';
 import type { BaseProps } from '@tenphi/tasty';
 
 const SearchElement = tasty({
-  styles: { display: 'flex', gap: '1x', Input: { flex: 1 } },
+  styles: { display: 'flex', gap: '1x', Input: { flexGrow: 1 } },
   elements: { Input: 'input' },
 });
 

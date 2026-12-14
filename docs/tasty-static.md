@@ -700,10 +700,11 @@ If you add custom style properties, use module augmentation so `tastyStatic` rec
 
 ## Limitations
 
-1. **Static values only** — All style values must be known at build time
-2. **No runtime props** — Cannot use `styleProps` or dynamic `styles` prop
-3. **No mods at runtime** — Modifiers must be defined statically
-4. **Build-time transformation required** — Babel plugin must process files
+1. **Static values only** — All style values must be known at build time: strings, numbers, booleans, `null`, and objects and arrays of those. No variables, function calls, spreads, or template literals with `${}`
+2. **A literal, valid selector** — `tastyStatic(selector, styles)` takes a string literal that is valid CSS (`static-valid-selector` checks it)
+3. **No runtime props** — Cannot use `styleProps` or dynamic `styles` prop
+4. **No mods at runtime** — Modifiers must be defined statically
+5. **Build-time transformation required** — Babel plugin must process files
 
 ### Workarounds
 

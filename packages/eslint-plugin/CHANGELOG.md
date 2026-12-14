@@ -1,5 +1,11 @@
 # @tenphi/eslint-plugin-tasty
 
+## 1.23.0
+
+### Minor Changes
+
+- [#193](https://github.com/tenphi/eslint-plugin-tasty/pull/193) [`c579b0c`](https://github.com/tenphi/eslint-plugin-tasty/commit/c579b0ce09ed10e83f092cc0f8d15120d9c89b33) Thanks [@tenphi](https://github.com/tenphi)! - `tasty/no-styles-prop` no longer reports a component that passes on a `styles` or `*Styles` prop it received (`<InputBox styles={inputBoxStyles} />` in a `TextField({ inputBoxStyles })`), which is how Tasty's docs tell a part with its own states to take its styles.
+
 ## 1.22.1
 
 ### Patch Changes

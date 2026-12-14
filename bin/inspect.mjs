@@ -1,9 +1,9 @@
 /**
- * What tasty:config and tasty:config-sync report about the app's config. Each
- * query takes what `loadProject()` returns — the Tasty module `t`, its
+ * What `tasty config` and `tasty config-sync` report about the app's config.
+ * Each query takes what `loadProject()` returns — the Tasty module `t`, its
  * `defaults`, the setup modules loaded, the project's tasty.config — and
  * returns plain data, so `src/harness-config.test.ts` runs them against the
- * source and the scripts print them as text or JSON.
+ * source and the commands print them as text or JSON.
  */
 import { relative } from 'node:path';
 import { DEFAULT_PROPERTIES } from './render.mjs';

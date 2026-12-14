@@ -602,7 +602,14 @@ npx -y @harnesspm/cli run tasty:config
 npx -y @harnesspm/cli run tasty:styles '{"fill":"#surface","padding":"2x"}' --setup ./src/tasty-setup.ts
 ```
 
-The tools run only in projects that trust the package: `"trust": { "@tenphi/tasty": true }` in `harnesspm.json`.
+The tools run only in projects that trust the package: `"trust": { "@tenphi/tasty": true }` in `harnesspm.json`. They need harnesspm 0.24.0 or later.
+
+Each tool is a command of the package's own `tasty` command line, so people and CI can run it without harnesspm. Name the scoped package: where `@tenphi/tasty` is not installed, `npx tasty` installs another one.
+
+```bash
+npx @tenphi/tasty --help
+npx @tenphi/tasty config-sync
+```
 
 ## Performance
 

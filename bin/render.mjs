@@ -1,5 +1,5 @@
 /**
- * What `tasty:styles` computes. Every function that reads Tasty takes the
+ * What `tasty styles` computes. Every function that reads Tasty takes the
  * Tasty module as its first argument: the tool passes the package's `dist/`
  * build, and `src/harness.test.ts` passes the source, so the tests need no
  * build.

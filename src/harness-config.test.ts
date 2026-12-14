@@ -25,16 +25,13 @@ import {
   states,
   sync,
   tokens,
-} from '../harness/dev.harnesspm/scripts/inspect.mjs';
-import {
-  readLintConfig,
-  readSetupConfig,
-} from '../harness/dev.harnesspm/scripts/tasty-config.mjs';
+} from '../bin/inspect.mjs';
+import { readLintConfig, readSetupConfig } from '../bin/tasty-config.mjs';
 
 import type * as Core from './core';
 
 const ROOT = join(__dirname, '..');
-const SCRIPTS = join(ROOT, 'harness/dev.harnesspm/scripts');
+const TASTY_BIN = join(ROOT, 'bin/tasty.mjs');
 
 /** A fresh copy of Tasty for every test, so configure() starts unlocked. */
 async function freshTasty(): Promise<typeof Core> {
@@ -448,15 +445,15 @@ describe('tasty:config queries', () => {
 const BUILD = join(ROOT, 'dist/core/index.js');
 
 describe.runIf(existsSync(BUILD))(
-  'tasty:config CLIs (needs pnpm build)',
+  'tasty config and config-sync (needs pnpm build)',
   () => {
     let project: string;
     const write = (file: string, text: string) =>
       writeFileSync(join(project, file), text);
-    const run = (script: string, ...args: string[]) => {
+    const run = (command: string, ...args: string[]) => {
       const result = spawnSync(
         process.execPath,
-        [join(SCRIPTS, script), ...args],
+        [TASTY_BIN, command, ...args],
         {
           cwd: project,
           encoding: 'utf8',
@@ -489,7 +486,7 @@ describe.runIf(existsSync(BUILD))(
     afterEach(() => rmSync(project, { recursive: true, force: true }));
 
     it('loads the setup that tasty.config names', () => {
-      const { code, stdout } = run('config.mjs', '--json');
+      const { code, stdout } = run('config', '--json');
       const result = JSON.parse(stdout);
 
       expect(code).toBe(0);
@@ -507,15 +504,15 @@ describe.runIf(existsSync(BUILD))(
         'src/setup.mjs',
         "import { configure } from '@tenphi/tasty/core';\nconfigure({ tokens: { '#primary': '#7a4cff' } });\n",
       );
-      const result = JSON.parse(run('config.mjs', '--json').stdout);
+      const result = JSON.parse(run('config', '--json').stdout);
 
       expect(result.setup[0].configured).toBe('on import');
       expect(result.warnings).toEqual([]);
     });
 
     it('prints one token, and exits with 1 for an unknown one', () => {
-      const known = run('config.mjs', 'tokens', '#primary');
-      const unknown = run('config.mjs', 'tokens', '#brand');
+      const known = run('config', 'tokens', '#primary');
+      const unknown = run('config', 'tokens', '#brand');
 
       expect(known.stdout).toContain(
         'setup ./src/setup.mjs (from tasty.config.mjs)',
@@ -534,19 +531,19 @@ describe.runIf(existsSync(BUILD))(
         'src/setup.mjs',
         "import { configure } from '@tenphi/tasty/core';\nconsole.log('hello from the app');\nconfigure({ tokens: { '#primary': '#fff' } });\n",
       );
-      const { stdout, stderr } = run('config.mjs', '--json');
+      const { stdout, stderr } = run('config', '--json');
 
       expect(JSON.parse(stdout).colorTokens).toEqual(['#primary']);
       expect(stderr).toContain('hello from the app');
     });
 
     it('exits with 0 when tasty.config matches, and 1 when it drifts', () => {
-      const inSync = run('config-sync.mjs');
+      const inSync = run('config-sync');
       write(
         'src/setup.mjs',
         "import { configure } from '@tenphi/tasty/core';\nconfigure({ tokens: { '#primary': '#fff', '#surface': '#eee' } });\n",
       );
-      const drift = run('config-sync.mjs');
+      const drift = run('config-sync');
 
       expect(inSync.code).toBe(0);
       expect(inSync.stdout).toContain('tokens: in sync');
@@ -560,9 +557,9 @@ describe.runIf(existsSync(BUILD))(
 
     it('exits with 2 when there is nothing to compare', () => {
       rmSync(join(project, 'tasty.config.mjs'));
-      const noConfig = run('config-sync.mjs', '--setup', './src/setup.mjs');
+      const noConfig = run('config-sync', '--setup', './src/setup.mjs');
       write('tasty.config.mjs', "export default { tokens: ['#primary'] };\n");
-      const noSetup = run('config-sync.mjs');
+      const noSetup = run('config-sync');
 
       expect(noConfig.code).toBe(2);
       expect(noConfig.stderr).toContain('No tasty.config in this package');
@@ -575,7 +572,7 @@ describe.runIf(existsSync(BUILD))(
         'tasty.config.mjs',
         "import './src/setup.mjs';\nexport default { setup: './src/setup.mjs', tokens: ['#primary'], recipes: ['card'] };\n",
       );
-      const { code, stdout } = run('config-sync.mjs', '--json');
+      const { code, stdout } = run('config-sync', '--json');
       const result = JSON.parse(stdout);
 
       expect(code).toBe(0);
@@ -596,7 +593,7 @@ describe.runIf(existsSync(BUILD))(
         'tasty.config.mjs',
         "export default { setup: './src/tasty-setup.ts', tokens: ['#primary'], recipes: ['card'] };\n",
       );
-      const { code, stdout, stderr } = run('config-sync.mjs', '--json');
+      const { code, stdout, stderr } = run('config-sync', '--json');
 
       expect(stderr).toBe('');
       expect(code).toBe(0);
@@ -615,7 +612,7 @@ describe.runIf(existsSync(BUILD))(
         "import { colorTokens } from './tokens.tasty';\ntype Config = Record<string, unknown>;\nexport default { tokens: colorTokens, recipes: { card: { padding: '4x' } } } satisfies Config;\n",
       );
       const result = JSON.parse(
-        run('config.mjs', '--setup', './src/zero.config.ts', '--json').stdout,
+        run('config', '--setup', './src/zero.config.ts', '--json').stdout,
       );
 
       expect(result.setup).toMatchObject([
@@ -627,8 +624,7 @@ describe.runIf(existsSync(BUILD))(
 
     it('gives tasty:styles the same setup', () => {
       const result = JSON.parse(
-        run('styles.mjs', '{"recipe":"card","fill":"#primary"}', '--json')
-          .stdout,
+        run('styles', '{"recipe":"card","fill":"#primary"}', '--json').stdout,
       );
 
       expect(result.setupFrom).toBe('tasty.config.mjs');

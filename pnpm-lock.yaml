@@ -34,8 +34,8 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.15.0(jiti@2.7.0))
       '@harnesspm/cli':
-        specifier: ^0.19.0
-        version: 0.19.0
+        specifier: ^0.24.0
+        version: 0.24.0
       '@size-limit/esbuild':
         specifier: ^14.1.0
         version: 14.1.0(size-limit@14.1.0)
@@ -670,8 +670,8 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@harnesspm/cli@0.19.0':
-    resolution: {integrity: sha512-sr3pC2FU1ftPTk/+CwMEZNVmvg+hd1up7FnODv14by7fRVJiMiVvEnlT3VkHKRQFOje9gDlDXHu8JT90RcJprg==}
+  '@harnesspm/cli@0.24.0':
+    resolution: {integrity: sha512-9ZbOKkTsXekCzg+ADBU2SbcYh394PU881sJ0QTVlKZ9MW915mQVhrp/NJL1M71wX54nrVJcCBRf8IejvCADzEg==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -2076,6 +2076,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -3848,7 +3849,7 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@harnesspm/cli@0.19.0':
+  '@harnesspm/cli@0.24.0':
     dependencies:
       yaml: 2.9.1
 

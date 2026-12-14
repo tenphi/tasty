@@ -1,5 +1,5 @@
 /**
- * What the tasty:* scripts share: their common options, their errors, and
+ * What the `tasty` commands share: their common options, their errors, and
  * loading the app's setup the same way, from --setup or from the `setup`
  * field of the nearest tasty.config.
  */
@@ -10,7 +10,7 @@ import { findSetupCandidates, openSetup, SetupError } from './setup.mjs';
 import { readLintConfig, readSetupConfig } from './tasty-config.mjs';
 
 const PACKAGE_ROOT = realpathSync(
-  fileURLToPath(new URL('../../../', import.meta.url)),
+  fileURLToPath(new URL('../', import.meta.url)),
 );
 const BUILD = join(PACKAGE_ROOT, 'dist/core/index.js');
 
@@ -28,6 +28,17 @@ export const SETUP_HELP = `--setup        a module that configures Tasty, import
 
 const warn = console.warn;
 const log = console.log;
+
+/**
+ * How the caller runs `command`, for output that names another command: the
+ * harness tool `tasty:<command>` under harnesspm, which sets
+ * HARNESSPM_PROJECT_DIR, else `tasty <command>`.
+ */
+export function commandName(command) {
+  return process.env.HARNESSPM_PROJECT_DIR
+    ? `tasty:${command}`
+    : `tasty ${command}`;
+}
 
 /** Prints the message and exits: 2 for a wrong call or setup, as --help says. */
 export function fail(message, code = 2) {
@@ -85,7 +96,7 @@ export function show(path) {
  * of the nearest tasty.config above it). Returns what `load()` of
  * `openSetup()` does, plus `cwd`, `setupFrom` (the tasty.config file the
  * modules came from), `tastyConfig` (what `readLintConfig()` returns for this
- * folder, its warnings left to tasty:config-sync), `warnings`, and
+ * folder, its warnings left to config-sync), `warnings`, and
  * `takeWarnings()`, which returns what Tasty has warned since the last call.
  *
  * Tasty warns through console.warn, also while a setup module is imported, so

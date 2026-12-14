@@ -1,10 +1,11 @@
 /**
- * The agent harness in `harness/`: what `tasty:styles` renders and flags, the
- * docs index, and the manifest. The tool's logic runs against the source, so
- * these tests need no build; the CLI test runs only once `dist/` exists, as it
- * does in CI after `pnpm build`.
+ * The agent harness in `harness/` and the `tasty` command line in `bin/` it
+ * runs: what `tasty styles` renders and flags, the docs index, and the
+ * manifest. The command's logic runs against the source, so these tests need
+ * no build; the command line tests that render run only once `dist/` exists,
+ * as it does in CI after `pnpm build`.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   cpSync,
   existsSync,
@@ -28,13 +29,14 @@ import {
   formatCss,
   parseCss,
   renderCss,
-} from '../harness/dev.harnesspm/scripts/render.mjs';
+} from '../bin/render.mjs';
 
 import type * as Core from './core';
 import { DEFAULT_PROPERTIES } from './properties/defaults';
 
 const ROOT = join(__dirname, '..');
 const HARNESS = join(ROOT, 'harness');
+const TASTY_BIN = join(ROOT, 'bin/tasty.mjs');
 const DOCS = join(ROOT, 'docs');
 
 /** A fresh copy of Tasty for every test, so configure() starts unlocked. */
@@ -296,34 +298,39 @@ describe('harness files', () => {
       'dev.harnesspm': {
         scripts: Record<
           string,
-          { file: string; description?: string; usage?: string }
+          { bin: string; args: string[]; description?: string; usage?: string }
         >;
       };
     };
   };
 
-  it('points every script at a file', () => {
-    for (const script of Object.values(
+  it('runs every script as a command of the tasty bin', () => {
+    const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+    expect(pkg.bin).toEqual({ tasty: 'bin/tasty.mjs' });
+    expect(pkg.files).toContain('bin');
+    for (const [name, script] of Object.entries(
       plugin.extensions['dev.harnesspm'].scripts,
     )) {
-      expect(existsSync(join(HARNESS, script.file))).toBe(true);
+      expect(script.bin).toBe('tasty');
+      expect(script.args).toEqual([name]);
+      expect(existsSync(join(ROOT, 'bin', `${name}.mjs`))).toBe(true);
     }
   });
 
   it('gives every tool a usage, the line its --help prints', () => {
     // `harnesspm help <tool>` prints the manifest's usage without running the
     // script, so it must say what the script's own --help says.
-    for (const [name, script] of Object.entries(
+    for (const script of Object.values(
       plugin.extensions['dev.harnesspm'].scripts,
     )) {
       if (script.description === undefined) continue;
       const help = execFileSync(
         process.execPath,
-        [join(HARNESS, script.file), '--help'],
+        [TASTY_BIN, ...script.args, '--help'],
         { encoding: 'utf8' },
       );
       expect(help.split('\n')[0]).toBe(
-        `Usage: npx -y @harnesspm/cli run ${plugin.name}:${name} ${script.usage}`,
+        `Usage: tasty ${script.args.join(' ')} ${script.usage}`,
       );
     }
   });
@@ -401,11 +408,68 @@ describe('harness files', () => {
 
 const BUILD = join(ROOT, 'dist/core/index.js');
 
-describe.runIf(existsSync(BUILD))('tasty:styles CLI (needs pnpm build)', () => {
-  const script = join(HARNESS, 'dev.harnesspm/scripts/styles.mjs');
+describe('tasty command line', () => {
+  // Run as a person runs it: without harnesspm's environment.
+  const { HARNESSPM_PROJECT_DIR: _dir, ...env } = process.env;
+  const run = (...args: string[]) =>
+    spawnSync(process.execPath, [TASTY_BIN, ...args], {
+      encoding: 'utf8',
+      env,
+    });
+
+  it('lists its commands with --help and without a command', () => {
+    for (const args of [['--help'], []]) {
+      const { status, stdout } = run(...args);
+
+      expect(status).toBe(0);
+      expect(stdout.split('\n')[0]).toBe('Usage: tasty <command> [options]');
+      for (const command of ['styles', 'config', 'config-sync']) {
+        expect(stdout).toMatch(new RegExp(`^  ${command} +\\w`, 'm'));
+      }
+    }
+  });
+
+  it("prints the package's version", () => {
+    const { status, stdout } = run('--version');
+
+    expect(status).toBe(0);
+    expect(stdout.trim()).toBe(manifestVersion());
+  });
+
+  it('exits with 2 on an unknown command', () => {
+    const unknown = run('style');
+
+    expect(unknown.status).toBe(2);
+    expect(unknown.stderr).toContain('tasty: unknown command "style"');
+  });
+
+  it('names another command the way the caller runs it', () => {
+    const direct = run('config', '--search', 'x');
+    const tool = spawnSync(
+      process.execPath,
+      [TASTY_BIN, 'config', '--search', 'x'],
+      {
+        encoding: 'utf8',
+        env: { ...process.env, HARNESSPM_PROJECT_DIR: ROOT },
+      },
+    );
+
+    expect(direct.stderr).toContain('tasty config tokens --search');
+    expect(tool.stderr).toContain('tasty:config tokens --search');
+  });
+
+  it('starts through its #! line, as npm links it', () => {
+    const help = execFileSync(TASTY_BIN, ['--help'], { encoding: 'utf8' });
+
+    expect(help).toContain('Usage: tasty <command> [options]');
+  });
+});
+
+describe.runIf(existsSync(BUILD))('tasty styles (needs pnpm build)', () => {
+  const script = TASTY_BIN;
   const fixtures = join(__dirname, 'harness-fixtures');
   const run = (...args: string[]) =>
-    execFileSync(process.execPath, [script, ...args], {
+    execFileSync(process.execPath, [script, 'styles', ...args], {
       cwd: fixtures,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -474,7 +538,7 @@ describe.runIf(existsSync(BUILD))('tasty:styles CLI (needs pnpm build)', () => {
     let app: string;
     const runIn = (cwd: string, ...args: string[]) =>
       JSON.parse(
-        execFileSync(process.execPath, [script, ...args, '--json'], {
+        execFileSync(process.execPath, [script, 'styles', ...args, '--json'], {
           cwd,
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'pipe'],
@@ -565,6 +629,42 @@ describe.runIf(existsSync(BUILD))('tasty:styles CLI (needs pnpm build)', () => {
       expect(warning).toContain('make every package use one version');
       // The app's own copy wins: it is the one the app's code imports.
       expect(result.tasty.version).toBe('0.0.0-copy');
+    });
+
+    it('runs from a workspace package without harnesspm', () => {
+      // A workspace in the app folder: a root tasty.config names the setup,
+      // and the package below it has none, as in a monorepo.
+      const workspace = join(app, 'workspace');
+      const pkg = join(workspace, 'packages/web');
+      mkdirSync(join(workspace, '.git'), { recursive: true });
+      mkdirSync(pkg, { recursive: true });
+      writeFileSync(
+        join(workspace, 'tasty.config.mjs'),
+        "export default { setup: '@acme/ui/setup.mjs' };\n",
+      );
+      writeFileSync(
+        join(workspace, 'package.json'),
+        '{"name":"workspace","private":true}\n',
+      );
+      writeFileSync(join(pkg, 'package.json'), '{"name":"web"}\n');
+      const { HARNESSPM_PROJECT_DIR: _dir, ...env } = process.env;
+      const result = JSON.parse(
+        execFileSync(
+          process.execPath,
+          [script, 'styles', '{"color":{"":"#a","@wide":"#b"}}', '--json'],
+          {
+            cwd: pkg,
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe'],
+            env,
+          },
+        ),
+      );
+
+      expect(result.setup[0].module).toBe('@acme/ui/setup.mjs');
+      expect(result.config.states).toContain('@wide');
+      expect(result.tasty.version).toBe('0.0.0-copy');
+      expect(result.warnings).toEqual([]);
     });
 
     it('warns about a setup that changes no config', () => {

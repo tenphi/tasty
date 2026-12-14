@@ -94,8 +94,8 @@ export default tseslint.config(
     },
   },
   {
-    // The agent tools in harness/ are Node scripts that print their answer.
-    files: ['harness/**/*.mjs'],
+    // The `tasty` command line in bin/: Node scripts that print their answer.
+    files: ['bin/**/*.mjs'],
     languageOptions: {
       globals: { console: 'readonly', process: 'readonly', URL: 'readonly' },
     },

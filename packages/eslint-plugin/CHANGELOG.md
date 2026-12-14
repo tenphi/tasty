@@ -1,5 +1,11 @@
 # @tenphi/eslint-plugin-tasty
 
+## 1.23.1
+
+### Patch Changes
+
+- [#196](https://github.com/tenphi/eslint-plugin-tasty/pull/196) [`2b18d91`](https://github.com/tenphi/eslint-plugin-tasty/commit/2b18d91e2bf2341968b0e7277e9e5ecf3576d79b) Thanks [@tenphi](https://github.com/tenphi)! - Value rules no longer check a prop that a `tasty({ ... })` element passes on to its DOM element or third-party `as` component, such as React Aria's `maxHeight={280}` on `tasty({ as: Popover })`: such an element takes only its `styleProps`, Tasty's base style props and the new `baseStyleProps` list of `tasty.config.*` as styles.
+
 ## 1.23.0
 
 ### Minor Changes

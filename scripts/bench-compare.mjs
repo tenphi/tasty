@@ -1,0 +1,269 @@
+#!/usr/bin/env node
+/**
+ * Runs the performance benchmarks on a base commit and on the working tree,
+ * one after the other, and prints how each case moved:
+ *
+ *   pnpm bench:compare [--base <ref>] [--suites node,overhead,...]
+ *     [--rounds 2] [--threshold 10] [--chromium <path>]
+ *
+ * - `--base`: the commit to compare with. Default: where the branch left
+ *   `origin/main`. It is checked out once into a worktree in the system's
+ *   temporary folder, with its own install, and reused by later runs.
+ * - `--suites`: `node` (`pnpm bench`) and the production browser suites
+ *   `overhead`, `injection`, `interaction` and `tree` (`pnpm bench:<suite>`).
+ *   Default: all five.
+ * - `--rounds`: how many times each side runs. Rounds alternate which side
+ *   goes first, and each case keeps the median of its rounds.
+ * - `--threshold`: the slowdown, in percent of ops/sec, that counts as a
+ *   regression. Default 10: the cold pipeline cases move 10–16% between runs
+ *   of the same code (docs/runtime-benchmarks.md).
+ * - `--chromium`: a Chromium to run the browser suites in, when the one
+ *   `pnpm test:setup` downloads is not installed.
+ *
+ * Writes `report.md` next to the raw results and prints it. Exits with 1 when
+ * a case is slower than the threshold: run it again with more rounds before
+ * trusting one that is close. On a shared or virtual machine, identical code
+ * moves by 5–10% between runs: read a Tasty case against the raw case its
+ * suite pairs it with, from the same run.
+ */
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+
+const SUITES = {
+  node: ['--project', 'node (bench)'],
+  overhead: ['src/tasty-overhead.bench.tsx'],
+  injection: ['src/tasty-injection.bench.ts'],
+  interaction: ['src/tasty-interaction.bench.tsx'],
+  tree: ['src/tasty-tree.bench.tsx'],
+};
+const BROWSER_CONFIG = 'vitest.production-browser-bench.config.ts';
+
+const { values } = parseArgs({
+  options: {
+    base: { type: 'string' },
+    suites: { type: 'string', default: Object.keys(SUITES).join(',') },
+    rounds: { type: 'string', default: '2' },
+    threshold: { type: 'string', default: '10' },
+    chromium: { type: 'string' },
+    help: { type: 'boolean', short: 'h', default: false },
+  },
+});
+if (values.help) {
+  console.log(
+    'Usage: pnpm bench:compare [--base <ref>] [--suites node,overhead,injection,interaction,tree] [--rounds 2] [--threshold 10] [--chromium <path>]',
+  );
+  process.exit(0);
+}
+
+const root = resolve(import.meta.dirname, '..');
+const suites = values.suites.split(',').filter(Boolean);
+for (const suite of suites) {
+  if (!(suite in SUITES)) {
+    console.error(
+      `Unknown suite "${suite}". Known: ${Object.keys(SUITES).join(', ')}`,
+    );
+    process.exit(2);
+  }
+}
+const rounds = Number(values.rounds);
+if (rounds % 2) {
+  console.warn(
+    'An odd number of rounds lets one side go first more often, which favors it by a few percent.',
+  );
+}
+const threshold = Number(values.threshold);
+
+const git = (...args) =>
+  execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+
+const baseSha = git(
+  'rev-parse',
+  values.base ?? git('merge-base', 'HEAD', 'origin/main'),
+);
+const baseDir = join(tmpdir(), 'tasty-bench-base', baseSha.slice(0, 12));
+const out = join(
+  tmpdir(),
+  'tasty-bench-compare',
+  `${baseSha.slice(0, 12)}-${Date.now()}`,
+);
+mkdirSync(out, { recursive: true });
+
+function run(cmd, args, cwd, log) {
+  const result = spawnSync(cmd, args, {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 64 << 20,
+  });
+  writeFileSync(
+    log,
+    `$ ${cmd} ${args.join(' ')}\n${result.stdout}${result.stderr}\nexit ${result.status}\n`,
+    { flag: 'a' },
+  );
+  return result.status === 0;
+}
+
+// The base: a worktree with its own install, kept for the next run.
+if (!existsSync(join(baseDir, 'node_modules'))) {
+  git('worktree', 'prune');
+  if (!existsSync(baseDir)) {
+    git('worktree', 'add', '--detach', baseDir, baseSha);
+  }
+  console.log(`Installing the base (${baseSha.slice(0, 7)}) in ${baseDir}`);
+  if (
+    !run(
+      'pnpm',
+      ['install', '--frozen-lockfile', '--prefer-offline'],
+      baseDir,
+      join(out, 'install.log'),
+    )
+  ) {
+    console.error(`Install failed: see ${join(out, 'install.log')}`);
+    process.exit(2);
+  }
+}
+
+/** The browser config, pointed at `--chromium` when one is given. */
+function browserConfig(dir, side) {
+  if (!values.chromium) return BROWSER_CONFIG;
+  const config = join(out, `${side}.bench-config.mjs`);
+  const provider = join(
+    dir,
+    'node_modules/@vitest/browser-playwright/dist/index.js',
+  );
+  writeFileSync(
+    config,
+    `import base from ${JSON.stringify(join(dir, BROWSER_CONFIG))};
+import { playwright } from ${JSON.stringify(provider)};
+
+export default {
+  ...base,
+  root: ${JSON.stringify(dir)},
+  test: {
+    ...base.test,
+    browser: {
+      ...base.test.browser,
+      provider: playwright({
+        launchOptions: { executablePath: ${JSON.stringify(resolve(values.chromium))} },
+      }),
+    },
+  },
+};
+`,
+  );
+  return config;
+}
+
+const sides = { base: baseDir, change: root };
+
+/** ops/sec of every case of one run, by `file > test > case`. */
+function readResults(file, dir) {
+  const results = new Map();
+  const report = JSON.parse(readFileSync(file, 'utf8'));
+  for (const testFile of report.testResults) {
+    const path = relative(dir, testFile.name);
+    for (const test of testFile.assertionResults) {
+      for (const group of test.benchmarks ?? []) {
+        for (const task of group.tasks) {
+          results.set(`${path} > ${test.title} > ${task.name}`, {
+            hz: task.throughput.mean,
+            rme: task.latency.rme,
+          });
+        }
+      }
+    }
+  }
+  return results;
+}
+
+/** Results per side and case: one entry per round. */
+const samples = { base: new Map(), change: new Map() };
+let failed = false;
+
+for (let round = 0; round < rounds; round++) {
+  const order = round % 2 ? ['change', 'base'] : ['base', 'change'];
+  for (const suite of suites) {
+    for (const side of order) {
+      const dir = sides[side];
+      const json = join(out, `${suite}.${side}.${round + 1}.json`);
+      const args =
+        suite === 'node'
+          ? SUITES.node
+          : ['--config', browserConfig(dir, side), ...SUITES[suite]];
+      console.log(`Round ${round + 1}/${rounds}: ${suite} on the ${side}`);
+      const ok = run(
+        'pnpm',
+        [
+          'exec',
+          'vitest',
+          'bench',
+          ...args,
+          '--reporter=json',
+          `--outputFile.json=${json}`,
+        ],
+        dir,
+        join(out, `${suite}.${side}.log`),
+      );
+      if (!ok || !existsSync(json)) {
+        console.error(
+          `${suite} failed on the ${side}: see ${join(out, `${suite}.${side}.log`)}`,
+        );
+        failed = true;
+        continue;
+      }
+      for (const [name, result] of readResults(json, dir)) {
+        const list = samples[side].get(name) ?? [];
+        list.push(result);
+        samples[side].set(name, list);
+      }
+    }
+  }
+}
+
+const median = (list) => {
+  const sorted = [...list].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2
+    ? sorted[middle]
+    : (sorted[middle - 1] + sorted[middle]) / 2;
+};
+const ops = (hz) =>
+  hz >= 100 ? Math.round(hz).toLocaleString('en-US') : hz.toFixed(2);
+
+const lines = [
+  `# Benchmarks: ${baseSha.slice(0, 7)} → working tree`,
+  '',
+  `${rounds} round(s) per side; each case is the median of its rounds' mean ops/sec. A slowdown over ${threshold}% is marked ⚠️. Identical code moves too: where a suite pairs a raw case with a Tasty one, read the Tasty case against the raw one from the same run.`,
+  '',
+  '| Case | Base ops/sec | Change ops/sec | Change | ± |',
+  '| --- | --: | --: | --: | --: |',
+];
+let slower = 0;
+for (const [name, list] of samples.base) {
+  const after = samples.change.get(name);
+  if (!after) continue;
+  const before = median(list.map((r) => r.hz));
+  const now = median(after.map((r) => r.hz));
+  const delta = (now / before - 1) * 100;
+  const noise = Math.max(...list.map((r) => r.rme), ...after.map((r) => r.rme));
+  const mark = delta < -threshold ? ' ⚠️' : '';
+  if (mark) slower++;
+  lines.push(
+    `| ${name} | ${ops(before)} | ${ops(now)} | ${delta > 0 ? '+' : ''}${delta.toFixed(1)}%${mark} | ±${noise.toFixed(1)}% |`,
+  );
+}
+lines.push(
+  '',
+  failed
+    ? '**❌ A suite failed to run: see the logs.**'
+    : slower
+      ? `**⚠️ ${slower} case(s) slower than ${threshold}%.** Run again with more rounds before trusting one that is close.`
+      : '**✅ No case is slower than the threshold.**',
+  '',
+);
+const report = lines.join('\n');
+writeFileSync(join(out, 'report.md'), report);
+console.log(`\n${report}\nResults in ${out}`);
+process.exit(failed || slower ? 1 : 0);

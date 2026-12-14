@@ -138,6 +138,7 @@
     "bench:interaction": "vitest bench --config vitest.production-browser-bench.config.ts src/tasty-interaction.bench.tsx",
     "bench:tree": "vitest bench --config vitest.production-browser-bench.config.ts src/tasty-tree.bench.tsx",
     "bench:cold-start": "node scripts/cold-start/index.mjs",
+    "bench:compare": "node scripts/bench-compare.mjs",
     "prepublishOnly": "pnpm run build",
     "changeset": "changeset",
     "version": "changeset version",

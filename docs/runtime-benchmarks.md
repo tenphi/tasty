@@ -53,6 +53,34 @@ pmset -g ps | head -2      # want 'AC Power'
 pmset -g | grep -i lowpowermode   # want 0
 ```
 
+## Comparing a Change
+
+```bash
+pnpm bench:compare
+pnpm bench:compare --suites node,injection --rounds 4
+```
+
+`pnpm bench:compare` runs the benchmarks on the commit where the branch left
+`origin/main` (checked out once into a worktree in the system's temporary
+folder, with its own install) and on the working tree. Rounds alternate which
+side goes first, since the side that runs first tends to be a few percent
+faster, so keep the number of rounds even. Each case keeps the median of its
+rounds, and the script prints the change in ops/sec next to the larger of the
+two sides' error margins.
+
+- `--suites`: `node` (`pnpm bench`) and `overhead`, `injection`, `interaction`
+  and `tree`. A pipeline change moves `node` and `injection` first; a `tasty()`
+  change moves `overhead`, `interaction` and `tree`.
+- `--threshold`: the slowdown that counts, 10% by default.
+- `--base <ref>` compares with another commit, and `--chromium <path>` runs the
+  browser suites in a Chromium other than the one `pnpm test:setup` installs.
+
+It exits with 1 when a case is slower than the threshold. Rerun with more
+rounds before trusting a case near it. On a shared or virtual machine,
+identical code moves by 5–10% between runs, even with alternating rounds: the
+browser suites pair each Tasty case with a raw one, so read the Tasty case
+against the raw case from the same run, as above.
+
 ## Core Style Pipeline
 
 Single-call throughput, three consecutive runs on an Apple M3 Pro with Node

@@ -860,6 +860,18 @@ Each name costs one property check per render of every component, and the effect
 
 ---
 
+## Inspecting the Configuration
+
+`inspectConfig()` returns the configuration in effect: every `configure()` call so far, merged the way the engine uses it, with Tasty's built-ins and what plugins and presets add. Tools use it to list an app's real tokens, recipes and states; the `tasty:config` harness tool is built on it.
+
+```ts
+import { inspectConfig } from '@tenphi/tasty';
+
+const { tokens, presets, recipes, states, customUnits } = inspectConfig();
+```
+
+It returns copies, has no side effects, and does not lock the configuration, so `configure()` still works after it. The `TastyConfigInspection` it returns has `tokens` (with the ones presets generate), `presets` (names), `replaceTokens`, `recipes`, `states`, `units` (built-in ones included) and `customUnits`, `functions` (parse-function names), `cssFunctions`, `keyframes`, `properties` (built-in ones included), `fontFaces`, `counterStyles`, `globalStyles`, `baseStyleProps`, and `namePrefix`. Style handlers and prop handlers are not in it.
+
 ## TypeScript
 
 Component props are typed from the `tasty()` definition with no setup. Module augmentation adds the names your design system defines and the extensions your plugins add.
@@ -950,8 +962,30 @@ export default {
 } satisfies TastyExtensionConfig & TastyValidationConfig;
 ```
 
-`TastyExtensionConfig` from `@tenphi/tasty` types the fields the VS Code extension reads: `extends`, `tokens`, `units`, `functions`, `states`, `presets`, `styles`, `presetDescriptions`, and `stateDescriptions`. It has no `recipes`, `importSources`, `ownedSources`, or `styleFunctions`, so annotating the file with it alone rejects those ESLint fields; intersect it with the plugin's `TastyValidationConfig`, as above. An omitted list is not checked; `tokens: false`, `units: false`, or `functions: false` turns a check off even when an `extends` parent sets it.
+`TastyExtensionConfig` from `@tenphi/tasty` types the fields the VS Code extension reads: `extends`, `tokens`, `units`, `functions`, `states`, `presets`, `styles`, `presetDescriptions`, and `stateDescriptions`, plus `setup` (below). It has no `recipes`, `importSources`, `ownedSources`, or `styleFunctions`, so annotating the file with it alone rejects those ESLint fields; intersect it with the plugin's `TastyValidationConfig`, as above. An omitted list is not checked; `tokens: false`, `units: false`, or `functions: false` turns a check off even when an `extends` parent sets it.
 
 Keep it in step with `configure()`: token names with their `#` or `$`, custom units, parse-function names, state aliases, presets, recipes, and custom style names.
+
+#### `setup`: the module that calls `configure()`
+
+The harness tools for AI agents (`tasty:config`, `tasty:styles` and `tasty:config-sync`; see [AI coding agents](../README.md#ai-coding-agents)) import the app's setup to see its real config. Name the module in `setup`, and they find it without `--setup`:
+
+```ts
+// tasty.config.ts
+export default {
+  setup: './src/tasty-setup.ts',
+  tokens: ['#surface', '#text', '#primary'],
+} satisfies TastyExtensionConfig & TastyValidationConfig;
+```
+
+- A path that starts with `.` resolves from the file that declares it, also through `extends`; anything else is a path inside a package, such as `@acme/ui/tasty-setup`. A list names several modules.
+- The module either calls `configure()` when imported or default-exports a `configure()` object, such as a `tasty-zero.config.ts`. The tools import it in Node, so keep it free of components, CSS imports and browser globals. A TypeScript module needs Node 22.18 or later.
+- `@tenphi/eslint-plugin-tasty` 1.22 and earlier do not know the field: they lint as before, and warn once per run that they ignore it.
+
+`tasty:config-sync` checks that the lists in this file match what `configure()` defines. It exits with 1 when `configure()` defines a name the file does not list, which lint would flag in valid styles, or when the file lists a name nothing defines. CI can run it:
+
+```bash
+npx -y @harnesspm/cli run tasty:config-sync
+```
 
 See [Style DSL](dsl.md) for state maps, tokens, units, and extending semantics, and [React API](react-api.md) for `tasty()`, style functions, and component props.

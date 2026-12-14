@@ -16,6 +16,8 @@ export {
   getGlobalRecipes,
 } from '../config';
 export type { TastyConfig } from '../config';
+export { inspectConfig } from '../config-inspect';
+export type { TastyConfigInspection } from '../config-inspect';
 export type { ColorSpace } from '../utils/color-space';
 export {
   DEFAULT_NAME_PREFIX,

@@ -1,5 +1,11 @@
 # @tenphi/tasty
 
+## 3.20.1
+
+### Patch Changes
+
+- [#500](https://github.com/tenphi/tasty/pull/500) [`3c95d92`](https://github.com/tenphi/tasty/commit/3c95d9238fb14843355fb8fe4ec631d8cca52a2d) Thanks [@tenphi](https://github.com/tenphi)! - The harness tools (`tasty:config`, `tasty:styles`, `tasty:config-sync`) load the `setup` module with jiti when they can find it, as they load `tasty.config`, so it can import local files without extensions, as bundler projects do. Without jiti, Node's `import()` loads it as before.
+
 ## 3.20.0
 
 ### Minor Changes

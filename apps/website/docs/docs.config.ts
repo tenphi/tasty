@@ -86,6 +86,15 @@ const config = defineDocsConfig({
         ],
       },
       {
+        label: 'Tasks',
+        items: [
+          { label: 'Components with Parts', link: '/component-parts' },
+          { label: 'Interactive States', link: '/interactive-states' },
+          { label: 'Motion', link: '/motion' },
+          { label: 'Typography', link: '/typography' },
+        ],
+      },
+      {
         label: 'Styling',
         items: [
           { label: 'Style DSL', link: '/dsl' },

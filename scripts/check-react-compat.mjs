@@ -1,5 +1,8 @@
 #!/usr/bin/env node
-/** Test packed runtime and declarations against older React versions. Build first. */
+/**
+ * Test packed runtime and declarations against older React versions, and the
+ * `tasty` command the package links. Build first.
+ */
 import { execFileSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -60,6 +63,19 @@ try {
       ],
       { cwd, stdio: 'pipe', timeout: 120_000 },
     );
+
+    // npm links the bin and makes it executable; run it as a shell would.
+    console.log(`Running the packed tasty command with React ${version}`);
+    const css = JSON.parse(
+      execFileSync(
+        join(cwd, 'node_modules/.bin/tasty'),
+        ['styles', '{"padding":"2x"}', '--json'],
+        { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
+      ),
+    ).css;
+    if (!css.includes('padding: 16px')) {
+      throw new Error(`tasty styles printed unexpected CSS:\n${css}`);
+    }
 
     console.log(
       `Checking packed declarations with React types ${typesVersion}`,

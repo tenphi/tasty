@@ -194,7 +194,7 @@ export default {
 
 Every list is optional; leaving one out skips that check. `importSources` matters when your design system re-exports `tasty()` from its own module: the plugin only lints calls whose import it can trace.
 
-The lists must match what `configure()` defines. With [Tasty's harness for AI agents](../README.md#ai-coding-agents), `tasty:config-sync` compares them and exits with 1 when they drift; see [`setup`](configuration.md#setup-the-module-that-calls-configure).
+The lists must match what `configure()` defines. `npx @tenphi/tasty config-sync` compares them and exits with 1 when they drift, so CI can run it; with [Tasty's harness for AI agents](../README.md#ai-coding-agents), an agent runs it as `tasty:config-sync`. See [`setup`](configuration.md#setup-the-module-that-calls-configure).
 
 ### What `recommended` catches
 

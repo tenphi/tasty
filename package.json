@@ -6,6 +6,9 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "tasty": "./bin/tasty.mjs"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -95,6 +98,7 @@
     "./tasty.config": "./tasty.config.ts"
   },
   "files": [
+    "bin",
     "dist",
     "docs",
     "harness",
@@ -122,10 +126,10 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src harness",
-    "lint:fix": "eslint src harness --fix",
-    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"harness/**/*.mjs\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"harness/**/*.mjs\"",
+    "lint": "eslint src bin",
+    "lint:fix": "eslint src bin --fix",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"bin/**/*.mjs\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"bin/**/*.mjs\"",
     "size": "size-limit",
     "bench": "vitest bench --project \"node (bench)\"",
     "bench:browser": "vitest bench --project \"browser (chromium) (bench)\"",
@@ -207,7 +211,7 @@
     "@changesets/changelog-github": "^1.0.1",
     "@changesets/cli": "^3.0.3",
     "@eslint/js": "^10.0.1",
-    "@harnesspm/cli": "^0.19.0",
+    "@harnesspm/cli": "^0.24.0",
     "@size-limit/esbuild": "^14.1.0",
     "@size-limit/file": "^14.1.0",
     "@tenphi/eslint-plugin-tasty": "^1.21.1",

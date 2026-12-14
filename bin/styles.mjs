@@ -1,9 +1,11 @@
 /**
- * tasty:styles — prints the CSS Tasty generates for a styles object, with the
- * app's configuration loaded first, and reports problems found during rendering.
+ * `tasty styles`, the harness tool tasty:styles: prints the CSS Tasty generates
+ * for a styles object, with the app's configuration loaded first, and reports
+ * problems found during rendering.
  */
 import { readFileSync } from 'node:fs';
 import {
+  commandName,
   describeSetup,
   fail,
   loadProject,
@@ -21,7 +23,7 @@ import {
   renderCss,
 } from './render.mjs';
 
-const USAGE = `Usage: npx -y @harnesspm/cli run tasty:styles '<styles JSON>'|- [--setup <module>]... [--json]
+const USAGE = `Usage: tasty styles '<styles JSON>'|- [--setup <module>]... [--json]
 
 Prints the CSS Tasty generates for a styles object, as tasty() and useStyles()
 render it: recipes resolved, one class per style chunk, and every state as a
@@ -41,7 +43,7 @@ and $token references that still need a value in the generated CSS.
 
 With no setup, the CSS uses Tasty's defaults (x = 8px, r = 6px, ...) and none
 of the app's units, presets, recipes or state aliases. To list what the app
-defines, run tasty:config.`;
+defines, run ${commandName('config')}.`;
 
 const { values: options, positional } = parseArgs(process.argv.slice(2), {
   flags: ['json'],

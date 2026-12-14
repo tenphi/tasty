@@ -77,8 +77,8 @@ const Field = tasty({
 
 ## 5. Check it
 
-`tasty:styles '<json>'` prints the CSS a styles object makes, with the selector of each state:
+`tasty styles '<json>'` prints the CSS a styles object makes, with the selector of each state. With Tasty's harness, an agent runs it as `tasty:styles`:
 
 ```sh
-npx -y @harnesspm/cli run tasty:styles '{"fill":{"":"#accent","hovered":"#accent-hover","disabled":"#disabled"}}'
+npx @tenphi/tasty styles '{"fill":{"":"#accent","hovered":"#accent-hover","disabled":"#disabled"}}'
 ```

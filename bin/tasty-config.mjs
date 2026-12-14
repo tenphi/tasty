@@ -1,6 +1,6 @@
 /**
  * Reads the tasty.config files that `@tenphi/eslint-plugin-tasty` reads for a
- * folder, merged the way it merges them, so tasty:config-sync compares
+ * folder, merged the way it merges them, so `tasty config-sync` compares
  * `configure()` with the lists lint really checks. Also reads the `setup`
  * field, which names the modules that configure Tasty.
  *

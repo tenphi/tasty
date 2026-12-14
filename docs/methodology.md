@@ -89,6 +89,81 @@ Here, `:hover` and `:focus-visible` belong to the individual `NavItem` being hov
 
 The default (root state context) is the right choice most of the time. Use `@own()` only when the sub-element has interactive states that are independent of the root.
 
+### Sub-element or its own component
+
+A sub-element is for a simple part that follows the root's states: a label, an icon, a description, a nav item whose hover only changes its color. Give a part its own `tasty()` component when it is complex on its own:
+
+- it has its own interactive states (hover, press, focus) and many styles, such as a text field's input box, a button, or a list option;
+- it renders outside the root, such as a popover in a portal, where the root's sub-element selectors can't reach it.
+
+This keeps customization cheap. All sub-elements of a component share one style chunk, so an extension that changes one sub-element emits the rules of every sub-element again, under a new class. A component's own styles are split into chunks by property group, so an extension emits only the chunks it changes.
+
+Take the part's styles as a `<part>Styles` prop and pass it to the part. `tasty(Component, …)` merges every option whose name ends in `Styles` with the instance's value, as it merges `styles`:
+
+```tsx
+import { tasty } from '@tenphi/tasty';
+import type { BaseProps, Styles } from '@tenphi/tasty';
+
+// The label and the hint only follow the root: sub-elements.
+const TextFieldElement = tasty({
+  styles: {
+    display: 'flex',
+    flow: 'column',
+    gap: '.5x',
+    Label: { preset: 't3', color: '#text' },
+    Hint: { preset: 't3', color: '#text-secondary' },
+  },
+  elements: { Label: 'label', Hint: 'div' },
+});
+
+// The input box has its own hover and focus states: its own component.
+const InputBox = tasty({
+  styles: {
+    display: 'flex',
+    padding: '1x 1.5x',
+    radius: '1r',
+    fill: '#surface',
+    border: {
+      '': '1bw solid #border',
+      ':hover': '1bw solid #text-secondary',
+      ':focus-within': '1bw solid #primary',
+    },
+    Input: { flex: 1, preset: 't3', fill: '#clear', border: 'none' },
+  },
+  elements: { Input: 'input' },
+});
+
+interface TextFieldProps extends BaseProps {
+  label: string;
+  hint?: string;
+  inputBoxStyles?: Styles;
+}
+
+export function TextField({
+  label,
+  hint,
+  inputBoxStyles,
+  ...props
+}: TextFieldProps) {
+  return (
+    <TextFieldElement {...props}>
+      <TextFieldElement.Label>{label}</TextFieldElement.Label>
+      <InputBox styles={inputBoxStyles}>
+        <InputBox.Input />
+      </InputBox>
+      {hint ? <TextFieldElement.Hint>{hint}</TextFieldElement.Hint> : null}
+    </TextFieldElement>
+  );
+}
+
+// Only the input box's appearance rules are emitted again.
+const PillTextField = tasty(TextField, {
+  inputBoxStyles: { radius: 'round' },
+});
+```
+
+A part that is its own component no longer sees the root's states. When one of its styles depends on a root state, such as `disabled`, pass that state to it as `mods`.
+
 ---
 
 ## styleProps as the public API

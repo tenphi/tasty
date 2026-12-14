@@ -214,6 +214,8 @@ When extending a parent's state map: `'@inherit'` reuses the parent's value for 
 
 A **capitalized** key targets `[data-element="Name"]`, and its value must be a style object.
 
+A sub-element is for a simple part that follows the root's states: a label, an icon, a description. A part with its own interactive states and many styles (an input box, a button, an option), or one that renders in a portal (a popover), is its own `tasty()` component. Take its styles as a `<part>Styles` prop and pass them to it; `tasty(Component, …)` merges `*Styles` options like `styles`. Pass it the root states it needs as `mods`. See [Methodology — Sub-element or its own component](methodology.md#sub-element-or-its-own-component).
+
 ```jsx
 styles: { Title: { preset: 'h3' }, Icon: { $: '>', color: { '': '#text', '@own(:last-child)': '#accent' } } }
 ```

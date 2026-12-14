@@ -326,20 +326,14 @@ Background color with design token support. Preferred over `backgroundColor` and
 
 #### Overlays
 
-An overlay over a base color is a [compound color](dsl.md#compound-colors):
+An overlay over a base color is a [compound color](dsl.md#compound-colors), with an opaque overlay token and its opacity in the suffix:
 
 ```jsx
 fill: { '': '#surface', hovered: '#surface+#dark.04', pressed: '#surface+#dark.08' }
 // hovered → background-color: color-mix(in srgb, var(--dark-color) 4%, var(--surface-color));
 ```
 
-The overlay token has to be opaque, with its opacity in the suffix: a translucent
-token, or one that turns `#clear` in some state, leaves the background
-see-through. Because the result is one `background-color`:
-
-- contrast checkers such as axe-core and Lighthouse can read it;
-- it transitions and animates between states like any other color;
-- an `image` on the same element stays the only `background-image` layer.
+The result is one `background-color`, so contrast checkers can read it, it transitions like any other color, and an `image` on the same element stays the only `background-image` layer.
 
 #### Two colors separated by a space (deprecated)
 
@@ -660,7 +654,7 @@ Any other name passes through as a CSS property. A name is never a `$name`: Tast
 
 When two entries cover the same property, an entry that names that one property wins over a group such as `theme`, in either order: `opacity 120ms ease-in-out, theme` keeps the opacity timing. Otherwise the later entry wins, as in CSS.
 
-Default timing: `$transition` (or `${name}-transition` with `$transition` fallback per semantic name). `$transition` is `80ms` until your tokens define it. Prefer omitting the duration or using a duration token instead of repeating raw time values across components. Explicit zero can disable motion.
+Default timing: `$transition` (or `${name}-transition` with `$transition` fallback per semantic name). `$transition` is `80ms` until your tokens define it. Explicit zero can disable motion. For duration tokens and reduced motion, see [Motion](motion.md).
 
 ```jsx
 transition = 'theme';

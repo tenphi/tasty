@@ -35,9 +35,7 @@ configure({ plugins: [spacingPlugin()] });
 
 **Ordering.** Plugins are applied in array order and merged key by key, so a later plugin overrides an earlier one for the same key. Options passed directly to `configure()` are applied last and win over every plugin.
 
-**Configuration is locked after the first render.** `configure()` warns and does nothing once any style has been generated, so it must run before your first component renders — at module scope in your entry file, or in a design-system module every component imports. `resetConfig()` reopens it, but it exists for tests.
-
-**Repeated `configure()` calls merge.** Each call adds to what earlier calls registered, key by key, in every registry (`states`, `units`, `functions`, `handlers`, `propHandlers`, `baseStyleProps`, `tokens`, `replaceTokens`, `recipes`, `keyframes`, `properties`, `fontFaces`, `counterStyles`); `globalStyles` merges per selector. A later value for the same key wins.
+A plugin follows the rules of [`configure()`](configuration.md) itself: it must be registered before the first render, after which the configuration is locked, and what it registers merges key by key with every other call.
 
 ---
 
@@ -66,39 +64,141 @@ Two distinctions do most of the work:
 
 ## Custom style handlers
 
-A handler receives a map of the style properties it declared and returns CSS declarations. See [Configuration → Custom Style Handlers](configuration.md#custom-style-handlers) for the definition forms, return shape, the shared-handler groups you must be careful of, and chunk membership. The essentials:
+`configure({ handlers })` adds a style property, or replaces a built-in one. A handler receives the style properties it declared and returns CSS declarations. Handlers must be pure and synchronous: they are called once per state combination and the results are cached.
 
-- Values arrive **state-resolved but unparsed** — the raw authored DSL string (`'2x'`, `'#purple.5'`, `true`, `4`). Call the exported `parseStyle()` / `parseColor()` yourself.
-- Return a `CSSMap` with **kebab-case** keys, an array of them, or nothing. `$` is a selector suffix, not a property. A property whose value is an array gets one declaration per entry, for fallback chains.
-- Handlers must be pure and synchronous. They are called once per state combination and the results are cached.
-- Use `defineHandler(deps, fn)` for multi-dependency handlers so the dependency types are inferred.
+Values arrive **state-resolved but unparsed** — the raw authored DSL string (`'2x'`, `'#purple.5'`, `true`, `4`). Call the exported `parseStyle()` / `parseColor()` yourself; nothing parses them for you.
 
-```ts
-import { configure, defineHandler, parseStyle } from '@tenphi/tasty';
+A handler definition can take three forms:
+
+| Form          | Syntax                             | Description                                                     |
+| ------------- | ---------------------------------- | --------------------------------------------------------------- |
+| Function only | `handler`                          | Triggered by its key name; receives only that property          |
+| Single dep    | `['styleName', handler]`           | Triggered by the specified style property                       |
+| Multi dep     | `[['dep1', 'dep2', ...], handler]` | Triggered by any of the listed properties; receives all of them |
+
+The multi-dep form is useful when output depends on several style properties together (e.g., `gap` needs to know `display` and `flow` to decide the CSS strategy). Use `defineHandler` for it and the dependency types are inferred from the dependency list, so a typo in the destructure is a type error instead of a silent `undefined`. A handler whose dependencies include a built-in style takes over that style's whole group — see [Replacing a built-in handler](#replacing-a-built-in-handler).
+
+```jsx
+import { configure, defineHandler, parseColor, parseStyle } from '@tenphi/tasty';
 
 configure({
   handlers: {
-    // Every declaration set the handler returns can target its own selector.
-    stripe: defineHandler(['stripe'], ({ stripe }) => {
-      if (!stripe) return;
+    // Function only — new single-prop handler
+    elevation: ({ elevation }) => {
+      const level = parseInt(elevation) || 1;
+      return {
+        'box-shadow': `0 ${level * 2}px ${level * 4}px rgba(0,0,0,0.1)`,
+        'z-index': String(level * 100),
+      };
+    },
 
-      const { values } = parseStyle(String(stripe)).groups[0];
-
-      return [
-        { position: 'relative' },
-        {
-          $: '&::before',
-          content: '""',
-          position: 'absolute',
-          inset: '0 auto 0 0',
-          width: values[0],
-          background: 'var(--purple-color)',
-        },
-      ];
-    }),
+    // Multi dep — triggered by either name, receives both
+    stripe: defineHandler(
+      ['stripe', 'stripeColor'],
+      ({ stripe, stripeColor }) => {
+        if (!stripe) return;
+        const width = parseStyle(String(stripe)).output;
+        const color = stripeColor
+          ? parseColor(String(stripeColor)).color
+          : 'currentcolor';
+        return { 'border-left': `${width} solid ${color}` };
+      },
+    ),
   },
 });
 ```
+
+### Return shape
+
+A handler returns a `CSSMap`, an array of them, or nothing:
+
+- Keys are **kebab-case** CSS property names (`'background-color'`, not `backgroundColor`) or `--custom-property` names. A camelCase key warns in development and is emitted verbatim, which the browser ignores.
+- Values are stringified, so numbers are fine (`{ '-webkit-line-clamp': 3 }`).
+- An array value emits one declaration per entry, in order, so the browser keeps the last one it supports: `{ width: ['-webkit-fill-available', '-moz-available', 'stretch'] }` emits three `width` declarations.
+- The reserved `$` key is a **selector suffix**: `{ $: '& > *:not(:last-child)', 'margin-right': gap }` applies the declarations to a nested selector. It accepts an array to fan out over several.
+- Return an array of maps to emit several declaration sets, each with its own `$`:
+
+```ts
+// in configure({ handlers: { … } })
+ribbon: defineHandler(['ribbon'], ({ ribbon }) => {
+  if (!ribbon) return;
+
+  const { values } = parseStyle(String(ribbon)).groups[0];
+
+  return [
+    { position: 'relative' },
+    {
+      $: '&::before',
+      content: '""',
+      position: 'absolute',
+      inset: '0 auto 0 0',
+      width: values[0],
+      background: 'var(--purple-color)',
+    },
+  ];
+}),
+```
+
+### Replacing a built-in handler
+
+Built-in handlers are shared across several style names. Registering a handler for one of those names unregisters the built-in from **all** of them, and the displaced names then fall back to auto-generated CSS aliases — so `hide: true` starts emitting a literal `hide: true` declaration. A development-mode warning lists exactly what was displaced.
+
+The shared groups worth knowing:
+
+| Registering a handler for | Also takes over                                                                                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fill`                    | `backgroundColor`, `image`, `backgroundImage`, `backgroundPosition`, `backgroundSize`, `backgroundRepeat`, `backgroundAttachment`, `backgroundOrigin`, `backgroundClip`, `background` |
+| `display`                 | `hide`, `whiteSpace`, `textOverflow`, `overflow`, `flow`, `gap`                                                                                                                       |
+| `flow`                    | `gap`                                                                                                                                                                                 |
+| `preset`                  | `font`, `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `lineHeight`, `letterSpacing`, `textTransform`                                                                           |
+| `padding` / `margin`      | their `Top`/`Right`/`Bottom`/`Left` longhands (`paddingTop`, `marginLeft`, …)                                                                                                         |
+| `inset`                   | `top`, `right`, `bottom`, `left`                                                                                                                                                      |
+| `width` / `height`        | `minWidth`/`maxWidth`, `minHeight`/`maxHeight`                                                                                                                                        |
+
+The warning for `display` leaves `overflow` out, because the `scrollbar` handler also reads it. That handler emits `overflow` only for `scrollbar: 'always'`, so a plain `overflow` value stops working too.
+
+A multi-dep handler takes over every group its dependencies touch: `defineHandler(['display', 'flow', 'gap'], …)` takes over `display`, `flow`, and `gap` together, so it must emit `display` and `flex-flow` itself.
+
+Either declare the whole group and delegate the rest to `styleHandlers.*`, or pick a name that isn't shared:
+
+```jsx
+import { configure, defineHandler, styleHandlers } from '@tenphi/tasty';
+
+configure({
+  handlers: {
+    // Declare every style the built-in handled and pass them all through,
+    // or the ones you leave out stop working.
+    fill: defineHandler(
+      [
+        'fill',
+        'backgroundColor',
+        'image',
+        'backgroundImage',
+        'backgroundPosition',
+        'backgroundSize',
+        'backgroundRepeat',
+        'backgroundAttachment',
+        'backgroundOrigin',
+        'backgroundClip',
+        'background',
+      ],
+      (props) => {
+        if (
+          typeof props.fill === 'string' &&
+          props.fill.startsWith('gradient:')
+        ) {
+          return { background: props.fill.slice(9) };
+        }
+        return styleHandlers.fill(props);
+      },
+    ),
+  },
+});
+```
+
+### Chunk membership
+
+Tasty renders and caches CSS in independent chunks, and a chunk's cache key covers only its own style values. All of a handler's dependencies must therefore live in one chunk. Custom style names are pulled into their handler's chunk automatically at registration; a handler whose dependencies span two _built-in_ chunks (say `fill` and `padding`) warns, because it would be invoked once per chunk with a subset of its inputs.
 
 ---
 
@@ -174,19 +274,9 @@ Names must start with a lowercase letter and contain only letters and digits, an
 
 ## Typing your extension
 
-Every extension point has a matching augmentation interface: `StylesInterface` for `handlers`, `TastyCustomProps` for `propHandlers`, `TastyBaseStylePropNames` for `baseStyleProps`, and `TastyNamedColors`, `TastyPresetNames`, and `TastyThemeNames` for the names your `tokens` and `presets` define. [Configuration → TypeScript](configuration.md#typescript) covers all six and the rules that go with them.
+Every extension point has a matching augmentation interface: `StylesInterface` for `handlers`, `TastyCustomProps` for `propHandlers`, `TastyBaseStylePropNames` for `baseStyleProps`, and `TastyNamedColors`, `TastyPresetNames`, and `TastyThemeNames` for the names your `tokens` and `presets` define. [Configuration → Registering your names and extensions](configuration.md#registering-your-names-and-extensions) covers all six and the rules that go with them.
 
-**Also update `tasty.config.ts`.** The ESLint plugin and VS Code extension validate style and token names against it, and neither reads the runtime registries or your augmentations:
-
-```ts
-// tasty.config.ts
-export default {
-  styles: ['stripe'],
-  tokens: ['#glaze-bg'],
-};
-```
-
-`propHandlers` keys are JSX props rather than style keys, so they need no entry — but any _style_ name or token a handler expands into does.
+**Also list them in [`tasty.config.ts`](configuration.md#tastyconfigts).** The ESLint plugin and VS Code extension validate style and token names against it (`styles: ['stripe']`, `tokens: ['#glaze-bg']`), and neither reads the runtime registries or your augmentations. `propHandlers` keys are JSX props rather than style keys, so they need no entry — but any _style_ name or token a handler expands into does.
 
 ---
 

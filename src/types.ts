@@ -269,6 +269,17 @@ export interface TastyExtensionConfig {
   extends?: string;
 
   /**
+   * The module, or modules, that configure Tasty at runtime: one that calls
+   * `configure()` when imported, or one that default-exports a `configure()`
+   * object. A file path relative to this config file, or a path inside a
+   * package. The harness tools for AI agents (`tasty:config`, `tasty:styles`,
+   * `tasty:config-sync`) load it to read the real config; the lists in this
+   * file stay what lint checks.
+   * @example './src/tasty-setup.ts'
+   */
+  setup?: string | string[];
+
+  /**
    * Valid token names for validation and autocomplete.
    * Use # prefix for colors, $ prefix for custom properties.
    * Set to `false` to disable token validation (overrides parent).

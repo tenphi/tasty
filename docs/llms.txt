@@ -17,7 +17,7 @@
 - [Style DSL Reference](dsl.md): state maps and state keys, color tokens, units, replace tokens, recipes, advanced states (`@media`, `@parent`, `@root`, `:has`), keyframes, `@property`, `@font-face`, `@function`.
 - [Style Properties Reference](styles.md): every Tasty style property (`fill`, `padding`, `border`, `radius`, `flow`, `preset`, …) and its syntax.
 - [React API](react-api.md): `tasty()`, extending, `styleProps`, `modProps`, `tokenProps`, variants, sub-elements, `useStyles` and the other style functions.
-- [Configuration](configuration.md): `configure()`: state aliases, units, tokens, replace tokens, recipes, presets, handlers, plugins.
+- [Configuration](configuration.md): `configure()`: state aliases, units, tokens, replace tokens, recipes, presets, handlers, plugins; `inspectConfig()`; `tasty.config.ts` and its `setup` field.
 - [Plugins & Extension Points](plugins.md): choosing between functions, units, states, handlers, prop handlers, recipes and base style props.
 
 ## Rendering modes

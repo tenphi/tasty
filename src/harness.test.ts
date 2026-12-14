@@ -22,6 +22,7 @@ import { join } from 'node:path';
 
 import {
   configChanged,
+  configFingerprint,
   configSummary,
   findIssues,
   formatCss,
@@ -99,6 +100,16 @@ describe('tasty:styles config summary', () => {
   it('stays the same without configure()', async () => {
     const t = await freshTasty();
     expect(configChanged(configSummary(t), configSummary(t))).toBe(false);
+  });
+
+  it('tells a setup that sets only tokens from one that sets nothing', async () => {
+    const t = await freshTasty();
+    const before = configFingerprint(t);
+    expect(configChanged(before, configFingerprint(t))).toBe(false);
+
+    t.configure({ tokens: { '#surface': '#fff' } });
+
+    expect(configChanged(before, configFingerprint(t))).toBe(true);
   });
 });
 

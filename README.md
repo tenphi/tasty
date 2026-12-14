@@ -589,15 +589,20 @@ The package also ships a harness for coding agents such as Claude Code and Codex
 
 - a short rule: read the brief and the project's config first, use tokens and units, write state maps right;
 - the docs index, so an agent reads the pages in `docs/` of the installed version;
-- the `tasty:styles` tool: the CSS a styles object produces, with the app's `configure()` loaded through `--setup`, and a warning for every value that stayed unresolved.
+- the `tasty:config` tool: the tokens, presets, recipes, state aliases and units the app's `configure()` defines, with their values;
+- the `tasty:styles` tool: the CSS a styles object produces, and a warning for every value that stayed unresolved;
+- the `tasty:config-sync` tool: checks that `tasty.config.ts` lists what `configure()` defines, and exits with 1 when they drift, for CI.
+
+The tools load the app's setup, the module that calls `configure()`: the one the `setup` field of `tasty.config.ts` names, or `--setup <module>`.
 
 ```bash
 npm i -D @harnesspm/cli
 npx -y @harnesspm/cli init
+npx -y @harnesspm/cli run tasty:config
 npx -y @harnesspm/cli run tasty:styles '{"fill":"#surface","padding":"2x"}' --setup ./src/tasty-setup.ts
 ```
 
-The tool runs only in projects that trust the package: `"trust": { "@tenphi/tasty": true }` in `harnesspm.json`.
+The tools run only in projects that trust the package: `"trust": { "@tenphi/tasty": true }` in `harnesspm.json`.
 
 ## Performance
 

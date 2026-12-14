@@ -119,6 +119,7 @@ value      injectRawCSS
 type       InjectResult
 value      INNER_STYLES
 type       InnerStyleProps
+value      inspectConfig
 type       InspectResult
 value      isConfigLocked
 value      isPropertyDefined
@@ -222,6 +223,7 @@ value      TastyBatchProvider
 type       TastyBatchProviderProps
 type       TastyComponentPropsWithDefaults
 type       TastyConfig
+type       TastyConfigInspection
 type       TastyCustomProps
 value      tastyDebug
 type       TastyElementOptions
@@ -405,6 +407,7 @@ value      injectRawCSS
 type       InjectResult
 value      INNER_STYLES
 type       InnerStyleProps
+value      inspectConfig
 type       InspectResult
 value      isConfigLocked
 value      isPropertyDefined
@@ -496,6 +499,7 @@ type       Summary
 type       TagName
 type       TastyBaseStylePropNames
 type       TastyConfig
+type       TastyConfigInspection
 type       TastyCustomProps
 value      tastyDebug
 type       TastyExtensionConfig

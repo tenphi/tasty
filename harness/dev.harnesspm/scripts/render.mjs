@@ -86,8 +86,11 @@ const CONFIG_TOKENS_KEY = '__tasty_cfg_tokens__';
 const CONFIG_PROPERTIES_KEY = '__tasty_cfg_properties__';
 const CONFIG_GLOBAL_STYLES_KEY = '__tasty_cfg_global_styles__';
 
-// The core entry point does not expose its default @property definitions.
-const DEFAULT_PROPERTIES = [
+/**
+ * Tasty's built-in @property definitions, by CSS name. Copies of Tasty from
+ * before inspectConfig() do not report them.
+ */
+export const DEFAULT_PROPERTIES = [
   '--tasty-second-fill-color',
   '--current-color',
   '--white-color',
@@ -116,12 +119,29 @@ export function configSummary(t) {
 }
 
 /**
- * The parts of the configuration that belong to one copy of Tasty. Tokens are
- * left out: Tasty shares them between copies through `globalThis`.
+ * What tells a setup's effect on one copy of Tasty apart from another's.
+ * Config tokens live on a globalThis key every copy shares, so they cannot
+ * say which copy a setup configured; the copy's own getConfig() object can,
+ * since every configure() call replaces it, also one that sets only tokens.
  */
 export function configFingerprint(t) {
   const { units, states, recipes } = configSummary(t);
-  return { units, states, recipes };
+  return {
+    units,
+    states,
+    recipes,
+    configured:
+      typeof t.getConfig === 'function' ? identityOf(t.getConfig()) : 0,
+  };
+}
+
+const identities = new WeakMap();
+let nextIdentity = 0;
+
+/** A number that stays the same for the same object. */
+function identityOf(object) {
+  if (!identities.has(object)) identities.set(object, ++nextIdentity);
+  return identities.get(object);
 }
 
 /** Whether two `configSummary()` or `configFingerprint()` results differ. */

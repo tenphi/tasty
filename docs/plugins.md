@@ -155,7 +155,7 @@ The shared groups worth knowing:
 | `inset`                   | `top`, `right`, `bottom`, `left`                                                                                                                                                      |
 | `width` / `height`        | `minWidth`/`maxWidth`, `minHeight`/`maxHeight`                                                                                                                                        |
 
-The warning for `display` leaves `overflow` out, because the `scrollbar` handler also reads it. That handler emits `overflow` only for `scrollbar: 'always'`, so a plain `overflow` value stops working too.
+Replacing `display` also drops a plain `overflow` value, and the warning doesn't name it yet ([#520](https://github.com/tenphi/tasty/issues/520)).
 
 A multi-dep handler takes over every group its dependencies touch: `defineHandler(['display', 'flow', 'gap'], …)` takes over `display`, `flow`, and `gap` together, so it must emit `display` and `flex-flow` itself.
 

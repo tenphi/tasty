@@ -185,7 +185,7 @@ describe('custom handler registration', () => {
       vi.stubEnv('NODE_ENV', 'development');
 
       // Worth pinning: `fill` is the handler most likely to be overridden (it is
-      // the worked example in docs/configuration.md), and fillStyle also emits
+      // the worked example in docs/plugins.md), and fillStyle also emits
       // `image` and the whole background-* family.
       configure({
         handlers: {
@@ -267,7 +267,7 @@ describe('custom handler registration', () => {
 
   describe('documented fill override', () => {
     it('keeps image working when the whole group is declared', () => {
-      // Pins the worked example in docs/configuration.md. Declaring the whole
+      // Pins the worked example in docs/plugins.md. Declaring the whole
       // group and delegating to styleHandlers.fill is what keeps `image` alive.
       configure({
         handlers: {

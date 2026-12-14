@@ -1,5 +1,13 @@
 # @tenphi/tasty
 
+## 3.22.0
+
+### Minor Changes
+
+- [#513](https://github.com/tenphi/tasty/pull/513) [`752c271`](https://github.com/tenphi/tasty/commit/752c271ffe11c862241289f88bd8860bbbf57b66) Thanks [@tenphi](https://github.com/tenphi)! - The harness tools `tasty:styles`, `tasty:config` and `tasty:config-sync` now run the package's `tasty` command, so they need `@harnesspm/cli` 0.24.0 or later: with an older one, update it (`npm i -D @harnesspm/cli@latest`). They take the same options and print the same output; only the first line of `--help` now names the command, such as `Usage: tasty styles …`. Exit 1 of `tasty:config` (an unknown name) and `tasty:config-sync` (drift) now counts as an answer, not a failure.
+
+- [#513](https://github.com/tenphi/tasty/pull/513) [`752c271`](https://github.com/tenphi/tasty/commit/752c271ffe11c862241289f88bd8860bbbf57b66) Thanks [@tenphi](https://github.com/tenphi)! - Add the `tasty` command line, with the `styles`, `config` and `config-sync` commands that until now ran only as the harness tools `tasty:styles`, `tasty:config` and `tasty:config-sync`. People and CI can run them without harnesspm: `npx @tenphi/tasty config-sync` checks `tasty.config` against `configure()` in CI. Name the scoped package, or use `pnpm exec tasty`: where `@tenphi/tasty` is not installed, `npx tasty` installs another package. `npx @tenphi/tasty --help` lists the commands, and `--version` prints the version.
+
 ## 3.21.0
 
 ### Minor Changes

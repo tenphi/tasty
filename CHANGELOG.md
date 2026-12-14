@@ -1,5 +1,23 @@
 # @tenphi/tasty
 
+## 3.21.0
+
+### Minor Changes
+
+- [#510](https://github.com/tenphi/tasty/pull/510) [`df606b0`](https://github.com/tenphi/tasty/commit/df606b0650628577a9d795cae2153e87349beaed) Thanks [@tenphi](https://github.com/tenphi)! - `tastyStatic(base, styles)` can extend a base from another file. The Babel plugin finds the base through its import and reads that file when the bundler hasn't transformed it yet, so the build gives the same result in any order. Before, it looked the base up by its variable name among the files transformed so far: the build failed or passed depending on the order, an import under another name never worked, and a same-named style in another file could be merged in silently.
+
+  The plugin follows named, default and namespace imports, re-exports and barrel files, relative paths, tsconfig.json or jsconfig.json `paths` and `baseUrl`, package.json `imports` and `exports`, and packages in node_modules, including a `StaticStyle` a package ships compiled. A new `resolve` option covers other aliases. An import it can't follow fails the build with an error that names it.
+
+### Patch Changes
+
+- [#511](https://github.com/tenphi/tasty/pull/511) [`ab474ec`](https://github.com/tenphi/tasty/commit/ab474ecc3d00cc53213240c9b52a0844a12c7061) Thanks [@tenphi](https://github.com/tenphi)! - Docs for coding agents. `ai-agents.md` is now one line per rule, each with a link to its details, and stays under 8 KiB. Four new task pages cover a job end to end: a component made of parts (`component-parts.md`), interactive states with React Aria (`interactive-states.md`), motion (`motion.md`) and typography (`typography.md`). The reference pages now state what only the old brief said: the `$name` custom property, opacity digits, value-only and color-only properties, the `flex` longhands, `flow` modifiers, XOR chains, and `tastyStatic()` limits.
+
+- [#507](https://github.com/tenphi/tasty/pull/507) [`4ab7437`](https://github.com/tenphi/tasty/commit/4ab7437be2763af60a38a7bf64cc5dee57d84081) Thanks [@tenphi](https://github.com/tenphi)! - Docs: when a part should be its own `tasty()` component instead of a sub-element. A part with its own interactive states and many styles (an input box, a button, an option), or one in a portal (a popover), gets its own component and a `<part>Styles` prop, which `tasty(Component, …)` merges like `styles`. Methodology, Building a Design System and the AI agents' rules say so.
+
+- [#509](https://github.com/tenphi/tasty/pull/509) [`62fb2f8`](https://github.com/tenphi/tasty/commit/62fb2f8dee5cb57406df93f687050831bd884165) Thanks [@tenphi](https://github.com/tenphi)! - Docs: explain why all sub-elements share one style chunk, and why `tasty(Component, …)` can't fall back to a class name for a component that doesn't take `styles`.
+
+- [#503](https://github.com/tenphi/tasty/pull/503) [`773bcae`](https://github.com/tenphi/tasty/commit/773bcae016a8cbc780bbebb89a8b3c0a7123d3de) Thanks [@tenphi](https://github.com/tenphi)! - Agent rules and docs: `tasty(X, …)` passes its styles to `X` as the `styles` prop, so `X` must take one. The harness rule now says so, `ai-agents.md` shows the React Aria case (`tasty({ as: X })`), and the methodology shows how to give your own component a `styles` prop so it can be extended.
+
 ## 3.20.1
 
 ### Patch Changes

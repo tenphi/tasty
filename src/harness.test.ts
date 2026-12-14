@@ -306,7 +306,7 @@ describe('harness files', () => {
 
   it('runs every script as a command of the tasty bin', () => {
     const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-    expect(pkg.bin).toEqual({ tasty: './bin/tasty.mjs' });
+    expect(pkg.bin).toEqual({ tasty: 'bin/tasty.mjs' });
     expect(pkg.files).toContain('bin');
     for (const [name, script] of Object.entries(
       plugin.extensions['dev.harnesspm'].scripts,

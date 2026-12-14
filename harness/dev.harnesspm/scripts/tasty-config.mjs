@@ -350,8 +350,11 @@ async function loadFile(path) {
   throw failure;
 }
 
-/** jiti from the config's folder, from the ESLint plugin, or from here. */
-function loadJiti(dir) {
+/**
+ * jiti from `dir`, from the ESLint plugin, which depends on it, or from here;
+ * undefined when none of them has it. `options` go to createJiti().
+ */
+export function loadJiti(dir, options = {}) {
   const pluginDir = resolvePackageDir(PLUGIN_PACKAGE, dir);
   const bases = [
     join(dir, 'noop.js'),
@@ -361,7 +364,7 @@ function loadJiti(dir) {
   for (const base of bases) {
     try {
       const { createJiti } = createRequire(base)('jiti');
-      return createJiti(base, { moduleCache: false });
+      return createJiti(base, { moduleCache: false, ...options });
     } catch {
       // Not installed where this base resolves from.
     }

@@ -19,6 +19,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inspect } from './inspect.mjs';
 import { configChanged, configFingerprint } from './render.mjs';
+import { loadJiti } from './tasty-config.mjs';
 
 /** A problem with the setup the caller should report and stop on. */
 export class SetupError extends Error {}
@@ -91,12 +92,20 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
       for (const [root, fingerprint] of fingerprints()) {
         if (!before.has(root)) before.set(root, fingerprint);
       }
+      const jiti = loadJiti(dirname(file), {
+        // A module without a default export has none: not its exports.
+        interopDefault: false,
+        // The app's own Tasty, never a copy jiti compiled for itself.
+        nativeModules: ['@tenphi/tasty'],
+      });
       let mod;
       try {
-        mod = await import(pathToFileURL(file).href);
+        mod = jiti
+          ? await jiti.import(file)
+          : await import(pathToFileURL(file).href);
       } catch (error) {
         throw new SetupError(
-          `cannot import --setup ${spec}: ${importHint(file, error)}`,
+          `cannot import --setup ${spec}: ${importHint(file, error, jiti)}`,
           { cause: error },
         );
       }
@@ -104,7 +113,8 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
       const isConfig =
         config !== null &&
         typeof config === 'object' &&
-        Object.getPrototypeOf(config) === Object.prototype;
+        Object.getPrototypeOf(config) === Object.prototype &&
+        Object.keys(config).length > 0;
       let changed;
       if (isConfig) {
         const target = near ?? app ?? own;
@@ -227,14 +237,26 @@ export function tastyRootFrom(dir) {
   return undefined;
 }
 
-function importHint(file, error) {
-  const message = error instanceof Error ? error.message : String(error);
+function importHint(file, error, jiti) {
+  const message = (
+    error instanceof Error ? error.message : String(error)
+  ).replace(/\.$/, '');
   const code = error && typeof error === 'object' ? error.code : undefined;
-  if (code === 'ERR_UNKNOWN_FILE_EXTENSION') {
-    return `${message}. Node cannot import this file type. Pass a module without JSX, a built .js file, or a .ts file on Node 22.18 or later.`;
+  const notFound =
+    code === 'ERR_MODULE_NOT_FOUND' || code === 'MODULE_NOT_FOUND';
+  if (jiti) {
+    return notFound
+      ? `${message}. Imports resolve as in Node, with or without extensions, but path aliases from tsconfig or the bundler config do not: import such files with a relative path.`
+      : message;
   }
-  if (code === 'ERR_MODULE_NOT_FOUND' && /\.[cm]?tsx?$/.test(file)) {
-    return `${message}. Node needs full file extensions in relative imports, and does not read tsconfig paths.`;
+  // Without jiti, Node's own import() loads the module.
+  const withJiti =
+    'With jiti installed, or @tenphi/eslint-plugin-tasty, which brings it, the tools load the module as bundlers do.';
+  if (code === 'ERR_UNKNOWN_FILE_EXTENSION') {
+    return `${message}. Node cannot import this file type. Pass a module without JSX, a built .js file, or a .ts file on Node 22.18 or later. ${withJiti}`;
+  }
+  if (notFound && /\.[cm]?tsx?$/.test(file)) {
+    return `${message}. Node needs full file extensions in relative imports, and does not read tsconfig paths. ${withJiti}`;
   }
   return message;
 }

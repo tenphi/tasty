@@ -59,106 +59,25 @@ configure({
 });
 ```
 
-Leave out the `units` block to keep the built-in fixed scale (`x` = `8px`, `r` = `6px`, `bw` = `1px`, `ow` = `3px`), or set fixed values there instead (`units: { x: '8px', r: '4px' }`). Define the token a unit points at; until you do, `--gap`, `--radius`, `--border-width`, and `--outline-width` start at the built-in unit values. Boolean shorthands follow the same scale: `radius: true` is `1r`, `border: true` is `1bw`, and `outline: true` is `1ow`. See [Built-in Units](dsl.md#built-in-units).
+Leave out the `units` block to keep the [built-in fixed scale](dsl.md#built-in-units), or set fixed values there instead (`units: { x: '8px', r: '4px' }`). Define the token a unit points at; until you do, `--gap`, `--radius`, `--border-width`, and `--outline-width` start at the built-in unit values. Boolean shorthands follow the same scale: `radius: true` is `1r`, `border: true` is `1bw`, and `outline: true` is `1ow`.
 
-Tokens are injected as CSS custom properties on `:root` when the first style is rendered. They support state maps for theme-aware values:
-
-```tsx
-configure({
-  tokens: {
-    '#primary': {
-      '': 'oklch(55% 0.25 265)',
-      '@dark': 'oklch(75% 0.2 265)',
-    },
-  },
-});
-```
+A token's value can be a state map, so theme switching belongs in tokens (`'#surface': { '': '#fff', '@dark': '#1c1c1e' }`) rather than in component state maps: components stay theme-agnostic.
 
 The `#on-*` convention names the text color that sits on top of a fill — `#on-primary` is the text color on a `#primary` background. This makes state maps self-documenting: `fill: '#primary'` and `color: '#on-primary'` clearly belong together.
 
-To generate the whole palette instead of hand-picking values, use [Glaze](https://github.com/tenphi/glaze): it builds light, dark, and high-contrast variants from one hue in the OKHST color space, solves WCAG and APCA contrast, and exports Tasty tokens you can pass straight to `configure({ tokens: theme.tasty() })`.
+To generate the whole palette instead of hand-picking values, with dark and high-contrast variants and solved contrast, use [Glaze](https://github.com/tenphi/glaze) and pass its tokens to `configure({ tokens: theme.tasty() })`.
 
 ### Replace tokens for value aliases
 
-`configure({ replaceTokens })` replaces tokens with literal values at parse time, baking them into the generated CSS. Use it for value aliases that should be inlined during style generation:
-
-```tsx
-configure({
-  replaceTokens: {
-    '$card-padding': '4x',
-    '$input-height': '5x',
-    '$sidebar-width': '280px',
-  },
-});
-```
+For value aliases that should be inlined during style generation rather than read from a custom property, such as `'$card-padding': '4x'`, use `configure({ replaceTokens })`: [Replace Tokens](configuration.md#replace-tokens-parse-time-substitution).
 
 ### Typography presets
 
-Pass typography presets directly to `configure()` — they are converted to tokens automatically:
-
-```tsx
-import { configure } from '@tenphi/tasty';
-
-configure({
-  presets: {
-    h1: {
-      fontSize: '2rem',
-      lineHeight: '1.2',
-      letterSpacing: '-0.02em',
-      fontWeight: 700,
-    },
-    t2: {
-      fontSize: '0.875rem',
-      lineHeight: '1.5',
-      letterSpacing: 'normal',
-      fontWeight: 400,
-    },
-  },
-});
-```
-
-Preset values support state maps for responsive or theme-aware typography:
-
-```tsx
-configure({
-  presets: {
-    t2: {
-      fontSize: '0.875rem',
-      lineHeight: '1.5',
-      fontWeight: { '': 400, '@dark': 300 },
-    },
-  },
-});
-```
-
-Then use `preset: 'h1'` or `preset: 't2'` in any component's styles.
-
-> You can also call `generateTypographyTokens()` manually and spread the result into `tokens` for more control — `presets` is just a shorthand.
+Define the text styles once with `configure({ presets })`, and components use `preset: 'h1'` or `preset: 't2'`. Preset values can be state maps for responsive or theme-aware typography. See [Typography — Define presets](typography.md#2-define-presets).
 
 ### Registering brand fonts
 
-Register your design system's custom fonts via `configure({ fontFaces })` so every component can reference them:
-
-```ts
-configure({
-  fontFaces: {
-    'Brand Sans': [
-      {
-        src: 'url("/fonts/brand-regular.woff2") format("woff2")',
-        fontWeight: 400,
-        fontDisplay: 'swap',
-      },
-      {
-        src: 'url("/fonts/brand-bold.woff2") format("woff2")',
-        fontWeight: 700,
-        fontDisplay: 'swap',
-      },
-    ],
-  },
-});
-```
-
-See [Font Face](configuration.md#font-face) for the full configuration reference.
+Register your design system's custom fonts once with `configure({ fontFaces })`, so every component can name the family in `font`: [Font Face](configuration.md#font-face).
 
 ---
 
@@ -191,21 +110,7 @@ const Card = tasty({
 });
 ```
 
-Aliases can build on each other, so a composite state is defined once too:
-
-```tsx
-configure({
-  states: {
-    '@mobile': '@media(w < 768px)',
-    '@tablet': '@media(768px <= w < 1024px)',
-    '@touch': '@mobile | @tablet',
-  },
-});
-```
-
-Theme switching belongs in tokens (`'#surface': { '': '#fff', '@dark': '#1c1c1e' }`) rather than in component state maps, so components stay theme-agnostic.
-
-Without aliases, the same component would need the full media query expression inlined in every state map — across every property, in every component. Aliases eliminate that duplication.
+Aliases can build on each other (`'@touch': '@mobile | @tablet'`), and a component can define its own: see [Style Mapping](dsl.md#style-mapping).
 
 ---
 
@@ -254,19 +159,7 @@ const ProfileCard = tasty({
 });
 ```
 
-Use the `/` separator when a recipe should be applied _after_ local styles (post-merge), so recipe states take priority:
-
-```tsx
-const Input = tasty({
-  styles: {
-    recipe: 'input-reset / interactive',
-    padding: '1.5x 2x',
-    border: '1bw solid #border',
-  },
-});
-```
-
-See [Configuration — Recipes](configuration.md#recipes) for the API and [Style DSL — Recipes](dsl.md#recipes) for composition patterns.
+Recipes after a `/` are applied _after_ local styles (post-merge), so their states take priority: `recipe: 'input-reset / interactive'`. See [Style DSL — Recipes](dsl.md#recipes) for composition and [Configuration — Recipes](configuration.md#recipes) for the definitions.
 
 ---
 
@@ -322,9 +215,11 @@ Product engineers use these to compose layouts without writing CSS:
 </Grid>
 ```
 
+Which lists fit which component, and why to expose few: [Methodology — Choosing what to expose](methodology.md#choosing-what-to-expose).
+
 ### Interactive components with variants
 
-Variants are named looks that replace each other. Combine them with `modProps` for states that stack, such as size or loading:
+Variants are named looks that replace each other; `modProps` carry states that stack, such as size or loading ([when to use which](methodology.md#variants-vs-modprops)):
 
 ```tsx
 const Button = tasty({
@@ -356,20 +251,7 @@ const Button = tasty({
 </Button>;
 ```
 
-`variant` is typed from the keys, the `default` variant applies when no `variant` prop is passed (or the variant the `variant` option names, such as `variant: 'danger'`), and only the variants that actually render emit CSS. See [React API — Variants](react-api.md#variants).
-
-### Which styleProps to expose
-
-Match the prop set to the component's role:
-
-| Component category                         | Recommended styleProps                                                                              |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Layout containers (`Space`, `Box`, `Grid`) | `FLOW_STYLES` — flow, gap, align/justify/place, grid templates (add `padding` or `fill` explicitly) |
-| Positioned elements (`Button`, `Badge`)    | `POSITION_STYLES` — placeSelf, gridArea, order                                                      |
-| Text elements                              | `['color', ...TEXT_STYLES]` (`preset` is always available)                                          |
-| Compound components                        | Typically none — styling happens via sub-elements and wrapping                                      |
-
-`BASE_STYLES` (`display`, `font`, `preset`, `hide`, `whiteSpace`, `opacity`, `transition`) are accepted as props on every component without being listed. Exposing too many props weakens the design system's constraints. See [Methodology — styleProps as the public API](methodology.md#styleprops-as-the-public-api) for the rationale.
+How `variant` falls back and which variants emit CSS: [React API — Variants](react-api.md#variants).
 
 ---
 
@@ -423,9 +305,7 @@ Usage:
 </Card>
 ```
 
-Sub-elements share the root component's state context by default. A `disabled` modifier on `<Card>` affects `Title`, `Content`, and `Footer` styles automatically — no prop drilling. For the full mental model, see [Methodology — Component architecture](methodology.md#component-architecture-root--sub-elements).
-
-For sub-element syntax details (selector affix `$`, `@own()`, `elements` config), see [React API — Sub-element Styling](react-api.md#sub-element-styling).
+Sub-elements share the root component's state context by default: a `disabled` modifier on `<Card>` affects `Title`, `Content`, and `Footer` styles, with no prop drilling ([Methodology — Component architecture](methodology.md#component-architecture-root--sub-elements)). For the `elements` config and the selector affix `$`, see [React API — Sub-element Styling](react-api.md#sub-element-styling).
 
 ---
 
@@ -435,26 +315,9 @@ A design system works best when the rules for customization are explicit. Tasty 
 
 ### What product engineers can do
 
-1. **Use styleProps** — adjust layout, spacing, positioning through the props the component exposes:
-
-```tsx
-<Space flow="row" gap="3x" placeItems="center">
-```
-
-2. **Use modProps** — control component states through typed props instead of `mods`:
-
-```tsx
-<Button isLoading size="large">
-  Submit
-</Button>
-```
-
-3. **Pass tokens** — inject runtime values through the `tokens` prop for per-instance customization:
-
-```tsx
-<ProgressBar tokens={{ $progress: `${percent}%` }} />
-```
-
+1. **Use styleProps** — adjust layout, spacing, positioning through the props the component exposes: `<Space flow="row" gap="3x">`.
+2. **Use modProps** — control component states through typed props instead of `mods`: `<Button isLoading size="large">`.
+3. **Pass tokens** — inject runtime values through the `tokens` prop (or `tokenProps`) for per-instance customization: `<ProgressBar tokens={{ $progress: '75%' }} />`.
 4. **Create styled wrappers** — extend a component's styles with `tasty(Base, { styles })`:
 
 ```tsx
@@ -477,54 +340,18 @@ const DangerButton = tasty(Button, {
 - **`style` prop** — React inline styles that bypass Tasty entirely; reserve for third-party integration only
 - **Overriding internal sub-elements** — if product engineers need to restyle sub-elements, the DS component should expose that through its own API (additional props or variants), not through raw `styles` overrides
 
-See [Methodology — styles prop vs style prop](methodology.md#styles-prop-vs-style-prop) and [Methodology — Wrapping and extension](methodology.md#wrapping-and-extension) for the full rationale.
+See [Methodology — styles prop vs style prop](methodology.md#styles-prop-vs-style-prop) and [Methodology — Wrapping and extension](methodology.md#wrapping-and-extension) for the rationale.
 
 ---
 
 ## Guardrails: linting and types
 
-A vocabulary only holds if mistakes surface early. Register the same names you pass to `configure()` with the ESLint plugin and with TypeScript:
+A vocabulary only holds if mistakes surface early. Register the same names you pass to `configure()` in two places:
 
-```ts
-// tasty.config.ts — read by @tenphi/eslint-plugin-tasty
-export default {
-  tokens: ['#surface', '#text', '#primary', '#danger', '$gap', '$radius'],
-  states: ['@mobile', '@tablet', '@desktop', '@dark', '@reduced-motion'],
-  presets: ['h1', 'h2', 'h3', 't2', 't3'],
-  recipes: ['card', 'elevated', 'input-reset', 'interactive'],
-  importSources: ['@my-org/ds'], // where product code imports tasty() from
-};
-```
+- **`tasty.config.ts`** lists the tokens, states, presets, and recipes for [`@tenphi/eslint-plugin-tasty`](getting-started.md#eslint-plugin), with `importSources` naming the module product code imports `tasty()` from. Unknown colors, presets, and recipes then fail lint (`valid-color-token`, `valid-preset`, `valid-recipe`), and `strict` adds checks for unknown `$` tokens and state aliases (`valid-custom-property`, `no-unknown-state-alias`). `npx @tenphi/tasty config-sync` checks that the lists match `configure()`, so CI can run it.
+- **`tasty.d.ts`** registers the color and preset names (`TastyNamedColors`, `TastyPresetNames`), so they autocomplete in editors: [Registering your names](configuration.md#registering-your-names-and-extensions).
 
-```js
-// eslint.config.js
-import tasty from '@tenphi/eslint-plugin-tasty';
-
-export default [tasty.configs.recommended]; // or tasty.configs.strict
-```
-
-```ts
-// tasty.d.ts
-import '@tenphi/tasty';
-
-declare module '@tenphi/tasty' {
-  interface TastyNamedColors {
-    surface: true;
-    text: true;
-    primary: true;
-    danger: true;
-  }
-  interface TastyPresetNames {
-    h1: true;
-    h2: true;
-    h3: true;
-    t2: true;
-    t3: true;
-  }
-}
-```
-
-Unknown colors, presets, and recipes then fail lint (`valid-color-token`, `valid-preset`, `valid-recipe`), and `strict` adds checks for unknown `$` tokens and state aliases (`valid-custom-property`, `no-unknown-state-alias`). The same names autocomplete in editors. Deriving both lists from the same token and recipe modules that `config.ts` imports keeps all three in sync.
+Deriving both lists from the same token and recipe modules that `config.ts` imports keeps all three in sync.
 
 ---
 
@@ -563,9 +390,6 @@ The key principle: `config.ts` imports tokens and recipes, calls `configure()`, 
 ## Learn more
 
 - **[Methodology](methodology.md)** — The recommended patterns for structuring Tasty components
-- **[Getting Started](getting-started.md)** — Installation, first component, tooling setup
-- **[Style DSL](dsl.md)** — State maps, tokens, units, extending semantics, keyframes, @property
-- **[React API](react-api.md)** — `tasty()` factory, component props, variants, sub-elements, style functions
 - **[Configuration](configuration.md)** — Full `configure()` API: tokens, recipes, custom units, style handlers
+- **[React API](react-api.md)** — `tasty()` factory, component props, variants, sub-elements, style functions
 - **[Adoption Guide](adoption.md)** — Who should adopt Tasty, incremental phases, what changes for product engineers
-- **[Style Properties](styles.md)** — Complete reference for all enhanced style properties

@@ -2,6 +2,8 @@
 
 > Docs for `@tenphi/tasty`, the version installed in this project. Read the style rules for AI agents before you write or review styles.
 
+The Reference pages are long. Don't read one whole: list its headings (`grep -n '^#' dsl.md`) and read only the section you need, to the next heading. A link such as `styles.md#radius` points at one section: read that one.
+
 ## Start here
 
 - [Tasty Style Rules for AI Agents](ai-agents.md): the rules for correct styles, one line each, with links to the details. Read it before you write or review styles.
@@ -29,7 +31,8 @@
 
 ## Rendering modes
 
-- [Build-Time Extraction (`tastyStatic`)](tasty-static.md): zero-runtime CSS through the Babel plugin, Next.js setup, config files, limitations.
+- [Build-Time Extraction (`tastyStatic`)](tasty-static.md): writing static styles: `StaticStyle`, extending a base (also from another file), global selectors, states, limitations.
+- [Setting Up Build-Time Extraction](tasty-static-setup.md): installing and configuring the Babel plugin, the build config, Vite, Next.js and Turbopack, inject mode, the programmatic API (`@tenphi/tasty/zero`). Read it only to set up or change the build.
 - [Server-Side Rendering (SSR)](ssr.md): the style collector, hydration, Next.js App Router and Astro.
 
 ## Help

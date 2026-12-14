@@ -717,7 +717,8 @@ The [Docs Hub](docs/README.md) routes you by role, rendering mode, and task.
 **Rendering modes**
 
 - [Server-Side Rendering](docs/ssr.md) — Next.js, Astro, and generic React SSR: streaming, cache hydration, and troubleshooting
-- [Build-Time Extraction (`tastyStatic`)](docs/tasty-static.md) — Babel plugin setup, Next.js integration, and static style patterns
+- [Build-Time Extraction (`tastyStatic`)](docs/tasty-static.md) — Writing static styles: class names, extending a base, global selectors, limitations
+- [Setting Up Build-Time Extraction](docs/tasty-static-setup.md) — The Babel plugin, Vite, Next.js, inject mode, and the programmatic API
 
 **Internals**
 

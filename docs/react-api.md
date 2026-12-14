@@ -2,9 +2,9 @@
 
 Use `tasty()` to turn state-aware style definitions into normal React components, extend existing Tasty components, and expose typed styling APIs to consumers.
 
-Every Tasty style function — `tasty()` components, `computeStyles()`, `useStyles()`, `useGlobalStyles()`, `useRawCSS()`, `useKeyframes()`, `useProperty()`, `useFontFace()`, `useCounterStyle()`, and `useFunction()` — works in React Server Components with no `'use client'` directive. All of them except `useStyles()` are hook-free. `useStyles()` reads the `TastyRegistry` collector from React context on the client, so it is a real hook there; outside React, call `computeStyles()` instead. For state maps, tokens, units, and extension semantics, see [Style DSL](dsl.md). For global configuration, see [Configuration](configuration.md). For the broader docs map, see the [Docs Hub](README.md).
+`tasty()` components, `computeStyles()`, and the [style functions](#style-functions) work in React Server Components with no `'use client'` directive. This page is the how; for when to use each API, see [Methodology](methodology.md). For state maps, tokens, units, and extension semantics, see [Style DSL](dsl.md). For global configuration, see [Configuration](configuration.md).
 
-> **Note:** This file was previously named `runtime.md`. All functionality documented here works in both server and client contexts — "runtime" referred to style computation during React rendering, not to client-side JavaScript.
+> **Note:** This file was previously named `runtime.md`, where "runtime" meant style computation during rendering, on the server or the client.
 
 ---
 
@@ -66,9 +66,13 @@ const ActionCard = tasty(Card, {
 </ActionCard>;
 ```
 
-The extension turns its own `styleProps`, `modProps`, and `tokenProps` into the `styles`, `mods`, and `tokens` it passes to the base, which renders them as usual: mods as `data-*` attributes, tokens as inline custom properties. Its `variants` merge over its `styles`, and the `variant` prop is still forwarded, so it selects the base's own variants too and accepts either set's names. Both sets share that one prop, so a name only one of them defines leaves the other at its fallback: if `Card` had an `accent` variant, `variant="accent"` would apply it together with `framed`, and `variant="plain"` would leave `Card` on its default. For two independent choices, give one of them its own prop, such as a `modProps` value list. `elements` adds sub-components, and the base's are kept: `ActionCard.Title` is `Card.Title`. The returned component is typed with all of these props and sub-components.
+The extension turns its own `styleProps`, `modProps`, and `tokenProps` into the `styles`, `mods`, and `tokens` it passes to the base, which renders them as usual: mods as `data-*` attributes, tokens as inline custom properties. Its `variants` merge over its `styles`, and the `variant` prop is still forwarded, so it selects the base's own variants too and accepts either set's names. Both sets share that one prop, so a name only one of them defines leaves the other at its fallback: if `Card` had an `accent` variant, `variant="accent"` would apply it together with `framed`, and `variant="plain"` would leave `Card` on its default. For two independent choices, give one of them its own prop, such as a `modProps` value list. `elements` adds sub-components, and the base's are kept: `ActionCard.Title` is `Card.Title`, and the extension's `Title` styles apply to it, since they target `[data-element="Title"]`. The returned component is typed with all of these props and sub-components.
 
-`tasty(Component, ...)` always wraps `Component` and forwards every prop to it, styles included as the `styles` prop. So `Component` must take `styles`: a `tasty()` component, or your own component that passes `styles` (and `mods`, `tokens`, `qa`) to its root `tasty()` element, as [Methodology — Make your component extendable](methodology.md#make-your-component-extendable) shows. Otherwise the styles never reach the DOM, and the wrapper can't fall back to a class name ([why](methodology.md#why-there-is-no-classname-fallback)). To apply styles to a third-party component or a string DOM tag via `className`, use the options-only form with `as`:
+`tasty(Component, ...)` always wraps `Component` and forwards every prop to it, styles included as the `styles` prop. So `Component` must take `styles`: a `tasty()` component, or your own component that passes `styles` (and `mods`, `tokens`, `qa`) to its root `tasty()` element, as [Methodology — Make your component extendable](methodology.md#make-your-component-extendable) shows. Otherwise the styles never reach the DOM, and the wrapper can't fall back to a class name ([why](methodology.md#why-there-is-no-classname-fallback)). For any other component, use the form below.
+
+### Style a third-party component or a tag
+
+To apply styles to a third-party component (Next.js `Link`, React Aria's `Group`, Radix, MUI) or a string DOM tag via `className`, use the options-only form with `as`:
 
 ```jsx
 import NextLink from 'next/link';
@@ -92,7 +96,7 @@ const Span = tasty({
 </Link>;
 ```
 
-The wrapped component only needs to forward `className` (and ideally `style`/`ref`). Tasty's own props (`styles`, `mods`, `tokens`, `qa`, `qaVal`, `theme`, `element`) and the props you declared with `styleProps`, `modProps`, or `tokenProps` are consumed by Tasty; mods, `qa`, `qaVal`, `theme`, and `element` reach the DOM only as `data-*` attributes. The `is*` props set `disabled`, `hidden`, and `checked` and their `data-*` attributes; a component also gets them under their own names, since React Aria components read `isDisabled`.
+The wrapped component only needs to forward `className` (and ideally `style`/`ref`) to its DOM node. Tasty's own props (`styles`, `mods`, `tokens`, `qa`, `qaVal`, `theme`, `element`) and the props you declared with `styleProps`, `modProps`, or `tokenProps` are consumed by Tasty; mods, `qa`, `qaVal`, `theme`, and `element` reach the DOM only as `data-*` attributes, and tokens only as inline custom properties. The `is*` props set `disabled`, `hidden`, and `checked` and their `data-*` attributes; a component also gets them under their own names, since React Aria components read `isDisabled`.
 
 Props forwarded to the `as` component keep their declared types and requiredness. For example, a component with `position: 'top-right' | 'bottom-left'` accepts those values through `tasty({ as: Component })`; CSS positioning can still be set through `styles.position`. A prop explicitly listed in `styleProps` is consumed as a style value instead. The always-available base style props below are also consumed by Tasty, so keep component-specific prop names separate from those reserved names.
 
@@ -126,11 +130,37 @@ Style props accept state maps, so responsive values work through the same API:
 >
 ```
 
-For predefined style prop lists (`FLOW_STYLES`, `POSITION_STYLES`, `DIMENSION_STYLES`, etc.) and guidance on which props to expose per component category, see [Methodology — styleProps as the public API](methodology.md#styleprops-as-the-public-api).
+Which props a component should expose: [Methodology — Choosing what to expose](methodology.md#choosing-what-to-expose).
+
+### Predefined style prop lists
+
+`@tenphi/tasty` exports lists that group style names by role. Pass one as `styleProps`, or combine them with single names:
+
+```tsx
+import { tasty, FLOW_STYLES, DIMENSION_STYLES } from '@tenphi/tasty';
+
+const Space = tasty({
+  styles: { display: 'flex', flow: 'column', gap: '1x' },
+  styleProps: [...FLOW_STYLES, ...DIMENSION_STYLES, 'fill'],
+});
+```
+
+| List               | Properties                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FLOW_STYLES`      | flow, gap, columnGap, rowGap, align, justify, place, placeItems, placeContent, alignItems, alignContent, justifyItems, justifyContent, gridColumns, gridRows, gridTemplate, gridAreas |
+| `POSITION_STYLES`  | gridArea, gridColumn, gridRow, order, placeSelf, alignSelf, justifySelf, zIndex, physical/logical margin, inset, scroll margin/padding, position                                      |
+| `DIMENSION_STYLES` | width, height, blockSize, inlineSize, flexBasis, flexGrow, flexShrink, flex                                                                                                           |
+| `COLOR_STYLES`     | color, fill, fade, image                                                                                                                                                              |
+| `BLOCK_STYLES`     | `BLOCK_INNER_STYLES` (padding, blockPadding, inlinePadding, overflow, scrollbar, textAlign) + `BLOCK_OUTER_STYLES` (border, blockBorder, inlineBorder, radius, shadow, outline)       |
+| `TEXT_STYLES`      | textTransform, fontWeight, fontStyle                                                                                                                                                  |
+| `BASE_STYLES`      | The [always-available style props](#always-available-style-props)                                                                                                                     |
+| `CONTAINER_STYLES` | `BASE_STYLES` + `COLOR_STYLES` + `DIMENSION_STYLES` + `POSITION_STYLES` + `BLOCK_STYLES` + `FLOW_STYLES` (not `TEXT_STYLES`)                                                          |
+| `OUTER_STYLES`     | `POSITION_STYLES` + `DIMENSION_STYLES` + `BLOCK_OUTER_STYLES`                                                                                                                         |
+| `INNER_STYLES`     | `BASE_STYLES` + `COLOR_STYLES` + `BLOCK_INNER_STYLES` + `FLOW_STYLES`                                                                                                                 |
 
 ### Always-available style props
 
-A small set of style properties — `display`, `font`, `preset`, `hide`, `whiteSpace`, `opacity`, and `transition` — are always harvested as style props on every `tasty()` component, even when `styleProps` is omitted. This means you can pass `<Card display="grid" />` or `<Text preset="h1" />` without declaring them. When you do declare `styleProps`, these base props are unioned with your list (not replaced).
+A small set of style properties — `display`, `font`, `preset`, `hide`, `whiteSpace`, `opacity`, and `transition` (`BASE_STYLES`) — are always harvested as style props on every `tasty()` component, even when `styleProps` is omitted. This means you can pass `<Card display="grid" />` or `<Text preset="h1" />` without declaring them. When you do declare `styleProps`, these base props are unioned with your list (not replaced). [`configure({ baseStyleProps })`](configuration.md#base-style-props) adds names to this set app-wide.
 
 ---
 
@@ -161,6 +191,8 @@ Use `modProps` to expose modifier keys as direct component props instead of requ
 // After: mod props
 <Button isLoading size="large">Submit</Button>
 ```
+
+When to use `modProps`, `mods`, `variants`, or `styleProps`: [Methodology — modProps and mods](methodology.md#modprops-and-mods).
 
 ### Array form
 
@@ -222,19 +254,33 @@ Mod props and the `mods` object can be used together. Mod props take precedence:
 // isLoading=true wins (from mod prop), extra=true preserved from mods
 ```
 
-### When to use `modProps` vs `mods`
-
-| Use case                                     | Recommendation                                           |
-| -------------------------------------------- | -------------------------------------------------------- |
-| Component has a fixed set of known modifiers | `modProps` — cleaner API, better TypeScript autocomplete |
-| Component needs arbitrary/dynamic modifiers  | `mods` — open-ended `Record<string, ModValue>`           |
-| Both fixed and dynamic                       | Combine: `modProps` for known keys, `mods` for ad-hoc    |
-
-For architecture guidance on when to use modifiers vs `styleProps`, see [Methodology — modProps and mods](methodology.md#modprops-and-mods).
-
 ---
 
 ## Token Props
+
+### The `tokens` prop
+
+Every Tasty component takes a `tokens` prop and renders it as inline CSS custom properties: a `$name` key sets `--name`, and a `#name` key sets `--name-color`. Styles read them as `$name` and `#name`, so the value can change per instance and per render without generating new CSS:
+
+```tsx
+const ProgressBar = tasty({
+  styles: {
+    height: '1x',
+    fill: '#surface',
+    Bar: { width: '$progress', height: '100%', fill: '#primary' },
+  },
+  elements: { Bar: 'div' },
+});
+
+<ProgressBar tokens={{ $progress: `${percent}%` }} />;
+// Renders style="--progress: 75%"
+```
+
+Values are parsed like style values (`'2x'` sets `16px`, `'#purple'` sets `var(--purple-color)`). `undefined`, `null`, and `false` set nothing. A state map is not a valid value: it is skipped with a development warning. A custom property in the `style` prop wins over the same token.
+
+When to use the `tokens` prop, `tokenProps`, or a configured token: [Methodology — When to use tokens vs other mechanisms](methodology.md#when-to-use-tokens-vs-other-mechanisms).
+
+### `tokenProps`
 
 Use `tokenProps` to expose token keys as direct component props instead of requiring the `tokens` object:
 
@@ -246,7 +292,7 @@ Use `tokenProps` to expose token keys as direct component props instead of requi
 <ProgressBar progress="75%" accentColor="#purple" />
 ```
 
-### Array form
+#### Array form
 
 List prop names. Names ending in `Color` map to `#` color tokens; everything else maps to `$` custom property tokens:
 
@@ -261,7 +307,7 @@ const ProgressBar = tasty({
 // 'accentColor' → #accent      → --accent-color
 ```
 
-### Object form
+#### Object form
 
 Map prop names to explicit `$`/`#`-prefixed token keys:
 
@@ -277,7 +323,7 @@ const Card = tasty({
 <Card size="4x" color="#purple" />;
 ```
 
-### Merge with `tokens`
+#### Merge with `tokens`
 
 Token props and the `tokens` prop can be used together. Token props take precedence over `tokens`, which takes precedence over default `tokens` in `tasty({...})`:
 
@@ -290,16 +336,6 @@ const Bar = tasty({
 <Bar tokens={{ $progress: '50%' }} progress="90%" />
 // progress="90%" wins (from token prop)
 ```
-
-### When to use `tokenProps` vs `tokens`
-
-| Use case                                       | Recommendation                                             |
-| ---------------------------------------------- | ---------------------------------------------------------- |
-| Component has a fixed set of known token keys  | `tokenProps` — cleaner API, better TypeScript autocomplete |
-| Component needs arbitrary/dynamic token values | `tokens` — open-ended `Record<string, TokenValue>`         |
-| Both fixed and dynamic                         | Combine: `tokenProps` for known keys, `tokens` for ad-hoc  |
-
-For architecture guidance, see [Methodology — tokenProps](methodology.md#tokenprops).
 
 ---
 
@@ -408,20 +444,7 @@ elements: {
 
 The sub-components produced by `elements` support `mods`, `tokens`, `theme`, `isDisabled`, `isHidden`, and `isChecked` props — the same modifier interface as the root component. As on the root, `theme` renders as `data-theme`, and an explicit `data-theme` wins over it.
 
-If you don't need sub-components (e.g., the inner elements are already rendered by a third-party library), you can still style them by key alone — just omit `elements` and apply `data-element` manually:
-
-```jsx
-const Card = tasty({
-  styles: {
-    padding: '4x',
-    Title: { preset: 'h3', color: '#primary' },
-  },
-});
-
-<Card>
-  <div data-element="Title">Card Title</div>
-</Card>;
-```
+If you don't need sub-components (e.g., the inner elements are already rendered by a third-party library), you can still style them by key alone — just omit `elements` and apply `data-element` manually: `<div data-element="Title">` gets the `Title` styles.
 
 ### Selector Affix (`$`)
 
@@ -451,9 +474,7 @@ On the client, CSS is injected synchronously into the DOM (idempotent via the in
 
 ## Style Functions
 
-All style functions below work in client components, SSR with a `ServerStyleCollector`, and React Server Components. All except `useStyles()` are plain functions, not React hooks; they keep the `use` prefix for backward compatibility.
-
-In server-only contexts, components that use only Tasty style functions ship no Tasty styling runtime. Astro without `client:*` directives produces no client JavaScript; server-only Next.js RSC follows the same Tasty architecture, while final output depends on the application deployment. Tasty never forces the `'use client'` boundary — that decision belongs to your component when it needs React interactivity (state, effects, event handlers).
+All style functions below work in client components, SSR with a `ServerStyleCollector`, and React Server Components, with no `'use client'` directive. All except `useStyles()` are plain functions, not React hooks; they keep the `use` prefix for backward compatibility. A server-only tree that uses them ships no Tasty styling runtime: see [Choosing a rendering mode](getting-started.md#choosing-a-rendering-mode).
 
 ### useStyles
 
@@ -534,7 +555,7 @@ It also accepts a factory and deps — `useRawCSS(() => css, [deps], { id })` �
 
 ### useKeyframes
 
-Inject `@keyframes` rules and return the generated animation name:
+Inject a `@keyframes` rule and return the generated animation name:
 
 ```tsx
 import { useKeyframes } from '@tenphi/tasty';
@@ -552,25 +573,17 @@ function Spinner() {
 }
 ```
 
-`useKeyframes()` also supports a factory function. Without a `name` the factory runs on every invocation and deduplication is handled internally by content hash; with a `name`, matching deps skip the factory entirely:
+The steps take the shape of the [`@keyframes` style key](dsl.md#keyframes). `useKeyframes()` also takes a factory and deps, `useKeyframes(() => steps, [deps], { name })`. Without a `name` the factory runs on every invocation and deduplication is handled internally by content hash; with a `name`, matching deps skip the factory entirely:
 
 ```tsx
-function Pulse({ scale }: { scale: number }) {
-  const pulse = useKeyframes(
-    () => ({
-      '0%': { transform: 'scale(1)' },
-      '100%': { transform: `scale(${scale})` },
-    }),
-    [scale],
-    { name: 'pulse' },
-  );
-
-  return (
-    <div
-      style={{ animation: `${pulse} 500ms ease-in-out alternate infinite` }}
-    />
-  );
-}
+const pulse = useKeyframes(
+  () => ({
+    '0%': { transform: 'scale(1)' },
+    '100%': { transform: `scale(${scale})` },
+  }),
+  [scale],
+  { name: 'pulse' },
+);
 ```
 
 Passing `name` claims a slot owned by that one call site, per `root` — much like
@@ -581,7 +594,7 @@ and shared by content.
 
 ### useProperty
 
-Register a CSS `@property` rule so a custom property can animate smoothly:
+Register a CSS `@property` rule so a custom property can animate smoothly. Permanent: a name is registered once per root, and later calls with it do nothing.
 
 ```tsx
 import { useProperty } from '@tenphi/tasty';
@@ -603,6 +616,8 @@ function Spinner() {
 - `#name` defines `--name-color` and auto-infers `<color>`
 - `--name` is also supported for existing CSS variables
 
+Tasty already registers `@property` for the custom properties your styles assign, with an inferred type ([Properties](dsl.md#properties-property)); call `useProperty()` for one it doesn't see or that needs other settings.
+
 ### useFontFace
 
 Inject `@font-face` rules for custom fonts. Permanent — no cleanup on unmount. Deduplicates by content.
@@ -621,22 +636,7 @@ function App() {
 }
 ```
 
-For multiple weights/styles, pass an array:
-
-```tsx
-useFontFace('Brand Sans', [
-  {
-    src: 'url("/fonts/brand-regular.woff2") format("woff2")',
-    fontWeight: 400,
-    fontDisplay: 'swap',
-  },
-  {
-    src: 'url("/fonts/brand-bold.woff2") format("woff2")',
-    fontWeight: 700,
-    fontDisplay: 'swap',
-  },
-]);
-```
+For multiple weights or styles, pass an array of descriptor objects. The descriptors are those of the [`@font-face` style key](dsl.md#font-face-font-face). For fonts every component uses, register them once with [`configure({ fontFaces })`](configuration.md#font-face).
 
 Signature:
 
@@ -650,7 +650,7 @@ function useFontFace(
 
 ### useCounterStyle
 
-Inject a `@counter-style` rule and get back the counter style name. Permanent — no cleanup on unmount. Deduplicates by name.
+Inject a `@counter-style` rule and get back the counter style name. Permanent — no cleanup on unmount. Deduplicates by name. The descriptors are those of the [`@counter-style` style key](dsl.md#counter-style-counter-style).
 
 ```tsx
 import { useCounterStyle } from '@tenphi/tasty';
@@ -700,17 +700,6 @@ function Layout() {
 
 Call the function through the Tasty DSL rather than a raw `style` prop. An inline `style` value reaches the browser unparsed, so the `$$name(...)` sugar is never expanded — and under `configure({ polyfills: { functions: true } })` it silently does nothing, because the polyfill rewrites calls at parse time.
 
-Inside a `tasty()` component you call functions with the same `$$name(...)` sugar:
-
-```tsx
-const Box = tasty({
-  styles: {
-    '@function': { $$negative: { args: ['$value'], result: '(-1 * $value)' } },
-    margin: '$$negative(10px) top',
-  },
-});
-```
-
 Signature:
 
 ```ts
@@ -721,26 +710,21 @@ function useFunction(
 ): void;
 ```
 
-See the [Functions section of the DSL reference](dsl.md#functions-function) for the full descriptor shape, token conventions, and value-sugar support. `@function` is an experimental CSS feature — unsupported browsers safely ignore the native rule, or enable the [`polyfills.functions`](configuration.md#polyfills) inline polyfill for full cross-browser support.
+The definition takes the descriptor shape of the [`@function` style key](dsl.md#functions-function), which also defines a function inside one component's styles. `@function` is an experimental CSS feature; for engines without it, enable the [`polyfills.functions`](configuration.md#polyfills) inline polyfill.
 
 ### Troubleshooting
 
 - Styles are not updating: make sure `configure()` runs before first render, and verify the generated class name or global rule with [Debug Utilities](debug.md).
 - SSR output looks wrong: check the [SSR guide](ssr.md) for collector setup. All style functions discover the SSR collector via `AsyncLocalStorage` or the global getter registered by `TastyRegistry`.
-- "Server rendering without a style collector" in development: the server render has no request scope, so each `tasty()` element inlines its own CSS and configured globals are not emitted. Add `tastyIntegration()` (Astro), `TastyRegistry` (Next.js), or `runWithCollector()` — see the [SSR guide](ssr.md).
-- Animation/custom property issues: prefer `useKeyframes()` and `useProperty()` over raw CSS when you want Tasty to manage injection and SSR collection for you.
-- For dynamic styles that change over the component lifecycle, use the `id` option in `useGlobalStyles()` and `useRawCSS()` to enable update tracking.
-- RSC inline mode: CSS accumulated by standalone style functions (`useStyles`, `useGlobalStyles`, `useRawCSS`, etc.) is flushed into inline `<style>` tags by the next `tasty()` component in the render tree. If your page uses only standalone style functions without any `tasty()` component, the CSS will not be emitted. Ensure at least one `tasty()` component is present in each RSC render tree.
+- "Server rendering without a style collector" in development: add `tastyIntegration()` (Astro), `TastyRegistry` (Next.js), or `runWithCollector()` ([why](ssr.md#server-rendering-without-a-style-collector-warning)).
+- No CSS from the style functions in a React Server Component tree: render a `tasty()` component after them in each RSC tree; it emits their CSS ([Using Tasty in Server Components](ssr.md#using-tasty-in-server-components)).
 
 ---
 
 ## Learn more
 
+- **[Methodology](methodology.md)** — When to use each API: root + sub-elements, styleProps, tokens, wrapping
 - **[Style DSL](dsl.md)** — State maps, tokens, units, extending semantics, keyframes, @property
-- **[Methodology](methodology.md)** — Recommended patterns: root + sub-elements, styleProps, tokens, wrapping
-- **[Configuration](configuration.md)** — Tokens, recipes, custom units, style handlers, TypeScript extensions
 - **[Configuration → TypeScript](configuration.md#typescript)** — How props are typed and how to register your names
-- **[Style Properties](styles.md)** — Complete reference for all enhanced style properties
-- **[Build-Time Extraction (`tastyStatic`)](tasty-static.md)** — Static styling with the Babel plugin
 - **[Server-Side Rendering](ssr.md)** — SSR setup for Next.js, Astro, and generic frameworks
 - **[Debug Utilities](debug.md)** — Inspect injected CSS, cache state, and active styles at runtime

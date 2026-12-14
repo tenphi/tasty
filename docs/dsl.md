@@ -104,7 +104,7 @@ color: { '': '#text', hovered: '#accent' }
 color: { hovered: '#accent', '': '#text' }
 ```
 
-The bare `''` default still **receives negation** (it is turned off when a higher-priority state matches). For a value that must always apply as a guaranteed floor — even where a query is _unknown_ — use the [`_` fallback floor](#_--fallback-floor) instead. The two can coexist: `''` is the negated default, `_` is the always-on floor. Write `_` first and `''` right after it, so the map reads from the floor up. If a map contains only `_` and `''` (no other states), the `''` default is redundant — Tasty keeps the `_` value and drops `''` with a `REDUNDANT_DEFAULT_STATE` warning.
+The bare `''` default still **receives negation** (it is turned off when a higher-priority state matches). For a value that must always apply as a guaranteed floor — even where a query is _unknown_ — use the [`_` fallback floor](#_--fallback-floor) instead, or beside it.
 
 ### Sub-element
 
@@ -116,6 +116,8 @@ styles: {
 }
 // Targets: <div data-element="Title">
 ```
+
+To render sub-elements as typed components (`Card.Title`), declare them with `elements` — see [React API — Sub-element Styling](react-api.md#sub-element-styling).
 
 #### Selector Affix (`$`)
 
@@ -180,6 +182,7 @@ padding: '$card-padding'; // → var(--card-padding)
 border: '1bw $my-style'; // → 1px var(--my-style) var(--border-color)
 ```
 
+- Names keep their case, since CSS custom properties are case-sensitive: `$myVar` is `--myVar` and is referenced as `$myVar`. A leading capital is not supported and folds — `$Foo` and `#Purple` become `--foo` and `--purple-color` — so start names lowercase. Kebab-case (`$my-var`) remains the convention.
 - A `$name` reference is untyped: it fills the first free slot in a shorthand. Above, `$my-style` lands in the line style's slot, before the default color.
 - Write a color as `#name`. `$name-color` is only for pointing at a raw CSS custom property, one with no token behind it, that holds a color.
 - `preset` and `transition` take token _names_, not values, so a `$name` cannot stand in for one: Tasty warns in development and ignores it.
@@ -252,9 +255,11 @@ Opacity suffixes are ignored: `#clear.5` and `#clear.$fade` both emit
 `transparent`. The same rule applies to user-defined replace tokens resolving
 to `transparent`, including aliases of `#clear`.
 
-It does not read `--clear-color` or require an `@property` registration.
-An explicit `configure({ replaceTokens: { '#clear': ... } })` overrides the
-default alias and uses the replacement's usual opacity behavior.
+It does not read `--clear-color`, and Tasty does not register that property, so
+defining `#clear` in `tokens`, as a local token, or in CSS changes nothing: use a
+different color token instead. An explicit
+`configure({ replaceTokens: { '#clear': ... } })` overrides the default alias and
+uses the replacement's usual opacity behavior.
 
 ### `#current` is the keyword
 
@@ -263,19 +268,16 @@ that reads it. That is what lets it follow a color an ancestor faded — a ramp
 that expresses its disabled state once, in `color`, fades everything painted from
 `#current` below it with no further declarations.
 
-The `color` style also publishes `--current-color` beside every color it sets,
-for anything that needs the inherited color _as a color_ rather than as the
-keyword — hand-authored CSS, or a place the keyword will not do. Read it as
-`$current-color`. It is registered with `initial-value: currentcolor`, so where
-nothing published it, it still resolves against each element's own color:
+The [`color`](styles.md#color) style also publishes `--current-color` beside
+the colors it sets, for anything that needs the inherited color _as a color_
+rather than as the keyword — hand-authored CSS, or a place the keyword will not
+do. Read it as `$current-color`. It is registered with
+`initial-value: currentcolor`, so where nothing published it, it still resolves
+against each element's own color:
 
 ```jsx
 fill: '$current-color'; // → var(--current-color)
 ```
-
-A color that already reads the color it inherits — `#current`, a `#current` fade
-— is not published into it: resolving such a value a second time at a descendant
-would fade it twice.
 
 ### `#current` fades compose
 
@@ -449,17 +451,27 @@ These units, the units from `configure({ units })` and the CSS units are the onl
 
 ## Replace Tokens
 
-Tokens defined via [`configure({ replaceTokens })`](configuration.md#replace-tokens-parse-time-substitution) are replaced at parse time and baked into the generated CSS:
+Replace tokens, defined with [`configure({ replaceTokens })`](configuration.md#replace-tokens-parse-time-substitution), are **substituted inline at parse time**: they are baked into the generated CSS, not resolved through CSS custom properties at runtime. Use them for value aliases and shorthand references: `$name` for values, `#name` for color aliases.
 
 ```jsx
+configure({
+  replaceTokens: {
+    $spacing: '2x',
+    '$card-padding': '4x',
+    '#accent': '#purple',
+    '#surface-hover': '#gray.05',
+  },
+});
+
 const Card = tasty({
   styles: {
     padding: '$card-padding',
-    fill: '#surface',
-    border: '1bw solid #accent',
+    fill: '#accent',
   },
 });
 ```
+
+When a component uses `padding: '$card-padding'`, the parser replaces it with `'4x'` before generating CSS. When a component uses `fill: '#accent'`, it is replaced with `'#purple'`, which in turn resolves to `var(--purple-color)`. For how an opacity suffix applies to a replace token, see [CSS Color Functions](#css-color-functions) and [`#clear` is transparent](#clear-is-transparent).
 
 ---
 
@@ -502,7 +514,7 @@ const CardWithPanel = tasty({
 
 At each level, base recipes are collected in the order listed (later recipes replace earlier values for the same property), then local styles are merged, then post recipes are merged. The merges with local styles and post recipes follow the [state-map extension and replacement rules](#extending-vs-replacing-state-maps).
 
-Recipe definitions themselves cannot contain a `recipe` reference to another recipe: there is no recursive expansion or recipe inheritance. Compose names in the root or sub-element `recipe` property instead. See [Configuration — Recipes](configuration.md#recipes) for an unsupported nesting example.
+A recipe definition can't apply other recipes ([Configuration — Recipes](configuration.md#recipes)), so compose names in the root or sub-element `recipe` property instead.
 
 **Post-merge recipes (`/` separator):**
 
@@ -794,7 +806,8 @@ Notes:
   cannot be combined with state logic. Keys like `_ & hovered` or `_ | focused`
   are ignored with an `INVALID_FALLBACK_KEY` dev warning.
 - `_` can coexist with the bare `''` default when other states exist: `''` is the
-  negated default, `_` is the always-on floor. With only `_` and `''` (no other
+  negated default, `_` is the always-on floor. Write `_` first and `''` right
+  after it, so the map reads from the floor up. With only `_` and `''` (no other
   states) the `''` default is redundant — Tasty keeps the `_` value and drops
   `''` with a `REDUNDANT_DEFAULT_STATE` warning.
 - `_` is position-independent: it is always placed at the lowest priority
@@ -1033,6 +1046,8 @@ const Pulse = tasty({
 
 Keyframes names are case-sensitive and keep their authored case in `animation` and `animationName` (`fadeIn`, not `fadein`), so they match `@keyframes` defined here, in `configure({ keyframes })`, or in plain CSS. Everything else in the value — durations, timing functions, keywords — is parsed as usual.
 
+Tasty emits each keyframes block under its name plus a hash of its steps (`pulse` becomes `pulse-12fwaqf`) and rewrites `animation` and `animationName` to match, so a local name works only in the styles object that declares it. Keyframes for the whole app go in [`configure({ keyframes })`](configuration.md#options); a local definition with the same name wins over the global one. Only the keyframes an `animation` or `animationName` references are injected. Names that match neither, such as `@keyframes` from plain CSS, pass through unchanged. To inject keyframes outside a styles object, [`useKeyframes()`](react-api.md#usekeyframes) returns the name it generates.
+
 ---
 
 ## Properties (`@property`)
@@ -1050,7 +1065,18 @@ const AnimatedGradient = tasty({
 });
 ```
 
-Here `$gradient-angle: '0deg'` is detected as `<angle>` and `#theme` as `<color>` (via the `#name` naming convention), so both transitions work without any manual `@property` declarations. Numeric types (`<number>`, `<length>`, `<percentage>`, `<angle>`, `<time>`) are inferred from values; `<color>` is inferred from `#name` tokens.
+Here `$gradient-angle: '0deg'` is detected as `<angle>` and `#theme` as `<color>` (via the `#name` naming convention), so both transitions work without any manual `@property` declarations.
+
+| Detection                              | Inferred syntax |
+| -------------------------------------- | --------------- |
+| `1`, `0.5`, `-3` (bare numbers)        | `<number>`      |
+| `10px`, `2rem`, `100vw` (length units) | `<length>`      |
+| `50%`                                  | `<percentage>`  |
+| `45deg`, `0.5turn` (angle units)       | `<angle>`       |
+| `300ms`, `1s` (time units)             | `<time>`        |
+| `#name` tokens (by naming convention)  | `<color>`       |
+
+Inference works in every declaration context: component styles, `@keyframes`, global config, and build-time extraction with the Babel plugin. It also resolves `var()` chains — if `$a` references `var(--b)`, the type propagates once `--b` is resolved. Auto-inferred properties use `inherits: true` (the CSS default). To turn inference off, see [Auto Property Types](configuration.md#auto-property-types).
 
 Use explicit `@property` when you need non-default settings like `inherits: false`:
 
@@ -1059,6 +1085,8 @@ Use explicit `@property` when you need non-default settings like `inherits: fals
   '$gradient-angle': { syntax: '<angle>', inherits: false, initialValue: '0deg' },
 },
 ```
+
+Keys use token syntax: `$name` registers `--name`; `#name` registers `--name-color`, with the `<color>` syntax and, unless you give one, a `transparent` initial value; and `--name` registers the name as written. To register a property for the whole app, use [`configure({ properties })`](configuration.md#auto-property-types), or from a component, [`useProperty()`](react-api.md#useproperty).
 
 ### Default properties
 
@@ -1076,7 +1104,7 @@ Tasty registers these properties itself. Style handlers read their defaults from
 | `$bold-font-weight`                                  | `700`                                    | `preset: 'name / strong'`                                      |
 | `$font-sans-fallback`, `$font-mono-fallback`         | a `system-ui` and a `ui-monospace` stack | `font` and presets, after `$font-sans` / `$font-mono`          |
 
-Every rendering path emits them: the client injector, the SSR collector (`TastyRegistry`, `tastyIntegration()`, `runWithCollector()`), the `withTastyNext()` shared stylesheet, and the Babel plugin. CSS written with the programmatic API needs [`extractConfigProperties()`](tasty-static.md#programmatic-api), once per stylesheet. Server rendering without a collector, such as Astro without `tastyIntegration()`, emits none of them.
+Every rendering path emits them: the client injector, the SSR collector (`TastyRegistry`, `tastyIntegration()`, `runWithCollector()`), the `withTastyNext()` shared stylesheet, and the Babel plugin. CSS written with the programmatic API needs [`extractConfigProperties()`](tasty-static-setup.md#programmatic-api), once per stylesheet. Server rendering without a collector, such as Astro without `tastyIntegration()`, emits none of them.
 
 The initial values need `@property` support: Chrome and Edge 85+, Firefox 128+, Safari 16.4+. In older engines a handler that reads one of these tokens resolves to nothing unless your tokens define it: a `border` with no color draws no border, and a `transition` with no duration does not animate. To support those engines, define the tokens your styles rely on in `configure({ tokens })`.
 
@@ -1130,6 +1158,8 @@ Supply an array to register several variants of the same family:
 | `fontFeatureSettings`   | `font-feature-settings`   | `string`                                                  |
 | `fontVariationSettings` | `font-variation-settings` | `string`                                                  |
 
+Register fonts for the whole app with [`configure({ fontFaces })`](configuration.md#font-face), or from a component with [`useFontFace()`](react-api.md#usefontface).
+
 > Font-face rules are permanent — they are injected once and never cleaned up, matching how browsers handle `@font-face`.
 
 ---
@@ -1168,6 +1198,8 @@ const EmojiList = tasty({
 | `pad`               | `pad`              | `string`                                                                                 |
 | `fallback`          | `fallback`         | `string`                                                                                 |
 | `speakAs`           | `speak-as`         | `string`                                                                                 |
+
+Define counter styles for the whole app with [`configure({ counterStyles })`](configuration.md#counter-style), or from a component with [`useCounterStyle()`](react-api.md#usecounterstyle).
 
 > Counter-style rules are permanent — they are injected once and never cleaned up, matching how browsers handle `@counter-style`.
 
@@ -1235,12 +1267,6 @@ A `FunctionParameter` is one of: `true` (bare param), a string CSS type shorthan
 Functions can also be registered with the [`useFunction`](react-api.md#usefunction) style function or globally via [`configure({ functions })`](configuration.md#functions) (the same map also accepts bare-key parse functions).
 
 > `@function` is permanent — injected once and never cleaned up, like `@counter-style`. It is an experimental CSS feature ([Chrome 139+](https://developer.mozilla.org/en-US/docs/Web/CSS/@function)); unsupported browsers safely ignore the native rule, so use it as progressive enhancement — or enable the [`configure({ polyfills: { functions: true } })`](configuration.md#polyfills) inline polyfill to expand `$$name(...)` calls into plain CSS for full cross-browser support.
-
----
-
-## Style Properties
-
-For a complete reference of all enhanced style properties — syntax, values, modifiers, and recommendations — see **[Style Properties Reference](styles.md)**.
 
 ---
 

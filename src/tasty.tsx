@@ -54,15 +54,17 @@ function handleIsProperty(
   dataAttribute: string,
   isComponent: boolean,
 ) {
-  // An is* prop left undefined (a wrapper forwarding its own optional prop)
-  // doesn't override the HTML attribute.
-  const isValue = props[isProperty];
-  const value = isValue !== undefined ? isValue : props[targetAttribute];
+  // Checked with `in` first: most elements get no is* prop, and this runs on
+  // every render (`pnpm bench:overhead`).
+  if (isProperty in props) {
+    const isValue = props[isProperty];
+    // An is* prop left undefined (a wrapper forwarding its own optional prop)
+    // doesn't override the HTML attribute.
+    if (isValue !== undefined) props[targetAttribute] = isValue;
+    if (!isComponent) delete props[isProperty];
+  }
 
-  if (isValue !== undefined) props[targetAttribute] = isValue;
-  if (!isComponent) delete props[isProperty];
-
-  if (!(dataAttribute in props) && value) {
+  if (!(dataAttribute in props) && props[targetAttribute]) {
     props[dataAttribute] = '';
   }
 }

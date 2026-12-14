@@ -16,11 +16,14 @@ Only Tasty's built-ins exist without config: `#white`, `#black`, `#border`, `#ou
 
 ```jsx
 const Card = tasty({ as: 'div', styles: { … }, styleProps: ['padding'] }); // new component
-const Hero = tasty(Card, { styles: { … } });                              // extend a component
+const Hero = tasty(Card, { styles: { … } });                              // extend a component that takes `styles`
 const cls = useStyles({ … });                                             // ad-hoc class name
 tastyStatic('.card', { … });                                              // build-time extraction
 ```
 
+- **`tasty(X, …)` hands its merged styles to `X` as the `styles` prop, so `X` must take `styles`.** That is a `tasty()` component, or a component of yours that passes `styles` to its root `tasty()` element. Any other component (React Aria, another library's, a DOM tag) gets `tasty({ as: X, styles })`, which only needs `X` to forward `className`:
+  ❌ `tasty(AriaGroup, { styles })` — the styles are dropped → ✅ `tasty({ as: AriaGroup, styles })`.
+- To make a component you build customizable, give it a `styles` prop and pass it to its root `tasty()` element, together with the rest of its props. Then `tasty(YourComponent, { styles })` works, sub-element keys included. See [Methodology — Make your component extendable](methodology.md#make-your-component-extendable).
 - Wrap, don't pass styles per instance: ❌ `<Box styles={{ padding: '2x' }} />` → ✅ `const Box = tasty({ styles: { padding: '2x' } })`.
 - Style values are **static**. Route anything conditional through a state map plus `mods` (or `tokens` / `styleProps`):
   ❌ `fill: isOpen ? '#primary' : '#surface'` → ✅ `fill: { '': '#surface', open: '#primary' }` with `mods={{ open: isOpen }}`.

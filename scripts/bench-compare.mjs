@@ -21,10 +21,10 @@
  *   `pnpm test:setup` downloads is not installed.
  *
  * Writes `report.md` next to the raw results and prints it. Exits with 1 when
- * a case is slower than the threshold: run it again with more rounds before
- * trusting one that is close. On a shared or virtual machine, identical code
- * moves by 5–10% between runs: read a Tasty case against the raw case its
- * suite pairs it with, from the same run.
+ * a case is slower than the threshold. Only a case that runs the code you
+ * changed counts: on a shared or virtual machine, identical code moves by
+ * 5–10% between runs. Read a Tasty case against the raw case its suite pairs
+ * it with, from the same run.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -259,7 +259,7 @@ lines.push(
   failed
     ? '**❌ A suite failed to run: see the logs.**'
     : slower
-      ? `**⚠️ ${slower} case(s) slower than ${threshold}%.** Run again with more rounds before trusting one that is close.`
+      ? `**⚠️ ${slower} case(s) slower than ${threshold}%.** Only a case that runs the code you changed counts: elsewhere it is noise.`
       : '**✅ No case is slower than the threshold.**',
   '',
 );

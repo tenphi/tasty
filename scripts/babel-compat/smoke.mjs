@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -43,4 +43,34 @@ try {
   assert.match(css, /\.page\s*\{[^}]*padding:\s*16px/);
 } finally {
   rmSync(outputDir, { recursive: true, force: true });
+}
+
+// A base imported from a TypeScript module the plugin reads and parses itself.
+const projectDir = mkdtempSync(join(tmpdir(), 'tasty-babel-base-'));
+
+try {
+  writeFileSync(
+    join(projectDir, 'card.ts'),
+    `import { tastyStatic } from '@tenphi/tasty/static';
+export const cardStyles = tastyStatic({ padding: '2x' }) satisfies object;
+`,
+  );
+
+  const extended = await transformAsync(
+    `import { tastyStatic } from '@tenphi/tasty/static';
+import { cardStyles as base } from './card.js';
+export const wide = tastyStatic(base, { width: '100%' });
+`,
+    {
+      filename: join(projectDir, 'wide.js'),
+      plugins: [['@tenphi/tasty/babel-plugin', { mode: 'inject' }]],
+      babelrc: false,
+      configFile: false,
+    },
+  );
+
+  assert.match(extended.code, /padding: ['"]2x['"]/);
+  assert.match(extended.code, /width: ['"]100%['"]/);
+} finally {
+  rmSync(projectDir, { recursive: true, force: true });
 }

@@ -300,7 +300,7 @@
         "node:module",
         "node:path"
       ],
-      "limit": "45.95 kB"
+      "limit": "50.13 kB"
     },
     {
       "name": "astro client",

@@ -7,25 +7,11 @@
  */
 
 import type { CSSWriter } from './css-writer';
-import type { Styles } from '../styles/types';
 import type { ResolvedZeroConfig } from './config';
-
-/**
- * Registry of static styles keyed by their source identifier.
- * Used to resolve base styles when extending.
- */
-export type StaticStyleRegistry = Record<
-  string,
-  {
-    styles: Styles;
-    className: string;
-  }
->;
 
 export interface WriterCacheEntry {
   writer: CSSWriter;
   configKey: string;
-  registry: StaticStyleRegistry;
   config: ResolvedZeroConfig;
 }
 

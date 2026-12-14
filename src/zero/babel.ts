@@ -38,7 +38,12 @@ import {
   reapplyZeroConfig,
   resetZeroConfig,
 } from './config';
-import { writerCache, type StaticStyleRegistry } from './writer-cache';
+import type { ResolveImportOption } from './module-resolver';
+import { StaticBaseError, resolveBaseStyles } from './static-base';
+import type { StaticBaseContext } from './static-base';
+import { evaluateObjectExpression } from './static-eval';
+import type { Fail } from './static-eval';
+import { writerCache } from './writer-cache';
 import {
   extractConfigProperties,
   extractCounterStyleFromStyles,
@@ -129,10 +134,32 @@ export interface TastyZeroBabelOptions {
    * @default 'file'
    */
   mode?: 'file' | 'inject';
+  /**
+   * Maps an import to a file, for the base of `tastyStatic(base, styles)`
+   * when it comes from another module through an alias the plugin can't
+   * follow on its own, such as a bundler's `resolve.alias`.
+   *
+   * The plugin reads the module the base is imported from, so it needs its
+   * file. It follows relative paths, tsconfig.json or jsconfig.json `paths`
+   * and `baseUrl`, package.json `imports` and `exports`, and node_modules.
+   * This function is asked first: return an absolute path, or one relative to
+   * the importing file (an extension and `/index` may be left out), or `null`
+   * to leave the import to the built-in resolution.
+   *
+   * @example
+   * resolve: (source) =>
+   *   source.startsWith('~/')
+   *     ? path.resolve('src', source.slice(2))
+   *     : null
+   */
+  resolve?: ResolveImportOption;
 }
 
 interface PluginState extends PluginPass {
-  staticStyleRegistry: StaticStyleRegistry;
+  /** How `tastyStatic(base, styles)` reads its base in this file */
+  staticBase: StaticBaseContext;
+  /** Absolute path of the file, for resolving the imports of bases */
+  sourcePath: string;
   /** Current source file path (for devMode source comments) */
   sourceFile?: string;
   /** Whether this file added CSS blocks to the writer (via tastyStatic calls) */
@@ -309,7 +336,6 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
     writerCache.set(resolvedOutputPath, {
       writer: newWriter,
       configKey,
-      registry: {},
       config,
     });
   }
@@ -319,7 +345,6 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
   // or `/zero` `configure()` may have replaced this one's since it was cached.
   entry.config = reapplyZeroConfig(entry.config);
   const cssWriter = entry.writer;
-  const globalRegistry = entry.registry;
   const config = entry.config;
   const sourceConfig = config.source;
   const devMode = sourceConfig.devMode ?? false;
@@ -375,8 +400,16 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
         sourceConfig.namePrefix ?? DEFAULT_ZERO_NAME_PREFIX,
       );
 
-      // Initialize per-file registry
-      this.staticStyleRegistry = {};
+      this.sourcePath = this.filename ?? path.resolve('unknown.js');
+      this.staticBase = {
+        recipes: config.normalized.recipes,
+        resolve: options.resolve,
+        parse: createModuleParser(
+          api,
+          (this.file.opts as { parserOpts?: { plugins?: unknown[] } })
+            .parserOpts?.plugins,
+        ),
+      };
       this._fileAddedCSS = false;
       // Extract source filename for devMode comments
       if (devMode && this.filename) {
@@ -472,7 +505,6 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
             args,
             cssWriter,
             state,
-            globalRegistry,
             mode,
             config.normalized.keyframes,
             propertyOptions,
@@ -481,14 +513,13 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
             functionsForExtraction(config),
             config.normalized.recipes,
           );
-        } else if (t.isIdentifier(firstArg)) {
-          // Extension mode: tastyStatic(base, styles)
+        } else if (t.isIdentifier(firstArg) || t.isMemberExpression(firstArg)) {
+          // Extension mode: tastyStatic(base, styles), tastyStatic(ns.base, styles)
           handleExtensionMode(
             path,
             args,
             cssWriter,
             state,
-            globalRegistry,
             mode,
             config.normalized.keyframes,
             propertyOptions,
@@ -502,31 +533,6 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
             'tastyStatic() first argument must be an object (styles), ' +
               'identifier (base StaticStyle), or string (selector)',
           );
-        }
-      },
-
-      // Track variable declarations to register StaticStyle objects
-      VariableDeclarator(
-        path: NodePath<t.VariableDeclarator>,
-        state: PluginState,
-      ) {
-        const init = path.node.init;
-        const id = path.node.id;
-
-        // Check if this is a StaticStyle object (has className and styles properties)
-        if (
-          t.isIdentifier(id) &&
-          t.isObjectExpression(init) &&
-          isStaticStyleObject(init)
-        ) {
-          const variableName = id.name;
-          const styles = extractStylesFromStaticStyleObject(init, path);
-          const className = extractClassNameFromStaticStyleObject(init);
-
-          if (styles && className) {
-            state.staticStyleRegistry[variableName] = { styles, className };
-            globalRegistry[variableName] = { styles, className };
-          }
         }
       },
     },
@@ -597,55 +603,53 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
 
 export default plugin as TastyZeroBabelPlugin;
 
-/**
- * Check if an object expression looks like a StaticStyle object
- */
-function isStaticStyleObject(node: t.ObjectExpression): boolean {
-  const hasClassName = node.properties.some(
-    (p) =>
-      t.isObjectProperty(p) && t.isIdentifier(p.key, { name: 'className' }),
-  );
-  const hasStyles = node.properties.some(
-    (p) => t.isObjectProperty(p) && t.isIdentifier(p.key, { name: 'styles' }),
-  );
-  return hasClassName && hasStyles;
-}
+/** Syntax plugins chosen by each file's extension, not taken from another's */
+const SYNTAX_PARSER_PLUGINS = new Set(['typescript', 'jsx', 'flow']);
 
 /**
- * Extract styles object from a StaticStyle object expression
+ * Parses the modules `tastyStatic(base, styles)` reads its base from: with
+ * the transformed file's parser plugins (decorators and the like), and the
+ * syntax plugins of each module's own extension.
  */
-function extractStylesFromStaticStyleObject(
-  node: t.ObjectExpression,
-  path: NodePath,
-): Styles | null {
-  for (const prop of node.properties) {
-    if (
-      t.isObjectProperty(prop) &&
-      t.isIdentifier(prop.key, { name: 'styles' }) &&
-      t.isObjectExpression(prop.value)
-    ) {
-      return evaluateObjectExpression(prop.value, path) as Styles;
-    }
-  }
-  return null;
+function createModuleParser(
+  api: { parseSync: (code: string, options: object) => unknown },
+  parserPlugins: unknown[] | undefined,
+): StaticBaseContext['parse'] {
+  const pluginName = (plugin: unknown) =>
+    Array.isArray(plugin) ? plugin[0] : plugin;
+  const shared = (parserPlugins ?? []).filter(
+    (plugin) => !SYNTAX_PARSER_PLUGINS.has(pluginName(plugin)),
+  );
+  const flow = (parserPlugins ?? []).some(
+    (plugin) => pluginName(plugin) === 'flow',
+  );
+
+  return (code, file) => {
+    const ext = path.extname(file);
+    const syntax = /^\.[cm]?ts$/.test(ext)
+      ? ['typescript']
+      : ext === '.tsx'
+        ? ['typescript', 'jsx']
+        : flow
+          ? ['jsx', 'flow']
+          : ['jsx'];
+    const ast = api.parseSync(code, {
+      filename: file,
+      babelrc: false,
+      configFile: false,
+      sourceType: 'module',
+      parserOpts: { plugins: [...shared, ...syntax] },
+    });
+
+    if (!ast) throw new Error('Babel returned no syntax tree');
+
+    return ast as t.File;
+  };
 }
 
-/**
- * Extract className from a StaticStyle object expression
- */
-function extractClassNameFromStaticStyleObject(
-  node: t.ObjectExpression,
-): string | null {
-  for (const prop of node.properties) {
-    if (
-      t.isObjectProperty(prop) &&
-      t.isIdentifier(prop.key, { name: 'className' }) &&
-      t.isStringLiteral(prop.value)
-    ) {
-      return prop.value.value;
-    }
-  }
-  return null;
+/** Reports an evaluation error at the `tastyStatic()` call. */
+function failAtCall(path: NodePath): Fail {
+  return (_node, message) => path.buildCodeFrameError(message);
 }
 
 /**
@@ -656,7 +660,6 @@ function handleStylesMode(
   args: t.CallExpression['arguments'],
   cssWriter: CSSWriter,
   state: PluginState,
-  globalRegistry: StaticStyleRegistry,
   mode: 'file' | 'inject',
   globalKeyframes?: Record<string, KeyframesSteps>,
   propertyOptions?: PropertyExtractionOptions,
@@ -674,7 +677,10 @@ function handleStylesMode(
   }
 
   // Evaluate styles object at build time
-  const rawStyles = evaluateObjectExpression(stylesArg, path) as Styles;
+  const rawStyles = evaluateObjectExpression(
+    stylesArg,
+    failAtCall(path),
+  ) as Styles;
 
   // Resolve recipes before extraction
   const styles = resolveRecipesWith(rawStyles, globalRecipes ?? null);
@@ -734,8 +740,6 @@ function handleStylesMode(
     );
     path.replaceWith(staticStyleObject);
   }
-
-  registerIfVariableDeclaration(path, className, styles, state, globalRegistry);
 }
 
 /**
@@ -746,7 +750,6 @@ function handleExtensionMode(
   args: t.CallExpression['arguments'],
   cssWriter: CSSWriter,
   state: PluginState,
-  globalRegistry: StaticStyleRegistry,
   mode: 'file' | 'inject',
   globalKeyframes?: Record<string, KeyframesSteps>,
   propertyOptions?: PropertyExtractionOptions,
@@ -764,7 +767,7 @@ function handleExtensionMode(
   const baseArg = args[0];
   const stylesArg = args[1];
 
-  if (!t.isIdentifier(baseArg)) {
+  if (!t.isIdentifier(baseArg) && !t.isMemberExpression(baseArg)) {
     throw path.buildCodeFrameError(
       'tastyStatic(base, styles) first argument must be an identifier',
     );
@@ -776,25 +779,34 @@ function handleExtensionMode(
     );
   }
 
-  const baseName = baseArg.name;
+  // Find the base through what its name refers to: a variable in scope, or
+  // an import followed to the module that exports it.
+  let baseStyles: Styles;
 
-  // Look up base styles in registry
-  const baseEntry =
-    state.staticStyleRegistry[baseName] || globalRegistry[baseName];
-
-  if (!baseEntry) {
-    throw path.buildCodeFrameError(
-      `Cannot find base StaticStyle '${baseName}'. ` +
-        'Make sure it is defined before being extended.',
+  try {
+    baseStyles = resolveBaseStyles(
+      baseArg,
+      path.scope,
+      state.sourcePath,
+      state.staticBase,
     );
+  } catch (error) {
+    if (error instanceof StaticBaseError) {
+      throw path.buildCodeFrameError(error.message);
+    }
+
+    throw error;
   }
 
   // Evaluate override styles
-  const overrideStyles = evaluateObjectExpression(stylesArg, path) as Styles;
+  const overrideStyles = evaluateObjectExpression(
+    stylesArg,
+    failAtCall(path),
+  ) as Styles;
 
   // Merge styles using mergeStyles, then resolve recipes
   const mergedStyles = resolveRecipesWith(
-    mergeStyles(baseEntry.styles, overrideStyles),
+    mergeStyles(baseStyles, overrideStyles),
     globalRecipes ?? null,
   );
 
@@ -853,14 +865,6 @@ function handleExtensionMode(
     );
     path.replaceWith(staticStyleObject);
   }
-
-  registerIfVariableDeclaration(
-    path,
-    className,
-    mergedStyles,
-    state,
-    globalRegistry,
-  );
 }
 
 /**
@@ -901,7 +905,10 @@ function handleSelectorMode(
   }
 
   const selector = selectorArg.value;
-  const rawStyles = evaluateObjectExpression(stylesArg, path) as Styles;
+  const rawStyles = evaluateObjectExpression(
+    stylesArg,
+    failAtCall(path),
+  ) as Styles;
 
   // Resolve recipes before extraction
   const styles = resolveRecipesWith(rawStyles, globalRecipes ?? null);
@@ -1118,27 +1125,6 @@ function createStaticStyleAST(
 }
 
 /**
- * Register a StaticStyle in the registry if it's being assigned to a variable
- */
-function registerIfVariableDeclaration(
-  path: NodePath,
-  className: string,
-  styles: Styles,
-  state: PluginState,
-  globalRegistry: StaticStyleRegistry,
-): void {
-  const parent = path.parentPath;
-  if (parent && t.isVariableDeclarator(parent.node)) {
-    const id = parent.node.id;
-    if (t.isIdentifier(id)) {
-      const variableName = id.name;
-      state.staticStyleRegistry[variableName] = { styles, className };
-      globalRegistry[variableName] = { styles, className };
-    }
-  }
-}
-
-/**
  * Convert a JavaScript value to an AST node
  */
 function valueToAST(value: unknown): t.Expression {
@@ -1174,110 +1160,4 @@ function valueToAST(value: unknown): t.Expression {
   }
   // Fallback for unsupported types
   return t.identifier('undefined');
-}
-
-/**
- * Evaluate an ObjectExpression to a plain JavaScript object.
- * Only supports static values that can be determined at build time.
- */
-function evaluateObjectExpression(
-  node: t.ObjectExpression,
-  path: NodePath,
-): Record<string, unknown> {
-  const result: Record<string, unknown> = {};
-
-  for (const prop of node.properties) {
-    if (t.isSpreadElement(prop)) {
-      throw path.buildCodeFrameError(
-        'Spread elements are not supported in tastyStatic() - styles must be fully static',
-      );
-    }
-
-    if (!t.isObjectProperty(prop)) {
-      throw path.buildCodeFrameError(
-        'Only object properties are supported in tastyStatic()',
-      );
-    }
-
-    // Get key
-    let key: string;
-    if (t.isIdentifier(prop.key)) {
-      key = prop.key.name;
-    } else if (t.isStringLiteral(prop.key)) {
-      key = prop.key.value;
-    } else {
-      throw path.buildCodeFrameError(
-        'Dynamic property keys are not supported in tastyStatic()',
-      );
-    }
-
-    // Get value
-    const value = evaluateExpression(prop.value, path);
-    result[key] = value;
-  }
-
-  return result;
-}
-
-/**
- * Evaluate an expression to a JavaScript value.
- */
-function evaluateExpression(node: t.Node, path: NodePath): unknown {
-  if (t.isStringLiteral(node)) {
-    return node.value;
-  }
-
-  if (t.isNumericLiteral(node)) {
-    return node.value;
-  }
-
-  if (t.isBooleanLiteral(node)) {
-    return node.value;
-  }
-
-  if (t.isNullLiteral(node)) {
-    return null;
-  }
-
-  if (t.isIdentifier(node, { name: 'undefined' })) {
-    return undefined;
-  }
-
-  if (t.isArrayExpression(node)) {
-    return node.elements.map((el) => {
-      if (el === null) return null;
-      if (t.isSpreadElement(el)) {
-        throw path.buildCodeFrameError(
-          'Spread elements are not supported in tastyStatic()',
-        );
-      }
-      return evaluateExpression(el, path);
-    });
-  }
-
-  if (t.isObjectExpression(node)) {
-    return evaluateObjectExpression(node, path);
-  }
-
-  if (t.isTemplateLiteral(node)) {
-    // Only support template literals without expressions
-    if (node.expressions.length > 0) {
-      throw path.buildCodeFrameError(
-        'Template literals with expressions are not supported in tastyStatic()',
-      );
-    }
-    return node.quasis.map((q) => q.value.cooked).join('');
-  }
-
-  if (t.isUnaryExpression(node, { operator: '-' })) {
-    const arg = evaluateExpression(node.argument, path);
-    if (typeof arg === 'number') {
-      return -arg;
-    }
-  }
-
-  throw path.buildCodeFrameError(
-    `Dynamic expressions are not supported in tastyStatic() - got ${node.type}. ` +
-      'All values must be static literals.',
-  );
 }

@@ -395,6 +395,41 @@ const DangerButton = tasty(Button, {
 });
 ```
 
+### Make your component extendable
+
+`tasty(Base, …)` renders `Base` with the merged styles in its `styles` prop. A `tasty()` component takes that prop already. A component you write as a function takes it only if you give it one: accept `styles` and pass it to the root `tasty()` element.
+
+```tsx
+import { tasty } from '@tenphi/tasty';
+import type { BaseProps } from '@tenphi/tasty';
+
+const SearchElement = tasty({
+  styles: { display: 'flex', gap: '1x', Input: { flex: 1 } },
+  elements: { Input: 'input' },
+});
+
+// BaseProps has `styles`, `mods`, `tokens` and `qa`: passing them on to the
+// root lets an extension reach it.
+interface SearchProps extends BaseProps {
+  placeholder?: string;
+}
+
+export function Search({ placeholder, ...props }: SearchProps) {
+  return (
+    <SearchElement {...props}>
+      <SearchElement.Input placeholder={placeholder} />
+    </SearchElement>
+  );
+}
+
+// Search takes `styles`, so these reach its root and its Input.
+const WideSearch = tasty(Search, {
+  styles: { width: '100%', Input: { fill: '#surface' } },
+});
+```
+
+If `Search` didn't pass `styles` on, `tasty(Search, …)` would still render, but its styles would never reach the DOM.
+
 ### Extend mode vs replace mode
 
 Merge behavior depends on whether the child provides a `''` (default) key in a state map:
@@ -428,7 +463,7 @@ For full details on merge semantics, `@inherit`, `null`, and `false` tombstones,
 
 ### Styling non-Tasty components or string tags
 
-`tasty(Component, { ... })` always forwards every prop to `Component`, which means `Component` must be Tasty-aware (i.e. it knows how to consume `styles`, `mods`, `qa`, etc.). To apply styles to a third-party component (Next.js `Link`, `react-router`'s `Link`, Radix primitives, MUI, etc.) or to a plain DOM tag, use the options-only form with `as`:
+`tasty(Component, { ... })` always forwards every prop to `Component`, which means `Component` must take `styles` (see [Make your component extendable](#make-your-component-extendable)). To apply styles to a third-party component (Next.js `Link`, `react-router`'s `Link`, Radix primitives, MUI, etc.) or to a plain DOM tag, use the options-only form with `as`:
 
 ```tsx
 import NextLink from 'next/link';

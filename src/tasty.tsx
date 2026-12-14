@@ -40,16 +40,28 @@ import { checkRequestScope } from './rsc-cache';
 
 import type { StyleValue, StyleValueStateMap } from './utils/styles';
 
-/** Transform one is* prop to its HTML and matching data attributes. */
+/**
+ * Set the HTML attribute and the data attribute of one is* prop. A DOM tag
+ * gets only the HTML attribute; a component also keeps the prop under its
+ * own name, because React Aria Components read `isDisabled`, not `disabled`,
+ * while components written for older versions read `disabled`. When both
+ * forms are set, the is* prop wins.
+ */
 function handleIsProperty(
   props: Record<string, unknown>,
   isProperty: string,
   targetAttribute: string,
   dataAttribute: string,
+  isComponent: boolean,
 ) {
+  // Checked with `in` first: most elements get no is* prop, and this runs on
+  // every render (`pnpm bench:overhead`).
   if (isProperty in props) {
-    props[targetAttribute] = props[isProperty];
-    delete props[isProperty];
+    const isValue = props[isProperty];
+    // An is* prop left undefined (a wrapper forwarding its own optional prop)
+    // doesn't override the HTML attribute.
+    if (isValue !== undefined) props[targetAttribute] = isValue;
+    if (!isComponent) delete props[isProperty];
   }
 
   if (!(dataAttribute in props) && props[targetAttribute]) {
@@ -57,10 +69,19 @@ function handleIsProperty(
   }
 }
 
-function handleIsProperties(props: Record<string, unknown>) {
-  handleIsProperty(props, 'isDisabled', 'disabled', 'data-disabled');
-  handleIsProperty(props, 'isHidden', 'hidden', 'data-hidden');
-  handleIsProperty(props, 'isChecked', 'checked', 'data-checked');
+function handleIsProperties(
+  props: Record<string, unknown>,
+  isComponent: boolean,
+) {
+  handleIsProperty(
+    props,
+    'isDisabled',
+    'disabled',
+    'data-disabled',
+    isComponent,
+  );
+  handleIsProperty(props, 'isHidden', 'hidden', 'data-hidden', isComponent);
+  handleIsProperty(props, 'isChecked', 'checked', 'data-checked', isComponent);
 }
 
 /**
@@ -137,7 +158,7 @@ function createSubElement<Tag extends keyof JSX.IntrinsicElements>(
     } as Record<string, unknown>;
 
     // Handle is* properties (isDisabled -> disabled + data-disabled, etc.)
-    handleIsProperties(elementProps);
+    handleIsProperties(elementProps, typeof tag !== 'string');
 
     // Clean up undefined data attributes
     if (elementProps['data-qa'] === undefined) delete elementProps['data-qa'];
@@ -620,8 +641,10 @@ export type AllBasePropsWithMods<
   ResolveTokenProps<TP>;
 
 /**
- * Props consumed by Tasty rather than forwarded to the `as` component.
- * Event handlers are resolved from JSX.IntrinsicElements or the component's own props.
+ * Props Tasty types itself rather than taking from the `as` component.
+ * Most are consumed; the is* props also reach a component `as` under their
+ * own names. Event handlers are resolved from JSX.IntrinsicElements or the
+ * component's own props.
  */
 type TastySpecificKeys =
   | keyof BaseStyleProps
@@ -1267,16 +1290,15 @@ function tastyElement<
       ref,
     } as Record<string, unknown>;
 
-    handleIsProperties(elementProps);
+    const type = (as as string | undefined) ?? originalAs;
+
+    handleIsProperties(elementProps, typeof type !== 'string');
 
     if (elementProps['data-theme'] === undefined) {
       delete elementProps['data-theme'];
     }
 
-    const el = createElement(
-      (as as string | 'div') ?? originalAs,
-      elementProps,
-    );
+    const el = createElement(type, elementProps);
 
     // RSC mode: wrap element with inline <style> tag.
     // Class names are extracted from these tags on the client via

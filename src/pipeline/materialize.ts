@@ -23,7 +23,7 @@ import {
   isCompoundCondition,
   not,
 } from './conditions';
-import { simplifyCondition } from './simplify';
+import { mergeRanges, simplifyCondition } from './simplify';
 import {
   dedupeContainerConditions,
   dedupeMediaConditions,
@@ -1266,8 +1266,13 @@ function dedupeVariants(variants: SelectorVariant[]): SelectorVariant[] {
  */
 function andToCSS(children: ConditionNode[]): CSSComponents {
   // Make inner OR branches exclusive before materializing so the
-  // Cartesian product produces non-overlapping CSS variants.
-  const exclusiveChildren = makeOrBranchesExclusive(children);
+  // Cartesian product produces non-overlapping CSS variants. Then merge the
+  // range terms, negations included, so `not (w >= 640px)` and `w >= 480px`
+  // become one `480px <= w < 640px`.
+  const exclusiveChildren = mergeRanges(
+    makeOrBranchesExclusive(children),
+    true,
+  );
 
   // Start with a single empty variant
   let currentVariants: SelectorVariant[] = [emptyVariant()];

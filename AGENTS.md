@@ -27,6 +27,7 @@ Repository: <https://github.com/tenphi/tasty>
 | `pnpm bench:interaction` | Run the steady-state interaction benchmark — mod flips and subtree churn (production React, headless Chromium)                   |
 | `pnpm bench:tree`        | Run the 1,000-element tree update benchmark (production React, headless Chromium)                                                |
 | `pnpm bench:cold-start`  | Run the page-load cold-start benchmark — transfer, compile, execute, first paint under CDP throttling (needs `pnpm build` first) |
+| `pnpm bench:compare`     | Run the benchmarks on the branch's base and on the working tree, and print each case's change (docs/runtime-benchmarks.md)       |
 | `pnpm size`              | Check bundle sizes (size-limit)                                                                                                  |
 | `pnpm check:test-only`   | Verify test-only code stays out of the build (run after `pnpm build`)                                                            |
 | `pnpm hygiene`           | Run lint + format check + typecheck together                                                                                     |
@@ -40,10 +41,11 @@ Follow the ordered steps in [`.cursor/commands/submit-changes.md`](.cursor/comma
 1. **Typecheck** — Run `pnpm typecheck`. If it fails, stop and fix errors before formatting or committing.
 2. **Lint** — Run `pnpm lint`. If it fails, stop and fix errors before formatting or committing.
 3. **Format** — Run `pnpm format` so committed code matches Prettier output.
-4. **Public API** — If `src/__snapshots__/public-api.md` changed, the diff **is** a public API change (an added, removed, or renamed export on a `package.json` subpath). Review it line by line and make sure a changeset covers it. Never update that snapshot without one.
-5. **Changeset** — If the change affects published package behavior (features, fixes, refactors, perf), create a changeset file in `.changeset/` as described in `submit-changes.md` and include it in the commit. Use `patch` for fixes/small changes, `minor` for new features/non-breaking API changes, `major` for breaking changes. Skip the changeset only when the change is purely internal (docs, CI, repo-only churn, tests with no behavior change).
-6. **Commit** — Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `ci`; optional scope). Keep the subject line short. Include the changeset file in the same commit.
-7. **Push** — Do not push to `main`. Confirm the current branch, then push with `git push -u origin HEAD`.
+4. **Performance** — If the change touches the style pipeline (`src/pipeline/`) or `tasty()` (`src/tasty.tsx`, `src/compute-styles.ts`), run `pnpm bench:compare`: it runs the benchmarks on the branch's base and on your working tree. Narrow it to what the change touches: `--suites node,injection` for the pipeline, `--suites overhead,interaction,tree` for `tasty()`. A case it marks slower blocks the push only when it runs the code you changed: elsewhere it is noise, since identical code moves 5–10% on a shared or virtual machine ([Comparing a Change](docs/runtime-benchmarks.md#comparing-a-change)). Read a Tasty case against the raw case from the same run. Fix a slowdown that holds, or explain it in the PR, which shows the table.
+5. **Public API** — If `src/__snapshots__/public-api.md` changed, the diff **is** a public API change (an added, removed, or renamed export on a `package.json` subpath). Review it line by line and make sure a changeset covers it. Never update that snapshot without one.
+6. **Changeset** — If the change affects published package behavior (features, fixes, refactors, perf), create a changeset file in `.changeset/` as described in `submit-changes.md` and include it in the commit. Use `patch` for fixes/small changes, `minor` for new features/non-breaking API changes, `major` for breaking changes. Skip the changeset only when the change is purely internal (docs, CI, repo-only churn, tests with no behavior change).
+7. **Commit** — Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `ci`; optional scope). Keep the subject line short. Include the changeset file in the same commit.
+8. **Push** — Do not push to `main`. Confirm the current branch, then push with `git push -u origin HEAD`.
 
 ## Dependency upgrades
 

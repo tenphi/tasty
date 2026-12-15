@@ -77,7 +77,7 @@ A handler definition can take these forms:
 | Multi dep     | `[['dep1', 'dep2', ...], handler]`              | Handles all of the listed properties; runs when any of them is present   |
 | With reads    | `[['dep1', ...], handler, { reads: ['dep3'] }]` | Also receives `dep3`, and runs when it is present, but doesn't handle it |
 
-A handler **handles** the styles it lists: each style name has one handler that handles it, so registering one replaces the handler that handled that name before (see [Replacing a built-in handler](#replacing-a-built-in-handler)). A handler **reads** a style when its output depends on a style another handler handles, the way the built-in `gap` reads `display` to choose between `gap` and child margins. List those in `reads`: the handler receives them and runs when they change, and the handler of that style keeps it.
+A handler **handles** the styles it lists: each style name has one handler that handles it, so registering one replaces the handler that handled that name before (see [Replacing a built-in handler](#replacing-a-built-in-handler)). A handler **reads** a style when its output depends on a style another handler handles, the way the built-in `gap` reads `display` to choose between `gap` and child margins. List those in `reads`: the handler receives them and runs when they change, and the handler of that style keeps it. A read style that no handler handles, such as a plain CSS property like `opacity`, keeps rendering as that CSS property.
 
 Use `defineHandler` for the multi-dep forms and the types of both lists are inferred, so a typo in the destructure is a type error instead of a silent `undefined`.
 
@@ -160,7 +160,7 @@ ribbon: defineHandler(['ribbon'], ({ ribbon }) => {
 
 ### Replacing a built-in handler
 
-Most built-in handlers handle several style names. Registering a handler for one of them replaces the built-in for **all** the names it handled. The names the new handler doesn't handle are left with no handler: they render nothing, and a development-mode warning names them. They never fall back to a plain CSS alias, which would turn `hide: true` into a `hide: true` declaration.
+Most built-in handlers handle several style names. Registering a handler for one of them replaces the built-in for **all** the names it handled. The names the new handler doesn't handle are left with no handler: they emit no CSS of their own (handlers that read them still use them), and a development-mode warning names them. They never fall back to a plain CSS alias, which would turn `hide: true` into a `hide: true` declaration.
 
 The shared groups worth knowing:
 
@@ -168,13 +168,12 @@ The shared groups worth knowing:
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `fill`                    | `backgroundColor`, `image`, `backgroundImage`, `backgroundPosition`, `backgroundSize`, `backgroundRepeat`, `backgroundAttachment`, `backgroundOrigin`, `backgroundClip`, `background` |
 | `display`                 | `hide`, `whiteSpace`, `textOverflow`                                                                                                                                                  |
-| `scrollbar` / `overflow`  | each other: one handler writes `overflow`, so `scrollbar: 'always'` and truncating `textOverflow` agree on its value                                                                  |
 | `preset`                  | `font`, `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `lineHeight`, `letterSpacing`, `textTransform`                                                                           |
 | `padding` / `margin`      | their `Top`/`Right`/`Bottom`/`Left` longhands (`paddingTop`, `marginLeft`, …)                                                                                                         |
 | `inset`                   | `top`, `right`, `bottom`, `left`                                                                                                                                                      |
 | `width` / `height`        | `minWidth`/`maxWidth`, `minHeight`/`maxHeight`                                                                                                                                        |
 
-Handlers that only read a style keep running when it is replaced: `flow` and `gap` read `display`, `gap` also reads `flow`, and the `scrollbar` / `overflow` handler reads `textOverflow` to set `overflow: hidden` when text truncates. Replacing `overflow` takes that over too, so the replacement reads `textOverflow` itself if it should keep it.
+Handlers that only read a style keep running when it is replaced: `flow` and `gap` read `display`, `gap` also reads `flow`, `overflow` reads `textOverflow` (truncation sets `overflow: hidden`) and `scrollbar` (`always` sets `overflow: scroll`), and `scrollbar` reads `overflow` and `textOverflow` to decide on the gutter. So a replacement of `textOverflow` should not write `overflow` itself: the `overflow` handler still writes it. A replacement of `overflow` takes over all of that and reads `textOverflow` and `scrollbar` itself if it should keep it.
 
 Registering several handlers in one `configure()` call settles them together: a handler later in the call can handle a name an earlier one left without a handler, and the warning names only what is left.
 

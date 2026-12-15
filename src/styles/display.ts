@@ -35,7 +35,7 @@ function textOverflowMode(
 /**
  * Whether a `textOverflow` value truncates (`ellipsis` or `clip`, with or
  * without a line clamp), and so needs `overflow: hidden`. The overflow handler
- * (`scrollbarStyle`) reads it: it writes `overflow`, this handler doesn't.
+ * (`overflowStyle`) reads it: it writes `overflow`, this handler doesn't.
  */
 export function textOverflowTruncates(textOverflow: unknown): boolean {
   return textOverflowMode(textOverflow) !== null;
@@ -96,7 +96,7 @@ function applyTextOverflow(
  * Handles display, hide, textOverflow, and whiteSpace styles: one handler,
  * because they write the same CSS properties (`display`, `white-space`) with
  * priorities between them. `overflow`, which truncation also needs, is the
- * overflow handler's (`scrollbarStyle`): it reads `textOverflow`.
+ * overflow handler's (`overflowStyle`): it reads `textOverflow`.
  *
  * Priority:
  * 1. `hide` takes precedence (display: none)

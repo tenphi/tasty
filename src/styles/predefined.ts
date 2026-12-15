@@ -34,6 +34,7 @@ import { presetStyle } from './preset';
 import { radiusStyle } from './radius';
 import { scrollMarginStyle } from './scrollMargin';
 import { scrollPaddingStyle } from './scrollPadding';
+import { overflowStyle } from './overflow';
 import { scrollbarStyle } from './scrollbar';
 import { shadowStyle } from './shadow';
 import { transitionStyle } from './transition';
@@ -106,12 +107,14 @@ type StyleHandlerMap = Record<string, AnyStyleHandler[]>;
  * (`__readStyles`), like `gap` and `flow` reading `display`. Every handler in the
  * list runs when the name is present, since a reader's output depends on it too.
  *
- * An empty list marks a name a replacement left without a handler: it renders
- * nothing. Only a name no handler has handled falls back to a plain CSS alias
+ * An empty list marks a name a replacement left without a handler: it emits no
+ * CSS of its own. Only a name no handler has handled falls back to a plain CSS alias
  * (`getStyleHandlers`), which is right for plain CSS properties (`cursor`,
  * `opacity`) and wrong for a name a handler gave its own meaning (`hide`).
  */
-const STYLE_HANDLER_MAP: StyleHandlerMap = {};
+// No prototype: a style named `constructor` or `toString` must not find
+// `Object.prototype` members in place of handlers.
+const STYLE_HANDLER_MAP: StyleHandlerMap = Object.create(null);
 
 /**
  * Whether the built-in handlers are in the map. The registry fills itself on
@@ -223,6 +226,7 @@ export function predefine(): StyleHandlerMap {
 
   [
     displayStyle,
+    overflowStyle,
     transitionStyle,
     animationStyle,
     animationNameStyle,
@@ -450,9 +454,11 @@ export interface HandlerRegistration {
  * stay when the name's handler is replaced (`gap` keeps reading `display`).
  *
  * A name the displaced handler handled and no handler handles once the whole
- * batch is in renders nothing: a plain CSS alias would emit `flow: column` or
- * drop `hide: true`. One development warning per registration names those
- * styles, so a later handler in the same batch can still take them over.
+ * batch is in gets no output of its own: a plain CSS alias would emit
+ * `hide: true`, which is not CSS. Handlers that read it still do (`overflow`
+ * still reads a `textOverflow` nobody handles). The warning comes once per
+ * registration, after the whole batch, so a later handler in the same batch
+ * can still take those names over.
  *
  * Note: this bypasses the `configure()` lock, so calling it after styles have
  * been generated changes the handlers for already-emitted class names. Prefer
@@ -536,18 +542,18 @@ export function registerHandler(
 }
 
 /**
- * Remove a handler from every name it receives. A name only it read goes back
- * to the plain-alias fallback, as it was before the handler came; a name it
- * handled keeps an entry until `registerHandlers` decides what it is.
+ * Remove a handler from every name it receives. Each name keeps its entry,
+ * even an empty one: a name it read keeps its own handler, or the alias
+ * `registerHandlers` gave it, and a name it handled waits for
+ * `registerHandlers` to find it a new handler or leave it empty.
  */
 function removeHandler(handler: AnyStyleHandler): void {
   for (const styleName of handler.__lookupStyles) {
     const handlers = STYLE_HANDLER_MAP[styleName];
     if (!handlers) continue;
 
-    // Keep the entry even when empty: an empty list marks a name a
-    // replacement left without a handler, which renders nothing. A name a
-    // reader was added to always has a handler or an alias besides it.
+    // Never delete the entry: a missing one falls back to a plain alias,
+    // which a name a replacement left without a handler must not get.
     STYLE_HANDLER_MAP[styleName] = handlers.filter((h) => h !== handler);
   }
 }
@@ -562,9 +568,9 @@ function warnAboutUnhandledStyles(
 
   console.warn(
     `[Tasty] Custom handler ${describeHandler(lookupStyles, options)} replaced ` +
-      `a handler that also handled: ${list}. They render nothing now: add ` +
-      `them to this handler and delegate through \`styleHandlers.*\`, or use ` +
-      `a style name that isn't shared.`,
+      `a handler that also handled: ${list}. No handler handles them now, so ` +
+      `they emit no CSS of their own: add them to this handler and delegate ` +
+      `through \`styleHandlers.*\`, or use a style name that isn't shared.`,
   );
 }
 
@@ -627,6 +633,7 @@ export const styleHandlers = {
   border: wrapHandler(borderStyle),
   color: wrapHandler(colorStyle),
   display: wrapHandler(displayStyle),
+  overflow: wrapHandler(overflowStyle),
   fade: wrapHandler(fadeStyle),
   fill: wrapHandler(fillStyle),
   svgFill: wrapHandler(svgFillStyle),

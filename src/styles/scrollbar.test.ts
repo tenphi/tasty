@@ -1,8 +1,12 @@
 import { renderStyles } from '../pipeline/index';
 
+import { overflowStyle } from './overflow';
 import { scrollbarStyle } from './scrollbar';
 
-/** The handler's declarations as one map, whether it returned one map or two. */
+/**
+ * What the scrollbar and overflow handlers write together: `always` needs a
+ * scrolling `overflow`, which the overflow handler writes.
+ */
 function css(
   props: Parameters<typeof scrollbarStyle>[0],
 ): Record<string, string> {
@@ -10,10 +14,7 @@ function css(
 
   if (!result) throw new Error('scrollbarStyle returned null');
 
-  return Object.assign(
-    {},
-    ...(Array.isArray(result) ? result : [result]),
-  ) as Record<string, string>;
+  return { ...result, ...overflowStyle(props) };
 }
 
 describe('scrollbarStyle', () => {
@@ -211,61 +212,21 @@ describe('scrollbarStyle', () => {
     expect(result['scrollbar-gutter']).toBeUndefined();
   });
 
-  describe('overflow', () => {
-    it('writes overflow on its own', () => {
-      expect(scrollbarStyle({ overflow: 'auto' })).toEqual({
-        overflow: 'auto',
-      });
-    });
+  it('never writes overflow, which belongs to the overflow handler', () => {
+    expect(scrollbarStyle({ scrollbar: 'always' })).not.toHaveProperty(
+      'overflow',
+    );
+    expect(
+      scrollbarStyle({ scrollbar: 'always', overflow: 'auto' }),
+    ).not.toHaveProperty('overflow');
+  });
 
-    it('substitutes custom property references in overflow', () => {
-      expect(scrollbarStyle({ overflow: '$mode' })).toEqual({
-        overflow: 'var(--mode)',
-      });
-    });
+  it('"always" with truncating text overflow reserves no gutter', () => {
+    const result = css({ scrollbar: 'always', textOverflow: 'ellipsis' });
 
-    it('truncating text overflow sets overflow to hidden', () => {
-      expect(scrollbarStyle({ textOverflow: 'ellipsis' })).toEqual({
-        overflow: 'hidden',
-      });
-      expect(scrollbarStyle({ textOverflow: 'clip / 2' })).toEqual({
-        overflow: 'hidden',
-      });
-    });
-
-    it('truncating text overflow wins over overflow', () => {
-      expect(
-        scrollbarStyle({ overflow: 'auto', textOverflow: 'ellipsis' }),
-      ).toEqual({ overflow: 'hidden' });
-    });
-
-    it('a text overflow reset keeps overflow', () => {
-      expect(scrollbarStyle({ overflow: 'auto', textOverflow: true })).toEqual({
-        overflow: 'auto',
-      });
-      expect(
-        scrollbarStyle({ overflow: 'auto', textOverflow: 'initial' }),
-      ).toEqual({ overflow: 'auto' });
-    });
-
-    it('a text overflow reset alone renders nothing', () => {
-      expect(scrollbarStyle({ textOverflow: true })).toBeNull();
-    });
-
-    it('"always" with truncating text overflow keeps overflow hidden, without a gutter', () => {
-      const result = css({ scrollbar: 'always', textOverflow: 'ellipsis' });
-
-      expect(result['overflow']).toBe('hidden');
-      expect(result['scrollbar-width']).toBe('thin');
-      expect(result['scrollbar-gutter']).toBeUndefined();
-    });
-
-    it('returns overflow and the scrollbar declarations as separate maps', () => {
-      expect(scrollbarStyle({ scrollbar: 'none', overflow: 'auto' })).toEqual([
-        { overflow: 'auto' },
-        { 'scrollbar-width': 'none' },
-      ]);
-    });
+    expect(result['overflow']).toBe('hidden');
+    expect(result['scrollbar-width']).toBe('thin');
+    expect(result['scrollbar-gutter']).toBeUndefined();
   });
 
   describe('conflicting modifiers', () => {

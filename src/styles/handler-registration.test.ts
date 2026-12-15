@@ -129,8 +129,8 @@ describe('custom handler registration', () => {
       vi.stubEnv('NODE_ENV', 'development');
 
       // displayStyle also handles hide, textOverflow and whiteSpace. gapStyle
-      // and flowStyle only read `display`, and `overflow` belongs to the
-      // scrollbar handler, so none of those is affected.
+      // and flowStyle only read `display`, and `overflow` has its own
+      // handler, so none of those is affected.
       configure({
         handlers: {
           display: ({ display }) =>
@@ -229,7 +229,7 @@ describe('custom handler registration', () => {
         .join(' ');
     }
 
-    it('renders nothing for a style its replaced handler left unhandled', () => {
+    it('emits nothing of its own for a style its replaced handler left unhandled', () => {
       configure({
         handlers: {
           display: ({ display }) =>
@@ -239,10 +239,17 @@ describe('custom handler registration', () => {
 
       // On main this fell back to a plain alias: `hide: true` was dropped and
       // `textOverflow: 'ellipsis / 3'` became an invalid declaration. Now
-      // `textOverflow` keeps only what its reader, the scrollbar handler,
+      // `textOverflow` keeps only what its reader, the overflow handler,
       // writes for it.
       expect(css({ hide: true })).toBe('');
       expect(css({ textOverflow: 'ellipsis / 3' })).toBe('overflow: hidden;');
+    });
+
+    it('renders a style named like an Object.prototype member as plain CSS', () => {
+      // The handler map used to be a plain object, so these names found
+      // `Object.prototype` members instead of handlers and threw.
+      expect(css({ constructor: '1px' })).toBe('constructor: 1px;');
+      expect(css({ toString: '1px' })).toBe('to-string: 1px;');
     });
 
     it('keeps the handlers that only read a replaced style', () => {
@@ -276,7 +283,7 @@ describe('custom handler registration', () => {
       expect(css({ hide: true })).toBe('visibility: hidden;');
     });
 
-    it('replacing `overflow` takes it from the scrollbar handler only', () => {
+    it('replacing `overflow` keeps display and scrollbar working', () => {
       configure({
         handlers: {
           overflow: ({ overflow }) =>
@@ -284,10 +291,22 @@ describe('custom handler registration', () => {
         },
       });
 
-      // The display handler never handled overflow, so it keeps working.
+      // Neither the display nor the scrollbar handler handles overflow.
       expect(css({ display: 'flex', hide: false })).toBe('display: flex;');
       expect(css({ overflow: 'auto' })).toBe('overflow: auto !important;');
-      expect(css({ scrollbar: 'thin' })).toBe('');
+      expect(css({ scrollbar: 'none' })).toBe('scrollbar-width: none;');
+    });
+
+    it('replacing `scrollbar` keeps overflow working', () => {
+      configure({
+        handlers: {
+          scrollbar: ({ scrollbar }) =>
+            scrollbar ? { 'scrollbar-width': 'thin' } : undefined,
+        },
+      });
+
+      expect(css({ overflow: 'auto' })).toBe('overflow: auto;');
+      expect(css({ textOverflow: 'ellipsis' })).toContain('overflow: hidden');
     });
 
     it('restores the built-in handlers on resetConfig()', () => {

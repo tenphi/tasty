@@ -68,7 +68,7 @@ overscrollBehaviorBlock: {
 
 ### `display`
 
-Standard CSS display values. Handled together with `hide`, `textOverflow`, and `whiteSpace` for priority resolution. `overflow` belongs to [`scrollbar`](#scrollbar).
+Standard CSS display values. Handled together with `hide`, `textOverflow`, and `whiteSpace` for priority resolution. `overflow` has its own handler (see [Scrollbar & Overflow](#scrollbar--overflow)).
 
 | Prop         | Values                    | Notes                                                                      |
 | ------------ | ------------------------- | -------------------------------------------------------------------------- |
@@ -90,7 +90,7 @@ Text truncation with optional multi-line clamping.
 | `"clip / 2"`     | Multi-line clip (2 lines), sets `overflow: hidden` and `white-space: initial`                |
 | `"initial"`      | Reset text-overflow to initial                                                               |
 
-Explicit `whiteSpace` overrides the default white-space set by `textOverflow`. The `overflow: hidden` comes from the [`scrollbar`](#scrollbar) handler, which reads `textOverflow`, and wins over `overflow` and `scrollbar: 'always'`.
+Explicit `whiteSpace` overrides the default white-space set by `textOverflow`. The `overflow: hidden` comes from the `overflow` handler, which reads `textOverflow`, and wins over `overflow` and `scrollbar: 'always'`.
 
 ### `flow`
 
@@ -715,7 +715,7 @@ Scrollbar styling using CSS standard properties (`scrollbar-width`, `scrollbar-c
 | `both-edges` | Reserve space on both sides (`scrollbar-gutter: stable both-edges`)        |
 | `always`     | Force scrollbars visible (`overflow: scroll` + `scrollbar-gutter: stable`) |
 
-**Overflow:** `overflow` is handled together with `scrollbar`, so one handler writes it. Truncating `textOverflow` (`ellipsis`, `clip`, with or without lines) sets `hidden`; otherwise `overflow` applies as written; otherwise `always` sets `scroll`. `always` reserves the gutter only when the result is `scroll` or `auto`.
+**Overflow:** one handler writes the `overflow` property: the `overflow` handler, which reads `textOverflow` and `scrollbar`. Truncating `textOverflow` (`ellipsis`, `clip`, with or without lines) sets `hidden`; otherwise `overflow` applies as written; otherwise `always` sets `scroll`. `always` reserves the gutter only when the result is `scroll` or `auto`.
 
 **Colors:** Up to 2 color values for thumb and track (optional), applied via `scrollbar-color`.
 

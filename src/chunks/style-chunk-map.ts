@@ -154,21 +154,22 @@ export const DIMENSION_CHUNK_STYLES = [
  * ⚠️ displayStyle: display, hide, textOverflow, whiteSpace
  * ⚠️ flowStyle: flow; reads display
  * ⚠️ gapStyle: gap; reads display, flow
- * ⚠️ scrollbarStyle: scrollbar, overflow; reads textOverflow
+ * ⚠️ overflowStyle: overflow; reads textOverflow, scrollbar
+ * ⚠️ scrollbarStyle: scrollbar; reads overflow, textOverflow
  */
 /** @public */
 export const DISPLAY_CHUNK_STYLES = [
   // displayStyle handler
   'display',
   'hide',
-  'textOverflow', // also read by scrollbarStyle
-  'overflow', // scrollbarStyle handler
+  'textOverflow', // also read by overflowStyle and scrollbarStyle
+  'overflow', // overflowStyle handler (reads textOverflow, scrollbar)
   'whiteSpace',
   // flowStyle handler (reads display)
   'flow',
   // gapStyle handler (reads display, flow)
   'gap',
-  // scrollbarStyle handler (also handles overflow, reads textOverflow)
+  // scrollbarStyle handler (reads overflow, textOverflow)
   'scrollbar',
 ] as const;
 

@@ -17,9 +17,9 @@ import { displayStyle } from './display';
 import { fillStyle, svgFillStyle } from './fill';
 import { flowStyle } from './flow';
 import { outlineStyle } from './outline';
+import { overflowStyle } from './overflow';
 import { placementStyle } from './placement';
 import { presetStyle } from './preset';
-import { scrollbarStyle } from './scrollbar';
 import { transitionStyle } from './transition';
 import { STYLE_HANDLER_MAP } from './index';
 
@@ -98,7 +98,7 @@ describe('custom property references in handler output', () => {
       display: 'var(--my-display)',
       'white-space': 'var(--my-white-space)',
     });
-    expect(scrollbarStyle({ overflow: '$my-overflow' })).toEqual({
+    expect(overflowStyle({ overflow: '$my-overflow' })).toEqual({
       overflow: 'var(--my-overflow)',
     });
 

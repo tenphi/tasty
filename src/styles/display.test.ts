@@ -42,7 +42,7 @@ describe('displayStyle', () => {
       });
     });
 
-    it('leaves overflow to the scrollbar handler', () => {
+    it('leaves overflow to the overflow handler', () => {
       expect(displayStyle({ overflow: 'auto' })).toBeNull();
       expect(displayStyle({ textOverflow: 'ellipsis' })).not.toHaveProperty(
         'overflow',

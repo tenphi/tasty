@@ -1,6 +1,6 @@
 # Components with Parts
 
-How to style a component made of several parts, such as a combo box, a select or a text field, so that each part looks right and a user can restyle each one. Read [Tasty Style Rules for AI Agents](ai-agents.md) first.
+How to style a component made of several parts, such as a menu, a date picker or a form field, so that each part looks right and a user can restyle each one. Read [Tasty Style Rules for AI Agents](ai-agents.md) first.
 
 ## 1. Decide what each part is
 
@@ -12,59 +12,42 @@ How to style a component made of several parts, such as a combo box, a select or
 
 All sub-elements of a component share one style chunk, so restyling one sub-element emits the rules of all of them again. A part that is its own component is restyled on its own. [Sub-element or its own component](methodology.md#sub-element-or-its-own-component) explains why.
 
-## 2. An example: a combo box
+## 2. An example: a menu button
 
 ```tsx
 import {
   Button as AriaButton,
-  ComboBox as AriaComboBox,
-  Group,
-  Input,
-  Label,
-  ListBox,
-  ListBoxItem,
+  Keyboard,
+  Menu,
+  MenuItem as AriaMenuItem,
+  MenuTrigger,
   Popover as AriaPopover,
+  Text,
 } from 'react-aria-components';
-import type { ComboBoxProps as AriaComboBoxProps } from 'react-aria-components';
+import type { MenuProps, MenuTriggerProps } from 'react-aria-components';
 import { tasty } from '@tenphi/tasty';
 import type { Styles, Tokens } from '@tenphi/tasty';
 
-interface Item {
+interface Action {
   id: string;
   name: string;
+  shortcut?: string;
 }
 
-// The root, with the parts that only follow its states.
-const ComboBoxElement = tasty({
-  as: AriaComboBox<Item>,
-  styles: {
-    display: 'grid',
-    gap: '.5x',
-    Label: { preset: 't3', color: { '': '#text', disabled: '#text.5' } },
-  },
-});
-
-// The input box has its own hover state, so it is a component.
-const FieldBox = tasty({
-  as: Group,
-  styles: {
-    display: 'flex',
-    radius: '1r',
-    fill: '#surface',
-    border: {
-      '': '1bw #border',
-      hovered: '1bw #border-strong',
-      'focus-within': '1bw #accent',
-    },
-    Input: { flexGrow: 1, padding: '1x 1.5x', fill: '#clear', border: 'none' },
-  },
-});
-
+// The root is the trigger, with a part that only follows its states.
 const Trigger = tasty({
   as: AriaButton,
   styles: {
-    padding: '0 1x',
-    fill: { '': '#clear', pressed: '#surface-pressed' },
+    display: 'inline-flex',
+    gap: '1x',
+    padding: '1x 1.5x',
+    radius: '1r',
+    fill: {
+      '': '#surface',
+      hovered: '#surface-hover',
+      pressed: '#surface-pressed',
+    },
+    Icon: { color: { '': '#text-soft', hovered: '#text' } },
   },
 });
 
@@ -79,58 +62,78 @@ const Popover = tasty({
   },
 });
 
-const Option = tasty({
-  as: ListBoxItem<Item>,
+// An item has its own states, so it is a component.
+// Its label and shortcut follow the item's states: they are its sub-elements.
+const Item = tasty({
+  as: AriaMenuItem<Action>,
   styles: {
+    display: 'flex',
+    gap: '2x',
     padding: '1x 1.5x',
     radius: '1r',
-    fill: { '': '#clear', focused: '#surface-hover', selected: '#accent.1' },
+    fill: {
+      '': '#clear',
+      focused: '#surface-hover',
+      pressed: '#surface-pressed',
+    },
+    Label: { flexGrow: 1 },
+    Shortcut: { color: { '': '#text-soft', focused: '#text' } },
   },
 });
 
-// Tasty owns `className` and `style` on its components.
-interface ComboBoxProps extends Omit<
-  AriaComboBoxProps<Item>,
-  'children' | 'className' | 'style'
-> {
+interface ActionMenuProps extends Omit<MenuTriggerProps, 'children'> {
   label: string;
+  items: Action[];
+  onAction?: MenuProps<Action>['onAction'];
   styles?: Styles;
-  fieldStyles?: Styles;
   popoverStyles?: Styles;
-  optionStyles?: Styles;
+  itemStyles?: Styles;
   tokens?: Tokens;
 }
 
-export function ComboBox({
+export function ActionMenu({
   label,
+  items,
+  onAction,
   styles,
-  fieldStyles,
   popoverStyles,
-  optionStyles,
+  itemStyles,
   tokens,
   ...props
-}: ComboBoxProps) {
+}: ActionMenuProps) {
   return (
-    <ComboBoxElement {...props} styles={styles} tokens={tokens}>
-      <Label data-element="Label">{label}</Label>
-      <FieldBox styles={fieldStyles}>
-        <Input data-element="Input" />
-        <Trigger>▾</Trigger>
-      </FieldBox>
+    <MenuTrigger {...props}>
+      <Trigger styles={styles} tokens={tokens}>
+        {label}
+        <span data-element="Icon" aria-hidden="true">
+          ▾
+        </span>
+      </Trigger>
       <Popover styles={popoverStyles} tokens={tokens}>
-        <ListBox<Item>>
-          {(item) => <Option styles={optionStyles}>{item.name}</Option>}
-        </ListBox>
+        <Menu<Action> items={items} onAction={onAction}>
+          {(item) => (
+            <Item styles={itemStyles} textValue={item.name}>
+              <Text slot="label" data-element="Label">
+                {item.name}
+              </Text>
+              {item.shortcut && (
+                <Keyboard data-element="Shortcut">{item.shortcut}</Keyboard>
+              )}
+            </Item>
+          )}
+        </Menu>
       </Popover>
-    </ComboBoxElement>
+    </MenuTrigger>
   );
 }
 ```
 
 - **Sub-elements** get their key from `data-element`. Use `elements` to have Tasty render them (`<Card.Title>`), or set `data-element` on a part another library renders, as here. [Sub-element styling](react-api.md#sub-element-styling)
-- **A generic component**, such as React Aria's `ComboBox`, loses its type parameter in `as`. Give it one: `as: AriaComboBox<Item>`.
+- **A sub-element follows the component it belongs to.** The shortcut reads the item's `focused`, not the trigger's states.
+- **A generic component**, such as React Aria's `MenuItem`, loses its type parameter in `as`. Give it one: `as: AriaMenuItem<Action>`.
 - **React Aria** sets `data-hovered`, `data-pressed`, `data-focused`, `data-selected`, `data-disabled` and more on its components, and Tasty's state keys `hovered`, `pressed`, `focused` read them. [Interactive states](interactive-states.md)
 - **Each part that is a component** gets its own `<part>Styles` prop, passed to it as `styles`. `tasty/no-styles-prop` allows that from `@tenphi/eslint-plugin-tasty` 1.23.
+- **Tasty owns `className` and `style`** on its components. When the root's props extend a React Aria component's, leave those two out (`Omit<…, 'className' | 'style'>`). `MenuTrigger` renders no element of its own, so it has neither.
 - **A part that is a component no longer sees the root's states.** Pass it the ones it needs as `mods`, such as `mods={{ size }}`.
 
 ## 3. Portals
@@ -142,12 +145,12 @@ The popover renders at the end of `<body>`, so nothing from the root reaches it:
 `tasty(Component, …)` merges `styles` and every option whose name ends in `Styles` with what an instance passes:
 
 ```tsx
-const BrandComboBox = tasty(ComboBox, {
-  fieldStyles: { radius: 'round', border: { hovered: '1bw #brand' } },
-  tokens: { '#accent': '#brand' },
+const DangerMenu = tasty(ActionMenu, {
+  itemStyles: { fill: { pressed: '#danger.2' } },
+  tokens: { '#surface-hover': '#danger.1' },
 });
 ```
 
-- A state map without `''` merges into the part's states, so this changes only the hover border. [Extending](dsl.md#extending-vs-replacing-state-maps)
+- A state map without `''` merges into the part's states, so `itemStyles` changes only a pressed item's fill. [Extending](dsl.md#extending-vs-replacing-state-maps)
 - Only the chunks a part's styles change are emitted again, under a new class.
-- A token is a custom property on the element, so `tokens` changes this instance and its popover only.
+- A token is a custom property on the element, so `tokens` changes this instance and its popover only: the hovered trigger and the focused item.

@@ -247,7 +247,7 @@ Available type descriptors:
 
 ### Merge with `mods`
 
-Mod props and the `mods` object can be used together. Mod props take precedence over `mods`, which takes precedence over default `mods` in `tasty({...})`, key by key:
+Mod props and the `mods` object can be used together. Mod props take precedence over `mods`, which takes precedence over default `mods` in `tasty({...})`, key by key. An `undefined` value keeps the key from the layer below, so a wrapper can forward its props unchanged; `null` or `false` clears it:
 
 ```jsx
 const Button = tasty({
@@ -282,7 +282,7 @@ const ProgressBar = tasty({
 // Renders style="--progress: 75%"
 ```
 
-Values are parsed like style values (`'2x'` sets `16px`, `'#purple'` sets `var(--purple-color)`). `undefined`, `null`, and `false` set nothing. A state map is not a valid value: it is skipped with a development warning. A custom property in the `style` prop wins over the same token.
+Values are parsed like style values (`'2x'` sets `16px`, `'#purple'` sets `var(--purple-color)`). `null` and `false` set nothing, and clear a default token of the same name; `undefined` keeps the default. A state map is not a valid value: it is skipped with a development warning. A custom property in the `style` prop wins over the same token.
 
 When to use the `tokens` prop, `tokenProps`, or a configured token: [Methodology — When to use tokens vs other mechanisms](methodology.md#when-to-use-tokens-vs-other-mechanisms).
 
@@ -331,7 +331,7 @@ const Card = tasty({
 
 #### Merge with `tokens`
 
-Token props and the `tokens` prop can be used together. Token props take precedence over `tokens`, which takes precedence over default `tokens` in `tasty({...})`, key by key:
+Token props and the `tokens` prop can be used together. Token props take precedence over `tokens`, which takes precedence over default `tokens` in `tasty({...})`, key by key. An `undefined` value keeps the key from the layer below; `null` or `false` clears it:
 
 ```jsx
 const Bar = tasty({

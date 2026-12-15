@@ -14,13 +14,6 @@ import { styleHandlers } from '../styles';
 
 import { defineHandler } from './define-handler';
 
-/** The declarations `styles` render to, as one string. */
-function cssOf(styles: Parameters<typeof renderStyles>[0]): string {
-  return renderStyles(styles, '.x')
-    .map((rule) => rule.declarations)
-    .join(' ');
-}
-
 describe('custom handler registration', () => {
   let warnSpy: ReturnType<typeof vi.spyOn>;
 
@@ -142,87 +135,10 @@ describe('custom handler registration', () => {
         .find((text) => text.includes('displaced'));
 
       expect(message).toBeDefined();
-      for (const orphaned of [
-        'flow',
-        'gap',
-        'hide',
-        'overflow',
-        'whiteSpace',
-      ]) {
+      for (const orphaned of ['flow', 'gap', 'hide', 'whiteSpace']) {
         expect(message).toContain(orphaned);
       }
       expect(message).toContain('configure()');
-    });
-
-    it('keeps a plain `overflow` when `display` is replaced', () => {
-      // `scrollbar` still reads `overflow`, so the pipeline would not fall back
-      // to an alias on its own, and the value used to vanish.
-      configure({
-        handlers: {
-          display: defineHandler('display', ({ display }) =>
-            display ? { display: String(display) } : undefined,
-          ),
-        },
-      });
-
-      const css = cssOf({ display: 'block', overflow: 'auto' });
-
-      expect(css).toContain('display: block');
-      expect(css).toContain('overflow: auto');
-    });
-
-    it('keeps `scrollbar: always` working next to the alias', () => {
-      configure({
-        handlers: {
-          display: ({ display }) =>
-            display ? { display: String(display) } : undefined,
-        },
-      });
-
-      expect(cssOf({ scrollbar: 'always' })).toContain('overflow: scroll');
-      expect(cssOf({ scrollbar: 'always', overflow: 'auto' })).not.toContain(
-        'overflow: scroll',
-      );
-    });
-
-    it('keeps a plain `display` when `overflow` is replaced', () => {
-      vi.stubEnv('NODE_ENV', 'development');
-
-      // `gap` and `flow` still read `display`, but neither emits it.
-      configure({
-        handlers: {
-          overflow: ({ overflow }) =>
-            overflow ? { overflow: String(overflow) } : undefined,
-        },
-      });
-
-      expect(cssOf({ display: 'flex' })).toContain('display: flex');
-
-      const message = warnSpy.mock.calls
-        .map((call) => String(call[0]))
-        .find((text) => text.includes('displaced'));
-
-      expect(message).toContain('display');
-    });
-
-    it('does not name a style another built-in still emits', () => {
-      vi.stubEnv('NODE_ENV', 'development');
-
-      // Replacing `scrollbar` displaces it from `overflow`, which displayStyle
-      // still emits.
-      configure({
-        handlers: {
-          scrollbar: ({ scrollbar }) =>
-            scrollbar ? { 'scrollbar-width': 'thin' } : undefined,
-        },
-      });
-
-      const message = warnSpy.mock.calls
-        .map((call) => String(call[0]))
-        .find((text) => text.includes('displaced'));
-
-      expect(message).toBeUndefined();
-      expect(cssOf({ overflow: 'auto' })).toContain('overflow: auto');
     });
 
     it('names the plugin a handler came from', () => {

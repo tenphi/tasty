@@ -318,9 +318,10 @@ describe('tasty component and filtered prop types', () => {
     ).toEqual([]);
   }, 60_000);
 
-  it('types the mods option as a map, in both forms', () => {
+  it('types the mods option as a map, and from the base when wrapping', () => {
     const { program, files, describeDiagnostics } = compileFixtures({
       'tasty-mods-option-fixture.tsx': `
+        import type { Styles } from './index';
         import { tasty } from './index';
 
         const Card = tasty({ mods: { primary: true, size: 'large' } });
@@ -330,6 +331,13 @@ describe('tasty component and filtered prop types', () => {
         tasty({ mods: 'primary' });
         // @ts-expect-error a mods option is a map, not a string
         tasty(Card, { mods: 'primary' });
+
+        // A base without a mods prop would never receive the map.
+        function Plain(_props: { styles?: Styles }) {
+          return null;
+        }
+        // @ts-expect-error the base takes no mods
+        tasty(Plain, { mods: { open: true } });
       `,
     });
     const file = program.getSourceFile(files[0])!;

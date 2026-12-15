@@ -576,8 +576,6 @@ type TastyBaseProps<
   variants?: V;
   /** Default tokens for inline CSS custom properties */
   tokens?: Tokens;
-  /** Default mods, merged under the instance's `mods` and mod props */
-  mods?: Mods;
   /** Sub-element definitions for compound components */
   elements?: E;
 } & Pick<BaseProps, 'qa' | 'qaVal'>;
@@ -622,7 +620,6 @@ export type TastyProps<
       | 'modProps'
       | 'tokenProps'
       | 'tokens'
-      | 'mods'
       | 'variant'
     >
   >;
@@ -660,6 +657,8 @@ export type TastyElementOptions<
   WithVariant<V> & {
     /** The tag name of the element or a React component. */
     as?: AsType;
+    /** Default mods, merged under the instance's `mods` and mod props */
+    mods?: Mods;
   } & Record<string, unknown>;
 
 export type AllBasePropsWithMods<

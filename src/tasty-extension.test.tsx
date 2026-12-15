@@ -155,6 +155,29 @@ describe('extension options', () => {
     expect(el.style.getPropertyValue('--size')).toBe('4px');
   });
 
+  it('clears an option key with null or false', () => {
+    const Card = tasty(Base, {
+      mods: { isActive: true, primary: true },
+      tokens: { $progress: '0.1', $size: '4px' },
+      modProps: ['isActive'] as const,
+      tokenProps: ['progress'] as const,
+    });
+    const { container } = render(
+      <Card
+        isActive={false}
+        progress={null}
+        mods={{ primary: null }}
+        tokens={{ $size: false }}
+      />,
+    );
+    const el = rendered(container.firstElementChild);
+
+    expect(el.hasAttribute('data-is-active')).toBe(false);
+    expect(el.hasAttribute('data-primary')).toBe(false);
+    expect(el.style.getPropertyValue('--progress')).toBe('');
+    expect(el.style.getPropertyValue('--size')).toBe('');
+  });
+
   it('applies its variants, with a default variant', () => {
     const Card = tasty(Base, {
       styles: { padding: '1x' },

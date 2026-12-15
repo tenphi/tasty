@@ -4,8 +4,8 @@
 
 - Lint the changed files and fix every `tasty/*` problem.
 - `tasty-lint:check <files>` runs only the Tasty rules.
-- Each `tasty/<rule>` has a page in the `tasty-lint` docs index.
+- Read a rule's page only when it reports: its message says what to change.
 
 ## Exceptions
 
-- Disable a rule for one line only: `// eslint-disable-next-line tasty/<rule> -- <reason>`. With Oxlint, `oxlint-disable-next-line` works too.
+- Disable a rule for one line only: `// eslint-disable-next-line tasty/<rule> -- <reason>`. Oxlint also takes `oxlint-disable-next-line`.

@@ -11,8 +11,9 @@
  * ⚠️  CRITICAL ARCHITECTURAL CONSTRAINT: NO CROSS-CHUNK HANDLER DEPENDENCIES
  * ============================================================================
  *
- * Style handlers declare their dependencies via `__lookupStyles` array.
- * This creates a dependency graph where handlers read multiple style props.
+ * Style handlers declare their dependencies via `__lookupStyles` array: the
+ * styles they handle plus the ones they only read (`__readStyles`). This creates
+ * a dependency graph where handlers read multiple style props.
  *
  * **ALL styles in a handler's `__lookupStyles` MUST be in the SAME chunk.**
  *

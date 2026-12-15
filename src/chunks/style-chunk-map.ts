@@ -150,25 +150,26 @@ export const DIMENSION_CHUNK_STYLES = [
 /**
  * Display chunk - display mode, layout flow, text overflow, and scrollbar
  *
- * Handler dependencies (all styles in each handler MUST stay in this chunk):
- * ⚠️ displayStyle: display, hide, textOverflow, overflow, whiteSpace
- * ⚠️ flowStyle: display, flow
- * ⚠️ gapStyle: display, flow, gap
- * ⚠️ scrollbarStyle: scrollbar, overflow
+ * Handler dependencies, handled and read (all MUST stay in this chunk):
+ * ⚠️ displayStyle: display, hide, textOverflow, whiteSpace
+ * ⚠️ flowStyle: flow; reads display
+ * ⚠️ gapStyle: gap; reads display, flow
+ * ⚠️ overflowStyle: overflow; reads textOverflow, scrollbar
+ * ⚠️ scrollbarStyle: scrollbar; reads overflow, textOverflow
  */
 /** @public */
 export const DISPLAY_CHUNK_STYLES = [
   // displayStyle handler
   'display',
   'hide',
-  'textOverflow',
-  'overflow', // also used by scrollbarStyle
+  'textOverflow', // also read by overflowStyle and scrollbarStyle
+  'overflow', // overflowStyle handler (reads textOverflow, scrollbar)
   'whiteSpace',
-  // flowStyle handler (requires display)
+  // flowStyle handler (reads display)
   'flow',
-  // gapStyle handler (requires display, flow)
+  // gapStyle handler (reads display, flow)
   'gap',
-  // scrollbarStyle handler (requires overflow)
+  // scrollbarStyle handler (reads overflow, textOverflow)
   'scrollbar',
 ] as const;
 

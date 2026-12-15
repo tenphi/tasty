@@ -34,6 +34,7 @@ import { presetStyle } from './preset';
 import { radiusStyle } from './radius';
 import { scrollMarginStyle } from './scrollMargin';
 import { scrollPaddingStyle } from './scrollPadding';
+import { overflowStyle } from './overflow';
 import { scrollbarStyle } from './scrollbar';
 import { shadowStyle } from './shadow';
 import { transitionStyle } from './transition';
@@ -99,10 +100,70 @@ const rowsConverter = (val: string | number | boolean | undefined) => {
 
 type StyleHandlerMap = Record<string, AnyStyleHandler[]>;
 
-const STYLE_HANDLER_MAP: StyleHandlerMap = {};
+/**
+ * Style name → the handlers that receive it, in registration order.
+ *
+ * At most one of them **handles** the name; the others only **read** it
+ * (`__readStyles`), like `gap` and `flow` reading `display`. Every handler in the
+ * list runs when the name is present, since a reader's output depends on it too.
+ *
+ * An empty list marks a name a replacement left without a handler: it emits no
+ * CSS of its own. Only a name no handler has handled falls back to a plain CSS alias
+ * (`getStyleHandlers`), which is right for plain CSS properties (`cursor`,
+ * `opacity`) and wrong for a name a handler gave its own meaning (`hide`).
+ */
+// No prototype: a style named `constructor` or `toString` must not find
+// `Object.prototype` members in place of handlers.
+const STYLE_HANDLER_MAP: StyleHandlerMap = Object.create(null);
+
+/**
+ * Whether the built-in handlers are in the map. The registry fills itself on
+ * first use rather than from a module side effect: the package declares the
+ * styles modules free of side effects, so a bundle that imports only
+ * `getStyleHandlers` would drop a top-level `predefine()` call.
+ */
+let builtInsDefined = false;
 
 function addStyleHandler(name: string, handler: AnyStyleHandler): void {
   (STYLE_HANDLER_MAP[name] ??= []).push(handler);
+}
+
+/**
+ * The handlers to run for a style name present in a styles object. A name no
+ * handler has handled gets a plain CSS alias (`fooBar` → `foo-bar`), cached in
+ * the map; a name a replacement left without one gets none.
+ */
+export function getStyleHandlers(name: string): readonly AnyStyleHandler[] {
+  return STYLE_HANDLER_MAP[name] ?? handlersOnMiss(name);
+}
+
+function handlersOnMiss(name: string): readonly AnyStyleHandler[] {
+  if (!builtInsDefined) {
+    predefine();
+    const builtIn = STYLE_HANDLER_MAP[name];
+    if (builtIn) return builtIn;
+  }
+
+  return (STYLE_HANDLER_MAP[name] = [createStyle(name)]);
+}
+
+/** Whether `handler` only reads `name`, leaving it to another handler. */
+function readsOnly(handler: AnyStyleHandler, name: string): boolean {
+  return handler.__readStyles?.includes(name) ?? false;
+}
+
+/** The names a handler handles: its lookup styles minus the ones it reads. */
+function handledStyles(handler: AnyStyleHandler): string[] {
+  const reads = handler.__readStyles;
+
+  return reads?.length
+    ? handler.__lookupStyles.filter((name) => !reads.includes(name))
+    : handler.__lookupStyles;
+}
+
+/** The handler that handles `name`, if any. */
+function handlerOf(name: string): AnyStyleHandler | undefined {
+  return STYLE_HANDLER_MAP[name]?.find((h) => !readsOnly(h, name));
 }
 
 /**
@@ -113,6 +174,7 @@ export function resetHandlers(): void {
   for (const key of Object.keys(STYLE_HANDLER_MAP)) {
     delete STYLE_HANDLER_MAP[key];
   }
+  builtInsDefined = false;
 
   // Replay the canonical registration list instead of retaining a duplicate
   // snapshot of every handler array for the lifetime of the module.
@@ -137,7 +199,11 @@ function defineStyleAlias(
   addStyleHandler(styleName, createStyle(styleName, cssStyleName, converter));
 }
 
-export function predefine() {
+/** Register the built-in handlers, once. Returns the handler map. */
+export function predefine(): StyleHandlerMap {
+  if (builtInsDefined) return STYLE_HANDLER_MAP;
+  builtInsDefined = true;
+
   // Style aliases
   defineStyleAlias('gridAreas', 'grid-template-areas');
   defineStyleAlias('gridColumns', 'grid-template-columns', columnsConverter);
@@ -160,6 +226,7 @@ export function predefine() {
 
   [
     displayStyle,
+    overflowStyle,
     transitionStyle,
     animationStyle,
     animationNameStyle,
@@ -198,23 +265,24 @@ export function predefine() {
 
 /**
  * Normalize a handler definition to a StyleHandler with __lookupStyles.
- * - Function only: lookup styles inferred from key name
- * - [string, fn]: single lookup style
- * - [string[], fn]: multiple lookup styles
+ * - Function only: handles its key name
+ * - [string, fn]: handles one style
+ * - [string[], fn]: handles several styles
+ * - [names, fn, { reads }]: also receives `reads` without handling them
  */
 export function normalizeHandlerDefinition(
   keyName: string,
   definition: StyleHandlerDefinition,
 ): StyleHandler {
   let handler: RawStyleHandler;
-  let lookupStyles: string[];
+  let handles: readonly string[];
+  let reads: readonly string[] = [];
 
   if (typeof definition === 'function') {
-    // Function only - lookup styles inferred from key name
     handler = definition;
-    lookupStyles = [keyName];
+    handles = [keyName];
   } else if (Array.isArray(definition)) {
-    const [first, fn] = definition;
+    const [first, fn, options] = definition;
 
     if (typeof fn !== 'function') {
       throw new Error(
@@ -226,15 +294,32 @@ export function normalizeHandlerDefinition(
     handler = fn;
 
     if (typeof first === 'string') {
-      // [string, fn] - single lookup style
-      lookupStyles = [first];
+      handles = [first];
     } else if (Array.isArray(first)) {
-      // [string[], fn] - multiple lookup styles
-      lookupStyles = first;
+      handles = first;
     } else {
       throw new Error(
         `[Tasty] Invalid handler definition for "${keyName}". ` +
           'First element must be a string or string array.',
+      );
+    }
+
+    if (options !== undefined) {
+      const optionReads: unknown = (options as { reads?: unknown })?.reads;
+
+      if (
+        optionReads !== undefined &&
+        (!Array.isArray(optionReads) ||
+          optionReads.some((name) => typeof name !== 'string'))
+      ) {
+        throw new Error(
+          `[Tasty] Handler "${keyName}": \`reads\` must be an array of style names.`,
+        );
+      }
+
+      // A name the handler also handles is handled, not read.
+      reads = ((optionReads as string[] | undefined) ?? []).filter(
+        (name) => !handles.includes(name),
       );
     }
   } else {
@@ -245,13 +330,14 @@ export function normalizeHandlerDefinition(
   }
 
   // Validate lookup styles in dev mode
-  validateLookupStyles(keyName, lookupStyles);
+  validateLookupStyles(keyName, handles as string[]);
 
   // Wrap the handler to avoid mutation issues when the same function
   // is reused for multiple handler definitions. Each registration
   // gets its own function identity with its own __lookupStyles.
   const wrappedHandler = ((props) => handler(props)) as StyleHandler;
-  wrappedHandler.__lookupStyles = lookupStyles;
+  wrappedHandler.__lookupStyles = [...handles, ...reads];
+  if (reads.length) wrappedHandler.__readStyles = [...reads];
 
   return wrappedHandler;
 }
@@ -352,119 +438,140 @@ function alignHandlerChunks(
   }
 }
 
-/**
- * Warn when replacing a handler takes unrelated style properties down with it.
- *
- * Built-in handlers are shared across several style names (`displayStyle` also
- * emits `hide`, `overflow`, `whiteSpace`, `textOverflow`), so registering a
- * handler for one of them unregisters the built-in from *all* of its names. The
- * displaced names don't go dark — the pipeline falls back to an auto-generated
- * CSS alias and writes it back into the map — so `hide: true` starts emitting a
- * literal `hide: true` declaration. Silent wrongness, which is worth a warning.
- *
- * Must run before the handlers are actually removed.
- */
-function warnAboutOrphanedStyles(
-  lookupStyles: string[],
-  handlersToRemove: Set<StyleHandler>,
-  options?: RegisterHandlerOptions,
-): void {
-  const incoming = new Set(lookupStyles);
-  const orphaned = new Set<string>();
-
-  for (const oldHandler of handlersToRemove) {
-    for (const oldStyleName of oldHandler.__lookupStyles ?? []) {
-      if (incoming.has(oldStyleName)) continue;
-
-      const survivors = (STYLE_HANDLER_MAP[oldStyleName] ?? []).filter(
-        (h) => !handlersToRemove.has(h),
-      );
-
-      if (survivors.length === 0) orphaned.add(oldStyleName);
-    }
-  }
-
-  if (orphaned.size === 0) return;
-
-  console.warn(
-    `[Tasty] Custom handler ${describeHandler(lookupStyles, options)} displaced ` +
-      `built-in handlers that also handle: ${[...orphaned].sort().join(', ')}. ` +
-      `Those properties now fall back to auto-generated CSS aliases, which is ` +
-      `usually wrong (e.g. \`hide: true\` would emit a literal \`hide: true\` ` +
-      `declaration). Either declare them in this handler's lookup styles and ` +
-      `delegate via \`styleHandlers.*\`, or pick a narrower style name.`,
-  );
+export interface HandlerRegistration {
+  handler: StyleHandler;
+  options?: RegisterHandlerOptions;
 }
 
 /**
- * Register a custom handler, replacing any existing handlers for the same lookup styles.
- * This is called by configure() to process user-defined handlers.
+ * Register custom handlers, as one `configure()` call does.
  *
- * When registering a handler for style X, any existing handler that processes X
- * is removed from ALL its lookup styles to prevent double-processing.
- * For example, if gapStyle handles ['display', 'flow', 'gap'] and a new handler
- * is registered for just ['gap'], gapStyle is removed from display and flow too.
+ * Each style name has one handler. A new handler takes over each name it
+ * handles from that name's current handler, which is removed from all of its
+ * names: its names are one group because they write the same CSS properties
+ * with priorities (`hide` beats `display`), so it can't keep some of them. The
+ * new handler's `reads` take nothing over, and handlers that only read a name
+ * stay when the name's handler is replaced (`gap` keeps reading `display`).
+ *
+ * A name the displaced handler handled and no handler handles once the whole
+ * batch is in gets no output of its own: a plain CSS alias would emit
+ * `hide: true`, which is not CSS. Handlers that read it still do (`overflow`
+ * still reads a `textOverflow` nobody handles). The warning comes once per
+ * registration, after the whole batch, so a later handler in the same batch
+ * can still take those names over.
  *
  * Note: this bypasses the `configure()` lock, so calling it after styles have
  * been generated changes the handlers for already-emitted class names. Prefer
  * `configure({ handlers })`, which is rejected after first render.
  */
+export function registerHandlers(
+  registrations: readonly HandlerRegistration[],
+): void {
+  // A custom handler replaces a built-in one, so the built-ins come first.
+  predefine();
+
+  // A name a displaced handler handled → the registration that displaced it.
+  const displaced = new Map<string, HandlerRegistration>();
+
+  for (const registration of registrations) {
+    const { handler, options } = registration;
+    const lookupStyles = handler.__lookupStyles;
+
+    if (!lookupStyles || lookupStyles.length === 0) {
+      if (devMode) {
+        console.warn(
+          '[Tasty] Cannot register handler without __lookupStyles property.',
+        );
+      }
+      continue;
+    }
+
+    alignHandlerChunks(lookupStyles, options);
+
+    for (const styleName of handledStyles(handler)) {
+      const previous = handlerOf(styleName);
+
+      if (!previous || previous === handler) continue;
+
+      removeHandler(previous);
+
+      for (const name of handledStyles(previous)) {
+        if (!displaced.has(name)) displaced.set(name, registration);
+      }
+    }
+
+    for (const styleName of lookupStyles) {
+      // A plain CSS property no handler has registered yet keeps its alias
+      // when a handler starts reading it.
+      if (readsOnly(handler, styleName)) {
+        STYLE_HANDLER_MAP[styleName] ??= [createStyle(styleName)];
+      }
+      addStyleHandler(styleName, handler);
+    }
+  }
+
+  const unhandled = new Map<HandlerRegistration, string[]>();
+
+  for (const [styleName, registration] of displaced) {
+    if (handlerOf(styleName)) continue;
+
+    // Keeps the name off the plain-alias fallback; readers, if any, stay.
+    STYLE_HANDLER_MAP[styleName] ??= [];
+
+    const names = unhandled.get(registration);
+    if (names) names.push(styleName);
+    else unhandled.set(registration, [styleName]);
+  }
+
+  if (unhandled.size > 0 && inDevMode()) {
+    for (const [{ handler, options }, names] of unhandled) {
+      warnAboutUnhandledStyles(handler.__lookupStyles, names, options);
+    }
+  }
+}
+
+/**
+ * Register one custom handler. See {@link registerHandlers}, which a
+ * `configure()` call uses for all of its handlers at once.
+ */
 export function registerHandler(
   handler: StyleHandler,
   options?: RegisterHandlerOptions,
 ): void {
-  const lookupStyles = handler.__lookupStyles;
+  registerHandlers([{ handler, options }]);
+}
 
-  if (!lookupStyles || lookupStyles.length === 0) {
-    if (devMode) {
-      console.warn(
-        '[Tasty] Cannot register handler without __lookupStyles property.',
-      );
-    }
-    return;
+/**
+ * Remove a handler from every name it receives. Each name keeps its entry,
+ * even an empty one: a name it read keeps its own handler, or the alias
+ * `registerHandlers` gave it, and a name it handled waits for
+ * `registerHandlers` to find it a new handler or leave it empty.
+ */
+function removeHandler(handler: AnyStyleHandler): void {
+  for (const styleName of handler.__lookupStyles) {
+    const handlers = STYLE_HANDLER_MAP[styleName];
+    if (!handlers) continue;
+
+    // Never delete the entry: a missing one falls back to a plain alias,
+    // which a name a replacement left without a handler must not get.
+    STYLE_HANDLER_MAP[styleName] = handlers.filter((h) => h !== handler);
   }
+}
 
-  alignHandlerChunks(lookupStyles, options);
+/** Name the styles a replacement left without a handler. */
+function warnAboutUnhandledStyles(
+  lookupStyles: string[],
+  styleNames: string[],
+  options?: RegisterHandlerOptions,
+): void {
+  const list = [...styleNames].sort().join(', ');
 
-  // Find and remove existing handlers that would conflict
-  // A handler conflicts if it handles any of the same styles as the new handler
-  const handlersToRemove = new Set<StyleHandler>();
-
-  for (const styleName of lookupStyles) {
-    const existing = STYLE_HANDLER_MAP[styleName];
-    if (existing) {
-      for (const existingHandler of existing) {
-        handlersToRemove.add(existingHandler);
-      }
-    }
-  }
-
-  if (handlersToRemove.size > 0 && inDevMode()) {
-    warnAboutOrphanedStyles(lookupStyles, handlersToRemove, options);
-  }
-
-  // Remove conflicting handlers from ALL their lookup styles
-  for (const oldHandler of handlersToRemove) {
-    const oldLookupStyles = oldHandler.__lookupStyles;
-    if (oldLookupStyles) {
-      for (const oldStyleName of oldLookupStyles) {
-        const handlers = STYLE_HANDLER_MAP[oldStyleName];
-        if (handlers) {
-          const filtered = handlers.filter((h) => h !== oldHandler);
-          if (filtered.length === 0) {
-            delete STYLE_HANDLER_MAP[oldStyleName];
-          } else {
-            STYLE_HANDLER_MAP[oldStyleName] = filtered;
-          }
-        }
-      }
-    }
-  }
-
-  // Register the new handler under its lookup styles
-  for (const styleName of lookupStyles) {
-    addStyleHandler(styleName, handler);
-  }
+  console.warn(
+    `[Tasty] Custom handler ${describeHandler(lookupStyles, options)} replaced ` +
+      `a handler that also handled: ${list}. No handler handles them now, so ` +
+      `they emit no CSS of their own: add them to this handler and delegate ` +
+      `through \`styleHandlers.*\`, or use a style name that isn't shared.`,
+  );
 }
 
 // ============================================================================
@@ -475,10 +582,13 @@ export function registerHandler(
  * Create a wrapped handler that can be safely called by users.
  * The wrapper preserves __lookupStyles for proper registration.
  */
-function wrapHandler<T extends { __lookupStyles: string[] }>(handler: T): T {
+function wrapHandler<
+  T extends { __lookupStyles: string[]; __readStyles?: string[] },
+>(handler: T): T {
   const fn = handler as unknown as (props: unknown) => unknown;
   const wrapped = ((props: unknown) => fn(props)) as unknown as T;
   wrapped.__lookupStyles = handler.__lookupStyles;
+  if (handler.__readStyles) wrapped.__readStyles = handler.__readStyles;
   return wrapped;
 }
 
@@ -523,6 +633,7 @@ export const styleHandlers = {
   border: wrapHandler(borderStyle),
   color: wrapHandler(colorStyle),
   display: wrapHandler(displayStyle),
+  overflow: wrapHandler(overflowStyle),
   fade: wrapHandler(fadeStyle),
   fill: wrapHandler(fillStyle),
   svgFill: wrapHandler(svgFillStyle),

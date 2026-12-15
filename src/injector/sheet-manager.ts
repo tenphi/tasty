@@ -1,5 +1,5 @@
 import { PropertyTypeResolver } from '../properties/property-type-resolver';
-import { createStyle, STYLE_HANDLER_MAP } from '../styles';
+import { getStyleHandlers } from '../styles';
 import { splitSelectorsSafely } from '../utils/selector-transform';
 
 import type {
@@ -1078,13 +1078,7 @@ export class SheetManager {
       const seenHandlers = new Set<StyleHandler>();
 
       styleNames.forEach((styleName) => {
-        let handlers = STYLE_HANDLER_MAP[styleName];
-        if (!handlers) {
-          // Create a default handler for unknown styles (maps to kebab-case CSS or custom props)
-          handlers = STYLE_HANDLER_MAP[styleName] = [createStyle(styleName)];
-        }
-
-        handlers.forEach((handler) => {
+        getStyleHandlers(styleName).forEach((handler) => {
           if (!seenHandlers.has(handler)) {
             seenHandlers.add(handler);
             handlerQueue.push(handler);

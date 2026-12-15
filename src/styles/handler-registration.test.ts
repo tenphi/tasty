@@ -1,6 +1,7 @@
 /**
- * Registration-time behaviour of custom style handlers: chunk alignment, the
- * displacement warning, and dependency-name inference.
+ * Registration-time behaviour of custom style handlers: chunk alignment, one
+ * handler per style name, handlers that only read a style, the replacement
+ * warning, and dependency-name inference.
  *
  * Components are not involved here, but note for anything that renders: since
  * `resetConfig()` does not clear factory-level caches in `tasty.tsx`, components
@@ -117,12 +118,19 @@ describe('custom handler registration', () => {
     });
   });
 
-  describe('displacement warning', () => {
+  describe('replacement warning', () => {
+    function replacementWarnings(): string[] {
+      return warnSpy.mock.calls
+        .map((call) => String(call[0]))
+        .filter((text) => text.includes('replaced a handler'));
+    }
+
     it('names the styles a replaced built-in handler also handled', () => {
       vi.stubEnv('NODE_ENV', 'development');
 
-      // displayStyle also emits hide/overflow/whiteSpace/textOverflow, and
-      // gapStyle + flowStyle are registered under `display` too.
+      // displayStyle also handles hide, textOverflow and whiteSpace. gapStyle
+      // and flowStyle only read `display`, and `overflow` has its own
+      // handler, so none of those is affected.
       configure({
         handlers: {
           display: ({ display }) =>
@@ -130,13 +138,12 @@ describe('custom handler registration', () => {
         },
       });
 
-      const message = warnSpy.mock.calls
-        .map((call) => String(call[0]))
-        .find((text) => text.includes('displaced'));
+      const [message] = replacementWarnings();
 
       expect(message).toBeDefined();
-      for (const orphaned of ['flow', 'gap', 'hide', 'whiteSpace']) {
-        expect(message).toContain(orphaned);
+      expect(message).toContain('hide, textOverflow, whiteSpace.');
+      for (const kept of ['flow', 'gap', 'overflow', 'scrollbar']) {
+        expect(message).not.toMatch(new RegExp(`\\b${kept}\\b`));
       }
       expect(message).toContain('configure()');
     });
@@ -156,17 +163,13 @@ describe('custom handler registration', () => {
         ],
       });
 
-      const message = warnSpy.mock.calls
-        .map((call) => String(call[0]))
-        .find((text) => text.includes('displaced'));
-
-      expect(message).toContain('plugin "my-plugin"');
+      expect(replacementWarnings()[0]).toContain('plugin "my-plugin"');
     });
 
-    it('does not warn when the replacement covers every displaced style', () => {
+    it('does not warn when the replacement covers every replaced style', () => {
       vi.stubEnv('NODE_ENV', 'development');
 
-      // svgFillStyle's only lookup style is `svgFill`, so nothing is orphaned.
+      // svgFillStyle's only style is `svgFill`, so nothing is left unhandled.
       configure({
         handlers: {
           svgFill: ({ svgFill }) =>
@@ -174,18 +177,14 @@ describe('custom handler registration', () => {
         },
       });
 
-      const message = warnSpy.mock.calls
-        .map((call) => String(call[0]))
-        .find((text) => text.includes('displaced'));
-
-      expect(message).toBeUndefined();
+      expect(replacementWarnings()).toEqual([]);
     });
 
-    it('warns that overriding `fill` orphans the background-* family', () => {
+    it('warns that overriding `fill` leaves the background-* family unhandled', () => {
       vi.stubEnv('NODE_ENV', 'development');
 
       // Worth pinning: `fill` is the handler most likely to be overridden (it is
-      // the worked example in docs/plugins.md), and fillStyle also emits
+      // the worked example in docs/plugins.md), and fillStyle also handles
       // `image` and the whole background-* family.
       configure({
         handlers: {
@@ -194,14 +193,238 @@ describe('custom handler registration', () => {
         },
       });
 
-      const message = warnSpy.mock.calls
-        .map((call) => String(call[0]))
-        .find((text) => text.includes('displaced'));
+      const [message] = replacementWarnings();
 
       expect(message).toBeDefined();
-      for (const orphaned of ['image', 'backgroundColor', 'backgroundImage']) {
-        expect(message).toContain(orphaned);
+      for (const unhandled of ['image', 'backgroundColor', 'backgroundImage']) {
+        expect(message).toContain(unhandled);
       }
+    });
+
+    it('warns once per handler, after the whole configure() call', () => {
+      vi.stubEnv('NODE_ENV', 'development');
+
+      // `hide` is replaced with `display`, then handled again by the next
+      // handler in the same call, so only textOverflow and whiteSpace are left.
+      configure({
+        handlers: {
+          display: ({ display }) =>
+            display ? { display: String(display) } : undefined,
+          hide: ({ hide }) => (hide ? { visibility: 'hidden' } : undefined),
+        },
+      });
+
+      const warnings = replacementWarnings();
+
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain('"display"');
+      expect(warnings[0]).toContain('textOverflow, whiteSpace.');
+    });
+  });
+
+  describe('one handler per style name', () => {
+    function css(styles: Record<string, unknown>): string {
+      return renderStyles(styles as never, '.t')
+        .map((rule) => rule.declarations)
+        .join(' ');
+    }
+
+    it('emits nothing of its own for a style its replaced handler left unhandled', () => {
+      configure({
+        handlers: {
+          display: ({ display }) =>
+            display ? { display: String(display) } : undefined,
+        },
+      });
+
+      // On main this fell back to a plain alias: `hide: true` was dropped and
+      // `textOverflow: 'ellipsis / 3'` became an invalid declaration. Now
+      // `textOverflow` keeps only what its reader, the overflow handler,
+      // writes for it.
+      expect(css({ hide: true })).toBe('');
+      expect(css({ textOverflow: 'ellipsis / 3' })).toBe('overflow: hidden;');
+    });
+
+    it('renders a style named like an Object.prototype member as plain CSS', () => {
+      // The handler map used to be a plain object, so these names found
+      // `Object.prototype` members instead of handlers and threw.
+      expect(css({ constructor: '1px' })).toBe('constructor: 1px;');
+      expect(css({ toString: '1px' })).toBe('to-string: 1px;');
+    });
+
+    it('keeps the handlers that only read a replaced style', () => {
+      configure({
+        handlers: {
+          display: ({ display }) =>
+            display ? { display: String(display) } : undefined,
+        },
+      });
+
+      const flex = css({ display: 'flex', flow: 'column', gap: '2x' });
+
+      expect(flex).toContain('display: flex');
+      expect(flex).toContain('flex-flow: column');
+      expect(flex).toContain('gap: 16px');
+
+      // `gap` on a block still spaces children with margins rather than
+      // emitting a `gap` the block ignores.
+      expect(css({ display: 'block', gap: '2x' })).not.toMatch(/(^|\s)gap:/);
+    });
+
+    it('lets a later handler in the same call take over a replaced style', () => {
+      configure({
+        handlers: {
+          display: ({ display }) =>
+            display ? { display: String(display) } : undefined,
+          hide: ({ hide }) => (hide ? { visibility: 'hidden' } : undefined),
+        },
+      });
+
+      expect(css({ hide: true })).toBe('visibility: hidden;');
+    });
+
+    it('replacing `overflow` keeps display and scrollbar working', () => {
+      configure({
+        handlers: {
+          overflow: ({ overflow }) =>
+            overflow ? { overflow: `${String(overflow)} !important` } : null,
+        },
+      });
+
+      // Neither the display nor the scrollbar handler handles overflow.
+      expect(css({ display: 'flex', hide: false })).toBe('display: flex;');
+      expect(css({ overflow: 'auto' })).toBe('overflow: auto !important;');
+      expect(css({ scrollbar: 'none' })).toBe('scrollbar-width: none;');
+    });
+
+    it('replacing `scrollbar` keeps overflow working', () => {
+      configure({
+        handlers: {
+          scrollbar: ({ scrollbar }) =>
+            scrollbar ? { 'scrollbar-width': 'thin' } : undefined,
+        },
+      });
+
+      expect(css({ overflow: 'auto' })).toBe('overflow: auto;');
+      expect(css({ textOverflow: 'ellipsis' })).toContain('overflow: hidden');
+    });
+
+    it('restores the built-in handlers on resetConfig()', () => {
+      configure({
+        handlers: {
+          display: ({ display }) =>
+            display ? { display: String(display) } : undefined,
+        },
+      });
+      resetConfig();
+
+      expect(css({ hide: true })).toBe('display: none;');
+    });
+  });
+
+  describe('reads', () => {
+    it('passes a read style to the handler without taking it over', () => {
+      vi.stubEnv('NODE_ENV', 'development');
+
+      configure({
+        handlers: {
+          stack: defineHandler(
+            ['stack'],
+            ({ stack, display }) =>
+              stack && display === 'grid'
+                ? { 'grid-template-rows': String(stack) }
+                : undefined,
+            { reads: ['display'] },
+          ),
+        },
+      });
+
+      const rules = renderStyles(
+        { display: 'grid', stack: 'auto 1fr' } as never,
+        '.reads',
+      );
+      const declarations = rules.map((rule) => rule.declarations).join(' ');
+
+      expect(declarations).toContain('display: grid');
+      expect(declarations).toContain('grid-template-rows: auto 1fr');
+      expect(
+        warnSpy.mock.calls.some((call) =>
+          String(call[0]).includes('replaced a handler'),
+        ),
+      ).toBe(false);
+    });
+
+    it('keeps a handler with reads inside the chunk of what it reads', () => {
+      configure({
+        handlers: {
+          stack: defineHandler(['stack'], () => undefined, {
+            reads: ['display'],
+          }),
+        },
+      });
+
+      expect(STYLE_TO_CHUNK.get('stack')).toBe(STYLE_TO_CHUNK.get('display'));
+    });
+
+    it('keeps the plain CSS alias of a read property', () => {
+      configure({
+        handlers: {
+          dim: defineHandler(
+            ['dim'],
+            ({ dim, opacity }) =>
+              dim && opacity === undefined ? { opacity: '0.5' } : undefined,
+            { reads: ['opacity'] },
+          ),
+        },
+      });
+
+      const declarations = renderStyles(
+        { opacity: '0.8', dim: true } as never,
+        '.alias',
+      )
+        .map((rule) => rule.declarations)
+        .join(' ');
+
+      expect(declarations).toBe('opacity: 0.8;');
+    });
+
+    it('keeps a style a replacement left unhandled unrendered after its reader is replaced', () => {
+      configure({
+        handlers: {
+          display: ({ display }) =>
+            display ? { display: String(display) } : undefined,
+          peek: defineHandler(['peek'], () => undefined, {
+            reads: ['whiteSpace'],
+          }),
+        },
+      });
+      configure({
+        handlers: {
+          display: ({ display }) =>
+            display ? { display: String(display) } : undefined,
+          peek: ({ peek }) => (peek ? { cursor: 'help' } : undefined),
+        },
+      });
+
+      expect(
+        renderStyles({ whiteSpace: 'nowrap' } as never, '.unhandled')
+          .map((rule) => rule.declarations)
+          .join(' '),
+      ).toBe('');
+    });
+
+    it('rejects reads that are not a list of style names', () => {
+      expect(() =>
+        configure({
+          handlers: {
+            stack: [
+              'stack',
+              () => undefined,
+              { reads: 'display' as unknown as string[] },
+            ],
+          },
+        }),
+      ).toThrow(/reads/);
     });
   });
 

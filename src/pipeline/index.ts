@@ -28,7 +28,7 @@ import {
   createStateParserContext,
   extractLocalPredefinedStates,
 } from '../states';
-import { createStyle, STYLE_HANDLER_MAP } from '../styles';
+import { getStyleHandlers } from '../styles';
 import type { Styles } from '../styles/types';
 import { isDevEnv } from '../utils/is-dev-env';
 import { isSelector } from '../utils/is-selector';
@@ -1094,13 +1094,7 @@ function buildHandlerQueue(
   const seenHandlers = new Set<StyleHandler>();
 
   for (const styleName of styleKeys) {
-    let handlers: StyleHandler[] = STYLE_HANDLER_MAP[styleName];
-
-    if (!handlers) {
-      handlers = STYLE_HANDLER_MAP[styleName] = [createStyle(styleName)];
-    }
-
-    for (const handler of handlers) {
+    for (const handler of getStyleHandlers(styleName)) {
       if (seenHandlers.has(handler)) continue;
       seenHandlers.add(handler);
 

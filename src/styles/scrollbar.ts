@@ -3,14 +3,21 @@ import { makeEmptyDetails } from '../parser/types';
 import { parseStyle } from '../utils/styles';
 import { warn } from '../utils/warnings';
 
+import { effectiveOverflow } from './overflow';
+
 interface ScrollbarStyleProps {
   scrollbar?: string | boolean;
   overflow?: string;
+  textOverflow?: string | boolean;
 }
 
 /**
  * Standard CSS scrollbar styling via `scrollbar-width`, `scrollbar-color`,
  * and `scrollbar-gutter`.
+ *
+ * It writes no `overflow`: `always` needs a scrolling one, which the overflow
+ * handler (`overflowStyle`) writes. This handler reads `overflow` and
+ * `textOverflow` only to reserve the gutter when the result scrolls.
  *
  * Width values: `thin` (default), `auto`, `none`
  * Modifiers: `stable`, `both-edges`, `always`
@@ -21,6 +28,7 @@ interface ScrollbarStyleProps {
 export function scrollbarStyle({
   scrollbar,
   overflow,
+  textOverflow,
 }: ScrollbarStyleProps): Record<string, string> | null {
   if (!scrollbar) return null;
 
@@ -75,13 +83,12 @@ export function scrollbarStyle({
   }
 
   if (mods.includes('always')) {
-    const effectiveOverflow = overflow || 'scroll';
-    style['overflow'] = effectiveOverflow;
+    const result = effectiveOverflow({ overflow, textOverflow, scrollbar });
 
     // scrollbar-gutter only applies with scroll/auto overflow
     if (
       !style['scrollbar-gutter'] &&
-      (effectiveOverflow === 'scroll' || effectiveOverflow === 'auto')
+      (result === 'scroll' || result === 'auto')
     ) {
       style['scrollbar-gutter'] = 'stable';
     }
@@ -90,4 +97,5 @@ export function scrollbarStyle({
   return style;
 }
 
-scrollbarStyle.__lookupStyles = ['scrollbar', 'overflow'];
+scrollbarStyle.__lookupStyles = ['scrollbar', 'overflow', 'textOverflow'];
+scrollbarStyle.__readStyles = ['overflow', 'textOverflow'];

@@ -1,4 +1,4 @@
-import { predefine, resetHandlers } from '../styles/predefined';
+import { predefine } from '../styles/predefined';
 
 import { categorizeStyleKeys } from './definitions';
 import { CHUNK_NAMES, STYLE_TO_CHUNK } from './style-chunk-map';
@@ -10,12 +10,6 @@ import { CHUNK_NAMES, STYLE_TO_CHUNK } from './style-chunk-map';
  * a separate class — so which one applies comes down to rule order.
  */
 describe('built-in chunk assignment', () => {
-  afterAll(() => {
-    // `predefine()` registers every built-in handler again; restore the
-    // single registration other suites expect.
-    resetHandlers();
-  });
-
   it("keeps every built-in handler's inputs in one chunk", () => {
     const straddling: string[] = [];
 

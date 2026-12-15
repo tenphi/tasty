@@ -1,5 +1,11 @@
 # @tenphi/tasty
 
+## 3.24.2
+
+### Patch Changes
+
+- [#533](https://github.com/tenphi/tasty/pull/533) [`9cf98a8`](https://github.com/tenphi/tasty/commit/9cf98a8cecc2a37031a703c52e25e5fa25279ea1) Thanks [@tenphi](https://github.com/tenphi)! - Docs: Components with Parts teaches composition with a menu button (a trigger, a popover, and items with a label and a shortcut) instead of a combo box, and says that a sub-element follows the component it belongs to.
+
 ## 3.24.1
 
 ### Patch Changes

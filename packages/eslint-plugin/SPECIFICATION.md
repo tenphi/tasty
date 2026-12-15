@@ -372,8 +372,8 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 
 | Rule | Checks |
 | --- | --- |
-| [`tasty/no-style-prop`](docs/rules/no-style-prop.md) | React's `style` on Tasty components |
-| [`tasty/no-classname-prop`](docs/rules/no-classname-prop.md) | `className` on Tasty components |
+| [`tasty/no-style-prop`](docs/rules/no-style-prop.md) | React's `style` on Tasty components and in `tasty()`'s options |
+| [`tasty/no-classname-prop`](docs/rules/no-classname-prop.md) | `className` on Tasty components and in `tasty()`'s options |
 | [`tasty/no-styles-prop`](docs/rules/no-styles-prop.md) | Instance `styles` on Tasty components |
 | [`tasty/no-protected-restyle`](docs/rules/no-protected-restyle.md) | Restyling a design system's protected components |
 | [`tasty/no-runtime-styles-mutation`](docs/rules/no-runtime-styles-mutation.md) | Style values computed at render time |

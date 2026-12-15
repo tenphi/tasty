@@ -15,6 +15,7 @@ import {
   type JSXElementKind,
   type JSXPropNode,
   jsxPropListeners,
+  tastyOptionListeners,
 } from './tasty-component-props.js';
 
 type Elements = 'tasty' | 'components' | 'all';
@@ -49,17 +50,24 @@ function tastySyntaxWord(value: string, config: ResolvedConfig): string | null {
 
 export default createRule<
   [{ elements?: Elements; values?: Values }],
-  'noStyleProp' | 'noInlineStyle' | 'staticStyle' | 'tastySyntax'
+  | 'noStyleProp'
+  | 'noStyleOption'
+  | 'noInlineStyle'
+  | 'staticStyle'
+  | 'tastySyntax'
 >({
   name: 'no-style-prop',
   meta: {
     type: 'suggestion',
     docs: {
-      description: 'Prefer tokens over React inline style on Tasty components',
+      description:
+        "Prefer tokens over React inline style on Tasty components and in tasty()'s options",
     },
     messages: {
       noStyleProp:
         "Avoid the 'style' prop on Tasty components. Define styles with token references and pass dynamic values through 'tokens' (e.g. tokens={{ $size: value }}). If a third-party library requires inline styles, explicitly disable tasty/no-style-prop for this usage with an ESLint comment and a reason.",
+      noStyleOption:
+        "Avoid the 'style' option of tasty(): every instance gets these inline styles. Put the component's CSS in 'styles', with token references for dynamic values that instances pass through 'tokens'. If a third-party library requires inline styles, explicitly disable tasty/no-style-prop for this usage with an ESLint comment and a reason.",
       noInlineStyle:
         "Avoid the 'style' prop. Move these styles into Tasty: render a tasty() element, or wrap the component with tasty(Component, { styles }), using token references and passing dynamic values through 'tokens'. If a third-party library requires inline styles, explicitly disable tasty/no-style-prop for this usage with an ESLint comment and a reason.",
       staticStyle:
@@ -114,8 +122,14 @@ export default createRule<
       return init.type === 'ObjectExpression' ? init : null;
     }
 
-    return jsxPropListeners(ctx, KINDS[elements], (name, node, kind) => {
-      if (name !== 'style') return;
+    /**
+     * Report a `style`: Tasty syntax in it, a static one under
+     * `values: 'static'`, else any one with the given message.
+     */
+    function checkStyle(
+      node: JSXPropNode,
+      messageId: 'noStyleProp' | 'noStyleOption' | 'noInlineStyle',
+    ): void {
       const object = styleObject(styleValue(node));
 
       for (const prop of object?.properties ?? []) {
@@ -135,10 +149,18 @@ export default createRule<
         return;
       }
 
-      context.report({
-        node,
-        messageId: kind === 'tasty' ? 'noStyleProp' : 'noInlineStyle',
-      });
-    });
+      context.report({ node, messageId });
+    }
+
+    return {
+      ...jsxPropListeners(ctx, KINDS[elements], (name, node, kind) => {
+        if (name === 'style')
+          checkStyle(node, kind === 'tasty' ? 'noStyleProp' : 'noInlineStyle');
+      }),
+      // A Tasty component's definition, whatever `elements` covers.
+      ...tastyOptionListeners(ctx, (name, node) => {
+        if (name === 'style') checkStyle(node, 'noStyleOption');
+      }),
+    };
   },
 });

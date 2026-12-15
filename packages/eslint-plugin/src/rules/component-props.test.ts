@@ -172,6 +172,116 @@ for (const [rule, prop, messageId, guidance] of cases) {
   });
 }
 
+const optionCases = [
+  ['no-style-prop', 'style', 'noStyleOption', ['tokens']],
+  ['no-classname-prop', 'className', 'noClassNameOption', ["'styles'"]],
+] as const;
+
+for (const [rule, prop, messageId, guidance] of optionCases) {
+  describe(`${rule} on tasty() options`, () => {
+    for (const [name, source] of Object.entries({
+      'element options': imports + `const Box = component({ ${prop}: value });`,
+      'extension options':
+        imports + `const Box = component(Base, { ${prop}: value });`,
+      'wrapped options':
+        imports +
+        `const Box = component(Base, ({ ${prop}: value } as Options)!);`,
+      'inline spread':
+        imports + `const Box = component({ ...{ ${prop}: value } });`,
+      'computed string key':
+        imports + `const Box = component({ ['${prop}']: value });`,
+      'unassigned call': imports + `component({ ${prop}: value });`,
+    })) {
+      it(`warns on the ${name}`, () => {
+        const { messages, fixed } = check(source, rule);
+        expect(messages.map((message) => message.messageId)).toEqual([
+          messageId,
+        ]);
+        expect(messages[0].severity).toBe(1);
+        for (const text of [...guidance, 'third-party library'])
+          expect(messages[0].message).toContain(text);
+        expect(messages[0].message).toContain(
+          `explicitly disable tasty/${rule}`,
+        );
+        expect(messages[0].message).toContain(
+          'with an ESLint comment and a reason',
+        );
+        expect(fixed.output).toBe(source);
+      });
+    }
+    for (const [name, source] of Object.entries({
+      'unrelated factory': `import { tasty } from 'unrelated'; tasty({ ${prop}: value });`,
+      'shadowed factory':
+        imports +
+        `function render(component) { return component({ ${prop}: value }); }`,
+      'other Tasty function':
+        `import { useStyles } from '@tenphi/tasty';\n` +
+        `useStyles({ ${prop}: value });`,
+      'options binding':
+        imports +
+        `const options = { ${prop}: value }; const Box = component(options);`,
+      'nested object':
+        imports + `const Box = component({ styles: { ${prop}: value } });`,
+      'computed dynamic key':
+        imports + `const Box = component({ [${prop}]: value });`,
+      'spread arguments': imports + `const Box = component(...args);`,
+      'a base alone': imports + `const Box = component(Base);`,
+    })) {
+      it(`ignores the ${name}`, () => {
+        expect(check(source, rule).messages).toEqual([]);
+      });
+    }
+    it('honors a local ignore', () => {
+      const source =
+        imports +
+        `const Box = component({\n// eslint-disable-next-line tasty/${rule} -- the library targets it\n${prop}: value,\n});`;
+      expect(check(source, rule).messages).toEqual([]);
+    });
+  });
+}
+
+describe('no-style-prop on tasty() options with values: static', () => {
+  function checkStatic(code: string) {
+    return linter.verify(
+      code,
+      [
+        {
+          files: ['**/*.tsx'],
+          languageOptions: {
+            parser,
+            parserOptions: { ecmaFeatures: { jsx: true } },
+          },
+          plugins: { tasty: plugin },
+          rules: { 'tasty/no-style-prop': ['warn', { values: 'static' }] },
+        },
+      ],
+      { filename },
+    );
+  }
+
+  it('reports a static style option', () => {
+    expect(
+      checkStatic(
+        imports + `const Box = component({ style: { touchAction: 'none' } });`,
+      ).map((message) => message.messageId),
+    ).toEqual(['staticStyle']);
+  });
+
+  it('leaves a dynamic style option to the author', () => {
+    expect(
+      checkStatic(imports + `const Box = component({ style: libraryStyle });`),
+    ).toEqual([]);
+  });
+
+  it('reports Tasty syntax in a style option', () => {
+    expect(
+      checkStatic(
+        imports + `const Box = component({ style: { padding: '2x' } });`,
+      ).map((message) => message.messageId),
+    ).toEqual(['tastySyntax']);
+  });
+});
+
 describe('no-styles-prop forwarding', () => {
   const head = local + `import { forwardRef, memo } from 'react';\n`;
   for (const [name, source] of Object.entries({

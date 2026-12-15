@@ -16,30 +16,41 @@ export type JSXPropNode = TSESTree.JSXAttribute | TSESTree.Property;
  * evaluating spread bindings. `classify` picks the elements to check and what
  * the check is told about each; `null` skips the element.
  */
+/**
+ * The visible keys of an inline object literal, through inline spreads of
+ * object literals. A spread binding is not evaluated.
+ */
+function visitInlineObject(
+  node: TSESTree.Node,
+  check: (name: string, prop: TSESTree.Property) => void,
+): void {
+  node = unwrapExpression(node);
+  if (node.type !== 'ObjectExpression') return;
+  for (const prop of node.properties) {
+    if (prop.type === 'SpreadElement') {
+      visitInlineObject(prop.argument, check);
+    } else {
+      const name = prop.computed
+        ? getKeyName(unwrapExpression(prop.key))
+        : getKeyName(prop.key);
+      // A computed identifier is dynamic; a computed string literal is visible.
+      if (
+        name !== null &&
+        (!prop.computed || unwrapExpression(prop.key).type === 'Literal')
+      ) {
+        check(name, prop);
+      }
+    }
+  }
+}
+
 export function jsxElementPropListeners<T>(
   ctx: TastyContext,
   classify: (node: TSESTree.JSXOpeningElement) => T | null,
   check: (name: string, node: JSXPropNode, target: T) => void,
 ) {
   function visitSpread(node: TSESTree.Node, target: T): void {
-    node = unwrapExpression(node);
-    if (node.type !== 'ObjectExpression') return;
-    for (const prop of node.properties) {
-      if (prop.type === 'SpreadElement') {
-        visitSpread(prop.argument, target);
-      } else {
-        const name = prop.computed
-          ? getKeyName(unwrapExpression(prop.key))
-          : getKeyName(prop.key);
-        // A computed identifier is dynamic; a computed string literal is visible.
-        if (
-          name !== null &&
-          (!prop.computed || unwrapExpression(prop.key).type === 'Literal')
-        ) {
-          check(name, prop, target);
-        }
-      }
-    }
+    visitInlineObject(node, (name, prop) => check(name, prop, target));
   }
 
   return {
@@ -95,4 +106,29 @@ export function tastyComponentPropListeners(
   check: (name: string, node: JSXPropNode) => void,
 ) {
   return jsxPropListeners(ctx, TASTY_ONLY, (name, node) => check(name, node));
+}
+
+/**
+ * Inspect the visible keys of the options object a `tasty()` call takes:
+ * `tasty({ ... })` or `tasty(Base, { ... })`. The keys a component takes as
+ * default props (`className`, `style`) reach every instance.
+ */
+export function tastyOptionListeners(
+  ctx: TastyContext,
+  check: (name: string, node: TSESTree.Property) => void,
+) {
+  return {
+    CallExpression(node: TSESTree.CallExpression) {
+      const args = node.arguments;
+      if (
+        args.length < 1 ||
+        args.length > 2 ||
+        args[0].type === 'SpreadElement'
+      )
+        return;
+      if (ctx.isTastyCall(node)?.importedName !== 'tasty') return;
+      const options = args[args.length - 1];
+      if (options.type !== 'SpreadElement') visitInlineObject(options, check);
+    },
+  };
 }

@@ -1,6 +1,7 @@
 # tasty/no-style-prop
 
-Warn about React's `style` prop on recognized Tasty components. The [`elements`](#options) option extends the check to
+Warn about React's `style` prop on recognized Tasty components, and the `style`
+option of `tasty()`. The [`elements`](#options) option extends the check to
 every component or element, so this rule can replace React's `style`
 restriction.
 
@@ -42,6 +43,25 @@ With Oxlint, `// oxlint-disable-next-line` works the same way.
 Place the directive immediately before the reported attribute line. It suppresses
 only this rule for that line. The warning message includes this exception path;
 the plugin does not silently exempt library-provided values or enforce reasons.
+
+## The `style` option of `tasty()`
+
+`tasty({ style })` and `tasty(Base, { style })` give every instance these inline
+styles, under the instance's own. Put the component's CSS in `styles`, with
+token references for the values instances pass through `tokens`. Keep the
+option for a library that needs inline styles, with the same local ignore:
+
+```tsx
+const Handle = tasty({
+  // eslint-disable-next-line tasty/no-style-prop -- the drag library needs touch-action on every handle
+  style: { touchAction: 'none' },
+  styles: { cursor: 'grab' },
+});
+```
+
+The rule checks the options object written inline in a call to the imported
+`tasty`, through inline spreads, whatever `elements` is set to. `values` and the
+Tasty syntax check apply as they do to the prop.
 
 ## Options
 

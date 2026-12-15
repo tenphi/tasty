@@ -1,5 +1,15 @@
 # @tenphi/eslint-plugin-tasty
 
+## 1.24.0
+
+### Minor Changes
+
+- [#199](https://github.com/tenphi/eslint-plugin-tasty/pull/199) [`406568f`](https://github.com/tenphi/eslint-plugin-tasty/commit/406568f2dd78640e52b4bb0f6c56be4ffa45b03d) Thanks [@tenphi](https://github.com/tenphi)! - `tasty/no-classname-prop` and `tasty/no-style-prop` also report the `className` and `style` options of `tasty({ ... })` and `tasty(Base, { ... })`, which give every instance the class or the inline styles. Keep them for a third-party library that needs them, with a local ignore and a reason.
+
+### Patch Changes
+
+- [#201](https://github.com/tenphi/eslint-plugin-tasty/pull/201) [`c10e10a`](https://github.com/tenphi/eslint-plugin-tasty/commit/c10e10acd7082caa8e5b323074c386d2585464fc) Thanks [@tenphi](https://github.com/tenphi)! - The harness's always-on rule tells agents to read a rule's page only when that rule reports, since its message already says what to change.
+
 ## 1.23.1
 
 ### Patch Changes

@@ -1,5 +1,23 @@
 # @tenphi/tasty
 
+## 3.24.0
+
+### Minor Changes
+
+- [#526](https://github.com/tenphi/tasty/pull/526) [`2dd680d`](https://github.com/tenphi/tasty/commit/2dd680d9e2d658543aab56633ce3913c4949a14c) Thanks [@tenphi](https://github.com/tenphi)! - Custom style handlers: each style name now has one handler that handles it, and a handler can read a style without taking it over.
+
+  - **`reads`**: a handler definition takes an optional third element, `[names, handler, { reads: [...] }]`, also accepted by `defineHandler(names, handler, { reads })`. The handler receives the styles in `reads` and runs when they change, while the handler of each read style keeps it. The built-in `gap` and `flow` handlers read `display` this way, so replacing `display` no longer breaks `flow` or `gap`.
+  - **Replacing a built-in**: the names the replaced handler handled and the new one doesn't now emit no CSS of their own, instead of falling back to a plain CSS alias (`hide: true` used to emit a `hide: true` declaration after replacing `display`). Handlers that read them still use them. The development warning names them once per handler, after the whole `configure()` call, so a later handler in the same call can take one over.
+  - **`overflow` has its own handler**, the one writer of the `overflow` property. It reads `textOverflow` and `scrollbar`: truncating text sets `hidden`, then `overflow` applies as written, then `scrollbar: 'always'` sets `scroll`. Replacing `display` or `scrollbar` no longer drops `overflow`, `overflow` with `scrollbar: 'always'` no longer emits `overflow` twice, and truncating `textOverflow` with `scrollbar: 'always'` always gives `overflow: hidden` without a scrollbar gutter (it used to depend on handler order). A plain `scrollbar` next to an `overflow` state map is now written once instead of in every state's rule.
+
+  **Custom handlers that replaced `display`:** the docs used to list `overflow`, `flow` and `gap` in the `display` group. A `display` handler that still lists them now replaces their own handlers too, and `styleHandlers.display` no longer writes them. Drop them from the list, or delegate each one to its own handler: `styleHandlers.overflow`, `styleHandlers.flow`, `styleHandlers.gap`.
+
+### Patch Changes
+
+- [#524](https://github.com/tenphi/tasty/pull/524) [`6eecede`](https://github.com/tenphi/tasty/commit/6eecede75320c3ccad0639bf181ddf8ae6f8f3e6) Thanks [@tenphi](https://github.com/tenphi)! - The `mods` and `tokens` options of `tasty(Base, options)` and `tasty({...})` now merge under the instance's, key by key, as `styles` does. An `undefined` value, as a forwarding wrapper passes, keeps the option's key; pass `null` or `false` to clear it. `tasty({ mods })` is typed and no longer renders a `mods="[object Object]"` attribute.
+
+- [#527](https://github.com/tenphi/tasty/pull/527) [`6af7904`](https://github.com/tenphi/tasty/commit/6af7904411126625196e53c040bf145587a82d45) Thanks [@tenphi](https://github.com/tenphi)! - `tasty({ theme })` now sets a default `theme` mod and renders `data-theme`, instead of a raw `theme` attribute; the instance's `theme`, `mods` and mod props go on top. The `className` and `style` options, meant for a third-party library that targets a class or needs inline styles, are no longer dropped: the option's class comes before the instance's, and its style merges under the instance's. In `tasty(Base, { … })`, an instance `theme`, `className` or `style` left `undefined` keeps the option's.
+
 ## 3.23.1
 
 ### Patch Changes

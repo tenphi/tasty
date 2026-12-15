@@ -30,8 +30,9 @@ import type {
  * present, but replacing their handler leaves it in place.
  *
  * ```ts
- * // Handles `gap`; reads `display` and `flow`, which other handlers emit.
- * gap: defineHandler(['gap'], ({ gap, display, flow }) => …, {
+ * // Handles `gap` and its longhands, as the built-in does; reads `display`
+ * // and `flow`, which other handlers emit.
+ * gap: defineHandler(['gap', 'rowGap', 'columnGap'], ({ gap, display, flow }) => …, {
  *   reads: ['display', 'flow'],
  * }),
  * ```

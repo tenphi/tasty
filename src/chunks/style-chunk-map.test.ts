@@ -30,6 +30,20 @@ describe('built-in chunk assignment', () => {
     expect([...new Set(straddling)]).toEqual([]);
   });
 
+  it('renders `gap` and its longhands in one chunk', () => {
+    // A longhand overrides its part of `gap`, so one handler call has to see
+    // all three, along with the `display` and `flow` it reads.
+    const chunks = categorizeStyleKeys({
+      display: 'flex',
+      flow: 'row',
+      gap: '1x',
+      rowGap: '2x',
+      columnGap: '3x',
+    });
+
+    expect([...chunks.keys()]).toEqual([CHUNK_NAMES.DISPLAY]);
+  });
+
   it('renders `fill` and `image` in one chunk', () => {
     // Both write `background-image`: a two-color fill layers its overlay under
     // the image, which only works when one handler call sees both.

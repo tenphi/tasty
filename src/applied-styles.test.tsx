@@ -578,6 +578,46 @@ describe('generated CSS applies in the browser', () => {
     });
   });
 
+  describe('gap and its longhands', () => {
+    it('lets a longhand state map override its part of `gap`', () => {
+      const Row = tasty({
+        qa: 'Row',
+        styles: {
+          display: 'flex',
+          gap: '1x',
+          columnGap: { '': 0, wide: '2x' },
+        },
+      });
+      const { rerender, getByTestId } = render(<Row />);
+
+      expect(computed(getByTestId('Row'), 'row-gap')).toBe('8px');
+      expect(computed(getByTestId('Row'), 'column-gap')).toBe('0px');
+
+      rerender(<Row mods={{ wide: true }} />);
+
+      expect(computed(getByTestId('Row'), 'row-gap')).toBe('8px');
+      expect(computed(getByTestId('Row'), 'column-gap')).toBe('16px');
+    });
+
+    it('spaces the children of a block by `rowGap`', () => {
+      // A block has no gap: `gap` becomes child margins, and `rowGap` has to
+      // reach them rather than render a `row-gap` the block ignores.
+      const Stack = tasty({
+        qa: 'Stack',
+        styles: { display: 'block', gap: '1x', rowGap: '3x' },
+      });
+      const { getByTestId } = render(
+        <Stack>
+          <div data-qa="First" />
+          <div data-qa="Last" />
+        </Stack>,
+      );
+
+      expect(computed(getByTestId('First'), 'margin-bottom')).toBe('24px');
+      expect(computed(getByTestId('Last'), 'margin-bottom')).toBe('0px');
+    });
+  });
+
   // Later keys win. `src/pipeline/state-priority.test.ts` checks this
   // exhaustively; these pin the two reported regressions at component level.
   describe('state maps resolve by key order', () => {

@@ -171,6 +171,8 @@ describe('Style Handlers Configuration', () => {
         'display',
         'flow',
         'gap',
+        'rowGap',
+        'columnGap',
       ]);
       expect(styleHandlers.border.__lookupStyles).toBeDefined();
       expect(styleHandlers.padding.__lookupStyles).toBeDefined();

@@ -234,6 +234,9 @@ export interface StylesInterface extends Omit<
    * For flex/grid: sets native `gap` property
    * For block layouts: emulated using margin on children
    *
+   * `rowGap` and `columnGap` override one part of it. Prefer one `gap` with a
+   * state map: `gap={{ '': '1x', '@media(w >= 640px)': '1x 2x' }}`.
+   *
    * Examples:
    * - `gap="2x"` // gap: 2x (or margin-bottom: 2x for block)
    * - `gap="1x 2x"` // row gap: 1x, column gap: 2x

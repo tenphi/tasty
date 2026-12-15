@@ -153,7 +153,7 @@ export const DIMENSION_CHUNK_STYLES = [
  * Handler dependencies, handled and read (all MUST stay in this chunk):
  * ⚠️ displayStyle: display, hide, textOverflow, whiteSpace
  * ⚠️ flowStyle: flow; reads display
- * ⚠️ gapStyle: gap; reads display, flow
+ * ⚠️ gapStyle: gap, rowGap, columnGap; reads display, flow
  * ⚠️ overflowStyle: overflow; reads textOverflow, scrollbar
  * ⚠️ scrollbarStyle: scrollbar; reads overflow, textOverflow
  */
@@ -169,6 +169,8 @@ export const DISPLAY_CHUNK_STYLES = [
   'flow',
   // gapStyle handler (reads display, flow)
   'gap',
+  'rowGap',
+  'columnGap',
   // scrollbarStyle handler (reads overflow, textOverflow)
   'scrollbar',
 ] as const;
@@ -176,8 +178,8 @@ export const DISPLAY_CHUNK_STYLES = [
 /**
  * Layout chunk - flex/grid alignment and grid templates
  *
- * Note: flow and gap are in DISPLAY chunk due to handler dependencies
- * (flowStyle and gapStyle both require 'display' prop).
+ * Note: flow, gap, rowGap and columnGap are in DISPLAY chunk due to handler
+ * dependencies (flowStyle and gapStyle both require 'display' prop).
  */
 /** @public */
 export const LAYOUT_CHUNK_STYLES = [
@@ -191,8 +193,6 @@ export const LAYOUT_CHUNK_STYLES = [
   'align', // placementStyle
   'justify', // placementStyle
   'place', // placementStyle
-  'columnGap',
-  'rowGap',
   // Grid template styles
   'gridColumns',
   'gridRows',

@@ -350,6 +350,30 @@ describe('tasty component and filtered prop types', () => {
     ).toEqual([]);
   }, 60_000);
 
+  it('types the theme, className and style options of an element', () => {
+    const { program, files, describeDiagnostics } = compileFixtures({
+      'tasty-element-options-fixture.tsx': `
+        import { tasty } from './index';
+
+        tasty({ theme: 'dark', styles: { fill: { 'theme=dark': '#black' } } });
+        tasty({ className: 'lib-card', style: { touchAction: 'none' } });
+
+        // @ts-expect-error a class name is a string
+        tasty({ className: ['lib-card'] });
+        // @ts-expect-error an inline style is an object
+        tasty({ style: 'opacity: 0.5' });
+      `,
+    });
+    const file = program.getSourceFile(files[0])!;
+
+    expect(
+      describeDiagnostics([
+        ...program.getSyntacticDiagnostics(file),
+        ...program.getSemanticDiagnostics(file),
+      ]),
+    ).toEqual([]);
+  }, 60_000);
+
   it('names the base props in the declaration of an extension', () => {
     // A library that exports `tasty(Base, …)` emits its inferred type, so
     // every type that type spells out has to be importable from there.

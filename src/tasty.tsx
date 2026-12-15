@@ -330,6 +330,34 @@ function layerMaps<T extends object>(
   return layered as T;
 }
 
+/**
+ * The `className` option joined with the instance's, the option first, so a
+ * class a library needs stays when an instance adds one. An instance value
+ * that isn't a string (react-aria-components takes a function) replaces it.
+ */
+function joinClassName(option: unknown, instance: unknown): unknown {
+  return option &&
+    instance &&
+    typeof option === 'string' &&
+    typeof instance === 'string'
+    ? `${option} ${instance}`
+    : instance || option;
+}
+
+/**
+ * The `style` option under the instance's, key by key, as `layerMaps` layers
+ * `mods`. An instance value that isn't an object (react-aria-components takes
+ * a function) replaces it.
+ */
+function layerStyle(option: unknown, instance: unknown): unknown {
+  return option &&
+    instance &&
+    typeof option === 'object' &&
+    typeof instance === 'object'
+    ? layerMaps(option, instance, undefined)
+    : (instance ?? option);
+}
+
 function assignDefined(
   target: Record<string, unknown>,
   source: object | null | undefined,
@@ -659,6 +687,22 @@ export type TastyElementOptions<
     as?: AsType;
     /** Default mods, merged under the instance's `mods` and mod props */
     mods?: Mods;
+    /**
+     * Default theme: a default `theme` mod (`data-theme`), for `theme=…`
+     * states. The instance's `theme`, `mods` and mod props go on top.
+     */
+    theme?: BaseProps['theme'];
+    /**
+     * Default class, joined with the instance's. Meant for a third-party
+     * library that targets a class; put Tasty's own CSS in `styles`.
+     */
+    className?: string;
+    /**
+     * Default inline style, merged under the instance's. Meant for a
+     * third-party library that needs inline styles; put CSS in `styles`, and
+     * dynamic values in `tokens`.
+     */
+    style?: BaseProps['style'];
   } & Record<string, unknown>;
 
 export type AllBasePropsWithMods<
@@ -941,9 +985,18 @@ function tastyWrap<
   } = (options ?? {}) as TastyProps<K, V, E, P, M, TP>;
 
   const defaultStyles = (defaultProps as { styles?: Styles }).styles;
-  const { mods: defaultMods, tokens: defaultTokens } = defaultProps as {
+  const {
+    mods: defaultMods,
+    tokens: defaultTokens,
+    theme: themeOption,
+    className: classNameOption,
+    style: styleOption,
+  } = defaultProps as {
     mods?: Mods;
     tokens?: Tokens;
+    theme?: string;
+    className?: unknown;
+    style?: unknown;
   };
   const variantStylesMap = variants
     ? buildVariantStylesMap(defaultStyles, variants)
@@ -1032,6 +1085,14 @@ function tastyWrap<
         propTokens,
       );
     }
+    // An instance `theme` left undefined keeps the option's, as a mod does. A
+    // `className` option joins the instance's, a `style` option goes under it.
+    if (restProps.theme === undefined) elementProps.theme = themeOption;
+    elementProps.className = joinClassName(
+      classNameOption,
+      restProps.className,
+    );
+    elementProps.style = layerStyle(styleOption, restProps.style);
 
     return createElement(
       Component as ComponentType<P>,
@@ -1090,8 +1151,19 @@ function tastyElement<
   const {
     qa: defaultQa,
     qaVal: defaultQaVal,
+    theme: defaultTheme,
+    className: classNameOption,
+    style: styleOption,
     ...otherDefaultProps
   } = defaultProps;
+
+  // `theme` renders as `data-theme`, the attribute of a `theme` mod, so the
+  // option is a default `theme` mod. An explicit `theme` in `mods` wins, as it
+  // does on an instance.
+  const factoryMods =
+    defaultTheme === undefined
+      ? defaultMods
+      : { theme: defaultTheme, ...(defaultMods as Mods | undefined) };
 
   // Fixed at factory-creation time — no dependency on global config.
   const ownPropsToCheck: readonly string[] = styleProps
@@ -1277,24 +1349,31 @@ function tastyElement<
 
     const processedTokenStyle = processTokens(mergedTokens);
 
+    // The `style` option goes under the instance's, and both over tokens.
+    const instanceStyle = layerStyle(styleOption, style) as
+      Record<string, unknown> | undefined;
+
     let mergedStyle: Record<string, unknown> | undefined;
-    if (processedTokenStyle || style) {
+    if (processedTokenStyle || instanceStyle) {
       if (!processedTokenStyle) {
-        mergedStyle = style;
-      } else if (!style) {
+        mergedStyle = instanceStyle;
+      } else if (!instanceStyle) {
         mergedStyle = processedTokenStyle as Record<string, unknown>;
       } else {
         mergedStyle = {
           ...(processedTokenStyle as Record<string, unknown>),
-          ...style,
+          ...instanceStyle,
         };
       }
     }
 
-    // Merge mods the same way: default -> instance -> modProps
+    // Merge mods the same way: default -> instance -> modProps. The instance's
+    // `theme` is its `theme` mod, under an explicit one in its `mods`.
+    const instanceMods =
+      theme === undefined ? mods : { theme, ...(mods as Mods | undefined) };
     const mergedMods = layerMaps(
-      defaultMods as Record<string, ModValue> | undefined,
-      mods as Record<string, ModValue> | undefined,
+      factoryMods as Record<string, ModValue> | undefined,
+      instanceMods as Record<string, ModValue> | undefined,
       propMods,
     );
 
@@ -1306,18 +1385,21 @@ function tastyElement<
       >;
     }
 
+    // The `className` option, the instance's, then the generated class.
+    const instanceClassName = joinClassName(classNameOption, userClassName) as
+      string | undefined;
+
     let finalClassName = generatedClassName;
-    if (userClassName) {
+    if (instanceClassName) {
       finalClassName = finalClassName
-        ? `${userClassName} ${finalClassName}`
-        : userClassName;
+        ? `${instanceClassName} ${finalClassName}`
+        : instanceClassName;
     }
 
     const elementProps = {
       'data-element': (element as string | undefined) || defaultElement,
       'data-qa': (qa as string | undefined) || defaultQa,
       'data-qaval': (qaVal as string | undefined) || defaultQaVal,
-      'data-theme': theme,
       ...(otherDefaultProps as unknown as Record<string, unknown>),
       ...(modDataAttrs || {}),
       ...(otherProps as unknown as Record<string, unknown>),
@@ -1329,10 +1411,6 @@ function tastyElement<
     const type = (as as string | undefined) ?? originalAs;
 
     handleIsProperties(elementProps, typeof type !== 'string');
-
-    if (elementProps['data-theme'] === undefined) {
-      delete elementProps['data-theme'];
-    }
 
     const el = createElement(type, elementProps);
 

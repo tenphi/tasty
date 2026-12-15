@@ -178,6 +178,81 @@ describe('extension options', () => {
     expect(el.style.getPropertyValue('--size')).toBe('');
   });
 
+  it('passes its theme on as the base theme, kept under an undefined one', () => {
+    const Card = tasty(Base, { theme: 'dark' });
+    const { container, rerender } = render(<Card />);
+    const el = () => rendered(container.firstElementChild);
+
+    expect(el().getAttribute('data-theme')).toBe('dark');
+
+    rerender(<Card theme="light" />);
+    expect(el().getAttribute('data-theme')).toBe('light');
+
+    rerender(<Card theme={undefined} />);
+    expect(el().getAttribute('data-theme')).toBe('dark');
+  });
+
+  it("joins its className and layers its style under the instance's", () => {
+    const Card = tasty(Base, {
+      className: 'lib-card',
+      style: { opacity: 0.5, touchAction: 'none' },
+    });
+    const { container, rerender } = render(
+      <Card className="from-instance" style={{ opacity: 0.4 }} />,
+    );
+    const el = () => rendered(container.firstElementChild);
+
+    expect(el().className.split(' ').slice(0, 2)).toEqual([
+      'lib-card',
+      'from-instance',
+    ]);
+    expect(el().style.opacity).toBe('0.4');
+    expect(el().style.touchAction).toBe('none');
+
+    rerender(<Card className={undefined} style={undefined} />);
+    expect(el().classList.contains('lib-card')).toBe(true);
+    expect(el().style.opacity).toBe('0.5');
+  });
+
+  it('lets a className or style function from the instance replace the option', () => {
+    // react-aria-components take render functions for both.
+    type RenderProp<T> = T | ((state: { isHovered: boolean }) => T);
+    function Rac({
+      className,
+      style,
+    }: {
+      styles?: Styles;
+      className?: RenderProp<string>;
+      style?: RenderProp<Record<string, string>>;
+    }) {
+      const state = { isHovered: false };
+      return (
+        <div
+          className={
+            typeof className === 'function' ? className(state) : className
+          }
+          style={typeof style === 'function' ? style(state) : style}
+        />
+      );
+    }
+
+    const Card = tasty(Rac, {
+      className: 'lib-card',
+      style: { opacity: '0.5' },
+    });
+    const { container } = render(
+      <Card
+        className={() => 'from-function'}
+        style={() => ({ color: 'red' })}
+      />,
+    );
+    const el = rendered(container.firstElementChild);
+
+    expect(el.className).toBe('from-function');
+    expect(el.style.color).toBe('red');
+    expect(el.style.opacity).toBe('');
+  });
+
   it('applies its variants, with a default variant', () => {
     const Card = tasty(Base, {
       styles: { padding: '1x' },

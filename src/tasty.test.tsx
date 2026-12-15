@@ -1923,6 +1923,88 @@ describe('modProps', () => {
     expect(el().hasAttribute('data-primary')).toBe(true);
   });
 
+  it('applies the theme option as a default theme mod', () => {
+    const Card = tasty({ theme: 'dark' });
+
+    const { container, rerender } = render(<Card />);
+    const el = () => container.firstElementChild!;
+
+    expect(el().getAttribute('data-theme')).toBe('dark');
+    expect(el().hasAttribute('theme')).toBe(false);
+
+    rerender(<Card theme="light" />);
+    expect(el().getAttribute('data-theme')).toBe('light');
+
+    // `theme` is the `theme` mod, so an explicit one in `mods` wins, as it
+    // does on an instance.
+    rerender(<Card mods={{ theme: 'blue' }} />);
+    expect(el().getAttribute('data-theme')).toBe('blue');
+
+    rerender(<Card theme="light" mods={{ theme: 'blue' }} />);
+    expect(el().getAttribute('data-theme')).toBe('blue');
+
+    rerender(<Card theme={undefined} />);
+    expect(el().getAttribute('data-theme')).toBe('dark');
+
+    rerender(<Card mods={{ theme: false }} />);
+    expect(el().hasAttribute('data-theme')).toBe(false);
+  });
+
+  it('lets the mods option set the theme over the theme option', () => {
+    const Card = tasty({ theme: 'dark', mods: { theme: 'light' } });
+
+    const { container, rerender } = render(<Card />);
+    const el = () => container.firstElementChild!;
+
+    expect(el().getAttribute('data-theme')).toBe('light');
+
+    rerender(<Card theme="blue" />);
+    expect(el().getAttribute('data-theme')).toBe('blue');
+  });
+
+  it('joins the className option and layers the style option under the instance', () => {
+    // For a third-party library that targets a class or needs inline styles.
+    const Card = tasty({
+      className: 'lib-card',
+      style: { opacity: 0.5, touchAction: 'none' },
+      styles: { fill: '#white' },
+    });
+
+    const { container, rerender } = render(<Card />);
+    const el = () => container.firstElementChild as HTMLElement;
+
+    expect(el().classList.contains('lib-card')).toBe(true);
+    expect(el().classList.length).toBe(2);
+    expect(el().style.opacity).toBe('0.5');
+    expect(el().style.touchAction).toBe('none');
+
+    rerender(<Card className="from-instance" style={{ opacity: 0.4 }} />);
+    expect(el().className.split(' ').slice(0, 2)).toEqual([
+      'lib-card',
+      'from-instance',
+    ]);
+    expect(el().style.opacity).toBe('0.4');
+    expect(el().style.touchAction).toBe('none');
+
+    // An undefined value keeps the option's, as for `mods` and `tokens`.
+    rerender(<Card className={undefined} style={{ opacity: undefined }} />);
+    expect(el().classList.contains('lib-card')).toBe(true);
+    expect(el().style.opacity).toBe('0.5');
+  });
+
+  it('puts the style option over tokens', () => {
+    const Card = tasty({
+      style: { '--size': '10px' } as Record<string, string>,
+      tokens: { $size: '4px', $gap: '2px' },
+    });
+
+    const { container } = render(<Card />);
+    const el = container.firstElementChild as HTMLElement;
+
+    expect(el.style.getPropertyValue('--size')).toBe('10px');
+    expect(el.style.getPropertyValue('--gap')).toBe('2px');
+  });
+
   it('should support array form modProps', () => {
     const Card = tasty({
       modProps: ['isLoading'] as const,

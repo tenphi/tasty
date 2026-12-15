@@ -107,6 +107,18 @@ Both forms take them, and the instance's values go on top:
 - **`theme`** sets a default `theme` mod: `tasty({ theme: 'dark' })` renders `data-theme="dark"`, so `theme=dark` states match. The instance's `theme`, `mods`, and mod props override it.
 - **`className` and `style`** are for a third-party library that targets a class or needs inline styles. The option's class comes before the instance's, and its style merges under the instance's, key by key. Put your own CSS in `styles` and dynamic values in `tokens`: a class or an inline style skips states, tokens, and the extension merge. `tasty/no-classname-prop` and `tasty/no-style-prop` flag these options, as they flag the props ([`style` as an escape hatch](methodology.md#style--react-inline-styles-escape-hatch)).
 
+### Other options are default props
+
+Any option without a merge of its own is a default prop, in both forms: `tasty({ as: 'button', type: 'submit' })` renders `type="submit"` until an instance passes its own `type`. An instance value left `undefined` keeps the option, as React's `defaultProps` did, so a wrapper can forward its props unchanged; `null` clears it. In `tasty({ … })`, `qa`, `qaVal`, and `element` fall back to the option on any empty value, `null` included:
+
+```jsx
+const Submit = tasty({ as: 'button', type: 'submit' });
+
+function Field({ type }) {
+  return <Submit type={type} />; // `type="submit"` while `type` is unset
+}
+```
+
 ---
 
 ## Style Props

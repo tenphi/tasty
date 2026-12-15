@@ -69,6 +69,32 @@ describe('tasty() API', () => {
 
     rerender(<SButton type="secondary" qa="button" label="Button" />);
     expect(getByTestId('button').dataset.type).toBe('secondary');
+
+    // A wrapper forwarding an unset prop keeps the default.
+    rerender(<SButton type={undefined} qa="button" label="Button" />);
+    expect(getByTestId('button').dataset.type).toBe('primary');
+  });
+
+  it('keeps an option that an instance prop leaves undefined', () => {
+    const Submit = tasty({ as: 'button', type: 'submit', title: 'Send' });
+
+    function Field({ type }: { type?: 'submit' | 'button' }) {
+      return <Submit type={type} />;
+    }
+
+    const { container, rerender } = render(<Field />);
+    const el = () => container.firstElementChild!;
+
+    expect(el().getAttribute('type')).toBe('submit');
+    expect(el().getAttribute('title')).toBe('Send');
+
+    rerender(<Field type="button" />);
+    expect(el().getAttribute('type')).toBe('button');
+
+    // `null` still clears it.
+    rerender(<Submit {...({ title: null } as object)} />);
+    expect(el().getAttribute('type')).toBe('submit');
+    expect(el().hasAttribute('title')).toBe(false);
   });
 
   it('should pass styles from tasty', () => {

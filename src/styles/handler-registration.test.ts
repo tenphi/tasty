@@ -347,6 +347,53 @@ describe('custom handler registration', () => {
       expect(STYLE_TO_CHUNK.get('stack')).toBe(STYLE_TO_CHUNK.get('display'));
     });
 
+    it('keeps the plain CSS alias of a read property', () => {
+      configure({
+        handlers: {
+          dim: defineHandler(
+            ['dim'],
+            ({ dim, opacity }) =>
+              dim && opacity === undefined ? { opacity: '0.5' } : undefined,
+            { reads: ['opacity'] },
+          ),
+        },
+      });
+
+      const declarations = renderStyles(
+        { opacity: '0.8', dim: true } as never,
+        '.alias',
+      )
+        .map((rule) => rule.declarations)
+        .join(' ');
+
+      expect(declarations).toBe('opacity: 0.8;');
+    });
+
+    it('keeps a style a replacement left unhandled unrendered after its reader is replaced', () => {
+      configure({
+        handlers: {
+          display: ({ display }) =>
+            display ? { display: String(display) } : undefined,
+          peek: defineHandler(['peek'], () => undefined, {
+            reads: ['whiteSpace'],
+          }),
+        },
+      });
+      configure({
+        handlers: {
+          display: ({ display }) =>
+            display ? { display: String(display) } : undefined,
+          peek: ({ peek }) => (peek ? { cursor: 'help' } : undefined),
+        },
+      });
+
+      expect(
+        renderStyles({ whiteSpace: 'nowrap' } as never, '.unhandled')
+          .map((rule) => rule.declarations)
+          .join(' '),
+      ).toBe('');
+    });
+
     it('rejects reads that are not a list of style names', () => {
       expect(() =>
         configure({

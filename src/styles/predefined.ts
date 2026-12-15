@@ -495,6 +495,11 @@ export function registerHandlers(
     }
 
     for (const styleName of lookupStyles) {
+      // A plain CSS property no handler has registered yet keeps its alias
+      // when a handler starts reading it.
+      if (readsOnly(handler, styleName)) {
+        STYLE_HANDLER_MAP[styleName] ??= [createStyle(styleName)];
+      }
       addStyleHandler(styleName, handler);
     }
   }
@@ -540,13 +545,10 @@ function removeHandler(handler: AnyStyleHandler): void {
     const handlers = STYLE_HANDLER_MAP[styleName];
     if (!handlers) continue;
 
-    const remaining = handlers.filter((h) => h !== handler);
-
-    if (remaining.length === 0 && readsOnly(handler, styleName)) {
-      delete STYLE_HANDLER_MAP[styleName];
-    } else {
-      STYLE_HANDLER_MAP[styleName] = remaining;
-    }
+    // Keep the entry even when empty: an empty list marks a name a
+    // replacement left without a handler, which renders nothing. A name a
+    // reader was added to always has a handler or an alias besides it.
+    STYLE_HANDLER_MAP[styleName] = handlers.filter((h) => h !== handler);
   }
 }
 

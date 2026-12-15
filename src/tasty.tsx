@@ -358,6 +358,37 @@ function layerStyle(option: unknown, instance: unknown): unknown {
     : (instance ?? option);
 }
 
+/**
+ * Options of `tasty(Base, { … })` merged with the instance's values rather than
+ * passed on as default props, besides the `*Styles` ones.
+ */
+const MERGED_WRAP_OPTIONS = new Set([
+  'styles',
+  'mods',
+  'tokens',
+  'theme',
+  'className',
+  'style',
+]);
+
+/**
+ * Put back each option that an instance value left `undefined`, as React's
+ * `defaultProps` did, so a wrapper can forward its props unchanged. `null`
+ * still replaces it. `props` already holds every option key, spread first, so
+ * this only writes keys it has: no shape change on the render path.
+ */
+function restoreDefaultProps(
+  props: Record<string, unknown>,
+  options: object,
+  keys: readonly string[],
+): void {
+  for (const key of keys) {
+    if (props[key] === undefined) {
+      props[key] = (options as Record<string, unknown>)[key];
+    }
+  }
+}
+
 function assignDefined(
   target: Record<string, unknown>,
   source: object | null | undefined,
@@ -1009,8 +1040,12 @@ function tastyWrap<
     : undefined;
 
   const propsWithStyles = ['styles'];
+  // Options passed on as default props. The others merge with the instance's
+  // values below.
+  const defaultPropKeys: string[] = [];
   for (const prop of Object.keys(defaultProps)) {
     if (prop.endsWith('Styles')) propsWithStyles.push(prop);
+    else if (!MERGED_WRAP_OPTIONS.has(prop)) defaultPropKeys.push(prop);
   }
 
   const mergedCache: MergedStylesCache = new WeakMap();
@@ -1068,6 +1103,7 @@ function tastyWrap<
       ref,
     } as Record<string, unknown>;
 
+    restoreDefaultProps(elementProps, defaultProps, defaultPropKeys);
     if (variant !== undefined) elementProps.variant = variant;
     // Like `styles`, the `mods` and `tokens` options merge under the instance's,
     // key by key, and mod and token props go on top.
@@ -1156,6 +1192,7 @@ function tastyElement<
     style: styleOption,
     ...otherDefaultProps
   } = defaultProps;
+  const defaultPropKeys = Object.keys(otherDefaultProps);
 
   // `theme` renders as `data-theme`, the attribute of a `theme` mod, so the
   // option is a default `theme` mod. An explicit `theme` in `mods` wins, as it
@@ -1407,6 +1444,8 @@ function tastyElement<
       style: mergedStyle,
       ref,
     } as Record<string, unknown>;
+
+    restoreDefaultProps(elementProps, otherDefaultProps, defaultPropKeys);
 
     const type = (as as string | undefined) ?? originalAs;
 

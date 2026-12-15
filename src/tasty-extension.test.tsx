@@ -192,6 +192,26 @@ describe('extension options', () => {
     expect(el().getAttribute('data-theme')).toBe('dark');
   });
 
+  it('keeps its other options under undefined instance props', () => {
+    const Card = tasty(Base, { qa: 'card', role: 'region' });
+    const { container, rerender } = render(
+      <Card qa={undefined} role={undefined} />,
+    );
+    const el = () => rendered(container.firstElementChild);
+
+    expect(el().getAttribute('data-qa')).toBe('card');
+    expect(el().getAttribute('role')).toBe('region');
+
+    rerender(<Card qa="other" role="group" />);
+    expect(el().getAttribute('data-qa')).toBe('other');
+    expect(el().getAttribute('role')).toBe('group');
+
+    // `null` still clears an option.
+    rerender(<Card {...({ role: null } as object)} />);
+    expect(el().getAttribute('data-qa')).toBe('card');
+    expect(el().hasAttribute('role')).toBe(false);
+  });
+
   it("joins its className and layers its style under the instance's", () => {
     const Card = tasty(Base, {
       className: 'lib-card',

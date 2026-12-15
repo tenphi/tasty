@@ -100,6 +100,13 @@ The wrapped component only needs to forward `className` (and ideally `style`/`re
 
 Props forwarded to the `as` component keep their declared types and requiredness. For example, a component with `position: 'top-right' | 'bottom-left'` accepts those values through `tasty({ as: Component })`; CSS positioning can still be set through `styles.position`. A prop explicitly listed in `styleProps` is consumed as a style value instead. The always-available base style props below are also consumed by Tasty, so keep component-specific prop names separate from those reserved names.
 
+### The `theme`, `className`, and `style` options
+
+Both forms take them, and the instance's values go on top:
+
+- **`theme`** sets a default `theme` mod: `tasty({ theme: 'dark' })` renders `data-theme="dark"`, so `theme=dark` states match. The instance's `theme`, `mods`, and mod props override it.
+- **`className` and `style`** are for a third-party library that targets a class or needs inline styles. The option's class comes before the instance's, and its style merges under the instance's, key by key. Put your own CSS in `styles` and dynamic values in `tokens`: a class or an inline style skips states, tokens, and the extension merge. `tasty/no-classname-prop` and `tasty/no-style-prop` flag these options, as they flag the props ([`style` as an escape hatch](methodology.md#style--react-inline-styles-escape-hatch)).
+
 ---
 
 ## Style Props

@@ -1,5 +1,11 @@
 # @tenphi/tasty
 
+## 3.24.1
+
+### Patch Changes
+
+- [#530](https://github.com/tenphi/tasty/pull/530) [`b1cc343`](https://github.com/tenphi/tasty/commit/b1cc343aeac8816b60a49b29fb99a57f14acc0f2) Thanks [@tenphi](https://github.com/tenphi)! - An instance prop passed as `undefined` now keeps the option of the same name, in both `tasty({ … })` and `tasty(Base, { … })`, as React's `defaultProps` did and as `styles`, `mods`, `tokens`, `theme`, `className` and `style` already do. A wrapper forwarding `type={props.type}` to `tasty({ as: 'button', type: 'submit' })` keeps `type="submit"` while its own `type` is unset. `null` still clears the option.
+
 ## 3.24.0
 
 ### Minor Changes

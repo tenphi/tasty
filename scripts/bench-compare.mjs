@@ -21,13 +21,19 @@
  *   `pnpm test:setup` downloads is not installed.
  *
  * Writes `report.md` next to the raw results and prints it. Exits with 1 when
- * a case is slower than the threshold. Only a case that runs the code you
- * changed counts: on a shared or virtual machine, identical code moves by
- * 5–10% between runs. Read a Tasty case against the raw case its suite pairs
- * it with, from the same run.
+ * a case is slower than the threshold, or when no case ran on both sides.
+ * Only a case that runs the code you changed counts: on a shared or virtual
+ * machine, identical code moves by 5–10% between runs. Read a Tasty case
+ * against the raw case its suite pairs it with, from the same run.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -162,8 +168,11 @@ const sides = { base: baseDir, change: root };
 function readResults(file, dir) {
   const results = new Map();
   const report = JSON.parse(readFileSync(file, 'utf8'));
+  // Vitest reports resolved paths, and the base's folder can sit behind a
+  // link (macOS's temporary folder is `/var`, a link to `/private/var`).
+  const root = realpathSync(dir);
   for (const testFile of report.testResults) {
-    const path = relative(dir, testFile.name);
+    const path = relative(root, realpathSync(testFile.name));
     for (const test of testFile.assertionResults) {
       for (const group of test.benchmarks ?? []) {
         for (const task of group.tasks) {
@@ -241,9 +250,11 @@ const lines = [
   '| --- | --: | --: | --: | --: |',
 ];
 let slower = 0;
+let compared = 0;
 for (const [name, list] of samples.base) {
   const after = samples.change.get(name);
   if (!after) continue;
+  compared++;
   const before = median(list.map((r) => r.hz));
   const now = median(after.map((r) => r.hz));
   const delta = (now / before - 1) * 100;
@@ -258,12 +269,14 @@ lines.push(
   '',
   failed
     ? '**❌ A suite failed to run: see the logs.**'
-    : slower
-      ? `**⚠️ ${slower} case(s) slower than ${threshold}%.** Only a case that runs the code you changed counts: elsewhere it is noise.`
-      : '**✅ No case is slower than the threshold.**',
+    : !compared
+      ? '**❌ No case ran on both sides, so nothing was compared.**'
+      : slower
+        ? `**⚠️ ${slower} case(s) slower than ${threshold}%.** Only a case that runs the code you changed counts: elsewhere it is noise.`
+        : '**✅ No case is slower than the threshold.**',
   '',
 );
 const report = lines.join('\n');
 writeFileSync(join(out, 'report.md'), report);
 console.log(`\n${report}\nResults in ${out}`);
-process.exit(failed || slower ? 1 : 0);
+process.exit(failed || !compared || slower ? 1 : 0);

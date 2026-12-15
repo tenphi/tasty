@@ -75,11 +75,12 @@ two sides' error margins.
 - `--base <ref>` compares with another commit, and `--chromium <path>` runs the
   browser suites in a Chromium other than the one `pnpm test:setup` installs.
 
-It exits with 1 when a case is slower than the threshold. Only a case that runs
-the code you changed counts: on a shared or virtual machine, identical code
-moves by 5–10% between runs, even with alternating rounds. The browser suites
-pair each Tasty case with a raw one, so read the Tasty case against the raw case
-from the same run, as above.
+It exits with 1 when a case is slower than the threshold, or when no case ran on
+both sides, so nothing was compared. Only a case that runs the code you changed
+counts: on a shared or virtual machine, identical code moves by 5–10% between
+runs, even with alternating rounds. The browser suites pair each Tasty case with
+a raw one, so read the Tasty case against the raw case from the same run, as
+above.
 
 ## Core Style Pipeline
 

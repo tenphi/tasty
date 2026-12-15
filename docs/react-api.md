@@ -66,7 +66,7 @@ const ActionCard = tasty(Card, {
 </ActionCard>;
 ```
 
-The extension turns its own `styleProps`, `modProps`, and `tokenProps` into the `styles`, `mods`, and `tokens` it passes to the base, which renders them as usual: mods as `data-*` attributes, tokens as inline custom properties. Its `variants` merge over its `styles`, and the `variant` prop is still forwarded, so it selects the base's own variants too and accepts either set's names. Both sets share that one prop, so a name only one of them defines leaves the other at its fallback: if `Card` had an `accent` variant, `variant="accent"` would apply it together with `framed`, and `variant="plain"` would leave `Card` on its default. For two independent choices, give one of them its own prop, such as a `modProps` value list. `elements` adds sub-components, and the base's are kept: `ActionCard.Title` is `Card.Title`, and the extension's `Title` styles apply to it, since they target `[data-element="Title"]`. The returned component is typed with all of these props and sub-components.
+The extension turns its own `styleProps`, `modProps`, and `tokenProps` into the `styles`, `mods`, and `tokens` it passes to the base, which renders them as usual: mods as `data-*` attributes, tokens as inline custom properties. Its `styles`, `mods`, and `tokens` options merge under the instance's, key by key, as in `tasty({...})`. Its `variants` merge over its `styles`, and the `variant` prop is still forwarded, so it selects the base's own variants too and accepts either set's names. Both sets share that one prop, so a name only one of them defines leaves the other at its fallback: if `Card` had an `accent` variant, `variant="accent"` would apply it together with `framed`, and `variant="plain"` would leave `Card` on its default. For two independent choices, give one of them its own prop, such as a `modProps` value list. `elements` adds sub-components, and the base's are kept: `ActionCard.Title` is `Card.Title`, and the extension's `Title` styles apply to it, since they target `[data-element="Title"]`. The returned component is typed with all of these props and sub-components.
 
 `tasty(Component, ...)` always wraps `Component` and forwards every prop to it, styles included as the `styles` prop. So `Component` must take `styles`: a `tasty()` component, or your own component that passes `styles` (and `mods`, `tokens`, `qa`) to its root `tasty()` element, as [Methodology — Make your component extendable](methodology.md#make-your-component-extendable) shows. Otherwise the styles never reach the DOM, and the wrapper can't fall back to a class name ([why](methodology.md#why-there-is-no-classname-fallback)). For any other component, use the form below.
 
@@ -247,11 +247,17 @@ Available type descriptors:
 
 ### Merge with `mods`
 
-Mod props and the `mods` object can be used together. Mod props take precedence:
+Mod props and the `mods` object can be used together. Mod props take precedence over `mods`, which takes precedence over default `mods` in `tasty({...})`, key by key. An `undefined` value keeps the key from the layer below, so a wrapper can forward its props unchanged; `null` or `false` clears it:
 
 ```jsx
+const Button = tasty({
+  modProps: ['isLoading'] as const,
+  mods: { primary: true },  // default
+});
+
 <Button mods={{ isLoading: false, extra: true }} isLoading>
-// isLoading=true wins (from mod prop), extra=true preserved from mods
+// isLoading=true wins (from mod prop), extra=true preserved from mods,
+// primary=true kept from the default
 ```
 
 ---
@@ -276,7 +282,7 @@ const ProgressBar = tasty({
 // Renders style="--progress: 75%"
 ```
 
-Values are parsed like style values (`'2x'` sets `16px`, `'#purple'` sets `var(--purple-color)`). `undefined`, `null`, and `false` set nothing. A state map is not a valid value: it is skipped with a development warning. A custom property in the `style` prop wins over the same token.
+Values are parsed like style values (`'2x'` sets `16px`, `'#purple'` sets `var(--purple-color)`). `null` and `false` set nothing, and clear a default token of the same name; `undefined` keeps the default. A state map is not a valid value: it is skipped with a development warning. A custom property in the `style` prop wins over the same token.
 
 When to use the `tokens` prop, `tokenProps`, or a configured token: [Methodology — When to use tokens vs other mechanisms](methodology.md#when-to-use-tokens-vs-other-mechanisms).
 
@@ -325,7 +331,7 @@ const Card = tasty({
 
 #### Merge with `tokens`
 
-Token props and the `tokens` prop can be used together. Token props take precedence over `tokens`, which takes precedence over default `tokens` in `tasty({...})`:
+Token props and the `tokens` prop can be used together. Token props take precedence over `tokens`, which takes precedence over default `tokens` in `tasty({...})`, key by key. An `undefined` value keeps the key from the layer below; `null` or `false` clears it:
 
 ```jsx
 const Bar = tasty({

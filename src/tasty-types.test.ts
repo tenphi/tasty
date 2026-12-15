@@ -318,6 +318,38 @@ describe('tasty component and filtered prop types', () => {
     ).toEqual([]);
   }, 60_000);
 
+  it('types the mods option as a map, and from the base when wrapping', () => {
+    const { program, files, describeDiagnostics } = compileFixtures({
+      'tasty-mods-option-fixture.tsx': `
+        import type { Styles } from './index';
+        import { tasty } from './index';
+
+        const Card = tasty({ mods: { primary: true, size: 'large' } });
+        tasty(Card, { mods: { open: false } });
+
+        // @ts-expect-error a mods option is a map, not a string
+        tasty({ mods: 'primary' });
+        // @ts-expect-error a mods option is a map, not a string
+        tasty(Card, { mods: 'primary' });
+
+        // A base without a mods prop would never receive the map.
+        function Plain(_props: { styles?: Styles }) {
+          return null;
+        }
+        // @ts-expect-error the base takes no mods
+        tasty(Plain, { mods: { open: true } });
+      `,
+    });
+    const file = program.getSourceFile(files[0])!;
+
+    expect(
+      describeDiagnostics([
+        ...program.getSyntacticDiagnostics(file),
+        ...program.getSemanticDiagnostics(file),
+      ]),
+    ).toEqual([]);
+  }, 60_000);
+
   it('names the base props in the declaration of an extension', () => {
     // A library that exports `tasty(Base, …)` emits its inferred type, so
     // every type that type spells out has to be importable from there.

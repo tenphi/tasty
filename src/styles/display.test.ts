@@ -23,29 +23,30 @@ describe('displayStyle', () => {
     });
   });
 
-  describe('overflow and whiteSpace pass-through', () => {
-    it('passes through overflow when provided', () => {
-      expect(displayStyle({ overflow: 'auto' })).toEqual({ overflow: 'auto' });
-    });
-
+  describe('whiteSpace pass-through', () => {
     it('passes through whiteSpace when provided', () => {
       expect(displayStyle({ whiteSpace: 'pre-wrap' })).toEqual({
         'white-space': 'pre-wrap',
       });
     });
 
-    it('combines display, overflow, and whiteSpace', () => {
+    it('combines display and whiteSpace', () => {
       expect(
         displayStyle({
           display: 'block',
-          overflow: 'hidden',
           whiteSpace: 'nowrap',
         }),
       ).toEqual({
         display: 'block',
-        overflow: 'hidden',
         'white-space': 'nowrap',
       });
+    });
+
+    it('leaves overflow to the scrollbar handler', () => {
+      expect(displayStyle({ overflow: 'auto' })).toBeNull();
+      expect(displayStyle({ textOverflow: 'ellipsis' })).not.toHaveProperty(
+        'overflow',
+      );
     });
   });
 
@@ -53,7 +54,6 @@ describe('displayStyle', () => {
     it('handles ellipsis modifier', () => {
       const result = displayStyle({ textOverflow: 'ellipsis' });
       expect(result).toEqual({
-        overflow: 'hidden',
         'text-overflow': 'ellipsis',
         'white-space': 'nowrap',
       });
@@ -62,7 +62,6 @@ describe('displayStyle', () => {
     it('handles clip modifier', () => {
       const result = displayStyle({ textOverflow: 'clip' });
       expect(result).toEqual({
-        overflow: 'hidden',
         'text-overflow': 'clip',
         'white-space': 'nowrap',
       });
@@ -73,7 +72,6 @@ describe('displayStyle', () => {
     it('handles ellipsis with line count (ellipsis / 2)', () => {
       const result = displayStyle({ textOverflow: 'ellipsis / 2' });
       expect(result).toEqual({
-        overflow: 'hidden',
         'text-overflow': 'ellipsis',
         'white-space': 'initial',
         display: '-webkit-box',
@@ -86,7 +84,6 @@ describe('displayStyle', () => {
     it('handles ellipsis with 3 lines', () => {
       const result = displayStyle({ textOverflow: 'ellipsis / 3' });
       expect(result).toEqual({
-        overflow: 'hidden',
         'text-overflow': 'ellipsis',
         'white-space': 'initial',
         display: '-webkit-box',
@@ -99,7 +96,6 @@ describe('displayStyle', () => {
     it('handles clip with line count', () => {
       const result = displayStyle({ textOverflow: 'clip / 2' });
       expect(result).toEqual({
-        overflow: 'hidden',
         'text-overflow': 'clip',
         'white-space': 'initial',
         display: '-webkit-box',
@@ -113,7 +109,6 @@ describe('displayStyle', () => {
       const result = displayStyle({ textOverflow: 'ellipsis / 3' });
 
       expect(Object.keys(result!)).toEqual([
-        'overflow',
         'text-overflow',
         'display',
         '-webkit-box-orient',
@@ -146,14 +141,6 @@ describe('displayStyle', () => {
   });
 
   describe('textOverflow - priority over user values', () => {
-    it('textOverflow overflow takes precedence over user overflow', () => {
-      const result = displayStyle({
-        textOverflow: 'ellipsis',
-        overflow: 'auto',
-      });
-      expect(result!['overflow']).toBe('hidden');
-    });
-
     it('user whiteSpace overrides textOverflow default white-space', () => {
       const result = displayStyle({
         textOverflow: 'ellipsis',
@@ -194,14 +181,6 @@ describe('displayStyle', () => {
         whiteSpace: 'pre-wrap',
       });
       expect(result!['white-space']).toBe('pre-wrap');
-    });
-
-    it('preserves user overflow when textOverflow is reset', () => {
-      const result = displayStyle({
-        textOverflow: true,
-        overflow: 'auto',
-      });
-      expect(result!['overflow']).toBe('auto');
     });
   });
 });

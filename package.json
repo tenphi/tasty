@@ -292,7 +292,7 @@
         "path",
         "crypto"
       ],
-      "limit": "41.3 kB"
+      "limit": "41.6 kB"
     },
     {
       "name": "babel-plugin",
@@ -329,7 +329,7 @@
         "node:module",
         "node:path"
       ],
-      "limit": "41.48 kB"
+      "limit": "41.85 kB"
     }
   ]
 }

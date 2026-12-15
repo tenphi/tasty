@@ -2,41 +2,55 @@ import { renderStyles } from '../pipeline/index';
 
 import { scrollbarStyle } from './scrollbar';
 
+/** The handler's declarations as one map, whether it returned one map or two. */
+function css(
+  props: Parameters<typeof scrollbarStyle>[0],
+): Record<string, string> {
+  const result = scrollbarStyle(props);
+
+  if (!result) throw new Error('scrollbarStyle returned null');
+
+  return Object.assign(
+    {},
+    ...(Array.isArray(result) ? result : [result]),
+  ) as Record<string, string>;
+}
+
 describe('scrollbarStyle', () => {
   it('returns null when scrollbar is not defined', () => {
     expect(scrollbarStyle({})).toBeNull();
   });
 
   it('handles boolean true as thin', () => {
-    const result = scrollbarStyle({ scrollbar: true })!;
+    const result = css({ scrollbar: true });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['scrollbar-color']).toBeDefined();
   });
 
   it('handles "none" modifier', () => {
-    const result = scrollbarStyle({ scrollbar: 'none' })!;
+    const result = css({ scrollbar: 'none' });
 
     expect(result['scrollbar-width']).toBe('none');
     expect(result['scrollbar-color']).toBeUndefined();
   });
 
   it('handles "thin" width value', () => {
-    const result = scrollbarStyle({ scrollbar: 'thin' })!;
+    const result = css({ scrollbar: 'thin' });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['scrollbar-color']).toBeDefined();
   });
 
   it('handles "auto" width value', () => {
-    const result = scrollbarStyle({ scrollbar: 'auto' })!;
+    const result = css({ scrollbar: 'auto' });
 
     expect(result['scrollbar-width']).toBe('auto');
     expect(result['scrollbar-color']).toBeDefined();
   });
 
   it('handles "auto" with custom colors', () => {
-    const result = scrollbarStyle({ scrollbar: 'auto #red #blue' })!;
+    const result = css({ scrollbar: 'auto #red #blue' });
 
     expect(result['scrollbar-width']).toBe('auto');
     expect(result['scrollbar-color']).toBe(
@@ -51,7 +65,7 @@ describe('scrollbarStyle', () => {
   });
 
   it('handles custom thumb and track colors', () => {
-    const result = scrollbarStyle({ scrollbar: '#red #blue' })!;
+    const result = css({ scrollbar: '#red #blue' });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['scrollbar-color']).toBe(
@@ -60,7 +74,7 @@ describe('scrollbarStyle', () => {
   });
 
   it('handles thin with custom colors', () => {
-    const result = scrollbarStyle({ scrollbar: 'thin #purple #dark' })!;
+    const result = css({ scrollbar: 'thin #purple #dark' });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['scrollbar-color']).toBe(
@@ -69,7 +83,7 @@ describe('scrollbarStyle', () => {
   });
 
   it('uses default colors when none specified', () => {
-    const result = scrollbarStyle({ scrollbar: 'thin' })!;
+    const result = css({ scrollbar: 'thin' });
 
     expect(result['scrollbar-color']).toBe(
       'var(--scrollbar-thumb-color) var(--scrollbar-track-color, transparent)',
@@ -77,7 +91,7 @@ describe('scrollbarStyle', () => {
   });
 
   it('uses default track color when only thumb is specified', () => {
-    const result = scrollbarStyle({ scrollbar: '#danger' })!;
+    const result = css({ scrollbar: '#danger' });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['scrollbar-color']).toBe(
@@ -86,21 +100,21 @@ describe('scrollbarStyle', () => {
   });
 
   it('handles "stable" modifier', () => {
-    const result = scrollbarStyle({ scrollbar: 'thin stable' })!;
+    const result = css({ scrollbar: 'thin stable' });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['scrollbar-gutter']).toBe('stable');
   });
 
   it('handles "both-edges" modifier', () => {
-    const result = scrollbarStyle({ scrollbar: 'thin both-edges' })!;
+    const result = css({ scrollbar: 'thin both-edges' });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['scrollbar-gutter']).toBe('stable both-edges');
   });
 
   it('handles "always" modifier', () => {
-    const result = scrollbarStyle({ scrollbar: 'always' })!;
+    const result = css({ scrollbar: 'always' });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['overflow']).toBe('scroll');
@@ -108,10 +122,10 @@ describe('scrollbarStyle', () => {
   });
 
   it('handles "always" with overflow="auto"', () => {
-    const result = scrollbarStyle({
+    const result = css({
       scrollbar: 'always',
       overflow: 'auto',
-    })!;
+    });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['overflow']).toBe('auto');
@@ -119,10 +133,10 @@ describe('scrollbarStyle', () => {
   });
 
   it('skips scrollbar-gutter when "always" is used with non-scrollable overflow', () => {
-    const result = scrollbarStyle({
+    const result = css({
       scrollbar: 'always',
       overflow: 'hidden',
-    })!;
+    });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['overflow']).toBe('hidden');
@@ -130,9 +144,9 @@ describe('scrollbarStyle', () => {
   });
 
   it('handles "always" with colors', () => {
-    const result = scrollbarStyle({
+    const result = css({
       scrollbar: 'always #primary #white',
-    })!;
+    });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['overflow']).toBe('scroll');
@@ -143,9 +157,9 @@ describe('scrollbarStyle', () => {
   });
 
   it('combines thin + stable + colors', () => {
-    const result = scrollbarStyle({
+    const result = css({
       scrollbar: 'thin stable #red #blue',
-    })!;
+    });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['scrollbar-gutter']).toBe('stable');
@@ -155,9 +169,9 @@ describe('scrollbarStyle', () => {
   });
 
   it('combines always + both-edges', () => {
-    const result = scrollbarStyle({
+    const result = css({
       scrollbar: 'always both-edges',
-    })!;
+    });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['overflow']).toBe('scroll');
@@ -165,9 +179,9 @@ describe('scrollbarStyle', () => {
   });
 
   it('ignores extra colors beyond thumb and track', () => {
-    const result = scrollbarStyle({
+    const result = css({
       scrollbar: '#red #blue #green',
-    })!;
+    });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['scrollbar-color']).toBe(
@@ -176,10 +190,10 @@ describe('scrollbarStyle', () => {
   });
 
   it('skips scrollbar-gutter when "always" is used with overflow="visible"', () => {
-    const result = scrollbarStyle({
+    const result = css({
       scrollbar: 'always',
       overflow: 'visible',
-    })!;
+    });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['overflow']).toBe('visible');
@@ -187,14 +201,71 @@ describe('scrollbarStyle', () => {
   });
 
   it('skips scrollbar-gutter when "always" is used with overflow="clip"', () => {
-    const result = scrollbarStyle({
+    const result = css({
       scrollbar: 'always',
       overflow: 'clip',
-    })!;
+    });
 
     expect(result['scrollbar-width']).toBe('thin');
     expect(result['overflow']).toBe('clip');
     expect(result['scrollbar-gutter']).toBeUndefined();
+  });
+
+  describe('overflow', () => {
+    it('writes overflow on its own', () => {
+      expect(scrollbarStyle({ overflow: 'auto' })).toEqual({
+        overflow: 'auto',
+      });
+    });
+
+    it('substitutes custom property references in overflow', () => {
+      expect(scrollbarStyle({ overflow: '$mode' })).toEqual({
+        overflow: 'var(--mode)',
+      });
+    });
+
+    it('truncating text overflow sets overflow to hidden', () => {
+      expect(scrollbarStyle({ textOverflow: 'ellipsis' })).toEqual({
+        overflow: 'hidden',
+      });
+      expect(scrollbarStyle({ textOverflow: 'clip / 2' })).toEqual({
+        overflow: 'hidden',
+      });
+    });
+
+    it('truncating text overflow wins over overflow', () => {
+      expect(
+        scrollbarStyle({ overflow: 'auto', textOverflow: 'ellipsis' }),
+      ).toEqual({ overflow: 'hidden' });
+    });
+
+    it('a text overflow reset keeps overflow', () => {
+      expect(scrollbarStyle({ overflow: 'auto', textOverflow: true })).toEqual({
+        overflow: 'auto',
+      });
+      expect(
+        scrollbarStyle({ overflow: 'auto', textOverflow: 'initial' }),
+      ).toEqual({ overflow: 'auto' });
+    });
+
+    it('a text overflow reset alone renders nothing', () => {
+      expect(scrollbarStyle({ textOverflow: true })).toBeNull();
+    });
+
+    it('"always" with truncating text overflow keeps overflow hidden, without a gutter', () => {
+      const result = css({ scrollbar: 'always', textOverflow: 'ellipsis' });
+
+      expect(result['overflow']).toBe('hidden');
+      expect(result['scrollbar-width']).toBe('thin');
+      expect(result['scrollbar-gutter']).toBeUndefined();
+    });
+
+    it('returns overflow and the scrollbar declarations as separate maps', () => {
+      expect(scrollbarStyle({ scrollbar: 'none', overflow: 'auto' })).toEqual([
+        { overflow: 'auto' },
+        { 'scrollbar-width': 'none' },
+      ]);
+    });
   });
 
   describe('conflicting modifiers', () => {
@@ -203,7 +274,7 @@ describe('scrollbarStyle', () => {
         .spyOn(console, 'warn')
         .mockImplementation(() => undefined);
 
-      const result = scrollbarStyle({ scrollbar: 'none always' })!;
+      const result = css({ scrollbar: 'none always' });
 
       expect(result['scrollbar-width']).toBe('none');
       expect(result['overflow']).toBeUndefined();
@@ -222,7 +293,7 @@ describe('scrollbarStyle', () => {
         .spyOn(console, 'warn')
         .mockImplementation(() => undefined);
 
-      const result = scrollbarStyle({ scrollbar: 'none #red #blue' })!;
+      const result = css({ scrollbar: 'none #red #blue' });
 
       expect(result['scrollbar-width']).toBe('none');
       expect(result['scrollbar-color']).toBeUndefined();
@@ -239,7 +310,7 @@ describe('scrollbarStyle', () => {
         .spyOn(console, 'warn')
         .mockImplementation(() => undefined);
 
-      const result = scrollbarStyle({ scrollbar: 'none stable' })!;
+      const result = css({ scrollbar: 'none stable' });
 
       expect(result['scrollbar-width']).toBe('none');
       expect(result['scrollbar-gutter']).toBeUndefined();
@@ -305,5 +376,29 @@ describe('scrollbar pipeline integration', () => {
     expect(rootRule).toBeDefined();
     expect(rootRule!.declarations).toContain('scrollbar-width');
     expect(rootRule!.declarations).not.toContain('scrollbar-color');
+  });
+
+  it('writes overflow once per value, next to a plain scrollbar', () => {
+    const result = renderStyles(
+      { overflow: { '': 'auto', hovered: 'hidden' }, scrollbar: 'none' },
+      '.box',
+    );
+    const css = result.map((r) => `${r.selector}{${r.declarations}}`).join('');
+
+    expect(css.match(/scrollbar-width/g)).toHaveLength(1);
+    expect(css).toContain('overflow: auto');
+    expect(css).toContain('overflow: hidden');
+  });
+
+  it('writes overflow once when text overflow truncates and scrollbar is "always"', () => {
+    const result = renderStyles(
+      { textOverflow: 'ellipsis', scrollbar: 'always' },
+      '.box',
+    );
+    const css = result.map((r) => r.declarations).join('');
+
+    expect(css.match(/(?<![\w-])overflow:/g)).toHaveLength(1);
+    expect(css).toContain('overflow: hidden');
+    expect(css).not.toContain('scrollbar-gutter');
   });
 });

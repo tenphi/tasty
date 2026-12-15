@@ -24,3 +24,5 @@ export function flowStyle({
 }
 
 flowStyle.__lookupStyles = ['display', 'flow'];
+// It picks `flex-flow` or `grid-auto-flow` from `display`, which it doesn't emit.
+flowStyle.__readStyles = ['display'];

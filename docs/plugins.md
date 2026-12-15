@@ -68,18 +68,26 @@ Two distinctions do most of the work:
 
 Values arrive **state-resolved but unparsed** — the raw authored DSL string (`'2x'`, `'#purple.5'`, `true`, `4`). Call the exported `parseStyle()` / `parseColor()` yourself; nothing parses them for you.
 
-A handler definition can take three forms:
+A handler definition can take these forms:
 
-| Form          | Syntax                             | Description                                                     |
-| ------------- | ---------------------------------- | --------------------------------------------------------------- |
-| Function only | `handler`                          | Triggered by its key name; receives only that property          |
-| Single dep    | `['styleName', handler]`           | Triggered by the specified style property                       |
-| Multi dep     | `[['dep1', 'dep2', ...], handler]` | Triggered by any of the listed properties; receives all of them |
+| Form          | Syntax                                          | Description                                                              |
+| ------------- | ----------------------------------------------- | ------------------------------------------------------------------------ |
+| Function only | `handler`                                       | Handles its key name; receives only that property                        |
+| Single dep    | `['styleName', handler]`                        | Handles the specified style property                                     |
+| Multi dep     | `[['dep1', 'dep2', ...], handler]`              | Handles all of the listed properties; runs when any of them is present   |
+| With reads    | `[['dep1', ...], handler, { reads: ['dep3'] }]` | Also receives `dep3`, and runs when it is present, but doesn't handle it |
 
-The multi-dep form is useful when output depends on several style properties together (e.g., `gap` needs to know `display` and `flow` to decide the CSS strategy). Use `defineHandler` for it and the dependency types are inferred from the dependency list, so a typo in the destructure is a type error instead of a silent `undefined`. A handler whose dependencies include a built-in style takes over that style's whole group — see [Replacing a built-in handler](#replacing-a-built-in-handler).
+A handler **handles** the styles it lists: each style name has one handler that handles it, so registering one replaces the handler that handled that name before (see [Replacing a built-in handler](#replacing-a-built-in-handler)). A handler **reads** a style when its output depends on a style another handler handles, the way the built-in `gap` reads `display` to choose between `gap` and child margins. List those in `reads`: the handler receives them and runs when they change, and the handler of that style keeps it.
+
+Use `defineHandler` for the multi-dep forms and the types of both lists are inferred, so a typo in the destructure is a type error instead of a silent `undefined`.
 
 ```jsx
-import { configure, defineHandler, parseColor, parseStyle } from '@tenphi/tasty';
+import {
+  configure,
+  defineHandler,
+  parseColor,
+  parseStyle,
+} from '@tenphi/tasty';
 
 configure({
   handlers: {
@@ -103,6 +111,17 @@ configure({
           : 'currentcolor';
         return { 'border-left': `${width} solid ${color}` };
       },
+    ),
+
+    // Reads `display` without handling it: the built-in display handler
+    // still renders `display`.
+    stack: defineHandler(
+      ['stack'],
+      ({ stack, display }) =>
+        stack && display === 'grid'
+          ? { 'grid-template-rows': String(stack) }
+          : undefined,
+      { reads: ['display'] },
     ),
   },
 });
@@ -141,23 +160,23 @@ ribbon: defineHandler(['ribbon'], ({ ribbon }) => {
 
 ### Replacing a built-in handler
 
-Built-in handlers are shared across several style names. Registering a handler for one of those names unregisters the built-in from **all** of them, and the displaced names then fall back to auto-generated CSS aliases — so `hide: true` starts emitting a literal `hide: true` declaration. A development-mode warning lists exactly what was displaced.
+Most built-in handlers handle several style names. Registering a handler for one of them replaces the built-in for **all** the names it handled. The names the new handler doesn't handle are left with no handler: they render nothing, and a development-mode warning names them. They never fall back to a plain CSS alias, which would turn `hide: true` into a `hide: true` declaration.
 
 The shared groups worth knowing:
 
-| Registering a handler for | Also takes over                                                                                                                                                                       |
+| Registering a handler for | Also replaces the built-in for                                                                                                                                                        |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `fill`                    | `backgroundColor`, `image`, `backgroundImage`, `backgroundPosition`, `backgroundSize`, `backgroundRepeat`, `backgroundAttachment`, `backgroundOrigin`, `backgroundClip`, `background` |
-| `display`                 | `hide`, `whiteSpace`, `textOverflow`, `overflow`, `flow`, `gap`                                                                                                                       |
-| `flow`                    | `gap`                                                                                                                                                                                 |
+| `display`                 | `hide`, `whiteSpace`, `textOverflow`                                                                                                                                                  |
+| `scrollbar` / `overflow`  | each other: one handler writes `overflow`, so `scrollbar: 'always'` and truncating `textOverflow` agree on its value                                                                  |
 | `preset`                  | `font`, `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `lineHeight`, `letterSpacing`, `textTransform`                                                                           |
 | `padding` / `margin`      | their `Top`/`Right`/`Bottom`/`Left` longhands (`paddingTop`, `marginLeft`, …)                                                                                                         |
 | `inset`                   | `top`, `right`, `bottom`, `left`                                                                                                                                                      |
 | `width` / `height`        | `minWidth`/`maxWidth`, `minHeight`/`maxHeight`                                                                                                                                        |
 
-Replacing `display` also drops a plain `overflow` value, and the warning doesn't name it yet ([#520](https://github.com/tenphi/tasty/issues/520)).
+Handlers that only read a style keep running when it is replaced: `flow` and `gap` read `display`, `gap` also reads `flow`, and the `scrollbar` / `overflow` handler reads `textOverflow` to set `overflow: hidden` when text truncates. Replacing `overflow` takes that over too, so the replacement reads `textOverflow` itself if it should keep it.
 
-A multi-dep handler takes over every group its dependencies touch: `defineHandler(['display', 'flow', 'gap'], …)` takes over `display`, `flow`, and `gap` together, so it must emit `display` and `flex-flow` itself.
+Registering several handlers in one `configure()` call settles them together: a handler later in the call can handle a name an earlier one left without a handler, and the warning names only what is left.
 
 Either declare the whole group and delegate the rest to `styleHandlers.*`, or pick a name that isn't shared:
 

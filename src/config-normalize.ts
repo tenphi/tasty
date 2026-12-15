@@ -14,7 +14,7 @@ import {
 import { setGlobalPredefinedStates } from './states';
 import {
   normalizeHandlerDefinition,
-  registerHandler,
+  registerHandlers,
 } from './styles/predefined';
 import {
   CUSTOM_UNITS,
@@ -133,13 +133,14 @@ export function applyStyleConfig(
     }
   }
 
-  for (const [name, definition] of Object.entries(normalized.handlers)) {
-    const handler = normalizeHandlerDefinition(name, definition);
-    registerHandler(handler, {
-      key: name,
-      source: normalized.handlerSources.get(name),
-    });
-  }
+  // One batch, so a style one handler leaves unhandled and a later one takes
+  // over is not reported.
+  registerHandlers(
+    Object.entries(normalized.handlers).map(([name, definition]) => ({
+      handler: normalizeHandlerDefinition(name, definition),
+      options: { key: name, source: normalized.handlerSources.get(name) },
+    })),
+  );
 
   if (Object.keys(normalized.replaceTokens).length > 0) {
     const processedTokens: Record<string, string> = {};

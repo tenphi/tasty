@@ -6,7 +6,7 @@
  */
 
 import type { KeyframesSteps } from '../injector/types';
-import { createStyle, STYLE_HANDLER_MAP } from '../styles';
+import { getStyleHandlers } from '../styles';
 import type { CSSMap, StyleHandler, StyleValueStateMap } from '../utils/styles';
 
 /**
@@ -34,12 +34,7 @@ export function formatKeyframesSteps(steps: KeyframesSteps): {
     const seenHandlers = new Set<StyleHandler>();
 
     styleNames.forEach((styleName) => {
-      let handlers = STYLE_HANDLER_MAP[styleName];
-      if (!handlers) {
-        handlers = STYLE_HANDLER_MAP[styleName] = [createStyle(styleName)];
-      }
-
-      handlers.forEach((handler) => {
+      getStyleHandlers(styleName).forEach((handler) => {
         if (!seenHandlers.has(handler)) {
           seenHandlers.add(handler);
           handlerQueue.push(handler);

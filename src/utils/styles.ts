@@ -56,7 +56,7 @@ export type ResolvedStyleValue = StyleValue<string>;
 
 /**
  * The dependency map a handler receives — one resolved value per style name in
- * its `__lookupStyles`.
+ * its `__lookupStyles`, the names it handles and the names it reads.
  */
 export type StyleHandlerProps<TDeps extends string = string> = Partial<
   Record<TDeps, ResolvedStyleValue>
@@ -82,7 +82,18 @@ export type RawStyleHandler<TProps extends object = StyleHandlerProps> = (
 
 export type StyleHandler<TProps extends object = StyleHandlerProps> =
   RawStyleHandler<TProps> & {
+    /**
+     * Every style name the handler receives. It runs when any of them is
+     * present in a styles object.
+     */
     __lookupStyles: string[];
+    /**
+     * The names in `__lookupStyles` it only reads to decide its output, such as
+     * `gap` reading `display`. Another handler handles them, and replacing that
+     * handler leaves this one in place. The other names are the ones it handles:
+     * each style name has one handler.
+     */
+    __readStyles?: string[];
   };
 
 /**
@@ -101,21 +112,34 @@ export type AnyStyleHandler = ((
   props: any,
 ) => StyleHandlerResult) & {
   __lookupStyles: string[];
+  __readStyles?: string[];
 };
 
 /**
  * Handler definition forms for configure() and plugins.
- * - Function only: lookup styles inferred from key name
+ * - Function only: handles its key name
  * - Single property tuple: ['styleName', handler]
  * - Multi-property tuple: [['style1', 'style2'], handler]
+ * - Either tuple with options: [names, handler, { reads: ['display'] }] also
+ *   receives the `reads` names without handling them
  *
- * Use {@link defineHandler} to have the dependency names inferred into the
- * handler's parameter type instead of annotating it by hand.
+ * Use {@link defineHandler} to have the names inferred into the handler's
+ * parameter type instead of annotating it by hand.
  */
 export type StyleHandlerDefinition<TDeps extends string = string> =
   | RawStyleHandler<StyleHandlerProps<TDeps>>
-  | [TDeps, RawStyleHandler<StyleHandlerProps<TDeps>>]
-  | [readonly TDeps[], RawStyleHandler<StyleHandlerProps<TDeps>>];
+  | [
+      TDeps | readonly TDeps[],
+      RawStyleHandler<StyleHandlerProps<TDeps>>,
+      {
+        /**
+         * Style names the handler reads without handling them: another
+         * handler emits them, and replacing that handler leaves this one in
+         * place.
+         */
+        reads?: readonly TDeps[];
+      }?,
+    ];
 
 export interface ParsedColor {
   color?: string;

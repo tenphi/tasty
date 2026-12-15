@@ -19,6 +19,7 @@ import { flowStyle } from './flow';
 import { outlineStyle } from './outline';
 import { placementStyle } from './placement';
 import { presetStyle } from './preset';
+import { scrollbarStyle } from './scrollbar';
 import { transitionStyle } from './transition';
 import { STYLE_HANDLER_MAP } from './index';
 
@@ -91,13 +92,14 @@ describe('custom property references in handler output', () => {
     expect(
       displayStyle({
         display: '$my-display',
-        overflow: '$my-overflow',
         whiteSpace: '$my-white-space',
       }),
     ).toEqual({
       display: 'var(--my-display)',
-      overflow: 'var(--my-overflow)',
       'white-space': 'var(--my-white-space)',
+    });
+    expect(scrollbarStyle({ overflow: '$my-overflow' })).toEqual({
+      overflow: 'var(--my-overflow)',
     });
 
     // `textOverflow` emits `white-space` itself, a second path to the same
@@ -105,7 +107,6 @@ describe('custom property references in handler output', () => {
     expect(
       displayStyle({ textOverflow: 'ellipsis', whiteSpace: '$my-white-space' }),
     ).toEqual({
-      overflow: 'hidden',
       'text-overflow': 'ellipsis',
       'white-space': 'var(--my-white-space)',
     });

@@ -68,13 +68,12 @@ overscrollBehaviorBlock: {
 
 ### `display`
 
-Standard CSS display values. Handled together with `hide`, `textOverflow`, `overflow`, and `whiteSpace` for priority resolution.
+Standard CSS display values. Handled together with `hide`, `textOverflow`, and `whiteSpace` for priority resolution. `overflow` belongs to [`scrollbar`](#scrollbar).
 
 | Prop         | Values                    | Notes                                                                      |
 | ------------ | ------------------------- | -------------------------------------------------------------------------- |
 | `display`    | Any CSS display value     | Overridden by `hide` or multi-line `textOverflow`                          |
 | `hide`       | `true` / `false`          | Shortcut for `display: none`. Highest priority                             |
-| `overflow`   | Any CSS overflow value    | Overridden when `textOverflow` sets `hidden`                               |
 | `whiteSpace` | Any CSS white-space value | Explicit value wins over the `nowrap` / `initial` that `textOverflow` sets |
 
 ### `textOverflow`
@@ -91,7 +90,7 @@ Text truncation with optional multi-line clamping.
 | `"clip / 2"`     | Multi-line clip (2 lines), sets `overflow: hidden` and `white-space: initial`                |
 | `"initial"`      | Reset text-overflow to initial                                                               |
 
-Explicit `whiteSpace` overrides the default white-space set by `textOverflow`.
+Explicit `whiteSpace` overrides the default white-space set by `textOverflow`. The `overflow: hidden` comes from the [`scrollbar`](#scrollbar) handler, which reads `textOverflow`, and wins over `overflow` and `scrollbar: 'always'`.
 
 ### `flow`
 
@@ -715,6 +714,8 @@ Scrollbar styling using CSS standard properties (`scrollbar-width`, `scrollbar-c
 | `stable`     | Reserve space for scrollbar (`scrollbar-gutter: stable`)                   |
 | `both-edges` | Reserve space on both sides (`scrollbar-gutter: stable both-edges`)        |
 | `always`     | Force scrollbars visible (`overflow: scroll` + `scrollbar-gutter: stable`) |
+
+**Overflow:** `overflow` is handled together with `scrollbar`, so one handler writes it. Truncating `textOverflow` (`ellipsis`, `clip`, with or without lines) sets `hidden`; otherwise `overflow` applies as written; otherwise `always` sets `scroll`. `always` reserves the gutter only when the result is `scroll` or `auto`.
 
 **Colors:** Up to 2 color values for thumb and track (optional), applied via `scrollbar-color`.
 

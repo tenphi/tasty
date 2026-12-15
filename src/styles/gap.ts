@@ -68,3 +68,5 @@ export function gapStyle({
 }
 
 gapStyle.__lookupStyles = ['display', 'flow', 'gap'];
+// It picks its CSS from `display` and `flow`, which other handlers emit.
+gapStyle.__readStyles = ['display', 'flow'];

@@ -1,16 +1,29 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { makeEmptyDetails } from '../parser/types';
-import { parseStyle } from '../utils/styles';
+import { parseStyle, resolveCustomProperties } from '../utils/styles';
+import type { CSSMap } from '../utils/styles';
 import { warn } from '../utils/warnings';
+
+import { textOverflowTruncates } from './display';
 
 interface ScrollbarStyleProps {
   scrollbar?: string | boolean;
   overflow?: string;
+  textOverflow?: string | boolean;
 }
 
 /**
- * Standard CSS scrollbar styling via `scrollbar-width`, `scrollbar-color`,
- * and `scrollbar-gutter`.
+ * Handles `overflow` and `scrollbar`: one handler, because both write the
+ * `overflow` property, and it is the only one that does.
+ *
+ * `overflow` is, by priority:
+ * 1. `hidden` when `textOverflow` truncates, which it needs (the display
+ *    handler writes the rest of the truncation and doesn't own `overflow`)
+ * 2. the `overflow` value
+ * 3. `scroll` for `scrollbar: always`
+ *
+ * The scrollbar itself is standard CSS scrollbar styling via
+ * `scrollbar-width`, `scrollbar-color`, and `scrollbar-gutter`.
  *
  * Width values: `thin` (default), `auto`, `none`
  * Modifiers: `stable`, `both-edges`, `always`
@@ -21,9 +34,40 @@ interface ScrollbarStyleProps {
 export function scrollbarStyle({
   scrollbar,
   overflow,
-}: ScrollbarStyleProps): Record<string, string> | null {
-  if (!scrollbar) return null;
+  textOverflow,
+}: ScrollbarStyleProps): CSSMap | CSSMap[] | null {
+  const effectiveOverflow = textOverflowTruncates(textOverflow)
+    ? 'hidden'
+    : overflow
+      ? resolveCustomProperties(overflow)
+      : undefined;
 
+  if (!scrollbar) {
+    return effectiveOverflow ? { overflow: effectiveOverflow } : null;
+  }
+
+  const { overflow: scrollOverflow, ...scrollbarCss } = scrollbarDeclarations(
+    scrollbar,
+    effectiveOverflow,
+  );
+  const overflowValue = scrollOverflow ?? effectiveOverflow;
+
+  // Two maps, so each merges across states on its own: a plain `scrollbar`
+  // next to an `overflow` state map stays one rule instead of repeating in
+  // each overflow state's rule.
+  return overflowValue
+    ? [{ overflow: overflowValue }, scrollbarCss]
+    : scrollbarCss;
+}
+
+/**
+ * The scrollbar's declarations. Sets `overflow` only for `always`, which needs
+ * a scrolling one: the given overflow, or `scroll`.
+ */
+function scrollbarDeclarations(
+  scrollbar: string | true,
+  overflow: string | undefined,
+): Record<string, string> {
   if (typeof scrollbar === 'string' && CSS_WIDE_KEYWORDS.has(scrollbar)) {
     return {
       'scrollbar-width': scrollbar,
@@ -90,4 +134,7 @@ export function scrollbarStyle({
   return style;
 }
 
-scrollbarStyle.__lookupStyles = ['scrollbar', 'overflow'];
+scrollbarStyle.__lookupStyles = ['scrollbar', 'overflow', 'textOverflow'];
+// The display handler handles `textOverflow`; this one reads it for the
+// `overflow: hidden` truncation needs.
+scrollbarStyle.__readStyles = ['textOverflow'];

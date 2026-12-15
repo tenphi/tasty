@@ -4,8 +4,41 @@ interface DisplayStyleProps {
   display?: string;
   hide?: boolean;
   textOverflow?: string | boolean;
-  overflow?: string;
   whiteSpace?: string;
+}
+
+/** The truncation mode a `textOverflow` value asks for, if any. */
+function textOverflowMode(
+  textOverflow: unknown,
+): { mode: 'ellipsis' | 'clip'; clampPart?: { values: string[] } } | null {
+  if (
+    textOverflow == null ||
+    typeof textOverflow === 'boolean' ||
+    textOverflow === 'initial'
+  ) {
+    return null;
+  }
+
+  const group = parseStyle(String(textOverflow)).groups[0];
+  const modePart = group?.parts[0];
+
+  if (modePart?.mods.includes('ellipsis')) {
+    return { mode: 'ellipsis', clampPart: group.parts[1] };
+  }
+  if (modePart?.mods.includes('clip')) {
+    return { mode: 'clip', clampPart: group.parts[1] };
+  }
+
+  return null;
+}
+
+/**
+ * Whether a `textOverflow` value truncates (`ellipsis` or `clip`, with or
+ * without a line clamp), and so needs `overflow: hidden`. The overflow handler
+ * (`scrollbarStyle`) reads it: it writes `overflow`, this handler doesn't.
+ */
+export function textOverflowTruncates(textOverflow: unknown): boolean {
+  return textOverflowMode(textOverflow) !== null;
 }
 
 /**
@@ -16,6 +49,8 @@ interface DisplayStyleProps {
  * - `clip` — single-line truncation with clip
  * - `clip / 2` — multi-line clip (2 lines)
  * - `true` or `initial` — reset to initial
+ *
+ * The `overflow: hidden` truncation needs comes from the overflow handler.
  */
 function applyTextOverflow(
   result: Record<string, string | number>,
@@ -28,19 +63,11 @@ function applyTextOverflow(
     return;
   }
 
-  const processed = parseStyle(String(textOverflow));
-  const group = processed.groups[0];
+  const truncation = textOverflowMode(textOverflow);
 
-  if (!group) return;
+  if (!truncation) return;
 
-  const { parts } = group;
-  const modePart = parts[0];
-  const clampPart = parts[1];
-
-  const hasEllipsis = modePart?.mods.includes('ellipsis');
-  const hasClip = modePart?.mods.includes('clip');
-
-  if (!hasEllipsis && !hasClip) return;
+  const { mode, clampPart } = truncation;
 
   let clamp = 1;
 
@@ -52,8 +79,7 @@ function applyTextOverflow(
     }
   }
 
-  result['overflow'] = 'hidden';
-  result['text-overflow'] = hasEllipsis ? 'ellipsis' : 'clip';
+  result['text-overflow'] = mode;
 
   if (clamp === 1) {
     result['white-space'] = whiteSpace || 'nowrap';
@@ -67,7 +93,10 @@ function applyTextOverflow(
 }
 
 /**
- * Handles display, hide, textOverflow, overflow, and whiteSpace styles.
+ * Handles display, hide, textOverflow, and whiteSpace styles: one handler,
+ * because they write the same CSS properties (`display`, `white-space`) with
+ * priorities between them. `overflow`, which truncation also needs, is the
+ * overflow handler's (`scrollbarStyle`): it reads `textOverflow`.
  *
  * Priority:
  * 1. `hide` takes precedence (display: none)
@@ -79,7 +108,6 @@ export function displayStyle({
   display,
   hide,
   textOverflow,
-  overflow,
   whiteSpace,
 }: DisplayStyleProps) {
   const result: Record<string, string | number> = {};
@@ -95,9 +123,6 @@ export function displayStyle({
     applyTextOverflow(result, textOverflow, whiteSpaceValue);
   }
 
-  if (overflow && !result['overflow']) {
-    result['overflow'] = resolveCustomProperties(overflow);
-  }
   if (whiteSpaceValue && !result['white-space']) {
     result['white-space'] = whiteSpaceValue;
   }
@@ -108,18 +133,9 @@ export function displayStyle({
     result['display'] = resolveCustomProperties(display);
   }
 
-  return result['text-overflow'] ||
-    result['overflow'] ||
-    result['white-space'] ||
-    result['display']
+  return result['text-overflow'] || result['white-space'] || result['display']
     ? result
     : null;
 }
 
-displayStyle.__lookupStyles = [
-  'display',
-  'hide',
-  'textOverflow',
-  'overflow',
-  'whiteSpace',
-];
+displayStyle.__lookupStyles = ['display', 'hide', 'textOverflow', 'whiteSpace'];

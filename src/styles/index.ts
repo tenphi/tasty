@@ -6,6 +6,7 @@ export { STYLE_HANDLER_MAP, styleHandlers };
 export * from './createStyle';
 export { defineHandler } from './define-handler';
 export {
+  getStyleHandlers,
   normalizeHandlerDefinition,
   registerHandler,
   resetHandlers,

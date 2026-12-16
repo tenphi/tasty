@@ -34,6 +34,7 @@ Use these instead of their raw CSS counterparts:
 | `preset`                                                            | `fontSize`, `lineHeight`, `letterSpacing`, `fontWeight`, `fontStyle`, `textTransform` |
 | `font`                                                              | `fontFamily`                                                                          |
 | `inset` (with direction modifiers)                                  | `top`, `right`, `bottom`, `left`                                                      |
+| `gap`                                                               | `rowGap`, `columnGap`                                                                 |
 | `scrollbar`                                                         | Raw scrollbar CSS properties                                                          |
 | `userSelect`                                                        | `-webkit-user-select` (the prefix is emitted for you)                                 |
 
@@ -125,7 +126,7 @@ Spacing between child elements. Adapts to layout type.
 | `true`    | Default gap (`1x`)            |
 | Number    | Converted to `px`             |
 
-For flex/grid layouts, outputs native `gap`. For block layouts, emulates gap using `margin` on children based on `flow` direction.
+For flex/grid layouts, outputs native `gap`. For block layouts, emulates gap using `margin` on children based on `flow` direction: the row gap spaces a column (`margin-bottom`), the column gap spaces a row (`margin-right`), and a wrapping flow uses both.
 
 ### `padding`
 

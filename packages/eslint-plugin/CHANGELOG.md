@@ -1,5 +1,11 @@
 # @tenphi/eslint-plugin-tasty
 
+## 1.25.0
+
+### Minor Changes
+
+- [#203](https://github.com/tenphi/eslint-plugin-tasty/pull/203) [`50f87c8`](https://github.com/tenphi/eslint-plugin-tasty/commit/50f87c8f1789bd2590517f98b6e00a6ed535f0c9) Thanks [@tenphi](https://github.com/tenphi)! - `tasty/prefer-shorthand-property` reports `rowGap` and `columnGap` in favor of `gap: '{row} {column}'`, without a fix. `columnGap` is not reported next to `columnCount`, `columnWidth` or `columns`: a multi-column layout is a block, where Tasty's `gap` spaces the children with margins instead of the columns.
+
 ## 1.24.0
 
 ### Minor Changes

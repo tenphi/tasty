@@ -34,6 +34,7 @@ Use these instead of their raw CSS counterparts:
 | `preset`                                                            | `fontSize`, `lineHeight`, `letterSpacing`, `fontWeight`, `fontStyle`, `textTransform` |
 | `font`                                                              | `fontFamily`                                                                          |
 | `inset` (with direction modifiers)                                  | `top`, `right`, `bottom`, `left`                                                      |
+| `gap`                                                               | `rowGap`, `columnGap`                                                                 |
 | `scrollbar`                                                         | Raw scrollbar CSS properties                                                          |
 | `userSelect`                                                        | `-webkit-user-select` (the prefix is emitted for you)                                 |
 
@@ -126,22 +127,6 @@ Spacing between child elements. Adapts to layout type.
 | Number    | Converted to `px`             |
 
 For flex/grid layouts, outputs native `gap`. For block layouts, emulates gap using `margin` on children based on `flow` direction: the row gap spaces a column (`margin-bottom`), the column gap spaces a row (`margin-right`), and a wrapping flow uses both.
-
-`rowGap` and `columnGap` work too. The `gap` handler handles them, as `padding` handles `paddingTop`, and each overrides its part of `gap`:
-
-- **Flex and grid:** both parts go in one declaration, so `{ gap: '1x', columnGap: '2x' }` is `gap: 8px 16px`.
-- **Block:** the child margins of `gap` use the part the flow runs along, longhands included, so `{ gap: '1x', rowGap: '3x' }` spaces a column by `3x`. A longhand the flow doesn't use sets its own property, so `columnGap` keeps working in a multi-column layout (`columnCount`).
-- **Without `gap`**, a longhand sets its own property on any layout.
-- **Keywords:** a CSS-wide keyword or `normal`, as the whole value, always sets the property itself, since margins cannot stand in for it.
-
-The recommended way is still one `gap` with a state map, which keeps both parts in one place:
-
-```jsx
-gap: { '': '1x', '@media(w >= 640px)': '1x 2x' },
-// rather than
-gap: '1x',
-columnGap: { '': '1x', '@media(w >= 640px)': '2x' },
-```
 
 ### `padding`
 

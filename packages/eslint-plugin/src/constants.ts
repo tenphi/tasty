@@ -1422,6 +1422,12 @@ export const SHORTHAND_MAPPING: Record<
   letterSpacing: { property: 'preset', hint: "preset: '...'" },
   textTransform: { property: 'preset', hint: "preset: '...'" },
   flexGap: { property: 'gap', hint: "gap: '...'" },
+  // Tasty 3.25 reads both longhands in its `gap` handler, so next to `gap` one
+  // overrides its part, but `gap: '{row} {column}'` is the form to write. The
+  // rule skips `columnGap` in a multi-column layout: there `gap` would become
+  // margins on the children.
+  rowGap: { property: 'gap', hint: "gap: '{row} {column}'" },
+  columnGap: { property: 'gap', hint: "gap: '{row} {column}'" },
   scrollbarWidth: { property: 'scrollbar', hint: "scrollbar: '...'" },
   scrollbarColor: { property: 'scrollbar', hint: "scrollbar: '...'" },
   scrollbarGutter: { property: 'scrollbar', hint: "scrollbar: '...'" },

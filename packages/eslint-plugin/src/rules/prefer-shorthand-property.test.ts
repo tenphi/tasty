@@ -19,6 +19,9 @@ const PRESET_OVERRIDE_HINT =
 const PADDING_OVERRIDE_HINT =
   " For independent overrides, expose the part you need to change as a token with a default in the base component's 'padding', keep its other values, and set it via the 'tokens' prop.";
 
+const GAP_OVERRIDE_HINT =
+  " Replacing 'gap' can reset its other values. For independent overrides, expose the part you need to change as a token with a default in the original 'gap', keep its other values, and set it via the 'tokens' prop.";
+
 tester.run('prefer-shorthand-property', rule, {
   valid: [
     // No preset reproduces an arbitrary line height, and the preset handler
@@ -116,6 +119,22 @@ tester.run('prefer-shorthand-property', rule, {
         tasty(Button, { styles: { paddingTop: '2x' } });
       `,
       filename: OWNED_SOURCES_FIXTURE,
+    },
+    // In a multi-column layout, `columnGap` is the only way to space the
+    // columns: Tasty's `gap` on a block becomes margins on the children.
+    ...['columnCount: 3', "columnWidth: '20ch'", "columns: '2 20ch'"].map(
+      (layout) => ({
+        code: `
+        import { tasty } from '@tenphi/tasty';
+        tasty({ styles: { ${layout}, columnGap: '2x' } });
+      `,
+      }),
+    ),
+    {
+      code: `
+        import { tasty } from '@tenphi/tasty';
+        tasty({ styles: { Body: { columnCount: { '': 1, wide: 3 }, columnGap: '2x' } } });
+      `,
     },
   ],
   invalid: [
@@ -241,6 +260,83 @@ tester.run('prefer-shorthand-property', rule, {
         tasty({ styles: { lineClamp: 3 } });
       `,
       errors: [{ messageId: 'preferShorthand' }],
+    },
+    // `gap` takes both parts in one value. The longhands are reported without
+    // a fix: the two values have to be combined by hand.
+    {
+      code: `
+        import { tasty } from '@tenphi/tasty';
+        tasty({ styles: { display: 'grid', rowGap: '1x', columnGap: '2x' } });
+      `,
+      errors: ['rowGap', 'columnGap'].map((native) => ({
+        messageId: 'preferShorthand' as const,
+        data: {
+          native,
+          alternative: "gap: '{row} {column}'",
+          overrideHint: GAP_OVERRIDE_HINT,
+        },
+      })),
+    },
+    {
+      code: `
+        import { tasty } from '@tenphi/tasty';
+        tasty({ styles: { flow: 'column', gap: '1x', rowGap: { '': '1x', compact: '0' } } });
+      `,
+      errors: [{ messageId: 'preferShorthand' }],
+    },
+    // A multi-column layout keeps `columnGap`, but not `rowGap`.
+    {
+      code: `
+        import { tasty } from '@tenphi/tasty';
+        tasty({ styles: { columnCount: 3, columnGap: '2x', rowGap: '1x' } });
+      `,
+      errors: [
+        {
+          messageId: 'preferShorthand',
+          data: {
+            native: 'rowGap',
+            alternative: "gap: '{row} {column}'",
+            overrideHint: GAP_OVERRIDE_HINT,
+          },
+        },
+      ],
+    },
+    // The multi-column key has to be in the same style object.
+    {
+      code: `
+        import { tasty } from '@tenphi/tasty';
+        tasty({ styles: { columnCount: 3, Body: { columnGap: '2x' } } });
+      `,
+      errors: [
+        {
+          messageId: 'preferShorthand',
+          data: {
+            native: 'columnGap',
+            alternative: "gap: '{row} {column}'",
+            overrideHint:
+              GAP_OVERRIDE_HINT +
+              ' Declare the default on the component root so this sub-element inherits the token.',
+          },
+        },
+      ],
+    },
+    {
+      code: `
+        import { tasty } from '@tenphi/tasty';
+        tasty(Grid, { styles: { rowGap: '2x' } });
+      `,
+      errors: [
+        {
+          messageId: 'preferShorthandExtending',
+          data: {
+            native: 'rowGap',
+            alternative: "gap: '{row} {column}'",
+            property: 'gap',
+            overrideHint:
+              " For independent overrides, expose the part you need to change as a token with a default in the base component's 'gap', keep its other values, and set it via the 'tokens' prop.",
+          },
+        },
+      ],
     },
     // Extension layers merge per key, so the rename would replace the base
     // component's whole property: the fix is withheld and the report points at

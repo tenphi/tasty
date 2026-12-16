@@ -37,6 +37,7 @@ tasty({ styles: { paddingTop: '2x' } });
 | `minHeight`, `maxHeight` | `height: 'min ...'`, `height: 'max ...'` |
 | `flexDirection`, `flexWrap`, `flexFlow`, `gridAutoFlow` | `flow` |
 | `flexGap` | `gap` |
+| `rowGap`, `columnGap` | `gap: '{row} {column}'` |
 | `gridTemplateColumns`, `gridTemplateRows`, `gridTemplateAreas` | `gridColumns`, `gridRows`, `gridAreas` |
 | `top`, `right`, `bottom`, `left` | `inset: '... top'` and the other sides |
 | `outlineColor`, `outlineWidth`, `outlineStyle` | `outline` |
@@ -68,6 +69,11 @@ onto the `<axis><Category>` names and left the native spellings as plain CSS:
 `lineHeight` is reported only in an extension layer: no preset reproduces an
 arbitrary line height, and Tasty's preset handler reads `lineHeight` and lets it
 override a preset's, so a complete style keeps it as written.
+
+`columnGap` is not reported in a style object that also sets `columnCount`,
+`columnWidth` or `columns`. A multi-column layout is a block, and on a block
+Tasty's `gap` spaces the children with margins, so `columnGap` is the only way
+to space the columns.
 
 Logical corners (`borderStartStartRadius` and the like) are left out on purpose:
 `radius` sets physical corners, so pointing a logical corner at it would be wrong.

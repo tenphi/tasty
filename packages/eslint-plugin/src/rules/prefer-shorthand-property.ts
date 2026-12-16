@@ -15,6 +15,25 @@ const CSS_WIDE_KEYWORDS = new Set([
   'revert-layer',
 ]);
 
+/** The keys that make a style object a multi-column layout. */
+const MULTI_COLUMN_KEYS = new Set(['columnCount', 'columnWidth', 'columns']);
+
+/**
+ * Tasty's `gap` lays out a block's children with margins, and a multi-column
+ * layout is a block. There `columnGap` is the only way to set the space
+ * between the columns, so it is not reported.
+ */
+function isMultiColumn(prop: TSESTree.Property): boolean {
+  const object = prop.parent;
+  if (object?.type !== 'ObjectExpression') return false;
+
+  return object.properties.some((sibling) => {
+    if (sibling.type !== 'Property' || sibling.computed) return false;
+    const name = getKeyName(sibling.key);
+    return name !== null && MULTI_COLUMN_KEYS.has(name);
+  });
+}
+
 /**
  * `font` resolves to `<value>, var(--font-sans, var(--font-sans-fallback))`,
  * so it cannot express a CSS-wide keyword — `font: 'inherit'` emits
@@ -28,6 +47,7 @@ const CSS_WIDE_KEYWORDS = new Set([
 function shorthandMapping(key: string, prop: TSESTree.Property) {
   const mapping = SHORTHAND_MAPPING[key];
   if (!mapping) return null;
+  if (key === 'columnGap' && isMultiColumn(prop)) return null;
   if (key !== 'fontFamily') return mapping;
 
   const value = getStringValue(prop.value)?.trim().toLowerCase();

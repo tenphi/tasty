@@ -1,5 +1,13 @@
 # @tenphi/tasty
 
+## 3.26.0
+
+### Minor Changes
+
+- [#541](https://github.com/tenphi/tasty/pull/541) [`bd073a0`](https://github.com/tenphi/tasty/commit/bd073a07814b72ce5f7ff116d8a2527bf153a5c4) Thanks [@tenphi](https://github.com/tenphi)! - Use `@parent(Group)` to match an ancestor with `data-element="Group"`, or `@parent(Group, >)` for the direct parent. Bare capitalized names inside `@parent()` now match element names. To keep matching `[data-group]`, use `@parent(group)` or `@parent([data-group])`.
+
+  Selectors now preserve capitalized words and commas in quoted values. A selector such as `:has(> Control-Group)` matches the entire hyphenated `data-element` value.
+
 ## 3.25.0
 
 ### Minor Changes

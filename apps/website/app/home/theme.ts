@@ -170,7 +170,7 @@ export const homePresets = {
   ),
   'home-menu': type('clamp(16px, 1.95vw, 21px)', '600'),
   'home-nav': type('clamp(13px, 1.58vw, 16px)', '600'),
-  'home-logo': type('clamp(25px, 3.55vw, 38px)', '800', '1', '-0.055em'),
+  'home-logo': type('clamp(25px, 3.55vw, 38px)', '800', '1', '-0.015em'),
   'home-deck': type(
     {
       '': 'clamp(16px, min(1.98vw, 2.72vh), 23px)',

@@ -221,6 +221,21 @@ const PlaygroundLink = tasty({
   },
 });
 
+const Install = tasty(InlineCode, {
+  styles: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '0.7em',
+    padding: '0.65em 1em',
+    border: '#ink',
+    radius: '1r',
+    fill: '#paper',
+    Prompt: { color: '#paint', userSelect: 'none' },
+    Command: { userSelect: 'all' },
+  },
+  elements: { Prompt: 'span', Command: 'span' },
+});
+
 export function CallToAction() {
   return (
     <Closing>
@@ -233,7 +248,10 @@ export function CallToAction() {
         <GetStarted />
         <PlaygroundLink href="/playground">Open playground ↗</PlaygroundLink>
       </Actions>
-      <InlineCode>pnpm add @tenphi/tasty</InlineCode>
+      <Install>
+        <Install.Prompt aria-hidden="true">$</Install.Prompt>
+        <Install.Command>pnpm add @tenphi/tasty</Install.Command>
+      </Install>
     </Closing>
   );
 }

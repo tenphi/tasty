@@ -99,10 +99,10 @@ const Reply = tasty({
 });
 
 export const edits = {
-  blue: { fill: { hovered: '#blue' } },
-  mint: { fill: { hovered: '#mint' } },
-  plum: { fill: { hovered: '#plum' } },
-  pink: { fill: { hovered: '#pink' } },
+  blue: { fill: { hovered: '#blue.12' } },
+  mint: { fill: { hovered: '#mint.12' } },
+  plum: { fill: { hovered: '#plum.12' } },
+  pink: { fill: { hovered: '#pink.12' } },
 };
 export type Accent = keyof typeof edits;
 

@@ -15,16 +15,16 @@ const Field = tasty({
     border: '#ink',
     color: {
       '': '#ink',
-      'hovered | invalid | focus-within': '#knockout',
+      'invalid | focus-within': '#knockout',
       disabled: '#ink',
     },
     radius: '0.55em',
     preset: 'home-field',
     outline: {
       '': 'none',
+      'focus-within': '1ow #focus / 0.5x',
       ':has([data-element="Trigger"][data-focus-visible])': '1ow #ink / 0.5x',
     },
-    shadow: { '': 'none', 'result=focus-within': '0 0 0 1ow #focus.32' },
     opacity: { '': 1, disabled: 0.75 },
     Trigger: {
       display: 'flex',

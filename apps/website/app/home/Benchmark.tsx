@@ -85,8 +85,7 @@ export default function Benchmark() {
       <Method>
         <Method.Note>
           Preliminary results from Tasty’s author, December 2026. One component,
-          two models, 30 runs. Tasty generated the most uncompressed component
-          CSS in this test.
+          two models, 30 runs.
         </Method.Note>
         <ResultsLink href="https://github.com/tenphi/styling-engine-benchmark/blob/main/RESULTS.md">
           Read the full results ↗

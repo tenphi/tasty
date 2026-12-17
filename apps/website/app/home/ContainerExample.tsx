@@ -100,7 +100,7 @@ const Layout = tasty({
     alignItems: 'center',
     preset: 'home-name',
     Field: {
-      width: { '': '100%', '@(w >= 480px)': '40x' },
+      width: { '': '(100% - 2x)', '@(w >= 480px)': '40x' },
       flexShrink: 0,
       radius: '4em',
       border: '#paint',
@@ -215,7 +215,7 @@ export default function ContainerExample() {
       <Preview width={width} />
       <Readout>
         <span aria-live="polite">
-          {fixed ? '40x field (320px)' : 'Full-width field'} ·{' '}
+          {fixed ? '40x field (320px)' : '1x inset per side'} ·{' '}
           {roomy ? 'Label beside' : 'Label above'}
         </span>
         <Link href="https://github.com/tenphi/styling-engine-benchmark/blob/main/spec/TASK-2.md">
@@ -249,7 +249,7 @@ export default function ContainerExample() {
             <Line>{'Field: { width: {'}</Line>
             <Line mods={{ active: !fixed }}>
               {"  '': "}
-              <Line.Value>'100%'</Line.Value>,
+              <Line.Value>'(100% - 2x)'</Line.Value>,
             </Line>
             <Line mods={{ active: fixed }}>
               {"  '@(w >= 480px)': "}

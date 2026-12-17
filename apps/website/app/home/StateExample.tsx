@@ -24,7 +24,7 @@ import {
 
 const fill = {
   '': '#field',
-  hovered: '#strong',
+  hovered: '#ink.08',
   'focus-within': '#focus',
   invalid: '#danger',
   disabled: '#panel',
@@ -126,8 +126,8 @@ const views = [
 
 const Tabs = tasty(Row, {
   styles: {
-    gap: '2em',
-    padding: '0 1.3em',
+    gap: '0.5em',
+    padding: '0 0.55em',
     border: '#line bottom',
     fill: '#panel',
   },
@@ -136,10 +136,10 @@ const Tabs = tasty(Row, {
 const Tab = tasty(Button, {
   styles: {
     preset: 'home-link',
-    padding: '0.85em 0',
+    padding: '0.85em 0.75em',
     radius: 0,
-    fill: '#clear',
-    textDecoration: { '': 'none', hovered: 'underline' },
+    fill: { '': '#clear', hovered: '#paint.08' },
+    textDecoration: 'none',
     color: {
       '': '#secondary',
       selected: '#ink',
@@ -234,8 +234,7 @@ function orderField(accent: Accent) {
 }
 
 function MatchingRules({ accent, winners, className }: InspectorProps) {
-  const hover = edits[accent].fill.hovered;
-  // Format the actual generated fill rules. Each branch uses a distinct token.
+  // Match by token so the hover rule also works inside color-mix().
   const rules = renderStyles(orderField(accent), `.${className}`, {
     doubleSelector: true,
   });
@@ -245,7 +244,7 @@ function MatchingRules({ accent, winners, className }: InspectorProps) {
         Matching selectors <Caption.Description>CSS</Caption.Description>
       </Caption>
       {[...new Set(winners)].map((state) => {
-        const token = (state === 'hovered' ? hover : fill[state]).slice(1);
+        const token = state === 'hovered' ? accent : fill[state].slice(1);
         const rule = rules.find((rule) =>
           rule.declarations.includes(`var(--${token}-color)`),
         );
@@ -324,7 +323,7 @@ export default function StateExample({ accent, onAccent }: BriefProps) {
                 )}
                 id={id}
                 className={className}
-                mods={{ ...mods, result }}
+                mods={mods}
                 description={`${id}-note`}
                 value={value}
                 onChange={(next) =>

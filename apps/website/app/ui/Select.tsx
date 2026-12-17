@@ -38,7 +38,12 @@ const Popover = tasty({
     whiteSpace: 'normal',
     List: { display: 'grid', gap: '0.25x', outline: 'none' },
     Close: {
+      // Keep the screen reader control inside the list's scroll bounds.
       position: 'absolute',
+      inset: '0 top left',
+      appearance: 'none',
+      padding: 0,
+      border: 0,
       width: '0.125x',
       height: '0.125x',
       overflow: 'hidden',

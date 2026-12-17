@@ -1,16 +1,10 @@
 'use client';
 
-import {
-  useState,
-  useEffect,
-  useCallback,
-  useRef,
-  useSyncExternalStore,
-} from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { tasty, useKeyframes } from '@tenphi/tasty';
 import type { WebContainer } from '@webcontainer/api';
 import { useToggleButton } from '@uniaria/react/toggle-button';
-import { useMove } from '@react-aria/interactions';
+import { useButton } from '@uniaria/react/button';
 import {
   IconRefresh,
   IconLink,
@@ -19,6 +13,7 @@ import {
   IconToggleLeft,
   IconToggleRight,
 } from '@tabler/icons-react';
+import Workspace from './Workspace';
 import CodeEditor from './CodeEditor';
 import type { CodeEditorHandle } from './CodeEditor';
 import OutputPanel from './OutputPanel';
@@ -29,7 +24,6 @@ import {
   HeaderLabel,
   MobilePanelSelect,
   PreviewFrame,
-  OutputSection,
   Toolbar,
   ToolbarSpacer,
   ToolbarButton,
@@ -76,53 +70,6 @@ const PHASE_LABELS: Record<BootPhase, string> = {
   error: 'Something went wrong.',
 };
 
-function useLocalStorage<T>(
-  key: string,
-  defaultValue: T,
-): [T, (value: T | ((prev: T) => T)) => void] {
-  const subscribe = useCallback(
-    (onStoreChange: () => void) => {
-      const handler = (e: StorageEvent) => {
-        if (e.key === key) onStoreChange();
-      };
-      window.addEventListener('storage', handler);
-      return () => window.removeEventListener('storage', handler);
-    },
-    [key],
-  );
-
-  const getSnapshot = useCallback(() => {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  }, [key]);
-
-  const raw = useSyncExternalStore(subscribe, getSnapshot, () => null);
-  const value: T = raw !== null ? (JSON.parse(raw) as T) : defaultValue;
-
-  const setValue = useCallback(
-    (next: T | ((prev: T) => T)) => {
-      const current =
-        localStorage.getItem(key) !== null
-          ? (JSON.parse(localStorage.getItem(key)!) as T)
-          : defaultValue;
-      const resolved = next instanceof Function ? next(current) : next;
-      localStorage.setItem(key, JSON.stringify(resolved));
-      window.dispatchEvent(
-        new StorageEvent('storage', {
-          key,
-          newValue: JSON.stringify(resolved),
-        }),
-      );
-    },
-    [key, defaultValue],
-  );
-
-  return [value, setValue];
-}
-
 const PlaygroundWrap = tasty({
   styles: {
     display: 'flex',
@@ -132,86 +79,35 @@ const PlaygroundWrap = tasty({
   },
 });
 
-const PlaygroundGrid = tasty({
+const OutputToggleButton = tasty(ToolbarButton, {
   styles: {
-    display: 'grid',
-    gridColumns: {
-      '': '($left-col, 50%) minmax(0, 1fr)',
-      '@mobile': '1fr',
-    },
-    gridRows: {
-      '': '($top-row, 70%) minmax(0, 1fr)',
-      outputHidden: '1fr',
-      'outputHidden & @mobile': '1fr 1fr',
-    },
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 0,
-    height: 'min 0',
-    overflow: 'hidden',
-    position: 'relative',
-  },
-});
-
-const OutputPanelsWrapper = tasty({
-  styles: {
-    display: 'contents',
-    hide: {
-      '': false,
-      hidden: true,
-      'hidden & @mobile': false,
-    },
-  },
-});
-
-const OutputToggleButton = tasty({
-  as: 'button',
-  styles: {
-    display: 'inline-flex',
-    hide: {
-      '': false,
-      '@mobile': true,
-    },
-    placeItems: 'center',
-    placeContent: 'center',
-    gap: '0.5x',
-    padding: '0.5x 1.5x',
+    hide: { '': false, '@mobile': true },
     fill: {
       '': '#clear',
-      'hovered | selected': '#surface-3',
+      hovered: '#surface-3',
+      selected: '#accent-text.10',
+      'selected & hovered': '#accent-text.15',
     },
-    color: {
-      '': '#text-soft',
-      'hovered | selected': '#text',
-    },
-    border: 'none',
-    cursor: 'pointer',
-    radius: '$button-radius',
-    transition: 'theme',
-    preset: 'label',
-    flexShrink: 0,
-    whiteSpace: 'nowrap',
+    color: { '': '#text-soft', hovered: '#text', selected: '#accent-text-3' },
   },
 });
 
-const ReloadButton = tasty({
-  as: 'button',
-  styles: {
-    display: 'inline-flex',
-    placeItems: 'center',
-    placeContent: 'center',
-    padding: '0.5x',
-    fill: '#clear',
-    color: {
-      '': '#text-soft',
-      ':hover': '#text',
-    },
-    border: 'none',
-    cursor: 'pointer',
-    radius: '0.5r',
-    transition: 'theme',
-  },
+const ReloadButton = tasty(ToolbarButton, {
+  styles: { padding: '0.5x 1x', alignSelf: 'center' },
 });
+
+function Reload({ onPress }: { onPress: () => void }) {
+  const { parts } = useButton({ onPress });
+  return (
+    <ReloadButton
+      {...parts.root}
+      aria-label="Reload preview"
+      title="Reload preview"
+    >
+      <IconRefresh size={16} />
+    </ReloadButton>
+  );
+}
 
 const Overlay = tasty({
   styles: {
@@ -256,7 +152,7 @@ const ErrorText = tasty({
   as: 'p',
   styles: {
     preset: 't3',
-    color: '#coral-accent-text',
+    color: '#coral-accent-text-2',
     margin: 0,
     textAlign: 'center',
     textWrap: 'balance',
@@ -288,92 +184,6 @@ const WarmingSpinner = tasty(Spinner, {
     width: '1.5x',
     height: '1.5x',
     '$border-width': '2px',
-  },
-});
-
-// Keep the first movement over the preview iframe in the same document.
-function captureDrag(event: React.PointerEvent<HTMLDivElement>) {
-  event.currentTarget.setPointerCapture(event.pointerId);
-}
-
-const ResizeHandle = tasty({
-  styles: {
-    position: 'absolute',
-    inset: '0 top bottom, ($left-col, 50%) left',
-    width: '1.125x',
-    margin: '-0.5x left',
-    cursor: 'col-resize',
-    touchAction: 'none',
-    zIndex: 20,
-    display: 'flex',
-    hide: {
-      '': false,
-      '@mobile': true,
-    },
-    placeItems: 'center',
-    placeContent: 'center',
-    Indicator: {
-      width: {
-        '': '1bw',
-        'dragging | :hover': '0.375x',
-      },
-      height: '100%',
-      fill: {
-        '': '#border',
-        'dragging | :hover': '#accent-text',
-      },
-      $transition: { '': '0.15s', '@reduce-motion': '0s' },
-      transition: 'fill, width',
-      radius: 'round',
-    },
-  },
-  elements: {
-    Indicator: 'div',
-  },
-});
-
-const DragOverlay = tasty({
-  styles: {
-    position: 'absolute',
-    inset: 0,
-    zIndex: 15,
-    cursor: { '': 'col-resize', vertical: 'row-resize' },
-  },
-});
-
-const VerticalResizeHandle = tasty({
-  styles: {
-    position: 'absolute',
-    inset: '0 left right, ($top-row, 70%) top',
-    height: '1.125x',
-    margin: '-0.5x top',
-    cursor: 'row-resize',
-    touchAction: 'none',
-    zIndex: 20,
-    display: 'flex',
-    hide: {
-      '': false,
-      '@mobile': true,
-    },
-    placeItems: 'center',
-    placeContent: 'center',
-    Indicator: {
-      height: {
-        '': '1bw',
-        'dragging | :hover': '0.375x',
-      },
-      width: '100%',
-      fill: {
-        '': '#border',
-        'dragging | :hover': '#accent-text',
-      },
-      $transition: { '': '0.15s', '@reduce-motion': '0s' },
-      transition: 'fill, height',
-      radius: 'round',
-    },
-  },
-  elements: {
-    Indicator: 'div',
   },
 });
 
@@ -435,51 +245,13 @@ export default function PlaygroundClient() {
   const editorRef = useRef<CodeEditorHandle>(null);
   const wcRef = useRef<WebContainer | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
   const bootStartedRef = useRef(false);
   const teardownRef = useRef(false);
   const previewModeRef = useRef(previewMode);
   useEffect(() => {
     previewModeRef.current = previewMode;
   }, [previewMode]);
-  const [leftWidth, setLeftWidth] = useLocalStorage('playground:leftWidth', 50);
-  const [isHDragging, setIsHDragging] = useState(false);
-  const [topHeight, setTopHeight] = useLocalStorage('playground:topHeight', 70);
-  const [isVDragging, setIsVDragging] = useState(false);
-
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  const { moveProps: hMoveProps } = useMove({
-    onMoveStart() {
-      setIsHDragging(true);
-    },
-    onMove(e) {
-      const grid = gridRef.current;
-      if (!grid) return;
-      const gridWidth = grid.getBoundingClientRect().width;
-      const deltaPercent = (e.deltaX / gridWidth) * 100;
-      setLeftWidth((prev) => Math.min(80, Math.max(20, prev + deltaPercent)));
-    },
-    onMoveEnd() {
-      setIsHDragging(false);
-    },
-  });
-
-  const { moveProps: vMoveProps } = useMove({
-    onMoveStart() {
-      setIsVDragging(true);
-    },
-    onMove(e) {
-      const grid = gridRef.current;
-      if (!grid) return;
-      const gridHeight = grid.getBoundingClientRect().height;
-      const deltaPercent = (e.deltaY / gridHeight) * 100;
-      setTopHeight((prev) => Math.min(80, Math.max(20, prev + deltaPercent)));
-    },
-    onMoveEnd() {
-      setIsVDragging(false);
-    },
-  });
 
   const updateHash = useCallback(() => {
     const example = findExample(currentSlug);
@@ -904,6 +676,9 @@ export default function PlaygroundClient() {
     setMobilePanel(value as MobilePanel);
   }, []);
 
+  const reset = useButton({ onPress: handleReset });
+  const share = useButton({ onPress: handleCopyLink });
+  const download = useButton({ onPress: handleDownload });
   const outputToggle = useToggleButton({
     isSelected: showOutput,
     onSelectedChange: setShowOutput,
@@ -920,68 +695,51 @@ export default function PlaygroundClient() {
         <ModifiedBadge mods={{ visible: isModified }}>(modified)</ModifiedBadge>
         {isModified && (
           <ToolbarButton
-            onClick={handleReset}
+            {...reset.parts.root}
             aria-label="Reset to original"
             title="Reset to original"
           >
-            <IconArrowBackUp size={14} />
+            <IconArrowBackUp size={16} />
             <ToolbarButton.Text>Reset</ToolbarButton.Text>
           </ToolbarButton>
         )}
         <ToolbarSpacer />
-        <CopiedToast mods={{ visible: showCopied }}>Copied!</CopiedToast>
+        <CopiedToast role="status" mods={{ visible: showCopied }}>
+          {showCopied ? 'Copied!' : null}
+        </CopiedToast>
         <OutputToggleButton
           {...outputToggle.parts.root}
           aria-label="Output panels"
           title={showOutput ? 'Hide output panels' : 'Show output panels'}
         >
           {showOutput ? (
-            <IconToggleRight size={14} />
+            <IconToggleRight size={16} />
           ) : (
-            <IconToggleLeft size={14} />
+            <IconToggleLeft size={16} />
           )}
           Output
         </OutputToggleButton>
         <ToolbarButton
-          onClick={handleCopyLink}
+          {...share.parts.root}
           aria-label="Copy link"
           title="Copy link to clipboard"
         >
-          <IconLink size={14} />
+          <IconLink size={16} />
           <ToolbarButton.Text>Share</ToolbarButton.Text>
         </ToolbarButton>
         <ToolbarButton
-          onClick={handleDownload}
+          {...download.parts.root}
           aria-label="Download project"
           title="Download as zip"
         >
-          <IconDownload size={14} />
+          <IconDownload size={16} />
           <ToolbarButton.Text>Download</ToolbarButton.Text>
         </ToolbarButton>
       </Toolbar>
-      <PlaygroundGrid
-        ref={gridRef}
-        tokens={{ '$left-col': `${leftWidth}%`, '$top-row': `${topHeight}%` }}
-        mods={{ outputHidden: !showOutput }}
-      >
-        {(isHDragging || isVDragging) && (
-          <DragOverlay mods={{ vertical: isVDragging }} />
-        )}
-        <ResizeHandle
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize columns"
-          aria-valuenow={Math.round(leftWidth)}
-          aria-valuemin={20}
-          aria-valuemax={80}
-          tabIndex={0}
-          mods={{ dragging: isHDragging }}
-          onPointerDownCapture={captureDrag}
-          {...hMoveProps}
-        >
-          <ResizeHandle.Indicator />
-        </ResizeHandle>
-        <Panel>
+      <Workspace
+        showOutput={showOutput}
+        previewHidden={mobilePanel !== 'preview'}
+        source={
           <CodeEditor
             ref={editorRef}
             initialCode={initialState.current.code}
@@ -989,32 +747,23 @@ export default function PlaygroundClient() {
             onCodeChange={handleCodeChange}
             onConfigChange={handleConfigChange}
           />
-        </Panel>
-
-        <OutputSection>
+        }
+        mobileToolbar={
           <PanelHeaderBar mods={{ mobile: true }}>
             <MobilePanelSelect
               value={mobilePanel}
               onChange={handleMobilePanelChange}
             />
             {mobilePanel === 'preview' && phase === 'ready' && (
-              <ReloadButton onClick={handleReload} aria-label="Reload preview">
-                <IconRefresh size={14} />
-              </ReloadButton>
+              <Reload onPress={handleReload} />
             )}
           </PanelHeaderBar>
-          <Panel mods={{ mobileHidden: mobilePanel !== 'preview' }}>
+        }
+        preview={
+          <>
             <PanelHeaderBar>
               <HeaderLabel>Preview</HeaderLabel>
-              {phase === 'ready' && (
-                <ReloadButton
-                  onClick={handleReload}
-                  aria-label="Reload preview"
-                  title="Reload preview"
-                >
-                  <IconRefresh size={14} />
-                </ReloadButton>
-              )}
+              {phase === 'ready' && <Reload onPress={handleReload} />}
             </PanelHeaderBar>
             {(previewMode === 'live' && isLoading) || phase === 'error' ? (
               <Overlay>
@@ -1041,26 +790,10 @@ export default function PlaygroundClient() {
               title="Playground preview"
               allow="cross-origin-isolated"
             />
-          </Panel>
-
-          {showOutput && (
-            <VerticalResizeHandle
-              role="separator"
-              aria-orientation="horizontal"
-              aria-label="Resize rows"
-              aria-valuenow={Math.round(topHeight)}
-              aria-valuemin={20}
-              aria-valuemax={80}
-              tabIndex={0}
-              mods={{ dragging: isVDragging }}
-              onPointerDownCapture={captureDrag}
-              {...vMoveProps}
-            >
-              <VerticalResizeHandle.Indicator />
-            </VerticalResizeHandle>
-          )}
-
-          <OutputPanelsWrapper mods={{ hidden: !showOutput }}>
+          </>
+        }
+        output={
+          <>
             <Panel mods={{ mobileHidden: mobilePanel !== 'css' }}>
               <CssOutputPanel sections={cssSections} />
             </Panel>
@@ -1072,9 +805,9 @@ export default function PlaygroundClient() {
                 language="html"
               />
             </Panel>
-          </OutputPanelsWrapper>
-        </OutputSection>
-      </PlaygroundGrid>
+          </>
+        }
+      />
     </PlaygroundWrap>
   );
 }

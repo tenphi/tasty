@@ -1,34 +1,41 @@
 import { configure } from '@tenphi/tasty';
 import { glaze } from '@tenphi/glaze';
 
-const primary = glaze(240, 75);
+const primary = glaze(271, 84);
 
 primary.colors({
-  surface: { tone: 100, saturation: 0.1 },
-  text: { base: 'surface', tone: 0, contrast: 'AAA', saturation: 0.08 },
+  surface: { hue: 90, tone: 98, saturation: 0.3 },
+  text: {
+    base: 'surface',
+    hue: 90,
+    tone: 5,
+    contrast: 'AAA',
+    saturation: 0.035,
+  },
   'text-soft': {
     base: 'surface',
-    tone: 20,
+    hue: 90,
+    tone: 31,
     contrast: ['AA', 'AAA'],
-    saturation: 0.05,
+    saturation: 0.095,
   },
   border: {
     base: 'surface',
-    tone: ['-10', '-20'],
-    saturation: 0.35,
+    hue: 90,
+    tone: ['-13', '-45'],
+    saturation: 0.12,
   },
-  'accent-surface-text': { tone: 100, mode: 'fixed' },
+  'accent-surface-text': { tone: 100, saturation: 0, mode: 'fixed' },
   'accent-surface': {
     base: 'accent-surface-text',
-    tone: '-48',
+    tone: 42,
     contrast: ['AA', 7],
     mode: 'fixed',
   },
   'accent-text': {
     base: 'surface',
-    tone: 50,
+    tone: 42,
     contrast: ['AA', 'AAA'],
-    saturation: 0.9,
   },
   shadow: { type: 'shadow', bg: 'surface', intensity: [6, 0] },
   'accent-shadow': {
@@ -39,10 +46,10 @@ primary.colors({
   },
 });
 
-const danger = primary.extend({ hue: 15 });
-const success = primary.extend({ hue: 155 });
+const danger = primary.extend({ hue: 29, saturation: 82 });
+const success = primary.extend({ hue: 163 });
 const warning = primary.extend({ hue: 70 });
-const info = primary.extend({ hue: 210 });
+const info = primary.extend({ hue: 237, saturation: 74 });
 
 export const palette = glaze.palette(
   { primary, danger, success, warning, info },

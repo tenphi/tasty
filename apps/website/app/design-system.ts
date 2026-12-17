@@ -21,7 +21,7 @@ export const tokens = {
   $transition: { '': '80ms', '@reduce-motion': '0s' },
   '$content-width': '1200px',
   '$header-height': '64px',
-  '$panel-header-height': '34px',
+  '$panel-header-height': '40px',
   '$default-font-size': '16px',
   '$default-line-height': 1.5,
   '$default-letter-spacing': '0.02em',
@@ -151,15 +151,5 @@ export const presets = {
     letterSpacing: '0.05em',
     fontWeight: '600',
     textTransform: 'uppercase',
-  },
-  // Quieter `label` for section headings and inactive tabs. `strong`
-  // promotes it to the same weight as `label`.
-  'label-soft': {
-    fontSize: '12px',
-    lineHeight: '1.5',
-    letterSpacing: '0.05em',
-    fontWeight: '500',
-    textTransform: 'uppercase',
-    boldFontWeight: '600',
   },
 };

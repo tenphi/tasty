@@ -49,7 +49,7 @@ function fileToSlugAndLabel(filename) {
   const slug = raw.replace(/^\d+-/, '');
   const label = slug
     .split('-')
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .map((w) => (w === 'faq' ? 'FAQ' : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(' ');
   return { slug, label };
 }

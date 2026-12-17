@@ -4,7 +4,6 @@ import NextLink from 'next/link';
 import { tasty } from '@tenphi/tasty';
 import { IconBrandGithub } from '@tabler/icons-react';
 import Button from '@/app/ui/Button';
-import SpecialButton from '@/app/ui/SpecialButton';
 import TastyLogo from './TastyLogo';
 import ThemeSwitcher from './ThemeSwitcher';
 import ContrastSwitcher from './ContrastSwitcher';
@@ -34,11 +33,11 @@ const HeaderElement = tasty({
       position: 'relative',
       height: '3.5x',
       width: '3.5x',
-      inset: '-0.375x top',
+      inset: '-0.125x top',
     },
     LogoText: {
       $: '>Inner>Logo>',
-      preset: 'h4 / strong',
+      preset: 'h3',
       color: '#text',
       hide: {
         '': false,
@@ -67,7 +66,7 @@ const LogoLink = tasty({
   styles: {
     display: 'inline-flex',
     placeItems: 'center',
-    gap: '1x',
+    gap: '0.5x',
     textDecoration: 'none',
     color: '#text',
     transition: 'opacity',
@@ -100,9 +99,9 @@ export default function Header() {
           >
             <IconBrandGithub size={20} />
           </Button>
-          <SpecialButton as="a" href="/docs/" size="small">
+          <Button as="a" href="/docs/" padding="1x 2x" preset="t3m">
             Docs
-          </SpecialButton>
+          </Button>
         </HeaderElement.Actions>
       </HeaderElement.Inner>
     </HeaderElement>

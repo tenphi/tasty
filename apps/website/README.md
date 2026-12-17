@@ -81,6 +81,7 @@ The check verifies the committed HarnessPM files, runs strict Tasty lint and the
 app/
   layout.tsx              # Root layout — imports SSR registry and global styles
   page.tsx                # Home page — composes all sections
+  brand.mjs               # Brand colors shared by the homepage, playground and docs
   theme.ts                # Shared Glaze color palette
   design-system.ts        # Tasty tokens and presets shared with validation
   states.ts               # Shared custom state aliases (used by both configs)
@@ -116,7 +117,7 @@ next.config.ts            # Next.js config
 
 ## How Tasty is Integrated
 
-All site styling goes through Tasty. Glaze supplies the color tokens for light, dark and high-contrast modes. `app/design-system.ts` shares tokens and presets between the runtime and `tasty.config.ts`, which the editor and ESLint use for validation. The playground’s standalone configuration lives in `app/playground/examples/default-config.ts`.
+All site styling goes through Tasty. Glaze supplies the color tokens for light, dark and high-contrast modes. `app/design-system.ts` shares tokens and presets between the runtime and `tasty.config.ts`, which the editor and ESLint use for validation. The example config in `app/playground/examples/default-config.ts` mirrors the brand colors in `app/brand.mjs` so downloaded projects can run independently.
 
 `TastyRegistry` collects styles during server rendering. After the static export, `scripts/extract-tasty-css.mjs` writes shared and page-specific stylesheets. On the client, Tasty handles component states and live token changes.
 

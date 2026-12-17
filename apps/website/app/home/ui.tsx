@@ -108,29 +108,10 @@ export const Button = tasty({
     height: { '': 'min 4.25x', '@media(pointer: coarse)': 'min 5.5x' },
     radius: '4em',
     cursor: 'pointer',
-    textDecoration: { '': 'none', ':hover': 'underline' },
-    color: { '': '#secondary', '[aria-pressed="true"]': '#paper' },
-    fill: { '': '#clear', '[aria-pressed="true"]': '#ink' },
-  },
-});
-
-export const CheckLabel = tasty(Row, {
-  as: 'label',
-  styles: {
-    preset: 'home-check',
-    cursor: 'pointer',
-    height: { '': 'min 4x', '@media(pointer: coarse)': 'min 5.5x' },
-  },
-});
-
-export const Checkbox = tasty({
-  as: 'input',
-  styles: {
-    width: '1.1em',
-    height: '1.1em',
-    margin: 0,
-    cursor: 'pointer',
-    accentColor: '#paint',
+    textDecoration: 'none',
+    color: { '': '#secondary', selected: '#paper' },
+    fill: { '': '#clear', hovered: '#paint.08', selected: '#ink' },
+    outline: { '': 'none', 'focus-visible': '1ow #ink / 0.25x' },
   },
 });
 

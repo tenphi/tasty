@@ -4,12 +4,11 @@ import { useState } from 'react';
 import { useTabs } from '@uniaria/react/tabs';
 import { renderStyles, mergeStyles, tasty, useStyles } from '@tenphi/tasty';
 import Handoff, { edits, type Accent, type BriefProps } from './Brief';
+import Checkbox from './Checkbox';
 import FlavorField, { fieldBorderWidth, type Flavor } from './FlavorField';
 import {
   Button,
   Caption,
-  CheckLabel,
-  Checkbox,
   Copy,
   Heading,
   InlineCode,
@@ -354,17 +353,15 @@ export default function StateExample({ accent, onAccent }: BriefProps) {
           aria-label="Simulate these states on both fields"
         >
           {(Object.keys(controls) as (keyof typeof controls)[]).map((key) => (
-            <CheckLabel key={key}>
-              <Checkbox
-                type="checkbox"
-                checked={flags[key]}
-                disabled={key === 'focus-within' && flags.disabled}
-                onChange={(event) =>
-                  setFlags({ ...flags, [key]: event.target.checked })
-                }
-              />
-              {controls[key]}
-            </CheckLabel>
+            <Checkbox
+              key={key}
+              label={controls[key]}
+              isSelected={flags[key]}
+              isDisabled={key === 'focus-within' && flags.disabled}
+              onSelectedChange={(checked) =>
+                setFlags((current) => ({ ...current, [key]: checked }))
+              }
+            />
           ))}
         </Tools.Options>
       </Tools>

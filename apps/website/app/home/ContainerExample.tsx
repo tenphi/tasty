@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { tasty } from '@tenphi/tasty';
+import { useSlider } from '@uniaria/react/slider';
+import { useToggleButton } from '@uniaria/react/toggle-button';
 import FlavorField, { type Flavor } from './FlavorField';
 import {
   Button,
@@ -38,24 +40,70 @@ const Controls = tasty(Row, {
     gap: 'min(1.7vw, 2.5x)',
     flow: { '': 'row', '@mobile': 'row wrap' },
     preset: 'home-name',
-    Output: { color: '#paint', preset: 'home-output' },
-    Range: {
+    Measure: { color: '#paint', preset: 'home-output' },
+    '$slider-end': '0%',
+    Track: {
+      position: 'relative',
+      display: 'flex',
+      alignItems: 'center',
       flexGrow: 1,
       flexBasis: { '': 'auto', '@mobile': '100%' },
       order: { '': 0, '@mobile': 1 },
       height: '4x',
-      margin: 0,
-      accentColor: '#paint',
+      margin: '0 1.25x',
       cursor: 'pointer',
+    },
+    Rail: { width: '100%', height: '0.625x', fill: '#line', radius: 'round' },
+    Fill: {
+      position: 'absolute',
+      height: '0.625x',
+      width: '$slider-end',
+      fill: '#paint',
+      radius: 'round',
+    },
+    Thumb: {
+      '$slider-position': '0%',
+      position: 'absolute',
+      inset: '$slider-position left',
+      transform: 'translateX(-50%)',
+      width: '2.5x',
+      height: '2.5x',
+      radius: 'round',
+      fill: '#paint',
+      '$border-width': '2px',
+      border: '#paper',
+      shadow: '0 0.25x 0 #control-shadow',
+      outline: {
+        '': 'none',
+        '@own(hovered | dragging)': '1ow #paint.3',
+        '@own(focus-visible)': '1ow #ink / 0.25x',
+      },
     },
     Buttons: { display: 'flex', gap: '0.1em' },
   },
-  elements: { Output: 'output', Range: 'input', Buttons: 'div' },
+  elements: { Measure: 'span', Rail: 'div', Buttons: 'div' },
 });
 
 const Size = tasty(Button, {
   styles: { preset: 'home-size', padding: '0.6em 0.8em' },
 });
+
+function WidthPreset({
+  size,
+  width,
+  onSelect,
+}: {
+  size: number;
+  width: number;
+  onSelect: (value: number) => void;
+}) {
+  const { parts } = useToggleButton({
+    isSelected: width === size,
+    onSelectedChange: () => onSelect(size),
+  });
+
+  return <Size {...parts.root}>{size}</Size>;
+}
 
 const Stage = tasty({
   styles: {
@@ -175,6 +223,14 @@ function Preview({ width }: { width: number }) {
 
 export default function ContainerExample() {
   const [width, setWidth] = useState(560);
+  const { parts } = useSlider({
+    minValue: 320,
+    maxValue: maxWidth,
+    value: width,
+    onValueChange: (next) => {
+      if (typeof next === 'number') setWidth(next);
+    },
+  });
   const fixed = width >= 480;
   const roomy = width >= 640;
 
@@ -186,29 +242,31 @@ export default function ContainerExample() {
         Move the same field from a sidebar to a full page. Its container decides
         when the label moves and how wide the field gets.
       </Intro>
-      <Controls>
-        <label htmlFor="demo-width">Container</label>
-        <Controls.Output htmlFor="demo-width">{width}px</Controls.Output>
-        <Controls.Range
-          type="range"
-          min={320}
-          max={maxWidth}
-          step={1}
-          id="demo-width"
-          value={width}
-          aria-valuetext={`${width} pixels`}
-          onChange={(event) => setWidth(event.target.valueAsNumber)}
-        />
+      <Controls {...parts.root}>
+        <span {...parts.label}>Container</span>
+        <Controls.Measure>
+          <output {...parts.output} />
+          px
+        </Controls.Measure>
+        <div {...parts.track}>
+          <Controls.Rail />
+          <div {...parts.fill} />
+          <div {...parts.thumb}>
+            <input
+              {...parts.input}
+              id="demo-width"
+              aria-description="Width in pixels"
+            />
+          </div>
+        </div>
         <Controls.Buttons role="group" aria-label="Widths from the benchmark">
           {[400, 560, 720].map((size) => (
-            <Size
-              type="button"
+            <WidthPreset
               key={size}
-              aria-pressed={width === size}
-              onClick={() => setWidth(size)}
-            >
-              {size}
-            </Size>
+              size={size}
+              width={width}
+              onSelect={setWidth}
+            />
           ))}
         </Controls.Buttons>
       </Controls>

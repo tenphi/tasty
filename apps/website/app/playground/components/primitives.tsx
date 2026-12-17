@@ -17,24 +17,11 @@ export const Panel = tasty({
     flow: 'column',
     overflow: 'hidden',
     position: 'relative',
-    border: '#border right bottom',
+    containerType: 'inline-size',
+    border: { '': 0, '@mobile': '#border bottom' },
     fill: '#surface',
-    flexGrow: {
-      '': 0,
-      '@mobile': 1,
-    },
-    flexShrink: {
-      '': 0,
-      '@mobile': 1,
-    },
-    flexBasis: {
-      '': 'auto',
-      '@mobile': 0,
-    },
-    height: {
-      '': 'min auto',
-      '@mobile': 'min 0',
-    },
+    width: 'min 0',
+    height: 'min 0',
   },
 });
 
@@ -85,25 +72,20 @@ const Tab = tasty({
   styles: {
     display: 'flex',
     placeItems: 'center',
-    padding: '0 2x',
-    fill: {
-      '': '#clear',
-      selected: '#surface-3',
-    },
+    padding: { '': '0 2x', '@tablet': '0 1.25x' },
+    fill: { '': '#clear', hovered: '#surface-3', selected: '#surface' },
     color: {
       '': '#text-soft',
-      selected: '#text',
+      hovered: '#text',
+      selected: '#accent-text',
     },
     cursor: 'pointer',
-    preset: {
-      '': 'label-soft',
-      selected: 'label-soft / strong',
-    },
-    font: 'monospace',
+    preset: 't3m',
+    textDecoration: 'none',
     '$border-width': '2px',
     border: {
       '': '#clear bottom',
-      selected: '#accent-surface bottom',
+      selected: '#accent-text bottom',
     },
     outline: { '': 'none', 'focus-visible': '1ow #accent-text / -1ow' },
     transition: 'theme',
@@ -122,6 +104,7 @@ export const EditorWrap = tasty({
 
 const PanelLabel = tasty(HeaderLabel, {
   styles: {
+    hide: { '': false, '@mobile | @(w < 400px)': true },
     padding: '0 2x',
     border: '#border right',
     flexGrow: 0,
@@ -184,19 +167,27 @@ const SelectWrap = tasty({
     placeItems: 'center',
     flexGrow: { '': 0, panel: 1 },
     width: 'min 0',
-    Value: { textOverflow: 'ellipsis' },
+    Value: {
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+    },
     Trigger: {
       display: 'inline-flex',
       alignItems: 'center',
-      height: '100%',
+      height: { '': '4.5x', panel: '100%' },
       width: '100%',
-      padding: { '': '0.5x 3x 0.5x 1.5x', panel: '0 3x 0 1.5x' },
+      padding: '0 4x 0 1.5x',
       font: true,
-      preset: 'label',
-      radius: { '': '0.5r', panel: 0 },
-      border: 'none',
-      fill: { '': '#clear', '@own(hovered)': '#surface-3' },
-      color: { '': '#text', panel: '#text-soft' },
+      preset: 't3m',
+      radius: { '': '1r', panel: 0 },
+      border: { '': '#border', '@own(open)': '#accent-text', panel: 'none' },
+      fill: {
+        '': '#surface-2',
+        panel: '#clear',
+        '@own(hovered)': '#surface-3',
+      },
+      color: '#text',
       cursor: 'pointer',
       outline: { '': 'none', '@own(focus-visible)': '1ow #accent-text / -1ow' },
     },
@@ -237,7 +228,7 @@ export function MobilePanelSelect(props: PickerProps) {
         playground
       />
       <SelectChevron aria-hidden>
-        <IconChevronDown size={12} />
+        <IconChevronDown size={16} />
       </SelectChevron>
     </SelectWrap>
   );
@@ -248,11 +239,11 @@ export const Toolbar = tasty({
     display: 'flex',
     flow: 'row',
     placeItems: 'center',
-    fill: '#surface-2',
+    fill: '#surface',
     border: '#border bottom',
     flexShrink: 0,
     gap: '0.5x',
-    padding: '0.5x 1x',
+    padding: { '': '1x 2x', '@mobile': '0.75x 1x' },
   },
 });
 
@@ -270,21 +261,17 @@ export const ToolbarButton = tasty({
     display: 'inline-flex',
     placeItems: 'center',
     placeContent: 'center',
-    gap: '0.5x',
-    padding: '0.5x 1.5x',
-    fill: {
-      '': '#clear',
-      ':hover': '#surface-3',
-    },
-    color: {
-      '': '#text-soft',
-      ':hover': '#text',
-    },
+    gap: '0.75x',
+    padding: { '': '0.75x 1.5x', '@mobile': '1x' },
+    height: 'min 4.5x',
+    fill: { '': '#clear', hovered: '#surface-3', pressed: '#accent-text.12' },
+    color: { '': '#text-soft', hovered: '#text' },
     border: 'none',
     cursor: 'pointer',
-    radius: '$button-radius',
+    radius: '1r',
+    outline: { '': 'none', 'focus-visible': '1ow #accent-text / -1ow' },
     transition: 'theme',
-    preset: 'label',
+    preset: 't3m',
     flexShrink: 0,
     whiteSpace: 'nowrap',
     Text: { hide: { '': false, '@mobile': true } },
@@ -299,7 +286,7 @@ export function ExampleSelect(
     <SelectWrap>
       <Select {...props} label="Playground example" playground />
       <SelectChevron aria-hidden>
-        <IconChevronDown size={12} />
+        <IconChevronDown size={16} />
       </SelectChevron>
     </SelectWrap>
   );
@@ -310,15 +297,9 @@ export const ModifiedBadge = tasty({
   styles: {
     display: 'inline-flex',
     placeItems: 'center',
-    preset: 'label',
+    preset: 't4m',
     color: '#accent-text',
-    hide: { '': false, '!visible & @mobile': true },
-    opacity: {
-      '': 0,
-      visible: 1,
-    },
-    $transition: { '': '0.2s', '@reduce-motion': '0s' },
-    transition: 'opacity',
+    hide: { '': true, visible: false },
   },
 });
 
@@ -327,7 +308,7 @@ export const CopiedToast = tasty({
   styles: {
     display: 'inline-flex',
     placeItems: 'center',
-    preset: 'label',
+    preset: 't4m',
     color: '#accent-text',
     hide: { '': false, '!visible & @mobile': true },
     opacity: {
@@ -342,6 +323,7 @@ export const CopiedToast = tasty({
 
 export const PreviewFrame = tasty({
   as: 'iframe',
+  element: 'PreviewFrame',
   styles: {
     flexGrow: 1,
     flexShrink: 1,
@@ -349,17 +331,5 @@ export const PreviewFrame = tasty({
     width: '100%',
     border: 'none',
     fill: '#surface',
-  },
-});
-
-export const OutputSection = tasty({
-  styles: {
-    display: {
-      '': 'contents',
-      '@mobile': 'flex',
-    },
-    flow: 'column',
-    overflow: 'hidden',
-    height: 'min 0',
   },
 });

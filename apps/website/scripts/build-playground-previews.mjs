@@ -111,7 +111,7 @@ try {
   });
 
   // 4. Import the SSR bundle and render every example.
-  const { renderAll } = await import(ssrOut);
+  const { renderAll, APPEARANCE_SCRIPT } = await import(ssrOut);
   const results = await renderAll();
 
   // 5. Build the browser hydration bundle (everything bundled — the iframe
@@ -149,6 +149,7 @@ try {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="light dark" />
+<script>${APPEARANCE_SCRIPT}</script>
 <style data-tasty-ssr>${r.css}</style>
 <script>window.__TASTY__ = ${classListJson};</script>
 <script>window.__PLAYGROUND_SLUG__ = ${JSON.stringify(r.slug)};</script>

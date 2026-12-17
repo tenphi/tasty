@@ -1,91 +1,87 @@
 import { glaze } from '@tenphi/glaze';
+import { brandBlue, brandRed, ink, secondary, surface } from './brand.mjs';
 
-const blue = glaze(210, 75);
+const blue = glaze(brandBlue);
 
 blue.colors({
-  surface: { tone: 100, saturation: 0.1 },
+  surface,
   'surface-2': {
     base: 'surface',
     tone: '-2',
-    saturation: 0.15,
+    hue: surface.hue,
+    saturation: 0.18,
   },
   'surface-3': {
     base: 'surface',
     tone: '-6',
-    saturation: 0.25,
+    hue: surface.hue,
+    saturation: 0.12,
   },
-  text: { base: 'surface', tone: 0, contrast: 'AAA', saturation: 0.08 },
+  text: { ...ink, base: 'surface', contrast: 'AAA' },
   'text-2': {
     base: 'surface-2',
-    tone: 0,
+    ...ink,
     contrast: 'AAA',
-    saturation: 0.08,
   },
   'text-3': {
     base: 'surface-3',
-    tone: 0,
+    ...ink,
     contrast: 'AAA',
-    saturation: 0.08,
   },
   'text-soft': {
     base: 'surface',
-    tone: 20,
+    ...secondary,
     contrast: ['AA', 'AAA'],
-    saturation: 0.05,
   },
   'text-soft-2': {
     base: 'surface-2',
-    tone: 25,
+    ...secondary,
     contrast: ['AA', 'AAA'],
-    saturation: 0.05,
   },
   'text-soft-3': {
     base: 'surface-3',
-    tone: 25,
+    ...secondary,
     contrast: ['AA', 'AAA'],
-    saturation: 0.05,
   },
   border: {
     base: 'surface',
-    tone: ['-10', '-20'],
-    saturation: 0.35,
+    hue: surface.hue,
+    tone: ['-13', '-45'],
+    saturation: 0.12,
   },
-  'accent-surface-text': { tone: 100, mode: 'fixed' },
+  'accent-surface-text': { tone: 100, saturation: 0, mode: 'fixed' },
   'accent-surface': {
     base: 'accent-surface-text',
-    tone: '-48',
+    tone: 42,
     contrast: ['AA', 7],
     mode: 'fixed',
   },
   'accent-surface-2': {
     base: 'accent-surface-text',
-    tone: '-42',
+    tone: 38,
     contrast: [5, 7.5],
     mode: 'fixed',
   },
   'accent-surface-3': {
     base: 'accent-surface-text',
-    tone: '-54',
+    tone: 34,
     contrast: [5.5, 8],
     mode: 'fixed',
   },
   'accent-text': {
     base: 'surface',
-    tone: 50,
+    tone: 42,
     contrast: ['AA', 'AAA'],
-    saturation: 0.9,
   },
   'accent-text-2': {
     base: 'surface-2',
-    tone: 50,
+    tone: 42,
     contrast: ['AA', 'AAA'],
-    saturation: 0.9,
   },
   'accent-text-3': {
     base: 'surface-3',
-    tone: 50,
+    tone: 42,
     contrast: ['AA', 'AAA'],
-    saturation: 0.9,
   },
   'pop-surface': {
     base: 'accent-surface-text',
@@ -156,52 +152,50 @@ blue.colors({
   overlay: { tone: 10, opacity: 0.5 },
 });
 
-const coral = blue.extend({ hue: 15 });
+const coral = blue.extend(brandRed);
 
-const teal = blue.extend({ hue: 155 });
+const teal = blue.extend({ hue: 163 });
 
 const amber = blue.extend({ hue: 70 });
 
-const violet = blue.extend({ hue: 272 });
+const violet = blue.extend({ hue: 299 });
 
-const rose = blue.extend({ hue: 340 });
+const rose = blue.extend({ hue: 352 });
 
 const lime = blue.extend({ hue: 125 });
 
-const syntax = glaze(210, 90);
+const syntax = glaze(brandBlue);
 syntax.colors({
-  bg: {
-    tone: 100,
-    saturation: 0.1,
-  },
+  bg: surface,
   text: {
     base: 'bg',
-    tone: 0,
+    ...ink,
     contrast: 'AAA',
-    saturation: 0,
   },
   comment: {
     base: 'bg',
     contrast: ['AA', 'AAA'],
-    saturation: 0.01,
-    hue: 210,
+    saturation: 0.05,
+    hue: ink.hue,
   },
   punctuation: {
     base: 'bg',
     contrast: ['AA', 'AAA'],
-    saturation: 0.01,
-    hue: 210,
+    saturation: 0.05,
+    hue: ink.hue,
   },
   keyword: {
     base: 'bg',
+    tone: 42,
     contrast: ['AA', 'AAA'],
-    saturation: 0.65,
+    saturation: 1,
   },
   string: {
     base: 'bg',
+    tone: 46,
     contrast: ['AA', 'AAA'],
-    saturation: 0.55,
-    hue: 15,
+    saturation: 0.85,
+    hue: brandRed.hue,
   },
   token: {
     base: 'bg',
@@ -213,7 +207,7 @@ syntax.colors({
     base: 'bg',
     contrast: ['AA', 'AAA'],
     saturation: 0.55,
-    hue: 155,
+    hue: 163,
   },
   number: {
     base: 'bg',
@@ -224,20 +218,18 @@ syntax.colors({
   function: {
     base: 'bg',
     contrast: ['AA', 'AAA'],
-    saturation: 0.55,
-    hue: 210,
+    saturation: 0.85,
   },
   value: {
     base: 'bg',
     contrast: ['AA', 'AAA'],
-    saturation: 0.5,
-    hue: 210,
+    saturation: 0.7,
   },
   operator: {
     base: 'bg',
     contrast: ['AA', 'AAA'],
     saturation: 0.5,
-    hue: 340,
+    hue: 352,
   },
 });
 

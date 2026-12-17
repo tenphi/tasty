@@ -3,11 +3,10 @@
 import { useState, useSyncExternalStore } from 'react';
 import { tasty } from '@tenphi/tasty';
 import Switcher from '../ui/Switcher';
+import Checkbox from './Checkbox';
 import FlavorField from './FlavorField';
 import {
   Caption,
-  CheckLabel,
-  Checkbox,
   Copy,
   Heading,
   InlineCode,
@@ -16,6 +15,7 @@ import {
   Lines,
   More,
   Panel,
+  Row,
   Spread,
 } from './ui';
 
@@ -95,7 +95,7 @@ const Menu = tasty({
   elements: { Shop: 'div', Stamp: 'span' },
 });
 
-const Toggle = tasty(CheckLabel, {
+const Toggle = tasty(Row, {
   styles: {
     justifyContent: 'center',
     flow: 'row wrap',
@@ -161,11 +161,10 @@ export default function BrandExample() {
           />
           <Toggle>
             <Checkbox
-              type="checkbox"
-              checked={scooped}
-              onChange={(event) => setScooped(event.target.checked)}
+              label="Scooped corners"
+              isSelected={scooped}
+              onSelectedChange={setScooped}
             />
-            Scooped corners
             <Toggle.Status aria-live="polite">
               {!scooped ? 'Off' : supported ? 'Supported' : 'Rounded corners'}
             </Toggle.Status>

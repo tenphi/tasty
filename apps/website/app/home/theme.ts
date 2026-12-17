@@ -1,4 +1,5 @@
 import { glaze } from '@tenphi/glaze';
+import { brandBlue, brandRed } from '../brand.mjs';
 
 // Author tones so Glaze applies its default windows in every scheme.
 export const homeTheme = glaze(90, 100);
@@ -14,8 +15,8 @@ homeTheme.colors({
   muted: { base: 'paper', tone: ['-30', '-50'], saturation: 0.08 },
   'field-border': { base: 'field', tone: 49, saturation: 0.06, contrast: 3 },
   danger: {
-    hue: 29,
-    saturation: 0.82,
+    hue: brandRed.hue,
+    saturation: brandRed.saturation / 100,
     tone: 52,
     base: 'paper',
     contrast: 'AA',
@@ -28,7 +29,7 @@ homeTheme.colors({
     value: 9,
   },
   error: {
-    hue: 29,
+    hue: brandRed.hue,
     saturation: 0.84,
     tone: 42,
     base: 'error-panel',
@@ -42,7 +43,13 @@ homeTheme.colors({
     base: 'panel',
     contrast: 'AA',
   },
-  blue: { hue: 271, saturation: 0.84, tone: 42, base: 'panel', contrast: 'AA' },
+  blue: {
+    hue: brandBlue.hue,
+    saturation: brandBlue.saturation / 100,
+    tone: 42,
+    base: 'panel',
+    contrast: 'AA',
+  },
   mint: { hue: 163, tone: 43, base: 'panel', contrast: 'AA' },
   plum: { hue: 299, saturation: 0.84, tone: 42, base: 'panel', contrast: 'AA' },
   pink: { hue: 352, saturation: 0.94, tone: 47, base: 'panel', contrast: 'AA' },

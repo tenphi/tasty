@@ -1,6 +1,12 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineDocsConfig } from '@tenphi/cookbook/config';
+import { brandBlue, brandRed, ink, secondary, surface } from '../app/brand.mjs';
+
+const blue = { hue: brandBlue.hue, tone: 42 };
+const red = {
+  from: { h: brandRed.hue, s: brandRed.saturation / 100, t: 0.52 },
+};
 
 const navigation = {
   items: [
@@ -133,7 +139,56 @@ const config = defineDocsConfig({
       },
     },
   ],
-  theme: { brand: { from: 'okhsl(210 75% 50%)' } },
+  theme: {
+    brand: { ...brandBlue, tone: 42 },
+    presets: {
+      body: { boldFontWeight: 600 },
+      small: { boldFontWeight: 600 },
+      navigation: { boldFontWeight: 600 },
+    },
+    styles: {
+      Markdown: { overflowWrap: 'anywhere' },
+      Document: {
+        // The introduction includes a screenshot with a fixed HTML width.
+        ResponsiveWidth: {
+          inlineSize: { '@own(:is(img[width]))': 'max 100%' },
+        },
+      },
+    },
+    palette: {
+      surface,
+      text: ink,
+      'text-soft': secondary,
+      border: { hue: surface.hue },
+      'border-strong': { hue: surface.hue },
+      'accent-surface-subtle': {
+        type: 'mix',
+        base: 'surface',
+        target: 'accent-surface',
+        space: 'srgb',
+        value: [10, 15],
+      },
+      'accent-surface-2-subtle': {
+        type: 'mix',
+        base: 'surface-2',
+        target: 'accent-surface',
+        space: 'srgb',
+        value: [10, 15],
+      },
+      info: blue,
+      blue,
+      'blue-text': blue,
+      danger: red,
+      red,
+      'red-text': red,
+      'syntax-bg': surface,
+      'syntax-text': ink,
+      'syntax-keyword': blue,
+      'syntax-function': blue,
+      'syntax-value': blue,
+      'syntax-string': red,
+    },
+  },
   editLink: { baseUrl: 'https://github.com/tenphi/tasty/edit/main/' },
   redirects: { '/introduction': '/' },
   content: {

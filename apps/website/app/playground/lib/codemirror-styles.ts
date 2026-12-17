@@ -19,10 +19,10 @@ export const codeMirrorStyles = {
   },
   '.tasty-editor .cm-activeLineGutter': { fill: '#syntax-text.05' },
   '.tasty-editor .cm-activeLine': { fill: '#syntax-text.03' },
-  '.tasty-editor.cm-focused .cm-cursor': { border: '#syntax-text left' },
+  '.tasty-editor.cm-focused .cm-cursor': { border: '#accent-text left' },
   '.cm-editor.tasty-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-editor.tasty-editor .cm-selectionBackground, .cm-editor.tasty-editor .cm-content ::selection':
     {
-      fill: '#syntax-text.10',
+      fill: '#accent-text.16',
     },
   '.tasty-editor .cm-panels': {
     fill: '#surface-2',

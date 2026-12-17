@@ -34,7 +34,7 @@ configure({
     'code, pre, kbd': {
       preset: 'code',
     },
-    b: {
+    'b, strong': {
       fontWeight: '$bold-font-weight',
     },
     ...codeMirrorStyles,

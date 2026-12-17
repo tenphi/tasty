@@ -36,7 +36,7 @@ const lessons = [
   ['accordion-faq', 'Pop quiz', 'Disclosure states', 'useDisclosureGroup'],
   ['sundae-bar', 'Sundae bar', 'Focus and selection', 'useSelect'],
   ['parent-aware-tiles', 'Hide & seek', 'Parent selectors', 'useButton'],
-  ['shared-border-radius', 'Corner shop', 'Shared edges', 'useToggleButton'],
+  ['shared-border-radius', 'Corner shop', 'Shared edges', 'useToolbar'],
   ['chat-bubbles', 'Moon mail', 'Logical directions', 'useToggleButton'],
   ['responsive-dashboard', 'Weather station', 'Media queries', 'useTabs'],
   [

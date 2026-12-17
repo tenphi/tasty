@@ -1,8 +1,9 @@
-// Round the outside of this segmented control with the slider.
-// Try "inherit" on every key. Which corners should stay square?
+// Use ← and → to move between tracks. Space toggles a track.
+// Move the radius slider, then try "inherit" on every key.
 import { useState } from 'react';
 import { tasty } from '@tenphi/tasty';
 import { useToggleButton } from '@uniaria/react/toggle-button';
+import { useToolbar } from '@uniaria/react/toolbar';
 
 const Key = tasty({
   as: 'button',
@@ -10,9 +11,9 @@ const Key = tasty({
     recipe: 'action',
     radius: {
       '': '1r',
-      '@parent(element=Group, >)': '0',
-      '@parent(element=Group, >) & :first-child': 'inherit left',
-      '@parent(element=Group, >) & :last-child': 'inherit right',
+      '@parent(Group, >)': '0',
+      '@parent(Group, >) & :first-child': 'inherit left',
+      '@parent(Group, >) & :last-child': 'inherit right',
     },
     height: '7x',
     padding: 0,
@@ -37,25 +38,28 @@ const Bench = tasty({
   elements: { Title: 'strong', Group: 'div', Slider: 'input' },
 });
 
-function Switch({ name }: { name: string }) {
+function Track({ name }: { name: string }) {
   const { parts } = useToggleButton({ defaultSelected: name === 'Bass' });
   return <Key {...parts.root}>{name}</Key>;
 }
 
 export function App() {
   const [radius, setRadius] = useState(24);
+  const toolbar = useToolbar({});
   return (
     <Bench tokens={{ $curve: `${radius}px` }}>
       <Bench.Title>Mix your track</Bench.Title>
-      <Bench.Group role="group" aria-label="Tracks">
-        <Switch name="Bass" />
-        <Switch name="Keys" />
-        <Switch name="Drums" />
+      <Bench.Group {...toolbar.parts.root} aria-label="Tracks">
+        <Track name="Bass" />
+        <Track name="Keys" />
+        <Track name="Drums" />
       </Bench.Group>
       <label>
         Corner radius · {radius}px
         <Bench.Slider
           type="range"
+          // WebKit can skip native sliders when tabbing out of the toolbar.
+          tabIndex={0}
           min="0"
           max="28"
           value={radius}

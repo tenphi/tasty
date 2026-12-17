@@ -42,8 +42,8 @@ importers:
         specifier: 0.34.2
         version: 0.34.2(@astrojs/markdown-satteri@0.4.3)(@babel/core@7.29.0)(@babel/helper-plugin-utils@7.29.7)(@babel/types@7.29.8)(@types/node@22.19.15)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(astro@7.3.8(@astrojs/markdown-remark@7.3.2)(@types/node@22.19.15)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(esbuild@0.28.1)(eslint@10.0.3(jiti@2.7.0))(jiti@2.7.0)(next@16.1.6(@babel/core@7.29.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)(typescript@5.9.3)(yaml@2.9.1)
       '@tenphi/glaze':
-        specifier: 3.4.1
-        version: 3.4.1
+        specifier: 3.5.2
+        version: 3.5.2
       '@tenphi/tasty':
         specifier: 3.25.0
         version: 3.25.0(@babel/core@7.29.0)(@babel/helper-plugin-utils@7.29.7)(@babel/types@7.29.8)(jiti@2.7.0)(next@16.1.6(@babel/core@7.29.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)
@@ -1739,9 +1739,10 @@ packages:
     resolution: {integrity: sha512-KcI9hpEeBQtf5Yy93KwQ+APrPPO3a8/HHXSVeRmuqCLhAo1SSjVBpZX5HGzDFPczAwqCbu9/fWYjxVVLY658dQ==}
     engines: {node: '>=20'}
 
-  '@tenphi/glaze@3.4.1':
-    resolution: {integrity: sha512-fub4V4hbX89HJGyN8MphWn+1Xi3ScQFSLZ8uILTudX5gdAPq8hU5+nvx/ZcEzWsJrqtv5XIST2m9dH+JFnrZgw==}
+  '@tenphi/glaze@3.5.2':
+    resolution: {integrity: sha512-O+EvUJp9qE7jIAQ7LLXeBUqaer4mKvbKTtFe0fmByEGpZD3YEA4j3GvhK8V77bzYaCz5PnzRLO+wm1CumoDiiA==}
     engines: {node: '>=20'}
+    hasBin: true
 
   '@tenphi/renderer@0.34.2':
     resolution: {integrity: sha512-Oq42XHzhZc5z+SxjaUNWQ2ohGUXafafMnfKDl7l06YxJOtOuAXgrqI+FmOjYt5GkEfwXUErm/AfMpJY+G7rT4Q==}
@@ -5588,7 +5589,7 @@ snapshots:
 
   '@tenphi/glaze@3.2.0': {}
 
-  '@tenphi/glaze@3.4.1': {}
+  '@tenphi/glaze@3.5.2': {}
 
   '@tenphi/renderer@0.34.2(@astrojs/markdown-satteri@0.4.3)(@babel/core@7.29.0)(@babel/helper-plugin-utils@7.29.7)(@babel/types@7.29.8)(@types/node@22.19.15)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(astro@7.3.8(@astrojs/markdown-remark@7.3.2)(@types/node@22.19.15)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.1))(esbuild@0.28.1)(eslint@10.0.3(jiti@2.7.0))(jiti@2.7.0)(next@16.1.6(@babel/core@7.29.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(typescript@5.9.3)(yaml@2.9.1)':
     dependencies:

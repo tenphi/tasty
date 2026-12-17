@@ -1,5 +1,11 @@
 # @tenphi/eslint-plugin-tasty
 
+## 1.26.0
+
+### Minor Changes
+
+- [#207](https://github.com/tenphi/eslint-plugin-tasty/pull/207) [`f8bbb83`](https://github.com/tenphi/eslint-plugin-tasty/commit/f8bbb83db307773a54313385cf8be704d77befed) Thanks [@tenphi](https://github.com/tenphi)! - Check declared sub-element names and accept Tasty’s parent references and quoted selector values.
+
 ## 1.25.0
 
 ### Minor Changes

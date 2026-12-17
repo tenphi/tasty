@@ -1,5 +1,6 @@
 import { tasty } from '@tenphi/tasty';
 import NextLink from 'next/link';
+import TastyLogo from '../components/TastyLogo';
 import ThemeSwitcher from '../components/ThemeSwitcher';
 import ContrastSwitcher from '../components/ContrastSwitcher';
 import { GetStarted, Row } from './ui';
@@ -19,13 +20,16 @@ const Bar = tasty(Row, {
 const Wordmark = tasty(Row, {
   as: 'a',
   styles: {
-    gap: '0.18em',
+    gap: '0.14em',
     color: '#ink',
     textDecoration: 'none',
     preset: 'home-logo',
-    Logo: { width: '1.04em', height: 'auto', transform: 'translateY(-0.08em)' },
+    LogoMark: {
+      width: '1.04em',
+      height: '1.04em',
+      transform: 'translateY(-0.07em)',
+    },
   },
-  elements: { Logo: 'img' },
 });
 
 const Nav = tasty(Row, {
@@ -65,7 +69,7 @@ export function Header() {
   return (
     <Bar>
       <Wordmark href="/">
-        <Wordmark.Logo src="/tasty.svg" width="36" height="36" alt="" />
+        <TastyLogo />
         Tasty
       </Wordmark>
       <Nav aria-label="Main">

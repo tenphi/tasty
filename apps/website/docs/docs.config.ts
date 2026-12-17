@@ -100,7 +100,11 @@ const config = defineDocsConfig({
       'Guides and reference for Tasty, the styling engine for design systems.',
     url: 'https://tasty.style',
     repository: 'https://github.com/tenphi/tasty',
-    logo: { src: '../public/tasty.svg', href: 'https://tasty.style/' },
+    logo: {
+      light: '../public/tasty.svg',
+      dark: '../public/tasty-dark.svg',
+      href: 'https://tasty.style/',
+    },
     favicon: '../public/favicon.svg',
     seo: {
       // The landing page's social card (public/home-og.png).

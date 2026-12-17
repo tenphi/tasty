@@ -5,6 +5,7 @@ import { tasty } from '@tenphi/tasty';
 import { IconBrandGithub } from '@tabler/icons-react';
 import Button from '@/app/ui/Button';
 import SpecialButton from '@/app/ui/SpecialButton';
+import TastyLogo from './TastyLogo';
 import ThemeSwitcher from './ThemeSwitcher';
 import ContrastSwitcher from './ContrastSwitcher';
 
@@ -28,11 +29,11 @@ const HeaderElement = tasty({
       width: '100%',
       margin: '0 auto',
     },
-    LogoImg: {
+    LogoMark: {
       $: '>Inner>Logo>',
       position: 'relative',
       height: '3.5x',
-      width: 'auto',
+      width: '3.5x',
       inset: '-0.375x top',
     },
     LogoText: {
@@ -55,7 +56,6 @@ const HeaderElement = tasty({
   },
   elements: {
     Inner: 'div',
-    LogoImg: { as: 'img' },
     LogoText: 'span',
     Actions: 'div',
   },
@@ -82,8 +82,8 @@ export default function Header() {
   return (
     <HeaderElement>
       <HeaderElement.Inner>
-        <LogoLink href="/">
-          <HeaderElement.LogoImg src="/tasty.svg" alt="Tasty logo" />
+        <LogoLink href="/" aria-label="Tasty home">
+          <TastyLogo />
           <HeaderElement.LogoText>Tasty</HeaderElement.LogoText>
         </LogoLink>
         <HeaderElement.Actions>

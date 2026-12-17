@@ -21,7 +21,7 @@ This project serves as both the public-facing landing page for Tasty and a produ
 - **Custom state aliases** — `@mobile`, `@tablet`, `@desktop`, `@dark`, `@high-contrast`, `@reduce-motion` mapped to media/container/root queries
 - **OKHST color palette** — light, dark, and high-contrast schemes generated with `@tenphi/glaze`, including WCAG AA/AAA contrast solving
 - **Theme & contrast switching** — runtime toggle via `data-schema` and `data-contrast` root attributes, with `prefers-color-scheme` / `prefers-contrast` fallback
-- **Sub-element styling** — nested element selectors via `$` key (e.g., `Logo`, `LogoImg`)
+- **Sub-element styling** — nested element selectors via `$` key (e.g., `Logo`, `LogoMark`)
 - **Responsive state maps** — per-breakpoint value overrides in style objects
 - **Variants & recipes** — component variants with `variants` key, global recipes via config
 - **UI primitives library** — reusable `Button`, `Card`, `Badge`, `Tabs`, `Grid`, `Text`, and more in `app/ui/`
@@ -98,6 +98,7 @@ app/
     Workflows.tsx         # Agent tools, rendering modes and getting started
   components/             # Shared appearance controls and playground header
     Header.tsx            # Playground navigation
+    TastyLogo.tsx         # Soft serve mark using the current accent and ink
     ThemeSwitcher.tsx     # Light/dark toggle
     ContrastSwitcher.tsx  # Normal/high-contrast toggle
   ui/                     # Reusable UI primitives
@@ -108,7 +109,8 @@ app/
     shiki-theme.ts        # Custom theme using Tasty color tokens
     tasty.tmLanguage.json # TextMate grammar for Tasty DSL
 public/
-  tasty.svg               # Logo
+  tasty.svg               # Light logo for the docs
+  tasty-dark.svg          # Dark logo for the docs
 next.config.ts            # Next.js config
 ```
 

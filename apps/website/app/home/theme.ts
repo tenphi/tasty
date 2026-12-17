@@ -15,7 +15,7 @@ homeTheme.colors({
   'field-border': { base: 'field', tone: 49, saturation: 0.06, contrast: 3 },
   danger: {
     hue: 29,
-    saturation: 0.93,
+    saturation: 0.82,
     tone: 52,
     base: 'paper',
     contrast: 'AA',
@@ -29,7 +29,7 @@ homeTheme.colors({
   },
   error: {
     hue: 29,
-    saturation: 0.95,
+    saturation: 0.84,
     tone: 42,
     base: 'error-panel',
     contrast: 'AA',
@@ -42,7 +42,7 @@ homeTheme.colors({
     base: 'panel',
     contrast: 'AA',
   },
-  blue: { hue: 264, saturation: 0.96, tone: 42, base: 'panel', contrast: 'AA' },
+  blue: { hue: 271, saturation: 0.84, tone: 42, base: 'panel', contrast: 'AA' },
   mint: { hue: 163, tone: 43, base: 'panel', contrast: 'AA' },
   plum: { hue: 299, saturation: 0.84, tone: 42, base: 'panel', contrast: 'AA' },
   pink: { hue: 352, saturation: 0.94, tone: 47, base: 'panel', contrast: 'AA' },

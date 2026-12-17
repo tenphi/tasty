@@ -1,111 +1,66 @@
+// Toggle the poster width. Only the space inside the frame matters.
+// Change the query to 350px. Can both layouts fit in your preview?
+import { useState } from 'react';
 import { tasty } from '@tenphi/tasty';
+import { useToggleButton } from '@uniaria/react/toggle-button';
 
-const ResizableContainer = tasty({
+const Frame = tasty({
   styles: {
     containerType: 'inline-size',
-    containerName: 'cards',
-    width: '25x 100% 100%',
-    padding: '2x',
-    radius: '1.5r',
-    '$border-width': '2px',
-    border: 'dashed #border',
-    resize: 'horizontal',
-    overflow: 'auto',
+    containerName: 'poster',
+    width: { '': '100%', narrow: 'min(100%, 26x)' },
+    margin: '0 auto',
   },
 });
 
-const CardGrid = tasty({
+const Poster = tasty({
   styles: {
+    '@wide': '@(poster, w >= 248px)',
     display: 'grid',
-    gridColumns: {
-      '': '1fr',
-      '@(cards, w >= 600px)': '1fr 1fr',
-    },
-    gap: '2x',
-  },
-});
-
-const Card = tasty({
-  styles: {
-    '@wide': '@(cards, w >= 400px)',
-    display: 'flex',
-    flow: {
-      '': 'column',
-      '@wide': 'row',
-    },
+    gridColumns: { '': '1fr', '@wide': '2fr 3fr' },
+    alignItems: 'center',
     gap: '2x',
     padding: '2x',
-    radius: '1r',
-    fill: '#surface',
-    '$border-width': '1px',
-    border: true,
-    overflow: 'hidden',
-
-    Thumbnail: {
-      width: {
-        '': 'stretch',
-        '@wide': '8x',
-      },
-      height: {
-        '': '15x',
-        '@wide': 'auto',
-      },
-      radius: '1r',
-      fill: '#accent-text.08',
-      flexShrink: 0,
-      aspectRatio: { '': 'auto', '@wide': '1' },
+    radius: '2r',
+    fill: '#danger-accent-surface',
+    color: '#accent-surface-text',
+    Record: {
+      aspectRatio: '1',
+      radius: 'round',
+      image:
+        'radial-gradient(circle, #surface 4%, #text 5% 22%, #clear 23%), repeating-radial-gradient(circle, #text 0 0.6x, #current.35 0.6x 0.75x)',
     },
-    Body: {
-      display: 'flex',
-      flow: 'column',
-      gap: '0.5x',
-      flexGrow: 1,
-    },
-    Title: { preset: 't2m', color: '#text' },
-    Description: { preset: 't3', color: '#text-soft' },
+    Title: { preset: 'title' },
+    Date: { preset: 'label', margin: '1x top' },
   },
-  elements: {
-    Thumbnail: 'div',
-    Body: 'div',
-    Title: 'h3',
-    Description: 'p',
-  },
+  elements: { Record: 'div', Title: 'strong', Date: 'div' },
 });
 
-const Layout = tasty({
-  styles: {
-    display: 'flex',
-    flow: 'column',
-    gap: '2x',
-    padding: '3x',
-    align: 'center',
-  },
-});
+const Stage = tasty({ styles: { recipe: 'stage' } });
+const Toggle = tasty({ as: 'button', styles: { recipe: 'action' } });
 
-const Hint = tasty({
-  styles: { preset: 't3', color: '#text-soft', textAlign: 'center' },
-});
-
-export const App = () => (
-  <Layout>
-    <Hint>↔ Drag the right edge to resize the container</Hint>
-    <ResizableContainer>
-      <CardGrid>
-        {['Project Alpha', 'Design System', 'Analytics', 'Settings'].map(
-          (title) => (
-            <Card key={title}>
-              <Card.Thumbnail />
-              <Card.Body>
-                <Card.Title>{title}</Card.Title>
-                <Card.Description>
-                  This card adapts its layout based on the container width using
-                  container queries.
-                </Card.Description>
-              </Card.Body>
-            </Card>
-          ),
-        )}
-      </CardGrid>
-    </ResizableContainer>
-  </Layout>
-);
+export function App() {
+  const [narrow, setNarrow] = useState(false);
+  const { parts } = useToggleButton({
+    isSelected: narrow,
+    onSelectedChange: setNarrow,
+  });
+  return (
+    <Stage>
+      <Toggle {...parts.root}>Pocket edition</Toggle>
+      <Frame mods={{ narrow }}>
+        <Poster>
+          <Poster.Record />
+          <div>
+            <Poster.Title>
+              Midnight
+              <br />
+              Stereo
+            </Poster.Title>
+            <Poster.Date>Sat 24 / Live</Poster.Date>
+          </div>
+        </Poster>
+      </Frame>
+    </Stage>
+  );
+}

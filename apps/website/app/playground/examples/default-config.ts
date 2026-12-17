@@ -57,7 +57,7 @@ export const palette = glaze.palette(
 );
 
 configure({
-  units: { bw: 'var(--border-width)' },
+  units: { bw: 'var(--border-width)', ow: 'var(--outline-width)' },
   tokens: {
     ...palette.tasty({
       modes: { highContrast: true },
@@ -69,9 +69,87 @@ configure({
     $gap: '8px',
     $radius: '8px',
     '$border-width': '1px',
+    '$outline-width': '2px',
     $transition: { '': '80ms', '@reduce-motion': '0s' },
   },
+  // Recipes keep the stage and controls consistent across examples.
+  recipes: {
+    pancake: {
+      width: 'min(28x, 100%)',
+      height: '3x',
+      radius: 'round',
+      fill: '#warning-accent-surface',
+      border: '#surface',
+    },
+    syrup: {
+      image: 'linear-gradient(115deg, #clear 35%, #text.4 35% 51%, #clear 51%)',
+      transform: { '': 'none', ':nth-child(even)': 'translateX(1x)' },
+    },
+    stage: {
+      display: 'grid',
+      gap: '2x',
+      width: 'max 52x',
+      margin: '0 auto',
+    },
+    row: {
+      display: 'flex',
+      flow: 'row wrap',
+      alignItems: 'center',
+      gap: '1x',
+    },
+    panel: {
+      display: 'grid',
+      gap: '2x',
+      padding: 'clamp(2x, 5vw, 3x)',
+      border: '#border',
+      radius: '2.5r',
+      fill: '#surface',
+      shadow: '0 0.75x 2x #shadow',
+    },
+    action: {
+      font: true,
+      preset: 'control',
+      cursor: 'pointer',
+      padding: '1x 1.75x',
+      height: 'min 5x',
+      radius: '1.5r',
+      border: '#current.22',
+      color: '#text',
+      fill: {
+        '': '#surface',
+        'hovered | :hover': '#accent-text.07',
+        selected: '#accent-text.14',
+        'pressed | :active': '#accent-text.2',
+      },
+      outline: {
+        '': 'none',
+        'focus-visible | :focus-visible': '1ow #accent-text / 0.375x',
+      },
+      transition: 'theme',
+    },
+  },
   presets: {
+    display: {
+      fontSize: 'clamp(32px, 9vw, 56px)',
+      lineHeight: '1',
+      fontWeight: '800',
+      letterSpacing: '-0.045em',
+    },
+    title: {
+      fontSize: 'clamp(23px, 6vw, 32px)',
+      lineHeight: '1.1',
+      fontWeight: '700',
+      letterSpacing: '-0.03em',
+    },
+    label: {
+      fontFamily: 'monospace',
+      fontSize: '13px',
+      lineHeight: '1.4',
+      fontWeight: '600',
+      letterSpacing: '0.06em',
+      textTransform: 'uppercase',
+    },
+    control: { fontSize: '15px', lineHeight: '1.4', fontWeight: '600' },
     t1m: { fontSize: '20px', lineHeight: '1.5', fontWeight: '500' },
     t2: { fontSize: '16px', lineHeight: '1.5', fontWeight: '400' },
     t2m: { fontSize: '16px', lineHeight: '1.5', fontWeight: '500' },
@@ -79,12 +157,18 @@ configure({
     t3m: { fontSize: '14px', lineHeight: '1.5', fontWeight: '500' },
   },
   globalStyles: {
+    '*, *::before, *::after': { boxSizing: 'border-box' },
     body: {
+      fontFamily: 'system-ui, sans-serif',
+      display: 'grid',
+      alignItems: 'center',
+      height: 'min 100dvh',
+      gridColumns: 'minmax(0, 1fr)',
       fill: '#surface',
       color: '#text',
       preset: 't2',
       margin: 0,
-      padding: '2x',
+      padding: 'clamp(1.5x, 4vw, 3x)',
     },
   },
   states: {

@@ -17,8 +17,9 @@ const Popover = tasty({
     '$anchor-width': '0x',
     '$available-width': '94vw',
     '$available-height': '60dvh',
+    '$list-width': { '': '27x', detailed: '40x' },
     width:
-      'min($available-width, 94vw, max($anchor-width, 27x)) auto min(94vw, $available-width)',
+      'min($available-width, 94vw, max($anchor-width, $list-width)) auto min(94vw, $available-width)',
     height: 'max min(44x, $available-height)',
     margin: '1.5x 0',
     overflow: 'auto',
@@ -65,19 +66,21 @@ const Option = tasty({
     cursor: 'pointer',
     outline: { '': 'none', 'focus-visible': '1ow #current / -1ow' },
     fill: { '': '#clear', focused: '#current.09', pressed: '#current.16' },
+    Detail: { display: 'block', color: '#text-soft', preset: 't4' },
     Check: {
       display: 'flex',
       margin: 'auto left',
       visibility: { '': 'hidden', selected: 'visible' },
     },
   },
-  elements: { Check: 'span' },
+  elements: { Check: 'span', Detail: 'span' },
 });
 
 export interface SelectOption {
   value: string;
   label: string;
   icon?: ReactNode;
+  detail?: string;
 }
 
 interface SelectProps {
@@ -134,7 +137,10 @@ export default function Select({
       {renderField
         ? renderField(<span {...parts.label}>{label}</span>, trigger)
         : trigger}
-      <Popover {...parts.popover} mods={{ playground }}>
+      <Popover
+        {...parts.popover}
+        mods={{ playground, detailed: options.some((option) => option.detail) }}
+      >
         <span {...parts.list} aria-label={accessibleName}>
           {options.map((item) => (
             <Option
@@ -142,7 +148,14 @@ export default function Select({
               {...select.getItemProps('option', item.value)}
             >
               {item.icon}
-              {item.label}
+              {item.detail ? (
+                <span>
+                  {item.label}
+                  <Option.Detail>{item.detail}</Option.Detail>
+                </span>
+              ) : (
+                item.label
+              )}
               <Option.Check aria-hidden="true">
                 <IconCheck size="1.15em" stroke={2.8} />
               </Option.Check>

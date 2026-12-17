@@ -202,9 +202,33 @@ function getInitialState(): PlaygroundState {
   return decodeHash(window.location.hash);
 }
 
-const EXAMPLE_OPTIONS = EXAMPLES.map((e) => ({
+const LessonNumber = tasty({
+  as: 'span',
+  styles: { preset: 'code', color: '#accent-text' },
+});
+
+const LessonTopic = tasty({
+  as: 'span',
+  styles: {
+    hide: { '': false, '@tablet': true },
+    margin: '1x left',
+    color: '#text-soft',
+    preset: 't3',
+    whiteSpace: 'nowrap',
+    Hook: { preset: 'code', color: '#accent-text' },
+  },
+  elements: { Hook: 'code' },
+});
+
+const EXAMPLE_OPTIONS = EXAMPLES.map((e, index) => ({
   value: e.slug,
   label: e.label,
+  detail: e.hook ? `${e.topic} · ${e.hook}` : e.topic,
+  icon: (
+    <LessonNumber aria-hidden>
+      {e.slug === 'blank' ? '＋' : String(index + 1).padStart(2, '0')}
+    </LessonNumber>
+  ),
 }));
 
 export default function PlaygroundClient() {
@@ -235,6 +259,7 @@ export default function PlaygroundClient() {
   const initDoneRef = useRef(false);
 
   const [currentSlug, setCurrentSlug] = useState(initialState.current.slug);
+  const lesson = findExample(currentSlug);
   const [isModified, setIsModified] = useState(initialState.current.isModified);
   const [showCopied, setShowCopied] = useState(false);
   const [showOutput, setShowOutput] = useState(true);
@@ -492,12 +517,18 @@ export default function PlaygroundClient() {
     }
 
     function handleMessage(event: MessageEvent) {
+      const frame = iframeRef.current;
+      if (!frame || event.source !== frame.contentWindow) return;
       if (event.data?.type === 'tasty-playground-update') {
-        // Only mirror the live WebContainer preview's postback into the output
-        // panels. While hydrated/warming, the panels are sourced from the
-        // prebuilt preview data (and the dev server hasn't taken over yet).
-        if (previewModeRef.current !== 'live') return;
-        setCssSections(splitCSS(event.data.css || ''));
+        if (previewModeRef.current === 'live') {
+          setCssSections(splitCSS(event.data.css || ''));
+        } else if (
+          frame.getAttribute('src') !==
+          `/playground/preview/${event.data.slug}.html`
+        ) {
+          // A navigation reuses the frame. Ignore late updates from the last lesson.
+          return;
+        }
         setHtmlOutput(prettifyHTML(event.data.html || ''));
       } else if (event.data?.type === 'tasty-playground-request-root-states') {
         syncRootStates();
@@ -692,6 +723,17 @@ export default function PlaygroundClient() {
           options={EXAMPLE_OPTIONS}
           onChange={handleExampleChange}
         />
+        {lesson && !isModified && (
+          <LessonTopic>
+            {lesson.topic}
+            {lesson.hook && (
+              <>
+                {' '}
+                · UniAria <LessonTopic.Hook>{lesson.hook}</LessonTopic.Hook>
+              </>
+            )}
+          </LessonTopic>
+        )}
         <ModifiedBadge mods={{ visible: isModified }}>(modified)</ModifiedBadge>
         {isModified && (
           <ToolbarButton

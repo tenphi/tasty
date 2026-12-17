@@ -21,9 +21,22 @@ export default {
     '$radius',
     '$border-width',
     '$transition',
+    '$outline-width',
   ],
 
-  presets: ['t1m', 't2', 't2m', 't3', 't3m'],
+  recipes: ['pancake', 'syrup', 'stage', 'row', 'panel', 'action'],
+
+  presets: [
+    'display',
+    'title',
+    'label',
+    'control',
+    't1m',
+    't2',
+    't2m',
+    't3',
+    't3m',
+  ],
 
   states: [
     '@mobile',

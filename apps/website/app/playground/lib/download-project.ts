@@ -77,7 +77,11 @@ npm install
 npm run dev
 \`\`\`
 
-Then open the URL shown in the terminal.
+Then open the URL shown in the terminal. Edit \`src/App.tsx\` to change the
+example and \`src/config.ts\` to change Tasty recipes, presets and Glaze colors.
+
+UniAria is available for keyboard, pointer and accessibility behavior.
+Import only the hooks you use, such as \`useButton\` from \`@uniaria/react/button\`.
 `;
 
 export function downloadProject(

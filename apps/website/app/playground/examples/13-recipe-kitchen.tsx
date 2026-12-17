@@ -1,113 +1,56 @@
-import { tasty, configure } from '@tenphi/tasty';
+// Stack pancakes. See the two layer recipes in Config.
+// Remove "syrup" from recipe and watch the glaze disappear.
+import { useState } from 'react';
+import { tasty } from '@tenphi/tasty';
+import { useButton } from '@uniaria/react/button';
 
-configure({
-  replaceTokens: {
-    '$card-padding': '3x',
-    '$elevation-shadow': '0 2x 12x #shadow',
-  },
-  recipes: {
-    card: {
-      padding: '$card-padding',
-      fill: '#surface',
-      radius: '1.5r',
-      border: true,
-    },
-    elevated: {
-      shadow: '$elevation-shadow',
-      border: 'none',
-    },
-    interactive: {
-      cursor: 'pointer',
-      transition: 'theme, shadow, scale',
-      transform: { '': 'scale(1)', ':hover': 'scale(1.02)' },
-      shadow: {
-        '': '$elevation-shadow',
-        ':hover': '0 3x 16x #shadow',
-      },
-    },
-    glass: {
-      fill: '#accent-text.08',
-      backdropFilter: 'blur(1.5x)',
-      border: '#accent-text.12',
-    },
-  },
-});
-
-const BasicCard = tasty({
-  styles: { recipe: 'card', color: '#text', preset: 't2' },
-});
-
-const ElevatedCard = tasty({
-  styles: { recipe: 'card elevated', color: '#text', preset: 't2' },
-});
-
-const InteractiveCard = tasty({
-  styles: { recipe: 'card interactive', color: '#text', preset: 't2' },
-});
-
-const GlassCard = tasty({
-  styles: { recipe: 'glass', padding: '3x', radius: '1.5r', preset: 't2' },
-});
-
-const OverrideCard = tasty({
+const Layer = tasty({ styles: { recipe: 'pancake syrup' } });
+const Plate = tasty({
   styles: {
-    recipe: 'card elevated',
-    padding: '4x',
-    fill: null,
-    color: '#text',
-    preset: 't2',
+    recipe: 'stage panel',
+    textAlign: 'center',
+    Title: { preset: 'title' },
+    Stack: {
+      display: 'grid',
+      justifyItems: 'center',
+      alignContent: 'end',
+      height: '20x',
+      border: '#text bottom',
+      '$border-width': '3px',
+      padding: '0 1x',
+    },
+    Butter: {
+      width: '5x',
+      height: '1.5x',
+      radius: '0.5r',
+      fill: '#warning-accent-text.4',
+      transform: 'rotate(5deg)',
+    },
   },
+  elements: { Title: 'strong', Stack: 'div', Butter: 'div' },
 });
 
-const TombstoneCard = tasty({
-  styles: {
-    recipe: 'card elevated',
-    shadow: false,
-    color: '#text',
-    preset: 't2',
-  },
-});
+const Button = tasty({ as: 'button', styles: { recipe: 'action' } });
 
-const Layout = tasty({
-  styles: {
-    display: 'flex',
-    flow: 'column',
-    gap: '2x',
-    padding: '3x',
-    align: 'center',
-  },
-});
-
-const Row = tasty({
-  styles: { display: 'flex', flow: 'row wrap', gap: '2x', align: 'stretch' },
-});
-
-const Label = tasty({
-  styles: { preset: 't3m', color: '#text-soft', width: '100%' },
-});
-
-export const App = () => (
-  <Layout>
-    <Label>recipe: &apos;card&apos;</Label>
-    <Row>
-      <BasicCard>Basic card</BasicCard>
-      <ElevatedCard>card elevated</ElevatedCard>
-    </Row>
-
-    <Label>recipe: &apos;card interactive&apos;</Label>
-    <Row>
-      <InteractiveCard>Hover me</InteractiveCard>
-    </Row>
-
-    <Label>recipe: &apos;glass&apos;</Label>
-    <Row>
-      <GlassCard>Glass effect</GlassCard>
-    </Row>
-
-    <Label>Overrides: fill: null &amp; shadow: false</Label>
-    <Row>
-      <OverrideCard>fill: null (recipe fills in)</OverrideCard>
-      <TombstoneCard>shadow: false (tombstone)</TombstoneCard>
-    </Row>
-  </Layout>
-);
+export function App() {
+  const [count, setCount] = useState(3);
+  const { parts } = useButton({
+    onPress: () => setCount(count === 6 ? 1 : count + 1),
+  });
+  return (
+    <Plate>
+      <Plate.Title aria-live="polite">
+        {count === 6 ? 'Breakfast is served!' : `Stack of ${count}`}
+      </Plate.Title>
+      <Plate.Stack>
+        <Plate.Butter />
+        {Array.from({ length: count }, (_, i) => (
+          <Layer key={i} />
+        ))}
+      </Plate.Stack>
+      <Button {...parts.root}>
+        {count === 6 ? 'Start over' : 'Add a pancake'}
+      </Button>
+    </Plate>
+  );
+}

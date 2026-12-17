@@ -23,6 +23,7 @@ import { tmpdir } from 'os';
 import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { createHash } from 'crypto';
+import { playgroundDependencies } from './playground-dependencies.mjs';
 import { VITE_CONFIG } from '../app/playground/lib/vite-config.mjs';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
@@ -35,34 +36,8 @@ const cacheMetaPath = join(
 );
 const CACHE_VERSION = 1;
 
-const SYNCED_DEPS = ['@tenphi/tasty', '@tenphi/glaze'];
-
-function readSyncedVersions() {
-  const pkg = JSON.parse(
-    readFileSync(join(projectRoot, 'package.json'), 'utf8'),
-  );
-  const versions = {};
-  for (const name of SYNCED_DEPS) {
-    let v = pkg.dependencies?.[name] ?? pkg.devDependencies?.[name];
-    if (!v) {
-      throw new Error(
-        `${name} not found in project package.json — ` +
-          'the playground snapshot must stay in sync',
-      );
-    }
-    // Resolve file: specifiers to absolute paths so they work from the
-    // temp directory where npm install runs.
-    if (v.startsWith('file:')) {
-      const relPath = v.slice('file:'.length);
-      v = 'file:' + resolve(projectRoot, relPath);
-    }
-    versions[name] = v;
-  }
-  return versions;
-}
-
 function buildPackageJson() {
-  const synced = readSyncedVersions();
+  const synced = playgroundDependencies({ absolutePaths: true });
   return {
     name: 'tasty-playground',
     private: true,
@@ -369,12 +344,7 @@ function stripFileLinkedPackages(nodeModulesDir, packageJson) {
 async function main() {
   const packageJson = buildPackageJson();
 
-  console.log(
-    'Playground dependency versions:',
-    Object.fromEntries(
-      SYNCED_DEPS.map((name) => [name, packageJson.dependencies[name]]),
-    ),
-  );
+  console.log('Playground dependency versions:', packageJson.dependencies);
 
   const cacheHash = computeSnapshotCacheHash(packageJson);
   if (!shouldRebuildSnapshot(cacheHash)) {

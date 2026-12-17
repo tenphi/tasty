@@ -1,180 +1,65 @@
-import { tasty } from '@tenphi/tasty';
+// Print a tiny poster. Toggle both styles at once.
+// Replace "display / italic" with "label" and compare the spacing.
 import { useState } from 'react';
-import {
-  IconBold,
-  IconItalic,
-  IconUnderline,
-  IconAlignLeft,
-  IconAlignCenter,
-  IconAlignRight,
-  IconLink,
-  IconPhoto,
-} from './icons';
+import { tasty } from '@tenphi/tasty';
+import { useToggleButton } from '@uniaria/react/toggle-button';
 
-const Toolbar = tasty({
-  modProps: { isCompact: Boolean },
+const Poster = tasty({
   styles: {
-    display: 'inline-flex',
-    flow: 'row',
-    align: 'center',
-    gap: { '': '0.5x', isCompact: 0 },
-    padding: '0.5x',
-    radius: '1.5r',
-    fill: '#surface',
-    border: true,
-
-    Separator: {
-      width: '1bw',
-      height: '3x',
-      fill: '#border',
-      margin: '0 0.5x',
-    },
-  },
-  elements: { Separator: 'div' },
-});
-
-const ToolButton = tasty({
-  element: 'ToolButton',
-  as: 'button',
-  modProps: { isActive: Boolean },
-  styles: {
-    display: 'inline-grid',
-    placeItems: 'center',
-    width: '4x',
-    height: '4x',
-    '@next': ':has(+ ToolButton)',
-    '@previous': ':is(ToolButton + button)',
-    radius: {
-      '': '1r',
-      '@next': '1r left',
-      '@previous': '1r right',
-      '@previous & @next': 0,
-    },
-    cursor: { '': 'pointer', disabled: 'not-allowed' },
-    opacity: { '': 1, disabled: 0.5 },
-    transition: 'theme',
-    border: 'none',
-    fill: {
-      '': '#clear',
-      ':hover': '#accent-text.06',
-      isActive: '#accent-text.10',
-    },
-    color: {
-      '': '#text-soft',
-      ':hover': '#accent-text',
-      isActive: '#accent-text',
-    },
-    outline: { '': 'none', ':focus-visible': '1ow #accent-text / 0.25x' },
+    preset: { '': 'display', slant: 'display / italic' },
+    fill: { '': '#accent-text.1', reverse: '#accent-surface' },
+    color: { '': '#accent-text', reverse: '#accent-surface-text' },
+    padding: '4x 2x',
+    radius: '2r',
+    textAlign: 'center',
+    overflowWrap: 'anywhere',
   },
 });
 
-const Layout = tasty({
+const Studio = tasty({
   styles: {
-    display: 'flex',
-    flow: 'column',
-    gap: '3x',
-    align: 'center',
-    padding: '4x',
+    recipe: 'stage',
+    Row: { recipe: 'row' },
+    Input: {
+      preset: 't2',
+      padding: '1.5x',
+      radius: '1r',
+      border: '#border',
+      fill: '#surface',
+      color: '#text',
+      width: '100%',
+    },
   },
+  elements: { Row: 'div', Input: 'input' },
 });
 
-const Toggle = tasty({
-  as: 'button',
-  modProps: { isActive: Boolean },
-  styles: {
-    display: 'inline-grid',
-    placeItems: 'center',
-    padding: '1x 2x',
-    radius: 'round',
-    cursor: 'pointer',
-    preset: 't3',
-    transition: 'theme',
-    border: true,
-    fill: { '': '#surface', isActive: '#accent-text.10' },
-    color: { '': '#text-soft', isActive: '#accent-text' },
-  },
-});
+const Toggle = tasty({ as: 'button', styles: { recipe: 'action' } });
 
-export const App = () => {
-  const [compact, setCompact] = useState(false);
-  const [active, setActive] = useState<Set<string>>(new Set(['bold']));
-
-  const toggle = (name: string) => {
-    setActive((prev) => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
-  };
-
+export function App() {
+  const [text, setText] = useState('Extra bold.');
+  const [slant, setSlant] = useState(true);
+  const [reverse, setReverse] = useState(false);
+  const italic = useToggleButton({
+    isSelected: slant,
+    onSelectedChange: setSlant,
+  });
+  const invert = useToggleButton({
+    isSelected: reverse,
+    onSelectedChange: setReverse,
+  });
   return (
-    <Layout>
-      <Toggle
-        aria-pressed={compact}
-        isActive={compact}
-        onClick={() => setCompact((c) => !c)}
-      >
-        Compact {compact ? '✓' : ''}
-      </Toggle>
-      <Toolbar isCompact={compact} role="group" aria-label="Formatting">
-        <ToolButton
-          aria-label="Bold"
-          aria-pressed={active.has('bold')}
-          isActive={active.has('bold')}
-          onClick={() => toggle('bold')}
-        >
-          <IconBold size={18} />
-        </ToolButton>
-        <ToolButton
-          aria-label="Italic"
-          aria-pressed={active.has('italic')}
-          isActive={active.has('italic')}
-          onClick={() => toggle('italic')}
-        >
-          <IconItalic size={18} />
-        </ToolButton>
-        <ToolButton
-          aria-label="Underline"
-          aria-pressed={active.has('underline')}
-          isActive={active.has('underline')}
-          onClick={() => toggle('underline')}
-        >
-          <IconUnderline size={18} />
-        </ToolButton>
-        <Toolbar.Separator />
-        <ToolButton
-          aria-label="Align left"
-          aria-pressed={active.has('left')}
-          isActive={active.has('left')}
-          onClick={() => toggle('left')}
-        >
-          <IconAlignLeft size={18} />
-        </ToolButton>
-        <ToolButton
-          aria-label="Align center"
-          aria-pressed={active.has('center')}
-          isActive={active.has('center')}
-          onClick={() => toggle('center')}
-        >
-          <IconAlignCenter size={18} />
-        </ToolButton>
-        <ToolButton
-          aria-label="Align right"
-          aria-pressed={active.has('right')}
-          isActive={active.has('right')}
-          onClick={() => toggle('right')}
-        >
-          <IconAlignRight size={18} />
-        </ToolButton>
-        <Toolbar.Separator />
-        <ToolButton aria-label="Link" disabled>
-          <IconLink size={18} />
-        </ToolButton>
-        <ToolButton aria-label="Photo" disabled>
-          <IconPhoto size={18} />
-        </ToolButton>
-      </Toolbar>
-    </Layout>
+    <Studio>
+      <Poster mods={{ slant, reverse }}>{text || '…'}</Poster>
+      <Studio.Input
+        aria-label="Poster text"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        maxLength={40}
+      />
+      <Studio.Row>
+        <Toggle {...italic.parts.root}>Italic</Toggle>
+        <Toggle {...invert.parts.root}>Reverse ink</Toggle>
+      </Studio.Row>
+    </Studio>
   );
-};
+}

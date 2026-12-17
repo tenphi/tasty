@@ -1,11 +1,16 @@
+// Make this yours. Try changing color to '#success-accent-text'.
+// Need a behavior? Import { useButton } from '@uniaria/react/button'.
 import { tasty } from '@tenphi/tasty';
 
-const Block = tasty({
+const Hello = tasty({
+  as: 'h1',
   styles: {
-    padding: '2x',
+    preset: 'display',
+    color: '#accent-text',
+    textAlign: 'center',
   },
 });
 
-export const App = () => {
-  return <Block>Hello, Tasty!</Block>;
-};
+export function App() {
+  return <Hello>Hello, Tasty.</Hello>;
+}

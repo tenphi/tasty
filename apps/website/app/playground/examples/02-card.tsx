@@ -1,86 +1,71 @@
+// Flip open the pass. The parent styles its named parts.
+// Change the Stub border from dashed to dotted.
 import { tasty } from '@tenphi/tasty';
+import { useDisclosure } from '@uniaria/react/disclosure';
 
-const Card = tasty({
+const Pass = tasty({
   styles: {
-    display: 'flex',
-    flow: 'column',
-    padding: '3x',
-    radius: '1.5r',
-    fill: '#surface',
-    border: true,
-    gap: '1.5x',
-    width: 'max 40x',
-    transition: 'theme',
-    shadow: {
-      '': '0 1x 3x #shadow.6',
-      ':hover': '0 2x 8x #shadow',
-    },
-    Title: {
-      preset: 't2m',
-      color: '#text',
-    },
-    Description: {
-      preset: 't3',
-      color: '#text-soft',
-    },
-    Actions: {
-      display: 'flex',
-      flow: 'row',
-      gap: '1x',
-      padding: '0.5x top',
-    },
-  },
-  elements: {
-    Title: 'h3',
-    Description: 'p',
-    Actions: 'div',
-  },
-});
-
-const ActionButton = tasty({
-  as: 'button',
-  styles: {
-    display: 'inline-grid',
-    placeItems: 'center',
-    padding: '0.75x 1.5x',
-    radius: true,
-    preset: 't3',
-    cursor: 'pointer',
-    transition: 'theme',
-    border: 'none',
+    recipe: 'stage',
+    gap: 0,
+    radius: '2.5r',
+    overflow: 'hidden',
     fill: '#accent-surface',
     color: '#accent-surface-text',
-    opacity: {
-      '': 1,
-      ':hover': 0.9,
-      ':active': 0.8,
+    Head: {
+      recipe: 'row',
+      justifyContent: 'space-between',
+      padding: '3x',
+      preset: 'label',
+    },
+    Band: { preset: 'display', padding: '0 3x 4x' },
+    Stub: {
+      recipe: 'row',
+      justifyContent: 'space-between',
+      padding: '2x 3x',
+      border: 'dashed #current top',
+    },
+    Trigger: {
+      recipe: 'action',
+      color: '#accent-text',
+      fill: { '': '#surface', '@own(hovered)': '#surface.9' },
+      outline: { '': 'none', '@own(focus-visible)': '1ow #current / -0.5x' },
+    },
+    Panel: {
+      padding: { '': '0', expanded: '3x' },
+      fill: '#text',
+      color: '#surface',
+      preset: 'label',
+    },
+    Code: {
+      height: '5x',
+      margin: '1.5x bottom',
+      image:
+        'repeating-linear-gradient(90deg, #current 0 0.5x, #clear 0.5x 1x, #current 1x 1.125x, #clear 1.125x 1.5x)',
     },
   },
+  elements: { Head: 'div', Band: 'strong', Stub: 'div', Code: 'div' },
 });
 
-const SecondaryButton = tasty(ActionButton, {
-  styles: {
-    fill: {
-      '': '#clear',
-      ':hover': '#border',
-    },
-    color: '#text-soft',
-    border: true,
-  },
-});
-
-export const App = () => {
+export function App() {
+  const { parts } = useDisclosure();
   return (
-    <Card>
-      <Card.Title>Card Title</Card.Title>
-      <Card.Description>
-        This is a card component with sub-elements, hover states, and shadow
-        transitions.
-      </Card.Description>
-      <Card.Actions>
-        <ActionButton>Primary</ActionButton>
-        <SecondaryButton>Secondary</SecondaryButton>
-      </Card.Actions>
-    </Card>
+    <Pass {...parts.root}>
+      <Pass.Head>
+        <span>Backstage</span>✦<span>№ 024</span>
+      </Pass.Head>
+      <Pass.Band>
+        Velvet
+        <br />
+        Satellite
+      </Pass.Band>
+      <Pass.Stub>
+        <span>Fri 21 · 20:00</span>
+        <button {...parts.trigger}>Entry code</button>
+      </Pass.Stub>
+      <div {...parts.panel}>
+        <Pass.Code />
+        Gate B / VS–024–84
+      </div>
+    </Pass>
   );
-};
+}

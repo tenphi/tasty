@@ -1,114 +1,82 @@
+// Guess first, then open a question. Notice which answer closes.
+// Change the expanded color in Trigger. What else inherits it?
 import { tasty } from '@tenphi/tasty';
-import { useState } from 'react';
-import { IconChevronDown } from './icons';
+import { OwnerProvider } from '@uniaria/react';
+import { useDisclosure } from '@uniaria/react/disclosure';
+import { useDisclosureGroup } from '@uniaria/react/disclosure-group';
 
-const FAQ = [
-  {
-    q: 'What is Tasty?',
-    a: 'A styling engine for design systems. Generate CSS at build time for any framework, or style React components at runtime.',
-  },
-  {
-    q: 'How do state maps work?',
-    a: 'State maps are objects where keys represent states (hovered, pressed, @media) and values are the styles to apply.',
-  },
-  {
-    q: 'Can I use it with Next.js?',
-    a: 'Yes! Tasty includes Next.js integration for both runtime and zero-runtime modes, with full SSR support.',
-  },
-  {
-    q: 'Is it zero-runtime?',
-    a: 'Tasty supports both runtime styling and zero-runtime CSS extraction via its Babel plugin for performance-critical pages.',
-  },
-];
-
-const Accordion = tasty({
+const Quiz = tasty({
   styles: {
-    display: 'flex',
-    flow: 'column',
-    width: 'max 62.5x',
-    radius: '1.5r',
-    border: true,
-    overflow: 'hidden',
+    recipe: 'stage panel',
+    gap: '1x',
+    Title: { preset: 'title', padding: '1x bottom' },
   },
+  elements: { Title: 'strong' },
 });
 
-const Item = tasty({
-  modProps: { isExpanded: Boolean },
+const Question = tasty({
   styles: {
-    display: 'flex',
-    flow: 'column',
-    $transition: { '': '.3s', '@reduce-motion': '0s' },
-    transition: 'theme',
-    border: { '': 'bottom', ':last-child': '0' },
-    radius: {
-      '': '0',
-      ':first-child': '1r top',
-      ':last-child': '1r bottom',
-    },
-    fill: { '': '#clear', ':has(> Answer)': '#accent-text.03' },
-
-    Question: {
-      $: '>',
-      display: 'flex',
-      flow: 'row',
-      align: 'center',
-      justify: 'space-between',
-      padding: '2x 2.5x',
-      cursor: 'pointer',
-      preset: 't2',
-      border: 'none',
-      fill: '#clear',
+    border: '#border top',
+    Heading: { margin: 0 },
+    Trigger: {
+      recipe: 'row',
+      justifyContent: 'space-between',
       width: '100%',
+      border: 'none',
+      cursor: 'pointer',
+      padding: '1.5x 0',
+      preset: 'control',
       textAlign: 'left',
-      transition: 'theme',
-      color: {
-        '': '#text',
-        '@own(:hover)': '#accent-text',
-        isExpanded: '#accent-text',
+      color: { '': '#text', expanded: '#accent-text' },
+      fill: { '': '#clear', '@own(hovered)': '#accent-text.06' },
+      outline: {
+        '': 'none',
+        '@own(focus-visible)': '1ow #accent-text / 0.25x',
       },
     },
-    Chevron: {
-      display: 'inline-flex',
-      transition: 'rotate',
-      transform: { '': 'rotate(0)', isExpanded: 'rotate(180deg)' },
-      color: '#text-soft',
+    Plus: {
+      transform: { '': 'none', expanded: 'rotate(45deg)' },
+      preset: 't1m',
     },
-    Answer: {
-      $: '>',
-      padding: '0 2.5x 2x',
-      preset: 't3',
-      color: '#text-soft',
-      opacity: { '': 1, '@starting': 0 },
-      transform: { '': 'translateY(0)', '@starting': 'translateY(-1x)' },
-      transition: 'opacity, translate',
-    },
+    Panel: { preset: 't3', color: '#text-soft' },
   },
-  elements: {
-    Question: 'button',
-    Chevron: 'span',
-    Answer: 'div',
-  },
+  elements: { Heading: 'h3', Plus: 'span' },
 });
 
-export const App = () => {
-  const [expanded, setExpanded] = useState<number | null>(null);
-
+function Riddle({ title, answer }: { title: string; answer: string }) {
+  const { parts } = useDisclosure({ value: title });
   return (
-    <Accordion>
-      {FAQ.map((item, i) => (
-        <Item key={item.q} isExpanded={expanded === i}>
-          <Item.Question
-            aria-expanded={expanded === i}
-            onClick={() => setExpanded(expanded === i ? null : i)}
-          >
-            {item.q}
-            <Item.Chevron>
-              <IconChevronDown size={18} />
-            </Item.Chevron>
-          </Item.Question>
-          {expanded === i && <Item.Answer>{item.a}</Item.Answer>}
-        </Item>
-      ))}
-    </Accordion>
+    <Question {...parts.root}>
+      <Question.Heading>
+        <button {...parts.trigger}>
+          {title}
+          <Question.Plus aria-hidden>+</Question.Plus>
+        </button>
+      </Question.Heading>
+      <div {...parts.panel}>{answer}</div>
+    </Question>
   );
-};
+}
+
+export function App() {
+  const quiz = useDisclosureGroup({});
+  return (
+    <Quiz {...quiz.parts.root}>
+      <Quiz.Title>Pop quiz</Quiz.Title>
+      <OwnerProvider owner={quiz}>
+        <Riddle
+          title="Two states match. Who wins?"
+          answer="For one property, the last matching entry in its state map wins."
+        />
+        <Riddle
+          title="How much is 3x?"
+          answer="Three times $gap. In this playground that’s 3 × 8px, or 24px."
+        />
+        <Riddle
+          title="What does #accent-text.12 mean?"
+          answer="The accent text color at 12% opacity. Try it in the hover rule."
+        />
+      </OwnerProvider>
+    </Quiz>
+  );
+}

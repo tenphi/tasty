@@ -1,64 +1,51 @@
+// Turn on the lights. Find the inferred @property under CSS → Utility.
+// Change the final angle to 180deg and watch where the loop restarts.
+import { useState } from 'react';
 import { tasty } from '@tenphi/tasty';
+import { useToggleButton } from '@uniaria/react/toggle-button';
 
-const GradientCard = tasty({
+const Sky = tasty({
   styles: {
-    display: 'flex',
-    flow: 'column',
-    gap: '1.5x',
-    padding: '4x',
-    radius: '2r',
-    width: 'max 42.5x',
-    '$gradient-angle': '0deg',
-    '#glow': '#accent-surface',
-    image:
-      'linear-gradient($gradient-angle, #accent-surface, #info-accent-surface)',
-    color: '#accent-surface-text',
-    $transition: { '': '.3s', '@reduce-motion': '0s' },
-    transition: 'shadow',
-    shadow: {
-      '': '0 2x 16x #glow',
-      ':hover': '0 3x 24x #glow',
-    },
+    $angle: '0deg',
     '@keyframes': {
-      rotate: {
-        '0%': { '$gradient-angle': '0deg' },
-        '100%': { '$gradient-angle': '360deg' },
-      },
-      pulse: {
-        '0%, 100%': { '#glow': '#accent-surface' },
-        '50%': { '#glow': '#danger-accent-surface' },
-      },
+      orbit: { '0%': { $angle: '0deg' }, '100%': { $angle: '360deg' } },
     },
-    '$rotate-duration': '6s',
-    '$pulse-duration': '4s',
     animation: {
-      '': 'rotate $rotate-duration linear infinite, pulse $pulse-duration ease-in-out infinite',
-      '@reduce-motion': 'none',
+      '': 'none',
+      'lit & !@reduce-motion': 'orbit 6s linear infinite',
     },
-
-    Title: { preset: 't1m' },
-    Body: { preset: 't2', opacity: 0.85 },
-  },
-  elements: { Title: 'h3', Body: 'p' },
-});
-
-const Layout = tasty({
-  styles: {
+    image: {
+      '': 'linear-gradient(135deg, #accent-surface, #info-accent-surface)',
+      lit: 'conic-gradient(from $angle at 65% 70%, #accent-surface, #success-accent-surface, #info-accent-surface, #danger-accent-surface, #accent-surface)',
+    },
     display: 'grid',
-    placeItems: 'center',
-    padding: '4x',
-    height: 'min 40x',
+    alignContent: 'end',
+    height: '29x',
+    padding: '3x',
+    radius: '2.5r',
+    color: '#accent-surface-text',
+    Title: { preset: 'display' },
+    Place: { preset: 'label' },
   },
+  elements: { Title: 'strong', Place: 'span' },
 });
 
-export const App = () => (
-  <Layout>
-    <GradientCard>
-      <GradientCard.Title>Animated Gradient</GradientCard.Title>
-      <GradientCard.Body>
-        The gradient rotates and the glow color pulses — both powered by
-        @property auto-inference and @keyframes.
-      </GradientCard.Body>
-    </GradientCard>
-  </Layout>
-);
+const Stage = tasty({ styles: { recipe: 'stage' } });
+const Toggle = tasty({ as: 'button', styles: { recipe: 'action' } });
+
+export function App() {
+  const [lit, setLit] = useState(false);
+  const { parts } = useToggleButton({
+    isSelected: lit,
+    onSelectedChange: setLit,
+  });
+  return (
+    <Stage>
+      <Sky mods={{ lit }}>
+        <Sky.Place>69° N / 18° E</Sky.Place>
+        <Sky.Title>Tromsø</Sky.Title>
+      </Sky>
+      <Toggle {...parts.root}>Northern lights</Toggle>
+    </Stage>
+  );
+}

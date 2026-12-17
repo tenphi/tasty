@@ -77,7 +77,7 @@ Prefer the concise form when authoring Tasty component styles. Explicit attribut
 
 Operator precedence (highest to lowest): `!` (NOT) > `^` (XOR) > `|` (OR) > `&` (AND). Use parentheses to override: `hovered & (pressed ^ focused)`.
 
-A top-level comma is the same as `|`: `'hovered, focused'` is `'hovered | focused'`.
+A comma between states means OR (`hovered, focused` = `hovered | focused`). Quoted values stay literal.
 
 `^` (XOR) means "exactly one of" — `A ^ B` expands to `(A & !B) | (!A & B)`. This is useful for mutually exclusive states where exactly one should be active:
 
@@ -935,7 +935,9 @@ const FadeIn = tasty({
 
 ### `@parent(...)` — Parent Element States
 
-Style based on ancestor element attributes. Uses `:where([selector] *)` / `:where(:not([selector] *))` for symmetric, composable parent checks. Boolean logic (`&`, `|`, `!`, `^`) is supported inside `@parent()`.
+`@parent(…)` tests any ancestor. Add `, >` for the direct parent. Combine conditions inside one call to test the same ancestor.
+
+A bare capitalized name matches `data-element` exactly (`@parent(Group)` = `@parent(element=Group)`). For `[data-group]`, use `@parent(group)` or `@parent([data-group])`.
 
 ```jsx
 const Highlight = tasty({
@@ -943,7 +945,7 @@ const Highlight = tasty({
     fill: {
       '': '#white',
       '@parent(hovered)': '#gray.05', // Any ancestor has [data-hovered]
-      '@parent(theme=dark, >)': '#dark-02', // Direct parent has [data-theme="dark"]
+      '@parent(Group, >)': '#dark-02', // Direct parent is Group
     },
   },
 });
@@ -977,7 +979,7 @@ const Card = tasty({
 
 ### `:is()`, `:has()` — CSS Structural Pseudo-classes
 
-Use CSS structural pseudo-classes directly in state keys. Capitalized words become `[data-element="..."]` selectors; lowercase words are HTML tags. A trailing combinator (`>`, `+`, `~`) is auto-completed with `*`. Leading combinators (`> Icon`, `+ Icon`) are relative selectors and are valid only inside `:has()`.
+Capitalized element names become `[data-element="…"]`. Lowercase tags, classes and attributes stay literal. A trailing combinator (`>`, `+`, `~`) implies `*`. Only `:has()` accepts a leading combinator.
 
 `:where()` and `:not()` are also supported but rarely needed — use `:is()` and `!` negation instead.
 

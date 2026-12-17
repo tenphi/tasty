@@ -33,6 +33,7 @@ import type { Styles } from '../styles/types';
 import { isDevEnv } from '../utils/is-dev-env';
 import { isSelector } from '../utils/is-selector';
 import {
+  ELEMENT_REFERENCE,
   pseudoElementIndex,
   rootStateIndex,
   splitSelectorsSafely,
@@ -649,8 +650,7 @@ function processAffix(affix: string, key: string): AffixResult {
     return { valid: true, selectors: [` [data-element="${key}"]`] };
   }
 
-  // Split by comma for multiple selectors
-  const patterns = trimmed.split(',').map((p) => p.trim());
+  const patterns = splitSelectorsSafely(trimmed);
   const selectors: string[] = [];
 
   for (const pattern of patterns) {
@@ -678,7 +678,7 @@ function processAffix(affix: string, key: string): AffixResult {
 const VALID_TOKEN_PATTERNS = [
   /^[>+~]/, // Combinators: >, +, ~
   /^\*/, // Universal selector (*)
-  /^[A-Z][a-zA-Z0-9]*/, // Uppercase element names → [data-element="..."]
+  ELEMENT_REFERENCE,
   /^@/, // @ placeholder for key injection position
   /^::?-?[a-z][a-z0-9-]*(?:\([^)]*\))?/, // Pseudo-elements/classes (:hover, ::before, :not(.x), ::-webkit-slider-thumb)
   /^\.[a-zA-Z_-][a-zA-Z0-9_-]*/, // Class selectors (.active, .is-open)
@@ -916,15 +916,12 @@ function transformPattern(pattern: string): string {
     }
 
     if (/[A-Z]/.test(char)) {
-      const nameStart = i;
-      while (i < pattern.length && /[a-zA-Z0-9]/.test(pattern[i])) {
-        i++;
-      }
+      const name = ELEMENT_REFERENCE.exec(pattern.slice(i))![0];
+      i += name.length;
       if (result && lastCh !== ' ') {
         result += ' ';
       }
-      const segment = `[data-element="${pattern.slice(nameStart, i)}"]`;
-      result += segment;
+      result += `[data-element="${name}"]`;
       lastCh = ']';
       continue;
     }
@@ -1061,7 +1058,9 @@ function shouldInjectKey(pattern: string, key: string): boolean {
   // Otherwise inject the key as a descendant of the trailing element.
   // e.g., '>Body' (key=Cell)  → '> [data-element="Body"] [data-element="Cell"]'
   //       '>Body>Cell' (key=Cell) → '> [data-element="Body"] > [data-element="Cell"]'
-  const trailingElement = trimmed.match(/(?:^|[\s>+~\]:])([A-Z][a-zA-Z0-9]*)$/);
+  const trailingElement = trimmed.match(
+    /(?:^|[\s>+~\]:])([A-Z][a-zA-Z0-9-]*)$/,
+  );
   if (trailingElement) {
     return trailingElement[1] !== key;
   }

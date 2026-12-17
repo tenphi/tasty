@@ -210,6 +210,19 @@ describe('parseStateKey()', () => {
     }
   });
 
+  it('only treats commas between states as OR', () => {
+    expect(
+      parseStateKey(`theme=dark,label='One, Two',[title="Three, Four"]`),
+    ).toMatchObject({
+      operator: 'OR',
+      children: [
+        { attribute: 'data-theme', value: 'dark' },
+        { attribute: 'data-label', value: 'One, Two' },
+        { attribute: 'title', value: 'Three, Four' },
+      ],
+    });
+  });
+
   it('handles long malformed function input without regex backtracking', () => {
     const result = parseStateKey(`@supports((${"'".repeat(100_000)}`);
 
@@ -304,6 +317,43 @@ describe('parseStateKey()', () => {
       expect(inner.attribute).toBe('data-hovered');
     }
     expect(parent.direct).toBe(false);
+  });
+
+  it.each(['Group', '@parent(Group)'])(
+    'keeps element names scoped to @parent when %s is cached first',
+    (first) => {
+      clearParseCache();
+      parseStateKey(first);
+
+      expect(parseStateKey('Group')).toMatchObject({
+        type: 'modifier',
+        attribute: 'data-group',
+        value: undefined,
+      });
+      expect(parseStateKey('@parent(Group)')).toMatchObject({
+        type: 'parent',
+        direct: false,
+        innerCondition: {
+          type: 'modifier',
+          attribute: 'data-element',
+          value: 'Group',
+        },
+      });
+    },
+  );
+
+  it('matches the element name and modifier on one direct parent', () => {
+    expect(parseStateKey('@parent(ControlGroup & hovered, >)')).toMatchObject({
+      type: 'parent',
+      direct: true,
+      innerCondition: {
+        operator: 'AND',
+        children: [
+          { attribute: 'data-element', value: 'ControlGroup' },
+          { attribute: 'data-hovered', value: undefined },
+        ],
+      },
+    });
   });
 
   it('should parse @parent state with value modifier', () => {
@@ -2863,6 +2913,50 @@ describe('Complex OR conditions with mixed types', () => {
     expect(blueRule!.selector).toContain(':not([data-disabled])');
   });
 
+  it.each([
+    ['Group', '[data-element="Group"] *'],
+    ['Group, >', '[data-element="Group"] > *'],
+    ['Control-Group, >', '[data-element="Control-Group"] > *'],
+    ['[aria-label="Control, Group"], >', '[aria-label="Control, Group"] > *'],
+    [
+      'label="One, Two", Group, >',
+      '[data-element="Group"] > *, [data-label="One, Two"] > *',
+    ],
+    [
+      'ControlGroup & hovered, >',
+      '[data-hovered][data-element="ControlGroup"] > *',
+    ],
+    ['group', '[data-group] *'],
+    ['[data-group]', '[data-group] *'],
+    ['[data-name="Group"]', '[data-name="Group"] *'],
+    ['.Group', '.Group *'],
+    ['theme=Dark', '[data-theme="Dark"] *'],
+  ])(
+    'renders @parent(%s) as a single ancestor check',
+    (condition, selector) => {
+      const rules = renderStyles(
+        { order: { [`@parent(${condition})`]: '1' } },
+        '.t',
+      );
+      expect(rules).toEqual([
+        { selector: `.t:where(${selector})`, declarations: 'order: 1;' },
+      ]);
+    },
+  );
+
+  it.each([
+    ['!@parent(ControlGroup, >)', '!@parent(element=ControlGroup, >)'],
+    ['@parent(!ControlGroup)', '@parent(!element=ControlGroup)'],
+    [
+      '@parent(ControlGroup | Panel, >)',
+      '@parent(element=ControlGroup | element=Panel, >)',
+    ],
+  ])('renders %s like %s', (shorthand, explicit) => {
+    const render = (key: string) =>
+      renderStyles({ order: { '': '1', [key]: '2' } }, '.t');
+    expect(render(shorthand)).toEqual(render(explicit));
+  });
+
   it('should support OR inside @root()', () => {
     clearPipelineCache();
 
@@ -2910,6 +3004,17 @@ describe('Sub-element selector affix ($) tests', () => {
   });
 
   describe('Basic combinators', () => {
+    it('keeps element references and quoted commas intact in affixes', () => {
+      const rules = renderStyles(
+        { Icon: { $: '> Control-Group, > @[title="One, Two"]', order: 1 } },
+        '.t',
+      );
+      expect(rules.map((rule) => rule.selector)).toEqual([
+        '.t > [data-element="Control-Group"] [data-element="Icon"]',
+        '.t > [data-element="Icon"][title="One, Two"]',
+      ]);
+    });
+
     it('should handle direct child selector ">"', () => {
       const styles = {
         Row: {
@@ -4604,6 +4709,33 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
   });
 
   describe('element-name transformation', () => {
+    it.each([
+      [
+        ':has(> Icon[aria-label="Control Group"])',
+        ':has(> [data-element="Icon"][aria-label="Control Group"])',
+      ],
+      [
+        ":is([title='Large Group'], Panel)",
+        ':is([title=\'Large Group\'], [data-element="Panel"])',
+      ],
+      [
+        ':where([data-kind= Group], .Group)',
+        ':where([data-kind= Group], .Group)',
+      ],
+      [':not([title="Next,Previous"])', ':not([title="Next,Previous"])'],
+      [
+        ':has(> Control-Group, control-group, .Control-Group)',
+        ':has(> [data-element="Control-Group"], control-group, .Control-Group)',
+      ],
+      [
+        ':has(> [title=") ] Group"] + Icon)',
+        ':has(> [title=") ] Group"] + [data-element="Icon"])',
+      ],
+    ])('expands only element references in %s', (key, expected) => {
+      const rules = renderStyles({ order: { [key]: '1' } }, '.t');
+      expect(rules[0].selector).toBe(`.t:where(${expected})`);
+    });
+
     it('should transform :has(> Icon) capitalized name to [data-element]', () => {
       const result = renderStyles(
         { display: { '': 'block', ':has(> Icon)': 'flex' } },

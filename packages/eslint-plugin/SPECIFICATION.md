@@ -363,7 +363,7 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 | Rule | Checks |
 | --- | --- |
 | [`tasty/valid-styles-structure`](docs/rules/valid-styles-structure.md) | The shape of a styles object and its at-rule keys |
-| [`tasty/valid-sub-element`](docs/rules/valid-sub-element.md) | Sub-element values and root-targeting `$` selectors |
+| [`tasty/valid-sub-element`](docs/rules/valid-sub-element.md) | Sub-element names, values and root-targeting `$` selectors |
 | [`tasty/no-nested-state-map`](docs/rules/no-nested-state-map.md) | State maps inside state maps |
 | [`tasty/no-state-in-selector`](docs/rules/no-state-in-selector.md) | Conditions in sub-element `$` selectors |
 | [`tasty/no-ignored-pseudo-element-state`](docs/rules/no-ignored-pseudo-element-state.md) | States Tasty ignores on a pseudo-element |

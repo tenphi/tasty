@@ -43,8 +43,8 @@ fill: { '': '#white', '_ & hovered': '#blue' }
 - A value modifier: `theme=danger`, `size=large`, `size^=sm`, with `=`, `^=`, `$=` or `*=`.
 - A pseudo-class: any standard CSS pseudo-class, such as `:hover`, `:focus-visible`, `:popover-open`, `:nth-child(2n+1)` or `:dir(rtl)`.
 - A class or an attribute: `.active`, `[aria-expanded="true"]`, `[data-mode]`.
-- Combinations: `hovered & .active`, `!disabled`, `(loading | processing) & !readonly`, with `&`, `|`, `^` and `!`.
-- Advanced states: `@media(...)`, `@root(...)`, `@parent(...)`, `@(...)` container queries, `@own(...)`, `@starting`, `@supports(...)`.
+- Combinations: `hovered & .active`, `!disabled`, `(loading | processing) & !readonly`, with `&`, `|` (or `,`), `^` and `!`.
+- Advanced states: `@media(...)`, `@root(...)`, `@parent(Group, >)`, `@(...)` container queries, `@own(...)`, `@starting`, `@supports(...)`.
 - Aliases: `@mobile`, `@dark` and others from `states` in `tasty.config.*` or local `@name` keys.
 
 ## Checks

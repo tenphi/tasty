@@ -33,6 +33,14 @@ const rootError = (name = 'Heading', selector = '&:is(h1)') => ({
 
 tester.run('valid-sub-element', rule, {
   valid: [
+    `import { tasty } from '@tenphi/tasty';
+     tasty({ elements: { X: 'span', ControlGroup2: 'div', [dynamic]: 'i' },
+       styles: { ControlGroup2: { order: { '': 0, '@parent(Control-Group, >)': 1, ':has(> Control-Group)': 2 } } } });`,
+    styles('> Control-Group'),
+    styles('&Control-Group'),
+    `import { tasty } from 'other'; tasty({ elements: { 'Control-Group': 'div' } });`,
+    `import { tasty } from '@tenphi/tasty';
+     function render(tasty) { tasty({ elements: { control: 'div' } }); }`,
     // A binding to a style object is accepted, whether or not it can be read.
     `
       import { tasty, type Styles } from '@tenphi/tasty';
@@ -128,6 +136,23 @@ tester.run('valid-sub-element', rule, {
     },
   ],
   invalid: [
+    {
+      code: `import { tasty } from '@tenphi/tasty';
+        tasty({ elements: { 'Control-Group': 'div' },
+          styles: { Outer: { 'Control-Group': { order: 1 } } } });`,
+      errors: [
+        { messageId: 'invalidName', data: { name: 'Control-Group' } },
+        { messageId: 'invalidName', data: { name: 'Control-Group' } },
+      ],
+    },
+    {
+      code: `import { tasty as make } from '@tenphi/tasty';
+        make(Base, { elements: { control: 'div', ['Body_2']: 'section' } as const });`,
+      errors: [
+        { messageId: 'invalidName', data: { name: 'control' } },
+        { messageId: 'invalidName', data: { name: 'Body_2' } },
+      ],
+    },
     ...[
       '&:is(h1)',
       '&:where(h1)',

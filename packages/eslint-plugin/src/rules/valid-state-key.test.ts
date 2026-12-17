@@ -10,6 +10,12 @@ const tester = new RuleTester({
 
 tester.run('valid-state-key', rule, {
   valid: [
+    `import { tasty } from '@tenphi/tasty';
+      tasty({ styles: { order: {
+        '': 0,
+        '@parent(X & hovered, >)': 1,
+        '@parent([aria-label="Control, Group"], >) & :has(> Control-Group[title=") ] Group"])': 2,
+      } } });`,
     // Default (empty) state
     {
       code: `

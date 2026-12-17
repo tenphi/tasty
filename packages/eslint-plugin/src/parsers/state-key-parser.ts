@@ -35,14 +35,61 @@ interface Token {
   length: number;
 }
 
-/**
- * Pattern for tokenizing state notation.
- * Matches operators, parentheses, @-prefixed states, value mods, boolean mods,
- * pseudo-classes with functions (including :is/:has/:not/:where with nesting),
- * class selectors, and attribute selectors.
- */
-const STATE_TOKEN_PATTERN =
-  /([&|!^])|([()])|(@media:[a-z]+)|(@media\([^)]*\))|(@supports\([^()]*(?:\([^)]*\))?[^)]*\))|(@root\([^()]*(?:\([^()]*(?:\([^)]*\))?[^)]*\))*[^)]*\))|(@parent\([^()]*(?:\([^()]*(?:\([^)]*\))?[^)]*\))*[^)]*\))|(@own\([^()]*(?:\([^()]*(?:\([^)]*\))?[^)]*\))*[^)]*\))|(@\([^()]*(?:\([^)]*\))?[^)]*\))|(@starting)|(@[A-Za-z][A-Za-z0-9-]*)|([a-z][a-z0-9-]*(?:\^=|\$=|\*=|=)(?:"[^"]*"|'[^']*'|[^\s&|!^()]+))|([a-z][a-z0-9-]+)|(:(?:is|has|not|where)\([^()]*(?:\([^()]*(?:\([^)]*\))?[^)]*\))*[^)]*\))|(:[-a-z][a-z0-9-]*(?:\([^)]+\))?)|(\.[a-z][a-z0-9-]+)|(\[[^\]]+\])/gi;
+// Match the runtime's state atoms. Only a comma between atoms is an OR.
+const OPERATORS: Record<string, TokenType> = {
+  '&': 'AND',
+  '|': 'OR',
+  ',': 'OR',
+  '!': 'NOT',
+  '^': 'XOR',
+  '(': 'LPAREN',
+  ')': 'RPAREN',
+};
+const FUNCTION_START =
+  /@(?:media|supports|root|parent|own)?\(|:(?:is|has|not|where)\(/iy;
+const SIMPLE_TOKEN =
+  /@media:[a-z]+|@[a-z][a-z0-9-]*|[a-z][a-z0-9-]*(?:\^=|\$=|\*=|=)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,&|!^()]+)|[a-z][a-z0-9-]*|:[-a-z][a-z0-9-]*(?:\([^)]+\))?|\.[a-z][a-z0-9-]*/iy;
+
+/** Index after a function or attribute, ignoring delimiters inside literals. */
+function balancedEnd(source: string, open: number): number {
+  const opening = source[open];
+  const closing = opening === '(' ? ')' : ']';
+  let depth = 1;
+  let quote = '';
+  for (let i = open + 1; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === '\\') {
+      i++;
+    } else if (quote) {
+      if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '/' && source[i + 1] === '*') {
+      const end = source.indexOf('*/', i + 2);
+      if (end === -1) return -1;
+      i = end + 1;
+    } else if (ch === opening) {
+      if (++depth > 3) return -1;
+    } else if (ch === closing && --depth === 0) {
+      return i + 1;
+    }
+  }
+  return -1;
+}
+
+function stateEnd(source: string, offset: number): number {
+  if (source[offset] === '[') {
+    const end = balancedEnd(source, offset);
+    return end > offset + 2 ? end : -1;
+  }
+  FUNCTION_START.lastIndex = offset;
+  if (FUNCTION_START.test(source)) {
+    const end = balancedEnd(source, FUNCTION_START.lastIndex - 1);
+    if (end !== -1) return end;
+  }
+  SIMPLE_TOKEN.lastIndex = offset;
+  return SIMPLE_TOKEN.test(source) ? SIMPLE_TOKEN.lastIndex : -1;
+}
 
 function tokenize(stateKey: string): {
   tokens: Token[];
@@ -50,94 +97,41 @@ function tokenize(stateKey: string): {
 } {
   const tokens: Token[] = [];
   const errors: StateKeyError[] = [];
+  const unread = new Set<string>();
+  let firstUnread = -1;
 
-  // Replace commas with | outside of parentheses
-  const normalized = replaceCommasOutsideParens(stateKey);
-
-  const covered = new Set<number>();
-
-  STATE_TOKEN_PATTERN.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = STATE_TOKEN_PATTERN.exec(normalized)) !== null) {
-    const fullMatch = match[0];
-    const offset = match.index;
-
-    for (let i = offset; i < offset + fullMatch.length; i++) {
-      covered.add(i);
+  for (let offset = 0; offset < stateKey.length; ) {
+    const ch = stateKey[offset];
+    const type = OPERATORS[ch];
+    if (type) {
+      tokens.push({ type, value: ch === ',' ? '|' : ch, offset, length: 1 });
+      offset++;
+      continue;
     }
-
-    if (match[1]) {
-      switch (fullMatch) {
-        case '&':
-          tokens.push({ type: 'AND', value: '&', offset, length: 1 });
-          break;
-        case '|':
-          tokens.push({ type: 'OR', value: '|', offset, length: 1 });
-          break;
-        case '!':
-          tokens.push({ type: 'NOT', value: '!', offset, length: 1 });
-          break;
-        case '^':
-          tokens.push({ type: 'XOR', value: '^', offset, length: 1 });
-          break;
-      }
-    } else if (match[2]) {
-      if (fullMatch === '(') {
-        tokens.push({ type: 'LPAREN', value: '(', offset, length: 1 });
-      } else {
-        tokens.push({ type: 'RPAREN', value: ')', offset, length: 1 });
-      }
-    } else {
-      tokens.push({
-        type: 'STATE',
-        value: fullMatch,
-        offset,
-        length: fullMatch.length,
-      });
+    const end = stateEnd(stateKey, offset);
+    if (end !== -1) {
+      const value = stateKey.slice(offset, end);
+      tokens.push({ type: 'STATE', value, offset, length: value.length });
+      offset = end;
+      continue;
     }
+    if (!/\s/.test(ch)) {
+      if (firstUnread === -1) firstUnread = offset;
+      unread.add(ch);
+    }
+    offset++;
   }
 
-  // Check for uncovered characters (unrecognized tokens)
-  const uncovered: { ch: string; pos: number }[] = [];
-  for (let i = 0; i < stateKey.length; i++) {
-    const ch = stateKey[i];
-    if (ch === ' ' || ch === '\t' || ch === ',') continue;
-    if (!covered.has(i)) {
-      uncovered.push({ ch, pos: i });
-    }
-  }
-
-  if (uncovered.length > 0) {
-    const chars = [...new Set(uncovered.map((u) => u.ch))].join('');
+  if (unread.size) {
+    const chars = [...unread].join('');
     errors.push({
       message: `Unrecognized characters '${chars}' in state key '${stateKey}'.`,
-      offset: uncovered[0].pos,
+      offset: firstUnread,
       length: 1,
     });
   }
 
   return { tokens, errors };
-}
-
-function replaceCommasOutsideParens(str: string): string {
-  let result = '';
-  let depth = 0;
-
-  for (const char of str) {
-    if (char === '(') {
-      depth++;
-      result += char;
-    } else if (char === ')') {
-      depth--;
-      result += char;
-    } else if (char === ',' && depth === 0) {
-      result += '|';
-    } else {
-      result += char;
-    }
-  }
-
-  return result;
 }
 
 // ============================================================================
@@ -407,7 +401,7 @@ class StateKeyValidator {
     }
 
     // Boolean modifier (e.g., hovered, disabled)
-    if (/^[a-z][a-z0-9-]+$/i.test(value)) return;
+    if (/^[a-z][a-z0-9-]*$/i.test(value)) return;
 
     this.errors.push({
       message: `Unrecognized state token '${value}'.`,
@@ -719,7 +713,7 @@ export function getOwnUnwrapEdits(stateKey: string): StringEdit[] {
   for (const token of tokens) {
     if (token.type !== 'STATE' || !token.value.startsWith('@own(')) continue;
     const inner = token.value.slice(5, -1).trim();
-    // A comma is an OR only outside parentheses; it would not survive grouping.
+    // Keep comma lists intact for projects on older Tasty versions.
     if (!inner || findTopLevelComma(inner) !== -1) return [];
 
     const innerTokens = tokenize(inner).tokens;

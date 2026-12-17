@@ -1,12 +1,13 @@
 # tasty/valid-sub-element
 
-Sub-element values must be style objects, or `false` or `null` to disable the
-sub-element. In a later `mergeStyles` layer or a `styles` prop, either one
-removes the sub-element styles below it.
-Their `$` selectors must select inner elements or pseudo-elements, rather than
-reuse the sub-element mechanism to style the component root.
+Use PascalCase names in `elements` and sub-element style keys. Values are style
+objects, `false` or `null`. A `$` selector must target a descendant or pseudo-element.
 
 **Presets:** error in recommended and strict. **Fix:** none.
+
+Declared names start with an uppercase letter and contain only letters and digits
+(`ControlGroup2`). Selectors can reference existing markup with other names.
+`false` and `null` remove earlier sub-element styles in `mergeStyles` or a `styles` prop.
 
 For a nested sub-element, `&` attaches to the containing sub-element's selector
 rather than the component root. A nested `Heading: { $: '&:is(h1)' }` inside

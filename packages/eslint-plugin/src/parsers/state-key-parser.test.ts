@@ -97,6 +97,30 @@ describe('state-key-parser', () => {
       expect(result.errors).toHaveLength(0);
     });
 
+    it.each([
+      '@parent(X, >)',
+      '@parent(Control-Group & !disabled, >)',
+      '@parent([title=")"], >)',
+      ':has(> [title=") ] Group"] + Icon)',
+      '(x, .y) & @parent(Group | Other)',
+    ])('accepts %s', (key) => {
+      expect(parseStateKey(key).errors).toEqual([]);
+    });
+
+    it('preserves quoted delimiters and splits commas between states', () => {
+      const values = [
+        'theme=dark',
+        String.raw`label="One \", Two"`,
+        '[title="A, B]"]',
+        ':has(> Control-Group[title=") ] Group"])',
+      ];
+      const key = values.join(',');
+      expect(parseStateKey(key).errors).toEqual([]);
+      expect(getStateAtoms(key)).toEqual(
+        values.map((value) => ({ value, own: false })),
+      );
+    });
+
     it('accepts @starting', () => {
       const result = parseStateKey('@starting');
       expect(result.errors).toHaveLength(0);

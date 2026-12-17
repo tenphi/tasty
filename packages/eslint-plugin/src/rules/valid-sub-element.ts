@@ -4,7 +4,16 @@ import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
 import { getKeyName, getStringValue, unwrapExpression } from '../utils.js';
 
-type MessageIds = 'subElementNotObject' | 'subElementTargetsRoot';
+type MessageIds =
+  | 'invalidName'
+  | 'subElementNotObject'
+  | 'subElementTargetsRoot';
+
+function staticKey(prop: TSESTree.Property): string | null {
+  return prop.computed
+    ? getStringValue(unwrapExpression(prop.key))
+    : getKeyName(prop.key);
+}
 
 /** Expressions whose result is visibly not an object, as named in a report. */
 const NON_OBJECT_EXPRESSIONS = new Map<string, string>([
@@ -63,7 +72,7 @@ function firstRootSelector(selector: string, key: string): string | null {
         .trim()
         .slice(1)
         .trim()
-        .match(/(?:^|[\s>+~\]:])([A-Z][a-zA-Z0-9]*)$/);
+        .match(/(?:^|[\s>+~\]:])([A-Z][a-zA-Z0-9-]*)$/);
       if (trailingElement && trailingElement[1] !== key) continue;
       // Follow Tasty's affix normalization, rather than CSS whitespace alone.
       // Nested :is() arguments do not change the outer selector's target.
@@ -93,10 +102,11 @@ export default createRule<[], MessageIds>({
   meta: {
     type: 'problem',
     docs: {
-      description:
-        'Validate sub-element values and prevent root-targeting affixes',
+      description: 'Validate sub-element names, values and selector targets',
     },
     messages: {
+      invalidName:
+        "Sub-element '{{name}}' must start with an uppercase letter and contain only letters and digits.",
       subElementNotObject:
         "Sub-element '{{name}}' value must be a style object, not {{type}}.",
       subElementTargetsRoot:
@@ -109,13 +119,38 @@ export default createRule<[], MessageIds>({
     const ctx = new TastyContext(context);
     const visited = new WeakSet<TSESTree.ObjectExpression>();
 
+    function checkName(prop: TSESTree.Property, name: string) {
+      if (!/^[A-Z][a-zA-Z0-9]*$/.test(name)) {
+        context.report({
+          node: prop.key,
+          messageId: 'invalidName',
+          data: { name },
+        });
+      }
+    }
+
+    function checkElements(call: TSESTree.CallExpression) {
+      if (ctx.isTastyCall(call)?.importedName !== 'tasty') return;
+      const arg = call.arguments.at(-1);
+      if (!arg) return;
+      const options = unwrapExpression(arg);
+      if (options.type !== 'ObjectExpression') return;
+      for (const prop of options.properties) {
+        if (prop.type !== 'Property' || staticKey(prop) !== 'elements')
+          continue;
+        const elements = unwrapExpression(prop.value);
+        if (elements.type !== 'ObjectExpression') continue;
+        for (const element of elements.properties) {
+          if (element.type !== 'Property') continue;
+          const name = staticKey(element);
+          if (name !== null) checkName(element, name);
+        }
+      }
+    }
+
     function checkAffix(name: string, node: TSESTree.ObjectExpression) {
       for (const prop of node.properties) {
-        if (prop.type !== 'Property') continue;
-        const key = prop.computed
-          ? getStringValue(unwrapExpression(prop.key))
-          : getKeyName(prop.key);
-        if (key !== '$') continue;
+        if (prop.type !== 'Property' || staticKey(prop) !== '$') continue;
         const selector = getStringValue(unwrapExpression(prop.value));
         if (selector === null) continue;
         const rootSelector = firstRootSelector(selector, name);
@@ -181,10 +216,9 @@ export default createRule<[], MessageIds>({
       for (const prop of node.properties) {
         if (prop.type !== 'Property') continue;
 
-        const key = prop.computed
-          ? getStringValue(unwrapExpression(prop.key))
-          : getKeyName(prop.key);
-        if (key === null || !/^[A-Z]/.test(key)) continue;
+        const key = staticKey(prop);
+        if (key === null || !ctx.isSubElementKey(key)) continue;
+        checkName(prop, key);
 
         const value = unwrapExpression(prop.value);
         if (value.type === 'ObjectExpression') {
@@ -211,6 +245,7 @@ export default createRule<[], MessageIds>({
       ImportDeclaration(node) {
         ctx.trackImport(node);
       },
+      CallExpression: checkElements,
       ...styleObjectListeners(handleStyleObject),
     };
   },

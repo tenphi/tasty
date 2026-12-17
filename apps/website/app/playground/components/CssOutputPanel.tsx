@@ -32,7 +32,6 @@ export default function CssOutputPanel({ sections }: CssOutputPanelProps) {
   });
 
   const latestSections = useRef(sections);
-  latestSections.current = sections;
 
   useEffect(() => {
     let destroyed = false;
@@ -85,6 +84,7 @@ export default function CssOutputPanel({ sections }: CssOutputPanelProps) {
   }, []);
 
   useEffect(() => {
+    latestSections.current = sections;
     for (const tab of ALL_TABS) {
       const view = viewRefs.current[tab];
       if (!view) continue;

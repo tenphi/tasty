@@ -18,7 +18,6 @@ export default function OutputPanel({
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const latestValueRef = useRef(value);
-  latestValueRef.current = value;
 
   useEffect(() => {
     let destroyed = false;
@@ -66,6 +65,7 @@ export default function OutputPanel({
   }, [language, label]);
 
   useEffect(() => {
+    latestValueRef.current = value;
     const view = viewRef.current;
     if (!view) return;
 

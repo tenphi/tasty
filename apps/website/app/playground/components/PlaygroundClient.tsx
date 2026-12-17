@@ -52,7 +52,6 @@ import {
 import { PREVIEWS } from '../lib/previews';
 
 type BootPhase =
-  | 'coi-check'
   | 'coi-registering'
   | 'booting'
   | 'mounting'
@@ -61,7 +60,6 @@ type BootPhase =
   | 'error';
 
 const PHASE_LABELS: Record<BootPhase, string> = {
-  'coi-check': 'Checking cross-origin isolation\u2026',
   'coi-registering': 'Enabling cross-origin isolation\u2026',
   booting: 'Booting WebContainer\u2026',
   mounting: 'Mounting project files\u2026',
@@ -189,17 +187,28 @@ const WarmingSpinner = tasty(Spinner, {
 
 type MobilePanel = 'preview' | 'css' | 'html';
 
-function getInitialState(): PlaygroundState {
-  if (typeof window === 'undefined') {
-    return {
-      slug: EXAMPLES[0].slug,
-      code: EXAMPLES[0].code,
-      config: DEFAULT_CONFIG,
-      isModified: false,
-    };
-  }
+function canHydrateSlug(slug: string, isModified: boolean) {
+  return (
+    !isModified && !!findExample(slug) && PREVIEWS[slug]?.liveOnly === false
+  );
+}
 
-  return decodeHash(window.location.hash);
+function getInitialState() {
+  const state = decodeHash(
+    typeof window === 'undefined' ? '' : window.location.hash,
+  );
+  const isolated = typeof window !== 'undefined' && window.crossOriginIsolated;
+  const preview =
+    isolated && canHydrateSlug(state.slug, state.isModified)
+      ? PREVIEWS[state.slug]
+      : undefined;
+  const phase: BootPhase = !isolated
+    ? 'coi-registering'
+    : preview
+      ? 'ready'
+      : 'booting';
+
+  return { ...state, preview, phase };
 }
 
 const LessonNumber = tasty({
@@ -240,32 +249,38 @@ export default function PlaygroundClient() {
     { name: 'spin' },
   );
 
-  const initialState = useRef(getInitialState());
+  const [initialState] = useState(getInitialState);
 
-  const [phase, setPhase] = useState<BootPhase>('coi-check');
+  const [phase, setPhase] = useState<BootPhase>(initialState.phase);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<
     'hydrated' | 'warming' | 'live'
-  >('hydrated');
-  const [previewSrc, setPreviewSrc] = useState('');
-  const [cssSections, setCssSections] = useState<CssSections>({
-    elements: '',
-    tokens: '',
-    utility: '',
-  });
-  const [htmlOutput, setHtmlOutput] = useState('');
+  >(initialState.phase === 'booting' ? 'live' : 'hydrated');
+  const [previewSrc, setPreviewSrc] = useState(
+    initialState.preview ? `/playground/preview/${initialState.slug}.html` : '',
+  );
+  const [cssSections, setCssSections] = useState<CssSections>(
+    initialState.preview?.cssSections ?? {
+      elements: '',
+      tokens: '',
+      utility: '',
+    },
+  );
+  const [htmlOutput, setHtmlOutput] = useState(
+    initialState.preview?.htmlOutput ?? '',
+  );
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>('preview');
 
-  const initDoneRef = useRef(false);
+  const registrationStartedRef = useRef(false);
 
-  const [currentSlug, setCurrentSlug] = useState(initialState.current.slug);
+  const [currentSlug, setCurrentSlug] = useState(initialState.slug);
   const lesson = findExample(currentSlug);
-  const [isModified, setIsModified] = useState(initialState.current.isModified);
+  const [isModified, setIsModified] = useState(initialState.isModified);
   const [showCopied, setShowCopied] = useState(false);
   const [showOutput, setShowOutput] = useState(true);
 
-  const codeRef = useRef(initialState.current.code);
-  const configRef = useRef(initialState.current.config);
+  const codeRef = useRef(initialState.code);
+  const configRef = useRef(initialState.config);
 
   const editorRef = useRef<CodeEditorHandle>(null);
   const wcRef = useRef<WebContainer | null>(null);
@@ -315,15 +330,6 @@ export default function PlaygroundClient() {
         console.warn('Failed to write files:', err);
       }
     },
-    [],
-  );
-
-  const canHydrateSlug = useCallback(
-    (slug: string, isModified: boolean) =>
-      !isModified &&
-      !!findExample(slug) &&
-      !!PREVIEWS[slug] &&
-      !PREVIEWS[slug].liveOnly,
     [],
   );
 
@@ -435,8 +441,8 @@ export default function PlaygroundClient() {
   }, [bootWebContainer]);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || initDoneRef.current) return;
-    initDoneRef.current = true;
+    if (window.crossOriginIsolated || registrationStartedRef.current) return;
+    registrationStartedRef.current = true;
 
     const win = window as Window &
       typeof globalThis & {
@@ -448,57 +454,43 @@ export default function PlaygroundClient() {
     const supportsCredentialless =
       typeof win.chrome !== 'undefined' || typeof win.netscape !== 'undefined';
 
-    if (!window.crossOriginIsolated) {
-      setPhase('coi-registering');
+    win.coi = {
+      coepCredentialless: () => supportsCredentialless,
+      quiet: true,
+    };
 
-      win.coi = {
-        coepCredentialless: () => supportsCredentialless,
-        quiet: true,
-      };
-
-      const script = document.createElement('script');
-      script.src = '/coi-serviceworker.js';
-      script.onerror = () => {
-        setPhase('error');
-        setErrorMsg(
-          'Failed to load cross-origin isolation script. Make sure coi-serviceworker.js is in public/.',
-        );
-      };
-      document.head.appendChild(script);
-      return;
-    }
-
-    // Cross-origin isolation is active — decide hydrated vs live.
-    const initial = initialState.current;
-
-    if (canHydrateSlug(initial.slug, initial.isModified)) {
-      showHydrated(initial.slug);
-    } else {
-      setPreviewMode('live');
-      void bootWebContainer();
-    }
-  }, [bootWebContainer, canHydrateSlug, showHydrated]);
+    const script = document.createElement('script');
+    script.src = '/coi-serviceworker.js';
+    script.onerror = () => {
+      setPhase('error');
+      setErrorMsg(
+        'Failed to load cross-origin isolation script. Make sure coi-serviceworker.js is in public/.',
+      );
+    };
+    document.head.appendChild(script);
+  }, []);
 
   useEffect(() => {
     teardownRef.current = false;
 
-    // Fast Refresh recovery: if we were unmounted while warming or live, the
-    // WebContainer was torn down. Restart it now to restore the session.
+    // Boot edited links on first load and restore live sessions after Fast Refresh.
     if (
       previewModeRef.current === 'warming' ||
       previewModeRef.current === 'live'
     ) {
-      bootStartedRef.current = false;
       void bootWebContainer();
     }
 
     return () => {
       teardownRef.current = true;
-      wcRef.current?.teardown();
-      wcRef.current = null;
+      // Strict Mode can replay this effect while the first boot is still pending.
+      if (wcRef.current) {
+        wcRef.current.teardown();
+        wcRef.current = null;
+        bootStartedRef.current = false;
+      }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [bootWebContainer]);
 
   useEffect(() => {
     function syncRootStates() {
@@ -526,7 +518,7 @@ export default function PlaygroundClient() {
           frame.getAttribute('src') !==
           `/playground/preview/${event.data.slug}.html`
         ) {
-          // A navigation reuses the frame. Ignore late updates from the last lesson.
+          // Ignore late updates from the last lesson.
           return;
         }
         setHtmlOutput(prettifyHTML(event.data.html || ''));
@@ -580,7 +572,7 @@ export default function PlaygroundClient() {
     window.addEventListener('hashchange', handleHashChange);
 
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [bootWebContainer, canHydrateSlug, showHydrated, writeAllFilesToWC]);
+  }, [bootWebContainer, showHydrated, writeAllFilesToWC]);
 
   const handleCodeChange = useCallback(
     (code: string) => {
@@ -650,7 +642,7 @@ export default function PlaygroundClient() {
       url.hash = slug;
       window.history.replaceState(null, '', url.toString());
     },
-    [bootWebContainer, canHydrateSlug, showHydrated, writeAllFilesToWC],
+    [bootWebContainer, showHydrated, writeAllFilesToWC],
   );
 
   const handleReset = useCallback(() => {
@@ -784,8 +776,8 @@ export default function PlaygroundClient() {
         source={
           <CodeEditor
             ref={editorRef}
-            initialCode={initialState.current.code}
-            initialConfig={initialState.current.config}
+            initialCode={initialState.code}
+            initialConfig={initialState.config}
             onCodeChange={handleCodeChange}
             onConfigChange={handleConfigChange}
           />
@@ -826,7 +818,8 @@ export default function PlaygroundClient() {
               </WarmingBadge>
             )}
             <PreviewFrame
-              key={previewMode === 'live' ? 'live' : 'static'}
+              // Reusing a static iframe adds a separate browser history entry per lesson.
+              key={previewMode === 'live' ? 'live' : previewSrc}
               ref={iframeRef}
               src={previewSrc || 'about:blank'}
               title="Playground preview"

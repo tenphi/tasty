@@ -42,8 +42,10 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
 
     const onCodeChangeRef = useRef(onCodeChange);
     const onConfigChangeRef = useRef(onConfigChange);
-    onCodeChangeRef.current = onCodeChange;
-    onConfigChangeRef.current = onConfigChange;
+    useEffect(() => {
+      onCodeChangeRef.current = onCodeChange;
+      onConfigChangeRef.current = onConfigChange;
+    }, [onCodeChange, onConfigChange]);
 
     const viewForTab = useCallback((tab: TabName) => {
       switch (tab) {

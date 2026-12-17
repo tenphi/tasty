@@ -959,6 +959,26 @@ const Highlight = tasty({
 | `@parent(hovered) & @parent(focused)` | `:where([data-hovered] *):where([data-focused] *)` (independent ancestors) |
 | `@parent(hovered \| focused)`         | `:where([data-hovered] *, [data-focused] *)` (OR inside single wrapper)    |
 
+Inside `@parent()`, a bare name that starts with an uppercase letter matches a Tasty element by its exact name. `@parent(Group)` means `@parent(element=Group)` and matches any ancestor with `[data-element="Group"]`. Use `@parent(group)` or `@parent([data-group])` to match the boolean modifier `[data-group]`.
+
+Add `, >` to check only the immediate parent. For example, when a row of buttons sits directly inside `Group`, the first and last buttons can inherit its outer corners.
+
+```jsx
+const Button = tasty({
+  as: 'button',
+  styles: {
+    radius: {
+      '': '1r',
+      '@parent(Group, >)': '0',
+      '@parent(Group, >) & :first-child': 'inherit left',
+      '@parent(Group, >) & :last-child': 'inherit right',
+    },
+  },
+});
+```
+
+`@parent(ControlGroup & hovered, >)` requires the same direct parent to have both `[data-element="ControlGroup"]` and `[data-hovered]`.
+
 For sub-elements, the parent check applies to the root element's ancestors:
 
 ```jsx

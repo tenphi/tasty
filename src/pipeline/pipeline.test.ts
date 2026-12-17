@@ -306,6 +306,43 @@ describe('parseStateKey()', () => {
     expect(parent.direct).toBe(false);
   });
 
+  it.each(['Group', '@parent(Group)'])(
+    'keeps element names scoped to @parent when %s is cached first',
+    (first) => {
+      clearParseCache();
+      parseStateKey(first);
+
+      expect(parseStateKey('Group')).toMatchObject({
+        type: 'modifier',
+        attribute: 'data-group',
+        value: undefined,
+      });
+      expect(parseStateKey('@parent(Group)')).toMatchObject({
+        type: 'parent',
+        direct: false,
+        innerCondition: {
+          type: 'modifier',
+          attribute: 'data-element',
+          value: 'Group',
+        },
+      });
+    },
+  );
+
+  it('matches the element name and modifier on one direct parent', () => {
+    expect(parseStateKey('@parent(ControlGroup & hovered, >)')).toMatchObject({
+      type: 'parent',
+      direct: true,
+      innerCondition: {
+        operator: 'AND',
+        children: [
+          { attribute: 'data-element', value: 'ControlGroup' },
+          { attribute: 'data-hovered', value: undefined },
+        ],
+      },
+    });
+  });
+
   it('should parse @parent state with value modifier', () => {
     const parent = assertParentCondition(parseStateKey('@parent(theme=dark)'));
     const inner = parent.innerCondition;
@@ -2861,6 +2898,44 @@ describe('Complex OR conditions with mixed types', () => {
     expect(blueRule!.selector).toContain(':where(');
     expect(blueRule!.selector).toContain('[data-theme="dark"]');
     expect(blueRule!.selector).toContain(':not([data-disabled])');
+  });
+
+  it.each([
+    ['Group', '[data-element="Group"] *'],
+    ['Group, >', '[data-element="Group"] > *'],
+    [
+      'ControlGroup & hovered, >',
+      '[data-hovered][data-element="ControlGroup"] > *',
+    ],
+    ['group', '[data-group] *'],
+    ['[data-group]', '[data-group] *'],
+    ['[data-name="Group"]', '[data-name="Group"] *'],
+    ['.Group', '.Group *'],
+    ['theme=Dark', '[data-theme="Dark"] *'],
+  ])(
+    'renders @parent(%s) as a single ancestor check',
+    (condition, selector) => {
+      const rules = renderStyles(
+        { order: { [`@parent(${condition})`]: '1' } },
+        '.t',
+      );
+      expect(rules).toEqual([
+        { selector: `.t:where(${selector})`, declarations: 'order: 1;' },
+      ]);
+    },
+  );
+
+  it.each([
+    ['!@parent(ControlGroup, >)', '!@parent(element=ControlGroup, >)'],
+    ['@parent(!ControlGroup)', '@parent(!element=ControlGroup)'],
+    [
+      '@parent(ControlGroup | Panel, >)',
+      '@parent(element=ControlGroup | element=Panel, >)',
+    ],
+  ])('renders %s like %s', (shorthand, explicit) => {
+    const render = (key: string) =>
+      renderStyles({ order: { '': '1', [key]: '2' } }, '.t');
+    expect(render(shorthand)).toEqual(render(explicit));
   });
 
   it('should support OR inside @root()', () => {

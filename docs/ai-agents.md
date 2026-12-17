@@ -52,7 +52,7 @@ A property's value can be `{ '': default, state: value, … }`. The last key tha
 - `''` comes first (after `_`), and every map has `''` or `_`, except one that extends a parent's map (below). `_` is a floor that is never negated, for `@supports` and container queries.
 - Maps are flat: ❌ `{ hovered: { pressed: x } }` → ✅ `{ 'hovered & pressed': x }`. A state key never sits at the top level of a styles object.
 - Write `disabled`, `checked` and `hidden`, not `[disabled]`: Tasty sets them from the props.
-- `@media(w < 768px)`, `@(layout, w >= 600px)`, `@supports(display: grid)`, `@root(schema=dark)`, `@parent(hovered)`, `@starting`, and aliases. No space before `(`. [Advanced states](dsl.md#advanced-states--prefix)
+- `@media(w < 768px)`, `@(layout, w >= 600px)`, `@supports(display: grid)`, `@root(schema=dark)`, `@parent(Group, >)`, `@starting` and aliases. No space before `(`. [Advanced states](dsl.md#advanced-states--prefix)
 - A repeated condition gets a local alias: `'@wide': '@(w >= 640px)'` in `styles`. [Aliases](dsl.md#style-mapping)
 - `:has()` and `:is()` nest at most two levels; prefer `@parent()`, `@own()` and modifiers.
 - In `tasty(Parent, …)`, a map without `''` merges into the parent's states; one with `''` replaces them. `'@inherit'` keeps the parent's value, `null` removes a state, `false` blocks it. [Extending](dsl.md#extending-vs-replacing-state-maps)

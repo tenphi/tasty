@@ -240,6 +240,7 @@ class Parser {
     tokens: string[],
     options: ParseStateKeyOptions,
     problems: string[],
+    private readonly scope: 'state' | 'parent' = 'state',
   ) {
     this.tokens = tokens;
     this.options = options;
@@ -473,6 +474,11 @@ class Parser {
       return this.parseValueModifier(value);
     }
 
+    // Inside @parent(), a bare Group is shorthand for element=Group.
+    if (this.scope === 'parent' && /^[A-Z]/.test(value)) {
+      return createModifierCondition('data-element', value, '=', false, value);
+    }
+
     // Boolean modifier (e.g., hovered, disabled)
     return createBooleanModifier(value);
   }
@@ -676,10 +682,10 @@ class Parser {
    * Parse @parent(...) state
    *
    * Syntax:
-   *   @parent(hovered)      → :is([data-hovered] *)
-   *   @parent(theme=dark)   → :is([data-theme="dark"] *)
-   *   @parent(hovered, >)   → :is([data-hovered] > *)  (direct parent)
-   *   @parent(.my-class)    → :is(.my-class *)
+   *   @parent(hovered)      → :where([data-hovered] *)
+   *   @parent(theme=dark)   → :where([data-theme="dark"] *)
+   *   @parent(Group, >)     → :where([data-element="Group"] > *)  (direct parent)
+   *   @parent(.my-class)    → :where(.my-class *)
    */
   private parseParentState(raw: string): ConditionNode {
     const content = raw.slice(8, -1);
@@ -699,7 +705,14 @@ class Parser {
       }
     }
 
-    const innerCondition = parseStateKey(condition, this.options);
+    // Cache the enclosing key only. The same text outside @parent() can
+    // describe a boolean modifier instead of an element.
+    const innerCondition = new Parser(
+      tokenize(condition, this.problems),
+      this.options,
+      this.problems,
+      'parent',
+    ).parse();
     return createParentCondition(innerCondition, direct, false, raw);
   }
 

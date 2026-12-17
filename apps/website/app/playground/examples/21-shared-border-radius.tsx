@@ -10,9 +10,9 @@ const Key = tasty({
     recipe: 'action',
     radius: {
       '': '1r',
-      '@parent([data-element="Group"], >)': '0',
-      '@parent([data-element="Group"], >) & :first-child': 'inherit left',
-      '@parent([data-element="Group"], >) & :last-child': 'inherit right',
+      '@parent(element=Group, >)': '0',
+      '@parent(element=Group, >) & :first-child': 'inherit left',
+      '@parent(element=Group, >) & :last-child': 'inherit right',
     },
     height: '7x',
     padding: 0,

@@ -32,7 +32,7 @@ const Dashboard = tasty({
       gap: '0.5x',
       padding: { '': '2x', '@tablet': '1x' },
       fill: '#surface',
-      border: '1bw right',
+      border: 'right',
       hide: { '': false, '@mobile': true },
     },
     Header: {
@@ -41,7 +41,7 @@ const Dashboard = tasty({
       flow: 'row',
       padding: '1.5x, 2.5x left right',
       fill: '#surface',
-      border: '1bw bottom',
+      border: 'bottom',
       align: 'center',
       gap: '1x',
       preset: 't2m',

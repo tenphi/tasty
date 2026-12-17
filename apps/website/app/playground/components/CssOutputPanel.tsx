@@ -1,35 +1,13 @@
 'use client';
 
-import type { ChangeEvent } from 'react';
-import { useRef, useEffect, useState, useCallback } from 'react';
+import { useRef, useEffect } from 'react';
 import type { EditorView } from '@codemirror/view';
-import { tasty } from '@tenphi/tasty';
 import type { CssSections } from '../lib/reorder-css';
-import {
-  TabBar,
-  Tab,
-  EditorWrap,
-  HeaderLabel,
-  MobilePanelSelect,
-} from './primitives';
+import { EditorTabs } from './primitives';
 
 interface CssOutputPanelProps {
   sections: CssSections;
-  mobilePanel?: string;
-  onMobilePanelChange?: (e: ChangeEvent<HTMLSelectElement>) => void;
 }
-
-const PanelLabel = tasty(HeaderLabel, {
-  styles: {
-    padding: '0 2x',
-    color: '#text-soft',
-    preset: 'label',
-    border: '1bw #border right',
-    flexGrow: 0,
-    flexShrink: 0,
-    flexBasis: 'auto',
-  },
-});
 
 type CssTab = 'elements' | 'tokens' | 'utility';
 
@@ -41,13 +19,7 @@ const TAB_LABELS: Record<CssTab, string> = {
 
 const ALL_TABS: CssTab[] = ['elements', 'tokens', 'utility'];
 
-export default function CssOutputPanel({
-  sections,
-  mobilePanel,
-  onMobilePanelChange,
-}: CssOutputPanelProps) {
-  const [activeTab, setActiveTab] = useState<CssTab>('elements');
-
+export default function CssOutputPanel({ sections }: CssOutputPanelProps) {
   const containerRefs = useRef<Record<CssTab, HTMLDivElement | null>>({
     elements: null,
     tokens: null,
@@ -86,6 +58,9 @@ export default function CssOutputPanel({
               extensions: [
                 basicSetup,
                 css(),
+                EditorView.contentAttributes.of({
+                  'aria-label': TAB_LABELS[tab] + ' CSS',
+                }),
                 ...tastyCodeMirrorTheme,
                 EditorState.readOnly.of(true),
               ],
@@ -122,34 +97,17 @@ export default function CssOutputPanel({
     }
   }, [sections]);
 
-  const switchTab = useCallback((tab: CssTab) => {
-    setActiveTab(tab);
-  }, []);
-
   return (
-    <>
-      <TabBar>
-        <MobilePanelSelect value={mobilePanel} onChange={onMobilePanelChange} />
-        <PanelLabel>Generated CSS</PanelLabel>
-        {ALL_TABS.map((tab) => (
-          <Tab
-            key={tab}
-            mods={{ active: activeTab === tab }}
-            onClick={() => switchTab(tab)}
-          >
-            {TAB_LABELS[tab]}
-          </Tab>
-        ))}
-      </TabBar>
-      {ALL_TABS.map((tab) => (
-        <EditorWrap
-          key={tab}
-          ref={(el: HTMLDivElement | null) => {
-            containerRefs.current[tab] = el;
-          }}
-          mods={{ hidden: activeTab !== tab }}
-        />
-      ))}
-    </>
+    <EditorTabs
+      label="Generated CSS"
+      showLabel
+      items={ALL_TABS.map((tab) => ({
+        key: tab,
+        label: TAB_LABELS[tab],
+        container: (el: HTMLDivElement | null) => {
+          containerRefs.current[tab] = el;
+        },
+      }))}
+    />
   );
 }

@@ -1,25 +1,112 @@
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineDocsConfig } from '@tenphi/cookbook/config';
 
-// The documentation lives in the tasty repository, checked out next to this
-// one (see the deploy and bump workflows).
-const TASTY_ROOT = '../../tasty';
+const navigation = {
+  items: [
+    {
+      label: 'Start Here',
+      items: [
+        { label: 'Introduction', link: '/' },
+        { label: 'Docs Hub', link: '/docs-hub' },
+        { label: 'Getting Started', link: '/getting-started' },
+        { label: 'Methodology', link: '/methodology' },
+        { label: 'Comparison', link: '/comparison' },
+        { label: 'Adoption Guide', link: '/adoption' },
+        { label: 'Migration Guide (v2 → v3)', link: '/migration-v3' },
+      ],
+    },
+    {
+      label: 'Tasks',
+      items: [
+        { label: 'Components with Parts', link: '/component-parts' },
+        { label: 'Interactive States', link: '/interactive-states' },
+        { label: 'Motion', link: '/motion' },
+        { label: 'Typography', link: '/typography' },
+      ],
+    },
+    {
+      label: 'Styling',
+      items: [
+        { label: 'Style DSL', link: '/dsl' },
+        { label: 'Style Properties', link: '/styles' },
+        { label: 'Style Rules for AI Agents', link: '/ai-agents' },
+        { label: 'Configuration', link: '/configuration' },
+        { label: 'Plugins & Extension Points', link: '/plugins' },
+      ],
+    },
+    {
+      label: 'Rendering',
+      items: [
+        { label: 'React API', link: '/react-api' },
+        { label: 'Zero Runtime', link: '/tasty-static' },
+        { label: 'Zero Runtime Setup', link: '/tasty-static-setup' },
+        { label: 'Server-Side Rendering', link: '/ssr' },
+      ],
+    },
+    {
+      label: 'Design Systems',
+      items: [{ label: 'Building a Design System', link: '/design-system' }],
+    },
+    {
+      label: 'Internals',
+      items: [
+        { label: 'Style Rendering Pipeline', link: '/pipeline' },
+        { label: 'Style Injector', link: '/injector' },
+        { label: 'Debug Utilities', link: '/debug' },
+        { label: 'Runtime Benchmarks', link: '/runtime-benchmarks' },
+      ],
+    },
+    {
+      label: 'Ecosystem',
+      items: [
+        { label: 'Playground', link: 'https://tasty.style/playground' },
+        {
+          label: 'ESLint Plugin',
+          link: 'https://github.com/tenphi/eslint-plugin-tasty',
+        },
+        {
+          label: 'VSCode Extension',
+          link: 'https://github.com/tenphi/tasty-vscode-extension',
+        },
+        { label: 'Glaze', link: 'https://github.com/tenphi/glaze' },
+        {
+          label: 'Website Repo',
+          link: 'https://github.com/tenphi/tasty.style',
+        },
+      ],
+    },
+  ],
+};
+
+// A local Tasty checkout may predate the site's sidebar. Keep checking
+// the upstream checkout in CI so a missing page fails the build.
+const checkout = '../../tasty';
+const linkedPages = navigationRoutes(navigation).filter(
+  (route) => route.startsWith('/') && route !== '/' && route !== '/docs-hub',
+);
+const TASTY_ROOT =
+  process.env.CI === 'true' ||
+  linkedPages.every((route) =>
+    existsSync(new URL(`${checkout}/docs${route}.md`, import.meta.url)),
+  )
+    ? checkout
+    : '../node_modules/@tenphi/tasty';
 
 const config = defineDocsConfig({
   site: {
     title: 'Tasty',
     description:
-      'Guides and reference for Tasty, the CSS-in-JS engine for React design systems.',
+      'Guides and reference for Tasty, the styling engine for design systems.',
     url: 'https://tasty.style',
     repository: 'https://github.com/tenphi/tasty',
     logo: { src: '../public/tasty.svg', href: 'https://tasty.style/' },
     favicon: '../public/favicon.svg',
     seo: {
-      // The landing page's social card (public/og-image.png).
+      // The landing page's social card (public/home-og.png).
       image: {
-        src: 'https://tasty.style/og-image.png',
-        alt: 'Tasty — Predictable CSS-in-JS for React design systems',
+        src: 'https://tasty.style/home-og.png',
+        alt: 'Tasty — One set of styling rules for you and AI',
         width: 1200,
         height: 630,
       },
@@ -50,7 +137,8 @@ const config = defineDocsConfig({
     sources: [
       {
         id: 'intro',
-        root: TASTY_ROOT,
+        // The published package omits the images referenced by the README.
+        root: checkout,
         file: 'README.md',
         route: '/',
         title: 'Introduction',
@@ -71,82 +159,7 @@ const config = defineDocsConfig({
       },
     ],
   },
-  navigation: {
-    items: [
-      {
-        label: 'Start Here',
-        items: [
-          { label: 'Introduction', link: '/' },
-          { label: 'Docs Hub', link: '/docs-hub' },
-          { label: 'Getting Started', link: '/getting-started' },
-          { label: 'Methodology', link: '/methodology' },
-          { label: 'Comparison', link: '/comparison' },
-          { label: 'Adoption Guide', link: '/adoption' },
-          { label: 'Migration Guide (v2 → v3)', link: '/migration-v3' },
-        ],
-      },
-      {
-        label: 'Tasks',
-        items: [
-          { label: 'Components with Parts', link: '/component-parts' },
-          { label: 'Interactive States', link: '/interactive-states' },
-          { label: 'Motion', link: '/motion' },
-          { label: 'Typography', link: '/typography' },
-        ],
-      },
-      {
-        label: 'Styling',
-        items: [
-          { label: 'Style DSL', link: '/dsl' },
-          { label: 'Style Properties', link: '/styles' },
-          { label: 'Style Rules for AI Agents', link: '/ai-agents' },
-          { label: 'Configuration', link: '/configuration' },
-          { label: 'Plugins & Extension Points', link: '/plugins' },
-        ],
-      },
-      {
-        label: 'Rendering',
-        items: [
-          { label: 'React API', link: '/react-api' },
-          { label: 'Zero Runtime', link: '/tasty-static' },
-          { label: 'Zero Runtime Setup', link: '/tasty-static-setup' },
-          { label: 'Server-Side Rendering', link: '/ssr' },
-        ],
-      },
-      {
-        label: 'Design Systems',
-        items: [{ label: 'Building a Design System', link: '/design-system' }],
-      },
-      {
-        label: 'Internals',
-        items: [
-          { label: 'Style Rendering Pipeline', link: '/pipeline' },
-          { label: 'Style Injector', link: '/injector' },
-          { label: 'Debug Utilities', link: '/debug' },
-          { label: 'Runtime Benchmarks', link: '/runtime-benchmarks' },
-        ],
-      },
-      {
-        label: 'Ecosystem',
-        items: [
-          { label: 'Playground', link: 'https://tasty.style/playground' },
-          {
-            label: 'ESLint Plugin',
-            link: 'https://github.com/tenphi/eslint-plugin-tasty',
-          },
-          {
-            label: 'VSCode Extension',
-            link: 'https://github.com/tenphi/tasty-vscode-extension',
-          },
-          { label: 'Glaze', link: 'https://github.com/tenphi/glaze' },
-          {
-            label: 'Website Repo',
-            link: 'https://github.com/tenphi/tasty.style',
-          },
-        ],
-      },
-    ],
-  },
+  navigation,
 });
 
 /** Routes a navigation tree links to, including group links. */

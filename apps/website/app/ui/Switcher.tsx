@@ -1,77 +1,122 @@
 'use client';
 
-import { tasty, BASE_STYLES, OUTER_STYLES, BLOCK_STYLES } from '@tenphi/tasty';
+import type { ReactNode } from 'react';
+import { tasty } from '@tenphi/tasty';
+import { OwnerProvider } from '@uniaria/react';
+import { useRadio } from '@uniaria/react/radio';
+import { useRadioGroup } from '@uniaria/react/radio-group';
 
-const SwitcherElement = tasty({
+const Group = tasty({
   styles: {
     display: 'inline-flex',
-    flow: 'row',
-    gap: 0,
     padding: '0.25x',
     radius: 'round',
     fill: '#surface-3',
     border: true,
   },
-  styleProps: [...BASE_STYLES, ...OUTER_STYLES, ...BLOCK_STYLES],
-});
-
-const SwitcherOption = tasty({
-  as: 'button',
-  styles: {
-    display: 'inline-flex',
-    placeItems: 'center',
-    padding: '.675x',
-    preset: 't4',
-    radius: 'round',
-    cursor: 'pointer',
-    transition: 'theme',
-    fill: {
-      '': '#clear',
-      active: '#surface',
+  variants: {
+    text: {
+      display: 'flex',
+      justifyContent: 'center',
+      flow: 'row wrap',
+      gap: '0.2em',
+      margin: '1em top',
+      padding: 0,
+      fill: '#clear',
+      border: 0,
     },
-    color: {
-      '': '#text-soft',
-      active: '#text',
-    },
-    shadow: {
-      '': 'none',
-      active: '0 1px 3px #shadow-sm',
-      '@dark & active': 'inset 0 0 0 1bw #border',
-    },
-    border: 0,
   },
 });
 
-interface SwitcherOptionItem {
+const Option = tasty({
+  as: 'label',
+  styles: {
+    position: 'relative',
+    display: 'inline-flex',
+    alignItems: 'center',
+    padding: '.675x',
+    radius: 'round',
+    fill: { '': '#clear', selected: '#surface' },
+    color: { '': '#text-soft', selected: '#text' },
+    shadow: {
+      '': 'none',
+      selected: '0 0.125x 0.375x #shadow-sm',
+      '@dark & selected': 'inset 0 0 0 1bw #border',
+    },
+    outline: { '': 'none', 'focus-visible': '1ow #current / 0.25x' },
+    Input: {
+      position: 'absolute',
+      inset: 0,
+      width: '100%',
+      height: '100%',
+      margin: 0,
+      opacity: 0,
+      cursor: 'pointer',
+    },
+  },
+  variants: {
+    text: {
+      preset: 'home-button',
+      padding: { '': '0.6em 0.9em', '@tablet': '0.65em 0.52em' },
+      height: { '': 'min 4.25x', '@media(pointer: coarse)': 'min 5.5x' },
+      textDecoration: { '': 'none', hovered: 'underline' },
+      fill: { '': '#clear', selected: '#ink' },
+      color: { '': '#secondary', selected: '#paper' },
+      shadow: 'none',
+      outline: { '': 'none', 'focus-visible': '1ow #ink / 0.25x' },
+    },
+  },
+});
+
+interface SwitcherOption {
   value: string;
-  label: React.ReactNode;
-  'aria-label'?: string;
+  label: string;
+  icon?: ReactNode;
+}
+
+function Radio({ value, label, icon }: SwitcherOption) {
+  const { parts } = useRadio({ value, labelElementType: 'span' });
+
+  return (
+    <Option {...parts.root} variant={icon ? undefined : 'text'}>
+      <input {...parts.input} aria-label={icon ? label : undefined} />
+      {icon ?? <span {...parts.label}>{label}</span>}
+    </Option>
+  );
 }
 
 interface SwitcherProps {
-  options: SwitcherOptionItem[];
+  label: string;
+  options: SwitcherOption[];
   value: string;
   onChange: (value: string) => void;
 }
 
 export default function Switcher({
+  label,
   options,
   value,
   onChange,
-  ...props
 }: SwitcherProps) {
+  const group = useRadioGroup({
+    orientation: 'horizontal',
+    value,
+    onValueChange: (next) => {
+      if (next != null) onChange(next);
+    },
+  });
+
   return (
-    <SwitcherElement {...props}>
-      {options.map((opt) => (
-        <SwitcherOption
-          key={opt.value}
-          aria-label={opt['aria-label']}
-          mods={{ active: opt.value === value }}
-          onClick={() => onChange(opt.value)}
-        >
-          {opt.label}
-        </SwitcherOption>
-      ))}
-    </SwitcherElement>
+    <Group
+      {...group.parts.root}
+      aria-label={label}
+      variant={options[0]?.icon ? undefined : 'text'}
+    >
+      <OwnerProvider owner={group}>
+        {options.map((option) => (
+          <Radio key={option.value} {...option} />
+        ))}
+      </OwnerProvider>
+    </Group>
   );
 }

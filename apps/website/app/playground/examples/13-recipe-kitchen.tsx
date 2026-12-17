@@ -3,7 +3,7 @@ import { tasty, configure } from '@tenphi/tasty';
 configure({
   replaceTokens: {
     '$card-padding': '3x',
-    '$elevation-shadow': '0 2x 12x #black.10',
+    '$elevation-shadow': '0 2x 12x #shadow',
   },
   recipes: {
     card: {
@@ -22,13 +22,13 @@ configure({
       transform: { '': 'scale(1)', ':hover': 'scale(1.02)' },
       shadow: {
         '': '$elevation-shadow',
-        ':hover': '0 3x 16x #black.15',
+        ':hover': '0 3x 16x #shadow',
       },
     },
     glass: {
       fill: '#accent-text.08',
-      backdropFilter: 'blur(12px)',
-      border: '1bw solid #accent-text.12',
+      backdropFilter: 'blur(1.5x)',
+      border: '#accent-text.12',
     },
   },
 });

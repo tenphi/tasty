@@ -6,8 +6,6 @@ const COLORS = [
   'accent-surface-text',
   'accent-surface',
   'accent-text',
-  'white',
-  'black',
   'shadow',
   'accent-shadow',
 ];
@@ -15,6 +13,7 @@ const COLORS = [
 const THEMES = ['primary', 'danger', 'success', 'warning', 'info'];
 
 export default {
+  setup: './default-config.ts',
   tokens: [
     ...COLORS.map((c) => `#${c}`),
     ...THEMES.flatMap((t) => COLORS.map((c) => `#${t}-${c}`)),

@@ -40,12 +40,17 @@ const ThemeSwatch = tasty({
     cursor: 'pointer',
     '#swatch': '#primary-accent-surface',
     fill: '#swatch',
+    '$border-width': '2px',
     border: {
-      '': '2bw solid #clear',
-      isActive: '2bw solid #accent-text',
+      '': '#clear',
+      isActive: '#accent-text',
     },
-    shadow: { '': 'none', isActive: '0 0 0 2bw #shadow' },
-    $transition: '.3s',
+    outline: {
+      '': 'none',
+      isActive: '1ow #accent-text / 0.25x',
+      ':focus-visible': '1ow #text / 0.5x',
+    },
+    $transition: { '': '.3s', '@reduce-motion': '0s' },
     transition: 'theme',
     transform: { '': 'scale(1)', ':active': 'scale(0.92)' },
   },
@@ -61,7 +66,7 @@ const TypeToggle = tasty({
     radius: 'round',
     cursor: 'pointer',
     preset: 't3',
-    $transition: '.3s',
+    $transition: { '': '.3s', '@reduce-motion': '0s' },
     transition: 'theme',
     border: true,
     fill: { '': '#surface', isActive: '#accent-text.10' },
@@ -134,15 +139,15 @@ const PreviewCard = tasty({
     padding: '3x',
     radius: '1.5r',
     gap: '1.5x',
-    width: 'max 340px',
-    $transition: '.3s',
+    width: 'max 42.5x',
+    $transition: { '': '.3s', '@reduce-motion': '0s' },
     transition: 'theme',
     fill: { '': '#card-surface', 'type=accent': '#card-accent-surface' },
     color: { '': '#card-text', 'type=accent': '#card-accent-surface-text' },
     border: {
-      '': '1bw solid #card-border',
-      'type=accent': '1bw solid #clear',
-      '@high-contrast': '1bw solid #card-text',
+      '': '#card-border',
+      'type=accent': '#clear',
+      '@high-contrast': '#card-text',
     },
     shadow: {
       '': '0 2x 8x #card-shadow',
@@ -181,6 +186,7 @@ export const App = () => {
         {THEMES.map((t) => (
           <ThemeSwatch
             key={t.name}
+            aria-pressed={theme === t.name}
             isActive={theme === t.name}
             tokens={{ '#swatch': `#${t.name}-accent-surface` }}
             onClick={() => setTheme(t.name)}
@@ -192,6 +198,7 @@ export const App = () => {
         {TYPES.map((t) => (
           <TypeToggle
             key={t.name}
+            aria-pressed={type === t.name}
             isActive={type === t.name}
             onClick={() => setType(t.name as 'normal' | 'accent')}
           >

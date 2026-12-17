@@ -1,5 +1,6 @@
 import { zipSync, strToU8 } from 'fflate';
 import { ICONS_CODE, SYNCED_DEPS } from './examples';
+import { VITE_CONFIG } from './vite-config.mjs';
 
 const PACKAGE_JSON = JSON.stringify(
   {
@@ -38,13 +39,6 @@ const INDEX_HTML = `<!DOCTYPE html>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>`;
-
-const VITE_CONFIG = `import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-
-export default defineConfig({
-  plugins: [react()],
-});`;
 
 const TSCONFIG_JSON = JSON.stringify(
   {

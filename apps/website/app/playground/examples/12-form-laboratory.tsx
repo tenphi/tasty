@@ -12,7 +12,7 @@ const Field = tasty({
     display: 'flex',
     flow: 'column',
     position: 'relative',
-    width: 'max 340px',
+    width: 'max 42.5x',
     gap: '0.5x',
     transition: 'theme',
 
@@ -32,20 +32,20 @@ const Field = tasty({
       },
       transformOrigin: 'left top',
       transition: 'translate, scale, theme',
-      pointerEvents: 'none',
     },
     Input: {
       $: '>',
       padding: '2.5x 2x 1x',
       preset: 't2',
       radius: '1r',
+      '$border-width': '2px',
       border: {
-        '': '2bw solid #border',
-        isFocused: '2bw solid #accent-text',
-        isInvalid: '2bw solid #danger-accent-text',
-        isDisabled: '2bw solid #border.5',
+        '': '#border',
+        isFocused: '#accent-text',
+        isInvalid: '#danger-accent-text',
+        isDisabled: '#border.5',
       },
-      outline: { '': 'none', isFocused: '2ow #accent-text.20 / 1px' },
+      outline: { '': 'none', isFocused: '1ow #accent-text / 0.25x' },
       fill: { '': '#surface', isDisabled: '#accent-text.03' },
       color: { '': '#text', isDisabled: '#text-soft' },
       transition: 'theme',
@@ -116,9 +116,12 @@ export const App = () => {
         isFilled={filled}
         isFocused={focused}
       >
-        <Field.Label>Email address</Field.Label>
+        <Field.Label htmlFor="email">Email address</Field.Label>
         <Field.Input
+          id="email"
           type="email"
+          aria-invalid={invalid}
+          aria-describedby="email-note"
           value={value}
           disabled={disabled}
           onFocus={() => setFocused(true)}
@@ -128,16 +131,26 @@ export const App = () => {
           }
         />
         {invalid ? (
-          <Field.Error>Please enter a valid email</Field.Error>
+          <Field.Error id="email-note">Please enter a valid email</Field.Error>
         ) : (
-          <Field.Helper>We&apos;ll never share your email</Field.Helper>
+          <Field.Helper id="email-note">
+            We&apos;ll never share your email
+          </Field.Helper>
         )}
       </Field>
       <Row>
-        <Toggle isActive={invalid} onClick={() => setInvalid((v) => !v)}>
+        <Toggle
+          aria-pressed={invalid}
+          isActive={invalid}
+          onClick={() => setInvalid((v) => !v)}
+        >
           Invalid {invalid ? '✓' : ''}
         </Toggle>
-        <Toggle isActive={disabled} onClick={() => setDisabled((d) => !d)}>
+        <Toggle
+          aria-pressed={disabled}
+          isActive={disabled}
+          onClick={() => setDisabled((d) => !d)}
+        >
           Disabled {disabled ? '✓' : ''}
         </Toggle>
       </Row>

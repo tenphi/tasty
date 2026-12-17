@@ -27,7 +27,7 @@ const Table = tasty({
   styles: {
     display: 'grid',
     gridColumns: '2fr 1fr 1fr 1fr',
-    width: 'max 600px',
+    width: 'max 75x',
     radius: '1.5r',
     border: true,
     overflow: 'hidden',
@@ -48,7 +48,7 @@ const HeaderCell = tasty({
     preset: 't3m',
     color: { '': '#text-soft', ':hover': '#accent-text' },
     fill: '#accent-text.03',
-    border: '0, 1bw bottom',
+    border: 'bottom',
     cursor: 'pointer',
     transition: 'theme',
     textAlign: 'left',
@@ -66,15 +66,18 @@ const HeaderCell = tasty({
 });
 
 const Row = tasty({
+  as: 'label',
   modProps: { isSelected: Boolean },
   styles: {
     display: 'contents',
+    cursor: 'pointer',
+    Select: { accentColor: '#accent-text', margin: '1x right' },
     Cell: {
       $: '>',
       padding: '1.5x 2x',
       preset: 't3',
       color: '#text',
-      border: '0, 1bw bottom',
+      border: 'bottom',
       transition: 'theme',
       textOverflow: 'ellipsis',
       fill: {
@@ -84,7 +87,7 @@ const Row = tasty({
       },
     },
   },
-  elements: { Cell: 'span' },
+  elements: { Cell: 'span', Select: 'input' },
 });
 
 const Layout = tasty({
@@ -100,7 +103,7 @@ const Layout = tasty({
 export const App = () => {
   const [sortCol, setSortCol] = useState<Col>('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
-  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const handleSort = (col: Col) => {
     if (sortCol === col) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -110,11 +113,11 @@ export const App = () => {
     }
   };
 
-  const toggleSelect = (i: number) => {
+  const toggleSelect = (name: string) => {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
       return next;
     });
   };
@@ -147,14 +150,20 @@ export const App = () => {
             </HeaderCell.SortIcon>
           </HeaderCell>
         ))}
-        {sorted.map((row, i) => (
-          <Row
-            key={row.name}
-            isSelected={selected.has(i)}
-            onClick={() => toggleSelect(i)}
-          >
+        {sorted.map((row) => (
+          <Row key={row.name} isSelected={selected.has(row.name)}>
             {COLS.map((col) => (
-              <Row.Cell key={col}>{row[col]}</Row.Cell>
+              <Row.Cell key={col}>
+                {col === 'name' && (
+                  <Row.Select
+                    type="checkbox"
+                    aria-label={`Select ${row.name}`}
+                    checked={selected.has(row.name)}
+                    onChange={() => toggleSelect(row.name)}
+                  />
+                )}
+                {row[col]}
+              </Row.Cell>
             ))}
           </Row>
         ))}

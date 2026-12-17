@@ -1,9 +1,5 @@
 import { glaze } from '@tenphi/glaze';
 
-glaze.configure({
-  darkDesaturation: 0,
-});
-
 const blue = glaze(210, 75);
 
 blue.colors({
@@ -96,23 +92,23 @@ blue.colors({
     tone: '-48',
     contrast: ['AA', 'AAA'],
     mode: 'fixed',
-    saturation: 100,
+    saturation: 1,
   },
   'pop-text': {
     base: 'surface',
     tone: '+1',
     contrast: ['AA', 'AAA'],
-    saturation: 100,
+    saturation: 1,
   },
   'pop-text-2': {
     base: 'surface-2',
     tone: '+1',
     contrast: ['AA', 'AAA'],
-    saturation: 100,
+    saturation: 1,
   },
   icon: { tone: 55, saturation: 0.9 },
   disabled: { tone: 80, saturation: 0.15 },
-  'shadow-border': { tone: 20, mode: 'static' },
+  'shadow-border': { tone: 20, mode: 'fixed' },
   // Glaze 3 uses tone steps; high-contrast black has no shadow headroom.
   'shadow-logo': {
     type: 'shadow',
@@ -245,7 +241,7 @@ syntax.colors({
   },
 });
 
-const palette = glaze.palette(
+export const palette = glaze.palette(
   { violet, coral, teal, amber, blue, rose, lime, syntax },
   { primary: 'blue' },
 );

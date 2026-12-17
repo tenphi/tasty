@@ -7,13 +7,13 @@ const GradientCard = tasty({
     gap: '1.5x',
     padding: '4x',
     radius: '2r',
-    width: 'max 340px',
+    width: 'max 42.5x',
     '$gradient-angle': '0deg',
-    '#glow': 'oklch(65% 0.25 265)',
+    '#glow': '#accent-surface',
     image:
       'linear-gradient($gradient-angle, #accent-surface, #info-accent-surface)',
     color: '#accent-surface-text',
-    $transition: '.3s',
+    $transition: { '': '.3s', '@reduce-motion': '0s' },
     transition: 'shadow',
     shadow: {
       '': '0 2x 16x #glow',
@@ -25,11 +25,16 @@ const GradientCard = tasty({
         '100%': { '$gradient-angle': '360deg' },
       },
       pulse: {
-        '0%, 100%': { '#glow': 'oklch(65% 0.25 265)' },
-        '50%': { '#glow': 'oklch(65% 0.25 330)' },
+        '0%, 100%': { '#glow': '#accent-surface' },
+        '50%': { '#glow': '#danger-accent-surface' },
       },
     },
-    animation: 'rotate 6s linear infinite, pulse 4s ease-in-out infinite',
+    '$rotate-duration': '6s',
+    '$pulse-duration': '4s',
+    animation: {
+      '': 'rotate $rotate-duration linear infinite, pulse $pulse-duration ease-in-out infinite',
+      '@reduce-motion': 'none',
+    },
 
     Title: { preset: 't1m' },
     Body: { preset: 't2', opacity: 0.85 },

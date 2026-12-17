@@ -15,7 +15,7 @@ const Page = tasty({
     display: 'flex',
     flow: 'column',
     gap: '3x',
-    width: 'min 100% 44x',
+    width: 'min(100%, 44x)',
     margin: '0 auto',
     padding: '6x bottom',
   },
@@ -28,16 +28,17 @@ const Header = tasty({
       '@supports(container-type: scroll-state) & @(scroll-state(scrolled: block-end))',
     position: 'sticky',
     zIndex: 100,
-    margin: '-2x -2x 0 -2x',
+    margin: '-2x top left right',
     padding: '1.5x 2x',
     inset: {
-      _: 'top 0',
+      '': 'top 0',
       '@scrolled-down': 'top -8x',
     },
     fill: '#surface.72',
     shadow: '0 .5x 1.5x #shadow',
     backdropFilter: 'blur(1x)',
-    transition: 'inset .4s',
+    $transition: { '': '.4s', '@reduce-motion': '0s' },
+    transition: 'inset',
 
     Nav: {
       display: 'flex',
@@ -45,7 +46,7 @@ const Header = tasty({
       justifyContent: 'space-between',
       align: 'center',
       gap: '2x',
-      width: 'min 100% 44x',
+      width: 'min(100%, 44x)',
       margin: '0 auto',
     },
 
@@ -80,10 +81,11 @@ const Header = tasty({
       preset: 't2m',
       color: {
         '': '#text-soft',
-        ':hover': '#text',
+        '@own(:hover)': '#text',
       },
       textDecoration: 'none',
-      transition: 'color .15s',
+      $transition: { '': '.15s', '@reduce-motion': '0s' },
+      transition: 'color',
       cursor: 'pointer',
     },
   },
@@ -104,7 +106,7 @@ const Article = tasty({
     gap: '2x',
 
     Title: { preset: 't1m', color: '#text' },
-    Paragraph: { preset: 't2', color: '#text-soft', lineHeight: '1.6' },
+    Paragraph: { preset: 't2', color: '#text-soft' },
   },
   elements: {
     Title: 'h1',

@@ -15,20 +15,20 @@ const Chip = tasty({
     cursor: { '': 'pointer', isDisabled: 'not-allowed' },
     transition: 'theme',
     border: 'none',
-    outline: { '': 'none', ':focus-visible': '2ow #accent-text / 2px' },
+    outline: { '': 'none', ':focus-visible': '1ow #accent-text / 0.25x' },
     opacity: { '': 1, isDisabled: 0.5 },
     fill: { '': '#clear', isPressed: '#accent-text.15' },
   },
   variants: {
     solid: {
-      fill: { '': '#accent-surface', ':hover': '#accent-surface' },
+      fill: '#accent-surface',
       color: '#accent-surface-text',
-      opacity: { '': 1, ':hover': 0.85 },
+      opacity: { '': 1, ':hover': 0.85, isDisabled: 0.5 },
     },
     outline: {
       fill: { '': '#clear', ':hover': '#accent-text.06' },
       color: '#accent-text',
-      border: '1bw solid #accent-text.30',
+      border: '#accent-text.30',
     },
     ghost: {
       fill: { '': '#clear', ':hover': '#accent-text.06' },
@@ -38,13 +38,13 @@ const Chip = tasty({
       fill: '#accent-surface',
       image: 'linear-gradient(135deg, #accent-surface, #info-accent-surface)',
       color: '#accent-surface-text',
-      opacity: { '': 1, ':hover': 0.85 },
+      opacity: { '': 1, ':hover': 0.85, isDisabled: 0.5 },
     },
     glass: {
       fill: '#accent-text.10',
       color: '#accent-text',
-      border: '1bw solid #accent-text.15',
-      backdropFilter: 'blur(8px)',
+      border: '#accent-text.15',
+      backdropFilter: 'blur(1x)',
     },
   },
 });
@@ -53,11 +53,11 @@ const DangerChip = tasty(Chip, {
   styles: {
     fill: {
       '': '#danger-accent-surface',
-      ':hover': '#danger-accent-surface',
       isPressed: '@inherit',
     },
     color: '#danger-accent-surface-text',
-    border: { ':active': '2bw solid #danger-accent-text' },
+    '$border-width': '2px',
+    border: { ':active': '#danger-accent-text' },
     image: null,
     opacity: false,
   },
@@ -100,6 +100,7 @@ export const App = () => {
         {VARIANTS.map((v) => (
           <Chip
             key={v}
+            aria-pressed={variant === v}
             variant={variant === v ? 'solid' : 'ghost'}
             onClick={() => setVariant(v)}
           >
@@ -107,7 +108,12 @@ export const App = () => {
           </Chip>
         ))}
       </Row>
-      <Chip variant={variant} isPressed={pressed} isDisabled={disabled}>
+      <Chip
+        variant={variant}
+        isPressed={pressed}
+        isDisabled={disabled}
+        aria-pressed={pressed}
+      >
         {variant}
       </Chip>
       <Row>

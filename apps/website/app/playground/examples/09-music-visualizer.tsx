@@ -10,7 +10,7 @@ const Layout = tasty({
     gap: '3x',
     align: 'center',
     padding: '4x',
-    width: 'max 400px',
+    width: 'max 50x',
   },
 });
 
@@ -41,7 +41,11 @@ const Bar = tasty({
         '50%': { opacity: '1' },
       },
     },
-    animation: 'shimmer 2s ease-in-out infinite',
+    '$shimmer-duration': '2s',
+    animation: {
+      '': 'shimmer $shimmer-duration ease-in-out infinite',
+      '@reduce-motion': 'none',
+    },
   },
 });
 
@@ -64,9 +68,13 @@ const ProgressTrack = tasty({
       image:
         'linear-gradient(90deg, #accent-surface, #info-accent-surface, #accent-surface)',
       backgroundSize: '200% 100%',
-      $transition: '.5s',
+      $transition: { '': '.5s', '@reduce-motion': '0s' },
       transition: 'width',
-      animation: '$sweep-name 2s linear infinite',
+      '$sweep-duration': '2s',
+      animation: {
+        '': '$sweep-name $sweep-duration linear infinite',
+        '@reduce-motion': 'none',
+      },
     },
   },
   elements: { Fill: 'div' },
@@ -87,12 +95,14 @@ export const App = () => {
   );
 
   useEffect(() => {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const id = setInterval(() => {
-      setBars(
-        Array.from({ length: BAR_COUNT }, () =>
-          Math.max(5, Math.random() * 100),
-        ),
-      );
+      if (!reduced.matches)
+        setBars(
+          Array.from({ length: BAR_COUNT }, () =>
+            Math.max(5, Math.random() * 100),
+          ),
+        );
       setProgress((p) => (p >= 100 ? 0 : p + 2));
     }, 200);
     return () => clearInterval(id);

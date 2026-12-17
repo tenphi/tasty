@@ -5,7 +5,7 @@ import { IconChevronDown } from './icons';
 const FAQ = [
   {
     q: 'What is Tasty?',
-    a: 'A CSS-in-JS styling system and DSL for React with declarative, state-aware styling and design token integration.',
+    a: 'A styling engine for design systems. Generate CSS at build time for any framework, or style React components at runtime.',
   },
   {
     q: 'How do state maps work?',
@@ -25,7 +25,7 @@ const Accordion = tasty({
   styles: {
     display: 'flex',
     flow: 'column',
-    width: 'max 500px',
+    width: 'max 62.5x',
     radius: '1.5r',
     border: true,
     overflow: 'hidden',
@@ -37,9 +37,9 @@ const Item = tasty({
   styles: {
     display: 'flex',
     flow: 'column',
-    $transition: '.3s',
+    $transition: { '': '.3s', '@reduce-motion': '0s' },
     transition: 'theme',
-    border: { '': '0, 1bw bottom', ':last-child': '0' },
+    border: { '': 'bottom', ':last-child': '0' },
     radius: {
       '': '0',
       ':first-child': '1r top',
@@ -96,8 +96,11 @@ export const App = () => {
   return (
     <Accordion>
       {FAQ.map((item, i) => (
-        <Item key={i} isExpanded={expanded === i}>
-          <Item.Question onClick={() => setExpanded(expanded === i ? null : i)}>
+        <Item key={item.q} isExpanded={expanded === i}>
+          <Item.Question
+            aria-expanded={expanded === i}
+            onClick={() => setExpanded(expanded === i ? null : i)}
+          >
             {item.q}
             <Item.Chevron>
               <IconChevronDown size={18} />

@@ -23,6 +23,7 @@ import { tmpdir } from 'os';
 import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { createHash } from 'crypto';
+import { VITE_CONFIG } from '../app/playground/lib/vite-config.mjs';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const projectRoot = join(__dirname, '..');
@@ -95,13 +96,6 @@ const INDEX_HTML = `<!DOCTYPE html>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>`;
-
-const VITE_CONFIG = `import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-
-export default defineConfig({
-  plugins: [react()],
-});`;
 
 const PRUNE_EXTENSIONS = new Set([
   '.map',

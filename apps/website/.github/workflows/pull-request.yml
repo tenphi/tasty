@@ -24,6 +24,6 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm check:harness
       - run: pnpm hygiene
-      - run: pnpm typecheck
-      - run: pnpm build
+      - run: pnpm validate

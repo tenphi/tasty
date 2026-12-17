@@ -4,10 +4,11 @@ const ResizableContainer = tasty({
   styles: {
     containerType: 'inline-size',
     containerName: 'cards',
-    width: '200px 100% 100%',
+    width: '25x 100% 100%',
     padding: '2x',
     radius: '1.5r',
-    border: '2bw dashed #border',
+    '$border-width': '2px',
+    border: 'dashed #border',
     resize: 'horizontal',
     overflow: 'auto',
   },
@@ -26,31 +27,33 @@ const CardGrid = tasty({
 
 const Card = tasty({
   styles: {
+    '@wide': '@(cards, w >= 400px)',
     display: 'flex',
     flow: {
       '': 'column',
-      '@(cards, w >= 400px)': 'row',
+      '@wide': 'row',
     },
     gap: '2x',
     padding: '2x',
     radius: '1r',
     fill: '#surface',
+    '$border-width': '1px',
     border: true,
     overflow: 'hidden',
 
     Thumbnail: {
       width: {
         '': 'stretch',
-        '@(cards, w >= 400px)': '8x',
+        '@wide': '8x',
       },
       height: {
         '': '15x',
-        '@(cards, w >= 400px)': 'auto',
+        '@wide': 'auto',
       },
       radius: '1r',
       fill: '#accent-text.08',
       flexShrink: 0,
-      aspectRatio: { '': 'auto', '@(cards, w >= 400px)': '1' },
+      aspectRatio: { '': 'auto', '@wide': '1' },
     },
     Body: {
       display: 'flex',

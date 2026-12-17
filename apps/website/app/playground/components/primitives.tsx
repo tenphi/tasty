@@ -1,11 +1,11 @@
 'use client';
 
-import type { ChangeEvent } from 'react';
+import type { Ref } from 'react';
+import { mergeProps } from '@uniaria/react';
+import { useTabs } from '@uniaria/react/tabs';
 import { tasty } from '@tenphi/tasty';
 import { IconChevronDown } from '@tabler/icons-react';
-import { SelectElement } from '../../ui/Select';
-
-export const PANEL_HEADER_HEIGHT = '34px';
+import Select, { type SelectOption } from '../../ui/Select';
 
 export const Panel = tasty({
   styles: {
@@ -17,7 +17,7 @@ export const Panel = tasty({
     flow: 'column',
     overflow: 'hidden',
     position: 'relative',
-    border: '1bw #border right bottom',
+    border: '#border right bottom',
     fill: '#surface',
     flexGrow: {
       '': 0,
@@ -41,16 +41,14 @@ export const Panel = tasty({
 export const PanelHeaderBar = tasty({
   styles: {
     display: 'flex',
+    hide: { '': false, 'mobile ^ @mobile': true },
     flow: 'row',
-    padding: {
-      '': '0 2x',
-      '@mobile': '0',
-    },
-    height: PANEL_HEADER_HEIGHT,
+    padding: { '': '0 2x', '@mobile': '1x right' },
+    height: '$panel-header-height',
     fill: '#surface-2',
     color: '#text-soft',
     preset: 'label',
-    border: '1bw #border bottom',
+    border: '#border bottom',
     flexShrink: 0,
     gap: '1x',
   },
@@ -71,18 +69,18 @@ export const HeaderLabel = tasty({
   },
 });
 
-export const TabBar = tasty({
+const TabBar = tasty({
   styles: {
     display: 'flex',
     flow: 'row',
     fill: '#surface-2',
-    border: '1bw #border bottom',
+    border: '#border bottom',
     flexShrink: 0,
-    height: PANEL_HEADER_HEIGHT,
+    height: '$panel-header-height',
   },
 });
 
-export const Tab = tasty({
+const Tab = tasty({
   as: 'button',
   styles: {
     display: 'flex',
@@ -90,34 +88,30 @@ export const Tab = tasty({
     padding: '0 2x',
     fill: {
       '': '#clear',
-      active: '#surface-3',
+      selected: '#surface-3',
     },
     color: {
       '': '#text-soft',
-      active: '#text',
+      selected: '#text',
     },
     cursor: 'pointer',
     preset: {
       '': 'label-soft',
-      active: 'label-soft / strong',
+      selected: 'label-soft / strong',
     },
     font: 'monospace',
-    // sides other than `bottom` resolve to 0 — no separate `border: 'none'`
+    '$border-width': '2px',
     border: {
-      '': '2px solid #clear bottom',
-      active: '2px solid #accent-surface bottom',
+      '': '#clear bottom',
+      selected: '#accent-surface bottom',
     },
+    outline: { '': 'none', 'focus-visible': '1ow #accent-text / -1ow' },
     transition: 'theme',
   },
 });
 
 export const EditorWrap = tasty({
   styles: {
-    display: 'block',
-    hide: {
-      '': false,
-      hidden: true,
-    },
     flexGrow: 1,
     flexShrink: 1,
     flexBasis: 0,
@@ -126,31 +120,86 @@ export const EditorWrap = tasty({
   },
 });
 
-const MobilePanelSelectWrap = tasty({
+const PanelLabel = tasty(HeaderLabel, {
   styles: {
-    position: 'relative',
-    display: 'inline-flex',
-    hide: {
-      '': true,
-      '@mobile': false,
-    },
-    placeItems: 'center',
+    padding: '0 2x',
+    border: '#border right',
+    flexGrow: 0,
     flexShrink: 0,
-    border: '1bw #border right',
+    color: '#text-soft',
+    preset: 'label',
   },
 });
 
-const MobilePanelSelectEl = tasty(SelectElement, {
+const TabRoot = tasty({
+  styles: { display: 'contents' },
+});
+const TabList = tasty({
+  styles: { display: 'flex', overflow: 'auto hidden', scrollbar: 'none' },
+});
+
+interface EditorTab {
+  key: string;
+  label: string;
+  container: Ref<HTMLDivElement>;
+}
+
+export function EditorTabs({
+  label,
+  items,
+  showLabel,
+}: {
+  label: string;
+  items: EditorTab[];
+  showLabel?: boolean;
+}) {
+  const tabs = useTabs({ items });
+
+  return (
+    <TabRoot {...tabs.parts.root}>
+      <TabBar>
+        {showLabel && <PanelLabel>{label}</PanelLabel>}
+        <TabList {...tabs.parts.list} aria-label={label}>
+          {items.map(({ key, label }) => (
+            <Tab key={key} {...tabs.getItemProps('tab', key)}>
+              {label}
+            </Tab>
+          ))}
+        </TabList>
+      </TabBar>
+      {items.map(({ key, container }) => (
+        <EditorWrap
+          key={key}
+          {...mergeProps(tabs.getItemProps('panel', key), { ref: container })}
+        />
+      ))}
+    </TabRoot>
+  );
+}
+
+const SelectWrap = tasty({
   styles: {
-    padding: '0 3x 0 1.5x',
-    preset: 'label',
-    radius: 0,
-    border: 'none',
-    fill: {
-      '': '#clear',
-      ':hover': '#surface-3',
+    position: 'relative',
+    display: 'inline-flex',
+    placeItems: 'center',
+    flexGrow: { '': 0, panel: 1 },
+    width: 'min 0',
+    Value: { textOverflow: 'ellipsis' },
+    Trigger: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      height: '100%',
+      width: '100%',
+      padding: { '': '0.5x 3x 0.5x 1.5x', panel: '0 3x 0 1.5x' },
+      font: true,
+      preset: 'label',
+      radius: { '': '0.5r', panel: 0 },
+      border: 'none',
+      fill: { '': '#clear', '@own(hovered)': '#surface-3' },
+      color: { '': '#text', panel: '#text-soft' },
+      cursor: 'pointer',
+      outline: { '': 'none', '@own(focus-visible)': '1ow #accent-text / -1ow' },
     },
-    color: '#text-soft',
   },
 });
 
@@ -173,25 +222,24 @@ const MOBILE_PANEL_OPTIONS = [
   { value: 'html', label: 'HTML Output' },
 ];
 
-interface MobilePanelSelectProps {
-  value?: string;
-  onChange?: (e: ChangeEvent<HTMLSelectElement>) => void;
+interface PickerProps {
+  value: string;
+  onChange: (value: string) => void;
 }
 
-export function MobilePanelSelect({ value, onChange }: MobilePanelSelectProps) {
+export function MobilePanelSelect(props: PickerProps) {
   return (
-    <MobilePanelSelectWrap>
-      <MobilePanelSelectEl value={value} onChange={onChange}>
-        {MOBILE_PANEL_OPTIONS.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </MobilePanelSelectEl>
-      <SelectChevron>
+    <SelectWrap mods={{ panel: true }}>
+      <Select
+        {...props}
+        options={MOBILE_PANEL_OPTIONS}
+        label="Output panel"
+        playground
+      />
+      <SelectChevron aria-hidden>
         <IconChevronDown size={12} />
       </SelectChevron>
-    </MobilePanelSelectWrap>
+    </SelectWrap>
   );
 }
 
@@ -201,7 +249,7 @@ export const Toolbar = tasty({
     flow: 'row',
     placeItems: 'center',
     fill: '#surface-2',
-    border: '1bw #border bottom',
+    border: '#border bottom',
     flexShrink: 0,
     gap: '0.5x',
     padding: '0.5x 1x',
@@ -239,57 +287,21 @@ export const ToolbarButton = tasty({
     preset: 'label',
     flexShrink: 0,
     whiteSpace: 'nowrap',
+    Text: { hide: { '': false, '@mobile': true } },
   },
+  elements: { Text: 'span' },
 });
 
-const ExampleSelectWrap = tasty({
-  styles: {
-    position: 'relative',
-    display: 'inline-flex',
-    placeItems: 'center',
-    flexShrink: 0,
-  },
-});
-
-const ExampleSelectEl = tasty(SelectElement, {
-  styles: {
-    padding: '0.5x 3x 0.5x 1.5x',
-    preset: 'label',
-    radius: '0.5r',
-    border: 'none',
-    fill: {
-      '': '#clear',
-      ':hover': '#surface-3',
-    },
-    color: '#text',
-    cursor: 'pointer',
-  },
-});
-
-interface ExampleSelectProps {
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (e: ChangeEvent<HTMLSelectElement>) => void;
-}
-
-export function ExampleSelect({
-  value,
-  options,
-  onChange,
-}: ExampleSelectProps) {
+export function ExampleSelect(
+  props: PickerProps & { options: SelectOption[] },
+) {
   return (
-    <ExampleSelectWrap>
-      <ExampleSelectEl value={value} onChange={onChange}>
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </ExampleSelectEl>
-      <SelectChevron>
+    <SelectWrap>
+      <Select {...props} label="Playground example" playground />
+      <SelectChevron aria-hidden>
         <IconChevronDown size={12} />
       </SelectChevron>
-    </ExampleSelectWrap>
+    </SelectWrap>
   );
 }
 
@@ -300,11 +312,13 @@ export const ModifiedBadge = tasty({
     placeItems: 'center',
     preset: 'label',
     color: '#accent-text',
+    hide: { '': false, '!visible & @mobile': true },
     opacity: {
       '': 0,
       visible: 1,
     },
-    transition: 'opacity 0.2s',
+    $transition: { '': '0.2s', '@reduce-motion': '0s' },
+    transition: 'opacity',
   },
 });
 
@@ -315,11 +329,13 @@ export const CopiedToast = tasty({
     placeItems: 'center',
     preset: 'label',
     color: '#accent-text',
+    hide: { '': false, '!visible & @mobile': true },
     opacity: {
       '': 0,
       visible: 1,
     },
-    transition: 'opacity 0.3s',
+    $transition: { '': '0.3s', '@reduce-motion': '0s' },
+    transition: 'opacity',
     pointerEvents: 'none',
   },
 });
@@ -332,7 +348,7 @@ export const PreviewFrame = tasty({
     flexBasis: 0,
     width: '100%',
     border: 'none',
-    fill: '#white',
+    fill: '#surface',
   },
 });
 

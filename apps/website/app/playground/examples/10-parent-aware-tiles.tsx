@@ -51,7 +51,7 @@ const Container = tasty({
     fill: '#surface',
     border: true,
     cursor: 'pointer',
-    $transition: '.3s',
+    $transition: { '': '.3s', '@reduce-motion': '0s' },
     transition: 'gap',
   },
 });
@@ -81,7 +81,11 @@ export const App = () => {
 
   return (
     <Layout>
-      <ToggleButton isActive={compact} onClick={() => setCompact((c) => !c)}>
+      <ToggleButton
+        aria-pressed={compact}
+        isActive={compact}
+        onClick={() => setCompact((c) => !c)}
+      >
         Compact {compact ? '✓' : ''}
       </ToggleButton>
       <Container isCompact={compact}>

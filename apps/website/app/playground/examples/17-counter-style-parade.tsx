@@ -19,8 +19,8 @@ const StyledList = tasty({
     display: 'flex',
     flow: 'column',
     gap: 0,
-    padding: '0, 3x left',
-    width: 'max 400px',
+    padding: '3x left',
+    width: 'max 50x',
     '@counter-style': {
       thumbs: {
         system: 'cyclic',
@@ -46,7 +46,7 @@ const StyledList = tasty({
       padding: '1.5x 0',
       preset: 't2',
       color: '#text',
-      border: '0, 1bw bottom',
+      border: 'bottom',
     },
   },
 });
@@ -100,6 +100,7 @@ export const App = () => {
         {STYLE_OPTIONS.map((opt) => (
           <Picker
             key={opt}
+            aria-pressed={style === opt}
             isActive={style === opt}
             onClick={() => setStyle(opt)}
           >

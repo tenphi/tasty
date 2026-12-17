@@ -11,15 +11,18 @@
     "build:examples": "node scripts/build-examples.mjs",
     "build:previews": "node scripts/build-playground-previews.mjs",
     "playground:snapshot": "node scripts/build-playground-snapshot.mjs",
-    "predev": "pnpm build:examples && pnpm build:previews && cp app/playground/coi-serviceworker-custom.js public/coi-serviceworker.js; pnpm playground:snapshot",
+    "predev": "pnpm build:examples && pnpm build:previews && cp app/playground/coi-serviceworker-custom.js public/coi-serviceworker.js && pnpm playground:snapshot",
     "dev": "next dev",
     "dev:docs": "astro dev --root docs",
-    "prebuild": "pnpm build:examples && pnpm build:previews && cp app/playground/coi-serviceworker-custom.js public/coi-serviceworker.js; pnpm playground:snapshot",
+    "prebuild": "pnpm build:examples && pnpm build:previews && cp app/playground/coi-serviceworker-custom.js public/coi-serviceworker.js && pnpm playground:snapshot",
     "build": "next build",
     "postbuild": "node scripts/extract-tasty-css.mjs && pnpm build:docs",
     "build:docs": "astro build --root docs",
     "start": "npx serve@latest out",
     "ensure:previews": "node scripts/ensure-previews.mjs",
+    "validate": "pnpm typecheck && cookbook doctor --root docs && pnpm build && cookbook check-build --root docs --out ../out/docs",
+    "check:harness": "harnesspm sync --check && harnesspm run tasty-lint:check --strict app && harnesspm run glaze:audit app && harnesspm run tasty:config-sync && (cd app/playground/examples && harnesspm run tasty:config-sync) && (cd docs && harnesspm run tasty:config-sync) && pnpm check:colors",
+    "check:colors": "harnesspm run glaze:inspect ./app/theme.ts#palette && harnesspm run glaze:inspect ./app/home/theme.ts#homeTheme && harnesspm run glaze:inspect ./app/playground/examples/default-config.ts#palette && (cd docs && harnesspm run glaze:inspect @tenphi/cookbook/harness/dev.harnesspm/theme.mjs)",
     "prelint": "pnpm ensure:previews",
     "lint": "eslint .",
     "prelint:fix": "pnpm ensure:previews",
@@ -29,7 +32,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "hygiene": "pnpm lint && pnpm format:check",
-    "hygiene:fix": "pnpm lint:fix && pnpm format"
+    "hygiene:fix": "pnpm lint:fix && pnpm format",
+    "postinstall": "node -e \"try{require.resolve('@harnesspm/cli/package.json');process.exit(1)}catch{}\" || harnesspm sync"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.4.3",
@@ -45,6 +49,8 @@
     "@tenphi/cookbook": "0.34.2",
     "@tenphi/glaze": "3.5.2",
     "@tenphi/tasty": "3.26.0",
+    "@uniaria/core": "0.18.1",
+    "@uniaria/react": "0.18.1",
     "@webcontainer/api": "^1.6.1",
     "astro": "7.3.8",
     "codemirror": "^6.0.2",
@@ -58,8 +64,9 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@harnesspm/cli": "0.24.0",
     "@next/eslint-plugin-next": "^16.1.6",
-    "@tenphi/eslint-plugin-tasty": "1.21.5",
+    "@tenphi/eslint-plugin-tasty": "1.26.0",
     "@types/node": "^22.15.2",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
@@ -80,6 +87,11 @@
     "safari >= 17.2"
   ],
   "pnpm": {
+    "overrides": {
+      "@tenphi/eslint-plugin-tasty": "$@tenphi/eslint-plugin-tasty",
+      "@tenphi/glaze": "$@tenphi/glaze",
+      "@tenphi/tasty": "$@tenphi/tasty"
+    },
     "onlyBuiltDependencies": [
       "esbuild",
       "sharp"

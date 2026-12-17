@@ -7,18 +7,25 @@ import { useTheme } from './ThemeContext';
 const THEME_OPTIONS = [
   {
     value: 'light',
-    label: <IconSun size={16} stroke={1.5} />,
-    'aria-label': 'Light theme',
+    icon: <IconSun size={16} stroke={1.5} />,
+    label: 'Light theme',
   },
   {
     value: 'dark',
-    label: <IconMoon size={16} stroke={1.5} />,
-    'aria-label': 'Dark theme',
+    icon: <IconMoon size={16} stroke={1.5} />,
+    label: 'Dark theme',
   },
 ];
 
 export default function ThemeSwitcher() {
   const { theme, setTheme } = useTheme();
 
-  return <Switcher options={THEME_OPTIONS} value={theme} onChange={setTheme} />;
+  return (
+    <Switcher
+      label="Theme"
+      options={THEME_OPTIONS}
+      value={theme}
+      onChange={setTheme}
+    />
+  );
 }

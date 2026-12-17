@@ -1,0 +1,167 @@
+{
+  "lockfileVersion": 1,
+  "packages": {
+    "@harnesspm/cli": {
+      "version": "0.24.0",
+      "plugin": "harnesspm",
+      "integrity": "sha512-9ZbOKkTsXekCzg+ADBU2SbcYh394PU881sJ0QTVlKZ9MW915mQVhrp/NJL1M71wX54nrVJcCBRf8IejvCADzEg=="
+    },
+    "@tenphi/cookbook": {
+      "version": "0.34.2",
+      "plugin": "cookbook",
+      "integrity": "sha512-/n7fPAzKlCMWeJNq81ZZcXcs41uKMH6nExYRw5rpAnQM/YTREC70YDedY4uZMfwfdhRWsVaTdVBYIIVcOMPpyQ=="
+    },
+    "@tenphi/eslint-plugin-tasty": {
+      "version": "1.26.0",
+      "plugin": "tasty-lint",
+      "integrity": "sha512-KDn/P0U55+pmQ+tcH06lbQ/v/IroW+8pBLtkKhvC4SV0pynfKwHS+/9qas13wXBGxdctXKZx/1FyPYK58Nf9pg=="
+    },
+    "@tenphi/glaze": {
+      "version": "3.5.2",
+      "plugin": "glaze",
+      "integrity": "sha512-O+EvUJp9qE7jIAQ7LLXeBUqaer4mKvbKTtFe0fmByEGpZD3YEA4j3GvhK8V77bzYaCz5PnzRLO+wm1CumoDiiA=="
+    },
+    "@tenphi/tasty": {
+      "version": "3.26.0",
+      "plugin": "tasty",
+      "integrity": "sha512-UPQJuyO6oR6rv1UfU3uLbqANnOENjo0PXx7FbKClaBNMygvs6BACxQB4ssQyquctK2nlVmVXO576SYnMEP1BhA=="
+    },
+    "@uniaria/core": {
+      "version": "0.18.1",
+      "plugin": "uniaria",
+      "integrity": "sha512-1lt2rst2NROtmxoKcf+Vz4D6k/diXoRe4jCigxqbbThTd8W9Bo2LP5jEDkXjC5xx9yhCBNXFUsV+pzoYVTMvJw=="
+    }
+  },
+  "units": {
+    "cookbook:docs": {
+      "kind": "docs",
+      "hash": "1f11f79c45a31781"
+    },
+    "cookbook:rules/usage": {
+      "kind": "rules",
+      "hash": "ccc07561507e79dd"
+    },
+    "glaze:docs": {
+      "kind": "docs",
+      "hash": "a4be17e936eb7d89"
+    },
+    "glaze:rules/colors": {
+      "kind": "rules",
+      "hash": "df5dc765a06a4dc8"
+    },
+    "glaze:scripts/audit": {
+      "kind": "scripts",
+      "hash": "82480927b18e12c4"
+    },
+    "glaze:scripts/color": {
+      "kind": "scripts",
+      "hash": "0ddc819e2f48ac8c"
+    },
+    "glaze:scripts/contrast": {
+      "kind": "scripts",
+      "hash": "5264f96e9f443476"
+    },
+    "glaze:scripts/inspect": {
+      "kind": "scripts",
+      "hash": "853b61f3e935516f"
+    },
+    "glaze:skills/glaze-theme": {
+      "kind": "skills",
+      "hash": "a95da5b608e801bd"
+    },
+    "harnesspm:docs": {
+      "kind": "docs",
+      "hash": "a959dd7a19528c0c"
+    },
+    "harnesspm:rules/generated-files": {
+      "kind": "rules",
+      "hash": "fa394ff4cd32a31a"
+    },
+    "harnesspm:rules/harnesspm-config": {
+      "kind": "rules",
+      "hash": "5058c1e2258c9691"
+    },
+    "harnesspm:skills/harnesspm-export": {
+      "kind": "skills",
+      "hash": "1ae8e35300e45e8d"
+    },
+    "harnesspm:skills/harnesspm-import": {
+      "kind": "skills",
+      "hash": "0a003143d732658a"
+    },
+    "harnesspm:skills/harnesspm-improve": {
+      "kind": "skills",
+      "hash": "98486efa55e31576"
+    },
+    "tasty-lint:docs": {
+      "kind": "docs",
+      "hash": "69a6e1c7b0ced73a"
+    },
+    "tasty-lint:hooks/check-edit": {
+      "kind": "hooks",
+      "hash": "60de055481a08446"
+    },
+    "tasty-lint:rules/usage": {
+      "kind": "rules",
+      "hash": "ec7f2cbe2d81b59a"
+    },
+    "tasty-lint:scripts/check": {
+      "kind": "scripts",
+      "hash": "b920fa99d648a3a3"
+    },
+    "tasty-lint:scripts/check-edit": {
+      "kind": "scripts",
+      "hash": "b57e2ea2c8aa98ef"
+    },
+    "tasty:docs": {
+      "kind": "docs",
+      "hash": "a6c196dc867e6d11"
+    },
+    "tasty:rules/usage": {
+      "kind": "rules",
+      "hash": "cc3a968e7e9324df"
+    },
+    "tasty:scripts/config": {
+      "kind": "scripts",
+      "hash": "e5fdabe15dcdc2f1"
+    },
+    "tasty:scripts/config-sync": {
+      "kind": "scripts",
+      "hash": "ab29e0a2f0f24435"
+    },
+    "tasty:scripts/styles": {
+      "kind": "scripts",
+      "hash": "e3fb60fab13dfab9"
+    },
+    "uniaria:docs": {
+      "kind": "docs",
+      "hash": "420a17e7fdb47897"
+    },
+    "uniaria:rules/usage": {
+      "kind": "rules",
+      "hash": "d8f70bf85a7d61b8"
+    },
+    "uniaria:skills/uniaria-build": {
+      "kind": "skills",
+      "hash": "08f5a507f0834f3d"
+    }
+  },
+  "patches": {
+    "glaze:rules/colors": {
+      "@tenphi/cookbook/harness/dev.harnesspm/patches/glaze-colors.patch.md": {
+        "Checking a theme": "caf25f3b5adae6a8",
+        "Where colors come from": "ce40127f100138c6"
+      }
+    },
+    "tasty-lint:rules/usage": {
+      "@tenphi/cookbook/harness/dev.harnesspm/patches/tasty-lint-usage.patch.md": {
+        "After you change styles": "cd1a972ab5abbe18"
+      }
+    },
+    "tasty:rules/usage": {
+      "@tenphi/cookbook/harness/dev.harnesspm/patches/tasty-usage.patch.md": {
+        "Checking styles": "6a0aea6a533c6cda"
+      }
+    }
+  }
+}

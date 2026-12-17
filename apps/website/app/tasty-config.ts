@@ -1,172 +1,23 @@
 import { configure } from '@tenphi/tasty';
 
+import { tokens, presets } from './design-system';
+import { codeMirrorStyles } from './playground/lib/codemirror-styles';
 import { states } from './states';
-import { colorTokens } from './theme';
 
 configure({
   states,
-  tokens: {
-    ...colorTokens,
-    '#scrollbar-thumb': '#border',
-    '#scrollbar-track': '#border.4',
-    $gap: '8px',
-    $radius: '10px',
-    '$button-radius': '6px',
-    '$card-radius': '20px',
-    '$border-width': '1px',
-    '$outline-width': '2px',
-    '$bold-font-weight': 600,
-    $transition: '80ms',
-    '$content-width': '1200px',
-    '$header-height': '64px',
-    '$default-font-size': '16px',
-    '$default-line-height': 1.5,
-    '$default-letter-spacing': '0.02em',
-    '$default-font-weight': '400',
-    '$default-font-style': 'normal',
-  },
-  presets: {
-    d1: {
-      fontSize: '64px',
-      lineHeight: '1.1',
-      letterSpacing: '-0.02em',
-      fontWeight: '700',
-    },
-    h1: {
-      fontSize: '42px',
-      lineHeight: '1.15',
-      letterSpacing: '-0.02em',
-      fontWeight: '700',
-    },
-    h2: {
-      fontSize: '32px',
-      lineHeight: '1.2',
-      letterSpacing: '-0.01em',
-      fontWeight: '700',
-    },
-    h3: {
-      fontSize: '24px',
-      lineHeight: '1.3',
-      letterSpacing: '0',
-      fontWeight: '600',
-    },
-    h4: {
-      fontSize: '20px',
-      lineHeight: '1.4',
-      letterSpacing: '0',
-      fontWeight: '600',
-      boldFontWeight: '700',
-    },
-    h5: {
-      fontSize: '16px',
-      lineHeight: '1.4',
-      letterSpacing: '0',
-      fontWeight: '600',
-    },
-    t1: {
-      fontSize: '20px',
-      lineHeight: '1.5',
-      letterSpacing: '0',
-      fontWeight: '400',
-      boldFontWeight: '600',
-    },
-    t1m: {
-      fontSize: '20px',
-      lineHeight: '1.5',
-      letterSpacing: '0',
-      fontWeight: '500',
-      boldFontWeight: '700',
-    },
-    t2: {
-      fontSize: '16px',
-      lineHeight: '1.5',
-      letterSpacing: '0',
-      fontWeight: '400',
-      boldFontWeight: '600',
-    },
-    t2m: {
-      fontSize: '16px',
-      lineHeight: '1.5',
-      letterSpacing: '0',
-      fontWeight: '500',
-      boldFontWeight: '700',
-    },
-    t3: {
-      fontSize: '14px',
-      lineHeight: '1.5',
-      letterSpacing: '0',
-      fontWeight: '400',
-      boldFontWeight: '600',
-    },
-    t3m: {
-      fontSize: '14px',
-      lineHeight: '1.5',
-      letterSpacing: '0',
-      fontWeight: '500',
-      boldFontWeight: '700',
-    },
-    t4: {
-      fontSize: '12px',
-      lineHeight: '1.5',
-      letterSpacing: '0',
-      fontWeight: '400',
-      boldFontWeight: '700',
-    },
-    t4m: {
-      fontSize: '12px',
-      lineHeight: '1.5',
-      letterSpacing: '0',
-      fontWeight: '500',
-      boldFontWeight: '800',
-    },
-    c1: {
-      fontSize: '15px',
-      lineHeight: '1.4',
-      letterSpacing: '0',
-      fontWeight: { '': '500', '@dark-root': '400' },
-      boldFontWeight: '600',
-    },
-    tag: {
-      fontSize: '10px',
-      lineHeight: '1.4',
-      letterSpacing: '0.04em',
-      fontWeight: '600',
-    },
-    code: {
-      fontSize: '14px',
-      lineHeight: '1.5',
-      letterSpacing: '0',
-      fontWeight: { '': '500', '@dark-root': '400' },
-      boldFontWeight: '600',
-      fontFamily: 'monospace',
-    },
-    label: {
-      fontSize: '12px',
-      lineHeight: '1.5',
-      letterSpacing: '0.05em',
-      fontWeight: '600',
-      textTransform: 'uppercase',
-    },
-    // Quieter `label` for section headings and inactive tabs. `strong`
-    // promotes it to the same weight as `label`.
-    'label-soft': {
-      fontSize: '12px',
-      lineHeight: '1.5',
-      letterSpacing: '0.05em',
-      fontWeight: '500',
-      textTransform: 'uppercase',
-      boldFontWeight: '600',
-    },
-  },
+  units: { bw: 'var(--border-width)', ow: 'var(--outline-width)' },
+  tokens,
+  presets,
   globalStyles: {
     '*, *::before, *::after': {
       boxSizing: 'border-box',
     },
     html: {
-      scrollPaddingTop: '($header-height, 64px)',
+      scrollPaddingTop: '$header-height',
     },
     body: {
-      '-webkit-text-size-adjust': '100%',
+      WebkitTextSizeAdjust: '100%',
       textSizeAdjust: '100%',
       margin: 0,
       padding: 0,
@@ -177,8 +28,8 @@ configure({
     },
     // Scope the mobile scroll lock to this route, including its loading screen.
     'html:has([data-playground]), body:has([data-playground])': {
-      overflow: { '@mobile': 'hidden' },
-      overscrollBehavior: { '@mobile': 'none' },
+      overflow: { '': 'visible', '@mobile': 'hidden' },
+      overscrollBehavior: { '': 'auto', '@mobile': 'none' },
     },
     'code, pre, kbd': {
       preset: 'code',
@@ -186,16 +37,7 @@ configure({
     b: {
       fontWeight: '$bold-font-weight',
     },
-    '.cm-editor': {
-      preset: 'code',
-      height: '100%',
-    },
-    '.cm-panels': {
-      fill: '#surface-2',
-      color: '#text',
-      font: 'monospace',
-      preset: 't4',
-    },
+    ...codeMirrorStyles,
     '.sh-c.sh-c.sh-c': {
       color: '#syntax-comment',
       fontStyle: 'italic',

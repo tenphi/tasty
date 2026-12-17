@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { tasty, useKeyframes } from '@tenphi/tasty';
 import type { WebContainer } from '@webcontainer/api';
+import { useToggleButton } from '@uniaria/react/toggle-button';
 import { useMove } from '@react-aria/interactions';
 import {
   IconRefresh,
@@ -23,7 +24,6 @@ import type { CodeEditorHandle } from './CodeEditor';
 import OutputPanel from './OutputPanel';
 import CssOutputPanel from './CssOutputPanel';
 import {
-  PANEL_HEADER_HEIGHT,
   Panel,
   PanelHeaderBar,
   HeaderLabel,
@@ -127,7 +127,7 @@ const PlaygroundWrap = tasty({
   styles: {
     display: 'flex',
     flow: 'column',
-    height: '(100dvh - ($header-height, 64px))',
+    height: '(100dvh - $header-height)',
     overflow: 'hidden',
   },
 });
@@ -136,11 +136,11 @@ const PlaygroundGrid = tasty({
   styles: {
     display: 'grid',
     gridColumns: {
-      '': '($left-col, 50%) ($right-col, 50%)',
+      '': '($left-col, 50%) minmax(0, 1fr)',
       '@mobile': '1fr',
     },
     gridRows: {
-      '': '($top-row, 70%) ($bottom-row, 30%)',
+      '': '($top-row, 70%) minmax(0, 1fr)',
       outputHidden: '1fr',
       'outputHidden & @mobile': '1fr 1fr',
     },
@@ -178,11 +178,11 @@ const OutputToggleButton = tasty({
     padding: '0.5x 1.5x',
     fill: {
       '': '#clear',
-      ':hover | pressed': '#surface-3',
+      'hovered | selected': '#surface-3',
     },
     color: {
       '': '#text-soft',
-      ':hover | pressed': '#text',
+      'hovered | selected': '#text',
     },
     border: 'none',
     cursor: 'pointer',
@@ -216,7 +216,7 @@ const ReloadButton = tasty({
 const Overlay = tasty({
   styles: {
     position: 'absolute',
-    inset: `${PANEL_HEADER_HEIGHT} 0 0 0`,
+    inset: { '': '0, $panel-header-height top', '@mobile': 0 },
     display: 'flex',
     flow: 'column',
     placeItems: 'center',
@@ -232,10 +232,14 @@ const Spinner = tasty({
   styles: {
     width: '4x',
     height: '4x',
-    border: '3px solid #border',
-    borderTopColor: '#accent-text',
+    '$border-width': '3px',
+    border: '#border, #accent-text top',
     radius: 'round',
-    animation: 'spin 0.8s linear infinite',
+    '$spin-duration': '0.8s',
+    animation: {
+      '': 'spin $spin-duration linear infinite',
+      '@reduce-motion': 'none',
+    },
   },
 });
 
@@ -274,28 +278,30 @@ const WarmingBadge = tasty({
     padding: '0.5x 1x',
     preset: 't4',
     zIndex: 11,
-    border: '1bw solid #border',
+    border: '#border',
     pointerEvents: 'none',
   },
 });
 
-const WarmingSpinner = tasty({
+const WarmingSpinner = tasty(Spinner, {
   styles: {
-    width: '12px',
-    height: '12px',
-    border: '2px solid #border',
-    borderTopColor: '#accent-text',
-    radius: 'round',
-    animation: 'spin 0.8s linear infinite',
+    width: '1.5x',
+    height: '1.5x',
+    '$border-width': '2px',
   },
 });
+
+// Keep the first movement over the preview iframe in the same document.
+function captureDrag(event: React.PointerEvent<HTMLDivElement>) {
+  event.currentTarget.setPointerCapture(event.pointerId);
+}
 
 const ResizeHandle = tasty({
   styles: {
     position: 'absolute',
-    inset: '0 top bottom',
-    width: '9px',
-    margin: '-4px left',
+    inset: '0 top bottom, ($left-col, 50%) left',
+    width: '1.125x',
+    margin: '-0.5x left',
     cursor: 'col-resize',
     touchAction: 'none',
     zIndex: 20,
@@ -308,15 +314,16 @@ const ResizeHandle = tasty({
     placeContent: 'center',
     Indicator: {
       width: {
-        '': '1px',
-        'dragging | :hover': '3px',
+        '': '1bw',
+        'dragging | :hover': '0.375x',
       },
       height: '100%',
       fill: {
         '': '#border',
         'dragging | :hover': '#accent-text',
       },
-      transition: 'fill 0.15s, width 0.15s',
+      $transition: { '': '0.15s', '@reduce-motion': '0s' },
+      transition: 'fill, width',
       radius: 'round',
     },
   },
@@ -330,16 +337,16 @@ const DragOverlay = tasty({
     position: 'absolute',
     inset: 0,
     zIndex: 15,
-    cursor: 'col-resize',
+    cursor: { '': 'col-resize', vertical: 'row-resize' },
   },
 });
 
 const VerticalResizeHandle = tasty({
   styles: {
     position: 'absolute',
-    inset: '0 left right',
-    height: '9px',
-    margin: '-4px top',
+    inset: '0 left right, ($top-row, 70%) top',
+    height: '1.125x',
+    margin: '-0.5x top',
     cursor: 'row-resize',
     touchAction: 'none',
     zIndex: 20,
@@ -352,15 +359,16 @@ const VerticalResizeHandle = tasty({
     placeContent: 'center',
     Indicator: {
       height: {
-        '': '1px',
-        'dragging | :hover': '3px',
+        '': '1bw',
+        'dragging | :hover': '0.375x',
       },
       width: '100%',
       fill: {
         '': '#border',
         'dragging | :hover': '#accent-text',
       },
-      transition: 'fill 0.15s, height 0.15s',
+      $transition: { '': '0.15s', '@reduce-motion': '0s' },
+      transition: 'fill, height',
       radius: 'round',
     },
   },
@@ -810,8 +818,7 @@ export default function PlaygroundClient() {
   );
 
   const handleExampleChange = useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      const slug = e.target.value;
+    (slug: string) => {
       const example = findExample(slug);
 
       if (!example) return;
@@ -893,23 +900,14 @@ export default function PlaygroundClient() {
     }
   }, [previewSrc]);
 
-  const handleMobilePanelChange = useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      setMobilePanel(e.target.value as MobilePanel);
-    },
-    [],
-  );
-
-  const handleToggleOutput = useCallback(() => {
-    setShowOutput((prev) => !prev);
+  const handleMobilePanelChange = useCallback((value: string) => {
+    setMobilePanel(value as MobilePanel);
   }, []);
 
-  const gridStyle = {
-    '--left-col': `${leftWidth}%`,
-    '--right-col': `${100 - leftWidth}%`,
-    '--top-row': `${topHeight}%`,
-    '--bottom-row': `${100 - topHeight}%`,
-  } as React.CSSProperties;
+  const outputToggle = useToggleButton({
+    isSelected: showOutput,
+    onSelectedChange: setShowOutput,
+  });
 
   return (
     <PlaygroundWrap>
@@ -927,17 +925,15 @@ export default function PlaygroundClient() {
             title="Reset to original"
           >
             <IconArrowBackUp size={14} />
-            Reset
+            <ToolbarButton.Text>Reset</ToolbarButton.Text>
           </ToolbarButton>
         )}
         <ToolbarSpacer />
         <CopiedToast mods={{ visible: showCopied }}>Copied!</CopiedToast>
         <OutputToggleButton
-          onClick={handleToggleOutput}
-          mods={{ pressed: showOutput }}
-          aria-label={showOutput ? 'Hide output panels' : 'Show output panels'}
+          {...outputToggle.parts.root}
+          aria-label="Output panels"
           title={showOutput ? 'Hide output panels' : 'Show output panels'}
-          aria-pressed={showOutput}
         >
           {showOutput ? (
             <IconToggleRight size={14} />
@@ -952,7 +948,7 @@ export default function PlaygroundClient() {
           title="Copy link to clipboard"
         >
           <IconLink size={14} />
-          Share
+          <ToolbarButton.Text>Share</ToolbarButton.Text>
         </ToolbarButton>
         <ToolbarButton
           onClick={handleDownload}
@@ -960,18 +956,16 @@ export default function PlaygroundClient() {
           title="Download as zip"
         >
           <IconDownload size={14} />
-          Download
+          <ToolbarButton.Text>Download</ToolbarButton.Text>
         </ToolbarButton>
       </Toolbar>
       <PlaygroundGrid
         ref={gridRef}
-        style={gridStyle}
+        tokens={{ '$left-col': `${leftWidth}%`, '$top-row': `${topHeight}%` }}
         mods={{ outputHidden: !showOutput }}
       >
         {(isHDragging || isVDragging) && (
-          <DragOverlay
-            style={{ cursor: isVDragging ? 'row-resize' : 'col-resize' }}
-          />
+          <DragOverlay mods={{ vertical: isVDragging }} />
         )}
         <ResizeHandle
           role="separator"
@@ -981,8 +975,8 @@ export default function PlaygroundClient() {
           aria-valuemin={20}
           aria-valuemax={80}
           tabIndex={0}
-          style={{ left: `${leftWidth}%` }}
           mods={{ dragging: isHDragging }}
+          onPointerDownCapture={captureDrag}
           {...hMoveProps}
         >
           <ResizeHandle.Indicator />
@@ -998,12 +992,19 @@ export default function PlaygroundClient() {
         </Panel>
 
         <OutputSection>
+          <PanelHeaderBar mods={{ mobile: true }}>
+            <MobilePanelSelect
+              value={mobilePanel}
+              onChange={handleMobilePanelChange}
+            />
+            {mobilePanel === 'preview' && phase === 'ready' && (
+              <ReloadButton onClick={handleReload} aria-label="Reload preview">
+                <IconRefresh size={14} />
+              </ReloadButton>
+            )}
+          </PanelHeaderBar>
           <Panel mods={{ mobileHidden: mobilePanel !== 'preview' }}>
             <PanelHeaderBar>
-              <MobilePanelSelect
-                value={mobilePanel}
-                onChange={handleMobilePanelChange}
-              />
               <HeaderLabel>Preview</HeaderLabel>
               {phase === 'ready' && (
                 <ReloadButton
@@ -1051,8 +1052,8 @@ export default function PlaygroundClient() {
               aria-valuemin={20}
               aria-valuemax={80}
               tabIndex={0}
-              style={{ top: `${topHeight}%` }}
               mods={{ dragging: isVDragging }}
+              onPointerDownCapture={captureDrag}
               {...vMoveProps}
             >
               <VerticalResizeHandle.Indicator />
@@ -1061,11 +1062,7 @@ export default function PlaygroundClient() {
 
           <OutputPanelsWrapper mods={{ hidden: !showOutput }}>
             <Panel mods={{ mobileHidden: mobilePanel !== 'css' }}>
-              <CssOutputPanel
-                sections={cssSections}
-                mobilePanel={mobilePanel}
-                onMobilePanelChange={handleMobilePanelChange}
-              />
+              <CssOutputPanel sections={cssSections} />
             </Panel>
 
             <Panel mods={{ mobileHidden: mobilePanel !== 'html' }}>
@@ -1073,8 +1070,6 @@ export default function PlaygroundClient() {
                 label="HTML Output"
                 value={htmlOutput}
                 language="html"
-                mobilePanel={mobilePanel}
-                onMobilePanelChange={handleMobilePanelChange}
               />
             </Panel>
           </OutputPanelsWrapper>

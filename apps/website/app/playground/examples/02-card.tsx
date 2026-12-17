@@ -9,11 +9,11 @@ const Card = tasty({
     fill: '#surface',
     border: true,
     gap: '1.5x',
-    width: 'max 320px',
+    width: 'max 40x',
     transition: 'theme',
     shadow: {
-      '': '0 1x 3x #black.06',
-      ':hover': '0 2x 8x #black.10',
+      '': '0 1x 3x #shadow.6',
+      ':hover': '0 2x 8x #shadow',
     },
     Title: {
       preset: 't2m',

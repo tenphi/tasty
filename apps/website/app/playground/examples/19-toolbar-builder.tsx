@@ -34,6 +34,7 @@ const Toolbar = tasty({
 });
 
 const ToolButton = tasty({
+  element: 'ToolButton',
   as: 'button',
   modProps: { isActive: Boolean },
   styles: {
@@ -41,12 +42,16 @@ const ToolButton = tasty({
     placeItems: 'center',
     width: '4x',
     height: '4x',
+    '@next': ':has(+ ToolButton)',
+    '@previous': ':is(ToolButton + button)',
     radius: {
       '': '1r',
-      ':has(+ ToolButton)': '1r left',
-      ':is(ToolButton +)': '1r right',
+      '@next': '1r left',
+      '@previous': '1r right',
+      '@previous & @next': 0,
     },
-    cursor: 'pointer',
+    cursor: { '': 'pointer', disabled: 'not-allowed' },
+    opacity: { '': 1, disabled: 0.5 },
     transition: 'theme',
     border: 'none',
     fill: {
@@ -59,7 +64,7 @@ const ToolButton = tasty({
       ':hover': '#accent-text',
       isActive: '#accent-text',
     },
-    outline: { '': 'none', ':focus-visible': '2ow #accent-text / 1px' },
+    outline: { '': 'none', ':focus-visible': '1ow #accent-text / 0.25x' },
   },
 });
 
@@ -71,10 +76,6 @@ const Layout = tasty({
     align: 'center',
     padding: '4x',
   },
-});
-
-const _Row = tasty({
-  styles: { display: 'flex', flow: 'row wrap', gap: '1x', align: 'center' },
 });
 
 const Toggle = tasty({
@@ -109,23 +110,33 @@ export const App = () => {
 
   return (
     <Layout>
-      <Toggle isActive={compact} onClick={() => setCompact((c) => !c)}>
+      <Toggle
+        aria-pressed={compact}
+        isActive={compact}
+        onClick={() => setCompact((c) => !c)}
+      >
         Compact {compact ? '✓' : ''}
       </Toggle>
-      <Toolbar isCompact={compact}>
+      <Toolbar isCompact={compact} role="group" aria-label="Formatting">
         <ToolButton
+          aria-label="Bold"
+          aria-pressed={active.has('bold')}
           isActive={active.has('bold')}
           onClick={() => toggle('bold')}
         >
           <IconBold size={18} />
         </ToolButton>
         <ToolButton
+          aria-label="Italic"
+          aria-pressed={active.has('italic')}
           isActive={active.has('italic')}
           onClick={() => toggle('italic')}
         >
           <IconItalic size={18} />
         </ToolButton>
         <ToolButton
+          aria-label="Underline"
+          aria-pressed={active.has('underline')}
           isActive={active.has('underline')}
           onClick={() => toggle('underline')}
         >
@@ -133,28 +144,34 @@ export const App = () => {
         </ToolButton>
         <Toolbar.Separator />
         <ToolButton
+          aria-label="Align left"
+          aria-pressed={active.has('left')}
           isActive={active.has('left')}
           onClick={() => toggle('left')}
         >
           <IconAlignLeft size={18} />
         </ToolButton>
         <ToolButton
+          aria-label="Align center"
+          aria-pressed={active.has('center')}
           isActive={active.has('center')}
           onClick={() => toggle('center')}
         >
           <IconAlignCenter size={18} />
         </ToolButton>
         <ToolButton
+          aria-label="Align right"
+          aria-pressed={active.has('right')}
           isActive={active.has('right')}
           onClick={() => toggle('right')}
         >
           <IconAlignRight size={18} />
         </ToolButton>
         <Toolbar.Separator />
-        <ToolButton onClick={() => undefined}>
+        <ToolButton aria-label="Link" disabled>
           <IconLink size={18} />
         </ToolButton>
-        <ToolButton onClick={() => undefined}>
+        <ToolButton aria-label="Photo" disabled>
           <IconPhoto size={18} />
         </ToolButton>
       </Toolbar>

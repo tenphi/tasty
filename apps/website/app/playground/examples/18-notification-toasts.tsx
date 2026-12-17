@@ -34,9 +34,9 @@ const ToastItem = tasty({
     radius: '1r',
     fill: '#surface',
     border: true,
-    shadow: '0 2x 8x #black.10',
-    width: 'max 320px',
-    $transition: '.3s',
+    shadow: '0 2x 8x #shadow',
+    width: 'max 40x',
+    $transition: { '': '.3s', '@reduce-motion': '0s' },
     transition: 'opacity, translate',
     opacity: { '': 1, '@starting': 0, isExiting: 0 },
     transform: {
@@ -61,19 +61,19 @@ const ToastItem = tasty({
   },
   variants: {
     success: {
-      border: '1bw solid #success-accent-text.20',
+      border: '#success-accent-text.20',
       Icon: { color: '#success-accent-text' },
     },
     error: {
-      border: '1bw solid #danger-accent-text.20',
+      border: '#danger-accent-text.20',
       Icon: { color: '#danger-accent-text' },
     },
     warning: {
-      border: '1bw solid #warning-accent-text.20',
+      border: '#warning-accent-text.20',
       Icon: { color: '#warning-accent-text' },
     },
     info: {
-      border: '1bw solid #info-accent-text.20',
+      border: '#info-accent-text.20',
       Icon: { color: '#info-accent-text' },
     },
   },
@@ -100,7 +100,7 @@ const ToastStack = tasty({
     flow: 'column',
     gap: '1x',
     align: 'flex-end',
-    width: 'min 320px',
+    width: 'min 40x',
   },
 });
 
@@ -166,7 +166,7 @@ export const App = () => {
           </TriggerButton>
         ))}
       </ButtonRow>
-      <ToastStack>
+      <ToastStack aria-live="polite">
         {toasts.map((toast) => {
           const Icon = ICONS[toast.type];
           return (
@@ -179,7 +179,10 @@ export const App = () => {
                 <Icon size={20} />
               </ToastItem.Icon>
               <ToastItem.Message>{toast.message}</ToastItem.Message>
-              <ToastItem.Close onClick={() => dismissToast(toast.id)}>
+              <ToastItem.Close
+                aria-label={`Dismiss ${toast.type} message`}
+                onClick={() => dismissToast(toast.id)}
+              >
                 <IconX size={16} />
               </ToastItem.Close>
             </ToastItem>

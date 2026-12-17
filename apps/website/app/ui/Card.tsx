@@ -16,7 +16,7 @@ const Card = tasty({
     radius: '1cr',
     overflow: 'hidden',
     fill: '#tint-surface',
-    border: '1bw solid #tint-border',
+    border: '#tint-border',
     textDecoration: 'none',
     transition: 'shadow, translate',
     shadow: {
@@ -25,7 +25,7 @@ const Card = tasty({
     },
     translate: {
       '': '0 0',
-      ':hover': '0 -3px',
+      ':hover & !@reduce-motion': '0 -0.375x',
     },
     Header: {
       $: '>',

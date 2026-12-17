@@ -44,12 +44,13 @@ const success = primary.extend({ hue: 155 });
 const warning = primary.extend({ hue: 70 });
 const info = primary.extend({ hue: 210 });
 
-const palette = glaze.palette(
+export const palette = glaze.palette(
   { primary, danger, success, warning, info },
   { primary: 'primary' },
 );
 
 configure({
+  units: { bw: 'var(--border-width)' },
   tokens: {
     ...palette.tasty({
       modes: { highContrast: true },
@@ -61,7 +62,7 @@ configure({
     $gap: '8px',
     $radius: '8px',
     '$border-width': '1px',
-    $transition: '80ms',
+    $transition: { '': '80ms', '@reduce-motion': '0s' },
   },
   presets: {
     t1m: { fontSize: '20px', lineHeight: '1.5', fontWeight: '500' },

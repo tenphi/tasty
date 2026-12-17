@@ -1,31 +1,18 @@
-import Header from './components/Header';
-import Hero from './components/Hero';
-import StateResolverSection from './components/StateResolverSection';
-import Features from './components/Features';
-import HowItWorks from './components/HowItWorks';
-import TokenShowcase from './components/TokenShowcase';
-import CodeShowcase from './components/CodeShowcase';
-import Ecosystem from './components/Ecosystem';
-import InTheWild from './components/InTheWild';
-import CallToAction from './components/CallToAction';
-import Footer from './components/Footer';
+import Home from './home/Home';
+import ContainerExample from './home/ContainerExample';
+import BrandExample from './home/BrandExample';
+import Benchmark from './home/Benchmark';
+import { CallToAction, Shipping, Workflows } from './home/Workflows';
 
-export default function Home() {
+export default function Page() {
   return (
-    <>
-      <Header />
-      <main>
-        <Hero />
-        <StateResolverSection />
-        <Features />
-        <HowItWorks />
-        <TokenShowcase />
-        <Ecosystem />
-        <CodeShowcase />
-        <InTheWild />
-        <CallToAction />
-      </main>
-      <Footer />
-    </>
+    <Home>
+      <ContainerExample />
+      <BrandExample />
+      <Benchmark />
+      <Workflows />
+      <Shipping />
+      <CallToAction />
+    </Home>
   );
 }

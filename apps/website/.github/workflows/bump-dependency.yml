@@ -97,6 +97,7 @@ jobs:
         run: |
           npm pkg set '${{ needs.resolve.outputs.section }}[${{ inputs.package }}]=${{ needs.resolve.outputs.spec }}'
           pnpm install --no-frozen-lockfile
+          pnpm exec harnesspm sync --write
 
       - name: Clone tasty repo (docs source)
         run: git clone --depth 1 https://github.com/tenphi/tasty.git ../tasty
@@ -104,14 +105,16 @@ jobs:
       # Also regenerates app/playground/lib/examples.ts, whose SYNCED_DEPS must
       # follow package.json so the downloadable playground project pins what the
       # site actually runs.
-      - name: Verify build
-        run: pnpm build
+      - name: Verify harness and build
+        run: |
+          pnpm check:harness
+          pnpm validate
 
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -- package.json pnpm-lock.yaml app/playground/lib/examples.ts
+          git add -- package.json pnpm-lock.yaml app/playground/lib/examples.ts AGENTS.md CLAUDE.md harnesspm.lock.json
           if git diff --cached --quiet; then
             echo "::notice::Resolver reported a bump but no tracked file changed; nothing to push."
             exit 0

@@ -17,6 +17,8 @@ import { exampleSlugs, exampleModules } from './example-map';
 import { splitCSS, type CssSections } from '../lib/reorder-css';
 import { prettifyHTML } from '../lib/prettify-html';
 
+export { APPEARANCE_SCRIPT } from '../../lib/appearance';
+
 export interface RenderResult {
   slug: string;
   /** Inner HTML for <div id="app">. */

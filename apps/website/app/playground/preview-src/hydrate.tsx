@@ -9,7 +9,6 @@
  */
 import { createElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
-import { tastyDebug } from '@tenphi/tasty';
 
 // Browser-safe hydration: importing the astro-client entry auto-populates the
 // injector cache from window.__TASTY__ (the class list emitted in the prebuilt
@@ -23,8 +22,6 @@ import { exampleModules } from './example-map';
 declare global {
   interface Window {
     __PLAYGROUND_SLUG__?: string;
-    __getPlaygroundCSS?: () => string;
-    __getPlaygroundHTML?: () => string;
   }
 }
 
@@ -57,44 +54,25 @@ if (App && rootEl) {
   hydrateRoot(rootEl, createElement(App));
 }
 
-window.__getPlaygroundCSS = () => {
-  try {
-    return tastyDebug.css('all', { raw: true, prettify: true });
-  } catch {
-    return '';
-  }
-};
-window.__getPlaygroundHTML = () => rootEl?.innerHTML ?? '';
+// State maps and at-rules are already in the prebuilt CSS. Interactions
+// change the rendered HTML (including UniAria states and token values).
+if (rootEl) {
+  let timer: ReturnType<typeof setTimeout>;
+  const sendUpdate = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      window.parent.postMessage(
+        { type: 'tasty-playground-update', slug, html: rootEl.innerHTML },
+        '*',
+      );
+    }, 150);
+  };
 
-let debounceTimer: ReturnType<typeof setTimeout> | undefined;
-function sendUpdate() {
-  clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(() => {
-    let css: string;
-    let html: string;
-    try {
-      css = window.__getPlaygroundCSS?.() ?? '';
-    } catch (e) {
-      css = '/* Error collecting CSS: ' + (e as Error).message + ' */';
-    }
-    try {
-      html = window.__getPlaygroundHTML?.() ?? '';
-    } catch (e) {
-      html = '<!-- Error collecting HTML: ' + (e as Error).message + ' -->';
-    }
-    window.parent.postMessage(
-      { type: 'tasty-playground-update', css, html },
-      '*',
-    );
-  }, 150);
+  new MutationObserver(sendUpdate).observe(rootEl, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    characterData: true,
+  });
+  sendUpdate();
 }
-
-const observer = new MutationObserver(sendUpdate);
-observer.observe(document.documentElement, {
-  childList: true,
-  subtree: true,
-  attributes: true,
-  characterData: true,
-});
-setTimeout(sendUpdate, 300);
-window.addEventListener('load', () => setTimeout(sendUpdate, 500));

@@ -1,135 +1,71 @@
-import { tasty } from '@tenphi/tasty';
+// Use ← and → to move between tracks. Space toggles a track.
+// Move the radius slider, then try "inherit" on every key.
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import { tasty } from '@tenphi/tasty';
+import { useToggleButton } from '@uniaria/react/toggle-button';
+import { useToolbar } from '@uniaria/react/toolbar';
 
-const Layout = tasty({
+const Key = tasty({
+  as: 'button',
   styles: {
-    display: 'flex',
-    flow: 'column',
-    gap: '3x',
-    align: 'center',
-    padding: '4x',
+    recipe: 'action',
+    radius: {
+      '': '1r',
+      '@parent(Group, >)': '0',
+      '@parent(Group, >) & :first-child': 'inherit left',
+      '@parent(Group, >) & :last-child': 'inherit right',
+    },
+    height: '7x',
+    padding: 0,
+    border: { '': '#text', '!:first-child': '#text right top bottom' },
+    color: { '': '#text', selected: '#accent-surface-text' },
+    fill: {
+      '': '#surface',
+      hovered: '#accent-text.08',
+      selected: '#accent-surface',
+    },
   },
 });
 
-const Label = tasty({
+const Bench = tasty({
   styles: {
-    preset: 't3m',
-    color: '#text-soft',
-    width: '100%',
-    textAlign: 'center',
+    recipe: 'stage panel',
+    Title: { preset: 'title' },
+    Group: { display: 'grid', gridColumns: 'repeat(3, 1fr)', radius: '$curve' },
+    $curve: '0px',
+    Slider: { width: '100%', accentColor: '#accent-text' },
   },
+  elements: { Title: 'strong', Group: 'div', Slider: 'input' },
 });
 
-const ButtonGroupElement = tasty({
-  'data-button-group': true,
-  styles: {
-    display: 'inline-flex',
-    flow: 'row',
-    // the longhand modifier is required to force the style handler to output
-    // longhand CSS styles that can be further inherited
-    radius: '$group-radius longhand',
-  },
-});
-
-function ButtonGroup({
-  radius = '1r',
-  children,
-}: {
-  radius?: string;
-  children: ReactNode;
-}) {
-  return (
-    <ButtonGroupElement tokens={{ '$group-radius': radius }}>
-      {children}
-    </ButtonGroupElement>
-  );
+function Track({ name }: { name: string }) {
+  const { parts } = useToggleButton({ defaultSelected: name === 'Bass' });
+  return <Key {...parts.root}>{name}</Key>;
 }
 
-const Row = tasty({
-  styles: {
-    display: 'inline-flex',
-    flow: 'row',
-    gap: '1x',
-  },
-});
-
-const RADII = ['1r', '1.5r', '2r', 'round'] as const;
-
-const RadiusPicker = tasty({
-  as: 'button',
-  modProps: { isActive: Boolean },
-  styles: {
-    display: 'inline-grid',
-    placeItems: 'center',
-    padding: '0.75x 1.5x',
-    radius: 'round',
-    cursor: 'pointer',
-    preset: 't3',
-    transition: 'theme',
-    border: true,
-    fill: { '': '#surface', isActive: '#accent-text.10' },
-    color: { '': '#text-soft', isActive: '#accent-text' },
-  },
-});
-
-const Button = tasty({
-  as: 'button',
-  styles: {
-    display: 'inline-grid',
-    placeItems: 'center',
-    padding: '1x 2x',
-    preset: 't2',
-    cursor: 'pointer',
-    transition: 'theme',
-    border: true,
-    fill: '#accent-surface',
-    color: '#accent-surface-text',
-    opacity: {
-      '': 1,
-      ':hover': 0.9,
-      ':active': 0.8,
-    },
-    radius: {
-      '': true,
-      '@parent(button-group, >)': '0',
-      // You can also use `$group-radius` instead of `inherit` value
-      '@parent(button-group, >) & :first-child': 'inherit left',
-      '@parent(button-group, >) & :last-child': 'inherit right',
-    },
-  },
-});
-
-export const App = () => {
-  const [radius, setRadius] = useState<string>('1r');
-
+export function App() {
+  const [radius, setRadius] = useState(24);
+  const toolbar = useToolbar({});
   return (
-    <Layout>
-      <Row>
-        {RADII.map((r) => (
-          <RadiusPicker
-            key={r}
-            isActive={radius === r}
-            onClick={() => setRadius(r)}
-          >
-            {r}
-          </RadiusPicker>
-        ))}
-      </Row>
-
-      <Label>With shared border radius (ButtonGroup)</Label>
-      <ButtonGroup radius={radius === 'round' ? '999rem' : radius}>
-        <Button>Left</Button>
-        <Button>Center</Button>
-        <Button>Right</Button>
-      </ButtonGroup>
-
-      <Label>Without group (independent radius)</Label>
-      <Row>
-        <Button>Left</Button>
-        <Button>Center</Button>
-        <Button>Right</Button>
-      </Row>
-    </Layout>
+    <Bench tokens={{ $curve: `${radius}px` }}>
+      <Bench.Title>Mix your track</Bench.Title>
+      <Bench.Group {...toolbar.parts.root} aria-label="Tracks">
+        <Track name="Bass" />
+        <Track name="Keys" />
+        <Track name="Drums" />
+      </Bench.Group>
+      <label>
+        Corner radius · {radius}px
+        <Bench.Slider
+          type="range"
+          // WebKit can skip native sliders when tabbing out of the toolbar.
+          tabIndex={0}
+          min="0"
+          max="28"
+          value={radius}
+          onChange={(e) => setRadius(e.target.valueAsNumber)}
+        />
+      </label>
+    </Bench>
   );
-};
+}

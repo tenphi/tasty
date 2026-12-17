@@ -1,94 +1,91 @@
-import { tasty } from '@tenphi/tasty';
+// Pick a locker. Each tile reads the result from its parent.
+// Remove !prize from the opacity rule. What happens to the star?
 import { useState } from 'react';
+import { tasty } from '@tenphi/tasty';
+import { useButton } from '@uniaria/react/button';
 
-const COLORS = [
-  '#accent-surface',
-  '#danger-accent-surface',
-  '#success-accent-surface',
-  '#warning-accent-surface',
-  '#info-accent-surface',
-  '#accent-text.15',
-  '#danger-accent-text.15',
-  '#success-accent-text.15',
-  '#warning-accent-text.15',
-];
-
-const Layout = tasty({
-  styles: {
-    display: 'flex',
-    flow: 'column',
-    gap: '2x',
-    align: 'center',
-    padding: '4x',
-  },
-});
-
-const ToggleButton = tasty({
+const Locker = tasty({
   as: 'button',
-  modProps: { isActive: Boolean },
   styles: {
-    display: 'inline-grid',
-    placeItems: 'center',
-    padding: '1x 2x',
-    radius: 'round',
-    cursor: 'pointer',
-    preset: 't3',
-    transition: 'theme',
-    border: true,
-    fill: { '': '#surface', isActive: '#accent-text.10' },
-    color: { '': '#text-soft', isActive: '#accent-text' },
-  },
-});
-
-const Container = tasty({
-  modProps: { isCompact: Boolean },
-  styles: {
-    display: 'grid',
-    gridColumns: 3,
-    gap: { '': '2x', isCompact: '1x' },
-    padding: '2x',
-    radius: '1.5r',
-    fill: '#surface',
-    border: true,
-    cursor: 'pointer',
-    $transition: '.3s',
-    transition: 'gap',
-  },
-});
-
-const Tile = tasty({
-  styles: {
-    width: { '': '8x', '@parent(isCompact)': '6x' },
-    height: { '': '8x', '@parent(isCompact)': '6x' },
-    radius: '1r',
-    transition: 'theme, scale',
-    transform: {
-      '': 'scale(1)',
-      ':hover': 'scale(1.12)',
-      '@parent(:hover) & !:hover': 'scale(0.95)',
+    recipe: 'action',
+    aspectRatio: '1',
+    padding: 0,
+    preset: 'title',
+    opacity: { '': 1, '@parent(solved) & !prize': 0.45 },
+    fill: {
+      '': '#accent-text.08',
+      hovered: '#accent-text.15',
+      tried: '#text.08',
+      '@parent(solved) & prize': '#success-accent-surface',
     },
-    opacity: {
-      '': 1,
-      '@parent(:hover) & !:hover': 0.6,
+    color: {
+      '': '#accent-text',
+      '@parent(solved) & prize': '#accent-surface-text',
     },
-    cursor: 'pointer',
+    transform: { '': 'none', '@parent(solved) & prize': 'rotate(-8deg)' },
   },
-  styleProps: ['fill'],
 });
 
-export const App = () => {
-  const [compact, setCompact] = useState(false);
+const Game = tasty({
+  styles: {
+    recipe: 'stage',
+    width: 'max 36x',
+    Title: { preset: 'title', textAlign: 'center' },
+    Grid: { display: 'grid', gridColumns: 'repeat(3, 1fr)', gap: '1x' },
+  },
+  elements: { Title: 'strong', Grid: 'div' },
+});
+
+function Door({
+  number,
+  prize,
+  tried,
+  open,
+}: {
+  number: number;
+  prize: boolean;
+  tried: boolean;
+  open: () => void;
+}) {
+  const { parts } = useButton({ onPress: open });
+  return (
+    <Locker
+      {...parts.root}
+      mods={{ prize, tried }}
+      aria-label={`Locker ${number}${tried ? (prize ? ', star' : ', empty') : ''}`}
+    >
+      {tried ? (prize ? '★' : '–') : number}
+    </Locker>
+  );
+}
+
+export function App() {
+  const [star, setStar] = useState(4);
+  const [tried, setTried] = useState<number[]>([]);
+  const solved = tried.includes(star);
+  function open(n: number) {
+    if (solved) {
+      setStar(1 + ((star + n + tried.length) % 6));
+      setTried([]);
+    } else if (!tried.includes(n)) setTried([...tried, n]);
+  }
 
   return (
-    <Layout>
-      <ToggleButton isActive={compact} onClick={() => setCompact((c) => !c)}>
-        Compact {compact ? '✓' : ''}
-      </ToggleButton>
-      <Container isCompact={compact}>
-        {COLORS.map((color, i) => (
-          <Tile key={i} fill={color} />
+    <Game mods={{ solved }}>
+      <Game.Title aria-live="polite">
+        {solved ? 'Found it! Tap to reset.' : 'Find the star.'}
+      </Game.Title>
+      <Game.Grid>
+        {[1, 2, 3, 4, 5, 6].map((n) => (
+          <Door
+            key={n}
+            number={n}
+            prize={star === n}
+            tried={tried.includes(n)}
+            open={() => open(n)}
+          />
         ))}
-      </Container>
-    </Layout>
+      </Game.Grid>
+    </Game>
   );
-};
+}

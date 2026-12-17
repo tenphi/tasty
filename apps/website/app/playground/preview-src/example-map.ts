@@ -24,6 +24,7 @@ import * as ex_toolbar_builder from '../examples/19-toolbar-builder';
 import * as ex_data_grid from '../examples/20-data-grid';
 import * as ex_shared_border_radius from '../examples/21-shared-border-radius';
 import * as ex_sticky_header from '../examples/22-sticky-header';
+import * as ex_sundae_bar from '../examples/23-sundae-bar';
 
 export const exampleSlugs: string[] = [
   'button',
@@ -48,6 +49,7 @@ export const exampleSlugs: string[] = [
   'data-grid',
   'shared-border-radius',
   'sticky-header',
+  'sundae-bar',
 ];
 
 export const exampleModules: Record<string, { App: ComponentType }> = {
@@ -73,4 +75,5 @@ export const exampleModules: Record<string, { App: ComponentType }> = {
   'data-grid': ex_data_grid,
   'shared-border-radius': ex_shared_border_radius,
   'sticky-header': ex_sticky_header,
+  'sundae-bar': ex_sundae_bar,
 };

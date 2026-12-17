@@ -10,7 +10,7 @@ export interface CssSections {
  *   user editing the example sees their fresh styles immediately at the
  *   top of the panel instead of buried under HMR leftovers
  * - tokens: :root and body declarations (design tokens)
- * - utility: @property and @keyframes at-rules
+ * - utility: @property, @keyframes and @counter-style at-rules
  */
 export function splitCSS(css: string): CssSections {
   if (!css) return { elements: '', tokens: '', utility: '' };
@@ -30,7 +30,11 @@ export function splitCSS(css: string): CssSections {
 
     if (!chunk) continue;
 
-    if (chunk.startsWith('@property ') || chunk.startsWith('@keyframes ')) {
+    if (
+      chunk.startsWith('@property ') ||
+      chunk.startsWith('@keyframes ') ||
+      chunk.startsWith('@counter-style ')
+    ) {
       utility.push(chunk);
     } else if (
       chunk.startsWith(':root') ||

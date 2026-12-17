@@ -13,7 +13,7 @@ const Link = tasty({
       '': '#accent-text.40',
       ':hover': '#accent-text',
     },
-    textUnderlineOffset: '2px',
+    textUnderlineOffset: '0.25x',
     cursor: 'pointer',
     transition: 'color, text-decoration-color',
   },

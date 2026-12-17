@@ -1,5 +1,6 @@
 import { zipSync, strToU8 } from 'fflate';
 import { ICONS_CODE, SYNCED_DEPS } from './examples';
+import { VITE_CONFIG } from './vite-config.mjs';
 
 const PACKAGE_JSON = JSON.stringify(
   {
@@ -39,13 +40,6 @@ const INDEX_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
-const VITE_CONFIG = `import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-
-export default defineConfig({
-  plugins: [react()],
-});`;
-
 const TSCONFIG_JSON = JSON.stringify(
   {
     compilerOptions: {
@@ -83,7 +77,11 @@ npm install
 npm run dev
 \`\`\`
 
-Then open the URL shown in the terminal.
+Then open the URL shown in the terminal. Edit \`src/App.tsx\` to change the
+example and \`src/config.ts\` to change Tasty recipes, presets and Glaze colors.
+
+UniAria is available for keyboard, pointer and accessibility behavior.
+Import only the hooks you use, such as \`useButton\` from \`@uniaria/react/button\`.
 `;
 
 export function downloadProject(

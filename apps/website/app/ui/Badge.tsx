@@ -15,7 +15,6 @@ const Badge = tasty({
     radius: 'round',
     fill: '#surface-3',
     color: '#accent-text-3',
-    letterSpacing: '0.05em',
   },
   styleProps: [
     ...BASE_STYLES,

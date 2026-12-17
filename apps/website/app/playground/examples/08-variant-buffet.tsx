@@ -1,129 +1,94 @@
-import { tasty } from '@tenphi/tasty';
+// Mix six candies, then add one more to replace the first.
+// Change the hovered fill in Candy. Pressed still comes from Chip.
 import { useState } from 'react';
-
-const VARIANTS = ['solid', 'outline', 'ghost', 'gradient', 'glass'] as const;
+import { tasty } from '@tenphi/tasty';
+import { useButton } from '@uniaria/react/button';
 
 const Chip = tasty({
   as: 'button',
-  modProps: { isDisabled: Boolean, isPressed: Boolean },
   styles: {
-    display: 'inline-grid',
-    placeItems: 'center',
-    padding: '1x 2x',
+    recipe: 'action',
     radius: 'round',
-    preset: 't3',
-    cursor: { '': 'pointer', isDisabled: 'not-allowed' },
-    transition: 'theme',
-    border: 'none',
-    outline: { '': 'none', ':focus-visible': '2ow #accent-text / 2px' },
-    opacity: { '': 1, isDisabled: 0.5 },
-    fill: { '': '#clear', isPressed: '#accent-text.15' },
+    '#flavor': '#accent-text',
+    color: '#flavor',
+    border: '#flavor',
+    fill: { '': '#flavor.06', hovered: '#flavor.1', pressed: '#flavor.3' },
   },
   variants: {
-    solid: {
-      fill: { '': '#accent-surface', ':hover': '#accent-surface' },
-      color: '#accent-surface-text',
-      opacity: { '': 1, ':hover': 0.85 },
-    },
-    outline: {
-      fill: { '': '#clear', ':hover': '#accent-text.06' },
-      color: '#accent-text',
-      border: '1bw solid #accent-text.30',
-    },
-    ghost: {
-      fill: { '': '#clear', ':hover': '#accent-text.06' },
-      color: '#accent-text',
-    },
-    gradient: {
-      fill: '#accent-surface',
-      image: 'linear-gradient(135deg, #accent-surface, #info-accent-surface)',
-      color: '#accent-surface-text',
-      opacity: { '': 1, ':hover': 0.85 },
-    },
-    glass: {
-      fill: '#accent-text.10',
-      color: '#accent-text',
-      border: '1bw solid #accent-text.15',
-      backdropFilter: 'blur(8px)',
-    },
+    sour: { '#flavor': '#success-accent-text' },
+    fizzy: { '#flavor': '#accent-text' },
+    hot: { '#flavor': '#danger-accent-text' },
   },
 });
 
-const DangerChip = tasty(Chip, {
+const Piece = tasty(Chip, {
+  as: 'span',
   styles: {
-    fill: {
-      '': '#danger-accent-surface',
-      ':hover': '#danger-accent-surface',
-      isPressed: '@inherit',
-    },
-    color: '#danger-accent-surface-text',
-    border: { ':active': '2bw solid #danger-accent-text' },
-    image: null,
-    opacity: false,
+    cursor: 'default',
+    padding: 0,
+    height: '4x',
+    width: '4x',
+    fill: '#flavor',
+    border: 'none',
   },
 });
 
-const Layout = tasty({
+const Candy = tasty(Chip, {
+  styles: { fill: { hovered: '#flavor.18' } },
+});
+
+const Bag = tasty({
   styles: {
-    display: 'flex',
-    flow: 'column',
-    gap: '3x',
-    align: 'center',
-    padding: '3x',
+    recipe: 'stage panel',
+    Title: { preset: 'title' },
+    Row: { recipe: 'row' },
+    Mix: {
+      recipe: 'row',
+      height: 'min 7x',
+      padding: '1x',
+      fill: '#text.05',
+      radius: '1r',
+    },
   },
+  elements: { Title: 'strong', Row: 'div', Mix: 'div' },
 });
 
-const Row = tasty({
-  styles: { display: 'flex', flow: 'row wrap', gap: '1.5x', align: 'center' },
-});
+const flavors = { sour: 'Lime', fizzy: 'Fizz', hot: 'Chili' };
+type Flavor = keyof typeof flavors;
 
-const Label = tasty({ styles: { preset: 't3', color: '#text-soft' } });
-
-export const App = () => {
-  const [variant, setVariant] = useState<(typeof VARIANTS)[number]>('solid');
-  const [pressed, setPressed] = useState(false);
-  const [disabled, setDisabled] = useState(false);
-
+function Scoop({ flavor, add }: { flavor: Flavor; add: () => void }) {
+  const { parts } = useButton({ onPress: add });
   return (
-    <Layout>
-      <Label>All variants</Label>
-      <Row>
-        {VARIANTS.map((v) => (
-          <Chip key={v} variant={v}>
-            {v}
-          </Chip>
-        ))}
-      </Row>
-
-      <Label>Pick &amp; interact</Label>
-      <Row>
-        {VARIANTS.map((v) => (
-          <Chip
-            key={v}
-            variant={variant === v ? 'solid' : 'ghost'}
-            onClick={() => setVariant(v)}
-          >
-            {v}
-          </Chip>
-        ))}
-      </Row>
-      <Chip variant={variant} isPressed={pressed} isDisabled={disabled}>
-        {variant}
-      </Chip>
-      <Row>
-        <Chip variant="outline" onClick={() => setPressed((p) => !p)}>
-          Pressed {pressed ? '✓' : ''}
-        </Chip>
-        <Chip variant="outline" onClick={() => setDisabled((d) => !d)}>
-          Disabled {disabled ? '✓' : ''}
-        </Chip>
-      </Row>
-
-      <Label>Extended (DangerChip)</Label>
-      <Row>
-        <DangerChip>Danger</DangerChip>
-        <DangerChip isPressed>Pressed</DangerChip>
-      </Row>
-    </Layout>
+    <Candy {...parts.root} variant={flavor}>
+      + {flavors[flavor]}
+    </Candy>
   );
-};
+}
+
+export function App() {
+  const [bag, setBag] = useState<Flavor[]>(['hot', 'sour']);
+  return (
+    <Bag>
+      <Bag.Title aria-live="polite">Pick & mix · {bag.length}/6</Bag.Title>
+      <Bag.Mix>
+        {bag.map((item, index) => (
+          <Piece
+            variant={item}
+            key={index}
+            role="img"
+            aria-label={flavors[item]}
+          />
+        ))}
+      </Bag.Mix>
+      <Bag.Row>
+        {(['sour', 'fizzy', 'hot'] as const).map((item) => (
+          <Scoop
+            key={item}
+            flavor={item}
+            add={() => setBag([...bag.slice(-5), item])}
+          />
+        ))}
+      </Bag.Row>
+    </Bag>
+  );
+}

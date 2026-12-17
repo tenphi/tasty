@@ -1,148 +1,73 @@
-import { tasty, useGlobalStyles } from '@tenphi/tasty';
-import { IconBolt } from './icons';
+// Scroll the departures. Watch each platform push the last one away.
+// Turn off pinning, then change the top inset to 1x.
+import { useState } from 'react';
+import { tasty } from '@tenphi/tasty';
+import { useToggleButton } from '@uniaria/react/toggle-button';
 
-const PARAGRAPH =
-  'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod ' +
-  'tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim ' +
-  'veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea ' +
-  'commodo consequat. Duis aute irure dolor in reprehenderit in voluptate ' +
-  'velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint ' +
-  'occaecat cupidatat non proident, sunt in culpa qui officia deserunt ' +
-  'mollit anim id est laborum.';
-
-const Page = tasty({
+const Timetable = tasty({
   styles: {
-    display: 'flex',
-    flow: 'column',
-    gap: '3x',
-    width: 'min 100% 44x',
-    margin: '0 auto',
-    padding: '6x bottom',
-  },
-});
-
-const Header = tasty({
-  as: 'header',
-  styles: {
-    '@scrolled-down':
-      '@supports(container-type: scroll-state) & @(scroll-state(scrolled: block-end))',
-    position: 'sticky',
-    zIndex: 100,
-    margin: '-2x -2x 0 -2x',
-    padding: '1.5x 2x',
-    inset: {
-      _: 'top 0',
-      '@scrolled-down': 'top -8x',
-    },
-    fill: '#surface.72',
-    shadow: '0 .5x 1.5x #shadow',
-    backdropFilter: 'blur(1x)',
-    transition: 'inset .4s',
-
-    Nav: {
-      display: 'flex',
-      flow: 'row',
-      justifyContent: 'space-between',
-      align: 'center',
-      gap: '2x',
-      width: 'min 100% 44x',
-      margin: '0 auto',
-    },
-
-    Brand: {
-      display: 'flex',
-      flow: 'row',
-      align: 'center',
-      gap: '1x',
-      preset: 't1m',
-      color: '#text',
-      textDecoration: 'none',
-    },
-
-    Logo: {
-      display: 'grid',
-      placeItems: 'center',
-      width: '4x',
-      height: '4x',
-      radius: '1r',
+    height: '26x',
+    overflow: 'auto',
+    overscrollBehavior: 'contain',
+    radius: '1.5r',
+    border: '#border',
+    Platform: {
+      position: { '': 'static', pinned: 'sticky' },
+      inset: '0 top',
+      padding: '1.5x 2x',
+      preset: 'label',
       fill: '#accent-surface',
       color: '#accent-surface-text',
     },
-
-    Links: {
-      display: 'flex',
-      flow: 'row',
-      gap: { '': '2.5x', '@mobile': '1.5x' },
-      align: 'center',
-    },
-
-    Link: {
-      preset: 't2m',
-      color: {
-        '': '#text-soft',
-        ':hover': '#text',
-      },
-      textDecoration: 'none',
-      transition: 'color .15s',
-      cursor: 'pointer',
+    Stop: {
+      recipe: 'row',
+      justifyContent: 'space-between',
+      padding: '1.5x 2x',
+      border: '#border bottom',
     },
   },
-  elements: {
-    Nav: 'nav',
-    Brand: 'a',
-    Logo: 'span',
-    Links: 'div',
-    Link: 'a',
-  },
+  elements: { Platform: 'div', Stop: 'div' },
 });
 
-const Article = tasty({
-  as: 'article',
-  styles: {
-    display: 'flex',
-    flow: 'column',
-    gap: '2x',
-
-    Title: { preset: 't1m', color: '#text' },
-    Paragraph: { preset: 't2', color: '#text-soft', lineHeight: '1.6' },
-  },
-  elements: {
-    Title: 'h1',
-    Paragraph: 'p',
-  },
+const Station = tasty({
+  styles: { recipe: 'stage', Title: { preset: 'title' } },
+  elements: { Title: 'strong' },
 });
+const Pin = tasty({ as: 'button', styles: { recipe: 'action' } });
 
-export const App = () => {
-  // The document root is the scrolling container in the preview; opt it into
-  // scroll-state queries so the sticky header can react to scroll position.
-  useGlobalStyles('html', { containerType: 'scroll-state' });
+const lines = [
+  ['Paris', 'Lyon', 'Nice'],
+  ['Berlin', 'Dresden', 'Prague'],
+  ['Vienna', 'Graz', 'Zagreb'],
+];
 
+export function App() {
+  const [pinned, setPinned] = useState(true);
+  const { parts } = useToggleButton({
+    isSelected: pinned,
+    onSelectedChange: setPinned,
+  });
   return (
-    <>
-      <Header>
-        <Header.Nav>
-          <Header.Brand href="#">
-            <Header.Logo>
-              <IconBolt size={18} />
-            </Header.Logo>
-            Voltage
-          </Header.Brand>
-          <Header.Links>
-            <Header.Link href="#">Features</Header.Link>
-            <Header.Link href="#">Pricing</Header.Link>
-            <Header.Link href="#">Docs</Header.Link>
-          </Header.Links>
-        </Header.Nav>
-      </Header>
-
-      <Page>
-        <Article>
-          <Article.Title>Scroll to wake the header</Article.Title>
-          {Array.from({ length: 12 }, (_, i) => (
-            <Article.Paragraph key={i}>{PARAGRAPH}</Article.Paragraph>
-          ))}
-        </Article>
-      </Page>
-    </>
+    <Station>
+      <Station.Title>Night trains</Station.Title>
+      <Pin {...parts.root}>Pin platform numbers</Pin>
+      <Timetable
+        mods={{ pinned }}
+        role="region"
+        aria-label="Departures"
+        tabIndex={0}
+      >
+        {lines.map((cities, i) => (
+          <section key={cities[0]}>
+            <Timetable.Platform>Platform 0{i + 1}</Timetable.Platform>
+            {cities.map((city, j) => (
+              <Timetable.Stop key={city}>
+                <span>{city}</span> 2{i}:{j * 20 + 10}
+              </Timetable.Stop>
+            ))}
+          </section>
+        ))}
+      </Timetable>
+    </Station>
   );
-};
+}

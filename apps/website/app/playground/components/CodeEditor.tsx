@@ -3,13 +3,12 @@
 import {
   useRef,
   useEffect,
-  useState,
   useCallback,
   useImperativeHandle,
   forwardRef,
 } from 'react';
 import type { EditorView } from '@codemirror/view';
-import { TabBar, Tab, EditorWrap } from './primitives';
+import { EditorTabs } from './primitives';
 
 type TabName = 'code' | 'config';
 
@@ -31,7 +30,6 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
     { initialCode, initialConfig, onCodeChange, onConfigChange },
     ref,
   ) {
-    const [activeTab, setActiveTab] = useState<TabName>('code');
     const codeContainerRef = useRef<HTMLDivElement>(null);
     const configContainerRef = useRef<HTMLDivElement>(null);
     const codeViewRef = useRef<EditorView | null>(null);
@@ -44,8 +42,10 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
 
     const onCodeChangeRef = useRef(onCodeChange);
     const onConfigChangeRef = useRef(onConfigChange);
-    onCodeChangeRef.current = onCodeChange;
-    onConfigChangeRef.current = onConfigChange;
+    useEffect(() => {
+      onCodeChangeRef.current = onCodeChange;
+      onConfigChangeRef.current = onConfigChange;
+    }, [onCodeChange, onConfigChange]);
 
     const viewForTab = useCallback((tab: TabName) => {
       switch (tab) {
@@ -115,6 +115,9 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
               extensions: [
                 basicSetup,
                 javascript({ jsx: true, typescript: true }),
+                EditorView.contentAttributes.of({
+                  'aria-label': 'Component code',
+                }),
                 tastyEditorTheme,
                 suppressLezerHighlight,
                 shikiHighlight('tsx'),
@@ -139,6 +142,9 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
               extensions: [
                 basicSetup,
                 javascript({ jsx: false, typescript: true }),
+                EditorView.contentAttributes.of({
+                  'aria-label': 'Tasty configuration',
+                }),
                 tastyEditorTheme,
                 suppressLezerHighlight,
                 shikiHighlight('typescript'),
@@ -173,35 +179,14 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const switchTab = useCallback((tab: TabName) => {
-      setActiveTab(tab);
-    }, []);
-
     return (
-      <>
-        <TabBar>
-          <Tab
-            mods={{ active: activeTab === 'code' }}
-            onClick={() => switchTab('code')}
-          >
-            Code
-          </Tab>
-          <Tab
-            mods={{ active: activeTab === 'config' }}
-            onClick={() => switchTab('config')}
-          >
-            Config
-          </Tab>
-        </TabBar>
-        <EditorWrap
-          ref={codeContainerRef}
-          mods={{ hidden: activeTab !== 'code' }}
-        />
-        <EditorWrap
-          ref={configContainerRef}
-          mods={{ hidden: activeTab !== 'config' }}
-        />
-      </>
+      <EditorTabs
+        label="Playground source"
+        items={[
+          { key: 'code', label: 'Code', container: codeContainerRef },
+          { key: 'config', label: 'Config', container: configContainerRef },
+        ]}
+      />
     );
   },
 );

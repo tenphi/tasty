@@ -1,15 +1,16 @@
 # Tasty Website & Showcase
 
-Official website and interactive showcase for [`@tenphi/tasty`](https://github.com/tenphi/tasty) — a CSS-in-JS styling engine for React with a declarative, state-aware DSL and design system integration.
+Official website and interactive showcase for [`@tenphi/tasty`](https://github.com/tenphi/tasty) — a styling engine for design systems. Tasty can generate CSS for any framework at build time and offers a component API for React.
 
-This project serves as both the public-facing landing page for Tasty and a production-grade demonstration of its capabilities: SSR with streaming, OKHSL color theming via [`@tenphi/glaze`](https://github.com/tenphi/glaze), responsive state maps, sub-element styling, and more.
+This project serves as both the public-facing landing page for Tasty and a production-grade demonstration of its capabilities: SSR with streaming, OKHST color theming via [`@tenphi/glaze`](https://github.com/tenphi/glaze), responsive state maps, sub-element styling, and more.
 
 ## Tech Stack
 
-- **[Next.js 15](https://nextjs.org/)** — App Router, React Server Components
+- **[Next.js 16](https://nextjs.org/)** — App Router, React Server Components
 - **[React 19](https://react.dev/)** — concurrent features, streaming SSR
 - **[@tenphi/tasty](https://github.com/tenphi/tasty)** — styling engine (runtime + SSR)
-- **[@tenphi/glaze](https://github.com/tenphi/glaze)** — OKHSL color theme generator with WCAG contrast solving
+- **[@tenphi/glaze](https://github.com/tenphi/glaze)** — OKHST color theme generator with WCAG contrast solving
+- **[UniAria](https://github.com/tenphi/uniaria)** — Select behavior and accessible popovers for the homepage and playground
 - **[Shiki](https://shiki.style/)** — syntax highlighting with a custom Tasty DSL grammar
 - **[Cookbook](https://cookbook.tenphi.me)** — the `/docs` site, built with Astro from the tasty repository's Markdown
 - **TypeScript**, **ESLint**, **Prettier**
@@ -18,9 +19,9 @@ This project serves as both the public-facing landing page for Tasty and a produ
 
 - **SSR hydration** — `TastyRegistry` from `@tenphi/tasty/ssr/next` collects and inlines dynamic styles during server rendering
 - **Custom state aliases** — `@mobile`, `@tablet`, `@desktop`, `@dark`, `@high-contrast`, `@reduce-motion` mapped to media/container/root queries
-- **OKHSL color palette** — light, dark, and high-contrast schemes generated with `@tenphi/glaze`, including WCAG AA/AAA contrast solving
+- **OKHST color palette** — light, dark, and high-contrast schemes generated with `@tenphi/glaze`, including WCAG AA/AAA contrast solving
 - **Theme & contrast switching** — runtime toggle via `data-schema` and `data-contrast` root attributes, with `prefers-color-scheme` / `prefers-contrast` fallback
-- **Sub-element styling** — nested element selectors via `$` key (e.g., `Logo`, `LogoImg`)
+- **Sub-element styling** — nested element selectors via `$` key (e.g., `Logo`, `LogoMark`)
 - **Responsive state maps** — per-breakpoint value overrides in style objects
 - **Variants & recipes** — component variants with `variants` key, global recipes via config
 - **UI primitives library** — reusable `Button`, `Card`, `Badge`, `Tabs`, `Grid`, `Text`, and more in `app/ui/`
@@ -28,34 +29,51 @@ This project serves as both the public-facing landing page for Tasty and a produ
 
 ## Getting Started
 
-**Prerequisites:** Node.js >= 20, pnpm 10
+**Prerequisites:** Node.js 22.18+ (see `.nvmrc`), pnpm 10
 
 ```bash
-git clone https://github.com/tenphi/tasty-nextjs-example.git
-cd tasty-nextjs-example
+git clone https://github.com/tenphi/tasty.style.git
+cd tasty.style
 pnpm install
 pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-The documentation at `/docs` is a separate Cookbook build of the Markdown in the [tasty repository](https://github.com/tenphi/tasty). Clone it next to this project as `../tasty` before running `pnpm build` or `pnpm dev:docs`.
+The documentation at `/docs` is a separate Cookbook build of the Markdown in the [tasty repository](https://github.com/tenphi/tasty). Clone it as `../tasty` for the introduction and its images. If that checkout lacks pages listed in the sidebar, local builds use the guides bundled with `@tenphi/tasty`. CI always checks the adjacent checkout.
+
+## Working with the package harnesses
+
+`pnpm install` syncs HarnessPM. Run `pnpm exec harnesspm status` to see the loaded packages. If it lists pending permissions, review them in your terminal with `pnpm exec harnesspm approve`. Run `pnpm exec harnesspm sync` after changing dependencies or harness settings.
+
+```bash
+pnpm exec harnesspm help
+pnpm exec harnesspm run tasty:config
+pnpm exec harnesspm run tasty-lint:check app
+pnpm exec harnesspm run glaze:inspect ./app/home/theme.ts#homeTheme
+pnpm exec cookbook doctor --root docs
+pnpm check:harness
+```
+
+The check verifies the committed HarnessPM files, runs strict Tasty lint and the Glaze color audit, then checks all three Tasty configurations and the contrast floors for the app, homepage, playground examples and Cookbook docs. The examples and docs each have a package boundary so their validation uses their own theme and presets. pnpm overrides keep Cookbook on the same Tasty, Glaze and Tasty ESLint plugin versions as the app.
 
 ## Scripts
 
-| Command             | Description              |
-| ------------------- | ------------------------ |
-| `pnpm dev`          | Start Next.js dev server |
-| `pnpm build`        | Production build         |
-| `pnpm dev:docs`     | Start docs dev server    |
-| `pnpm build:docs`   | Build docs only          |
-| `pnpm start`        | Start production server  |
-| `pnpm lint`         | Run ESLint               |
-| `pnpm lint:fix`     | Run ESLint with auto-fix |
-| `pnpm format`       | Format with Prettier     |
-| `pnpm format:check` | Check formatting         |
-| `pnpm hygiene`      | Lint + format check      |
-| `pnpm hygiene:fix`  | Auto-fix lint + format   |
+| Command              | Description                                                       |
+| -------------------- | ----------------------------------------------------------------- |
+| `pnpm dev`           | Start Next.js dev server                                          |
+| `pnpm build`         | Production build                                                  |
+| `pnpm check:harness` | Check package rules, configuration and color contrast             |
+| `pnpm validate`      | Typecheck, run Cookbook doctor, build and check the exported docs |
+| `pnpm dev:docs`      | Start docs dev server                                             |
+| `pnpm build:docs`    | Build docs only                                                   |
+| `pnpm start`         | Start production server                                           |
+| `pnpm lint`          | Run ESLint                                                        |
+| `pnpm lint:fix`      | Run ESLint with auto-fix                                          |
+| `pnpm format`        | Format with Prettier                                              |
+| `pnpm format:check`  | Check formatting                                                  |
+| `pnpm hygiene`       | Lint + format check                                               |
+| `pnpm hygiene:fix`   | Auto-fix lint + format                                            |
 
 ## Project Structure
 
@@ -63,20 +81,25 @@ The documentation at `/docs` is a separate Cookbook build of the Markdown in the
 app/
   layout.tsx              # Root layout — imports SSR registry and global styles
   page.tsx                # Home page — composes all sections
-  theme.ts                # Glaze color palette definition
+  brand.mjs               # Brand colors shared by the homepage, playground and docs
+  theme.ts                # Shared Glaze color palette
+  design-system.ts        # Tasty tokens and presets shared with validation
   states.ts               # Shared custom state aliases (used by both configs)
-  tasty-config.ts         # Runtime Tasty config (imports shared states)
+  tasty-config.ts         # Runtime Tasty config, units and global styles
   tasty-registry.tsx      # SSR style registry (TastyRegistry wrapper)
-  components/             # Page sections
-    Header.tsx            # Sticky header with nav, theme/contrast switchers
-    Hero.tsx              # Hero with gradient title and CTAs
-    Features.tsx          # Feature cards grid
-    HowItWorks.tsx        # Interactive state mapping examples
-    TokenShowcase.tsx     # Design token and color palette demos
-    CodeShowcase.tsx      # Tabbed code examples
-    Ecosystem.tsx         # Related tools (Glaze, ESLint plugin, VS Code ext)
-    CallToAction.tsx      # Install command and CTA buttons
-    Footer.tsx            # Links and copyright
+  home/                   # Homepage sections, shared controls and typography
+    Home.tsx              # Page theme and shared accent selection
+    Hero.tsx              # Headline and cursor illustration
+    Brief.tsx             # Interactive request and agent edit
+    StateExample.tsx      # Fill state maps and generated CSS
+    FlavorField.tsx       # Shared field used by the three examples
+    ContainerExample.tsx  # Resizable container queries
+    BrandExample.tsx      # Scoped tokens and CSS feature queries
+    Benchmark.tsx         # Styling engine benchmark results
+    Workflows.tsx         # Agent tools, rendering modes and getting started
+  components/             # Shared appearance controls and playground header
+    Header.tsx            # Playground navigation
+    TastyLogo.tsx         # Soft serve mark using the current accent and ink
     ThemeSwitcher.tsx     # Light/dark toggle
     ContrastSwitcher.tsx  # Normal/high-contrast toggle
   ui/                     # Reusable UI primitives
@@ -87,22 +110,16 @@ app/
     shiki-theme.ts        # Custom theme using Tasty color tokens
     tasty.tmLanguage.json # TextMate grammar for Tasty DSL
 public/
-  tasty.svg               # Logo
+  tasty.svg               # Light logo for the docs
+  tasty-dark.svg          # Dark logo for the docs
 next.config.ts            # Next.js config
 ```
 
 ## How Tasty is Integrated
 
-The project uses a two-layer integration:
+All site styling goes through Tasty. Glaze supplies the color tokens for light, dark and high-contrast modes. `app/design-system.ts` shares tokens and presets between the runtime and `tasty.config.ts`, which the editor and ESLint use for validation. The example config in `app/playground/examples/default-config.ts` mirrors the brand colors in `app/brand.mjs` so downloaded projects can run independently.
 
-1. **SSR** — `TastyStyleRegistry` wraps the app in `layout.tsx`. It uses `TastyRegistry` from `@tenphi/tasty/ssr/next` to collect styles generated during server rendering and inline them into the HTML response, ensuring no flash of unstyled content.
-
-2. **Runtime** — `tasty-config.ts` calls `configure()` to register custom state aliases that map to media queries, root attribute selectors, and combined conditions. Components use `tasty()` to create styled elements with state-aware style objects.
-
-```
-SSR:     TastyRegistry ──► <style> tags inlined in HTML (dynamic, per-request)
-Runtime: configure()   ──► custom states, tokens, plugins (client-side)
-```
+`TastyRegistry` collects styles during server rendering. After the static export, `scripts/extract-tasty-css.mjs` writes shared and page-specific stylesheets. On the client, Tasty handles component states and live token changes.
 
 ## License
 

@@ -1,115 +1,70 @@
-import { tasty, useKeyframes } from '@tenphi/tasty';
-import { useState, useEffect } from 'react';
-
-const BAR_COUNT = 8;
-
-const Layout = tasty({
-  styles: {
-    display: 'flex',
-    flow: 'column',
-    gap: '3x',
-    align: 'center',
-    padding: '4x',
-    width: 'max 400px',
-  },
-});
-
-const BarRow = tasty({
-  styles: {
-    display: 'flex',
-    flow: 'row',
-    gap: '1x',
-    align: 'flex-end',
-    height: '25x',
-    padding: '2x',
-    fill: '#accent-text.03',
-    radius: '1.5r',
-  },
-});
+// Start the visualizer. Each bar starts partway through the same beat.
+// Change $beat to 2s or enable reduced motion in your system settings.
+import { useState } from 'react';
+import { tasty } from '@tenphi/tasty';
+import { useToggleButton } from '@uniaria/react/toggle-button';
 
 const Bar = tasty({
   styles: {
-    '$bar-height': '10%',
-    width: '3x',
-    height: '0 $bar-height 100%',
-    radius: '1r top',
-    fill: '#accent-surface',
-    transition: 'height',
     '@keyframes': {
-      shimmer: {
-        '0%, 100%': { opacity: '0.85' },
-        '50%': { opacity: '1' },
+      bounce: {
+        '0%, 100%': { transform: 'scaleY(0.25)' },
+        '40%': { transform: 'scaleY(1)' },
       },
     },
-    animation: 'shimmer 2s ease-in-out infinite',
-  },
-});
-
-const ProgressTrack = tasty({
-  styles: {
-    display: 'flex',
-    width: '100%',
-    height: '1x',
+    $beat: '0.8s',
+    $delay: '0ms',
+    $level: '50%',
+    animation: {
+      '': 'none',
+      '@parent(playing) & !@reduce-motion':
+        'bounce $beat ease-in-out $delay infinite',
+    },
+    transformOrigin: 'bottom',
+    height: '$level',
     radius: 'round',
-    fill: '#accent-text.08',
-    overflow: 'hidden',
-
-    Fill: {
-      $progress: '0%',
-      '$sweep-name': 'none',
-      width: '$progress',
-      height: '100%',
-      radius: 'round',
-      fill: '#accent-surface',
-      image:
-        'linear-gradient(90deg, #accent-surface, #info-accent-surface, #accent-surface)',
-      backgroundSize: '200% 100%',
-      $transition: '.5s',
-      transition: 'width',
-      animation: '$sweep-name 2s linear infinite',
+    fill: {
+      '': '#accent-text.35',
+      '@parent(playing)': '#accent-surface',
+      '@parent(playing) & :nth-child(3n)': '#danger-accent-surface',
     },
   },
-  elements: { Fill: 'div' },
 });
 
-export const App = () => {
-  const [bars, setBars] = useState(() =>
-    Array.from({ length: BAR_COUNT }, () => 10),
-  );
-  const [progress, setProgress] = useState(0);
-
-  const sweep = useKeyframes(
-    {
-      '0%': { backgroundPosition: '-200% 0' },
-      '100%': { backgroundPosition: '200% 0' },
+const Deck = tasty({
+  styles: {
+    recipe: 'stage panel',
+    Title: { preset: 'label' },
+    Meters: {
+      display: 'grid',
+      gridColumns: 'repeat(12, 1fr)',
+      alignItems: 'end',
+      height: '16x',
+      gap: '0.5x',
     },
-    { name: 'gradient-sweep' },
-  );
+  },
+  elements: { Title: 'span', Meters: 'div' },
+});
+const Play = tasty({ as: 'button', styles: { recipe: 'action' } });
 
-  useEffect(() => {
-    const id = setInterval(() => {
-      setBars(
-        Array.from({ length: BAR_COUNT }, () =>
-          Math.max(5, Math.random() * 100),
-        ),
-      );
-      setProgress((p) => (p >= 100 ? 0 : p + 2));
-    }, 200);
-    return () => clearInterval(id);
-  }, []);
-
+export function App() {
+  const [playing, setPlaying] = useState(false);
+  const { parts } = useToggleButton({
+    isSelected: playing,
+    onSelectedChange: setPlaying,
+  });
   return (
-    <Layout>
-      <BarRow>
-        {bars.map((h, i) => (
-          <Bar key={i} tokens={{ '$bar-height': `${h}%` }} />
+    <Deck mods={{ playing }}>
+      <Deck.Title>Silent disco / {playing ? 'On air' : 'Paused'}</Deck.Title>
+      <Deck.Meters aria-hidden>
+        {[40, 65, 75, 58, 90, 100, 65, 35, 85, 72, 48, 30].map((level, i) => (
+          <Bar
+            key={i}
+            tokens={{ $delay: `${i * -120}ms`, $level: `${level}%` }}
+          />
         ))}
-      </BarRow>
-      <ProgressTrack>
-        <ProgressTrack.Fill
-          tokens={{ $progress: `${progress}%`, '$sweep-name': sweep }}
-        />
-      </ProgressTrack>
-    </Layout>
+      </Deck.Meters>
+      <Play {...parts.root}>Play visualizer</Play>
+    </Deck>
   );
-};
+}

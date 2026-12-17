@@ -1,34 +1,23 @@
 'use client';
 
-import type { ChangeEvent } from 'react';
 import { useRef, useEffect } from 'react';
 import type { EditorView } from '@codemirror/view';
-import {
-  PanelHeaderBar,
-  HeaderLabel,
-  MobilePanelSelect,
-  EditorWrap,
-} from './primitives';
+import { PanelHeaderBar, HeaderLabel, EditorWrap } from './primitives';
 
 interface OutputPanelProps {
   value: string;
   language: 'css' | 'html';
   label: string;
-  mobilePanel?: string;
-  onMobilePanelChange?: (e: ChangeEvent<HTMLSelectElement>) => void;
 }
 
 export default function OutputPanel({
   value,
   language,
   label,
-  mobilePanel,
-  onMobilePanelChange,
 }: OutputPanelProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const latestValueRef = useRef(value);
-  latestValueRef.current = value;
 
   useEffect(() => {
     let destroyed = false;
@@ -56,6 +45,7 @@ export default function OutputPanel({
           doc: latestValueRef.current,
           extensions: [
             basicSetup,
+            EditorView.contentAttributes.of({ 'aria-label': label }),
             langExtension,
             ...tastyCodeMirrorTheme,
             EditorState.readOnly.of(true),
@@ -72,9 +62,10 @@ export default function OutputPanel({
       viewRef.current?.destroy();
       viewRef.current = null;
     };
-  }, [language]);
+  }, [language, label]);
 
   useEffect(() => {
+    latestValueRef.current = value;
     const view = viewRef.current;
     if (!view) return;
 
@@ -89,7 +80,6 @@ export default function OutputPanel({
   return (
     <>
       <PanelHeaderBar>
-        <MobilePanelSelect value={mobilePanel} onChange={onMobilePanelChange} />
         <HeaderLabel>{label}</HeaderLabel>
       </PanelHeaderBar>
       <EditorWrap ref={containerRef} />

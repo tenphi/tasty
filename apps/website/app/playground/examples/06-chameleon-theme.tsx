@@ -1,216 +1,84 @@
-import { tasty } from '@tenphi/tasty';
+// Use the arrow keys to taste a different palette.
+// Swap #success-accent-surface for #info-accent-surface, then try dark mode.
 import { useState } from 'react';
+import { tasty } from '@tenphi/tasty';
+import { OwnerProvider } from '@uniaria/react';
+import { useRadio } from '@uniaria/react/radio';
+import { useRadioGroup } from '@uniaria/react/radio-group';
 
-const THEMES = [
-  { name: 'primary', label: 'Primary' },
-  { name: 'danger', label: 'Danger' },
-  { name: 'success', label: 'Success' },
-  { name: 'warning', label: 'Warning' },
-  { name: 'info', label: 'Info' },
-];
-
-const TYPES = [
-  { name: 'normal', label: 'Normal' },
-  { name: 'accent', label: 'Accent' },
-];
-
-const Layout = tasty({
+const Pint = tasty({
   styles: {
-    display: 'flex',
-    flow: 'column',
-    gap: '3x',
-    align: 'center',
-    padding: '4x',
-  },
-});
-
-const SwatchRow = tasty({
-  styles: { display: 'flex', flow: 'row wrap', gap: '1.5x', align: 'center' },
-});
-
-const ThemeSwatch = tasty({
-  as: 'button',
-  modProps: { isActive: Boolean },
-  styles: {
-    display: 'grid',
-    placeItems: 'center',
-    width: '5x',
-    height: '5x',
-    radius: 'round',
-    cursor: 'pointer',
-    '#swatch': '#primary-accent-surface',
-    fill: '#swatch',
-    border: {
-      '': '2bw solid #clear',
-      isActive: '2bw solid #accent-text',
-    },
-    shadow: { '': 'none', isActive: '0 0 0 2bw #shadow' },
-    $transition: '.3s',
-    transition: 'theme',
-    transform: { '': 'scale(1)', ':active': 'scale(0.92)' },
-  },
-});
-
-const TypeToggle = tasty({
-  as: 'button',
-  modProps: { isActive: Boolean },
-  styles: {
-    display: 'inline-grid',
-    placeItems: 'center',
-    padding: '1x 2x',
-    radius: 'round',
-    cursor: 'pointer',
-    preset: 't3',
-    $transition: '.3s',
-    transition: 'theme',
-    border: true,
-    fill: { '': '#surface', isActive: '#accent-text.10' },
-    color: { '': '#text-soft', isActive: '#accent-text' },
-  },
-});
-
-const PreviewCard = tasty({
-  modProps: { theme: String, type: String },
-  styles: {
-    '#card-surface': {
-      '': '#surface',
-      'theme=danger': '#danger-surface',
-      'theme=success': '#success-surface',
-      'theme=warning': '#warning-surface',
-      'theme=info': '#info-surface',
-    },
-    '#card-accent-surface': {
+    '#syrup': {
       '': '#accent-surface',
-      'theme=danger': '#danger-accent-surface',
-      'theme=success': '#success-accent-surface',
-      'theme=warning': '#warning-accent-surface',
-      'theme=info': '#info-accent-surface',
+      'flavor=Mint': '#success-accent-surface',
+      'flavor=Cherry': '#danger-accent-surface',
     },
-    '#card-text': {
-      '': '#text',
-      'theme=danger': '#danger-text',
-      'theme=success': '#success-text',
-      'theme=warning': '#warning-text',
-      'theme=info': '#info-text',
-    },
-    '#card-accent-text': {
-      '': '#accent-text',
-      'theme=danger': '#danger-accent-text',
-      'theme=success': '#success-accent-text',
-      'theme=warning': '#warning-accent-text',
-      'theme=info': '#info-accent-text',
-    },
-    '#card-accent-surface-text': {
-      '': '#accent-surface-text',
-      'theme=danger': '#danger-accent-surface-text',
-      'theme=success': '#success-accent-surface-text',
-      'theme=warning': '#warning-accent-surface-text',
-      'theme=info': '#info-accent-surface-text',
-    },
-    '#card-border': {
-      '': '#border',
-      'theme=danger': '#danger-border',
-      'theme=success': '#success-border',
-      'theme=warning': '#warning-border',
-      'theme=info': '#info-border',
-    },
-    '#card-shadow': {
-      '': '#shadow',
-      'theme=danger': '#danger-shadow',
-      'theme=success': '#success-shadow',
-      'theme=warning': '#warning-shadow',
-      'theme=info': '#info-shadow',
-    },
-    '#card-accent-shadow': {
-      '': '#accent-shadow',
-      'theme=danger': '#danger-accent-shadow',
-      'theme=success': '#success-accent-shadow',
-      'theme=warning': '#warning-accent-shadow',
-      'theme=info': '#info-accent-shadow',
-    },
-
-    display: 'flex',
-    flow: 'column',
-    padding: '3x',
-    radius: '1.5r',
-    gap: '1.5x',
-    width: 'max 340px',
-    $transition: '.3s',
-    transition: 'theme',
-    fill: { '': '#card-surface', 'type=accent': '#card-accent-surface' },
-    color: { '': '#card-text', 'type=accent': '#card-accent-surface-text' },
-    border: {
-      '': '1bw solid #card-border',
-      'type=accent': '1bw solid #clear',
-      '@high-contrast': '1bw solid #card-text',
-    },
-    shadow: {
-      '': '0 2x 8x #card-shadow',
-      'type=accent': '0 2x 8x #card-accent-shadow',
-    },
-
-    Title: {
-      preset: 't2m',
-      color: {
-        '': '#card-accent-text',
-        'type=accent': '#card-accent-surface-text',
-      },
-    },
-    Body: {
-      preset: 't3',
-      color: { '': '#text', 'type=accent': '#card-accent-surface-text' },
-    },
-    Footer: {
-      preset: 't3',
-      color: {
-        '': '#text-soft.8',
-        'type=accent': '#card-accent-surface-text.7',
-      },
-    },
+    recipe: 'stage panel',
+    fill: '#syrup',
+    color: '#accent-surface-text',
+    border: 'none',
+    Label: { $: '> Label', preset: 'label' },
+    Name: { preset: 'display', margin: '2x 0' },
+    Choices: { recipe: 'row', border: '#current.5 top', padding: '2x top' },
   },
-  elements: { Title: 'h3', Body: 'p', Footer: 'span' },
+  elements: { Name: 'strong', Choices: 'div' },
 });
 
-export const App = () => {
-  const [type, setType] = useState<'normal' | 'accent'>('normal');
-  const [theme, setTheme] = useState('primary');
+const Choice = tasty({
+  as: 'label',
+  styles: {
+    recipe: 'row',
+    cursor: 'pointer',
+    padding: '1x 1.25x',
+    radius: 'round',
+    border: '#current.5',
+    fill: {
+      '': '#clear',
+      ':hover': '#current.1',
+      selected: '#accent-surface-text',
+    },
+    color: { '': '#accent-surface-text', selected: '#syrup' },
+    outline: {
+      '': 'none',
+      'focus-visible': '1ow #accent-surface-text / 0.375x',
+    },
+    preset: 'control',
+    Input: { margin: 0 },
+  },
+});
 
+function Flavor({ value }: { value: string }) {
+  const { parts } = useRadio({ value, labelElementType: 'span' });
   return (
-    <Layout>
-      <SwatchRow>
-        {THEMES.map((t) => (
-          <ThemeSwatch
-            key={t.name}
-            isActive={theme === t.name}
-            tokens={{ '#swatch': `#${t.name}-accent-surface` }}
-            onClick={() => setTheme(t.name)}
-            title={t.label}
-          />
-        ))}
-      </SwatchRow>
-      <SwatchRow>
-        {TYPES.map((t) => (
-          <TypeToggle
-            key={t.name}
-            isActive={type === t.name}
-            onClick={() => setType(t.name as 'normal' | 'accent')}
-          >
-            {t.label}
-          </TypeToggle>
-        ))}
-      </SwatchRow>
-      <PreviewCard theme={theme} type={type}>
-        <PreviewCard.Title>Chameleon Theme</PreviewCard.Title>
-        <PreviewCard.Body>
-          Switch themes and card types above. Dark mode and high contrast are
-          controlled by the playground toolbar. The card uses modProps-driven
-          state maps and design tokens from the palette.
-        </PreviewCard.Body>
-        <PreviewCard.Footer>
-          Theme: {THEMES.find((t) => t.name === theme)?.label} / Type:{' '}
-          {TYPES.find((t) => t.name === type)?.label}
-        </PreviewCard.Footer>
-      </PreviewCard>
-    </Layout>
+    <Choice {...parts.root}>
+      <input {...parts.input} />
+      <span {...parts.label}>{value}</span>
+    </Choice>
   );
-};
+}
+
+export function App() {
+  const [flavor, setFlavor] = useState<string | null>('Mint');
+  const group = useRadioGroup({
+    name: 'flavor',
+    value: flavor,
+    onValueChange: setFlavor,
+  });
+  return (
+    <Pint {...group.parts.root} mods={{ flavor: flavor ?? 'Berry' }}>
+      <span {...group.parts.label}>Flavor lab / Pick a pint</span>
+      <Pint.Name>
+        {flavor}
+        <br />
+        sorbet.
+      </Pint.Name>
+      <Pint.Choices>
+        <OwnerProvider owner={group}>
+          <Flavor value="Berry" />
+          <Flavor value="Mint" />
+          <Flavor value="Cherry" />
+        </OwnerProvider>
+      </Pint.Choices>
+    </Pint>
+  );
+}

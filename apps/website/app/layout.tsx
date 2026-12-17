@@ -8,9 +8,9 @@ import { APPEARANCE_SCRIPT } from './lib/appearance';
 
 const SITE_URL = 'https://tasty.style';
 const SITE_NAME = 'Tasty';
-const SITE_TITLE = 'Tasty — Predictable CSS-in-JS for React design systems';
+const SITE_TITLE = 'Tasty — One set of styling rules for you and AI';
 const SITE_DESCRIPTION =
-  'Build React components whose styles don’t fight. Tasty turns declarative state maps into predictable CSS—without specificity fights or source-order surprises.';
+  'Build a design system that developers and AI agents can extend. Turn state maps into CSS for any framework at build time or use Tasty’s React API.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     type: 'website',
     images: [
       {
-        url: '/og-image.png',
+        url: '/home-og.png',
         width: 1200,
         height: 630,
         alt: SITE_TITLE,
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: ['/og-image.png'],
+    images: ['/home-og.png'],
   },
   alternates: {
     canonical: '/',
@@ -80,6 +80,7 @@ export default function RootLayout({
         <TastyStyleRegistry>{children}</TastyStyleRegistry>
         <Script
           src="https://umami.tenphi.me/script.js"
+          crossOrigin="anonymous"
           data-website-id="ce86ad56-979e-4eb6-aaaa-6751dad7302a"
           strategy="afterInteractive"
         />

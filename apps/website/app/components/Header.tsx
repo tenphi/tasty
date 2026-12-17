@@ -1,11 +1,10 @@
 'use client';
 
 import NextLink from 'next/link';
-import { usePathname } from 'next/navigation';
 import { tasty } from '@tenphi/tasty';
 import { IconBrandGithub } from '@tabler/icons-react';
 import Button from '@/app/ui/Button';
-import SpecialButton from '@/app/ui/SpecialButton';
+import TastyLogo from './TastyLogo';
 import ThemeSwitcher from './ThemeSwitcher';
 import ContrastSwitcher from './ContrastSwitcher';
 
@@ -16,7 +15,7 @@ const HeaderElement = tasty({
     inset: '0 top',
     zIndex: 100,
     fill: '#surface.6',
-    backdropFilter: 'blur(12px)',
+    backdropFilter: 'blur(1.5x)',
     border: 'bottom',
     width: '100%',
     Inner: {
@@ -25,40 +24,25 @@ const HeaderElement = tasty({
       flow: 'row',
       placeItems: 'center',
       padding: '0 2x',
-      height: '($header-height, 64px)',
-      width: {
-        '': 'initial 100% 1400px',
-        playground: '100%',
-      },
+      height: '$header-height',
+      width: '100%',
       margin: '0 auto',
     },
-    LogoImg: {
+    LogoMark: {
       $: '>Inner>Logo>',
       position: 'relative',
-      height: '28px',
-      width: 'auto',
-      inset: '-3px top',
+      height: '3.5x',
+      width: '3.5x',
+      inset: '-0.125x top',
     },
     LogoText: {
       $: '>Inner>Logo>',
-      preset: 'h4 / strong',
+      preset: 'h3',
       color: '#text',
       hide: {
         '': false,
         '@mobile': true,
       },
-    },
-    Nav: {
-      $: '>Inner>',
-      display: 'flex',
-      hide: {
-        '': true,
-        '@desktop': false,
-      },
-      flow: 'row',
-      gap: '0.5x',
-      margin: 'auto left',
-      padding: '0 3x',
     },
     Actions: {
       $: '>Inner>',
@@ -71,9 +55,7 @@ const HeaderElement = tasty({
   },
   elements: {
     Inner: 'div',
-    LogoImg: { as: 'img' },
     LogoText: 'span',
-    Nav: 'nav',
     Actions: 'div',
   },
 });
@@ -84,7 +66,7 @@ const LogoLink = tasty({
   styles: {
     display: 'inline-flex',
     placeItems: 'center',
-    gap: '1x',
+    gap: '0.5x',
     textDecoration: 'none',
     color: '#text',
     transition: 'opacity',
@@ -95,65 +77,14 @@ const LogoLink = tasty({
   },
 });
 
-const HeaderNavLink = tasty({
-  as: NextLink,
-  element: 'NavLink',
-  styles: {
-    preset: 't3',
-    color: {
-      '': '#text-soft',
-      ':hover': '#text',
-    },
-    textDecoration: 'none',
-    padding: '1x 1.5x',
-    radius: true,
-    fill: {
-      '': '#clear',
-      ':hover': '#surface-2',
-    },
-    transition: 'theme',
-    cursor: 'pointer',
-    shadow: {
-      '': 'inset 0 0 2x #shadow-inset-2.0',
-      ':active': 'inset 0 0 2x #shadow-inset-2',
-    },
-  },
-});
-
-// The documentation is a separate Cookbook build under /docs/, so links to it
-// load the page instead of using client-side navigation.
-const DOCS_URL = '/docs/';
-
-const NAV_LINKS = [
-  { label: 'How It Works', href: '/#how-it-works' },
-  { label: 'Documentation', href: DOCS_URL, document: true },
-  { label: 'Playground', href: '/playground' },
-];
-
 export default function Header() {
-  const pathname = usePathname();
-  const isPlayground = pathname.startsWith('/playground');
-
   return (
-    <HeaderElement mods={{ playground: isPlayground }}>
+    <HeaderElement>
       <HeaderElement.Inner>
-        <LogoLink href="/">
-          <HeaderElement.LogoImg src="/tasty.svg" alt="Tasty logo" />
+        <LogoLink href="/" aria-label="Tasty home">
+          <TastyLogo />
           <HeaderElement.LogoText>Tasty</HeaderElement.LogoText>
         </LogoLink>
-        {!isPlayground ? (
-          <HeaderElement.Nav>
-            {NAV_LINKS.map((link) => (
-              <HeaderNavLink
-                key={link.href}
-                as={link.document ? 'a' : undefined}
-                href={link.href}
-              >
-                {link.label}
-              </HeaderNavLink>
-            ))}
-          </HeaderElement.Nav>
-        ) : null}
         <HeaderElement.Actions>
           <ThemeSwitcher />
           <ContrastSwitcher />
@@ -168,19 +99,9 @@ export default function Header() {
           >
             <IconBrandGithub size={20} />
           </Button>
-          {isPlayground ? (
-            <SpecialButton as="a" href={DOCS_URL} size="small">
-              Docs
-            </SpecialButton>
-          ) : (
-            <SpecialButton
-              as="a"
-              href={`${DOCS_URL}getting-started`}
-              size="small"
-            >
-              Get Started
-            </SpecialButton>
-          )}
+          <Button as="a" href="/docs/" padding="1x 2x" preset="t3m">
+            Docs
+          </Button>
         </HeaderElement.Actions>
       </HeaderElement.Inner>
     </HeaderElement>

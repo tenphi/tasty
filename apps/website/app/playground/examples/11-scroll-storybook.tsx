@@ -1,107 +1,62 @@
-import { tasty, useStyles } from '@tenphi/tasty';
+// Swipe through the islands or press Next. Stop between two cards.
+// Switch scrollSnapAlign to "start" to change the landing point.
+import { useRef } from 'react';
+import { tasty } from '@tenphi/tasty';
+import { useButton } from '@uniaria/react/button';
 
-const PROSE =
-  'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. ';
-
-const Layout = tasty({
+const Ferry = tasty({
   styles: {
     display: 'flex',
-    flow: 'row wrap',
-    gap: '2x',
-    padding: '3x',
-    align: 'flex-start',
+    overflow: 'auto hidden',
+    gap: '1.5x',
+    scrollSnapType: 'x mandatory',
+    scrollBehavior: { '': 'smooth', '@reduce-motion': 'auto' },
+    overscrollBehavior: 'contain',
+    padding: '1x bottom',
+    Island: {
+      scrollSnapAlign: 'center',
+      flexShrink: 0,
+      width: '80%',
+      padding: '2.5x',
+      height: '24x',
+      radius: '2r',
+      preset: 'title',
+      color: '#accent-surface-text',
+      fill: {
+        '': '#accent-surface',
+        '@own(:nth-child(2))': '#success-accent-surface',
+        '@own(:last-child)': '#danger-accent-surface',
+      },
+      image:
+        'radial-gradient(circle at 75% 65%, #current 0 3x, #clear 3.125x), linear-gradient(0deg, #current.2 35%, #clear 35%)',
+    },
   },
+  elements: { Island: 'div' },
 });
 
-const Label = tasty({
-  styles: {
-    preset: 't3m',
-    color: '#text-soft',
-    width: '100%',
-    textAlign: 'center',
-  },
-});
+const Stage = tasty({ styles: { recipe: 'stage' } });
+const Next = tasty({ as: 'button', styles: { recipe: 'action' } });
 
-const ScrollBox = tasty({
-  styles: {
-    width: '18x',
-    height: 'max 30x',
-    padding: '2x',
-    radius: '1r',
-    fill: '#surface',
-    border: true,
-    overflow: 'auto',
-    flexShrink: 0,
-  },
-});
-
-const ThinScroll = tasty(ScrollBox, {
-  styles: { scrollbar: 'thin' },
-});
-
-const HiddenScroll = tasty(ScrollBox, {
-  styles: { scrollbar: 'none', fade: '3x top bottom' },
-});
-
-const AlwaysScroll = tasty(ScrollBox, {
-  styles: {
-    scrollbar: 'always #accent-text.30 #accent-text.05',
-    fade: '2x bottom',
-  },
-});
-
-const ClampedBox = tasty({
-  styles: {
-    width: '18x',
-    padding: '2x',
-    radius: '1r',
-    fill: '#surface',
-    border: true,
-    flexShrink: 0,
-  },
-});
-
-function Prose({ text, repeat = 3 }: { text: string; repeat?: number }) {
-  const { className } = useStyles({
-    preset: 't3',
-    color: '#text-soft',
-    lineHeight: '1.6',
+export function App() {
+  const route = useRef<HTMLDivElement>(null);
+  const { parts } = useButton({
+    onPress: () => {
+      const rail = route.current!;
+      const end = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 1;
+      rail.scrollTo({
+        left: end ? 0 : rail.scrollLeft + rail.clientWidth * 0.8,
+      });
+    },
   });
 
-  return <p className={className}>{text.repeat(repeat)}</p>;
+  return (
+    <Stage>
+      <Ferry ref={route} role="region" aria-label="Island route" tabIndex={0}>
+        <Ferry.Island>01 / Pico</Ferry.Island>
+        <Ferry.Island>02 / Faial</Ferry.Island>
+        <Ferry.Island>03 / Flores</Ferry.Island>
+      </Ferry>
+      <Next {...parts.root}>Next island →</Next>
+    </Stage>
+  );
 }
-
-function ClampedProse() {
-  const { className } = useStyles({
-    preset: 't3',
-    color: '#text-soft',
-    textOverflow: 'ellipsis / 3',
-  });
-
-  return <p className={className}>{PROSE.repeat(2)}</p>;
-}
-
-export const App = () => (
-  <Layout>
-    <Label>Thin scrollbar</Label>
-    <Label>Hidden + fade</Label>
-    <Label>Always + color</Label>
-    <Label>Text clamp</Label>
-
-    <ThinScroll>
-      <Prose text={PROSE} />
-    </ThinScroll>
-
-    <HiddenScroll>
-      <Prose text={PROSE} />
-    </HiddenScroll>
-
-    <AlwaysScroll>
-      <Prose text={PROSE} />
-    </AlwaysScroll>
-
-    <ClampedBox>
-      <ClampedProse />
-    </ClampedBox>
-  </Layout>
-);

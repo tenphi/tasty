@@ -1,99 +1,53 @@
+// Mirror the conversation. The sender always sits at inline end.
+// Swap start and end on inlineMargin to trade sides.
+import { useState } from 'react';
 import { tasty } from '@tenphi/tasty';
+import { useToggleButton } from '@uniaria/react/toggle-button';
 
-const MESSAGES = [
-  {
-    sender: 'them' as const,
-    name: 'Alice',
-    text: 'Hey! Have you tried Tasty yet?',
-    time: '10:21 AM',
-  },
-  {
-    sender: 'me' as const,
-    name: 'You',
-    text: 'Just started! The state maps are incredible.',
-    time: '10:22 AM',
-  },
-  {
-    sender: 'them' as const,
-    name: 'Alice',
-    text: 'Wait until you see the radius shapes — leaf and backleaf!',
-    time: '10:23 AM',
-  },
-  {
-    sender: 'me' as const,
-    name: 'You',
-    text: 'Already using them. The chat bubbles look so good.',
-    time: '10:24 AM',
-  },
-  {
-    sender: 'them' as const,
-    name: 'Alice',
-    text: 'Told you 😄',
-    time: '10:24 AM',
-  },
-];
-
-const Chat = tasty({
+const Bubble = tasty({
   styles: {
-    display: 'flex',
-    flow: 'column',
-    gap: '1.5x',
-    padding: '2x',
+    inlineMargin: { '': 'auto end', mine: 'auto start' },
+    inlinePadding: '2x',
+    blockPadding: '1.5x',
+    width: 'max 80%',
+    radius: '2r',
+    fill: { '': '#text.07', mine: '#accent-surface' },
+    color: { '': '#text', mine: '#accent-surface-text' },
   },
 });
 
-const Message = tasty({
-  modProps: { sender: ['me', 'them'] as const },
+const Mail = tasty({
   styles: {
-    display: 'flex',
-    flow: 'column',
-    gap: '0.5x',
-    width: 'max 75%',
-    margin: { '': 'auto right', 'sender=me': 'auto left' },
-
-    Name: {
-      preset: 't3m',
-      color: '#text-soft',
-      padding: '0 1x',
-    },
-    Bubble: {
-      padding: '1.5x 2x',
-      preset: 't2',
-      radius: {
-        '': 'leaf',
-        'sender=me': 'backleaf',
-      },
-      fill: {
-        '': '#accent-text.08',
-        'sender=me': '#accent-surface',
-      },
-      color: {
-        '': '#text',
-        'sender=me': '#accent-surface-text',
-      },
-    },
-    Time: {
-      preset: 't3',
-      color: '#text-soft.6',
-      padding: '0 1x',
-      textAlign: { '': 'left', 'sender=me': 'right' },
-    },
+    recipe: 'stage panel',
+    Title: { preset: 'label', color: '#text-soft' },
+    Thread: { display: 'grid', gap: '1x' },
   },
-  elements: {
-    Name: 'span',
-    Bubble: 'div',
-    Time: 'span',
-  },
+  elements: { Title: 'span', Thread: 'div' },
 });
 
-export const App = () => (
-  <Chat>
-    {MESSAGES.map((msg, i) => (
-      <Message key={i} sender={msg.sender}>
-        <Message.Name>{msg.name}</Message.Name>
-        <Message.Bubble>{msg.text}</Message.Bubble>
-        <Message.Time>{msg.time}</Message.Time>
-      </Message>
-    ))}
-  </Chat>
-);
+const Mirror = tasty({ as: 'button', styles: { recipe: 'action' } });
+
+export function App() {
+  const [rtl, setRtl] = useState(false);
+  const { parts } = useToggleButton({
+    isSelected: rtl,
+    onSelectedChange: setRtl,
+  });
+  return (
+    <Mail>
+      <Mail.Title>Earth ↔ Moon / 1.3s delay</Mail.Title>
+      <Mail.Thread dir={rtl ? 'rtl' : 'ltr'}>
+        <Bubble>
+          <span dir="auto">How’s the view?</span>
+        </Bubble>
+        <Bubble mods={{ mine: true }}>
+          <span dir="auto">Blue. Very blue.</span>
+        </Bubble>
+        <Bubble>
+          <span dir="auto">Wave when you see us!</span>
+        </Bubble>
+      </Mail.Thread>
+      <Mirror {...parts.root}>Right to left</Mirror>
+    </Mail>
+  );
+}

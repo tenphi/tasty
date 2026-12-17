@@ -1,15 +1,10 @@
 'use client';
 
-import {
-  useState,
-  useEffect,
-  useCallback,
-  useRef,
-  useSyncExternalStore,
-} from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { tasty, useKeyframes } from '@tenphi/tasty';
 import type { WebContainer } from '@webcontainer/api';
-import { useMove } from '@react-aria/interactions';
+import { useToggleButton } from '@uniaria/react/toggle-button';
+import { useButton } from '@uniaria/react/button';
 import {
   IconRefresh,
   IconLink,
@@ -18,18 +13,17 @@ import {
   IconToggleLeft,
   IconToggleRight,
 } from '@tabler/icons-react';
+import Workspace from './Workspace';
 import CodeEditor from './CodeEditor';
 import type { CodeEditorHandle } from './CodeEditor';
 import OutputPanel from './OutputPanel';
 import CssOutputPanel from './CssOutputPanel';
 import {
-  PANEL_HEADER_HEIGHT,
   Panel,
   PanelHeaderBar,
   HeaderLabel,
   MobilePanelSelect,
   PreviewFrame,
-  OutputSection,
   Toolbar,
   ToolbarSpacer,
   ToolbarButton,
@@ -58,7 +52,6 @@ import {
 import { PREVIEWS } from '../lib/previews';
 
 type BootPhase =
-  | 'coi-check'
   | 'coi-registering'
   | 'booting'
   | 'mounting'
@@ -67,7 +60,6 @@ type BootPhase =
   | 'error';
 
 const PHASE_LABELS: Record<BootPhase, string> = {
-  'coi-check': 'Checking cross-origin isolation\u2026',
   'coi-registering': 'Enabling cross-origin isolation\u2026',
   booting: 'Booting WebContainer\u2026',
   mounting: 'Mounting project files\u2026',
@@ -76,147 +68,49 @@ const PHASE_LABELS: Record<BootPhase, string> = {
   error: 'Something went wrong.',
 };
 
-function useLocalStorage<T>(
-  key: string,
-  defaultValue: T,
-): [T, (value: T | ((prev: T) => T)) => void] {
-  const subscribe = useCallback(
-    (onStoreChange: () => void) => {
-      const handler = (e: StorageEvent) => {
-        if (e.key === key) onStoreChange();
-      };
-      window.addEventListener('storage', handler);
-      return () => window.removeEventListener('storage', handler);
-    },
-    [key],
-  );
-
-  const getSnapshot = useCallback(() => {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  }, [key]);
-
-  const raw = useSyncExternalStore(subscribe, getSnapshot, () => null);
-  const value: T = raw !== null ? (JSON.parse(raw) as T) : defaultValue;
-
-  const setValue = useCallback(
-    (next: T | ((prev: T) => T)) => {
-      const current =
-        localStorage.getItem(key) !== null
-          ? (JSON.parse(localStorage.getItem(key)!) as T)
-          : defaultValue;
-      const resolved = next instanceof Function ? next(current) : next;
-      localStorage.setItem(key, JSON.stringify(resolved));
-      window.dispatchEvent(
-        new StorageEvent('storage', {
-          key,
-          newValue: JSON.stringify(resolved),
-        }),
-      );
-    },
-    [key, defaultValue],
-  );
-
-  return [value, setValue];
-}
-
 const PlaygroundWrap = tasty({
   styles: {
     display: 'flex',
     flow: 'column',
-    height: '(100dvh - ($header-height, 64px))',
+    height: '(100dvh - $header-height)',
     overflow: 'hidden',
   },
 });
 
-const PlaygroundGrid = tasty({
+const OutputToggleButton = tasty(ToolbarButton, {
   styles: {
-    display: 'grid',
-    gridColumns: {
-      '': '($left-col, 50%) ($right-col, 50%)',
-      '@mobile': '1fr',
-    },
-    gridRows: {
-      '': '($top-row, 70%) ($bottom-row, 30%)',
-      outputHidden: '1fr',
-      'outputHidden & @mobile': '1fr 1fr',
-    },
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 0,
-    height: 'min 0',
-    overflow: 'hidden',
-    position: 'relative',
-  },
-});
-
-const OutputPanelsWrapper = tasty({
-  styles: {
-    display: 'contents',
-    hide: {
-      '': false,
-      hidden: true,
-      'hidden & @mobile': false,
-    },
-  },
-});
-
-const OutputToggleButton = tasty({
-  as: 'button',
-  styles: {
-    display: 'inline-flex',
-    hide: {
-      '': false,
-      '@mobile': true,
-    },
-    placeItems: 'center',
-    placeContent: 'center',
-    gap: '0.5x',
-    padding: '0.5x 1.5x',
+    hide: { '': false, '@mobile': true },
     fill: {
       '': '#clear',
-      ':hover | pressed': '#surface-3',
+      hovered: '#surface-3',
+      selected: '#accent-text.10',
+      'selected & hovered': '#accent-text.15',
     },
-    color: {
-      '': '#text-soft',
-      ':hover | pressed': '#text',
-    },
-    border: 'none',
-    cursor: 'pointer',
-    radius: '$button-radius',
-    transition: 'theme',
-    preset: 'label',
-    flexShrink: 0,
-    whiteSpace: 'nowrap',
+    color: { '': '#text-soft', hovered: '#text', selected: '#accent-text-3' },
   },
 });
 
-const ReloadButton = tasty({
-  as: 'button',
-  styles: {
-    display: 'inline-flex',
-    placeItems: 'center',
-    placeContent: 'center',
-    padding: '0.5x',
-    fill: '#clear',
-    color: {
-      '': '#text-soft',
-      ':hover': '#text',
-    },
-    border: 'none',
-    cursor: 'pointer',
-    radius: '0.5r',
-    transition: 'theme',
-  },
+const ReloadButton = tasty(ToolbarButton, {
+  styles: { padding: '0.5x 1x', alignSelf: 'center' },
 });
+
+function Reload({ onPress }: { onPress: () => void }) {
+  const { parts } = useButton({ onPress });
+  return (
+    <ReloadButton
+      {...parts.root}
+      aria-label="Reload preview"
+      title="Reload preview"
+    >
+      <IconRefresh size={16} />
+    </ReloadButton>
+  );
+}
 
 const Overlay = tasty({
   styles: {
     position: 'absolute',
-    inset: `${PANEL_HEADER_HEIGHT} 0 0 0`,
+    inset: { '': '0, $panel-header-height top', '@mobile': 0 },
     display: 'flex',
     flow: 'column',
     placeItems: 'center',
@@ -232,10 +126,14 @@ const Spinner = tasty({
   styles: {
     width: '4x',
     height: '4x',
-    border: '3px solid #border',
-    borderTopColor: '#accent-text',
+    '$border-width': '3px',
+    border: '#border, #accent-text top',
     radius: 'round',
-    animation: 'spin 0.8s linear infinite',
+    '$spin-duration': '0.8s',
+    animation: {
+      '': 'spin $spin-duration linear infinite',
+      '@reduce-motion': 'none',
+    },
   },
 });
 
@@ -252,7 +150,7 @@ const ErrorText = tasty({
   as: 'p',
   styles: {
     preset: 't3',
-    color: '#coral-accent-text',
+    color: '#coral-accent-text-2',
     margin: 0,
     textAlign: 'center',
     textWrap: 'balance',
@@ -274,119 +172,72 @@ const WarmingBadge = tasty({
     padding: '0.5x 1x',
     preset: 't4',
     zIndex: 11,
-    border: '1bw solid #border',
+    border: '#border',
     pointerEvents: 'none',
   },
 });
 
-const WarmingSpinner = tasty({
+const WarmingSpinner = tasty(Spinner, {
   styles: {
-    width: '12px',
-    height: '12px',
-    border: '2px solid #border',
-    borderTopColor: '#accent-text',
-    radius: 'round',
-    animation: 'spin 0.8s linear infinite',
-  },
-});
-
-const ResizeHandle = tasty({
-  styles: {
-    position: 'absolute',
-    inset: '0 top bottom',
-    width: '9px',
-    margin: '-4px left',
-    cursor: 'col-resize',
-    touchAction: 'none',
-    zIndex: 20,
-    display: 'flex',
-    hide: {
-      '': false,
-      '@mobile': true,
-    },
-    placeItems: 'center',
-    placeContent: 'center',
-    Indicator: {
-      width: {
-        '': '1px',
-        'dragging | :hover': '3px',
-      },
-      height: '100%',
-      fill: {
-        '': '#border',
-        'dragging | :hover': '#accent-text',
-      },
-      transition: 'fill 0.15s, width 0.15s',
-      radius: 'round',
-    },
-  },
-  elements: {
-    Indicator: 'div',
-  },
-});
-
-const DragOverlay = tasty({
-  styles: {
-    position: 'absolute',
-    inset: 0,
-    zIndex: 15,
-    cursor: 'col-resize',
-  },
-});
-
-const VerticalResizeHandle = tasty({
-  styles: {
-    position: 'absolute',
-    inset: '0 left right',
-    height: '9px',
-    margin: '-4px top',
-    cursor: 'row-resize',
-    touchAction: 'none',
-    zIndex: 20,
-    display: 'flex',
-    hide: {
-      '': false,
-      '@mobile': true,
-    },
-    placeItems: 'center',
-    placeContent: 'center',
-    Indicator: {
-      height: {
-        '': '1px',
-        'dragging | :hover': '3px',
-      },
-      width: '100%',
-      fill: {
-        '': '#border',
-        'dragging | :hover': '#accent-text',
-      },
-      transition: 'fill 0.15s, height 0.15s',
-      radius: 'round',
-    },
-  },
-  elements: {
-    Indicator: 'div',
+    width: '1.5x',
+    height: '1.5x',
+    '$border-width': '2px',
   },
 });
 
 type MobilePanel = 'preview' | 'css' | 'html';
 
-function getInitialState(): PlaygroundState {
-  if (typeof window === 'undefined') {
-    return {
-      slug: EXAMPLES[0].slug,
-      code: EXAMPLES[0].code,
-      config: DEFAULT_CONFIG,
-      isModified: false,
-    };
-  }
-
-  return decodeHash(window.location.hash);
+function canHydrateSlug(slug: string, isModified: boolean) {
+  return (
+    !isModified && !!findExample(slug) && PREVIEWS[slug]?.liveOnly === false
+  );
 }
 
-const EXAMPLE_OPTIONS = EXAMPLES.map((e) => ({
+function getInitialState() {
+  const state = decodeHash(
+    typeof window === 'undefined' ? '' : window.location.hash,
+  );
+  const isolated = typeof window !== 'undefined' && window.crossOriginIsolated;
+  const preview =
+    isolated && canHydrateSlug(state.slug, state.isModified)
+      ? PREVIEWS[state.slug]
+      : undefined;
+  const phase: BootPhase = !isolated
+    ? 'coi-registering'
+    : preview
+      ? 'ready'
+      : 'booting';
+
+  return { ...state, preview, phase };
+}
+
+const LessonNumber = tasty({
+  as: 'span',
+  styles: { preset: 'code', color: '#accent-text' },
+});
+
+const LessonTopic = tasty({
+  as: 'span',
+  styles: {
+    hide: { '': false, '@tablet': true },
+    margin: '1x left',
+    color: '#text-soft',
+    preset: 't3',
+    whiteSpace: 'nowrap',
+    Hook: { preset: 'code', color: '#accent-text' },
+  },
+  elements: { Hook: 'code' },
+});
+
+const EXAMPLE_OPTIONS = EXAMPLES.map((e, index) => ({
   value: e.slug,
   label: e.label,
+  detail: e.hook ? `${e.topic} · ${e.hook}` : e.topic,
+  icon: (
+    <LessonNumber aria-hidden>
+      {e.slug === 'blank' ? '＋' : String(index + 1).padStart(2, '0')}
+    </LessonNumber>
+  ),
 }));
 
 export default function PlaygroundClient() {
@@ -398,80 +249,49 @@ export default function PlaygroundClient() {
     { name: 'spin' },
   );
 
-  const initialState = useRef(getInitialState());
+  const [initialState] = useState(getInitialState);
 
-  const [phase, setPhase] = useState<BootPhase>('coi-check');
+  const [phase, setPhase] = useState<BootPhase>(initialState.phase);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<
     'hydrated' | 'warming' | 'live'
-  >('hydrated');
-  const [previewSrc, setPreviewSrc] = useState('');
-  const [cssSections, setCssSections] = useState<CssSections>({
-    elements: '',
-    tokens: '',
-    utility: '',
-  });
-  const [htmlOutput, setHtmlOutput] = useState('');
+  >(initialState.phase === 'booting' ? 'live' : 'hydrated');
+  const [previewSrc, setPreviewSrc] = useState(
+    initialState.preview ? `/playground/preview/${initialState.slug}.html` : '',
+  );
+  const [cssSections, setCssSections] = useState<CssSections>(
+    initialState.preview?.cssSections ?? {
+      elements: '',
+      tokens: '',
+      utility: '',
+    },
+  );
+  const [htmlOutput, setHtmlOutput] = useState(
+    initialState.preview?.htmlOutput ?? '',
+  );
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>('preview');
 
-  const initDoneRef = useRef(false);
+  const registrationStartedRef = useRef(false);
 
-  const [currentSlug, setCurrentSlug] = useState(initialState.current.slug);
-  const [isModified, setIsModified] = useState(initialState.current.isModified);
+  const [currentSlug, setCurrentSlug] = useState(initialState.slug);
+  const lesson = findExample(currentSlug);
+  const [isModified, setIsModified] = useState(initialState.isModified);
   const [showCopied, setShowCopied] = useState(false);
   const [showOutput, setShowOutput] = useState(true);
 
-  const codeRef = useRef(initialState.current.code);
-  const configRef = useRef(initialState.current.config);
+  const codeRef = useRef(initialState.code);
+  const configRef = useRef(initialState.config);
 
   const editorRef = useRef<CodeEditorHandle>(null);
   const wcRef = useRef<WebContainer | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
   const bootStartedRef = useRef(false);
   const teardownRef = useRef(false);
   const previewModeRef = useRef(previewMode);
   useEffect(() => {
     previewModeRef.current = previewMode;
   }, [previewMode]);
-  const [leftWidth, setLeftWidth] = useLocalStorage('playground:leftWidth', 50);
-  const [isHDragging, setIsHDragging] = useState(false);
-  const [topHeight, setTopHeight] = useLocalStorage('playground:topHeight', 70);
-  const [isVDragging, setIsVDragging] = useState(false);
-
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  const { moveProps: hMoveProps } = useMove({
-    onMoveStart() {
-      setIsHDragging(true);
-    },
-    onMove(e) {
-      const grid = gridRef.current;
-      if (!grid) return;
-      const gridWidth = grid.getBoundingClientRect().width;
-      const deltaPercent = (e.deltaX / gridWidth) * 100;
-      setLeftWidth((prev) => Math.min(80, Math.max(20, prev + deltaPercent)));
-    },
-    onMoveEnd() {
-      setIsHDragging(false);
-    },
-  });
-
-  const { moveProps: vMoveProps } = useMove({
-    onMoveStart() {
-      setIsVDragging(true);
-    },
-    onMove(e) {
-      const grid = gridRef.current;
-      if (!grid) return;
-      const gridHeight = grid.getBoundingClientRect().height;
-      const deltaPercent = (e.deltaY / gridHeight) * 100;
-      setTopHeight((prev) => Math.min(80, Math.max(20, prev + deltaPercent)));
-    },
-    onMoveEnd() {
-      setIsVDragging(false);
-    },
-  });
 
   const updateHash = useCallback(() => {
     const example = findExample(currentSlug);
@@ -510,15 +330,6 @@ export default function PlaygroundClient() {
         console.warn('Failed to write files:', err);
       }
     },
-    [],
-  );
-
-  const canHydrateSlug = useCallback(
-    (slug: string, isModified: boolean) =>
-      !isModified &&
-      !!findExample(slug) &&
-      !!PREVIEWS[slug] &&
-      !PREVIEWS[slug].liveOnly,
     [],
   );
 
@@ -630,8 +441,8 @@ export default function PlaygroundClient() {
   }, [bootWebContainer]);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || initDoneRef.current) return;
-    initDoneRef.current = true;
+    if (window.crossOriginIsolated || registrationStartedRef.current) return;
+    registrationStartedRef.current = true;
 
     const win = window as Window &
       typeof globalThis & {
@@ -643,57 +454,43 @@ export default function PlaygroundClient() {
     const supportsCredentialless =
       typeof win.chrome !== 'undefined' || typeof win.netscape !== 'undefined';
 
-    if (!window.crossOriginIsolated) {
-      setPhase('coi-registering');
+    win.coi = {
+      coepCredentialless: () => supportsCredentialless,
+      quiet: true,
+    };
 
-      win.coi = {
-        coepCredentialless: () => supportsCredentialless,
-        quiet: true,
-      };
-
-      const script = document.createElement('script');
-      script.src = '/coi-serviceworker.js';
-      script.onerror = () => {
-        setPhase('error');
-        setErrorMsg(
-          'Failed to load cross-origin isolation script. Make sure coi-serviceworker.js is in public/.',
-        );
-      };
-      document.head.appendChild(script);
-      return;
-    }
-
-    // Cross-origin isolation is active — decide hydrated vs live.
-    const initial = initialState.current;
-
-    if (canHydrateSlug(initial.slug, initial.isModified)) {
-      showHydrated(initial.slug);
-    } else {
-      setPreviewMode('live');
-      void bootWebContainer();
-    }
-  }, [bootWebContainer, canHydrateSlug, showHydrated]);
+    const script = document.createElement('script');
+    script.src = '/coi-serviceworker.js';
+    script.onerror = () => {
+      setPhase('error');
+      setErrorMsg(
+        'Failed to load cross-origin isolation script. Make sure coi-serviceworker.js is in public/.',
+      );
+    };
+    document.head.appendChild(script);
+  }, []);
 
   useEffect(() => {
     teardownRef.current = false;
 
-    // Fast Refresh recovery: if we were unmounted while warming or live, the
-    // WebContainer was torn down. Restart it now to restore the session.
+    // Boot edited links on first load and restore live sessions after Fast Refresh.
     if (
       previewModeRef.current === 'warming' ||
       previewModeRef.current === 'live'
     ) {
-      bootStartedRef.current = false;
       void bootWebContainer();
     }
 
     return () => {
       teardownRef.current = true;
-      wcRef.current?.teardown();
-      wcRef.current = null;
+      // Strict Mode can replay this effect while the first boot is still pending.
+      if (wcRef.current) {
+        wcRef.current.teardown();
+        wcRef.current = null;
+        bootStartedRef.current = false;
+      }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [bootWebContainer]);
 
   useEffect(() => {
     function syncRootStates() {
@@ -712,12 +509,18 @@ export default function PlaygroundClient() {
     }
 
     function handleMessage(event: MessageEvent) {
+      const frame = iframeRef.current;
+      if (!frame || event.source !== frame.contentWindow) return;
       if (event.data?.type === 'tasty-playground-update') {
-        // Only mirror the live WebContainer preview's postback into the output
-        // panels. While hydrated/warming, the panels are sourced from the
-        // prebuilt preview data (and the dev server hasn't taken over yet).
-        if (previewModeRef.current !== 'live') return;
-        setCssSections(splitCSS(event.data.css || ''));
+        if (previewModeRef.current === 'live') {
+          setCssSections(splitCSS(event.data.css || ''));
+        } else if (
+          frame.getAttribute('src') !==
+          `/playground/preview/${event.data.slug}.html`
+        ) {
+          // Ignore late updates from the last lesson.
+          return;
+        }
         setHtmlOutput(prettifyHTML(event.data.html || ''));
       } else if (event.data?.type === 'tasty-playground-request-root-states') {
         syncRootStates();
@@ -769,7 +572,7 @@ export default function PlaygroundClient() {
     window.addEventListener('hashchange', handleHashChange);
 
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [bootWebContainer, canHydrateSlug, showHydrated, writeAllFilesToWC]);
+  }, [bootWebContainer, showHydrated, writeAllFilesToWC]);
 
   const handleCodeChange = useCallback(
     (code: string) => {
@@ -810,8 +613,7 @@ export default function PlaygroundClient() {
   );
 
   const handleExampleChange = useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      const slug = e.target.value;
+    (slug: string) => {
       const example = findExample(slug);
 
       if (!example) return;
@@ -840,7 +642,7 @@ export default function PlaygroundClient() {
       url.hash = slug;
       window.history.replaceState(null, '', url.toString());
     },
-    [bootWebContainer, canHydrateSlug, showHydrated, writeAllFilesToWC],
+    [bootWebContainer, showHydrated, writeAllFilesToWC],
   );
 
   const handleReset = useCallback(() => {
@@ -893,23 +695,17 @@ export default function PlaygroundClient() {
     }
   }, [previewSrc]);
 
-  const handleMobilePanelChange = useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      setMobilePanel(e.target.value as MobilePanel);
-    },
-    [],
-  );
-
-  const handleToggleOutput = useCallback(() => {
-    setShowOutput((prev) => !prev);
+  const handleMobilePanelChange = useCallback((value: string) => {
+    setMobilePanel(value as MobilePanel);
   }, []);
 
-  const gridStyle = {
-    '--left-col': `${leftWidth}%`,
-    '--right-col': `${100 - leftWidth}%`,
-    '--top-row': `${topHeight}%`,
-    '--bottom-row': `${100 - topHeight}%`,
-  } as React.CSSProperties;
+  const reset = useButton({ onPress: handleReset });
+  const share = useButton({ onPress: handleCopyLink });
+  const download = useButton({ onPress: handleDownload });
+  const outputToggle = useToggleButton({
+    isSelected: showOutput,
+    onSelectedChange: setShowOutput,
+  });
 
   return (
     <PlaygroundWrap>
@@ -919,101 +715,89 @@ export default function PlaygroundClient() {
           options={EXAMPLE_OPTIONS}
           onChange={handleExampleChange}
         />
+        {lesson && !isModified && (
+          <LessonTopic>
+            {lesson.topic}
+            {lesson.hook && (
+              <>
+                {' '}
+                · UniAria <LessonTopic.Hook>{lesson.hook}</LessonTopic.Hook>
+              </>
+            )}
+          </LessonTopic>
+        )}
         <ModifiedBadge mods={{ visible: isModified }}>(modified)</ModifiedBadge>
         {isModified && (
           <ToolbarButton
-            onClick={handleReset}
+            {...reset.parts.root}
             aria-label="Reset to original"
             title="Reset to original"
           >
-            <IconArrowBackUp size={14} />
-            Reset
+            <IconArrowBackUp size={16} />
+            <ToolbarButton.Text>Reset</ToolbarButton.Text>
           </ToolbarButton>
         )}
         <ToolbarSpacer />
-        <CopiedToast mods={{ visible: showCopied }}>Copied!</CopiedToast>
+        <CopiedToast role="status" mods={{ visible: showCopied }}>
+          {showCopied ? 'Copied!' : null}
+        </CopiedToast>
         <OutputToggleButton
-          onClick={handleToggleOutput}
-          mods={{ pressed: showOutput }}
-          aria-label={showOutput ? 'Hide output panels' : 'Show output panels'}
+          {...outputToggle.parts.root}
+          aria-label="Output panels"
           title={showOutput ? 'Hide output panels' : 'Show output panels'}
-          aria-pressed={showOutput}
         >
           {showOutput ? (
-            <IconToggleRight size={14} />
+            <IconToggleRight size={16} />
           ) : (
-            <IconToggleLeft size={14} />
+            <IconToggleLeft size={16} />
           )}
           Output
         </OutputToggleButton>
         <ToolbarButton
-          onClick={handleCopyLink}
+          {...share.parts.root}
           aria-label="Copy link"
           title="Copy link to clipboard"
         >
-          <IconLink size={14} />
-          Share
+          <IconLink size={16} />
+          <ToolbarButton.Text>Share</ToolbarButton.Text>
         </ToolbarButton>
         <ToolbarButton
-          onClick={handleDownload}
+          {...download.parts.root}
           aria-label="Download project"
           title="Download as zip"
         >
-          <IconDownload size={14} />
-          Download
+          <IconDownload size={16} />
+          <ToolbarButton.Text>Download</ToolbarButton.Text>
         </ToolbarButton>
       </Toolbar>
-      <PlaygroundGrid
-        ref={gridRef}
-        style={gridStyle}
-        mods={{ outputHidden: !showOutput }}
-      >
-        {(isHDragging || isVDragging) && (
-          <DragOverlay
-            style={{ cursor: isVDragging ? 'row-resize' : 'col-resize' }}
-          />
-        )}
-        <ResizeHandle
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize columns"
-          aria-valuenow={Math.round(leftWidth)}
-          aria-valuemin={20}
-          aria-valuemax={80}
-          tabIndex={0}
-          style={{ left: `${leftWidth}%` }}
-          mods={{ dragging: isHDragging }}
-          {...hMoveProps}
-        >
-          <ResizeHandle.Indicator />
-        </ResizeHandle>
-        <Panel>
+      <Workspace
+        showOutput={showOutput}
+        previewHidden={mobilePanel !== 'preview'}
+        source={
           <CodeEditor
             ref={editorRef}
-            initialCode={initialState.current.code}
-            initialConfig={initialState.current.config}
+            initialCode={initialState.code}
+            initialConfig={initialState.config}
             onCodeChange={handleCodeChange}
             onConfigChange={handleConfigChange}
           />
-        </Panel>
-
-        <OutputSection>
-          <Panel mods={{ mobileHidden: mobilePanel !== 'preview' }}>
+        }
+        mobileToolbar={
+          <PanelHeaderBar mods={{ mobile: true }}>
+            <MobilePanelSelect
+              value={mobilePanel}
+              onChange={handleMobilePanelChange}
+            />
+            {mobilePanel === 'preview' && phase === 'ready' && (
+              <Reload onPress={handleReload} />
+            )}
+          </PanelHeaderBar>
+        }
+        preview={
+          <>
             <PanelHeaderBar>
-              <MobilePanelSelect
-                value={mobilePanel}
-                onChange={handleMobilePanelChange}
-              />
               <HeaderLabel>Preview</HeaderLabel>
-              {phase === 'ready' && (
-                <ReloadButton
-                  onClick={handleReload}
-                  aria-label="Reload preview"
-                  title="Reload preview"
-                >
-                  <IconRefresh size={14} />
-                </ReloadButton>
-              )}
+              {phase === 'ready' && <Reload onPress={handleReload} />}
             </PanelHeaderBar>
             {(previewMode === 'live' && isLoading) || phase === 'error' ? (
               <Overlay>
@@ -1034,38 +818,19 @@ export default function PlaygroundClient() {
               </WarmingBadge>
             )}
             <PreviewFrame
-              key={previewMode === 'live' ? 'live' : 'static'}
+              // Reusing a static iframe adds a separate browser history entry per lesson.
+              key={previewMode === 'live' ? 'live' : previewSrc}
               ref={iframeRef}
               src={previewSrc || 'about:blank'}
               title="Playground preview"
               allow="cross-origin-isolated"
             />
-          </Panel>
-
-          {showOutput && (
-            <VerticalResizeHandle
-              role="separator"
-              aria-orientation="horizontal"
-              aria-label="Resize rows"
-              aria-valuenow={Math.round(topHeight)}
-              aria-valuemin={20}
-              aria-valuemax={80}
-              tabIndex={0}
-              style={{ top: `${topHeight}%` }}
-              mods={{ dragging: isVDragging }}
-              {...vMoveProps}
-            >
-              <VerticalResizeHandle.Indicator />
-            </VerticalResizeHandle>
-          )}
-
-          <OutputPanelsWrapper mods={{ hidden: !showOutput }}>
+          </>
+        }
+        output={
+          <>
             <Panel mods={{ mobileHidden: mobilePanel !== 'css' }}>
-              <CssOutputPanel
-                sections={cssSections}
-                mobilePanel={mobilePanel}
-                onMobilePanelChange={handleMobilePanelChange}
-              />
+              <CssOutputPanel sections={cssSections} />
             </Panel>
 
             <Panel mods={{ mobileHidden: mobilePanel !== 'html' }}>
@@ -1073,13 +838,11 @@ export default function PlaygroundClient() {
                 label="HTML Output"
                 value={htmlOutput}
                 language="html"
-                mobilePanel={mobilePanel}
-                onMobilePanelChange={handleMobilePanelChange}
               />
             </Panel>
-          </OutputPanelsWrapper>
-        </OutputSection>
-      </PlaygroundGrid>
+          </>
+        }
+      />
     </PlaygroundWrap>
   );
 }

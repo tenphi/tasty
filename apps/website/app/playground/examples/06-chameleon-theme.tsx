@@ -43,6 +43,7 @@ const Choice = tasty({
       'focus-visible': '1ow #accent-surface-text / 0.375x',
     },
     preset: 'control',
+    Input: { margin: 0 },
   },
 });
 

@@ -167,6 +167,10 @@ const Readout = tasty(Row, {
   },
 });
 
+const Explanation = tasty(Pair, {
+  styles: { alignItems: 'start' },
+});
+
 const Source = tasty(Panel, { styles: { fill: '#paper' } });
 const Motion = tasty({
   as: 'details',
@@ -280,7 +284,7 @@ export default function ContainerExample() {
           See the original brief ↗
         </Link>
       </Readout>
-      <Pair mods={{ reverse: true }}>
+      <Explanation mods={{ reverse: true }}>
         <Source>
           <Caption>
             Select.tsx{' '}
@@ -338,7 +342,7 @@ transition: {
 },`}</Motion.Example>
           </Motion>
         </div>
-      </Pair>
+      </Explanation>
     </Section>
   );
 }

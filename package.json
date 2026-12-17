@@ -245,13 +245,13 @@
       "name": "main (import *)",
       "path": "dist/index.js",
       "import": "*",
-      "limit": "62.45 kB"
+      "limit": "63.59 kB"
     },
     {
       "name": "main (tasty)",
       "path": "dist/index.js",
       "import": "{ tasty }",
-      "limit": "55.45 kB"
+      "limit": "56.48 kB"
     },
     {
       "name": "main (StyleParser)",
@@ -292,7 +292,7 @@
         "path",
         "crypto"
       ],
-      "limit": "41.8 kB"
+      "limit": "42.94 kB"
     },
     {
       "name": "babel-plugin",
@@ -329,7 +329,7 @@
         "node:module",
         "node:path"
       ],
-      "limit": "42.1 kB"
+      "limit": "43.22 kB"
     }
   ]
 }

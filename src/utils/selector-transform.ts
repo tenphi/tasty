@@ -1,18 +1,25 @@
-/**
- * Shared utility for transforming capitalized PascalCase element names
- * in CSS selector content to `[data-element="..."]` attribute selectors.
- *
- * Lowercase words are treated as HTML tags and left unchanged.
- */
+/** A selector can reference a hyphenated data-element value as one name. */
+export const ELEMENT_REFERENCE = /^[A-Z][a-zA-Z0-9-]*/;
+
+/** Last index of an escape, string or comment, or the input index otherwise. */
+export function skipSelectorLiteral(source: string, index: number): number {
+  const char = source[index];
+  if (char === '\\') return index + 1;
+  if (char === '/' && source[index + 1] === '*') {
+    const end = source.indexOf('*/', index + 2);
+    return end === -1 ? source.length : end + 1;
+  }
+  if (char === '"' || char === "'") {
+    while (++index < source.length) {
+      if (source[index] === '\\') index++;
+      else if (source[index] === char) break;
+    }
+  }
+  return index;
+}
 
 /**
- * Matches a capitalized PascalCase word at the start of the string
- * or after a CSS combinator/separator character.
- */
-const ELEMENT_NAME_RE = /(^|[\s>+~,(])([A-Z][a-zA-Z0-9]*)/g;
-
-/**
- * Replace capitalized PascalCase words with `[data-element="Name"]` selectors.
+ * Expand capitalized names only where an element selector can start.
  *
  * @example
  * transformSelectorContent('> Field + input:checked')
@@ -25,10 +32,29 @@ const ELEMENT_NAME_RE = /(^|[\s>+~,(])([A-Z][a-zA-Z0-9]*)/g;
  * // → 'button'  (lowercase = HTML tag, unchanged)
  */
 export function transformSelectorContent(content: string): string {
-  return content.replace(
-    ELEMENT_NAME_RE,
-    (_, prefix, name) => `${prefix}[data-element="${name}"]`,
-  );
+  let result = '';
+  let start = 0;
+  let inAttribute = false;
+  let canStart = true;
+  for (let i = 0; i < content.length; i++) {
+    const char = content[i];
+    const end = skipSelectorLiteral(content, i);
+    if (end !== i) {
+      i = end;
+      canStart = false;
+      continue;
+    }
+    if (char === '[') inAttribute = true;
+    if (char === ']') inAttribute = false;
+    if (!inAttribute && canStart && /[A-Z]/.test(char)) {
+      const name = ELEMENT_REFERENCE.exec(content.slice(i))![0];
+      result += content.slice(start, i) + `[data-element="${name}"]`;
+      start = i + name.length;
+      i = start - 1;
+    }
+    canStart = /[\s>+~,(]/.test(char);
+  }
+  return result + content.slice(start);
 }
 
 /** The `html` type selector at the start of a compound. */
@@ -218,31 +244,11 @@ export function splitSelectorsSafely(selectorList: string): string[] {
   let start = 0;
   let squareDepth = 0;
   let parenDepth = 0;
-  let quote = '';
 
   for (let i = 0; i < selectorList.length; i++) {
     const char = selectorList[i];
 
-    // Escapes protect commas and quotes; skipping pairs also handles an even
-    // number of backslashes before a closing quote correctly.
-    if (char === '\\') {
-      i++;
-      continue;
-    }
-    if (quote) {
-      if (char === quote) quote = '';
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      quote = char;
-      continue;
-    }
-    if (char === '/' && selectorList[i + 1] === '*') {
-      const end = selectorList.indexOf('*/', i + 2);
-      if (end === -1) break;
-      i = end + 1;
-      continue;
-    }
+    i = skipSelectorLiteral(selectorList, i);
 
     if (char === '[') squareDepth++;
     else if (char === ']') squareDepth = Math.max(0, squareDepth - 1);

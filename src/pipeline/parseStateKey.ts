@@ -15,7 +15,10 @@ import {
 } from '../states';
 import { camelToKebab } from '../utils/case-converter';
 import { isDevEnv } from '../utils/is-dev-env';
-import { transformSelectorContent } from '../utils/selector-transform';
+import {
+  skipSelectorLiteral,
+  transformSelectorContent,
+} from '../utils/selector-transform';
 
 import type { ConditionNode, NumericBound } from './conditions';
 import { emitWarning } from './warnings';
@@ -107,7 +110,7 @@ const SIMPLE_MODIFIER_PATTERN = /^[a-z][a-z0-9-]*$/i;
 const FUNCTION_START_PATTERN =
   /@(?:media|supports|root|parent|own)?\(|:(?:is|has|not|where)\(/iy;
 const SIMPLE_TOKEN_PATTERN =
-  /@media:[a-z]+|@[a-z][a-z0-9-]*|[a-z][a-z0-9-]*(?:\^=|\$=|\*=|=)(?:"[^"]*"|'[^']*'|[^\s&|!^()]+)|[a-z][a-z0-9-]*|:[-a-z][a-z0-9-]*(?:\([^)]+\))?|\.[a-z][a-z0-9-]*/iy;
+  /@media:[a-z]+|@[a-z][a-z0-9-]*|[a-z][a-z0-9-]*(?:\^=|\$=|\*=|=)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,&|!^()]+)|[a-z][a-z0-9-]*|:[-a-z][a-z0-9-]*(?:\([^)]+\))?|\.[a-z][a-z0-9-]*/iy;
 const OPERATOR_TOKENS = new Set(['&', '|', '!', '^', '(', ')']);
 
 // ============================================================================
@@ -118,16 +121,14 @@ const OPERATOR_TOKENS = new Set(['&', '|', '!', '^', '(', ')']);
  * Tokenize a state notation string. Text that is not state notation is
  * skipped, and reported in `problems`.
  */
-function tokenize(stateKey: string, problems: string[]): string[] {
+function tokenize(source: string, problems: string[]): string[] {
   const tokens: string[] = [];
-  const source = stateKey.includes(',')
-    ? replaceCommasOutsideParens(stateKey)
-    : stateKey;
 
   let unread = '';
   let i = 0;
   while (i < source.length) {
-    const ch = source[i];
+    // Functions, attributes and quoted values consume their own commas.
+    const ch = source[i] === ',' ? '|' : source[i];
 
     if (
       ch === '&' ||
@@ -161,10 +162,10 @@ function tokenize(stateKey: string, problems: string[]): string[] {
     }
 
     if (ch === '[') {
-      const end = source.indexOf(']', i + 1);
-      if (end > i + 1) {
-        tokens.push(source.slice(i, end + 1));
-        i = end + 1;
+      const end = findBalancedEnd(source, i);
+      if (end > i + 2) {
+        tokens.push(source.slice(i, end));
+        i = end;
         continue;
       }
     }
@@ -191,36 +192,21 @@ function excerpt(text: string, max = 60): string {
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
-/** Return the index after a balanced function, preserving the two-level limit. */
+/** Return the index after a function or attribute, ignoring quoted delimiters. */
 function findBalancedEnd(source: string, open: number): number {
-  let depth = 0;
-  for (let i = open; i < source.length; i++) {
-    if (source[i] === '(') {
+  const opening = source[open];
+  const closing = opening === '(' ? ')' : ']';
+  let depth = 1;
+  for (let i = open + 1; i < source.length; i++) {
+    if (source[i] === opening) {
       if (++depth > 3) return -1;
-    } else if (source[i] === ')' && --depth === 0) {
+    } else if (source[i] === closing && --depth === 0) {
       return i + 1;
+    } else {
+      i = skipSelectorLiteral(source, i);
     }
   }
   return -1;
-}
-
-/**
- * Replace commas with | only outside of parentheses
- */
-function replaceCommasOutsideParens(str: string): string {
-  let result = '';
-  let depth = 0;
-
-  for (const char of str) {
-    if (char === '(') {
-      depth++;
-    } else if (char === ')') {
-      depth--;
-    }
-    result += char === ',' && depth === 0 ? '|' : char;
-  }
-
-  return result;
 }
 
 // ============================================================================

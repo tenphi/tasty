@@ -414,6 +414,30 @@ describe('Advanced State Mapping - CSS Output', () => {
     });
   });
 
+  it('matches element references alongside literal attribute values', () => {
+    const Element = tasty({
+      styles: {
+        order: {
+          '': '1',
+          '@parent([aria-label="Control, Group"], >) & :has(> Control-Group[title="Large Group"])':
+            '2',
+        },
+      },
+    });
+
+    const { getByTestId } = render(
+      <div aria-label="Control, Group">
+        <Element data-qa="target">
+          <span data-element="Control-Group" title="Large Group" />
+        </Element>
+      </div>,
+    );
+    const target = getByTestId('target');
+    expect(getComputedStyle(target).order).toBe('2');
+    target.parentElement!.setAttribute('aria-label', 'Control| Group');
+    expect(getComputedStyle(target).order).toBe('1');
+  });
+
   describe('@starting style states', () => {
     it('should generate CSS with @starting-style wrapper', () => {
       const Element = tasty({

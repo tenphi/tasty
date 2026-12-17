@@ -63,9 +63,9 @@ const Drawing = tasty({
 const Deck = tasty(Copy, {
   styles: {
     preset: 'home-deck',
+    textWrap: 'pretty',
     width: {
       '': 'max min(62vw, 96x)',
-      '@tablet': 'max 69vw',
       '@phone': 'max 64vw',
     },
     margin: { '': 'min(3.35vw, 4.3vh, 5x) top', '@phone': '5vw top' },
@@ -201,8 +201,8 @@ export default function Hero() {
       </Lead>
       <Deck>
         <Deck.Intro>Tasty is a styling engine for design systems.</Deck.Intro>{' '}
-        You decide which states win. Your AI agent can look up tokens, edit one
-        state and inspect the CSS Tasty generates.
+        It gives your AI agent the context to understand the whole component and
+        the precision to change a single detail.
       </Deck>
     </Billboard>
   );

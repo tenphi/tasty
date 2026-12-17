@@ -119,6 +119,10 @@ const Tools = tasty(Row, {
   elements: { Options: 'div' },
 });
 
+const Explanation = tasty(Spread, {
+  styles: { alignItems: 'start' },
+});
+
 const views = [
   { key: 'states', textValue: 'State map' },
   { key: 'css', textValue: 'Generated CSS' },
@@ -364,7 +368,7 @@ export default function StateExample({ accent, onAccent }: BriefProps) {
           ))}
         </Tools.Options>
       </Tools>
-      <Spread id="under-the-hood">
+      <Explanation id="under-the-hood">
         <div>
           <Label>01 / State maps</Label>
           <Heading>
@@ -390,7 +394,7 @@ export default function StateExample({ accent, onAccent }: BriefProps) {
           accent={accent}
           winners={samples.map((sample) => sample.result)}
         />
-      </Spread>
+      </Explanation>
     </>
   );
 }

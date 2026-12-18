@@ -1,6 +1,9 @@
 import { test } from 'vitest';
 
+import * as batching from '../test/bench';
 import { filterBaseProps } from './filter-base-props';
+
+const { BATCH, sink } = batching;
 
 const props = {
   id: 'trigger',
@@ -27,14 +30,21 @@ const props = {
 
 const customProps = new Set(['name', 'value', 'type']);
 
-test('filterBaseProps', async ({ bench }) => {
+test(`filterBaseProps, ${BATCH} operations per sample`, async ({ bench }) => {
   await bench.compare(
     bench('common component props', () => {
-      filterBaseProps(props);
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = filterBaseProps(props);
+      }
     }),
 
     bench('events and custom props', () => {
-      filterBaseProps(props, { eventProps: true, propNames: customProps });
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = filterBaseProps(props, {
+          eventProps: true,
+          propNames: customProps,
+        });
+      }
     }),
   );
 });

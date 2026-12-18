@@ -1,12 +1,11 @@
-import { PassThrough } from 'node:stream';
-
-import { createElement as h, Suspense, use, type ReactNode } from 'react';
-import { renderToPipeableStream, renderToString } from 'react-dom/server';
+import { createElement as h, Suspense, use } from 'react';
+import { renderToString } from 'react-dom/server';
 
 import { computeStyles } from '../compute-styles';
 import { resetConfig } from '../config';
 import { useStyles } from '../hooks/useStyles';
 import type { Styles } from '../styles/types';
+import { classesIn, renderStream, sleep } from '../test/render-stream';
 
 import { getTastySSRContext } from './context';
 // The entry, not its modules: importing it registers the collector lookup.
@@ -20,28 +19,6 @@ function Styled({ styles, ready }: { styles: Styles; ready?: Promise<void> }) {
   if (ready) use(ready);
   const { className } = useStyles(styles);
   return h('output', { className }, 'total');
-}
-
-/** The class names an HTML string puts on elements. */
-function classesIn(html: string): string[] {
-  return [...html.matchAll(/class="([^"]+)"/g)].map((match) => match[1]);
-}
-
-/** Streams `element` to the end, the way a request handler would. */
-function renderStream(element: ReactNode): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const stream = renderToPipeableStream(element, {
-      onAllReady() {
-        const sink = new PassThrough();
-        let html = '';
-        sink.on('data', (chunk) => (html += chunk));
-        sink.on('end', () => resolve(html));
-        stream.pipe(sink);
-      },
-      onShellError: reject,
-      onError: reject,
-    });
-  });
 }
 
 describe('useStyles() under runWithCollector()', () => {
@@ -62,7 +39,7 @@ describe('useStyles() under runWithCollector()', () => {
     // first resumes last, so the two renders interleave.
     async function request(styles: Styles, delay: number) {
       const collector = createServerStyleCollector();
-      const ready = new Promise<void>((resolve) => setTimeout(resolve, delay));
+      const ready = sleep(delay);
       const html = await runWithCollector(collector, () =>
         renderStream(
           h(Suspense, { fallback: null }, h(Styled, { styles, ready })),

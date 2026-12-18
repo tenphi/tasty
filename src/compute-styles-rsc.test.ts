@@ -1,3 +1,6 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
 import { resetConfig } from './config';
 import type * as RSCModule from './rsc-cache';
 import type { RSCStyleCache } from './rsc-cache';
@@ -83,32 +86,10 @@ describe('computeStyles RSC ancillary resources', () => {
 
   it('forwards generated CSS through the tasty component RSC wrapper', () => {
     const Box = tasty({ styles: { display: 'flex' } });
-    const render = (
-      Box as unknown as {
-        render: (props: object, ref: null) => unknown;
-      }
-    ).render;
-    const tree = render({}, null) as {
-      props: {
-        children: [
-          {
-            type: unknown;
-            props: {
-              'data-tasty-rsc'?: string;
-              dangerouslySetInnerHTML?: { __html: string };
-            };
-          },
-          { props: { className?: string } },
-        ];
-      };
-    };
-    const [style, element] = tree.props.children;
+    const html = renderToStaticMarkup(createElement(Box));
 
-    expect(style.type).toBe('style');
-    expect(style.props['data-tasty-rsc']).toBe('');
-    expect(style.props.dangerouslySetInnerHTML?.__html).toMatch(
-      /display:\s*flex/,
+    expect(html).toMatch(
+      /^<style data-tasty-rsc="">[^<]*display:\s*flex[^<]*<\/style><div class="t[a-z0-9]+"><\/div>$/,
     );
-    expect(element.props.className).toBeTruthy();
   });
 });

@@ -94,21 +94,27 @@ Single-call throughput, three consecutive runs on an Apple M3 Pro with Node
 | `renderStyles` — 5 flat properties (cold)                   |       143,000–158,000 |     6.3–7.0 us |
 | `renderStyles` — state map with media/hover/modifier (cold) |         31,000–36,000 |       28–32 us |
 | `renderStyles` — OR state map across contexts (cold)        |         13,000–14,000 |       71–76 us |
-| `renderStyles` — same styles (cached)                       |  9,830,000–10,420,000 |       ~0.10 us |
+| `renderStyles` — same styles (cached)                       |           > 9,830,000 |      < 0.10 us |
 | `parseStateKey` — simple key like `:hover` (cold)           |   1,910,000–1,980,000 |       ~0.50 us |
 | `parseStateKey` — value modifier key (cold)                 |   1,120,000–1,160,000 |       ~0.90 us |
 | `parseStateKey` — complex OR/AND/NOT key (cold)             |       341,000–357,000 |     2.8–2.9 us |
-| `parseStateKey` — any key (cached)                          |  4,900,000–16,530,000 |    0.10–0.20 us |
+| `parseStateKey` — any key (cached)                          |           > 4,900,000 |       < 0.20 us |
 | `parseStyle` — value tokens like `2x 4x` (cold)             |       575,000–605,000 |       ~1.7 us |
 | `parseStyle` — color tokens (cold)                          |   1,160,000–1,240,000 |    0.80–0.90 us |
 | `parseStyle` — layered functions (cold)                     |       175,000–184,000 |     5.4–5.7 us |
-| `parseStyle` — any value (cached)                           | 29,500,000–30,750,000 |      ~0.03 us |
+| `parseStyle` — any value (cached)                           |          > 29,500,000 |     < 0.03 us |
 
 “Cold” cases use unique inputs to bypass the relevant caches. Cached cases
 reuse one input and measure the LRU hot path. Run-to-run spread on an idle
 machine was 1–7% for most cases, rising to 10–16% for the two `renderStyles`
 cold cases. These benchmarks do not include React, DOM work, stylesheet
 injection, style resolution, layout, or paint.
+
+A case that takes less than about a microsecond times 1,000 calls per sample,
+and its group's title says so (`parseStyle (cached), 1000 operations per
+sample`): timed one at a time, such a call measures the clock. Divide its mean
+by 1,000 for the time per call. The cached rows above were timed one call per
+sample, so they include reading the clock: they are upper bounds.
 
 The benchmark sources are colocated with the code they exercise:
 [`pipeline.bench.ts`](https://github.com/tenphi/tasty/blob/main/src/pipeline/pipeline.bench.ts),

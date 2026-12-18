@@ -1,12 +1,14 @@
 import { test } from 'vitest';
 
-import { BATCH, sink } from '../test/bench';
+import * as batching from '../test/bench';
 import type { Styles } from '../styles/types';
 import {
   expandDimensionShorthands,
   extractLocalPredefinedStates,
   extractPredefinedStateRefs,
 } from './index';
+
+const { BATCH, sink } = batching;
 
 const POOL_SIZE = 6000;
 let index = 0;

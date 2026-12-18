@@ -5,7 +5,9 @@ import { clearParseCache } from './parseStateKey';
 import { clearPipelineCache, renderStyles } from './index';
 import { clearSimplifyCache } from './simplify';
 import type { Styles } from '../styles/types';
-import { BATCH, sink } from '../test/bench';
+import * as batching from '../test/bench';
+
+const { BATCH, sink } = batching;
 
 function clearAllCaches() {
   clearPipelineCache();

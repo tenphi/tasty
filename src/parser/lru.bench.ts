@@ -1,8 +1,10 @@
 import { test } from 'vitest';
 
-import { BATCH } from '../test/bench';
+import * as batching from '../test/bench';
 
 import { Lru } from './lru';
+
+const { BATCH } = batching;
 
 const SIZE = 2000;
 

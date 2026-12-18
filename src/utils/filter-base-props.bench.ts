@@ -1,7 +1,9 @@
 import { test } from 'vitest';
 
-import { BATCH, sink } from '../test/bench';
+import * as batching from '../test/bench';
 import { filterBaseProps } from './filter-base-props';
+
+const { BATCH, sink } = batching;
 
 const props = {
   id: 'trigger',

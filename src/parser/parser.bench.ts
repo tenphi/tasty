@@ -1,7 +1,9 @@
 import { test } from 'vitest';
 
-import { BATCH, sink } from '../test/bench';
+import * as batching from '../test/bench';
 import { getGlobalParser, parseStyle } from '../utils/styles';
+
+const { BATCH, sink } = batching;
 
 const POOL_SIZE = 2000;
 let idx = 0;

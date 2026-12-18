@@ -1,8 +1,10 @@
 import { test } from 'vitest';
 
-import { BATCH, sink } from '../test/bench';
+import * as batching from '../test/bench';
 
 import { clearParseCache, parseStateKey } from './parseStateKey';
+
+const { BATCH, sink } = batching;
 
 const POOL_SIZE = 6000;
 let idx = 0;

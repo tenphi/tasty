@@ -1,8 +1,10 @@
 import { test } from 'vitest';
 
-import { BATCH, sink } from '../test/bench';
+import * as batching from '../test/bench';
 
 import { okhslToSrgb } from './color-math';
+
+const { BATCH, sink } = batching;
 
 const COLORS = Array.from(
   { length: 2048 },

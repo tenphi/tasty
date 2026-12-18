@@ -1,10 +1,12 @@
 import { test } from 'vitest';
 
 import type { Styles } from '../styles/types';
-import { BATCH, sink } from '../test/bench';
+import * as batching from '../test/bench';
 
 import { categorizeStyleKeys } from './definitions';
 import { generateChunkCacheKey } from './cacheKey';
+
+const { BATCH, sink } = batching;
 
 const POOL_SIZE = 4000;
 

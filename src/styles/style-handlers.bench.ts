@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 
-import { BATCH, sink } from '../test/bench';
+import * as batching from '../test/bench';
 import { getGlobalParser } from '../utils/styles';
 
 import { borderStyle } from './border';
@@ -11,6 +11,8 @@ import { outlineStyle } from './outline';
 import { paddingStyle } from './padding';
 import { logicalStyleHandlers } from './logical';
 import { transitionStyle } from './transition';
+
+const { BATCH, sink } = batching;
 
 const PHYSICAL_SHORTHAND = '1x 2x 3x 4x';
 const PHYSICAL_DIRECTIONS = '1x, 2x top bottom, 3x left';

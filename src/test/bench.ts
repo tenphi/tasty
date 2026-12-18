@@ -1,3 +1,9 @@
+// A bench file copies these into its own constants once:
+// `import * as batching from '../test/bench'; const { BATCH, sink } = batching;`.
+// Vitest turns an imported binding into a getter on the module object, so a
+// loop that reads one calls the getter on every iteration: that took the LRU's
+// repeat hit from 5 ns to 14 ns.
+
 /**
  * Operations one sample times, for benchmark cases that take less than about
  * a microsecond. Timing such a call alone measures the clock: reading it costs

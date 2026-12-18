@@ -1,7 +1,9 @@
 import { test } from 'vitest';
 
-import { BATCH, sink } from '../test/bench';
+import * as batching from '../test/bench';
 import { modAttrs } from './mod-attrs';
+
+const { BATCH, sink } = batching;
 
 const stableMods = { active: true, size: 'large', disabled: false };
 const equivalentMods = Array.from({ length: 1000 }, () => ({

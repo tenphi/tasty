@@ -5,15 +5,20 @@
  * The SSR entry point sets this ref when loaded on the server. The useStyles
  * hook calls it if set; on the client it stays null and is never called.
  *
- * Uses a module-level variable as the primary mechanism. In Next.js App
- * Router the RSC and SSR module graphs load separate copies of this module,
- * so the getter registered by TastyRegistry (SSR layer) is invisible to
- * server components (RSC layer) — which correctly fall through to inline
- * RSC styles.
+ * Two getters, tried in this order:
  *
- * A globalThis fallback (`registerSSRCollectorGetterGlobal`) is provided
- * for frameworks like Astro where middleware and page components live in
- * different module graphs and must share the getter across them.
+ * - A globalThis getter (`registerSSRCollectorGetterGlobal`), shared across
+ *   module graphs, for frameworks like Astro where middleware and page
+ *   components live in different ones. It reads `AsyncLocalStorage`, so it
+ *   finds a collector only inside `runWithCollector()`: that one belongs to
+ *   the current request.
+ * - A module-level getter, set by Next.js TastyRegistry. In Next.js App
+ *   Router the RSC and SSR module graphs load separate copies of this
+ *   module, so it is invisible to server components (RSC layer), which
+ *   correctly fall through to inline RSC styles. It returns the collector of
+ *   the registry created last, which under concurrent requests can be
+ *   another request's: `tasty()` and `useStyles()` read the registry's
+ *   context first.
  */
 
 import type { ServerStyleCollector } from './collector';
@@ -41,11 +46,12 @@ export function registerSSRCollectorGetterGlobal(fn: SSRCollectorGetter): void {
 }
 
 /**
- * Retrieve the SSR collector: module-level first, globalThis fallback.
+ * Retrieve the SSR collector: the request's `runWithCollector()` one first,
+ * then the module-level one.
  */
 export function getRegisteredSSRCollector(): ServerStyleCollector | null {
-  if (_getSSRCollector) return _getSSRCollector();
   const getter = (globalThis as Record<string, unknown>)[GETTER_KEY] as
     SSRCollectorGetter | undefined;
-  return getter ? getter() : null;
+
+  return getter?.() ?? _getSSRCollector?.() ?? null;
 }

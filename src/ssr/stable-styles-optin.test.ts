@@ -9,6 +9,9 @@
  * shape. The client half lives in `src/tasty-stable-styles.test.tsx`.
  */
 
+import { createElement, type ElementType } from 'react';
+import { renderToString } from 'react-dom/server';
+
 import type * as ChunksModule from '../chunks';
 import { tasty } from '../tasty';
 
@@ -44,10 +47,7 @@ function render(Component: unknown, props: object = {}) {
   const collector = new ServerStyleCollector();
   registerSSRCollectorGetter(() => collector);
   try {
-    (Component as { render: (p: object, r: null) => unknown }).render(
-      props,
-      null,
-    );
+    renderToString(createElement(Component as ElementType, props));
   } finally {
     registerSSRCollectorGetter(null as never);
   }

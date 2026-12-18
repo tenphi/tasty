@@ -1,4 +1,11 @@
-import { createElement, Fragment, type ReactNode } from 'react';
+import {
+  createElement,
+  Fragment,
+  Suspense,
+  use,
+  useContext,
+  type ReactNode,
+} from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,6 +20,12 @@ import {
   useRawCSS,
 } from '../hooks';
 import { tasty } from '../tasty';
+import { classesIn, renderStream, sleep } from '../test/render-stream';
+
+import type { ServerStyleCollector } from './collector';
+import { getTastySSRContext } from './context';
+// The entry, not its modules: importing it registers the collector lookup.
+import { createServerStyleCollector, runWithCollector } from './index';
 
 const insertedHTML: (() => ReactNode)[] = [];
 
@@ -125,5 +138,83 @@ describe('TastyRegistry shared stylesheet', () => {
     expect(output).toContain('--inline-gap: 7px');
     expect(output).toContain('body');
     expect(output).toContain('display: block');
+  });
+});
+
+describe('TastyRegistry collector lookup', () => {
+  function Late({
+    ready,
+    children,
+  }: {
+    ready: Promise<void>;
+    children: ReactNode;
+  }) {
+    use(ready);
+    return children;
+  }
+
+  it("keeps concurrent requests' tasty() styles in their own registries", async () => {
+    const Padded = tasty({ styles: { padding: '2x' } });
+    const Spaced = tasty({ styles: { margin: '3x' } });
+
+    // Each element waits behind Suspense, and the request that starts first
+    // resumes last, so the two renders interleave.
+    async function request(Element: typeof Padded, delay: number) {
+      let collector: ServerStyleCollector | null = null;
+
+      function Probe() {
+        collector = useContext(getTastySSRContext());
+        return null;
+      }
+
+      const ready = sleep(delay);
+      const html = await renderStream(
+        createElement(
+          TastyRegistry,
+          null,
+          createElement(Probe),
+          createElement(
+            Suspense,
+            { fallback: null },
+            createElement(Late, { ready }, createElement(Element)),
+          ),
+        ),
+      );
+
+      return { html, collector: collector as ServerStyleCollector | null };
+    }
+
+    const [slow, fast] = await Promise.all([
+      request(Padded, 30),
+      request(Spaced, 5),
+    ]);
+
+    const [slowClass] = classesIn(slow.html);
+    const [fastClass] = classesIn(fast.html);
+    expect(slowClass).toMatch(/^t[a-z0-9]+$/);
+    expect(fastClass).toMatch(/^t[a-z0-9]+$/);
+
+    expect(slow.collector?.getRenderedClassNames()).toEqual([slowClass]);
+    expect(slow.collector?.getCSS()).toContain('padding: 16px');
+    expect(slow.collector?.getCSS()).not.toContain('margin: 24px');
+
+    expect(fast.collector?.getRenderedClassNames()).toEqual([fastClass]);
+    expect(fast.collector?.getCSS()).toContain('margin: 24px');
+    expect(fast.collector?.getCSS()).not.toContain('padding: 16px');
+  });
+
+  it('leaves runWithCollector() to tasty() outside a registry', () => {
+    const Box = tasty({ styles: { padding: '2x' } });
+
+    // A registry rendered earlier in this module graph.
+    renderToString(createElement(TastyRegistry, null, createElement(Box)));
+
+    const collector = createServerStyleCollector();
+    const html = runWithCollector(collector, () =>
+      renderToString(createElement(Box)),
+    );
+
+    expect(collector.getRenderedClassNames()).toEqual(classesIn(html));
+    expect(collector.getCSS()).toContain('padding: 16px');
   });
 });

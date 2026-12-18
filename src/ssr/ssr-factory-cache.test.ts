@@ -10,20 +10,19 @@
  * request, and the memo must not be what breaks it.
  */
 
+import { createElement, type ElementType } from 'react';
+import { renderToString } from 'react-dom/server';
+
 import { tasty } from '../tasty';
+import { classesIn } from '../test/render-stream';
 
 import { ServerStyleCollector } from './collector';
 import { registerSSRCollectorGetter } from './ssr-collector-ref';
 
-/**
- * Invoke a tasty component's render body once, standing in for a server
- * render. `react-dom/server` is not a dependency of the node test project.
- */
+/** Server-render one element of a tasty component. */
 function renderOnce(Component: unknown, props: object): { className?: string } {
-  const render = (Component as { render: (p: object, r: null) => unknown })
-    .render;
-  const element = render(props, null) as { props?: { className?: string } };
-  return { className: element?.props?.className };
+  const html = renderToString(createElement(Component as ElementType, props));
+  return { className: classesIn(html)[0] };
 }
 
 function renderRequest(

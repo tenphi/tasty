@@ -1,5 +1,19 @@
 # @tenphi/tasty
 
+## 3.26.1
+
+### Patch Changes
+
+- [#556](https://github.com/tenphi/tasty/pull/556) [`99feadf`](https://github.com/tenphi/tasty/commit/99feadf7e04a5c46c439509163a0374e54e28561) Thanks [@tenphi](https://github.com/tenphi)! - `borderTop`, `borderRight`, `borderBottom` and `borderLeft` now apply over a `border` state map in every state. The `border` handler handles them, as `inset` handles `top` and `padding` handles `paddingTop`, and writes each side after `border` in each state's rule. Before, a side was a separate rule between the state rules, so it lost to the states whose rule came after it. A side used alone gives the same CSS as before. A custom handler that replaces `border` now leaves the four sides without a handler, and Tasty warns about it in development: list them in the handler's definition and delegate through `styleHandlers.border`.
+
+- [#550](https://github.com/tenphi/tasty/pull/550) [`be89408`](https://github.com/tenphi/tasty/commit/be894087dbab9e36d2ef30ed9ffce4037bf7732f) Thanks [@tenphi](https://github.com/tenphi)! - The `tasty` commands (`config`, `styles`, `config-sync`) now run where React is not installed, such as a project that only uses `@tenphi/tasty/zero`. A setup module that imports `@tenphi/tasty` there gets a short error that suggests `@tenphi/tasty/core`, and every load failure exits with 2, so `config-sync` no longer reports it as drift (1).
+
+- [#550](https://github.com/tenphi/tasty/pull/550) [`be89408`](https://github.com/tenphi/tasty/commit/be894087dbab9e36d2ef30ed9ffce4037bf7732f) Thanks [@tenphi](https://github.com/tenphi)! - Fix `useStyles()` during SSR without `TastyRegistry`: it now finds the collector `runWithCollector()` binds, as `tasty()` and `computeStyles()` do, so the server HTML is styled and the hydration class list is complete.
+
+- [#556](https://github.com/tenphi/tasty/pull/556) [`99feadf`](https://github.com/tenphi/tasty/commit/99feadf7e04a5c46c439509163a0374e54e28561) Thanks [@tenphi](https://github.com/tenphi)! - Fix `tasty()` under concurrent streamed requests with Next.js `TastyRegistry`: an element now collects into its own request's registry, which it reads from React context on the server, as `useStyles()` does. Before, it used the registry created last, so a request could stream without its own CSS. Also, `runWithCollector()` now wins over a `TastyRegistry` rendered earlier in the same module graph.
+
+- [#556](https://github.com/tenphi/tasty/pull/556) [`99feadf`](https://github.com/tenphi/tasty/commit/99feadf7e04a5c46c439509163a0374e54e28561) Thanks [@tenphi](https://github.com/tenphi)! - Fix the standalone style functions (`useGlobalStyles()`, `useKeyframes()`, `useRawCSS()`, …) under concurrent streamed requests with Next.js `TastyRegistry`: their CSS now reaches the registry of the request that called them. The registry binds its collector to its request through `AsyncLocalStorage`, which Next.js provides (Node 20.16+ also lends it through `process.getBuiltinModule()`). Without it, they still use the registry created last.
+
 ## 3.26.0
 
 ### Minor Changes

@@ -9,6 +9,16 @@ import {
 
 type Direction = (typeof DIRECTIONS)[number];
 
+type BorderInput = string | number | boolean;
+
+/** The side longhands, in `DIRECTIONS` order. */
+const SIDE_STYLES = [
+  'borderTop',
+  'borderRight',
+  'borderBottom',
+  'borderLeft',
+] as const;
+
 interface GroupData {
   values: string[];
   mods: string[];
@@ -108,12 +118,45 @@ export function parseBorderValue(
  * - `border="1bw, dashed top bottom, #purple left right"` - base 1bw, dashed on top/bottom, purple on left/right
  *
  * Later groups override earlier groups for conflicting directions.
+ *
+ * Side longhands (`borderTop`, …) apply over `border` in every state.
  */
-export function borderStyle({
-  border,
-}: {
-  border?: string | number | boolean;
+export function borderStyle(styles: {
+  border?: BorderInput;
+  borderTop?: BorderInput;
+  borderRight?: BorderInput;
+  borderBottom?: BorderInput;
+  borderLeft?: BorderInput;
 }) {
+  const result = mainBorderStyle(styles.border);
+
+  // A side longhand comes after `border` in every state, so it wins in each of
+  // them, as `top` does over `inset`. It keeps the plain property's output.
+  let sides: Record<string, string> | null = null;
+
+  for (let i = 0; i < SIDE_STYLES.length; i++) {
+    const value = styles[SIDE_STYLES[i]];
+    if (value == null || value === false) continue;
+
+    const output = parseStyle(value).output;
+    if (!output) continue;
+
+    sides ??= {};
+    sides[`border-${DIRECTIONS[i]}`] = output;
+  }
+
+  if (!sides) return result;
+  if (!result) return sides;
+
+  return Object.assign(result, sides);
+}
+
+borderStyle.__lookupStyles = ['border', ...SIDE_STYLES];
+
+/** The `border` value alone. */
+function mainBorderStyle(
+  border: BorderInput | undefined,
+): Record<string, string> | null {
   if (!border && border !== 0) return null;
 
   if (border === true) border = '1bw';
@@ -235,5 +278,3 @@ export function borderStyle({
 
   return result;
 }
-
-borderStyle.__lookupStyles = ['border'];

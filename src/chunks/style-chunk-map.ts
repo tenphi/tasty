@@ -50,6 +50,7 @@ export type ChunkName = (typeof CHUNK_NAMES)[keyof typeof CHUNK_NAMES];
  * Handler dependencies (all styles in each handler MUST stay in this chunk):
  * ⚠️ fillStyle: fill, backgroundColor, image, backgroundImage,
  *    backgroundPosition/Size/Repeat/Attachment/Origin/Clip, background
+ * ⚠️ borderStyle: border, borderTop/Right/Bottom/Left
  *
  * @public
  */
@@ -69,7 +70,12 @@ export const APPEARANCE_CHUNK_STYLES = [
   'background',
   'color', // colorStyle (independent)
   'opacity', // independent
-  'border', // borderStyle (independent)
+  // borderStyle handler - MUST stay together
+  'border',
+  'borderTop',
+  'borderRight',
+  'borderBottom',
+  'borderLeft',
   ...LOGICAL_BORDER_STYLES,
   'radius', // radiusStyle (independent)
   'outline', // outlineStyle: outline ↔ outlineOffset

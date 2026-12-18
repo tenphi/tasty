@@ -1,5 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-nocheck
+import { renderStyles } from '../pipeline';
+
 import { borderStyle } from './border';
 
 describe('borderStyle', () => {
@@ -268,6 +270,78 @@ describe('borderStyle', () => {
       // Should use shorthand since no specific directions
       expect(result.border).toContain('2px');
       expect(result.border).toContain('var(--blue-color)');
+    });
+  });
+  describe('side longhands', () => {
+    it('keeps a side alone as the plain property', () => {
+      expect(borderStyle({ borderTop: '2px solid #red' })).toEqual({
+        'border-top': '2px solid var(--red-color)',
+      });
+      expect(borderStyle({ borderLeft: 2 })).toEqual({ 'border-left': '2' });
+      expect(borderStyle({ borderTop: true })).toBeNull();
+      expect(borderStyle({ borderTop: false })).toBeNull();
+    });
+
+    it('comes after the border shorthand', () => {
+      const result = borderStyle({
+        border: '1px solid #333',
+        borderTop: '2px solid red',
+      });
+
+      expect(Object.entries(result)).toEqual([
+        ['border', '1px solid var(--333-color, #333)'],
+        ['border-top', '2px solid red'],
+      ]);
+    });
+
+    it('replaces the side a directional border sets', () => {
+      expect(
+        borderStyle({ border: '1bw top', borderLeft: '2px dashed' }),
+      ).toEqual({
+        'border-top': '1px solid var(--border-color)',
+        'border-right': '0 solid var(--border-color)',
+        'border-bottom': '0 solid var(--border-color)',
+        'border-left': '2px dashed',
+      });
+    });
+
+    it('applies over a border state map in every state', () => {
+      const rules = renderStyles(
+        {
+          border: { '': '1px solid #333', light: '1px solid #eee' },
+          borderTop: '2px solid red',
+        },
+        '.t',
+      );
+
+      expect(rules.map((rule) => [rule.selector, rule.declarations])).toEqual([
+        [
+          '.t:where(:not([data-light]))',
+          'border: 1px solid var(--333-color, #333); border-top: 2px solid red;',
+        ],
+        [
+          '.t:where([data-light])',
+          'border: 1px solid var(--eee-color, #eee); border-top: 2px solid red;',
+        ],
+      ]);
+    });
+
+    it('follows its own state map over a plain border', () => {
+      const rules = renderStyles(
+        { border: '1px solid #333', borderTop: { '': false, open: '0' } },
+        '.t',
+      );
+
+      expect(rules.map((rule) => [rule.selector, rule.declarations])).toEqual([
+        [
+          '.t:where(:not([data-open]))',
+          'border: 1px solid var(--333-color, #333);',
+        ],
+        [
+          '.t:where([data-open])',
+          'border: 1px solid var(--333-color, #333); border-top: 0;',
+        ],
+      ]);
     });
   });
 });

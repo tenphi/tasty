@@ -451,6 +451,8 @@ Later comma-separated groups override earlier groups for conflicting directions.
 
 A directional group without a width (`'dotted left'`) uses `1bw`, the same as `border: true`, so it follows `configure({ units })`.
 
+The side props `borderTop`, `borderRight`, `borderBottom`, and `borderLeft` take a native CSS value and apply after `border` in every state, so they override that side of a `border` state map.
+
 ### `radius`
 
 Border radius with shape presets and directional modifiers.

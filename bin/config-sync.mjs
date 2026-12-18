@@ -11,6 +11,7 @@ import {
   SETUP_HELP,
   setupEntries,
   show,
+  stackOf,
 } from './cli.mjs';
 import { InspectError, sync } from './inspect.mjs';
 
@@ -54,7 +55,8 @@ try {
   report = sync(ctx);
 } catch (error) {
   if (error instanceof InspectError) fail(error.message, error.exitCode);
-  throw error;
+  // Exit with 2, not Node's 1, which means drift here.
+  fail(`cannot compare: ${stackOf(error)}`);
 }
 // What lint ignores in tasty.config matters here, and only here.
 const warnings = [

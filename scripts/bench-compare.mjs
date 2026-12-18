@@ -21,7 +21,9 @@
  *   `pnpm test:setup` downloads is not installed.
  *
  * Writes `report.md` next to the raw results and prints it. Exits with 1 when
- * a case is slower than the threshold, or when no case ran on both sides.
+ * a case is slower than the threshold, when a run failed, or when no case ran
+ * on both sides. A failed run still counts the cases that finished: the table
+ * marks every case with fewer rounds than asked, and lists the failures.
  * Only a case that runs the code you changed counts: on a shared or virtual
  * machine, identical code moves by 5–10% between runs. Read a Tasty case
  * against the raw case its suite pairs it with, from the same run.
@@ -164,16 +166,30 @@ export default {
 
 const sides = { base: baseDir, change: root };
 
-/** ops/sec of every case of one run, by `file > test > case`. */
+/**
+ * ops/sec of every case of one run, by `file > test > case`, and the tests
+ * that failed in it. A failed test can still leave the report with the
+ * results of every other test in the run.
+ */
 function readResults(file, dir) {
   const results = new Map();
+  const failures = [];
   const report = JSON.parse(readFileSync(file, 'utf8'));
   // Vitest reports resolved paths, and the base's folder can sit behind a
   // link (macOS's temporary folder is `/var`, a link to `/private/var`).
   const root = realpathSync(dir);
   for (const testFile of report.testResults) {
     const path = relative(root, realpathSync(testFile.name));
+    if (testFile.status === 'failed' && !testFile.assertionResults.length) {
+      failures.push({ name: path, message: testFile.message });
+    }
     for (const test of testFile.assertionResults) {
+      if (test.status === 'failed') {
+        failures.push({
+          name: `${path} > ${test.title}`,
+          message: test.failureMessages?.[0],
+        });
+      }
       for (const group of test.benchmarks ?? []) {
         for (const task of group.tasks) {
           results.set(`${path} > ${test.title} > ${task.name}`, {
@@ -184,12 +200,13 @@ function readResults(file, dir) {
       }
     }
   }
-  return results;
+  return { results, failures };
 }
 
 /** Results per side and case: one entry per round. */
 const samples = { base: new Map(), change: new Map() };
-let failed = false;
+/** What failed, one line each, for the report. */
+const failures = [];
 
 for (let round = 0; round < rounds; round++) {
   const order = round % 2 ? ['change', 'base'] : ['base', 'change'];
@@ -201,6 +218,8 @@ for (let round = 0; round < rounds; round++) {
         suite === 'node'
           ? SUITES.node
           : ['--config', browserConfig(dir, side), ...SUITES[suite]];
+      const log = join(out, `${suite}.${side}.log`);
+      const where = `on the ${side}, round ${round + 1}`;
       console.log(`Round ${round + 1}/${rounds}: ${suite} on the ${side}`);
       const ok = run(
         'pnpm',
@@ -213,19 +232,29 @@ for (let round = 0; round < rounds; round++) {
           `--outputFile.json=${json}`,
         ],
         dir,
-        join(out, `${suite}.${side}.log`),
+        log,
       );
-      if (!ok || !existsSync(json)) {
-        console.error(
-          `${suite} failed on the ${side}: see ${join(out, `${suite}.${side}.log`)}`,
-        );
-        failed = true;
+      if (!existsSync(json)) {
+        console.error(`${suite} failed ${where}: see ${log}`);
+        failures.push(`\`${suite}\` ${where}: no report, see \`${log}\``);
         continue;
       }
-      for (const [name, result] of readResults(json, dir)) {
+      // Keep what finished: one failed case must not discard the rest of the
+      // run, or the medians compare unequal numbers of rounds unannounced.
+      const parsed = readResults(json, dir);
+      for (const [name, result] of parsed.results) {
         const list = samples[side].get(name) ?? [];
         list.push(result);
         samples[side].set(name, list);
+      }
+      for (const failure of parsed.failures) {
+        const message = failure.message?.split('\n')[0].trim() || 'failed';
+        console.error(`${failure.name} failed ${where}: ${message}`);
+        failures.push(`\`${failure.name}\` ${where}: ${message}`);
+      }
+      if (!ok && !parsed.failures.length) {
+        console.error(`${suite} failed ${where}: see ${log}`);
+        failures.push(`\`${suite}\` ${where}: see \`${log}\``);
       }
     }
   }
@@ -241,6 +270,10 @@ const median = (list) => {
 const ops = (hz) =>
   hz >= 100 ? Math.round(hz).toLocaleString('en-US') : hz.toFixed(2);
 
+/** How many rounds a case is missing on a side, for its cell. */
+const short = (list) =>
+  list.length < rounds ? ` (${list.length} of ${rounds} rounds)` : '';
+
 const lines = [
   `# Benchmarks: ${baseSha.slice(0, 7)} → working tree`,
   '',
@@ -251,10 +284,21 @@ const lines = [
 ];
 let slower = 0;
 let compared = 0;
-for (const [name, list] of samples.base) {
+let partial = 0;
+let oneSided = 0;
+const names = new Set([...samples.base.keys(), ...samples.change.keys()]);
+for (const name of names) {
+  const list = samples.base.get(name);
   const after = samples.change.get(name);
-  if (!after) continue;
+  if (!list || !after) {
+    oneSided++;
+    const cell = (side) =>
+      side ? `${ops(median(side.map((r) => r.hz)))}${short(side)}` : '—';
+    lines.push(`| ${name} | ${cell(list)} | ${cell(after)} | not compared | |`);
+    continue;
+  }
   compared++;
+  if (short(list) || short(after)) partial++;
   const before = median(list.map((r) => r.hz));
   const now = median(after.map((r) => r.hz));
   const delta = (now / before - 1) * 100;
@@ -262,21 +306,40 @@ for (const [name, list] of samples.base) {
   const mark = delta < -threshold ? ' ⚠️' : '';
   if (mark) slower++;
   lines.push(
-    `| ${name} | ${ops(before)} | ${ops(now)} | ${delta > 0 ? '+' : ''}${delta.toFixed(1)}%${mark} | ±${noise.toFixed(1)}% |`,
+    `| ${name} | ${ops(before)}${short(list)} | ${ops(now)}${short(after)} | ${delta > 0 ? '+' : ''}${delta.toFixed(1)}%${mark} | ±${noise.toFixed(1)}% |`,
+  );
+}
+lines.push('');
+if (failures.length) {
+  lines.push(
+    '**❌ A run failed.** The cases that finished are still in the table:',
+    '',
+    ...failures.map((failure) => `- ${failure}`),
+    '',
+  );
+}
+if (partial || oneSided) {
+  lines.push(
+    [
+      partial
+        ? `${partial} case(s) ran fewer than ${rounds} rounds on a side, as marked: their median rests on fewer samples.`
+        : '',
+      oneSided ? `${oneSided} case(s) ran on one side only.` : '',
+    ]
+      .filter(Boolean)
+      .join(' '),
+    '',
   );
 }
 lines.push(
-  '',
-  failed
-    ? '**❌ A suite failed to run: see the logs.**'
-    : !compared
-      ? '**❌ No case ran on both sides, so nothing was compared.**'
-      : slower
-        ? `**⚠️ ${slower} case(s) slower than ${threshold}%.** Only a case that runs the code you changed counts: elsewhere it is noise.`
-        : '**✅ No case is slower than the threshold.**',
+  !compared
+    ? '**❌ No case ran on both sides, so nothing was compared.**'
+    : slower
+      ? `**⚠️ ${slower} case(s) slower than ${threshold}%.** Only a case that runs the code you changed counts: elsewhere it is noise.`
+      : '**✅ No case is slower than the threshold.**',
   '',
 );
 const report = lines.join('\n');
 writeFileSync(join(out, 'report.md'), report);
 console.log(`\n${report}\nResults in ${out}`);
-process.exit(failed || !compared || slower ? 1 : 0);
+process.exit(failures.length || !compared || slower ? 1 : 0);

@@ -7,15 +7,18 @@ import { getTastySSRContext } from '../ssr/context';
 import type { Styles } from '../styles/types';
 
 /**
- * The collector `TastyRegistry` provides through context. React's
- * `react-server` build has no `useContext` (nor any context to read), so a
- * Server Component skips the lookup. Chosen once per module, so the hook
- * order of a component never changes.
+ * The collector `TastyRegistry` provides through context, or `undefined`
+ * without one. `undefined` lets `computeStyles()` look the collector up as
+ * `tasty()` does (`runWithCollector()`, Astro); `null` would skip that lookup
+ * and leave the server render unstyled. React's `react-server` build has no
+ * `useContext` (nor any context to read), so a Server Component skips the
+ * context. Chosen once per module, so the hook order of a component never
+ * changes.
  */
-const useContextCollector: () => ServerStyleCollector | null =
+const useContextCollector: () => ServerStyleCollector | undefined =
   typeof React.useContext === 'function'
-    ? () => React.useContext(getTastySSRContext())
-    : () => null;
+    ? () => React.useContext(getTastySSRContext()) ?? undefined
+    : () => undefined;
 
 export interface UseStylesResult {
   /**
@@ -30,6 +33,8 @@ export interface UseStylesResult {
  * Hook to generate CSS classes from Tasty styles.
  * Thin wrapper around `computeStyles()` that adds React context-based
  * SSR collector discovery for backward compatibility with TastyRegistry.
+ * Without a registry it finds the collector as `computeStyles()` does, such
+ * as the one `runWithCollector()` binds.
  *
  * Works in Server Components too. There, like the other style functions, it
  * cannot emit CSS itself: the next `tasty()` element in the tree emits it, so

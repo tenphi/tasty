@@ -50,4 +50,19 @@ describe('React Server Components', { timeout: 30_000 }, () => {
     expect(next.css).toContain(`.${className}.${className}`);
     expect(next.css).toContain('color: var(--purple-color)');
   });
+
+  it('useStyles() collects into the collector runWithCollector() binds, as tasty() does', async () => {
+    const { useStyles } = await import('./index');
+    const { createServerStyleCollector, runWithCollector } =
+      await import('./ssr/index');
+
+    const collector = createServerStyleCollector();
+    const result = runWithCollector(collector, () =>
+      useStyles({ color: '#purple' }),
+    );
+
+    expect(result.css).toBeUndefined();
+    expect(collector.getRenderedClassNames()).toEqual([result.className]);
+    expect(collector.getCSS()).toContain('color: var(--purple-color)');
+  });
 });

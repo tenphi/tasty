@@ -17,7 +17,7 @@ import { getRuntimeConfigState } from '../config-resources';
 import { ServerStyleCollector } from './collector';
 import { getTastySSRContext } from './context';
 import { hydrateTastyClasses } from './hydrate';
-import { registerSSRCollectorGetter } from './ssr-collector-ref';
+import { registerRegistryCollector } from './ssr-collector-ref';
 
 // Auto-hydrate on module load (client only).
 // Reads the class name list from `window.__TASTY__` populated by streaming scripts.
@@ -78,7 +78,9 @@ export function TastyRegistry({
 
     const instance = new ServerStyleCollector();
 
-    registerSSRCollectorGetter(() => instance);
+    // `tasty()` and `useStyles()` read the context below; the plain style
+    // functions find the collector through the request this binds it to.
+    registerRegistryCollector(instance);
 
     // The generated stylesheet already contains configured global artifacts.
     // Mark that first batch as flushed so only request-specific styles stream.

@@ -153,40 +153,43 @@ describe('TastyRegistry collector lookup', () => {
     return children;
   }
 
+  /**
+   * Renders `content` behind Suspense in a registry and returns the HTML and
+   * the registry's collector. Run two at once with the first one waiting
+   * longer, so the two requests' renders interleave.
+   */
+  async function request(content: ReactNode, delay: number) {
+    let collector: ServerStyleCollector | null = null;
+
+    function Probe() {
+      collector = useContext(getTastySSRContext());
+      return null;
+    }
+
+    const ready = sleep(delay);
+    const html = await renderStream(
+      createElement(
+        TastyRegistry,
+        null,
+        createElement(Probe),
+        createElement(
+          Suspense,
+          { fallback: null },
+          createElement(Late, { ready }, content),
+        ),
+      ),
+    );
+
+    return { html, collector: collector as ServerStyleCollector | null };
+  }
+
   it("keeps concurrent requests' tasty() styles in their own registries", async () => {
     const Padded = tasty({ styles: { padding: '2x' } });
     const Spaced = tasty({ styles: { margin: '3x' } });
 
-    // Each element waits behind Suspense, and the request that starts first
-    // resumes last, so the two renders interleave.
-    async function request(Element: typeof Padded, delay: number) {
-      let collector: ServerStyleCollector | null = null;
-
-      function Probe() {
-        collector = useContext(getTastySSRContext());
-        return null;
-      }
-
-      const ready = sleep(delay);
-      const html = await renderStream(
-        createElement(
-          TastyRegistry,
-          null,
-          createElement(Probe),
-          createElement(
-            Suspense,
-            { fallback: null },
-            createElement(Late, { ready }, createElement(Element)),
-          ),
-        ),
-      );
-
-      return { html, collector: collector as ServerStyleCollector | null };
-    }
-
     const [slow, fast] = await Promise.all([
-      request(Padded, 30),
-      request(Spaced, 5),
+      request(createElement(Padded), 30),
+      request(createElement(Spaced), 5),
     ]);
 
     const [slowClass] = classesIn(slow.html);
@@ -201,6 +204,54 @@ describe('TastyRegistry collector lookup', () => {
     expect(fast.collector?.getRenderedClassNames()).toEqual([fastClass]);
     expect(fast.collector?.getCSS()).toContain('margin: 24px');
     expect(fast.collector?.getCSS()).not.toContain('padding: 16px');
+  });
+
+  it("keeps concurrent requests' style functions in their own registries", async () => {
+    function Global({ selector }: { selector: string }) {
+      useGlobalStyles(selector, { color: 'red' });
+      return null;
+    }
+
+    const [slow, fast] = await Promise.all([
+      request(createElement(Global, { selector: '.slow-request' }), 30),
+      request(createElement(Global, { selector: '.fast-request' }), 5),
+    ]);
+
+    expect(slow.collector?.getCSS()).toContain('.slow-request');
+    expect(slow.collector?.getCSS()).not.toContain('.fast-request');
+    expect(fast.collector?.getCSS()).toContain('.fast-request');
+    expect(fast.collector?.getCSS()).not.toContain('.slow-request');
+  });
+
+  it('falls back to the registry created last without AsyncLocalStorage', async () => {
+    // A server with neither `globalThis.AsyncLocalStorage` (Next.js sets it)
+    // nor `process.getBuiltinModule()` (Node 20.16+).
+    const host = process as { getBuiltinModule?: unknown };
+    const getBuiltinModule = host.getBuiltinModule;
+    host.getBuiltinModule = undefined;
+    vi.resetModules();
+
+    try {
+      const { TastyRegistry: Registry } = await import('./next');
+      const hooks = await import('../hooks');
+      const context = await import('./context');
+      let collector: ServerStyleCollector | null = null;
+
+      function Probe() {
+        collector = useContext(context.getTastySSRContext());
+        hooks.useGlobalStyles('.no-storage', { color: 'red' });
+        return null;
+      }
+
+      renderToString(createElement(Registry, null, createElement(Probe)));
+
+      expect((collector as ServerStyleCollector | null)?.getCSS()).toContain(
+        '.no-storage',
+      );
+    } finally {
+      host.getBuiltinModule = getBuiltinModule;
+      vi.resetModules();
+    }
   });
 
   it('leaves runWithCollector() to tasty() outside a registry', () => {

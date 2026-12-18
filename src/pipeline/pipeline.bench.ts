@@ -5,6 +5,7 @@ import { clearParseCache } from './parseStateKey';
 import { clearPipelineCache, renderStyles } from './index';
 import { clearSimplifyCache } from './simplify';
 import type { Styles } from '../styles/types';
+import { BATCH, sink } from '../test/bench';
 
 function clearAllCaches() {
   clearPipelineCache();
@@ -124,9 +125,15 @@ test('renderStyles', async ({ bench }) => {
         renderStyles(mixedOrPool[idx++ % POOL_SIZE]);
       },
     ),
-
-    bench('complex state map (cached)', () => {
-      renderStyles(cachedComplexStyles);
-    }),
   );
+});
+
+test(`renderStyles (cached), ${BATCH} operations per sample`, async ({
+  bench,
+}) => {
+  await bench('complex state map (cached)', () => {
+    for (let i = 0; i < BATCH; i++) {
+      sink[i & 7] = renderStyles(cachedComplexStyles);
+    }
+  }).run();
 });

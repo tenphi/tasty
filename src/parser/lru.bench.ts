@@ -1,16 +1,10 @@
 import { test } from 'vitest';
 
+import { BATCH } from '../test/bench';
+
 import { Lru } from './lru';
 
 const SIZE = 2000;
-
-/**
- * Operations per sample. One LRU operation takes a few nanoseconds, less than
- * reading the clock, so timing them one at a time measured the timer, and
- * filled each second with so many samples that on a fast machine Tinybench
- * outgrew the longest array V8 allows (`RangeError: Invalid array length`).
- */
-const BATCH = 1000;
 
 const keys = Array.from({ length: SIZE }, (_, i) => `key-${i}`);
 const MRU_KEY = keys[SIZE - 1];

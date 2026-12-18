@@ -1,5 +1,6 @@
 import { test } from 'vitest';
 
+import { BATCH, sink } from '../test/bench';
 import { getGlobalParser } from '../utils/styles';
 
 import { borderStyle } from './border';
@@ -48,54 +49,76 @@ function warmParserCache(): void {
   transitionStyle({ transition: TRANSITION });
 }
 
-test('style handlers with cached parsing', async ({ bench }) => {
+test(`style handlers with cached parsing, ${BATCH} operations per sample`, async ({
+  bench,
+}) => {
   await bench.compare(
     bench('physical shorthand', { beforeAll: warmParserCache }, () => {
-      paddingStyle({ padding: PHYSICAL_SHORTHAND });
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = paddingStyle({ padding: PHYSICAL_SHORTHAND });
+      }
     }),
 
     bench('physical direction groups', { beforeAll: warmParserCache }, () => {
-      paddingStyle({ padding: PHYSICAL_DIRECTIONS });
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = paddingStyle({ padding: PHYSICAL_DIRECTIONS });
+      }
     }),
 
     bench(
       'physical individual overrides',
       { beforeAll: warmParserCache },
       () => {
-        paddingStyle({
-          padding: PHYSICAL_SHORTHAND,
-          paddingTop: '5x',
-          paddingLeft: '6x',
-        });
+        for (let i = 0; i < BATCH; i++) {
+          sink[i & 7] = paddingStyle({
+            padding: PHYSICAL_SHORTHAND,
+            paddingTop: '5x',
+            paddingLeft: '6x',
+          });
+        }
       },
     ),
 
     bench('logical shorthand', { beforeAll: warmParserCache }, () => {
-      logicalStyleHandlers.blockPadding({
-        blockPadding: LOGICAL_SHORTHAND,
-      });
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = logicalStyleHandlers.blockPadding({
+          blockPadding: LOGICAL_SHORTHAND,
+        });
+      }
     }),
 
     bench('logical direction groups', { beforeAll: warmParserCache }, () => {
-      logicalStyleHandlers.inlinePadding({
-        inlinePadding: LOGICAL_DIRECTIONS,
-      });
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = logicalStyleHandlers.inlinePadding({
+          inlinePadding: LOGICAL_DIRECTIONS,
+        });
+      }
     }),
 
     bench('logical border groups', { beforeAll: warmParserCache }, () => {
-      logicalStyleHandlers.blockBorder({ blockBorder: LOGICAL_BORDER });
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = logicalStyleHandlers.blockBorder({
+          blockBorder: LOGICAL_BORDER,
+        });
+      }
     }),
 
     bench('physical border shorthand', { beforeAll: warmParserCache }, () => {
-      borderStyle({ border: PHYSICAL_BORDER });
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = borderStyle({ border: PHYSICAL_BORDER });
+      }
     }),
 
     bench('physical border directions', { beforeAll: warmParserCache }, () => {
-      borderStyle({ border: PHYSICAL_BORDER_DIRECTIONS });
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = borderStyle({ border: PHYSICAL_BORDER_DIRECTIONS });
+      }
     }),
 
     bench('physical border groups', { beforeAll: warmParserCache }, () => {
-      borderStyle({ border: PHYSICAL_BORDER_GROUPS });
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = borderStyle({ border: PHYSICAL_BORDER_GROUPS });
+      }
     }),
 
     bench(
@@ -104,7 +127,9 @@ test('style handlers with cached parsing', async ({ bench }) => {
         beforeAll: warmParserCache,
       },
       () => {
-        fadeStyle({ fade: FADE });
+        for (let i = 0; i < BATCH; i++) {
+          sink[i & 7] = fadeStyle({ fade: FADE });
+        }
       },
     ),
 
@@ -114,7 +139,9 @@ test('style handlers with cached parsing', async ({ bench }) => {
         beforeAll: warmParserCache,
       },
       () => {
-        outlineStyle({ outline: OUTLINE });
+        for (let i = 0; i < BATCH; i++) {
+          sink[i & 7] = outlineStyle({ outline: OUTLINE });
+        }
       },
     ),
 
@@ -124,7 +151,9 @@ test('style handlers with cached parsing', async ({ bench }) => {
         beforeAll: warmParserCache,
       },
       () => {
-        insetStyle({ inset: DOCKED_INSET });
+        for (let i = 0; i < BATCH; i++) {
+          sink[i & 7] = insetStyle({ inset: DOCKED_INSET });
+        }
       },
     ),
 
@@ -134,12 +163,16 @@ test('style handlers with cached parsing', async ({ bench }) => {
         beforeAll: warmParserCache,
       },
       () => {
-        displayStyle({ textOverflow: MULTILINE_TEXT_OVERFLOW });
+        for (let i = 0; i < BATCH; i++) {
+          sink[i & 7] = displayStyle({ textOverflow: MULTILINE_TEXT_OVERFLOW });
+        }
       },
     ),
 
     bench('mapped transition', { beforeAll: warmParserCache }, () => {
-      transitionStyle({ transition: TRANSITION });
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = transitionStyle({ transition: TRANSITION });
+      }
     }),
   );
 });

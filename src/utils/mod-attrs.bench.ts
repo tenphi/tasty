@@ -1,5 +1,6 @@
 import { test } from 'vitest';
 
+import { BATCH, sink } from '../test/bench';
 import { modAttrs } from './mod-attrs';
 
 const stableMods = { active: true, size: 'large', disabled: false };
@@ -17,18 +18,24 @@ let index = 0;
 
 modAttrs(stableMods);
 
-test('modAttrs', async ({ bench }) => {
+test(`modAttrs, ${BATCH} operations per sample`, async ({ bench }) => {
   await bench.compare(
     bench('stable modifier map', () => {
-      modAttrs(stableMods);
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = modAttrs(stableMods);
+      }
     }),
 
     bench('equivalent modifier maps', () => {
-      modAttrs(equivalentMods[index++ % equivalentMods.length]);
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = modAttrs(equivalentMods[index++ % equivalentMods.length]);
+      }
     }),
 
     bench('varied modifier maps', () => {
-      modAttrs(variedMods[index++ % variedMods.length]);
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = modAttrs(variedMods[index++ % variedMods.length]);
+      }
     }),
   );
 });

@@ -1,5 +1,7 @@
 import { test } from 'vitest';
 
+import { BATCH, sink } from '../test/bench';
+
 import { clearParseCache, parseStateKey } from './parseStateKey';
 
 const POOL_SIZE = 6000;
@@ -25,10 +27,11 @@ const simplePool = makeSimplePool(POOL_SIZE);
 const complexPool = makeComplexPool(POOL_SIZE);
 const valuePool = makeValuePool(POOL_SIZE);
 
+const COMPLEX_KEY =
+  '@root(schema=dark) | (!@root(schema) & @media(prefers-color-scheme: dark))';
+
 parseStateKey(':hover');
-parseStateKey(
-  '@root(schema=dark) | (!@root(schema) & @media(prefers-color-scheme: dark))',
-);
+parseStateKey(COMPLEX_KEY);
 
 test('parseStateKey', async ({ bench }) => {
   await bench.compare(
@@ -44,10 +47,6 @@ test('parseStateKey', async ({ bench }) => {
         parseStateKey(simplePool[idx++ % POOL_SIZE]);
       },
     ),
-
-    bench('simple key (cached)', () => {
-      parseStateKey(':hover');
-    }),
 
     bench(
       'value modifier (cold)',
@@ -74,11 +73,19 @@ test('parseStateKey', async ({ bench }) => {
         parseStateKey(complexPool[idx++ % POOL_SIZE]);
       },
     ),
+  );
+});
+
+test(`parseStateKey (cached), ${BATCH} operations per sample`, async ({
+  bench,
+}) => {
+  await bench.compare(
+    bench('simple key (cached)', () => {
+      for (let i = 0; i < BATCH; i++) sink[i & 7] = parseStateKey(':hover');
+    }),
 
     bench('complex key (cached)', () => {
-      parseStateKey(
-        '@root(schema=dark) | (!@root(schema) & @media(prefers-color-scheme: dark))',
-      );
+      for (let i = 0; i < BATCH; i++) sink[i & 7] = parseStateKey(COMPLEX_KEY);
     }),
   );
 });

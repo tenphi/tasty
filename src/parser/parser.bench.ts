@@ -1,5 +1,6 @@
 import { test } from 'vitest';
 
+import { BATCH, sink } from '../test/bench';
 import { getGlobalParser, parseStyle } from '../utils/styles';
 
 const POOL_SIZE = 2000;
@@ -66,10 +67,6 @@ test('parseStyle', async ({ bench }) => {
       },
     ),
 
-    bench('spacing values (cached)', () => {
-      parseStyle('2x 4x');
-    }),
-
     bench(
       'color tokens (cold)',
       {
@@ -122,4 +119,12 @@ test('parseStyle', async ({ bench }) => {
       },
     ),
   );
+});
+
+test(`parseStyle (cached), ${BATCH} operations per sample`, async ({
+  bench,
+}) => {
+  await bench('spacing values (cached)', () => {
+    for (let i = 0; i < BATCH; i++) sink[i & 7] = parseStyle('2x 4x');
+  }).run();
 });

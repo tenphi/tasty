@@ -1,5 +1,7 @@
 import { test } from 'vitest';
 
+import { BATCH, sink } from '../test/bench';
+
 import { okhslToSrgb } from './color-math';
 
 const COLORS = Array.from(
@@ -10,9 +12,11 @@ const COLORS = Array.from(
 
 let index = 0;
 
-test('color math', async ({ bench }) => {
+test(`color math, ${BATCH} operations per sample`, async ({ bench }) => {
   await bench('OKHSL to sRGB', () => {
-    const [h, s, l] = COLORS[index++ & (COLORS.length - 1)];
-    okhslToSrgb(h, s, l);
+    for (let i = 0; i < BATCH; i++) {
+      const [h, s, l] = COLORS[index++ & (COLORS.length - 1)];
+      sink[i & 7] = okhslToSrgb(h, s, l);
+    }
   }).run();
 });

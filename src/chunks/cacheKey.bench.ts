@@ -1,6 +1,8 @@
 import { test } from 'vitest';
 
 import type { Styles } from '../styles/types';
+import { BATCH, sink } from '../test/bench';
+
 import { categorizeStyleKeys } from './definitions';
 import { generateChunkCacheKey } from './cacheKey';
 
@@ -77,10 +79,12 @@ for (const [chunkName, styleKeys] of warmWithStates.chunks) {
 keyAllChunks(warmMemo, true);
 keyAllChunks(warmStatesMemo, true);
 
-function keyAllChunks(entry: Entry, reusable = false) {
+function keyAllChunks(entry: Entry, reusable = false): string | undefined {
+  let key: string | undefined;
   for (const [chunkName, styleKeys] of entry.chunks) {
-    generateChunkCacheKey(entry.styles, chunkName, styleKeys, reusable);
+    key = generateChunkCacheKey(entry.styles, chunkName, styleKeys, reusable);
   }
+  return key;
 }
 
 let idx = 0;
@@ -93,26 +97,36 @@ function freshCopy(): Entry {
   };
 }
 
-test('categorizeStyleKeys', async ({ bench }) => {
+test(`categorizeStyleKeys, ${BATCH} operations per sample`, async ({
+  bench,
+}) => {
   await bench.compare(
     bench('typical component styles', () => {
-      categorizeStyleKeys(
-        pool[idx++ % POOL_SIZE].styles as Record<string, unknown>,
-      );
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = categorizeStyleKeys(
+          pool[idx++ % POOL_SIZE].styles as Record<string, unknown>,
+        );
+      }
     }),
 
     bench('component styles with local states', () => {
-      categorizeStyleKeys(
-        localStatePool[idx++ % POOL_SIZE] as Record<string, unknown>,
-      );
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = categorizeStyleKeys(
+          localStatePool[idx++ % POOL_SIZE] as Record<string, unknown>,
+        );
+      }
     }),
   );
 });
 
-test('generateChunkCacheKey', async ({ bench }) => {
+test(`generateChunkCacheKey, ${BATCH} operations per sample`, async ({
+  bench,
+}) => {
   await bench.compare(
     bench('all chunks (fresh styles object every call)', () => {
-      keyAllChunks(freshCopy());
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = keyAllChunks(freshCopy());
+      }
     }),
 
     // The shape a write-only opt-in has: an object keyed once, stored, and never
@@ -122,7 +136,9 @@ test('generateChunkCacheKey', async ({ bench }) => {
     bench(
       'all chunks (fresh styles object every call, stored but never read)',
       () => {
-        keyAllChunks(freshCopy(), true);
+        for (let i = 0; i < BATCH; i++) {
+          sink[i & 7] = keyAllChunks(freshCopy(), true);
+        }
       },
     ),
 
@@ -131,21 +147,29 @@ test('generateChunkCacheKey', async ({ bench }) => {
     // `classNameCache` in tasty.tsx is disabled on the server. Only these
     // callers opt into the memo.
     bench('all chunks (stable styles object)', () => {
-      keyAllChunks(warm);
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = keyAllChunks(warm);
+      }
     }),
 
     bench('all chunks (stable styles object, memoized)', () => {
-      keyAllChunks(warmMemo, true);
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = keyAllChunks(warmMemo, true);
+      }
     }),
 
     bench('all chunks (stable styles object with local states)', () => {
-      keyAllChunks(warmWithStates);
+      for (let i = 0; i < BATCH; i++) {
+        sink[i & 7] = keyAllChunks(warmWithStates);
+      }
     }),
 
     bench(
       'all chunks (stable styles object with local states, memoized)',
       () => {
-        keyAllChunks(warmStatesMemo, true);
+        for (let i = 0; i < BATCH; i++) {
+          sink[i & 7] = keyAllChunks(warmStatesMemo, true);
+        }
       },
     ),
   );

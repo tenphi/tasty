@@ -3,9 +3,17 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { transformAsync, version } from '@babel/core';
+import { transformAsync, transformFileAsync, version } from '@babel/core';
 
 assert.equal(version, process.env.EXPECTED_BABEL_VERSION);
+
+// Load the documented config through Babel's own discovery in the packed app.
+const stamp = await transformFileAsync('src/stamp.js');
+assert.match(stamp.code, /import ['"]\.\.\/tasty\.css['"]/);
+assert.doesNotMatch(stamp.code, /tastyStatic\(/);
+const stampCSS = readFileSync('tasty.css', 'utf8');
+assert.match(stampCSS, /\[data-pending\]\)\s*\{\s*opacity:\s*0?\.6;/);
+assert.match(stampCSS, /padding:\s*8px 16px/);
 
 const source = `
 import { tastyStatic } from '@tenphi/tasty/static';

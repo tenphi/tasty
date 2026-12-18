@@ -19,7 +19,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 
 import {
   configChanged,
@@ -31,21 +31,15 @@ import {
   renderCss,
 } from '../bin/render.mjs';
 
-import type * as Core from './core';
+import { agentExamples } from '../scripts/agent-examples.mjs';
+
+import { freshTasty } from './test/fresh-tasty';
 import { DEFAULT_PROPERTIES } from './properties/defaults';
 
 const ROOT = join(__dirname, '..');
 const HARNESS = join(ROOT, 'harness');
 const TASTY_BIN = join(ROOT, 'bin/tasty.mjs');
 const DOCS = join(ROOT, 'docs');
-
-/** A fresh copy of Tasty for every test, so configure() starts unlocked. */
-async function freshTasty(): Promise<typeof Core> {
-  vi.resetModules();
-  const t = await import('./core');
-  t.resetConfig();
-  return t;
-}
 
 describe('tasty:styles rendering', () => {
   it('renders through computeStyles, with the configured units and recipes', async () => {
@@ -290,6 +284,10 @@ describe('tasty:styles CSS formatting', () => {
 });
 
 describe('harness files', () => {
+  const pages = readdirSync(DOCS, { recursive: true })
+    .filter((name) => name.endsWith('.md'))
+    .map((name) => name.split(sep).join('/'));
+
   const plugin = JSON.parse(
     readFileSync(join(HARNESS, 'plugin.json'), 'utf8'),
   ) as {
@@ -341,6 +339,9 @@ describe('harness files', () => {
       'utf8',
     );
     expect(Buffer.byteLength(rule)).toBeLessThanOrEqual(640);
+    // Consumers patch these sections by heading.
+    expect(rule).toMatch(/^## Writing styles$/m);
+    expect(rule).toMatch(/^## Checking styles$/m);
   });
 
   it('keeps the style rules for agents short: details belong in the reference pages', () => {
@@ -352,16 +353,18 @@ describe('harness files', () => {
   it('links from every docs page only to pages and headings that exist', () => {
     const broken: string[] = [];
 
-    for (const page of readdirSync(DOCS).filter((f) => f.endsWith('.md'))) {
+    for (const page of ['llms.txt', ...pages]) {
       const text = withoutCode(readFileSync(join(DOCS, page), 'utf8'));
 
       for (const [, link] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
         if (/^[a-z]+:/.test(link)) continue;
 
         const [path, hash] = link.split('#');
-        const target = path ? join(DOCS, path) : join(DOCS, page);
+        const target = path
+          ? join(DOCS, dirname(page), path)
+          : join(DOCS, page);
 
-        if (!target.endsWith('.md')) continue;
+        if (!target.endsWith('.md') && !target.endsWith('llms.txt')) continue;
         if (!existsSync(target)) {
           broken.push(`${page} → ${link}`);
         } else if (hash && !headingIds(target).has(hash)) {
@@ -373,17 +376,16 @@ describe('harness files', () => {
     expect(broken).toEqual([]);
   });
 
-  it('links only to docs pages that exist', () => {
+  it('keeps the task index local with one link per guide', () => {
     const index = readFileSync(join(DOCS, 'llms.txt'), 'utf8');
     const links = [...index.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]);
 
-    expect(links.length).toBeGreaterThan(0);
-    for (const link of links) {
-      expect(existsSync(join(DOCS, link)), link).toBe(true);
-    }
+    expect(links.sort()).toEqual(
+      pages.filter((page) => page.startsWith('agent/')).sort(),
+    );
   });
 
-  it('lists every consumer page, so a new page is not left out by accident', () => {
+  it('lists all the longer consumer pages in the reference catalog', () => {
     // Internals and positioning pages that agents in an app do not need.
     const notListed = new Set([
       'README.md',
@@ -393,20 +395,126 @@ describe('harness files', () => {
       'pipeline.md',
       'runtime-benchmarks.md',
     ]);
-    const index = readFileSync(join(DOCS, 'llms.txt'), 'utf8');
-    const pages = readdirSync(DOCS).filter((name) => name.endsWith('.md'));
+    const reference = readFileSync(join(DOCS, 'agent/reference.md'), 'utf8');
 
     for (const page of pages) {
+      if (page.startsWith('agent/')) continue;
       if (notListed.has(page)) {
-        expect(index, page).not.toContain(`(${page})`);
+        expect(reference, page).not.toContain(`(../${page})`);
       } else {
-        expect(index, page).toContain(`(${page})`);
+        expect(reference, page).toContain(`(../${page})`);
       }
     }
   });
 });
 
 const BUILD = join(ROOT, 'dist/core/index.js');
+
+describe.runIf(existsSync(BUILD))('installed agent examples', () => {
+  let app: string;
+  const examples = (page: string): string[] => agentExamples(ROOT, page);
+  const run = (...args: string[]) =>
+    execFileSync(process.execPath, [TASTY_BIN, ...args], {
+      cwd: app,
+      encoding: 'utf8',
+      env: { ...process.env, HARNESSPM_PROJECT_DIR: app },
+    });
+
+  beforeEach(() => {
+    app = mkdtempSync(join(tmpdir(), 'tasty-docs-'));
+    writeFileSync(
+      join(app, 'package.json'),
+      '{"private":true,"type":"module"}',
+    );
+    mkdirSync(join(app, 'node_modules/@tenphi'), { recursive: true });
+    symlinkSync(ROOT, join(app, 'node_modules/@tenphi/tasty'), 'junction');
+  });
+  afterEach(() => rmSync(app, { recursive: true, force: true }));
+
+  it('builds the standalone stylesheet', () => {
+    const [script] = examples('node.md');
+    writeFileSync(join(app, 'build-css.mjs'), script);
+    execFileSync(process.execPath, ['build-css.mjs'], { cwd: app });
+
+    const css = readFileSync(join(app, 'receipt.css'), 'utf8');
+    expect(css).toContain('@property');
+    expect(css).toContain(':root { --accent-color:');
+    expect(css).toContain('.receipt {');
+    expect(css).toContain('padding: 16px');
+    expect(css).toMatch(
+      /\.receipt:where\(\[data-pending\]\)\s*\{[^}]*opacity: 0?\.6/,
+    );
+    expect(css).toContain('border: 1px solid var(--accent-color)');
+    expect(css).toContain('border-radius: 6px');
+  });
+
+  it('loads the React setup from the app and the CLI', () => {
+    const [setup, component, config] = examples('setup.md');
+    mkdirSync(join(app, 'src'));
+    writeFileSync(join(app, 'src/tasty-setup.mjs'), setup);
+    writeFileSync(join(app, 'src/Receipt.mjs'), component);
+    writeFileSync(join(app, 'tasty.config.mjs'), config);
+
+    execFileSync(process.execPath, ['src/Receipt.mjs'], { cwd: app });
+    expect(run('config-sync')).toContain('tokens: in sync');
+  });
+
+  it('keeps the shared design system in sync and resolves its names', () => {
+    const [setup, config] = examples('system.md');
+    mkdirSync(join(app, 'src'));
+    writeFileSync(join(app, 'src/tasty-setup.mjs'), setup);
+    writeFileSync(join(app, 'tasty.config.mjs'), config);
+
+    const report = run('config-sync');
+    for (const list of ['tokens', 'presets', 'recipes', 'states']) {
+      expect(report).toContain(`${list}: in sync`);
+    }
+
+    // Only pass the JSON argument from the guide, never execute a shell fence.
+    const [command] = agentExamples(ROOT, 'system.md', ['sh']);
+    const styles = command.match(/^pnpm exec tasty styles '(.+)'$/m)?.[1];
+    if (!styles) throw new Error('Missing styles example in system.md');
+    const { css, warnings } = JSON.parse(run('styles', styles, '--json'));
+    expect(warnings).toEqual([]);
+    expect(css).toContain('var(--accent-color)');
+    expect(css).toContain('padding: var(--inset)');
+    expect(css).toContain('var(--price-font-size');
+    expect(css).toContain('@container (width >= 640px)');
+  });
+
+  it('changes only the inherited hover value', () => {
+    const input =
+      examples('override.md').join('\n') +
+      `
+      import { createElement } from 'react';
+      import { renderToString } from 'react-dom/server';
+      import { createServerStyleCollector, runWithCollector } from '@tenphi/tasty/ssr';
+
+      for (const component of [Field, OrderField]) {
+        const collector = createServerStyleCollector();
+        runWithCollector(collector, () => renderToString(createElement(component)));
+        console.log(JSON.stringify(collector.getCSS()));
+      }
+    `;
+    const output = execFileSync(process.execPath, ['--input-type=module'], {
+      input,
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+
+    const [base, order] = output
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as string);
+    expect(base).toContain('var(--ink-color) 8%');
+    expect(order).toContain('var(--blue-color) 12%');
+    // Compare selectors and declarations, ignoring the generated class names.
+    const normalize = (css: string) => css.replace(/\.t\w+/g, '.field');
+    expect(normalize(order)).toBe(
+      normalize(base).replace('var(--ink-color) 8%', 'var(--blue-color) 12%'),
+    );
+  });
+});
 
 describe('tasty command line', () => {
   // Run as a person runs it: without harnesspm's environment.

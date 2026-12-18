@@ -1,0 +1,19 @@
+# Deliver React styles in Astro
+
+Merge the integration once into `astro.config.mjs`. Keep the existing React renderer. Remove duplicate manual Tasty middleware when switching to the integration.
+
+```js
+import { defineConfig } from 'astro/config';
+import react from '@astrojs/react';
+import { tastyIntegration } from '@tenphi/tasty/ssr/astro';
+
+export default defineConfig({
+  integrations: [react(), tastyIntegration()],
+});
+```
+
+- **React islands** — Keep the defaults for `client:*` hydration. Middleware collects server CSS across trees. The integration registers rendered classes before hydration. Load the same token setup in the server and island modules.
+- **No hydration** — Use `tastyIntegration({ islands: false })` to omit class transfer and the Tasty client script.
+- **Prerendered production pages** — Add `css: { mode: 'extract' }` to the integration options for shared and page stylesheets on Astro 5+. Use root-relative or absolute asset URLs. Shared rules load first. On-demand routes still use inline CSS. [Extraction constraints](../ssr.md#build-wide-css-extraction)
+
+Build and serve the output. With JavaScript off check the first paint and the head for `data-tasty-ssr` or loaded CSS links. With islands enabled check an interaction after hydration. For static-only pages check that Tasty emits no class-transfer script. [Manual middleware](../ssr.md#astro) · [CSP](csp.md)

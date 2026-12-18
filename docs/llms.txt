@@ -1,41 +1,49 @@
-# Tasty
+# @tenphi/tasty 3
 
-> Docs for `@tenphi/tasty`, the version installed in this project. Read the style rules for AI agents before you write or review styles.
+For components read [style rules](agent/style.md). Choose one task. Follow links if blocked.
 
-The Reference pages are long. Don't read one whole: list its headings (`grep -n '^#' dsl.md`) and read only the section you need, to the next heading. A link such as `styles.md#radius` points at one section: read that one.
+## Style
 
-## Start here
+- [Values and units](agent/values.md)
+- [Combine states](agent/logic.md)
+- [Inherited overrides](agent/override.md)
+- [Native, UniAria, React Aria](agent/states.md)
+- [Typography](agent/text.md)
+- [Responsive layout](agent/responsive.md)
+- [CSS fallbacks](agent/enhance.md)
+- [Reduced motion](agent/motion.md)
+- [Keyframes](agent/keyframes.md)
 
-- [Tasty Style Rules for AI Agents](ai-agents.md): the rules for correct styles, one line each, with links to the details. Read it before you write or review styles.
-- [Getting Started](getting-started.md): installation, a first component, configuration, the ESLint plugin, and choosing a rendering mode.
+## Compose
 
-## Tasks
+- [Props and variants](agent/props.md)
+- [Parts and portals](agent/parts.md)
+- [Tokens & themes](agent/tokens.md)
+- [Design systems](agent/system.md)
+- [Global selectors](agent/globals.md)
+- [Plugins](agent/plugin.md)
+- [Types](agent/types.md)
 
-- [Components with Parts](component-parts.md): which parts are sub-elements and which are their own components, `*Styles` props, `mods` for the root's states, portals, restyling with `tasty(Component, …)`.
-- [Interactive States](interactive-states.md): hover, press, focus, selection, invalid, disabled and size; React Aria's `data-*` states; the order of states; `@own()` and `@parent()`.
-- [Motion](motion.md): transitions with semantic names and duration tokens, keyframes, entering and leaving (`@starting`, React Aria overlays), reduced motion.
-- [Typography](typography.md): presets and their modifiers, `font`, and defining presets in the config.
+## Set up
 
-## Guides
+- [Installation](agent/setup.md)
+- [harnesspm](agent/tools.md)
+- [Runtime classes](agent/runtime.md)
+- [Shadow roots](agent/roots.md)
+- [Node CSS without React](agent/node.md)
+- [Static extraction](agent/static.md)
+- [React SSR](agent/server.md)
+- [Next.js](agent/next.md)
+- [Astro](agent/astro.md)
+- [Vite](agent/vite.md)
+- [Migrate from v2](agent/upgrade.md)
 
-- [Methodology](methodology.md): root and sub-elements, `styleProps` as the public API, `tokens`, `styles` vs `style`, wrapping and extending, anti-patterns.
-- [Building a Design System](design-system.md): token vocabularies, state aliases, recipes, layout primitives, compound components, override contracts.
+## Diagnose
 
-## Reference
+- [Lint errors](agent/lint.md)
+- [Config drift](agent/check.md)
+- [Rendered CSS](agent/debug.md)
+- [CSP nonces](agent/csp.md)
+- [Hydration](agent/hydrate.md)
 
-- [Style DSL Reference](dsl.md): state maps and state keys, color tokens, units, replace tokens, recipes, advanced states (`@media`, `@parent`, `@root`, `:has`), keyframes, `@property`, `@font-face`, `@function`.
-- [Style Properties Reference](styles.md): every Tasty style property (`fill`, `padding`, `border`, `radius`, `flow`, `preset`, …) and its syntax.
-- [React API](react-api.md): `tasty()`, extending, `styleProps`, `modProps`, `tokenProps`, variants, sub-elements, `useStyles` and the other style functions.
-- [Configuration](configuration.md): `configure()`: state aliases, units, tokens, replace tokens, recipes, presets, handlers, plugins; `inspectConfig()`; `tasty.config.ts` and its `setup` field.
-- [Plugins & Extension Points](plugins.md): choosing between functions, units, states, handlers, prop handlers, recipes and base style props.
-
-## Rendering modes
-
-- [Build-Time Extraction (`tastyStatic`)](tasty-static.md): writing static styles: `StaticStyle`, extending a base (also from another file), global selectors, states, limitations.
-- [Setting Up Build-Time Extraction](tasty-static-setup.md): installing and configuring the Babel plugin, the build config, Vite, Next.js and Turbopack, inject mode, the programmatic API (`@tenphi/tasty/zero`). Read it only to set up or change the build.
-- [Server-Side Rendering (SSR)](ssr.md): the style collector, hydration, Next.js App Router and Astro.
-
-## Help
-
-- [Tasty Debug Utilities](debug.md): `tastyDebug` in the browser console: the CSS on the page, cache metrics, chunks.
-- [Migration Guide: v2 → v3](migration-v3.md): every breaking change from v2, with a search-and-replace cheat sheet.
+[Full reference](agent/reference.md)

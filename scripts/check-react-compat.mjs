@@ -17,6 +17,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { agentExamples } from './agent-examples.mjs';
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'tasty-react-compat-'));
 // Packing uses repository tooling; consumer checks may use an older Node binary.
@@ -79,6 +81,48 @@ try {
       throw new Error(`tasty styles printed unexpected CSS:\n${css}`);
     }
 
+    // Compile the actual guides against this consumer's declarations. The two
+    // alternatives in states.md use optional libraries outside this matrix.
+    const pkg = join(cwd, 'node_modules/@tenphi/tasty');
+    const guideFiles = [];
+    function addGuide(file, source) {
+      if (!source) throw new Error(`Missing guide example for ${file}`);
+      writeFileSync(join(cwd, file), source);
+      guideFiles.push(file);
+    }
+
+    for (const page of [
+      'override',
+      'logic',
+      'values',
+      'text',
+      'parts',
+      'props',
+      'tokens',
+      'responsive',
+      'enhance',
+      'motion',
+      'keyframes',
+      'globals',
+      'roots',
+      'csp',
+      'types',
+      'plugin',
+      'debug',
+      'runtime',
+    ]) {
+      const blocks = agentExamples(pkg, `${page}.md`, ['ts', 'tsx']);
+      addGuide(`guide-${page}.tsx`, blocks.join('\n'));
+    }
+    const [setup, receipt] = agentExamples(pkg, 'setup.md');
+    addGuide('tasty-setup.mts', setup);
+    addGuide('Receipt.tsx', receipt);
+    const [server, client] = agentExamples(pkg, 'server.md');
+    addGuide('server.tsx', server);
+    addGuide('client.tsx', client);
+    addGuide('system.ts', agentExamples(pkg, 'system.md')[0]);
+    addGuide('build-css.mts', agentExamples(pkg, 'node.md')[0]);
+
     console.log(
       `Checking packed declarations with React types ${typesVersion}`,
     );
@@ -100,6 +144,7 @@ try {
         '--jsx',
         'react-jsx',
         'types.tsx',
+        ...guideFiles,
       ],
       { cwd, stdio: 'inherit' },
     );

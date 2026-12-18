@@ -12,6 +12,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { agentExamples } from './agent-examples.mjs';
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'tasty-babel-compat-'));
 
@@ -71,6 +73,14 @@ try {
       ],
       { cwd, stdio: 'pipe', timeout: 120_000 },
     );
+
+    const [config, source] = agentExamples(
+      join(cwd, 'node_modules/@tenphi/tasty'),
+      'static.md',
+    );
+    writeFileSync(join(cwd, 'babel.config.cjs'), config);
+    mkdirSync(join(cwd, 'src'));
+    writeFileSync(join(cwd, 'src/stamp.js'), source);
 
     console.log(`Checking packed declarations with Babel ${core} types`);
     execFileSync(

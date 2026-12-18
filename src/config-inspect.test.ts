@@ -1,12 +1,4 @@
-import type * as Core from './core';
-
-/** A fresh copy of Tasty for every test, so configure() starts unlocked. */
-async function freshTasty(): Promise<typeof Core> {
-  vi.resetModules();
-  const t = await import('./core');
-  t.resetConfig();
-  return t;
-}
+import { freshTasty } from './test/fresh-tasty';
 
 describe('inspectConfig', () => {
   it('reports the defaults before configure()', async () => {

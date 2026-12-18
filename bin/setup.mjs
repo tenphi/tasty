@@ -18,6 +18,7 @@ import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inspect } from './inspect.mjs';
+import { canImportReact, loadWithoutReact } from './optional-react.mjs';
 import { configChanged, configFingerprint } from './render.mjs';
 import { loadJiti } from './tasty-config.mjs';
 
@@ -45,12 +46,31 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
     if (copies.has(root)) return copies.get(root);
     const build = join(root, 'dist/core/index.js');
     if (!existsSync(build)) return undefined;
-    const core = await import(pathToFileURL(build).href);
+    const version = JSON.parse(
+      readFileSync(join(root, 'package.json'), 'utf8'),
+    ).version;
+    // A project that only uses the build-time API has no React to give.
+    const reactless = !canImportReact(build);
+    if (reactless && !loadWithoutReact(build)) {
+      throw new SetupError(
+        `@tenphi/tasty ${version} (${show(root)}) needs react, which is not installed, to load on Node ${process.versions.node}. Use Node 20.6 or later, or install react.`,
+      );
+    }
+    let core;
+    try {
+      core = await import(pathToFileURL(build).href);
+    } catch (error) {
+      if (!reactless) throw error;
+      // A version whose core reads more of React than `React.cache`.
+      throw new SetupError(
+        `@tenphi/tasty ${version} (${show(root)}) cannot load without react, which is not installed: ${error instanceof Error ? error.message : error}. Install react.`,
+        { cause: error },
+      );
+    }
     if (typeof core.computeStyles !== 'function') return undefined;
     const copy = {
       root,
-      version: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
-        .version,
+      version,
       t: core,
       // The config before any setup module ran: Tasty's built-ins.
       defaults: inspect(core),
@@ -244,6 +264,15 @@ function importHint(file, error, jiti) {
   const code = error && typeof error === 'object' ? error.code : undefined;
   const notFound =
     code === 'ERR_MODULE_NOT_FOUND' || code === 'MODULE_NOT_FOUND';
+  if (
+    notFound &&
+    /Cannot find (?:package|module) 'react(?:\/[^']*)?'/.test(message)
+  ) {
+    // From @tenphi/tasty's own files: the setup imports its React API.
+    return /[\\/]@tenphi[\\/]tasty[\\/]/.test(message)
+      ? `${message}. It imports @tenphi/tasty, whose components need react, which is not installed. Import configure() from @tenphi/tasty/core instead, or install react.`
+      : `${message}. It needs react, which is not installed. Pass a module that only configures Tasty, or install react.`;
+  }
   if (jiti) {
     return notFound
       ? `${message}. Imports resolve as in Node, with or without extensions, but path aliases from tsconfig or the bundler config do not: import such files with a relative path.`

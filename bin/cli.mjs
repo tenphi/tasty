@@ -53,6 +53,11 @@ export function messageOf(error) {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** The stack of anything thrown, for errors no message explains. */
+export function stackOf(error) {
+  return (error instanceof Error && error.stack) || messageOf(error);
+}
+
 /**
  * Splits `argv` into options and positional arguments. `--setup` repeats,
  * `flags` take no value, `strings` take one. `-` is positional: stdin.
@@ -153,7 +158,8 @@ export async function loadProject(setup) {
     loaded = await session.load(setup);
   } catch (error) {
     if (error instanceof SetupError) fail(error.message);
-    throw error;
+    // Exit with 2, not Node's 1: config-sync reports drift with 1.
+    fail(`cannot load the project: ${stackOf(error)}`);
   } finally {
     console.log = log;
   }

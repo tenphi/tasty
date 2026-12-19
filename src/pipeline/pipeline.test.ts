@@ -2647,6 +2647,34 @@ describe('renderStyles integration', () => {
         ]);
       });
 
+      it('keeps the floor under a state with no value of a toggle', () => {
+        // The floor cannot be turned off: `shown: false` is how to show it.
+        expect(
+          render({ display: 'grid', hide: { _: true, shown: null } }),
+        ).toEqual(['.t { display: none; }']);
+        expect(
+          render({ display: 'grid', hide: { _: true, shown: false } }),
+        ).toEqual([
+          '.t { display: none; }',
+          '.t:where([data-shown]) { display: grid; }',
+        ]);
+      });
+
+      it('renders the other styles under a floor with no value', () => {
+        expect(
+          render({ display: 'grid', hide: { _: null, compact: true } }),
+        ).toEqual([
+          '.t { display: grid; }',
+          '.t:where([data-compact]) { display: none; }',
+        ]);
+        expect(
+          render({ minWidth: { _: undefined, a: '30px' }, maxWidth: '20px' }),
+        ).toEqual([
+          '.t { width: auto; min-width: initial; max-width: 20px; }',
+          '.t:where([data-a]) { width: auto; min-width: 30px; max-width: 20px; }',
+        ]);
+      });
+
       it('keeps a floor’s place among the rules of other handlers', () => {
         // The floor on the longhand comes after the shorthand of another
         // handler, as they are written, and so stays over it.

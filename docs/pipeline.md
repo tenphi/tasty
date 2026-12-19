@@ -430,7 +430,7 @@ The entries of a map without a `''` default (and without a `_` floor) do not cov
 
 So when a handler has several styles set, `addUnsetRemainder` (`exclusive.ts`) gives such a map one more entry before Stage 2a: an implicit default marked `unset`, at priority 0. Stages 2b–3 turn it into the negation of the map's states, and drop it when those states already cover everything. In its combinations the style is absent from the snapshot, as when it is not set at all, and a combination where every style is unset is skipped.
 
-A state with no value (`null`) under a `_` floor is skipped the same way: `{ minWidth: { _: '20px', wide: null } }` leaves `wide` to the floor, whose own combination already covers it. Without the skip, the handler would get the style unset there and could write a reset over the floor.
+A state with no value (`null`) under a `_` floor that has a value is skipped the same way: `{ minWidth: { _: '20px', wide: null } }` leaves `wide` to the floor, whose own combination already covers it. Without the skip, the handler would get the style unset there and could write a reset over the floor.
 
 ```typescript
 // { display: 'grid', hide: { compact: true } }

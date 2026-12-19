@@ -1201,11 +1201,11 @@ function computeStateCombinations(
   // Cartesian product of all combinations
   const combinations = cartesianProduct(entriesPerStyle);
 
-  // Styles with a `_` floor.
+  // Styles with a `_` floor that has a value.
   const floored = new Set<string>();
   for (const entries of entriesPerStyle) {
     for (const entry of entries) {
-      if (entry.floor) floored.add(entry.styleKey);
+      if (entry.floor && entry.value != null) floored.add(entry.styleKey);
     }
   }
 

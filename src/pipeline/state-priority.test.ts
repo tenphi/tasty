@@ -831,6 +831,11 @@ describe('state map priority (checked against the browser cascade)', () => {
         { '': '1', alpha: '2' },
       ],
       [
+        'a state with no value over a floor, beside a plain value',
+        { _: '2', alpha: null },
+        '1',
+      ],
+      [
         'a state with no value over a floor, beside a map without a default',
         { _: '2', alpha: null, 'alpha & beta': '3' },
         { beta: '1', gamma: '3' },

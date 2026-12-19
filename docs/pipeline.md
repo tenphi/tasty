@@ -417,6 +417,21 @@ When every input is a direct value rather than a state map, the pipeline skips s
    - Skip if simplified to `FALSE`
    - Record the values for each style
 
+### Unset States
+
+The entries of a map without a `''` default (and without a `_` floor) do not cover every state. A product of such entries alone would call the handler only inside the map's states, and the handler's other styles would not render outside them: `{ display: 'grid', hide: { compact: true } }` would lose `display: grid` without `compact`.
+
+So when a handler has several styles set, `addUnsetRemainder` (`exclusive.ts`) gives such a map one more entry before Stage 2a: an implicit lowest-priority default marked `unset`. Stages 2b–3 turn it into the negation of the map's states, and drop it when those states already cover everything. In its combinations the style is absent from the snapshot, as when it is not set at all, and a combination where every style is unset is skipped.
+
+```typescript
+// { display: 'grid', hide: { compact: true } }
+// display: [{ value: 'grid', condition: TRUE }]
+// hide:    [{ value: true, condition: compact }, { unset, condition: !compact }]
+//
+// compact:  { display: 'grid', hide: true }  → display: none
+// !compact: { display: 'grid' }              → display: grid
+```
+
 ### Why
 
 Style handlers often depend on multiple style properties (e.g., `padding` might look at both `padding` and `gap`). By computing all valid combinations, we can call the handler once per unique state and get the correct CSS output.
@@ -762,7 +777,7 @@ Cache keys must respect key order where it carries meaning. A state map resolves
 
 Every stage above is an optimization that must leave one thing unchanged: in any state, the value that applies is the value of the last authored key whose condition holds. `src/test/state-oracle.ts` states that rule directly, with none of the pipeline's machinery, and two suites compare the pipeline against it:
 
-- `src/pipeline/exclusive.test.ts` (Node) evaluates the conditions after each of Stages 0–3 on thousands of generated maps, and names the stage that disagrees.
-- `src/pipeline/state-priority.test.ts` (browser) renders hand-written, permuted, and generated maps to CSS, applies every combination of states (modifiers, value modifiers, `:has()`, `@root`, `@parent`, `@own`, media, supports), and compares what the browser computes against the oracle. It also checks that rules stay mutually exclusive, which a correct computed value alone can hide. It runs through the pipeline, the runtime injector, and the SSR collector, with all maps mounted at once so a cache-key collision shows up.
+- `src/pipeline/exclusive.test.ts` (Node) evaluates the conditions after each of Stages 0–3 on thousands of generated maps, and names the stage that disagrees. It also checks that the `unset` entry of a map without a default applies exactly where no key holds.
+- `src/pipeline/state-priority.test.ts` (browser) renders hand-written, permuted, and generated maps to CSS, applies every combination of states (modifiers, value modifiers, `:has()`, `@root`, `@parent`, `@own`, media, supports), and compares what the browser computes against the oracle. It also checks that rules stay mutually exclusive, which a correct computed value alone can hide. It runs through the pipeline, the runtime injector, and the SSR collector, with all maps mounted at once so a cache-key collision shows up. It also renders two maps on styles one handler reads (`minWidth` and `maxWidth`) and checks that each resolves by its own map, whatever the other one is.
 
 A change to any stage should keep both green. When a generated map fails, the message includes the map, the failing states, and the CSS; the map is usually worth adding to the hand-written cases once it is reduced.

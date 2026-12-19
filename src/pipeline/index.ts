@@ -51,6 +51,7 @@ import type { ConditionNode } from './conditions';
 import { and, or, trueCondition } from './conditions';
 import type { ExclusiveStyleEntry } from './exclusive';
 import {
+  addUnsetRemainder,
   buildExclusiveConditions,
   expandExclusiveOrs,
   expandOrConditions,
@@ -378,6 +379,10 @@ function processHandlerQueue(
  * Stages 0–3 for a single handler: take the handler's looked-up style names,
  * resolve each style's value map into a list of mutually-exclusive entries.
  * Simple non-mapping values produce a single TRUE-conditioned entry.
+ *
+ * When the handler has several styles set, a map without a `''` default also
+ * gets an `unset` entry for the states it leaves out, so the other styles
+ * render there too (see `addUnsetRemainder`).
  */
 function buildExclusivesForHandler(
   lookupStyles: readonly string[],
@@ -386,6 +391,13 @@ function buildExclusivesForHandler(
   target: PseudoElementTarget,
 ): Map<string, ExclusiveStyleEntry[]> {
   const exclusiveByStyle = new Map<string, ExclusiveStyleEntry[]>();
+
+  // With one style set there is nothing else to render outside its states.
+  let setStyles = 0;
+  for (const styleName of lookupStyles) {
+    if (styleMap[styleName] !== undefined) setStyles++;
+  }
+  const coverUnsetStates = setStyles > 1;
 
   for (const styleName of lookupStyles) {
     const value = styleMap[styleName];
@@ -418,9 +430,15 @@ function buildExclusivesForHandler(
       // cascade is preserved.
       const merged = mergeEntriesByValue(parsed);
 
+      // A map without a default leaves states unset. Give them an entry, so
+      // the handler's other styles render there too.
+      const covering = coverUnsetStates
+        ? addUnsetRemainder(merged, styleName)
+        : merged;
+
       // Stage 2a: Expand user OR conditions into exclusive branches
       // (`A | B | C` becomes `A`, `B & !A`, `C & !A & !B`).
-      const expanded = expandOrConditions(merged);
+      const expanded = expandOrConditions(covering);
 
       // Stage 2b: Build exclusive conditions across all entries.
       const exclusive = buildExclusiveConditions(expanded);
@@ -1153,14 +1171,21 @@ function computeStateCombinations(
     // Skip impossible combinations
     if (simplified.kind === 'false') continue;
 
-    // Build values map
+    // Build values map. A style whose entry is `unset` stays absent from it.
     const values: Record<string, StyleValue> = {};
+    let hasValue = false;
     // Cascade order = highest source priority among the contributing entries.
     let order = 0;
     for (const entry of combo) {
+      if (entry.unset) continue;
       values[entry.styleKey] = entry.value;
+      hasValue = true;
       if (entry.priority > order) order = entry.priority;
     }
+
+    // Every style is unset here: the same as a handler with no styles set,
+    // which never runs.
+    if (!hasValue) continue;
 
     snapshots.push({
       condition: simplified,

@@ -2478,6 +2478,190 @@ describe('renderStyles integration', () => {
     expect(renderStyles({ display: { '': null } }, '.test')).toEqual([]);
   });
 
+  describe('a map without a default beside other styles of its handler', () => {
+    it('keeps a plain value outside the map’s states', () => {
+      expect(
+        renderStyles({ display: 'grid', hide: { '!:defined': true } }, '.test'),
+      ).toEqual([
+        {
+          selector: '.test:where(:not(:defined))',
+          declarations: 'display: none;',
+        },
+        { selector: '.test:where(:defined)', declarations: 'display: grid;' },
+      ]);
+    });
+
+    it('renders the same rules as an explicit empty default', () => {
+      const byDeclarations = (a: StyleResult, b: StyleResult) =>
+        a.declarations.localeCompare(b.declarations);
+
+      expect(
+        renderStyles(
+          { display: 'grid', hide: { compact: true } },
+          '.test',
+        ).sort(byDeclarations),
+      ).toEqual(
+        renderStyles(
+          { display: 'grid', hide: { '': false, compact: true } },
+          '.test',
+        ).sort(byDeclarations),
+      );
+    });
+
+    it('keeps a plain value of another multi-name handler', () => {
+      expect(
+        renderStyles(
+          { textOverflow: 'ellipsis', whiteSpace: { compact: 'nowrap' } },
+          '.test',
+        ),
+      ).toEqual([
+        {
+          selector: '.test',
+          declarations:
+            'text-overflow: ellipsis; white-space: nowrap; overflow: hidden;',
+        },
+      ]);
+    });
+
+    it('renders each of two maps outside the other’s states', () => {
+      expect(
+        renderStyles(
+          { display: { wide: 'grid' }, hide: { compact: true } },
+          '.test',
+        ),
+      ).toEqual([
+        {
+          selector: '.test:where([data-compact])',
+          declarations: 'display: none;',
+        },
+        {
+          selector: '.test:where([data-wide]:not([data-compact]))',
+          declarations: 'display: grid;',
+        },
+      ]);
+    });
+
+    it('covers the rest of a compound at-rule state', () => {
+      expect(
+        renderStyles(
+          {
+            display: 'grid',
+            hide: { '@supports(display: grid) & :has(> a)': true },
+          },
+          '.test',
+        ),
+      ).toEqual([
+        {
+          selector: '.test:where(:has(> a))',
+          declarations: 'display: none;',
+          atRules: ['@supports (display: grid)'],
+        },
+        {
+          selector: '.test',
+          declarations: 'display: grid;',
+          atRules: ['@supports (not (display: grid))'],
+        },
+        {
+          selector: '.test:where(:not(:has(> a)))',
+          declarations: 'display: grid;',
+          atRules: ['@supports (display: grid)'],
+        },
+      ]);
+    });
+
+    it('adds no rule where the map’s states already cover everything', () => {
+      expect(
+        renderStyles(
+          { display: 'grid', hide: { compact: true, '!compact': false } },
+          '.test',
+        ),
+      ).toEqual([
+        {
+          selector: '.test:where([data-compact])',
+          declarations: 'display: none;',
+        },
+        {
+          selector: '.test:where(:not([data-compact]))',
+          declarations: 'display: grid;',
+        },
+      ]);
+    });
+
+    it('leaves a `_` floor as the only base', () => {
+      expect(
+        renderStyles(
+          { display: { _: 'block', wide: 'grid' }, hide: { compact: true } },
+          '.test',
+        ),
+      ).toEqual([
+        {
+          selector: '.test:where([data-compact])',
+          declarations: 'display: none;',
+        },
+        {
+          selector: '.test:where(:not([data-compact]))',
+          declarations: 'display: block;',
+        },
+        {
+          selector: '.test:where([data-wide]:not([data-compact]))',
+          declarations: 'display: grid;',
+        },
+      ]);
+    });
+
+    describe('what the handler receives', () => {
+      let seen: Record<string, unknown>[];
+
+      beforeEach(() => {
+        seen = [];
+        configure({
+          handlers: {
+            probe: [
+              ['probe', 'probeExtra'],
+              (props: Record<string, unknown>) => {
+                seen.push(props);
+                return { '--probe': String(props.probe) };
+              },
+            ],
+          },
+        });
+      });
+
+      afterEach(() => {
+        resetConfig();
+      });
+
+      it('has the map’s style absent outside its states', () => {
+        renderStyles({ probe: 'a', probeExtra: { compact: 'b' } }, '.test');
+
+        expect(seen).toEqual([{ probe: 'a', probeExtra: 'b' }, { probe: 'a' }]);
+        expect(Object.keys(seen[1])).toEqual(['probe']);
+      });
+
+      it('is not called where all of its styles are unset', () => {
+        renderStyles(
+          { probe: { wide: 'a' }, probeExtra: { compact: 'b' } },
+          '.test',
+        );
+
+        expect(seen).toEqual([
+          { probe: 'a', probeExtra: 'b' },
+          { probe: 'a' },
+          { probeExtra: 'b' },
+        ]);
+      });
+    });
+
+    it('renders a single map as before', () => {
+      expect(renderStyles({ hide: { compact: true } }, '.test')).toEqual([
+        {
+          selector: '.test:where([data-compact])',
+          declarations: 'display: none;',
+        },
+      ]);
+    });
+  });
+
   it('falls back to block gaps for a null display default', () => {
     expect(
       renderStyles(

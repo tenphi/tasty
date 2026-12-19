@@ -67,7 +67,7 @@ export function Workflows() {
         <Agent>
           <Subheading>For your agent</Subheading>
           <Copy>
-            Tasty ships an <Link href="/docs/ai-agents">agent brief</Link> and
+            Tasty ships an <Link href="/docs/agents">agent brief</Link> and
             tools to read your project’s config, preview generated CSS and check
             that your lint rules match.
           </Copy>
@@ -164,9 +164,7 @@ export function Shipping() {
             </Link>{' '}
             extracts CSS as you build.
           </Copy>
-          <More href="/docs/tasty-static-setup#programmatic-api">
-            Generate CSS at build time ↗
-          </More>
+          <More href="/docs/node">Generate CSS at build time ↗</More>
         </Details>
         <Details>
           <Summary>React in the browser</Summary>
@@ -183,7 +181,7 @@ export function Shipping() {
             Stream styles with your HTML in Next.js or Astro. Components that
             render only on the server can ship without a client styling runtime.
           </Copy>
-          <More href="/docs/ssr">Read the SSR guide ↗</More>
+          <More href="/docs/server">Read the SSR guide ↗</More>
         </Details>
       </div>
     </Production>

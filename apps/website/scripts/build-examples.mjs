@@ -26,6 +26,7 @@ const iconsCode = readFileSync(ICONS_FILE, 'utf-8');
 // Slugs are public share links. Keep lesson names and learning order independent.
 const lessons = [
   ['button', 'Stamp club', 'State maps', 'useButton'],
+  ['last-scoop', 'The last scoop', 'Inherited states', 'useToggleButton'],
   ['card', 'Backstage pass', 'Sub-elements', 'useDisclosure'],
   ['variant-buffet', 'Pick & mix', 'Variants and overrides', 'useButton'],
   ['chameleon-theme', 'Flavor lab', 'Glaze color tokens', 'useRadioGroup'],

@@ -1,0 +1,33 @@
+---
+title: 'Who wrote all those exclusions?'
+description: 'Follow one Tasty fill from a state map through selector generation. Understand why Tasty trades CSS length for explicit priority.'
+---
+
+You inspect the checkout field and find a surprisingly long selector attached to one background color. Remove a single exclusion in your head. Which bug comes back?
+
+## Start with three outcomes
+
+```sh
+pnpm exec tasty styles '{"fill":{"":"#clear","hovered":"#current.08","invalid":"#current.16"}}'
+```
+
+Read the output as a truth table. Assume the root supplies both state attributes.
+
+| Hovered | Invalid | Winning branch |
+| ------- | ------- | -------------- |
+| No      | No      | Default        |
+| Yes     | No      | Hovered        |
+| No      | Yes     | Invalid        |
+| Yes     | Yes     | Invalid        |
+
+The hover selector needs `[data-hovered]:not([data-invalid])`. Without that exclusion both declarations could match the last row. Source order or specificity would then have a vote.
+
+## From map to stylesheet
+
+Tasty resolves inheritance, parses condition keys and constructs the cases in which each value can win. The pipeline can group equivalent results and simplify conditions. A style handler turns `fill` into a background declaration. The renderer attaches the selector and writes the result.
+
+Open [the live field](/#one-line) and expand its CSS. Add disabled. Find the new exclusion on invalid. Change the hover color and compare the conditions again.
+
+The trade is visible. Longer selectors buy explicit priority inside one property. Independent maps, outside CSS and unconditional fallbacks still have their own rules.
+
+[Pipeline stages](/pipeline) · [Injection and caching](/lifetime) · [Measure the cost](/measure)

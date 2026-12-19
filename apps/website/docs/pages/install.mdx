@@ -1,0 +1,50 @@
+---
+title: 'Where should the CSS come from?'
+description: 'Install Tasty for React or generate a standalone stylesheet. Choose a build, runtime or server path by what reaches the browser.'
+---
+
+You can ship a Tasty design system to a page that never loads React. Pick one small thing you already owe a user. A receipt and an order button make good first builds.
+
+## A stylesheet for any framework {#stylesheet #zero-runtime}
+
+Use Node 20+ in a package that builds your assets. In an empty folder run `pnpm init` first.
+
+```sh
+pnpm add -D @tenphi/tasty
+```
+
+[Build the receipt](/node). You get a `.css` file, a class and ordinary selectors. Change a data attribute in HTML and the browser applies another branch. No Tasty or React script needs to reach the page.
+
+Already have a Babel or Vite build? [Extract static calls](/tasty-static-setup) to keep styles alongside the components that use them.
+
+## A button in a React app {#components #react}
+
+With Node 20+ and React 18 or 19, add Tasty to the app that renders the button.
+
+```sh
+pnpm add @tenphi/tasty
+```
+
+```tsx
+import { tasty } from '@tenphi/tasty';
+
+export const Order = tasty({
+  as: 'button',
+  styles: {
+    padding: '1x 2x',
+    border: '#current',
+    radius: '1r',
+    fill: { '': '#clear', ':hover': '#current.08' },
+  },
+});
+```
+
+Render `<Order type="button">Two scoops</Order>`. Inspect the button. The browser handles hover and the runtime supplies the stylesheet. You can now extend `Order` for checkout. [React API](/react-api)
+
+## A server sends the first paint
+
+If the page needs client interaction, [collect and hydrate](/ssr). If the React tree ends at the server, keep the generated CSS with the HTML. A page may mix those paths. Make that choice for each interactive island.
+
+## Check the version
+
+Run `pnpm list @tenphi/tasty` in the package you changed. These lessons teach Tasty 3. Your installed `node_modules/@tenphi/tasty/docs/llms.txt` points to the exact API you have. [Full setup options](/getting-started)

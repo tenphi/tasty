@@ -1,0 +1,22 @@
+---
+title: 'Where Tasty runs'
+description: 'See Tasty in the documentation, a production component library and the Playground. Check what browser capabilities each example needs.'
+---
+
+The checkout is an exercise. Here are places to see the same decisions at work in shipping software.
+
+## Open the source {#projects #built-with-tasty}
+
+- [Tasty.style](https://github.com/tenphi/tasty.style) uses the engine for the homepage, examples and [Playground](https://tasty.style/playground). Look for how the hero handles hover and error together.
+- [Cookbook](https://github.com/tenphi/cookbook) builds the documentation you're reading. Inspect the published HTML, then switch the appearance to see the color system change.
+- [Cube UI Kit](https://github.com/cube-js/cube-ui-kit) powers [Cube Cloud](https://cube.dev/). Browse the [component stories](https://cube-ui-kit.vercel.app/) and compare size and state choices across components. The spreadsheet add-in also runs in [Excel](https://marketplace.microsoft.com/en-us/product/office/WA200008486) and [Sheets](https://workspace.google.com/u/0/marketplace/app/cube_cloud_for_sheets/641460343379).
+
+## Check your browser targets {#browsers #browser-support}
+
+The selector model relies on `:is()`, `:where()` and selector-list `:not()`. Internet Explorer lacks this foundation. Newer features have their own requirements. If a browser lacks `@property`, set the tokens you rely on explicitly instead of depending on [registered defaults](/dsl#default-properties).
+
+Try the [gift wrap example](/modern-css) with the enhancement rule disabled. Check a narrow screen, keyboard input and reduced motion in the browsers your customers actually use.
+
+## License {#license}
+
+Tasty is distributed under the [MIT license](https://github.com/tenphi/tasty/blob/main/LICENSE). [Evaluate Tasty for your project](/fit)

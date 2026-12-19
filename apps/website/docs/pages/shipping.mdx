@@ -1,0 +1,28 @@
+---
+title: 'It worked until the production build'
+description: 'Diagnose missing extracted CSS, flashes, class mismatches and duplicate styles after hydration.'
+---
+
+Save the original HTML response. Now open the live DOM. The difference between them tells you where to begin.
+
+## The stamp is unstyled everywhere {#build}
+
+Look for a live `tastyStatic(` call in built JavaScript. If it survived, put the Babel plugin in the transform that actually sees the file. If you find class names, follow the CSS import through the network panel. An extracted file sitting in a build directory has no effect until a page loads it.
+
+If only custom units fail, give the transform its own build configuration. Update `configDeps` for any files the config imports. Run a clean build and check the computed padding.
+
+## A flash before hydration {#first-paint}
+
+Disable JavaScript. Pick one class in the response and find its declaration in the HTML or a loaded stylesheet. Missing? Check the registry, middleware or per-request collector. Present but blocked? Read the browser's CSP report and check the nonce supplied by the app.
+
+## The server and client disagree {#hydrate}
+
+Compare the first render on both sides. Check initial props, dependency versions, setup import order, plugin order, recipes, units and `namePrefix`. Give order-sensitive generated names an explicit name when registration order can differ.
+
+## The same rule appears twice
+
+Keep the server's `data-tasty-ssr` stylesheet. For a custom renderer, register the transferred classes with `hydrateTastyClasses(classes)` **before** `hydrateRoot`. Check each streamed batch once. With a framework integration, look for a second manual registration.
+
+Reload, then trigger a client-only update. You want the server rule to remain in effect and the new state to work. A separate stylesheet for new rules is expected.
+
+[Extraction issues](/tasty-static-setup#common-issues) · [SSR troubleshooting](/ssr#troubleshooting)

@@ -1,0 +1,52 @@
+---
+title: 'Send styles with the first bite'
+description: 'Collect server CSS per request, hydrate class names once and diagnose duplicate rules in custom React renderers.'
+---
+
+The browser sees HTML before it knows how to run your app. Give it the styles at the same time. For [Next.js](/next) and [Astro](/astro), the integration already owns this handoff. The rest of this page is for a custom React server.
+
+## One collector per request
+
+In Node 20+ with `AsyncLocalStorage`, render inside the collector scope. A module-level collector could remember another customer's order.
+
+```tsx title="server.tsx"
+import { renderToString } from 'react-dom/server';
+import type { ReactElement } from 'react';
+import {
+  createServerStyleCollector,
+  runWithCollector,
+} from '@tenphi/tasty/ssr';
+
+export function renderPage(app: ReactElement) {
+  const collector = createServerStyleCollector();
+  const html = runWithCollector(collector, () => renderToString(app));
+  return {
+    html,
+    css: collector.getCSS(),
+    classes: collector.getRenderedClassNames(),
+  };
+}
+```
+
+Put `html` in the mount node. Put `css` in a `<style data-tasty-ssr>` in the head using the project's CSP nonce where required. For a static response your work can end there. For hydration, send `classes` as page data using your framework's serializer.
+
+## Register before the first client render
+
+```tsx title="client.tsx"
+import type { ReactElement } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { hydrateTastyClasses } from '@tenphi/tasty/ssr/client';
+
+export function start(root: HTMLElement, app: ReactElement, classes: string[]) {
+  hydrateTastyClasses(classes);
+  return hydrateRoot(root, app);
+}
+```
+
+Use identical setup and initial props on both sides. Leave server styles in place. A later interaction can add a new rule.
+
+## Send two orders at once
+
+Give just one request a unique badge. Its class should appear only in that response. On a cold reload compare one selector before and after hydration. Repeating the same declaration is suspicious. A new sheet for new styles is normal.
+
+[Streaming API](/ssr#streaming-ssr) · [Fix duplicate CSS](/shipping)

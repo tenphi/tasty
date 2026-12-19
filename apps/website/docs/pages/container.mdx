@@ -1,0 +1,31 @@
+---
+title: 'Fit the drawer'
+description: 'Use a named CSS container query and a local Tasty state alias. Test the same cart in a sidebar and on a wide page.'
+---
+
+import { Example } from '@tenphi/cookbook/components';
+import { cart } from '../previews.mjs';
+
+A checkout summary fits in one line on the page. Put it in a drawer on the same screen and suddenly the pickup time fights the price.
+
+<Example title="One viewport, two carts" html={cart.html} css={cart.css} javascript={cart.javascript} appearance reset resize playground="https://tasty.style/playground#container-query-cards">
+
+Try a wide preview. Turn on the drawer. The cart shrinks to at most 280px. Turn it off and drag the preview until **Cart width** crosses 360px. The price moves back to the same line.
+
+```js file="../examples/labs.mjs" region="cart" title="Drawer and summary"
+
+```
+
+</Example>
+
+## The parent measures, the child responds
+
+Apply `drawer` to an ancestor and `summary` to a descendant. `@(cart, w >= 360px)` becomes a native container query. `@roomy` gives that query a local name. Two properties now change together.
+
+At the **390px** preview preset the cart can measure less than 360px because the preview also has padding. Inspect the content box before adjusting the breakpoint.
+
+## A missing parent changes the question
+
+If this component also appears alone, a query and its negation can both fail. Give it an unconditional [fallback](/keys#fallback) for a usable standalone layout. For a viewport decision use `@media(w >= 360px)`.
+
+[Container query syntax](/dsl#--container-queries) · [Resize a gig poster](https://tasty.style/playground#container-query-cards)

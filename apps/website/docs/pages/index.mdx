@@ -1,0 +1,45 @@
+---
+title: 'The last scoop'
+description: 'Try Tasty state maps. Change one hover color at checkout and see why a sold-out flavor still wins.'
+---
+
+import { Example } from '@tenphi/cookbook/components';
+import { scoop } from '../previews.mjs';
+
+Tasty is a styling engine for design systems. You set the priorities. A teammate or an AI agent can change one state and leave the rest intact.
+
+[Install Tasty](/install) · [Find a property](/properties) · [Set up an agent](/agents)
+
+## One line too many {#one-line #quick-start}
+
+“Turn hover blue. Keep sold-out flavors red.” Try **Add the default**. Where did the red go?
+
+<Example title="Checkout" html={scoop.html} css={scoop.css} javascript={scoop.javascript} appearance reset playground="https://tasty.style/playground#last-scoop">
+
+The tiny edit keeps the old priorities. Adding `''` replaces the fill map. Focus, invalid and disabled lose their fills. **Uncheck it** to bring all three back.
+
+```js file="../examples/order.mjs" region="edit" title="One edit"
+
+```
+
+```js file="../examples/order.mjs" region="replace" title="With default"
+
+```
+
+```js file="../examples/order.mjs" region="field" full title="Base field"
+
+```
+
+</Example>
+
+## Read a state map {#state-map #why-tasty}
+
+Each property gets its own list of conditions. Read down the **Base field** tab. The last matching state wins. Hover changes color, focus takes over, an invalid order beats both, and closing the shop beats everything.
+
+Turn **Sold out** off and on with **Hold hover** checked. Inspect the CSS. Find `[data-hovered]` and follow the exclusions to `:not([data-invalid])`. The browser can only pick one of those two fills.
+
+## Your next request {#next #documentation}
+
+Make keyboard focus stand out, even with hover held. Keep errors in charge.
+
+[Try the focus challenge](/override) or [generate CSS for a receipt](/node).

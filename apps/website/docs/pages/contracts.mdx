@@ -1,0 +1,33 @@
+---
+title: 'Design the change you want to allow'
+description: 'Choose between styleProps, modProps, tokenProps and variants. Build a typed React API and decide how to extend it.'
+---
+
+A payment badge gets four requests. Finance wants tighter rows. A partner sends a brand color. Marketing wants an outline. The surrounding layout wants space. Would you expose a bag of styles for all four?
+
+## Start with the caller
+
+```tsx file="../examples/Tag.tsx" region="use" title="Payment.tsx"
+
+```
+
+Here the caller can name the density, pass a color, select a treatment and adjust the outside margin. It never needs the compact padding value.
+
+## Build the contract
+
+Use the [shared setup](/vocabulary#setup) for `#accent`. Open the full file to copy the imports and both components.
+
+```tsx file="../examples/Tag.tsx" region="component" full title="Tag.tsx"
+
+```
+
+- **Finite choices** belong in `modProps`. Try passing `density="tiny"` and read the type error.
+- **Values** enter through `tokenProps`. Inspect `--tag-color` when you change `tint`.
+- **Layout** can be as narrow as one entry in `styleProps`.
+- **Variants** choose named bundles. Put shared decisions in `styles`. Omitting `variant` here selects `default`. A named variant starts from the common base.
+
+## What about an exception?
+
+Extend a component that forwards `styles` with `tasty(Tag, options)`. For a third-party component that only forwards `className`, use `as` and check that it forwards `style` for dynamic tokens. A public API is also a promise about what can change safely.
+
+[Try Pick & mix](https://tasty.style/playground#variant-buffet) · [All component options](/react-api) · [Design system methodology](/methodology)

@@ -1,0 +1,61 @@
+---
+title: 'Leave a class name behind'
+description: 'Set up Babel or Vite to extract tastyStatic calls. Check the transformed module and the CSS it loads.'
+---
+
+Your printable receipt worked. Now the order page needs a small “Pending” stamp. You want to keep the style next to the markup and ship static CSS.
+
+## Write something the build can see
+
+```js title="src/stamp.js"
+import { tastyStatic } from '@tenphi/tasty/static';
+
+export const stamp = tastyStatic({
+  padding: '1x 2x',
+  radius: '1r',
+  opacity: { '': '1', pending: '.6' },
+});
+```
+
+Use `stamp.className` for the class and `data-pending` by presence on the element. Keep styles literal. The browser can still switch between emitted selectors.
+
+## Pick the transform
+
+Install `@tenphi/tasty` in the package and add the three Babel peers from the same supported major. Check [Node and peer requirements](/tasty-static-setup#requirements) first.
+
+```sh
+pnpm add -D @babel/core @babel/helper-plugin-utils @babel/types
+```
+
+For a Babel pipeline, merge this plugin into the config that transforms the stamp.
+
+```js title="babel.config.cjs"
+module.exports = {
+  plugins: [['@tenphi/tasty/babel-plugin', { output: 'src/tasty.css' }]],
+};
+```
+
+For `@vitejs/plugin-react` 6, install `@rolldown/plugin-babel` as a development dependency and use this version **instead**.
+
+```js title="vite.config.mjs"
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import babel from '@rolldown/plugin-babel';
+
+export default defineConfig({
+  plugins: [
+    react(),
+    babel({
+      plugins: [['@tenphi/tasty/babel-plugin', { output: 'src/tasty.css' }]],
+    }),
+  ],
+});
+```
+
+React plugin 5 and earlier take the inner plugin list in `react({ babel: { plugins } })`. Keep a single transform and keep imported CSS inside the source tree. Custom names need the plugin's `config` or `configFile`.
+
+## Read the production output
+
+Find the stamp in built JavaScript. You should see class names where the live call used to be. In file mode the plugin normally inserts a CSS import. If you disabled that, load the file yourself. Toggle `data-pending` and check for opacity 0.6.
+
+[Static API](/tasty-static) · [Build options](/tasty-static-setup) · [When the CSS goes missing](/shipping)

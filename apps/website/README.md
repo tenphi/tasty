@@ -12,7 +12,7 @@ This project serves as both the public-facing landing page for Tasty and a produ
 - **[@tenphi/glaze](https://github.com/tenphi/glaze)** — OKHST color theme generator with WCAG contrast solving
 - **[UniAria](https://github.com/tenphi/uniaria)** — Select behavior and accessible popovers for the homepage and playground
 - **[Shiki](https://shiki.style/)** — syntax highlighting with a custom Tasty DSL grammar
-- **[Cookbook](https://cookbook.tenphi.me)** — the `/docs` site, built with Astro from the tasty repository's Markdown
+- **[Cookbook](https://cookbook.tenphi.me)** — the `/docs` site, built with Astro from the local lessons and installed Tasty reference
 - **TypeScript**, **ESLint**, **Prettier**
 
 ## Features Demonstrated
@@ -40,7 +40,13 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-The documentation at `/docs` is a separate Cookbook build of the Markdown in the [tasty repository](https://github.com/tenphi/tasty). Clone it as `../tasty` for the introduction and its images. If that checkout lacks pages listed in the sidebar, local builds use the guides bundled with `@tenphi/tasty`. CI always checks the adjacent checkout.
+## Editing the docs
+
+Run `pnpm dev:docs` for the Cookbook site. The human guides live in `docs/pages/`. Add a navigation entry in `docs/docs.config.ts` and preserve existing heading IDs with aliases or section redirects. Use file-backed fences for runnable examples. The package README, directory and reference come from the pinned `@tenphi/tasty` dependency. Edit those in [Tasty](https://github.com/tenphi/tasty). The installed task index and the public `/docs/llms.txt` have separate audiences.
+
+Edit the sandbox examples in `docs/examples/`. Run `pnpm build:docs-examples` after changing their source during development. A separate Node process compiles Tasty styles with Glaze palettes so the demos cannot overwrite Cookbook's theme. Both docs commands generate `docs/previews.mjs` before starting Astro.
+
+Use `pnpm validate` for a production build, including the reference, redirect and example checks. After an engine upgrade, review changes to the references and check old bookmarks before accepting the new pin. To roll back a publication, revert the website change and redeploy its previous lockfile and content together.
 
 ## Working with the package harnesses
 

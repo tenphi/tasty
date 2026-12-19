@@ -382,9 +382,7 @@ export default function StateExample({ accent, onAccent }: BriefProps) {
             its place in your map, so <InlineCode>invalid</InlineCode> still
             wins on a sold-out flavor.
           </Copy>
-          <More href="/docs/dsl#extending-vs-replacing-state-maps">
-            Explore state maps ↗
-          </More>
+          <More href="/docs/override">Explore state maps ↗</More>
         </div>
         <Inspector
           className={className}

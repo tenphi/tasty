@@ -143,7 +143,7 @@ export default function BrandExample() {
             <InlineCode>@supports</InlineCode> check gives browsers that support
             the shape a playful cutout. The others keep their rounded corners.
           </Copy>
-          <More href="/docs/design-system">Build a design system ↗</More>
+          <More href="/docs/vocabulary">Build a design system ↗</More>
         </div>
         <Designer>
           <Menu mods={{ brand, scooped }}>
@@ -191,7 +191,7 @@ export default function BrandExample() {
             register custom properties with <InlineCode>@property</InlineCode>{' '}
             or package your own units, aliases and style handlers in a plugin.
           </Copy>
-          <More href="/docs/plugins">Extend Tasty ↗</More>
+          <More href="/docs/extensions">Extend Tasty ↗</More>
         </div>
         <Panel>
           <Caption>

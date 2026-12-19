@@ -1,0 +1,33 @@
+---
+title: 'CLI and harnesspm'
+description: 'Run Tasty commands to discover project vocabulary, inspect generated CSS and detect drift with or without harnesspm.'
+---
+
+Run from the package that owns the component. Use the installed binary and a trusted setup. The commands load project code. Without React, use Node 20.6+ and keep setup free of React imports.
+
+## Three questions
+
+```sh
+pnpm exec tasty config
+pnpm exec tasty config tokens --search accent
+pnpm exec tasty styles '{"fill":{"":"#clear",":hover":"#accent.12"}}'
+pnpm exec tasty config-sync
+```
+
+1. **Which names exist?** Check the version and setup path first. An empty vocabulary can mean the tool never found your setup.
+2. **Which CSS gets emitted?** Pass the complete merged map. The command cannot infer a parent component from a partial child edit.
+3. **Do the lists agree?** `config-sync` returns 0 for agreement, 1 for drift and 2 when comparison failed.
+
+## With harnesspm
+
+After [connecting the harness](/agents), approved scripts expose the same operations. A maintainer decides whether to trust them.
+
+```sh
+pnpm exec harnesspm run tasty:config tokens '#accent'
+pnpm exec harnesspm run tasty:styles '{"border":"#accent"}'
+pnpm exec harnesspm run tasty:config-sync
+```
+
+If a script isn't available, inspect the setup module and rendered attributes. The installed index is at `node_modules/@tenphi/tasty/docs/llms.txt` even without a harness.
+
+[Setup paths](/configuration#setup-the-module-that-calls-configure) · [Troubleshoot missing names](/missing)

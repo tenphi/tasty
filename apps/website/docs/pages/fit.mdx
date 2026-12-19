@@ -1,0 +1,24 @@
+---
+title: 'Would Tasty earn its place?'
+description: 'Evaluate state maps, framework support and adoption costs against a component your team already ships.'
+---
+
+Take the busiest button in your product. Find the last pull request that changed it. How many files did the reviewer need to open to know whether a busy, focused button would still look disabled?
+
+## Run a two-person trial
+
+1. Ask one person to list the winning fill for all combinations of hover, pending and disabled. Eight rows. Include the boring one.
+2. Ask the other to change hover for one customer using the current stack. Record which rows changed.
+3. Repeat with [one Tasty map](/states). Compare the diff, the number of surprises and the CSS you ship. Give a coding agent the same request if that is part of your workflow.
+
+Tasty earns its keep when the second change costs less to understand. You get named parts, decisions ordered per property and a vocabulary that tools can inspect. You take on a language, a setup module and a choice of where CSS gets generated.
+
+## When to stay put
+
+A brochure with a few links can stay in CSS. A team with a working utility vocabulary may get more from tightening its component API. If you have a library of variants and customers keep asking for exceptions, try a single override before moving the library.
+
+## What counts as evidence?
+
+A smaller diff is useful. A production build with missing focus styles disqualifies it. Test keyboard interaction, inspect actual stylesheets and compare the same states. Tasty can emit long selectors to make overlapping conditions exclusive.
+
+[Compare approaches](/comparison) · [Read the agent experiment](/experiment) · [Try one invoice table](/adopt)

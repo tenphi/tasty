@@ -99,9 +99,6 @@ jobs:
           pnpm install --no-frozen-lockfile
           pnpm exec harnesspm sync --write
 
-      - name: Clone tasty repo (docs source)
-        run: git clone --depth 1 https://github.com/tenphi/tasty.git ../tasty
-
       # Also regenerates app/playground/lib/examples.ts, whose SYNCED_DEPS must
       # follow package.json so the downloadable playground project pins what the
       # site actually runs.

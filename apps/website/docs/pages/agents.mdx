@@ -1,0 +1,38 @@
+---
+title: 'Give your agent a small job'
+description: 'Use the installed Tasty guides and harnesspm to look up project tokens, edit a state and verify the resulting CSS.'
+---
+
+“Make checkout feel livelier” gives you a large diff to review. Try giving the agent the decision it can change and a decision it must protect.
+
+> Change hover on the checkout flavor field only. Use our accent at 12%. Keep focus, sold-out and disabled priorities. Find the installed Tasty guide for inherited edits, confirm which token exists and show me the winning fill for hover plus invalid.
+
+## Let it read the right version
+
+From the package containing the field, open `node_modules/@tenphi/tasty/docs/llms.txt`. Pick a task. `agent/override.md` is enough for the edit. Look at `agent/states.md` if the behavior is unfamiliar. These files travel with the dependency and work offline.
+
+This website has its own [public index](https://tasty.style/docs/llms.txt). Use that to discover lessons. Use the installed index for the code on your branch.
+
+## Connect the tools
+
+If the repo already uses harnesspm, run the following at its root. To add it for the first time, start with `npx -y @harnesspm/cli init`. Review generated instructions and let a maintainer decide which package scripts to trust.
+
+```sh
+pnpm exec harnesspm sync
+pnpm exec harnesspm help @tenphi/tasty
+```
+
+Look for `tasty:docs` and the effective style rules. With approved scripts, ask for `tasty:config`, `tasty:styles` and `tasty:config-sync`. The installed Tasty binary also works independently in a trusted project.
+
+```sh
+pnpm exec tasty config
+pnpm exec tasty config tokens '#accent'
+```
+
+If the token doesn't exist, stop at the vocabulary. Search for a similar name and inspect the field's local tokens. An agent guessing `#accent` is enough to turn a correct map into an invisible change.
+
+## Review the diff
+
+A good patch changes the existing hover key in place. A new default on the child deserves a second look. Open the component, hold hover, then mark the flavor invalid. A CSS dump of the child alone cannot prove inheritance.
+
+[Try the same edit yourself](/override) · [Installed tools and CLI](/cli) · [Agent rules](/ai-agents)

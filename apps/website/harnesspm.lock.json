@@ -7,9 +7,9 @@
       "integrity": "sha512-9ZbOKkTsXekCzg+ADBU2SbcYh394PU881sJ0QTVlKZ9MW915mQVhrp/NJL1M71wX54nrVJcCBRf8IejvCADzEg=="
     },
     "@tenphi/cookbook": {
-      "version": "0.34.2",
+      "version": "0.35.1",
       "plugin": "cookbook",
-      "integrity": "sha512-/n7fPAzKlCMWeJNq81ZZcXcs41uKMH6nExYRw5rpAnQM/YTREC70YDedY4uZMfwfdhRWsVaTdVBYIIVcOMPpyQ=="
+      "integrity": "sha512-H13649DoizDQfWZO/JD7phnQt9f8Fd67ZglyhU9UMP95emY7NGkm2AhxIJ9SRSK7OX/MDHAef/ArWyLMj56qpQ=="
     },
     "@tenphi/eslint-plugin-tasty": {
       "version": "1.26.0",
@@ -35,11 +35,19 @@
   "units": {
     "cookbook:docs": {
       "kind": "docs",
-      "hash": "1f11f79c45a31781"
+      "hash": "42c36e5159c7e235"
     },
     "cookbook:rules/usage": {
       "kind": "rules",
-      "hash": "ccc07561507e79dd"
+      "hash": "554bce9a7093b9cb"
+    },
+    "cookbook:scripts/check-build": {
+      "kind": "scripts",
+      "hash": "58bae62c497a3589"
+    },
+    "cookbook:scripts/doctor": {
+      "kind": "scripts",
+      "hash": "105654a9343e4258"
     },
     "glaze:docs": {
       "kind": "docs",
@@ -47,7 +55,7 @@
     },
     "glaze:rules/colors": {
       "kind": "rules",
-      "hash": "df5dc765a06a4dc8"
+      "hash": "37d38c99de0a92ae"
     },
     "glaze:scripts/audit": {
       "kind": "scripts",
@@ -103,7 +111,7 @@
     },
     "tasty-lint:rules/usage": {
       "kind": "rules",
-      "hash": "ec7f2cbe2d81b59a"
+      "hash": "e9be3369b67fa442"
     },
     "tasty-lint:scripts/check": {
       "kind": "scripts",
@@ -119,7 +127,7 @@
     },
     "tasty:rules/usage": {
       "kind": "rules",
-      "hash": "74c7372310c1056b"
+      "hash": "ff56e6a2225638da"
     },
     "tasty:scripts/config": {
       "kind": "scripts",

@@ -12,6 +12,7 @@ export default defineConfig(
     ignores: [
       '.next/**',
       'docs/.astro/**',
+      'docs/previews.mjs',
       'node_modules/**',
       'public/**',
       'out/**',

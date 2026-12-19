@@ -92,7 +92,7 @@ export const Action = tasty({
 
 export function GetStarted() {
   return (
-    <Action href="/docs/getting-started">
+    <Action href="/docs/install">
       Get started <span aria-hidden="true">→</span>
     </Action>
   );

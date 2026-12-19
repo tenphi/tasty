@@ -1,0 +1,45 @@
+---
+title: 'Catch the typo before review'
+description: 'Configure TypeScript, the Tasty ESLint preset and config-sync. Check token, recipe and preset names in CI.'
+---
+
+Someone typed `#accnet`. The fastest feedback is a suggestion while typing, followed by a precise error if they keep the typo. The app still has to define the real color.
+
+## Three readers, three jobs {#types #typescript}
+
+Use the [receipt setup](/vocabulary) for this exercise. `configure()` supplies values. A declaration file teaches TypeScript the names. The validation config lists the vocabulary for lint.
+
+```ts title="tasty.d.ts"
+import '@tenphi/tasty';
+
+declare module '@tenphi/tasty' {
+  interface TastyNamedColors {
+    accent: true;
+  }
+  interface TastyPresetNames {
+    price: true;
+  }
+}
+```
+
+Include the declaration in your tsconfig. Color names here are bare. In `tasty.config.mjs` the entry is `'#accent'`. Suggestions alone can still allow other strings.
+
+## Put the rule on the right file {#lint #eslint-plugin}
+
+```sh
+pnpm add -D @tenphi/eslint-plugin-tasty
+```
+
+```js title="eslint.config.mjs"
+import tasty from '@tenphi/eslint-plugin-tasty';
+
+export default [tasty.configs.recommended];
+```
+
+Merge the preset into your existing flat config. Keep its file globs and TypeScript parser. Run `pnpm exec eslint --print-config src/Receipt.tsx` and find the Tasty rules. Introduce the typo, verify an error on the intended line and fix it.
+
+## Make drift visible
+
+Run `pnpm exec tasty config-sync`, project lint, types and a production build in CI. In a monorepo check each consuming package. Only trust output from the intended setup. [Missing names](/missing)
+
+[Registration reference](/configuration#registering-your-names-and-extensions) · [ESLint and oxlint](https://github.com/tenphi/eslint-plugin-tasty) · [VS Code highlighting](https://github.com/tenphi/tasty-vscode-extension)

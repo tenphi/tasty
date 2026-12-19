@@ -1,0 +1,61 @@
+---
+title: 'Ship a React component'
+description: 'Create a reusable React component with Tasty, set up shared styles, and wire a UniAria toggle button.'
+---
+
+Order history needs the same receipt you printed, plus a little pin so the customer can find a favorite. The receipt is just a surface. The pin has a job.
+
+## Render a receipt
+
+[Install the runtime](/install#components). Put [setup.mjs](/vocabulary#setup) next to this module. Load it before creating the component so the recipe and price preset exist.
+
+```tsx
+import './setup.mjs';
+import { tasty } from '@tenphi/tasty';
+
+export const Receipt = tasty({
+  as: 'article',
+  elements: { Price: 'strong' },
+  styles: {
+    recipe: 'receipt',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '1x',
+    Price: { preset: 'price', inlineMargin: 'auto start' },
+  },
+});
+```
+
+Render `<Receipt>Cherry<Receipt.Price>€3</Receipt.Price></Receipt>`. Check the article's border and the price at the end of the row. The same setup can serve [a payment tag](/contracts).
+
+## Make the pin work
+
+Use your existing behavior library. This example uses `pnpm add @uniaria/react`. In a server component framework, keep the hook in a client module.
+
+```tsx
+'use client';
+
+import './setup.mjs';
+import { tasty } from '@tenphi/tasty';
+import { useToggleButton } from '@uniaria/react/toggle-button';
+
+const Pin = tasty({
+  as: 'button',
+  styles: {
+    padding: '1x',
+    border: '#accent',
+    radius: '1r',
+    fill: { '': '#clear', selected: '#accent.12' },
+    outline: { '': 'none', ':focus-visible': '1ow #accent / .5x' },
+  },
+});
+
+export function PinOrder() {
+  const { parts } = useToggleButton();
+  return <Pin {...parts.root}>Pin order</Pin>;
+}
+```
+
+Spread the whole root so the ref, semantics and handlers travel together. Tab to the button, press Space, then move focus away. `aria-pressed` and the fill should keep their selected state. Press again to clear it. A `pressed` style would only describe the press itself.
+
+[React API](/react-api) · [Use an existing DOM node](/react-api#computestyles) · [Send styled HTML first](/server)

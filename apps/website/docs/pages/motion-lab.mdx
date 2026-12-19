@@ -1,0 +1,31 @@
+---
+title: 'A ticket just came in'
+description: 'Animate a new element with @starting and turn off transitions for people who prefer reduced motion.'
+---
+
+import { Example } from '@tenphi/cookbook/components';
+import { notice } from '../previews.mjs';
+
+A kitchen display gets a new ticket. You want the cook to spot it immediately. Hiding it until an animation finishes would be an expensive mistake.
+
+<Example title="Kitchen printer" html={notice.html} css={notice.css} javascript={notice.javascript} appearance reset playground="https://tasty.style/playground#notification-toasts">
+
+Send two tickets. Each press inserts a fresh notice. In a browser that supports starting styles it settles into place. With reduced motion enabled the new number appears immediately.
+
+```js file="../examples/labs.mjs" region="arrival" title="Entry transition"
+
+```
+
+</Example>
+
+## Start with the end
+
+Read the defaults first. The ticket is fully visible at its final position. A browser that ignores `@starting-style` already has everything it needs. Tasty's `@starting` supplies the first frame where supported.
+
+## Try to break it
+
+Turn on reduced motion in your operating system or browser tools. Send another ticket. Inspect its computed transition duration. It should be zero. If a separate keyframe still runs, give `animation` its own reduced-motion branch.
+
+Exit takes cooperation. A component removed immediately has no time to play an exit transition. Keep it mounted until the behavior finishes closing.
+
+[Entering and leaving](/motion#3-entering-and-leaving) · [Modern CSS with a fallback](/modern-css)

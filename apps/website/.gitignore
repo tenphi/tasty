@@ -5,6 +5,7 @@ dist
 *.tsbuildinfo
 next-env.d.ts
 docs/.astro
+docs/previews.mjs
 public/assets
 public/coi-serviceworker.js
 public/playground-snapshot.bin

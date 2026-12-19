@@ -1,0 +1,33 @@
+---
+title: 'Can an agent keep the rules?'
+description: 'Understand the styling-engine benchmark and the separate documentation pilot. Inspect the tasks, the measures and their limits.'
+---
+
+A fresh session gets somebody else's component. It must rebrand one instance and make the layout respond to a container. The original component has to keep working.
+
+## Count the extra conditions
+
+In the [styling-engine benchmark](https://github.com/tenphi/styling-engine-benchmark/blob/main/RESULTS.md), Claude Code worked on a React Aria ComboBox. Across the 12 Tasty customizations, the agent wrote no extra state guards. It wrote guards in 12 of 18 customizations across Tailwind, Panda and StyleX.
+
+A guard is an extra condition written to keep an existing priority, such as suppressing hover while an input is invalid. With Tasty, the existing map can preserve that relationship. The compiler still writes the exclusions into CSS. A shorter edit can produce longer output.
+
+These are preliminary results from Tasty's author. One component, two models and 30 runs in December 2026. [Read the customization brief](https://github.com/tenphi/styling-engine-benchmark/blob/main/spec/TASK-2.md) and try it against your own component.
+
+## How much did agents have to read?
+
+A separate [documentation pilot](https://github.com/tenphi/tasty/pull/553) compared the published 3.26.0 instructions with the task guides during development. Fresh agents received matching consumer projects. Each pair worked on the same task.
+
+| Task                                       | Original reading | Revised reading |
+| ------------------------------------------ | ---------------: | --------------: |
+| Inherited state, token and parent selector |            7,063 |           1,978 |
+| Responsive CSS without React               |            6,699 |           1,743 |
+| React setup with reduced motion            |            7,338 |           2,679 |
+| Duplicate styles during hydration          |            3,774 |           2,744 |
+
+Both versions passed the functional checks on all four tasks. The count covers documentation requested plus project instructions once, measured in tokens with `o200k_base`. It excludes generated answers, reasoning and tool output. One run per variant cannot establish a typical saving. The guides and engine have changed since that trial.
+
+## Try a blind second edit
+
+Give a fresh session a real component. Specify one change and two states it must preserve. Before it begins, write the expected outcomes. Compare the rendered result, the human review burden and the material the agent read. Keep failed attempts in the record.
+
+[Set up the agent](/agents) · [Evaluate a component](/fit)

@@ -1,0 +1,47 @@
+---
+title: 'Give the card a cast'
+description: 'Use Tasty sub-elements for labels and totals. Distinguish root state, local state and direct parents.'
+---
+
+An order can be pending. Its price should fade, but the edit button has to stay readable. Putting opacity on the whole card fades both.
+
+```tsx
+import { tasty } from '@tenphi/tasty';
+
+const Order = tasty({
+  as: 'article',
+  elements: { Group: 'div', Total: 'span' },
+  styles: {
+    Group: { display: 'flex', gap: '1x' },
+    Total: { opacity: { '': '1', pending: '.6' } },
+  },
+});
+
+const Edit = tasty({
+  as: 'button',
+  styles: {
+    inlineMargin: { '': '0', '@parent(Group, >)': 'auto start' },
+  },
+});
+```
+
+```tsx
+<Order mods={{ pending: true }}>
+  <Order.Group>
+    <Order.Total>€12</Order.Total>
+    <Edit type="button">Edit</Edit>
+  </Order.Group>
+</Order>
+```
+
+## Move one piece
+
+Insert a plain wrapper around `Edit`. The automatic margin stops applying. `@parent(Group, >)` looks for a direct DOM parent with `data-element="Group"`. Remove `, >` to allow a more distant ancestor. Try [Hide & seek](https://tasty.style/playground#parent-aware-tiles).
+
+## Choose who owns a state
+
+Inside `Total`, `pending` looks at the root order. `@own(:hover)` would test the total itself. The edit button has an independent focus target and can live as a separate component.
+
+In [Backstage pass](https://tasty.style/playground#card), find the part that reacts to the disclosure. Imagine moving it to the document body. [See which rules break in a portal](/portals).
+
+[Component parts reference](/component-parts) · [Component API](/react-api)

@@ -77,7 +77,7 @@ export function Header() {
         <NavLink as={NextLink} href="/playground" mods={{ compact: true }}>
           Playground
         </NavLink>
-        <NavLink href="/docs/ai-agents" mods={{ optional: true }}>
+        <NavLink href="/docs/agents" mods={{ optional: true }}>
           For agents
         </NavLink>
         <NavLink
@@ -123,7 +123,7 @@ export function Footer() {
       <NavLink href="https://github.com/tenphi/tasty-vscode-extension">
         VS Code
       </NavLink>
-      <NavLink href="/docs/comparison">Compare</NavLink>
+      <NavLink href="/docs/fit">Compare</NavLink>
       <NavLink href="https://github.com/tenphi/tasty">GitHub ↗</NavLink>
       <MobileAppearance>
         <Preferences />

@@ -120,9 +120,9 @@ docs/                 Cookbook documentation site (Astro root)
 
 ## Documentation
 
-`/docs` is built by Cookbook from the Markdown in the [tasty repository](https://github.com/tenphi/tasty), checked out next to this one as `../tasty`. Local builds use the guides bundled with `@tenphi/tasty` if that checkout lacks pages from the sidebar. The introduction and its images always come from `../tasty`. CI always uses `../tasty`. `pnpm build` runs `next build` first, because it recreates `out/`, and then builds the docs into `out/docs` from `postbuild`. Pages are emitted as `guide.html` files so they keep their extensionless `/docs/guide` URLs.
+Cookbook builds `/docs` from local guides in `docs/pages/` and the installed `@tenphi/tasty` reference. Keep package guidance in the Tasty repository. `pnpm build` runs Next.js first because it recreates `out/`, then builds extensionless docs into `out/docs`. The examples in `docs/examples/` compile separately with `pnpm build:docs-examples`. Do not edit the generated `docs/previews.mjs`.
 
-The sidebar in `docs/docs.config.ts` lists every page explicitly. When the tasty repository adds or renames a doc, update it there: CI builds fail on a doc the sidebar does not list, and Cookbook fails on links to a doc that no longer exists. Links from the Next.js app to `/docs` must be plain `<a>` elements, not `next/link`, because the docs are not part of the Next.js app.
+List new pages in `docs/docs.config.ts`. Preserve existing route and heading links. The package README and directory remain available for old links outside the guide navigation. Links from the Next.js app to `/docs` must be plain `<a>` elements because the docs are a separate site.
 
 Theme and contrast choices are shared with the docs through Cookbook's `cookbook-appearance` object in `localStorage` (`{ theme, contrast }`). `app/lib/appearance.ts` reads and writes them, and a script in the root layout's `<head>` applies them before the first paint. Keep that file in step with Cookbook's documented contract.
 

@@ -24,8 +24,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Clone tasty repo (docs source)
-        run: git clone --depth 1 https://github.com/tenphi/tasty.git ../tasty
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

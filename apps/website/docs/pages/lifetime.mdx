@@ -1,0 +1,22 @@
+---
+title: 'What survives the last unmount?'
+description: 'Understand Tasty rule reuse, DOM lifetimes, dynamic tokens, shadow roots and SSR class registration.'
+---
+
+Render the same price ten times. How many different rules do ten prices need? It depends on whether the amount changes the visual rule or just its data.
+
+## Reuse a rule
+
+Tasty can reuse matching generated styles. Text changes leave the styles alone. A finite state like `pending` switches which selector matches. For a continuous value, such as a slider position, send a token to the instance so the same style can read many values.
+
+Open [Mood dial](https://tasty.style/playground#mood-ring). Inspect the element, move the slider and watch a variable change. If every movement creates another variant, reconsider which part of the decision belongs in the map.
+
+## Let go of the last copy
+
+The injector tracks use in the DOM. Ordinary cleanup can be batched. Removing one of ten copies shouldn't break the other nine. Removing the last one needn't immediately shorten the stylesheet. Some registrations, such as CSS functions, have a longer lifetime.
+
+## Know the root
+
+A document stylesheet can't select into a shadow tree. For a mounted widget, pass its actual root to the APIs that accept it. In a server-rendered app, [transfer the classes](/server) so the browser can recognize work the server already did.
+
+[Injector internals](/injector) · [Batched injection](/configuration#batched-injection) · [Inspection tools](/debug)

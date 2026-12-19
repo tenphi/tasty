@@ -1,0 +1,33 @@
+---
+title: 'The token exists. Where did it go?'
+description: 'Resolve missing CSS variables, undeclared tokens, config-sync drift, workspace scope and portal inheritance.'
+---
+
+The designer can point to the color. The editor underlines it. The browser renders a transparent border. These clues come from different places.
+
+## Ask the workspace
+
+```sh
+pnpm exec tasty config
+pnpm exec tasty config tokens --search accent
+pnpm exec tasty styles '{"border":"#accent"}'
+pnpm exec tasty config-sync
+```
+
+Run these in the consuming package. Check the version and reported setup **before** drawing conclusions. A successful CSS conversion can produce `var(--accent-color)` even when the value is missing.
+
+## Follow the first mismatch
+
+| Observation                            | Repair                                                                    | Confirmation                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| The setup path is empty                | Point `setup` at the module relative to its config.                       | The config command names that file.                           |
+| Runtime knows the token, lint doesn't  | Match the validation list to the runtime names.                           | `config-sync` exits 0 and lint passes.                        |
+| Lint accepts the name, browser doesn't | Load the setup before styles run. For generated CSS emit the root values. | The node has a computed `--accent-color`.                     |
+| Only the floating menu fails           | Pass local tokens across the portal.                                      | Open two differently themed menus. Each keeps its own accent. |
+| The rule never matches                 | Compare the actual attribute to the state key.                            | Trigger the interaction again and inspect its selector.       |
+
+## A workspace can have two answers
+
+The CLI can discover a shared setup higher in the repository. Lint reads configuration up to a package boundary and follows `extends`. Give the app package an explicit config that extends the shared one if both should read it. Recheck from the same directory as CI.
+
+[Setup paths](/configuration#setup-the-module-that-calls-configure) · [Local tokens in portals](/portals) · [Rebuild the receipt](/node)

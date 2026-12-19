@@ -647,6 +647,8 @@ Applies boolean algebra rules to reduce condition complexity and detect impossib
 
 11. **Consensus / resolution** (AND context, dual of #10): `(A | B) & (A | !B) = A`. Added in commit f9038bd to eliminate overlapping CSS selectors from compound-state OR branches.
 
+12. **Cross-level pruning** (AND context, `pruneContradictedOrBranches`): `A & (!A & X | Y) = A & Y`. Each branch of an OR is tested against the OR's siblings, but only the related ones: terms linked by a chain of shared relation keys (`relationKeys`: a modifier's attribute, the type of a media, container, `@root`, `@own` or `@parent` state, the state itself otherwise). Unrelated terms can't contradict a branch, and testing against them would re-simplify their ORs once per branch, which is exponential in the number of ORs. A check that compares two kinds of state must make them share a key.
+
 ### Why
 
 Simplification reduces CSS output size and catches impossible combinations early, preventing invalid CSS rules from being generated. Every `simplifyCondition` call is memoized by the condition's unique id, so the cost of running it many times across stages is negligible after the first hit.

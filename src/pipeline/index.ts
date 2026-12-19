@@ -1163,6 +1163,11 @@ function computeStateCombinations(
   }[] = [];
 
   for (const combo of combinations) {
+    // Every style is unset here: the same as a handler with no styles set,
+    // which never runs. Checked first: this condition is the costliest to
+    // simplify, being the negation of every map's states.
+    if (combo.every((entry) => entry.unset)) continue;
+
     // Combine all exclusive conditions with AND
     const conditions = combo.map((e) => e.exclusiveCondition);
     const combined = and(...conditions);

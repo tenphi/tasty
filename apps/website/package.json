@@ -46,7 +46,7 @@
     "@codemirror/view": "^6.40.0",
     "@lezer/highlight": "^1.2.3",
     "@tabler/icons-react": "^3.40.0",
-    "@tenphi/cookbook": "0.35.2",
+    "@tenphi/cookbook": "0.35.3",
     "@tenphi/glaze": "3.5.2",
     "@tenphi/tasty": "3.26.2",
     "@uniaria/core": "0.18.1",

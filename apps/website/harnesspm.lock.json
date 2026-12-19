@@ -7,9 +7,9 @@
       "integrity": "sha512-9ZbOKkTsXekCzg+ADBU2SbcYh394PU881sJ0QTVlKZ9MW915mQVhrp/NJL1M71wX54nrVJcCBRf8IejvCADzEg=="
     },
     "@tenphi/cookbook": {
-      "version": "0.35.2",
+      "version": "0.35.3",
       "plugin": "cookbook",
-      "integrity": "sha512-IX9H+m7N9gEcUsp/dNFbxET/FyWR8gf95JRGN6tjyA/ijVmRVf8KigWtftkEd+TuWrXVnCZasZNnONUw9bQWgw=="
+      "integrity": "sha512-nNfm/N/x3ODQCLCX576zWHhF07IkdqToTOVcRa0uRsoIuLhIH7P7KVX7b0E/dhCyfDH3CS0FFm6KNYst7D2WEA=="
     },
     "@tenphi/eslint-plugin-tasty": {
       "version": "1.26.0",
@@ -35,7 +35,7 @@
   "units": {
     "cookbook:docs": {
       "kind": "docs",
-      "hash": "96a3327aa45cf9bf"
+      "hash": "7bf1d405704b3a63"
     },
     "cookbook:rules/usage": {
       "kind": "rules",

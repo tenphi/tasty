@@ -22,9 +22,9 @@
       "integrity": "sha512-O+EvUJp9qE7jIAQ7LLXeBUqaer4mKvbKTtFe0fmByEGpZD3YEA4j3GvhK8V77bzYaCz5PnzRLO+wm1CumoDiiA=="
     },
     "@tenphi/tasty": {
-      "version": "3.26.1",
+      "version": "3.26.2",
       "plugin": "tasty",
-      "integrity": "sha512-mG0MTb/VnFwH7SNQMfuFt6HQHFOyH8uE2i1hC26ZW8pTfeOFxdNm/rc/h4yYatkRYoCoyfdGIWaddrAv902Wpg=="
+      "integrity": "sha512-gK8n1lAW2rD8Q/i2fSPkDZen4pcxEFQ1s/DffuwDuz0tFVTcSnDzFF7enhm6Yk6bGQCG2PT6Gl0VcfkkrIB+ZA=="
     },
     "@uniaria/core": {
       "version": "0.18.1",
@@ -115,11 +115,11 @@
     },
     "tasty:docs": {
       "kind": "docs",
-      "hash": "3744d001e8cf2a92"
+      "hash": "c52f0fb150ba8f7a"
     },
     "tasty:rules/usage": {
       "kind": "rules",
-      "hash": "cc3a968e7e9324df"
+      "hash": "74c7372310c1056b"
     },
     "tasty:scripts/config": {
       "kind": "scripts",
@@ -160,7 +160,7 @@
     },
     "tasty:rules/usage": {
       "@tenphi/cookbook/harness/dev.harnesspm/patches/tasty-usage.patch.md": {
-        "Checking styles": "6a0aea6a533c6cda"
+        "Checking styles": "e1d5c4345e09f230"
       }
     }
   }

@@ -125,22 +125,26 @@ interface ComputedRule {
    * How many of the contributing entries are `_` floors. Rules overlap only
    * through floors, and of the rules that match in a state, the one to win
    * carries the fewest: a floor stands in only where its style has no state
-   * that holds. So a rule with more floors is emitted earlier
-   * (`cascadeOrder`), and is never merged with one that has fewer.
+   * that holds. So a handler emits its rules with more floors first
+   * (`floorsFirst`), and never merges one with a rule that has fewer.
    */
   floors: number;
 }
 
 /**
- * Each `_` floor a rule carries moves it a whole tier earlier, whatever the
- * source priority of its other entries (priorities count a map's keys, far
- * below this).
+ * Put a handler's rules that carry more `_` floors first, keeping the order
+ * of the rest.
+ *
+ * The post-pass then sorts all rules by `order`, stably. A rule with more
+ * floors never has a higher `order` than one it overlaps (it has a floor, at
+ * priority 0, where the other has a state), so it stays first. Only this
+ * handler's rules move: where they sit among other handlers' rules is as
+ * before.
  */
-const FLOOR_TIER = 1_000_000;
-
-/** A rule's sort key: fewer floors later, then ascending source priority. */
-function cascadeOrder(rule: ComputedRule): number {
-  return rule.order - rule.floors * FLOOR_TIER;
+function floorsFirst(rules: ComputedRule[]): ComputedRule[] {
+  return rules.some((rule) => rule.floors > 0)
+    ? [...rules].sort((a, b) => b.floors - a.floors)
+    : rules;
 }
 
 // ============================================================================
@@ -184,17 +188,13 @@ function runPipeline(
   // Process styles recursively (including nested selectors)
   processStyles(styles, '', parserContext, allRules, pseudoElementRoot);
 
-  // Deduplicate and partition in one pass. @starting-style rules must come
-  // after normal rules for the same selector because source order decides
-  // the cascade between their equal-specificity selectors.
-  const seen = new Set<string>();
+  // @starting-style rules must come after normal rules for the same selector
+  // because source order decides the cascade between their equal-specificity
+  // selectors.
   const normal: CSSRule[] = [];
   const starting: CSSRule[] = [];
 
   for (const rule of allRules) {
-    const key = `${rule.selector}|${rule.declarations}|${rule.atRules?.join('|') ?? ''}|${rule.rootPrefix || ''}|${rule.startingStyle ? '1' : '0'}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
     (rule.startingStyle ? starting : normal).push(rule);
   }
 
@@ -204,9 +204,31 @@ function runPipeline(
   // rules (low order) must precede the higher-priority rules that layer over
   // them. The sort is stable, so equal-order rules keep their emission
   // order. Mutually-exclusive rules are unaffected by ordering.
-  const stableOrdered = stableSortByOrder(normal);
+  return dropRepeatedRules(stableSortByOrder(normal)).concat(
+    dropRepeatedRules(stableSortByOrder(starting)),
+  );
+}
 
-  return stableOrdered.concat(stableSortByOrder(starting));
+/**
+ * Of identical rules, keep the last. It overrides every rule between it and
+ * the earlier ones, so dropping those changes nothing; dropping the last
+ * instead would hand its states to a rule in between, such as a `_` floor.
+ */
+function dropRepeatedRules(rules: CSSRule[]): CSSRule[] {
+  if (rules.length <= 1) return rules;
+
+  const seen = new Set<string>();
+  const kept: CSSRule[] = [];
+
+  for (let i = rules.length - 1; i >= 0; i--) {
+    const rule = rules[i];
+    const key = `${rule.selector}|${rule.declarations}|${rule.atRules?.join('|') ?? ''}|${rule.rootPrefix || ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    kept.push(rule);
+  }
+
+  return kept.length === rules.length ? rules : kept.reverse();
 }
 
 /**
@@ -386,7 +408,7 @@ function processHandlerQueue(
     );
 
     // Stage 6: Merge rules with identical CSS output
-    const mergedRules = mergeByValue(computedRules, stateMaps > 1);
+    const mergedRules = floorsFirst(mergeByValue(computedRules, stateMaps > 1));
 
     // Stage 7: Materialize to CSS
     for (const rule of mergedRules) {
@@ -1179,6 +1201,14 @@ function computeStateCombinations(
   // Cartesian product of all combinations
   const combinations = cartesianProduct(entriesPerStyle);
 
+  // Styles with a `_` floor.
+  const floored = new Set<string>();
+  for (const entries of entriesPerStyle) {
+    for (const entry of entries) {
+      if (entry.floor) floored.add(entry.styleKey);
+    }
+  }
+
   // Build snapshots, simplifying and filtering impossible combinations
   const snapshots: {
     condition: ConditionNode;
@@ -1192,6 +1222,15 @@ function computeStateCombinations(
     // which never runs. Checked first: this condition is the costliest to
     // simplify, being the negation of every map's states.
     if (combo.every((entry) => entry.unset)) continue;
+
+    // A state with no value leaves its style to the `_` floor. The floor's
+    // own combination covers these states with the floor's value, where this
+    // one would hand the handler an empty style to reset.
+    if (
+      combo.some((entry) => entry.value == null && floored.has(entry.styleKey))
+    ) {
+      continue;
+    }
 
     // Combine all exclusive conditions with AND
     const conditions = combo.map((e) => e.exclusiveCondition);
@@ -1277,13 +1316,14 @@ function mergeByValue(
   const groups = new Map<string, ComputedRule[]>();
 
   // A rule that carries a floor is emitted before the rules that layer over
-  // it. Merged with one of those, either it would move later or they would
-  // move earlier, past a rule they must follow. With one state map the rules
-  // are a floor and its mutually exclusive states, and nothing sits between.
+  // it, and the post-pass sorts by `order`. Merged with a rule of another
+  // floor count or order, a rule would move past one it must follow. With one
+  // state map the rules are a floor and its mutually exclusive states, and
+  // nothing sits between.
   const tiered = severalStateMaps && rules.some((rule) => rule.floors > 0);
 
   for (const rule of rules) {
-    const key = `${tiered ? rule.floors : ''}|${rule.selectorSuffix}|${stringifyDeclarations(rule.declarations)}`;
+    const key = `${tiered ? `${rule.floors}:${rule.order}` : ''}|${rule.selectorSuffix}|${stringifyDeclarations(rule.declarations)}`;
     const group = groups.get(key);
     if (group) group.push(rule);
     else groups.set(key, [rule]);
@@ -1454,7 +1494,7 @@ function materializeComputedRule(
     const cssRule: CSSRule = {
       selector,
       declarations,
-      order: cascadeOrder(rule),
+      order: rule.order,
     };
 
     if (pseudoElementRoot) {

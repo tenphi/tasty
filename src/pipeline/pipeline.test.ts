@@ -2484,11 +2484,11 @@ describe('renderStyles integration', () => {
       expect(
         renderStyles({ display: 'grid', hide: { '!:defined': true } }, '.test'),
       ).toEqual([
-        { selector: '.test:where(:defined)', declarations: 'display: grid;' },
         {
           selector: '.test:where(:not(:defined))',
           declarations: 'display: none;',
         },
+        { selector: '.test:where(:defined)', declarations: 'display: grid;' },
       ]);
     });
 
@@ -2553,6 +2553,11 @@ describe('renderStyles integration', () => {
         ),
       ).toEqual([
         {
+          selector: '.test:where(:has(> a))',
+          declarations: 'display: none;',
+          atRules: ['@supports (display: grid)'],
+        },
+        {
           selector: '.test',
           declarations: 'display: grid;',
           atRules: ['@supports (not (display: grid))'],
@@ -2560,11 +2565,6 @@ describe('renderStyles integration', () => {
         {
           selector: '.test:where(:not(:has(> a)))',
           declarations: 'display: grid;',
-          atRules: ['@supports (display: grid)'],
-        },
-        {
-          selector: '.test:where(:has(> a))',
-          declarations: 'display: none;',
           atRules: ['@supports (display: grid)'],
         },
       ]);
@@ -2601,8 +2601,8 @@ describe('renderStyles integration', () => {
             hide: { compact: true },
           }),
         ).toEqual([
-          '.t:where(:not([data-compact])) { display: block; }',
           '.t:where([data-compact]) { display: none; }',
+          '.t:where(:not([data-compact])) { display: block; }',
           '.t:where([data-compact][data-wide]) { display: none; }',
           '.t:where([data-wide]:not([data-compact])) { display: grid; }',
         ]);
@@ -2611,24 +2611,67 @@ describe('renderStyles integration', () => {
       it('keeps the floor’s rules before a state with the same output', () => {
         // `beta` under the floor and `alpha` give the same padding. Merged,
         // the rule would sit before the floor’s own or after `alpha`’s.
-        const expected = [
-          '.t:where(:not([data-beta])) { padding: 8px; }',
-          '.t:where([data-beta]) { padding: 16px 8px 8px 8px; }',
-          '.t:where([data-alpha]) { padding: 16px 8px 8px 8px; }',
-        ];
-
         expect(
           render({
             padding: { _: '1x', alpha: '2x 1x 1x 1x' },
             paddingTop: { beta: '2x' },
           }),
-        ).toEqual(expected);
+        ).toEqual([
+          '.t:where([data-beta]) { padding: 16px 8px 8px 8px; }',
+          '.t:where(:not([data-beta])) { padding: 8px; }',
+          '.t:where([data-alpha]) { padding: 16px 8px 8px 8px; }',
+        ]);
         expect(
           render({
             padding: { _: '1x', alpha: '2x 1x 1x 1x' },
             paddingTop: { '': null, beta: '2x' },
           }),
-        ).toEqual(expected);
+        ).toEqual([
+          '.t:where(:not([data-beta])) { padding: 8px; }',
+          '.t:where([data-beta]) { padding: 16px 8px 8px 8px; }',
+          '.t:where([data-alpha]) { padding: 16px 8px 8px 8px; }',
+        ]);
+      });
+
+      it('leaves a state with no value to the floor', () => {
+        // `d: null` sets nothing, so the floor’s `min-width` holds there
+        // too. No rule resets it.
+        expect(
+          render({
+            minWidth: { _: '20px', d: null },
+            maxWidth: { '': '10px', d: '20px' },
+          }),
+        ).toEqual([
+          '.t:where(:not([data-d])) { width: auto; min-width: 20px; max-width: 10px; }',
+          '.t:where([data-d]) { width: auto; min-width: 20px; max-width: 20px; }',
+        ]);
+      });
+
+      it('keeps a floor’s place among the rules of other handlers', () => {
+        // The floor on the longhand comes after the shorthand of another
+        // handler, as they are written, and so stays over it.
+        const rules = renderStyles(
+          {
+            Title: {
+              padding: '2x',
+              paddingInline: { _: '1x', hovered: '3x' },
+              overflow: 'hidden',
+              overflowX: { _: 'auto', hovered: 'scroll' },
+            },
+          },
+          '.t',
+        );
+        const base = rules.filter(
+          (rule) => rule.selector === '.t [data-element="Title"]',
+        );
+        const declarations = base.map((rule) => rule.declarations).join(' ');
+
+        expect(declarations.indexOf('padding: 16px;')).toBeLessThan(
+          declarations.indexOf('padding-inline: 8px;'),
+        );
+        expect(declarations.indexOf('overflow: hidden;')).toBeLessThan(
+          declarations.indexOf('overflow-x: auto;'),
+        );
       });
 
       it('keeps the floor under its own state in a state of another style', () => {

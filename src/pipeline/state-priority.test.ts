@@ -823,6 +823,26 @@ describe('state map priority (checked against the browser cascade)', () => {
         { _: '1', alpha: '2', 'alpha & gamma': '3' },
         { beta: '1', gamma: '2', 'beta & gamma': '3' },
       ],
+      // A state with no value leaves its style to the floor: no rule may
+      // reset it there.
+      [
+        'a state with no value over a floor',
+        { _: '2', alpha: null },
+        { '': '1', alpha: '2' },
+      ],
+      [
+        'a state with no value over a floor, beside a map without a default',
+        { _: '2', alpha: null, 'alpha & beta': '3' },
+        { beta: '1', gamma: '3' },
+      ],
+      // With `alpha` and `beta`, the first style's state gives the same rule
+      // under the second style's floor and under its `alpha`. Only one is
+      // kept, and it must be the one after the first style's floor.
+      [
+        'a rule that repeats under a floor',
+        { _: '2', gamma: '3', 'alpha & beta': '3', 'd & gamma': '1' },
+        { _: '1', alpha: '1', gamma: '1' },
+      ],
       [
         'keys that cover every state',
         { alpha: '1', '!alpha': '2' },

@@ -1,5 +1,11 @@
 # @tenphi/tasty
 
+## 3.26.2
+
+### Patch Changes
+
+- [#553](https://github.com/tenphi/tasty/pull/553) [`d35686b`](https://github.com/tenphi/tasty/commit/d35686b45b700746615ae941b54e8aad2ab194eb) Thanks [@tenphi](https://github.com/tenphi)! - Route coding agents to task guides for styling, components, global rules, shadow roots, project setup, CSS extraction, server rendering and troubleshooting. The installed index keeps the full reference one step away.
+
 ## 3.26.1
 
 ### Patch Changes

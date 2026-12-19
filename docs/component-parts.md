@@ -1,6 +1,6 @@
 # Components with Parts
 
-How to style a component made of several parts, such as a menu, a date picker or a form field, so that each part looks right and a user can restyle each one. Read [Tasty Style Rules for AI Agents](ai-agents.md) first.
+A menu button owns its label. Its popup might live under the document body. Decide which parts can inherit styles through the DOM and which need an explicit contract.
 
 ## 1. Decide what each part is
 

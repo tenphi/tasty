@@ -1,8 +1,6 @@
 # Tasty Style Rules for AI Agents
 
-The rules for correct `@tenphi/tasty` styles, one line each, linked to details. [The lint plugin](getting-started.md#eslint-plugin) checks most of them; this page is the source of truth.
-
-For a whole job, read its task page too: [Components with parts](component-parts.md), [Interactive states](interactive-states.md), [Motion](motion.md), [Typography](typography.md). Read a lint rule's page only when it reports: its message says what to change.
+For a specific task, start at the installed `docs/llms.txt`. Use this checklist for a broader review. Read a [lint rule](getting-started.md#eslint-plugin) when it reports a problem.
 
 Notation: ❌ wrong → ✅ right.
 

@@ -1,6 +1,6 @@
 # Interactive States
 
-How to style hover, press, focus, selection, invalid, disabled and size, on Tasty's own elements and on React Aria components. Read [Tasty Style Rules for AI Agents](ai-agents.md) first.
+A mouse, a keyboard and a behavior library can all make a button look pressed. Inspect the attribute or pseudo-class that actually changes before writing its style.
 
 ## 1. Where a state comes from
 

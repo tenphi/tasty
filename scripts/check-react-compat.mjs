@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { agentExamples } from './agent-examples.mjs';
+import { agentExamples, markdownExamples } from './agent-examples.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'tasty-react-compat-'));
@@ -114,6 +114,10 @@ try {
       const blocks = agentExamples(pkg, `${page}.md`, ['ts', 'tsx']);
       addGuide(`guide-${page}.tsx`, blocks.join('\n'));
     }
+    const [flavors, buttons] = markdownExamples(join(pkg, 'README.md'), [
+      'tsx',
+    ]);
+    addGuide('guide-readme.tsx', `${flavors}\n<>${buttons}</>`);
     const [setup, receipt] = agentExamples(pkg, 'setup.md');
     addGuide('tasty-setup.mts', setup);
     addGuide('Receipt.tsx', receipt);

@@ -1,6 +1,6 @@
 # Motion
 
-How to add transitions and animations that follow the design system's timing and respect reduced motion. Read [Tasty Style Rules for AI Agents](ai-agents.md) first.
+A toast should catch your eye once. A progress indicator may repeat for a minute. Choose a transition or keyframes, then decide what stays visible with reduced motion.
 
 ## 1. Transitions
 

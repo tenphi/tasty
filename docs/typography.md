@@ -1,6 +1,6 @@
 # Typography
 
-How to set text styles with presets, and how a project defines them. Read [Tasty Style Rules for AI Agents](ai-agents.md) first.
+A new brand asks for a slightly lighter caption. A shared preset gives every caption the change, while price labels and headings keep their own weight.
 
 ## 1. Use a preset
 

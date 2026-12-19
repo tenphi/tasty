@@ -1,8 +1,6 @@
 # Tasty Docs
 
-Tasty is CSS-in-JS for React design systems. You describe hover, disabled, variants, themes, responsive behavior, and other conditions as state maps; Tasty compiles them so one branch wins without specificity fights or source-order surprises.
-
-Use this hub to move from the core idea to a working component, then into design-system patterns or API reference as needed.
+For the package in your project, start at `docs/llms.txt`. It lists tasks by intent and links to the full reference. This page is a directory of the longer guides. For an interactive introduction, visit [tasty.style](https://tasty.style/docs/).
 
 ## Start Here
 

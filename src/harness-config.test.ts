@@ -29,17 +29,10 @@ import {
 import { readLintConfig, readSetupConfig } from '../bin/tasty-config.mjs';
 
 import type * as Core from './core';
+import { freshTasty } from './test/fresh-tasty';
 
 const ROOT = join(__dirname, '..');
 const TASTY_BIN = join(ROOT, 'bin/tasty.mjs');
-
-/** A fresh copy of Tasty for every test, so configure() starts unlocked. */
-async function freshTasty(): Promise<typeof Core> {
-  vi.resetModules();
-  const t = await import('./core');
-  t.resetConfig();
-  return t;
-}
 
 /** What `loadProject()` hands the queries, around a configured Tasty. */
 async function setupCtx(

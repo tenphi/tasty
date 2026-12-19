@@ -35,6 +35,12 @@ interface ParsedStyleEntry {
    * handled separately. See `buildExclusiveConditions`.
    */
   floor?: boolean;
+  /**
+   * When true, the entry stands for the states a map without a `''` default
+   * leaves unset (see `addUnsetRemainder`). It carries no value: the style is
+   * absent from the snapshots it contributes to.
+   */
+  unset?: boolean;
 }
 
 /**
@@ -241,6 +247,44 @@ export function parseStyleEntries(
   ordered.reverse();
 
   return ordered;
+}
+
+/**
+ * Give a map with no `''` default (and no `_` floor) an entry for the states
+ * it leaves unset.
+ *
+ * A handler runs once per combination of its styles' entries. Without this
+ * entry, a map such as `hide: { hovered: true }` has nothing to combine with
+ * outside `hovered`, so the handler's other styles (`display: 'grid'`) would
+ * render only inside the map's states.
+ *
+ * The entry is an implicit lowest-priority default, so the later stages give
+ * it the negation of every state of the map, and drop it when those states
+ * already cover everything. It is marked `unset`: the style stays absent
+ * from the snapshot, as when the map is not set at all.
+ *
+ * @param entries Parsed entries ordered by priority (highest first)
+ */
+export function addUnsetRemainder(
+  entries: ParsedStyleEntry[],
+  styleKey: string,
+): ParsedStyleEntry[] {
+  // A `''` default, a `_` floor or a key that always holds covers every state.
+  for (const entry of entries) {
+    if (entry.condition.kind === 'true') return entries;
+  }
+
+  return [
+    ...entries,
+    {
+      styleKey,
+      stateKey: '',
+      value: undefined,
+      condition: trueCondition(),
+      priority: 0,
+      unset: true,
+    },
+  ];
 }
 
 /**

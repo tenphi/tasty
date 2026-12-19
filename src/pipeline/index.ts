@@ -51,6 +51,7 @@ import type { ConditionNode } from './conditions';
 import { and, or, trueCondition } from './conditions';
 import type { ExclusiveStyleEntry } from './exclusive';
 import {
+  addUnsetRemainder,
   buildExclusiveConditions,
   expandExclusiveOrs,
   expandOrConditions,
@@ -120,6 +121,30 @@ interface ComputedRule {
    * makes all rules share specificity and source order decides the winner.
    */
   order: number;
+  /**
+   * How many of the contributing entries are `_` floors. Rules overlap only
+   * through floors, and of the rules that match in a state, the one to win
+   * carries the fewest: a floor stands in only where its style has no state
+   * that holds. So a handler emits its rules with more floors first
+   * (`floorsFirst`), and never merges one with a rule that has fewer.
+   */
+  floors: number;
+}
+
+/**
+ * Put a handler's rules that carry more `_` floors first, keeping the order
+ * of the rest.
+ *
+ * The post-pass then sorts all rules by `order`, stably. A rule with more
+ * floors never has a higher `order` than one it overlaps (it has a floor, at
+ * priority 0, where the other has a state), so it stays first. Only this
+ * handler's rules move: where they sit among other handlers' rules is as
+ * before.
+ */
+function floorsFirst(rules: ComputedRule[]): ComputedRule[] {
+  return rules.some((rule) => rule.floors > 0)
+    ? [...rules].sort((a, b) => b.floors - a.floors)
+    : rules;
 }
 
 // ============================================================================
@@ -163,17 +188,13 @@ function runPipeline(
   // Process styles recursively (including nested selectors)
   processStyles(styles, '', parserContext, allRules, pseudoElementRoot);
 
-  // Deduplicate and partition in one pass. @starting-style rules must come
-  // after normal rules for the same selector because source order decides
-  // the cascade between their equal-specificity selectors.
-  const seen = new Set<string>();
+  // @starting-style rules must come after normal rules for the same selector
+  // because source order decides the cascade between their equal-specificity
+  // selectors.
   const normal: CSSRule[] = [];
   const starting: CSSRule[] = [];
 
   for (const rule of allRules) {
-    const key = `${rule.selector}|${rule.declarations}|${rule.atRules?.join('|') ?? ''}|${rule.rootPrefix || ''}|${rule.startingStyle ? '1' : '0'}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
     (rule.startingStyle ? starting : normal).push(rule);
   }
 
@@ -183,9 +204,31 @@ function runPipeline(
   // rules (low order) must precede the higher-priority rules that layer over
   // them. The sort is stable, so equal-order rules keep their emission
   // order. Mutually-exclusive rules are unaffected by ordering.
-  const stableOrdered = stableSortByOrder(normal);
+  return dropRepeatedRules(stableSortByOrder(normal)).concat(
+    dropRepeatedRules(stableSortByOrder(starting)),
+  );
+}
 
-  return stableOrdered.concat(stableSortByOrder(starting));
+/**
+ * Of identical rules, keep the last. It overrides every rule between it and
+ * the earlier ones, so dropping those changes nothing; dropping the last
+ * instead would hand its states to a rule in between, such as a `_` floor.
+ */
+function dropRepeatedRules(rules: CSSRule[]): CSSRule[] {
+  if (rules.length <= 1) return rules;
+
+  const seen = new Set<string>();
+  const kept: CSSRule[] = [];
+
+  for (let i = rules.length - 1; i >= 0; i--) {
+    const rule = rules[i];
+    const key = `${rule.selector}|${rule.declarations}|${rule.atRules?.join('|') ?? ''}|${rule.rootPrefix || ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    kept.push(rule);
+  }
+
+  return kept.length === rules.length ? rules : kept.reverse();
 }
 
 /**
@@ -333,12 +376,12 @@ function processHandlerQueue(
     root: pseudoElementRoot,
   };
 
-  for (const { handler, styleMap, hasStateMap } of handlerQueue) {
+  for (const { handler, styleMap, stateMaps } of handlerQueue) {
     const lookupStyles = handler.__lookupStyles;
 
     // State-free handlers have exactly one unconditional snapshot. Avoid the
     // exclusive-condition and Cartesian-product pipeline in this common case.
-    const stateSnapshots = hasStateMap
+    const stateSnapshots = stateMaps
       ? computeStateCombinations(
           buildExclusivesForHandler(
             lookupStyles,
@@ -353,6 +396,7 @@ function processHandlerQueue(
             condition: trueCondition(),
             values: styleMap as Record<string, StyleValue>,
             order: 0,
+            floors: 0,
           },
         ];
 
@@ -364,7 +408,7 @@ function processHandlerQueue(
     );
 
     // Stage 6: Merge rules with identical CSS output
-    const mergedRules = mergeByValue(computedRules);
+    const mergedRules = floorsFirst(mergeByValue(computedRules, stateMaps > 1));
 
     // Stage 7: Materialize to CSS
     for (const rule of mergedRules) {
@@ -378,6 +422,10 @@ function processHandlerQueue(
  * Stages 0–3 for a single handler: take the handler's looked-up style names,
  * resolve each style's value map into a list of mutually-exclusive entries.
  * Simple non-mapping values produce a single TRUE-conditioned entry.
+ *
+ * When the handler has several styles set, a map without a `''` default also
+ * gets an `unset` entry for the states it leaves out, so the other styles
+ * render there too (see `addUnsetRemainder`).
  */
 function buildExclusivesForHandler(
   lookupStyles: readonly string[],
@@ -386,6 +434,13 @@ function buildExclusivesForHandler(
   target: PseudoElementTarget,
 ): Map<string, ExclusiveStyleEntry[]> {
   const exclusiveByStyle = new Map<string, ExclusiveStyleEntry[]>();
+
+  // With one style set there is nothing else to render outside its states.
+  let setStyles = 0;
+  for (const styleName of lookupStyles) {
+    if (styleMap[styleName] !== undefined) setStyles++;
+  }
+  const coverUnsetStates = setStyles > 1;
 
   for (const styleName of lookupStyles) {
     const value = styleMap[styleName];
@@ -418,9 +473,15 @@ function buildExclusivesForHandler(
       // cascade is preserved.
       const merged = mergeEntriesByValue(parsed);
 
+      // A map without a default leaves states unset. Give them an entry, so
+      // the handler's other styles render there too.
+      const covering = coverUnsetStates
+        ? addUnsetRemainder(merged, styleName)
+        : merged;
+
       // Stage 2a: Expand user OR conditions into exclusive branches
       // (`A | B | C` becomes `A`, `B & !A`, `C & !A & !B`).
-      const expanded = expandOrConditions(merged);
+      const expanded = expandOrConditions(covering);
 
       // Stage 2b: Build exclusive conditions across all entries.
       const exclusive = buildExclusiveConditions(expanded);
@@ -557,6 +618,7 @@ function invokeHandler(
           declarations,
           selectorSuffix: suffix,
           order: snapshot.order,
+          floors: snapshot.floors,
         });
       }
     }
@@ -1084,11 +1146,12 @@ function normalizeSelectorSuffix(suffix: string): string {
 function buildHandlerQueue(
   styleKeys: string[],
   styles: Styles,
-): { handler: StyleHandler; styleMap: StyleMap; hasStateMap: boolean }[] {
+): { handler: StyleHandler; styleMap: StyleMap; stateMaps: number }[] {
   const queue: {
     handler: StyleHandler;
     styleMap: StyleMap;
-    hasStateMap: boolean;
+    /** How many of the handler's styles are state maps. */
+    stateMaps: number;
   }[] = [];
   const seenHandlers = new Set<StyleHandler>();
 
@@ -1099,19 +1162,19 @@ function buildHandlerQueue(
 
       const lookupStyles = handler.__lookupStyles;
       const styleMap: StyleMap = {};
-      let hasStateMap = false;
+      let stateMaps = 0;
 
       for (const name of lookupStyles) {
         const val = styles[name];
         if (val !== undefined) {
           styleMap[name] = val as StyleValue | StyleValueStateMap;
-          hasStateMap ||= isValueMapping(
-            val as StyleValue | Record<string, StyleValue>,
-          );
+          if (isValueMapping(val as StyleValue | Record<string, StyleValue>)) {
+            stateMaps++;
+          }
         }
       }
 
-      queue.push({ handler, styleMap, hasStateMap });
+      queue.push({ handler, styleMap, stateMaps });
     }
   }
 
@@ -1128,6 +1191,7 @@ function computeStateCombinations(
   condition: ConditionNode;
   values: Record<string, StyleValue>;
   order: number;
+  floors: number;
 }[] {
   // Get entries for each style
   const entriesPerStyle = lookupStyles.map(
@@ -1137,14 +1201,37 @@ function computeStateCombinations(
   // Cartesian product of all combinations
   const combinations = cartesianProduct(entriesPerStyle);
 
+  // Styles with a `_` floor that has a value.
+  const floored = new Set<string>();
+  for (const entries of entriesPerStyle) {
+    for (const entry of entries) {
+      if (entry.floor && entry.value != null) floored.add(entry.styleKey);
+    }
+  }
+
   // Build snapshots, simplifying and filtering impossible combinations
   const snapshots: {
     condition: ConditionNode;
     values: Record<string, StyleValue>;
     order: number;
+    floors: number;
   }[] = [];
 
   for (const combo of combinations) {
+    // Every style is unset here: the same as a handler with no styles set,
+    // which never runs. Checked first: this condition is the costliest to
+    // simplify, being the negation of every map's states.
+    if (combo.every((entry) => entry.unset)) continue;
+
+    // A state with no value leaves its style to the `_` floor. The floor's
+    // own combination covers these states with the floor's value, where this
+    // one would hand the handler an empty style to reset.
+    if (
+      combo.some((entry) => entry.value == null && floored.has(entry.styleKey))
+    ) {
+      continue;
+    }
+
     // Combine all exclusive conditions with AND
     const conditions = combo.map((e) => e.exclusiveCondition);
     const combined = and(...conditions);
@@ -1153,12 +1240,15 @@ function computeStateCombinations(
     // Skip impossible combinations
     if (simplified.kind === 'false') continue;
 
-    // Build values map
+    // Build values map. A style whose entry is `unset` stays absent from it.
     const values: Record<string, StyleValue> = {};
     // Cascade order = highest source priority among the contributing entries.
     let order = 0;
+    let floors = 0;
     for (const entry of combo) {
+      if (entry.unset) continue;
       values[entry.styleKey] = entry.value;
+      if (entry.floor) floors++;
       if (entry.priority > order) order = entry.priority;
     }
 
@@ -1166,6 +1256,7 @@ function computeStateCombinations(
       condition: simplified,
       values,
       order,
+      floors,
     });
   }
 
@@ -1211,15 +1302,28 @@ function stringifyDeclarations(
 }
 
 /**
- * Merge rules with identical CSS output
+ * Merge rules with identical CSS output.
+ *
+ * `severalStateMaps` says the handler combined the entries of more than one
+ * state map, so its rules with a floor can overlap rules of several states.
  */
-function mergeByValue(rules: ComputedRule[]): ComputedRule[] {
+function mergeByValue(
+  rules: ComputedRule[],
+  severalStateMaps: boolean,
+): ComputedRule[] {
   if (rules.length <= 1) return rules;
 
   const groups = new Map<string, ComputedRule[]>();
 
+  // A rule that carries a floor is emitted before the rules that layer over
+  // it, and the post-pass sorts by `order`. Merged with a rule of another
+  // floor count or order, a rule would move past one it must follow. With one
+  // state map the rules are a floor and its mutually exclusive states, and
+  // nothing sits between.
+  const tiered = severalStateMaps && rules.some((rule) => rule.floors > 0);
+
   for (const rule of rules) {
-    const key = `${rule.selectorSuffix}|${stringifyDeclarations(rule.declarations)}`;
+    const key = `${tiered ? `${rule.floors}:${rule.order}` : ''}|${rule.selectorSuffix}|${stringifyDeclarations(rule.declarations)}`;
     const group = groups.get(key);
     if (group) group.push(rule);
     else groups.set(key, [rule]);
@@ -1245,6 +1349,7 @@ function mergeByValue(rules: ComputedRule[]): ComputedRule[] {
         declarations: groupRules[0].declarations,
         selectorSuffix: groupRules[0].selectorSuffix,
         order,
+        floors: Math.max(...groupRules.map((r) => r.floors)),
       });
     }
   }

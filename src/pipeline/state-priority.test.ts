@@ -23,7 +23,7 @@ import { destroy } from '../injector';
 import { ServerStyleCollector } from '../ssr/collector';
 import { formatRules } from '../ssr/format-rules';
 import type { Styles } from '../styles/types';
-import type { OracleMap } from '../test/state-oracle';
+import type { OracleMap, OracleState } from '../test/state-oracle';
 import {
   ORACLE_MODS,
   allOracleStates,
@@ -117,6 +117,26 @@ function mountTarget(map: OracleMap, subElement: boolean): Target {
   return { map, parent, root, inner, styled, css: '' };
 }
 
+/** Put `state` on the document and on every target. */
+function applyState(
+  targets: Pick<Target, 'parent' | 'root' | 'inner' | 'styled'>[],
+  state: OracleState,
+  subElement = false,
+): void {
+  document.documentElement.toggleAttribute('data-night', state.night);
+
+  for (const { parent, root, inner, styled } of targets) {
+    parent.toggleAttribute('data-open', state.open);
+    for (const mod of ORACLE_MODS) {
+      root.toggleAttribute(`data-${mod}`, state.mods.has(mod));
+    }
+    if (state.theme) root.setAttribute('data-theme', state.theme);
+    else root.removeAttribute('data-theme');
+    inner.toggleAttribute('data-inner', state.inner);
+    if (subElement) styled.toggleAttribute('data-epsilon', state.own);
+  }
+}
+
 /**
  * Render every map, apply each state to all of them at once, and return one
  * message per map that misbehaves anywhere. All maps are mounted together, as
@@ -178,18 +198,7 @@ function checkPriority(
 
   try {
     for (const state of allOracleStates(subElement)) {
-      document.documentElement.toggleAttribute('data-night', state.night);
-
-      for (const { parent, root, inner, styled } of targets) {
-        parent.toggleAttribute('data-open', state.open);
-        for (const mod of ORACLE_MODS) {
-          root.toggleAttribute(`data-${mod}`, state.mods.has(mod));
-        }
-        if (state.theme) root.setAttribute('data-theme', state.theme);
-        else root.removeAttribute('data-theme');
-        inner.toggleAttribute('data-inner', state.inner);
-        if (subElement) styled.toggleAttribute('data-epsilon', state.own);
-      }
+      applyState(targets, state, subElement);
 
       targets.forEach((target, index) => {
         if (mismatches[index].length >= REPORTED_STATES) return;
@@ -233,6 +242,101 @@ function checkPriority(
       : [
           [
             `${where}: ${JSON.stringify(target.map)}`,
+            ...mismatches[index],
+            ...(target.css ? [`  CSS:\n${target.css}`] : []),
+          ].join('\n'),
+        ],
+  );
+}
+
+/** Two styles one handler reads: a map each, or a plain value. */
+type SiblingStyles = [min: OracleMap | string, max: OracleMap | string];
+
+/**
+ * Render `minWidth` and `maxWidth` together and return one message per pair
+ * where either misbehaves in some state.
+ *
+ * One handler reads both styles, so it runs once per combination of their
+ * entries. Each style must still resolve by its own map in every state,
+ * whatever the other one is there: a map without a `''` default sets nothing
+ * outside its states, and must not unset its sibling with it.
+ *
+ * Oracle values become lengths (`'2'` is `20px`). Where a style resolves to
+ * nothing, the property computes to what an unstyled element has.
+ */
+function checkSiblings(
+  pairs: SiblingStyles[],
+  path: 'pipeline' | 'runtime',
+): string[] {
+  const container = document.createElement('div');
+  const sheet = document.createElement('style');
+  const toLength = (value: string | null) => value && `${value}0px`;
+  const toStyle = (style: OracleMap | string) =>
+    typeof style === 'string'
+      ? toLength(style)
+      : Object.fromEntries(
+          Object.entries(style).map(([key, value]) => [key, toLength(value)]),
+        );
+  const resolve = (style: OracleMap | string, state: OracleState) =>
+    toLength(typeof style === 'string' ? style : resolveStateMap(style, state));
+
+  const targets = pairs.map(([min, max], index) => {
+    const target = mountTarget({}, false);
+    container.append(target.parent);
+
+    const styles = { minWidth: toStyle(min), maxWidth: toStyle(max) } as Styles;
+    if (path === 'pipeline') {
+      const className = `sb${index}`;
+      target.css = formatRules(renderStyles(styles).rules, className);
+      target.root.className = className;
+    } else {
+      target.root.className = computeStyles(styles).className;
+    }
+
+    return target;
+  });
+
+  const bare = document.createElement('div');
+  container.append(bare);
+  sheet.textContent = targets.map((t) => t.css).join('\n');
+  document.head.append(sheet);
+  document.body.append(container);
+
+  const unstyled = getComputedStyle(bare);
+  const none = { min: unstyled.minWidth, max: unstyled.maxWidth };
+  const mismatches = targets.map(() => [] as string[]);
+
+  try {
+    for (const state of allOracleStates()) {
+      applyState(targets, state);
+
+      targets.forEach((target, index) => {
+        if (mismatches[index].length >= REPORTED_STATES) return;
+
+        const [min, max] = pairs[index];
+        const computed = getComputedStyle(target.styled);
+        const expected = `${resolve(min, state) ?? none.min} / ${resolve(max, state) ?? none.max}`;
+        const actual = `${computed.minWidth} / ${computed.maxWidth}`;
+
+        if (actual !== expected) {
+          mismatches[index].push(
+            `    ${describeState(state)}: expected ${expected}, got ${actual}`,
+          );
+        }
+      });
+    }
+  } finally {
+    document.documentElement.removeAttribute('data-night');
+    container.remove();
+    sheet.remove();
+  }
+
+  return targets.flatMap((target, index) =>
+    mismatches[index].length === 0
+      ? []
+      : [
+          [
+            `${path}: ${JSON.stringify(pairs[index])}`,
             ...mismatches[index],
             ...(target.css ? [`  CSS:\n${target.css}`] : []),
           ].join('\n'),
@@ -643,6 +747,132 @@ describe('state map priority (checked against the browser cascade)', () => {
     it('the runtime path agrees with the oracle', () => {
       const maps = [...randomMaps(21, 60, false), ...randomMaps(22, 60, true)];
       expect(checkPriority(maps, { path: 'runtime' })).toEqual([]);
+    });
+
+    // Two maps on styles one handler reads. Most have no default, so each
+    // leaves states unset that the other sets. No map has a `_` floor: where
+    // both styles have one, grouping rules by selector can put a state in
+    // front of a floor (issue #561). The hand-written cases cover floors.
+    function randomSiblings(
+      seed: number,
+      count: number,
+      operators: boolean,
+    ): SiblingStyles[] {
+      const random = createRandom(seed);
+      const map = () =>
+        randomStateMap(random, {
+          atoms: operators ? ALL_ATOMS : MOD_ATOMS,
+          maxKeys: operators ? 3 : 4,
+          values: ['1', '2', '3', null],
+          operators,
+          defaultChance: 0.25,
+        });
+      return Array.from({ length: count }, () => [map(), map()]);
+    }
+
+    it.each([41, 42, 43])(
+      'two styles of one handler resolve independently, seed %i',
+      (seed) => {
+        const pairs = [
+          ...randomSiblings(seed, 80, false),
+          ...randomSiblings(seed + 100, 50, true),
+        ];
+        expect(checkSiblings(pairs, 'pipeline')).toEqual([]);
+      },
+    );
+
+    it('two styles of one handler resolve independently at runtime', () => {
+      const pairs = [
+        ...randomSiblings(51, 40, false),
+        ...randomSiblings(52, 30, true),
+      ];
+      expect(checkSiblings(pairs, 'runtime')).toEqual([]);
+    });
+  });
+
+  describe('a map beside another style of its handler', () => {
+    const CASES: [name: string, ...styles: SiblingStyles][] = [
+      // The reported bug: the plain value applied only inside `alpha`.
+      ['a plain value beside a map without a default', '1', { alpha: '2' }],
+      ['a map without a default beside a plain value', { '!alpha': '2' }, '1'],
+      ['two maps without a default', { alpha: '1' }, { beta: '2' }],
+      [
+        'two maps without a default over the same state',
+        { alpha: '1', 'alpha & beta': '3' },
+        { alpha: '2', gamma: '1' },
+      ],
+      [
+        'a default on one side only',
+        { '': '1', alpha: '2' },
+        { 'beta | gamma': '3' },
+      ],
+      [
+        'a floor beside a map without a default',
+        { _: '1', alpha: '2' },
+        { beta: '3' },
+      ],
+      // Issue #560: the rule with the floor's value under `beta` was written
+      // after the `alpha & beta` one.
+      [
+        'a floor beside a map with a default',
+        { _: '1', alpha: '3' },
+        { '': '2', beta: '3' },
+      ],
+      [
+        'a floor beside a map with several keys',
+        { _: '1', alpha: '2', 'alpha & gamma': '3' },
+        { beta: '1', gamma: '2', 'beta & gamma': '3' },
+      ],
+      // A state with no value leaves its style to the floor: no rule may
+      // reset it there.
+      [
+        'a state with no value over a floor',
+        { _: '2', alpha: null },
+        { '': '1', alpha: '2' },
+      ],
+      [
+        'a state with no value over a floor, beside a plain value',
+        { _: '2', alpha: null },
+        '1',
+      ],
+      [
+        'a state with no value over a floor, beside a map without a default',
+        { _: '2', alpha: null, 'alpha & beta': '3' },
+        { beta: '1', gamma: '3' },
+      ],
+      // With `alpha` and `beta`, the first style's state gives the same rule
+      // under the second style's floor and under its `alpha`. Only one is
+      // kept, and it must be the one after the first style's floor.
+      [
+        'a rule that repeats under a floor',
+        { _: '2', gamma: '3', 'alpha & beta': '3', 'd & gamma': '1' },
+        { _: '1', alpha: '1', gamma: '1' },
+      ],
+      [
+        'keys that cover every state',
+        { alpha: '1', '!alpha': '2' },
+        { beta: '3' },
+      ],
+      [
+        'a compound of an at-rule and a selector state',
+        '1',
+        { '@supports(display: grid) & :has(> [data-inner])': '2' },
+      ],
+      [
+        'an OR across an at-rule and a modifier',
+        { '@media(w < 1px) | alpha': '1' },
+        { '@root(night)': '2', '@parent(open) & beta': '3' },
+      ],
+      [
+        'a null value in a map without a default',
+        '1',
+        { alpha: null, beta: '2' },
+      ],
+    ];
+
+    it.each(CASES)('%s', (_name, min, max) => {
+      expect(checkSiblings([[min, max]], 'pipeline')).toEqual([]);
+      expect(checkSiblings([[min, max]], 'runtime')).toEqual([]);
     });
   });
 });

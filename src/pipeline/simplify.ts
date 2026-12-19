@@ -1310,6 +1310,76 @@ function applyAbsorption(
 // Cross-level Contradiction Pruning
 // ============================================================================
 
+const relationKeysCache = new WeakMap<ConditionNode, readonly string[]>();
+
+/**
+ * What a condition tests, as keys. Two conditions with no key in common are
+ * independent: no rule in this file can contradict one with the other, or
+ * simplify one by the other.
+ *
+ * A key is as coarse as the widest check that reads the state: modifiers
+ * relate by attribute (`theme=dark` and `theme=light`), and media, container,
+ * `@root`, `@own` and `@parent` states by type (ranges and wrapped modifiers
+ * are compared across them). Any other state relates only to itself and its
+ * negation.
+ */
+function relationKeys(node: ConditionNode): readonly string[] {
+  let keys = relationKeysCache.get(node);
+  if (keys) return keys;
+
+  if (node.kind === 'compound') {
+    const all = new Set<string>();
+    for (const child of node.children) {
+      for (const key of relationKeys(child)) all.add(key);
+    }
+    keys = [...all];
+  } else if (node.kind !== 'state') {
+    keys = [];
+  } else if (node.type === 'modifier') {
+    keys = [`m:${node.attribute}`];
+  } else if (
+    node.type === 'media' ||
+    node.type === 'container' ||
+    node.type === 'root' ||
+    node.type === 'own' ||
+    node.type === 'parent'
+  ) {
+    keys = [node.type];
+  } else {
+    keys = [node.negated ? node.uniqueId.slice(1) : node.uniqueId];
+  }
+
+  relationKeysCache.set(node, keys);
+  return keys;
+}
+
+/**
+ * Split the terms of an AND into groups of related terms: two terms share a
+ * group when a chain of shared relation keys links them. Returns each term's
+ * group id.
+ */
+function groupRelatedTerms(terms: ConditionNode[]): number[] {
+  const group = terms.map((_, index) => index);
+  const find = (index: number): number => {
+    while (group[index] !== index) {
+      group[index] = group[group[index]];
+      index = group[index];
+    }
+    return index;
+  };
+  const firstWithKey = new Map<string, number>();
+
+  for (let i = 0; i < terms.length; i++) {
+    for (const key of relationKeys(terms[i])) {
+      const first = firstWithKey.get(key);
+      if (first === undefined) firstWithKey.set(key, i);
+      else group[find(i)] = find(first);
+    }
+  }
+
+  return terms.map((_, index) => find(index));
+}
+
 /**
  * For each OR child of an AND, prune branches that are impossible
  * given the other AND siblings.
@@ -1325,6 +1395,7 @@ function pruneContradictedOrBranches(terms: ConditionNode[]): ConditionNode[] {
 
   let changed = false;
   const result: ConditionNode[] = [];
+  const groups = groupRelatedTerms(terms);
 
   for (let i = 0; i < terms.length; i++) {
     const term = terms[i];
@@ -1333,8 +1404,19 @@ function pruneContradictedOrBranches(terms: ConditionNode[]): ConditionNode[] {
       continue;
     }
 
-    // Gather all siblings (everything except this OR)
-    const siblings = [...terms.slice(0, i), ...terms.slice(i + 1)];
+    // Gather the siblings that can contradict a branch: the ones related to
+    // this OR. Testing against the unrelated ones too would re-simplify
+    // their ORs once per branch, which is exponential in the number of ORs.
+    const siblings: ConditionNode[] = [];
+    for (let j = 0; j < terms.length; j++) {
+      if (j !== i && groups[j] === groups[i]) siblings.push(terms[j]);
+    }
+
+    // Nothing is related: every branch stands.
+    if (siblings.length === 0) {
+      result.push(term);
+      continue;
+    }
 
     const surviving: ConditionNode[] = [];
     for (const branch of term.children) {

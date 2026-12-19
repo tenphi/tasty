@@ -11,6 +11,7 @@
  */
 import type { ConditionNode } from './conditions';
 import {
+  addUnsetRemainder,
   buildExclusiveConditions,
   expandExclusiveOrs,
   expandOrConditions,
@@ -30,6 +31,7 @@ import {
   allOracleStates,
   createRandom,
   describeState,
+  evaluateKey,
   randomStateMap,
   resolveStateMap,
 } from '../test/state-oracle';
@@ -276,6 +278,43 @@ function checkStages(map: OracleMap): string | null {
     }
   }
 
+  return checkUnsetRemainder(map, merged);
+}
+
+/**
+ * The entry `addUnsetRemainder` adds must apply exactly in the states where
+ * no key of `map` holds, and alone there: it is what lets the other styles of
+ * a handler render outside the map's states.
+ */
+function checkUnsetRemainder(
+  map: OracleMap,
+  merged: ReturnType<typeof mergeEntriesByValue>,
+): string | null {
+  const keys = Object.keys(map);
+  const entries = expandExclusiveOrs(
+    buildExclusiveConditions(
+      expandOrConditions(addUnsetRemainder(merged, 'order')),
+    ),
+  ).map((entry) => ({ ...entry, holds: compile(entry.exclusiveCondition) }));
+
+  for (const state of STATES) {
+    const applying = entries.filter((entry) => entry.holds(state));
+    const unset = applying.filter((entry) => entry.unset);
+    const keyHolds = keys.some(
+      (key) => key === '' || key === '_' || evaluateKey(key, state),
+    );
+
+    if (unset.length !== (keyHolds ? 0 : 1) || applying.length === 0) {
+      return `unset remainder in ${describeState(state)}: ${unset.length} unset of ${applying.length} applying entries, a key ${keyHolds ? 'holds' : 'does not hold'}`;
+    }
+    if (unset.length && applying.length > 1) {
+      return `unset remainder in ${describeState(state)}: overlaps ${applying
+        .filter((entry) => !entry.unset)
+        .map((entry) => `"${entry.stateKey}"`)
+        .join(', ')}`;
+    }
+  }
+
   return null;
 }
 
@@ -391,6 +430,31 @@ describe('stages 0–3 keep state map priority', () => {
       checkStages({ '': '1', alpha: '3', 'alpha | !alpha': '2', beta: '3' }),
     ).toBeNull();
   });
+
+  it('a map without a default leaves the other states to an unset entry', () => {
+    expect(checkStages({ alpha: '1', 'beta & gamma': '2' })).toBeNull();
+  });
+
+  it('a map whose keys cover every state gets no unset entry', () => {
+    expect(checkStages({ alpha: '1', '!alpha': '2' })).toBeNull();
+  });
+
+  it.each([1, 2])(
+    'no default, any operator and atom, seed %i',
+    (seed) => {
+      expect(
+        failuresOf(
+          randomMaps(300 + seed, 150, {
+            atoms: ALL_ATOMS,
+            operators: true,
+            maxKeys: 4,
+            defaultChance: 0,
+          }),
+        ),
+      ).toEqual([]);
+    },
+    PROPERTY_TIMEOUT,
+  );
 
   it.each([1, 2, 3])(
     '`&` of modifiers, seed %i',

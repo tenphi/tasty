@@ -75,6 +75,7 @@ import { clearConditionCache } from './materialize';
 import { configure, resetConfig } from '../config';
 import { expandTastyUnits } from '../states';
 import type { StyleResult } from './index';
+import type { Styles } from '../styles/types';
 
 describe('native animation shorthand', () => {
   it('resolves a duration token without a custom animation handler', () => {
@@ -2476,6 +2477,329 @@ describe('renderStyles integration', () => {
 
   it('renders a null display without flow', () => {
     expect(renderStyles({ display: { '': null } }, '.test')).toEqual([]);
+  });
+
+  describe('a map without a default beside other styles of its handler', () => {
+    it('keeps a plain value outside the map’s states', () => {
+      expect(
+        renderStyles({ display: 'grid', hide: { '!:defined': true } }, '.test'),
+      ).toEqual([
+        {
+          selector: '.test:where(:not(:defined))',
+          declarations: 'display: none;',
+        },
+        { selector: '.test:where(:defined)', declarations: 'display: grid;' },
+      ]);
+    });
+
+    it('renders the same rules as an explicit empty default', () => {
+      const byDeclarations = (a: StyleResult, b: StyleResult) =>
+        a.declarations.localeCompare(b.declarations);
+
+      expect(
+        renderStyles(
+          { display: 'grid', hide: { compact: true } },
+          '.test',
+        ).sort(byDeclarations),
+      ).toEqual(
+        renderStyles(
+          { display: 'grid', hide: { '': false, compact: true } },
+          '.test',
+        ).sort(byDeclarations),
+      );
+    });
+
+    it('keeps a plain value of another multi-name handler', () => {
+      expect(
+        renderStyles(
+          { textOverflow: 'ellipsis', whiteSpace: { compact: 'nowrap' } },
+          '.test',
+        ),
+      ).toEqual([
+        {
+          selector: '.test',
+          declarations:
+            'text-overflow: ellipsis; white-space: nowrap; overflow: hidden;',
+        },
+      ]);
+    });
+
+    it('renders each of two maps outside the other’s states', () => {
+      expect(
+        renderStyles(
+          { display: { wide: 'grid' }, hide: { compact: true } },
+          '.test',
+        ),
+      ).toEqual([
+        {
+          selector: '.test:where([data-compact])',
+          declarations: 'display: none;',
+        },
+        {
+          selector: '.test:where([data-wide]:not([data-compact]))',
+          declarations: 'display: grid;',
+        },
+      ]);
+    });
+
+    it('covers the rest of a compound at-rule state', () => {
+      expect(
+        renderStyles(
+          {
+            display: 'grid',
+            hide: { '@supports(display: grid) & :has(> a)': true },
+          },
+          '.test',
+        ),
+      ).toEqual([
+        {
+          selector: '.test:where(:has(> a))',
+          declarations: 'display: none;',
+          atRules: ['@supports (display: grid)'],
+        },
+        {
+          selector: '.test',
+          declarations: 'display: grid;',
+          atRules: ['@supports (not (display: grid))'],
+        },
+        {
+          selector: '.test:where(:not(:has(> a)))',
+          declarations: 'display: grid;',
+          atRules: ['@supports (display: grid)'],
+        },
+      ]);
+    });
+
+    it('adds no rule where the map’s states already cover everything', () => {
+      expect(
+        renderStyles(
+          { display: 'grid', hide: { compact: true, '!compact': false } },
+          '.test',
+        ),
+      ).toEqual([
+        {
+          selector: '.test:where([data-compact])',
+          declarations: 'display: none;',
+        },
+        {
+          selector: '.test:where(:not([data-compact]))',
+          declarations: 'display: grid;',
+        },
+      ]);
+    });
+
+    describe('beside a `_` floor', () => {
+      const render = (styles: Styles) =>
+        renderStyles(styles, '.t').map(
+          (rule) => `${rule.selector} { ${rule.declarations} }`,
+        );
+
+      it('leaves the floor as the only base, under the states', () => {
+        expect(
+          render({
+            display: { _: 'block', wide: 'grid' },
+            hide: { compact: true },
+          }),
+        ).toEqual([
+          '.t:where([data-compact]) { display: none; }',
+          '.t:where(:not([data-compact])) { display: block; }',
+          '.t:where([data-compact][data-wide]) { display: none; }',
+          '.t:where([data-wide]:not([data-compact])) { display: grid; }',
+        ]);
+      });
+
+      it('keeps the floor’s rules before a state with the same output', () => {
+        // `beta` under the floor and `alpha` give the same padding. Merged,
+        // the rule would sit before the floor’s own or after `alpha`’s.
+        expect(
+          render({
+            padding: { _: '1x', alpha: '2x 1x 1x 1x' },
+            paddingTop: { beta: '2x' },
+          }),
+        ).toEqual([
+          '.t:where([data-beta]) { padding: 16px 8px 8px 8px; }',
+          '.t:where(:not([data-beta])) { padding: 8px; }',
+          '.t:where([data-alpha]) { padding: 16px 8px 8px 8px; }',
+        ]);
+        expect(
+          render({
+            padding: { _: '1x', alpha: '2x 1x 1x 1x' },
+            paddingTop: { '': null, beta: '2x' },
+          }),
+        ).toEqual([
+          '.t:where(:not([data-beta])) { padding: 8px; }',
+          '.t:where([data-beta]) { padding: 16px 8px 8px 8px; }',
+          '.t:where([data-alpha]) { padding: 16px 8px 8px 8px; }',
+        ]);
+      });
+
+      it('leaves a state with no value to the floor', () => {
+        // `d: null` sets nothing, so the floor’s `min-width` holds there
+        // too. No rule resets it.
+        expect(
+          render({
+            minWidth: { _: '20px', d: null },
+            maxWidth: { '': '10px', d: '20px' },
+          }),
+        ).toEqual([
+          '.t:where(:not([data-d])) { width: auto; min-width: 20px; max-width: 10px; }',
+          '.t:where([data-d]) { width: auto; min-width: 20px; max-width: 20px; }',
+        ]);
+      });
+
+      it('keeps the floor under a state with no value of a toggle', () => {
+        // The floor cannot be turned off: `shown: false` is how to show it.
+        expect(
+          render({ display: 'grid', hide: { _: true, shown: null } }),
+        ).toEqual(['.t { display: none; }']);
+        expect(
+          render({ display: 'grid', hide: { _: true, shown: false } }),
+        ).toEqual([
+          '.t { display: none; }',
+          '.t:where([data-shown]) { display: grid; }',
+        ]);
+      });
+
+      it('renders the other styles under a floor with no value', () => {
+        expect(
+          render({ display: 'grid', hide: { _: null, compact: true } }),
+        ).toEqual([
+          '.t { display: grid; }',
+          '.t:where([data-compact]) { display: none; }',
+        ]);
+        expect(
+          render({ minWidth: { _: undefined, a: '30px' }, maxWidth: '20px' }),
+        ).toEqual([
+          '.t { width: auto; min-width: initial; max-width: 20px; }',
+          '.t:where([data-a]) { width: auto; min-width: 30px; max-width: 20px; }',
+        ]);
+      });
+
+      it('keeps a floor’s place among the rules of other handlers', () => {
+        // The floor on the longhand comes after the shorthand of another
+        // handler, as they are written, and so stays over it.
+        const rules = renderStyles(
+          {
+            Title: {
+              padding: '2x',
+              paddingInline: { _: '1x', hovered: '3x' },
+              overflow: 'hidden',
+              overflowX: { _: 'auto', hovered: 'scroll' },
+            },
+          },
+          '.t',
+        );
+        const base = rules.filter(
+          (rule) => rule.selector === '.t [data-element="Title"]',
+        );
+        const declarations = base.map((rule) => rule.declarations).join(' ');
+
+        expect(declarations.indexOf('padding: 16px;')).toBeLessThan(
+          declarations.indexOf('padding-inline: 8px;'),
+        );
+        expect(declarations.indexOf('overflow: hidden;')).toBeLessThan(
+          declarations.indexOf('overflow-x: auto;'),
+        );
+      });
+
+      it('keeps the floor under its own state in a state of another style', () => {
+        // Issue #560: with `alpha` and `beta`, the rule carrying the floor’s
+        // `min-width` under `beta` also matches. It comes before `alpha`’s.
+        expect(
+          render({
+            minWidth: { _: '10px', alpha: '30px' },
+            maxWidth: { '': '20px', beta: '40px' },
+          }),
+        ).toEqual([
+          '.t:where(:not([data-beta])) { width: auto; min-width: 10px; max-width: 20px; }',
+          '.t:where([data-beta]) { width: auto; min-width: 10px; max-width: 40px; }',
+          '.t:where([data-alpha][data-beta]) { width: auto; min-width: 30px; max-width: 40px; }',
+          '.t:where([data-alpha]:not([data-beta])) { width: auto; min-width: 30px; max-width: 20px; }',
+        ]);
+      });
+
+      it('keeps a state of the floor’s style over the other style’s state', () => {
+        // `x` hides with and without `p`. The two rules merge, and must stay
+        // after the `p` rule, which carries the floor.
+        expect(
+          render({ hide: { _: false, x: true }, display: { p: 'grid' } }),
+        ).toEqual([
+          '.t:where([data-p]) { display: grid; }',
+          '.t:where([data-x]) { display: none; }',
+        ]);
+        expect(
+          render({
+            hide: { _: false, x: true },
+            display: { '': 'block', p: 'grid' },
+          }),
+        ).toEqual([
+          '.t:where(:not([data-p])) { display: block; }',
+          '.t:where([data-p]) { display: grid; }',
+          '.t:where([data-x]) { display: none; }',
+        ]);
+      });
+
+      it('still merges a state into the floor of a single map', () => {
+        expect(
+          render({ opacity: { _: '0.5', x: '1', 'x & y': '0.5' } }),
+        ).toEqual([
+          '.t { opacity: 0.5; }',
+          '.t:where([data-x]:not([data-y])) { opacity: 1; }',
+        ]);
+      });
+    });
+
+    describe('what the handler receives', () => {
+      let seen: Record<string, unknown>[];
+
+      beforeEach(() => {
+        seen = [];
+        configure({
+          handlers: {
+            probe: [
+              ['probe', 'probeExtra'],
+              (props: Record<string, unknown>) => {
+                seen.push(props);
+                return { '--probe': String(props.probe) };
+              },
+            ],
+          },
+        });
+      });
+
+      afterEach(() => {
+        resetConfig();
+      });
+
+      it('has the map’s style absent outside its states', () => {
+        renderStyles({ probe: 'a', probeExtra: { compact: 'b' } }, '.test');
+
+        expect(seen).toEqual([{ probe: 'a', probeExtra: 'b' }, { probe: 'a' }]);
+        expect(Object.keys(seen[1])).toEqual(['probe']);
+      });
+
+      it('is not called where all of its styles are unset', () => {
+        renderStyles(
+          { probe: { wide: 'a' }, probeExtra: { compact: 'b' } },
+          '.test',
+        );
+
+        expect(seen).toEqual([
+          { probe: 'a', probeExtra: 'b' },
+          { probe: 'a' },
+          { probeExtra: 'b' },
+        ]);
+      });
+    });
+
+    it('renders a single map as before', () => {
+      expect(renderStyles({ hide: { compact: true } }, '.test')).toEqual([
+        {
+          selector: '.test:where([data-compact])',
+          declarations: 'display: none;',
+        },
+      ]);
+    });
   });
 
   it('falls back to block gaps for a null display default', () => {

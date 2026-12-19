@@ -63,6 +63,29 @@ function makeMixedOrPool(n: number): Styles[] {
   }));
 }
 
+/**
+ * Three state maps without a default on styles one handler reads, each key
+ * an `&` of two modifiers. The handler's combinations then AND one negation
+ * chain per map: the case `pruneContradictedOrBranches` must not re-simplify
+ * once per branch. Modifier names are unique per entry, so nothing is cached.
+ */
+function makeSiblingMapPool(n: number): Styles[] {
+  const map = (i: number, style: string) =>
+    Object.fromEntries(
+      [0, 1, 2].map((k) => [
+        `${style}${i}k${k}a & ${style}${i}k${k}b`,
+        `${k}x`,
+      ]),
+    );
+
+  return Array.from({ length: n }, (_, i) => ({
+    padding: '2x',
+    paddingTop: map(i, 't'),
+    paddingLeft: map(i, 'l'),
+    paddingRight: map(i, 'r'),
+  }));
+}
+
 const simplePool = makeSimplePool(POOL_SIZE);
 const complexPool = makeComplexPool(POOL_SIZE);
 const mixedOrPool = makeMixedOrPool(POOL_SIZE);
@@ -138,4 +161,24 @@ test(`renderStyles (cached), ${BATCH} operations per sample`, async ({
       sink[i & 7] = renderStyles(cachedComplexStyles);
     }
   }).run();
+});
+
+// Last and in a group of its own: a render here takes milliseconds, and in
+// the group above it slowed the other cases down.
+test('renderStyles, several maps on one handler', async ({ bench }) => {
+  let pool: Styles[] = [];
+
+  await bench(
+    'sibling maps without a default (cold)',
+    {
+      beforeAll() {
+        clearAllCaches();
+        idx = 0;
+        pool = makeSiblingMapPool(POOL_SIZE);
+      },
+    },
+    () => {
+      renderStyles(pool[idx++ % POOL_SIZE]);
+    },
+  ).run();
 });

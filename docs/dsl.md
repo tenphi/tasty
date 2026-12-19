@@ -106,6 +106,13 @@ color: { hovered: '#accent', '': '#text' }
 
 The bare `''` default still **receives negation** (it is turned off when a higher-priority state matches). For a value that must always apply as a guaranteed floor — even where a query is _unknown_ — use the [`_` fallback floor](#_--fallback-floor) instead, or beside it.
 
+A map without `''` sets nothing outside its states, and leaves every other style as it is there:
+
+```jsx
+// `display: grid` without `compact`, `display: none` with it
+{ display: 'grid', hide: { compact: true } }
+```
+
 ### Sub-element
 
 Element styled using a capitalized key. Identified by `data-element` attribute:

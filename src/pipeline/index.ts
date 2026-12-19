@@ -121,6 +121,26 @@ interface ComputedRule {
    * makes all rules share specificity and source order decides the winner.
    */
   order: number;
+  /**
+   * How many of the contributing entries are `_` floors. Rules overlap only
+   * through floors, and of the rules that match in a state, the one to win
+   * carries the fewest: a floor stands in only where its style has no state
+   * that holds. So a rule with more floors is emitted earlier
+   * (`cascadeOrder`), and is never merged with one that has fewer.
+   */
+  floors: number;
+}
+
+/**
+ * Each `_` floor a rule carries moves it a whole tier earlier, whatever the
+ * source priority of its other entries (priorities count a map's keys, far
+ * below this).
+ */
+const FLOOR_TIER = 1_000_000;
+
+/** A rule's sort key: fewer floors later, then ascending source priority. */
+function cascadeOrder(rule: ComputedRule): number {
+  return rule.order - rule.floors * FLOOR_TIER;
 }
 
 // ============================================================================
@@ -334,12 +354,12 @@ function processHandlerQueue(
     root: pseudoElementRoot,
   };
 
-  for (const { handler, styleMap, hasStateMap } of handlerQueue) {
+  for (const { handler, styleMap, stateMaps } of handlerQueue) {
     const lookupStyles = handler.__lookupStyles;
 
     // State-free handlers have exactly one unconditional snapshot. Avoid the
     // exclusive-condition and Cartesian-product pipeline in this common case.
-    const stateSnapshots = hasStateMap
+    const stateSnapshots = stateMaps
       ? computeStateCombinations(
           buildExclusivesForHandler(
             lookupStyles,
@@ -354,6 +374,7 @@ function processHandlerQueue(
             condition: trueCondition(),
             values: styleMap as Record<string, StyleValue>,
             order: 0,
+            floors: 0,
           },
         ];
 
@@ -365,7 +386,7 @@ function processHandlerQueue(
     );
 
     // Stage 6: Merge rules with identical CSS output
-    const mergedRules = mergeByValue(computedRules);
+    const mergedRules = mergeByValue(computedRules, stateMaps > 1);
 
     // Stage 7: Materialize to CSS
     for (const rule of mergedRules) {
@@ -575,6 +596,7 @@ function invokeHandler(
           declarations,
           selectorSuffix: suffix,
           order: snapshot.order,
+          floors: snapshot.floors,
         });
       }
     }
@@ -1102,11 +1124,12 @@ function normalizeSelectorSuffix(suffix: string): string {
 function buildHandlerQueue(
   styleKeys: string[],
   styles: Styles,
-): { handler: StyleHandler; styleMap: StyleMap; hasStateMap: boolean }[] {
+): { handler: StyleHandler; styleMap: StyleMap; stateMaps: number }[] {
   const queue: {
     handler: StyleHandler;
     styleMap: StyleMap;
-    hasStateMap: boolean;
+    /** How many of the handler's styles are state maps. */
+    stateMaps: number;
   }[] = [];
   const seenHandlers = new Set<StyleHandler>();
 
@@ -1117,19 +1140,19 @@ function buildHandlerQueue(
 
       const lookupStyles = handler.__lookupStyles;
       const styleMap: StyleMap = {};
-      let hasStateMap = false;
+      let stateMaps = 0;
 
       for (const name of lookupStyles) {
         const val = styles[name];
         if (val !== undefined) {
           styleMap[name] = val as StyleValue | StyleValueStateMap;
-          hasStateMap ||= isValueMapping(
-            val as StyleValue | Record<string, StyleValue>,
-          );
+          if (isValueMapping(val as StyleValue | Record<string, StyleValue>)) {
+            stateMaps++;
+          }
         }
       }
 
-      queue.push({ handler, styleMap, hasStateMap });
+      queue.push({ handler, styleMap, stateMaps });
     }
   }
 
@@ -1146,6 +1169,7 @@ function computeStateCombinations(
   condition: ConditionNode;
   values: Record<string, StyleValue>;
   order: number;
+  floors: number;
 }[] {
   // Get entries for each style
   const entriesPerStyle = lookupStyles.map(
@@ -1160,6 +1184,7 @@ function computeStateCombinations(
     condition: ConditionNode;
     values: Record<string, StyleValue>;
     order: number;
+    floors: number;
   }[] = [];
 
   for (const combo of combinations) {
@@ -1178,24 +1203,21 @@ function computeStateCombinations(
 
     // Build values map. A style whose entry is `unset` stays absent from it.
     const values: Record<string, StyleValue> = {};
-    let hasValue = false;
     // Cascade order = highest source priority among the contributing entries.
     let order = 0;
+    let floors = 0;
     for (const entry of combo) {
       if (entry.unset) continue;
       values[entry.styleKey] = entry.value;
-      hasValue = true;
+      if (entry.floor) floors++;
       if (entry.priority > order) order = entry.priority;
     }
-
-    // Every style is unset here: the same as a handler with no styles set,
-    // which never runs.
-    if (!hasValue) continue;
 
     snapshots.push({
       condition: simplified,
       values,
       order,
+      floors,
     });
   }
 
@@ -1241,15 +1263,27 @@ function stringifyDeclarations(
 }
 
 /**
- * Merge rules with identical CSS output
+ * Merge rules with identical CSS output.
+ *
+ * `severalStateMaps` says the handler combined the entries of more than one
+ * state map, so its rules with a floor can overlap rules of several states.
  */
-function mergeByValue(rules: ComputedRule[]): ComputedRule[] {
+function mergeByValue(
+  rules: ComputedRule[],
+  severalStateMaps: boolean,
+): ComputedRule[] {
   if (rules.length <= 1) return rules;
 
   const groups = new Map<string, ComputedRule[]>();
 
+  // A rule that carries a floor is emitted before the rules that layer over
+  // it. Merged with one of those, either it would move later or they would
+  // move earlier, past a rule they must follow. With one state map the rules
+  // are a floor and its mutually exclusive states, and nothing sits between.
+  const tiered = severalStateMaps && rules.some((rule) => rule.floors > 0);
+
   for (const rule of rules) {
-    const key = `${rule.selectorSuffix}|${stringifyDeclarations(rule.declarations)}`;
+    const key = `${tiered ? rule.floors : ''}|${rule.selectorSuffix}|${stringifyDeclarations(rule.declarations)}`;
     const group = groups.get(key);
     if (group) group.push(rule);
     else groups.set(key, [rule]);
@@ -1275,6 +1309,7 @@ function mergeByValue(rules: ComputedRule[]): ComputedRule[] {
         declarations: groupRules[0].declarations,
         selectorSuffix: groupRules[0].selectorSuffix,
         order,
+        floors: Math.max(...groupRules.map((r) => r.floors)),
       });
     }
   }
@@ -1419,7 +1454,7 @@ function materializeComputedRule(
     const cssRule: CSSRule = {
       selector,
       declarations,
-      order: rule.order,
+      order: cascadeOrder(rule),
     };
 
     if (pseudoElementRoot) {

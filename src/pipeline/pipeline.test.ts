@@ -75,6 +75,7 @@ import { clearConditionCache } from './materialize';
 import { configure, resetConfig } from '../config';
 import { expandTastyUnits } from '../states';
 import type { StyleResult } from './index';
+import type { Styles } from '../styles/types';
 
 describe('native animation shorthand', () => {
   it('resolves a duration token without a custom animation handler', () => {
@@ -2483,11 +2484,11 @@ describe('renderStyles integration', () => {
       expect(
         renderStyles({ display: 'grid', hide: { '!:defined': true } }, '.test'),
       ).toEqual([
+        { selector: '.test:where(:defined)', declarations: 'display: grid;' },
         {
           selector: '.test:where(:not(:defined))',
           declarations: 'display: none;',
         },
-        { selector: '.test:where(:defined)', declarations: 'display: grid;' },
       ]);
     });
 
@@ -2552,11 +2553,6 @@ describe('renderStyles integration', () => {
         ),
       ).toEqual([
         {
-          selector: '.test:where(:has(> a))',
-          declarations: 'display: none;',
-          atRules: ['@supports (display: grid)'],
-        },
-        {
           selector: '.test',
           declarations: 'display: grid;',
           atRules: ['@supports (not (display: grid))'],
@@ -2564,6 +2560,11 @@ describe('renderStyles integration', () => {
         {
           selector: '.test:where(:not(:has(> a)))',
           declarations: 'display: grid;',
+          atRules: ['@supports (display: grid)'],
+        },
+        {
+          selector: '.test:where(:has(> a))',
+          declarations: 'display: none;',
           atRules: ['@supports (display: grid)'],
         },
       ]);
@@ -2587,26 +2588,94 @@ describe('renderStyles integration', () => {
       ]);
     });
 
-    it('leaves a `_` floor as the only base', () => {
-      expect(
-        renderStyles(
-          { display: { _: 'block', wide: 'grid' }, hide: { compact: true } },
-          '.test',
-        ),
-      ).toEqual([
-        {
-          selector: '.test:where([data-compact])',
-          declarations: 'display: none;',
-        },
-        {
-          selector: '.test:where(:not([data-compact]))',
-          declarations: 'display: block;',
-        },
-        {
-          selector: '.test:where([data-wide]:not([data-compact]))',
-          declarations: 'display: grid;',
-        },
-      ]);
+    describe('beside a `_` floor', () => {
+      const render = (styles: Styles) =>
+        renderStyles(styles, '.t').map(
+          (rule) => `${rule.selector} { ${rule.declarations} }`,
+        );
+
+      it('leaves the floor as the only base, under the states', () => {
+        expect(
+          render({
+            display: { _: 'block', wide: 'grid' },
+            hide: { compact: true },
+          }),
+        ).toEqual([
+          '.t:where(:not([data-compact])) { display: block; }',
+          '.t:where([data-compact]) { display: none; }',
+          '.t:where([data-compact][data-wide]) { display: none; }',
+          '.t:where([data-wide]:not([data-compact])) { display: grid; }',
+        ]);
+      });
+
+      it('keeps the floor’s rules before a state with the same output', () => {
+        // `beta` under the floor and `alpha` give the same padding. Merged,
+        // the rule would sit before the floor’s own or after `alpha`’s.
+        const expected = [
+          '.t:where(:not([data-beta])) { padding: 8px; }',
+          '.t:where([data-beta]) { padding: 16px 8px 8px 8px; }',
+          '.t:where([data-alpha]) { padding: 16px 8px 8px 8px; }',
+        ];
+
+        expect(
+          render({
+            padding: { _: '1x', alpha: '2x 1x 1x 1x' },
+            paddingTop: { beta: '2x' },
+          }),
+        ).toEqual(expected);
+        expect(
+          render({
+            padding: { _: '1x', alpha: '2x 1x 1x 1x' },
+            paddingTop: { '': null, beta: '2x' },
+          }),
+        ).toEqual(expected);
+      });
+
+      it('keeps the floor under its own state in a state of another style', () => {
+        // Issue #560: with `alpha` and `beta`, the rule carrying the floor’s
+        // `min-width` under `beta` also matches. It comes before `alpha`’s.
+        expect(
+          render({
+            minWidth: { _: '10px', alpha: '30px' },
+            maxWidth: { '': '20px', beta: '40px' },
+          }),
+        ).toEqual([
+          '.t:where(:not([data-beta])) { width: auto; min-width: 10px; max-width: 20px; }',
+          '.t:where([data-beta]) { width: auto; min-width: 10px; max-width: 40px; }',
+          '.t:where([data-alpha][data-beta]) { width: auto; min-width: 30px; max-width: 40px; }',
+          '.t:where([data-alpha]:not([data-beta])) { width: auto; min-width: 30px; max-width: 20px; }',
+        ]);
+      });
+
+      it('keeps a state of the floor’s style over the other style’s state', () => {
+        // `x` hides with and without `p`. The two rules merge, and must stay
+        // after the `p` rule, which carries the floor.
+        expect(
+          render({ hide: { _: false, x: true }, display: { p: 'grid' } }),
+        ).toEqual([
+          '.t:where([data-p]) { display: grid; }',
+          '.t:where([data-x]) { display: none; }',
+        ]);
+        expect(
+          render({
+            hide: { _: false, x: true },
+            display: { '': 'block', p: 'grid' },
+          }),
+        ).toEqual([
+          '.t:where(:not([data-p])) { display: block; }',
+          '.t:where([data-p]) { display: grid; }',
+          '.t:where([data-x]) { display: none; }',
+        ]);
+      });
+
+      it('still merges a state into the floor of a single map', () => {
+        expect(
+          render({ opacity: { _: '0.5', x: '1', 'x & y': '0.5' } }),
+        ).toEqual([
+          '.t { opacity: 0.5; }',
+          '.t:where([data-x]:not([data-y])) { opacity: 1; }',
+        ]);
+      });
     });
 
     describe('what the handler receives', () => {

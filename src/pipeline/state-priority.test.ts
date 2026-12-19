@@ -750,8 +750,9 @@ describe('state map priority (checked against the browser cascade)', () => {
     });
 
     // Two maps on styles one handler reads. Most have no default, so each
-    // leaves states unset that the other sets. No map has a `_` floor: beside
-    // another map, a floor can override its own states (issue #560).
+    // leaves states unset that the other sets. No map has a `_` floor: where
+    // both styles have one, grouping rules by selector can put a state in
+    // front of a floor (issue #561). The hand-written cases cover floors.
     function randomSiblings(
       seed: number,
       count: number,
@@ -809,6 +810,18 @@ describe('state map priority (checked against the browser cascade)', () => {
         'a floor beside a map without a default',
         { _: '1', alpha: '2' },
         { beta: '3' },
+      ],
+      // Issue #560: the rule with the floor's value under `beta` was written
+      // after the `alpha & beta` one.
+      [
+        'a floor beside a map with a default',
+        { _: '1', alpha: '3' },
+        { '': '2', beta: '3' },
+      ],
+      [
+        'a floor beside a map with several keys',
+        { _: '1', alpha: '2', 'alpha & gamma': '3' },
+        { beta: '1', gamma: '2', 'beta & gamma': '3' },
       ],
       [
         'keys that cover every state',

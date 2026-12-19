@@ -263,6 +263,9 @@ export function parseStyleEntries(
  * already cover everything. It is marked `unset`: the style stays absent
  * from the snapshot, as when the map is not set at all.
  *
+ * It takes priority 0 and the map's keys move up by one, as beside an
+ * explicit `''`, so both forms give the same cascade order.
+ *
  * @param entries Parsed entries ordered by priority (highest first)
  */
 export function addUnsetRemainder(
@@ -274,17 +277,20 @@ export function addUnsetRemainder(
     if (entry.condition.kind === 'true') return entries;
   }
 
-  return [
-    ...entries,
-    {
-      styleKey,
-      stateKey: '',
-      value: undefined,
-      condition: trueCondition(),
-      priority: 0,
-      unset: true,
-    },
-  ];
+  const result: ParsedStyleEntry[] = entries.map((entry) => ({
+    ...entry,
+    priority: entry.priority + 1,
+  }));
+  result.push({
+    styleKey,
+    stateKey: '',
+    value: undefined,
+    condition: trueCondition(),
+    priority: 0,
+    unset: true,
+  });
+
+  return result;
 }
 
 /**

@@ -321,11 +321,13 @@ export class SheetManager {
     const sheetIndex = registry.sheets.indexOf(targetSheet);
 
     try {
-      // Group rules by selector, at-rules, and startingStyle to combine declarations
+      // Group rules by selector, at-rules, startingStyle and layer to combine
+      // declarations. A later layer stays a rule of its own: see
+      // `StyleResult.layer`.
       const groupedRules = new Map<string, StyleRule>();
 
       for (const rule of flattenedRules) {
-        const key = `${rule.atRules?.join('|') ?? ''}||${rule.selector}||${rule.startingStyle ? '1' : '0'}`;
+        const key = `${rule.atRules?.join('|') ?? ''}||${rule.selector}||${rule.startingStyle ? '1' : '0'}||${rule.layer ?? ''}`;
         const existing = groupedRules.get(key);
         if (existing) {
           // Append declarations, preserving order

@@ -98,6 +98,13 @@ export interface StyleResult {
   rootPrefix?: string;
   /** When true, declarations are wrapped in @starting-style { ... } inside the selector rule */
   startingStyle?: boolean;
+  /**
+   * Rules with the same selector and at-rules merge into one only when their
+   * `layer` is the same too: a rule in a later layer has to stay after a
+   * rule between them (a `_` floor it layers over). Unset for the first
+   * layer, which is all most styles have.
+   */
+  layer?: number;
 }
 
 /**
@@ -204,9 +211,71 @@ function runPipeline(
   // rules (low order) must precede the higher-priority rules that layer over
   // them. The sort is stable, so equal-order rules keep their emission
   // order. Mutually-exclusive rules are unaffected by ordering.
-  return dropRepeatedRules(stableSortByOrder(normal)).concat(
-    dropRepeatedRules(stableSortByOrder(starting)),
-  );
+  const rules = assignLayers(
+    dropRepeatedRules(stableSortByOrder(normal)),
+  ).concat(assignLayers(dropRepeatedRules(stableSortByOrder(starting))));
+
+  if (rules.some((rule) => rule.layer)) layeredRules.add(rules);
+
+  return rules;
+}
+
+/**
+ * The rule lists where some rule has a `layer`. Few do, so `renderStyles`
+ * copies the field only for these.
+ */
+const layeredRules = new WeakSet<CSSRule[]>();
+
+/**
+ * Mark the rules that must not merge with an earlier rule of the same
+ * selector (`CSSRule.layer`).
+ *
+ * Rules that share a selector and at-rules are merged into one, at the first
+ * one's place (`mergeStyleResults`, `formatRules`, `SheetManager`). That moves
+ * a rule in front of every rule between the two. It matters for one kind of
+ * rule: a rule of the same handler that carries more `_` floors, which the
+ * moved rule layers over. Such a rule starts a new layer for its selector,
+ * and later rules with that selector join the new layer.
+ */
+function assignLayers(rules: CSSRule[]): CSSRule[] {
+  if (!rules.some((rule) => rule.floors)) return rules;
+
+  // Per selector, its latest layer and where that layer's merged rule sits.
+  const layers = new Map<string, { layer: number; at: number }>();
+  // Per handler and floor count, the latest place of a rule with that count.
+  const floorsAt = new Map<number, Map<number, number>>();
+
+  for (let i = 0; i < rules.length; i++) {
+    const rule = rules[i];
+    const floors = rule.floors ?? 0;
+    const placed =
+      rule.source === undefined ? undefined : floorsAt.get(rule.source);
+    const key = `${rule.atRules?.join('|') ?? ''}|${Array.isArray(rule.selector) ? rule.selector.join('|||') : rule.selector}|${rule.rootPrefix || ''}`;
+    let slot = layers.get(key);
+
+    if (!slot) {
+      slot = { layer: 0, at: i };
+      layers.set(key, slot);
+    } else if (placed) {
+      for (const [count, at] of placed) {
+        if (count > floors && at > slot.at) {
+          slot = { layer: slot.layer + 1, at: i };
+          layers.set(key, slot);
+          break;
+        }
+      }
+    }
+
+    if (slot.layer) rule.layer = slot.layer;
+
+    if (floors && rule.source !== undefined) {
+      let own = placed;
+      if (!own) floorsAt.set(rule.source, (own = new Map()));
+      own.set(floors, Math.max(own.get(floors) ?? -1, slot.at));
+    }
+  }
+
+  return rules;
 }
 
 /**
@@ -411,8 +480,20 @@ function processHandlerQueue(
     const mergedRules = floorsFirst(mergeByValue(computedRules, stateMaps > 1));
 
     // Stage 7: Materialize to CSS
+    const hasFloors = mergedRules.some((rule) => rule.floors > 0);
+    const source = allRules.length;
+
     for (const rule of mergedRules) {
       const cssRules = materializeComputedRule(rule, pseudoElementRoot);
+
+      // What `assignLayers` needs to keep a rule after the floors under it.
+      if (hasFloors) {
+        for (const cssRule of cssRules) {
+          cssRule.floors = rule.floors;
+          cssRule.source = source;
+        }
+      }
+
       allRules.push(...cssRules);
     }
   }
@@ -1538,7 +1619,7 @@ function mergeStyleResults(results: StyleResult[]): StyleResult[] {
 
   for (const result of results) {
     const atKey = result.atRules?.join('|') ?? '';
-    const key = `${atKey}||${result.selector}||${result.startingStyle ? '1' : '0'}`;
+    const key = `${atKey}||${result.selector}||${result.startingStyle ? '1' : '0'}||${result.layer ?? ''}`;
 
     const existing = groups.get(key);
     if (existing) {
@@ -1706,6 +1787,10 @@ export function renderStyles(
           result.startingStyle = true;
         }
 
+        if (rule.layer) {
+          result.layer = rule.layer;
+        }
+
         return result;
       });
 
@@ -1723,16 +1808,22 @@ export function renderStyles(
 
   // No className mode: return RenderResult with needsClassName flag
   // Normalize selector to string (join array with placeholder that injector will handle)
-  return {
-    rules: rules.map((r): StyleResult => ({
-      selector: Array.isArray(r.selector) ? r.selector.join('|||') : r.selector,
-      declarations: r.declarations,
-      atRules: r.atRules,
-      needsClassName: true,
-      rootPrefix: r.rootPrefix,
-      startingStyle: r.startingStyle,
-    })),
-  };
+  const results = rules.map((r): StyleResult => ({
+    selector: Array.isArray(r.selector) ? r.selector.join('|||') : r.selector,
+    declarations: r.declarations,
+    atRules: r.atRules,
+    needsClassName: true,
+    rootPrefix: r.rootPrefix,
+    startingStyle: r.startingStyle,
+  }));
+
+  if (layeredRules.has(rules)) {
+    for (let i = 0; i < rules.length; i++) {
+      if (rules[i].layer) results[i].layer = rules[i].layer;
+    }
+  }
+
+  return { rules: results };
 }
 
 export type { ConditionNode } from './conditions';

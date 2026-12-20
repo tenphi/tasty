@@ -215,4 +215,18 @@ export interface CSSRule {
    * injection.
    */
   order?: number;
+  /**
+   * How many `_` floors the rule carries, and which handler emitted it. Set
+   * on every rule of a handler that has a floor; the post-pass reads them to
+   * assign `layer`. Internal.
+   */
+  floors?: number;
+  source?: number;
+  /**
+   * Which of the rules that share this rule's selector and at-rules it may
+   * merge with. Rules with the same selector merge into one, at the first
+   * one's place, only within a layer: a rule in a later layer must stay
+   * after a `_` floor that it layers over. Unset for the first layer.
+   */
+  layer?: number;
 }

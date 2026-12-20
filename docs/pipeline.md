@@ -78,6 +78,16 @@ Output: CSSRule[]
 
 **Post-pass:** After `processStyles` collects rules from every handler, `runPipeline` (`index.ts`) **stable-sorts rules by their cascade `order` hint (ascending source priority)** so lower-priority rules come first and higher-priority rules win, drops repeated rules, and finally emits every `@starting-style` rule **after** all normal rules. Of identical rules (same `selector|declarations|atRules|rootPrefix`) the last one is kept: it overrides every rule between it and the earlier ones, so dropping those changes nothing, while dropping the last would hand its states to a rule in between. Each Stage 4 snapshot takes the highest source priority among its entries as its `order` hint, and counts the `_` floors among them. Rules overlap only through floors, and of the rules that match in a state, the one that must win carries the fewest: a floor stands in only where its style has no state that holds. So a handler emits its rules with more floors first (`floorsFirst`). The sort keeps that: a rule with more floors never has a higher `order` than one it overlaps, since it has a floor, at priority 0, where the other has a state. Only the handler's own rules move, so a floor keeps its place among the rules of other handlers (a longhand's floor stays after a shorthand written before it). When Stage 6 merges same-output rules, the merged rule keeps the lowest `order` of its group, so a rule carrying the `_` floor's value keeps the floor's early position (threaded `ComputedRule → CSSRule`). A handler that combines several state maps merges only rules with the same number of floors and the same `order`: merged across them, a rule would move past one it must follow. This ordering is cascade-critical because Stage 7 equalizes specificity with `:where()`: once every state selector carries zero specificity, source order alone decides which of two overlapping rules wins — most importantly the `_` fallback floor (low order, emitted first) versus the states layered over it, and `@starting-style` versus its normal counterpart. Mutually-exclusive rules are unaffected by ordering (they never both match), so reordering them is safe.
 
+**Layers:** Rules that share a selector and at-rules are later merged into one rule, at the first one's place (`mergeStyleResults` for a direct selector, `formatRules` for SSR, `SheetManager.insertRule` at runtime). That moves a rule in front of every rule between the two, which matters when one of those is a rule of the same handler that carries more `_` floors: the moved rule layers over it. `assignLayers` (`index.ts`) finds these after the sort: such a rule starts a new `layer` for its selector, and later rules with that selector join the new layer. The three mergers merge only within a layer (`StyleResult.layer`, unset for the first one), so the rule stays a rule of its own after the floor:
+
+```typescript
+// { fill: { hovered: '#b' }, padding: { _: '1x', hovered: '2x' } }
+//
+// .t:where([data-hovered]) { background-color: … }   ← fill, order 0
+// .t { padding: 8px; }                               ← the floor
+// .t:where([data-hovered]) { padding: 16px; }        ← layer 1: not merged into the first rule
+```
+
 ---
 
 ## Stage 0: Pre-parse Normalization

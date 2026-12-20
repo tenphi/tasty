@@ -78,7 +78,7 @@ export function Header() {
           Playground
         </NavLink>
         <NavLink href="/docs/agents" mods={{ optional: true }}>
-          For agents
+          Agent setup
         </NavLink>
         <NavLink
           href="https://github.com/tenphi/tasty"

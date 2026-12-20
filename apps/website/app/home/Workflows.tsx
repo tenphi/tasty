@@ -50,9 +50,7 @@ export function Workflows() {
           Your team already named the colors, defined the spacing and decided
           how errors look. Give your agent access to those decisions.
         </Copy>
-        <More href="https://github.com/tenphi/tasty#ai-coding-agents">
-          Set up your agent ↗
-        </More>
+        <More href="/docs/agents">Set up your agent ↗</More>
       </div>
       <div>
         <Subheading>For you</Subheading>
@@ -67,9 +65,9 @@ export function Workflows() {
         <Agent>
           <Subheading>For your agent</Subheading>
           <Copy>
-            Tasty ships an <Link href="/docs/agents">agent brief</Link> and
-            tools to read your project’s config, preview generated CSS and check
-            that your lint rules match.
+            Tasty installs its own guides for agents, plus tools to read your
+            project’s config, preview generated CSS and check that your lint
+            rules match.
           </Copy>
           <Tools>
             <Tools.Command>

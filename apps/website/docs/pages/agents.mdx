@@ -1,38 +1,50 @@
 ---
-title: 'Give your agent a small job'
-description: 'Use the installed Tasty guides and harnesspm to look up project tokens, edit a state and verify the resulting CSS.'
+title: 'Set up your coding agent'
+description: 'Connect a coding agent to the Tasty guides and tools that install with the package. Then brief one small change and review the result.'
 ---
 
-“Make checkout feel livelier” gives you a large diff to review. Try giving the agent the decision it can change and a decision it must protect.
+This page is for you, the person who briefs the agent and reviews its work. The agent has its own instructions. They ship inside the package, so you don't paste Tasty rules into a prompt.
 
-> Change hover on the checkout flavor field only. Use our accent at 12%. Keep focus, sold-out and disabled priorities. Find the installed Tasty guide for inherited edits, confirm which token exists and show me the winning fill for hover plus invalid.
+## What the agent reads {#guides}
 
-## Let it read the right version
+`@tenphi/tasty` installs a task index at `node_modules/@tenphi/tasty/docs/llms.txt`. It links to short guides, one per job. Change an inherited state. Add a token. Fix a hydration mismatch. The agent opens the one it needs and follows a link to the full reference only when it gets stuck.
 
-From the package containing the field, open `node_modules/@tenphi/tasty/docs/llms.txt`. Pick a task. `agent/override.md` is enough for the edit. Look at `agent/states.md` if the behavior is unfamiliar. These files travel with the dependency and work offline.
+Those files match the version in your lockfile and work offline. This website teaches people the latest release. A chat assistant without a project can read these pages through the site's [page index](https://tasty.style/docs/llms.txt). In a project the installed guides win.
 
-This website has its own [public index](https://tasty.style/docs/llms.txt). Use that to discover lessons. Use the installed index for the code on your branch.
+## Connect it {#connect}
 
-## Connect the tools
+Pick one of two ways.
 
-If the repo already uses harnesspm, run the following at its root. To add it for the first time, start with `npx -y @harnesspm/cli init`. Review generated instructions and let a maintainer decide which package scripts to trust.
+**With harnesspm.** [harnesspm](https://www.npmjs.com/package/@harnesspm/cli) adds Tasty's style rule and a link to the guides to your project's agent instructions. It also gives the agent three tools. Run it at the repo root. Skip the first line if the repo already uses harnesspm.
 
 ```sh
+npx -y @harnesspm/cli init
 pnpm exec harnesspm sync
 pnpm exec harnesspm help @tenphi/tasty
 ```
 
-Look for `tasty:docs` and the effective style rules. With approved scripts, ask for `tasty:config`, `tasty:styles` and `tasty:config-sync`. The installed Tasty binary also works independently in a trusted project.
+The last command prints what your agent will see. Look for the style rule, `tasty:docs` and the tools `tasty:config`, `tasty:styles` and `tasty:config-sync`. The tools load your project's code, so they stay off until a person trusts the package. Run `pnpm exec harnesspm approve` in your own terminal. Then review the generated files and commit them.
 
-```sh
-pnpm exec tasty config
-pnpm exec tasty config tokens '#accent'
+**Without it.** Add one line to the instructions your agent already reads, such as `AGENTS.md`.
+
+```md
+For Tasty styles, start at node_modules/@tenphi/tasty/docs/llms.txt.
 ```
 
-If the token doesn't exist, stop at the vocabulary. Search for a similar name and inspect the field's local tokens. An agent guessing `#accent` is enough to turn a correct map into an invisible change.
+The agent then runs the same checks through the package's own [commands](/cli).
 
-## Review the diff
+## Brief one small change {#brief}
 
-A good patch changes the existing hover key in place. A new default on the child deserves a second look. Open the component, hold hover, then mark the flavor invalid. A CSS dump of the child alone cannot prove inheritance.
+“Make checkout feel livelier” gives you a large diff to review. Name the decision the agent may change and the ones it must protect.
 
-[Try the same edit yourself](/override) · [Installed tools and CLI](/cli) · [Agent rules](/ai-agents)
+> Change hover on the checkout flavor field only. Use our accent at 12%. Keep focus, sold-out and disabled priorities. Confirm which token exists and show me the winning fill for hover plus invalid.
+
+You don't have to name a guide. The index sends an inherited edit to the right one.
+
+## Review the diff {#review}
+
+- **The edit.** A good patch changes the existing hover key in place. A new `''` default on the child deserves a second look, because it [replaces the whole map](/override).
+- **The token.** The agent should look the name up. Run `pnpm exec tasty config tokens '#accent'` to see what it saw. A guessed name turns a correct map into an invisible change.
+- **The result.** Open the component, hold hover, then mark the flavor invalid. A CSS dump of the child alone cannot prove inheritance.
+
+[Try the same edit yourself](/override) · [Run the agent's commands](/cli) · [Does it work? The experiment](/experiment)

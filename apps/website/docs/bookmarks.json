@@ -17,17 +17,7 @@
     "migration-and-interop-notes",
     "learn-more"
   ],
-  "ai-agents": [
-    "_top",
-    "0-read-the-project-config-first",
-    "1-where-styles-go",
-    "2-property-names",
-    "3-values",
-    "4-state-maps",
-    "5-sub-elements-and-parts",
-    "6-special-keys",
-    "7-tastystatic"
-  ],
+  "ai-agents": [],
   "comparison": [
     "_top",
     "high-level-positioning",

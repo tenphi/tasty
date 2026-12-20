@@ -18,9 +18,9 @@ pnpm exec tasty config-sync
 2. **Which CSS gets emitted?** Pass the complete merged map. The command cannot infer a parent component from a partial child edit.
 3. **Do the lists agree?** `config-sync` returns 0 for agreement, 1 for drift and 2 when comparison failed.
 
-## With harnesspm
+## What your agent runs {#agent #with-harnesspm}
 
-After [connecting the harness](/agents), approved scripts expose the same operations. A maintainer decides whether to trust them.
+An agent [connected through harnesspm](/agents#connect) gets the same three commands as tools. Run one yourself to see exactly what it saw.
 
 ```sh
 pnpm exec harnesspm run tasty:config tokens '#accent'
@@ -28,6 +28,6 @@ pnpm exec harnesspm run tasty:styles '{"border":"#accent"}'
 pnpm exec harnesspm run tasty:config-sync
 ```
 
-If a script isn't available, inspect the setup module and rendered attributes. The installed index is at `node_modules/@tenphi/tasty/docs/llms.txt` even without a harness.
+The tools stay off until a person trusts the package with `pnpm exec harnesspm approve`. Until then, and in a repo without harnesspm, the agent uses the `pnpm exec tasty` commands above.
 
 [Setup paths](/configuration#setup-the-module-that-calls-configure) · [Troubleshoot missing names](/missing)

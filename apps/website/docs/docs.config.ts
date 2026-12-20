@@ -127,7 +127,6 @@ const navigation = {
             { label: 'Static API', link: '/tasty-static' },
             { label: 'Extraction setup', link: '/tasty-static-setup' },
             { label: 'Server APIs', link: '/ssr' },
-            { label: 'Agent style rules', link: '/ai-agents' },
           ],
         },
         {
@@ -199,7 +198,7 @@ const config = defineDocsConfig({
     headerLinks: [
       {
         label: `Tasty ${version}`,
-        link: `https://github.com/tenphi/tasty/blob/v${version}/docs/llms.txt`,
+        link: `https://github.com/tenphi/tasty/releases/tag/v${version}`,
       },
       {
         label: 'Playground',
@@ -276,6 +275,8 @@ const config = defineDocsConfig({
   // The old introduction was the package README. Keep bookmarks to its sections.
   redirects: {
     '/introduction': '/',
+    // The style rules for agents now ship only inside the package.
+    '/ai-agents': '/agents',
     '/#installation': '/install',
     '/#1-write-a-component': '/react',
     '/#2-bring-in-your-design-system': '/vocabulary',
@@ -339,7 +340,9 @@ const config = defineDocsConfig({
         root: reference,
         glob: 'docs/*.md',
         base: 'docs',
-        exclude: ['docs/README.md'],
+        // `ai-agents.md` left the package after 3.26.4. Drop it from this
+        // list once the site is past that version.
+        exclude: ['docs/README.md', 'docs/ai-agents.md'],
       },
     ],
   },

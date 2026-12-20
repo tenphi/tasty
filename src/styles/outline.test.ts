@@ -214,11 +214,11 @@ describe('outlineStyle', () => {
     });
 
     it('keeps the slash offset where outlineOffset names none', () => {
-      for (const outlineOffset of [null, undefined, false, true]) {
+      for (const outlineOffset of [null, undefined, false, true, '', ' ']) {
         expect(
           outlineStyle({
             outline: '2px solid #red / 6px',
-            outlineOffset: outlineOffset as boolean | undefined,
+            outlineOffset: outlineOffset as boolean | string | undefined,
           }),
         ).toEqual({
           outline: '2px solid var(--red-color)',

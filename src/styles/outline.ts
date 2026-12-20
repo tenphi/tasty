@@ -73,13 +73,18 @@ export function outlineStyle({ outline, outlineOffset }: OutlineStyleProps) {
 
   // Handle outlineOffset prop: it wins over the offset of the slash syntax.
   // A boolean names no offset: `false` sets nothing, as it does for `outline`,
-  // and there is no default offset for `true` to stand for.
+  // and there is no default offset for `true` to stand for. An empty string
+  // leaves a slash offset in place.
   if (outlineOffset != null && typeof outlineOffset !== 'boolean') {
     const offsetValue =
       typeof outlineOffset === 'number' ? `${outlineOffset}px` : outlineOffset;
     const processed = parseStyle(offsetValue);
-    result['outline-offset'] =
+    const offset =
       processed.groups[0]?.values[0] || resolveCustomProperties(offsetValue);
+
+    if (offset.trim() || result['outline-offset'] === undefined) {
+      result['outline-offset'] = offset;
+    }
   }
 
   return result.outline === undefined && result['outline-offset'] === undefined

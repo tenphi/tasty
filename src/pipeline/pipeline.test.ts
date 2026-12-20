@@ -73,6 +73,7 @@ import { clearPipelineCache, renderStyles } from './index';
 import { clearSimplifyCache } from './simplify';
 import { clearConditionCache } from './materialize';
 import { configure, resetConfig } from '../config';
+import { formatRules } from '../ssr/format-rules';
 import { expandTastyUnits } from '../states';
 import type { StyleResult } from './index';
 import type { Styles } from '../styles/types';
@@ -2672,6 +2673,67 @@ describe('renderStyles integration', () => {
         ).toEqual([
           '.t { width: auto; min-width: initial; max-width: 20px; }',
           '.t:where([data-a]) { width: auto; min-width: 30px; max-width: 20px; }',
+        ]);
+      });
+
+      it('keeps a state after its floor when an earlier rule has its selector', () => {
+        // Issue #561: rules that share a selector merge at the first one's
+        // place. `fill` puts a `hovered` rule before the padding floor, and
+        // the padding's own `hovered` rule must not join it there.
+        expect(
+          render({
+            fill: { hovered: '#b' },
+            padding: { _: '1x', hovered: '2x' },
+          }),
+        ).toEqual([
+          '.t:where([data-hovered]) { background-color: var(--b-color); }',
+          '.t { padding: 8px; }',
+          '.t:where([data-hovered]) { padding: 16px; }',
+        ]);
+        expect(
+          render({
+            height: '10x',
+            minHeight: { '': null, compact: '5x' },
+            width: { _: '1x', '!compact': '2x' },
+          }),
+        ).toEqual([
+          '.t:where(:not([data-compact])) { height: 80px; min-height: initial; max-height: initial; }',
+          '.t { width: 8px; min-width: initial; max-width: initial; }',
+          '.t:where([data-compact]) { height: 80px; min-height: 40px; max-height: initial; }',
+          '.t:where(:not([data-compact])) { width: 16px; min-width: initial; max-width: initial; }',
+        ]);
+      });
+
+      it('still merges rules that share a selector after the floor', () => {
+        // Both `hovered` rules come after the floor, so they merge as ever.
+        expect(
+          render({
+            padding: { _: '1x', hovered: '2x' },
+            fill: { '': '#a', hovered: '#b' },
+            color: { hovered: '#c' },
+          }),
+        ).toEqual([
+          '.t { padding: 8px; }',
+          '.t:where(:not([data-hovered])) { background-color: var(--a-color); }',
+          '.t:where([data-hovered]) { color: var(--c-color); --current-color: var(--c-color); padding: 16px; background-color: var(--b-color); }',
+        ]);
+      });
+
+      it('marks the rule that stays apart for the injector and SSR', () => {
+        const { rules } = renderStyles({
+          fill: { hovered: '#b' },
+          padding: { _: '1x', hovered: '2x' },
+        });
+
+        expect(rules.map((rule) => rule.layer)).toEqual([
+          undefined,
+          undefined,
+          1,
+        ]);
+        expect(formatRules(rules, 't').split('\n')).toEqual([
+          '.t.t:where([data-hovered]) { background-color: var(--b-color); }',
+          '.t.t { padding: 8px; }',
+          '.t.t:where([data-hovered]) { padding: 16px; }',
         ]);
       });
 

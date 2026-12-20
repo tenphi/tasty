@@ -39,11 +39,12 @@ interface GroupedRule {
   declarations: string;
   atRules?: string[];
   startingStyle?: boolean;
+  layer?: number;
 }
 
 /**
- * Group rules by selector + at-rules + startingStyle and merge their declarations.
- * Mirrors the grouping logic in SheetManager.insertRule().
+ * Group rules by selector + at-rules + startingStyle + layer and merge their
+ * declarations. Mirrors the grouping logic in SheetManager.insertRule().
  */
 function groupRules(rules: GroupedRule[]): GroupedRule[] {
   const groupMap = new Map<string, GroupedRule>();
@@ -52,7 +53,7 @@ function groupRules(rules: GroupedRule[]): GroupedRule[] {
   const atKey = (at?: string[]) => (at && at.length ? at.join('|') : '');
 
   for (const r of rules) {
-    const key = `${atKey(r.atRules)}||${r.selector}||${r.startingStyle ? '1' : '0'}`;
+    const key = `${atKey(r.atRules)}||${r.selector}||${r.startingStyle ? '1' : '0'}||${r.layer ?? ''}`;
     const existing = groupMap.get(key);
     if (existing) {
       existing.declarations = existing.declarations
@@ -89,6 +90,7 @@ export function formatRules(rules: StyleResult[], className: string): string {
     declarations: rule.declarations,
     atRules: rule.atRules,
     startingStyle: rule.startingStyle,
+    layer: rule.layer,
   }));
 
   const grouped = groupRules(resolvedRules);

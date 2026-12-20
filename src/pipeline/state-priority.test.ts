@@ -750,9 +750,9 @@ describe('state map priority (checked against the browser cascade)', () => {
     });
 
     // Two maps on styles one handler reads. Most have no default, so each
-    // leaves states unset that the other sets. No map has a `_` floor: where
-    // both styles have one, grouping rules by selector can put a state in
-    // front of a floor (issue #561). The hand-written cases cover floors.
+    // leaves states unset that the other sets. Some have a `_` floor: where
+    // both styles have one, two rules can share a selector with a rule that
+    // carries a floor between them (issue #561).
     function randomSiblings(
       seed: number,
       count: number,
@@ -766,6 +766,7 @@ describe('state map priority (checked against the browser cascade)', () => {
           values: ['1', '2', '3', null],
           operators,
           defaultChance: 0.25,
+          floorChance: 0.4,
         });
       return Array.from({ length: count }, () => [map(), map()]);
     }
@@ -848,6 +849,19 @@ describe('state map priority (checked against the browser cascade)', () => {
         { _: '2', gamma: '3', 'alpha & beta': '3', 'd & gamma': '1' },
         { _: '1', alpha: '1', gamma: '1' },
       ],
+      // Issue #561: two rules share the `alpha & !beta` selector, and a rule
+      // with the first style's floor sits between them. Merged at the first
+      // one's place, the second would lose to that floor.
+      [
+        'a floor on both maps',
+        { _: '1', alpha: '3' },
+        { _: '5', alpha: '4', beta: '2' },
+      ],
+      [
+        'a floor and a default on both maps',
+        { _: '1', '': '2', alpha: '3', gamma: null, 'd & beta': '3' },
+        { _: '3', d: null, alpha: '1' },
+      ],
       [
         'keys that cover every state',
         { alpha: '1', '!alpha': '2' },
@@ -874,5 +888,46 @@ describe('state map priority (checked against the browser cascade)', () => {
       expect(checkSiblings([[min, max]], 'pipeline')).toEqual([]);
       expect(checkSiblings([[min, max]], 'runtime')).toEqual([]);
     });
+  });
+
+  describe('a state whose selector another handler used first', () => {
+    // Issue #561: the height handler emits a `:not([data-compact])` rule
+    // before the width floor. Merged into it, the width's own
+    // `:not([data-compact])` rule would come before the floor and lose.
+    const styles: Styles = {
+      height: '10x',
+      minHeight: { '': null, compact: '5x' },
+      width: { _: '1x', '!compact': '2x' },
+    };
+
+    it.each(['pipeline', 'runtime'] as const)(
+      'stays after its floor (%s)',
+      (path) => {
+        const element = document.createElement('div');
+        const sheet = document.createElement('style');
+
+        if (path === 'pipeline') {
+          element.className = 'layered561';
+          sheet.textContent = formatRules(
+            renderStyles(styles).rules,
+            element.className,
+          );
+        } else {
+          element.className = computeStyles(styles).className;
+        }
+
+        document.head.append(sheet);
+        document.body.append(element);
+
+        try {
+          expect(getComputedStyle(element).width).toBe('16px');
+          element.setAttribute('data-compact', '');
+          expect(getComputedStyle(element).width).toBe('8px');
+        } finally {
+          element.remove();
+          sheet.remove();
+        }
+      },
+    );
   });
 });

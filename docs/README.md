@@ -30,7 +30,6 @@ This page is a directory of the reference pages, written for people. For lessons
 - **Set up linting and autocomplete**: [Getting Started — ESLint plugin](getting-started.md#eslint-plugin) and [TypeScript autocomplete](getting-started.md#typescript-autocomplete)
 - **Design a component's public API** (`styleProps`, `modProps`, `tokenProps`, variants, sub-elements): [React API](react-api.md), then [Methodology](methodology.md)
 - **Generate a color palette with contrast solving**: [Glaze](../README.md#glaze)
-- **Review styles against every rule on one page**: [Style Checklist](ai-agents.md)
 - **Style a component made of parts** (sub-elements, part components, portals): [Components with Parts](component-parts.md)
 - **Style hover, press, focus, selection and disabled states**: [Interactive States](interactive-states.md)
 - **Add transitions, animations and reduced motion**: [Motion](motion.md)

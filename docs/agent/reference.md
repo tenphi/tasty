@@ -4,7 +4,6 @@ Return to the [task index](../llms.txt) for short instructions. For an edge case
 
 ## Style language
 
-- [Complete style checklist](../ai-agents.md)
 - [DSL, expressions, tokens and at-rules](../dsl.md)
 - [Property syntax, modifiers and defaults](../styles.md)
 - [Interactive states by component](../interactive-states.md)

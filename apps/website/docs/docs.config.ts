@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { defineDocsConfig } from '@tenphi/cookbook/config';
-import { brandBlue, brandRed, ink, secondary, surface } from '../app/brand.mjs';
+import {
+  brandBlue,
+  brandRed,
+  ink,
+  line,
+  secondary,
+  surface,
+} from '../app/brand.mjs';
 
 const blue = { hue: brandBlue.hue, tone: 42 };
 const red = {
@@ -235,8 +242,8 @@ const config = defineDocsConfig({
       surface,
       text: ink,
       'text-soft': secondary,
-      border: { hue: surface.hue },
-      'border-strong': { hue: surface.hue },
+      border: line,
+      'border-strong': line,
       'accent-surface-subtle': {
         type: 'mix',
         base: 'surface',

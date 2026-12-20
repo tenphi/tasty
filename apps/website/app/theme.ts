@@ -1,5 +1,12 @@
 import { glaze } from '@tenphi/glaze';
-import { brandBlue, brandRed, ink, secondary, surface } from './brand.mjs';
+import {
+  brandBlue,
+  brandRed,
+  ink,
+  line,
+  secondary,
+  surface,
+} from './brand.mjs';
 
 const blue = glaze(brandBlue);
 
@@ -9,13 +16,13 @@ blue.colors({
     base: 'surface',
     tone: '-2',
     hue: surface.hue,
-    saturation: 0.18,
+    saturation: 0.09,
   },
   'surface-3': {
     base: 'surface',
     tone: '-6',
     hue: surface.hue,
-    saturation: 0.12,
+    saturation: 0.06,
   },
   text: { ...ink, base: 'surface', contrast: 'AAA' },
   'text-2': {
@@ -44,10 +51,9 @@ blue.colors({
     contrast: ['AA', 'AAA'],
   },
   border: {
+    ...line,
     base: 'surface',
-    hue: surface.hue,
     tone: ['-13', '-45'],
-    saturation: 0.12,
   },
   'accent-surface-text': { tone: 100, saturation: 0, mode: 'fixed' },
   'accent-surface': {

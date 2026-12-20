@@ -4,26 +4,26 @@ import { glaze } from '@tenphi/glaze';
 const primary = glaze(271, 84);
 
 primary.colors({
-  surface: { hue: 90, tone: 98, saturation: 0.3 },
+  surface: { hue: 271, tone: 100, saturation: 0.15 },
   text: {
     base: 'surface',
-    hue: 90,
+    hue: 271,
     tone: 5,
     contrast: 'AAA',
-    saturation: 0.035,
+    saturation: 0.02,
   },
   'text-soft': {
     base: 'surface',
-    hue: 90,
+    hue: 271,
     tone: 31,
     contrast: ['AA', 'AAA'],
-    saturation: 0.095,
+    saturation: 0.05,
   },
   border: {
     base: 'surface',
-    hue: 90,
+    hue: 271,
     tone: ['-13', '-45'],
-    saturation: 0.12,
+    saturation: 0.06,
   },
   'accent-surface-text': { tone: 100, saturation: 0, mode: 'fixed' },
   'accent-surface': {

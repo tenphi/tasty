@@ -1,19 +1,21 @@
 import { glaze } from '@tenphi/glaze';
 import { brandBlue, brandRed } from '../brand.mjs';
 
-// Author tones so Glaze applies its default windows in every scheme.
-export const homeTheme = glaze(90, 100);
+// Author tones so Glaze applies its default windows in every scheme. The
+// neutrals take the brand hue, as in app/brand.mjs; saturation 100 lets each
+// color state its own.
+export const homeTheme = glaze(brandBlue.hue, 100);
 
 homeTheme.colors({
-  paper: { tone: 98, saturation: 0.25 },
+  paper: { tone: 100, saturation: 0.125 },
   'control-shadow': { type: 'shadow', bg: 'paper', intensity: [8, 0] },
-  panel: { base: 'paper', tone: '-4', saturation: 0.1 },
-  field: { tone: 100, saturation: 0.08 },
-  ink: { base: 'paper', tone: 5, saturation: 0.03, contrast: 'AAA' },
-  secondary: { base: 'panel', tone: 31, saturation: 0.08, contrast: 'AA' },
-  line: { base: 'paper', tone: ['-13', '-45'], saturation: 0.1 },
-  muted: { base: 'paper', tone: ['-30', '-50'], saturation: 0.08 },
-  'field-border': { base: 'field', tone: 49, saturation: 0.06, contrast: 3 },
+  panel: { base: 'paper', tone: '-4', saturation: 0.05 },
+  field: { tone: 100, saturation: 0.04 },
+  ink: { base: 'paper', tone: 5, saturation: 0.017, contrast: 'AAA' },
+  secondary: { base: 'panel', tone: 31, saturation: 0.04, contrast: 'AA' },
+  line: { base: 'paper', tone: ['-13', '-45'], saturation: 0.05 },
+  muted: { base: 'paper', tone: ['-30', '-50'], saturation: 0.04 },
+  'field-border': { base: 'field', tone: 49, saturation: 0.03, contrast: 3 },
   danger: {
     hue: brandRed.hue,
     saturation: brandRed.saturation / 100,
@@ -54,11 +56,11 @@ homeTheme.colors({
   plum: { hue: 299, saturation: 0.84, tone: 42, base: 'panel', contrast: 'AA' },
   pink: { hue: 352, saturation: 0.94, tone: 47, base: 'panel', contrast: 'AA' },
   knockout: { tone: 100, saturation: 0 },
-  highlight: { tone: 90, base: 'ink', contrast: 'AA' },
+  highlight: { hue: 90, tone: 90, base: 'ink', contrast: 'AA' },
 
   // Keep the shop identities and illustrations recognizable as the window changes.
-  'sundae-wrapper': { tone: 89, mode: 'fixed' },
-  'sundae-stock': { tone: 99, mode: 'fixed' },
+  'sundae-wrapper': { hue: 90, tone: 89, mode: 'fixed' },
+  'sundae-stock': { hue: 90, tone: 99, mode: 'fixed' },
   'sundae-print': {
     hue: 36,
     saturation: 0.65,

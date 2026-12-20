@@ -1,6 +1,6 @@
-# Tasty Style Rules for AI Agents
+# Tasty Style Checklist
 
-For a specific task, start at the installed `docs/llms.txt`. Use this checklist for a broader review. Read a [lint rule](getting-started.md#eslint-plugin) when it reports a problem.
+Every style rule in one line, for people and AI agents. Use it to write or review styles. An agent with one task starts at the installed `docs/llms.txt`. Read a [lint rule](getting-started.md#eslint-plugin) when it reports a problem.
 
 Notation: ❌ wrong → ✅ right.
 

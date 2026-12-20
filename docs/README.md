@@ -1,6 +1,6 @@
 # Tasty Docs
 
-For the package in your project, start at `docs/llms.txt`. It lists tasks by intent and links to the full reference. This page is a directory of the longer guides. For an interactive introduction, visit [tasty.style](https://tasty.style/docs/).
+This page is a directory of the reference pages, written for people. For lessons with live examples, visit [tasty.style](https://tasty.style/docs/). AI agents start at `docs/llms.txt` in the installed package: it lists short tasks and links here for edge cases.
 
 ## Start Here
 
@@ -30,7 +30,7 @@ For the package in your project, start at `docs/llms.txt`. It lists tasks by int
 - **Set up linting and autocomplete**: [Getting Started — ESLint plugin](getting-started.md#eslint-plugin) and [TypeScript autocomplete](getting-started.md#typescript-autocomplete)
 - **Design a component's public API** (`styleProps`, `modProps`, `tokenProps`, variants, sub-elements): [React API](react-api.md), then [Methodology](methodology.md)
 - **Generate a color palette with contrast solving**: [Glaze](../README.md#glaze)
-- **Brief an AI agent (or yourself) on writing correct styles**: [Style Rules for AI Agents](ai-agents.md)
+- **Review styles against every rule on one page**: [Style Checklist](ai-agents.md)
 - **Style a component made of parts** (sub-elements, part components, portals): [Components with Parts](component-parts.md)
 - **Style hover, press, focus, selection and disabled states**: [Interactive States](interactive-states.md)
 - **Add transitions, animations and reduced motion**: [Motion](motion.md)

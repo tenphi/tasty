@@ -340,9 +340,7 @@ const config = defineDocsConfig({
         root: reference,
         glob: 'docs/*.md',
         base: 'docs',
-        // `ai-agents.md` left the package after 3.26.4. Drop it from this
-        // list once the site is past that version.
-        exclude: ['docs/README.md', 'docs/ai-agents.md'],
+        exclude: ['docs/README.md'],
       },
     ],
   },

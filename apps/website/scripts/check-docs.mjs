@@ -28,8 +28,7 @@ for (const [page, ids] of Object.entries(bookmarks)) {
 const index = read('out/docs/llms.txt');
 const pages = readdirSync('docs/pages').filter((name) => name.endsWith('.mdx'));
 const references = readdirSync('node_modules/@tenphi/tasty/docs').filter(
-  (name) =>
-    name.endsWith('.md') && name !== 'README.md' && name !== 'ai-agents.md',
+  (name) => name.endsWith('.md') && name !== 'README.md',
 );
 for (const page of [...pages, ...references]) {
   const slug = page.replace(/\.mdx?$/, '').replace(/^index$/, '');

@@ -82,7 +82,9 @@ For build-only use, install with `npm install -D @tenphi/tasty`. [Compare approa
 
 ## AI coding agents
 
-Start at `node_modules/@tenphi/tasty/docs/llms.txt` in the package you are editing. It links to short tasks for the installed version. A useful first review request is “Change checkout hover to blue. Show me what happens to sold-out flavors and the original button.”
+The package installs its own instructions for agents: `node_modules/@tenphi/tasty/docs/llms.txt` links to short task guides for the installed version. Point your agent at that file, or let harnesspm do it (below). A useful first request is “Change checkout hover to blue. Show me what happens to sold-out flavors and the original button.”
+
+You and the agent check a project with the same commands:
 
 ```sh
 npx @tenphi/tasty config tokens '#blue'
@@ -92,7 +94,7 @@ npx @tenphi/tasty config-sync
 
 Point `setup` in [the project config](docs/configuration.md#setup-the-module-that-calls-configure) at the module that defines your vocabulary. Give the CLI the merged map to inspect all branches. It runs project code, so review the setup first.
 
-For automatic discovery, install `@harnesspm/cli` 0.24+ as a dev dependency and run `npx harnesspm init` once. In an existing harness run `npx harnesspm sync`. A person reviews script access before the agent can use `harnesspm run tasty:config`, `tasty:styles` and `tasty:config-sync`. The installed Markdown also works offline.
+For automatic discovery, install `@harnesspm/cli` 0.24+ as a dev dependency and run `npx harnesspm init` once. In an existing harness run `npx harnesspm sync`. You review script access before the agent can use `harnesspm run tasty:config`, `tasty:styles` and `tasty:config-sync`. The installed guides also work offline. [Set up an agent](https://tasty.style/docs/agents)
 
 ## Tooling
 

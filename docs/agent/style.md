@@ -7,4 +7,4 @@ Check the base and state source. Run `pnpm exec tasty config` or `harnesspm run 
 - Last match wins per flat map. In v3 default `''` comes first after any always-on fallback `_`. Omit `''` for inherited edits.
 - `hovered` reads `data-hovered`. Native hover uses `:hover`. Inside a capitalized part, `hovered` checks the root, `@own(hovered)` the part.
 
-[Lint](lint.md) and test overlapping states in the DOM. [Full rules](../ai-agents.md)
+[Lint](lint.md) and test overlapping states in the DOM. [Full reference](reference.md)

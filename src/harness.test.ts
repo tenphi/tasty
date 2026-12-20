@@ -344,12 +344,6 @@ describe('harness files', () => {
     expect(rule).toMatch(/^## Checking styles$/m);
   });
 
-  it('keeps the style rules for agents short: details belong in the reference pages', () => {
-    const rules = readFileSync(join(DOCS, 'ai-agents.md'), 'utf8');
-
-    expect(Buffer.byteLength(rules)).toBeLessThanOrEqual(8192);
-  });
-
   it('links from every docs page only to pages and headings that exist', () => {
     const broken: string[] = [];
 

@@ -18,7 +18,8 @@ interface OutlineStyleProps {
  * - `outline={true}` - default 1ow solid outline
  * - `outlineOffset="4px"` - offset as separate prop (can be combined with outline)
  *
- * Priority: slash syntax in outline takes precedence over outlineOffset prop
+ * Priority: the outlineOffset prop takes precedence over the slash syntax in
+ * outline, as `minWidth` does over `width: 'min …'`.
  *
  * @return CSS properties for outline and optionally outline-offset
  */
@@ -70,14 +71,10 @@ export function outlineStyle({ outline, outlineOffset }: OutlineStyleProps) {
     }
   }
 
-  // Handle outlineOffset prop (only if not already set by slash syntax).
+  // Handle outlineOffset prop: it wins over the offset of the slash syntax.
   // A boolean names no offset: `false` sets nothing, as it does for `outline`,
   // and there is no default offset for `true` to stand for.
-  if (
-    outlineOffset != null &&
-    typeof outlineOffset !== 'boolean' &&
-    result['outline-offset'] === undefined
-  ) {
+  if (outlineOffset != null && typeof outlineOffset !== 'boolean') {
     const offsetValue =
       typeof outlineOffset === 'number' ? `${outlineOffset}px` : outlineOffset;
     const processed = parseStyle(offsetValue);

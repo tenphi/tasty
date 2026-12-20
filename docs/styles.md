@@ -512,7 +512,7 @@ Outline with inline offset support.
 | `"2ow / 1x"`           | 2ow solid `#outline` with 1x offset        |
 | `0`                    | No outline                                 |
 
-The `/` separator separates outline from offset. A separate `outlineOffset` prop is also supported but the slash syntax takes precedence.
+The `/` separator separates outline from offset. A separate `outlineOffset` prop is also supported and takes precedence over the slash offset, as `minWidth` does over `width: 'min …'`: `styles={{ outlineOffset: 0 }}` changes only the offset of a component's `outline: '2ow #danger / 1x'`.
 
 ### `shadow`
 

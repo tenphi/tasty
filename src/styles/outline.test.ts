@@ -194,15 +194,37 @@ describe('outlineStyle', () => {
       });
     });
 
-    it('slash syntax takes precedence over outlineOffset prop', () => {
+    it('outlineOffset prop takes precedence over slash syntax', () => {
+      // Issue #557: as `minWidth` wins over `width: 'min …'`, so a consumer
+      // can change only the offset of a ring written as `outline: '… / …'`.
       const result = outlineStyle({
         outline: '2px solid #red / 6px',
         outlineOffset: '4px',
       });
       expect(result).toEqual({
         outline: '2px solid var(--red-color)',
-        'outline-offset': '6px', // from slash syntax, not the prop
+        'outline-offset': '4px', // from the prop, not the slash syntax
       });
+      expect(
+        outlineStyle({ outline: '2px solid #red / 4px', outlineOffset: 0 }),
+      ).toEqual({
+        outline: '2px solid var(--red-color)',
+        'outline-offset': '0px',
+      });
+    });
+
+    it('keeps the slash offset where outlineOffset names none', () => {
+      for (const outlineOffset of [null, undefined, false, true]) {
+        expect(
+          outlineStyle({
+            outline: '2px solid #red / 6px',
+            outlineOffset: outlineOffset as boolean | undefined,
+          }),
+        ).toEqual({
+          outline: '2px solid var(--red-color)',
+          'outline-offset': '6px',
+        });
+      }
     });
 
     it('handles outlineOffset with custom units', () => {

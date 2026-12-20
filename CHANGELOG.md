@@ -1,5 +1,11 @@
 # @tenphi/tasty
 
+## 3.26.5
+
+### Patch Changes
+
+- [#566](https://github.com/tenphi/tasty/pull/566) [`749d5a8`](https://github.com/tenphi/tasty/commit/749d5a8d7c652d8e5d4c3de5825e6aff83f756f3) Thanks [@tenphi](https://github.com/tenphi)! - Say who each docs page is for. The README's agent section and the docs directory now address the person who sets an agent up. `docs/ai-agents.md` is removed: the ESLint plugin checks those rules, and agents start at `docs/llms.txt`, which links to the task guides and the reference.
+
 ## 3.26.4
 
 ### Patch Changes

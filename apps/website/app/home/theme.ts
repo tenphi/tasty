@@ -237,12 +237,18 @@ export const homePresets = {
   'home-title': {
     fontSize: {
       '': 'min(8.35vw, clamp(90px, 11.6vh, 102px))',
-      '@phone': '11.2vw',
+      '@phone': '12.8vw',
     },
     fontWeight: '800',
     lineHeight: '1',
     letterSpacing: '-0.041em',
   },
+  'home-decision': type(
+    { '': '0.73em', '@phone': '0.9em' },
+    '800',
+    '1.04',
+    '-0.041em',
+  ),
   'home-heading': {
     fontSize: { '': 'min(5.02vw, 62px)', '@mobile': '8.4vw' },
     fontWeight: '800',

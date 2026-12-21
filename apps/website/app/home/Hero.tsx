@@ -17,14 +17,22 @@ const Title = tasty(Heading, {
   as: 'h1',
   styles: {
     preset: 'home-title',
-    whiteSpace: 'nowrap',
-    Plus: {
+    Heart: {
       display: 'inline-block',
-      color: '#danger',
+      width: '0.91em',
+      verticalAlign: '-0.04em',
       transform: 'rotate(-9deg)',
+      svgFill: '#danger',
+    },
+    Glint: { stroke: '#paper' },
+    Decision: {
+      display: 'block',
+      preset: 'home-decision',
+      whiteSpace: { '': 'nowrap', '@phone': 'normal' },
+      width: { '': 'auto', '@phone': '62vw' },
     },
     AI: { color: '#paint' },
-    Rules: { position: 'relative' },
+    Wins: { position: 'relative' },
     Stroke: {
       display: 'flex',
       position: 'absolute',
@@ -34,14 +42,20 @@ const Title = tasty(Heading, {
       height: '0.18em',
     },
   },
-  elements: { Plus: 'span', AI: 'span', Rules: 'span', Stroke: 'span' },
+  elements: {
+    Heart: 'svg',
+    AI: 'span',
+    Decision: 'span',
+    Wins: 'span',
+    Stroke: 'span',
+  },
 });
 
 const Drawing = tasty({
   styles: {
     position: 'absolute',
-    inset: { '': '-0.05em top, 0 right', '@phone': '-30vw bottom, -1vw right' },
-    width: { '': 'min(26.3vw, clamp(33x, 36vh, 40x))', '@phone': '25vw' },
+    inset: { '': '-0.05em top, 0 right', '@phone': '0 bottom, -1vw right' },
+    width: { '': 'min(26.3vw, clamp(33x, 36vh, 40x))', '@phone': '27vw' },
     pointerEvents: 'none',
     Paper: { svgFill: '#paper' },
     Ink: { svgFill: '#ink' },
@@ -66,7 +80,7 @@ const Deck = tasty(Copy, {
     textWrap: 'pretty',
     width: {
       '': 'max min(62vw, 96x)',
-      '@phone': 'max 64vw',
+      '@phone': '100%',
     },
     margin: { '': 'min(3.35vw, 4.3vh, 5x) top', '@phone': '5vw top' },
     Intro: { color: '#ink' },
@@ -78,32 +92,44 @@ export default function Hero() {
   return (
     <Billboard>
       <Lead>
-        <Title>
-          You <Title.Plus>+</Title.Plus> <Title.AI>AI.</Title.AI>
-          <br />
-          One set of{' '}
-          <Title.Rules>
-            rules
-            <Title.Stroke>
-              <svg
-                width="100%"
-                height="100%"
-                viewBox="0 0 202 20"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M4 13 Q100 -1 197 8 Q148 5 88 15"
-                  stroke="currentColor"
-                  fill="none"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="5"
-                />
-              </svg>
-            </Title.Stroke>
-          </Title.Rules>
-          .
+        <Title aria-label="CSS loves AI. You decide what wins.">
+          CSS{' '}
+          <Title.Heart viewBox="0 0 94 86" aria-hidden="true">
+            <path d="M46 83C38 77 5 51 3 28C1 12 10 3 22 3C34 2 43 12 47 23C55 8 65 1 77 4C92 8 94 24 88 37C81 54 62 72 49 83Q48 85 46 83Z" />
+            <path
+              data-element="Glint"
+              d="M14 28Q12 16 22 14M16 36L17 38"
+              strokeWidth="4"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </Title.Heart>{' '}
+          <Title.AI>AI.</Title.AI>{' '}
+          <Title.Decision>
+            You decide what{' '}
+            <Title.Wins>
+              wins
+              <Title.Stroke>
+                <svg
+                  width="100%"
+                  height="100%"
+                  viewBox="0 0 202 20"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4 13 Q100 -1 197 8 Q148 5 88 15"
+                    stroke="currentColor"
+                    fill="none"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="5"
+                  />
+                </svg>
+              </Title.Stroke>
+            </Title.Wins>
+            .
+          </Title.Decision>
         </Title>
         <Drawing>
           <svg
@@ -200,9 +226,12 @@ export default function Hero() {
         </Drawing>
       </Lead>
       <Deck>
-        <Deck.Intro>Tasty is a styling engine for design systems.</Deck.Intro>{' '}
-        It gives your AI agent the context to understand the whole component and
-        the precision to change a single detail.
+        <Deck.Intro>
+          Tasty is an AI-ready, runtime-capable styling engine for design
+          systems.
+        </Deck.Intro>{' '}
+        Define how your components behave. Give developers and AI agents the
+        freedom to extend them while preserving your decisions.
       </Deck>
     </Billboard>
   );

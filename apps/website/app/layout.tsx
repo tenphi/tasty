@@ -8,9 +8,9 @@ import { APPEARANCE_SCRIPT } from './lib/appearance';
 
 const SITE_URL = 'https://tasty.style';
 const SITE_NAME = 'Tasty';
-const SITE_TITLE = 'Tasty — One set of styling rules for you and AI';
+const SITE_TITLE = 'Tasty — CSS ♥ AI. You decide what wins.';
 const SITE_DESCRIPTION =
-  'Build a design system that developers and AI agents can extend. Turn state maps into CSS for any framework at build time or use Tasty’s React API.';
+  'Tasty is an AI-ready, runtime-capable styling engine for design systems. Generate CSS at build time, on the server or in the browser.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

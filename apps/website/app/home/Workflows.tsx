@@ -90,7 +90,15 @@ export function Workflows() {
 }
 
 const Production = tasty(Spread, {
-  styles: { border: '#line top', alignItems: 'start' },
+  styles: {
+    border: '#line top',
+    alignItems: 'start',
+    gridColumns: { '!@mobile': 'minmax(0, 46fr) minmax(0, 48fr)' },
+  },
+});
+
+const Ways = tasty(Subheading, {
+  styles: { textWrap: 'balance', margin: '1em bottom' },
 });
 
 const Details = tasty({
@@ -102,22 +110,36 @@ const Details = tasty({
       display: 'flex',
       justifyContent: 'space-between',
       gap: '1em',
-      alignItems: 'center',
+      alignItems: 'baseline',
       cursor: 'pointer',
       preset: 'home-summary',
       padding: '0.8em 0',
       listStyle: 'none',
     },
+    Description: {
+      display: 'block',
+      preset: 'home-body',
+      color: '#secondary',
+      margin: '0.25em top',
+    },
     Plus: { hide: { '': false, '[open]': true } },
     Minus: { hide: { '': true, '[open]': false } },
   },
-  elements: { Summary: 'summary', Plus: 'span', Minus: 'span' },
+  elements: {
+    Summary: 'summary',
+    Description: 'span',
+    Plus: 'span',
+    Minus: 'span',
+  },
 });
 
-function Summary({ children }: { children: string }) {
+function Summary({ title, children }: { title: string; children: string }) {
   return (
     <Details.Summary>
-      {children}
+      <span>
+        {title}
+        <Details.Description>{children}</Details.Description>
+      </span>
       <Details.Plus aria-hidden>+</Details.Plus>
       <Details.Minus aria-hidden>−</Details.Minus>
     </Details.Summary>
@@ -128,58 +150,53 @@ export function Shipping() {
   return (
     <Production id="in-the-wild">
       <div>
-        <Label>06 / In production</Label>
-        <Heading>
-          Your rules.
-          <br />
-          Any framework.
-        </Heading>
+        <Label>06 / Runtime capability</Label>
+        <Heading>Generate CSS when you know what it should be.</Heading>
         <Copy>
-          Write state maps once. Generate CSS as a separate build step, or use
-          Tasty’s component API in React.
-        </Copy>
-        <Copy>
-          Tasty powers 100+ components in{' '}
-          <Link href="https://github.com/cube-js/cube-ui-kit">Cube UI Kit</Link>
-          , the design system behind{' '}
-          <Link href="https://cube.dev/product/cube-cloud">Cube Cloud</Link>.
+          Some decisions are known before you build. Others depend on a request,
+          a customer or a component you haven’t designed yet. Tasty lets you
+          choose where those decisions become CSS.
         </Copy>
         <More href="/docs/runtime-benchmarks">Runtime benchmarks ↗</More>
       </div>
       <div>
-        <Details open>
-          <Summary>At build time · Any framework</Summary>
+        <Ways>One styling language. Three ways to ship it.</Ways>
+        <Details>
+          <Summary title="At build time">
+            Ship ordinary CSS. Use it with any framework.
+          </Summary>
           <Copy>
-            Generate CSS in a standalone Node build with{' '}
-            <InlineCode>@tenphi/tasty/zero</InlineCode>. Use the stylesheet and
-            class names in any framework or plain HTML. No React or styling
-            runtime required.
-          </Copy>
-          <Copy>
-            Using a bundler?{' '}
+            Generate a stylesheet and class names in Node with{' '}
+            <InlineCode>@tenphi/tasty/zero</InlineCode>, or let your bundler
+            extract CSS with{' '}
             <Link href="/docs/tasty-static">
               <InlineCode>tastyStatic()</InlineCode>
-            </Link>{' '}
-            extracts CSS as you build.
+            </Link>
+            . The result works even in plain HTML.
           </Copy>
           <More href="/docs/node">Generate CSS at build time ↗</More>
         </Details>
         <Details>
-          <Summary>React in the browser</Summary>
+          <Summary title="On the server">
+            Generate styles for each request and stream them with your HTML.
+          </Summary>
           <Copy>
-            Use <InlineCode>tasty()</InlineCode> for components that take styles
-            at runtime. Identical styles share a class, and Tasty generates CSS
-            as components render.
-          </Copy>
-          <More href="/docs/react-api">Explore the React API ↗</More>
-        </Details>
-        <Details>
-          <Summary>Streaming SSR &amp; Server Components</Summary>
-          <Copy>
-            Stream styles with your HTML in Next.js or Astro. Components that
-            render only on the server can ship without a client styling runtime.
+            Choose a customer’s theme when the request arrives. In Next.js or
+            Astro, components that render only on the server can ship without a
+            client styling runtime.
           </Copy>
           <More href="/docs/server">Read the SSR guide ↗</More>
+        </Details>
+        <Details>
+          <Summary title="In the browser">
+            Keep composition open for decisions only your application can make.
+          </Summary>
+          <Copy>
+            Let people combine components in a dashboard editor. As React
+            renders each combination, <InlineCode>tasty()</InlineCode> generates
+            CSS and reuses the same class for identical styles.
+          </Copy>
+          <More href="/docs/react-api">Explore the React API ↗</More>
         </Details>
       </div>
     </Production>

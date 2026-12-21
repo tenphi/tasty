@@ -190,7 +190,7 @@ const config = defineDocsConfig({
       // The landing page's social card (public/home-og.png).
       image: {
         src: 'https://tasty.style/home-og.png',
-        alt: 'Tasty — One set of styling rules for you and AI',
+        alt: 'Tasty — CSS ♥ AI. You decide what wins.',
         width: 1200,
         height: 630,
       },

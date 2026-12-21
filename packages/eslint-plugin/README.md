@@ -514,7 +514,9 @@ declared in the file, `tasty()` wrappers, and relative or in-repo imports (`./`,
 `typeAwareJSX` on, prop types decide, and the package rule applies only where
 they cannot (`any`, unresolved types).
 
-### Experimental type-aware JSX props
+<a id="experimental-type-aware-jsx-props"></a>
+
+### Type-aware JSX props
 
 Opt into type analysis to distinguish semantic component props from style props.
 Install TypeScript 5.6–6.x, or 7.1 or later, as a dev dependency, then add the
@@ -593,7 +595,7 @@ the first time a value needs types. The implementation compares loaded files'
 timestamps at most once a second, and the linted file's on every lint.
 Changing the active unsaved buffer rebuilds the program while reusing unchanged
 parsed files. Opaque values such as bindings and calls do not trigger analysis.
-This mode is experimental and disabled in both presets.
+Both presets leave it off, so turn it on in your own config.
 
 Local validation against UI Kit's `TabButton.tsx` and `Item.stories.tsx` removed
 the two ordering-prop and eight content-prop collisions. Oxlint reported their

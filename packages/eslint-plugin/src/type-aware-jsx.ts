@@ -7,7 +7,7 @@ import { changedFiles, version } from './file-stamps.js';
 import type { FileStamps } from './file-stamps.js';
 import { nativeBackend } from './type-aware-jsx-native.js';
 
-/** Experimental, independently managed TypeScript analysis for either linter. */
+/** Independently managed TypeScript analysis for either linter. */
 export interface TypeAwareJSXOptions {
   /** tsconfig path relative to the linter's cwd; otherwise find the nearest one. */
   project?: string;

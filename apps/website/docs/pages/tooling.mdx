@@ -26,17 +26,13 @@ Include the declaration in your tsconfig. Color names here are bare. In `tasty.c
 
 ## Put the rule on the right file {#lint #eslint-plugin}
 
+[Install the Tasty ESLint preset](/install#eslint) and keep the TypeScript parser and file patterns for your project. Check that ESLint applies the rules to the file you actually edit.
+
 ```sh
-pnpm add -D @tenphi/eslint-plugin-tasty
+pnpm exec eslint --print-config src/Receipt.tsx
 ```
 
-```js title="eslint.config.mjs"
-import tasty from '@tenphi/eslint-plugin-tasty';
-
-export default [tasty.configs.recommended];
-```
-
-Merge the preset into your existing flat config. Keep its file globs and TypeScript parser. Run `pnpm exec eslint --print-config src/Receipt.tsx` and find the Tasty rules. Introduce the typo, verify an error on the intended line and fix it.
+Find `tasty/valid-color-token` in the output. With `#accent` listed in `tasty.config.mjs`, add `color: '#accnet'` to the [receipt’s styles](/react#render-a-receipt). Run `pnpm exec eslint src/Receipt.tsx`. The plugin should flag the misspelling on that line. Correct it to `#accent` and run the check again.
 
 ## Make drift visible
 

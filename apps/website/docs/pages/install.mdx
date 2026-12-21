@@ -1,9 +1,13 @@
 ---
 title: 'Where should the CSS come from?'
-description: 'Install Tasty for React or generate a standalone stylesheet. Choose a build, runtime or server path by what reaches the browser.'
+description: 'Install Tasty for a standalone stylesheet, React or server rendering. Connect the Tasty ESLint plugin and harnesspm, then check your first edit.'
 ---
 
-You can ship a Tasty design system to a page that never loads React. Pick one small thing you already owe a user. A receipt and an order button make good first builds.
+import { Tab, Tabs } from '@tenphi/cookbook/components';
+
+A printed receipt can ship with a stylesheet. An order button can pick up new styles as it renders. Both use the same Tasty rules.
+
+Choose where to generate CSS, then [set up ESLint](#eslint) and [connect your agent](#harness).
 
 ## A stylesheet for any framework {#stylesheet #zero-runtime}
 
@@ -19,13 +23,13 @@ Already have a Babel or Vite build? [Extract static calls](/tasty-static-setup) 
 
 ## A button in a React app {#components #react}
 
-With Node 20+ and React 18 or 19, add Tasty to the app that renders the button.
+With Node 20+ and React 18 or 19, add Tasty to the app that renders the button. Save the example as `src/Order.tsx`.
 
 ```sh
 pnpm add @tenphi/tasty
 ```
 
-```tsx
+```tsx title="src/Order.tsx"
 import { tasty } from '@tenphi/tasty';
 
 export const Order = tasty({
@@ -45,6 +49,72 @@ Render `<Order type="button">Two scoops</Order>`. Inspect the button. The browse
 
 If the page needs client interaction, [collect and hydrate](/ssr). If the React tree ends at the server, keep the generated CSS with the HTML. A page may mix those paths. Make that choice for each interactive island.
 
+## Catch typos with ESLint {#eslint #eslint-plugin}
+
+The [Tasty ESLint plugin](https://github.com/tenphi/eslint-plugin-tasty) checks style properties, values and state keys in your editor and CI. Install it in the package where you write styles.
+
+<Tabs label="ESLint setup">
+  <Tab label="Existing config">
+
+```sh
+pnpm add -D @tenphi/eslint-plugin-tasty
+```
+
+Add the import and preset to your ESLint 9+ flat config (for example, `eslint.config.mjs`). Keep your existing file patterns and TypeScript parser.
+
+```js title="eslint.config.mjs"
+import tasty from '@tenphi/eslint-plugin-tasty';
+
+export default [
+  // Your existing configs
+  tasty.configs.recommended,
+];
+```
+
+  </Tab>
+  <Tab label="New config">
+
+For a TypeScript app, install ESLint and the TypeScript parser alongside the plugin. Create `eslint.config.mjs` at the package root.
+
+```sh
+pnpm add -D eslint typescript typescript-eslint @tenphi/eslint-plugin-tasty
+```
+
+```js title="eslint.config.mjs"
+import tseslint from 'typescript-eslint';
+import tasty from '@tenphi/eslint-plugin-tasty';
+
+export default [...tseslint.configs.recommended, tasty.configs.recommended];
+```
+
+  </Tab>
+</Tabs>
+
+**Prove it works.** In the order button, change `padding` to `pading`. Run the check below, or substitute a file that calls `tasty()` in your project.
+
+```sh
+pnpm exec eslint src/Order.tsx
+```
+
+Look for `tasty/known-property`. Fix the spelling and run it again. To check your own token, preset and recipe names, [list them in `tasty.config.*`](/vocabulary#give-tools-the-same-names).
+
+[Types, lint and CI](/tooling) · [Oxlint setup](https://github.com/tenphi/eslint-plugin-tasty#oxlint)
+
+## Connect harnesspm {#harness}
+
+Tasty gives your agent guides for the installed version. The ESLint plugin adds a tool that checks the files the agent edits against the same Tasty rules you just ran.
+
+Run these commands at the repository root. Skip the first one if you already use harnesspm.
+
+```sh
+npx -y @harnesspm/cli init
+pnpm exec harnesspm sync
+pnpm exec harnesspm help @tenphi/tasty
+pnpm exec harnesspm help @tenphi/eslint-plugin-tasty
+```
+
+Look for `tasty:styles` and `tasty-lint:check`. Run `pnpm exec harnesspm approve` in your terminal to review which packages may run scripts. Then [give your agent its first edit](/agents#brief).
+
 ## Check the version
 
-Run `pnpm list @tenphi/tasty` in the package you changed. These lessons teach Tasty 3. The reference for the exact version you have installs with it, in `node_modules/@tenphi/tasty/docs/`. A [coding agent](/agents) reads its guides from the same folder. [Full setup options](/getting-started)
+Run `pnpm list @tenphi/tasty` in the package you changed. These lessons teach Tasty 3. The reference for the exact version you have installs with it, in `node_modules/@tenphi/tasty/docs/`. [Full setup options](/getting-started)

@@ -15,15 +15,18 @@ Those files match the version in your lockfile and work offline. This website te
 
 Pick one of two ways.
 
-**With harnesspm.** [harnesspm](https://www.npmjs.com/package/@harnesspm/cli) adds Tasty's style rule and a link to the guides to your project's agent instructions. It also gives the agent three tools. Run it at the repo root. Skip the first line if the repo already uses harnesspm.
+**With harnesspm.** [harnesspm](https://www.npmjs.com/package/@harnesspm/cli) adds Tasty's style rule and a link to the guides to your project's agent instructions. [Install the Tasty ESLint plugin](/install#eslint) so the agent can also lint its edits. Run these commands at the repo root. Skip the first line if the repo already uses harnesspm.
 
 ```sh
 npx -y @harnesspm/cli init
 pnpm exec harnesspm sync
 pnpm exec harnesspm help @tenphi/tasty
+pnpm exec harnesspm help @tenphi/eslint-plugin-tasty
 ```
 
-The last command prints what your agent will see. Look for the style rule, `tasty:docs` and the tools `tasty:config`, `tasty:styles` and `tasty:config-sync`. The tools load your project's code, so they stay off until a person trusts the package. Run `pnpm exec harnesspm approve` in your own terminal. Then review the generated files and commit them.
+The two `help` commands show what the agent sees. Look for Tasty’s style rule, `tasty:docs` and [three tools](/cli) called `tasty:config`, `tasty:styles` and `tasty:config-sync`. The plugin adds `tasty-lint:check` and a guide for each rule.
+
+The tools load project code. Run `pnpm exec harnesspm approve` in your own terminal and decide which packages to trust. Then review the generated files and commit them.
 
 **Without it.** Add one line to the instructions your agent already reads, such as `AGENTS.md`.
 
@@ -45,6 +48,7 @@ You don't have to name a guide. The index sends an inherited edit to the right o
 
 - **The edit.** A good patch changes the existing hover key in place. A new `''` default on the child deserves a second look, because it [replaces the whole map](/override).
 - **The token.** The agent should look the name up. Run `pnpm exec tasty config tokens '#accent'` to see what it saw. A guessed name turns a correct map into an invisible change.
+- **The lint check.** Ask the agent to run `pnpm exec harnesspm run tasty-lint:check` with the paths of the edited style files. Without harnesspm, use your project’s lint command.
 - **The result.** Open the component, hold hover, then mark the flavor invalid. A CSS dump of the child alone cannot prove inheritance.
 
 [Try the same edit yourself](/override) · [Run the agent's commands](/cli) · [Does it work? The experiment](/experiment)

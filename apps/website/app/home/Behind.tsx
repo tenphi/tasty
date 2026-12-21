@@ -199,7 +199,7 @@ export default function BehindTasty() {
               Cube UI Kit
             </Link>
             , a design system of more than 100 components powering{' '}
-            <Link href="https://cube.dev/product/cube-cloud">Cube Cloud</Link>.
+            <Link href="https://cube.dev/">Cube</Link>.
           </Copy>
         </div>
       </Sponsor>

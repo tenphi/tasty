@@ -66,6 +66,7 @@ const FLOW_MODS = [
   'column',
   'wrap',
   'nowrap',
+  'wrap-reverse',
   'dense',
   'row-reverse',
   'column-reverse',

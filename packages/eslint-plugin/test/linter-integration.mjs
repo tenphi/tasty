@@ -495,7 +495,12 @@ const styles: Styles = { position: 'after' };
       },
       `${linter.name}: type analysis is disabled by default`,
     );
-    for (const typeAwareJSX of [true, { project: './tsconfig.json' }]) {
+    // TypeScript 7 runs beside typescript, which typescript-eslint needs.
+    for (const typeAwareJSX of [
+      true,
+      { project: './tsconfig.json' },
+      { typescript: 'typescript-7' },
+    ]) {
       writeFileSync(
         join(dir, linter.configName),
         linter.config(typedRules, { tasty: { typeAwareJSX } }),

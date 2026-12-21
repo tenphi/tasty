@@ -1,19 +1,76 @@
 import { statSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import type ts from 'typescript';
 import type { TSESTree } from '@typescript-eslint/utils';
 import type { RuleContext } from '@typescript-eslint/utils/ts-eslint';
+import { nativeBackend } from './type-aware-jsx-native.js';
 
 /** Experimental, independently managed TypeScript analysis for either linter. */
 export interface TypeAwareJSXOptions {
   /** tsconfig path relative to the linter's cwd; otherwise find the nearest one. */
   project?: string;
+  /**
+   * The package to load TypeScript from, resolved from the linter's cwd, such as
+   * `'typescript-7'` while `typescript` stays on 5.6–6.x for typescript-eslint.
+   */
+  typescript?: string;
 }
 
 export type PropKind = 'style' | 'component' | 'unknown';
 type TypeScript = typeof ts;
 type Classifier = (attribute: TSESTree.JSXAttribute) => PropKind;
+
+/** Node guards and flags. TypeScript 7 numbers its enums differently. */
+export type Guards = Pick<
+  TypeScript,
+  | 'forEachChild'
+  | 'isConditionalTypeNode'
+  | 'isIdentifier'
+  | 'isImportTypeNode'
+  | 'isIndexedAccessTypeNode'
+  | 'isIntersectionTypeNode'
+  | 'isJsxAttribute'
+  | 'isMappedTypeNode'
+  | 'isParameter'
+  | 'isParenthesizedTypeNode'
+  | 'isPropertyDeclaration'
+  | 'isPropertySignature'
+  | 'isTypeAliasDeclaration'
+  | 'isTypeReferenceNode'
+  | 'isUnionTypeNode'
+  | 'SymbolFlags'
+  | 'SyntaxKind'
+  | 'TypeFlags'
+>;
+
+/**
+ * What the classifier reads from a compiler, in the classic API's terms.
+ * TypeScript 7's checker has the same methods; the rest is adapted here.
+ */
+export interface Compiler {
+  T: Guards;
+  checker: ts.TypeChecker;
+  /** The linted file as the compiler parsed it, if the project includes it. */
+  source: ts.SourceFile | undefined;
+  /** The `@tenphi/tasty` declarations the linted file resolves. */
+  tastyModule(): ts.SourceFile | undefined;
+  declarations(symbol: ts.Symbol): readonly ts.Declaration[] | undefined;
+  /** The parts of a union or an intersection; none for other types. */
+  members(type: ts.Type): readonly ts.Type[];
+  /** A string or number literal type's value, as a property name. */
+  literal(type: ts.Type): string | undefined;
+  properties(type: ts.Type): readonly ts.Symbol[];
+  /** Call and construct signatures. */
+  signatures(type: ts.Type): readonly ts.Signature[];
+  firstParameter(signature: ts.Signature): ts.Symbol | undefined;
+}
+
+/** A loaded TypeScript: how it finds a project and analyzes a file in it. */
+export interface Backend {
+  findConfig(directory: string): string | undefined;
+  compiler(configPath: string, filename: string, text: string): Compiler;
+}
 
 interface Project {
   config: ts.ParsedCommandLine;
@@ -34,8 +91,8 @@ interface Project {
 }
 
 const require = createRequire(import.meta.url);
-let typescript: TypeScript | undefined;
-const projects = new Map<string, Project>();
+// By the resolved package entry, so each install is loaded once.
+const backends = new Map<string, Backend>();
 // All value rules share one classifier for a file, including in Oxlint.
 const classifiers = new WeakMap<
   object,
@@ -49,29 +106,94 @@ const classifiers = new WeakMap<
   >
 >();
 
-function getTypeScript(): TypeScript {
-  if (!typescript) {
-    let module: Partial<TypeScript>;
+/** A package the setting names is the project's, like its tsconfig. */
+function projectRequire(cwd: string, name: string): NodeJS.Require {
+  const fromProject = createRequire(join(cwd, 'package.json'));
+  try {
+    fromProject.resolve(name);
+    return fromProject;
+  } catch {
+    return require;
+  }
+}
+
+/**
+ * TypeScript 5.6–6.x has the classic compiler API. TypeScript 7 (the native
+ * port) exports only its version from the main entry, and from 7.1 its API from
+ * `typescript/sync`, which runs the compiler in a separate process.
+ */
+function getBackend(cwd: string, name: string | undefined): Backend {
+  const id = name ?? 'typescript';
+  const load = name ? projectRequire(cwd, name) : require;
+  let module: Partial<TypeScript>;
+  let entry: string;
+  try {
+    entry = load.resolve(id);
+    const cached = backends.get(entry);
+    if (cached) return cached;
+    module = load(id) as Partial<TypeScript>;
+  } catch {
+    throw new Error(
+      `tasty: typeAwareJSX requires TypeScript. Install ${id} as a dev dependency.`,
+    );
+  }
+  let backend: Backend;
+  if (typeof module.createProgram === 'function') {
+    backend = classicBackend(module as TypeScript);
+  } else {
     try {
-      module = require('typescript') as Partial<TypeScript>;
-    } catch {
-      throw new Error(
-        'tasty: typeAwareJSX requires TypeScript. Install typescript as a dev dependency.',
-      );
-    }
-    // TypeScript 7 (the native port) exports only its version from the main entry.
-    if (typeof module.createProgram !== 'function') {
+      backend = nativeBackend({
+        sync: load(`${id}/sync`),
+        ast: load(`${id}/ast`),
+        fs: load(`${id}/fs`),
+      });
+    } catch (cause) {
       throw new Error(
         `tasty: typeAwareJSX requires the TypeScript compiler API, which ${
-          module.version
-            ? `typescript ${module.version}`
-            : 'the installed typescript'
-        } does not provide. Install TypeScript 5.6–6.x as a dev dependency.`,
+          module.version ? `${id} ${module.version}` : `the installed ${id}`
+        } does not provide. Install TypeScript 5.6–6.x, or 7.1 or later on Node 20.19 or later, as a dev dependency.`,
+        { cause },
       );
     }
-    typescript = module as TypeScript;
   }
-  return typescript;
+  backends.set(entry, backend);
+  return backend;
+}
+
+function classicBackend(T: TypeScript): Backend {
+  const projects = new Map<string, Project>();
+  return {
+    findConfig: (directory) => T.findConfigFile(directory, T.sys.fileExists),
+    compiler(configPath, filename, text) {
+      const program = getProgram(T, projects, configPath, filename, text);
+      return {
+        T,
+        checker: program.getTypeChecker(),
+        source: program.getSourceFile(filename),
+        tastyModule() {
+          const path = T.resolveModuleName(
+            '@tenphi/tasty',
+            filename,
+            program.getCompilerOptions(),
+            T.sys,
+          ).resolvedModule?.resolvedFileName;
+          return path ? program.getSourceFile(path) : undefined;
+        },
+        declarations: (symbol) => symbol.declarations,
+        members: (type) => (type.isUnionOrIntersection() ? type.types : []),
+        literal: (type) =>
+          type.isStringLiteral() || type.isNumberLiteral()
+            ? String(type.value)
+            : undefined,
+        properties: (type) => type.getProperties(),
+        signatures: (type) => [
+          ...type.getCallSignatures(),
+          ...type.getConstructSignatures(),
+        ],
+        firstParameter: (signature) => signature.parameters[0],
+      };
+    },
+  };
 }
 
 function version(filename: string): string {
@@ -134,6 +256,7 @@ function readProject(T: TypeScript, configPath: string): Project {
 
 function getProgram(
   T: TypeScript,
+  projects: Map<string, Project>,
   configPath: string,
   filename: string,
   text: string,
@@ -242,23 +365,11 @@ function getProgram(
   return project.program;
 }
 
-function makeClassifier(
-  T: TypeScript,
-  program: ts.Program,
-  filename: string,
-  text: string,
-): Classifier {
-  const source = program.getSourceFile(filename);
+function makeClassifier(compiler: Compiler, text: string): Classifier {
+  const { T, checker, source } = compiler;
   // Excluded files and virtual/transformed source keep the existing heuristic.
   if (!source || source.text !== text) return () => 'unknown';
-  const checker = program.getTypeChecker();
-  const modulePath = T.resolveModuleName(
-    '@tenphi/tasty',
-    filename,
-    program.getCompilerOptions(),
-    T.sys,
-  ).resolvedModule?.resolvedFileName;
-  const moduleFile = modulePath && program.getSourceFile(modulePath);
+  const moduleFile = compiler.tastyModule();
   const module = moduleFile && checker.getSymbolAtLocation(moduleFile);
   const exports = module ? checker.getExportsOfModule(module) : [];
   const styleTypeSymbols = new Set(
@@ -279,8 +390,12 @@ function makeClassifier(
     return () => 'unknown';
   }
   const styleDeclarations = new Set(
-    styles.getProperties().flatMap((property) => property.declarations ?? []),
+    compiler
+      .properties(styles)
+      .flatMap((property) => compiler.declarations(property) ?? []),
   );
+  const unionParts = (type: ts.Type) =>
+    type.flags & T.TypeFlags.Union ? compiler.members(type) : [type];
   // A dependency may resolve a different copy of either styling package.
   function isStyleDeclaration(declaration: ts.Declaration): boolean {
     return (
@@ -319,17 +434,14 @@ function makeClassifier(
       if (T.isIndexedAccessTypeNode(node)) {
         const object = checker.getTypeFromTypeNode(node.objectType);
         const index = checker.getTypeFromTypeNode(node.indexType);
-        const keys = index.isUnion() ? index.types : [index];
         // Trace the selected property, not unrelated style props on the object.
         return (
           object === styles ||
-          keys.some((key) => {
-            if (!key.isStringLiteral() && !key.isNumberLiteral()) return false;
-            const property = checker.getPropertyOfType(
-              object,
-              String(key.value),
-            );
-            return property?.declarations?.some(
+          unionParts(index).some((key) => {
+            const name = compiler.literal(key);
+            if (name === undefined) return false;
+            const property = checker.getPropertyOfType(object, name);
+            return (property && compiler.declarations(property))?.some(
               (declaration) =>
                 isStyleDeclaration(declaration) ||
                 referencesStyles(declaration, visited, bindings),
@@ -346,11 +458,12 @@ function makeClassifier(
           reference = checker.getAliasedSymbol(reference);
         }
         if (reference && styleTypeSymbols.has(reference)) return true;
-        if (reference?.declarations?.some(isStyleDeclaration)) return true;
+        const declarations = reference && compiler.declarations(reference);
+        if (declarations?.some(isStyleDeclaration)) return true;
         const bound = reference && bindings.get(reference);
         if (bound) return referencesStyles(bound, visited, bindings);
         if (
-          reference?.declarations?.some((declaration) => {
+          declarations?.some((declaration) => {
             if (!T.isTypeAliasDeclaration(declaration)) return false;
             const local = new Map(bindings);
             declaration.typeParameters?.forEach((parameter, index) => {
@@ -408,14 +521,14 @@ function makeClassifier(
         T.TypeFlags.Never)
     )
       return true;
-    return type.isUnionOrIntersection() && type.types.some(unresolved);
+    return compiler.members(type).some(unresolved);
   }
 
   function hasPrimitiveFlag(type: ts.Type, flags: number): boolean {
     return (
       Boolean(type.flags & flags) ||
-      (type.isIntersection() &&
-        type.types.some((part) => hasPrimitiveFlag(part, flags)))
+      (Boolean(type.flags & T.TypeFlags.Intersection) &&
+        compiler.members(type).some((part) => hasPrimitiveFlag(part, flags)))
     );
   }
 
@@ -425,11 +538,8 @@ function makeClassifier(
   ): boolean {
     const tag = node.parent.parent.tagName;
     const component = checker.getTypeAtLocation(tag);
-    return [
-      ...component.getCallSignatures(),
-      ...component.getConstructSignatures(),
-    ].some((signature) => {
-      const parameter = signature.parameters[0];
+    return compiler.signatures(component).some((signature) => {
+      const parameter = compiler.firstParameter(signature);
       if (!parameter) return false;
       const props = checker.getTypeOfSymbolAtLocation(parameter, tag);
       const property = checker.getPropertyOfType(props, name);
@@ -450,7 +560,7 @@ function makeClassifier(
       const props = checker.getContextualType(node.parent);
       const property =
         props && checker.getPropertyOfType(props, node.name.text);
-      const declarations = property?.declarations;
+      const declarations = property && compiler.declarations(property);
       if (property && declarations?.length) {
         const type = checker.getTypeOfSymbolAtLocation(property, node);
         if (
@@ -467,9 +577,7 @@ function makeClassifier(
         ) {
           // Broad primitives may be hand-written style props. Preserve checks.
           const nonNullable = checker.getNonNullableType(type);
-          const parts = nonNullable.isUnion()
-            ? nonNullable.types
-            : [nonNullable];
+          const parts = unionParts(nonNullable);
           const primitive =
             T.TypeFlags.StringLike |
             T.TypeFlags.NumberLike |
@@ -525,16 +633,20 @@ export function jsxPropKind(
     (!option ||
       typeof option !== 'object' ||
       Array.isArray(option) ||
-      (option.project !== undefined && typeof option.project !== 'string'))
+      (option.project !== undefined && typeof option.project !== 'string') ||
+      (option.typescript !== undefined &&
+        typeof option.typescript !== 'string'))
   )
     throw new Error(
-      'tasty: typeAwareJSX must be true, false, or { project: string }.',
+      'tasty: typeAwareJSX must be true, false, or { project?: string, typescript?: string }.',
     );
 
   const filename = resolve(context.cwd, context.filename);
   const explicit = option === true ? undefined : option.project;
+  const typescript = option === true ? undefined : option.typescript;
   const sourceCode = context.sourceCode;
-  const key = explicit ? resolve(context.cwd, explicit) : 'nearest';
+  const project = explicit ? resolve(context.cwd, explicit) : 'nearest';
+  const key = `${typescript ?? 'typescript'}:${project}`;
   let byProject = classifiers.get(sourceCode);
   if (!byProject) {
     byProject = new Map();
@@ -546,19 +658,21 @@ export function jsxPropKind(
     cached.filename !== filename ||
     cached.text !== sourceCode.text
   ) {
-    const T = getTypeScript();
+    const backend = getBackend(context.cwd, typescript);
     const configPath = explicit
-      ? key
-      : T.findConfigFile(dirname(filename), T.sys.fileExists);
+      ? project
+      : backend.findConfig(dirname(filename));
     if (!configPath)
       throw new Error(
         `tasty: typeAwareJSX could not find a tsconfig for ${filename}.`,
       );
-    const program = getProgram(T, configPath, filename, sourceCode.text);
     cached = {
       filename,
       text: sourceCode.text,
-      classify: makeClassifier(T, program, filename, sourceCode.text),
+      classify: makeClassifier(
+        backend.compiler(configPath, filename, sourceCode.text),
+        sourceCode.text,
+      ),
     };
     byProject.set(key, cached);
   }

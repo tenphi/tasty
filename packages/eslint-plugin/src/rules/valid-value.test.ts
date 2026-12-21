@@ -102,6 +102,13 @@ tester.run('valid-value', rule, {
         tasty({ styles: { flow: 'column wrap' } });
       `,
     },
+    // Flow with wrap-reverse, which prefer-shorthand-property suggests for flexWrap
+    {
+      code: `
+        import { tasty } from '@tenphi/tasty';
+        tasty({ styles: { flow: 'row wrap-reverse' } });
+      `,
+    },
     // Gap (value only, no mods needed)
     {
       code: `

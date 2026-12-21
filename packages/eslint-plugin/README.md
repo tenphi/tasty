@@ -517,8 +517,8 @@ they cannot (`any`, unresolved types).
 ### Experimental type-aware JSX props
 
 Opt into type analysis to distinguish semantic component props from style props.
-Install TypeScript 5.6–6.x as a dev dependency, then add the same setting to either
-ESLint or Oxlint:
+Install TypeScript 5.6–6.x, or 7.1 or later, as a dev dependency, then add the
+same setting to either ESLint or Oxlint:
 
 ```js
 settings: {
@@ -534,6 +534,22 @@ settings: {
 project that includes your source files, rather than a solution config that
 only references other projects. The setting belongs in the **linter config**,
 not `tasty.config.*`. Set it to `false` or omit it to keep the existing behavior.
+
+TypeScript 7 runs its compiler in a separate process, which keeps the program
+out of the linter's memory. It reads a referenced project from its sources, as
+editors do, rather than from its emitted declarations. typescript-eslint needs
+TypeScript 6.0 or earlier as `typescript`, so with ESLint, install TypeScript 7
+under another name and point `typescript` at it. The name resolves from the
+linter's working directory:
+
+```js
+// package.json: "typescript-7": "npm:typescript@^7.1.0"
+typeAwareJSX: { typescript: 'typescript-7' },
+```
+
+Under Oxlint on Linux, TypeScript 7 needs Oxlint 1.98 or later. Earlier versions
+reserve about 6 GB of memory per thread while linting, and Linux refuses to start
+the compiler process from them.
 
 The resolver uses JSX's contextual prop type and follows property declarations:
 
@@ -685,7 +701,7 @@ Both run the `tasty/*` rules as the project's own lint does, so they report the 
 
 - **Config.** Each file gets the levels and options of the `tasty/*` rules, and `settings.tasty`, from the nearest config above it that loads the plugin: `.oxlintrc.json`, `.oxlintrc.jsonc`, `oxlint.config.ts`, `oxlint.config.mts`, an `oxlint.config.js`, `.mjs` or `.cjs` (which Oxlint reads through `--config`), or an ESLint flat config. A config loads the plugin when it names `@tenphi/eslint-plugin-tasty`, or a package in the `importSources` of `tasty.config.*` that re-exports the plugin, as a design system does when its site cannot import the plugin by name (`import tasty from '@acme/kit/eslint-plugin'`, or `jsPlugins: [{ name: 'tasty', specifier: '@acme/kit/eslint-plugin' }]`). Overrides and ignored files apply. Without such a config, they run the recommended preset (`--strict`: the strict one), and `tasty-lint:check` names any lint config it found that it could not tell loads the plugin. With a config, `--strict` adds the strict preset's rules that the config does not set.
 - **Comments.** `eslint-disable` comments apply, and Oxlint's `oxlint-disable` ones unless the config is ESLint's.
-- **`typeAwareJSX`.** `tasty-lint:check` uses it with the TypeScript 5.6–6.x compiler API. The hook skips it, since building the TypeScript program takes seconds on every edit, and reads JSX props by their names.
+- **`typeAwareJSX`.** `tasty-lint:check` uses it with TypeScript 5.6–6.x, or 7.1 or later. The hook skips it, since building the TypeScript program takes seconds on every edit, and reads JSX props by their names.
 - **Not covered.** Other plugins' rules do not run. A config the project's lint script names with `--config` is found only under one of the names above. A package that re-exports the plugin is recognized only when `importSources` lists a module of it; list one if it is not there.
 
 They need `eslint`, even in a project that lints with Oxlint. It is a peer dependency, which npm and pnpm install and Yarn does not. Without it, `tasty-lint:check` says what to install, and the hook tells the agent, once per session, that it did not lint the edit and why.

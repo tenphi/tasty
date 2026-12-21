@@ -13,7 +13,7 @@ Repository: <https://github.com/tenphi/eslint-plugin-tasty>
 | `pnpm build` | Build `dist/` with tsdown (ESM, unbundled, `.d.ts`) |
 | `pnpm test` | Run the tests once (Vitest) |
 | `pnpm test:linters` | Run the built plugin in real ESLint and Oxlint (needs `pnpm build`) |
-| `pnpm typecheck` | Type-check without emitting |
+| `pnpm typecheck` | Type-check without emitting, with `typescript`'s own `tsc`: the `typescript-7` alias, which the TypeScript 7 tests load, installs a `tsc` command too |
 | `pnpm lint` | Lint `src/` and `harness/` |
 | `pnpm format` | Format with Prettier (`format:check` only checks) |
 | `pnpm check:harness` | Validate the agent harness in `harness/` (`harnesspm check`) |

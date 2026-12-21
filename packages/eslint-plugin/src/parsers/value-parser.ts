@@ -242,6 +242,7 @@ const VALUE_KEYWORDS = new Set([
   'column-reverse',
   'wrap',
   'nowrap',
+  'wrap-reverse',
   'dense',
   // border
   'solid',

@@ -57,6 +57,7 @@ const Drawing = tasty({
     inset: { '': '-0.05em top, 0 right', '@phone': '0 bottom, -1vw right' },
     width: { '': 'min(26.3vw, clamp(33x, 36vh, 40x))', '@phone': '27vw' },
     pointerEvents: 'none',
+    Artwork: { overflow: 'visible' },
     Paper: { svgFill: '#paper' },
     Ink: { svgFill: '#ink' },
     Paint: { svgFill: '#paint' },
@@ -65,11 +66,16 @@ const Drawing = tasty({
     Star: { svgFill: '#danger', stroke: '#ink' },
     Outline: { stroke: '#ink' },
     Shine: { stroke: '#knockout' },
-    transition: { '': 'transform', '@reduce-motion': 'none' },
-    transform: {
-      '': 'none',
-      '@root(:has([data-element="HoverColor"] [data-hovered])) & !@reduce-motion':
-        'translate(-0.75x, -0.5x) rotate(-4deg)',
+    // Each nested step adds the same movement, so the tip travels farthest.
+    Step: {
+      $spread: { '': '-4.4%', '@phone': '-2.9%' },
+      transition:
+        'transform ($transition * 5) cubic-bezier(0.2, 0.9, 0.26, 1.15)',
+      transform: {
+        '': 'none',
+        '@root(:has([data-element="HoverColor"] [data-hovered])) & !@reduce-motion':
+          'translate($spread, -1.6%) rotate(-1.25deg)',
+      },
     },
   },
 });
@@ -135,6 +141,7 @@ export default function Hero() {
           <svg
             aria-hidden="true"
             width="100%"
+            data-element="Artwork"
             viewBox="0 0 282 270"
             fill="none"
           >
@@ -160,49 +167,53 @@ export default function Hero() {
               </pattern>
             </defs>
             <g data-element="Outline">
-              <g>
-                <use
-                  href="#t-arrow"
-                  transform="translate(178 79) rotate(24)"
-                  data-element="Paper"
-                />
-                <use
-                  href="#t-arrow"
-                  transform="translate(178 79) rotate(24)"
-                  fill="url(#t-dots)"
-                />
+              <g transform="translate(178 79) rotate(24)">
+                <use href="#t-arrow" data-element="Paper" />
+                <use href="#t-arrow" fill="url(#t-dots)" />
+              </g>
+              <g data-element="Step">
                 <use
                   href="#t-arrow"
                   transform="translate(151 66) rotate(18)"
                   data-element="Paper"
                 />
-                <use
-                  href="#t-arrow"
-                  transform="translate(125 56) rotate(13)"
-                  data-element="Tint"
-                />
-                <use
-                  href="#t-arrow"
-                  transform="translate(98 49) rotate(7)"
-                  data-element="Paper"
-                />
-                <use
-                  href="#t-arrow"
-                  transform="translate(71 46) rotate(2)"
-                  data-element="Ink"
-                />
-              </g>
-              <g transform="translate(40 45) rotate(-5)">
-                <use href="#t-arrow" data-element="Paint" />
-                <path
-                  d="m16 27 15 65m2 9 2 9"
-                  data-element="Shine"
-                  strokeLinecap="round"
-                  strokeWidth="4"
-                />
-              </g>
-              <g strokeLinecap="round" strokeWidth="5">
-                <path d="M26 32 12 21M43 24 40 7M19 48 4 48" />
+                <g data-element="Step">
+                  <use
+                    href="#t-arrow"
+                    transform="translate(125 56) rotate(13)"
+                    data-element="Tint"
+                  />
+                  <g data-element="Step">
+                    <use
+                      href="#t-arrow"
+                      transform="translate(98 49) rotate(7)"
+                      data-element="Paper"
+                    />
+                    <g data-element="Step">
+                      <use
+                        href="#t-arrow"
+                        transform="translate(71 46) rotate(2)"
+                        data-element="Ink"
+                      />
+                      <g data-element="Step">
+                        <g transform="translate(40 45) rotate(-5)">
+                          <use href="#t-arrow" data-element="Paint" />
+                          <path
+                            d="m16 27 15 65m2 9 2 9"
+                            data-element="Shine"
+                            strokeLinecap="round"
+                            strokeWidth="4"
+                          />
+                        </g>
+                        <path
+                          d="M26 32 12 21M43 24 40 7M19 48 4 48"
+                          strokeLinecap="round"
+                          strokeWidth="5"
+                        />
+                      </g>
+                    </g>
+                  </g>
+                </g>
               </g>
             </g>
             <use

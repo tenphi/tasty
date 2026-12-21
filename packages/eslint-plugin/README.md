@@ -573,19 +573,24 @@ for example `position?: Styles['position']`, to avoid being treated as semantic.
 Custom style wrappers that erase that origin need further work. Unresolved Tasty
 types leave all checks on; the project must load Tasty's declarations through
 its imports. Invalid project configuration or missing TypeScript produces an
-error when a candidate JSX prop has a visible value to check.
+error the first time a JSX prop value would be reported, since only then are
+types needed.
 
 The resolver creates its **own TypeScript program** inside the JS plugin. It
 works with Oxlint without `--type-aware` and does not access Oxlint's Go checker
-or ESLint parser services. TypeScript loads only when enabled. Value rules share
+or ESLint parser services. TypeScript loads only when enabled, and only for a
+JSX prop value that would be reported: types decide whether to keep the report,
+so a file whose values are valid never builds the program. Value rules share
 the program and per-file classification; at most three projects are retained
 per process. Current lint-buffer text is used, and changes to loaded source
-files or compiler configs invalidate the cache. Newly linted files are discovered;
+files or compiler configs invalidate the cache: the linted file's at once, other
+files' within a second. Newly linted files are discovered;
 restart the linter after dependency installation or changes to otherwise
 unreferenced files. Other unsaved editor buffers are read from disk.
 
-Expect compiler startup time and memory costs, especially on a large project.
-The implementation checks loaded file timestamps once per lint traversal.
+Expect compiler startup time and memory costs, especially on a large project,
+the first time a value needs types. The implementation compares loaded files'
+timestamps at most once a second, and the linted file's on every lint.
 Changing the active unsaved buffer rebuilds the program while reusing unchanged
 parsed files. Opaque values such as bindings and calls do not trigger analysis.
 This mode is experimental and disabled in both presets.

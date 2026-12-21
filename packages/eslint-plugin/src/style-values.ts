@@ -67,13 +67,7 @@ export function styleValueListeners(
         getStringValue(node) !== null ||
         (node.type === 'UnaryExpression' && node.argument.type === 'Literal');
       // Opaque values cannot produce a value diagnostic; avoid a compiler pass.
-      if (attribute && visible) {
-        const kind = ctx.jsxPropKind(attribute);
-        if (kind === 'component') return;
-        // Where types do not decide, a third-party component owns its props.
-        if (kind === 'unknown' && ctx.isExternalJSXElement(attribute.parent))
-          return;
-      }
+      if (attribute && visible && !ctx.checksJSXPropValue(attribute)) return;
       check(property, node);
     }
   }

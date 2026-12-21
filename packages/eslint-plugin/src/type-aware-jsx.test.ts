@@ -13,6 +13,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { RECHECK_MS } from './file-stamps.js';
 import plugin from './index.js';
 
 let linter: Linter;
@@ -22,6 +23,8 @@ let filename: string;
 let typescriptPackage: string | undefined;
 
 beforeEach(() => {
+  // Only the clock: other files' stamps are compared at most once a second.
+  vi.useFakeTimers({ toFake: ['Date'] });
   dir = mkdtempSync(join(tmpdir(), 'tasty-types-'));
   linter = new Linter({ cwd: dir });
   cpSync(resolve('test/fixtures/type-aware'), dir, { recursive: true });
@@ -29,7 +32,15 @@ beforeEach(() => {
   filename = join(dir, 'consumer.tsx');
   writeFileSync(filename, '');
 });
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
+afterEach(() => {
+  vi.useRealTimers();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+/** Let the next lint compare other files' stamps again. */
+function aSecondLater(): void {
+  vi.setSystemTime(Date.now() + RECHECK_MS);
+}
 
 /** The setting as written, plus the TypeScript package under test. */
 function withTypeScript(option: unknown): unknown {
@@ -351,7 +362,35 @@ describe.each([
         "position: BaseStyleProps['position']",
       ),
     );
+    aSecondLater();
     expect(rules(code)).toEqual(['tasty/valid-value']);
+  });
+
+  it('compares other files once a second, and the linted file every time', () => {
+    const code = `import { TabDropIndicator } from './components'; <TabDropIndicator position="after" />;`;
+    expect(rules(code)).toEqual([]);
+    const components = join(dir, 'components.tsx');
+    writeFileSync(
+      components,
+      readFileSync(components, 'utf8').replace(
+        "position: 'before' | 'after'",
+        "position: BaseStyleProps['position']",
+      ),
+    );
+    // Within the second, another file keeps the declarations it had.
+    expect(rules(code)).toEqual([]);
+    aSecondLater();
+    expect(rules(code)).toEqual(['tasty/valid-value']);
+  });
+
+  it('reads a saved or checked-out linted file at once', () => {
+    const box = `import { Box } from './components'; <Box position="after" />;`;
+    writeFileSync(filename, box);
+    expect(rules(box)).toEqual(['tasty/valid-value']);
+    // A stale program would not match the text and fall back to the heuristic.
+    const tab = `import { TabDropIndicator } from './components'; <TabDropIndicator position="after" />;`;
+    writeFileSync(filename, tab);
+    expect(rules(tab)).toEqual([]);
   });
 
   it('refreshes inherited compiler config and keeps excluded files on the heuristic', () => {
@@ -375,6 +414,7 @@ describe.each([
         include: ['components.tsx'],
       }),
     );
+    aSecondLater();
     expect(rules(code)).toEqual(['tasty/valid-value']);
   });
 
@@ -426,6 +466,7 @@ describe.each([
       components,
       readFileSync(components, 'utf8') + "\nimport './consumer';",
     );
+    aSecondLater();
     expect(rules(code)).toEqual([]);
     expect(rules(readFileSync(filename, 'utf8'))).toEqual([
       'tasty/valid-value',
@@ -465,6 +506,7 @@ describe.each([
         "position: BaseStyleProps['position']",
       ),
     );
+    aSecondLater();
     expect(lint(source).map((message) => message.ruleId)).toEqual([
       'tasty/valid-value',
     ]);
@@ -477,6 +519,7 @@ describe.each([
     const config = JSON.parse(readFileSync(join(dir, 'tsconfig.json'), 'utf8'));
     config.include = ['components.tsx'];
     writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify(config));
+    aSecondLater();
     expect(lint(source).map((message) => message.ruleId)).toEqual([
       'tasty/valid-value',
     ]);
@@ -502,6 +545,7 @@ describe.each([
           "marker?: Styles['fill']",
         ),
       );
+      aSecondLater();
       expect(
         lint(source, true, activeRules).map((message) => message.ruleId),
       ).toEqual([`tasty/${rule}`]);
@@ -521,6 +565,17 @@ describe.each([
       rules(`import { CustomGap, CustomWidth, Item } from './components';
       <CustomGap gap="17px" />; <CustomWidth width={17} />; <Item marker="17px" />;`),
     ).toEqual(['tasty/consistent-token-usage', 'tasty/consistent-token-usage']);
+  });
+
+  it('asks for prop types only when a JSX value would be reported', () => {
+    // Without a tsconfig, any question to the compiler throws.
+    rmSync(join(dir, 'tsconfig.json'));
+    expect(
+      rules('<Box position="relative" gap="2x" fill="#purple" padding />;'),
+    ).toEqual([]);
+    expect(() => rules('<Box position="after" />;')).toThrow(
+      'could not find a tsconfig',
+    );
   });
 
   it('avoids TypeScript project analysis for opaque JSX values', () => {
@@ -607,6 +662,7 @@ describe('TypeScript 7', () => {
       component,
       `import type { Styles } from '../../tasty'; export const Indicator = (props: { position: Styles['position'] }) => null;`,
     );
+    aSecondLater();
     expect(rules(code)).toEqual(['tasty/valid-value']);
   });
 });

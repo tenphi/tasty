@@ -24,6 +24,7 @@ import {
   type PropKind,
 } from './type-aware-jsx.js';
 import { isModuleTastyComponent } from './module-components.js';
+import { gateJSXAttribute } from './jsx-report-gate.js';
 
 /**
  * Every object is considered, then TastyContext gates it by its actual context.
@@ -408,6 +409,23 @@ export class TastyContext {
 
   isComponentJSXProp(node: TSESTree.JSXAttribute): boolean {
     return this.jsxPropKind(node) === 'component';
+  }
+
+  /**
+   * Whether a value on this JSX prop is checked. A prop its component declares
+   * is not, and neither is a third-party component's prop that types do not
+   * decide. A rule from `createRule` waits for a report to ask, so a file whose
+   * values are valid never starts the compiler.
+   */
+  checksJSXPropValue(attribute: TSESTree.JSXAttribute): boolean {
+    const keep = () => {
+      const kind = this.jsxPropKind(attribute);
+      if (kind === 'component') return false;
+      return !(
+        kind === 'unknown' && this.isExternalJSXElement(attribute.parent)
+      );
+    };
+    return gateJSXAttribute(this.context, attribute, keep) || keep();
   }
 
   /** What `typeAwareJSX` makes of a JSX prop; `'unknown'` while it is off. */

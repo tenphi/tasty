@@ -1,9 +1,10 @@
-import { statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import type ts from 'typescript';
 import type { TSESTree } from '@typescript-eslint/utils';
 import type { RuleContext } from '@typescript-eslint/utils/ts-eslint';
+import { changedFiles, version } from './file-stamps.js';
+import type { FileStamps } from './file-stamps.js';
 import { nativeBackend } from './type-aware-jsx-native.js';
 
 /** Experimental, independently managed TypeScript analysis for either linter. */
@@ -72,11 +73,10 @@ export interface Backend {
   compiler(configPath: string, filename: string, text: string): Compiler;
 }
 
-interface Project {
+interface Project extends FileStamps {
   config: ts.ParsedCommandLine;
   configVersions: Map<string, string>;
   program?: ts.Program;
-  versions: Map<string, string>;
   overlay?: { filename: string; text: string };
   sourceFiles: Map<
     string,
@@ -196,15 +196,6 @@ function classicBackend(T: TypeScript): Backend {
   };
 }
 
-function version(filename: string): string {
-  try {
-    const stat = statSync(filename);
-    return `${stat.mtimeMs}:${stat.ctimeMs}:${stat.size}`;
-  } catch {
-    return 'missing';
-  }
-}
-
 function changed(versions: Map<string, string>): boolean {
   for (const [filename, previous] of versions) {
     if (version(filename) !== previous) return true;
@@ -249,6 +240,7 @@ function readProject(T: TypeScript, configPath: string): Project {
     config: readConfig(T, configPath, configVersions),
     configVersions,
     versions: new Map(),
+    checkedAt: 0,
     sourceFiles: new Map(),
     excludedFiles: new Map(),
   };
@@ -287,7 +279,7 @@ function getProgram(
   projects.set(configPath, project);
   if (projects.size > 3) projects.delete(projects.keys().next().value!);
 
-  const sourcesChanged = changed(project.versions);
+  const sourcesChanged = changedFiles(project, filename).length > 0;
   const overlay =
     project.excludedFiles.has(filename) &&
     !project.program?.getSourceFile(filename) &&
@@ -355,6 +347,7 @@ function getProgram(
         .getSourceFiles()
         .map((file) => [file.fileName, version(file.fileName)]),
     );
+    project.checkedAt = Date.now();
     const retained = new Set(
       project.program.getSourceFiles().map((file) => resolve(file.fileName)),
     );
@@ -605,7 +598,7 @@ function makeClassifier(compiler: Compiler, text: string): Classifier {
 }
 
 function typeAwareJSXOption(
-  context: RuleContext<string, unknown[]>,
+  context: Pick<RuleContext<string, readonly unknown[]>, 'settings'>,
 ): boolean | TypeAwareJSXOptions | undefined {
   const settings = context.settings.tasty as
     | { typeAwareJSX?: boolean | TypeAwareJSXOptions }
@@ -615,7 +608,7 @@ function typeAwareJSXOption(
 
 /** Whether `settings.tasty.typeAwareJSX` turns the classifier on. */
 export function isTypeAwareJSX(
-  context: RuleContext<string, unknown[]>,
+  context: Pick<RuleContext<string, readonly unknown[]>, 'settings'>,
 ): boolean {
   const option = typeAwareJSXOption(context);
   return option !== undefined && option !== false;

@@ -1,8 +1,10 @@
-import { existsSync, statSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type * as Ast from 'typescript-7/ast';
 import type * as Fs from 'typescript-7/fs';
 import type * as Sync from 'typescript-7/sync';
+import { changedFiles, version } from './file-stamps.js';
+import type { FileStamps } from './file-stamps.js';
 import type { Backend, Compiler, Guards } from './type-aware-jsx.js';
 
 /** TypeScript 7.1+ entry points, loaded from the project's install. */
@@ -12,25 +14,15 @@ export interface NativeModules {
   fs: typeof Fs;
 }
 
-interface NativeProject {
+/** `versions` holds each source and config file of `base`. */
+interface NativeProject extends FileStamps {
   /** The project as it is on disk. */
   base: Sync.Snapshot;
-  /** Each source and config file of `base`, by version. */
-  versions: Map<string, string>;
   /** Files `base` leaves out, by the version that was checked. */
   excluded: Map<string, string>;
   resolver?: Sync.ModuleResolver;
   /** `base` with an unsaved editor buffer in place of its file. */
   buffer?: { filename: string; text: string; snapshot: Sync.Snapshot };
-}
-
-function version(filename: string): string {
-  try {
-    const stat = statSync(filename);
-    return `${stat.mtimeMs}:${stat.ctimeMs}:${stat.size}`;
-  } catch {
-    return 'missing';
-  }
 }
 
 /**
@@ -94,6 +86,7 @@ export function nativeBackend({ sync, ast, fs }: NativeModules): Backend {
           (file) => [file, version(file)],
         ),
       ),
+      checkedAt: Date.now(),
       excluded: new Map(),
     };
   }
@@ -127,9 +120,7 @@ export function nativeBackend({ sync, ast, fs }: NativeModules): Backend {
         configPath,
       );
     } else {
-      const changed = [...project.versions]
-        .filter(([file, stamp]) => version(file) !== stamp)
-        .map(([file]) => file);
+      const changed = changedFiles(project, filename);
       if (changed.length)
         project = update(project, configPath, {
           changed: changed.filter((file) => existsSync(file)),

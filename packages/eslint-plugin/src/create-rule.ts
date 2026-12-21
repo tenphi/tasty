@@ -1,4 +1,6 @@
 import type { ESLintUtils, TSESLint } from '@typescript-eslint/utils';
+import { withJSXReportGate } from './jsx-report-gate.js';
+import { isTypeAwareJSX } from './type-aware-jsx.js';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -47,7 +49,11 @@ export function createRule<
           ? value
           : mergeOption(value, configured);
       });
-      return create(context, options as unknown as Options);
+      // With typeAwareJSX, JSX prop types are asked for only by a report.
+      return create(
+        isTypeAwareJSX(context) ? withJSXReportGate(context) : context,
+        options as unknown as Options,
+      );
     },
   };
 }

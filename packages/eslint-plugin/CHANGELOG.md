@@ -1,5 +1,17 @@
 # @tenphi/eslint-plugin-tasty
 
+## 1.27.0
+
+### Minor Changes
+
+- [#210](https://github.com/tenphi/eslint-plugin-tasty/pull/210) [`0c66705`](https://github.com/tenphi/eslint-plugin-tasty/commit/0c66705d5454677e087c90e3fc60d4600e847a9f) Thanks [@tenphi](https://github.com/tenphi)! - `settings.tasty.typeAwareJSX` works with TypeScript 7.1 and later, which runs its compiler in a separate process and keeps the program out of the linter's memory. typescript-eslint needs TypeScript 6.0 or earlier as `typescript`, so with ESLint, install TypeScript 7 under another name and set `typeAwareJSX: { typescript: 'typescript-7' }`. Under Oxlint on Linux, TypeScript 7 needs Oxlint 1.98 or later.
+
+### Patch Changes
+
+- [#210](https://github.com/tenphi/eslint-plugin-tasty/pull/210) [`0c66705`](https://github.com/tenphi/eslint-plugin-tasty/commit/0c66705d5454677e087c90e3fc60d4600e847a9f) Thanks [@tenphi](https://github.com/tenphi)! - `tasty/valid-value` accepts `wrap-reverse` in `flow`, such as `flow: 'row wrap-reverse'`, which `tasty/prefer-shorthand-property` suggests in place of `flexWrap: 'wrap-reverse'`.
+
+- [#211](https://github.com/tenphi/eslint-plugin-tasty/pull/211) [`ccc84cb`](https://github.com/tenphi/eslint-plugin-tasty/commit/ccc84cb88a86c586b97e602ef7c73b00fd545ff3) Thanks [@tenphi](https://github.com/tenphi)! - `settings.tasty.typeAwareJSX` asks TypeScript about a JSX prop only when its value would be reported, so a file whose values are valid never builds the program, and it compares other files' timestamps at most once a second instead of before every file. A missing TypeScript or tsconfig now shows up the first time a value would be reported, and another file's change within a second.
+
 ## 1.26.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # @tenphi/eslint-plugin-tasty
 
+## 1.27.1
+
+### Patch Changes
+
+- [#213](https://github.com/tenphi/eslint-plugin-tasty/pull/213) [`bff5827`](https://github.com/tenphi/eslint-plugin-tasty/commit/bff58272beca2bd279da0c9e7fbff40bdc433e8a) Thanks [@tenphi](https://github.com/tenphi)! - Document `typeAwareJSX` as a supported, opt-in setting rather than an experimental one. Its README section is now "Type-aware JSX props" (`#type-aware-jsx-props`); the old `#experimental-type-aware-jsx-props` link still lands there.
+
 ## 1.27.0
 
 ### Minor Changes

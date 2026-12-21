@@ -219,7 +219,33 @@ For stricter governance, use `tasty.configs.strict`. It adds existence checks fo
 export default [tasty.configs.strict];
 ```
 
-See the [plugin README](https://github.com/tenphi/eslint-plugin-tasty) for every rule, the oxlint setup, and the experimental type-aware mode for JSX props.
+### Type-aware JSX props
+
+By default the plugin reads a JSX prop as a style by its name: on a component from your own code, `position`, `gap` or `fill` is checked as a style value. That misfires when a component declares a prop of the same name for its own purpose, such as `position: 'before' | 'after'`. A component imported from another package is skipped entirely, since its props are its own.
+
+Turn on `typeAwareJSX` to let prop types decide instead. The plugin then skips the props a component declares itself and keeps checking those typed from Tasty's `Styles`, including on components from other packages:
+
+```js
+// eslint.config.js
+export default [
+  tasty.configs.recommended,
+  {
+    settings: {
+      tasty: {
+        typeAwareJSX: true, // or { project: './tsconfig.json' }
+      },
+    },
+  },
+];
+```
+
+- It needs TypeScript 5.6–6.x, or 7.1 or later. TypeScript 7 is faster and runs its compiler in a separate process.
+- typescript-eslint needs TypeScript 6 or earlier as `typescript`. To use TypeScript 7 with ESLint, install it under another name (`"typescript-7": "npm:typescript@^7.1.0"`) and set `typeAwareJSX: { typescript: 'typescript-7' }`.
+- Under oxlint, put the same `settings` in its config. On Linux, TypeScript 7 needs oxlint 1.98 or later.
+- TypeScript loads only for a JSX prop value that would be reported, so a project whose values are valid never starts it.
+- The setting belongs in the linter config, not in `tasty.config.ts`.
+
+The [plugin README](https://github.com/tenphi/eslint-plugin-tasty) covers every rule, the oxlint setup, and [how prop types are resolved](https://github.com/tenphi/eslint-plugin-tasty#type-aware-jsx-props).
 
 ---
 

@@ -245,9 +245,7 @@ export default [
 - TypeScript loads only for a JSX prop value that would be reported, so a project whose values are valid never starts it.
 - The setting belongs in the linter config, not in `tasty.config.ts`.
 
-See [type-aware JSX props](https://github.com/tenphi/eslint-plugin-tasty#experimental-type-aware-jsx-props) in the plugin README for how prop types are resolved and what keeps the name-based check.
-
-See the [plugin README](https://github.com/tenphi/eslint-plugin-tasty) for every rule and the oxlint setup.
+The [plugin README](https://github.com/tenphi/eslint-plugin-tasty) covers every rule, the oxlint setup, and [how prop types are resolved](https://github.com/tenphi/eslint-plugin-tasty#type-aware-jsx-props).
 
 ---
 

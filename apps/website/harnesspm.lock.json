@@ -22,9 +22,9 @@
       "integrity": "sha512-O+EvUJp9qE7jIAQ7LLXeBUqaer4mKvbKTtFe0fmByEGpZD3YEA4j3GvhK8V77bzYaCz5PnzRLO+wm1CumoDiiA=="
     },
     "@tenphi/tasty": {
-      "version": "3.26.5",
+      "version": "3.26.6",
       "plugin": "tasty",
-      "integrity": "sha512-TfNizoS7jmT1JPRzPah6YcVRdibXlekG3XyKQP6kM/FwpJdnETZOg5abncVYTV+Ff7j+b/zjLW7sFIokhm5rQg=="
+      "integrity": "sha512-tWoseUIbBXSAt/t0Q+YbGvlnKIivsYsbRkA552el2iEXM0G1qCN8onBgZhp3EdblZdu+U89vC9WDRPRXotduhA=="
     },
     "@uniaria/core": {
       "version": "0.18.1",

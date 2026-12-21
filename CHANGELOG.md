@@ -1,5 +1,11 @@
 # @tenphi/tasty
 
+## 3.26.6
+
+### Patch Changes
+
+- [#568](https://github.com/tenphi/tasty/pull/568) [`4acfc4e`](https://github.com/tenphi/tasty/commit/4acfc4e2a94629baeef6dd1f4d26d85ed84fd645) Thanks [@tenphi](https://github.com/tenphi)! - Refresh the README to show how developers and AI agents can change a single state, when to generate CSS, and how to set up the Tasty ESLint plugin and harnesspm.
+
 ## 3.26.5
 
 ### Patch Changes

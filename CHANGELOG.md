@@ -1,5 +1,22 @@
 # @tenphi/tasty
 
+## 3.27.0
+
+### Minor Changes
+
+- [#578](https://github.com/tenphi/tasty/pull/578) [`6840fdf`](https://github.com/tenphi/tasty/commit/6840fdf802e91bca07e227c507ee5498bbb6547b) Thanks [@tenphi](https://github.com/tenphi)! - A handler that replaces a built-in one no longer needs a copy of its style names. Built-in handlers now list them: `defineHandler(styleHandlers.fill.handles, (props) => …)` takes over every name `fill` handles, and `styleHandlers.gap.reads` has the ones a handler only reads.
+
+  - `defineHandler()` returns the handler itself, so you can call it, and it has the same `handles` and `reads` lists. Before, it returned a tuple.
+  - A built-in handler works as a definition. `handlers: { display: styleHandlers.display }` registers it for all of its names, not only for `display`.
+  - `styleHandlers.*` accept every value a handler can receive, so passing a handler's props on to a built-in one type-checks.
+  - The internal `__lookupStyles` and `__readStyles` fields are gone.
+
+### Patch Changes
+
+- [#580](https://github.com/tenphi/tasty/pull/580) [`50acad5`](https://github.com/tenphi/tasty/commit/50acad56cb4f1e56ce2e7b9691636253f8f411d6) Thanks [@tenphi](https://github.com/tenphi)! - Tokens inside a color function now resolve in `color` and in custom colors, as they do in `fill` and `border`: `color: 'oklch(from #border l c 257)'`, `'#trace': 'rgb(0 0 0 / $alpha)'`. Before, the raw `#border` reached the CSS and the browser dropped the declaration.
+
+- [#580](https://github.com/tenphi/tasty/pull/580) [`50acad5`](https://github.com/tenphi/tasty/commit/50acad56cb4f1e56ce2e7b9691636253f8f411d6) Thanks [@tenphi](https://github.com/tenphi)! - State maps with many `|` and `^` keys no longer produce huge selectors or freeze the page. Six keys like `(a ^ b) & (c | d)` gave 337 KB of selectors, and now give 3 KB. Styles with fewer combinations keep the same CSS.
+
 ## 3.26.6
 
 ### Patch Changes

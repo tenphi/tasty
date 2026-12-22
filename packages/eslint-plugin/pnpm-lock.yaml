@@ -31,8 +31,8 @@ importers:
         specifier: ^0.18.2
         version: 0.18.2
       '@tenphi/tasty':
-        specifier: ^3.19.0
-        version: 3.19.0(jiti@2.6.1)(react@19.2.8)
+        specifier: ^3.27.0
+        version: 3.27.0(jiti@2.6.1)(react@19.2.8)
       '@types/node':
         specifier: ^22.0.0
         version: 22.19.15
@@ -69,6 +69,9 @@ importers:
       react:
         specifier: ^19.2.8
         version: 19.2.8
+      react-dom:
+        specifier: ^19.2.8
+        version: 19.2.8(react@19.2.8)
       tsdown:
         specifier: ^0.20.3
         version: 0.20.3(typescript@5.9.3)
@@ -737,9 +740,10 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@tenphi/tasty@3.19.0':
-    resolution: {integrity: sha512-lLYO1InS44HLteR4p4LP/3Tk7o3exI7JMsS8j2Y4aTJCFQUOlad1zQe6mPBDYqVyKCgwm/8vkCs2FUYHizeGxw==}
+  '@tenphi/tasty@3.27.0':
+    resolution: {integrity: sha512-3mpsV2cNoC8wzbiBO5kknz+QZrN//lFULsiLOer7hWzAUsNsOJyydK0pjg9iT3iHQGKnQdc1d1LujHKPQ16Yjw==}
     engines: {node: '>=20'}
+    hasBin: true
     peerDependencies:
       '@babel/core': ^7.24.0 || ^8.0.0
       '@babel/helper-plugin-utils': ^7.24.0 || ^8.0.0
@@ -1643,6 +1647,11 @@ packages:
   queue-microtask@1.2.3:
     resolution: {integrity: sha512-NuaNSa6flKT5JaSYQzJok04JzTL1CA6aGhv5rfLW3PgqA+M2ChpZQnAC8h8i4ZFkBS8X5RqkDBHA7r4hej3K9A==}
 
+  react-dom@19.2.8:
+    resolution: {integrity: sha512-rVprimfGBG3DR+Tq0IQG2DT5PxKth1WIGDmj5yPmlzr4YBe7uyE+Du4oVqTDXZSHGGGXRtTJEGSSePyQCMBglQ==}
+    peerDependencies:
+      react: ^19.2.8
+
   react@19.2.8:
     resolution: {integrity: sha512-PWaYA1L/q9u2u7xYQi+Y3L3Yfnie7XyLeaJICV1MGD6LprsBxcAqGjYyr0eY3p+QdsA+x/Irkt4Qif8D63+Sbw==}
     engines: {node: '>=0.10.0'}
@@ -1696,6 +1705,9 @@ packages:
 
   safer-buffer@2.1.2:
     resolution: {integrity: sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==}
+
+  scheduler@0.27.0:
+    resolution: {integrity: sha512-eNv+WrVbKu1f3vbYJT/xtiF5syA5HPIMtf9IgY/nKg0sWqzAUEvqY/xm7OcZc/qafLx/iO9FgOmeSAp4v5ti/Q==}
 
   semver@7.7.4:
     resolution: {integrity: sha512-vFKC2IEtQnVhpT78h1Yp8wzwrf8CM+MzKMHGJZfBtzhZNycRFnXsHk6E5TxIkkMsgNS7mdX3AGB7x2QM2di4lA==}
@@ -2488,7 +2500,7 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@tenphi/tasty@3.19.0(jiti@2.6.1)(react@19.2.8)':
+  '@tenphi/tasty@3.27.0(jiti@2.6.1)(react@19.2.8)':
     dependencies:
       csstype: 3.2.3
     optionalDependencies:
@@ -3284,6 +3296,11 @@ snapshots:
 
   queue-microtask@1.2.3: {}
 
+  react-dom@19.2.8(react@19.2.8):
+    dependencies:
+      react: 19.2.8
+      scheduler: 0.27.0
+
   react@19.2.8: {}
 
   read-yaml-file@1.1.0:
@@ -3361,6 +3378,8 @@ snapshots:
       queue-microtask: 1.2.3
 
   safer-buffer@2.1.2: {}
+
+  scheduler@0.27.0: {}
 
   semver@7.7.4: {}
 

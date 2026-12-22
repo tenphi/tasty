@@ -1,4 +1,6 @@
 import { Linter } from 'eslint';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { renderStyles, tasty } from '@tenphi/tasty';
 import plugin from '../index.js';
 import { SHORTHAND_MAPPING } from '../constants.js';
@@ -224,6 +226,18 @@ describe('prefer-shorthand-property token guidance', () => {
   );
 });
 
+/**
+ * Render a component on the server, where Tasty puts its CSS next to the
+ * element, and return that CSS and the element's inline style.
+ */
+function renderCard(Card: any, props: object = {}) {
+  const html = renderToStaticMarkup(createElement(Card, props));
+  const css = html.match(/<style[^>]*>(.*?)<\/style>/s)?.[1];
+  const style = html.match(/<div[^>]*? style="([^"]*)"/)?.[1];
+
+  return { css, style };
+}
+
 describe('dimension token guidance against Tasty', () => {
   it('uses min / max for two values and min / height / max for three', () => {
     expect(renderStyles({ height: '20x 100vw' }).rules[0].declarations).toBe(
@@ -243,8 +257,6 @@ describe('dimension token guidance against Tasty', () => {
   it.each(['styles', 'tokens'])(
     'overrides only the token with defaults in %s',
     (defaults) => {
-      // The Node entry renders an RSC-compatible element without a DOM. Render
-      // the forwardRef component to inspect the actual tokens prop processing.
       const Card = tasty({
         ...(defaults === 'tokens'
           ? { tokens: { '$min-height': '100vh' } }
@@ -253,24 +265,19 @@ describe('dimension token guidance against Tasty', () => {
           ...(defaults === 'styles' ? { '$min-height': '100vh' } : {}),
           height: '$min-height auto 100vw',
         },
-      }) as any;
-      const initial = Card.render({}, null).props.children;
-      const overridden = Card.render({ tokens: { '$min-height': '20x' } }, null)
-        .props.children;
+      });
+      const initial = renderCard(Card);
+      const overridden = renderCard(Card, { tokens: { '$min-height': '20x' } });
 
       if (defaults === 'tokens') {
-        expect(initial[1].props.style).toEqual({ '--min-height': '100vh' });
+        expect(initial.style).toBe('--min-height:100vh');
       } else {
-        expect(initial[0].props.dangerouslySetInnerHTML.__html).toContain(
-          '--min-height: 100vh;',
-        );
-        expect(initial[1].props.style).toBeUndefined();
+        expect(initial.css).toContain('--min-height: 100vh;');
+        expect(initial.style).toBeUndefined();
       }
-      expect(overridden[1].props.style).toEqual({ '--min-height': '160px' });
-      expect(overridden[0].props.dangerouslySetInnerHTML).toEqual(
-        initial[0].props.dangerouslySetInnerHTML,
-      );
-      expect(overridden[0].props.dangerouslySetInnerHTML.__html).toContain(
+      expect(overridden.style).toBe('--min-height:160px');
+      expect(overridden.css).toBe(initial.css);
+      expect(overridden.css).toContain(
         'height: auto; min-height: var(--min-height); max-height: 100vw;',
       );
     },
@@ -281,19 +288,14 @@ describe('preset token guidance against Tasty', () => {
   it('references the preset CSS value token without changing its name', () => {
     const Card = tasty({
       styles: { '$body-font-size': '2x', preset: 'body' },
-    }) as any;
-    const initial = Card.render({}, null).props.children;
-    const overridden = Card.render(
-      { tokens: { '$body-font-size': '20x' } },
-      null,
-    ).props.children;
+    });
+    const initial = renderCard(Card);
+    const overridden = renderCard(Card, {
+      tokens: { '$body-font-size': '20x' },
+    });
 
-    expect(initial[0].props.dangerouslySetInnerHTML.__html).toContain(
-      'font-size: var(--body-font-size,',
-    );
-    expect(overridden[1].props.style).toEqual({ '--body-font-size': '160px' });
-    expect(overridden[0].props.dangerouslySetInnerHTML).toEqual(
-      initial[0].props.dangerouslySetInnerHTML,
-    );
+    expect(initial.css).toContain('font-size: var(--body-font-size,');
+    expect(overridden.style).toBe('--body-font-size:160px');
+    expect(overridden.css).toBe(initial.css);
   });
 });

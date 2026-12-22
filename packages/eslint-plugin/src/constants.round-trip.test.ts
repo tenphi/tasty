@@ -222,23 +222,25 @@ describe('tasty public style lists', () => {
 
 /**
  * The same guard over Tasty's exported `styleHandlers`: every style a handler
- * reads (`__lookupStyles`) is one users can write. The public lists above miss
- * some — `svgFill` is in none of them, and was reported as unknown.
+ * handles (`handles`) or only reads (`reads`) is one users can write. The public
+ * lists above miss some — `svgFill` is in none of them, and was reported as
+ * unknown.
  */
 describe('tasty style handlers', () => {
   const handlers = Object.values(
     (tasty as unknown as { styleHandlers?: object }).styleHandlers ?? {},
-  ) as { __lookupStyles?: string[] }[];
+  ) as { handles: readonly string[]; reads: readonly string[] }[];
 
-  it('are still exported with the styles they read', () => {
-    // A renamed export would otherwise make the check below vacuous.
-    expect(
-      handlers.filter((h) => h.__lookupStyles?.length).length,
-    ).toBeGreaterThan(20);
+  it('are still exported with the styles they handle and read', () => {
+    // A renamed export or list would otherwise make the check below vacuous.
+    expect(handlers.filter((h) => h.handles?.length).length).toBeGreaterThan(
+      20,
+    );
+    expect(handlers.some((h) => h.reads?.length)).toBe(true);
   });
 
-  it('read only styles the plugin recognises', () => {
-    const names = new Set(handlers.flatMap((h) => h.__lookupStyles ?? []));
+  it('handle and read only styles the plugin recognises', () => {
+    const names = new Set(handlers.flatMap((h) => [...h.handles, ...h.reads]));
     const unrecognised = [...names]
       .filter(
         (name) =>

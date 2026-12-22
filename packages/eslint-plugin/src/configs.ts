@@ -1,0 +1,56 @@
+type RuleLevel = 'off' | 'warn' | 'error' | 0 | 1 | 2;
+type RulesRecord = Partial<
+  Record<string, RuleLevel | [RuleLevel, ...unknown[]]>
+>;
+
+export const recommended: RulesRecord = {
+  'tasty/known-property': 'warn',
+  'tasty/valid-value': 'error',
+  'tasty/valid-color-token': 'error',
+  'tasty/valid-custom-unit': 'error',
+  'tasty/valid-boolean-property': 'error',
+  'tasty/valid-state-key': 'error',
+  'tasty/valid-styles-structure': 'error',
+  'tasty/no-nested-state-map': 'error',
+  'tasty/no-important': 'error',
+  'tasty/valid-sub-element': 'error',
+  'tasty/valid-directional-modifier': 'error',
+  'tasty/valid-radius-shape': 'error',
+  'tasty/no-nested-selector': 'error',
+  'tasty/no-state-in-selector': 'warn',
+  'tasty/prefer-element-selector': 'warn',
+  'tasty/static-no-dynamic-values': 'error',
+  'tasty/static-valid-selector': 'error',
+  'tasty/valid-preset': 'error',
+  'tasty/valid-recipe': 'error',
+  'tasty/valid-transition': 'warn',
+  'tasty/require-default-state': 'error',
+  'tasty/no-own-at-root': 'warn',
+  'tasty/no-ignored-pseudo-element-state': 'error',
+  'tasty/valid-default-state-order': 'warn',
+  'tasty/prefer-shorthand-property': 'warn',
+  'tasty/no-raw-color-values': 'warn',
+  'tasty/no-raw-transition-duration': 'warn',
+  'tasty/no-runtime-styles-mutation': 'warn',
+  'tasty/no-style-spread': 'warn',
+  'tasty/no-style-prop': 'warn',
+  'tasty/no-classname-prop': 'warn',
+  'tasty/no-styles-prop': 'warn',
+  'tasty/no-protected-restyle': 'warn',
+  'tasty/consistent-token-usage': 'warn',
+  'tasty/prefer-auto-calc': 'warn',
+  'tasty/prefer-state-negation': 'warn',
+  'tasty/prefer-local-state-alias': 'warn',
+  'tasty/prefer-custom-property-syntax': 'warn',
+  'tasty/prefer-hide': 'warn',
+  'tasty/prefer-fill-mix': 'warn',
+  'tasty/prefer-directional-shorthand': 'warn',
+  'tasty/prefer-longhand-property': 'error',
+};
+
+export const strict: RulesRecord = {
+  ...recommended,
+  'tasty/valid-custom-property': 'warn',
+  'tasty/no-unknown-state-alias': 'warn',
+  'tasty/valid-state-definition': 'warn',
+};

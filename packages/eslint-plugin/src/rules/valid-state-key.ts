@@ -1,0 +1,105 @@
+import type { TSESTree } from '@typescript-eslint/utils';
+import { createRule } from '../create-rule.js';
+import { TastyContext, styleObjectListeners } from '../context.js';
+import { getKeyName, getStringValue } from '../utils.js';
+import { parseStateKey } from '../parsers/state-key-parser.js';
+import type { StateKeyParserOptions } from '../parsers/state-key-parser.js';
+
+type MessageIds = 'invalidStateKey' | 'unknownAlias';
+
+export default createRule<[], MessageIds>({
+  name: 'valid-state-key',
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Validate state key syntax in style mapping objects',
+    },
+    messages: {
+      invalidStateKey: '{{reason}}',
+      unknownAlias:
+        "Unknown state alias '{{alias}}'. Configured aliases: {{known}}.",
+    },
+    schema: [],
+  },
+  defaultOptions: [],
+  create(context) {
+    const ctx = new TastyContext(context);
+
+    const parserOpts: StateKeyParserOptions = {
+      knownAliases: ctx.config.states,
+    };
+
+    function checkStateKey(
+      key: string,
+      keyNode: TSESTree.Node,
+      localAliases: string[],
+    ): void {
+      if (key === '') return;
+
+      const result = parseStateKey(key, parserOpts);
+
+      // Report all parse/validation errors
+      for (const error of result.errors) {
+        context.report({
+          node: keyNode,
+          messageId: 'invalidStateKey',
+          data: { reason: error.message },
+        });
+      }
+
+      // Check aliases against config and local definitions
+      const allKnown = [...ctx.config.states, ...localAliases];
+      if (allKnown.length > 0) {
+        for (const alias of result.referencedAliases) {
+          if (!allKnown.includes(alias)) {
+            context.report({
+              node: keyNode,
+              messageId: 'unknownAlias',
+              data: {
+                alias,
+                known: allKnown.join(', '),
+              },
+            });
+          }
+        }
+      }
+    }
+
+    function handleStyleObject(node: TSESTree.ObjectExpression) {
+      if (!ctx.isStyleObject(node)) return;
+
+      const localAliases = ctx.getLocalStateAliases(node);
+
+      for (const prop of node.properties) {
+        if (prop.type !== 'Property' || prop.computed) continue;
+
+        const key = getKeyName(prop.key);
+        if (key === null) continue;
+
+        if (/^[A-Z]/.test(key) || key.startsWith('@') || key.startsWith('&'))
+          continue;
+
+        if (prop.value.type !== 'ObjectExpression') continue;
+
+        for (const stateProp of prop.value.properties) {
+          if (stateProp.type !== 'Property') continue;
+
+          const stateKey = !stateProp.computed
+            ? getKeyName(stateProp.key)
+            : getStringValue(stateProp.key);
+          if (stateKey === null) continue;
+
+          checkStateKey(stateKey, stateProp.key, localAliases);
+        }
+      }
+    }
+
+    return {
+      ImportDeclaration(node) {
+        ctx.trackImport(node);
+      },
+
+      ...styleObjectListeners(handleStyleObject),
+    };
+  },
+});

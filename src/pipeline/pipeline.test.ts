@@ -709,6 +709,7 @@ describe('INVALID_STATE_KEY warning', () => {
     ['& alpha', 'missing a state before "&"'],
     ['!', 'missing a state at the end'],
     ['()', 'missing a state before ")"'],
+    ['@media()', 'empty "@media()"'],
     ['@media (w < 600px)', 'cannot read "<600", unexpected "( w px )"'],
   ])('warns about %j', (key, problem) => {
     parseStateKey(key);
@@ -740,6 +741,9 @@ describe('INVALID_STATE_KEY warning', () => {
     '@root(theme=dark)',
     ':has(> Icon)',
     ':nth-child(2n+1)',
+    ':nth-child(2n+1 of :is(.a, .b))',
+    ':has(:is(:not(:hover)))',
+    '@media(w < calc(10px + 2px))',
     '@starting',
   ])('does not warn about %j', (key) => {
     parseStateKey(key);

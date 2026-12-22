@@ -2,7 +2,7 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { getKeyName, getStringValue } from '../utils.js';
-import { validateStateDefinition } from '../parsers/state-key-parser.js';
+import { parseStateKey } from '../parsers/state-key-parser.js';
 import { BUILT_IN_STATE_PREFIXES } from '../constants.js';
 
 type MessageIds = 'invalidKeyPrefix' | 'invalidDefinition';
@@ -56,7 +56,7 @@ export default createRule<[], MessageIds>({
         const value = getStringValue(prop.value);
         if (!value) continue;
 
-        const result = validateStateDefinition(value);
+        const result = parseStateKey(value);
         for (const error of result.errors) {
           context.report({
             node: prop.value,

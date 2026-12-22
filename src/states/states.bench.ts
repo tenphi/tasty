@@ -1,9 +1,9 @@
 import { test } from 'vitest';
 
+import { expandDimensionShorthands } from '../parser/state-key';
 import * as batching from '../test/bench';
 import type { Styles } from '../styles/types';
 import {
-  expandDimensionShorthands,
   extractLocalPredefinedStates,
   extractPredefinedStateRefs,
 } from './index';

@@ -128,7 +128,7 @@ Removing don't-care dimensions before parsing prevents combinatorial blowup in l
 
 ## Stage 1: Parse Conditions
 
-**Files:** `exclusive.ts` (`parseStyleEntries`), `parseStateKey.ts` (`parseStateKey`)
+**Files:** `exclusive.ts` (`parseStyleEntries`), `parseStateKey.ts` (`parseStateKey`), `../parser/state-key.ts` (the notation itself: tokens, operators and kinds of state, which the ESLint plugin reads with too)
 
 ### What It Does
 

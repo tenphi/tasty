@@ -61,6 +61,42 @@ export const COLOR_FUNCS = new Set([
  */
 export const POLYMORPHIC_COLOR_FUNC = 'light-dark';
 
+/** A name after `$`, `$$` or `##`. */
+export const RE_NAME = /^[a-z_][a-z0-9-_]*$/i;
+
+/**
+ * Read `$$name` or `##name`, which stand for the property name itself, or
+ * `$$name(args)` and `##name(args)`, which call a custom function. Returns
+ * `null` for any other token.
+ */
+export function readNameToken(
+  token: string,
+): { name: string; args?: string } | null {
+  if (!token.startsWith('$$') && !token.startsWith('##')) return null;
+
+  const open = token.indexOf('(');
+  const isCall = open !== -1 && token.endsWith(')');
+  const name = isCall ? token.slice(2, open) : token.slice(2);
+  if (!RE_NAME.test(name)) return null;
+
+  return isCall ? { name, args: token.slice(open + 1, -1) } : { name };
+}
+
+/** An opacity suffix after the dot: digits, or a `$prop` reference. */
+const ALPHA_SUFFIX = String.raw`(\$[a-z_][a-z0-9-_]*|[0-9]+)`;
+/** `#current` with an opacity suffix. */
+export const RE_CURRENT_ALPHA = new RegExp(`^#current\\.${ALPHA_SUFFIX}$`, 'i');
+/** A `#name` with an opacity suffix. */
+export const RE_TOKEN_ALPHA = new RegExp(
+  `^(#[a-z0-9-]+)\\.${ALPHA_SUFFIX}$`,
+  'i',
+);
+/** One operand of a compound color: a `#name`, optionally with an opacity suffix. */
+export const RE_COLOR_LAYER = new RegExp(
+  `^(#[a-z0-9-]+)(?:\\.${ALPHA_SUFFIX})?$`,
+  'i',
+);
+
 /** A value that is a single `name(args)` call: captures the name and the args. */
 export const RE_FUNC_CALL = /^([a-z][a-z0-9-]*)\((.+)\)$/i;
 

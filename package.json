@@ -252,7 +252,7 @@
       "name": "main (tasty)",
       "path": "dist/index.js",
       "import": "{ tasty }",
-      "limit": "56.48 kB"
+      "limit": "57.59 kB"
     },
     {
       "name": "main (StyleParser)",

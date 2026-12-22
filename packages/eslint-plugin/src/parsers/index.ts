@@ -12,9 +12,5 @@ export type {
   ValueParseResult,
   ValueParserOptions,
 } from './value-parser.js';
-export { parseStateKey, validateStateDefinition } from './state-key-parser.js';
-export type {
-  StateKeyError,
-  StateKeyResult,
-  StateKeyParserOptions,
-} from './state-key-parser.js';
+export { parseStateKey } from './state-key-parser.js';
+export type { StateKeyError, StateKeyResult } from './state-key-parser.js';

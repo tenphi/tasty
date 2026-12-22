@@ -4,7 +4,8 @@ import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
 import { getStringValue, isRawHexColor } from '../utils.js';
 import { scanValueWords } from '../value-words.js';
-import { COLOR_BEARING_PROPERTIES, NAMED_CSS_COLORS } from '../constants.js';
+import { COLOR_BEARING_PROPERTIES } from '../constants.js';
+import { getNamedColorHex } from '../tasty-source.js';
 
 type MessageIds =
   'rawHexColor' | 'rawColorFunction' | 'rawNamedColor' | 'rawAttributeColor';
@@ -134,7 +135,7 @@ export default createRule<[], MessageIds>({
       }
       return propertyKey &&
         COLOR_BEARING_PROPERTIES.has(propertyKey) &&
-        NAMED_CSS_COLORS.has(word.value.toLowerCase())
+        getNamedColorHex().has(word.value.toLowerCase())
         ? 'named'
         : null;
     }

@@ -287,7 +287,9 @@ describe('tasty:config queries', () => {
       });
       expect([...result.builtIn]).toEqual(['#white', '$gap', '#tasty-only']);
       expect(result.warnings).toEqual([
-        expect.stringContaining("'recipes' must be a list of names"),
+        expect.stringContaining(
+          "ignoring 'recipes', which must be a list of names",
+        ),
       ]);
       expect(result.setupWarnings).toEqual([]);
     });
@@ -300,7 +302,7 @@ describe('tasty:config queries', () => {
       expect(subpath.config.recipes).toEqual(['elevated']);
       expect(missing.warnings).toEqual([
         expect.stringContaining(
-          "names '@acme/none', which has no tasty.config",
+          "names '@acme/none', which cannot be resolved from",
         ),
       ]);
       expect(broken.error).toContain('which is not a file');

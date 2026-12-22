@@ -5,6 +5,8 @@
     "lib": ["ES2024"],
     "types": ["node"],
     "moduleResolution": "bundler",
+    "rootDir": "../..",
+    "allowJs": true,
     "strict": true,
     "noImplicitAny": false,
     "esModuleInterop": true,

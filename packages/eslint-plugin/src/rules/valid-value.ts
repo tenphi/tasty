@@ -8,6 +8,7 @@ import type {
   ValueParserOptions,
 } from '../parsers/value-parser.js';
 import { getExpectation } from '../property-expectations.js';
+import { COLOR_FUNCS, POLYMORPHIC_COLOR_FUNC } from '../tasty-source.js';
 import { isRawHexColor } from '../utils.js';
 
 const SKIP_PROPERTIES = new Set([
@@ -261,21 +262,7 @@ export default createRule<[], MessageIds>({
   },
 });
 
-const COLOR_FUNC_NAMES = new Set([
-  'rgb',
-  'rgba',
-  'hsl',
-  'hsla',
-  'hwb',
-  'lab',
-  'lch',
-  'oklab',
-  'oklch',
-  'color',
-  'color-mix',
-  'color-contrast',
-]);
-
+/** `light-dark()` can also hold plain values, so it may fit any property. */
 function isColorFunction(name: string): boolean {
-  return COLOR_FUNC_NAMES.has(name);
+  return COLOR_FUNCS.has(name) && name !== POLYMORPHIC_COLOR_FUNC;
 }

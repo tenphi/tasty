@@ -1,13 +1,24 @@
+/** `offset` is where the token starts in the source. */
 type TokenCallback = (
   token: string,
   isComma: boolean,
   isSlash: boolean,
+  offset: number,
 ) => void;
 
 const isWhitespace = (ch: string | undefined): boolean =>
   ch === ' ' || ch === '\n' || ch === '\t' || ch === '\r' || ch === '\f';
 
-export function scan(src: string, cb: TokenCallback) {
+/**
+ * Split a style value into tokens. The ESLint plugin reads values with it too,
+ * so lint and CSS split a value the same way.
+ *
+ * - Whitespace separates tokens.
+ * - A comma ends a group, and a slash with whitespace around it (`a / b`) ends a
+ *   part. Any other slash (`center/cover`) stays in its token.
+ * - Quoted strings and parentheses, with everything in them, stay whole.
+ */
+export function scan(src: string, cb: TokenCallback): void {
   let depth = 0;
   let inQuote: string | 0 = 0;
   let start = 0;
@@ -21,11 +32,11 @@ export function scan(src: string, cb: TokenCallback) {
     pendingSlash = false;
 
     if (start < i) {
-      cb(src.slice(start, i), isComma, actualSlash);
+      cb(src.slice(start, i), isComma, actualSlash, start);
     } else if (isComma) {
-      cb('', true, false); // empty token followed by comma => group break.
+      cb('', true, false, i); // empty token followed by comma => group break.
     } else if (actualSlash) {
-      cb('', false, true); // empty token followed by slash => part break.
+      cb('', false, true, i); // empty token followed by slash => part break.
     }
     start = i + 1;
   };
@@ -79,4 +90,31 @@ export function scan(src: string, cb: TokenCallback) {
     }
   }
   flush(false, false); // tail
+}
+
+/**
+ * How many parentheses of `src` stay open at its end. Quoted ones don't count,
+ * and one that closes nothing is ignored after `onExtraClose` gets its index.
+ */
+export function countOpenParens(
+  src: string,
+  onExtraClose?: (index: number) => void,
+): number {
+  let depth = 0;
+  let inQuote: string | 0 = 0;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+
+    if (inQuote) {
+      if (ch === inQuote && src[i - 1] !== '\\') inQuote = 0;
+    } else if (ch === '"' || ch === "'") {
+      inQuote = ch;
+    } else if (ch === '(') {
+      depth++;
+    } else if (ch === ')') {
+      if (depth) depth--;
+      else onExtraClose?.(i);
+    }
+  }
+  return depth;
 }

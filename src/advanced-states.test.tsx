@@ -438,6 +438,37 @@ describe('Advanced State Mapping - CSS Output', () => {
     expect(getComputedStyle(target).order).toBe('1');
   });
 
+  it('applies states with nested parentheses', () => {
+    const Element = tasty({
+      styles: {
+        order: {
+          '': '1',
+          ':nth-child(1 of :is(.a, .b))': '2',
+        },
+        opacity: {
+          '': '1',
+          '@media(w > calc(10px + 2px))': '.5',
+        },
+        zIndex: {
+          '': '1',
+          '@media(w < calc(10px + 2px))': '2',
+        },
+      },
+    });
+
+    const { getByTestId } = render(
+      <div>
+        <Element data-qa="plain" />
+        <Element data-qa="listed" className="b" />
+      </div>,
+    );
+    const plain = getComputedStyle(getByTestId('plain'));
+    expect(plain.order).toBe('1');
+    expect(plain.opacity).toBe('0.5');
+    expect(plain.zIndex).toBe('1');
+    expect(getComputedStyle(getByTestId('listed')).order).toBe('2');
+  });
+
   describe('@starting style states', () => {
     it('should generate CSS with @starting-style wrapper', () => {
       const Element = tasty({

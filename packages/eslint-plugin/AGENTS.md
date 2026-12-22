@@ -36,9 +36,10 @@ src/
   configs.ts        The presets
   create-rule.ts    createRule(): every rule's meta.docs.url points at docs/rules/<rule>.md
   context.ts        TastyContext: import tracking and style object detection
-  config.ts         Loads tasty.config.* (extends chains, requires, mtime cache)
+  config.ts         Loads tasty.config.* with Tasty's loader (requires, mtime cache)
+  tasty-source.ts   The code of Tasty the plugin is built with. Import Tasty's source only here
   constants.ts      Known properties, units, mappings (part generated)
-  parsers/          The value and state key parsers
+  parsers/          Checks of values and state keys, on top of Tasty's parsers
   rules/            One file per rule, with its tests next to it
 docs/rules/         One page per rule
 harness/            The agent harness that projects get through harnesspm

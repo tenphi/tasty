@@ -6,49 +6,29 @@ on:
   pull_request:
     branches: [main]
 
+# A push to a pull request cancels the run it makes outdated. Every commit on
+# `main` keeps its own run.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# The jobs run in parallel. Those that need `dist/` build it themselves: a build
+# takes less time than waiting for another job to upload one.
 jobs:
-  ci:
+  lint:
+    name: Lint, format, harness, dead code
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6.1.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7.0.0
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # The `browser` Vitest project runs against headless Chromium. The binary
-      # is ~100 MB, so it is cached and keyed on the lockfile — a Playwright
-      # version bump invalidates the cache and pulls a matching browser.
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Install Playwright Chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps chromium
-
-      # System libraries live outside the cached directory, so they are
-      # reinstalled even when the browser itself was restored.
-      - name: Install Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
-
-      - name: Build
-        run: pnpm build
+      - name: Setup
+        uses: ./.github/actions/setup
 
       - name: Lint
         run: pnpm lint
@@ -56,14 +36,30 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
-      - name: Type check
-        run: pnpm typecheck
-
       - name: Harness check
         run: pnpm check:harness
 
       - name: Dead code check
         run: pnpm knip
+
+  build:
+    name: Build, types, size
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Build
+        run: pnpm build
+
+      # Needs the build: a fixture imports `@tenphi/tasty` by its name.
+      - name: Type check
+        run: pnpm typecheck
 
       - name: Test-only code check
         run: pnpm check:test-only
@@ -71,14 +67,81 @@ jobs:
       - name: Built entrypoint check
         run: pnpm check:build
 
-      - name: Packed React compatibility check
-        run: pnpm check:react-compat
-
-      - name: Packed Babel compatibility check
-        run: pnpm check:babel-compat
-
-      - name: Test
-        run: pnpm test
-
       - name: Size limit
         run: pnpm size
+
+  compat:
+    name: Packed ${{ matrix.target }} compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [react, babel]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Build
+        run: pnpm build
+
+      - name: Packed compatibility check
+        run: pnpm check:${{ matrix.target }}-compat
+
+  test-node:
+    name: Test (Node)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      # The tests of the `tasty` command run the built package.
+      - name: Build
+        run: pnpm build
+
+      - name: Test
+        run: pnpm test:node
+
+  test-browser:
+    name: Test (browser)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Read the Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      # The headless Chromium binary is ~100 MB. Each Playwright version needs
+      # its own.
+      - name: Cache Chromium
+        id: chromium
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-headless-shell-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      # The runner image already has the system libraries Chromium needs.
+      # Installing them with `--with-deps` waits on apt mirrors, for minutes on
+      # a bad day.
+      - name: Install Chromium
+        if: steps.chromium.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --only-shell chromium
+
+      - name: Test
+        run: pnpm test:browser

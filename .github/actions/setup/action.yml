@@ -1,0 +1,18 @@
+name: Set up the workspace
+description: Install pnpm, Node.js and the locked dependencies. Check out first.
+
+runs:
+  using: composite
+  steps:
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v6.1.0
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v7.0.0
+      with:
+        node-version: 22
+        cache: pnpm
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile

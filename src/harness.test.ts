@@ -403,8 +403,10 @@ describe('harness files', () => {
 });
 
 const BUILD = join(ROOT, 'dist/core/index.js');
+/** On CI, a missing build fails these tests instead of skipping them. */
+const runBuilt = Boolean(process.env.CI) || existsSync(BUILD);
 
-describe.runIf(existsSync(BUILD))('installed agent examples', () => {
+describe.runIf(runBuilt)('installed agent examples', () => {
   let app: string;
   const examples = (page: string): string[] => agentExamples(ROOT, page);
   const run = (...args: string[]) =>
@@ -567,7 +569,7 @@ describe('tasty command line', () => {
   });
 });
 
-describe.runIf(existsSync(BUILD))('tasty styles (needs pnpm build)', () => {
+describe.runIf(runBuilt)('tasty styles (needs pnpm build)', () => {
   const script = TASTY_BIN;
   const fixtures = join(__dirname, 'harness-fixtures');
   const run = (...args: string[]) =>

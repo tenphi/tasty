@@ -1,5 +1,11 @@
 # @tenphi/eslint-plugin-tasty
 
+## 1.27.2
+
+### Patch Changes
+
+- [#582](https://github.com/tenphi/tasty/pull/582) [`3aa4fc7`](https://github.com/tenphi/tasty/commit/3aa4fc708043123c2d302d98d3fa07fe8d1cb168) Thanks [@tenphi](https://github.com/tenphi)! - The plugin now lives in the [Tasty repository](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme). The links to the rule pages in lint reports point there. The rules and the config are the same.
+
 ## 1.27.1
 
 ### Patch Changes

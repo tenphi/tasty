@@ -6,6 +6,8 @@
 
 Repository: <https://github.com/tenphi/tasty>
 
+The repository is a pnpm workspace with two published packages, each with its own version and changelog. `@tenphi/tasty` is the root folder, and this file is about it. `@tenphi/eslint-plugin-tasty` is [`packages/eslint-plugin`](packages/eslint-plugin): read its [`AGENTS.md`](packages/eslint-plugin/AGENTS.md) before you change it. Commands run at the root cover only Tasty; `pnpm plugin <script>` runs one of the plugin's.
+
 ## Quick Reference
 
 | Command                  | Purpose                                                                                                                          |
@@ -33,6 +35,7 @@ Repository: <https://github.com/tenphi/tasty>
 | `pnpm hygiene`           | Run lint + format check + typecheck together                                                                                     |
 | `pnpm hygiene:fix`       | Auto-fix lint + format, then typecheck                                                                                           |
 | `pnpm check:harness`     | Validate the agent harness in `harness/` (`harnesspm check`)                                                                     |
+| `pnpm plugin <script>`   | Run a script of the ESLint plugin, such as `pnpm plugin test` (needs `pnpm build` first)                                         |
 
 ## Before pushing changes
 
@@ -43,7 +46,7 @@ Follow the ordered steps in [`.cursor/commands/submit-changes.md`](.cursor/comma
 3. **Format** — Run `pnpm format` so committed code matches Prettier output.
 4. **Performance** — If the change touches the style pipeline (`src/pipeline/`) or `tasty()` (`src/tasty.tsx`, `src/compute-styles.ts`), run `pnpm bench:compare`: it runs the benchmarks on the branch's base and on your working tree. Narrow it to what the change touches: `--suites node,injection` for the pipeline, `--suites overhead,interaction,tree` for `tasty()`. A case it marks slower blocks the push only when it runs the code you changed: elsewhere it is noise, since identical code moves 5–10% on a shared or virtual machine ([Comparing a Change](docs/runtime-benchmarks.md#comparing-a-change)). Read a Tasty case against the raw case from the same run. Fix a slowdown that holds, or explain it in the PR, which shows the table.
 5. **Public API** — If `src/__snapshots__/public-api.md` changed, the diff **is** a public API change (an added, removed, or renamed export on a `package.json` subpath). Review it line by line and make sure a changeset covers it. Never update that snapshot without one.
-6. **Changeset** — If the change affects published package behavior (features, fixes, refactors, perf), create a changeset file in `.changeset/` as described in `submit-changes.md` and include it in the commit. Use `patch` for fixes/small changes, `minor` for new features/non-breaking API changes, `major` for breaking changes. Skip the changeset only when the change is purely internal (docs, CI, repo-only churn, tests with no behavior change).
+6. **Changeset** — If the change affects published package behavior (features, fixes, refactors, perf), create a changeset file in `.changeset/` as described in `submit-changes.md` and include it in the commit. Use `patch` for fixes/small changes, `minor` for new features/non-breaking API changes, `major` for breaking changes. Name the package the change is in: `@tenphi/tasty` or `@tenphi/eslint-plugin-tasty`, one changeset for each when both change. Skip the changeset only when the change is purely internal (docs, CI, repo-only churn, tests with no behavior change).
 7. **Commit** — Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `ci`; optional scope). Keep the subject line short. Include the changeset file in the same commit.
 8. **Push** — Do not push to `main`. Confirm the current branch, then push with `git push -u origin HEAD`.
 
@@ -66,7 +69,7 @@ Any necessary consumer support change must be called out and reviewed explicitly
 - **Language**: TypeScript (strict mode, `consistent-type-imports` enforced). Two versions are installed: `tsc` is TypeScript 7 (the `typescript-7` alias), and `import 'typescript'` is TypeScript 6 (`@typescript/typescript6`, with the command `tsc6`), whose JavaScript API typescript-eslint, tsdown and `public-api.test.ts` use
 - **Build**: tsdown — ESM, code-split into shared chunks (`dist/chunks/`), `platform: 'browser'` with Node built-ins external, sourcemaps; a second pass emits `.d.ts` only
 - **Test**: Vitest 5, globals enabled, split into two projects (see [Test environments](#test-environments))
-- **Lint**: ESLint 10 + typescript-eslint + prettier + `@tenphi/eslint-plugin-tasty` (dogfooded on the repo's own style objects; see `eslint.config.js` for the rules disabled because this repo tests the parser)
+- **Lint**: ESLint 10 + typescript-eslint + prettier + `@tenphi/eslint-plugin-tasty` (from its source in the workspace, on the repo's own style objects; see `eslint.config.js` for the rules disabled because this repo tests the parser)
 - **Format**: Prettier — single quotes, semicolons, trailing commas, 80 cols
 - **Versioning**: Changesets
 - **Runtime**: Node >= 20, pnpm 11
@@ -93,6 +96,7 @@ Any necessary consumer support change must be called out and reviewed explicitly
 ## Project Structure
 
 ```
+packages/eslint-plugin/  @tenphi/eslint-plugin-tasty
 src/
   index.ts              Main entry point (runtime exports)
   tasty.tsx              Core tasty() factory — creates styled React components
@@ -241,7 +245,9 @@ Vitest runs two projects, configured in [`vitest.config.ts`](vitest.config.ts):
 
 - **CI**: build, lint, format check, typecheck, harness check (`check:harness`), dead-code check (`knip`), built-entry check (`check:build`), React and Babel compatibility checks (`check:react-compat`, `check:babel-compat`), test-only code check, tests, size limit on push to `main` and PRs. The checks run in parallel jobs, and a new push to a PR cancels its previous run. A job that needs `dist/` builds it. Chromium is installed via Playwright and cached per Playwright version.
 - **Release**: Changesets — on push to `main`, either creates a version PR or publishes to npm
-- **Snapshots**: every PR push publishes `0.0.0-snapshot.<sha>` under the `pr_<number>` dist-tag and comments the install command on the PR
+- **ESLint plugin**: its own jobs in `ci.yml` build it and run its checks against the Tasty of the same commit, on TypeScript 5.9, 5.6 and 6.0
+- **Release tags**: `v<version>` for Tasty and `@tenphi/eslint-plugin-tasty@<version>` for the plugin, created with the GitHub releases by `scripts/ci/create-releases.mjs`
+- **Snapshots** (Tasty only): every PR push publishes `0.0.0-snapshot.<sha>` under the `pr_<number>` dist-tag and comments the install command on the PR
 - **npm trusted publishing**: OIDC provenance via the `release` GitHub environment
 
 ## Key Design Decisions

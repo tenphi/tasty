@@ -44,7 +44,7 @@ describe('rule pages', () => {
   it('links each rule to its page', () => {
     for (const [name, rule] of Object.entries(plugin.rules)) {
       expect(rule.meta.docs?.url).toBe(
-        `https://github.com/tenphi/eslint-plugin-tasty/blob/main/docs/rules/${name}.md`,
+        `https://github.com/tenphi/tasty/blob/main/packages/eslint-plugin/docs/rules/${name}.md`,
       );
     }
   });

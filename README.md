@@ -96,7 +96,7 @@ The whole checkout edit is `fill: { ':hover': '#blue.12' }`. **Leave out `''` wh
 
 ## Tooling
 
-Add the [Tasty ESLint plugin](https://github.com/tenphi/eslint-plugin-tasty) to your ESLint 9+ flat config. Keep your file patterns and TypeScript parser. Starting from scratch? [Set up ESLint for TypeScript](https://tasty.style/docs/install#eslint).
+Add the [Tasty ESLint plugin](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme) to your ESLint 9+ flat config. Keep your file patterns and TypeScript parser. Starting from scratch? [Set up ESLint for TypeScript](https://tasty.style/docs/install#eslint).
 
 ```js
 import tasty from '@tenphi/eslint-plugin-tasty';
@@ -118,7 +118,7 @@ export default {
 
 Run `npx eslint Flavor.tsx`. In an existing app, point [`setup`](docs/configuration.md#setup-the-module-that-calls-configure) at your [shared configuration](docs/getting-started.md) and list the names it defines.
 
-[Oxlint](https://github.com/tenphi/eslint-plugin-tasty#oxlint) · [Type-aware JSX props](docs/getting-started.md#type-aware-jsx-props) · [VS Code](https://github.com/tenphi/tasty-vscode-extension) · [Inspect generated styles](docs/debug.md) · [Compiler](docs/pipeline.md) · [Injector](docs/injector.md)
+[Oxlint](https://github.com/tenphi/tasty/blob/main/packages/eslint-plugin/README.md#oxlint) · [Type-aware JSX props](docs/getting-started.md#type-aware-jsx-props) · [VS Code](https://github.com/tenphi/tasty-vscode-extension) · [Inspect generated styles](docs/debug.md) · [Compiler](docs/pipeline.md) · [Injector](docs/injector.md)
 
 ## AI coding agents
 

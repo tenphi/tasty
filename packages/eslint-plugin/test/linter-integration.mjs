@@ -4,6 +4,7 @@ import {
   cpSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -19,6 +20,14 @@ import { recommended, strict } from '../dist/index.js';
 const require = createRequire(import.meta.url);
 const root = fileURLToPath(new URL('../', import.meta.url));
 const pluginPath = join(root, 'dist/index.js');
+
+// The published types stand alone: consumers don't have the packages that the
+// rules' own types come from.
+for (const file of readdirSync(join(root, 'dist'), { recursive: true })) {
+  if (!file.endsWith('.d.ts')) continue;
+  const types = readFileSync(join(root, 'dist', file), 'utf8');
+  assert.doesNotMatch(types, /\b(?:from|import)\s*\(?["'][^."']/, file);
+}
 const rules = Object.fromEntries(
   [
     'known-property',

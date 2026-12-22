@@ -4,9 +4,11 @@
 
 `@tenphi/eslint-plugin-tasty` lints the style objects of [`@tenphi/tasty`](https://github.com/tenphi/tasty): `tasty()`, `tastyStatic()`, `useStyles()`, `useGlobalStyles()`, `mergeStyles()`, style props in JSX, and a design system's own style functions. It runs in ESLint and in Oxlint (through its JavaScript plugins). Projects list their tokens, units, presets, recipes and states in a `tasty.config.*` file, which the rules read.
 
-Repository: <https://github.com/tenphi/eslint-plugin-tasty>
+It is a package of the [Tasty repository](../../AGENTS.md), in `packages/eslint-plugin`. It releases on its own version, and its history before the move came along, so `git log` and `git blame` work.
 
 ## Quick reference
+
+Run these in this folder, or from the root as `pnpm plugin <script>`. The tests use Tasty from the workspace, so run `pnpm build` at the root first, and again after you change Tasty.
 
 | Command | Purpose |
 | --- | --- |
@@ -18,12 +20,11 @@ Repository: <https://github.com/tenphi/eslint-plugin-tasty>
 | `pnpm format` | Format with Prettier (`format:check` only checks) |
 | `pnpm check:harness` | Validate the agent harness in `harness/` (`harnesspm check`) |
 | `pnpm generate:css-properties` | Regenerate the CSS property list from `known-css-properties` |
-| `pnpm changeset` | Add a changeset |
 
 ## Before pushing changes
 
 1. Run `pnpm typecheck`, `pnpm lint`, `pnpm format`, `pnpm test`, `pnpm build`, `pnpm test:linters` and `pnpm check:harness`.
-2. **Changeset.** A change that users notice (a rule, a message, a fix, an option, the presets, the docs pages or the harness) needs a changeset: run `pnpm changeset`, pick `patch`, `minor` or `major`, and write one line for users. Commit it with the change. Changes to CI, tests or repo-only files need none. Do not edit `CHANGELOG.md` or `version` in `package.json` by hand: the release flow writes them.
+2. **Changeset.** A change that users notice (a rule, a message, a fix, an option, the presets, the docs pages or the harness) needs a changeset for `@tenphi/eslint-plugin-tasty`: run `pnpm changeset` at the root, pick `patch`, `minor` or `major`, and write one line for users. When Tasty changes too, write one changeset for each package, so that each changelog gets only its own text. Commit it with the change. Changes to CI, tests or repo-only files need none. Do not edit `CHANGELOG.md` or `version` in `package.json` by hand: the release flow writes them.
 3. **Commits.** Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `fix`, `docs`, `test`, `chore`, `ci`, …).
 4. **Branches.** Do not push to `main`. Open a pull request.
 

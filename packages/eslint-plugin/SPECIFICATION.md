@@ -394,7 +394,7 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 
 ### Project Setup
 
-- **Package name:** `eslint-plugin-tasty`
+- **Package name:** `@tenphi/eslint-plugin-tasty`
 - **ESLint version:** ESLint 9+ (flat config), with backward compatibility for ESLint 8 (legacy `.eslintrc`).
 - **Language:** TypeScript
 - **Test framework:** Vitest (consistent with tasty ecosystem)

@@ -38,7 +38,7 @@ export function createRule<
       ...meta,
       docs: {
         ...meta.docs,
-        url: `https://github.com/tenphi/eslint-plugin-tasty/blob/main/docs/rules/${name}.md`,
+        url: `https://github.com/tenphi/tasty/blob/main/packages/eslint-plugin/docs/rules/${name}.md`,
       },
     },
     defaultOptions,

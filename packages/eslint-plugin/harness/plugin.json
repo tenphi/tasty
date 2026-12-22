@@ -2,8 +2,8 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "tasty-lint",
   "description": "Lint Tasty styles: a rule to lint what you change, a page for every tasty/* rule, a tool that runs only the Tasty rules, and a hook that lints each edited file",
-  "homepage": "https://github.com/tenphi/eslint-plugin-tasty#readme",
-  "repository": "https://github.com/tenphi/eslint-plugin-tasty",
+  "homepage": "https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme",
+  "repository": "https://github.com/tenphi/tasty",
   "keywords": ["tasty", "eslint", "oxlint", "lint", "styles"],
   "extensions": {
     "dev.harnesspm": {

@@ -2,10 +2,11 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
-import { isValidUnit } from '../utils.js';
+import { BUILT_IN_UNITS, CSS_UNITS } from '../constants.js';
+import { findUsualCase, isValidUnit } from '../utils.js';
 import { scanValueWords } from '../value-words.js';
 
-type MessageIds = 'unknownUnit';
+type MessageIds = 'unknownUnit' | 'unitCase';
 
 export default createRule<[], MessageIds>({
   name: 'valid-custom-unit',
@@ -17,6 +18,8 @@ export default createRule<[], MessageIds>({
     messages: {
       unknownUnit:
         "Unknown unit '{{unit}}' in '{{value}}'. Use a built-in unit (x, r, cr, bw, ow, lh, sf) or a CSS unit, or add '{{unit}}' to 'units' in your tasty config.",
+      unitCase:
+        "Unknown unit '{{unit}}' in '{{value}}'. Write it as '{{usual}}'.",
     },
     schema: [],
   },
@@ -32,13 +35,23 @@ export default createRule<[], MessageIds>({
           /^[+-]?(?:\d*\.\d+|\d+\.?\d*)(?:e[+-]?\d+)?([a-z][a-z0-9]*)$/i,
         );
         const unit = match?.[1];
-        if (unit && !isValidUnit(unit, ctx.config)) {
-          context.report({
-            node,
-            messageId: 'unknownUnit',
-            data: { unit, value: word.value },
-          });
-        }
+        if (!unit || isValidUnit(unit, ctx.config)) continue;
+
+        const usual = findUsualCase(
+          unit,
+          BUILT_IN_UNITS,
+          CSS_UNITS,
+          ctx.config.units || [],
+        );
+        context.report({
+          node,
+          messageId: usual ? 'unitCase' : 'unknownUnit',
+          data: {
+            unit,
+            value: word.value,
+            usual: `${word.value.slice(0, -unit.length)}${usual}`,
+          },
+        });
       }
     }
 

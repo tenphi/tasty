@@ -5,6 +5,26 @@ export function toSnakeCase(str: string): string {
 }
 
 /**
+ * Remove CSS comments. One that is never closed stays.
+ *
+ * A scan and not a regular expression: a pattern looks for the end again from
+ * every `/*`, so many comments that are never closed take quadratic time.
+ */
+export function stripComments(src: string): string {
+  let out = '';
+  let from = 0;
+
+  for (;;) {
+    const open = src.indexOf('/*', from);
+    const close = open < 0 ? -1 : src.indexOf('*/', open + 2);
+    if (close < 0) return from ? out + src.slice(from) : src;
+
+    out += src.slice(from, open);
+    from = close + 2;
+  }
+}
+
+/**
  * Normalize a DSL identifier to the CSS custom-property name it emits.
  *
  * CSS custom-property names are case-sensitive, so `$myVar` has to keep its

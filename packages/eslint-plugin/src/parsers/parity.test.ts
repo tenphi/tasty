@@ -14,8 +14,8 @@ import { parseStateKey, parseValue } from './index.js';
  * what the pieces mean. These lists hold the two together: when a verdict
  * changes on one side only, a case here fails.
  *
- * The cases where they disagree wait for a decision in
- * https://github.com/tenphi/tasty/issues/585.
+ * Lint may be stricter than Tasty, and those cases are listed too. It must
+ * never accept a key that Tasty cannot read.
  */
 describe('state keys', () => {
   let warnings: string[];
@@ -52,6 +52,10 @@ describe('state keys', () => {
     '@supports(selector(:has(*)))',
     '@root(theme=dark & !@parent(hovered, >))',
     '@starting',
+    ':-webkit-autofill',
+    '@media(1/1 < aspect-ratio < 2/1)',
+    '@media(1dppx <= resolution < 3dppx)',
+    '@(1/2 < aspect-ratio < 2/1)',
   ])('both accept %s', (key) => {
     expect(verdicts(key)).toEqual({ tasty: 'valid', lint: 'valid' });
   });
@@ -65,11 +69,6 @@ describe('state keys', () => {
     '@media()',
     '@own(hovered &)',
     'a ^ b ^ c ^ d ^ e',
-  ])('both report %s', (key) => {
-    expect(verdicts(key)).toEqual({ tasty: 'invalid', lint: 'invalid' });
-  });
-
-  it.each([
     'hovered pressed',
     'hovered!pressed',
     '[a][b]',
@@ -77,17 +76,17 @@ describe('state keys', () => {
     'hovered ^',
     ':is(.a',
     '@own(:hover',
-  ])('only Tasty reports %s', (key) => {
-    expect(verdicts(key)).toEqual({ tasty: 'invalid', lint: 'valid' });
+  ])('both report %s', (key) => {
+    expect(verdicts(key)).toEqual({ tasty: 'invalid', lint: 'invalid' });
   });
 
   it.each([
-    // Valid CSS.
-    ':-webkit-autofill',
+    // They work, but lint asks for the usual letter case.
     ':HOVER',
-    '@media(1 < aspect-ratio < 2)',
-    // Lint is stricter on purpose: these never match, or are typos.
+    ':IS(.a)',
+    // They never match, or are typos.
     ':hovr',
+    '@media(1px < widht < 2px)',
     '@media:tv',
     '@supports()',
     '@()',
@@ -145,6 +144,8 @@ describe('values', () => {
     ['-.5x', 'value'],
     ['10px', 'value'],
     ['50%', 'value'],
+    ['10Q', 'value'],
+    ['10svmin', 'value'],
     ['1.5', 'value'],
     ['calc(1x + 2px)', 'value'],
     ['"a, b"', 'value'],
@@ -156,17 +157,18 @@ describe('values', () => {
     });
   });
 
+  // They work, but lint asks for the usual letter case, and for no comments.
   it.each([
-    ['translatex(1x)', 'value', 'error'],
-    ['RGB(1 2 3)', 'color', 'error'],
-    ['2X', 'value', 'mod'],
-    ['10PX', 'value', 'mod'],
-    ['10Q', 'value', 'mod'],
-    ['/* note */', 'nothing', 'mod'],
-  ])('%s is a %s for Tasty and a %s for lint', (value, tasty, lint) => {
+    ['translatex(1x)', 'value'],
+    ['RGB(1 2 3)', 'color'],
+    ['2X', 'value'],
+    ['10PX', 'value'],
+    ['10q', 'value'],
+    ['2x /* note */', 'value'],
+  ])('Tasty reads %s as a %s, and lint reports it', (value, kind) => {
     expect({ tasty: compiled(value), lint: linted(value) }).toEqual({
-      tasty,
-      lint,
+      tasty: kind,
+      lint: 'error',
     });
   });
 });

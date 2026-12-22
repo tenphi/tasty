@@ -167,6 +167,72 @@ describe('state-key-parser', () => {
       },
     );
 
+    it.each([
+      ['hovered pressed', "Expected '&', '|' or '^' before 'pressed'."],
+      ['hovered!pressed', "Expected '&', '|' or '^' before '!pressed'."],
+      ['[a][b] & c', "Expected '&', '|' or '^' before '[b] & c'."],
+      ['hovered (a)', "Expected '&', '|' or '^' before '(a)'."],
+      ['hovered)', "Unexpected ')': nothing opens it."],
+      ['hovered ^', "Expected expression after '^' operator."],
+      ['a & :is(.a', "Missing closing ')' after ':is('."],
+      ['@own(:hover', "Missing closing ')' after '@own('."],
+      ['@card(hovered)', "Unexpected '(' after '@card'."],
+      [':nth-child()', "Unexpected '(' after ':nth-child'."],
+      ['@own(a b)', "Expected '&', '|' or '^' before 'b'."],
+    ])('reports %s, which Tasty reads in part', (key, message) => {
+      expect(parseStateKey(key).errors).toEqual([{ message }]);
+    });
+
+    it.each([
+      [':HOVER', "Unknown pseudo-class ':HOVER'. Write it as ':hover'."],
+      [':IS(.a)', "Unknown pseudo-class ':IS'. Write it as ':is'."],
+      ['@Media(w < 1px)', "Unknown state '@Media()'. Write it as '@media()'."],
+    ])('says how to write %s', (key, message) => {
+      expect(parseStateKey(key).errors).toEqual([{ message }]);
+    });
+
+    it.each([':-webkit-autofill', ':-moz-focusring', ':-moz-locale-dir(rtl)'])(
+      'accepts the vendor pseudo-class %s',
+      (key) => {
+        expect(parseStateKey(key).errors).toEqual([]);
+      },
+    );
+
+    it('reports a pseudo-class only the browser itself can use', () => {
+      expect(parseStateKey(':-internal-autofill-selected').errors).toHaveLength(
+        1,
+      );
+    });
+
+    it.each([
+      '@media(1/1 < aspect-ratio < 2/1)',
+      '@media(1dppx <= resolution < 3dppx)',
+      '@media(8 <= color <= 10)',
+      '@(1/2 < aspect-ratio < 2/1)',
+      '@(200px < bs < 400px)',
+    ])('accepts the range %s', (key) => {
+      expect(parseStateKey(key).errors).toEqual([]);
+    });
+
+    it('reports a range over a feature its query does not have', () => {
+      expect(parseStateKey('@media(1px < widht < 2px)').errors).toHaveLength(1);
+      expect(parseStateKey('@(1dppx < resolution < 2dppx)').errors).toEqual([
+        {
+          message:
+            "Unknown feature 'resolution' in a range. Valid: width, height, inline-size, block-size, aspect-ratio (or w, h, is, bs).",
+        },
+      ]);
+    });
+
+    it('checks @root() after @own()', () => {
+      const result = parseStateKey('@own(:hover) & @root(@dark & :hovr)');
+      expect(result.errors).toEqual([
+        { message: "Unknown pseudo-class ':hovr'." },
+      ]);
+      expect(result.referencedAliases).toEqual(['@dark']);
+      expect(result.hasOwn).toBe(true);
+    });
+
     it('checks what follows nested parentheses', () => {
       expect(
         parseStateKey(':nth-child(2n+1 of :is(.a)) | :hovr').errors,

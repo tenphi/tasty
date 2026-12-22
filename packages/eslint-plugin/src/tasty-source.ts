@@ -45,3 +45,4 @@ export {
   getNamedColorHex,
   isColorKeyword,
 } from '../../../src/utils/color-math.js';
+export { stripComments } from '../../../src/utils/string.js';

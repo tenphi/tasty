@@ -172,6 +172,23 @@ export function isValidUnit(unit: string, config: ResolvedConfig): boolean {
 }
 
 /**
+ * How a known name is written, given one that differs only in letter case:
+ * `px` for `PX`, `translateX` for `translatex`.
+ */
+export function findUsualCase(
+  name: string,
+  ...known: Iterable<string>[]
+): string | undefined {
+  const folded = name.toLowerCase();
+  for (const names of known) {
+    for (const item of names) {
+      if (item.toLowerCase() === folded) return item;
+    }
+  }
+  return undefined;
+}
+
+/**
  * Checks if a state alias key (starting with @) is known.
  */
 export function isKnownStateAlias(

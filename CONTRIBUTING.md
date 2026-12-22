@@ -43,6 +43,7 @@ src/                 Source code
   ssr/               Server-side rendering integrations
   static/            Zero-runtime entry (tastyStatic)
   zero/              Babel plugin for build-time extraction
+type-tests/          Code that `pnpm typecheck` checks: what public types accept and reject
 docs/                Public documentation
 scripts/             Repo automation (CI helpers)
 .changeset/          Pending changelog entries
@@ -61,7 +62,7 @@ For a deeper map of the codebase, see [`AGENTS.md`](AGENTS.md).
 | `pnpm test:setup` | Download the Chromium binary the browser project needs |
 | `pnpm test:watch` | Watch mode for tests |
 | `pnpm test:coverage` | Run tests with coverage |
-| `pnpm typecheck` | Run `tsc --noEmit` |
+| `pnpm typecheck` | Type-check the source and the type tests with TypeScript 7. Run `pnpm build` first |
 | `pnpm lint` / `pnpm lint:fix` | Lint with ESLint |
 | `pnpm format` / `pnpm format:check` | Prettier formatting |
 | `pnpm hygiene` | Lint + format check + typecheck (CI mirror) |

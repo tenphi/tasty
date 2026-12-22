@@ -1,3 +1,4 @@
+import { createHandler } from './create-handler';
 import { processDirectionalStyle } from './directional';
 
 const SCROLL_PADDING_CONFIG = {
@@ -7,7 +8,7 @@ const SCROLL_PADDING_CONFIG = {
   defaultInit: '0',
 } as const;
 
-export function scrollPaddingStyle({
+function handleScrollPadding({
   scrollPadding,
   scrollPaddingTop,
   scrollPaddingRight,
@@ -29,10 +30,13 @@ export function scrollPaddingStyle({
   });
 }
 
-scrollPaddingStyle.__lookupStyles = [
-  'scrollPadding',
-  'scrollPaddingTop',
-  'scrollPaddingRight',
-  'scrollPaddingBottom',
-  'scrollPaddingLeft',
-];
+export const scrollPaddingStyle = createHandler(
+  [
+    'scrollPadding',
+    'scrollPaddingTop',
+    'scrollPaddingRight',
+    'scrollPaddingBottom',
+    'scrollPaddingLeft',
+  ],
+  handleScrollPadding,
+);

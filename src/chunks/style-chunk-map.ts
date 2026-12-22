@@ -286,7 +286,7 @@ builtinSnapshot = new Map(STYLE_TO_CHUNK);
  *
  * Used to keep a custom handler's dependencies in one chunk: chunks are rendered
  * and cached independently, and a chunk's cache key covers only its own style
- * values, so a handler whose `__lookupStyles` straddle two chunks is invoked once
+ * values, so a handler whose names straddle two chunks is invoked once
  * per chunk with a subset of its inputs and can emit stale CSS.
  */
 export function assignStyleChunk(styleName: string, chunk: ChunkName): void {

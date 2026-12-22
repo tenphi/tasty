@@ -1,6 +1,7 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { parseStyle } from '../utils/styles';
 import { warnOnceDev } from '../utils/warnings';
+import { createHandler } from './create-handler';
 import type { NoType } from './types';
 
 type GapValue = string | number | boolean | NoType;
@@ -69,7 +70,7 @@ function nativeGap(
  * longhands: a longhand overrides its part of `gap`, so their state maps
  * combine into exclusive conditions and one rule sets each property.
  */
-export function gapStyle({
+function handleGap({
   display = 'block',
   flow,
   gap,
@@ -149,6 +150,9 @@ export function gapStyle({
   return rules.length > 1 ? rules : (rules[0] ?? null);
 }
 
-gapStyle.__lookupStyles = ['display', 'flow', 'gap', 'rowGap', 'columnGap'];
 // It picks its CSS from `display` and `flow`, which other handlers emit.
-gapStyle.__readStyles = ['display', 'flow'];
+export const gapStyle = createHandler(
+  ['gap', 'rowGap', 'columnGap'],
+  handleGap,
+  ['display', 'flow'],
+);

@@ -3,6 +3,7 @@ import { makeEmptyDetails } from '../parser/types';
 import { parseStyle } from '../utils/styles';
 import { warn } from '../utils/warnings';
 
+import { createHandler } from './create-handler';
 import { effectiveOverflow } from './overflow';
 
 interface ScrollbarStyleProps {
@@ -25,7 +26,7 @@ interface ScrollbarStyleProps {
  * Note: `auto` is classified as a VALUE_KEYWORD by the parser, so it lands
  * in `values` rather than `mods`. Both locations are checked for robustness.
  */
-export function scrollbarStyle({
+function handleScrollbar({
   scrollbar,
   overflow,
   textOverflow,
@@ -97,5 +98,7 @@ export function scrollbarStyle({
   return style;
 }
 
-scrollbarStyle.__lookupStyles = ['scrollbar', 'overflow', 'textOverflow'];
-scrollbarStyle.__readStyles = ['overflow', 'textOverflow'];
+export const scrollbarStyle = createHandler(['scrollbar'], handleScrollbar, [
+  'overflow',
+  'textOverflow',
+]);

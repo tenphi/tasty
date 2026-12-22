@@ -1,5 +1,7 @@
 import { parseStyle, resolveCustomProperties } from '../utils/styles';
 
+import { createHandler } from './create-handler';
+
 interface DisplayStyleProps {
   display?: string;
   hide?: boolean;
@@ -104,7 +106,7 @@ function applyTextOverflow(
  * 3. Single-line `textOverflow` defaults white-space to nowrap
  * 4. Explicit `whiteSpace` overrides the default from `textOverflow`
  */
-export function displayStyle({
+function handleDisplay({
   display,
   hide,
   textOverflow,
@@ -138,4 +140,7 @@ export function displayStyle({
     : null;
 }
 
-displayStyle.__lookupStyles = ['display', 'hide', 'textOverflow', 'whiteSpace'];
+export const displayStyle = createHandler(
+  ['display', 'hide', 'textOverflow', 'whiteSpace'],
+  handleDisplay,
+);

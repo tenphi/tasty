@@ -1,5 +1,6 @@
 import { makeEmptyDetails } from '../parser/types';
 import { DIRECTIONS, parseStyle } from '../utils/styles';
+import { createHandler } from './create-handler';
 import { extractCSSWideKeyword, resolveDefaultValue } from './shared';
 
 /** Radius for a group that names no value; the same `1r` as `radius: true`. */
@@ -48,11 +49,7 @@ function cornerIndices(mods: string[]): number[] {
   return [...out];
 }
 
-export function radiusStyle({
-  radius,
-}: {
-  radius?: string | number | boolean;
-}) {
+function handleRadius({ radius }: { radius?: string | number | boolean }) {
   if (typeof radius === 'number') {
     radius = `${radius}px`;
   }
@@ -144,4 +141,4 @@ export function radiusStyle({
   };
 }
 
-radiusStyle.__lookupStyles = ['radius'];
+export const radiusStyle = createHandler(['radius'], handleRadius);

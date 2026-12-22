@@ -1,6 +1,7 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { parseStyle, resolveCustomProperties } from '../utils/styles';
 
+import { createHandler } from './create-handler';
 import { textOverflowTruncates } from './display';
 
 interface OverflowStyleProps {
@@ -45,7 +46,7 @@ export function effectiveOverflow({
  * property. It reads `textOverflow` and `scrollbar`, whose handlers need an
  * `overflow` but leave it to this one, so the three always agree on it.
  */
-export function overflowStyle(
+function handleOverflow(
   props: OverflowStyleProps,
 ): Record<string, string> | null {
   const overflow = effectiveOverflow(props);
@@ -53,5 +54,7 @@ export function overflowStyle(
   return overflow ? { overflow } : null;
 }
 
-overflowStyle.__lookupStyles = ['overflow', 'textOverflow', 'scrollbar'];
-overflowStyle.__readStyles = ['textOverflow', 'scrollbar'];
+export const overflowStyle = createHandler(['overflow'], handleOverflow, [
+  'textOverflow',
+  'scrollbar',
+]);

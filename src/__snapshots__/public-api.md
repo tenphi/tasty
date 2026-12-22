@@ -196,6 +196,7 @@ type       StyleDetails
 type       StyleDetailsPart
 type       StyleHandler
 type       StyleHandlerDefinition
+type       StyleHandlerNames
 type       StyleHandlerProps
 type       StyleHandlerResult
 value      styleHandlers
@@ -478,6 +479,7 @@ type       StyleDetails
 type       StyleDetailsPart
 type       StyleHandler
 type       StyleHandlerDefinition
+type       StyleHandlerNames
 type       StyleHandlerProps
 type       StyleHandlerResult
 value      styleHandlers

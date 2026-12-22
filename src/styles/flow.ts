@@ -1,7 +1,8 @@
 import { resolveCustomProperties } from '../utils/styles';
+import { createHandler } from './create-handler';
 import type { NoType } from './types';
 
-export function flowStyle({
+function handleFlow({
   display = 'block',
   flow,
 }: {
@@ -23,6 +24,5 @@ export function flowStyle({
   return style ? { [style]: resolveCustomProperties(flow) } : null;
 }
 
-flowStyle.__lookupStyles = ['display', 'flow'];
 // It picks `flex-flow` or `grid-auto-flow` from `display`, which it doesn't emit.
-flowStyle.__readStyles = ['display'];
+export const flowStyle = createHandler(['flow'], handleFlow, ['display']);

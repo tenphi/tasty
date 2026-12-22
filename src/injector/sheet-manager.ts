@@ -1,5 +1,6 @@
 import { PropertyTypeResolver } from '../properties/property-type-resolver';
 import { getStyleHandlers } from '../styles';
+import { handlerInputs } from '../styles/create-handler';
 import { splitSelectorsSafely } from '../utils/selector-transform';
 
 import type {
@@ -1093,12 +1094,11 @@ export class SheetManager {
       const declarationPairs: { prop: string; value: string }[] = [];
 
       handlerQueue.forEach((handler) => {
-        const lookup = handler.__lookupStyles;
-        const filteredMap = lookup.reduce<StyleValueStateMap>((acc, name) => {
+        const filteredMap: StyleValueStateMap = {};
+        for (const name of handlerInputs(handler)) {
           const v = styleMap[name];
-          if (v !== undefined) acc[name] = v;
-          return acc;
-        }, {});
+          if (v !== undefined) filteredMap[name] = v;
+        }
 
         const result = handler(filteredMap);
         if (!result) return;

@@ -42,7 +42,7 @@ describe('userSelectStyle', () => {
   );
 
   it('is exposed through styleHandlers', () => {
-    expect(styleHandlers.userSelect.__lookupStyles).toEqual(['userSelect']);
+    expect(styleHandlers.userSelect.handles).toEqual(['userSelect']);
     expect(styleHandlers.userSelect({ userSelect: 'none' })).toEqual({
       '-webkit-user-select': 'none',
       'user-select': 'none',

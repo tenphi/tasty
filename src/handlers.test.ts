@@ -4,6 +4,7 @@
 import { resetConfig } from './config';
 import { renderStyles } from './pipeline';
 import {
+  defineHandler,
   normalizeHandlerDefinition,
   registerHandler,
   resetHandlers,
@@ -18,7 +19,7 @@ describe('Style Handlers Configuration', () => {
         fill ? { 'background-color': fill } : undefined;
       const normalized = normalizeHandlerDefinition('fill', handler);
 
-      expect(normalized.__lookupStyles).toEqual(['fill']);
+      expect(normalized.handles).toEqual(['fill']);
       expect(typeof normalized).toBe('function');
     });
 
@@ -30,7 +31,7 @@ describe('Style Handlers Configuration', () => {
         handler,
       ]);
 
-      expect(normalized.__lookupStyles).toEqual(['myProp']);
+      expect(normalized.handles).toEqual(['myProp']);
     });
 
     it('should normalize multi lookup style tuple', () => {
@@ -41,7 +42,7 @@ describe('Style Handlers Configuration', () => {
         handler,
       ]);
 
-      expect(normalized.__lookupStyles).toEqual(['display', 'flow', 'gap']);
+      expect(normalized.handles).toEqual(['display', 'flow', 'gap']);
     });
 
     it('should throw error for incomplete tuple (missing handler)', () => {
@@ -49,7 +50,7 @@ describe('Style Handlers Configuration', () => {
         // @ts-expect-error - testing invalid input
         normalizeHandlerDefinition('fill', ['fill']);
       }).toThrow(
-        '[Tasty] Invalid handler definition for "fill". Tuple must have a function as the second element',
+        '[Tasty] Invalid handler definition for "fill". Expected a function after the style names',
       );
     });
 
@@ -58,7 +59,7 @@ describe('Style Handlers Configuration', () => {
         // @ts-expect-error - testing invalid input
         normalizeHandlerDefinition('test', [123, () => ({})]);
       }).toThrow(
-        '[Tasty] Invalid handler definition for "test". First element must be a string or string array',
+        '[Tasty] Invalid handler definition for "test". The style names must be a string or an array of strings',
       );
     });
 
@@ -85,43 +86,41 @@ describe('Style Handlers Configuration', () => {
       expect(normalizedA).not.toBe(sharedHandler);
       expect(normalizedB).not.toBe(sharedHandler);
 
-      // Each should have its own __lookupStyles
-      expect(normalizedA.__lookupStyles).toEqual(['propA']);
-      expect(normalizedB.__lookupStyles).toEqual(['propB']);
+      // Each should have its own names
+      expect(normalizedA.handles).toEqual(['propA']);
+      expect(normalizedB.handles).toEqual(['propB']);
 
       // Original function should not be mutated
-      expect((sharedHandler as any).__lookupStyles).toBeUndefined();
+      expect(sharedHandler).not.toHaveProperty('handles');
     });
   });
 
-  it('registers every built-in handler under each declared lookup style', () => {
+  it('registers every built-in handler under each name it handles or reads', () => {
     for (const [styleName, handlers] of Object.entries(STYLE_HANDLER_MAP)) {
       for (const handler of handlers) {
-        expect(handler.__lookupStyles).toContain(styleName);
+        expect([...handler.handles, ...handler.reads]).toContain(styleName);
       }
     }
 
     for (const handler of Object.values(styleHandlers)) {
-      for (const styleName of handler.__lookupStyles) {
-        expect(
-          STYLE_HANDLER_MAP[styleName]?.some(
-            (registered) =>
-              registered.__lookupStyles === handler.__lookupStyles,
-          ),
-        ).toBe(true);
+      for (const styleName of [...handler.handles, ...handler.reads]) {
+        expect(STYLE_HANDLER_MAP[styleName]).toContain(handler);
       }
+      expect(handler.handles.filter((n) => handler.reads.includes(n))).toEqual(
+        [],
+      );
     }
   });
 
   describe('registerHandler', () => {
-    it('should replace existing handlers for lookup styles', () => {
+    it('should replace the handler of the names it handles', () => {
       // Get the original handler count
       const _originalHandlers = STYLE_HANDLER_MAP['fill']?.length || 0;
 
       // Create a custom handler
-      const customFill = ({ fill }) =>
-        fill ? { 'background-color': `custom-${fill}` } : undefined;
-      customFill.__lookupStyles = ['fill'];
+      const customFill = defineHandler(['fill'], ({ fill }) =>
+        fill ? { 'background-color': `custom-${fill}` } : undefined,
+      );
 
       // Register it
       registerHandler(customFill);
@@ -134,12 +133,14 @@ describe('Style Handlers Configuration', () => {
       registerHandler(styleHandlers.fill);
     });
 
-    it('should register handler under multiple lookup styles', () => {
-      const multiHandler = ({ propA, propB }) => ({
-        'prop-a': propA || 'default',
-        'prop-b': propB || 'default',
-      });
-      multiHandler.__lookupStyles = ['propA', 'propB'];
+    it('should register a handler under several names', () => {
+      const multiHandler = defineHandler(
+        ['propA', 'propB'],
+        ({ propA, propB }) => ({
+          'prop-a': propA || 'default',
+          'prop-b': propB || 'default',
+        }),
+      );
 
       registerHandler(multiHandler);
 
@@ -153,8 +154,8 @@ describe('Style Handlers Configuration', () => {
   });
 
   describe('styleHandlers export', () => {
-    it('should export wrapped handlers with __lookupStyles', () => {
-      expect(styleHandlers.fill.__lookupStyles).toEqual([
+    it('should export the built-in handlers with their names', () => {
+      expect(styleHandlers.fill.handles).toEqual([
         'fill',
         'backgroundColor',
         'image',
@@ -167,18 +168,12 @@ describe('Style Handlers Configuration', () => {
         'backgroundClip',
         'background',
       ]);
-      expect(styleHandlers.gap.__lookupStyles).toEqual([
-        'display',
-        'flow',
-        'gap',
-        'rowGap',
-        'columnGap',
-      ]);
-      expect(styleHandlers.border.__lookupStyles).toBeDefined();
-      expect(styleHandlers.padding.__lookupStyles).toBeDefined();
+      expect(styleHandlers.gap.handles).toEqual(['gap', 'rowGap', 'columnGap']);
+      expect(styleHandlers.gap.reads).toEqual(['display', 'flow']);
+      expect(styleHandlers.border.reads).toEqual([]);
     });
 
-    it('should allow calling wrapped handlers directly', () => {
+    it('should allow calling handlers directly', () => {
       const result = styleHandlers.fill({ fill: '#red' });
       expect(result).toEqual({ 'background-color': 'var(--red-color)' });
     });
@@ -192,11 +187,10 @@ describe('Style Handlers Configuration', () => {
   describe('custom handler integration', () => {
     it('should use custom handler in renderStyles', () => {
       // Register a custom handler that adds a prefix
-      const customFill = ({ fill }) => {
+      const customFill = defineHandler(['fill'], ({ fill }) => {
         if (!fill) return;
         return { 'background-color': `custom-${fill}` };
-      };
-      customFill.__lookupStyles = ['fill'];
+      });
 
       // Save original
       const originalHandler = STYLE_HANDLER_MAP['fill']?.[0];
@@ -217,14 +211,13 @@ describe('Style Handlers Configuration', () => {
     });
 
     it('should support delegating to built-in handler', () => {
-      const customFill = ({ fill }) => {
+      const customFill = defineHandler(['fill'], ({ fill }) => {
         if (fill?.startsWith('gradient:')) {
           return { background: fill.slice(9) };
         }
         // Delegate to built-in
         return styleHandlers.fill({ fill });
-      };
-      customFill.__lookupStyles = ['fill'];
+      });
 
       // Save original
       const originalHandler = STYLE_HANDLER_MAP['fill']?.[0];
@@ -258,9 +251,9 @@ describe('Style Handlers Configuration', () => {
       const _originalFillHandler = STYLE_HANDLER_MAP['fill']?.[0];
 
       // Register a custom handler
-      const customFill = ({ fill }) =>
-        fill ? { 'background-color': `custom-${fill}` } : undefined;
-      customFill.__lookupStyles = ['fill'];
+      const customFill = defineHandler(['fill'], ({ fill }) =>
+        fill ? { 'background-color': `custom-${fill}` } : undefined,
+      );
       registerHandler(customFill);
 
       // Verify custom handler is registered
@@ -271,7 +264,7 @@ describe('Style Handlers Configuration', () => {
 
       // Verify original handler is restored
       expect(STYLE_HANDLER_MAP['fill'][0]).not.toBe(customFill);
-      expect(STYLE_HANDLER_MAP['fill'][0].__lookupStyles).toEqual([
+      expect(STYLE_HANDLER_MAP['fill'][0].handles).toEqual([
         'fill',
         'backgroundColor',
         'image',
@@ -288,9 +281,9 @@ describe('Style Handlers Configuration', () => {
 
     it('should remove custom handlers for new style names', () => {
       // Register a handler for a new style name
-      const customElevation = ({ elevation }) =>
-        elevation ? { 'box-shadow': `0 ${elevation}px` } : undefined;
-      customElevation.__lookupStyles = ['elevation'];
+      const customElevation = defineHandler(['elevation'], ({ elevation }) =>
+        elevation ? { 'box-shadow': `0 ${elevation}px` } : undefined,
+      );
       registerHandler(customElevation);
 
       // Verify custom handler is registered
@@ -308,7 +301,7 @@ describe('Style Handlers Configuration', () => {
       const snapshot = Object.fromEntries(
         Object.entries(STYLE_HANDLER_MAP).map(([name, handlers]) => [
           name,
-          handlers.map((handler) => handler.__lookupStyles),
+          handlers.map((handler) => [handler.handles, handler.reads]),
         ]),
       );
 
@@ -319,7 +312,7 @@ describe('Style Handlers Configuration', () => {
         Object.fromEntries(
           Object.entries(STYLE_HANDLER_MAP).map(([name, handlers]) => [
             name,
-            handlers.map((handler) => handler.__lookupStyles),
+            handlers.map((handler) => [handler.handles, handler.reads]),
           ]),
         ),
       ).toEqual(snapshot);
@@ -329,9 +322,9 @@ describe('Style Handlers Configuration', () => {
   describe('resetConfig integration', () => {
     it('should reset handlers when resetConfig is called', () => {
       // Register a custom handler
-      const customFill = ({ fill }) =>
-        fill ? { 'background-color': `reset-test-${fill}` } : undefined;
-      customFill.__lookupStyles = ['fill'];
+      const customFill = defineHandler(['fill'], ({ fill }) =>
+        fill ? { 'background-color': `reset-test-${fill}` } : undefined,
+      );
       registerHandler(customFill);
 
       // Verify custom handler is registered
@@ -351,9 +344,9 @@ describe('Style Handlers Configuration', () => {
 
     it('should clear pipeline cache when resetConfig is called', () => {
       // First, render with custom handler to populate cache
-      const customFill = ({ fill }) =>
-        fill ? { 'background-color': `cached-${fill}` } : undefined;
-      customFill.__lookupStyles = ['fill'];
+      const customFill = defineHandler(['fill'], ({ fill }) =>
+        fill ? { 'background-color': `cached-${fill}` } : undefined,
+      );
       registerHandler(customFill);
 
       // Render to populate cache

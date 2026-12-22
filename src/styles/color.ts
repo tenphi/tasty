@@ -5,6 +5,8 @@ import {
   resolveCustomProperties,
 } from '../utils/styles';
 
+import { createHandler } from './create-handler';
+
 /** A `#` followed by hex digits only: a literal, but also a valid token name. */
 const RE_HEX_LITERAL = /^#[0-9a-f]+$/i;
 
@@ -16,7 +18,7 @@ const RE_HEX_LITERAL = /^#[0-9a-f]+$/i;
  */
 const RE_READS_CURRENT = /var\(--current-color[,)]|currentcolor/i;
 
-export function colorStyle({ color }: { color?: string | boolean }) {
+function handleColor({ color }: { color?: string | boolean }) {
   if (!color) return null;
 
   if (color === true) color = 'currentColor';
@@ -60,4 +62,4 @@ export function colorStyle({ color }: { color?: string | boolean }) {
   return styles;
 }
 
-colorStyle.__lookupStyles = ['color'];
+export const colorStyle = createHandler(['color'], handleColor);

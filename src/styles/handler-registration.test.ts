@@ -11,7 +11,7 @@ import { CHUNK_NAMES, STYLE_TO_CHUNK } from '../chunks/style-chunk-map';
 import { configure, resetConfig } from '../config';
 import { renderStyles } from '../pipeline';
 import { setWarningHandler } from '../pipeline/warnings';
-import { styleHandlers } from '../styles';
+import { STYLE_HANDLER_MAP, styleHandlers } from '../styles';
 
 import { defineHandler } from './define-handler';
 
@@ -322,6 +322,40 @@ describe('custom handler registration', () => {
     });
   });
 
+  describe('built-in handlers as definitions', () => {
+    const names = (map: typeof STYLE_HANDLER_MAP) =>
+      Object.fromEntries(
+        Object.entries(map).map(([name, handlers]) => [name, [...handlers]]),
+      );
+
+    it('changes nothing when a built-in handler is registered again', () => {
+      vi.stubEnv('NODE_ENV', 'development');
+
+      const before = names(STYLE_HANDLER_MAP);
+
+      configure({
+        handlers: { gap: styleHandlers.gap, display: styleHandlers.display },
+      });
+
+      expect(names(STYLE_HANDLER_MAP)).toEqual(before);
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
+
+    it('puts a replaced built-in handler back, with every name it handles', () => {
+      configure({
+        handlers: {
+          display: ({ display }) =>
+            display ? { display: String(display) } : undefined,
+        },
+      });
+      configure({ handlers: { display: styleHandlers.display } });
+
+      expect(renderStyles({ hide: true } as never, '.t')[0].declarations).toBe(
+        'display: none;',
+      );
+    });
+  });
+
   describe('reads', () => {
     it('passes a read style to the handler without taking it over', () => {
       vi.stubEnv('NODE_ENV', 'development');
@@ -489,31 +523,22 @@ describe('custom handler registration', () => {
   });
 
   describe('documented fill override', () => {
-    it('keeps image working when the whole group is declared', () => {
-      // Pins the worked example in docs/plugins.md. Declaring the whole
-      // group and delegating to styleHandlers.fill is what keeps `image` alive.
+    it('keeps image working when it takes over every name of the built-in', () => {
+      vi.stubEnv('NODE_ENV', 'development');
+
+      // Pins the worked example in docs/plugins.md. Taking over the whole group
+      // and delegating to styleHandlers.fill is what keeps `image` alive.
       configure({
         handlers: {
-          fill: defineHandler(
-            [
-              'fill',
-              'backgroundColor',
-              'image',
-              'backgroundImage',
-              'backgroundPosition',
-              'backgroundSize',
-              'backgroundRepeat',
-            ],
-            (props) => {
-              if (
-                typeof props.fill === 'string' &&
-                props.fill.startsWith('gradient:')
-              ) {
-                return { background: props.fill.slice(9) };
-              }
-              return styleHandlers.fill(props);
-            },
-          ),
+          fill: defineHandler(styleHandlers.fill.handles, (props) => {
+            if (
+              typeof props.fill === 'string' &&
+              props.fill.startsWith('gradient:')
+            ) {
+              return { background: props.fill.slice(9) };
+            }
+            return styleHandlers.fill(props);
+          }),
         },
       });
 
@@ -525,10 +550,74 @@ describe('custom handler registration', () => {
       expect(
         renderStyles({ image: 'url(a.png)' }, '.doc-b')[0].declarations,
       ).toContain('url(a.png)');
+      expect(warnSpy).not.toHaveBeenCalled();
     });
   });
 
   describe('defineHandler', () => {
+    it('returns a handler with its names, which can be called', () => {
+      const stack = defineHandler(
+        ['stack', 'stackGap'],
+        ({ stack, display }) => ({ '--stack': `${stack} ${display}` }),
+        // A name it also handles is handled, not read.
+        { reads: ['display', 'stack'] },
+      );
+
+      expect(stack.handles).toEqual(['stack', 'stackGap']);
+      expect(stack.reads).toEqual(['display']);
+      expect(stack({ stack: '1x', display: 'grid' })).toEqual({
+        '--stack': '1x grid',
+      });
+    });
+
+    it('keeps the names of two handlers that share a function apart', () => {
+      const shared = (props: Record<string, unknown>) => ({
+        '--names': Object.keys(props).join(' '),
+      });
+
+      configure({
+        handlers: {
+          first: defineHandler(['first'], shared),
+          second: defineHandler(['second'], shared),
+          third: shared,
+        },
+      });
+
+      for (const name of ['first', 'second', 'third']) {
+        expect(
+          renderStyles({ [name]: '1x' } as never, '.t')[0].declarations,
+        ).toBe(`--names: ${name};`);
+      }
+      expect(shared).not.toHaveProperty('handles');
+    });
+
+    it('rejects names and handlers of the wrong type where it is called', () => {
+      expect(() => defineHandler(1 as never, () => undefined)).toThrow(
+        /The style names must be a string or an array of strings/,
+      );
+      expect(() => defineHandler(['stack'], undefined as never)).toThrow(
+        /"stack"\. Expected a function/,
+      );
+      expect(() =>
+        defineHandler(['stack'], () => undefined, {
+          reads: 'display' as never,
+        }),
+      ).toThrow(/`reads` must be an array/);
+    });
+
+    it('warns when the list of names is empty', () => {
+      vi.stubEnv('NODE_ENV', 'development');
+
+      configure({ handlers: { stack: defineHandler([], () => undefined) } });
+
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'Handler "stack" (from configure()) handles no',
+        ),
+      );
+    });
+
     it('registers a multi-dependency handler with inferred dependencies', () => {
       configure({
         handlers: {

@@ -1,8 +1,53 @@
 import type {
   RawStyleHandler,
-  ResolvedStyleValue,
-  StyleHandlerResult,
+  StyleHandler,
+  StyleHandlerNames,
+  StyleHandlerProps,
 } from '../utils/styles';
+
+import { createHandler } from './create-handler';
+
+const isNameList = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.every((name) => typeof name === 'string');
+
+/**
+ * Check the parts of a handler definition and build the handler. `label` names
+ * the definition in an error.
+ *
+ * The handler is a new function each time: the one passed in may be shared by
+ * several definitions, each with its own names.
+ */
+export function buildHandler(
+  label: string,
+  names: unknown,
+  handler: unknown,
+  options?: unknown,
+): StyleHandler {
+  const invalid = `[Tasty] Invalid handler definition for "${label}".`;
+  const handles = typeof names === 'string' ? [names] : names;
+  const reads = (options as { reads?: unknown } | undefined)?.reads ?? [];
+
+  if (!isNameList(handles)) {
+    throw new Error(
+      `${invalid} The style names must be a string or an array of strings.`,
+    );
+  }
+  if (typeof handler !== 'function') {
+    throw new Error(
+      `${invalid} Expected a function after the style names: [string, function] or [string[], function].`,
+    );
+  }
+  if (!isNameList(reads)) {
+    throw new Error(`${invalid} \`reads\` must be an array of style names.`);
+  }
+
+  return createHandler(
+    handles,
+    (props: StyleHandlerProps) => (handler as RawStyleHandler)(props),
+    // A name the handler also handles is handled, not read.
+    reads.filter((name) => !handles.includes(name)),
+  );
+}
 
 /**
  * Declare a style handler with its style names inferred into the handler's
@@ -21,6 +66,16 @@ import type {
  * handlers: {
  *   spacing: defineHandler(['gap', 'padding'], ({ gap, padding }) => …),
  * }
+ * ```
+ *
+ * The result is the handler itself, with its names on it as `handles` and
+ * `reads`. Built-in handlers have them too, so a handler that replaces one can
+ * take over all of its names:
+ *
+ * ```ts
+ * fill: defineHandler(styleHandlers.fill.handles, (props) =>
+ *   isGlass(props.fill) ? glass(props) : styleHandlers.fill(props),
+ * ),
  * ```
  *
  * The first list holds the names the handler **handles**: each style name has
@@ -51,14 +106,11 @@ export function defineHandler<
   const TReads extends readonly string[] = readonly [],
 >(
   handles: THandles,
-  handler: (
-    props: Partial<
-      Record<THandles[number] | TReads[number], ResolvedStyleValue>
-    >,
-  ) => StyleHandlerResult,
+  handler: RawStyleHandler<
+    StyleHandlerProps<THandles[number] | TReads[number]>
+  >,
   options?: { reads?: TReads },
-): [readonly string[], RawStyleHandler, { reads?: readonly string[] }?] {
-  return options
-    ? [handles, handler as RawStyleHandler, options]
-    : [handles, handler as RawStyleHandler];
+): RawStyleHandler<StyleHandlerProps<THandles[number] | TReads[number]>> &
+  StyleHandlerNames<THandles, TReads> {
+  return buildHandler(String(handles), handles, handler, options) as never;
 }

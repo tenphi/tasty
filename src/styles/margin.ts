@@ -1,3 +1,4 @@
+import { createHandler } from './create-handler';
 import { processDirectionalStyle } from './directional';
 
 const MARGIN_CONFIG = {
@@ -7,7 +8,7 @@ const MARGIN_CONFIG = {
   defaultInit: '0',
 } as const;
 
-export function marginStyle({
+function handleMargin({
   margin,
   marginTop,
   marginRight,
@@ -29,10 +30,7 @@ export function marginStyle({
   });
 }
 
-marginStyle.__lookupStyles = [
-  'margin',
-  'marginTop',
-  'marginRight',
-  'marginBottom',
-  'marginLeft',
-];
+export const marginStyle = createHandler(
+  ['margin', 'marginTop', 'marginRight', 'marginBottom', 'marginLeft'],
+  handleMargin,
+);

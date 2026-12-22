@@ -1,0 +1,34 @@
+import {
+  checkPriority,
+  describeStatePriority,
+  randomMaps,
+} from '../test/state-priority';
+
+describeStatePriority(() => {
+  // Hundreds of maps per test: the time scales with the machine, and CI
+  // runners are several times slower than a laptop.
+  describe('random maps', { timeout: 30_000 }, () => {
+    // `&`-only maps over boolean modifiers: the shape most maps are written
+    // in, and the one don't-care extraction and same-value merging act on.
+    it.each([1, 2, 3, 4])('`&` of modifiers, seed %i', (seed) => {
+      expect(
+        checkPriority(randomMaps(seed, 150, false), { path: 'pipeline' }),
+      ).toEqual([]);
+    });
+
+    // Every operator and every kind of atom in the vocabulary.
+    it.each([11, 12, 13, 14, 15, 16])(
+      'any operator and atom, seed %i',
+      (seed) => {
+        expect(
+          checkPriority(randomMaps(seed, 100, true), { path: 'pipeline' }),
+        ).toEqual([]);
+      },
+    );
+
+    it('the runtime path agrees with the oracle', () => {
+      const maps = [...randomMaps(21, 60, false), ...randomMaps(22, 60, true)];
+      expect(checkPriority(maps, { path: 'runtime' })).toEqual([]);
+    });
+  });
+});

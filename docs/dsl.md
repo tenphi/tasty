@@ -1031,8 +1031,6 @@ Combine with other states using boolean logic (`&`, `|`, `!`, `^`):
 ':has(> Icon) ^ :has(> Button)'; // XOR: exactly one present
 ```
 
-> **Nesting limit:** The state key parser supports up to 2 levels of nested parentheses inside `:is()`, `:has()`, `:not()`, and `:where()` — e.g. `:has(Input:not(:disabled))` works, but 3+ levels like `:has(:is(:not(:hover)))` will not be tokenized correctly. This covers virtually all practical use cases.
-
 ---
 
 ## Keyframes

@@ -8,15 +8,20 @@ import {
   COLOR_FUNCS,
   DERIVED_COLOR_FUNCS,
   POLYMORPHIC_COLOR_FUNC,
+  RE_COLOR_LAYER,
+  RE_CURRENT_ALPHA,
   RE_FUNC_CALL,
   RE_HEX,
   RE_NUMBER,
   RE_RAW_UNIT,
+  RE_TOKEN_ALPHA,
   RE_UNIT_NUM,
   VALUE_KEYWORDS,
   canonicalFuncName,
+  readNameToken,
 } from './const';
 import { StyleParser } from './parser';
+import { countOpenParens } from './tokenizer';
 import type { ParserOptions, ProcessedStyle, StyleDetails } from './types';
 import { Bucket } from './types';
 
@@ -43,18 +48,6 @@ function alphaSuffixToPercentage(rawAlpha: string): string {
 function fadeColor(color: string, rawAlpha: string): string {
   return mixColorAlpha(color, alphaSuffixToPercentage(rawAlpha));
 }
-
-/** An opacity suffix after the dot: digits, or a `$prop` reference. */
-const ALPHA_SUFFIX = String.raw`(\$[a-z_][a-z0-9-_]*|[0-9]+)`;
-/** `#current` with an opacity suffix. */
-const RE_CURRENT_ALPHA = new RegExp(`^#current\\.${ALPHA_SUFFIX}$`, 'i');
-/** A `#name` with an opacity suffix. */
-const RE_TOKEN_ALPHA = new RegExp(`^(#[a-z0-9-]+)\\.${ALPHA_SUFFIX}$`, 'i');
-/** One operand of a compound color: a `#name`, optionally with an opacity suffix. */
-const RE_COLOR_LAYER = new RegExp(
-  `^(#[a-z0-9-]+)(?:\\.${ALPHA_SUFFIX})?$`,
-  'i',
-);
 
 /**
  * Compile a compound color, `#base+#layer.N+…`, to one color: each layer is
@@ -175,38 +168,15 @@ export function classify(
 
   // Early-out: if the token contains unmatched parentheses treat it as invalid
   // and skip it. This avoids cases like `drop-shadow(` that are missing a
-  // closing parenthesis (e.g., a user-typo in CSS). We count paren depth while
-  // ignoring everything inside string literals to avoid false positives.
-  if (token.includes('(')) {
-    let depth = 0;
-    let inQuote: string | 0 = 0;
-    for (let i = 0; i < token.length; i++) {
-      const ch = token[i];
-
-      // track quote context so parentheses inside quotes are ignored
-      if (inQuote) {
-        if (ch === inQuote && token[i - 1] !== '\\') inQuote = 0;
-        continue;
-      }
-      if (ch === '"' || ch === "'") {
-        inQuote = ch;
-        continue;
-      }
-
-      if (ch === '(') depth++;
-      else if (ch === ')' && depth) depth--;
+  // closing parenthesis (e.g., a user-typo in CSS).
+  if (token.includes('(') && countOpenParens(token) !== 0) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn(
+        '[Tasty] skipped invalid function token with unmatched parentheses:',
+        token,
+      );
     }
-
-    if (depth !== 0) {
-      // Unbalanced parens → treat as invalid token (skipped).
-      if (process.env.NODE_ENV !== 'production') {
-        console.warn(
-          '[Tasty] skipped invalid function token with unmatched parentheses:',
-          token,
-        );
-      }
-      return { bucket: Bucket.Mod, processed: '' };
-    }
+    return { bucket: Bucket.Mod, processed: '' };
   }
 
   // Quoted string literals should be treated as value tokens (e.g., "" for content)
@@ -220,53 +190,29 @@ export function classify(
   // 0. Double prefix for literal CSS property names ($$name -> --name, ##name -> --name-color)
   // Used in transitions and animations to reference the property name itself, not its value.
   // Also supports custom @function invocation: $$name(args) -> --name(processed args).
-  if (token.startsWith('$$')) {
-    const rest = token.slice(2);
-    const openIdx = rest.indexOf('(');
-    if (openIdx > 0 && rest.endsWith(')')) {
-      const fname = rest.slice(0, openIdx);
-      if (/^[a-z_][a-z0-9-_]*$/i.test(fname)) {
-        const inner = rest.slice(openIdx + 1, -1).trim();
-        const cssName = `--${fname}`;
-        // @function polyfill: when a compiled closure is registered for this
-        // function, inline the call into plain CSS instead of emitting the
-        // (limited-support) native `--name(...)` call.
-        if (opts.functions && cssName in opts.functions) {
-          const groups = inner
-            ? new StyleParser(opts).process(inner).groups
-            : [];
-          const funcResult = opts.functions[cssName](groups);
-          // Empty result signals a recursion-cycle bail: leave the call as-is.
-          if (funcResult !== '') {
-            return classify(
-              funcResult,
-              { ...opts, functions: undefined },
-              recurse,
-            );
-          }
-        }
-        const args = inner ? recurse(inner).output : '';
-        return { bucket: Bucket.Value, processed: `--${fname}(${args})` };
+  const nameToken = readNameToken(token);
+  if (nameToken) {
+    const { name } = nameToken;
+    const isColor = token[0] === '#';
+    const cssName = isColor ? `--${name}-color` : `--${name}`;
+    if (nameToken.args === undefined) {
+      return { bucket: Bucket.Value, processed: cssName };
+    }
+
+    const inner = nameToken.args.trim();
+    // @function polyfill: when a compiled closure is registered for this
+    // function, inline the call into plain CSS instead of emitting the
+    // (limited-support) native `--name(...)` call.
+    if (!isColor && opts.functions && cssName in opts.functions) {
+      const groups = inner ? new StyleParser(opts).process(inner).groups : [];
+      const funcResult = opts.functions[cssName](groups);
+      // Empty result signals a recursion-cycle bail: leave the call as-is.
+      if (funcResult !== '') {
+        return classify(funcResult, { ...opts, functions: undefined }, recurse);
       }
     }
-    if (/^[a-z_][a-z0-9-_]*$/i.test(rest)) {
-      return { bucket: Bucket.Value, processed: `--${rest}` };
-    }
-  }
-  if (token.startsWith('##')) {
-    const rest = token.slice(2);
-    const openIdx = rest.indexOf('(');
-    if (openIdx > 0 && rest.endsWith(')')) {
-      const fname = rest.slice(0, openIdx);
-      if (/^[a-z_][a-z0-9-_]*$/i.test(fname)) {
-        const inner = rest.slice(openIdx + 1, -1).trim();
-        const args = inner ? recurse(inner).output : '';
-        return { bucket: Bucket.Value, processed: `--${fname}-color(${args})` };
-      }
-    }
-    if (/^[a-z_][a-z0-9-_]*$/i.test(rest)) {
-      return { bucket: Bucket.Value, processed: `--${rest}-color` };
-    }
+    const args = inner ? recurse(inner).output : '';
+    return { bucket: Bucket.Value, processed: `${cssName}(${args})` };
   }
 
   // 0a. Compound color: `#surface+#dark.04` paints `#dark` at 4% over

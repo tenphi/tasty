@@ -139,7 +139,7 @@ export default defineConfig([
             test: (id) =>
               isSourceModule(
                 id,
-                /[\\/](?:parser[\\/].+|plugins[\\/].+|utils[\\/](?:color-math|color-space|colors|function-color|string|styles)\.ts)$/,
+                /[\\/](?:parser[\\/].+|plugins[\\/].+|utils[\\/](?:color-math|color-space|colors|function-color|selector-transform|string|styles)\.ts)$/,
               ),
             priority: 80,
           },
@@ -157,7 +157,7 @@ export default defineConfig([
             test: (id) =>
               isSourceModule(
                 id,
-                /[\\/](?:config-state\.ts|(?:styles|chunks|pipeline|states)[\\/].+|utils[\\/](?:case-converter|selector-transform)\.ts)$/,
+                /[\\/](?:config-state\.ts|(?:styles|chunks|pipeline|states)[\\/].+|utils[\\/]case-converter\.ts)$/,
               ),
             priority: 70,
           },

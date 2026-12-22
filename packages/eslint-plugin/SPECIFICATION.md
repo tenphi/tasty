@@ -430,15 +430,19 @@ Use the TypeScript type checker to resolve types. Any object expression whose ty
 - `isSelectorMode(node)` — is this a `tastyStatic(selector, styles)` call?
 - `hasTypeInfo()` — is the TypeScript type checker available?
 
-### Standalone Parsers
+### Parsers
 
-The plugin includes two standalone parsers in `src/parsers/` with zero dependency on `@tenphi/tasty`. These parsers are purpose-built for **deep validation** rather than CSS generation.
+The two parsers in `src/parsers/` read a style with Tasty's own code, so lint and Tasty split it the same way. What they add is **validation**: Tasty makes CSS from the pieces, and the plugin makes errors from them.
+
+`src/tasty-source.ts` is the only file that imports Tasty's source: the tokenizer, the patterns of tokens and names, the reader of state notation, the color functions, and the loader of `tasty.config.*` (`bin/config-files.mjs`). The build compiles them into the plugin, so it works with any version of `@tenphi/tasty`, or without it.
+
+`src/parsers/parity.test.ts` runs both on the same styles and lists where their verdicts differ.
 
 #### Value Parser (`src/parsers/value-parser.ts`)
 
 Tokenizes and classifies style value strings into explicitly typed tokens. Unlike tasty's runtime parser (which silently classifies unknown tokens as "Mod" for performance), this parser reports every unrecognized token as an error.
 
-The tokenizer follows tasty's `scan()` semantics:
+It splits a value with Tasty's `scan()`:
 - Commas separate **groups**
 - Spaced slashes (`a / b`) separate **parts**
 - Non-spaced slashes (`center/cover`) stay inside tokens
@@ -457,7 +461,7 @@ Token classification:
 
 #### State Key Parser (`src/parsers/state-key-parser.ts`)
 
-Full recursive descent parser for state key notation. Returns validation errors instead of a CSS-generation AST.
+Reads a key with `readStateExpression()`, the reader Tasty builds its conditions with, and returns validation errors.
 
 Validates:
 - Operator placement (`&`, `|`, `!`, `^`)
@@ -466,11 +470,6 @@ Validates:
 - `@root()`, `@parent()`, `@own()` inner expressions (recursive)
 - `@alias` references (tracked for config-based existence checks)
 - XOR chain length warnings
-- Nested `@own` prevention
-
-Also exposes `validateStateDefinition()` for validating the right-hand side of state alias definitions.
-
-**No runtime dependency:** The plugin has zero dependency on `@tenphi/tasty` at runtime. It only requires `eslint` as a peer dependency.
 
 ### Testing Strategy
 

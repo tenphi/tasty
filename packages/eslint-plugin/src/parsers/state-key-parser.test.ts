@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  getStateAtoms,
-  parseStateKey,
-  validateStateDefinition,
-} from './state-key-parser.js';
+import { getStateAtoms, parseStateKey } from './state-key-parser.js';
 
 describe('state-key-parser', () => {
   describe('valid state keys', () => {
@@ -164,6 +160,28 @@ describe('state-key-parser', () => {
       expect(result.errors.length).toBeGreaterThan(0);
     });
 
+    it.each(['@media()', '@supports( )', '@()', '@parent()'])(
+      'reports the empty %s',
+      (key) => {
+        expect(parseStateKey(key).errors).toHaveLength(1);
+      },
+    );
+
+    it('checks what follows nested parentheses', () => {
+      expect(
+        parseStateKey(':nth-child(2n+1 of :is(.a)) | :hovr').errors,
+      ).toEqual([{ message: "Unknown pseudo-class ':hovr'." }]);
+    });
+
+    it('reports an operator with no state around it once', () => {
+      expect(parseStateKey('|').errors).toEqual([
+        { message: "Unexpected token '|'." },
+      ]);
+      expect(parseStateKey('a & | b').errors).toEqual([
+        { message: "Expected expression after '&' operator." },
+      ]);
+    });
+
     it('reports "_" combined with other state logic', () => {
       expect(parseStateKey('_ & hovered').errors.length).toBeGreaterThan(0);
       expect(parseStateKey('_ | hovered').errors.length).toBeGreaterThan(0);
@@ -193,23 +211,6 @@ describe('state-key-parser', () => {
     it('does not track built-in prefixes as aliases', () => {
       const result = parseStateKey('@media(w < 768px)');
       expect(result.referencedAliases).toHaveLength(0);
-    });
-  });
-
-  describe('validateStateDefinition', () => {
-    it('validates valid definitions', () => {
-      const result = validateStateDefinition('@media(w < 768px)');
-      expect(result.errors).toHaveLength(0);
-    });
-
-    it('validates root definitions', () => {
-      const result = validateStateDefinition('@root(theme=dark)');
-      expect(result.errors).toHaveLength(0);
-    });
-
-    it('reports empty media queries', () => {
-      const result = validateStateDefinition('@media()');
-      expect(result.errors.length).toBeGreaterThan(0);
     });
   });
 

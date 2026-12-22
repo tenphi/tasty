@@ -315,7 +315,7 @@ describe('config warnings', () => {
     });
     expect(loadConfig(join(root, 'component.ts')).tokens).toEqual([]);
     const hint =
-      " It looks like Tasty's runtime config, which the plugin does not read.";
+      " It looks like Tasty's runtime config, which the ESLint plugin does not read.";
     expect(warn.mock.calls.map(([message]) => message)).toEqual([
       `[eslint-plugin-tasty] ${path}: ignoring unknown key 'globalStyles'.${hint}`,
       `[eslint-plugin-tasty] ${path}: ignoring 'tokens', which must be false or a list of names, not an object.${hint}`,

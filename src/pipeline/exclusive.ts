@@ -6,6 +6,7 @@
  * ensuring exactly one condition matches at any given time.
  */
 
+import { isMisusedFallbackKey } from '../parser/state-key';
 import type { StyleValue } from '../utils/styles';
 
 import type { ConditionNode } from './conditions';
@@ -285,17 +286,6 @@ export function addUnsetRemainder(
       unset: true,
     },
   ];
-}
-
-/**
- * Detect a misused standalone `_` fallback key: a key that is not exactly
- * `_` but contains `_` as a standalone atom among state-logic operators
- * (`&`, `|`, `^`, `,`) or grouping parens. A `_` embedded in a longer token
- * (e.g. a modifier named `_private`) is not a misuse.
- */
-export function isMisusedFallbackKey(stateKey: string): boolean {
-  if (stateKey === '_' || !stateKey.includes('_')) return false;
-  return /(?:^|[\s&|^,(])_(?:[\s&|^,)]|$)/.test(stateKey);
 }
 
 /**

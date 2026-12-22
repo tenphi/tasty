@@ -23,6 +23,7 @@
  */
 
 import { Lru } from '../parser/lru';
+import { isMisusedFallbackKey } from '../parser/state-key';
 import type { StateParserContext } from '../states';
 import {
   createStateParserContext,
@@ -57,7 +58,6 @@ import {
   expandExclusiveOrs,
   expandOrConditions,
   extractCompoundStates,
-  isMisusedFallbackKey,
   isValueMapping,
   mergeEntriesByValue,
   parseStyleEntries,

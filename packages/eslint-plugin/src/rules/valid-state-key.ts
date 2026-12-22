@@ -3,7 +3,6 @@ import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
 import { getKeyName, getStringValue } from '../utils.js';
 import { parseStateKey } from '../parsers/state-key-parser.js';
-import type { StateKeyParserOptions } from '../parsers/state-key-parser.js';
 
 type MessageIds = 'invalidStateKey' | 'unknownAlias';
 
@@ -25,10 +24,6 @@ export default createRule<[], MessageIds>({
   create(context) {
     const ctx = new TastyContext(context);
 
-    const parserOpts: StateKeyParserOptions = {
-      knownAliases: ctx.config.states,
-    };
-
     function checkStateKey(
       key: string,
       keyNode: TSESTree.Node,
@@ -36,7 +31,7 @@ export default createRule<[], MessageIds>({
     ): void {
       if (key === '') return;
 
-      const result = parseStateKey(key, parserOpts);
+      const result = parseStateKey(key);
 
       // Report all parse/validation errors
       for (const error of result.errors) {

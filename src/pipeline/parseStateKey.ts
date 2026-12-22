@@ -1,24 +1,28 @@
 /**
  * State Key Parser
  *
- * Parses state notation strings (like 'hovered & !disabled', '@media(w < 768px)')
- * into ConditionNode trees for processing in the pipeline.
+ * Turns state notation strings (like 'hovered & !disabled', '@media(w < 768px)')
+ * into ConditionNode trees for processing in the pipeline. The notation itself
+ * is read by `src/parser/state-key.ts`, which the ESLint plugin shares.
  */
 
 import { Lru } from '../parser/lru';
-import type { StateParserContext } from '../states';
+import type { StateReader, StateToken } from '../parser/state-key';
 import {
+  MAX_XOR_OPERANDS,
   expandDimensionShorthands,
-  expandQueryUnits,
-  findTopLevelComma,
-  resolvePredefinedState,
-} from '../states';
+  readContainerArgument,
+  readParentArgument,
+  readStateExpression,
+  stateArgument,
+  stateType,
+  tokenizeStateKey,
+} from '../parser/state-key';
+import type { StateParserContext } from '../states';
+import { expandQueryUnits, resolvePredefinedState } from '../states';
 import { camelToKebab } from '../utils/case-converter';
 import { isDevEnv } from '../utils/is-dev-env';
-import {
-  skipSelectorLiteral,
-  transformSelectorContent,
-} from '../utils/selector-transform';
+import { transformSelectorContent } from '../utils/selector-transform';
 
 import type { ConditionNode, NumericBound } from './conditions';
 import { emitWarning } from './warnings';
@@ -42,17 +46,6 @@ import {
   or,
   trueCondition,
 } from './conditions';
-
-// ============================================================================
-// Constants
-// ============================================================================
-
-/**
- * Maximum XOR operands before emitting a performance warning.
- * A ^ B ^ C ^ D = 8 OR branches (2^(n-1)), so chains above 4
- * risk exponential blowup in downstream processing.
- */
-const MAX_XOR_CHAIN_LENGTH = 4;
 
 // ============================================================================
 // Types
@@ -100,411 +93,268 @@ function toGlobalScope(options: ParseStateKeyOptions): ParseStateKeyOptions {
 const INTERNAL_PSEUDO_PATTERN = /:-internal-[a-z0-9-]+/g;
 
 // ============================================================================
-// Tokenizer Patterns
+// Building Conditions
 // ============================================================================
 
-// Modifier and class names may be a single letter (`x`, `.x`), the same as a
-// value modifier's name (`x=1`) and the `data-x` attribute `mods={{ x: true }}`
-// renders.
+/** A key that is one modifier name, which needs no parsing. */
 const SIMPLE_MODIFIER_PATTERN = /^[a-z][a-z0-9-]*$/i;
-const FUNCTION_START_PATTERN =
-  /@(?:media|supports|root|parent|own)?\(|:(?:is|has|not|where)\(/iy;
-const SIMPLE_TOKEN_PATTERN =
-  /@media:[a-z]+|@[a-z][a-z0-9-]*|[a-z][a-z0-9-]*(?:\^=|\$=|\*=|=)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,&|!^()]+)|[a-z][a-z0-9-]*|:[-a-z][a-z0-9-]*(?:\([^)]+\))?|\.[a-z][a-z0-9-]*/iy;
-const OPERATOR_TOKENS = new Set(['&', '|', '!', '^', '(', ')']);
-
-// ============================================================================
-// Tokenizer
-// ============================================================================
-
-/**
- * Tokenize a state notation string. Text that is not state notation is
- * skipped, and reported in `problems`.
- */
-function tokenize(source: string, problems: string[]): string[] {
-  const tokens: string[] = [];
-
-  let unread = '';
-  let i = 0;
-  while (i < source.length) {
-    // Functions, attributes and quoted values consume their own commas.
-    const ch = source[i] === ',' ? '|' : source[i];
-
-    if (
-      ch === '&' ||
-      ch === '|' ||
-      ch === '!' ||
-      ch === '^' ||
-      ch === '(' ||
-      ch === ')'
-    ) {
-      tokens.push(ch);
-      i++;
-      continue;
-    }
-
-    FUNCTION_START_PATTERN.lastIndex = i;
-    const functionStart = FUNCTION_START_PATTERN.exec(source);
-    if (functionStart) {
-      const open = FUNCTION_START_PATTERN.lastIndex - 1;
-      const isMedia = ch === '@' && functionStart[0].length === 7;
-      const mediaClose = isMedia ? source.indexOf(')', open + 1) : -1;
-      const end = isMedia
-        ? mediaClose > open + 1
-          ? mediaClose + 1
-          : -1
-        : findBalancedEnd(source, open);
-      if (end !== -1) {
-        tokens.push(source.slice(i, end));
-        i = end;
-        continue;
-      }
-    }
-
-    if (ch === '[') {
-      const end = findBalancedEnd(source, i);
-      if (end > i + 2) {
-        tokens.push(source.slice(i, end));
-        i = end;
-        continue;
-      }
-    }
-
-    SIMPLE_TOKEN_PATTERN.lastIndex = i;
-    const simple = SIMPLE_TOKEN_PATTERN.exec(source);
-    if (simple) {
-      tokens.push(simple[0]);
-      i = SIMPLE_TOKEN_PATTERN.lastIndex;
-      continue;
-    }
-
-    if (!/\s/.test(ch)) unread += ch;
-    i++;
-  }
-
-  if (unread) problems.push(`cannot read "${excerpt(unread)}"`);
-
-  return tokens;
-}
 
 /** Quote at most `max` characters of `text` in a warning. */
 function excerpt(text: string, max = 60): string {
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
-/** Return the index after a function or attribute, ignoring quoted delimiters. */
-function findBalancedEnd(source: string, open: number): number {
-  const opening = source[open];
-  const closing = opening === '(' ? ')' : ']';
-  let depth = 1;
-  for (let i = open + 1; i < source.length; i++) {
-    if (source[i] === opening) {
-      if (++depth > 3) return -1;
-    } else if (source[i] === closing && --depth === 0) {
-      return i + 1;
-    } else {
-      i = skipSelectorLiteral(source, i);
-    }
-  }
-  return -1;
+/** Remove the quotes around a value: `size="large"` is `size=large`. */
+function unquote(value: string): string {
+  const quote = value[0];
+  return (quote === '"' || quote === "'") && value.endsWith(quote)
+    ? value.slice(1, -1)
+    : value;
 }
 
-// ============================================================================
-// Recursive Descent Parser
-// ============================================================================
+/** Expand `w` to `width`, and Tasty's units, in a media or container query. */
+function expandQuery(condition: string): string {
+  return expandQueryUnits(expandDimensionShorthands(condition));
+}
+
+interface DimensionBounds {
+  dimension?: string;
+  lowerBound?: NumericBound;
+  upperBound?: NumericBound;
+}
 
 /**
- * Parser state
+ * Read a query of a size: `width < 768px`, `768px > width` or
+ * `600px <= width < 1200px`. Any other query has no `dimension`.
  */
-class Parser {
-  private tokens: string[];
-  private pos = 0;
-  private options: ParseStateKeyOptions;
-  private problems: string[];
-
-  constructor(
-    tokens: string[],
-    options: ParseStateKeyOptions,
-    problems: string[],
-    private readonly scope: 'state' | 'parent' = 'state',
-  ) {
-    this.tokens = tokens;
-    this.options = options;
-    this.problems = problems;
+function parseDimensionCondition(condition: string): DimensionBounds {
+  const range = condition.match(
+    /^(.+?)\s*(<=?)\s*(width|height|inline-size|block-size)\s*(<=?)\s*(.+)$/,
+  );
+  if (range) {
+    const [, lower, lowerOperator, dimension, upperOperator, upper] = range;
+    return {
+      dimension,
+      lowerBound: createBound(lower, lowerOperator),
+      upperBound: createBound(upper, upperOperator),
+    };
   }
 
-  parse(): ConditionNode {
-    if (this.tokens.length === 0) {
-      return trueCondition();
-    }
-    const expr = this.parseExpression();
-    if (this.pos < this.tokens.length) {
-      this.problems.push(
-        `unexpected "${excerpt(this.tokens.slice(this.pos).join(' '))}"`,
+  const simple = condition.match(
+    /^(width|height|inline-size|block-size)\s*([<>]=?|=)\s*(.+)$/,
+  );
+  if (simple) {
+    const [, dimension, operator, value] = simple;
+    const bound = createBound(value, operator);
+    return {
+      dimension,
+      lowerBound: operator[0] === '<' ? undefined : bound,
+      upperBound: operator[0] === '>' ? undefined : bound,
+    };
+  }
+
+  const reversed = condition.match(
+    /^(.+?)\s*([<>]=?)\s*(width|height|inline-size|block-size)$/,
+  );
+  if (reversed) {
+    const [, value, operator, dimension] = reversed;
+    const bound = createBound(value, operator);
+    return operator[0] === '<'
+      ? { dimension, lowerBound: bound }
+      : { dimension, upperBound: bound };
+  }
+
+  return {};
+}
+
+function createBound(source: string, operator: string): NumericBound {
+  const value = source.trim();
+  return {
+    value,
+    valueNumeric: parseNumericValue(value),
+    inclusive: operator.endsWith('='),
+  };
+}
+
+/**
+ * Builds the condition of a state expression. Text it cannot read is skipped
+ * and described in `problems`.
+ */
+class ConditionReader implements StateReader<ConditionNode> {
+  constructor(
+    private readonly options: ParseStateKeyOptions,
+    private readonly problems: string[],
+    private readonly scope: 'state' | 'parent' = 'state',
+  ) {}
+
+  read(source: string): ConditionNode {
+    let unread = '';
+    const tokens = tokenizeStateKey(source, (char) => (unread += char));
+    if (unread) this.problems.push(`cannot read "${excerpt(unread)}"`);
+
+    return tokens.length > 0
+      ? readStateExpression(tokens, this)
+      : trueCondition();
+  }
+
+  readonly and = and;
+  readonly or = or;
+  readonly not = not;
+
+  xor(
+    left: ConditionNode,
+    right: ConditionNode,
+    operands: number,
+  ): ConditionNode {
+    if (operands > MAX_XOR_OPERANDS) {
+      emitWarning(
+        'XOR_CHAIN_TOO_LONG',
+        `XOR chain with ${operands} operands produces ${Math.pow(2, operands - 1)} OR branches. ` +
+          `Consider breaking into smaller expressions to avoid exponential growth.`,
       );
     }
-    return expr;
+
+    // XOR: (A & !B) | (!A & B)
+    return or(and(left, not(right)), and(not(left), right));
   }
 
-  private match(token: string): boolean {
-    if (this.tokens[this.pos] === token) {
-      this.pos++;
-      return true;
-    }
-    return false;
-  }
-
-  /**
-   * Parse expression with operator precedence:
-   * ! (NOT) > ^ (XOR) > | (OR) > & (AND)
-   */
-  private parseExpression(): ConditionNode {
-    return this.parseAnd();
-  }
-
-  private parseAnd(): ConditionNode {
-    let left = this.parseOr();
-
-    while (this.tokens[this.pos] === '&') {
-      this.pos++;
-      const right = this.parseOr();
-      left = and(left, right);
-    }
-
-    return left;
-  }
-
-  private parseOr(): ConditionNode {
-    let left = this.parseXor();
-
-    while (this.tokens[this.pos] === '|') {
-      this.pos++;
-      const right = this.parseXor();
-      left = or(left, right);
-    }
-
-    return left;
-  }
-
-  private parseXor(): ConditionNode {
-    let left = this.parseUnary();
-    let operandCount = 1;
-
-    while (this.tokens[this.pos] === '^') {
-      this.pos++;
-      const right = this.parseUnary();
-      operandCount++;
-
-      if (operandCount > MAX_XOR_CHAIN_LENGTH) {
-        emitWarning(
-          'XOR_CHAIN_TOO_LONG',
-          `XOR chain with ${operandCount} operands produces ${Math.pow(2, operandCount - 1)} OR branches. ` +
-            `Consider breaking into smaller expressions to avoid exponential growth.`,
-        );
-      }
-
-      // XOR: (A & !B) | (!A & B)
-      left = or(and(left, not(right)), and(not(left), right));
-    }
-
-    return left;
-  }
-
-  private parseUnary(): ConditionNode {
-    if (this.match('!')) {
-      const operand = this.parseUnary();
-      return not(operand);
-    }
-    return this.parsePrimary();
-  }
-
-  private parsePrimary(): ConditionNode {
-    // Handle parentheses
-    if (this.match('(')) {
-      const expr = this.parseExpression();
-      this.match(')'); // Consume closing paren (lenient if missing)
-      return expr;
-    }
-
-    // Handle state tokens
-    const token = this.tokens[this.pos];
-    if (token !== undefined && !OPERATOR_TOKENS.has(token)) {
-      this.pos++;
-      return this.parseStateToken(token);
-    }
-
-    // A missing operand (`a &`, `()`) reads as TRUE, leaving the rest intact.
+  /** A missing operand (`a &`, `()`) reads as TRUE, leaving the rest intact. */
+  missing(next?: StateToken): ConditionNode {
     this.problems.push(
-      token === undefined
-        ? 'missing a state at the end'
-        : `missing a state before "${token}"`,
+      next
+        ? `missing a state before "${next.value}"`
+        : 'missing a state at the end',
     );
     return trueCondition();
   }
 
-  /**
-   * Parse a state token into a ConditionNode
-   */
-  private parseStateToken(value: string): ConditionNode {
-    // @starting
-    if (value === '@starting') {
-      return createStartingCondition(false, value);
-    }
+  unclosed(): void {
+    // `(a` reads as `(a)`.
+  }
 
-    // @media:type (e.g., @media:print)
-    if (value.startsWith('@media:')) {
-      const mediaType = value.slice(7) as 'print' | 'screen' | 'all' | 'speech';
-      return createMediaTypeCondition(mediaType, false, value);
-    }
+  unexpected(rest: StateToken[]): void {
+    const text = rest.map((token) => token.value).join(' ');
+    this.problems.push(`unexpected "${excerpt(text)}"`);
+  }
 
-    // @media(...) - media query
-    if (value.startsWith('@media(')) {
-      return this.parseMediaQuery(value);
-    }
+  state({ value }: StateToken): ConditionNode {
+    switch (stateType(value)) {
+      case '@starting':
+        return createStartingCondition(false, value);
 
-    // @supports(...) - feature/selector support query
-    if (value.startsWith('@supports(')) {
-      return this.parseSupportsQuery(value);
-    }
-
-    // @root(...) - root state
-    if (value.startsWith('@root(')) {
-      return this.parseRootState(value);
-    }
-
-    // @parent(...) - parent element state
-    if (value.startsWith('@parent(')) {
-      return this.parseParentState(value);
-    }
-
-    // @own(...) - own state (sub-element)
-    if (value.startsWith('@own(')) {
-      return this.parseOwnState(value);
-    }
-
-    // @(...) - container query
-    if (value.startsWith('@(')) {
-      return this.parseContainerQuery(value);
-    }
-
-    // @name - predefined state
-    if (value.startsWith('@') && /^@[A-Za-z][A-Za-z0-9-]*$/.test(value)) {
-      return this.parsePredefinedState(value);
-    }
-
-    // Enhanced pseudo-classes: :is(), :has(), :not(), :where()
-    // Transform capitalized words to [data-element="..."] selectors,
-    // auto-complete trailing combinators with *, and
-    // normalize :not(X) → negated :is(X) for deduplication.
-    if (value.startsWith(':')) {
-      const enhancedMatch = /^:(is|has|not|where)\(/.exec(value);
-      if (enhancedMatch) {
-        const fn = enhancedMatch[1];
-        const prefix = enhancedMatch[0];
-        let content = transformSelectorContent(value.slice(prefix.length, -1));
-
-        // Auto-complete trailing combinator: :has(Icon >) → :has(... > *)
-        content = content.replace(/([>+~])\s*$/, '$1 *');
-
-        if (fn === 'not') {
-          return createPseudoCondition(`:is(${content})`, true, value);
-        }
-
-        return createPseudoCondition(`:${fn}(${content})`, false, value);
-      }
-
-      return createPseudoCondition(value, false, value);
-    }
-
-    // Class selector (e.g., .active)
-    if (value.startsWith('.')) {
-      return createPseudoCondition(value, false, value);
-    }
-
-    // Attribute selector (e.g., [disabled], [data-state="active"])
-    // Single, simple attribute selectors become structured modifiers so the
-    // pipeline can reason about their mutual exclusivity (same attribute,
-    // different value can never match at once). Complex forms (~=, |=, case
-    // flags, namespaces, multiple attrs, combinators) stay opaque pseudos.
-    if (value.startsWith('[')) {
-      const attrMatch =
-        /^\[\s*([a-zA-Z_][\w-]*)\s*(?:(=|\^=|\$=|\*=)\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]+)))?\s*\]$/.exec(
+      case '@media:':
+        return createMediaTypeCondition(
+          value.slice('@media:'.length) as
+            'print' | 'screen' | 'all' | 'speech',
+          false,
           value,
         );
-      if (attrMatch) {
-        const [, attribute, operator, dq, sq, bare] = attrMatch;
-        if (operator === undefined) {
-          // Boolean attribute: [data-disabled]
+
+      case '@media(':
+        return this.parseMediaQuery(value);
+      case '@supports(':
+        return this.parseSupportsQuery(value);
+      case '@root(':
+        return this.parseInnerCondition(value, createRootCondition);
+      case '@parent(':
+        return this.parseParentState(value);
+      case '@own(':
+        return this.parseInnerCondition(value, createOwnCondition);
+      case '@(':
+        return this.parseContainerQuery(value);
+      case '@alias':
+        return this.parsePredefinedState(value);
+      case ':':
+      case '.':
+        return this.parseSelector(value);
+      case '[':
+        return this.parseAttribute(value);
+      case 'key=':
+        return this.parseValueModifier(value);
+
+      default:
+        // Inside @parent(), a bare Group is shorthand for element=Group.
+        if (this.scope === 'parent' && /^[A-Z]/.test(value)) {
           return createModifierCondition(
-            attribute,
-            undefined,
+            'data-element',
+            value,
             '=',
             false,
             value,
           );
         }
-        const attrValue = dq ?? sq ?? bare;
-        return createModifierCondition(
-          attribute,
-          attrValue,
-          operator as '=' | '^=' | '$=' | '*=',
-          false,
-          value,
-        );
-      }
-      return createPseudoCondition(value, false, value);
-    }
 
-    // Value modifier (e.g., theme=danger, size=large)
-    if (value.includes('=')) {
-      return this.parseValueModifier(value);
+        // Boolean modifier (e.g., hovered, disabled)
+        return createBooleanModifier(value);
     }
+  }
 
-    // Inside @parent(), a bare Group is shorthand for element=Group.
-    if (this.scope === 'parent' && /^[A-Z]/.test(value)) {
-      return createModifierCondition('data-element', value, '=', false, value);
-    }
+  /**
+   * Parse a pseudo-class or a .class. In :is(), :has(), :not() and :where(),
+   * capitalized words become [data-element="..."] selectors, a trailing
+   * combinator gets a `*`, and :not(X) becomes a negated :is(X) for
+   * deduplication.
+   */
+  private parseSelector(raw: string): ConditionNode {
+    const fn = /^:(is|has|not|where)\(/.exec(raw)?.[1];
+    if (!fn) return createPseudoCondition(raw, false, raw);
 
-    // Boolean modifier (e.g., hovered, disabled)
-    return createBooleanModifier(value);
+    // Auto-complete trailing combinator: :has(Icon >) → :has(... > *)
+    const content = transformSelectorContent(stateArgument(raw)).replace(
+      /([>+~])\s*$/,
+      '$1 *',
+    );
+
+    return fn === 'not'
+      ? createPseudoCondition(`:is(${content})`, true, raw)
+      : createPseudoCondition(`:${fn}(${content})`, false, raw);
+  }
+
+  /**
+   * Parse an attribute selector (e.g., [disabled], [data-state="active"]).
+   *
+   * Single, simple attribute selectors become structured modifiers so the
+   * pipeline can reason about their mutual exclusivity (same attribute,
+   * different value can never match at once). Complex forms (~=, |=, case
+   * flags, namespaces, multiple attrs, combinators) stay opaque pseudos.
+   */
+  private parseAttribute(raw: string): ConditionNode {
+    const match =
+      /^\[\s*([a-zA-Z_][\w-]*)\s*(?:(=|\^=|\$=|\*=)\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]+)))?\s*\]$/.exec(
+        raw,
+      );
+    if (!match) return createPseudoCondition(raw, false, raw);
+
+    const [, attribute, operator, dq, sq, bare] = match;
+    // Without an operator it is a boolean attribute: [data-disabled]
+    return createModifierCondition(
+      attribute,
+      operator === undefined ? undefined : (dq ?? sq ?? bare),
+      (operator ?? '=') as '=' | '^=' | '$=' | '*=',
+      false,
+      raw,
+    );
   }
 
   /**
    * Parse @media(...) query
    */
   private parseMediaQuery(raw: string): ConditionNode {
-    const content = raw.slice(7, -1); // Remove '@media(' and ')'
+    const content = stateArgument(raw);
     if (!content.trim()) {
+      this.problems.push(`empty "${raw}"`);
       return trueCondition();
     }
 
-    // Expand shorthands and units
-    let condition = expandDimensionShorthands(content);
-    condition = expandQueryUnits(condition);
+    const condition = expandQuery(content);
 
-    // Check for feature queries (contains ':' but not dimension comparison)
-    if (
-      condition.includes(':') &&
-      !condition.includes('<') &&
-      !condition.includes('>') &&
-      !condition.includes('=')
-    ) {
-      // Feature query: @media(prefers-contrast: high)
-      const colonIdx = condition.indexOf(':');
-      const feature = condition.slice(0, colonIdx).trim();
-      const featureValue = condition.slice(colonIdx + 1).trim();
-      return createMediaFeatureCondition(feature, featureValue, false, raw);
-    }
-
-    // Boolean feature query: @media(prefers-reduced-motion)
-    if (
-      !condition.includes('<') &&
-      !condition.includes('>') &&
-      !condition.includes('=')
-    ) {
+    if (!/[<>=]/.test(condition)) {
+      // A feature with a value, @media(prefers-contrast: high), or without one,
+      // @media(prefers-reduced-motion)
+      const colon = condition.indexOf(':');
       return createMediaFeatureCondition(
-        condition.trim(),
-        undefined,
+        (colon === -1 ? condition : condition.slice(0, colon)).trim(),
+        colon === -1 ? undefined : condition.slice(colon + 1).trim(),
         false,
         raw,
       );
@@ -512,7 +362,7 @@ class Parser {
 
     // Dimension query - parse bounds
     const { dimension, lowerBound, upperBound } =
-      this.parseDimensionCondition(condition);
+      parseDimensionCondition(condition);
 
     if (!dimension) {
       // Range over another feature: @media(resolution >= 2x),
@@ -534,134 +384,14 @@ class Parser {
     );
   }
 
-  /**
-   * Parse dimension condition string (e.g., "width < 768px", "600px <= width < 1200px")
-   */
-  private parseDimensionCondition(condition: string): {
-    dimension?: string;
-    lowerBound?: NumericBound;
-    upperBound?: NumericBound;
-  } {
-    // Range syntax: "600px <= width < 1200px"
-    const rangeMatch = condition.match(
-      /^(.+?)\s*(<=|<)\s*(width|height|inline-size|block-size)\s*(<=|<)\s*(.+)$/,
-    );
-    if (rangeMatch) {
-      const [, lowerValue, lowerOp, dimension, upperOp, upperValue] =
-        rangeMatch;
-      const lower = lowerValue.trim();
-      const upper = upperValue.trim();
-      return {
-        dimension,
-        lowerBound: {
-          value: lower,
-          valueNumeric: parseNumericValue(lower),
-          inclusive: lowerOp === '<=',
-        },
-        upperBound: {
-          value: upper,
-          valueNumeric: parseNumericValue(upper),
-          inclusive: upperOp === '<=',
-        },
-      };
-    }
-
-    // Simple comparison: "width < 768px"
-    const simpleMatch = condition.match(
-      /^(width|height|inline-size|block-size)\s*(<=|>=|<|>|=)\s*(.+)$/,
-    );
-    if (simpleMatch) {
-      const [, dimension, operator, value] = simpleMatch;
-      const trimmedValue = value.trim();
-      const numeric = parseNumericValue(trimmedValue);
-
-      if (operator === '<' || operator === '<=') {
-        return {
-          dimension,
-          upperBound: {
-            value: trimmedValue,
-            valueNumeric: numeric,
-            inclusive: operator === '<=',
-          },
-        };
-      } else if (operator === '>' || operator === '>=') {
-        return {
-          dimension,
-          lowerBound: {
-            value: trimmedValue,
-            valueNumeric: numeric,
-            inclusive: operator === '>=',
-          },
-        };
-      } else if (operator === '=') {
-        // Exact match: both bounds are the same and inclusive
-        return {
-          dimension,
-          lowerBound: {
-            value: trimmedValue,
-            valueNumeric: numeric,
-            inclusive: true,
-          },
-          upperBound: {
-            value: trimmedValue,
-            valueNumeric: numeric,
-            inclusive: true,
-          },
-        };
-      }
-    }
-
-    // Reversed: "768px > width"
-    const reversedMatch = condition.match(
-      /^(.+?)\s*(<=|>=|<|>|=)\s*(width|height|inline-size|block-size)$/,
-    );
-    if (reversedMatch) {
-      const [, value, operator, dimension] = reversedMatch;
-      const trimmedValue = value.trim();
-      const numeric = parseNumericValue(trimmedValue);
-
-      // Reverse the operator
-      if (operator === '<' || operator === '<=') {
-        return {
-          dimension,
-          lowerBound: {
-            value: trimmedValue,
-            valueNumeric: numeric,
-            inclusive: operator === '<=',
-          },
-        };
-      } else if (operator === '>' || operator === '>=') {
-        return {
-          dimension,
-          upperBound: {
-            value: trimmedValue,
-            valueNumeric: numeric,
-            inclusive: operator === '>=',
-          },
-        };
-      }
-    }
-
-    return {};
-  }
-
-  /**
-   * Parse @root(...) state
-   */
+  /** Parse the states inside @root(...) or @own(...) */
   private parseInnerCondition(
     raw: string,
-    prefixLen: number,
-    wrap: (inner: ConditionNode) => ConditionNode,
+    create: typeof createRootCondition | typeof createOwnCondition,
   ): ConditionNode {
-    const content = raw.slice(prefixLen, -1);
+    const content = stateArgument(raw);
     if (!content.trim()) return trueCondition();
-    return wrap(parseStateKey(content, this.options));
-  }
-
-  private parseRootState(raw: string): ConditionNode {
-    return this.parseInnerCondition(raw, 6, (inner) =>
-      createRootCondition(inner, false, raw),
-    );
+    return create(parseStateKey(content, this.options), false, raw);
   }
 
   /**
@@ -674,32 +404,13 @@ class Parser {
    *   @parent(.my-class)    → :where(.my-class *)
    */
   private parseParentState(raw: string): ConditionNode {
-    const content = raw.slice(8, -1);
-    let condition = content.trim();
-    if (!condition) {
-      return trueCondition();
-    }
-
-    let direct = false;
-
-    const lastCommaIdx = condition.lastIndexOf(',');
-    if (lastCommaIdx !== -1) {
-      const afterComma = condition.slice(lastCommaIdx + 1).trim();
-      if (afterComma === '>') {
-        direct = true;
-        condition = condition.slice(0, lastCommaIdx).trim();
-      }
-    }
+    const { condition, direct } = readParentArgument(stateArgument(raw));
+    if (!condition) return trueCondition();
 
     // Cache the enclosing key only. The same text outside @parent() can
     // describe a boolean modifier instead of an element.
-    const innerCondition = new Parser(
-      tokenize(condition, this.problems),
-      this.options,
-      this.problems,
-      'parent',
-    ).parse();
-    return createParentCondition(innerCondition, direct, false, raw);
+    const inner = new ConditionReader(this.options, this.problems, 'parent');
+    return createParentCondition(inner.read(condition), direct, false, raw);
   }
 
   /**
@@ -710,7 +421,7 @@ class Parser {
    *   @supports($, :has(*))        → @supports selector(:has(*))
    */
   private parseSupportsQuery(raw: string): ConditionNode {
-    const content = raw.slice(10, -1); // Remove '@supports(' and ')'
+    const content = stateArgument(raw);
     if (!content.trim()) {
       return trueCondition();
     }
@@ -725,82 +436,45 @@ class Parser {
     return createSupportsCondition('feature', content, false, raw);
   }
 
-  private parseOwnState(raw: string): ConditionNode {
-    return this.parseInnerCondition(raw, 5, (inner) =>
-      createOwnCondition(inner, false, raw),
-    );
-  }
-
   /**
    * Parse @(...) container query
    */
   private parseContainerQuery(raw: string): ConditionNode {
-    const content = raw.slice(2, -1); // Remove '@(' and ')'
+    const content = stateArgument(raw);
     if (!content.trim()) {
       return trueCondition();
     }
 
-    // Check for named container: @(layout, w < 600px)
-    // Use parentheses-aware comma search so inner commas (e.g., scroll-state(a, b)) are skipped
-    const commaIdx = findTopLevelComma(content);
-    let containerName: string | undefined;
-    let condition: string;
+    const {
+      name: containerName,
+      condition,
+      query,
+    } = readContainerArgument(content);
 
-    if (commaIdx !== -1) {
-      containerName = content.slice(0, commaIdx).trim();
-      condition = content.slice(commaIdx + 1).trim();
-    } else {
-      condition = content.trim();
-    }
-
-    // Check for style query shorthand: @($variant=primary)
-    if (condition.startsWith('$')) {
-      const styleQuery = condition.slice(1); // Remove '$'
-      const eqIdx = styleQuery.indexOf('=');
-
-      if (eqIdx === -1) {
-        // Existence check: @($variant)
-        return createContainerStyleCondition(
-          styleQuery,
-          undefined,
-          containerName,
-          false,
-          raw,
-        );
-      }
-
-      const property = styleQuery.slice(0, eqIdx).trim();
-      let propertyValue = styleQuery.slice(eqIdx + 1).trim();
-
-      // Remove quotes if present
-      if (
-        (propertyValue.startsWith('"') && propertyValue.endsWith('"')) ||
-        (propertyValue.startsWith("'") && propertyValue.endsWith("'"))
-      ) {
-        propertyValue = propertyValue.slice(1, -1);
-      }
-
+    // Style query shorthand: @($variant=primary)
+    if (query === 'style') {
+      const [property, ...value] = condition.slice(1).split('=');
       return createContainerStyleCondition(
-        property,
-        propertyValue,
+        // Without a value, it checks that the property exists: @($variant)
+        value.length > 0 ? property.trim() : property,
+        value.length > 0 ? unquote(value.join('=').trim()) : undefined,
         containerName,
         false,
         raw,
       );
     }
 
-    // Check for function-like syntax: scroll-state(...), style(...), etc.
+    // Function-like syntax: scroll-state(...), style(...), etc.
     // Passes the condition through to CSS verbatim.
-    if (/^[a-zA-Z][\w-]*\s*\(/.test(condition)) {
+    if (query === 'function') {
       return createContainerRawCondition(condition, containerName, false, raw);
     }
 
     // Dimension query
-    let expandedCondition = expandDimensionShorthands(condition);
-    expandedCondition = expandQueryUnits(expandedCondition);
+    const expandedCondition = expandQuery(condition);
 
     const { dimension, lowerBound, upperBound } =
-      this.parseDimensionCondition(expandedCondition);
+      parseDimensionCondition(expandedCondition);
 
     if (!dimension) {
       // Another size feature: @(aspect-ratio > 1), @(orientation: portrait).
@@ -836,13 +510,7 @@ class Parser {
     const resolved = resolvePredefinedState(raw, ctx);
     if (!resolved) {
       // Undefined predefined state - treat as modifier
-      return createModifierCondition(
-        `data-${camelToKebab(raw.slice(1))}`,
-        undefined,
-        '=',
-        false,
-        raw,
-      );
+      return createBooleanModifier(raw, raw.slice(1));
     }
 
     // An alias may reference other aliases. A local alias resolves against
@@ -879,31 +547,13 @@ class Parser {
    */
   private parseValueModifier(raw: string): ConditionNode {
     // Match operators: =, ^=, $=, *=
-    const opMatch = raw.match(/^([a-z][a-z0-9-]*)(\^=|\$=|\*=|=)(.+)$/i);
-    if (!opMatch) {
-      return createModifierCondition(
-        `data-${camelToKebab(raw)}`,
-        undefined,
-        '=',
-        false,
-        raw,
-      );
-    }
+    const match = raw.match(/^([a-z][a-z0-9-]*)(\^=|\$=|\*=|=)(.+)$/i);
+    if (!match) return createBooleanModifier(raw);
 
-    const [, key, operator, value] = opMatch;
-    let cleanValue = value;
-
-    // Remove quotes if present
-    if (
-      (cleanValue.startsWith('"') && cleanValue.endsWith('"')) ||
-      (cleanValue.startsWith("'") && cleanValue.endsWith("'"))
-    ) {
-      cleanValue = cleanValue.slice(1, -1);
-    }
-
+    const [, key, operator, value] = match;
     return createModifierCondition(
       `data-${camelToKebab(key)}`,
-      cleanValue,
+      unquote(value),
       operator as '=' | '^=' | '$=' | '*=',
       false,
       raw,
@@ -926,9 +576,9 @@ function parseNumericValue(value: string): number | null {
   return null;
 }
 
-function createBooleanModifier(raw: string): ConditionNode {
+function createBooleanModifier(raw: string, name = raw): ConditionNode {
   return createModifierCondition(
-    `data-${camelToKebab(raw)}`,
+    `data-${camelToKebab(name)}`,
     undefined,
     '=',
     false,
@@ -996,7 +646,7 @@ export function parseStateKey(
   const problems: string[] = [];
   const result = SIMPLE_MODIFIER_PATTERN.test(trimmed)
     ? createBooleanModifier(trimmed)
-    : new Parser(tokenize(trimmed, problems), options, problems).parse();
+    : new ConditionReader(options, problems).read(trimmed);
 
   // Reported once per key: later lookups hit the cache above.
   if (problems.length > 0) {

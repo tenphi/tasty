@@ -7,8 +7,8 @@ import { replaceStringValue } from '../fix-utils.js';
 import { parseValue } from '../parsers/index.js';
 import type { ValueToken } from '../parsers/index.js';
 import { splitTopLevelCommas } from '../parsers/utils.js';
-import { COLOR_FUNCS } from '../parsers/value-parser.js';
 import { stringStyleValueListeners } from '../style-values.js';
+import { COLOR_FUNCS, RE_COLOR_LAYER } from '../tasty-source.js';
 
 type MessageIds =
   | 'twoColorFill'
@@ -31,16 +31,8 @@ const COMPOUND_COLOR_TASTY_VERSION = '3.16.0';
 
 const FILL_PROPERTIES = new Set(['fill', 'backgroundColor']);
 
-/** Color functions Tasty recognizes beyond the ones the parser classifies. */
-const EXTRA_COLOR_FUNCS = new Set([
-  'light-dark',
-  'contrast-color',
-  'okhsl',
-  'okhst',
-]);
-
-/** A color token, optionally faded: one operand of a compound color. */
-const RE_LAYER_OPERAND = /^#[a-z0-9-]+(?:\.(?:\$[a-z_][a-z0-9-_]*|[0-9]+))?$/i;
+/** The color functions Tasty's plugins add. */
+const PLUGIN_COLOR_FUNCS = new Set(['okhsl', 'okhst']);
 
 /** The weight `#name.$prop` compiles to: `($prop * 100%)`. */
 const RE_PROP_WEIGHT = /^\(\s*(\$[a-z_][a-z0-9-_]*)\s*\*\s*100%\s*\)$/i;
@@ -56,7 +48,7 @@ function isColor(token: ValueToken): boolean {
       return token.name.endsWith('-color');
     case 'css-function': {
       const name = token.name.toLowerCase();
-      return COLOR_FUNCS.has(name) || EXTRA_COLOR_FUNCS.has(name);
+      return COLOR_FUNCS.has(name) || PLUGIN_COLOR_FUNCS.has(name);
     }
     case 'group-expr':
       // A fallback chain such as `(#accent, #purple)`.
@@ -76,7 +68,7 @@ function isClear(token: ValueToken): boolean {
 
 /** Whether a color can be the base of a compound: a token, or a compound. */
 function isCompoundBase(color: string): boolean {
-  return color.split('+').every((operand) => RE_LAYER_OPERAND.test(operand));
+  return color.split('+').every((operand) => RE_COLOR_LAYER.test(operand));
 }
 
 /**

@@ -1,10 +1,21 @@
-import { scanTokens, checkBracketBalance } from './utils.js';
+/**
+ * Checks style values. Tasty's own code splits them into tokens and says what a
+ * name, a number or a color function looks like. This file decides which tokens
+ * are known, and what to report for the others.
+ */
+
 import {
-  BUILT_IN_UNITS,
-  CSS_UNITS,
-  NAMED_CSS_COLORS,
-  SYSTEM_COLORS,
-} from '../constants.js';
+  COLOR_FUNCS,
+  RE_NAME,
+  RE_NUMBER,
+  RE_RAW_UNIT,
+  RE_UNIT_NUM,
+  isColorKeyword,
+  readNameToken,
+} from '../tasty-source.js';
+import { BUILT_IN_UNITS, CSS_UNITS } from '../constants.js';
+import { validateColorTokenSyntax } from '../utils.js';
+import { scanTokens, checkBracketBalance } from './utils.js';
 
 // ============================================================================
 // Types
@@ -37,8 +48,7 @@ export type ValueToken =
 
 export interface ValueError {
   message: string;
-  offset: number;
-  length: number;
+  /** The token the error is about. */
   raw?: string;
 }
 
@@ -66,30 +76,10 @@ export interface ValueParserOptions {
 // Constants
 // ============================================================================
 
-const RE_UNIT_NUM = /^[+-]?(?:\d*\.\d+|\d+)([a-z][a-z0-9]*)$/;
-const RE_NUMBER = /^[+-]?(?:\d*\.\d+|\d+)$/;
-const RE_CSS_UNIT_NUM = /^[+-]?(?:\d*\.\d+|\d+)([a-z%]+)$/;
 /** An unspaced `<ratio>`, such as `16/10`. */
 const RE_RATIO = /^(?:\d*\.\d+|\d+)\/(?:\d*\.\d+|\d+)$/;
 
-/** Functions the parser classifies as colors. */
-export const COLOR_FUNCS = new Set([
-  'rgb',
-  'rgba',
-  'hsl',
-  'hsla',
-  'hwb',
-  'lab',
-  'lch',
-  'oklab',
-  'oklch',
-  'color',
-  'device-cmyk',
-  'gray',
-  'color-mix',
-  'color-contrast',
-]);
-
+/** CSS functions other than color functions. */
 const CSS_FUNCS = new Set([
   'calc',
   'calc-size',
@@ -405,15 +395,21 @@ function toSet(input?: Set<string> | string[]): Set<string> {
   return input instanceof Set ? input : new Set(input);
 }
 
-function classifyToken(
+/** Report a token that cannot be read. */
+function invalid(
   raw: string,
-  offset: number,
+  message: string,
+  errors: ValueError[],
+): ValueToken {
+  errors.push({ message, raw });
+  return { type: 'unknown', raw };
+}
+
+function classifyToken(
+  token: string,
   errors: ValueError[],
   opts: ValueParserOptions,
 ): ValueToken {
-  const token = raw.trim();
-  if (!token) return { type: 'keyword', value: '' };
-
   // Quoted strings
   if (
     (token.startsWith('"') && token.endsWith('"')) ||
@@ -427,74 +423,44 @@ function classifyToken(
     return { type: 'important', raw: token };
   }
 
-  // Double prefix: $$name(...) is a Tasty `@function` call; bare $$name is the
-  // custom-property reference `transition` uses. The call form must be checked
-  // first, or the bare-name regex rejects `$$negative(10px)` outright.
+  // `$$name(…)` calls a Tasty `@function`. The bare `$$name` and `##name` are
+  // the property references that `transition` uses.
   if (token.startsWith('$$') || token.startsWith('##')) {
-    const call = classifyTastyFunctionCall(token, offset, errors);
-    if (call) return call;
-  }
-
-  // Double prefix: $$name (custom property reference for transitions)
-  if (token.startsWith('$$')) {
-    const name = token.slice(2);
-    if (/^[a-z_][a-z0-9-_]*$/i.test(name)) {
-      return { type: 'custom-prop-ref', name, raw: token };
+    const nameToken = readNameToken(token);
+    if (nameToken) {
+      const { name, args } = nameToken;
+      if (args !== undefined) {
+        return { type: 'tasty-function', name, args, raw: token };
+      }
+      return {
+        type: token[0] === '#' ? 'color-ref' : 'custom-prop-ref',
+        name,
+        raw: token,
+      };
     }
-    errors.push({
-      message: `Invalid custom property reference '${token}'.`,
-      offset,
-      length: token.length,
-      raw: token,
-    });
-    return { type: 'unknown', raw: token };
-  }
 
-  // Double prefix: ##name (color reference for transitions)
-  if (token.startsWith('##')) {
-    const name = token.slice(2);
-    if (/^[a-z_][a-z0-9-_]*$/i.test(name)) {
-      return { type: 'color-ref', name, raw: token };
-    }
-    errors.push({
-      message: `Invalid color reference '${token}'.`,
-      offset,
-      length: token.length,
-      raw: token,
-    });
-    return { type: 'unknown', raw: token };
+    const what =
+      token.indexOf('(') > 2 && token.endsWith(')')
+        ? 'function name in'
+        : token[0] === '#'
+          ? 'color reference'
+          : 'custom property reference';
+    return invalid(token, `Invalid ${what} '${token}'.`, errors);
   }
 
   // Custom property: $name
   if (token.startsWith('$')) {
     const name = token.slice(1);
-    if (/^[a-z_][a-z0-9-_]*$/i.test(name)) {
-      return { type: 'custom-prop', name, raw: token };
-    }
-    errors.push({
-      message: `Invalid custom property syntax '${token}'.`,
-      offset,
-      length: token.length,
-      raw: token,
-    });
-    return { type: 'unknown', raw: token };
+    return RE_NAME.test(name)
+      ? { type: 'custom-prop', name, raw: token }
+      : invalid(token, `Invalid custom property syntax '${token}'.`, errors);
   }
 
-  // Color token: #name, #name.N, #name.$prop, or bare # (error)
+  // Color token: #name, #name.N, #name.$prop, or a compound of them
   if (token.startsWith('#')) {
-    if (token.length === 1) {
-      errors.push({
-        message: 'Empty color token name.',
-        offset,
-        length: 1,
-        raw: token,
-      });
-      return { type: 'unknown', raw: token };
-    }
-    if (token.includes('+')) {
-      return classifyCompoundColor(token, offset, errors);
-    }
-    return classifyColorToken(token, offset, errors);
+    return token.includes('+')
+      ? classifyCompoundColor(token, errors)
+      : classifyColorToken(token, errors);
   }
 
   // Parenthesized expression: (expr) — fallback, auto-calc, etc.
@@ -505,69 +471,51 @@ function classifyToken(
   // Function call: name(...)
   const openIdx = token.indexOf('(');
   if (openIdx > 0 && token.endsWith(')')) {
-    const fname = token.slice(0, openIdx);
-    const args = token.slice(openIdx + 1, -1);
-
-    if (opts.skipFuncValidation) {
-      return { type: 'css-function', name: fname, args, raw: token };
-    }
-
-    const knownFuncs = toSet(opts.knownFuncs);
+    const name = token.slice(0, openIdx);
 
     if (
-      COLOR_FUNCS.has(fname) ||
-      CSS_FUNCS.has(fname) ||
-      knownFuncs.has(fname)
+      !opts.skipFuncValidation &&
+      !COLOR_FUNCS.has(name) &&
+      !CSS_FUNCS.has(name) &&
+      !toSet(opts.knownFuncs).has(name)
     ) {
-      return { type: 'css-function', name: fname, args, raw: token };
+      errors.push({ message: `Unknown function '${name}()'.`, raw: token });
     }
 
-    // Unknown function — still return as css-function but flag it
-    errors.push({
-      message: `Unknown function '${fname}()'.`,
-      offset,
-      length: token.length,
+    return {
+      type: 'css-function',
+      name,
+      args: token.slice(openIdx + 1, -1),
       raw: token,
-    });
-    return { type: 'css-function', name: fname, args, raw: token };
+    };
   }
 
-  // Unit number: 2x, 1.5r, 10px, 50%, 1fr
-  const unitMatch = token.match(RE_UNIT_NUM);
-  if (unitMatch) {
-    const unit = unitMatch[1];
-    const numVal = parseFloat(token.slice(0, -unit.length));
+  // Unit number: 2x, 1.5r, 10px, 1fr
+  const unit = token.match(RE_UNIT_NUM)?.[1];
+  if (unit) {
+    const value = parseFloat(token);
 
-    if (opts.skipUnitValidation) {
-      return { type: 'custom-unit', value: numVal, unit, raw: token };
+    if (
+      opts.skipUnitValidation ||
+      BUILT_IN_UNITS.has(unit) ||
+      toSet(opts.knownUnits).has(unit)
+    ) {
+      return { type: 'custom-unit', value, unit, raw: token };
     }
-
-    const knownUnits = toSet(opts.knownUnits);
-
-    if (BUILT_IN_UNITS.has(unit) || knownUnits.has(unit)) {
-      return { type: 'custom-unit', value: numVal, unit, raw: token };
-    }
-    if (CSS_UNITS.has(unit)) {
-      return { type: 'css-unit', value: numVal, unit, raw: token };
-    }
-
-    errors.push({
-      message: `Unknown unit '${unit}' in '${token}'.`,
-      offset,
-      length: token.length,
-      raw: token,
-    });
-    return { type: 'unknown', raw: token };
+    return CSS_UNITS.has(unit)
+      ? { type: 'css-unit', value, unit, raw: token }
+      : invalid(token, `Unknown unit '${unit}' in '${token}'.`, errors);
   }
 
-  // CSS unit with % (RE_UNIT_NUM doesn't match % since it expects alpha)
-  const cssUnitMatch = token.match(RE_CSS_UNIT_NUM);
-  if (cssUnitMatch) {
-    const unit = cssUnitMatch[1];
-    const numVal = parseFloat(token.slice(0, -unit.length));
-    if (CSS_UNITS.has(unit)) {
-      return { type: 'css-unit', value: numVal, unit, raw: token };
-    }
+  // The unit that is not a word: 50%
+  const rawUnit = token.match(RE_RAW_UNIT);
+  if (rawUnit && CSS_UNITS.has(rawUnit[2])) {
+    return {
+      type: 'css-unit',
+      value: parseFloat(rawUnit[1]),
+      unit: rawUnit[2],
+      raw: token,
+    };
   }
 
   // Plain number
@@ -580,147 +528,37 @@ function classifyToken(
     return { type: 'ratio', raw: token };
   }
 
-  // Tasty merge directive (@inherit)
-  if (token === '@inherit') {
-    return { type: 'keyword', value: token };
-  }
-
-  // Known keyword
-  if (VALUE_KEYWORDS.has(token) || VALUE_KEYWORDS.has(token.toLowerCase())) {
+  // Known keyword, or the Tasty merge directive
+  if (
+    token === '@inherit' ||
+    VALUE_KEYWORDS.has(token) ||
+    VALUE_KEYWORDS.has(token.toLowerCase())
+  ) {
     return { type: 'keyword', value: token };
   }
 
   // Color keyword: no token syntax, so the keyword itself is the color.
-  // Matched case-insensitively, as CSS and Tasty match them.
-  const lower = token.toLowerCase();
-  if (NAMED_CSS_COLORS.has(lower) || SYSTEM_COLORS.has(lower)) {
+  if (isColorKeyword(token)) {
     return { type: 'color-keyword', raw: token };
-  }
-
-  // CSS custom property function var(--name)
-  if (token.startsWith('var(') && token.endsWith(')')) {
-    return {
-      type: 'css-function',
-      name: 'var',
-      args: token.slice(4, -1),
-      raw: token,
-    };
   }
 
   // Unknown token
   return { type: 'unknown', raw: token };
 }
 
-/**
- * Classify a `$$name(...)` / `##name(...)` Tasty `@function` call.
- *
- * Returns `null` when the token is not a call, so the caller falls through to the
- * bare `$$name` / `##name` reference handling that `transition` relies on.
- */
-function classifyTastyFunctionCall(
-  token: string,
-  offset: number,
-  errors: ValueError[],
-): ValueToken | null {
-  const openIdx = token.indexOf('(');
+function classifyColorToken(token: string, errors: ValueError[]): ValueToken {
+  const error = validateColorTokenSyntax(token);
+  if (error) return invalid(token, `${error}.`, errors);
 
-  if (openIdx <= 2 || !token.endsWith(')')) return null;
-
-  const name = token.slice(2, openIdx);
-  const args = token.slice(openIdx + 1, -1);
-
-  if (!/^[a-z_][a-z0-9-_]*$/i.test(name)) {
-    errors.push({
-      message: `Invalid function name in '${token}'.`,
-      offset,
-      length: token.length,
-      raw: token,
-    });
-    return { type: 'unknown', raw: token };
-  }
-
-  return { type: 'tasty-function', name, args, raw: token };
-}
-
-function classifyColorToken(
-  token: string,
-  offset: number,
-  errors: ValueError[],
-): ValueToken {
-  const raw = token;
-
-  // Strip leading #
-  const name = token.slice(1);
-
-  if (name.length === 0) {
-    errors.push({
-      message: 'Empty color token name.',
-      offset,
-      length: token.length,
-      raw,
-    });
-    return { type: 'unknown', raw };
-  }
-
-  // Check for opacity suffix
-  const dotIndex = name.indexOf('.');
-  if (dotIndex !== -1) {
-    const tokenName = name.slice(0, dotIndex);
-    const opacitySuffix = name.slice(dotIndex + 1);
-
-    if (tokenName.length === 0) {
-      errors.push({
-        message: 'Empty color token name before opacity.',
-        offset,
-        length: token.length,
-        raw,
-      });
-      return { type: 'unknown', raw };
-    }
-
-    // Dynamic opacity from CSS custom property
-    if (opacitySuffix.startsWith('$')) {
-      return {
+  const dot = token.indexOf('.');
+  return dot === -1
+    ? { type: 'color-token', name: token.slice(1), raw: token }
+    : {
         type: 'color-token',
-        name: tokenName,
-        opacity: opacitySuffix,
-        raw,
+        name: token.slice(1, dot),
+        opacity: token.slice(dot + 1),
+        raw: token,
       };
-    }
-
-    if (opacitySuffix.length === 0) {
-      errors.push({
-        message: 'Trailing dot with no opacity value.',
-        offset,
-        length: token.length,
-        raw,
-      });
-      return { type: 'unknown', raw };
-    }
-
-    // Tasty reads the digits as a decimal fraction (`.5` and `.50` are 50%,
-    // `.150` is 15%), so any digit string is in range.
-    if (!/^\d+$/.test(opacitySuffix)) {
-      errors.push({
-        message: /^-\d+$/.test(opacitySuffix)
-          ? 'Opacity cannot be negative.'
-          : `Invalid opacity value '${opacitySuffix}'.`,
-        offset,
-        length: token.length,
-        raw,
-      });
-      return { type: 'unknown', raw };
-    }
-
-    return {
-      type: 'color-token',
-      name: tokenName,
-      opacity: opacitySuffix,
-      raw,
-    };
-  }
-
-  return { type: 'color-token', name, raw };
 }
 
 /** One layer of a compound color: a `#name`, before any opacity suffix. */
@@ -734,30 +572,22 @@ const RE_COMPOUND_LAYER = /^#[a-z0-9-]+(?:\.|$)/i;
  */
 function classifyCompoundColor(
   token: string,
-  offset: number,
   errors: ValueError[],
 ): ValueToken {
-  const raw = token;
-  let layerOffset = offset;
-
   for (const layer of token.split('+')) {
     if (!RE_COMPOUND_LAYER.test(layer)) {
-      errors.push({
-        message: `'${raw}' is not a compound color: every part joined by '+' must be a color token, such as '#surface+#dark.04'.`,
-        offset,
-        length: raw.length,
-        raw,
-      });
-      return { type: 'unknown', raw };
+      return invalid(
+        token,
+        `'${token}' is not a compound color: every part joined by '+' must be a color token, such as '#surface+#dark.04'.`,
+        errors,
+      );
     }
-
-    if (classifyColorToken(layer, layerOffset, errors).type !== 'color-token') {
-      return { type: 'unknown', raw };
+    if (classifyColorToken(layer, errors).type !== 'color-token') {
+      return { type: 'unknown', raw: token };
     }
-    layerOffset += layer.length + 1;
   }
 
-  return { type: 'color-token', name: token.slice(1), raw };
+  return { type: 'color-token', name: token.slice(1), raw: token };
 }
 
 // ============================================================================
@@ -777,15 +607,9 @@ export function parseValue(
   // Check bracket balance first
   const bracketError = checkBracketBalance(src);
   if (bracketError) {
-    errors.push({
-      message: bracketError.message,
-      offset: bracketError.position,
-      length: 1,
-    });
+    errors.push({ message: bracketError });
     return { groups: [], errors };
   }
-
-  const scanned = scanTokens(src);
 
   const groups: ValueGroup[] = [];
   let currentParts: ValuePart[] = [];
@@ -808,18 +632,11 @@ export function parseValue(
     currentParts = [];
   };
 
-  for (const scanned_token of scanned) {
-    if (scanned_token.value) {
-      const classified = classifyToken(
-        scanned_token.value,
-        scanned_token.offset,
-        errors,
-        opts,
-      );
-      currentTokens.push(classified);
-    }
-    if (scanned_token.isSlash) endPart();
-    if (scanned_token.isComma) endGroup();
+  for (const token of scanTokens(src)) {
+    const value = token.value.trim();
+    if (value) currentTokens.push(classifyToken(value, errors, opts));
+    if (token.isSlash) endPart();
+    if (token.isComma) endGroup();
   }
 
   // Push final group

@@ -100,9 +100,6 @@ export const RE_COLOR_LAYER = new RegExp(
 /** A value that is a single `name(args)` call: captures the name and the args. */
 export const RE_FUNC_CALL = /^([a-z][a-z0-9-]*)\((.+)\)$/i;
 
-/** A CSS comment. Tasty removes them from a value before it reads it. */
-export const RE_COMMENT = /\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\//g;
-
 export const RE_UNIT_NUM = /^[+-]?(?:\d*\.\d+|\d+)([a-z][a-z0-9]*)$/;
 export const RE_NUMBER = /^[+-]?(?:\d*\.\d+|\d+)$/;
 export const RE_HEX = /^(?:[0-9a-f]{3,4}|[0-9a-f]{6}(?:[0-9a-f]{2})?)$/;

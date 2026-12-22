@@ -20,7 +20,6 @@ export {
   COLOR_FUNCS,
   POLYMORPHIC_COLOR_FUNC,
   RE_COLOR_LAYER,
-  RE_COMMENT,
   RE_NAME,
   RE_NUMBER,
   RE_RAW_UNIT,
@@ -46,3 +45,4 @@ export {
   getNamedColorHex,
   isColorKeyword,
 } from '../../../src/utils/color-math.js';
+export { stripComments } from '../../../src/utils/string.js';

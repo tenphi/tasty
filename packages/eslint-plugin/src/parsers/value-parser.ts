@@ -6,13 +6,13 @@
 
 import {
   COLOR_FUNCS,
-  RE_COMMENT,
   RE_NAME,
   RE_NUMBER,
   RE_RAW_UNIT,
   RE_UNIT_NUM,
   isColorKeyword,
   readNameToken,
+  stripComments,
 } from '../tasty-source.js';
 import { BUILT_IN_UNITS, CSS_UNITS } from '../constants.js';
 import { findUsualCase, validateColorTokenSyntax } from '../utils.js';
@@ -620,7 +620,7 @@ export function parseValue(
 ): ValueParseResult {
   const errors: ValueError[] = [];
 
-  const code = src.replace(RE_COMMENT, '');
+  const code = stripComments(src);
   if (code !== src) {
     errors.push({
       message:

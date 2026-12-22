@@ -1,8 +1,7 @@
-import { foldDslCase } from '../utils/string';
+import { foldDslCase, stripComments } from '../utils/string';
 import { warnOnceDev } from '../utils/warnings';
 
 import { classify } from './classify';
-import { RE_COMMENT } from './const';
 import { Lru } from './lru';
 import { scan } from './tokenizer';
 import type {
@@ -51,7 +50,7 @@ export class StyleParser {
     if (hit) return hit;
 
     // strip comments, then case-fold everything except custom-property names
-    const stripped = foldDslCase(src.replace(RE_COMMENT, ''));
+    const stripped = foldDslCase(stripComments(src));
 
     const groups: StyleDetails[] = [];
     let currentGroup = makeEmptyDetails();

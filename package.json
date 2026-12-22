@@ -246,7 +246,7 @@
       "name": "main (import *)",
       "path": "dist/index.js",
       "import": "*",
-      "limit": "64.61 kB"
+      "limit": "63.59 kB"
     },
     {
       "name": "main (tasty)",

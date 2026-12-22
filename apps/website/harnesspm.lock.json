@@ -17,9 +17,9 @@
       "integrity": "sha512-KDn/P0U55+pmQ+tcH06lbQ/v/IroW+8pBLtkKhvC4SV0pynfKwHS+/9qas13wXBGxdctXKZx/1FyPYK58Nf9pg=="
     },
     "@tenphi/glaze": {
-      "version": "3.5.2",
+      "version": "3.5.3",
       "plugin": "glaze",
-      "integrity": "sha512-O+EvUJp9qE7jIAQ7LLXeBUqaer4mKvbKTtFe0fmByEGpZD3YEA4j3GvhK8V77bzYaCz5PnzRLO+wm1CumoDiiA=="
+      "integrity": "sha512-ehmx1DJL66F1gBASt/hDCsOvUHHGJGkBUqgpWnbOwBYZ53gzw0syCbF/p7wxL/uDi3gb6OIyzKgc0KkfwmWvQw=="
     },
     "@tenphi/tasty": {
       "version": "3.27.0",
@@ -51,11 +51,11 @@
     },
     "glaze:docs": {
       "kind": "docs",
-      "hash": "a4be17e936eb7d89"
+      "hash": "62c3943650eedde2"
     },
     "glaze:rules/colors": {
       "kind": "rules",
-      "hash": "37d38c99de0a92ae"
+      "hash": "b1b0e38c45c131f4"
     },
     "glaze:scripts/audit": {
       "kind": "scripts",
@@ -157,8 +157,8 @@
   "patches": {
     "glaze:rules/colors": {
       "@tenphi/cookbook/harness/dev.harnesspm/patches/glaze-colors.patch.md": {
-        "Checking a theme": "caf25f3b5adae6a8",
-        "Where colors come from": "ce40127f100138c6"
+        "Checking a theme": "d85c02265ff4a304",
+        "Where colors come from": "549e437cb1baf643"
       }
     },
     "tasty-lint:rules/usage": {

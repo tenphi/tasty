@@ -264,7 +264,7 @@ export const ICONS_CODE =
 
 export const SYNCED_DEPS: Record<string, string> = {
   '@tenphi/tasty': '3.27.0',
-  '@tenphi/glaze': '3.5.2',
+  '@tenphi/glaze': '3.5.3',
   '@uniaria/core': '0.18.1',
   '@uniaria/react': '0.18.1',
 };

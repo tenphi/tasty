@@ -22,9 +22,9 @@
       "integrity": "sha512-O+EvUJp9qE7jIAQ7LLXeBUqaer4mKvbKTtFe0fmByEGpZD3YEA4j3GvhK8V77bzYaCz5PnzRLO+wm1CumoDiiA=="
     },
     "@tenphi/tasty": {
-      "version": "3.26.6",
+      "version": "3.27.0",
       "plugin": "tasty",
-      "integrity": "sha512-tWoseUIbBXSAt/t0Q+YbGvlnKIivsYsbRkA552el2iEXM0G1qCN8onBgZhp3EdblZdu+U89vC9WDRPRXotduhA=="
+      "integrity": "sha512-3mpsV2cNoC8wzbiBO5kknz+QZrN//lFULsiLOer7hWzAUsNsOJyydK0pjg9iT3iHQGKnQdc1d1LujHKPQ16Yjw=="
     },
     "@uniaria/core": {
       "version": "0.18.1",
@@ -123,7 +123,7 @@
     },
     "tasty:docs": {
       "kind": "docs",
-      "hash": "52d5a9c1565b7839"
+      "hash": "882d91a54bb94b7b"
     },
     "tasty:rules/usage": {
       "kind": "rules",

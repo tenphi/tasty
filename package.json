@@ -212,7 +212,7 @@
     "@changesets/changelog-github": "^1.0.1",
     "@changesets/cli": "^3.0.3",
     "@eslint/js": "^10.0.1",
-    "@harnesspm/cli": "^0.24.0",
+    "@harnesspm/cli": "^0.25.2",
     "@size-limit/esbuild": "^14.1.0",
     "@size-limit/file": "^14.1.0",
     "@tenphi/eslint-plugin-tasty": "^1.27.1",

@@ -7,6 +7,8 @@ import {
 } from '../utils/styles';
 import { warnOnceDev } from '../utils/warnings';
 
+import { createHandler } from './create-handler';
+
 /**
  * Mix the comma-separated colors of a fill into one: `'#dark 4%, #surface'` is
  * `color-mix(in srgb, var(--dark-color) 4%, var(--surface-color))`.
@@ -36,7 +38,7 @@ function mixFillColors(
   return `color-mix(in srgb, ${first.output}, ${second.output})`;
 }
 
-export function fillStyle({
+function handleFill({
   fill,
   backgroundColor,
   image,
@@ -191,21 +193,24 @@ export function fillStyle({
   return result;
 }
 
-fillStyle.__lookupStyles = [
-  'fill',
-  'backgroundColor',
-  'image',
-  'backgroundImage',
-  'backgroundPosition',
-  'backgroundSize',
-  'backgroundRepeat',
-  'backgroundAttachment',
-  'backgroundOrigin',
-  'backgroundClip',
-  'background',
-];
+export const fillStyle = createHandler(
+  [
+    'fill',
+    'backgroundColor',
+    'image',
+    'backgroundImage',
+    'backgroundPosition',
+    'backgroundSize',
+    'backgroundRepeat',
+    'backgroundAttachment',
+    'backgroundOrigin',
+    'backgroundClip',
+    'background',
+  ],
+  handleFill,
+);
 
-export function svgFillStyle({ svgFill }: { svgFill?: string }) {
+function handleSvgFill({ svgFill }: { svgFill?: string }) {
   if (!svgFill) return null;
 
   const processed = parseStyle(svgFill);
@@ -215,4 +220,4 @@ export function svgFillStyle({ svgFill }: { svgFill?: string }) {
   return { fill: svgFill };
 }
 
-svgFillStyle.__lookupStyles = ['svgFill'];
+export const svgFillStyle = createHandler(['svgFill'], handleSvgFill);

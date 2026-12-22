@@ -55,8 +55,8 @@ export type StylePropValue<T = string> = StyleValue<T> | StyleValueStateMap<T>;
 export type ResolvedStyleValue = StyleValue<string>;
 
 /**
- * The dependency map a handler receives — one resolved value per style name in
- * its `__lookupStyles`, the names it handles and the names it reads.
+ * The dependency map a handler receives — one resolved value per style name it
+ * handles or reads.
  */
 export type StyleHandlerProps<TDeps extends string = string> = Partial<
   Record<TDeps, ResolvedStyleValue>
@@ -80,21 +80,27 @@ export type RawStyleHandler<TProps extends object = StyleHandlerProps> = (
   props: TProps,
 ) => StyleHandlerResult;
 
+/**
+ * The style names a handler receives. It runs when any of them is present in a
+ * styles object. No name is in both lists.
+ */
+export interface StyleHandlerNames<
+  THandles extends readonly string[] = readonly string[],
+  TReads extends readonly string[] = readonly string[],
+> {
+  /** The names it handles. Each style name has one handler. */
+  readonly handles: THandles;
+  /**
+   * The names it only reads to decide its output, such as `gap` reading
+   * `display`. Another handler handles them, and replacing that handler leaves
+   * this one in place.
+   */
+  readonly reads: TReads;
+}
+
+/** A finished handler, as `defineHandler()` returns it. */
 export type StyleHandler<TProps extends object = StyleHandlerProps> =
-  RawStyleHandler<TProps> & {
-    /**
-     * Every style name the handler receives. It runs when any of them is
-     * present in a styles object.
-     */
-    __lookupStyles: string[];
-    /**
-     * The names in `__lookupStyles` it only reads to decide its output, such as
-     * `gap` reading `display`. Another handler handles them, and replacing that
-     * handler leaves this one in place. The other names are the ones it handles:
-     * each style name has one handler.
-     */
-    __readStyles?: string[];
-  };
+  RawStyleHandler<TProps> & StyleHandlerNames;
 
 /**
  * The handler type used by the registry (`STYLE_HANDLER_MAP`), with parameter
@@ -110,14 +116,14 @@ export type StyleHandler<TProps extends object = StyleHandlerProps> =
 export type AnyStyleHandler = ((
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   props: any,
-) => StyleHandlerResult) & {
-  __lookupStyles: string[];
-  __readStyles?: string[];
-};
+) => StyleHandlerResult) &
+  StyleHandlerNames;
 
 /**
  * Handler definition forms for configure() and plugins.
- * - Function only: handles its key name
+ * - Handler from {@link defineHandler}: handles and reads the names it declares.
+ *   So does a built-in one from `styleHandlers`
+ * - Plain function: handles its key name
  * - Single property tuple: ['styleName', handler]
  * - Multi-property tuple: [['style1', 'style2'], handler]
  * - Either tuple with options: [names, handler, { reads: ['display'] }] also

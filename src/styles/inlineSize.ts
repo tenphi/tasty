@@ -1,9 +1,10 @@
+import { createHandler } from './create-handler';
 import { dimensionStyle } from './dimension';
 import { INLINE_SIZE_STYLES } from './logical-list';
 
 const dimension = dimensionStyle('inline-size');
 
-export function inlineSizeStyle({
+function handleInlineSize({
   inlineSize,
   minInlineSize,
   maxInlineSize,
@@ -19,4 +20,7 @@ export function inlineSizeStyle({
   });
 }
 
-inlineSizeStyle.__lookupStyles = [...INLINE_SIZE_STYLES];
+export const inlineSizeStyle = createHandler(
+  [...INLINE_SIZE_STYLES],
+  handleInlineSize,
+);

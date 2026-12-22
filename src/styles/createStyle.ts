@@ -11,6 +11,8 @@ import type {
   StyleValueStateMap,
 } from '../utils/styles';
 
+import { createHandler } from './create-handler';
+
 const CACHE: Record<string, StyleHandler> = {};
 
 export function createStyle(
@@ -82,9 +84,7 @@ export function createStyle(
       return { [finalCssStyle]: processed.output };
     };
 
-    styleHandler.__lookupStyles = [styleName];
-
-    CACHE[key] = styleHandler;
+    CACHE[key] = createHandler([styleName], styleHandler);
   }
 
   return CACHE[key];

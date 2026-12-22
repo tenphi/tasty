@@ -7,6 +7,7 @@
 
 import type { KeyframesSteps } from '../injector/types';
 import { getStyleHandlers } from '../styles';
+import { handlerInputs } from '../styles/create-handler';
 import type { CSSMap, StyleHandler, StyleValueStateMap } from '../utils/styles';
 
 /**
@@ -45,12 +46,11 @@ export function formatKeyframesSteps(steps: KeyframesSteps): {
     const declarationPairs: { prop: string; value: string }[] = [];
 
     handlerQueue.forEach((handler) => {
-      const lookup = handler.__lookupStyles;
-      const filteredMap = lookup.reduce<StyleValueStateMap>((acc, name) => {
+      const filteredMap: StyleValueStateMap = {};
+      for (const name of handlerInputs(handler)) {
         const v = styleMap[name];
-        if (v !== undefined) acc[name] = v;
-        return acc;
-      }, {});
+        if (v !== undefined) filteredMap[name] = v;
+      }
 
       const result = handler(filteredMap);
       if (!result) return;

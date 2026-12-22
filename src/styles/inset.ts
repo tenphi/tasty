@@ -1,3 +1,4 @@
+import { createHandler } from './create-handler';
 import { type DirectionalConfig, processDirectionalStyle } from './directional';
 
 const INSET_CONFIG: DirectionalConfig = {
@@ -10,7 +11,7 @@ const INSET_CONFIG: DirectionalConfig = {
   directionProperty: (dir) => dir,
 };
 
-export function insetStyle({
+function handleInset({
   inset,
   top,
   right,
@@ -32,4 +33,7 @@ export function insetStyle({
   });
 }
 
-insetStyle.__lookupStyles = ['inset', 'top', 'right', 'bottom', 'left'];
+export const insetStyle = createHandler(
+  ['inset', 'top', 'right', 'bottom', 'left'],
+  handleInset,
+);

@@ -1,3 +1,4 @@
+import { createHandler } from './create-handler';
 import { processDirectionalStyle } from './directional';
 
 const SCROLL_MARGIN_CONFIG = {
@@ -7,7 +8,7 @@ const SCROLL_MARGIN_CONFIG = {
   defaultInit: '0',
 } as const;
 
-export function scrollMarginStyle({
+function handleScrollMargin({
   scrollMargin,
   scrollMarginTop,
   scrollMarginRight,
@@ -29,10 +30,13 @@ export function scrollMarginStyle({
   });
 }
 
-scrollMarginStyle.__lookupStyles = [
-  'scrollMargin',
-  'scrollMarginTop',
-  'scrollMarginRight',
-  'scrollMarginBottom',
-  'scrollMarginLeft',
-];
+export const scrollMarginStyle = createHandler(
+  [
+    'scrollMargin',
+    'scrollMarginTop',
+    'scrollMarginRight',
+    'scrollMarginBottom',
+    'scrollMarginLeft',
+  ],
+  handleScrollMargin,
+);

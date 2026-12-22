@@ -1,3 +1,4 @@
+import { createHandler } from './create-handler';
 import { processDirectionalStyle } from './directional';
 
 const PADDING_CONFIG = {
@@ -7,7 +8,7 @@ const PADDING_CONFIG = {
   defaultInit: '0',
 } as const;
 
-export function paddingStyle({
+function handlePadding({
   padding,
   paddingTop,
   paddingRight,
@@ -29,10 +30,7 @@ export function paddingStyle({
   });
 }
 
-paddingStyle.__lookupStyles = [
-  'padding',
-  'paddingTop',
-  'paddingRight',
-  'paddingBottom',
-  'paddingLeft',
-];
+export const paddingStyle = createHandler(
+  ['padding', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'],
+  handlePadding,
+);

@@ -2,6 +2,7 @@ import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import type { StyleDetails } from '../parser/types';
 import { DIRECTIONS, parseStyle } from '../utils/styles';
 
+import { createHandler } from './create-handler';
 import { resolveDefaultValue, warnExtraGroupValues } from './shared';
 
 // Positional counterparts to DIRECTIONS: top, right, bottom, left.
@@ -60,7 +61,7 @@ function processGroup(
   }
 }
 
-export function fadeStyle({ fade }: { fade?: string }) {
+function handleFade({ fade }: { fade?: string }) {
   if (!fade) return null;
 
   if (CSS_WIDE_KEYWORDS.has(fade)) {
@@ -88,4 +89,4 @@ export function fadeStyle({ fade }: { fade?: string }) {
   };
 }
 
-fadeStyle.__lookupStyles = ['fade'];
+export const fadeStyle = createHandler(['fade'], handleFade);

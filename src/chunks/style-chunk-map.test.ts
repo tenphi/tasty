@@ -15,14 +15,13 @@ describe('built-in chunk assignment', () => {
 
     for (const handlers of Object.values(predefine())) {
       for (const handler of handlers) {
+        const names = [...handler.handles, ...handler.reads];
         const chunks = new Set(
-          handler.__lookupStyles.map(
-            (style) => STYLE_TO_CHUNK.get(style) ?? CHUNK_NAMES.MISC,
-          ),
+          names.map((style) => STYLE_TO_CHUNK.get(style) ?? CHUNK_NAMES.MISC),
         );
 
         if (chunks.size > 1) {
-          straddling.push(handler.__lookupStyles.join(', '));
+          straddling.push(names.join(', '));
         }
       }
     }

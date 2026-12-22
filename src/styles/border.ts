@@ -1,6 +1,7 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { DIRECTIONS, parseStyle } from '../utils/styles';
 import { BORDER_STYLES } from './const';
+import { createHandler } from './create-handler';
 import {
   assignLineSlots,
   extractCSSWideKeyword,
@@ -121,7 +122,7 @@ export function parseBorderValue(
  *
  * Side longhands (`borderTop`, …) apply over `border` in every state.
  */
-export function borderStyle(styles: {
+function handleBorder(styles: {
   border?: BorderInput;
   borderTop?: BorderInput;
   borderRight?: BorderInput;
@@ -151,7 +152,10 @@ export function borderStyle(styles: {
   return Object.assign(result, sides);
 }
 
-borderStyle.__lookupStyles = ['border', ...SIDE_STYLES];
+export const borderStyle = createHandler(
+  ['border', ...SIDE_STYLES],
+  handleBorder,
+);
 
 /** The `border` value alone. */
 function mainBorderStyle(

@@ -1,5 +1,7 @@
 import { resolveCustomProperties } from '../utils/styles';
 
+import { createHandler } from './create-handler';
+
 interface PlacementStyleProps {
   place?: string | boolean;
   placeItems?: string | boolean;
@@ -27,7 +29,7 @@ function str(val: string | boolean | undefined): string | null {
  * 2. placeItems, placeContent, align, justify (medium) — each sets 2 longhands
  * 3. alignItems, alignContent, justifyItems, justifyContent (highest) — each sets 1 longhand
  */
-export function placementStyle({
+function handlePlacement({
   place,
   placeItems,
   placeContent,
@@ -106,14 +108,17 @@ export function placementStyle({
   return result;
 }
 
-placementStyle.__lookupStyles = [
-  'place',
-  'placeItems',
-  'placeContent',
-  'align',
-  'justify',
-  'alignItems',
-  'alignContent',
-  'justifyItems',
-  'justifyContent',
-];
+export const placementStyle = createHandler(
+  [
+    'place',
+    'placeItems',
+    'placeContent',
+    'align',
+    'justify',
+    'alignItems',
+    'alignContent',
+    'justifyItems',
+    'justifyContent',
+  ],
+  handlePlacement,
+);

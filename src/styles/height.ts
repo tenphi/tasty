@@ -1,3 +1,4 @@
+import { createHandler } from './create-handler';
 import { dimensionStyle } from './dimension';
 
 const dimension = dimensionStyle('height');
@@ -8,12 +9,11 @@ interface HeightStyleProps {
   maxHeight?: string | number | boolean;
 }
 
-export function heightStyle({
-  height,
-  minHeight,
-  maxHeight,
-}: HeightStyleProps) {
+function handleHeight({ height, minHeight, maxHeight }: HeightStyleProps) {
   return dimension({ value: height, min: minHeight, max: maxHeight });
 }
 
-heightStyle.__lookupStyles = ['height', 'minHeight', 'maxHeight'];
+export const heightStyle = createHandler(
+  ['height', 'minHeight', 'maxHeight'],
+  handleHeight,
+);

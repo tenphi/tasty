@@ -1,6 +1,7 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { isColorKeyword } from '../utils/color-math';
 import { parseStyle, resolveCustomProperties } from '../utils/styles';
+import { createHandler } from './create-handler';
 import { isTokenNameReference } from './shared';
 import type { CSSMap } from '../utils/styles';
 
@@ -134,7 +135,7 @@ function resolveFontFamily(
  * - `font` is the recommended prop with special handling (monospace, boolean, fallback)
  * - `fontFamily` is a direct value without special handling
  */
-export function presetStyle({
+function handlePreset({
   preset,
   fontSize,
   lineHeight,
@@ -283,14 +284,17 @@ export function presetStyle({
   return styles;
 }
 
-presetStyle.__lookupStyles = [
-  'preset',
-  'fontSize',
-  'lineHeight',
-  'letterSpacing',
-  'textTransform',
-  'fontWeight',
-  'fontStyle',
-  'fontFamily',
-  'font',
-];
+export const presetStyle = createHandler(
+  [
+    'preset',
+    'fontSize',
+    'lineHeight',
+    'letterSpacing',
+    'textTransform',
+    'fontWeight',
+    'fontStyle',
+    'fontFamily',
+    'font',
+  ],
+  handlePreset,
+);

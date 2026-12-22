@@ -123,6 +123,7 @@ export type {
   ResolvedStyleValue,
   StyleHandler,
   StyleHandlerDefinition,
+  StyleHandlerNames,
   StyleHandlerProps,
   StyleHandlerResult,
   StyleMap,

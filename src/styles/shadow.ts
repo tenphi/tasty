@@ -2,6 +2,8 @@ import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import type { StyleDetails } from '../parser/types';
 import { parseStyle } from '../utils/styles';
 
+import { createHandler } from './create-handler';
+
 function toBoxShadow(group: StyleDetails): string {
   const { values, mods, colors } = group;
   const mod = mods[0] || '';
@@ -10,7 +12,7 @@ function toBoxShadow(group: StyleDetails): string {
   return [mod, ...values, shadowColor].join(' ');
 }
 
-export function shadowStyle({ shadow }: { shadow?: string | boolean }) {
+function handleShadow({ shadow }: { shadow?: string | boolean }) {
   if (!shadow) return null;
 
   if (shadow === true) shadow = 'var(--shadow)';
@@ -29,4 +31,4 @@ export function shadowStyle({ shadow }: { shadow?: string | boolean }) {
   };
 }
 
-shadowStyle.__lookupStyles = ['shadow'];
+export const shadowStyle = createHandler(['shadow'], handleShadow);

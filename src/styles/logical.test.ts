@@ -29,16 +29,16 @@ describe('logical style handlers', () => {
     for (const styleName of LOGICAL_AXIS_STYLES) {
       const handler = logicalStyleHandlers[styleName];
 
-      expect(handler.__lookupStyles).toEqual([styleName]);
+      expect(handler.handles).toEqual([styleName]);
       expect(STYLE_HANDLER_MAP[styleName]).toEqual([handler]);
     }
 
-    expect(blockSizeStyle.__lookupStyles).toEqual([
+    expect(blockSizeStyle.handles).toEqual([
       'blockSize',
       'minBlockSize',
       'maxBlockSize',
     ]);
-    expect(inlineSizeStyle.__lookupStyles).toEqual([
+    expect(inlineSizeStyle.handles).toEqual([
       'inlineSize',
       'minInlineSize',
       'maxInlineSize',
@@ -49,8 +49,8 @@ describe('logical style handlers', () => {
     expect(logicalStyleHandlers).not.toHaveProperty('paddingBlock');
     expect(logicalStyleHandlers).not.toHaveProperty('borderInlineStart');
     expect(logicalStyleHandlers).not.toHaveProperty('borderStartStartRadius');
-    expect(styleHandlers.blockPadding.__lookupStyles).toEqual(['blockPadding']);
-    expect(styleHandlers.inlineBorder.__lookupStyles).toEqual(['inlineBorder']);
+    expect(styleHandlers.blockPadding.handles).toEqual(['blockPadding']);
+    expect(styleHandlers.inlineBorder.handles).toEqual(['inlineBorder']);
     expect(styleHandlers).not.toHaveProperty('paddingBlock');
   });
 

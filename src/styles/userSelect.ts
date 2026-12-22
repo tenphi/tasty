@@ -1,6 +1,8 @@
 import { parseStyle } from '../utils/styles';
 import type { StyleValue } from '../utils/styles';
 
+import { createHandler } from './create-handler';
+
 interface UserSelectStyleProps {
   userSelect?: StyleValue;
 }
@@ -16,7 +18,7 @@ interface UserSelectStyleProps {
  * The prefixed declaration comes first, so the standard one wins wherever the
  * two would disagree.
  */
-export function userSelectStyle({ userSelect }: UserSelectStyleProps) {
+function handleUserSelect({ userSelect }: UserSelectStyleProps) {
   if (userSelect == null || userSelect === false) return null;
 
   const value = parseStyle(userSelect).output;
@@ -29,4 +31,4 @@ export function userSelectStyle({ userSelect }: UserSelectStyleProps) {
   };
 }
 
-userSelectStyle.__lookupStyles = ['userSelect'];
+export const userSelectStyle = createHandler(['userSelect'], handleUserSelect);

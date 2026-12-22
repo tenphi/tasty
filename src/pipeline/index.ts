@@ -29,6 +29,7 @@ import {
   extractLocalPredefinedStates,
 } from '../states';
 import { getStyleHandlers } from '../styles';
+import { handlerInputs } from '../styles/create-handler';
 import type { Styles } from '../styles/types';
 import { isDevEnv } from '../utils/is-dev-env';
 import { isSelector } from '../utils/is-selector';
@@ -40,7 +41,7 @@ import {
 } from '../utils/selector-transform';
 import { toSnakeCase } from '../utils/string';
 import type {
-  StyleHandler,
+  AnyStyleHandler,
   StyleMap,
   StyleValue,
   StyleValueStateMap,
@@ -445,20 +446,13 @@ function processHandlerQueue(
     root: pseudoElementRoot,
   };
 
-  for (const { handler, styleMap, stateMaps } of handlerQueue) {
-    const lookupStyles = handler.__lookupStyles;
-
+  for (const { handler, inputs, styleMap, stateMaps } of handlerQueue) {
     // State-free handlers have exactly one unconditional snapshot. Avoid the
     // exclusive-condition and Cartesian-product pipeline in this common case.
     const stateSnapshots = stateMaps
       ? computeStateCombinations(
-          buildExclusivesForHandler(
-            lookupStyles,
-            styleMap,
-            parserContext,
-            target,
-          ),
-          lookupStyles,
+          buildExclusivesForHandler(inputs, styleMap, parserContext, target),
+          inputs,
         )
       : [
           {
@@ -509,7 +503,7 @@ function processHandlerQueue(
  * render there too (see `addUnsetRemainder`).
  */
 function buildExclusivesForHandler(
-  lookupStyles: readonly string[],
+  inputs: readonly string[],
   styleMap: StyleMap,
   parserContext: StateParserContext,
   target: PseudoElementTarget,
@@ -518,12 +512,12 @@ function buildExclusivesForHandler(
 
   // With one style set there is nothing else to render outside its states.
   let setStyles = 0;
-  for (const styleName of lookupStyles) {
+  for (const styleName of inputs) {
     if (styleMap[styleName] !== undefined) setStyles++;
   }
   const coverUnsetStates = setStyles > 1;
 
-  for (const styleName of lookupStyles) {
+  for (const styleName of inputs) {
     const value = styleMap[styleName];
     if (value === undefined) continue;
 
@@ -633,7 +627,7 @@ function dropPseudoElementMismatches(
  * out across any `$` selector suffixes the handler returns).
  */
 function invokeHandler(
-  handler: StyleHandler,
+  handler: AnyStyleHandler,
   stateSnapshots: ReturnType<typeof computeStateCombinations>,
   selectorSuffix: string,
 ): ComputedRule[] {
@@ -1227,25 +1221,32 @@ function normalizeSelectorSuffix(suffix: string): string {
 function buildHandlerQueue(
   styleKeys: string[],
   styles: Styles,
-): { handler: StyleHandler; styleMap: StyleMap; stateMaps: number }[] {
+): {
+  handler: AnyStyleHandler;
+  inputs: readonly string[];
+  styleMap: StyleMap;
+  stateMaps: number;
+}[] {
   const queue: {
-    handler: StyleHandler;
+    handler: AnyStyleHandler;
+    /** Every style name the handler receives. */
+    inputs: readonly string[];
     styleMap: StyleMap;
     /** How many of the handler's styles are state maps. */
     stateMaps: number;
   }[] = [];
-  const seenHandlers = new Set<StyleHandler>();
+  const seenHandlers = new Set<AnyStyleHandler>();
 
   for (const styleName of styleKeys) {
     for (const handler of getStyleHandlers(styleName)) {
       if (seenHandlers.has(handler)) continue;
       seenHandlers.add(handler);
 
-      const lookupStyles = handler.__lookupStyles;
+      const inputs = handlerInputs(handler);
       const styleMap: StyleMap = {};
       let stateMaps = 0;
 
-      for (const name of lookupStyles) {
+      for (const name of inputs) {
         const val = styles[name];
         if (val !== undefined) {
           styleMap[name] = val as StyleValue | StyleValueStateMap;
@@ -1255,7 +1256,7 @@ function buildHandlerQueue(
         }
       }
 
-      queue.push({ handler, styleMap, stateMaps });
+      queue.push({ handler, inputs, styleMap, stateMaps });
     }
   }
 
@@ -1263,11 +1264,11 @@ function buildHandlerQueue(
 }
 
 /**
- * Compute all valid state combinations for a handler's lookup styles
+ * Compute all valid state combinations for the styles a handler receives
  */
 function computeStateCombinations(
   exclusiveByStyle: Map<string, ExclusiveStyleEntry[]>,
-  lookupStyles: string[],
+  inputs: readonly string[],
 ): {
   condition: ConditionNode;
   values: Record<string, StyleValue>;
@@ -1275,7 +1276,7 @@ function computeStateCombinations(
   floors: number;
 }[] {
   // Get entries for each style
-  const entriesPerStyle = lookupStyles.map(
+  const entriesPerStyle = inputs.map(
     (style) => exclusiveByStyle.get(style) || [],
   );
 

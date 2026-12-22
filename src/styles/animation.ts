@@ -1,5 +1,6 @@
 import type { CSSMap, StyleValueStateMap } from '../utils/styles';
 
+import { createHandler } from './create-handler';
 import { createStyle } from './createStyle';
 
 /**
@@ -137,9 +138,7 @@ function animationNameHandler(
     };
   };
 
-  handler.__lookupStyles = [styleName];
-
-  return handler;
+  return createHandler([styleName], handler);
 }
 
 export const animationStyle = animationNameHandler('animation', 'animation');

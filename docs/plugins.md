@@ -72,6 +72,7 @@ A handler definition can take these forms:
 
 | Form          | Syntax                                          | Description                                                              |
 | ------------- | ----------------------------------------------- | ------------------------------------------------------------------------ |
+| Handler       | `defineHandler(names, handler, { reads })`      | Handles and reads the names it declares, with their types inferred       |
 | Function only | `handler`                                       | Handles its key name; receives only that property                        |
 | Single dep    | `['styleName', handler]`                        | Handles the specified style property                                     |
 | Multi dep     | `[['dep1', 'dep2', ...], handler]`              | Handles all of the listed properties; runs when any of them is present   |
@@ -79,7 +80,7 @@ A handler definition can take these forms:
 
 A handler **handles** the styles it lists: each style name has one handler that handles it, so registering one replaces the handler that handled that name before (see [Replacing a built-in handler](#replacing-a-built-in-handler)). A handler **reads** a style when its output depends on a style another handler handles, the way the built-in `gap` reads `display` to choose between `gap` and child margins. List those in `reads`: the handler receives them and runs when they change, and the handler of that style keeps it. A read style that no handler handles, such as a plain CSS property like `opacity`, keeps rendering as that CSS property.
 
-Use `defineHandler` for the multi-dep forms and the types of both lists are inferred, so a typo in the destructure is a type error instead of a silent `undefined`.
+Use `defineHandler` for a handler with more than one name: the types of both lists are inferred, so a typo in the destructure is a type error instead of a silent `undefined`. It returns the handler itself, with its names on it as `handles` and `reads`. Built-in handlers, exported as `styleHandlers`, have the same two lists.
 
 ```jsx
 import {
@@ -178,42 +179,29 @@ Handlers that only read a style keep running when it is replaced: `flow` and `ga
 
 Registering several handlers in one `configure()` call settles them together: a handler later in the call can handle a name an earlier one left without a handler, and the warning names only what is left.
 
-Either declare the whole group and delegate the rest to `styleHandlers.*`, or pick a name that isn't shared:
+Either take over the whole group and delegate the rest to the built-in handler, or pick a name that isn't shared:
 
 ```jsx
 import { configure, defineHandler, styleHandlers } from '@tenphi/tasty';
 
 configure({
   handlers: {
-    // Declare every style the built-in handled and pass them all through,
-    // or the ones you leave out stop working.
-    fill: defineHandler(
-      [
-        'fill',
-        'backgroundColor',
-        'image',
-        'backgroundImage',
-        'backgroundPosition',
-        'backgroundSize',
-        'backgroundRepeat',
-        'backgroundAttachment',
-        'backgroundOrigin',
-        'backgroundClip',
-        'background',
-      ],
-      (props) => {
-        if (
-          typeof props.fill === 'string' &&
-          props.fill.startsWith('gradient:')
-        ) {
-          return { background: props.fill.slice(9) };
-        }
-        return styleHandlers.fill(props);
-      },
-    ),
+    // `handles` lists every style the built-in handles. Pass them all
+    // through, or the ones you leave out stop working.
+    fill: defineHandler(styleHandlers.fill.handles, (props) => {
+      if (
+        typeof props.fill === 'string' &&
+        props.fill.startsWith('gradient:')
+      ) {
+        return { background: props.fill.slice(9) };
+      }
+      return styleHandlers.fill(props);
+    }),
   },
 });
 ```
+
+If the built-in handler also reads styles, pass those on too: `{ reads: styleHandlers.gap.reads }`.
 
 ### Chunk membership
 

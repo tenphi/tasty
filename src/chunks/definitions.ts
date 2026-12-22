@@ -11,11 +11,11 @@
  * ⚠️  CRITICAL ARCHITECTURAL CONSTRAINT: NO CROSS-CHUNK HANDLER DEPENDENCIES
  * ============================================================================
  *
- * Style handlers declare their dependencies via `__lookupStyles` array: the
- * styles they handle plus the ones they only read (`__readStyles`). This creates
- * a dependency graph where handlers read multiple style props.
+ * A style handler receives the styles it handles (`handles`) and the ones it
+ * only reads (`reads`). This creates a dependency graph where handlers read
+ * multiple style props.
  *
- * **ALL styles in a handler's `__lookupStyles` MUST be in the SAME chunk.**
+ * **ALL styles a handler receives MUST be in the SAME chunk.**
  *
  * Why this matters:
  * 1. Each chunk computes a cache key from ONLY its own style values
@@ -25,7 +25,7 @@
  *
  * Example of a violation:
  * ```
- * // flowStyle.__lookupStyles = ['display', 'flow']
+ * // flowStyle handles 'flow' and reads 'display'
  * // If 'display' is in DISPLAY chunk and 'flow' is in LAYOUT chunk:
  * // - User sets { display: 'grid', flow: 'column' }
  * // - LAYOUT chunk caches CSS with flow=column, display=grid
@@ -35,8 +35,8 @@
  * ```
  *
  * Before adding/moving styles, verify:
- * 1. Find all handlers that use this style (grep for the style name in __lookupStyles)
- * 2. Ensure ALL styles from each handler's __lookupStyles are in the same chunk
+ * 1. Find all handlers that use this style (grep for its name in `createHandler()` calls)
+ * 2. Ensure ALL names each of them handles or reads are in the same chunk
  *
  * For **custom** handlers registered through `configure({ handlers })` this is no
  * longer only a convention: `alignHandlerChunks()` in `styles/predefined.ts` pulls

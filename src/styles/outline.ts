@@ -1,6 +1,7 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { parseStyle, resolveCustomProperties } from '../utils/styles';
 import { BORDER_STYLES } from './const';
+import { createHandler } from './create-handler';
 import { assignLineSlots, resolveDefaultValue } from './shared';
 
 interface OutlineStyleProps {
@@ -23,7 +24,7 @@ interface OutlineStyleProps {
  *
  * @return CSS properties for outline and optionally outline-offset
  */
-export function outlineStyle({ outline, outlineOffset }: OutlineStyleProps) {
+function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
   const result: Record<string, string> = {};
 
   // Handle outline (0 is valid - means no outline)
@@ -92,4 +93,7 @@ export function outlineStyle({ outline, outlineOffset }: OutlineStyleProps) {
     : result;
 }
 
-outlineStyle.__lookupStyles = ['outline', 'outlineOffset'];
+export const outlineStyle = createHandler(
+  ['outline', 'outlineOffset'],
+  handleOutline,
+);

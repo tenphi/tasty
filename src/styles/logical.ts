@@ -3,6 +3,7 @@ import { parseStyle } from '../utils/styles';
 import type { StyleHandler, StyleValue } from '../utils/styles';
 import { warnOnceDev } from '../utils/warnings';
 import { parseBorderValue } from './border';
+import { createHandler } from './create-handler';
 import {
   LOGICAL_BORDER_STYLES,
   LOGICAL_INSET_STYLES,
@@ -64,7 +65,7 @@ function logicalAxisStyle<const Name extends string>({
   trueValue,
   defaultInit,
 }: LogicalAxisConfig<Name>): StyleHandler<Partial<Record<Name, LogicalValue>>> {
-  const handler = ((styles: Partial<Record<Name, LogicalValue>>) => {
+  const handler = (styles: Partial<Record<Name, LogicalValue>>) => {
     let value = styles[styleName];
 
     if (value == null || value === false || value === '') return null;
@@ -127,10 +128,9 @@ function logicalAxisStyle<const Name extends string>({
       [cssProperty]:
         edges.start === edges.end ? edges.start : `${edges.start} ${edges.end}`,
     };
-  }) as StyleHandler<Partial<Record<Name, LogicalValue>>>;
+  };
 
-  handler.__lookupStyles = [styleName];
-  return handler;
+  return createHandler([styleName], handler);
 }
 
 function zeroBorderValue(value: string): string {
@@ -146,7 +146,7 @@ function logicalBorderStyle<const Name extends string>(
   styleName: Name,
   cssProperty: string,
 ): StyleHandler<Partial<Record<Name, LogicalValue>>> {
-  const handler = ((styles: Partial<Record<Name, LogicalValue>>) => {
+  const handler = (styles: Partial<Record<Name, LogicalValue>>) => {
     let value = styles[styleName];
 
     if (value == null || value === false || value === '') return null;
@@ -193,10 +193,9 @@ function logicalBorderStyle<const Name extends string>(
       [`${cssProperty}-start`]: start,
       [`${cssProperty}-end`]: end,
     };
-  }) as StyleHandler<Partial<Record<Name, LogicalValue>>>;
+  };
 
-  handler.__lookupStyles = [styleName];
-  return handler;
+  return createHandler([styleName], handler);
 }
 
 function logicalAxisStyles<const Names extends readonly [string, string]>(

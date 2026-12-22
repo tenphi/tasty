@@ -1,5 +1,6 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { parseStyle } from '../utils/styles';
+import { createHandler } from './create-handler';
 import { isTokenNameReference } from './shared';
 
 const SECOND_FILL_COLOR_PROPERTY = '--tasty-second-fill-color';
@@ -103,7 +104,7 @@ function getTiming(name: string): string {
   return `var(${varName}, var(--transition))`;
 }
 
-export function transitionStyle({ transition }: { transition?: string }) {
+function handleTransition({ transition }: { transition?: string }) {
   if (!transition) return null;
 
   // `none` turns every transition off. It is the whole value, not a property
@@ -172,4 +173,4 @@ export function transitionStyle({ transition }: { transition?: string }) {
   return { transition: result };
 }
 
-transitionStyle.__lookupStyles = ['transition'];
+export const transitionStyle = createHandler(['transition'], handleTransition);

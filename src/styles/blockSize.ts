@@ -1,9 +1,10 @@
+import { createHandler } from './create-handler';
 import { dimensionStyle } from './dimension';
 import { BLOCK_SIZE_STYLES } from './logical-list';
 
 const dimension = dimensionStyle('block-size');
 
-export function blockSizeStyle({
+function handleBlockSize({
   blockSize,
   minBlockSize,
   maxBlockSize,
@@ -19,4 +20,7 @@ export function blockSizeStyle({
   });
 }
 
-blockSizeStyle.__lookupStyles = [...BLOCK_SIZE_STYLES];
+export const blockSizeStyle = createHandler(
+  [...BLOCK_SIZE_STYLES],
+  handleBlockSize,
+);

@@ -166,9 +166,17 @@ const COLOR_VAR_PATTERN = /^var\(--([a-z0-9-]+)-color[,)]/;
 const RGB_ALPHA_PATTERN = /\/\s*([0-9.]+)\)/;
 const RE_HEX_COLOR = /^#[0-9a-fA-F]{3,8}$/;
 const RE_VAR_COLOR = /^var\(--[a-z0-9-]+-color/;
+/**
+ * Something in a color function that only the parser can resolve: a `#token`, a
+ * `$prop`, or a nested function other than `var()` and `calc()`, which can be
+ * one of Tasty's own (`okhsl()`) or a custom one.
+ */
+const RE_NEEDS_PARSER = /[#$]|[^\w-](?!(?:var|calc)\()[\w-]+\(/i;
 
 function isSimpleColorFast(val: string): boolean {
   const c0 = val.charCodeAt(0);
+
+  if (c0 !== 35 && RE_NEEDS_PARSER.test(val)) return false;
 
   // Cheap first-character dispatch for the shapes that have one. A miss must
   // fall through rather than answer `false`: the color keywords start with

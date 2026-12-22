@@ -251,6 +251,45 @@ describeStatePriority(() => {
           '@media(w > 200px) & alpha': '4',
         },
       ],
+      // Enough independent ORs that the default's selector keeps some of them
+      // as `:is()` groups instead of multiplying them out.
+      [
+        'more OR combinations than one selector lists',
+        {
+          '': '1',
+          '(alpha ^ beta) & (gamma | d)': '2',
+          '(theme=dark ^ :has(> [data-inner])) & (gamma | alpha)': '3',
+          '(alpha ^ d) & (theme=light | beta)': '4',
+        },
+      ],
+      [
+        'many OR combinations beside an at-rule',
+        {
+          '': '1',
+          'alpha ^ beta': '2',
+          'gamma ^ d': '3',
+          'theme=dark ^ :has(> [data-inner])': '4',
+          '@media(w > 1px) & (alpha ^ d)': '1',
+        },
+      ],
+      [
+        'many OR combinations with an at-rule inside one',
+        {
+          '': '1',
+          '(alpha ^ beta) & (gamma | @media(w > 99999px))': '2',
+          '(theme=dark ^ :has(> [data-inner])) & (gamma | alpha)': '3',
+          '(alpha ^ d) & (theme=light | beta)': '4',
+        },
+      ],
+      [
+        'many OR combinations with states of other elements',
+        {
+          '': '1',
+          '(alpha ^ beta) & (gamma | @parent(open))': '2',
+          '(theme=dark ^ :has(> [data-inner])) & (gamma | alpha)': '3',
+          '(alpha ^ d) & (theme=light | @root(night))': '4',
+        },
+      ],
     ];
 
     // Keys in a sub-element's map read the root's states; `@own()` reads the

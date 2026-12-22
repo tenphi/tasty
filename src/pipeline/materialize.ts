@@ -1256,6 +1256,13 @@ function dedupeVariants(variants: SelectorVariant[]): SelectorVariant[] {
 }
 
 /**
+ * How many variants an AND may expand to before its remaining ORs are kept as
+ * `:is()` groups. Below it, multiplying gives the shorter CSS: it drops the
+ * combinations that contradict each other.
+ */
+const MAX_EXPANDED_VARIANTS = 8;
+
+/**
  * Combine AND conditions into CSS
  *
  * AND of conditions means cartesian product of variants:
@@ -1263,6 +1270,11 @@ function dedupeVariants(variants: SelectorVariant[]): SelectorVariant[] {
  *
  * Variants that result in contradictions (e.g., conflicting media rules)
  * are filtered out.
+ *
+ * ORs that test different states multiply without contradictions, so each one
+ * would multiply the size of the selector. Past `MAX_EXPANDED_VARIANTS`, an OR
+ * joins as `:is(B1, B2)` instead, and the sizes add up. Only alternatives in
+ * the same context (at-rules, root, parent, own) fit in one `:is()`.
  */
 function andToCSS(children: ConditionNode[]): CSSComponents {
   // Make inner OR branches exclusive before materializing so the
@@ -1278,36 +1290,47 @@ function andToCSS(children: ConditionNode[]): CSSComponents {
   let currentVariants: SelectorVariant[] = [emptyVariant()];
 
   for (const child of exclusiveChildren) {
-    const childCSS = conditionToCSSInner(child);
+    const { variants } = conditionToCSSInner(child);
+    let product = multiplyVariants(currentVariants, variants);
 
-    if (childCSS.isImpossible || childCSS.variants.length === 0) {
-      return { variants: [], isImpossible: true };
-    }
-
-    // Cartesian product: each current variant × each child variant
-    const newVariants: SelectorVariant[] = [];
-    for (const current of currentVariants) {
-      for (const childVariant of childCSS.variants) {
-        const merged = mergeVariants(current, childVariant);
-        // Skip impossible variants (contradictions detected during merge)
-        if (merged !== null) {
-          newVariants.push(merged);
-        }
+    if (product.length > MAX_EXPANDED_VARIANTS) {
+      const grouped = mergeVariantsIntoSelectorGroups(variants);
+      if (grouped.length < variants.length) {
+        product = multiplyVariants(currentVariants, grouped);
       }
     }
 
-    if (newVariants.length === 0) {
+    if (product.length === 0) {
       return { variants: [], isImpossible: true };
     }
 
-    // Deduplicate after each step to prevent exponential blowup
-    currentVariants = dedupeVariants(newVariants);
+    currentVariants = product;
   }
 
   return {
     variants: currentVariants,
     isImpossible: false,
   };
+}
+
+/**
+ * Every combination of a left and a right variant, without the impossible and
+ * the redundant ones.
+ */
+function multiplyVariants(
+  left: SelectorVariant[],
+  right: SelectorVariant[],
+): SelectorVariant[] {
+  const product: SelectorVariant[] = [];
+
+  for (const a of left) {
+    for (const b of right) {
+      const merged = mergeVariants(a, b);
+      if (merged !== null) product.push(merged);
+    }
+  }
+
+  return dedupeVariants(product);
 }
 
 /**

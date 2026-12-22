@@ -82,6 +82,35 @@ describe('custom property references in handler output', () => {
     });
   });
 
+  it.each([
+    ['oklch(from #border l c 257)', 'oklch(from var(--border-color) l c 257)'],
+    ['rgb(0 0 0 / $alpha)', 'rgb(0 0 0 / var(--alpha))'],
+    ['hsl(from $my-color h s l)', 'hsl(from var(--my-color) h s l)'],
+    [
+      'lch(from (#a, #b) l c h)',
+      'lch(from var(--a-color,var(--b-color)) l c h)',
+    ],
+    ['var(--a-color, #border)', 'var(--a-color, var(--border-color))'],
+    // A nested color function of Tasty's own.
+    ['rgb(from okhsl(0 0% 0%) r g b)', 'rgb(from rgb(0% 0% 0%) r g b)'],
+    // Nothing to resolve: passed through as authored.
+    [
+      'oklch(from var(--Brand) calc(l*1.2) c h/.5)',
+      'oklch(from var(--Brand) calc(l*1.2) c h/.5)',
+    ],
+  ])('resolves what is inside a color function: %s', (value, expected) => {
+    expect(colorStyle({ color: value })).toEqual({
+      color: expected,
+      '--current-color': expected,
+    });
+    expect(fillStyle({ fill: value })).toEqual({
+      'background-color': expected,
+    });
+    expect(
+      renderStyles({ '#trace': value }).rules.map((rule) => rule.declarations),
+    ).toEqual([`--trace-color: ${expected};`]);
+  });
+
   it('keeps color-bucket references working', () => {
     expect(fillStyle({ fill: '$my-fill-color' })).toEqual({
       'background-color': 'var(--my-fill-color)',

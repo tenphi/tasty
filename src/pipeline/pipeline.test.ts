@@ -6864,6 +6864,53 @@ describe('Compound state CSS bloat fixes', () => {
   });
 });
 
+describe('many state keys with OR and XOR', () => {
+  /** Total selector length of a map with `count` keys and a default. */
+  function selectorLength(count: number, key: (i: number) => string): number {
+    clearPipelineCache();
+    const order: Record<string, string> = { '': '0' };
+    for (let i = 0; i < count; i++) order[key(i)] = String(i + 1);
+
+    const rules = renderStyles({ order }, '.t');
+    // One rule per key and one for the default.
+    expect(rules).toHaveLength(count + 1);
+    return rules.reduce((sum, rule) => sum + rule.selector.length, 0);
+  }
+
+  it.each<[string, (i: number) => string]>([
+    ['an XOR', (i) => `a${i} ^ b${i}`],
+    ['two ORs', (i) => `(a${i} | b${i}) & (c${i} | d${i})`],
+    ['an XOR and an OR', (i) => `(a${i} ^ b${i}) & (c${i} | d${i})`],
+    // The keys share an attribute, so none of them is independent.
+    ['a shared attribute', (i) => `(theme=t${i} ^ b${i}) & (c${i} | d${i})`],
+  ])('adds up selectors instead of multiplying them: %s', (_name, key) => {
+    // Six keys gave up to 337,000 characters, and four with a shared
+    // attribute took over 20 seconds.
+    expect(selectorLength(6, key)).toBeLessThan(6_000);
+    expect(selectorLength(12, key)).toBeLessThan(16_000);
+  });
+
+  it('compiles keys that test different parents', () => {
+    // Four of these took over 20 seconds.
+    const key = (i: number) => `(a${i} ^ @parent(p${i})) & (c${i} | d${i})`;
+
+    expect(selectorLength(4, key)).toBeGreaterThan(0);
+  });
+
+  it('multiplies a few of them out, which drops what cannot match', () => {
+    clearPipelineCache();
+    const rules = renderStyles(
+      { order: { '': '0', 'a ^ b': '1', 'c ^ d': '2' } },
+      '.t',
+    );
+
+    const fallback = rules.find((rule) => rule.declarations === 'order: 0;');
+    expect(fallback?.selector).toMatchInlineSnapshot(
+      `".t:where(:is(:not([data-a]):not([data-b]):not([data-c]):not([data-d]), [data-a][data-b]:not([data-c]):not([data-d]), [data-a][data-b][data-c][data-d], [data-c][data-d]:not([data-a]):not([data-b])))"`,
+    );
+  });
+});
+
 describe('Top-level pseudo-class / pseudo-element keys', () => {
   it('should warn and ignore top-level keys starting with ":"', async () => {
     const { setWarningHandler } = await import('./warnings');

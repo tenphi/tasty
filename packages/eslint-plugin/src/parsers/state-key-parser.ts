@@ -20,6 +20,7 @@ import {
 import type { StateReader, StateToken } from '../tasty-source.js';
 import { KNOWN_PSEUDO_CLASSES } from '../constants.js';
 import type { StringEdit } from '../fix-utils.js';
+import { findUsualCase } from '../utils.js';
 import { checkBracketBalance } from './utils.js';
 
 // ============================================================================
@@ -40,8 +41,31 @@ export interface StateKeyResult {
 // Checks
 // ============================================================================
 
+/** `:-internal-…` is not one: no stylesheet can match it. */
+const VENDOR_PREFIX = /^:-(?:webkit|moz|ms|o)-/;
+
 const MEDIA_TYPES = new Set(['print', 'screen', 'all', 'speech']);
-const DIMENSIONS = new Set(['width', 'height', 'inline-size', 'block-size']);
+
+/** The features a container range can test, `@(200px < w < 400px)`. */
+const CONTAINER_FEATURES = [
+  'width',
+  'height',
+  'inline-size',
+  'block-size',
+  'aspect-ratio',
+];
+const MEDIA_FEATURES = [
+  ...CONTAINER_FEATURES,
+  'resolution',
+  'color',
+  'color-index',
+  'monochrome',
+  'device-width',
+  'device-height',
+  'device-aspect-ratio',
+  'horizontal-viewport-segments',
+  'vertical-viewport-segments',
+];
 
 /** Reads a state expression and collects what is wrong with it. */
 class StateKeyChecker implements StateReader<void>, StateKeyResult {
@@ -49,10 +73,13 @@ class StateKeyChecker implements StateReader<void>, StateKeyResult {
   hasOwn = false;
   referencedAliases: string[] = [];
 
+  private key = '';
+
   /** An operator with no state on either side is reported once. */
   private reported?: StateToken;
 
   read(key: string): void {
+    this.key = key;
     const unread = new Set<string>();
     const tokens = tokenizeStateKey(key, (char) => unread.add(char));
     if (unread.size > 0) {
@@ -84,7 +111,7 @@ class StateKeyChecker implements StateReader<void>, StateKeyResult {
 
   missing(next?: StateToken, previous?: StateToken): void {
     if (previous && previous === this.reported) return;
-    if (previous && /^[&|!]$/.test(previous.value)) {
+    if (previous && /^[&|!^]$/.test(previous.value)) {
       this.report(`Expected expression after '${previous.value}' operator.`);
     } else if (next) {
       this.report(`Unexpected token '${next.value}'.`);
@@ -96,9 +123,22 @@ class StateKeyChecker implements StateReader<void>, StateKeyResult {
     this.report("Missing closing ')' in state expression.");
   }
 
-  unexpected(): void {
-    // Tasty warns and skips the rest of the key. Whether lint should report it
-    // too is https://github.com/tenphi/tasty/issues/585.
+  /** Tasty skips the rest of the key, so the style applies in more states. */
+  unexpected([{ value, start }]: StateToken[]): void {
+    // A state right before the parenthesis: `:is(.a` or `@card(hovered)`.
+    const name = /[@:]?[\w-]+$/.exec(this.key.slice(0, start))?.[0];
+
+    if (value === ')') {
+      this.report("Unexpected ')': nothing opens it.");
+    } else if (value !== '(' || !name) {
+      this.report(
+        `Expected '&', '|' or '^' before '${this.key.slice(start)}'.`,
+      );
+    } else if (checkBracketBalance(this.key)) {
+      this.report(`Missing closing ')' after '${name}('.`);
+    } else {
+      this.report(`Unexpected '(' after '${name}'.`);
+    }
   }
 
   state({ value }: StateToken): void {
@@ -116,7 +156,7 @@ class StateKeyChecker implements StateReader<void>, StateKeyResult {
 
       case '@media(':
         if (this.hasArgument(value, 'Empty @media() query.')) {
-          this.checkRange(stateArgument(value));
+          this.checkRange(stateArgument(value), MEDIA_FEATURES);
         }
         break;
 
@@ -129,7 +169,7 @@ class StateKeyChecker implements StateReader<void>, StateKeyResult {
           const { condition, query } = readContainerArgument(
             stateArgument(value),
           );
-          if (query === 'size') this.checkRange(condition);
+          if (query === 'size') this.checkRange(condition, CONTAINER_FEATURES);
         }
         break;
 
@@ -139,7 +179,9 @@ class StateKeyChecker implements StateReader<void>, StateKeyResult {
         break;
 
       case '@root(':
-        this.hasOwn ||= this.readInner(stateArgument(value)).hasOwn;
+        // Read it first: it must be checked even when `hasOwn` is known.
+        this.hasOwn =
+          this.readInner(stateArgument(value)).hasOwn || this.hasOwn;
         break;
 
       case '@parent(':
@@ -164,9 +206,11 @@ class StateKeyChecker implements StateReader<void>, StateKeyResult {
         break;
 
       default:
-        // Only a function that does not exist is left, such as `@Media(…)`.
+        // Only an odd letter case is left, `@Media(…)`, which Tasty misreads.
         kind satisfies `@${string}(`;
-        this.report(`Unrecognized state token '${value}'.`);
+        this.report(
+          `Unknown state '${kind})'. Write it as '${kind.toLowerCase()})'.`,
+        );
     }
   }
 
@@ -187,26 +231,27 @@ class StateKeyChecker implements StateReader<void>, StateKeyResult {
     return inner;
   }
 
-  /** Check the dimension of a range, `600px <= w < 1200px`. */
-  private checkRange(condition: string): void {
-    const dimension = /^.+?\s*<=?\s*(\S+)\s*<=?\s*.+$/.exec(
+  /** Check the feature of a range, `600px <= w < 1200px`. */
+  private checkRange(condition: string, features: string[]): void {
+    const feature = /^.+?\s*<=?\s*(\S+)\s*<=?\s*.+$/.exec(
       expandDimensionShorthands(condition.trim()),
     )?.[1];
-    if (dimension && !DIMENSIONS.has(dimension)) {
+    if (feature && !features.includes(feature)) {
       this.report(
-        `Unknown dimension '${dimension}' in media/container query. Valid: width, height, inline-size, block-size (or w, h, is, bs).`,
+        `Unknown feature '${feature}' in a range. Valid: ${features.join(', ')} (or w, h, is, bs).`,
       );
     }
   }
 
   private checkPseudoClass(value: string): void {
-    if (/^:(is|has|not|where)\(/.test(value)) return;
-
     // A functional pseudo-class, such as :nth-child(2n+1), is known by its name.
-    const name = /^(:[a-z-]+)\(/.exec(value)?.[1] ?? value;
-    if (!KNOWN_PSEUDO_CLASSES.has(name)) {
-      this.report(`Unknown pseudo-class '${name}'.`);
-    }
+    const name = /^(:[a-z-]+)\(/i.exec(value)?.[1] ?? value;
+    if (KNOWN_PSEUDO_CLASSES.has(name) || VENDOR_PREFIX.test(name)) return;
+
+    const usual = findUsualCase(name, KNOWN_PSEUDO_CLASSES);
+    this.report(
+      `Unknown pseudo-class '${name}'.${usual ? ` Write it as '${usual}'.` : ''}`,
+    );
   }
 }
 

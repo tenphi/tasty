@@ -1112,21 +1112,25 @@ export const BUILT_IN_CUSTOM_PROPERTIES = new Set([
 ]);
 
 /**
- * Standard CSS units (always valid).
+ * Standard CSS units (always valid). `lh` is one of Tasty's own.
  */
 export const CSS_UNITS = new Set([
   'px',
   'em',
   'rem',
   '%',
-  'vw',
-  'vh',
-  'vmin',
-  'vmax',
   'ch',
   'ex',
+  'cap',
+  'ic',
+  'rlh',
+  'rch',
+  'rex',
+  'rcap',
+  'ric',
   'cm',
   'mm',
+  'Q',
   'in',
   'pt',
   'pc',
@@ -1140,23 +1144,15 @@ export const CSS_UNITS = new Set([
   'dpi',
   'dpcm',
   'dppx',
-  'svw',
-  'svh',
-  'lvw',
-  'lvh',
-  'dvw',
-  'dvh',
+  ...['', 's', 'l', 'd'].flatMap((size) =>
+    ['vw', 'vh', 'vi', 'vb', 'vmin', 'vmax'].map((unit) => size + unit),
+  ),
   'cqw',
   'cqh',
   'cqi',
   'cqb',
   'cqmin',
   'cqmax',
-  'cap',
-  'ic',
-  'rlh',
-  'vi',
-  'vb',
 ]);
 
 /**

@@ -162,7 +162,9 @@ describe('value-parser', () => {
     it('reports unknown units', () => {
       const result = parseValue('2q');
       expect(result.errors).toHaveLength(1);
-      expect(result.errors[0].message).toContain("Unknown unit 'q'");
+      expect(result.errors[0].message).toBe(
+        "Unknown unit 'q' in '2q'. Write it as '2Q'.",
+      );
     });
 
     it('reads any digit string as a color token opacity fraction', () => {

@@ -6,6 +6,7 @@
 
 import {
   COLOR_FUNCS,
+  RE_COMMENT,
   RE_NAME,
   RE_NUMBER,
   RE_RAW_UNIT,
@@ -14,7 +15,7 @@ import {
   readNameToken,
 } from '../tasty-source.js';
 import { BUILT_IN_UNITS, CSS_UNITS } from '../constants.js';
-import { validateColorTokenSyntax } from '../utils.js';
+import { findUsualCase, validateColorTokenSyntax } from '../utils.js';
 import { scanTokens, checkBracketBalance } from './utils.js';
 
 // ============================================================================
@@ -75,6 +76,9 @@ export interface ValueParserOptions {
 // ============================================================================
 // Constants
 // ============================================================================
+
+/** Tasty folds letter case, but lint asks for the usual one: `2x`, not `2X`. */
+const RE_UNIT_NUM_ANY_CASE = new RegExp(RE_UNIT_NUM, 'i');
 
 /** An unspaced `<ratio>`, such as `16/10`. */
 const RE_RATIO = /^(?:\d*\.\d+|\d+)\/(?:\d*\.\d+|\d+)$/;
@@ -472,14 +476,19 @@ function classifyToken(
   const openIdx = token.indexOf('(');
   if (openIdx > 0 && token.endsWith(')')) {
     const name = token.slice(0, openIdx);
+    const knownFuncs = toSet(opts.knownFuncs);
 
     if (
       !opts.skipFuncValidation &&
       !COLOR_FUNCS.has(name) &&
       !CSS_FUNCS.has(name) &&
-      !toSet(opts.knownFuncs).has(name)
+      !knownFuncs.has(name)
     ) {
-      errors.push({ message: `Unknown function '${name}()'.`, raw: token });
+      const usual = findUsualCase(name, COLOR_FUNCS, CSS_FUNCS, knownFuncs);
+      errors.push({
+        message: `Unknown function '${name}()'.${usual ? ` Write it as '${usual}()'.` : ''}`,
+        raw: token,
+      });
     }
 
     return {
@@ -491,20 +500,27 @@ function classifyToken(
   }
 
   // Unit number: 2x, 1.5r, 10px, 1fr
-  const unit = token.match(RE_UNIT_NUM)?.[1];
+  const unit = token.match(RE_UNIT_NUM_ANY_CASE)?.[1];
   if (unit) {
     const value = parseFloat(token);
+    const knownUnits = toSet(opts.knownUnits);
 
     if (
       opts.skipUnitValidation ||
       BUILT_IN_UNITS.has(unit) ||
-      toSet(opts.knownUnits).has(unit)
+      knownUnits.has(unit)
     ) {
       return { type: 'custom-unit', value, unit, raw: token };
     }
-    return CSS_UNITS.has(unit)
-      ? { type: 'css-unit', value, unit, raw: token }
-      : invalid(token, `Unknown unit '${unit}' in '${token}'.`, errors);
+    if (CSS_UNITS.has(unit)) {
+      return { type: 'css-unit', value, unit, raw: token };
+    }
+    const usual = findUsualCase(unit, BUILT_IN_UNITS, CSS_UNITS, knownUnits);
+    return invalid(
+      token,
+      `Unknown unit '${unit}' in '${token}'.${usual ? ` Write it as '${token.slice(0, -unit.length)}${usual}'.` : ''}`,
+      errors,
+    );
   }
 
   // The unit that is not a word: 50%
@@ -603,6 +619,15 @@ export function parseValue(
   opts: ValueParserOptions = {},
 ): ValueParseResult {
   const errors: ValueError[] = [];
+
+  const code = src.replace(RE_COMMENT, '');
+  if (code !== src) {
+    errors.push({
+      message:
+        'Tasty removes a comment inside a value. Write it in the code around the value instead.',
+    });
+    src = code;
+  }
 
   // Check bracket balance first
   const bracketError = checkBracketBalance(src);

@@ -465,7 +465,7 @@ Reads a key with `readStateExpression()`, the reader Tasty builds its conditions
 
 Validates:
 - Operator placement (`&`, `|`, `!`, `^`)
-- Pseudo-class existence against `KNOWN_PSEUDO_CLASSES` (every standard pseudo-class in MDN's browser-compat-data, plus Selectors Level 4 ones it does not list yet)
+- Pseudo-class existence against `KNOWN_PSEUDO_CLASSES` (every standard pseudo-class in MDN's browser-compat-data, plus Selectors Level 4 ones it does not list yet) and vendor prefixes
 - `@media()` / `@()` dimension query syntax
 - `@root()`, `@parent()`, `@own()` inner expressions (recursive)
 - `@alias` references (tracked for config-based existence checks)

@@ -775,7 +775,9 @@ that assumption: `@supports(...)` and `@(...)` queries can be **unknown** (not
 just true/false), and `not(unknown)` is also unknown — so a negated default
 branch silently never applies. The classic case is `scroll-state`: a browser can
 support `container-type: scroll-state` while a specific `scroll-state(...)` query
-is unknown, leaving _no_ branch active.
+is unknown, leaving _no_ branch active. A vendor pseudo-class does the same in a
+browser that does not know it: Chrome drops every rule that names
+`:-moz-focusring`, and so also the default branch, `:not(:-moz-focusring)`.
 
 The `_` fallback floor solves this. Use `_` as a **standalone key** and its value
 **always applies** as a guaranteed floor: it never receives negation, and

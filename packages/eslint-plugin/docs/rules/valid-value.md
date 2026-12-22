@@ -1,12 +1,12 @@
 # tasty/valid-value
 
-Parses every string style value and reports what Tasty cannot read: unknown words, modifiers a property does not take, colors where none belong, unbalanced parentheses and `!important`.
+Parses every string style value and reports what Tasty cannot read: unknown words, modifiers a property does not take, colors where none belong, unbalanced parentheses, `!important`, comments, and names in an unusual letter case.
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
 ## Why
 
-Tasty's runtime parser files every word it does not recognize as a modifier and moves on, so a typo renders as nothing, with no error. This rule uses the plugin's own value parser, which reports every unrecognized token instead.
+Tasty's runtime parser files every word it does not recognize as a modifier and moves on, so a typo renders as nothing, with no error. This rule splits a value the way Tasty does and reports every unrecognized token instead.
 
 ## Examples
 
@@ -16,6 +16,12 @@ padding: '2x topp'
 
 // ❌ Property 'padding' does not accept color tokens, but found '#red'.
 padding: '2x #red'
+
+// ❌ Unknown function 'translatex()'. Write it as 'translateX()'.
+transform: 'translatex(1x)'
+
+// ❌ Tasty removes a comment inside a value. Write it in the code around the value instead.
+padding: '1x /* block */ 2x'
 
 // ❌ Unbalanced parentheses in value.
 fill: 'rgb(255, 0, 0'

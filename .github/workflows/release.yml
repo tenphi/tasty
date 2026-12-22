@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a release while it publishes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: write
@@ -178,11 +179,3 @@ jobs:
           repository: tenphi/tasty.style
           event-type: tasty-release
           client-payload: '{"version": "${{ fromJSON(steps.changesets.outputs.published-packages)[0].version }}"}'
-
-      - name: Trigger website redeploy (update)
-        if: steps.changesets.outputs.published != 'true'
-        uses: peter-evans/repository-dispatch@v4.0.1
-        with:
-          token: ${{ secrets.DISPATCH_TOKEN }}
-          repository: tenphi/tasty.style
-          event-type: tasty-update

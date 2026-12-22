@@ -15,7 +15,7 @@ Repository: <https://github.com/tenphi/tasty>
 | `pnpm test:node`         | Run only the `node` project (pure logic, no DOM)                                                                                 |
 | `pnpm test:browser`      | Run only the `browser` project (headless Chromium)                                                                               |
 | `pnpm test:setup`        | Download the Chromium binary the browser project needs                                                                           |
-| `pnpm typecheck`         | Type-check without emitting                                                                                                      |
+| `pnpm typecheck`         | Type-check the source and the type tests in `type-tests/` with TypeScript 7 (needs `pnpm build` first)                           |
 | `pnpm lint`              | Lint source files                                                                                                                |
 | `pnpm lint:fix`          | Lint and auto-fix                                                                                                                |
 | `pnpm format`            | Format with Prettier                                                                                                             |
@@ -63,7 +63,7 @@ Any necessary consumer support change must be called out and reviewed explicitly
 
 ## Stack
 
-- **Language**: TypeScript (strict mode, `consistent-type-imports` enforced)
+- **Language**: TypeScript (strict mode, `consistent-type-imports` enforced). Two versions are installed: `tsc` is TypeScript 7 (the `typescript-7` alias), and `import 'typescript'` is TypeScript 6 (`@typescript/typescript6`, with the command `tsc6`), whose JavaScript API typescript-eslint, tsdown and `public-api.test.ts` use
 - **Build**: tsdown — ESM, code-split into shared chunks (`dist/chunks/`), `platform: 'browser'` with Node built-ins external, sourcemaps; a second pass emits `.d.ts` only
 - **Test**: Vitest 5, globals enabled, split into two projects (see [Test environments](#test-environments))
 - **Lint**: ESLint 10 + typescript-eslint + prettier + `@tenphi/eslint-plugin-tasty` (dogfooded on the repo's own style objects; see `eslint.config.js` for the rules disabled because this repo tests the parser)
@@ -224,7 +224,9 @@ Vitest runs two projects, configured in [`vitest.config.ts`](vitest.config.ts):
 
 **Where a new test goes.** Add it to the `BROWSER_TESTS` list in `vitest.config.ts` if it touches `document`, renders React, or asserts on injected CSS; otherwise it lands in `node` automatically. All `*.test.tsx` files are already matched by the list. A DOM test left in the `node` project fails loudly with `document is not defined`, so the mistake is cheap.
 
-**State-map priority.** A state map resolves by authored order: the last key whose condition holds wins. `src/test/state-oracle.ts` states that rule directly, and two suites hold the pipeline to it: `src/pipeline/exclusive.test.ts` (Node, per stage) and `src/pipeline/state-priority.test.ts` (browser, computed values plus rule overlap, through the pipeline, runtime, and SSR paths). Any change to `src/pipeline/` or to cache keys must keep both green. A snapshot pins CSS text, not what it resolves to, so it cannot catch a priority bug. See [Testing Priority](docs/pipeline.md#testing-priority).
+**State-map priority.** A state map resolves by authored order: the last key whose condition holds wins. `src/test/state-oracle.ts` states that rule directly, and two suites hold the pipeline to it: `src/pipeline/exclusive.test.ts` (Node, per stage) and `src/pipeline/state-priority*.test.ts` (browser, computed values plus rule overlap, through the pipeline, runtime, and SSR paths). Any change to `src/pipeline/` or to cache keys must keep both green. A snapshot pins CSS text, not what it resolves to, so it cannot catch a priority bug. See [Testing Priority](docs/pipeline.md#testing-priority).
+
+**Type tests.** `type-tests/` holds code that only has to compile, or to fail under a `@ts-expect-error`: `pnpm typecheck` is its test. Add a check of a public type there, not in a Vitest test that starts a compiler. A fixture that augments Tasty's types goes in `type-tests/augmented/`, which is a program of its own.
 
 **Why a real browser.** Tasty compiles to CSS, and only a CSS engine can tell you whether that CSS is valid. jsdom and happy-dom reject `@container`, `@starting-style`, `@property`, `@function`, and CSS nesting outright — under jsdom, 53 of the 54 snapshots in `advanced-states.test.tsx` were empty strings asserting nothing, and `@container`/`@starting-style` coverage did not exist at all. Chromium accepts these rules, so the snapshots now pin real CSS and an invalid declaration shows up as a dropped property.
 
@@ -237,7 +239,7 @@ Vitest runs two projects, configured in [`vitest.config.ts`](vitest.config.ts):
 
 ## CI/CD
 
-- **CI**: build, lint, format check, typecheck, harness check (`check:harness`), dead-code check (`knip`), built-entry check (`check:build`), React and Babel compatibility checks (`check:react-compat`, `check:babel-compat`), test-only code check, tests, size limit on push to `main` and PRs. Chromium is installed via Playwright and cached on the lockfile hash.
+- **CI**: build, lint, format check, typecheck, harness check (`check:harness`), dead-code check (`knip`), built-entry check (`check:build`), React and Babel compatibility checks (`check:react-compat`, `check:babel-compat`), test-only code check, tests, size limit on push to `main` and PRs. The checks run in parallel jobs, and a new push to a PR cancels its previous run. A job that needs `dist/` builds it. Chromium is installed via Playwright and cached per Playwright version.
 - **Release**: Changesets — on push to `main`, either creates a version PR or publishes to npm
 - **Snapshots**: every PR push publishes `0.0.0-snapshot.<sha>` under the `pr_<number>` dist-tag and comments the install command on the PR
 - **npm trusted publishing**: OIDC provenance via the `release` GitHub environment

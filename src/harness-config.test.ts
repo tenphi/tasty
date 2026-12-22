@@ -436,8 +436,10 @@ describe('tasty:config queries', () => {
 });
 
 const BUILD = join(ROOT, 'dist/core/index.js');
+/** On CI, a missing build fails these tests instead of skipping them. */
+const runBuilt = Boolean(process.env.CI) || existsSync(BUILD);
 
-describe.runIf(existsSync(BUILD))(
+describe.runIf(runBuilt)(
   'tasty config and config-sync (needs pnpm build)',
   () => {
     let project: string;

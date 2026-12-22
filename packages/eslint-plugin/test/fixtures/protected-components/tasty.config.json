@@ -1,0 +1,22 @@
+{
+  "importSources": ["@my-org/ui"],
+  "styles": ["glaze"],
+  "protectedComponents": [
+    {
+      "source": "@my-org/ui",
+      "exclude": ["Block", "Text", "*Icon", "ButtonGroup", "Button.Group"],
+      "allowedStyleProps": ["position", "dimension", "hide"],
+      "allowedInnerStyleProps": {
+        "popoverStyles": ["dimension"],
+        "footerStyles": ["padding", "gap"]
+      }
+    },
+    { "source": "@my-org/strict-*" },
+    {
+      "source": "@my-org/ui",
+      "include": ["Button.Split", "Menu.*"],
+      "exclude": ["Menu.Section"],
+      "allowedStyleProps": ["direction"]
+    }
+  ]
+}

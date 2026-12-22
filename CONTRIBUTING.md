@@ -47,6 +47,8 @@ type-tests/          Code that `pnpm typecheck` checks: what public types accept
 docs/                Public documentation
 scripts/             Repo automation (CI helpers)
 .changeset/          Pending changelog entries
+packages/
+  eslint-plugin/     @tenphi/eslint-plugin-tasty, a package with its own version
 ```
 
 For a deeper map of the codebase, see [`AGENTS.md`](AGENTS.md).
@@ -74,8 +76,11 @@ For a deeper map of the codebase, see [`AGENTS.md`](AGENTS.md).
 | `pnpm bench:cold-start` | Page-load cold-start benchmark (run `pnpm build` first) |
 | `pnpm knip` | Dead-code check |
 | `pnpm check:build` / `check:react-compat` / `check:babel-compat` / `check:test-only` | Built-entry, packed React/Babel compatibility, and test-only-code checks (run after `pnpm build`) |
+| `pnpm plugin <script>` | Run a script of the ESLint plugin: `build`, `test`, `test:linters`, `typecheck`, `lint`, `format`, `check:harness` |
 
 Run `pnpm hygiene` before pushing — CI runs the same checks.
+
+The scripts above cover Tasty. The ESLint plugin has its own, and its tests run against the Tasty build in the workspace, so run `pnpm build` before `pnpm plugin test`. If a change to Tasty breaks a plugin test, fix both in one PR.
 
 ## Testing
 
@@ -149,7 +154,7 @@ against older supported React types as well as checking runtime compatibility.
 transitive npm dependencies, fails when no eligible version exists, and requires
 publication timestamps. Keep these checks enabled when refreshing the lockfile.
 First-party `@tenphi/*` and `@harnesspm/*` packages (such as
-`@tenphi/eslint-plugin-tasty` and `@harnesspm/cli`) come from the same maintainer, so they are excluded through `minimumReleaseAgeExclude` and
+`@tenphi/glaze` and `@harnesspm/cli`) come from the same maintainer, so they are excluded through `minimumReleaseAgeExclude` and
 Dependabot's `cooldown.exclude`, and a fix in one of them can be adopted the day
 it ships. Dependabot uses the same 14-day cooldown for version updates and groups coupled
 packages and other minor/patch updates to reduce PR noise. Dependabot security
@@ -171,7 +176,7 @@ Tasty uses [Changesets](https://github.com/changesets/changesets) to manage vers
 pnpm changeset
 ```
 
-The CLI walks you through selecting the bump type (`patch`, `minor`, `major`) and writing a short summary. The summary becomes the changelog entry, so write it for the *consumer*, not the implementer:
+The CLI walks you through selecting the package (Tasty or the ESLint plugin), the bump type (`patch`, `minor`, `major`) and writing a short summary. The summary becomes the changelog entry, so write it for the *consumer*, not the implementer:
 
 > Fix overlapping selectors when default and custom-state token values coincide but other state values differ.
 
@@ -215,8 +220,8 @@ PRs that touch the pipeline or SSR collectors will usually take an extra round o
 Releases are automated via the [release workflow](.github/workflows/release.yml):
 
 - Merging changesets to `main` opens a **Version Packages** PR that bumps versions and rewrites `CHANGELOG.md`.
-- Merging that PR publishes to npm via OIDC trusted publishing and creates a GitHub Release.
-- Snapshot releases are published from PRs under the `pr_<number>` dist-tag for early testing.
+- Merging that PR publishes each changed package to npm via OIDC trusted publishing and creates its GitHub Release: `v<version>` for Tasty, `@tenphi/eslint-plugin-tasty@<version>` for the plugin.
+- Snapshot releases of Tasty are published from PRs under the `pr_<number>` dist-tag for early testing.
 
 Maintainers are responsible for merging the Version Packages PR — contributors don't need to do anything beyond adding changesets.
 

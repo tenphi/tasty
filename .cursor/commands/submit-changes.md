@@ -17,6 +17,7 @@ Create a changeset file directly (non-interactive):
 Short description of what changed.
 ```
 
+- Name the package the change is in: `@tenphi/tasty`, or `@tenphi/eslint-plugin-tasty` for `packages/eslint-plugin`. When both change, create one file for each.
 - Use `patch` for fixes and small changes, `minor` for new features and other more significant changes. Do not use `major` unless explicitly asked.
 - The description should be a concise user-facing summary (what changed, not how).
 
@@ -27,6 +28,8 @@ Run `pnpm typecheck`. **Stop and report the error if it fails** — do not proce
 ## 3. Lint
 
 Run `pnpm lint`. **Stop and report the error if it fails** — do not proceed to formatting or committing.
+
+For a change in `packages/eslint-plugin`, run the plugin's checks instead of steps 2–5: they are in its [`AGENTS.md`](../../packages/eslint-plugin/AGENTS.md).
 
 ## 4. Format code
 

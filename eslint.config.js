@@ -1,8 +1,15 @@
 // @ts-check
 import eslint from '@eslint/js';
-import tasty from '@tenphi/eslint-plugin-tasty';
+import { createJiti } from 'jiti';
 import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
+
+// The Tasty plugin from its source, so a change to a rule applies here without
+// building the plugin first.
+const tasty = await createJiti(import.meta.url).import(
+  './packages/eslint-plugin/src/index.ts',
+  { default: true },
+);
 
 export default tseslint.config(
   eslint.configs.recommended,
@@ -32,7 +39,7 @@ export default tseslint.config(
     },
   },
   // Dogfood the Tasty ESLint plugin on the repo's own style objects, so the
-  // rules stay exercised and version drift in the plugin gets noticed.
+  // rules stay exercised.
   //
   // Scope note: the plugin recognizes bare `styles` objects and `styles={...}`
   // JSX props. It does not see through `tasty({ styles: {...} })`, which is the

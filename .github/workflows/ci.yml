@@ -145,3 +145,73 @@ jobs:
 
       - name: Test
         run: pnpm test:browser
+
+  # The plugin's tests check its rules against the Tasty of this commit, so a
+  # change to Tasty that breaks them fails here.
+  eslint-plugin:
+    name: ESLint plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Build
+        run: pnpm build && pnpm plugin build
+
+      - name: Lint
+        run: pnpm plugin lint
+
+      - name: Format check
+        run: pnpm plugin format:check
+
+      - name: Type check
+        run: pnpm plugin typecheck
+
+      - name: Harness check
+        run: pnpm plugin check:harness
+
+      - name: Test
+        run: pnpm plugin test
+
+      - name: ESLint and Oxlint integration
+        run: pnpm plugin test:linters
+
+  eslint-plugin-typescript:
+    name: ESLint plugin on TypeScript ${{ matrix.typescript }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        # 5.6.3 is the oldest supported version. The plugin is built with the
+        # one in its package.json, as the published package is.
+        typescript: ['5.6.3', '6.0.3']
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Build
+        run: pnpm build && pnpm plugin build
+
+      - name: Install TypeScript ${{ matrix.typescript }}
+        run: pnpm plugin add -D --save-exact typescript@${{ matrix.typescript }}
+
+      # The plugin's own code compiles with TypeScript 5.9 and later.
+      - name: Type check and build
+        if: matrix.typescript == '6.0.3'
+        run: pnpm plugin typecheck && pnpm plugin build
+
+      - name: Test
+        run: pnpm plugin test
+
+      - name: ESLint and Oxlint integration
+        run: pnpm plugin test:linters

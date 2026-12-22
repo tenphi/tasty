@@ -1,0 +1,108 @@
+{
+  "name": "@tenphi/eslint-plugin-tasty",
+  "version": "1.27.1",
+  "description": "ESLint plugin for validating tasty() and tastyStatic() style objects",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "docs",
+    "harness"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest run",
+    "test:linters": "node test/linter-integration.mjs",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
+    "lint": "eslint src harness",
+    "lint:fix": "eslint src harness --fix",
+    "format": "prettier --write \"src/**/*.ts\" \"harness/**/*.mjs\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"harness/**/*.mjs\"",
+    "check:harness": "harnesspm check",
+    "generate:css-properties": "node scripts/generate-css-properties.mjs",
+    "prepublishOnly": "pnpm run build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tenphi/tasty.git",
+    "directory": "packages/eslint-plugin"
+  },
+  "keywords": [
+    "eslint",
+    "eslintplugin",
+    "eslint-plugin",
+    "tasty",
+    "css-in-js",
+    "styling",
+    "design-system",
+    "linter"
+  ],
+  "author": "Andrey Yamanov",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/tenphi/tasty/issues"
+  },
+  "homepage": "https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme",
+  "peerDependencies": {
+    "@tenphi/tasty": ">=3.8.0",
+    "eslint": ">=8.0.0",
+    "typescript": ">=5.6.3"
+  },
+  "dependencies": {
+    "jiti": "^2.6.1",
+    "postcss-selector-parser": "^7.1.6",
+    "semver": "^7.7.4"
+  },
+  "optionalDependencies": {
+    "@typescript-eslint/scope-manager": "^8.56.0",
+    "oxc-parser": "^0.159.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "catalog:",
+    "@harnesspm/cli": "catalog:",
+    "@tenphi/tasty": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/semver": "^7.8.0",
+    "@typescript-eslint/parser": "^8.56.1",
+    "@typescript-eslint/rule-tester": "^8.56.1",
+    "@typescript-eslint/utils": "^8.56.0",
+    "@webref/css": "^8.7.8",
+    "eslint": "catalog:",
+    "eslint-config-prettier": "catalog:",
+    "known-css-properties": "^0.37.0",
+    "oxlint": "1.98.0",
+    "prettier": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "^5.9.3",
+    "typescript-7": "npm:typescript@7.1.2",
+    "typescript-eslint": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    },
+    "@tenphi/tasty": {
+      "optional": true
+    }
+  }
+}

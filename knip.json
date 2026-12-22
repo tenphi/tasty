@@ -1,16 +1,21 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": [
-    "src/**/*.test.{ts,tsx}",
-    "src/**/*.bench.{ts,tsx}",
-    "src/ssr/fixtures/**/astro.config.mjs",
-    "src/ssr/fixtures/**/*.astro",
-    "scripts/**/*.{mjs,tsx}"
-  ],
-  "project": [
-    "src/**/*.{ts,tsx}",
-    "src/ssr/fixtures/**/*.{astro,mjs}",
-    "scripts/**/*.{mjs,tsx}"
-  ],
+  "workspaces": {
+    ".": {
+      "entry": [
+        "src/**/*.test.{ts,tsx}",
+        "src/**/*.bench.{ts,tsx}",
+        "src/ssr/fixtures/**/astro.config.mjs",
+        "src/ssr/fixtures/**/*.astro",
+        "scripts/**/*.{mjs,tsx}"
+      ],
+      "project": [
+        "src/**/*.{ts,tsx}",
+        "src/ssr/fixtures/**/*.{astro,mjs}",
+        "scripts/**/*.{mjs,tsx}"
+      ]
+    }
+  },
+  "ignoreWorkspaces": ["packages/eslint-plugin"],
   "ignoreExportsUsedInFile": true
 }

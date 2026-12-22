@@ -66,7 +66,7 @@ export default defineConfig({
           name: 'node',
           globals: true,
           environment: 'node',
-          include: ['src/**/*.test.{ts,tsx}'],
+          include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],
           exclude: [...defaultExclude, ...BROWSER_TESTS],
           benchmark: {
             include: ['src/**/*.bench.{ts,tsx}'],

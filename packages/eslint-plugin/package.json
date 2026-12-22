@@ -16,6 +16,10 @@
     "docs",
     "harness"
   ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "sideEffects": false,
   "engines": {
     "node": ">=20"
@@ -33,14 +37,12 @@
     "format:check": "prettier --check \"src/**/*.ts\" \"harness/**/*.mjs\"",
     "check:harness": "harnesspm check",
     "generate:css-properties": "node scripts/generate-css-properties.mjs",
-    "prepublishOnly": "pnpm run build",
-    "changeset": "changeset",
-    "version": "changeset version",
-    "release": "changeset publish"
+    "prepublishOnly": "pnpm run build"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tenphi/eslint-plugin-tasty.git"
+    "url": "git+https://github.com/tenphi/tasty.git",
+    "directory": "packages/eslint-plugin"
   },
   "keywords": [
     "eslint",
@@ -55,9 +57,9 @@
   "author": "Andrey Yamanov",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/tenphi/eslint-plugin-tasty/issues"
+    "url": "https://github.com/tenphi/tasty/issues"
   },
-  "homepage": "https://github.com/tenphi/eslint-plugin-tasty#readme",
+  "homepage": "https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme",
   "peerDependencies": {
     "@tenphi/tasty": ">=3.8.0",
     "eslint": ">=8.0.0",
@@ -73,36 +75,28 @@
     "oxc-parser": "^0.159.0"
   },
   "devDependencies": {
-    "@changesets/changelog-github": "^0.5.2",
-    "@changesets/cli": "^2.31.1",
-    "@eslint/js": "^10.0.1",
-    "@harnesspm/cli": "^0.18.2",
-    "@tenphi/tasty": "^3.27.0",
-    "@types/node": "^22.0.0",
+    "@eslint/js": "catalog:",
+    "@harnesspm/cli": "catalog:",
+    "@tenphi/tasty": "workspace:*",
+    "@types/node": "catalog:",
     "@types/semver": "^7.8.0",
     "@typescript-eslint/parser": "^8.56.1",
     "@typescript-eslint/rule-tester": "^8.56.1",
     "@typescript-eslint/utils": "^8.56.0",
     "@webref/css": "^8.7.8",
-    "eslint": "^10.0.0",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint": "catalog:",
+    "eslint-config-prettier": "catalog:",
     "known-css-properties": "^0.37.0",
     "oxlint": "1.98.0",
-    "prettier": "^3.8.1",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "tsdown": "^0.20.3",
+    "prettier": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tsdown": "catalog:",
     "typescript": "^5.9.3",
     "typescript-7": "npm:typescript@7.1.2",
-    "typescript-eslint": "^8.56.0",
-    "vitest": "^4.0.18"
+    "typescript-eslint": "catalog:",
+    "vitest": "catalog:"
   },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
-  },
-  "packageManager": "pnpm@10.32.1",
   "peerDependenciesMeta": {
     "typescript": {
       "optional": true

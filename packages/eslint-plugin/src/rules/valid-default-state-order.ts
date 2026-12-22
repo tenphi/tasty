@@ -5,9 +5,7 @@ import { getKeyName } from '../utils.js';
 import { removePropertyWithComma, movePropertyToIndex } from '../fix-utils.js';
 
 type MessageIds =
-  | 'misplacedDefaultState'
-  | 'misplacedFloorState'
-  | 'redundantDefaultState';
+  'misplacedDefaultState' | 'misplacedFloorState' | 'redundantDefaultState';
 
 function getStateKeyName(key: TSESTree.Node): string | null {
   if (key.type === 'Identifier') return key.name;

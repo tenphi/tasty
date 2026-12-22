@@ -100,7 +100,7 @@ function tokenize(stateKey: string): {
   const unread = new Set<string>();
   let firstUnread = -1;
 
-  for (let offset = 0; offset < stateKey.length; ) {
+  for (let offset = 0; offset < stateKey.length;) {
     const ch = stateKey[offset];
     const type = OPERATORS[ch];
     if (type) {

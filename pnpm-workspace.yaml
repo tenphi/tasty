@@ -1,3 +1,21 @@
+packages:
+  - .
+  - packages/*
+
+# The tools the packages share, so that their versions can't drift apart.
+catalog:
+  '@eslint/js': ^10.0.1
+  '@harnesspm/cli': ^0.24.0
+  '@types/node': ^24.19.1
+  eslint: ^10.12.0
+  eslint-config-prettier: ^10.1.8
+  prettier: ^3.9.9
+  react: ^19.3.0
+  react-dom: ^19.3.0
+  tsdown: ^0.23.0
+  typescript-eslint: ^8.71.1
+  vitest: ^5.0.3
+
 minimumReleaseAge: 20160 # 14 days, in minutes
 minimumReleaseAgeStrict: true
 minimumReleaseAgeIgnoreMissingTime: false
@@ -6,6 +24,51 @@ minimumReleaseAgeExclude:
   - '@tenphi/*'
   - '@harnesspm/*'
   - '@uniaria/*'
+  # Exact versions the ESLint plugin already used in its own repository. Its
+  # TypeScript 7 support needs the 7.1 compiler API, and Oxlint before 1.98
+  # can't run it. Remove this list on 2027-01-01, when all are 14 days old.
+  - '@oxlint/binding-android-arm-eabi@1.98.0'
+  - '@oxlint/binding-android-arm64@1.98.0'
+  - '@oxlint/binding-darwin-arm64@1.98.0'
+  - '@oxlint/binding-darwin-x64@1.98.0'
+  - '@oxlint/binding-freebsd-x64@1.98.0'
+  - '@oxlint/binding-linux-arm-gnueabihf@1.98.0'
+  - '@oxlint/binding-linux-arm-musleabihf@1.98.0'
+  - '@oxlint/binding-linux-arm64-gnu@1.98.0'
+  - '@oxlint/binding-linux-arm64-musl@1.98.0'
+  - '@oxlint/binding-linux-ppc64-gnu@1.98.0'
+  - '@oxlint/binding-linux-riscv64-gnu@1.98.0'
+  - '@oxlint/binding-linux-riscv64-musl@1.98.0'
+  - '@oxlint/binding-linux-s390x-gnu@1.98.0'
+  - '@oxlint/binding-linux-x64-gnu@1.98.0'
+  - '@oxlint/binding-linux-x64-musl@1.98.0'
+  - '@oxlint/binding-openharmony-arm64@1.98.0'
+  - '@oxlint/binding-win32-arm64-msvc@1.98.0'
+  - '@oxlint/binding-win32-ia32-msvc@1.98.0'
+  - '@oxlint/binding-win32-x64-msvc@1.98.0'
+  - '@typescript/typescript-aix-ppc64@7.1.2'
+  - '@typescript/typescript-android-arm64@7.1.2'
+  - '@typescript/typescript-darwin-arm64@7.1.2'
+  - '@typescript/typescript-darwin-x64@7.1.2'
+  - '@typescript/typescript-freebsd-arm64@7.1.2'
+  - '@typescript/typescript-freebsd-x64@7.1.2'
+  - '@typescript/typescript-linux-arm64@7.1.2'
+  - '@typescript/typescript-linux-arm@7.1.2'
+  - '@typescript/typescript-linux-loong64@7.1.2'
+  - '@typescript/typescript-linux-mips64el@7.1.2'
+  - '@typescript/typescript-linux-ppc64@7.1.2'
+  - '@typescript/typescript-linux-riscv64@7.1.2'
+  - '@typescript/typescript-linux-s390x@7.1.2'
+  - '@typescript/typescript-linux-x64@7.1.2'
+  - '@typescript/typescript-netbsd-arm64@7.1.2'
+  - '@typescript/typescript-netbsd-x64@7.1.2'
+  - '@typescript/typescript-openbsd-arm64@7.1.2'
+  - '@typescript/typescript-openbsd-x64@7.1.2'
+  - '@typescript/typescript-sunos-x64@7.1.2'
+  - '@typescript/typescript-win32-arm64@7.1.2'
+  - '@typescript/typescript-win32-x64@7.1.2'
+  - oxlint@1.98.0
+  - typescript@7.1.2
 
 allowBuilds:
   esbuild: false

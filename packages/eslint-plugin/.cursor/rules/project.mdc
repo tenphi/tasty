@@ -1,8 +1,0 @@
----
-description: Project instructions for @tenphi/eslint-plugin-tasty
-alwaysApply: true
----
-
-# @tenphi/eslint-plugin-tasty
-
-Read [AGENTS.md](../../AGENTS.md) at the repository root: it has the project overview, commands, structure, the changeset and docs rules (a new rule needs `docs/rules/<rule>.md`), and the agent harness in `harness/`.

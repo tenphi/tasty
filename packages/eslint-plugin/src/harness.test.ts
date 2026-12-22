@@ -17,7 +17,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 
 import * as tsParser from '@typescript-eslint/parser';
 
@@ -48,7 +48,22 @@ import plugin from './index';
 
 const ROOT = join(__dirname, '..');
 const HARNESS = join(ROOT, 'harness');
-const FIXTURES = join(ROOT, 'test/fixtures/harness');
+
+/**
+ * A copy of the fixture project outside the repository: the tools look for a
+ * lint config in every folder above a file, and Tasty's own `eslint.config.js`
+ * is above this package. The copy has only a config without the plugin above it.
+ */
+const OUTSIDE = realpathSync(
+  mkdtempSync(join(tmpdir(), 'tasty-lint-fixtures-')),
+);
+const UNRELATED_CONFIG = join(OUTSIDE, 'eslint.config.js');
+const FIXTURES = join(OUTSIDE, 'project');
+cpSync(join(ROOT, 'test/fixtures/harness'), FIXTURES, { recursive: true });
+symlinkSync(join(ROOT, 'node_modules'), join(OUTSIDE, 'node_modules'));
+writeFileSync(UNRELATED_CONFIG, 'export default [];\n');
+afterAll(() => rmSync(OUTSIDE, { recursive: true, force: true }));
+
 const OXLINT_PROJECT = join(FIXTURES, 'oxlint');
 
 interface Problem {
@@ -499,12 +514,11 @@ describe("tasty-lint and the project's lint config", () => {
 
   it('falls back to a preset without a config, and adds strict on request', async () => {
     const none = await resolver().forFile(join(FIXTURES, 'Card.tsx'));
-    // The repository's own eslint.config.js, which does not load the plugin.
     expect(none).toEqual({
       source: null,
       rules: null,
       settings: {},
-      unused: join(ROOT, 'eslint.config.js'),
+      unused: UNRELATED_CONFIG,
     });
 
     const options = { recommended, strict, projectDir: FIXTURES };
@@ -697,7 +711,9 @@ describe.runIf(existsSync(BUILD))('tasty-lint CLI (needs pnpm build)', () => {
       cwd,
       input,
       encoding: 'utf8',
-      env: { ...process.env, HARNESSPM_PROJECT_DIR: project },
+      // pnpm's launchers set NODE_PATH to the store, where a parser that a test
+      // leaves out would be found.
+      env: { ...process.env, NODE_PATH: '', HARNESSPM_PROJECT_DIR: project },
     });
   const hook = (payload: object, cwd = FIXTURES) =>
     node('check-edit.mjs', [], {
@@ -871,7 +887,7 @@ describe.runIf(existsSync(BUILD))('tasty-lint CLI (needs pnpm build)', () => {
 
       expect(run.stderr).toContain('Card.tsx:7:13  tasty/valid-preset');
       expect(run.stderr).toContain(
-        '  tasty/valid-preset  ../../../docs/rules/valid-preset.md',
+        `  tasty/valid-preset  ${relative(FIXTURES, join(ROOT, 'docs/rules/valid-preset.md'))}`,
       );
     });
 

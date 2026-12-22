@@ -7,10 +7,7 @@ import { scanValueWords } from '../value-words.js';
 import { COLOR_BEARING_PROPERTIES, NAMED_CSS_COLORS } from '../constants.js';
 
 type MessageIds =
-  | 'rawHexColor'
-  | 'rawColorFunction'
-  | 'rawNamedColor'
-  | 'rawAttributeColor';
+  'rawHexColor' | 'rawColorFunction' | 'rawNamedColor' | 'rawAttributeColor';
 
 /**
  * Color presentation attributes of native elements, in both JSX spellings,

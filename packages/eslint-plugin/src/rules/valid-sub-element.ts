@@ -5,9 +5,7 @@ import { TastyContext, styleObjectListeners } from '../context.js';
 import { getKeyName, getStringValue, unwrapExpression } from '../utils.js';
 
 type MessageIds =
-  | 'invalidName'
-  | 'subElementNotObject'
-  | 'subElementTargetsRoot';
+  'invalidName' | 'subElementNotObject' | 'subElementTargetsRoot';
 
 function staticKey(prop: TSESTree.Property): string | null {
   return prop.computed

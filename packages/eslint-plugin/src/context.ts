@@ -316,8 +316,7 @@ function readMergeFunctions(
   context: RuleContext<string, unknown[]>,
 ): ReadonlySet<string> {
   const settings = context.settings?.tasty as
-    | { mergeFunctions?: unknown }
-    | undefined;
+    { mergeFunctions?: unknown } | undefined;
   const option = settings?.mergeFunctions;
   if (option === undefined) return new Set();
   if (

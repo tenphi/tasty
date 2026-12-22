@@ -601,8 +601,7 @@ function typeAwareJSXOption(
   context: Pick<RuleContext<string, readonly unknown[]>, 'settings'>,
 ): boolean | TypeAwareJSXOptions | undefined {
   const settings = context.settings.tasty as
-    | { typeAwareJSX?: boolean | TypeAwareJSXOptions }
-    | undefined;
+    { typeAwareJSX?: boolean | TypeAwareJSXOptions } | undefined;
   return settings?.typeAwareJSX;
 }
 

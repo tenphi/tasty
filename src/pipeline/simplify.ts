@@ -126,7 +126,10 @@ function simplifyInner(node: ConditionNode): ConditionNode {
   // turns repeated work into O(1) lookups and tames otherwise exponential
   // blowup on wide exclusive conditions (large state maps).
   if (node.kind === 'compound') {
-    const key = getConditionUniqueId(node);
+    // A result inside a pruning test can be less simplified, so it has a key
+    // of its own.
+    const id = getConditionUniqueId(node);
+    const key = pruneDepth === 0 ? id : `${pruneDepth}|${id}`;
     const cached = simplifyCache.get(key);
     if (cached) {
       return cached;
@@ -1318,10 +1321,11 @@ const relationKeysCache = new WeakMap<ConditionNode, readonly string[]>();
  * simplify one by the other.
  *
  * A key is as coarse as the widest check that reads the state: modifiers
- * relate by attribute (`theme=dark` and `theme=light`), and media, container,
- * `@root`, `@own` and `@parent` states by type (ranges and wrapped modifiers
- * are compared across them). Any other state relates only to itself and its
- * negation.
+ * relate by attribute (`theme=dark` and `theme=light`), `@root` and `@own`
+ * states by what they wrap (each has one element, so its attributes are
+ * compared), and media and container states by type (ranges are compared).
+ * Any other state relates only to itself and its negation. That includes
+ * `@parent`: two of them can match different ancestors.
  */
 function relationKeys(node: ConditionNode): readonly string[] {
   let keys = relationKeysCache.get(node);
@@ -1337,14 +1341,10 @@ function relationKeys(node: ConditionNode): readonly string[] {
     keys = [];
   } else if (node.type === 'modifier') {
     keys = [`m:${node.attribute}`];
-  } else if (
-    node.type === 'media' ||
-    node.type === 'container' ||
-    node.type === 'root' ||
-    node.type === 'own' ||
-    node.type === 'parent'
-  ) {
+  } else if (node.type === 'media' || node.type === 'container') {
     keys = [node.type];
+  } else if (node.type === 'root' || node.type === 'own') {
+    keys = relationKeys(node.innerCondition).map((k) => `${node.type}:${k}`);
   } else {
     keys = [node.negated ? node.uniqueId.slice(1) : node.uniqueId];
   }
@@ -1381,6 +1381,28 @@ function groupRelatedTerms(terms: ConditionNode[]): number[] {
 }
 
 /**
+ * How deep pruning tests may nest. Simplifying the AND of a test prunes the ORs
+ * in it with tests of their own. Without a bound, that is exponential in the
+ * number of related ORs. A branch the bound keeps never matches, so it only
+ * makes the CSS longer.
+ */
+const MAX_PRUNE_DEPTH = 2;
+let pruneDepth = 0;
+
+/** Whether an AND of `terms` can hold, as far as the simplifier can tell. */
+function canHoldTogether(terms: ConditionNode[]): boolean {
+  pruneDepth++;
+  try {
+    return (
+      simplifyInner({ kind: 'compound', operator: 'AND', children: terms })
+        .kind !== 'false'
+    );
+  } finally {
+    pruneDepth--;
+  }
+}
+
+/**
  * For each OR child of an AND, prune branches that are impossible
  * given the other AND siblings.
  *
@@ -1390,6 +1412,8 @@ function groupRelatedTerms(terms: ConditionNode[]): number[] {
  * where `NOT(combined)` introduces branches contradicting flat siblings.
  */
 function pruneContradictedOrBranches(terms: ConditionNode[]): ConditionNode[] {
+  if (pruneDepth === MAX_PRUNE_DEPTH) return terms;
+
   const hasOr = terms.some((t) => t.kind === 'compound' && t.operator === 'OR');
   if (!hasOr) return terms;
 
@@ -1418,18 +1442,9 @@ function pruneContradictedOrBranches(terms: ConditionNode[]): ConditionNode[] {
       continue;
     }
 
-    const surviving: ConditionNode[] = [];
-    for (const branch of term.children) {
-      const test: ConditionNode = {
-        kind: 'compound',
-        operator: 'AND',
-        children: [branch, ...siblings],
-      };
-      const simplified = simplifyInner(test);
-      if (simplified.kind !== 'false') {
-        surviving.push(branch);
-      }
-    }
+    const surviving = term.children.filter((branch) =>
+      canHoldTogether([branch, ...siblings]),
+    );
 
     if (surviving.length === term.children.length) {
       result.push(term);

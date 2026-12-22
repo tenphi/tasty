@@ -548,7 +548,7 @@ Converts condition trees into actual CSS selectors and at-rules.
    - `SupportsCondition` → `@supports` at-rules
    - `StartingCondition` → `@starting-style` wrapper
 
-2. **AND / OR on variants**: AND merges variant dimensions; OR yields multiple variants (later merged into `:is()` / `:not()` groups where appropriate).
+2. **AND / OR on variants**: AND merges variant dimensions; OR yields multiple variants (later merged into `:is()` / `:not()` groups where appropriate). An AND of ORs multiplies their variants, which drops the combinations that contradict each other. When more than `MAX_EXPANDED_VARIANTS` are left, an OR joins as one `:is()` group instead, so independent keys add to the selector rather than multiply it. Alternatives in different at-rules, or on the root, a parent or a sub-element, can't share an `:is()` and still multiply.
 
 3. **Contradiction detection**: During variant merging, impossible combinations are dropped (e.g. conflicting media, root, or modifier negations).
 
@@ -667,7 +667,7 @@ Applies boolean algebra rules to reduce condition complexity and detect impossib
 
 11. **Consensus / resolution** (AND context, dual of #10): `(A | B) & (A | !B) = A`. Added in commit f9038bd to eliminate overlapping CSS selectors from compound-state OR branches.
 
-12. **Cross-level pruning** (AND context, `pruneContradictedOrBranches`): `A & (!A & X | Y) = A & Y`. Each branch of an OR is tested against the OR's siblings, but only the related ones: terms linked by a chain of shared relation keys (`relationKeys`: a modifier's attribute, the type of a media, container, `@root`, `@own` or `@parent` state, the state itself otherwise). Unrelated terms can't contradict a branch, and testing against them would re-simplify their ORs once per branch, which is exponential in the number of ORs. A check that compares two kinds of state must make them share a key.
+12. **Cross-level pruning** (AND context, `pruneContradictedOrBranches`): `A & (!A & X | Y) = A & Y`. Each branch of an OR is tested against the OR's siblings, but only the related ones: terms linked by a chain of shared relation keys (`relationKeys`: a modifier's attribute, what a `@root` or `@own` state wraps, the type of a media or container state, the state itself otherwise). Unrelated terms can't contradict a branch, and testing against them would re-simplify their ORs once per branch, which is exponential in the number of ORs. For related terms, `MAX_PRUNE_DEPTH` bounds how deep the tests nest. A check that compares two kinds of state must make them share a key.
 
 ### Why
 

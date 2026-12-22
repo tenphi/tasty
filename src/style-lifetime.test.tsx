@@ -218,7 +218,15 @@ describe('style lifetime', () => {
     expect(getRegistry().rules.has(detached)).toBe(true);
   });
 
-  it('collects on its own once the touch interval is reached', async () => {
+  it('collects on its own once the touch interval is reached', () => {
+    // The browser decides when it is idle, and that can take seconds on a busy
+    // machine, so the test runs the scheduled sweep itself.
+    const sweeps: IdleRequestCallback[] = [];
+    const requestIdle = vi
+      .spyOn(window, 'requestIdleCallback')
+      .mockImplementation((sweep) => sweeps.push(sweep));
+    onTestFinished(() => requestIdle.mockRestore());
+
     configure({ gc: { touchInterval: 1, capacity: 0, grace: 0 } });
 
     const { container, rerender } = render(<Box color="#blue" />);
@@ -230,10 +238,11 @@ describe('style lifetime', () => {
     // name inside one millisecond, which would make this timing-bound.
     rerender(<Box color="#red" />);
 
-    await vi.waitFor(
-      () => expect(getRegistry().rules.has(detached)).toBe(false),
-      { timeout: 5000 },
-    );
+    expect(sweeps).toHaveLength(1);
+    expect(getRegistry().rules.has(detached)).toBe(true);
+
+    sweeps[0]({ didTimeout: false, timeRemaining: () => 50 });
+    expect(getRegistry().rules.has(detached)).toBe(false);
   });
 
   it('collects everything a rich style object produced', () => {

@@ -19,7 +19,7 @@ import { describe, expect, it } from 'vitest';
 import { getSSRCollector } from '@tastyle/core/src/ssr/async-storage';
 import { tastyIntegration } from './astro';
 
-const REPO_ROOT = resolve(__dirname, '../..');
+const REPO_ROOT = resolve(__dirname, '../../..');
 
 interface Registered {
   middleware: { entrypoint: string | URL; order: 'pre' | 'post' }[];

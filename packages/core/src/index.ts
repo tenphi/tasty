@@ -14,15 +14,15 @@ export {
   getGlobalFunctions,
   hasGlobalRecipes,
   getGlobalRecipes,
-} from '../config';
-export type { TastyConfig } from '../config';
-export { inspectConfig } from '../config-inspect';
-export type { TastyConfigInspection } from '../config-inspect';
-export type { ColorSpace } from '../utils/color-space';
+} from './config';
+export type { TastyConfig } from './config';
+export { inspectConfig } from './config-inspect';
+export type { TastyConfigInspection } from './config-inspect';
+export type { ColorSpace } from './utils/color-space';
 export {
   DEFAULT_NAME_PREFIX,
   DEFAULT_ZERO_NAME_PREFIX,
-} from '../utils/name-prefix';
+} from './utils/name-prefix';
 
 // Plugins
 export {
@@ -31,16 +31,16 @@ export {
   okhstPlugin,
   okhstFunction,
   createColorFunc,
-} from '../plugins';
-export { resolveFunctionColor } from '../utils/function-color';
+} from './plugins';
+export { resolveFunctionColor } from './utils/function-color';
 // Types of the public `functions` config/plugin field.
-export type { FunctionsConfig, ParseFunction } from '../functions';
-export type { TastyPlugin, TastyPluginFactory } from '../plugins';
+export type { FunctionsConfig, ParseFunction } from './functions';
+export type { TastyPlugin, TastyPluginFactory } from './plugins';
 export type {
   PropHandler,
   PropHandlerDefinition,
   PropHandlerProps,
-} from '../prop-handlers';
+} from './prop-handlers';
 
 // Chunk utilities
 export {
@@ -53,53 +53,53 @@ export {
   CHUNK_NAMES,
   STYLE_TO_CHUNK,
   categorizeStyleKeys,
-} from '../chunks';
-export type { ChunkName, ChunkInfo } from '../chunks';
+} from './chunks';
+export type { ChunkName, ChunkInfo } from './chunks';
 
 // State mapping utilities
 export {
   getGlobalPredefinedStates,
   setGlobalPredefinedStates,
   createStateParserContext,
-} from '../states';
+} from './states';
 export type {
   StateParserContext,
   ParsedAdvancedState,
   AtRuleContext,
-} from '../states';
+} from './states';
 
 // Style handlers & definitions
-export { defineHandler, styleHandlers } from '../styles';
-export * from '../styles/list';
+export { defineHandler, styleHandlers } from './styles';
+export * from './styles/list';
 
 // Pipeline
-export { renderStyles, isSelector, parseStateKey } from '../pipeline';
-export type { StyleResult, RenderResult, ConditionNode } from '../pipeline';
-export type { ParseStateKeyOptions } from '../pipeline/parseStateKey';
+export { renderStyles, isSelector, parseStateKey } from './pipeline';
+export type { StyleResult, RenderResult, ConditionNode } from './pipeline';
+export type { ParseStateKeyOptions } from './pipeline/parseStateKey';
 
 // Parser
-export { StyleParser } from '../parser/parser';
+export { StyleParser } from './parser/parser';
 export type {
   StyleDetails,
   StyleDetailsPart,
   ProcessedStyle,
   ParserOptions,
   UnitHandler,
-} from '../parser/types';
+} from './parser/types';
 
 // Style computation (hook-free)
-export { computeStyles } from '../compute-styles';
+export { computeStyles } from './compute-styles';
 export type {
   ComputeStylesResult,
   ComputeStylesOptions,
-} from '../compute-styles';
+} from './compute-styles';
 
 // Injector
-export * from '../injector';
+export * from './injector';
 
 // Utilities
-export * from '../utils/filter-base-props';
-export * from '../utils/colors';
+export * from './utils/filter-base-props';
+export * from './utils/colors';
 export {
   CUSTOM_UNITS,
   DIRECTIONS,
@@ -114,7 +114,7 @@ export {
   parseStyle,
   stringifyStyles,
   strToRgb,
-} from '../utils/styles';
+} from './utils/styles';
 export type {
   AnyStyleHandler,
   CSSMap,
@@ -130,18 +130,18 @@ export type {
   StylePropValue,
   StyleValue,
   StyleValueStateMap,
-} from '../utils/styles';
-export * from '../utils/mod-attrs';
-export * from '../utils/merge-styles';
-export { resolveRecipes } from '../utils/resolve-recipes';
-export * from '../utils/process-tokens';
-export * from '../utils/typography';
+} from './utils/styles';
+export * from './utils/mod-attrs';
+export * from './utils/merge-styles';
+export { resolveRecipes } from './utils/resolve-recipes';
+export * from './utils/process-tokens';
+export * from './utils/typography';
 
 // CSS type utilities
-export type { CSSProperties } from '../utils/css-types';
+export type { CSSProperties } from './utils/css-types';
 
 // Debug
-export * from '../debug';
+export * from './debug';
 
 // Framework-agnostic types
 export type {
@@ -168,7 +168,7 @@ export type {
   TastyCustomProps,
   TastyBaseStylePropNames,
   ExtraBaseStyleProps,
-} from '../types';
+} from './types';
 
 // Style types
 export type {
@@ -184,4 +184,4 @@ export type {
   NotSelector,
   TastyNamedColors,
   TastyPresetNames,
-} from '../styles/types';
+} from './styles/types';

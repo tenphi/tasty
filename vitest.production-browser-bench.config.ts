@@ -17,10 +17,10 @@ export default defineConfig({
     globals: true,
     benchmark: {
       include: [
-        'src/tasty-injection.bench.ts',
-        'src/tasty-interaction.bench.tsx',
-        'src/tasty-overhead.bench.tsx',
-        'src/tasty-tree.bench.tsx',
+        'packages/core/src/tasty-injection.bench.ts',
+        'packages/react/src/tasty-interaction.bench.tsx',
+        'packages/react/src/tasty-overhead.bench.tsx',
+        'packages/react/src/tasty-tree.bench.tsx',
       ],
     },
     browser: {

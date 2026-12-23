@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 const execFileAsync = promisify(execFile);
 const outputs: string[] = [];
-const REPO_ROOT = resolve(__dirname, '../..');
+const REPO_ROOT = resolve(__dirname, '../../..');
 const FIXTURE = resolve(__dirname, 'fixtures/astro-extraction');
 const FIXTURE_CACHE = resolve(FIXTURE, '.astro');
 const FIXTURE_MODULE_CACHE = resolve(FIXTURE, 'node_modules');

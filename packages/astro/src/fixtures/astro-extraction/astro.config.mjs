@@ -22,7 +22,10 @@ export default defineConfig({
         {
           find: '@tenphi/tasty/ssr/astro-middleware-extract-static',
           replacement: fileURLToPath(
-            new URL('../../astro-middleware-extract-static.ts', import.meta.url),
+            new URL(
+              '../../astro-middleware-extract-static.ts',
+              import.meta.url,
+            ),
           ),
         },
       ],

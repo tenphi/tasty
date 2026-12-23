@@ -3,15 +3,14 @@
   "workspaces": {
     ".": {
       "entry": [
-        "src/**/*.test.{ts,tsx}",
-        "src/**/*.bench.{ts,tsx}",
-        "src/ssr/fixtures/**/astro.config.mjs",
-        "src/ssr/fixtures/**/*.astro",
+        "packages/{core,react,compiler,astro}/src/**/*.{test,bench}.{ts,tsx}",
+        "packages/astro/src/fixtures/**/{astro.config.mjs,*.astro}",
+        "tests/**/*.test.ts",
         "scripts/**/*.{mjs,tsx}"
       ],
       "project": [
-        "src/**/*.{ts,tsx}",
-        "src/ssr/fixtures/**/*.{astro,mjs}",
+        "packages/{core,react,compiler,astro}/src/**/*.{ts,tsx,astro,mjs}",
+        "tests/**/*.ts",
         "scripts/**/*.{mjs,tsx}"
       ]
     },

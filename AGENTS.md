@@ -12,7 +12,7 @@ The repository is a pnpm workspace with three published packages and the website
 - `tastyle` is [`packages/tastyle`](packages/tastyle): the command line, the documentation and the agent harness. Read its [`AGENTS.md`](packages/tastyle/AGENTS.md) before you change it. It has Tasty's version, and the commands at the root cover it.
 - `@tenphi/eslint-plugin-tasty` is [`packages/eslint-plugin`](packages/eslint-plugin), with its own version. Read its [`AGENTS.md`](packages/eslint-plugin/AGENTS.md) before you change it. `pnpm plugin <script>` runs one of its scripts; the commands at the root do not cover it.
 
-[`apps/website`](apps/website) is [tasty.style](https://tasty.style), a private package that runs **published** versions of Tasty and the plugin. Read its [`AGENTS.md`](apps/website/AGENTS.md) before you change it; `pnpm website <script>` runs one of its scripts. Your change to `src/` or the documentation appears there after a release, not before.
+[`apps/website`](apps/website) is [tasty.style](https://tasty.style), a private package that runs **published** versions of Tasty and the plugin. Read its [`AGENTS.md`](apps/website/AGENTS.md) before you change it; `pnpm website <script>` runs one of its scripts. Your change to a package or the documentation appears there after a release, not before.
 
 ## Quick Reference
 
@@ -23,7 +23,7 @@ The repository is a pnpm workspace with three published packages and the website
 | `pnpm test:node`         | Run only the `node` project (pure logic, no DOM)                                                                                 |
 | `pnpm test:browser`      | Run only the `browser` project (headless Chromium)                                                                               |
 | `pnpm test:setup`        | Download the Chromium binary the browser project needs                                                                           |
-| `pnpm typecheck`         | Type-check the source and the type tests in `type-tests/` with TypeScript 7 (needs `pnpm build` first)                           |
+| `pnpm typecheck`         | Type-check the source and the type tests in `packages/react/type-tests/` with TypeScript 7 (needs `pnpm build` first)            |
 | `pnpm lint`              | Lint source files                                                                                                                |
 | `pnpm lint:fix`          | Lint and auto-fix                                                                                                                |
 | `pnpm format`            | Format with Prettier                                                                                                             |
@@ -52,8 +52,8 @@ Follow the ordered steps in [`.cursor/commands/submit-changes.md`](.cursor/comma
 1. **Typecheck** — Run `pnpm typecheck`. If it fails, stop and fix errors before formatting or committing.
 2. **Lint** — Run `pnpm lint`. If it fails, stop and fix errors before formatting or committing.
 3. **Format** — Run `pnpm format` so committed code matches Prettier output.
-4. **Performance** — If the change touches the style pipeline (`src/pipeline/`) or `tasty()` (`src/tasty.tsx`, `src/compute-styles.ts`), run `pnpm bench:compare`: it runs the benchmarks on the branch's base and on your working tree. Narrow it to what the change touches: `--suites node,injection` for the pipeline, `--suites overhead,interaction,tree` for `tasty()`. A case it marks slower blocks the push only when it runs the code you changed: elsewhere it is noise, since identical code moves 5–10% on a shared or virtual machine ([Comparing a Change](packages/tastyle/docs/runtime-benchmarks.md#comparing-a-change)). Read a Tasty case against the raw case from the same run. Fix a slowdown that holds, or explain it in the PR, which shows the table.
-5. **Public API** — If `src/__snapshots__/public-api.md` changed, the diff **is** a public API change (an added, removed, or renamed export on a `package.json` subpath). Review it line by line and make sure a changeset covers it. Never update that snapshot without one.
+4. **Performance** — If the change touches the style pipeline (`packages/core/src/pipeline/`) or `tasty()` (`packages/react/src/tasty.tsx`, `packages/core/src/compute-styles.ts`), run `pnpm bench:compare`: it runs the benchmarks on the branch's base and on your working tree. Narrow it to what the change touches: `--suites node,injection` for the pipeline, `--suites overhead,interaction,tree` for `tasty()`. A case it marks slower blocks the push only when it runs the code you changed: elsewhere it is noise, since identical code moves 5–10% on a shared or virtual machine ([Comparing a Change](packages/tastyle/docs/runtime-benchmarks.md#comparing-a-change)). Read a Tasty case against the raw case from the same run. Fix a slowdown that holds, or explain it in the PR, which shows the table.
+5. **Public API** — If `tests/__snapshots__/public-api.md` changed, the diff **is** a public API change (an added, removed, or renamed export on a `package.json` subpath). Review it line by line and make sure a changeset covers it. Never update that snapshot without one.
 6. **Changeset** — If the change affects published package behavior (features, fixes, refactors, perf), create a changeset file in `.changeset/` as described in `submit-changes.md` and include it in the commit. Use `patch` for fixes/small changes, `minor` for new features/non-breaking API changes, `major` for breaking changes. Name the package the change is in: `@tenphi/tasty`, `tastyle` or `@tenphi/eslint-plugin-tasty`, one changeset for each that changes. `tastyle` is always released with `@tenphi/tasty`, under the same version. The plugin is built with the files its [`src/tasty-source.ts`](packages/eslint-plugin/src/tasty-source.ts) exports from: changing how one of them reads a style or a config changes both packages. `packages/tastyle/docs` and the README next to it are published, so a change to them needs a `tastyle` changeset. Skip the changeset only when the change is purely internal (contributor docs, CI, repo-only churn, tests with no behavior change).
 7. **Commit** — Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `ci`; optional scope). Keep the subject line short. Include the changeset file in the same commit.
 8. **Push** — Do not push to `main`. Confirm the current branch, then push with `git push -u origin HEAD`.
@@ -104,36 +104,16 @@ Any necessary consumer support change must be called out and reviewed explicitly
 ## Project Structure
 
 ```
-packages/tastyle/        tastyle: command line, documentation, agent harness
-packages/eslint-plugin/  @tenphi/eslint-plugin-tasty
-apps/website/            tasty.style, on published versions
-src/
-  index.ts              Main entry point (runtime exports)
-  tasty.tsx              Core tasty() factory — creates styled React components
+packages/core/src/       The engine, for any framework
+  index.ts               Public entry
   config.ts              Global configuration system (configure())
   config-inspect.ts      inspectConfig(): a read-only snapshot of the resolved config
   types.ts               Core TypeScript types
   debug.ts               Runtime debug/diagnostic utilities (tastyDebug)
-
-  core/                  Core engine without SSR side-effects
+  compute-styles.ts      Hook-free computeStyles(), the render core shared by tasty() and style functions
+  prop-handlers.ts       Props middleware registry (configure({ propHandlers }))
+  rsc-cache.ts           Per-request React.cache for inline RSC styles
   internal/              What the other packages may import beyond the public API; see Package Boundaries
-  static/                tastyStatic() — build-time style generation
-  zero/                  Zero-runtime CSS extraction & Babel plugin
-    babel.ts             Babel plugin entry
-    next.ts              Next.js wrapper
-    extractor.ts         Style extraction logic
-    css-writer.ts        CSS file writer
-
-  hooks/                 Style functions (`useStyles` is the only real hook; the rest are plain functions)
-    useStyles.ts         Generate className from style definitions
-    useGlobalStyles.ts   Inject global styles for a selector
-    useRawCSS.ts         Inject raw CSS strings
-    useKeyframes.ts      Inject @keyframes animations
-    useProperty.ts       Inject CSS @property definitions
-    useFontFace.ts       Inject @font-face definitions
-    useCounterStyle.ts   Inject @counter-style definitions
-    useFunction.ts       Inject CSS @function (custom function) definitions
-
   injector/              Runtime CSS injection engine
     injector.ts          Core injector (content-hash classes, pinning, DOM-driven GC, at-rules)
     batch.ts             Batched sheet writes (configure({ batchInjection }))
@@ -150,29 +130,44 @@ src/
   functions/             CSS @function support (+ opt-in polyfill)
   font-face/             @font-face support
   counter-style/         @counter-style support
-  prop-handlers.ts       Props middleware registry (configure({ propHandlers }))
-  compute-styles.ts      Hook-free computeStyles(), the render core shared by tasty() and style functions
-  batch-provider.tsx     TastyBatchProvider (flushes batched writes in useInsertionEffect)
-  rsc-cache.ts           Per-request React.cache for inline RSC styles
-  test/                  Test helpers (state oracle, dev-env switch, browser setup)
-  ssr/                   Server-side rendering (collector, hydration, framework bindings)
+  ssr/                   Server-side rendering (collector, hydration)
+  test/                  Test helpers (state oracle, dev-env switch)
   utils/                 Shared utilities
+
+packages/react/          tasty() for React
+  src/index.ts           Public entry
+  src/tasty.tsx          tasty() factory — creates styled React components
+  src/batch-provider.tsx TastyBatchProvider (flushes batched writes in useInsertionEffect)
+  src/hooks/             Style functions (`useStyles` is the only real hook; the rest are plain functions)
+  src/ssr/               The Next.js registry
+  src/test/              Browser test setup
+  type-tests/            Code that must compile, or must fail to compile
+
+packages/compiler/src/   Build-time extraction
+  static/                tastyStatic() — build-time style generation
+  zero/                  Zero-runtime CSS extraction & Babel plugin
+    babel.ts             Babel plugin entry
+    next.ts              Next.js wrapper
+    extractor.ts         Style extraction logic
+    css-writer.ts        CSS file writer
+  ssr/next-config.ts     withTastyNext(): one global stylesheet for a Next.js app
+
+packages/astro/src/      The Astro integration and its middleware
+packages/tastyle/        tastyle: command line, documentation, agent harness
+packages/eslint-plugin/  @tenphi/eslint-plugin-tasty
+apps/website/            tasty.style, on published versions
+tests/                   The snapshot of every public export
 ```
+
+A test sits next to the code it covers. One that needs code of two packages sits in the package that may depend on both: a test that renders React and compiles `tastyStatic` is in `packages/compiler`.
 
 ## Package Boundaries
 
-`src/` holds the code of four packages, and a file imports from another package by that package's name. The source files of each:
-
-- `@tastyle/react`: `index.ts`, `tasty.tsx`, `batch-provider.tsx`, `hooks/`, `ssr/{context,next,next-navigation.d}.ts`, `utils/{get-display-name,is-valid-element-type}.ts`
-- `@tastyle/compiler`: `zero/`, `static/`, `ssr/next-config.ts`
-- `@tastyle/astro`: `ssr/astro*.ts`
-- `@tastyle/core`: everything else
-
-Rules:
+`@tastyle/react`, `@tastyle/compiler` and `@tastyle/astro` depend on `@tastyle/core` and not on each other. A file imports from another package by that package's name.
 
 - `paths` in `tsconfig.json` is the only map from a name to a source file. The type checker and the build read it, and `vitest.aliases.ts` makes the Vite aliases from it. Astro reads it too when it builds the test fixture: for each file, from the nearest `tsconfig.json`, and only if its `include` covers that file.
 - Public names come from `@tastyle/core`, `@tastyle/core/ssr` or `@tastyle/core/ssr/client`. The rest come from `@tastyle/core/internal/*`, one entry for each kind of consumer: the comment at the top of each file says for whom it is and what must stay out of its graph. Where a public entry loads too much for a file (the engine for the compiler, a `node:` module or the hydration code for a server integration), take only types from it, and every value, a public one too, from an internal entry.
-- Tests and benchmarks of the other packages reach the modules of core through `@tastyle/core/src/*`. ESLint reports a static import of it in any other file of `src/`.
+- Tests and benchmarks of the other packages reach the modules of core through `@tastyle/core/src/*`. ESLint reports a static import of it in any other file.
 - The build resolves every name to its file, so `dist/` never contains `@tastyle/`.
 
 ## Core API
@@ -190,7 +185,7 @@ Rules:
 ## Code Conventions
 
 - TypeScript strict mode; `consistent-type-imports` enforced
-- Test files: `*.test.ts` / `*.test.tsx`, co-located in `src/` and `packages/tastyle/src/`
+- Test files: `*.test.ts` / `*.test.tsx`, co-located in the `src/` of each package
 - Unused variables prefixed with `_` are allowed
 - JSX transform: `react-jsx` (no `import React` needed)
 - Functional API pattern: factory functions + hooks, no class components. The _styling_ API (`tasty`, `useStyles`, `configure`, etc.) is entirely functional. Stateful infrastructure services (`ServerStyleCollector`, `CSSWriter`, `StyleInjector`) are classes but each exposes a `create*()` factory wrapper (`createServerStyleCollector`, `createCSSWriter`, `createInjector`) as the canonical public entry point; the class is also exported for advanced/internal use.
@@ -207,9 +202,9 @@ Vitest runs two projects, configured in [`vitest.config.ts`](vitest.config.ts):
 
 **Where a new test goes.** Add it to the `BROWSER_TESTS` list in `vitest.config.ts` if it touches `document`, renders React, or asserts on injected CSS; otherwise it lands in `node` automatically. All `*.test.tsx` files are already matched by the list. A DOM test left in the `node` project fails loudly with `document is not defined`, so the mistake is cheap.
 
-**State-map priority.** A state map resolves by authored order: the last key whose condition holds wins. `src/test/state-oracle.ts` states that rule directly, and two suites hold the pipeline to it: `src/pipeline/exclusive.test.ts` (Node, per stage) and `src/pipeline/state-priority*.test.ts` (browser, computed values plus rule overlap, through the pipeline, runtime, and SSR paths). Any change to `src/pipeline/` or to cache keys must keep both green. A snapshot pins CSS text, not what it resolves to, so it cannot catch a priority bug. See [Testing Priority](packages/tastyle/docs/pipeline.md#testing-priority).
+**State-map priority.** A state map resolves by authored order: the last key whose condition holds wins. In `packages/core/src`, `test/state-oracle.ts` states that rule directly, and two suites hold the pipeline to it: `pipeline/exclusive.test.ts` (Node, per stage) and `pipeline/state-priority*.test.ts` (browser, computed values plus rule overlap, through the pipeline, runtime, and SSR paths). Any change to `pipeline/` or to cache keys must keep both green. A snapshot pins CSS text, not what it resolves to, so it cannot catch a priority bug. See [Testing Priority](packages/tastyle/docs/pipeline.md#testing-priority).
 
-**Type tests.** `type-tests/` holds code that only has to compile, or to fail under a `@ts-expect-error`: `pnpm typecheck` is its test. Add a check of a public type there, not in a Vitest test that starts a compiler. A fixture that augments Tasty's types goes in `type-tests/augmented/`, which is a program of its own.
+**Type tests.** `packages/react/type-tests/` holds code that only has to compile, or to fail under a `@ts-expect-error`: `pnpm typecheck` is its test. Add a check of a public type there, not in a Vitest test that starts a compiler. A fixture that augments Tasty's types goes in its `augmented/` folder, which is a program of its own.
 
 **Why a real browser.** Tasty compiles to CSS, and only a CSS engine can tell you whether that CSS is valid. jsdom and happy-dom reject `@container`, `@starting-style`, `@property`, `@function`, and CSS nesting outright — under jsdom, 53 of the 54 snapshots in `advanced-states.test.tsx` were empty strings asserting nothing, and `@container`/`@starting-style` coverage did not exist at all. Chromium accepts these rules, so the snapshots now pin real CSS and an invalid declaration shows up as a dropped property.
 
@@ -217,7 +212,7 @@ Vitest runs two projects, configured in [`vitest.config.ts`](vitest.config.ts):
 
 - The engine reserializes what it accepts. `oklch(var(--x)/.1)` comes back as `oklch(var(--x) / .1)`, and `CSSKeyframesRule.cssText` spans multiple lines. Assert with tolerant matchers, or use `forceTextInjection: true` when the point is to pin Tasty's own output byte-for-byte (see `injector/at-rule-docs.test.ts`).
 - Degradation paths must be simulated, not inherited. Chromium supports `@property`, so the "engine has no `@property` support" branch is exercised by stubbing `CSSStyleSheet.prototype.insertRule` — see `simulateNoAtPropertySupport()` in `injector/injector.test.ts`.
-- There is no `process` global in the browser, so `vi.stubEnv('NODE_ENV', …)` cannot reach `isDevEnv()`. Use `enableDevWarnings()` from `src/test/dev-env.ts`, which flips the `TASTY_DEBUG` localStorage flag — the switch that works in a real browser.
+- There is no `process` global in the browser, so `vi.stubEnv('NODE_ENV', …)` cannot reach `isDevEnv()`. Use `enableDevWarnings()` from `packages/core/src/test/dev-env.ts`, which flips the `TASTY_DEBUG` localStorage flag — the switch that works in a real browser.
 - First checkout needs `pnpm test:setup` once to download the Chromium binary.
 
 ## CI/CD

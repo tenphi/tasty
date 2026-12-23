@@ -20,19 +20,14 @@
     "noFallthroughCasesInSwitch": true,
     "jsx": "react-jsx",
     "paths": {
-      "@tastyle/core": ["./src/core/index.ts"],
-      "@tastyle/core/ssr": ["./src/ssr/index.ts"],
-      "@tastyle/core/ssr/client": ["./src/ssr/client.ts"],
-      "@tastyle/core/internal/*": ["./src/internal/*.ts"],
-      "@tastyle/core/src/*": ["./src/*"],
-      "@tastyle/react": ["./src/index.ts"]
+      "@tastyle/core": ["./packages/core/src/index.ts"],
+      "@tastyle/core/ssr": ["./packages/core/src/ssr/index.ts"],
+      "@tastyle/core/ssr/client": ["./packages/core/src/ssr/client.ts"],
+      "@tastyle/core/internal/*": ["./packages/core/src/internal/*.ts"],
+      "@tastyle/core/src/*": ["./packages/core/src/*"],
+      "@tastyle/react": ["./packages/react/src/index.ts"]
     }
   },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.tsx",
-    "type-tests/*.ts",
-    "type-tests/*.tsx"
-  ],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "node_modules", "dist"]
+  "include": ["packages/*/src", "packages/*/type-tests/*"],
+  "exclude": ["packages/eslint-plugin", "**/*.test.ts", "**/*.test.tsx"]
 }

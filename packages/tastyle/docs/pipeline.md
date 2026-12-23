@@ -2,7 +2,7 @@
 
 This document describes the style rendering pipeline that transforms style objects into CSS rules. The pipeline ensures that each style value is applied to exactly one condition through exclusive condition building, boolean simplification, and intelligent CSS generation.
 
-**Implementation:** [`src/pipeline/`](https://github.com/tenphi/tasty/tree/main/src/pipeline) — TypeScript file names below are relative to that directory.
+**Implementation:** [`packages/core/src/pipeline/`](https://github.com/tenphi/tasty/tree/main/packages/core/src/pipeline) — TypeScript file names below are relative to that directory.
 
 ## Overview
 
@@ -797,9 +797,9 @@ Cache keys must respect key order where it carries meaning. A state map resolves
 
 ## Testing Priority
 
-Every stage above is an optimization that must leave one thing unchanged: in any state, the value that applies is the value of the last authored key whose condition holds. `src/test/state-oracle.ts` states that rule directly, with none of the pipeline's machinery, and two suites compare the pipeline against it:
+Every stage above is an optimization that must leave one thing unchanged: in any state, the value that applies is the value of the last authored key whose condition holds. `packages/core/src/test/state-oracle.ts` states that rule directly, with none of the pipeline's machinery, and two suites compare the pipeline against it:
 
-- `src/pipeline/exclusive.test.ts` (Node) evaluates the conditions after each of Stages 0–3 on thousands of generated maps, and names the stage that disagrees. It also checks that the `unset` entry of a map without a default applies exactly where no key holds.
-- `src/pipeline/state-priority*.test.ts` (browser, split by kind so that they run in parallel) renders hand-written, permuted, and generated maps to CSS, applies every combination of states (modifiers, value modifiers, `:has()`, `@root`, `@parent`, `@own`, media, supports), and compares what the browser computes against the oracle. It also checks that rules stay mutually exclusive, which a correct computed value alone can hide. It runs through the pipeline, the runtime injector, and the SSR collector, with all maps mounted at once so a cache-key collision shows up. It also renders two maps on styles one handler reads (`minWidth` and `maxWidth`) and checks that each resolves by its own map, whatever the other one is.
+- `packages/core/src/pipeline/exclusive.test.ts` (Node) evaluates the conditions after each of Stages 0–3 on thousands of generated maps, and names the stage that disagrees. It also checks that the `unset` entry of a map without a default applies exactly where no key holds.
+- `packages/core/src/pipeline/state-priority*.test.ts` (browser, split by kind so that they run in parallel) renders hand-written, permuted, and generated maps to CSS, applies every combination of states (modifiers, value modifiers, `:has()`, `@root`, `@parent`, `@own`, media, supports), and compares what the browser computes against the oracle. It also checks that rules stay mutually exclusive, which a correct computed value alone can hide. It runs through the pipeline, the runtime injector, and the SSR collector, with all maps mounted at once so a cache-key collision shows up. It also renders two maps on styles one handler reads (`minWidth` and `maxWidth`) and checks that each resolves by its own map, whatever the other one is.
 
 A change to any stage should keep both green. When a generated map fails, the message includes the map, the failing states, and the CSS; the map is usually worth adding to the hand-written cases once it is reduced.

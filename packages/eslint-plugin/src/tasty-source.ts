@@ -25,7 +25,7 @@ export {
   RE_RAW_UNIT,
   RE_UNIT_NUM,
   readNameToken,
-} from '../../../src/parser/const.js';
+} from '../../core/src/parser/const.js';
 export {
   MAX_XOR_OPERANDS,
   expandDimensionShorthands,
@@ -38,11 +38,11 @@ export {
   stateArgument,
   stateType,
   tokenizeStateKey,
-} from '../../../src/parser/state-key.js';
-export type { StateReader, StateToken } from '../../../src/parser/state-key.js';
-export { countOpenParens, scan } from '../../../src/parser/tokenizer.js';
+} from '../../core/src/parser/state-key.js';
+export type { StateReader, StateToken } from '../../core/src/parser/state-key.js';
+export { countOpenParens, scan } from '../../core/src/parser/tokenizer.js';
 export {
   getNamedColorHex,
   isColorKeyword,
-} from '../../../src/utils/color-math.js';
-export { stripComments } from '../../../src/utils/string.js';
+} from '../../core/src/utils/color-math.js';
+export { stripComments } from '../../core/src/utils/string.js';

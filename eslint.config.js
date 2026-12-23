@@ -34,8 +34,8 @@ export default tseslint.config(
   {
     // `@tastyle/<package>/src/*` exists only in this repository: it lets the
     // tests of one package reach the source of another.
-    files: ['src/**/*.{ts,tsx}'],
-    ignores: ['**/*.{test,bench}.{ts,tsx}', 'src/test/**'],
+    files: ['packages/*/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.{test,bench}.{ts,tsx}', 'packages/*/src/test/**'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -132,6 +132,6 @@ export default tseslint.config(
   },
   {
     // The type fixtures declare values only for the compiler to check.
-    ignores: ['dist/**', 'node_modules/**', 'type-tests/**'],
+    ignores: ['dist/**', 'node_modules/**', '**/type-tests/**'],
   },
 );

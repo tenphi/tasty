@@ -57,7 +57,7 @@ const failures = [];
 // The registry goes stale silently if a symbol is renamed or removed — then
 // this check would pass forever while testing nothing. Require each one to
 // still be declared in the source.
-const sources = walk('src', '.ts')
+const sources = walk('packages/core/src', '.ts')
   .filter((p) => !p.includes('.test.'))
   .map((p) => readFileSync(p, 'utf8'))
   .join('\n');
@@ -68,7 +68,7 @@ for (const name of TEST_ONLY) {
   ).test(sources);
   if (!declared) {
     failures.push(
-      `${name} is in the test-only registry but is not declared in src/. ` +
+      `${name} is in the test-only registry but is not declared in packages/core/src. ` +
         `Remove it from scripts/check-test-only-code.mjs, or fix the name.`,
     );
   }

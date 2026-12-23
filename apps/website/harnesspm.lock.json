@@ -10,7 +10,7 @@
       "plugin": "cookbook"
     },
     "@tenphi/eslint-plugin-tasty": {
-      "version": "1.26.0",
+      "version": "1.28.0",
       "plugin": "tasty-lint"
     },
     "@tenphi/glaze": {
@@ -97,7 +97,7 @@
     },
     "tasty-lint:docs": {
       "kind": "docs",
-      "hash": "69a6e1c7b0ced73a"
+      "hash": "85f3807dc57f6140"
     },
     "tasty-lint:hooks/check-edit": {
       "kind": "hooks",

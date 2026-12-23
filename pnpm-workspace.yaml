@@ -19,9 +19,9 @@ catalog:
 
 catalogs:
   # What the website runs: always published versions, never this repository's
-  # code. `website-bump.yml` moves Tasty and Glaze here after each release.
+  # code. website-bump.yml moves Tasty and Glaze here after each release.
   website:
-    '@tenphi/eslint-plugin-tasty': 1.26.0
+    '@tenphi/eslint-plugin-tasty': 1.28.0
     '@tenphi/glaze': 3.5.3
     '@tenphi/tasty': 3.27.1
 
@@ -90,6 +90,12 @@ minimumReleaseAgeExclude:
   - '@typescript/typescript-win32-x64@7.1.2'
   - oxlint@1.98.0
   - typescript@7.1.2
+
+# The website's lint brings Babel 7, and Tasty's optional Babel peers then get
+# their helpers in version 8. The website uses no Babel plugin.
+peerDependencyRules:
+  allowedVersions:
+    '@babel/helper-plugin-utils>@babel/core': '7 || 8'
 
 allowBuilds:
   esbuild: false

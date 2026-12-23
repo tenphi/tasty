@@ -37,7 +37,7 @@
     "postinstall": "node -e \"try{require.resolve('@harnesspm/cli/package.json');process.exit(1)}catch{}\" || harnesspm sync"
   },
   "dependencies": {
-    "@astrojs/markdown-satteri": "0.4.3",
+    "@astrojs/markdown-satteri": "0.4.10",
     "@codemirror/lang-css": "^6.3.1",
     "@codemirror/lang-html": "^6.4.11",
     "@codemirror/lang-javascript": "^6.2.5",
@@ -52,7 +52,7 @@
     "@uniaria/core": "0.18.1",
     "@uniaria/react": "0.18.1",
     "@webcontainer/api": "^1.6.1",
-    "astro": "7.3.8",
+    "astro": "7.4.14",
     "codemirror": "^6.0.2",
     "coi-serviceworker": "^0.1.7",
     "fflate": "^0.8.2",

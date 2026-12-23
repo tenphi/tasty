@@ -32,13 +32,13 @@ import { setExtractorNamePrefix } from './extractor';
  * (Tasty's defaults plus `properties`) with `extractConfigProperties()`.
  *
  * The configuration is process-wide, shared with the Babel plugin and with
- * the runtime `configure()` from `@tenphi/tasty`. The extractors re-apply it
+ * the runtime `configure()` from `@tastyle/core`. The extractors re-apply it
  * after the Babel plugin replaced it, but not after a runtime `configure()`:
  * don't mix the runtime and build-time configuration in one process.
  *
  * @example
  * ```ts
- * import { configure, extractStylesForSelector } from '@tenphi/tasty/zero';
+ * import { configure, extractStylesForSelector } from '@tastyle/compiler/zero';
  *
  * configure({ units: { x: 'var(--gap)' } });
  * extractStylesForSelector('.card', { padding: '2x' }).css;

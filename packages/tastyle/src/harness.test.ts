@@ -2,7 +2,7 @@
  * The agent harness in `harness/` and the `tastyle` command line in `bin/` it
  * runs: what `tastyle styles` renders and flags, the docs index, and the
  * manifest. The command's logic runs against the source, so these tests need
- * no build; the command line tests that render run only once @tenphi/tasty is
+ * no build; the command line tests that render run only once @tastyle/core is
  * built, as in CI after `pnpm build`.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -37,8 +37,10 @@ import { freshTasty } from '@tastyle/core/src/test/fresh-tasty';
 import { DEFAULT_PROPERTIES } from '@tastyle/core/src/properties/defaults';
 
 const ROOT = join(__dirname, '..');
-/** The folder of @tenphi/tasty. */
-const TASTY = join(ROOT, '../..');
+/** The folder of the packages, each named after its package. */
+const PACKAGES = join(ROOT, '..');
+/** The folder of @tastyle/core. */
+const TASTY = join(PACKAGES, 'core');
 const HARNESS = join(ROOT, 'harness');
 const TASTY_BIN = join(ROOT, 'bin/tasty.mjs');
 const DOCS = join(ROOT, 'docs');
@@ -404,7 +406,7 @@ describe('harness files', () => {
   });
 });
 
-const BUILD = join(TASTY, 'dist/core/index.js');
+const BUILD = join(TASTY, 'dist/index.js');
 /** On CI, a missing build fails these tests instead of skipping them. */
 const runBuilt = Boolean(process.env.CI) || existsSync(BUILD);
 
@@ -424,8 +426,8 @@ describe.runIf(runBuilt)('installed agent examples', () => {
       join(app, 'package.json'),
       '{"private":true,"type":"module"}',
     );
-    mkdirSync(join(app, 'node_modules/@tenphi'), { recursive: true });
-    symlinkSync(TASTY, join(app, 'node_modules/@tenphi/tasty'), 'junction');
+    mkdirSync(join(app, 'node_modules'));
+    symlinkSync(PACKAGES, join(app, 'node_modules/@tastyle'), 'junction');
   });
   afterEach(() => rmSync(app, { recursive: true, force: true }));
 
@@ -486,7 +488,7 @@ describe.runIf(runBuilt)('installed agent examples', () => {
       `
       import { createElement } from 'react';
       import { renderToString } from 'react-dom/server';
-      import { createServerStyleCollector, runWithCollector } from '@tenphi/tasty/ssr';
+      import { createServerStyleCollector, runWithCollector } from '@tastyle/react/ssr';
 
       for (const component of [Field, OrderField]) {
         const collector = createServerStyleCollector();
@@ -496,7 +498,7 @@ describe.runIf(runBuilt)('installed agent examples', () => {
     `;
     const output = execFileSync(process.execPath, ['--input-type=module'], {
       input,
-      cwd: TASTY,
+      cwd: join(PACKAGES, 'react'),
       encoding: 'utf8',
     });
 
@@ -639,7 +641,7 @@ describe.runIf(runBuilt)('tastyle styles (needs pnpm build)', () => {
   });
 
   describe('with a second copy of Tasty, as in a monorepo', () => {
-    // An app folder whose own @tenphi/tasty is a copy of this build under
+    // An app folder whose own @tastyle/core is a copy of this build under
     // another version, and a UI library package that configures that copy.
     let app: string;
     const runIn = (cwd: string, ...args: string[]) =>
@@ -654,7 +656,7 @@ describe.runIf(runBuilt)('tastyle styles (needs pnpm build)', () => {
 
     beforeAll(() => {
       app = realpathSync(mkdtempSync(join(tmpdir(), 'tasty-styles-')));
-      const copy = join(app, 'node_modules/@tenphi/tasty');
+      const copy = join(app, 'node_modules/@tastyle/core');
       cpSync(join(TASTY, 'dist'), join(copy, 'dist'), { recursive: true });
       // Tasty's build imports React, which every app on Tasty has.
       symlinkSync(
@@ -670,7 +672,7 @@ describe.runIf(runBuilt)('tastyle styles (needs pnpm build)', () => {
       );
       writeFileSync(
         join(app, 'app-setup.mjs'),
-        "import { configure } from '@tenphi/tasty/core';\nconfigure({ units: { cw: '12px' } });\n",
+        "import { configure } from '@tastyle/core';\nconfigure({ units: { cw: '12px' } });\n",
       );
       mkdirSync(join(app, 'node_modules/@acme/ui'), { recursive: true });
       writeFileSync(
@@ -679,7 +681,7 @@ describe.runIf(runBuilt)('tastyle styles (needs pnpm build)', () => {
       );
       writeFileSync(
         join(app, 'node_modules/@acme/ui/setup.mjs'),
-        "import { configure } from '@tenphi/tasty/core';\nconfigure({ states: { '@wide': '@media(w >= 1600px)' } });\n",
+        "import { configure } from '@tastyle/core';\nconfigure({ states: { '@wide': '@media(w >= 1600px)' } });\n",
       );
       writeFileSync(join(app, 'nothing.mjs'), 'export const x = 1;\n');
     });
@@ -696,7 +698,7 @@ describe.runIf(runBuilt)('tastyle styles (needs pnpm build)', () => {
 
       expect(result.tasty.version).toBe('0.0.0-copy');
       expect(result.setup[0].tasty).toEqual([
-        { version: '0.0.0-copy', path: 'node_modules/@tenphi/tasty' },
+        { version: '0.0.0-copy', path: 'node_modules/@tastyle/core' },
       ]);
       expect(result.css).toContain('padding: 24px');
       expect(result.warnings).toEqual([]);
@@ -727,10 +729,10 @@ describe.runIf(runBuilt)('tastyle styles (needs pnpm build)', () => {
         './app-setup.mjs',
       );
       const warning = result.warnings.find((w: string) =>
-        w.includes('2 copies of @tenphi/tasty'),
+        w.includes('2 copies of @tastyle/core'),
       );
 
-      expect(warning).toContain('0.0.0-copy (node_modules/@tenphi/tasty)');
+      expect(warning).toContain('0.0.0-copy (node_modules/@tastyle/core)');
       expect(warning).toContain(versionOf(TASTY));
       expect(warning).toContain('make every package use one version');
       // The app's own copy wins: it is the one the app's code imports.

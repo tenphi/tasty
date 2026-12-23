@@ -20,7 +20,7 @@ If the styles depend on props, keep `tasty()`: rendered only on the server, it a
 ## Writing Styles
 
 ```tsx
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const button = tastyStatic({
   display: 'inline-flex',

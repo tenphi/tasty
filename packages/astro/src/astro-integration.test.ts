@@ -7,11 +7,11 @@
  * `tastyIntegration` into a shared chunk one directory above `dist/ssr/`, so
  * the URL resolved to a file that does not exist and every Astro build failed.
  * The entrypoint is now a package subpath, and the test below asserts that the
- * subpath is actually reachable — declared in `exports` and emitted by the
- * build — rather than merely that some string was passed.
+ * subpath is actually reachable — declared in `exports` and built from a file
+ * that exists — rather than merely that some string was passed.
  */
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -19,30 +19,36 @@ import { describe, expect, it } from 'vitest';
 import { getSSRCollector } from '@tastyle/core/src/ssr/async-storage';
 import { tastyIntegration } from './astro';
 
-const REPO_ROOT = resolve(__dirname, '../../..');
-
 interface Registered {
   middleware: { entrypoint: string | URL; order: 'pre' | 'post' }[];
   scripts: { stage: string; content: string }[];
+  configs: unknown[];
 }
 
 /** Run `astro:config:setup` against a stub and record what it registered. */
 function runConfigSetup(
   options?: Parameters<typeof tastyIntegration>[0],
+  command = 'build',
 ): Registered {
-  const registered: Registered = { middleware: [], scripts: [] };
+  const registered: Registered = { middleware: [], scripts: [], configs: [] };
 
   const hook = tastyIntegration(options).hooks['astro:config:setup'] as unknown;
 
   (
     hook as (arg: {
+      command: string;
+      config: { root: URL };
       addMiddleware: (m: Registered['middleware'][number]) => void;
       injectScript: (stage: string, content: string) => void;
+      updateConfig: (config: unknown) => void;
     }) => void
   )({
+    command,
+    config: { root: new URL('../', import.meta.url) },
     addMiddleware: (m) => registered.middleware.push(m),
     injectScript: (stage, content) =>
       registered.scripts.push({ stage, content }),
+    updateConfig: (config) => registered.configs.push(config),
   });
 
   return registered;
@@ -52,20 +58,9 @@ function readPkg(): {
   name: string;
   exports: Record<string, { import?: string } | string>;
 } {
-  return JSON.parse(readFileSync(resolve(REPO_ROOT, 'package.json'), 'utf8'));
-}
-
-/** Entry keys declared in `tsdown.config.ts`, e.g. `ssr/astro-middleware`. */
-function readBuildEntryKeys(): string[] {
-  const config = readFileSync(resolve(REPO_ROOT, 'tsdown.config.ts'), 'utf8');
-  const entryBlock = config.slice(
-    config.indexOf('entry: {'),
-    config.indexOf('},', config.indexOf('entry: {')),
+  return JSON.parse(
+    readFileSync(resolve(__dirname, '../package.json'), 'utf8'),
   );
-
-  return [...entryBlock.matchAll(/^\s*'?([\w/-]+)'?:/gm)]
-    .map((m) => m[1])
-    .filter((key) => key !== 'entry');
 }
 
 describe('tastyIntegration', () => {
@@ -77,25 +72,23 @@ describe('tastyIntegration', () => {
     // A URL would re-introduce the 3.0.0 bug: it is resolved against the
     // location of the emitted chunk, which the bundler is free to move.
     expect(typeof middleware[0].entrypoint).toBe('string');
-    expect(middleware[0].entrypoint).toBe('@tenphi/tasty/ssr/astro-middleware');
+    expect(middleware[0].entrypoint).toBe('@tastyle/astro/middleware');
   });
 
   it('uses the static middleware entrypoint when islands are disabled', () => {
     const { middleware } = runConfigSetup({ islands: false });
 
-    expect(middleware[0].entrypoint).toBe(
-      '@tenphi/tasty/ssr/astro-middleware-static',
-    );
+    expect(middleware[0].entrypoint).toBe('@tastyle/astro/middleware-static');
   });
 
   it.each([
     {
       islands: true,
-      entrypoint: '@tenphi/tasty/ssr/astro-middleware-extract',
+      entrypoint: '@tastyle/astro/middleware-extract',
     },
     {
       islands: false,
-      entrypoint: '@tenphi/tasty/ssr/astro-middleware-extract-static',
+      entrypoint: '@tastyle/astro/middleware-extract-static',
     },
   ])(
     'uses the extraction entrypoint (islands: $islands)',
@@ -111,10 +104,29 @@ describe('tastyIntegration', () => {
     expect(runConfigSetup().scripts).toEqual([
       {
         stage: 'before-hydration',
-        content: `import "@tenphi/tasty/ssr/astro-client";`,
+        content: `import "@tastyle/astro/client";`,
       },
     ]);
     expect(runConfigSetup({ islands: false }).scripts).toEqual([]);
+  });
+
+  it('bundles every Tasty package in a server build', () => {
+    const [config] = runConfigSetup().configs as {
+      vite: {
+        environments: Record<string, { resolve: { noExternal: RegExp[] } }>;
+      };
+    }[];
+    const { environments } = config.vite;
+
+    expect(Object.keys(environments)).toEqual(['prerender', 'ssr', 'astro']);
+    for (const { resolve } of Object.values(environments)) {
+      const [pattern] = resolve.noExternal;
+      expect('@tastyle/core/internal/ssr').toMatch(pattern);
+      expect('@acme/tastyle').not.toMatch(pattern);
+    }
+
+    // The dev server loads every package from its own importer.
+    expect(runConfigSetup({}, 'dev').configs).toEqual([]);
   });
 
   it.each([
@@ -142,12 +154,9 @@ describe('tastyIntegration', () => {
         typeof entry === 'string' ? entry : (entry.import as string);
       expect(target).toMatch(/^\.\/dist\/.+\.js$/);
 
-      // The mapped file only exists if the build emits it.
-      const entryKey = target.replace(/^\.\/dist\//, '').replace(/\.js$/, '');
-      expect(
-        readBuildEntryKeys(),
-        `${target} is not produced by any tsdown entry`,
-      ).toContain(entryKey);
+      // The build takes its entries from `exports`, each from this source file.
+      const source = target.replace(/^\.\/dist\/(.+)\.js$/, '$1.ts');
+      expect(existsSync(resolve(__dirname, source))).toBe(true);
     },
   );
 });

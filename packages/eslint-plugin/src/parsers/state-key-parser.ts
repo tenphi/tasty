@@ -1,7 +1,7 @@
 /**
  * Checks state keys. Tasty's own code reads the notation
- * (`src/parser/state-key.ts`, compiled into the plugin), so lint and CSS split
- * a key the same way. This file only decides what to report.
+ * (`packages/core/src/parser/state-key.ts`, compiled into the plugin), so lint
+ * and CSS split a key the same way. This file only decides what to report.
  */
 
 import {

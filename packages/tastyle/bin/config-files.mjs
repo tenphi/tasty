@@ -10,7 +10,7 @@
  *
  * - The configs of a folder are every tasty.config.* from it up to the nearest
  *   folder with a package.json, merged from the farthest to the nearest.
- * - Under them, as a base, goes the tasty.config.* that @tenphi/tasty ships,
+ * - Under them, as a base, goes the tasty.config.* that @tastyle/core ships,
  *   which lists Tasty's built-in tokens.
  * - Each file merges the chain it `extends` first.
  */
@@ -31,7 +31,13 @@ import { dirname, join, resolve } from 'node:path';
  *   use.
  */
 
-const TASTY_PACKAGE = '@tenphi/tasty';
+const CORE = '@tastyle/core';
+
+/**
+ * The packages that bring the engine. An app usually lists one of them and not
+ * the engine itself, and pnpm then links the engine only next to that package.
+ */
+const DEPENDENTS = ['@tastyle/react', '@tastyle/compiler', '@tastyle/astro'];
 
 /** The names a config file can have. The first one found in a folder counts. */
 const CONFIG_FILES = [
@@ -72,7 +78,7 @@ const RUNTIME_OBJECT_KEYS = [
 
 /**
  * The config files for the files in `dir`: the project's own, the nearest
- * first, and the one @tenphi/tasty ships. Undefined outside a package.
+ * first, and the one @tastyle/core ships. Undefined outside a package.
  *
  * @param {string} dir
  * @returns {{ own: string[], builtIn: string | undefined } | undefined}
@@ -105,13 +111,15 @@ export function findProjectRoot(dir) {
 }
 
 /**
- * The real folder of the Tasty that code in `dir` imports.
+ * The real folder of the engine, `@tastyle/core`, that code in `dir` runs.
  *
  * @param {string} dir
  * @returns {string | undefined}
  */
 export function resolveTasty(dir) {
-  return resolvePackageDir(TASTY_PACKAGE, dir);
+  const found = resolveNearest([CORE, ...DEPENDENTS], dir);
+  if (!found || found.name === CORE) return found?.dir;
+  return resolvePackageDir(CORE, found.dir);
 }
 
 /**
@@ -127,20 +135,32 @@ export function resolveTasty(dir) {
  * @returns {string | undefined}
  */
 export function resolvePackageDir(name, dir) {
+  return resolveNearest([name], dir)?.dir;
+}
+
+/**
+ * The first of the packages in the nearest folder that has one: in a monorepo,
+ * a folder above can have another version.
+ */
+function resolveNearest(names, dir) {
   const pnp = findPnpApi(dir);
   if (pnp) {
-    try {
-      return pnp.resolveToUnqualified(name, join(dir, '/'));
-    } catch {
-      // The project does not list the package.
-      return undefined;
+    for (const name of names) {
+      try {
+        return { name, dir: pnp.resolveToUnqualified(name, join(dir, '/')) };
+      } catch {
+        // The project does not list the package.
+      }
     }
+    return undefined;
   }
-  const found = findUp(dir, (current) => {
-    const candidate = join(current, 'node_modules', name);
-    return existsSync(join(candidate, 'package.json')) ? candidate : undefined;
+  return findUp(dir, (current) => {
+    const modules = join(current, 'node_modules');
+    const name = names.find((n) =>
+      existsSync(join(modules, n, 'package.json')),
+    );
+    return name && { name, dir: realpathSync(join(modules, name)) };
   });
-  return found && realpathSync(found);
 }
 
 /** The API of Yarn PnP, when it resolves what code in `dir` imports. */
@@ -171,8 +191,9 @@ export function findConfigInDir(dir) {
  * The first answer `find` gives for `dir` and the folders above it.
  *
  * @param {string} dir
- * @param {(dir: string) => string | undefined} find
- * @returns {string | undefined}
+ * @template T
+ * @param {(dir: string) => T | undefined} find
+ * @returns {T | undefined}
  */
 function findUp(dir, find) {
   for (let current = resolve(dir); ; current = dirname(current)) {

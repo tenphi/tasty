@@ -24,7 +24,7 @@ import { getExpectation } from './property-expectations.js';
  * constants agree with each other? — untested. This file asks that directly,
  * then pins the behaviour each rule owes the family.
  *
- * Mirrors `@tenphi/tasty`'s `src/styles/logical.test.ts` and `logical-list.ts`.
+ * Mirrors `@tastyle/core`'s `src/styles/logical.test.ts` and `logical-list.ts`.
  */
 
 const tester = new RuleTester({
@@ -32,7 +32,7 @@ const tester = new RuleTester({
 });
 
 const wrap = (styles: string) => `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { ${styles} } });
       `;
 

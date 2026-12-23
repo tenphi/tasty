@@ -116,7 +116,9 @@ export function reexportingPackages(importSources) {
   const packages = new Set();
   for (const source of importSources ?? []) {
     const name = typeof source === 'string' ? packageOf(source) : undefined;
-    if (name && name !== '@tenphi/tasty' && name !== NAME) packages.add(name);
+    if (name && !name.startsWith('@tastyle/') && name !== NAME) {
+      packages.add(name);
+    }
   }
   return [...packages].sort();
 }

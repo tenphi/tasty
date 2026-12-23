@@ -5,7 +5,7 @@ import { RuleTester } from '@typescript-eslint/rule-tester';
 import { BUILT_IN_CUSTOM_PROPERTIES } from '../constants.js';
 import rule from './valid-custom-property.js';
 
-// A project outside this repo, so no installed `@tenphi/tasty` contributes the
+// A project outside this repo, so no installed `@tastyle/core` contributes the
 // config it ships: the project's own `tokens` list is the only one that applies.
 const root = mkdtempSync(join(tmpdir(), 'tasty-custom-properties-'));
 writeFileSync(join(root, 'package.json'), '{}');
@@ -20,7 +20,7 @@ const tsxFilename = join(root, 'component.tsx');
 function declared(declaration: string) {
   return {
     code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const Progress = tasty({ styles: { width: '$progress' } });
         ${declaration}
       `,
@@ -33,7 +33,7 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 function style(property: string, value: string) {
   return {
     code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { ${property}: '${value}' } });
       `,
     filename,
@@ -66,7 +66,7 @@ tester.run('valid-custom-property', rule, {
     ),
     {
       code: `
-        import type { Styles } from '@tenphi/tasty';
+        import type { Styles } from '@tastyle/react';
         export const CARD_STYLES: Styles = { $gap: '1x', padding: '$gap' };
       `,
       filename,

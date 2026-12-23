@@ -71,7 +71,7 @@ export function tastyStatic(
       console.warn(
         `[Tasty] tastyStatic('${stylesOrBaseOrSelector}', styles) was called at runtime. ` +
           'This indicates the Babel plugin is not configured. ' +
-          'Add @tenphi/tasty/babel-plugin to your Babel config.',
+          'Add @tastyle/compiler/babel-plugin to your Babel config.',
       );
     }
     return; // void
@@ -83,7 +83,7 @@ export function tastyStatic(
       console.warn(
         '[Tasty] tastyStatic(base, styles) was called at runtime. ' +
           'This indicates the Babel plugin is not configured. ' +
-          'Add @tenphi/tasty/babel-plugin to your Babel config.',
+          'Add @tastyle/compiler/babel-plugin to your Babel config.',
       );
     }
     // Merge styles for dev mode preview (won't have real classNames)
@@ -99,7 +99,7 @@ export function tastyStatic(
     console.warn(
       '[Tasty] tastyStatic(styles) was called at runtime. ' +
         'This indicates the Babel plugin is not configured. ' +
-        'Add @tenphi/tasty/babel-plugin to your Babel config.',
+        'Add @tastyle/compiler/babel-plugin to your Babel config.',
     );
   }
 

@@ -3,8 +3,8 @@
 Check existing properties and [recipes](system.md) first. Add a handler when a new style should emit declarations. Use `propHandlers` for component props, which static extraction cannot process.
 
 ```ts
-import { configure, defineHandler, parseStyle } from '@tenphi/tasty';
-import type { TastyPlugin } from '@tenphi/tasty';
+import { configure, defineHandler, parseStyle } from '@tastyle/react';
+import type { TastyPlugin } from '@tastyle/react';
 
 const receiptPlugin = {
   name: 'receipt',

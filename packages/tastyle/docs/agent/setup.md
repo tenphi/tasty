@@ -13,11 +13,11 @@ Work in the consuming package. Check `package.json`, lockfile, app entry, build 
 ## React runtime
 
 1. **Existing project** — Trace the module calling `configure()` and the component library’s imports. Reuse that setup and the project’s token names. If a package already supplies them, skip to verification.
-2. **Fresh project** — With Node 20+ and React 18 or 19, run `pnpm add @tenphi/tasty` and `pnpm add -D tastyle`, the command line. Import the setup module before any module that generates styles. Keep it loadable in Node for the tools.
+2. **Fresh project** — With Node 22+ and React 19, run `pnpm add @tastyle/react` and `pnpm add -D tastyle`, the command line. Import the setup module before any module that generates styles. Keep it loadable in Node for the tools.
 
 ```js
 // src/tasty-setup.mjs
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 configure({ tokens: { '#accent': 'oklch(48% 0.15 270)' } });
 ```
@@ -25,7 +25,7 @@ configure({ tokens: { '#accent': 'oklch(48% 0.15 270)' } });
 ```tsx
 // src/Receipt.tsx
 import './tasty-setup.mjs';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 export const Receipt = tasty({
   as: 'article',

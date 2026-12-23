@@ -148,7 +148,7 @@ its instance overrides are still being worked through.
 On a protected component:
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { Button, ComboBox } from '@my-org/ui';
 
 // Instance styles: `styles`, and `*Styles` props beyond their allowance.

@@ -1,8 +1,8 @@
 import { createRef, forwardRef } from 'react';
-import { configure, tasty, useStyles } from '@tenphi/tasty';
-import { computeStyles } from '@tenphi/tasty/core';
-import { tastyStatic } from '@tenphi/tasty/static';
-import { createServerStyleCollector } from '@tenphi/tasty/ssr';
+import { configure, tasty, useStyles } from '@tastyle/react';
+import { computeStyles } from '@tastyle/core';
+import { tastyStatic } from '@tastyle/compiler/static';
+import { createServerStyleCollector } from '@tastyle/react/ssr';
 
 configure({ tokens: { $gap: '8px' } });
 

@@ -1,10 +1,10 @@
 /**
- * SSR entry point for @tenphi/tasty.
+ * SSR entry point for @tastyle/core.
  *
  * Provides the core SSR infrastructure: ServerStyleCollector,
  * AsyncLocalStorage integration, and cache hydration.
  *
- * Import from '@tenphi/tasty/ssr'.
+ * Import from '@tastyle/core/ssr'.
  */
 
 // Core collector

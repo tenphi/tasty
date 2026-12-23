@@ -1,0 +1,11 @@
+{
+  "name": "next-app",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@tastyle/react": "*",
+    "next": "*",
+    "react": "*",
+    "react-dom": "*"
+  }
+}

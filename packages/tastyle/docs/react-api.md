@@ -13,7 +13,7 @@ Use `tasty()` to turn state-aware style definitions into normal React components
 ### Create a new component
 
 ```jsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Card = tasty({
   as: 'div',
@@ -153,10 +153,10 @@ Which props a component should expose: [Methodology — Choosing what to expose]
 
 ### Predefined style prop lists
 
-`@tenphi/tasty` exports lists that group style names by role. Pass one as `styleProps`, or combine them with single names:
+`@tastyle/react` exports lists that group style names by role. Pass one as `styleProps`, or combine them with single names:
 
 ```tsx
-import { tasty, FLOW_STYLES, DIMENSION_STYLES } from '@tenphi/tasty';
+import { tasty, FLOW_STYLES, DIMENSION_STYLES } from '@tastyle/react';
 
 const Space = tasty({
   styles: { display: 'flex', flow: 'column', gap: '1x' },
@@ -188,14 +188,14 @@ A small set of style properties — `display`, `font`, `preset`, `hide`, `whiteS
 `Element` is the unstyled base component exported from the main entry — equivalent to `tasty({})` (a `div` with no default styles). It accepts the props every Tasty component has (`as`, `styles`, `mods`, `tokens`, `qa`, `theme`, the `is*` props) plus the [always-available style props](#always-available-style-props), and is useful as a generic box or as a building block for layout primitives. Other style names, such as `padding`, are not props on it: create a component with `styleProps` for those, or pass them through `styles`.
 
 ```jsx
-import { Element } from '@tenphi/tasty';
+import { Element } from '@tastyle/react';
 
 <Element as="section" display="grid" preset="t2" styles={{ padding: '4x' }}>
   Content
 </Element>;
 ```
 
-> Note: `Element` shadows the global DOM `Element` type when imported from `@tenphi/tasty`. In files that need the DOM type, alias the import: `import { Element as TastyElement } from '@tenphi/tasty'`.
+> Note: `Element` shadows the global DOM `Element` type when imported from `@tastyle/react`. In files that need the DOM type, alias the import: `import { Element as TastyElement } from '@tastyle/react'`.
 
 ---
 
@@ -484,7 +484,7 @@ For the mental model behind sub-elements — how they share root state context a
 Hook-free, synchronous style computation. Can be used anywhere — including React Server Components, plain functions, and non-React code:
 
 ```tsx
-import { computeStyles } from '@tenphi/tasty';
+import { computeStyles } from '@tastyle/react';
 
 const { className } = computeStyles({
   padding: '2x',
@@ -506,7 +506,7 @@ All style functions below work in client components, SSR with a `ServerStyleColl
 Generate a className from a style object. A thin wrapper around `computeStyles()` that also picks up the `TastyRegistry` collector through React context. That makes it a hook on the client: call it inside a component, and use `computeStyles()` outside React. It also works in a Server Component, where it skips the context lookup; like the other style functions there, it cannot emit CSS itself, so the next `tasty()` element in the tree emits it.
 
 ```tsx
-import { useStyles } from '@tenphi/tasty';
+import { useStyles } from '@tastyle/react';
 
 function MyComponent() {
   const { className } = useStyles({
@@ -524,7 +524,7 @@ function MyComponent() {
 Inject global styles for a CSS selector. Accepts an optional third argument with an `id` for update tracking — when the styles change, the previous injection is disposed and the new one is injected:
 
 ```tsx
-import { useGlobalStyles } from '@tenphi/tasty';
+import { useGlobalStyles } from '@tastyle/react';
 
 function ThemeStyles() {
   useGlobalStyles('.card', {
@@ -562,7 +562,7 @@ injection **per `root`**. So:
 Inject raw CSS strings. Accepts an optional `id` in the options for update tracking — when the CSS changes for the same id, the previous injection is replaced:
 
 ```tsx
-import { useRawCSS } from '@tenphi/tasty';
+import { useRawCSS } from '@tastyle/react';
 
 function GlobalReset() {
   useRawCSS(`
@@ -583,7 +583,7 @@ It also accepts a factory and deps — `useRawCSS(() => css, [deps], { id })` �
 Inject a `@keyframes` rule and return the generated animation name:
 
 ```tsx
-import { useKeyframes } from '@tenphi/tasty';
+import { useKeyframes } from '@tastyle/react';
 
 function Spinner() {
   const spin = useKeyframes(
@@ -622,7 +622,7 @@ and shared by content.
 Register a CSS `@property` rule so a custom property can animate smoothly. Permanent: a name is registered once per root, and later calls with it do nothing.
 
 ```tsx
-import { useProperty } from '@tenphi/tasty';
+import { useProperty } from '@tastyle/react';
 
 function Spinner() {
   useProperty('$rotation', {
@@ -648,7 +648,7 @@ Tasty already registers `@property` for the custom properties your styles assign
 Inject `@font-face` rules for custom fonts. Permanent — no cleanup on unmount. Deduplicates by content.
 
 ```tsx
-import { useFontFace } from '@tenphi/tasty';
+import { useFontFace } from '@tastyle/react';
 
 function App() {
   useFontFace('Brand Sans', {
@@ -678,7 +678,7 @@ function useFontFace(
 Inject a `@counter-style` rule and get back the counter style name. Permanent — no cleanup on unmount. Deduplicates by name. The descriptors are those of the [`@counter-style` style key](dsl.md#counter-style-counter-style).
 
 ```tsx
-import { useCounterStyle } from '@tenphi/tasty';
+import { useCounterStyle } from '@tastyle/react';
 
 function EmojiList() {
   const styleName = useCounterStyle(
@@ -713,7 +713,7 @@ function useCounterStyle(
 Register a CSS `@function` (custom function). Permanent — no cleanup on unmount. Deduplicates by function name. The function name accepts `$$name` (matching the call site `$$name(...)`), `$name`, or `--name`.
 
 ```tsx
-import { tasty, useFunction } from '@tenphi/tasty';
+import { tasty, useFunction } from '@tastyle/react';
 
 const Box = tasty({ styles: { margin: '$$negative(10px) top' } });
 

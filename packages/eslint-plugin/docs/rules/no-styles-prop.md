@@ -12,7 +12,7 @@ Choose the replacement according to the override:
 - Structural or reusable overrides: create a `tasty(Component, { styles })` wrapper.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Box = tasty({ styles: { padding: '1x' } });
 
@@ -47,8 +47,8 @@ it merges `styles`. The override is then written once, in that wrapper. See
 Tasty's [Sub-element or its own component](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/methodology.md#sub-element-or-its-own-component).
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
-import type { BaseProps, Styles } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
+import type { BaseProps, Styles } from '@tastyle/react';
 
 const TextFieldElement = tasty({ styles: { display: 'flex', flow: 'column' } });
 const InputBox = tasty({ styles: { radius: '1r', fill: '#surface' } });

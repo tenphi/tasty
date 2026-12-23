@@ -4,7 +4,7 @@ Use this for `tastyStatic()` calls. Check the installed plugin major, [Babel pee
 
 ## React plugin 6
 
-Install `@rolldown/plugin-babel` as a dev dependency if missing. Merge into the existing config. Keep output inside the source tree, outside `public/`, so Vite can follow the generated CSS import.
+Install `@tastyle/compiler` and `@rolldown/plugin-babel` as dev dependencies if missing. Merge into the existing config. Keep output inside the source tree, outside `public/`, so Vite can follow the generated CSS import.
 
 ```js
 // vite.config.mjs
@@ -17,7 +17,7 @@ export default defineConfig({
     react(),
     babel({
       plugins: [
-        ['@tenphi/tasty/babel-plugin', { output: 'src/tasty.css' }],
+        ['@tastyle/compiler/babel-plugin', { output: 'src/tasty.css' }],
       ],
     }),
   ],

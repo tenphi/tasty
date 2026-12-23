@@ -10,7 +10,7 @@ const tester = new RuleTester({
 
 tester.run('valid-state-key', rule, {
   valid: [
-    `import { tasty } from '@tenphi/tasty';
+    `import { tasty } from '@tastyle/react';
       tasty({ styles: { order: {
         '': 0,
         '@parent(X & hovered, >)': 1,
@@ -19,7 +19,7 @@ tester.run('valid-state-key', rule, {
     // Default (empty) state
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -31,7 +31,7 @@ tester.run('valid-state-key', rule, {
     // Pseudo-classes
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -44,7 +44,7 @@ tester.run('valid-state-key', rule, {
     // Combined states with AND
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -56,7 +56,7 @@ tester.run('valid-state-key', rule, {
     // Value modifier
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -68,7 +68,7 @@ tester.run('valid-state-key', rule, {
     // @media dimension query
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           padding: {
             '': '2x',
@@ -80,7 +80,7 @@ tester.run('valid-state-key', rule, {
     // @media range query
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -92,7 +92,7 @@ tester.run('valid-state-key', rule, {
     // @root state
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -104,7 +104,7 @@ tester.run('valid-state-key', rule, {
     // @starting
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -116,7 +116,7 @@ tester.run('valid-state-key', rule, {
     // @supports
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -128,7 +128,7 @@ tester.run('valid-state-key', rule, {
     // OR operator
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -140,7 +140,7 @@ tester.run('valid-state-key', rule, {
     // Value modifier with operators
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -153,7 +153,7 @@ tester.run('valid-state-key', rule, {
     // Class selector
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -165,7 +165,7 @@ tester.run('valid-state-key', rule, {
     // Attribute selector
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -177,7 +177,7 @@ tester.run('valid-state-key', rule, {
     // Container query
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           width: {
             '': '100%',
@@ -189,7 +189,7 @@ tester.run('valid-state-key', rule, {
     // @parent state
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -201,7 +201,7 @@ tester.run('valid-state-key', rule, {
     // @parent with direct parent syntax
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -219,7 +219,7 @@ tester.run('valid-state-key', rule, {
     // Local state alias defined and referenced in the same styles object
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           '@active': '@root(active)',
           fill: {
@@ -232,7 +232,7 @@ tester.run('valid-state-key', rule, {
     // Local state alias used in combined expression
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           '@active': '@root(active)',
           fill: {
@@ -245,7 +245,7 @@ tester.run('valid-state-key', rule, {
     // Local state alias referenced inside a sub-element
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           '@active': '@root(active)',
           Title: {
@@ -260,7 +260,7 @@ tester.run('valid-state-key', rule, {
     // Multiple local state aliases
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           '@dark': '@root(schema=dark)',
           '@mobile': '@media(w < 768px)',
@@ -278,7 +278,7 @@ tester.run('valid-state-key', rule, {
     // @own and @parent with nested pseudo-classes containing parentheses
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           Item: {
             border: {
@@ -292,7 +292,7 @@ tester.run('valid-state-key', rule, {
     // @parent with :has() containing nested selectors
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -304,7 +304,7 @@ tester.run('valid-state-key', rule, {
     // @root with :is() containing nested selectors
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -316,7 +316,7 @@ tester.run('valid-state-key', rule, {
     // @own with pseudo-class function
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           Item: {
             fill: {
@@ -330,7 +330,7 @@ tester.run('valid-state-key', rule, {
     // Standard pseudo-classes, functional ones included (issue #77)
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           transform: { '': 'none', ':dir(rtl)': 'rotate(180deg)' },
           opacity: { '': '0', ':popover-open': '1' },
@@ -349,7 +349,7 @@ tester.run('valid-state-key', rule, {
     // Standalone '_' fallback floor
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           inset: {
             '_': 'auto',
@@ -361,7 +361,7 @@ tester.run('valid-state-key', rule, {
     // '_' fallback floor alongside the bare '' default and other states
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '_': '#white',
@@ -376,7 +376,7 @@ tester.run('valid-state-key', rule, {
     // '_' fallback floor combined with state logic
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -389,7 +389,7 @@ tester.run('valid-state-key', rule, {
     // Unrecognized characters
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -402,7 +402,7 @@ tester.run('valid-state-key', rule, {
     // Invalid token (starts with number)
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -415,7 +415,7 @@ tester.run('valid-state-key', rule, {
     // Misspelled pseudo-classes, simple and functional
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',

@@ -11,7 +11,7 @@
  * // babel.config.js
  * module.exports = {
  *   plugins: [
- *     ['@tenphi/tasty/babel-plugin', { output: 'public/tasty.css' }]
+ *     ['@tastyle/compiler/babel-plugin', { output: 'public/tasty.css' }]
  *   ]
  * };
  * ```
@@ -80,7 +80,7 @@ import type {
 import type { NodePath, PluginPass } from '@babel/core';
 
 /**
- * Options for the `@tenphi/tasty/babel-plugin` Babel plugin.
+ * Options for the `@tastyle/compiler/babel-plugin` Babel plugin.
  */
 export interface TastyZeroBabelOptions {
   /** Output path for generated CSS (default: 'tasty.css') */
@@ -116,7 +116,7 @@ export interface TastyZeroBabelOptions {
    */
   configDeps?: string[];
   /**
-   * Automatically replace `@tenphi/tasty/static` imports with an import
+   * Automatically replace `@tastyle/compiler/static` imports with an import
    * of the generated CSS file. This eliminates the need for users to
    * manually import the CSS in their app entry point.
    *
@@ -127,9 +127,9 @@ export interface TastyZeroBabelOptions {
    * Output mode for extracted CSS.
    *
    * - `'file'` (default): CSS is written to a single output file and
-   *   the `@tenphi/tasty/static` import is rewritten to import that file.
+   *   the `@tastyle/compiler/static` import is rewritten to import that file.
    * - `'inject'`: CSS is embedded inline in the JS output and injected
-   *   at runtime via a tiny injector from `@tenphi/tasty/static/inject`.
+   *   at runtime via a tiny injector from `@tastyle/compiler/static/inject`.
    *   No CSS file is written. Each `tastyStatic` call becomes
    *   self-contained. Best for reusable components and extensions.
    *
@@ -429,8 +429,17 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
       ) {
         const source = nodePath.node.source.value;
 
+        // The name in version 3. Compiling it would hide that the app still
+        // imports that version.
+        if (source === '@tenphi/tasty/static') {
+          throw nodePath.buildCodeFrameError(
+            "[Tasty] '@tenphi/tasty/static' is Tasty 3, and this is the Babel plugin of Tasty 4. " +
+              "Import tastyStatic from '@tastyle/compiler/static'.",
+          );
+        }
+
         if (
-          source === '@tenphi/tasty/static' ||
+          source === '@tastyle/compiler/static' ||
           source.endsWith('/tasty/static')
         ) {
           if (mode === 'inject') {
@@ -442,7 +451,7 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
                     t.identifier('injectCSS'),
                   ),
                 ],
-                t.stringLiteral('@tenphi/tasty/static/inject'),
+                t.stringLiteral('@tastyle/compiler/static/inject'),
               ),
             );
           } else if (injectImport) {

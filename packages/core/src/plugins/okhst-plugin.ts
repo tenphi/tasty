@@ -31,8 +31,8 @@ const okhstFunction = createColorFunc('okhst', okhstToSrgb, 'H S T');
  *
  * @example
  * ```ts
- * import { configure } from '@tenphi/tasty';
- * import { okhstPlugin } from '@tenphi/tasty';
+ * import { configure } from '@tastyle/core';
+ * import { okhstPlugin } from '@tastyle/core';
  *
  * configure({
  *   plugins: [okhstPlugin()],

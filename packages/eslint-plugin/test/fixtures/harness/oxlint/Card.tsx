@@ -1,4 +1,4 @@
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 import { mergeLayers } from './styles';
 

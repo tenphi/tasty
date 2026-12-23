@@ -3,7 +3,7 @@
 Use a semantic root. Expose direct props sparingly, e.g. `styleProps: ['gap']` on a layout primitive. A label following the root can be a sub-element. Make a button with independent states its own component.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Order = tasty({
   as: 'article',

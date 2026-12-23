@@ -3,7 +3,7 @@
 Keep the control usable when the browser ignores the feature. Test support for a property with `@supports(display: grid)` or for a selector with `@supports($, :has(*))`.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Option = tasty({
   as: 'label',

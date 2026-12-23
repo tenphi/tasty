@@ -35,7 +35,7 @@ const BABEL_VERSIONS = [
 ];
 
 try {
-  const tarballs = packPackages(temp);
+  const tarballs = Object.values(packPackages(temp));
 
   for (const { core, types, pluginUtils, typings } of BABEL_VERSIONS) {
     const cwd = join(temp, core);

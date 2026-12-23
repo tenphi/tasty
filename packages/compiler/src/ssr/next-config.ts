@@ -2,7 +2,7 @@
  * Next.js configuration wrapper for extracting Tasty's configured global CSS.
  *
  * Import this Node-only module from `next.config.ts`. The client-safe registry
- * remains available from `@tenphi/tasty/ssr/next`.
+ * remains available from `@tastyle/react/ssr/next`.
  */
 
 import { createHash } from 'node:crypto';

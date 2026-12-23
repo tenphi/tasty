@@ -2,13 +2,15 @@
  * The harness tools that read the app's config: tasty:config, which lists the
  * names it defines, and tasty:config-sync, which checks tasty.config against
  * them. The queries run against the source, so they need no build; the CLI
- * tests run only once @tenphi/tasty is built, as in CI after `pnpm build`.
+ * tests run only once @tastyle/core is built, as in CI after `pnpm build`.
  */
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
+  readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -17,6 +19,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { resolveTasty } from '../bin/config-files.mjs';
 import {
   inspect,
   InspectError,
@@ -32,9 +35,18 @@ import type * as Core from '@tastyle/core';
 import { freshTasty } from '@tastyle/core/src/test/fresh-tasty';
 
 const ROOT = join(__dirname, '..');
-/** The folder of @tenphi/tasty. */
-const TASTY = join(ROOT, '../..');
+/** The folder of the packages, each named after its package. */
+const PACKAGES = join(ROOT, '..');
 const TASTY_BIN = join(ROOT, 'bin/tasty.mjs');
+
+/** Every package that an app can list to get the engine. */
+const engineDependents = readdirSync(PACKAGES)
+  .map((name) => join(PACKAGES, name, 'package.json'))
+  .filter((path) => existsSync(path))
+  .map((path) => JSON.parse(readFileSync(path, 'utf8')))
+  .filter(({ dependencies }) => dependencies?.['@tastyle/core'])
+  .map(({ name }) => name as string)
+  .filter((name) => name.startsWith('@tastyle/'));
 
 /** What `loadProject()` hands the queries, around a configured Tasty. */
 async function setupCtx(
@@ -190,7 +202,7 @@ describe('tasty:config queries', () => {
 
   describe('config sync', () => {
     // A package with its own tasty.config under a parent folder's, like a
-    // monorepo, over a fake @tenphi/tasty that lists built-in names.
+    // monorepo, over a fake @tastyle/core that lists built-in names.
     let dir: string;
     const write = (file: string, text: unknown) => {
       mkdirSync(join(dir, file, '..'), { recursive: true });
@@ -202,10 +214,10 @@ describe('tasty:config queries', () => {
     beforeAll(() => {
       dir = realpathSync(mkdtempSync(join(tmpdir(), 'tasty-sync-')));
       write('package.json', {});
-      write('node_modules/@tenphi/tasty/package.json', {});
+      write('node_modules/@tastyle/core/package.json', {});
       // A .ts file under node_modules: Node strips no types there.
       write(
-        'node_modules/@tenphi/tasty/tasty.config.ts',
+        'node_modules/@tastyle/core/tasty.config.ts',
         `// Tasty's built-in names.
         export default {
           tokens: ['#white', '$gap', '#tasty-only'],
@@ -331,6 +343,26 @@ describe('tasty:config queries', () => {
 
       expect(result.config.presets).toEqual(['h1']);
       expect(result.warnings).toEqual([]);
+    });
+
+    it.each(engineDependents)('finds the engine next to %s', (name) => {
+      // pnpm links the app's own dependencies only. The engine is next to the
+      // real folder of the package that the app lists.
+      const store = `store/${name}/node_modules`;
+      const app = `strict/${name}`;
+      write(`${store}/${name}/package.json`, {});
+      write(`${store}/@tastyle/core/package.json`, {});
+      write(`${app}/package.json`, {});
+      mkdirSync(join(dir, app, 'node_modules/@tastyle'), { recursive: true });
+      symlinkSync(
+        join(dir, store, name),
+        join(dir, app, 'node_modules', name),
+        'junction',
+      );
+
+      expect(resolveTasty(join(dir, app))).toBe(
+        join(dir, store, '@tastyle/core'),
+      );
     });
 
     it('asks only Yarn PnP in its projects, not node_modules', async () => {
@@ -502,7 +534,7 @@ describe('tasty:config queries', () => {
   });
 });
 
-const BUILD = join(TASTY, 'dist/core/index.js');
+const BUILD = join(PACKAGES, 'core/dist/index.js');
 /** On CI, a missing build fails these tests instead of skipping them. */
 const runBuilt = Boolean(process.env.CI) || existsSync(BUILD);
 
@@ -532,8 +564,8 @@ describe.runIf(runBuilt)(
     // A project that depends on this build, with its setup named in tasty.config.
     beforeEach(() => {
       project = realpathSync(mkdtempSync(join(tmpdir(), 'tasty-config-')));
-      mkdirSync(join(project, 'node_modules/@tenphi'), { recursive: true });
-      symlinkSync(TASTY, join(project, 'node_modules/@tenphi/tasty'), 'dir');
+      mkdirSync(join(project, 'node_modules'));
+      symlinkSync(PACKAGES, join(project, 'node_modules/@tastyle'), 'dir');
       mkdirSync(join(project, 'src'));
       write('package.json', '{ "type": "module" }');
       write(
@@ -542,7 +574,7 @@ describe.runIf(runBuilt)(
       );
       write(
         'src/setup.mjs',
-        "import { configure } from '@tenphi/tasty/core';\nconfigure({ tokens: { '#primary': '#7a4cff' }, recipes: { card: { padding: '4x' } } });\n",
+        "import { configure } from '@tastyle/core';\nconfigure({ tokens: { '#primary': '#7a4cff' }, recipes: { card: { padding: '4x' } } });\n",
       );
     });
     afterEach(() => rmSync(project, { recursive: true, force: true }));
@@ -564,7 +596,7 @@ describe.runIf(runBuilt)(
     it('sees a setup that defines only tokens', () => {
       write(
         'src/setup.mjs',
-        "import { configure } from '@tenphi/tasty/core';\nconfigure({ tokens: { '#primary': '#7a4cff' } });\n",
+        "import { configure } from '@tastyle/core';\nconfigure({ tokens: { '#primary': '#7a4cff' } });\n",
       );
       const result = JSON.parse(run('config', '--json').stdout);
 
@@ -591,7 +623,7 @@ describe.runIf(runBuilt)(
     it('keeps --json output clean when the setup logs', () => {
       write(
         'src/setup.mjs',
-        "import { configure } from '@tenphi/tasty/core';\nconsole.log('hello from the app');\nconfigure({ tokens: { '#primary': '#fff' } });\n",
+        "import { configure } from '@tastyle/core';\nconsole.log('hello from the app');\nconfigure({ tokens: { '#primary': '#fff' } });\n",
       );
       const { stdout, stderr } = run('config', '--json');
 
@@ -603,7 +635,7 @@ describe.runIf(runBuilt)(
       const inSync = run('config-sync');
       write(
         'src/setup.mjs',
-        "import { configure } from '@tenphi/tasty/core';\nconfigure({ tokens: { '#primary': '#fff', '#surface': '#eee' } });\n",
+        "import { configure } from '@tastyle/core';\nconfigure({ tokens: { '#primary': '#fff', '#surface': '#eee' } });\n",
       );
       const drift = run('config-sync');
 
@@ -649,7 +681,7 @@ describe.runIf(runBuilt)(
       );
       write(
         'src/tasty-setup.ts',
-        "import { configure } from '@tenphi/tasty';\nimport { colorTokens } from './tokens.tasty';\nconfigure({ tokens: colorTokens, recipes: { card: { padding: '4x' } } });\n",
+        "import { configure } from '@tastyle/react';\nimport { colorTokens } from './tokens.tasty';\nconfigure({ tokens: colorTokens, recipes: { card: { padding: '4x' } } });\n",
       );
       write(
         'tasty.config.mjs',

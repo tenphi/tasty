@@ -15,7 +15,7 @@ import type { StyleValue, StyleValueStateMap } from '../utils/styles';
  *
  * @example
  * ```typescript
- * declare module '@tenphi/tasty' {
+ * declare module '@tastyle/core' {
  *   interface TastyNamedColors {
  *     primary: true;
  *     danger: true;
@@ -35,7 +35,7 @@ type NamedColor = [NamedColorKey] extends [never] ? string : NamedColorKey;
  *
  * @example
  * ```typescript
- * declare module '@tenphi/tasty' {
+ * declare module '@tastyle/core' {
  *   interface TastyPresetNames {
  *     h1: true;
  *     t3: true;

@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { tasty, useRawCSS, useStyles } from '@tenphi/tasty';
-import { computeStyles } from '@tenphi/tasty/core';
+import { tasty, useRawCSS, useStyles } from '@tastyle/react';
+import { computeStyles } from '@tastyle/core';
 import {
   createServerStyleCollector,
   runWithCollector,
-} from '@tenphi/tasty/ssr';
+} from '@tastyle/react/ssr';
 
 assert.equal(React.version, process.env.EXPECTED_REACT_VERSION);
-await import('@tenphi/tasty/static');
-await import('@tenphi/tasty/static/inject');
+await import('@tastyle/compiler/static');
+await import('@tastyle/compiler/static/inject');
 
 const Box = tasty({ styles: { display: 'flex', padding: '8px' } });
 

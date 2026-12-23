@@ -76,7 +76,7 @@ Tasty provides the engine. The DS team defines the language that runs on it. Her
 | **Sub-elements**   | Inner parts of compound components (Title, Icon, Content)                           | `elements` + capitalized keys in `styles`           |
 | **Component API**  | Typed props for states, values, and looks                                           | `modProps`, `tokenProps`, `variants`                |
 | **Override rules** | How product engineers extend or constrain components                                | Styled wrappers via `tasty(Base, { ... })`          |
-| **Guardrails**     | The names the linter and TypeScript check against                                   | `tasty.config.ts`, `declare module '@tenphi/tasty'` |
+| **Guardrails**     | The names the linter and TypeScript check against                                   | `tasty.config.ts`, `declare module '@tastyle/react'` |
 
 The same engine can power a minimal design system with a handful of tokens:
 
@@ -150,7 +150,7 @@ If the answer is yes, establish the shared design-system vocabulary around the s
 Start by defining your design tokens and custom units. This is the lowest-risk step: it only configures the parser and does not require rewriting any components.
 
 ```tsx
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 configure({
   tokens: {
@@ -273,7 +273,7 @@ When a DS is powered by Tasty, product engineers typically interact with **compo
 **Overrides use styled wrappers.** Instead of passing one-off `className` or `style` props, product engineers extend components:
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { Button } from 'my-ds';
 
 // Replace mode: providing '' (default) key replaces the parent's fill entirely

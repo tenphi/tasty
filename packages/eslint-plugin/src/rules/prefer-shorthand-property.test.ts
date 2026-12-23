@@ -29,20 +29,20 @@ tester.run('prefer-shorthand-property', rule, {
     ...['0', "'0'", "'1'", "'1.5'", "'16px'", "'4x'", "'normal'"].map(
       (value) => ({
         code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { display: 'flex', lineHeight: ${value} } });
       `,
       }),
     ),
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { preset: 't3', lineHeight: '4x' } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: '#purple', radius: '1r' } });
       `,
     },
@@ -50,7 +50,7 @@ tester.run('prefer-shorthand-property', rule, {
     // shorthand rewrite could reset its other parts, including a timeline.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           transition: 'fill',
           transitionDuration: { hovered: '$slow-duration' },
@@ -66,7 +66,7 @@ tester.run('prefer-shorthand-property', rule, {
     // clobber the base, so there is nothing actionable left to report.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         import { Button } from '@uikit/button';
         tasty(Button, { styles: { paddingTop: '2x' } });
       `,
@@ -74,7 +74,7 @@ tester.run('prefer-shorthand-property', rule, {
     // Same through a namespace import — the root identifier carries the source.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         import * as UI from '@uikit';
         tasty(UI.Button, { styles: { backgroundColor: '#purple' } });
       `,
@@ -91,21 +91,21 @@ tester.run('prefer-shorthand-property', rule, {
     // produce a warning the author cannot act on.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         import { Button } from '@uikit/button';
         tasty(Button as any, { styles: { paddingTop: '2x' } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         import { Button } from '@uikit/button';
         tasty(Button!, { styles: { backgroundColor: '#purple' } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         import * as UI from '@uikit';
         tasty((UI.Button as any)!, { styles: { paddingTop: '2x' } });
       `,
@@ -114,7 +114,7 @@ tester.run('prefer-shorthand-property', rule, {
     // that lists another one.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         import { Button } from '@uikit/button';
         tasty(Button, { styles: { paddingTop: '2x' } });
       `,
@@ -125,14 +125,14 @@ tester.run('prefer-shorthand-property', rule, {
     ...['columnCount: 3', "columnWidth: '20ch'", "columns: '2 20ch'"].map(
       (layout) => ({
         code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { ${layout}, columnGap: '2x' } });
       `,
       }),
     ),
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { Body: { columnCount: { '': 1, wide: 3 }, columnGap: '2x' } } });
       `,
     },
@@ -143,7 +143,7 @@ tester.run('prefer-shorthand-property', rule, {
     // the preset name is emitted verbatim across the typography group.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fontFamily: 'inherit' } });
       `,
       errors: [
@@ -159,7 +159,7 @@ tester.run('prefer-shorthand-property', rule, {
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fontFamily: 'UNSET' } });
       `,
       errors: [
@@ -177,7 +177,7 @@ tester.run('prefer-shorthand-property', rule, {
     // override whatever preset replaces it.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fontSize: '14px', lineHeight: '20px' } });
       `,
       errors: [
@@ -194,7 +194,7 @@ tester.run('prefer-shorthand-property', rule, {
     // An extension layer still reports `lineHeight` over an owned base.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const Base = tasty({ styles: { preset: 't3' } });
         tasty(Base, { styles: { lineHeight: 0 } });
       `,
@@ -203,7 +203,7 @@ tester.run('prefer-shorthand-property', rule, {
     // A real font stack still points at `font`.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fontFamily: 'Inter' } });
       `,
       errors: [
@@ -219,22 +219,22 @@ tester.run('prefer-shorthand-property', rule, {
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { backgroundColor: '#purple' } });
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: '#purple' } });
       `,
       errors: [{ messageId: 'preferShorthand' }],
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { borderRadius: '6px' } });
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { radius: '6px' } });
       `,
       errors: [{ messageId: 'preferShorthand' }],
@@ -242,21 +242,21 @@ tester.run('prefer-shorthand-property', rule, {
     {
       // No safeFix for directional/min-max/image mappings → report-only.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { backgroundImage: 'url(/img.png)' } });
       `,
       errors: [{ messageId: 'preferShorthand' }],
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { gridTemplateColumns: '1fr 2fr' } });
       `,
       errors: [{ messageId: 'preferShorthand' }],
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { lineClamp: 3 } });
       `,
       errors: [{ messageId: 'preferShorthand' }],
@@ -265,7 +265,7 @@ tester.run('prefer-shorthand-property', rule, {
     // a fix: the two values have to be combined by hand.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { display: 'grid', rowGap: '1x', columnGap: '2x' } });
       `,
       errors: ['rowGap', 'columnGap'].map((native) => ({
@@ -279,7 +279,7 @@ tester.run('prefer-shorthand-property', rule, {
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { flow: 'column', gap: '1x', rowGap: { '': '1x', compact: '0' } } });
       `,
       errors: [{ messageId: 'preferShorthand' }],
@@ -287,7 +287,7 @@ tester.run('prefer-shorthand-property', rule, {
     // A multi-column layout keeps `columnGap`, but not `rowGap`.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { columnCount: 3, columnGap: '2x', rowGap: '1x' } });
       `,
       errors: [
@@ -304,7 +304,7 @@ tester.run('prefer-shorthand-property', rule, {
     // The multi-column key has to be in the same style object.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { columnCount: 3, Body: { columnGap: '2x' } } });
       `,
       errors: [
@@ -322,7 +322,7 @@ tester.run('prefer-shorthand-property', rule, {
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty(Grid, { styles: { rowGap: '2x' } });
       `,
       errors: [
@@ -346,7 +346,7 @@ tester.run('prefer-shorthand-property', rule, {
     // lands here too: silence is for a base that is demonstrably someone else's.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty(Button, { styles: { paddingTop: '2x' } });
       `,
       errors: [
@@ -365,7 +365,7 @@ tester.run('prefer-shorthand-property', rule, {
     // base's whole `fill`, including a state map the layer never mentioned.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty(Button, { styles: { backgroundColor: '#purple' } });
       `,
       errors: [
@@ -384,7 +384,7 @@ tester.run('prefer-shorthand-property', rule, {
     // Sub-element objects inherit the layer's extending context.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty(Button, { styles: { Icon: { borderRadius: '6px' } } });
       `,
       errors: [
@@ -402,7 +402,7 @@ tester.run('prefer-shorthand-property', rule, {
     },
     {
       code: `
-        import { tastyStatic } from '@tenphi/tasty';
+        import { tastyStatic } from '@tastyle/react';
         tastyStatic(Base, { marginLeft: '2x' });
       `,
       errors: [
@@ -421,11 +421,11 @@ tester.run('prefer-shorthand-property', rule, {
     // Selector mode is not an extension layer — the fix stands.
     {
       code: `
-        import { tastyStatic } from '@tenphi/tasty';
+        import { tastyStatic } from '@tastyle/react';
         tastyStatic('.card', { backgroundColor: '#purple' });
       `,
       output: `
-        import { tastyStatic } from '@tenphi/tasty';
+        import { tastyStatic } from '@tastyle/react';
         tastyStatic('.card', { fill: '#purple' });
       `,
       errors: [{ messageId: 'preferShorthand' }],
@@ -433,7 +433,7 @@ tester.run('prefer-shorthand-property', rule, {
     // A relative import is this project's own file, so the seam is actionable.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         import { Button } from './button';
         tasty(Button, { styles: { paddingTop: '2x' } });
       `,
@@ -454,7 +454,7 @@ tester.run('prefer-shorthand-property', rule, {
     // same file is clean.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const Card = tasty({ styles: { padding: '1x' } });
         const view = <Card styles={{ paddingTop: '2x' }} />;
       `,
@@ -474,7 +474,7 @@ tester.run('prefer-shorthand-property', rule, {
     // unwrapping resolves the name rather than swallowing the case.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         import { Card } from './card';
         tasty(Card as any, { styles: { paddingTop: '2x' } });
       `,
@@ -493,11 +493,11 @@ tester.run('prefer-shorthand-property', rule, {
     // An `as const` selector is still selector mode, so the fix stands.
     {
       code: `
-        import { tastyStatic } from '@tenphi/tasty';
+        import { tastyStatic } from '@tastyle/react';
         tastyStatic('.card' as const, { backgroundColor: '#purple' });
       `,
       output: `
-        import { tastyStatic } from '@tenphi/tasty';
+        import { tastyStatic } from '@tastyle/react';
         tastyStatic('.card' as const, { fill: '#purple' });
       `,
       errors: [{ messageId: 'preferShorthand' }],
@@ -506,7 +506,7 @@ tester.run('prefer-shorthand-property', rule, {
     // design system published from this monorepo back in.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         import { Button } from '@my-org/ui';
         tasty(Button, { styles: { paddingTop: '2x' } });
       `,

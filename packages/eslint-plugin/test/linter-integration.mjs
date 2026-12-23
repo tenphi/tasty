@@ -200,7 +200,7 @@ for (const linter of linters) {
     );
     for (const [name, preset] of Object.entries({ recommended, strict })) {
       writeFileSync(join(dir, linter.configName), linter.config(preset));
-      const composition = `import { mergeStyles, type Styles } from '@tenphi/tasty';
+      const composition = `import { mergeStyles, type Styles } from '@tastyle/react';
 const finalStyles: Styles = { ...outerStyles, ...styles };
 const wrappedStyles = ({ ...outerStyles, ...styles } as Styles)!;
 const inlineStyles: CSSProperties = { ...outerStyles, ...styles };
@@ -370,7 +370,7 @@ import { Box } from '@my/ds';
         .replace('#surface !important', '#surface'),
       `${linter.name}: JSX rewrites preserve syntax and quoted content`,
     );
-    const propUsage = `import { tasty } from '@tenphi/tasty';
+    const propUsage = `import { tasty } from '@tastyle/react';
 import { Box } from '@my/ds';
 const Local = tasty({ styles: { fill: '#surface' } });
 const Alias = Local;
@@ -412,7 +412,7 @@ const Alias = Local;
         1,
         `${linter.name}: ${name} can enforce prop warnings in CI`,
       );
-      const propExceptions = `import { tasty } from '@tenphi/tasty';
+      const propExceptions = `import { tasty } from '@tastyle/react';
 const Local = tasty({});
 const positioned = (
   // eslint-disable-next-line tasty/no-style-prop -- positioning library owns inline styles
@@ -567,7 +567,7 @@ mergeStyleLayers(styles, input ? { Input: { paddding: '1x' } } : null);
     );
     writeFileSync(
       join(dir, 'inline-style.tsx'),
-      `import { tasty } from '@tenphi/tasty';
+      `import { tasty } from '@tastyle/react';
 const Box = tasty({});
 <Box style={value} />;
 <Other style={value} />;
@@ -606,7 +606,7 @@ const Box = tasty({});
     writeFileSync(join(dir, 'ui.ts'), `export { Button } from '@my-org/ui';\n`);
     writeFileSync(
       join(dir, 'protected.tsx'),
-      `import { tasty } from '@tenphi/tasty';
+      `import { tasty } from '@tastyle/react';
 import { Button, Text } from '@my-org/ui';
 import { Button as Reexported } from './ui';
 <Button width="100%" styles={{ gridArea: 'actions' }} type="primary" />;

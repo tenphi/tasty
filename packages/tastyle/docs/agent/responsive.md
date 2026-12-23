@@ -3,7 +3,7 @@
 Choose the input. Use `@media(w >= 640px)` for the viewport. For a reusable component inside a sidebar or grid, query an ancestor’s width.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Shelf = tasty({
   styles: { containerType: 'inline-size', containerName: 'cart' },

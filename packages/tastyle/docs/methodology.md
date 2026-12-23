@@ -226,8 +226,8 @@ A state map without a `''` key extends the base's map for that property (its sta
 `tasty(Base, …)` renders `Base` with the merged styles in its `styles` prop. A `tasty()` component takes that prop already. A component you write as a function takes it only if you give it one: accept `styles` and pass it to the root `tasty()` element.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
-import type { BaseProps } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
+import type { BaseProps } from '@tastyle/react';
 
 const SearchElement = tasty({
   styles: { display: 'flex', gap: '1x', Input: { flexGrow: 1 } },

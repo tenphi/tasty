@@ -1,5 +1,5 @@
 import { Linter } from 'eslint';
-import { renderStyles } from '@tenphi/tasty';
+import { renderStyles } from '@tastyle/react';
 import { describe, expect, it } from 'vitest';
 import plugin from '../index.js';
 import { recommended } from '../configs.js';
@@ -20,7 +20,7 @@ const config = [
 ] as never;
 
 function lintFixed(fill: string) {
-  const code = `import { tasty } from '@tenphi/tasty';\ntasty({ styles: { fill: '${fill}' } });\n`;
+  const code = `import { tasty } from '@tastyle/react';\ntasty({ styles: { fill: '${fill}' } });\n`;
   const { output } = linter.verifyAndFix(code, config, 'file.js');
 
   return {

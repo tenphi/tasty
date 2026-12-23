@@ -13,7 +13,7 @@ tester.run('no-unknown-state-alias', rule, {
     // No states configured and no local aliases — rule is inactive
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -25,7 +25,7 @@ tester.run('no-unknown-state-alias', rule, {
     // Local state alias defined and referenced — should be recognized
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           '@active': '@root(active)',
           fill: {
@@ -38,7 +38,7 @@ tester.run('no-unknown-state-alias', rule, {
     // Local state alias used in sub-element
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           '@active': '@root(active)',
           Title: {
@@ -53,7 +53,7 @@ tester.run('no-unknown-state-alias', rule, {
     // Built-in state prefixes with local aliases present
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           '@active': '@root(active)',
           fill: {
@@ -68,7 +68,7 @@ tester.run('no-unknown-state-alias', rule, {
     // Multiple local state aliases
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           '@dark': '@root(schema=dark)',
           '@mobile': '@media(w < 768px)',
@@ -83,7 +83,7 @@ tester.run('no-unknown-state-alias', rule, {
     // Known alias at the start of a compound key
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           '@selected': ':checked',
           fill: {
@@ -98,7 +98,7 @@ tester.run('no-unknown-state-alias', rule, {
     // Known alias inside groups, after operators, and in computed keys
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           '@selected': ':checked',
           fill: {
@@ -114,7 +114,7 @@ tester.run('no-unknown-state-alias', rule, {
     // Built-in prefixes mixed with aliases in compound keys
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           '@selected': ':checked',
           fill: {
@@ -132,7 +132,7 @@ tester.run('no-unknown-state-alias', rule, {
     // Local alias defined but unknown alias used
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           '@active': '@root(active)',
           fill: {
@@ -146,7 +146,7 @@ tester.run('no-unknown-state-alias', rule, {
     // Unknown alias in compound keys is reported by its own name
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           '@selected': ':checked',
           fill: {
@@ -168,7 +168,7 @@ tester.run('no-unknown-state-alias', rule, {
     // Each distinct unknown alias in a key is reported once
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           '@selected': ':checked',
           fill: {

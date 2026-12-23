@@ -12,13 +12,13 @@ tester.run('no-nested-selector', rule, {
   valid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { Image: { width: '100%' } } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { '': '#white', ':hover': '#blue' } } });
       `,
     },
@@ -26,14 +26,14 @@ tester.run('no-nested-selector', rule, {
   invalid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { '& img': { width: '100%' } } });
       `,
       errors: [{ messageId: 'noNestedSelector', data: { key: '& img' } }],
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { '&:hover': { fill: '#blue' } } });
       `,
       errors: [{ messageId: 'noNestedSelector', data: { key: '&:hover' } }],

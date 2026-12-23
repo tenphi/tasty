@@ -7,7 +7,7 @@ Inspect the response policy and the browser violation. Identify the blocked styl
 Use the nonce supplied by the app for this response. Configure the browser runtime before generating styles, including side effects of imports.
 
 ```ts
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 export function startStyles(nonce: string) {
   configure({ nonce });

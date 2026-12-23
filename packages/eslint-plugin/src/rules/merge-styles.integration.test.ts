@@ -35,7 +35,7 @@ describe('mergeStyles() arguments', () => {
   it('lints every object argument, like a `Styles` declaration', () => {
     expect(
       check(`
-        import { mergeStyles, type Styles } from '@tenphi/tasty';
+        import { mergeStyles, type Styles } from '@tastyle/react';
         const BASE: Styles = { fill: '#surface' };
         export const A: Styles = mergeStyles(BASE, {
           fill: { '': '#no-such-color-token', hovered: '#surface' },
@@ -56,7 +56,7 @@ describe('mergeStyles() arguments', () => {
     // An override's state map without '' extends the one below it.
     expect(
       check(`
-        import { mergeStyles } from '@tenphi/tasty';
+        import { mergeStyles } from '@tastyle/react';
         mergeStyles({ fill: { hovered: '#surface' } }, { fill: { pressed: '#surface' } });
         mergeStyles(base, { fill: { hovered: '#surface' } }, { fill: { pressed: '#surface' } });
       `),
@@ -66,7 +66,7 @@ describe('mergeStyles() arguments', () => {
   it('lints arguments nested inside another style context', () => {
     expect(
       check(`
-        import { tasty, mergeStyles } from '@tenphi/tasty';
+        import { tasty, mergeStyles } from '@tastyle/react';
         tasty({ styles: mergeStyles(base, { colour: '#surface' }) });
       `),
     ).toEqual(['tasty/known-property:unknownProperty']);
@@ -75,9 +75,9 @@ describe('mergeStyles() arguments', () => {
   it.each(
     Object.entries({
       'an unrelated import': `import { mergeStyles } from 'unrelated'; mergeStyles(base, { colour: '#x' });`,
-      'a shadowed import': `import { mergeStyles } from '@tenphi/tasty'; function f(mergeStyles) { mergeStyles(base, { colour: '#x' }); }`,
+      'a shadowed import': `import { mergeStyles } from '@tastyle/react'; function f(mergeStyles) { mergeStyles(base, { colour: '#x' }); }`,
       'a local helper': `const mergeStyles = (...args) => args; mergeStyles(base, { colour: '#x' });`,
-      'a nested non-argument object': `import { mergeStyles } from '@tenphi/tasty'; mergeStyles(base, pick({ colour: '#x' }));`,
+      'a nested non-argument object': `import { mergeStyles } from '@tastyle/react'; mergeStyles(base, pick({ colour: '#x' }));`,
     }),
   )('ignores %s', (_, code) => {
     expect(check(code)).toEqual([]);
@@ -109,7 +109,7 @@ describe('local state aliases around mergeStyles()', () => {
   it('sees the enclosing styles from a sub-element mergeStyles() call', () => {
     expect(
       check(`
-        import { mergeStyles, tasty } from '@tenphi/tasty';
+        import { mergeStyles, tasty } from '@tastyle/react';
         const BASE = { display: 'grid' };
         export const A = tasty({
           styles: {
@@ -128,7 +128,7 @@ describe('local state aliases around mergeStyles()', () => {
   it('merges the aliases of every argument', () => {
     expect(
       check(`
-        import { mergeStyles, tasty } from '@tenphi/tasty';
+        import { mergeStyles, tasty } from '@tastyle/react';
         tasty({
           styles: mergeStyles(
             { '@pinned': ':has(> [data-pinned])' },
@@ -142,7 +142,7 @@ describe('local state aliases around mergeStyles()', () => {
   it('sees aliases of enclosing sub-elements, as Tasty does', () => {
     expect(
       check(`
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             Row: {
@@ -158,7 +158,7 @@ describe('local state aliases around mergeStyles()', () => {
   it('still reports aliases defined only in a sibling or another call', () => {
     expect(
       check(`
-        import { mergeStyles, tasty } from '@tenphi/tasty';
+        import { mergeStyles, tasty } from '@tastyle/react';
         tasty({
           styles: {
             Row: { '@pinned': ':has(> [data-pinned])' },

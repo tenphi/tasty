@@ -1,6 +1,6 @@
 # Use the installed docs and tools
 
-Work from the package containing the target component. Check its installed `@tenphi/tasty` version and follow its package manager. In monorepos the harness can expose a different version. Confirm the setup and version reported by each tool.
+Work from the package containing the target component. Check its installed `@tastyle/react` version and follow its package manager. In monorepos the harness can expose a different version. Confirm the setup and version reported by each tool.
 
 ## Find the docs
 
@@ -13,7 +13,7 @@ Only when setting up the harness, use the existing project installation or initi
 
 ## Check a project
 
-Use installed commands for trusted setups. Without React, use Node 20.6+ and a [setup free of React imports](node.md). These examples assume `#accent` is a project token.
+Use installed commands for trusted setups. Without React, use a [setup free of React imports](node.md). These examples assume `#accent` is a project token.
 
 ```sh
 pnpm exec harnesspm run tasty:config tokens '#accent'

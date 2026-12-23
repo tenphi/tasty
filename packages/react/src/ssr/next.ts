@@ -3,7 +3,7 @@
  *
  * Provides TastyRegistry for App Router (streaming via useServerInsertedHTML).
  *
- * Import from '@tenphi/tasty/ssr/next'.
+ * Import from '@tastyle/react/ssr/next'.
  */
 
 'use client';
@@ -55,7 +55,7 @@ export interface TastyRegistryProps {
  * ```tsx
  * // app/tasty-registry.tsx
  * 'use client';
- * import { TastyRegistry } from '@tenphi/tasty/ssr/next';
+ * import { TastyRegistry } from '@tastyle/react/ssr/next';
  * export default function TastyStyleRegistry({ children }) {
  *   return <TastyRegistry>{children}</TastyRegistry>;
  * }

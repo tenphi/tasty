@@ -1,5 +1,5 @@
-import * as tasty from '@tenphi/tasty';
-import { renderStyles } from '@tenphi/tasty';
+import * as tasty from '@tastyle/react';
+import { renderStyles } from '@tastyle/react';
 
 import {
   BASE_STYLES,
@@ -23,7 +23,7 @@ import {
  * itself — a hand-maintained copy drifts the moment a style handler changes, and
  * the failure mode is an autofix that deletes a declaration with no error.
  *
- * This re-derives both lists against the installed `@tenphi/tasty` and fails on any
+ * This re-derives both lists against the installed `@tastyle/react` and fails on any
  * drift. If it fails after a tasty upgrade, paste the printed sets into
  * `constants.ts` — do not edit them by hand.
  */

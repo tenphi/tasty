@@ -1,11 +1,11 @@
 # Deliver React styles in Astro
 
-Merge the integration once into `astro.config.mjs`. Keep the existing React renderer. Remove duplicate manual Tasty middleware when switching to the integration.
+Install `@tastyle/astro` if missing. Merge the integration once into `astro.config.mjs`. Keep the existing React renderer. Remove duplicate manual Tasty middleware when switching to the integration.
 
 ```js
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
-import { tastyIntegration } from '@tenphi/tasty/ssr/astro';
+import { tastyIntegration } from '@tastyle/astro';
 
 export default defineConfig({
   integrations: [react(), tastyIntegration()],

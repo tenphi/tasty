@@ -2,7 +2,15 @@
   "$schema": "https://unpkg.com/@changesets/config@4/schema.json",
   "changelog": ["@changesets/changelog-github", { "repo": "tenphi/tasty" }],
   "commit": false,
-  "fixed": [["@tenphi/tasty", "tastyle"]],
+  "fixed": [
+    [
+      "@tastyle/react",
+      "@tastyle/core",
+      "@tastyle/compiler",
+      "@tastyle/astro",
+      "tastyle"
+    ]
+  ],
   "linked": [],
   "access": "public",
   "baseBranch": "main",

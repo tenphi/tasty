@@ -1,0 +1,96 @@
+/** Peers of the packages, and what Node provides. */
+const external = [
+  'react',
+  '@babel/core',
+  '@babel/helper-plugin-utils',
+  '@babel/types',
+  'jiti',
+  'node:*',
+  'fs',
+  'path',
+  'crypto',
+];
+
+/** @type {import('size-limit').SizeLimitConfig} */
+export default [
+  {
+    name: 'react (import *)',
+    path: 'packages/react/dist/index.js',
+    import: '*',
+    limit: '63.79 kB',
+  },
+  {
+    name: 'react (tasty)',
+    path: 'packages/react/dist/index.js',
+    import: '{ tasty }',
+    limit: '57.59 kB',
+  },
+  {
+    name: 'react (StyleParser)',
+    path: 'packages/react/dist/index.js',
+    import: '{ StyleParser }',
+    limit: '8 kB',
+  },
+  {
+    name: 'react (parseColor)',
+    path: 'packages/react/dist/index.js',
+    import: '{ parseColor }',
+    limit: '8.67 kB',
+  },
+  {
+    name: 'react (useRawCSS)',
+    path: 'packages/react/dist/index.js',
+    import: '{ useRawCSS }',
+    limit: '33.88 kB',
+  },
+  {
+    name: 'core (import *)',
+    path: 'packages/core/dist/index.js',
+    import: '*',
+    limit: '59.65 kB',
+  },
+  {
+    name: 'static',
+    path: 'packages/compiler/dist/static/index.js',
+    import: '*',
+    limit: '1.08 kB',
+  },
+  {
+    name: 'zero',
+    path: 'packages/compiler/dist/zero/index.js',
+    import: '*',
+    limit: '43.18 kB',
+  },
+  {
+    name: 'babel-plugin',
+    path: 'packages/compiler/dist/zero/babel.js',
+    import: '*',
+    limit: '51.18 kB',
+  },
+  {
+    name: 'astro client',
+    path: 'packages/astro/dist/astro-client.js',
+    import: '*',
+    limit: '0.5 kB',
+  },
+  {
+    name: 'ssr client',
+    path: 'packages/core/dist/ssr/client.js',
+    import: '{ hydrateTastyClasses }',
+    limit: '0.5 kB',
+  },
+  {
+    name: 'Next.js config',
+    path: 'packages/compiler/dist/ssr/next-config.js',
+    import: '{ withTastyNext }',
+    limit: '43.42 kB',
+  },
+].map((check) => ({
+  ...check,
+  modifyEsbuildConfig: (config) => ({
+    ...config,
+    external,
+    // The root tsconfig maps the package names to their source.
+    tsconfigRaw: {},
+  }),
+}));

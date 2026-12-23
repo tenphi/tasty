@@ -16,7 +16,7 @@ vi.mock('jiti', () => {
 });
 
 const SOURCE = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const card = tastyStatic({ display: 'block' });
 `;

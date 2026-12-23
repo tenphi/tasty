@@ -6,31 +6,43 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
-/** Where a build with the layout of `@tenphi/tasty` keeps each part. */
-function tastyLayout(dist) {
-  return {
-    entries: {
-      react: new URL('index.js', dist).href,
-      core: new URL('core/index.js', dist).href,
-      ssr: new URL('ssr/index.js', dist).href,
-      hydration: new URL('ssr/client.js', dist).href,
-      babelPlugin: new URL('zero/babel.js', dist).href,
-    },
-    // What a source file imports `tastyStatic` from.
-    staticImport: '@tenphi/tasty/static',
-    // The names that the report replaces with `<package>`.
-    packages: ['@tenphi/tasty'],
-  };
-}
+const v3Dist = new URL('./', import.meta.resolve('tasty-v3'));
+const packages = new URL('../../packages/', import.meta.url);
 
 export const published = {
   name: '3.27.1',
-  ...tastyLayout(new URL('./', import.meta.resolve('tasty-v3'))),
+  entries: {
+    react: new URL('index.js', v3Dist).href,
+    core: new URL('core/index.js', v3Dist).href,
+    ssr: new URL('ssr/index.js', v3Dist).href,
+    hydration: new URL('ssr/client.js', v3Dist).href,
+    babelPlugin: new URL('zero/babel.js', v3Dist).href,
+  },
+  // What a source file imports `tastyStatic` from.
+  staticImport: '@tenphi/tasty/static',
+  // The names that the report replaces with `<package>`.
+  packages: ['@tenphi/tasty'],
 };
 
 export const current = {
   name: 'current',
-  ...tastyLayout(new URL('../../dist/', import.meta.url)),
+  // `core` and `ssr` are core's own files, not a re-export of the React
+  // package: the self-test copies what they import by a relative path.
+  entries: {
+    react: new URL('react/dist/index.js', packages).href,
+    core: new URL('core/dist/index.js', packages).href,
+    ssr: new URL('core/dist/ssr/index.js', packages).href,
+    hydration: new URL('core/dist/ssr/client.js', packages).href,
+    babelPlugin: new URL('compiler/dist/zero/babel.js', packages).href,
+  },
+  staticImport: '@tastyle/compiler/static',
+  packages: [
+    '@tastyle/react',
+    '@tastyle/core',
+    '@tastyle/compiler',
+    // In the first line of every extracted CSS file.
+    '@tenphi/tasty',
+  ],
 };
 
 /**
@@ -38,7 +50,11 @@ export const current = {
  * of its own: every component would then fail, and look like a difference.
  */
 export function checkSides() {
-  if (!existsSync(fileURLToPath(current.entries.react))) {
+  if (
+    Object.values(current.entries).some(
+      (url) => !existsSync(fileURLToPath(url)),
+    )
+  ) {
     throw new Error('There is no build to compare. Run `pnpm build` first.');
   }
 

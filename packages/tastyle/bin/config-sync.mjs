@@ -24,7 +24,7 @@ defines passes lint with no value at runtime.
 
 It compares tokens, states, presets, recipes, units and functions with the
 lists lint reads: every tasty.config from this folder up to the package root,
-following extends, over the one @tenphi/tasty ships. As lint does, it checks
+following extends, over the one @tastyle/core ships. As lint does, it checks
 units and functions also when the config leaves them out, and skips the
 other lists when they are empty or left out. A list turned off with false is
 not checked.

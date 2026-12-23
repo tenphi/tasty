@@ -12,89 +12,89 @@ tester.run('known-property', rule, {
   valid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: '#purple', padding: '2x' } });
       `,
     },
     // Tasty's own name for the native SVG `fill` (its `fill` is the background)
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { Svg: { $: '> svg', svgFill: '#current' } } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { display: 'flex', gap: '2x', flow: 'column' } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { Title: { preset: 'h3' } } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { '$spacing': '2x' } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { '#accent': 'purple' } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { '@keyframes': { pulse: {} } } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { recipe: 'card' } });
       `,
     },
     // SVG presentation attributes are valid
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { strokeWidth: '2', stroke: '#purple', fillOpacity: '0.5' } });
       `,
     },
     // Modern CSS the hand-maintained property list used to reject
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { mask: 'url(#m)', maskSize: 'cover', maskMode: 'alpha' } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { anchorName: '--trigger', positionArea: 'block-end', positionTryFallbacks: 'flip-block' } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { viewTransitionName: 'card', fieldSizing: 'content', textBox: 'trim-both cap alphabetic' } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { cornerShape: 'squircle', readingFlow: 'grid-order', interpolateSize: 'allow-keywords' } });
       `,
     },
     // SVG geometry properties are real CSS properties in SVG 2
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { cx: '50%', cy: '50%', r: '40%', d: 'path("M0 0")' } });
       `,
     },
@@ -109,7 +109,7 @@ tester.run('known-property', rule, {
     // variant names, and a value that names a shared constant is opaque.
     {
       code: `
-        import type { Styles } from '@tenphi/tasty';
+        import type { Styles } from '@tastyle/react';
         export const ITEM_VARIANTS: Record<ItemVariant, Styles> = {
           'current.item': CURRENT_ITEM_STYLES,
           default: { fill: '#purple' },
@@ -118,7 +118,7 @@ tester.run('known-property', rule, {
     },
     {
       code: `
-        import type { Styles } from '@tenphi/tasty';
+        import type { Styles } from '@tastyle/react';
         const BLOCKS: { [key: string]: Styles } = { header: { padding: '2x' } };
       `,
     },
@@ -129,7 +129,7 @@ tester.run('known-property', rule, {
     {
       // At-rule descriptors are not properties: a style rule cannot declare them.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { prefix: '1x', suffix: 'auto', symbols: 'x', src: 'none', fontWeight: 600 } });
       `,
       errors: [
@@ -142,7 +142,7 @@ tester.run('known-property', rule, {
     {
       // The annotation is read before the constant-case exclusion.
       code: `
-        import type { Styles } from '@tenphi/tasty';
+        import type { Styles } from '@tastyle/react';
         export const CARD_STYLES: Styles = { colour: '#purple' };
       `,
       errors: [{ messageId: 'unknownProperty', data: { name: 'colour' } }],
@@ -150,7 +150,7 @@ tester.run('known-property', rule, {
     {
       // The values of a `Record<K, Styles>` are the style objects.
       code: `
-        import type { Styles } from '@tenphi/tasty';
+        import type { Styles } from '@tastyle/react';
         export const ITEM_VARIANTS: Record<string, Styles> = {
           'current.item': { colour: '#purple' },
           Primary: { boarder: true },
@@ -163,14 +163,14 @@ tester.run('known-property', rule, {
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { colour: '#purple' } });
       `,
       errors: [{ messageId: 'unknownProperty', data: { name: 'colour' } }],
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { boarder: true } });
       `,
       errors: [{ messageId: 'unknownProperty', data: { name: 'boarder' } }],
@@ -179,7 +179,7 @@ tester.run('known-property', rule, {
     // `maskSize` must not turn the rule into a pass-through for anything camelCase.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { markSize: 'cover' } });
       `,
       errors: [{ messageId: 'unknownProperty', data: { name: 'markSize' } }],

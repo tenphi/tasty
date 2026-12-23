@@ -12,30 +12,30 @@ const tester = new RuleTester({
 tester.run('no-runtime-styles-mutation', rule, {
   valid: [
     [
-      "import { tasty } from '@tenphi/tasty';",
+      "import { tasty } from '@tastyle/react';",
       "tasty({ styles: { fill: { '': '#surface', active: '#primary' },",
       "  padding: '2x', animation: `pulse $duration infinite` } });",
     ].join('\n'),
     // Spreads have a dedicated warning, so this rule does not report them.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       tasty({ styles: { ...baseStyles, fill: '#surface' } });
     `,
     // Build-time values have a stricter rule and should not be double-reported.
     `
-      import { tastyStatic } from '@tenphi/tasty/static';
+      import { tastyStatic } from '@tastyle/compiler/static';
       tastyStatic({ fill: dynamicFill });
     `,
     `const ordinaryConfig = { fill: selectedFill };`,
     `const styles: CSSProperties = { color: selectedColor };`,
     // Local at-rule definitions can be reused as JavaScript objects.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       tasty({ styles: { '@keyframes': sharedKeyframes, '@font-face': fonts } });
     `,
     // Values fixed once the module has loaded generate CSS once, like literals.
     `
-      import { mergeStyles, tasty } from '@tenphi/tasty';
+      import { mergeStyles, tasty } from '@tastyle/react';
       import { SIZES, placeholderAnimation } from './tokens';
 
       const RING = '0 0 0 1ow #primary';
@@ -64,7 +64,7 @@ tester.run('no-runtime-styles-mutation', rule, {
     // Objects that never reach a style position, and the test of a
     // conditional, are not style objects.
     `
-      import { mergeStyles, tasty } from '@tenphi/tasty';
+      import { mergeStyles, tasty } from '@tastyle/react';
       const El = tasty({});
       export function D({ size, styles }) {
         const options = { fontSize: size };
@@ -78,7 +78,7 @@ tester.run('no-runtime-styles-mutation', rule, {
     // A style object no function encloses is built once, while the module
     // loads, so every value in it is fixed: calls and globals included.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       import { bar, cssVar, glaze } from './theme';
 
       const PALETTE: Styles = { '#accent': glaze.color({ hue: 280 }).tasty() };
@@ -100,7 +100,7 @@ tester.run('no-runtime-styles-mutation', rule, {
     {
       // Styles rebuilt by reassignment during render reach the element.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const El = tasty({});
         export function Icon({ size, stroke, styles }) {
           if (size) {
@@ -121,7 +121,7 @@ tester.run('no-runtime-styles-mutation', rule, {
       // An object behind a conditional or logical operator is still an
       // argument of mergeStyles.
       code: `
-        import { mergeStyles, tasty } from '@tenphi/tasty';
+        import { mergeStyles, tasty } from '@tastyle/react';
         const El = tasty({});
         export function Layout({ contentPadding, gap, inset, styles }) {
           return (
@@ -148,7 +148,7 @@ tester.run('no-runtime-styles-mutation', rule, {
       // A render-scope object passed on by name, as styles, a mergeStyles
       // argument or a sub-element.
       code: `
-        import { mergeStyles, tasty } from '@tenphi/tasty';
+        import { mergeStyles, tasty } from '@tastyle/react';
         const El = tasty({});
         export function A({ size, styles }) {
           const local = { fontSize: size };
@@ -173,7 +173,7 @@ tester.run('no-runtime-styles-mutation', rule, {
       // Render-time scope is still reported: props, state, hook results,
       // parameters and local bindings.
       code: `
-        import { mergeStyles, tasty } from '@tenphi/tasty';
+        import { mergeStyles, tasty } from '@tastyle/react';
         const BASE = { display: 'grid' };
         let mutable = '#white';
         function Component(props, undefined) {
@@ -208,7 +208,7 @@ tester.run('no-runtime-styles-mutation', rule, {
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         function render(state) {
           return tasty({ styles: { fill: { [state]: '#primary' } } });
         }
@@ -217,7 +217,7 @@ tester.run('no-runtime-styles-mutation', rule, {
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         export function make(selectedFill) {
           return tasty({ styles: { fill: selectedFill } });
         }
@@ -231,7 +231,7 @@ tester.run('no-runtime-styles-mutation', rule, {
     },
     {
       code: [
-        "import { tasty } from '@tenphi/tasty';",
+        "import { tasty } from '@tastyle/react';",
         'export function make({ isActive, space }) {',
         "  return tasty({ styles: { fill: isActive ? '#primary' : '#surface',",
         '    padding: `${space}x`, opacity: getOpacity() } });',
@@ -246,7 +246,7 @@ tester.run('no-runtime-styles-mutation', rule, {
     {
       // Report the specific value inside a state map, not the entire map.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         export function make(selectedFill) {
           return tasty({ styles: { fill: { '': '#surface', active: selectedFill } } });
         }
@@ -260,7 +260,7 @@ tester.run('no-runtime-styles-mutation', rule, {
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         export function make(activeState) {
           return tasty({ styles: { fill: { [activeState]: '#primary' } } });
         }
@@ -270,7 +270,7 @@ tester.run('no-runtime-styles-mutation', rule, {
     {
       // Nested sub-elements also match style selectors; only one report is due.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         export function make(selectedColor) {
           return tasty({ styles: { Label: { color: selectedColor } } });
         }
@@ -284,7 +284,7 @@ tester.run('no-runtime-styles-mutation', rule, {
     },
     {
       code: `
-        import { useStyles } from '@tenphi/tasty';
+        import { useStyles } from '@tastyle/react';
         export function useFade(opacity) {
           return useStyles({ opacity: [1, opacity] });
         }
@@ -323,7 +323,7 @@ tester.run('no-runtime-styles-mutation', rule, {
       // The same values inside a function, or in an instance field, are
       // built again for every call or instance.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         import { bar, cssVar } from './theme';
 
         export function Meter() {

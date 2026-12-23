@@ -3,7 +3,7 @@
 Write one flat map per property. Use `&` for AND, `|` or comma for OR, `!` for NOT and `^` for exactly one of up to four operands. OR binds more tightly than AND. Parenthesize mixed expressions.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Action = tasty({
   as: 'button',

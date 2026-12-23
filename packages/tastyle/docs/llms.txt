@@ -1,4 +1,4 @@
-# @tenphi/tasty 3
+# Tasty 4
 
 For components read [style rules](agent/style.md). Choose one task. Follow links if blocked.
 

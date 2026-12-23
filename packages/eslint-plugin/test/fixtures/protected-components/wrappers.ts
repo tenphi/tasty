@@ -1,4 +1,4 @@
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { Button } from '@my-org/ui';
 import * as UI from '@my-org/ui';
 

@@ -98,7 +98,7 @@ function copy<T>(value: T): T {
  *
  * @example
  * ```ts
- * import { configure, inspectConfig } from '@tenphi/tasty/core';
+ * import { configure, inspectConfig } from '@tastyle/core';
  *
  * configure({ tokens: { '#primary': '#7a4cff' } });
  * inspectConfig().tokens['#primary']; // '#7a4cff'

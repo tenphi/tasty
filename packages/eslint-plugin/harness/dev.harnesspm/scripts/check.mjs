@@ -48,10 +48,10 @@ ESLint's.
 A path is read from the current folder, else from the project root. Each
 problem prints as file:line:col  tasty/<rule>  <severity>  message, with the
 file relative to the project root. The page of each rule reported follows. A
-file named here that imports nothing from @tenphi/tasty or the importSources of
-tasty.config.* gets a note, as the rules may have found no styles in it. Exit
-code: 0 without errors (warnings allowed), 1 with errors, 2 when nothing could
-be linted.
+file named here that imports nothing from the @tastyle packages or the
+importSources of tasty.config.* gets a note, as the rules may have found no
+styles in it. Exit code: 0 without errors (warnings allowed), 1 with errors, 2
+when nothing could be linted.
 
 --strict  also run the strict preset's rules that the config does not set
 --json    print the problems as JSON`;
@@ -253,7 +253,7 @@ for (const file of new Set(namedFiles)) {
     file: show(file),
     message: found
       ? `${show(file)} imports ${found.name} from ${found.source}, which is not in the importSources of tasty.config.*, so the rules did not check its ${found.name}() calls. If that module wraps or re-exports Tasty, list it in importSources, or extend the tasty.config.* its package ships.`
-      : `${show(file)} imports nothing from @tenphi/tasty or the importSources of tasty.config.*, so the rules may have found no styles in it. If its styles come through a package that wraps or re-exports Tasty, list that package in importSources, or extend the tasty.config.* the package ships.`,
+      : `${show(file)} imports nothing from the @tastyle packages or the importSources of tasty.config.*, so the rules may have found no styles in it. If its styles come through a package that wraps or re-exports Tasty, list that package in importSources, or extend the tasty.config.* the package ships.`,
   });
 }
 

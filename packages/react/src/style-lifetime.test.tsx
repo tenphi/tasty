@@ -82,7 +82,7 @@ function styleRule(selector: string, declarations: string): StyleRule {
 describe('style lifetime', () => {
   beforeEach(() => {
     // Collection leaves anything used within the grace window alone; that
-    // window has its own tests in src/injector/gc.test.ts.
+    // window has its own tests in packages/core/src/injector/gc.test.ts.
     configure({ gc: { grace: 0 } });
   });
 

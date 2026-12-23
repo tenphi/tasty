@@ -188,7 +188,7 @@ export function func(
 /**
  * Get the CSS text of every sheet the injector holds. Reads the live
  * stylesheets, so it needs a DOM: on the server, collect CSS with
- * `ServerStyleCollector` from `@tenphi/tasty/ssr` instead.
+ * `ServerStyleCollector` from `@tastyle/core/ssr` instead.
  */
 export function getCSSText(options?: { root?: Document | ShadowRoot }): string {
   return getGlobalInjector().getCSSText(options);

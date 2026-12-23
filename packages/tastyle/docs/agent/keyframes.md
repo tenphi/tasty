@@ -3,7 +3,7 @@
 For a single change of state use a [transition](motion.md). For multiple steps define `@keyframes` alongside the property that uses it. Keep the resting state visible.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 export const SyncDot = tasty({
   as: 'span',

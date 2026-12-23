@@ -9,7 +9,7 @@
  *
  * The context is created lazily to avoid calling createContext() at
  * module evaluation time, which would break Server Components that
- * import from `@tenphi/tasty` without using any React hooks. React's
+ * import from `@tastyle/react` without using any React hooks. React's
  * `react-server` build has no `createContext` export at all, so it is read
  * off the default export: a named import would fail to link there.
  */

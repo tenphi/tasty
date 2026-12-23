@@ -9,7 +9,7 @@ Repeated `configure()` calls merge. Each call adds to what earlier calls registe
 For a guided setup, see [Getting Started](getting-started.md). To package configuration as a plugin, see [Plugins](plugins.md). For the higher-level docs map, see the [Docs Hub](README.md).
 
 ```jsx
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 configure({
   // CSP nonce for style elements
@@ -85,7 +85,7 @@ queues the writes instead and applies them together, so the tree is invalidated
 once per flush.
 
 ```tsx
-import { configure, TastyBatchProvider } from '@tenphi/tasty';
+import { configure, TastyBatchProvider } from '@tastyle/react';
 
 configure({ batchInjection: true });
 
@@ -151,7 +151,7 @@ fires on the server. Configure the flag once in shared code — no environment
 branching needed.
 
 **Hydration — the better your SSR coverage, the less there is to batch.**
-`hydrateTastyClasses()` (wired up for you by `@tenphi/tasty/ssr/next` and the
+`hydrateTastyClasses()` (wired up for you by `@tastyle/react/ssr/next` and the
 Astro integration) pre-populates the injector from `window.__TASTY__`, so
 hydrating a server-rendered class is a cache hit that produces no sheet write at
 all. Batching pays off on what SSR could not cover: client-only routes, styles
@@ -167,7 +167,7 @@ only re-hydrates server-rendered classes has nothing to batch.
 
 **Build-time extraction (`tastyStatic`) — unaffected.** The Babel plugin never
 touches the injector: the babel plugin emits either a CSS file import or an
-`injectCSS()` call from `@tenphi/tasty/static/inject`, which appends text to a
+`injectCSS()` call from `@tastyle/compiler/static/inject`, which appends text to a
 single `<style data-tasty-static>` element. `batchInjection` only defers CSSOM
 writes made by the browser injector, so extracted styles are unchanged. In an app
 that mixes both, it still applies to the `tasty()` half.
@@ -182,7 +182,7 @@ Call it directly before measuring in code that runs outside a batch window under
 `'always'`:
 
 ```tsx
-import { flushStyles } from '@tenphi/tasty';
+import { flushStyles } from '@tastyle/react';
 
 useLayoutEffect(() => {
   flushStyles();
@@ -434,7 +434,7 @@ See [Functions (`@function`)](dsl.md#functions-function) for the descriptor shap
 A parse function whose output is an already-supported color (`rgb`, `hsl`, `#…`, `oklch`, …) is treated as a **color function**: it works everywhere a color is accepted — style values, `parseColor`, and the `#token.alpha` opacity suffix, which calls the function with a `/ alpha` part appended (read `groups[0].parts[1]`, as below) — with no extra registration. This is the same mechanism the built-in `okhsl`/`okhst` plugins use; they are ordinary plugins registered by default.
 
 ```ts
-import { configure, createColorFunc } from '@tenphi/tasty';
+import { configure, createColorFunc } from '@tastyle/react';
 
 // A custom color space is just a `functions` entry.
 const myColorPlugin = () => ({
@@ -620,7 +620,7 @@ Which names are accepted, and what each one costs: [Plugins → Base style props
 `inspectConfig()` returns the configuration in effect: every `configure()` call so far, merged the way the engine uses it, with Tasty's built-ins and what plugins and presets add. Tools use it to list an app's real tokens, recipes and states; the `tasty:config` harness tool is built on it.
 
 ```ts
-import { inspectConfig } from '@tenphi/tasty';
+import { inspectConfig } from '@tastyle/react';
 
 const { tokens, presets, recipes, states, customUnits } = inspectConfig();
 ```
@@ -651,10 +651,10 @@ Write the array forms with `as const`. Without it, `modProps: ['isLoading']` wid
 
 ```ts
 // tasty.d.ts — keep the import: it makes this file a module, so the block
-// below extends '@tenphi/tasty' instead of replacing it.
-import '@tenphi/tasty';
+// below extends '@tastyle/react' instead of replacing it.
+import '@tastyle/react';
 
-declare module '@tenphi/tasty' {
+declare module '@tastyle/react' {
   interface TastyNamedColors {
     surface: true;
     text: true;
@@ -702,7 +702,7 @@ TypeScript augmentation does not reach the linter or the editor. [`@tenphi/eslin
 
 ```ts
 // tasty.config.ts
-import type { TastyExtensionConfig } from '@tenphi/tasty';
+import type { TastyExtensionConfig } from '@tastyle/react';
 import type { TastyValidationConfig } from '@tenphi/eslint-plugin-tasty';
 
 export default {
@@ -717,7 +717,7 @@ export default {
 } satisfies TastyExtensionConfig & TastyValidationConfig;
 ```
 
-`TastyExtensionConfig` from `@tenphi/tasty` types the fields the VS Code extension reads: `extends`, `tokens`, `units`, `functions`, `states`, `presets`, `styles`, `presetDescriptions`, and `stateDescriptions`, plus `setup` (below). It has no `recipes`, `importSources`, `ownedSources`, or `styleFunctions`, so annotating the file with it alone rejects those ESLint fields; intersect it with the plugin's `TastyValidationConfig`, as above. An omitted list is not checked; `tokens: false`, `units: false`, or `functions: false` turns a check off even when an `extends` parent sets it.
+`TastyExtensionConfig` from `@tastyle/react` types the fields the VS Code extension reads: `extends`, `tokens`, `units`, `functions`, `states`, `presets`, `styles`, `presetDescriptions`, and `stateDescriptions`, plus `setup` (below). It has no `recipes`, `importSources`, `ownedSources`, or `styleFunctions`, so annotating the file with it alone rejects those ESLint fields; intersect it with the plugin's `TastyValidationConfig`, as above. An omitted list is not checked; `tokens: false`, `units: false`, or `functions: false` turns a check off even when an `extends` parent sets it.
 
 Keep it in step with `configure()`: token names with their `#` or `$`, custom units, parse-function names, state aliases, presets, recipes, and custom style names.
 
@@ -736,11 +736,11 @@ export default {
 - A path that starts with `.` resolves from the file that declares it, also through `extends`; anything else is a path inside a package, such as `@acme/ui/tasty-setup`. A list names several modules.
 - A package with no `tasty.config` of its own takes `setup` from the nearest one above it, up to the repository root, such as a monorepo's root config.
 - The module either calls `configure()` when imported or default-exports a `configure()` object, such as a `tasty-zero.config.ts`. The tools import it in Node, so keep it free of components, CSS imports and browser globals.
-- The tools need no React. Where it is not installed, as with `@tenphi/tasty/zero` alone, import `configure()` from `@tenphi/tasty/core`: `@tenphi/tasty` loads React.
+- The tools need no React. Where it is not installed, as with `@tastyle/compiler` alone, install `@tastyle/core` and import `configure()` from it: `@tastyle/react` loads React.
 - The tools load it the way they load `tasty.config.ts`: with `jiti` when the project has it (`@tenphi/eslint-plugin-tasty` depends on it), so it can import local files without extensions, as bundlers allow. Path aliases from `tsconfig.json` or the bundler config are not resolved. Without `jiti`, Node's own `import()` loads it: relative imports then need full extensions, and a TypeScript module needs Node 22.18 or later.
 - `@tenphi/eslint-plugin-tasty` 1.22 and earlier do not know the field: they lint as before, and warn once per run that they ignore it.
 
-`tastyle config-sync` checks that the lists lint reads match what `configure()` defines. It reads the files the ESLint plugin reads: every `tasty.config.*` from the folder up to the package root, following `extends`, over the one `@tenphi/tasty` ships with its built-in names. Like lint, it checks `units` and `functions` even when the files leave them out, and skips the other lists when they are empty. It exits with 1 when `configure()` defines a name the files do not list, which lint would flag in valid styles, or when they list a name nothing defines, so CI can run it, and with 2 when it cannot compare:
+`tastyle config-sync` checks that the lists lint reads match what `configure()` defines. It reads the files the ESLint plugin reads: every `tasty.config.*` from the folder up to the package root, following `extends`, over the one `@tastyle/core` ships with its built-in names. Like lint, it checks `units` and `functions` even when the files leave them out, and skips the other lists when they are empty. It exits with 1 when `configure()` defines a name the files do not list, which lint would flag in valid styles, or when they list a name nothing defines, so CI can run it, and with 2 when it cannot compare:
 
 ```bash
 npx tastyle config-sync

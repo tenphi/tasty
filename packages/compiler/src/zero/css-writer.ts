@@ -111,7 +111,7 @@ export class CSSWriter {
  *
  * @example
  * ```ts
- * import { createCSSWriter } from '@tenphi/tasty/zero';
+ * import { createCSSWriter } from '@tastyle/compiler/zero';
  *
  * const writer = createCSSWriter('output.css', { devMode: true });
  * ```

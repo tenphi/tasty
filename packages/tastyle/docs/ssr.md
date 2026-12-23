@@ -14,11 +14,11 @@ Zero-runtime delivery is an outcome, not an alias for `tastyStatic()`. When `tas
 
 | Dependency | Version | Required for                                                                                    |
 | ---------- | ------- | ----------------------------------------------------------------------------------------------- |
-| `react`    | >= 18   | All SSR entry points (matches the current peer dependency of `@tenphi/tasty`)                   |
-| `next`     | >= 14   | Next.js integration (`@tenphi/tasty/ssr/next`) — App Router with `useServerInsertedHTML`        |
-| Node.js    | >= 20   | Generic / streaming SSR (`@tenphi/tasty/ssr`) — uses `node:async_hooks` for `AsyncLocalStorage` |
+| `react`    | >= 19   | All SSR entry points (matches the current peer dependency of `@tastyle/react`)                   |
+| `next`     | >= 14   | Next.js integration (`@tastyle/react/ssr/next`) — App Router with `useServerInsertedHTML`        |
+| Node.js    | >= 22   | Generic / streaming SSR (`@tastyle/react/ssr`) — uses `node:async_hooks` for `AsyncLocalStorage` |
 
-The Astro integration (`@tenphi/tasty/ssr/astro`) needs `@astrojs/react`. Like `@tenphi/tasty/ssr`, it imports `node:async_hooks`, so the server runtime must provide it. `css: { mode: 'extract' }` requires Astro 5 or newer.
+The Astro integration is a package of its own: `pnpm add @tastyle/astro`. It needs `@astrojs/react`. Like `@tastyle/react/ssr`, it imports `node:async_hooks`, so the server runtime must provide it. `css: { mode: 'extract' }` requires Astro 5 or newer.
 
 ---
 
@@ -50,7 +50,7 @@ Create a client component that wraps your tree with `TastyRegistry`:
 // app/tasty-registry.tsx
 'use client';
 
-import { TastyRegistry } from '@tenphi/tasty/ssr/next';
+import { TastyRegistry } from '@tastyle/react/ssr/next';
 
 export default function TastyStyleRegistry({
   children,
@@ -97,7 +97,7 @@ Keep the Tasty config in a side-effect-free module:
 
 ```ts
 // app/tasty.config.ts
-import type { TastyConfig } from '@tenphi/tasty';
+import type { TastyConfig } from '@tastyle/react';
 
 const config: TastyConfig = {
   tokens: { $gap: '8px', '#brand': 'rebeccapurple' },
@@ -110,11 +110,11 @@ const config: TastyConfig = {
 export default config;
 ```
 
-Use it from the Next config:
+The wrapper is in `@tastyle/compiler` (`pnpm add @tastyle/compiler`). It is not a dev dependency, because `next start` loads the Next config too:
 
 ```ts
 // next.config.ts
-import { withTastyNext } from '@tenphi/tasty/ssr/next-config';
+import { withTastyNext } from '@tastyle/compiler/ssr/next-config';
 import config from './app/tasty.config';
 
 export default withTastyNext({
@@ -131,8 +131,8 @@ registry renders:
 // app/tasty-registry.tsx
 'use client';
 
-import { configure } from '@tenphi/tasty';
-import { TastyRegistry } from '@tenphi/tasty/ssr/next';
+import { configure } from '@tastyle/react';
+import { TastyRegistry } from '@tastyle/react/ssr/next';
 import config from './tasty.config';
 
 configure(config);
@@ -183,7 +183,7 @@ meaning; use root-relative, absolute, or data URLs.
 - During SSR, `TastyRegistry` creates a `ServerStyleCollector`, provides it through React context, and registers it via a module-level getter (not `globalThis` — this avoids leaking between Next.js's separate RSC and SSR module graphs). `tasty()` components and `useStyles()` read the context, which React keeps per request, so concurrent streamed requests collect into their own registries. The other style functions — `computeStyles()`, `useGlobalStyles()`, `useRawCSS()`, `useKeyframes()`, `useProperty()`, `useFontFace()`, `useCounterStyle()`, and `useFunction()` — are plain functions with no context to read. `TastyRegistry` also binds its collector to the request it renders in through `AsyncLocalStorage`, which Next.js provides, and they find it there. On a server without `AsyncLocalStorage` they fall back to the registry created last, which under concurrent requests can be another request's.
 - `TastyRegistry` uses `useServerInsertedHTML` to flush collected CSS into the HTML stream as `<style data-tasty-ssr>` tags. This is fully streaming-compatible — styles are injected alongside each Suspense boundary as it resolves.
 - A companion inline `<script>` tag pushes the rendered class names into `window.__TASTY__` for each flush. This streaming-friendly approach accumulates the class list incrementally as Suspense boundaries resolve.
-- When the `@tenphi/tasty/ssr/next` module loads on the client, `hydrateTastyClasses()` runs automatically from `window.__TASTY__` and pre-populates the injector's rules map. During hydration, `computeStyles()` sees the class name is already registered and skips the entire pipeline.
+- When the `@tastyle/react/ssr/next` module loads on the client, `hydrateTastyClasses()` runs automatically from `window.__TASTY__` and pre-populates the injector's rules map. During hydration, `computeStyles()` sees the class name is already registered and skips the entire pipeline.
 
 ### Using Tasty in Server Components
 
@@ -209,7 +209,7 @@ If your app uses Content Security Policy with nonces, configure it before render
 
 ```tsx
 // app/tasty-registry.tsx: the 'use client' module that renders TastyRegistry
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 configure({ nonce: 'your-nonce-value' });
 ```
@@ -236,7 +236,7 @@ Tasty offers several levels of Astro integration. Choose the one that matches yo
 
 ```tsx
 // src/components/Card.tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Card = tasty({
   styles: {
@@ -277,7 +277,7 @@ For production use, add `tastyIntegration()` to your Astro config. This register
 // astro.config.mjs
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
-import { tastyIntegration } from '@tenphi/tasty/ssr/astro';
+import { tastyIntegration } from '@tastyle/astro';
 
 export default defineConfig({
   integrations: [react(), tastyIntegration()],
@@ -316,7 +316,7 @@ If your site has no `client:*` islands, skip the hydration script and cache tran
 // astro.config.mjs
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
-import { tastyIntegration } from '@tenphi/tasty/ssr/astro';
+import { tastyIntegration } from '@tastyle/astro';
 
 export default defineConfig({
   integrations: [react(), tastyIntegration({ islands: false })],
@@ -389,15 +389,17 @@ If you need to compose Tasty's middleware with other middleware (e.g., via `sequ
 ```ts
 // src/middleware.ts
 import { sequence } from 'astro:middleware';
-import { tastyMiddleware } from '@tenphi/tasty/ssr/astro';
+import { tastyMiddleware } from '@tastyle/astro';
 
 export const onRequest = sequence(tastyMiddleware(), myOtherMiddleware);
 ```
 
+List `@tastyle/react` in the app itself, even if only a linked workspace package imports it. Otherwise the build bundles a second copy of Tasty for that package, and the middleware doesn't see its configuration. `tastyIntegration()` needs no such care.
+
 For island hydration with manual middleware, import the client module in a shared entry point or in each island:
 
 ```tsx
-import '@tenphi/tasty/ssr/astro-client';
+import '@tastyle/astro/client';
 ```
 
 #### Options
@@ -414,7 +416,7 @@ Build-wide extraction (`css: { mode: 'extract' }`) is available only through `ta
 Astro's `@astrojs/react` renderer calls `renderToString()` for each React component without wrapping the tree in a provider. The middleware creates a `ServerStyleCollector` and binds it via `AsyncLocalStorage`. All `computeStyles()` calls within the request discover this collector automatically.
 
 - **Static components** (no `client:*`): Styles are collected during `renderToString` and injected into `</head>` as a single `<style>` tag. No JavaScript is shipped.
-- **Islands** (`client:load`, `client:visible`, etc.): Styles are collected during SSR the same way. On the client, the hydration script (auto-injected by `tastyIntegration()` or manually via `@tenphi/tasty/ssr/astro-client`) reads the class list from `window.__TASTY__` and pre-populates the injector's rules map. The island's `computeStyles()` calls see the class names as already registered and skip the pipeline during hydration.
+- **Islands** (`client:load`, `client:visible`, etc.): Styles are collected during SSR the same way. On the client, the hydration script (auto-injected by `tastyIntegration()` or manually via `@tastyle/astro/client`) reads the class list from `window.__TASTY__` and pre-populates the injector's rules map. The island's `computeStyles()` calls see the class names as already registered and skip the pipeline during hydration.
 - The middleware reads the full response body, then injects the collected CSS into `</head>` before sending the final HTML.
 - In extraction mode, prerendered responses also carry temporary structured
   artifact metadata. `astro:build:done` uses those collector-provided
@@ -437,7 +439,7 @@ Any React-based framework can integrate using `runWithCollector`, which binds a 
 import {
   createServerStyleCollector,
   runWithCollector,
-} from '@tenphi/tasty/ssr';
+} from '@tastyle/react/ssr';
 import { renderToString } from 'react-dom/server';
 
 const collector = createServerStyleCollector();
@@ -463,14 +465,14 @@ const fullHtml = `
 
 ```tsx
 // ── Client ──────────────────────────────────────────────
-import { hydrateTastyClasses } from '@tenphi/tasty/ssr/client';
+import { hydrateTastyClasses } from '@tastyle/react/ssr/client';
 import { hydrateRoot } from 'react-dom/client';
 
 hydrateTastyClasses(); // reads window.__TASTY__
 hydrateRoot(document.getElementById('root'), <App />);
 ```
 
-`@tenphi/tasty/ssr/client` is the browser half: it exports `hydrateTastyClasses()` and has no import side effects. A module shared by the server and the client can import `@tenphi/tasty/ssr` too. It is safe in a browser bundle, where there is no server collector to find, and only `runWithCollector()` throws there.
+`@tastyle/react/ssr/client` is the browser half: it exports `hydrateTastyClasses()` and has no import side effects. A module shared by the server and the client can import `@tastyle/react/ssr` too. It is safe in a browser bundle, where there is no server collector to find, and only `runWithCollector()` throws there.
 
 ### Streaming SSR
 
@@ -519,13 +521,13 @@ runWithCollector(collector, () => {
 
 | Import path                                                                                                                                                                                      | Description                                                                                                                                                                                                                                                         |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@tenphi/tasty/ssr`                                                                                                                                                                              | Core SSR API: `ServerStyleCollector`, `createServerStyleCollector`, `runWithCollector`, `getSSRCollector`, `hydrateTastyClasses`; types `ServerStyleArtifact`, `ServerStyleArtifactKind`. Safe to import in a browser bundle; `runWithCollector()` needs the server |
-| `@tenphi/tasty/ssr/client`                                                                                                                                                                       | Browser-safe client hydration for any framework: `hydrateTastyClasses`, no import side effects                                                                                                                                                                      |
-| `@tenphi/tasty/ssr/next`                                                                                                                                                                         | Next.js App Router: `TastyRegistry` component                                                                                                                                                                                                                       |
-| `@tenphi/tasty/ssr/next-config`                                                                                                                                                                  | Next.js config wrapper: shared, content-hashed global stylesheet                                                                                                                                                                                                    |
-| `@tenphi/tasty/ssr/astro`                                                                                                                                                                        | Astro: `tastyIntegration`, `tastyMiddleware`                                                                                                                                                                                                                        |
-| `@tenphi/tasty/ssr/astro-client`                                                                                                                                                                 | Astro: client-side cache hydration (auto-injected by integration, or import manually)                                                                                                                                                                               |
-| `@tenphi/tasty/ssr/astro-middleware`<br />`@tenphi/tasty/ssr/astro-middleware-static`<br />`@tenphi/tasty/ssr/astro-middleware-extract`<br />`@tenphi/tasty/ssr/astro-middleware-extract-static` | Astro: the middleware entrypoints `tastyIntegration()` registers via `addMiddleware()`. Exported so Astro can resolve them by specifier; you should not import them. For manual setups use `tastyMiddleware()`.                                                     |
+| `@tastyle/react/ssr`                                                                                                                                                                              | Core SSR API: `ServerStyleCollector`, `createServerStyleCollector`, `runWithCollector`, `getSSRCollector`, `hydrateTastyClasses`; types `ServerStyleArtifact`, `ServerStyleArtifactKind`. Safe to import in a browser bundle; `runWithCollector()` needs the server |
+| `@tastyle/react/ssr/client`                                                                                                                                                                       | Browser-safe client hydration for any framework: `hydrateTastyClasses`, no import side effects                                                                                                                                                                      |
+| `@tastyle/react/ssr/next`                                                                                                                                                                         | Next.js App Router: `TastyRegistry` component                                                                                                                                                                                                                       |
+| `@tastyle/compiler/ssr/next-config`                                                                                                                                                                  | Next.js config wrapper: shared, content-hashed global stylesheet                                                                                                                                                                                                    |
+| `@tastyle/astro`                                                                                                                                                                        | Astro: `tastyIntegration`, `tastyMiddleware`                                                                                                                                                                                                                        |
+| `@tastyle/astro/client`                                                                                                                                                                 | Astro: client-side cache hydration (auto-injected by integration, or import manually)                                                                                                                                                                               |
+| `@tastyle/astro/middleware`<br />`@tastyle/astro/middleware-static`<br />`@tastyle/astro/middleware-extract`<br />`@tastyle/astro/middleware-extract-static` | Astro: the middleware entrypoints `tastyIntegration()` registers via `addMiddleware()`. Exported so Astro can resolve them by specifier; you should not import them. For manual setups use `tastyMiddleware()`.                                                     |
 
 ### `ServerStyleCollector`
 
@@ -565,7 +567,7 @@ Next.js App Router component. Props:
 ### `withTastyNext(options)`
 
 Next.js configuration wrapper exported from
-`@tenphi/tasty/ssr/next-config`. It generates a shared stylesheet from eager
+`@tastyle/compiler/ssr/next-config`. It generates a shared stylesheet from eager
 Tasty configuration artifacts and wires its URL and immutable cache header
 into the Next config. Route-specific CSS continues through `TastyRegistry`.
 
@@ -588,7 +590,7 @@ Astro middleware factory. Use for manual middleware composition.
 
 ### `hydrateTastyClasses(classes?)`
 
-Exported from `@tenphi/tasty/ssr/client` and `@tenphi/tasty/ssr`. Pre-populate the client injector's rules map with class names rendered on the server, marking them as already present in the DOM so `computeStyles()` skips re-injection during hydration. When called without arguments, reads the class list from `window.__TASTY__` (populated by the streaming `<script>` tags emitted during SSR).
+Exported from `@tastyle/react/ssr/client` and `@tastyle/react/ssr`. Pre-populate the client injector's rules map with class names rendered on the server, marking them as already present in the DOM so `computeStyles()` skips re-injection during hydration. When called without arguments, reads the class list from `window.__TASTY__` (populated by the streaming `<script>` tags emitted during SSR).
 
 ### `runWithCollector(collector, fn)`
 
@@ -604,7 +606,7 @@ The `TastyRegistry` or `tastyIntegration` is missing. Ensure your layout wraps t
 
 ### Hydration mismatch warnings
 
-Class names are content hashes of the resolved styles, so render order does not affect them. Unnamed `useKeyframes()` and `useCounterStyle()` names are counters (`tk0`, `tc0`) on both server and client; pass `name` if the two sides can call them in a different order. If you see mismatches, ensure `hydrateTastyClasses()` runs before React hydration. For Next.js, this is automatic. For Astro with `tastyIntegration()`, this is also automatic. For manual Astro middleware setups, import `@tenphi/tasty/ssr/astro-client` in your island components. For custom setups, call `hydrateTastyClasses()` from `@tenphi/tasty/ssr/client` before `hydrateRoot()`.
+Class names are content hashes of the resolved styles, so render order does not affect them. Unnamed `useKeyframes()` and `useCounterStyle()` names are counters (`tk0`, `tc0`) on both server and client; pass `name` if the two sides can call them in a different order. If you see mismatches, ensure `hydrateTastyClasses()` runs before React hydration. For Next.js, this is automatic. For Astro with `tastyIntegration()`, this is also automatic. For manual Astro middleware setups, import `@tastyle/astro/client` in your island components. For custom setups, call `hydrateTastyClasses()` from `@tastyle/react/ssr/client` before `hydrateRoot()`.
 
 Class names are also derived from the _resolved_ styles, so the server and the client must configure Tasty identically. Anything that changes what a component's styles resolve to will produce a mismatch if it is registered on only one side — `namePrefix`, `recipes`, `handlers`, and the `propHandlers` / `baseStyleProps` extension points described in [Plugins](plugins.md). Call the same `configure()` on both; global CSS is deduplicated automatically, so no `typeof window` guard is needed.
 
@@ -615,7 +617,7 @@ Class names are also derived from the _resolved_ styles, so the server and the c
 **Component CSS**: SSR `<style data-tasty-ssr>` tags remain in the DOM. The client injector creates separate `<style>` elements for any new styles. SSR styles are never modified or removed by the client. If this is a concern for very large apps, you can remove the SSR style tags and hydration scripts manually after hydration:
 
 ```tsx
-import { hydrateTastyClasses } from '@tenphi/tasty/ssr/client';
+import { hydrateTastyClasses } from '@tastyle/react/ssr/client';
 
 hydrateTastyClasses();
 hydrateRoot(root, <App />);
@@ -629,7 +631,7 @@ document.querySelectorAll('script').forEach((el) => {
 
 ### `AsyncLocalStorage` not available
 
-`runWithCollector()` throws `runWithCollector() needs AsyncLocalStorage from node:async_hooks` where the runtime has no `AsyncLocalStorage`, such as in a browser bundle. Call it on the server. The rest of `@tenphi/tasty/ssr` is safe to import in a browser bundle; on the client, call `hydrateTastyClasses()` from `@tenphi/tasty/ssr/client`, or use `@tenphi/tasty/ssr/next`, which hydrates automatically.
+`runWithCollector()` throws `runWithCollector() needs AsyncLocalStorage from node:async_hooks` where the runtime has no `AsyncLocalStorage`, such as in a browser bundle. Call it on the server. The rest of `@tastyle/react/ssr` is safe to import in a browser bundle; on the client, call `hydrateTastyClasses()` from `@tastyle/react/ssr/client`, or use `@tastyle/react/ssr/next`, which hydrates automatically.
 
 ### "Server rendering without a style collector" warning
 

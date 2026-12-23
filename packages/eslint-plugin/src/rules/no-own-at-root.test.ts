@@ -13,7 +13,7 @@ tester.run('no-own-at-root', rule, {
     // @own() inside sub-element is fine
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           Icon: {
             fill: {
@@ -27,7 +27,7 @@ tester.run('no-own-at-root', rule, {
     // Plain pseudo-class at root is fine
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -39,7 +39,7 @@ tester.run('no-own-at-root', rule, {
     // Shared styles may be spread into a sub-element, where @own() matters.
     {
       code: `
-        import { tasty, type Styles } from '@tenphi/tasty';
+        import { tasty, type Styles } from '@tastyle/react';
         const CELL_STYLES: Styles = {
           textAlign: { '': 'start', '@own(align=center)': 'center' },
           position: { '': 'static', '@own(pin=start | pin=end)': 'sticky' },
@@ -68,7 +68,7 @@ tester.run('no-own-at-root', rule, {
     // @own() at root level
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -77,7 +77,7 @@ tester.run('no-own-at-root', rule, {
         }});
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -90,7 +90,7 @@ tester.run('no-own-at-root', rule, {
     // @own() in complex expression at root
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           transform: {
             '': 'scale(1)',
@@ -99,7 +99,7 @@ tester.run('no-own-at-root', rule, {
         }});
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           transform: {
             '': 'scale(1)',
@@ -126,11 +126,11 @@ tester.run('no-own-at-root', rule, {
       ['!@own(hovered & focused) | active', '!(hovered & focused) | active'],
     ].map(([before, after]) => ({
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { '': '#white', '${before}': '#blue' } } });
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { '': '#white', '${after}': '#blue' } } });
       `,
       errors: [{ messageId: 'ownAtRoot' as const }],
@@ -138,7 +138,7 @@ tester.run('no-own-at-root', rule, {
     {
       // A comma inside @own() would not survive grouping: report, don't fix.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { '': '#white', '@own(hovered, focused) & active': '#blue' } } });
       `,
       output: null,

@@ -8,7 +8,7 @@ import plugin from '../index.js';
 import { BUILT_IN_COLOR_TOKENS } from '../constants.js';
 import rule from './valid-color-token.js';
 
-// A project outside this repo, so no installed `@tenphi/tasty` contributes the
+// A project outside this repo, so no installed `@tastyle/core` contributes the
 // config it ships: the project's own `tokens` list is the only one that applies.
 const root = mkdtempSync(join(tmpdir(), 'tasty-color-tokens-'));
 writeFileSync(join(root, 'package.json'), '{}');
@@ -23,7 +23,7 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 function style(value: string, property = 'fill') {
   return {
     code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { ${property}: '${value}' } });
       `,
     filename,
@@ -72,7 +72,7 @@ tester.run('valid-color-token', rule, {
 it('accepts the #clear token prefer-custom-property-syntax fixes transparent to', () => {
   const linter = new Linter({ cwd: root });
   const { output, messages } = linter.verifyAndFix(
-    `import { tasty } from '@tenphi/tasty';
+    `import { tasty } from '@tastyle/react';
 tasty({ styles: { fill: 'transparent', color: 'currentColor' } });`,
     [
       {

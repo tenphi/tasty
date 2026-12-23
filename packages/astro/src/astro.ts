@@ -5,8 +5,10 @@
  * - tastyIntegration() — Astro Integration API (recommended)
  * - tastyMiddleware()  — manual middleware for advanced composition
  *
- * Import from '@tenphi/tasty/ssr/astro'.
+ * Import from '@tastyle/astro'.
  */
+
+import { fileURLToPath } from 'node:url';
 
 import {
   getSSRCollector,
@@ -19,6 +21,7 @@ import {
 } from '@tastyle/core/internal/ssr';
 
 import { createExtractionMetadata, extractAstroCSS } from './astro-extraction';
+import { findTastyDependents, TASTY_PACKAGE } from './tasty-dependents';
 
 // Wire up ALS-based collector discovery so computeStyles() can find
 // the collector set by tastyMiddleware's runWithCollector().
@@ -50,7 +53,7 @@ interface InternalTastyMiddlewareOptions extends TastyMiddlewareOptions {
  * @example Manual middleware setup
  * ```ts
  * // src/middleware.ts
- * import { tastyMiddleware } from '@tenphi/tasty/ssr/astro';
+ * import { tastyMiddleware } from '@tastyle/astro';
  * export const onRequest = tastyMiddleware();
  * ```
  *
@@ -58,7 +61,7 @@ interface InternalTastyMiddlewareOptions extends TastyMiddlewareOptions {
  * ```ts
  * // src/middleware.ts
  * import { sequence } from 'astro:middleware';
- * import { tastyMiddleware } from '@tenphi/tasty/ssr/astro';
+ * import { tastyMiddleware } from '@tastyle/astro';
  *
  * export const onRequest = sequence(
  *   tastyMiddleware(),
@@ -183,7 +186,7 @@ export function tastyMiddleware(options?: TastyMiddlewareOptions) {
  * These must be bare specifiers rather than
  * `new URL('./astro-middleware.js', import.meta.url)`. The bundler is free to
  * hoist `tastyIntegration` into a shared chunk at a different directory depth
- * than `dist/ssr/`, which makes a relative URL resolve to a file that does not
+ * than `dist/`, which makes a relative URL resolve to a file that does not
  * exist and breaks the build for every consumer. A package subpath is resolved
  * by the consumer through our `exports` map, so it never depends on the
  * chunk layout.
@@ -194,13 +197,11 @@ export function tastyMiddleware(options?: TastyMiddlewareOptions) {
  * runtime — a different process for built output — so module-level state set
  * by the integration is not visible to the middleware.
  */
-const MIDDLEWARE_ENTRYPOINT = '@tenphi/tasty/ssr/astro-middleware';
-const MIDDLEWARE_ENTRYPOINT_STATIC =
-  '@tenphi/tasty/ssr/astro-middleware-static';
-const MIDDLEWARE_ENTRYPOINT_EXTRACT =
-  '@tenphi/tasty/ssr/astro-middleware-extract';
+const MIDDLEWARE_ENTRYPOINT = '@tastyle/astro/middleware';
+const MIDDLEWARE_ENTRYPOINT_STATIC = '@tastyle/astro/middleware-static';
+const MIDDLEWARE_ENTRYPOINT_EXTRACT = '@tastyle/astro/middleware-extract';
 const MIDDLEWARE_ENTRYPOINT_EXTRACT_STATIC =
-  '@tenphi/tasty/ssr/astro-middleware-extract-static';
+  '@tastyle/astro/middleware-extract-static';
 
 export interface TastyIntegrationCSSOptions {
   /**
@@ -239,7 +240,7 @@ export interface TastyIntegrationOptions {
  * @example Basic setup (with islands)
  * ```ts
  * // astro.config.mjs
- * import { tastyIntegration } from '@tenphi/tasty/ssr/astro';
+ * import { tastyIntegration } from '@tastyle/astro';
  *
  * export default defineConfig({
  *   integrations: [tastyIntegration()],
@@ -249,7 +250,7 @@ export interface TastyIntegrationOptions {
  * @example Static-only (no client JS)
  * ```ts
  * // astro.config.mjs
- * import { tastyIntegration } from '@tenphi/tasty/ssr/astro';
+ * import { tastyIntegration } from '@tastyle/astro';
  *
  * export default defineConfig({
  *   integrations: [tastyIntegration({ islands: false })],
@@ -265,21 +266,49 @@ export function tastyIntegration(options?: TastyIntegrationOptions) {
   let site: URL | undefined;
 
   return {
-    name: '@tenphi/tasty',
+    name: '@tastyle/astro',
     hooks: {
       'astro:config:setup': ({
         addMiddleware,
+        command,
+        config,
         injectScript,
+        updateConfig,
       }: {
         addMiddleware: (middleware: {
           entrypoint: string | URL;
           order: 'pre' | 'post';
         }) => void;
+        command: 'dev' | 'build' | 'preview' | 'sync';
+        config: { root: URL };
         injectScript: (
           stage: 'head-inline' | 'before-hydration' | 'page' | 'page-ssr',
           content: string,
         ) => void;
+        updateConfig: (config: { vite: Record<string, unknown> }) => unknown;
       }) => {
+        // A server build leaves an installed package external, but bundles one
+        // that only a linked package lists. Bundle Tasty and all that imports
+        // it, or some components run a second copy of Tasty, without the
+        // configuration and the nonce of the first.
+        if (command === 'build') {
+          const resolve = {
+            noExternal: [
+              TASTY_PACKAGE,
+              ...findTastyDependents(fileURLToPath(config.root)),
+            ],
+          };
+          updateConfig({
+            vite: {
+              environments: {
+                prerender: { resolve },
+                ssr: { resolve },
+                astro: { resolve },
+              },
+            },
+          });
+        }
+
         addMiddleware({
           entrypoint:
             cssMode === 'extract'
@@ -293,10 +322,7 @@ export function tastyIntegration(options?: TastyIntegrationOptions) {
         });
 
         if (islands) {
-          injectScript(
-            'before-hydration',
-            `import "@tenphi/tasty/ssr/astro-client";`,
-          );
+          injectScript('before-hydration', `import "@tastyle/astro/client";`);
         }
       },
       'astro:config:done': ({

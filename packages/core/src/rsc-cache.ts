@@ -91,7 +91,7 @@ export function checkRequestScope(): void {
       '@property defaults such as --gap, globalStyles, @font-face) and the CSS of ' +
       'useGlobalStyles(), useRawCSS(), useKeyframes() and the other style functions ' +
       'are not emitted. Use tastyIntegration() in Astro, TastyRegistry in Next.js, ' +
-      'or runWithCollector() from @tenphi/tasty/ssr elsewhere.',
+      'or runWithCollector() from @tastyle/react/ssr elsewhere.',
   );
 }
 

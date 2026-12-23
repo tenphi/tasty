@@ -618,8 +618,8 @@ describe('generated CSS applies in the browser', () => {
     });
   });
 
-  // Later keys win. `src/pipeline/state-priority.test.ts` checks this
-  // exhaustively; these pin the two reported regressions at component level.
+  // Later keys win. `packages/core/src/pipeline/state-priority.test.ts` checks
+  // this exhaustively; these pin the two reported regressions at component level.
   describe('state maps resolve by key order', () => {
     it('lets a later key equal to the default outrank an earlier key', () => {
       // `disabled` has the default's value; it used to be folded into `''`

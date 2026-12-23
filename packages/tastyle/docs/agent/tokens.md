@@ -3,7 +3,7 @@
 Choose by lifetime. For a finite condition use a state map. For a changing number or color keep `styles` static and supply a token per instance.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Track = tasty({
   styles: {

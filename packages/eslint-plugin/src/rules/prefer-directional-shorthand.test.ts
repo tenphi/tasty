@@ -9,7 +9,7 @@ const tester = new RuleTester({
 });
 
 const wrap = (styles: string) => `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { ${styles} } });
       `;
 

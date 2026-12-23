@@ -1,7 +1,7 @@
 /**
  * Zero-runtime module for programmatic use. Loads no React.
  *
- * For the Babel plugin, import from '@tenphi/tasty/babel-plugin'
+ * For the Babel plugin, import from '@tastyle/compiler/babel-plugin'
  *
  * @example
  * ```typescript
@@ -10,7 +10,7 @@
  *   extractConfigProperties,
  *   extractStylesWithChunks,
  *   CSSWriter,
- * } from '@tenphi/tasty/zero';
+ * } from '@tastyle/compiler/zero';
  *
  * configure({ units: { x: 'var(--gap)' } });
  *

@@ -245,7 +245,7 @@ export interface TastyConfig {
    * Plugins are processed in order, with later plugins overriding earlier ones.
    * @example
    * ```ts
-   * import { okhslPlugin } from '@tenphi/tasty';
+   * import { okhslPlugin } from '@tastyle/core';
    *
    * configure({
    *   plugins: [okhslPlugin()],
@@ -357,7 +357,7 @@ export interface TastyConfig {
    * Handlers replace built-in handlers for the same style name.
    * @example
    * ```ts
-   * import { styleHandlers } from '@tenphi/tasty';
+   * import { styleHandlers } from '@tastyle/core';
    *
    * configure({
    *   handlers: {
@@ -1011,7 +1011,7 @@ export function isConfigLocked(): boolean {
  *
  * @example
  * ```ts
- * import { configure } from '@tenphi/tasty';
+ * import { configure } from '@tastyle/core';
  *
  * // Configure before app renders
  * configure({

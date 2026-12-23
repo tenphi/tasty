@@ -1,10 +1,10 @@
 # @tenphi/eslint-plugin-tasty
 
-ESLint plugin for validating `tasty()`, `tastyStatic()`, `useStyles()`, `useGlobalStyles()`, and related APIs from `@tenphi/tasty`.
+ESLint plugin for validating `tasty()`, `tastyStatic()`, `useStyles()`, `useGlobalStyles()`, and related APIs of [Tasty](https://github.com/tenphi/tasty).
 
 Catch typos, invalid syntax, and enforce best practices in your tasty style objects at lint time.
 
-**Targets `@tenphi/tasty` v3.8+.** v1 of this plugin validates the v3 style DSL: kebab-case at-rule keys (`@property`, `@font-face`, `@counter-style`, `@function`), `$$name(...)` CSS-function calls, and one value per directional group. The v2 at-rule spellings are reported with an auto-fix, so `eslint --fix` handles most of the upgrade. For tasty v2, pin `@tenphi/eslint-plugin-tasty@^0.11`.
+**Targets Tasty 4**, the `@tastyle` packages. For `@tenphi/tasty` 3, pin `@tenphi/eslint-plugin-tasty@^1`.
 
 ## Installation
 
@@ -278,7 +278,7 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | [`tasty/prefer-local-state-alias`](docs/rules/prefer-local-state-alias.md) | warn | A string constant used only in the state keys of one styles object (`[MOVING]: …`) instead of a local state alias (`'@moving': '…'` in the styles). Shared and exported constants are left alone |
 | [`tasty/prefer-custom-property-syntax`](docs/rules/prefer-custom-property-syntax.md) | warn | `var(--prop)` / `$x-color` / `transparent` / `currentColor` instead of `$prop` / `#color` / `#clear` / `#current` |
 | [`tasty/prefer-hide`](docs/rules/prefer-hide.md) | warn | `display: 'none'` instead of `hide: true` |
-| [`tasty/prefer-fill-mix`](docs/rules/prefer-fill-mix.md) | warn | Deprecated two-color `fill`, space-separated (`'#surface #dark.04'`) or comma-mixed (`'#dark 4%, #surface'`), instead of a compound color (`'#surface+#dark.04'`) or `color-mix()`, autofixed when the result is the same color; mix parts weighted by their opacity (`'#dark.04, #surface'`). Needs `@tenphi/tasty` 3.15, and 3.16 for compound colors |
+| [`tasty/prefer-fill-mix`](docs/rules/prefer-fill-mix.md) | warn | Deprecated two-color `fill`, space-separated (`'#surface #dark.04'`) or comma-mixed (`'#dark 4%, #surface'`), instead of a compound color (`'#surface+#dark.04'`) or `color-mix()`, autofixed when the result is the same color; mix parts weighted by their opacity (`'#dark.04, #surface'`). |
 | [`tasty/prefer-directional-shorthand`](docs/rules/prefer-directional-shorthand.md) | warn | 4-value `margin`/`padding`/`inset`/`radius`/`fade`/`border` with placeholder positions instead of directional form |
 | [`tasty/prefer-longhand-property`](docs/rules/prefer-longhand-property.md) | error | Lossy `flex` shorthand instead of `flexGrow` / `flexShrink` / `flexBasis` |
 
@@ -346,7 +346,7 @@ When a root style object contains two or more spreads, the rule reports one
 composition warning at the first spread and recommends `mergeStyles`:
 
 ```ts
-import { mergeStyles, type Styles } from '@tenphi/tasty';
+import { mergeStyles, type Styles } from '@tastyle/react';
 
 // Warning: shallow composition can discard sub-element properties and states.
 const finalStyles: Styles = { ...outerStyles, ...styles };
@@ -684,18 +684,13 @@ them by hand:
 | `borderBlock`, `borderInlineColor`, … | `blockBorder` | Fills in the style and colour defaults `border-block` never had (`border-block: 1bw` renders nothing) |
 | `minBlockSize`, `maxInlineSize`, … | `blockSize: 'min ...'` | Also emits `block-size` and `max-block-size` |
 
-**Requires `@tenphi/tasty` >= 3.8.** The plugin never imports tasty, so it cannot adapt to
-your installed version — and on 3.7 and below `blockPadding` is not a style tasty knows
-(an unhandled camelCase key renders through to `block-padding`, which the browser drops).
-The peer range floor is 3.8.0 for that reason.
-
 ## AI agents
 
 The package ships an agent harness for [harnesspm](https://www.npmjs.com/package/@harnesspm/cli), as plugin `tasty-lint`. In a project that uses harnesspm, agents get:
 
 - a short always-on rule: lint the files you change and fix every `tasty/*` problem;
 - the rule pages of the installed version, in the docs index;
-- `npx -y @harnesspm/cli run tasty-lint:check <files> [--strict] [--json]`, which runs only the `tasty/*` rules and prints each problem with its rule's page. It also notes a file named on the command line that imports nothing from `@tenphi/tasty` or a configured `importSources` module, since the rules may have found no styles in it;
+- `npx -y @harnesspm/cli run tasty-lint:check <files> [--strict] [--json]`, which runs only the `tasty/*` rules and prints each problem with its rule's page. It also notes a file named on the command line that imports nothing from the `@tastyle` packages or a configured `importSources` module, since the rules may have found no styles in it;
 - a Claude Code hook that lints each file the agent edits, when it imports Tasty or a configured `importSources` module, and hands the new problems back to the agent.
 
 The tool and the hook run only in projects that trust the package, in `harnesspm.json`:

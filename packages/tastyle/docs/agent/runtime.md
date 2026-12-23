@@ -4,10 +4,10 @@ Use this when an existing DOM node or a library accepts a class string. For a re
 
 ## Existing DOM node
 
-Importing `@tenphi/tasty/core` directly in the app loads the React peer. For a project without React, use [Node generation](node.md) or [static extraction](static.md). If the peer is installed, apply all generated classes and preserve unrelated ones.
+Add `@tastyle/core` to the app. Importing it loads the React peer. For a project without React, use [Node generation](node.md) or [static extraction](static.md). If the peer is installed, apply all generated classes and preserve unrelated ones.
 
 ```ts
-import { computeStyles } from '@tenphi/tasty/core';
+import { computeStyles } from '@tastyle/core';
 
 export function markReceipt(node: HTMLElement) {
   const { className } = computeStyles({
@@ -26,7 +26,7 @@ For [shadow roots](roots.md), supply the target explicitly. Call it after setup 
 Call `useStyles` during render. It uses the registry when present and can also find the request collector under `runWithCollector`.
 
 ```tsx
-import { useStyles } from '@tenphi/tasty';
+import { useStyles } from '@tastyle/react';
 
 export function Total() {
   const { className } = useStyles({ padding: '2x' });

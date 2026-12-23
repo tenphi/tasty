@@ -132,6 +132,6 @@ export default tseslint.config(
   },
   {
     // The type fixtures declare values only for the compiler to check.
-    ignores: ['dist/**', 'node_modules/**', '**/type-tests/**'],
+    ignores: ['**/dist/**', '**/type-tests/**'],
   },
 );

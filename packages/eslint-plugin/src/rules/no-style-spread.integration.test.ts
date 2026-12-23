@@ -1,11 +1,11 @@
 import { Linter } from 'eslint';
 import * as parser from '@typescript-eslint/parser';
-import { mergeStyles, type Styles } from '@tenphi/tasty';
+import { mergeStyles, type Styles } from '@tastyle/react';
 import plugin from '../index.js';
 
 describe('no-style-spread composition guidance', () => {
   const linter = new Linter();
-  const code = `import type { Styles } from '@tenphi/tasty';
+  const code = `import type { Styles } from '@tastyle/react';
 const finalStyles: Styles = { ...outerStyles, ...styles };`;
 
   it.each(['recommended', 'strict'] as const)(

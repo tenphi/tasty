@@ -31,7 +31,7 @@ const PLUGIN_PACKAGE = '@tenphi/eslint-plugin-tasty';
  * - `config`: the merged config, `functions` holding `funcs` too, and `setup`
  *   from the nearest file that sets it, with `.` paths resolved, and
  *   `setupFile`, that file;
- * - `builtIn`: the names that @tenphi/tasty's own config lists;
+ * - `builtIn`: the names that @tastyle/core's own config lists;
  * - `warnings`: what the plugin would warn about and ignore;
  * - `setupWarnings`: a `setup` field the tools ignore.
  *

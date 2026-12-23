@@ -1,0 +1,99 @@
+{
+  "name": "@tastyle/core",
+  "version": "3.27.1",
+  "description": "The style engine of Tasty: the style language, its compiler to CSS and the injector, for any framework",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./ssr": {
+      "types": "./dist/ssr/index.d.ts",
+      "import": "./dist/ssr/index.js",
+      "default": "./dist/ssr/index.js"
+    },
+    "./ssr/client": {
+      "types": "./dist/ssr/client.d.ts",
+      "import": "./dist/ssr/client.js",
+      "default": "./dist/ssr/client.js"
+    },
+    "./internal/runtime": {
+      "types": "./dist/internal/runtime.d.ts",
+      "import": "./dist/internal/runtime.js",
+      "default": "./dist/internal/runtime.js"
+    },
+    "./internal/build": {
+      "types": "./dist/internal/build.d.ts",
+      "import": "./dist/internal/build.js",
+      "default": "./dist/internal/build.js"
+    },
+    "./internal/ssr": {
+      "types": "./dist/internal/ssr.d.ts",
+      "import": "./dist/internal/ssr.js",
+      "default": "./dist/internal/ssr.js"
+    },
+    "./internal/utils": {
+      "types": "./dist/internal/utils.d.ts",
+      "import": "./dist/internal/utils.js",
+      "default": "./dist/internal/utils.js"
+    },
+    "./internal/async-storage": {
+      "types": "./dist/internal/async-storage.d.ts",
+      "import": "./dist/internal/async-storage.js",
+      "default": "./dist/internal/async-storage.js"
+    },
+    "./tasty.config": "./tasty.config.ts"
+  },
+  "files": [
+    "dist",
+    "tasty.config.ts"
+  ],
+  "sideEffects": [
+    "./dist/ssr/index.js"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsdown"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tenphi/tasty.git",
+    "directory": "packages/core"
+  },
+  "keywords": [
+    "css-in-js",
+    "styling",
+    "design-system",
+    "state-aware",
+    "typescript",
+    "dsl"
+  ],
+  "author": "Andrey Yamanov",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/tenphi/tasty/issues"
+  },
+  "homepage": "https://github.com/tenphi/tasty/tree/main/packages/core#readme",
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "csstype": "^3.1.0"
+  }
+}

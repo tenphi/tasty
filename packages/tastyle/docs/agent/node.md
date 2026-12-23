@@ -1,12 +1,12 @@
 # Generate CSS in Node
 
-Use `@tenphi/tasty/zero` when a build script should produce a stylesheet for HTML or any framework. Requires Node 20+. This path needs no React, Babel or browser runtime. For `tastyStatic()` calls in application code use the [Babel setup](static.md).
+Use `@tastyle/compiler/zero` when a build script should produce a stylesheet for HTML or any framework. Requires Node 22+. This path needs no React, Babel or browser runtime. For `tastyStatic()` calls in application code use the [Babel setup](static.md).
 
-On Node 20.6+ the [CLI](check.md) works without React. To share settings, default-export a plain options object, point `tasty.config.mjs` at it via `setup`, and pass it to `/zero`’s `configure()` in the build. Keep the build script itself out of `setup`.
+The [CLI](check.md) works without React. To share settings, default-export a plain options object, point `tasty.config.mjs` at it via `setup`, and pass it to `/zero`’s `configure()` in the build. Keep the build script itself out of `setup`.
 
 ## Build
 
-Use the build package’s manager. In an empty directory create `package.json` first (`pnpm init`). If Tasty is only a build tool, install it with `pnpm add -D @tenphi/tasty`. Skip installation if already present.
+Use the build package’s manager. In an empty directory create `package.json` first (`pnpm init`). Install the build tool with `pnpm add -D @tastyle/compiler`. Skip installation if already present.
 
 Save as `build-css.mjs` next to the HTML file.
 
@@ -16,7 +16,7 @@ import {
   configure,
   extractConfigProperties,
   extractStylesForSelector,
-} from '@tenphi/tasty/zero';
+} from '@tastyle/compiler/zero';
 
 // Optional. Reuse the project's units if provided.
 configure({ units: { u: '4px' } });

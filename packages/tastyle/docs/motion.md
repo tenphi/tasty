@@ -47,7 +47,7 @@ const Spinner = tasty({
 
 ```tsx
 import { Popover as AriaPopover } from 'react-aria-components';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Popover = tasty({
   as: AriaPopover,
@@ -64,7 +64,7 @@ const Popover = tasty({
 - **For the whole app**, give the timing tokens a reduced-motion state in the config. Every transition without its own duration follows:
 
 ```tsx
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 configure({
   tokens: {

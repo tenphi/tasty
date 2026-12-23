@@ -494,7 +494,7 @@ function warnAboutUnhandledStyles(
  *
  * @example
  * ```ts
- * import { configure, defineHandler, styleHandlers } from '@tenphi/tasty';
+ * import { configure, defineHandler, styleHandlers } from '@tastyle/core';
  *
  * configure({
  *   handlers: {

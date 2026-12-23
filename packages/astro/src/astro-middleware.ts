@@ -1,7 +1,7 @@
 /**
  * Astro middleware entrypoint for `tastyIntegration()`.
  *
- * Registered via `addMiddleware()` as `@tenphi/tasty/ssr/astro-middleware`.
+ * Registered via `addMiddleware()` as `@tastyle/astro/middleware`.
  * Exposed as a package subpath only so Astro can resolve it — use
  * `tastyMiddleware()` directly if you need manual middleware composition.
  *

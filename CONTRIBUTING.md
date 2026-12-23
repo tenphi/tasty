@@ -16,7 +16,7 @@ For security vulnerabilities, do **not** open a public issue — see [SECURITY.m
 ## Prerequisites
 
 - Node.js **22.19+** on the 22.x line or **24.11+** on the 24.x line for repository tooling
-  (the published package supports Node.js **20+**)
+  (the published packages support Node.js **22+**)
 - pnpm **11+** (the project uses `packageManager: pnpm@11.x` in `package.json`)
 - Git
 
@@ -65,7 +65,7 @@ For a deeper map of the codebase, see [`AGENTS.md`](AGENTS.md).
 | `pnpm test:setup` | Download the Chromium binary the browser project needs |
 | `pnpm test:watch` | Watch mode for tests |
 | `pnpm test:coverage` | Run tests with coverage |
-| `pnpm typecheck` | Type-check the source and the type tests with TypeScript 7. Run `pnpm build` first |
+| `pnpm typecheck` | Type-check the source and the type tests with TypeScript 7 |
 | `pnpm lint` / `pnpm lint:fix` | Lint with ESLint |
 | `pnpm format` / `pnpm format:check` | Prettier formatting |
 | `pnpm hygiene` | Lint + format check + typecheck (CI mirror) |
@@ -76,13 +76,13 @@ For a deeper map of the codebase, see [`AGENTS.md`](AGENTS.md).
 | `pnpm bench:overhead` / `bench:injection` / `bench:interaction` / `bench:tree` | Production-React browser benchmarks (see [Runtime Benchmarks](packages/tastyle/docs/runtime-benchmarks.md)) |
 | `pnpm bench:cold-start` | Page-load cold-start benchmark (run `pnpm build` first) |
 | `pnpm knip` | Dead-code check |
-| `pnpm check:build` / `check:react-compat` / `check:babel-compat` / `check:test-only` | Built-entry, packed React/Babel compatibility, and test-only-code checks (run after `pnpm build`) |
+| `pnpm check:build` / `check:react-compat` / `check:babel-compat` / `check:apps-compat` / `check:test-only` | Checks of the built entries, of the packed packages with React, with Babel and in small apps, and of test-only code (run after `pnpm build`) |
 | `pnpm plugin <script>` | Run a script of the ESLint plugin: `build`, `test`, `test:linters`, `typecheck`, `lint`, `format`, `check:harness` |
 | `pnpm website <script>` | Run a script of the website: `dev`, `validate`, `hygiene`, `check:harness` |
 
 Run `pnpm hygiene` before pushing — CI runs the same checks.
 
-The scripts above cover Tasty and `tastyle`. The ESLint plugin has its own, and its tests run against the Tasty build in the workspace, so run `pnpm build` before `pnpm plugin test`. If a change to Tasty breaks a plugin test, fix both in one PR.
+`pnpm build` builds every package. The other scripts above cover all of them except the ESLint plugin. It has its own, and its tests run against the Tasty build in the workspace, so run `pnpm build` before `pnpm plugin test`. If a change to Tasty breaks a plugin test, fix both in one PR.
 
 The [website](apps/website/README.md) runs published versions, so your change to Tasty or its docs reaches it after the next release.
 
@@ -180,7 +180,7 @@ Tasty uses [Changesets](https://github.com/changesets/changesets) to manage vers
 pnpm changeset
 ```
 
-The CLI walks you through selecting the package (Tasty, `tastyle` or the ESLint plugin), the bump type (`patch`, `minor`, `major`) and writing a short summary. The summary becomes the changelog entry, so write it for the *consumer*, not the implementer:
+The CLI walks you through selecting the package, the bump type (`patch`, `minor`, `major`) and writing a short summary. The summary becomes the changelog entry, so write it for the *consumer*, not the implementer:
 
 > Fix overlapping selectors when default and custom-state token values coincide but other state values differ.
 
@@ -224,7 +224,7 @@ PRs that touch the pipeline or SSR collectors will usually take an extra round o
 Releases are automated via the [release workflow](.github/workflows/release.yml):
 
 - Merging changesets to `main` opens a **Version Packages** PR that bumps versions and rewrites `CHANGELOG.md`.
-- Merging that PR publishes each changed package to npm via OIDC trusted publishing and creates its GitHub Release: `v<version>` for Tasty, `<package>@<version>` for the others. `tastyle` is always released with Tasty, under the same version.
+- Merging that PR publishes each changed package to npm via OIDC trusted publishing and creates its GitHub Release: `v<version>` for Tasty, `<package>@<version>` for the others. The `@tastyle` packages and `tastyle` are always released together, under the same version.
 - To try a PR before its release, a maintainer gives it the `snapshot` label. The current commit and every later push then publish snapshots of all packages under the `pr_<number>` dist-tag. PRs from forks can't publish one.
 
 Maintainers are responsible for merging the Version Packages PR — contributors don't need to do anything beyond adding changesets.

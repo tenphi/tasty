@@ -29,7 +29,7 @@ const Option = tasty({
 The design system defines its presets once, in `configure()`:
 
 ```tsx
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 configure({
   presets: {

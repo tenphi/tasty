@@ -23,30 +23,30 @@ tester.run('prefer-local-state-alias', rule, {
   valid: [
     // Exported: other modules may use it.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       export const MOVING = 'clear-text & .resizing';
       tasty({ styles: { fill: { '': false, [MOVING]: '#surface' } } });
     `,
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const MOVING = 'clear-text & .resizing';
       tasty({ styles: { fill: { '': false, [MOVING]: '#surface' } } });
       export { MOVING };
     `,
     // Also used outside state keys: as a prop, a value, in a type.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const COMPACT = '@(header, w < 888px)';
       const Tools = tasty({ styles: { display: { '': 'flex', [COMPACT]: 'contents' } } });
       const view = <Button collapseState={COMPACT} />;
     `,
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const MOVING = 'clear-text & .resizing';
       tasty({ styles: { fill: { '': false, [MOVING]: '#surface' }, $label: MOVING } });
     `,
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const MOVING = 'clear-text & .resizing';
       type Moving = typeof MOVING;
       tasty({ styles: { fill: { '': false, [MOVING]: '#surface' } } });
@@ -54,13 +54,13 @@ tester.run('prefer-local-state-alias', rule, {
     // Shared by two components, or by styles and a variant: each would need
     // its own copy of the alias.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const COMPACT = '@(header, w < 888px)';
       const Grid = tasty({ styles: { gap: { '': '2x', [COMPACT]: '1x' } } });
       const Tools = tasty({ styles: { display: { '': 'flex', [COMPACT]: 'contents' } } });
     `,
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const LIT = 'hovered & .on';
       tasty({
         styles: { fill: { '': '#white', [LIT]: '#purple' } },
@@ -68,56 +68,56 @@ tester.run('prefer-local-state-alias', rule, {
       });
     `,
     `
-      import { mergeStyles } from '@tenphi/tasty';
+      import { mergeStyles } from '@tastyle/react';
       const LIT = 'hovered & .on';
       mergeStyles({ fill: { '': '#white', [LIT]: '#purple' } }, { color: { '': '#dark', [LIT]: '#white' } });
     `,
     // Not a plain string.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const COMPACT = '@(header, w < 888px)';
       export const Tools = tasty({ styles: { display: { '': 'flex', [COMPACT]: 'contents' } } });
       const WITH_SWITCH = \`center & \${COMPACT}\`;
       const Grid = tasty({ styles: { gap: { '': '2x', [WITH_SWITCH]: '1x' } } });
     `,
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const LEVEL = 2;
       const STATE = getState();
       tasty({ styles: { fill: { '': '#white', [LEVEL]: '#purple', [STATE]: '#dark' } } });
     `,
     // Not a const.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       let LIT = 'hovered & .on';
       tasty({ styles: { fill: { '': '#white', [LIT]: '#purple' } } });
     `,
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       import { LIT } from './states';
       tasty({ styles: { fill: { '': '#white', [LIT]: '#purple' } } });
     `,
     // No value an alias could hold.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const DEFAULT = '';
       const FLOOR = '_';
       tasty({ styles: { fill: { [DEFAULT]: '#white', [FLOOR]: '#dark', hovered: '#purple' } } });
     `,
     // Not used at all.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const LIT = 'hovered & .on';
       tasty({ styles: { fill: '#white' } });
     `,
     // A computed key outside a state map: a property name, a sub-element.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const PROP = 'fill';
       tasty({ styles: { [PROP]: '#white' } });
     `,
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const PROP = 'fill';
       const FRAME = '50%';
       tasty({
@@ -129,7 +129,7 @@ tester.run('prefer-local-state-alias', rule, {
     `,
     // Objects the plugin does not read as styles.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const NARROW = '@(editor, w < 400px)';
       const ROW_COLUMNS = { '': '1fr 1fr', [NARROW]: '1fr' };
       const view = <Grid columns={ROW_COLUMNS} />;
@@ -147,46 +147,46 @@ tester.run('prefer-local-state-alias', rule, {
     // tighter than '&', and '!' tighter than both. The rule does not look
     // inside functions or attribute values.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const LIT = 'hovered & .on';
       tasty({ styles: { fill: { '': '#white', [\`\${LIT} | focused\`]: '#purple' } } });
     `,
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const LIT = 'hovered & .on';
       tasty({ styles: { fill: { '': '#white', [\`!\${LIT}\`]: '#purple' } } });
     `,
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const EDGE = '[data-edge="top"]';
       tasty({ styles: { fill: { '': '#white', [\`:has(> \${EDGE})\`]: '#purple' } } });
     `,
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const DARK = 'theme=dark';
       tasty({ styles: { fill: { '': '#white', [\`@root(\${DARK})\`]: '#purple' } } });
     `,
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const NAME = 'large';
       tasty({ styles: { fill: { '': '#white', [\`[data-size="\${NAME}"]\`]: '#purple' } } });
     `,
     // One use the alias can't take blocks the others.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const LIT = 'hovered & .on';
       tasty({ styles: { fill: { '': '#white', [LIT]: '#purple', [\`\${LIT} | focused\`]: '#dark' } } });
     `,
     // An interpolation next to other terms, without its own parentheses, is
     // left alone even when it holds one term.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const NARROW = '@(card, w < 480px)';
       tasty({ styles: { gap: { '': '2x', [\`\${NARROW} & !compact\`]: '1x' } } });
     `,
     // Glued to other text, an interpolation is part of a token.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const SIZE = 'large';
       const CLS = 'on';
       const KEY = 'size=';
@@ -195,20 +195,20 @@ tester.run('prefer-local-state-alias', rule, {
     `,
     // A nested selector's block holds properties, not states.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const PROP = 'fill';
       tasty({ styles: { '&::before': { [PROP]: '#white', color: '#dark' } } });
     `,
     // Not a style object: an unannotated SCREAMING_CASE constant.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       const LIT = 'hovered & .on';
       const ROW_STYLES = { fill: { '': '#white', [LIT]: '#dark' } };
       tasty({ styles: ROW_STYLES });
     `,
     // A parameter is not a constant of this module.
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       function row(LIT) {
         return tasty({ styles: { fill: { '': '#white', [LIT]: '#dark' } } });
       }
@@ -218,7 +218,7 @@ tester.run('prefer-local-state-alias', rule, {
     // The case that started it: three state maps of one tasty() call.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const CLEAR_TEXT_MOVING = 'clear-text & (.react-draggable-dragging | .resizing)';
         const ChartWidgetContainer = tasty({
           styles: {
@@ -240,7 +240,7 @@ tester.run('prefer-local-state-alias', rule, {
     // interpolation.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const clearTextMoving = 'clear-text & .resizing' as const;
         const litEdge = \`hovered & .on\`;
         const PRESSED = 'pressed & .on' satisfies string;
@@ -256,7 +256,7 @@ tester.run('prefer-local-state-alias', rule, {
     // constant typed as Styles.
     {
       code: `
-        import type { Styles } from '@tenphi/tasty';
+        import type { Styles } from '@tastyle/react';
         const TOP_EDGE_LIT = 'resizing-top | :has(> [data-edge="top"]:hover)';
         const LEFT_EDGE_LIT = 'resizing-left | :has(> [data-edge="left"]:hover)';
         const WINDOW_STYLES: Styles = {
@@ -276,7 +276,7 @@ tester.run('prefer-local-state-alias', rule, {
     // A whole key is one unit.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const LIT = 'hovered & .on';
         tasty({ styles: { fill: { '': '#white', [\`\${LIT}\`]: '#purple' } } });
       `,
@@ -285,7 +285,7 @@ tester.run('prefer-local-state-alias', rule, {
     // Sub-elements see their root's aliases.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const LIT = 'hovered & .on';
         tasty({
           styles: {
@@ -299,7 +299,7 @@ tester.run('prefer-local-state-alias', rule, {
     // A render-scope constant in a styles prop, and in useGlobalStyles().
     {
       code: `
-        import { tasty, useGlobalStyles } from '@tenphi/tasty';
+        import { tasty, useGlobalStyles } from '@tastyle/react';
         const Box = tasty({ styles: { fill: '#white' } });
         function Card() {
           const LIT = 'hovered & .on';
@@ -313,7 +313,7 @@ tester.run('prefer-local-state-alias', rule, {
     // A name already taken is numbered: a local alias in view, a built-in.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const LIT = 'hovered & .on';
         const MEDIA = 'printing';
         tasty({
@@ -328,7 +328,7 @@ tester.run('prefer-local-state-alias', rule, {
     // ...and an alias from the config's `states`.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const MOBILE = 'narrow & !wide';
         tasty({ styles: { fill: { '': '#white', [MOBILE]: '#purple' } } });
       `,
@@ -339,7 +339,7 @@ tester.run('prefer-local-state-alias', rule, {
     // with the styles that use the constant.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const LIT = 'hovered & .on';
         const BASE_LIT = 'focused & .on';
         tasty({
@@ -359,7 +359,7 @@ tester.run('prefer-local-state-alias', rule, {
     // constants never get the same name.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const BASE = { '@lit': 'pressed', color: { '': '#a', '@lit': '#b' } };
         const LIT = 'hovered & .on';
         const X = '@x & hovered';

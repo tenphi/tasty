@@ -53,7 +53,7 @@ The Style Injector is the core engine behind Tasty's styling system, providing:
 Injects CSS rules and returns a className with dispose function.
 
 ```typescript
-import { inject } from '@tenphi/tasty';
+import { inject } from '@tastyle/react';
 
 // Rules flagged needsClassName get the generated class prepended (doubled)
 const result = inject([{
@@ -102,7 +102,7 @@ globalResult.dispose();
 Injects raw CSS text directly without parsing. This is a low-overhead method for injecting CSS that doesn't need tasty processing.
 
 ```typescript
-import { injectRawCSS } from '@tenphi/tasty';
+import { injectRawCSS } from '@tastyle/react';
 
 // Inject raw CSS
 const { dispose } = injectRawCSS(`
@@ -132,7 +132,7 @@ Supports two overloads:
 Use the `id` option for update tracking — when the CSS changes for the same id, the previous injection is replaced:
 
 ```tsx
-import { useRawCSS } from '@tenphi/tasty';
+import { useRawCSS } from '@tastyle/react';
 
 // Static CSS
 function GlobalReset() {
@@ -161,7 +161,7 @@ function ThemeStyles({ theme }: { theme: 'dark' | 'light' }) {
 Creates an isolated injector instance with custom configuration.
 
 ```typescript
-import { createInjector } from '@tenphi/tasty';
+import { createInjector } from '@tastyle/react';
 
 // Create isolated instance for testing
 const testInjector = createInjector({
@@ -212,7 +212,7 @@ slideIn.dispose();   // Immediate keyframes deletion from DOM
 Configures the Tasty style system. `configure()` is optional, but if you use it, it must be called **before** any styles are generated (before first render).
 
 ```typescript
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 configure({
   devMode: true,                     // Enable development features (auto-detected)
@@ -297,7 +297,7 @@ Every one of these takes an optional `root` (a `Document` or `ShadowRoot`).
 `counterStyle()` and `func()` also accept `weak: true`, which registers the rule **without** overriding an existing one of the same name. `configure()` uses it for global `@counter-style` and `@function` definitions so a component-local definition always wins over the global default, regardless of which is injected first.
 
 ```ts
-import { counterStyle, fontFace, func, property } from '@tenphi/tasty';
+import { counterStyle, fontFace, func, property } from '@tastyle/react';
 
 property('$card-elevation', { syntax: '<number>', initialValue: '0' });
 fontFace('Inter', { src: 'url(/inter.woff2)', fontWeight: '400 700' });
@@ -382,7 +382,7 @@ being in the DOM, and nothing else.
 ### Garbage Collection
 
 ```typescript
-import { configure, gc } from '@tenphi/tasty';
+import { configure, gc } from '@tastyle/react';
 
 // Keyframes: Disposed immediately when refCount = 0 (safer for global scope)
 // CSS rules: Tracked by touch count and cleaned up via gc()
@@ -442,10 +442,10 @@ const shadowAnimation = keyframes({
 
 ### Server-Side Rendering
 
-`getCSSText()` reads the injector's stylesheets, so it needs a DOM; on a server it throws. Collect server CSS with `ServerStyleCollector` from `@tenphi/tasty/ssr` (`collector.getCSS()`) — see [SSR](./ssr.md).
+`getCSSText()` reads the injector's stylesheets, so it needs a DOM; on a server it throws. Collect server CSS with `ServerStyleCollector` from `@tastyle/react/ssr` (`collector.getCSS()`) — see [SSR](./ssr.md).
 
 ```typescript
-import { getCSSText, getCSSTextForNode } from '@tenphi/tasty';
+import { getCSSText, getCSSTextForNode } from '@tastyle/react';
 import { render } from '@testing-library/react';
 
 const cssText = getCSSText(); // everything the injector holds (browser / test DOM)
@@ -464,7 +464,7 @@ const componentCSS = getCSSTextForNode(container); // only the CSS this subtree 
 // - Vitest globals (vitest)
 // - Mocha globals (mocha)
 
-import { configure, isTestEnvironment, resetConfig } from '@tenphi/tasty';
+import { configure, isTestEnvironment, resetConfig } from '@tastyle/react';
 
 const isTest = isTestEnvironment();
 
@@ -501,7 +501,7 @@ afterAll(() => {
 When `devMode` is enabled, the injector tracks comprehensive metrics:
 
 ```typescript
-import { configure, injector } from '@tenphi/tasty';
+import { configure, injector } from '@tastyle/react';
 
 configure({ devMode: true });
 
@@ -524,7 +524,7 @@ console.log({
 ### Debug Information
 
 ```typescript
-import { tastyDebug } from '@tenphi/tasty';
+import { tastyDebug } from '@tastyle/react';
 
 const { activeClasses, unusedClasses, hotClasses, totalRuleCount } =
   tastyDebug.summary({ raw: true });
@@ -569,7 +569,7 @@ injectGlobal([
 ]);
 
 // ✅ Configure GC for your app (BEFORE first render!)
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 configure({
   gc: {

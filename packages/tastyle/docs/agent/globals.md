@@ -7,7 +7,7 @@ Use a selector when the app owns the container but another tool produces the mar
 Merge selectors into the existing setup before the first style runs. Tasty emits configured globals on first use. Check the [rendering path](setup.md) if the page has no Tasty components.
 
 ```ts
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 configure({
   globalStyles: {
@@ -19,7 +19,7 @@ configure({
 ## Temporary rules in the browser
 
 ```ts
-import { useGlobalStyles } from '@tenphi/tasty';
+import { useGlobalStyles } from '@tastyle/react';
 
 export function setPrintPreview(active: boolean) {
   useGlobalStyles(

@@ -12,7 +12,7 @@ tester.run('no-important', rule, {
   valid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: '#red' } });
       `,
     },
@@ -20,11 +20,11 @@ tester.run('no-important', rule, {
   invalid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: '#red !important' } });
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: '#red' } });
       `,
       errors: [{ messageId: 'noImportant' }],
@@ -34,11 +34,11 @@ tester.run('no-important', rule, {
       // visited separately, so they must be reported exactly once — not once
       // as a "state" of `Icon` and again on their own.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { Icon: { fill: '#red !important' } } });
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { Icon: { fill: '#red' } } });
       `,
       errors: [{ messageId: 'noImportant' }],
@@ -46,11 +46,11 @@ tester.run('no-important', rule, {
     {
       // A genuine state map inside a sub-element is still reported.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { Icon: { fill: { '': '#red !important' } } } });
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { Icon: { fill: { '': '#red' } } } });
       `,
       errors: [{ messageId: 'noImportant' }],

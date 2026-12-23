@@ -12,7 +12,7 @@
  *
  * This module imports from 'node:async_hooks', which a browser bundle stubs
  * out. Nothing reads the import until a collector is looked up, and a stub
- * reads as "no storage", so `@tenphi/tasty/ssr` can still be imported there
+ * reads as "no storage", so `@tastyle/core/ssr` can still be imported there
  * (for `hydrateTastyClasses()`) without breaking rendering.
  */
 

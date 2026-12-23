@@ -1,9 +1,9 @@
 /**
  * Loads the app's Tasty setup: imports the modules that configure Tasty and
- * picks the copy of @tenphi/tasty they configured. Shared by the `tastyle`
+ * picks the copy of @tastyle/core they configured. Shared by the `tastyle`
  * commands through `cli.mjs`.
  *
- * Every copy of @tenphi/tasty a run can see is tracked by its real folder: a
+ * Every copy of @tastyle/core a run can see is tracked by its real folder: a
  * setup module configures the copy it imports, which in a monorepo or with a
  * second version installed need not be the caller's own.
  */
@@ -34,7 +34,7 @@ export class SetupError extends Error {}
  *
  * - `cwd`: the package whose styles are checked; package paths resolve from it.
  * - `projectDir`: the project root, a second place to resolve package paths.
- * - `ownRoot`: the caller's own @tenphi/tasty, used when the app has none.
+ * - `ownRoot`: the caller's own @tastyle/core, used when the app has none.
  */
 export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
   const copies = new Map();
@@ -45,7 +45,7 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
   /** Loads a copy of Tasty once; undefined when it has no usable build. */
   async function copyAt(root) {
     if (copies.has(root)) return copies.get(root);
-    const build = join(root, 'dist/core/index.js');
+    const build = join(root, 'dist/index.js');
     if (!existsSync(build)) return undefined;
     const version = JSON.parse(
       readFileSync(join(root, 'package.json'), 'utf8'),
@@ -54,7 +54,7 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
     const reactless = !canImportReact(build);
     if (reactless && !loadWithoutReact(build)) {
       throw new SetupError(
-        `@tenphi/tasty ${version} (${show(root)}) needs react, which is not installed, to load on Node ${process.versions.node}. Use Node 20.6 or later, or install react.`,
+        `@tastyle/core ${version} (${show(root)}) needs react, which is not installed, to load on Node ${process.versions.node}. Use Node 20.6 or later, or install react.`,
       );
     }
     let core;
@@ -64,7 +64,7 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
       if (!reactless) throw error;
       // A version whose core reads more of React than `React.cache`.
       throw new SetupError(
-        `@tenphi/tasty ${version} (${show(root)}) cannot load without react, which is not installed: ${error instanceof Error ? error.message : error}. Install react.`,
+        `@tastyle/core ${version} (${show(root)}) cannot load without react, which is not installed: ${error instanceof Error ? error.message : error}. Install react.`,
         { cause: error },
       );
     }
@@ -117,7 +117,7 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
         // A module without a default export has none: not its exports.
         interopDefault: false,
         // The app's own Tasty, never a copy jiti compiled for itself.
-        nativeModules: ['@tenphi/tasty'],
+        nativeModules: ['@tastyle'],
       });
       let mod;
       try {
@@ -180,7 +180,7 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
     const warnings = [];
     for (const entry of loaded.filter((l) => l.configured === 'nothing')) {
       warnings.push(
-        `--setup ${entry.module} changed no Tasty config this tool can see. It may call configure() only inside a function, or configure a copy of @tenphi/tasty that neither this package nor the other setup modules use.`,
+        `--setup ${entry.module} changed no Tasty config this tool can see. It may call configure() only inside a function, or configure a copy of @tastyle/core that neither this package nor the other setup modules use.`,
       );
     }
     if (configured.length > 1) {
@@ -188,7 +188,7 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
         (c) => `${c.version} (${show(c.root)}) got ${c.setups.join(', ')}`,
       );
       warnings.push(
-        `The --setup modules configure ${configured.length} copies of @tenphi/tasty, so this CSS has only part of the config: ${parts.join('; ')}. This CSS comes from ${chosen.version} (${show(chosen.root)}). The app runs these copies too, each with part of the config: make every package use one version of @tenphi/tasty.`,
+        `The --setup modules configure ${configured.length} copies of @tastyle/core, so this CSS has only part of the config: ${parts.join('; ')}. This CSS comes from ${chosen.version} (${show(chosen.root)}). The app runs these copies too, each with part of the config: make every package use one version of the @tastyle packages.`,
       );
     }
 
@@ -249,9 +249,8 @@ function importHint(file, error, jiti) {
     notFound &&
     /Cannot find (?:package|module) 'react(?:\/[^']*)?'/.test(message)
   ) {
-    // From @tenphi/tasty's own files: the setup imports its React API.
-    return /[\\/]@tenphi[\\/]tasty[\\/]/.test(message)
-      ? `${message}. It imports @tenphi/tasty, whose components need react, which is not installed. Import configure() from @tenphi/tasty/core instead, or install react.`
+    return /[\\/]@tastyle[\\/]react[\\/]/.test(message)
+      ? `${message}. It imports @tastyle/react, whose components need react, which is not installed. Import configure() from @tastyle/core instead, or install react.`
       : `${message}. It needs react, which is not installed. Pass a module that only configures Tasty, or install react.`;
   }
   if (jiti) {
@@ -307,7 +306,7 @@ export function findSetupCandidates(root) {
           if (statSync(path).size > 256 * 1024) continue;
           const text = readFileSync(path, 'utf8');
           if (
-            /['"]@tenphi\/tasty(\/[\w/-]*)?['"]/.test(text) &&
+            /['"]@tastyle\/[\w/-]+['"]/.test(text) &&
             /\b(configure|setGlobalPredefinedStates)\s*\(/.test(text)
           ) {
             found.push(relative(root, path));

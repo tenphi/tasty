@@ -19,8 +19,8 @@ How to extend Tasty: new value syntax, new units, new states, new style properti
 A plugin is a plain object with a `name` and any subset of the `configure()` options it is allowed to supply. There is no lifecycle and no init hook — a plugin is just pre-packaged configuration.
 
 ```ts
-import { configure } from '@tenphi/tasty';
-import type { TastyPluginFactory } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
+import type { TastyPluginFactory } from '@tastyle/react';
 
 const spacingPlugin: TastyPluginFactory = () => ({
   name: 'spacing',
@@ -88,7 +88,7 @@ import {
   defineHandler,
   parseColor,
   parseStyle,
-} from '@tenphi/tasty';
+} from '@tastyle/react';
 
 configure({
   handlers: {
@@ -182,7 +182,7 @@ Registering several handlers in one `configure()` call settles them together: a 
 Either take over the whole group and delegate the rest to the built-in handler, or pick a name that isn't shared:
 
 ```jsx
-import { configure, defineHandler, styleHandlers } from '@tenphi/tasty';
+import { configure, defineHandler, styleHandlers } from '@tastyle/react';
 
 configure({
   handlers: {
@@ -214,8 +214,8 @@ Tasty renders and caches CSS in independent chunks, and a chunk's cache key cove
 `propHandlers` are middleware over a component's props: props in, props out. They run at the very top of every tasty component's render, before any prop is destructured, so a handler can read and rewrite `styles`, `mods`, `tokens`, `variant`, `as`, `element`, and `qa`, and can strip its own props so they never reach the DOM.
 
 ```ts
-import { configure, mergeStyles } from '@tenphi/tasty';
-import type { Styles } from '@tenphi/tasty';
+import { configure, mergeStyles } from '@tastyle/react';
+import type { Styles } from '@tastyle/react';
 
 configure({
   propHandlers: {
@@ -293,8 +293,8 @@ A `glaze` prop on every component that takes a configuration object and expands 
 
 ```ts
 // glaze-plugin.ts
-import { mergeStyles } from '@tenphi/tasty';
-import type { Styles, TastyPluginFactory } from '@tenphi/tasty';
+import { mergeStyles } from '@tastyle/react';
+import type { Styles, TastyPluginFactory } from '@tastyle/react';
 
 export interface GlazeConfig {
   tone: string;
@@ -357,7 +357,7 @@ export const glazePlugin: TastyPluginFactory = () => ({
 
 ```ts
 // app entry, before the first render
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 import { glazePlugin } from './glaze-plugin';
 
@@ -371,9 +371,9 @@ configure({ plugins: [glazePlugin()] });
 
 ```ts
 // tasty.d.ts
-import '@tenphi/tasty';
+import '@tastyle/react';
 
-declare module '@tenphi/tasty' {
+declare module '@tastyle/react' {
   interface TastyCustomProps {
     glaze: import('./glaze-plugin').GlazeConfig | string;
   }
@@ -401,8 +401,8 @@ The object value is unambiguous here precisely because `glaze` is a **prop**. A 
 ## Testing a plugin
 
 ```ts
-import { resetConfig, renderStyles } from '@tenphi/tasty';
-import type { PropHandler, Styles } from '@tenphi/tasty';
+import { resetConfig, renderStyles } from '@tastyle/react';
+import type { PropHandler, Styles } from '@tastyle/react';
 
 describe('glaze plugin', () => {
   beforeEach(() => resetConfig());

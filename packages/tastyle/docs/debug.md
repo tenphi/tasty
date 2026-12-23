@@ -17,7 +17,7 @@ All methods **log to the console by default**. Pass `{ raw: true }` to suppress 
 ## Quick Start
 
 ```typescript
-import { tastyDebug } from '@tenphi/tasty';
+import { tastyDebug } from '@tastyle/react';
 tastyDebug.install();
 
 // Print a quick-start guide
@@ -278,7 +278,7 @@ tastyDebug.help();
 Attaches `tastyDebug` to `window.tastyDebug`.
 
 ```typescript
-import { tastyDebug } from '@tenphi/tasty';
+import { tastyDebug } from '@tastyle/react';
 tastyDebug.install();
 ```
 

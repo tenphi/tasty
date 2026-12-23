@@ -4,9 +4,9 @@ Start with inference. `modProps` value lists, `variants` and `elements` type the
 
 ```ts
 // tasty.d.ts
-import '@tenphi/tasty';
+import '@tastyle/react';
 
-declare module '@tenphi/tasty' {
+declare module '@tastyle/react' {
   interface TastyNamedColors {
     accent: true;
   }

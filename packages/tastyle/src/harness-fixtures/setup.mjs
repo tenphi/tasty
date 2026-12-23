@@ -1,5 +1,5 @@
 // An app module that configures Tasty when imported, for src/harness.test.ts.
-import { configure } from '@tenphi/tasty/core';
+import { configure } from '@tastyle/core';
 
 configure({
   units: { x: 'var(--gap)' },

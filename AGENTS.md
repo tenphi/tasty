@@ -1,14 +1,14 @@
-# AGENTS.md — @tenphi/tasty
+# AGENTS.md — Tasty
 
 ## Project Overview
 
-`@tenphi/tasty` is a CSS-in-JS styling system and DSL for React. It provides declarative, state-aware styling with design token integration, sub-element styling, and zero-runtime extraction via Babel.
+Tasty is a CSS-in-JS styling system and DSL, with an API for React. It provides declarative, state-aware styling with design token integration, sub-element styling, and zero-runtime extraction via Babel.
 
 Repository: <https://github.com/tenphi/tasty>
 
-The repository is a pnpm workspace with three published packages and the website:
+The repository is a pnpm workspace. The root is private: it holds the tools, and the published packages are in `packages/`:
 
-- `@tenphi/tasty` is the root folder, and this file is about it.
+- `@tastyle/core`, `@tastyle/react`, `@tastyle/compiler` and `@tastyle/astro` are Tasty itself, and this file is about them. An app installs `@tastyle/react`, which re-exports what it needs from core.
 - `tastyle` is [`packages/tastyle`](packages/tastyle): the command line, the documentation and the agent harness. Read its [`AGENTS.md`](packages/tastyle/AGENTS.md) before you change it. It has Tasty's version, and the commands at the root cover it.
 - `@tenphi/eslint-plugin-tasty` is [`packages/eslint-plugin`](packages/eslint-plugin), with its own version. Read its [`AGENTS.md`](packages/eslint-plugin/AGENTS.md) before you change it. `pnpm plugin <script>` runs one of its scripts; the commands at the root do not cover it.
 
@@ -16,34 +16,35 @@ The repository is a pnpm workspace with three published packages and the website
 
 ## Quick Reference
 
-| Command                  | Purpose                                                                                                                          |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm build`             | Build via tsdown (ESM chunks + .d.ts)                                                                                            |
-| `pnpm test`              | Run tests (vitest — both projects)                                                                                               |
-| `pnpm test:node`         | Run only the `node` project (pure logic, no DOM)                                                                                 |
-| `pnpm test:browser`      | Run only the `browser` project (headless Chromium)                                                                               |
-| `pnpm test:setup`        | Download the Chromium binary the browser project needs                                                                           |
-| `pnpm typecheck`         | Type-check the source and the type tests in `packages/react/type-tests/` with TypeScript 7 (needs `pnpm build` first)            |
-| `pnpm lint`              | Lint source files                                                                                                                |
-| `pnpm lint:fix`          | Lint and auto-fix                                                                                                                |
-| `pnpm format`            | Format with Prettier                                                                                                             |
-| `pnpm format:check`      | Check formatting                                                                                                                 |
-| `pnpm bench`             | Run Node pipeline/parser benchmarks (results in packages/tastyle/docs/runtime-benchmarks.md)                                     |
-| `pnpm bench:overhead`    | Run the empty `tasty({})` wrapper overhead benchmark (production React, headless Chromium)                                       |
-| `pnpm bench:injection`   | Run the cold generation + injection benchmark against equivalent CSS already present (production, headless Chromium)             |
-| `pnpm bench:browser`     | Run component-render benchmarks (headless Chromium)                                                                              |
-| `pnpm bench:interaction` | Run the steady-state interaction benchmark — mod flips and subtree churn (production React, headless Chromium)                   |
-| `pnpm bench:tree`        | Run the 1,000-element tree update benchmark (production React, headless Chromium)                                                |
-| `pnpm bench:cold-start`  | Run the page-load cold-start benchmark — transfer, compile, execute, first paint under CDP throttling (needs `pnpm build` first) |
-| `pnpm bench:compare`     | Compare the benchmarks of the branch's base and the working tree (packages/tastyle/docs/runtime-benchmarks.md)                   |
-| `pnpm size`              | Check bundle sizes (size-limit)                                                                                                  |
-| `pnpm check:test-only`   | Verify test-only code stays out of the build (run after `pnpm build`)                                                            |
-| `pnpm check:v3-parity`   | Compare the output with the published 3.27.1 until v4 is released (`scripts/v3-parity/`, needs `pnpm build` first)               |
-| `pnpm hygiene`           | Run lint + format check + typecheck together                                                                                     |
-| `pnpm hygiene:fix`       | Auto-fix lint + format, then typecheck                                                                                           |
-| `pnpm check:harness`     | Validate the agent harness in `packages/tastyle/harness/` (`harnesspm check`)                                                    |
-| `pnpm plugin <script>`   | Run a script of the ESLint plugin, such as `pnpm plugin test` (needs `pnpm build` first)                                         |
-| `pnpm website <script>`  | Run a script of the website, such as `pnpm website dev`                                                                          |
+| Command                  | Purpose                                                                                                                                      |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm build`             | Build every package via tsdown (ESM chunks + .d.ts)                                                                                          |
+| `pnpm test`              | Run tests (vitest — both projects)                                                                                                           |
+| `pnpm test:node`         | Run only the `node` project (pure logic, no DOM)                                                                                             |
+| `pnpm test:browser`      | Run only the `browser` project (headless Chromium)                                                                                           |
+| `pnpm test:setup`        | Download the Chromium binary the browser project needs                                                                                       |
+| `pnpm typecheck`         | Type-check the source and the type tests in `packages/react/type-tests/` with TypeScript 7                                                   |
+| `pnpm lint`              | Lint source files                                                                                                                            |
+| `pnpm lint:fix`          | Lint and auto-fix                                                                                                                            |
+| `pnpm format`            | Format with Prettier                                                                                                                         |
+| `pnpm format:check`      | Check formatting                                                                                                                             |
+| `pnpm bench`             | Run Node pipeline/parser benchmarks (results in packages/tastyle/docs/runtime-benchmarks.md)                                                 |
+| `pnpm bench:overhead`    | Run the empty `tasty({})` wrapper overhead benchmark (production React, headless Chromium)                                                   |
+| `pnpm bench:injection`   | Run the cold generation + injection benchmark against equivalent CSS already present (production, headless Chromium)                         |
+| `pnpm bench:browser`     | Run component-render benchmarks (headless Chromium)                                                                                          |
+| `pnpm bench:interaction` | Run the steady-state interaction benchmark — mod flips and subtree churn (production React, headless Chromium)                               |
+| `pnpm bench:tree`        | Run the 1,000-element tree update benchmark (production React, headless Chromium)                                                            |
+| `pnpm bench:cold-start`  | Run the page-load cold-start benchmark — transfer, compile, execute, first paint under CDP throttling (needs `pnpm build` first)             |
+| `pnpm bench:compare`     | Compare the benchmarks of the branch's base and the working tree (packages/tastyle/docs/runtime-benchmarks.md)                               |
+| `pnpm size`              | Check bundle sizes (size-limit)                                                                                                              |
+| `pnpm check:test-only`   | Verify test-only code stays out of the build (run after `pnpm build`)                                                                        |
+| `pnpm check:apps-compat` | Install the packed packages with pnpm, without hoisting, and run the tools, Next.js, Astro and TypeScript on them (needs `pnpm build` first) |
+| `pnpm check:v3-parity`   | Compare the output with the published 3.27.1 until v4 is released (`scripts/v3-parity/`, needs `pnpm build` first)                           |
+| `pnpm hygiene`           | Run lint + format check + typecheck together                                                                                                 |
+| `pnpm hygiene:fix`       | Auto-fix lint + format, then typecheck                                                                                                       |
+| `pnpm check:harness`     | Validate the agent harness in `packages/tastyle/harness/` and `packages/react/harness/` (`harnesspm check`)                                  |
+| `pnpm plugin <script>`   | Run a script of the ESLint plugin, such as `pnpm plugin test` (needs `pnpm build` first)                                                     |
+| `pnpm website <script>`  | Run a script of the website, such as `pnpm website dev`                                                                                      |
 
 ## Before pushing changes
 
@@ -54,7 +55,7 @@ Follow the ordered steps in [`.cursor/commands/submit-changes.md`](.cursor/comma
 3. **Format** — Run `pnpm format` so committed code matches Prettier output.
 4. **Performance** — If the change touches the style pipeline (`packages/core/src/pipeline/`) or `tasty()` (`packages/react/src/tasty.tsx`, `packages/core/src/compute-styles.ts`), run `pnpm bench:compare`: it runs the benchmarks on the branch's base and on your working tree. Narrow it to what the change touches: `--suites node,injection` for the pipeline, `--suites overhead,interaction,tree` for `tasty()`. A case it marks slower blocks the push only when it runs the code you changed: elsewhere it is noise, since identical code moves 5–10% on a shared or virtual machine ([Comparing a Change](packages/tastyle/docs/runtime-benchmarks.md#comparing-a-change)). Read a Tasty case against the raw case from the same run. Fix a slowdown that holds, or explain it in the PR, which shows the table.
 5. **Public API** — If `tests/__snapshots__/public-api.md` changed, the diff **is** a public API change (an added, removed, or renamed export on a `package.json` subpath). Review it line by line and make sure a changeset covers it. Never update that snapshot without one.
-6. **Changeset** — If the change affects published package behavior (features, fixes, refactors, perf), create a changeset file in `.changeset/` as described in `submit-changes.md` and include it in the commit. Use `patch` for fixes/small changes, `minor` for new features/non-breaking API changes, `major` for breaking changes. Name the package the change is in: `@tenphi/tasty`, `tastyle` or `@tenphi/eslint-plugin-tasty`, one changeset for each that changes. `tastyle` is always released with `@tenphi/tasty`, under the same version. The plugin is built with the files its [`src/tasty-source.ts`](packages/eslint-plugin/src/tasty-source.ts) exports from: changing how one of them reads a style or a config changes both packages. `packages/tastyle/docs` and the README next to it are published, so a change to them needs a `tastyle` changeset. Skip the changeset only when the change is purely internal (contributor docs, CI, repo-only churn, tests with no behavior change).
+6. **Changeset** — If the change affects published package behavior (features, fixes, refactors, perf), create a changeset file in `.changeset/` as described in `submit-changes.md` and include it in the commit. Use `patch` for fixes/small changes, `minor` for new features/non-breaking API changes, `major` for breaking changes. Name the package the change is in, such as `@tastyle/core`, `tastyle` or `@tenphi/eslint-plugin-tasty`, one changeset for each that changes. The `@tastyle` packages and `tastyle` are always released together, under the same version. The plugin is built with the files its [`src/tasty-source.ts`](packages/eslint-plugin/src/tasty-source.ts) exports from: changing how one of them reads a style or a config changes both packages. `packages/tastyle/docs` and the README next to it are published, so a change to them needs a `tastyle` changeset. Skip the changeset only when the change is purely internal (contributor docs, CI, repo-only churn, tests with no behavior change).
 7. **Commit** — Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `ci`; optional scope). Keep the subject line short. Include the changeset file in the same commit.
 8. **Push** — Do not push to `main`. Confirm the current branch, then push with `git push -u origin HEAD`.
 
@@ -80,26 +81,30 @@ Any necessary consumer support change must be called out and reviewed explicitly
 - **Lint**: ESLint 10 + typescript-eslint + prettier + `@tenphi/eslint-plugin-tasty` (from its source in the workspace, on the repo's own style objects; see `eslint.config.js` for the rules disabled because this repo tests the parser)
 - **Format**: Prettier — single quotes, semicolons, trailing commas, 80 cols
 - **Versioning**: Changesets
-- **Runtime**: Node >= 20, pnpm 11
+- **Runtime**: Node >= 22, pnpm 11
 
 ## Entry Points
 
-| Import path                                                                                                                                                                                | Description                                                                                                                                                           | Platform       |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `@tenphi/tasty`                                                                                                                                                                            | React style engine (`tasty`, style functions, `configure`)                                                                                                            | Browser / Node |
-| `@tenphi/tasty/core`                                                                                                                                                                       | Runtime engine (config, parser, pipeline, injector, style handlers). In v3 this entry loads the React peer through the RSC cache.                                     | Browser / Node |
-| `@tenphi/tasty/static`                                                                                                                                                                     | Build-time static style generation (tastyStatic)                                                                                                                      | Build time     |
-| `@tenphi/tasty/static/inject`                                                                                                                                                              | Runtime helper the Babel plugin rewrites `tastyStatic` imports to in inject mode                                                                                      | Browser        |
-| `@tenphi/tasty/babel-plugin`                                                                                                                                                               | Babel plugin for zero-runtime CSS extraction                                                                                                                          | Node           |
-| `@tenphi/tasty/zero`                                                                                                                                                                       | Programmatic zero-runtime extraction API                                                                                                                              | Node           |
-| `@tenphi/tasty/zero/next`                                                                                                                                                                  | Next.js integration wrapper for zero-runtime                                                                                                                          | Node           |
-| `@tenphi/tasty/ssr`                                                                                                                                                                        | Server-side rendering collector + hydration                                                                                                                           | Node           |
-| `@tenphi/tasty/ssr/next`                                                                                                                                                                   | Next.js App Router SSR integration                                                                                                                                    | Node           |
-| `@tenphi/tasty/ssr/next-config`                                                                                                                                                            | Next.js config wrapper for a shared global stylesheet (`withTastyNext`)                                                                                               | Node           |
-| `@tenphi/tasty/ssr/astro`                                                                                                                                                                  | Astro integration + middleware                                                                                                                                        | Node           |
-| `@tenphi/tasty/ssr/client`                                                                                                                                                                 | Browser-safe `hydrateTastyClasses()` for any framework, no side effects                                                                                               | Browser        |
-| `@tenphi/tasty/ssr/astro-client`                                                                                                                                                           | Astro client-side cache hydration                                                                                                                                     | Browser        |
-| `@tenphi/tasty/ssr/astro-middleware`<br>`@tenphi/tasty/ssr/astro-middleware-static`<br>`@tenphi/tasty/ssr/astro-middleware-extract`<br>`@tenphi/tasty/ssr/astro-middleware-extract-static` | Middleware entrypoints `tastyIntegration()` hands to Astro's `addMiddleware()`. Exported only so Astro can resolve them by specifier — never reference them directly. | Node           |
+| Import path                                                                                                                                            | Description                                                                                                                                                           | Platform       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `@tastyle/react`                                                                                                                                       | React API (`tasty`, style functions, `useStyles`) and everything an app needs from core (`configure`, …)                                                              | Browser / Node |
+| `@tastyle/react/ssr`                                                                                                                                   | The same as `@tastyle/core/ssr`, for apps that list only `@tastyle/react`                                                                                             | Node           |
+| `@tastyle/react/ssr/client`                                                                                                                            | The same as `@tastyle/core/ssr/client`                                                                                                                                | Browser        |
+| `@tastyle/react/ssr/next`                                                                                                                              | Next.js App Router SSR integration (`TastyRegistry`)                                                                                                                  | Node           |
+| `@tastyle/core`                                                                                                                                        | The engine (config, parser, pipeline, injector, style handlers). It still loads the React peer through the RSC cache.                                                 | Browser / Node |
+| `@tastyle/core/ssr`                                                                                                                                    | Server-side rendering collector + hydration                                                                                                                           | Node           |
+| `@tastyle/core/ssr/client`                                                                                                                             | Browser-safe `hydrateTastyClasses()` for any framework, no side effects                                                                                               | Browser        |
+| `@tastyle/core/internal/*`                                                                                                                             | For the other `@tastyle` packages only, with no promise of stability. See [Package Boundaries](#package-boundaries).                                                  | Browser / Node |
+| `@tastyle/core/tasty.config`<br>`@tastyle/react/tasty.config`                                                                                          | The names Tasty itself defines, for `extends` in an app's `tasty.config`                                                                                              | Build time     |
+| `@tastyle/compiler/static`                                                                                                                             | Build-time static style generation (`tastyStatic`)                                                                                                                    | Build time     |
+| `@tastyle/compiler/static/inject`                                                                                                                      | Runtime helper the Babel plugin rewrites `tastyStatic` imports to in inject mode                                                                                      | Browser        |
+| `@tastyle/compiler/babel-plugin`                                                                                                                       | Babel plugin for zero-runtime CSS extraction                                                                                                                          | Node           |
+| `@tastyle/compiler/zero`                                                                                                                               | Programmatic zero-runtime extraction API                                                                                                                              | Node           |
+| `@tastyle/compiler/zero/next`                                                                                                                          | Next.js integration wrapper for zero-runtime                                                                                                                          | Node           |
+| `@tastyle/compiler/ssr/next-config`                                                                                                                    | Next.js config wrapper for a shared global stylesheet (`withTastyNext`)                                                                                               | Node           |
+| `@tastyle/astro`                                                                                                                                       | Astro integration + middleware                                                                                                                                        | Node           |
+| `@tastyle/astro/client`                                                                                                                                | Astro client-side cache hydration                                                                                                                                     | Browser        |
+| `@tastyle/astro/middleware`<br>`@tastyle/astro/middleware-static`<br>`@tastyle/astro/middleware-extract`<br>`@tastyle/astro/middleware-extract-static` | Middleware entrypoints `tastyIntegration()` hands to Astro's `addMiddleware()`. Exported only so Astro can resolve them by specifier — never reference them directly. | Node           |
 
 ## Project Structure
 
@@ -139,7 +144,7 @@ packages/react/          tasty() for React
   src/tasty.tsx          tasty() factory — creates styled React components
   src/batch-provider.tsx TastyBatchProvider (flushes batched writes in useInsertionEffect)
   src/hooks/             Style functions (`useStyles` is the only real hook; the rest are plain functions)
-  src/ssr/               The Next.js registry
+  src/ssr/               The Next.js registry, and core's server entries re-exported
   src/test/              Browser test setup
   type-tests/            Code that must compile, or must fail to compile
 
@@ -157,6 +162,7 @@ packages/tastyle/        tastyle: command line, documentation, agent harness
 packages/eslint-plugin/  @tenphi/eslint-plugin-tasty
 apps/website/            tasty.style, on published versions
 tests/                   The snapshot of every public export
+scripts/                 Checks, benchmarks and CI helpers. release-group.mjs lists the packages for them
 ```
 
 A test sits next to the code it covers. One that needs code of two packages sits in the package that may depend on both: a test that renders React and compiles `tastyStatic` is in `packages/compiler`.
@@ -165,10 +171,17 @@ A test sits next to the code it covers. One that needs code of two packages sits
 
 `@tastyle/react`, `@tastyle/compiler` and `@tastyle/astro` depend on `@tastyle/core` and not on each other. A file imports from another package by that package's name.
 
-- `paths` in `tsconfig.json` is the only map from a name to a source file. The type checker and the build read it, and `vitest.aliases.ts` makes the Vite aliases from it. Astro reads it too when it builds the test fixture: for each file, from the nearest `tsconfig.json`, and only if its `include` covers that file.
+- `paths` in `tsconfig.json` is the only map from a name to a source file. The type checker reads it, and `vitest.aliases.ts` makes the Vite aliases from it. The build reads `tsconfig.base.json`, which has no `paths`, so that no package gets the code of another. Astro reads it too when it builds the test fixture: for each file, from the nearest `tsconfig.json`, and only if its `include` covers that file.
 - Public names come from `@tastyle/core`, `@tastyle/core/ssr` or `@tastyle/core/ssr/client`. The rest come from `@tastyle/core/internal/*`, one entry for each kind of consumer: the comment at the top of each file says for whom it is and what must stay out of its graph. Where a public entry loads too much for a file (the engine for the compiler, a `node:` module or the hydration code for a server integration), take only types from it, and every value, a public one too, from an internal entry.
 - Tests and benchmarks of the other packages reach the modules of core through `@tastyle/core/src/*`. ESLint reports a static import of it in any other file.
-- The build resolves every name to its file, so `dist/` never contains `@tastyle/`.
+- The build keeps these names as imports, so an app has each module once. `pnpm check:build` follows them from package to package: it reports an import that the other package doesn't export, code of one package inside another, and a `node:` import or React in a graph that must not have it.
+
+**A new package** is a folder with a `package.json`, `tsdown.config.ts`, README and LICENSE, and its name in `fixed` in `.changeset/config.json`. The build, the checks and the release find it there. A few places name packages by hand:
+
+- `DEPENDENTS` in `packages/tastyle/bin/config-files.mjs`, for a package that depends on core. The command line and the ESLint plugin find core through it when pnpm links only that package to the app. A test fails until it is there.
+- `nodeEntries` and `expectedChunks` in `scripts/check-built-entries.mjs`, for entries that run only on a server and for shared chunks. `check:build` fails until they are there.
+- `paths` in `tsconfig.json`, for a subpath that other packages import.
+- `.size-limit.js`, and the ESLint plugin's lists of packages to import styles from, in `src/constants.ts` and `harness/dev.harnesspm/scripts/lint.mjs`. No check reports a missing one.
 
 ## Core API
 
@@ -217,7 +230,7 @@ Vitest runs two projects, configured in [`vitest.config.ts`](vitest.config.ts):
 
 ## CI/CD
 
-- **CI**: build, lint, format check, typecheck, harness check (`check:harness`), dead-code check (`knip`), built-entry check (`check:build`), React and Babel compatibility checks (`check:react-compat`, `check:babel-compat`), test-only code check, tests, size limit on push to `main` and PRs. The checks run in parallel jobs, and a new push to a PR cancels its previous run. A job that needs `dist/` builds it. Chromium is installed via Playwright and cached per Playwright version.
+- **CI**: build, lint, format check, typecheck, harness check (`check:harness`), dead-code check (`knip`), built-entry check (`check:build`), checks of the packed packages with React, with Babel and in small apps (`check:react-compat`, `check:babel-compat`, `check:apps-compat`), test-only code check, tests, size limit on push to `main` and PRs. The checks run in parallel jobs, and a new push to a PR cancels its previous run. A job that needs `dist/` builds it. Chromium is installed via Playwright and cached per Playwright version.
 - **Release**: Changesets — on push to `main`, either creates a version PR or publishes to npm
 - **Website**: `website.yml` checks it on PRs that touch `apps/website`, the lockfile or the workspace file, and deploys it to GitHub Pages from `main`. `website-bump.yml` moves it to each stable Tasty release (started by `release.yml`) and to new Glaze releases, commits that to `main` and deploys
 - **ESLint plugin**: its own jobs in `ci.yml` build it and run its checks against the Tasty of the same commit, on TypeScript 5.9, 5.6 and 6.0
@@ -227,7 +240,7 @@ Vitest runs two projects, configured in [`vitest.config.ts`](vitest.config.ts):
 
 ## Key Design Decisions
 
-- **One runtime dependency**: `csstype` (types only). `jiti` is an optional peer dependency used by the build-time entries (`babel-plugin`, `zero/next`, `ssr/next-config`) to load config files, and only when `configFile` is set; `react`, `next`, and the Babel packages are optional peers too
+- **One runtime dependency from outside**: `csstype` (types only). `jiti` is an optional peer dependency used by the build-time entries (`babel-plugin`, `zero/next`, `ssr/next-config`) to load config files, and only when `configFile` is set; `react`, `next`, and the Babel packages are optional peers too
 - **Content-addressed class names** (`t` + base36 hash, e.g. `t5zq1f7`; prefix set by `namePrefix`) — identical on server and client for the same config, so equivalent styles share one class
 - **DOM-driven style lifetime** — the render path (`tasty()`, `useStyles`, `computeStyles`) injects unpinned; a class becomes collectible once no element carries it (after a `gc.grace` window, default 10 s). Automatic sweeps run only when `configure({ gc })` is set; otherwise call `gc()` / `cleanup()`. Direct `inject()` callers pin until `dispose()`. Styles from the standalone functions (`useGlobalStyles`, `useRawCSS`, `useKeyframes`, …) are _not_ cleaned up on unmount; they are replaced per slot (`id`/selector/`name`, per `root`)
 - **Streaming-compatible SSR** — works with `renderToPipeableStream` and framework streaming

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@tenphi/tasty"><img src="https://img.shields.io/npm/v/@tenphi/tasty.svg" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/@tastyle/react"><img src="https://img.shields.io/npm/v/@tastyle/react.svg" alt="npm version" /></a>
   <a href="https://github.com/tenphi/tasty/actions/workflows/ci.yml"><img src="https://github.com/tenphi/tasty/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
   <a href="https://github.com/tenphi/tasty/blob/main/LICENSE"><img src="https://img.shields.io/github/license/tenphi/tasty" alt="license" /></a>
 </p>
@@ -35,27 +35,27 @@ Each property can have a **state map**. The last matching state wins. Edit one e
 
 | When | Example | How it ships |
 | --- | --- | --- |
-| At build time | A receipt that works with JavaScript off | [Generate a stylesheet in Node](docs/tasty-static-setup.md#programmatic-api) with `@tenphi/tasty/zero` for any framework or plain HTML. You can also [extract static calls](docs/tasty-static.md) with a bundler. |
+| At build time | A receipt that works with JavaScript off | [Generate a stylesheet in Node](docs/tasty-static-setup.md#programmatic-api) with `@tastyle/compiler/zero` for any framework or plain HTML. You can also [extract static calls](docs/tasty-static.md) with a bundler. |
 | On the server | A customer’s theme chosen for this request | [Stream styles with HTML](docs/ssr.md) in Next.js, Astro or custom React SSR. |
 | In the browser | A dashboard people assemble as they work | [Compose React components at runtime](docs/react-api.md). Tasty generates CSS as needed and reuses a class for identical styles. |
 
-Use Node 20+. For a build-only package, run `npm install -D @tenphi/tasty`. The [standalone build](https://tasty.style/docs/node) works without React or Babel.
+Use Node 22+. For a build-only package, run `npm install -D @tastyle/compiler`. The [standalone build](https://tasty.style/docs/node) works without React or Babel.
 
 [Compare approaches](docs/comparison.md) · [Adopt one component](docs/adoption.md) · [Migrate from v2](docs/migration-v3.md)
 
 ## Quick start
 
-In a React 18 or 19 app, install Tasty, its command line and its ESLint plugin.
+In a React 19 app, install Tasty, its command line and its ESLint plugin.
 
 ```sh
-npm install @tenphi/tasty
+npm install @tastyle/react
 npm install -D tastyle @tenphi/eslint-plugin-tasty
 ```
 
 Put the base button and its checkout override in `Flavor.tsx`.
 
 ```tsx
-import { configure, tasty } from '@tenphi/tasty';
+import { configure, tasty } from '@tastyle/react';
 
 configure({ tokens: { '#blue': 'royalblue', '#danger': 'firebrick' } });
 

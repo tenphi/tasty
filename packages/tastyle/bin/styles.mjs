@@ -35,7 +35,7 @@ ${SETUP_HELP}
 --json         print the result as JSON
 
 Run it from the package whose styles you check. Package paths in --setup resolve
-from there, and the CSS comes from the copy of @tenphi/tasty that the setup
+from there, and the CSS comes from the copy of @tastyle/core that the setup
 modules configure, which in a monorepo can differ from package to package.
 
 When the loaded config defines tokens, the tool warns about unknown #color

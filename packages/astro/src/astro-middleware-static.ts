@@ -2,7 +2,7 @@
  * Astro middleware entrypoint for `tastyIntegration({ islands: false })`.
  *
  * Registered via `addMiddleware()` as
- * `@tenphi/tasty/ssr/astro-middleware-static`. Exposed as a package subpath
+ * `@tastyle/astro/middleware-static`. Exposed as a package subpath
  * only so Astro can resolve it — use `tastyMiddleware({ transferCache: false })`
  * directly if you need manual middleware composition.
  *

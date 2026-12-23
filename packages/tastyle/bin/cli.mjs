@@ -108,8 +108,8 @@ export function show(path) {
  * meanwhile, so it cannot break --json output.
  */
 export async function loadProject(setup) {
-  if (!OWN_TASTY) fail('cannot find @tenphi/tasty. Install it.');
-  if (!existsSync(join(OWN_TASTY, 'dist/core/index.js'))) {
+  if (!OWN_TASTY) fail('cannot find @tastyle/core. Install it.');
+  if (!existsSync(join(OWN_TASTY, 'dist/index.js'))) {
     fail(
       `cannot find the Tasty build in ${OWN_TASTY}. In the Tasty repository, run \`pnpm build\` first.`,
     );
@@ -171,7 +171,7 @@ export async function loadProject(setup) {
     warnings.push(
       candidates.length > 0
         ? `No --setup: these are Tasty's defaults, not the app's config. These files configure Tasty: ${candidates.join(', ')}. Run again with --setup <file>, or name it in the setup field of tasty.config.ts.`
-        : "No --setup: these are Tasty's defaults. No file in this project calls configure() from @tenphi/tasty. If the app configures Tasty elsewhere, such as in a UI library, pass that module with --setup.",
+        : "No --setup: these are Tasty's defaults. No file in this project calls configure() from a @tastyle package. If the app configures Tasty elsewhere, such as in a UI library, pass that module with --setup.",
     );
   }
   warnings.push(...loaded.warnings, ...takeWarnings());

@@ -3,7 +3,7 @@
  * plugin from Tasty's source, so lint reads them exactly as Tasty does.
  *
  * Import them only from here. They must come from the source and not from the
- * installed `@tenphi/tasty`, which can be missing or older than the plugin, and
+ * installed `@tastyle/core`, which can be missing or older than the plugin, and
  * they must not touch the DOM or React.
  */
 
@@ -39,7 +39,10 @@ export {
   stateType,
   tokenizeStateKey,
 } from '../../core/src/parser/state-key.js';
-export type { StateReader, StateToken } from '../../core/src/parser/state-key.js';
+export type {
+  StateReader,
+  StateToken,
+} from '../../core/src/parser/state-key.js';
 export { countOpenParens, scan } from '../../core/src/parser/tokenizer.js';
 export {
   getNamedColorHex,

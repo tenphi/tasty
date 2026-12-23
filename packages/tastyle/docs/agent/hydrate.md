@@ -13,8 +13,8 @@ Compare the server and first client render with identical inputs. Check installe
 ## Classes match but rules are duplicated
 
 - Ensure the server CSS is marked `data-tasty-ssr` and remains loaded. A separate client stylesheet for new rules is expected. Compare the same selector and declaration.
-- For a custom renderer import `hydrateTastyClasses` from `@tenphi/tasty/ssr/client`. Call `hydrateTastyClasses(classes)` before `hydrateRoot`. Without arguments it reads `window.__TASTY__`. Check each streamed batch was sent once.
-- For Astro with manual middleware check `@tenphi/tasty/ssr/astro-client` runs before island hydration. Framework-managed registration should run only once.
+- For a custom renderer import `hydrateTastyClasses` from `@tastyle/react/ssr/client`. Call `hydrateTastyClasses(classes)` before `hydrateRoot`. Without arguments it reads `window.__TASTY__`. Check each streamed batch was sent once.
+- For Astro with manual middleware check `@tastyle/astro/client` runs before island hydration. Framework-managed registration should run only once.
 
 ## Collector warnings
 

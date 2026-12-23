@@ -4,18 +4,18 @@ Determine who renders the tree. Load matching setup on server and client before 
 
 ## Framework integration
 
-- **Next.js App Router** — Wrap the app in `TastyRegistry` from `@tenphi/tasty/ssr/next` through a client wrapper in the root layout. [Registry and server components](next.md)
-- **Astro** — With `@astrojs/react` add `tastyIntegration()` from `@tenphi/tasty/ssr/astro` to the integrations. It handles island hydration by default. [Modes](astro.md)
+- **Next.js App Router** — Wrap the app in `TastyRegistry` from `@tastyle/react/ssr/next` through a client wrapper in the root layout. [Registry and server components](next.md)
+- **Astro** — With `@astrojs/react` install `@tastyle/astro` and add its `tastyIntegration()` to the integrations. It handles island hydration by default. [Modes](astro.md)
 - Both integrations handle class registration. Use the manual path below only for a custom renderer.
 
 ## Custom React renderer
 
-On Node 20+ with `AsyncLocalStorage`, render inside the collector scope. Both `tasty()` and [`useStyles()`](runtime.md#react) find the active request collector.
+On Node 22+ with `AsyncLocalStorage`, render inside the collector scope. Both `tasty()` and [`useStyles()`](runtime.md#react) find the active request collector.
 
 ```tsx
 import { renderToString } from 'react-dom/server';
 import type { ReactElement } from 'react';
-import { createServerStyleCollector, runWithCollector } from '@tenphi/tasty/ssr';
+import { createServerStyleCollector, runWithCollector } from '@tastyle/react/ssr';
 
 export function renderPage(app: ReactElement) {
   const collector = createServerStyleCollector();
@@ -33,7 +33,7 @@ Use the framework’s serializer to send `classes` as page data. Put `css` in a 
 ```tsx
 import type { ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
-import { hydrateTastyClasses } from '@tenphi/tasty/ssr/client';
+import { hydrateTastyClasses } from '@tastyle/react/ssr/client';
 
 export function start(root: HTMLElement, app: ReactElement, classes: string[]) {
   hydrateTastyClasses(classes);

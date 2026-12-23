@@ -1,7 +1,7 @@
 /**
  * What `tastyle styles` computes. Every function that reads Tasty takes the
  * Tasty module as its first argument: the tool passes the build of
- * @tenphi/tasty, and `src/harness.test.ts` passes the source, so the tests need
+ * @tastyle/core, and `src/harness.test.ts` passes the source, so the tests need
  * no build.
  */
 

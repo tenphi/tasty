@@ -13,7 +13,7 @@ tester.run('valid-state-definition', rule, {
     // Valid media query definition
     {
       code: `
-        import { configure } from '@tenphi/tasty';
+        import { configure } from '@tastyle/react';
         configure({
           states: {
             '@mobile': '@media(w < 768px)',
@@ -25,7 +25,7 @@ tester.run('valid-state-definition', rule, {
     // Valid root state definition
     {
       code: `
-        import { configure } from '@tenphi/tasty';
+        import { configure } from '@tastyle/react';
         configure({
           states: {
             '@dark': '@root(theme=dark)',
@@ -60,7 +60,7 @@ tester.run('valid-state-definition', rule, {
     // State alias without @ prefix
     {
       code: `
-        import { configure } from '@tenphi/tasty';
+        import { configure } from '@tastyle/react';
         configure({
           states: {
             'mobile': '@media(w < 768px)',
@@ -72,7 +72,7 @@ tester.run('valid-state-definition', rule, {
     // Empty media query
     {
       code: `
-        import { configure } from '@tenphi/tasty';
+        import { configure } from '@tastyle/react';
         configure({
           states: {
             '@empty': '@media()',

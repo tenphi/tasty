@@ -1,6 +1,6 @@
 {
   "name": "@tenphi/eslint-plugin-tasty",
-  "version": "1.28.0",
+  "version": "3.27.1",
   "description": "ESLint plugin for validating tasty() and tastyStatic() style objects",
   "type": "module",
   "exports": {
@@ -22,7 +22,7 @@
   },
   "sideEffects": false,
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "build": "tsdown",
@@ -60,7 +60,7 @@
   },
   "homepage": "https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme",
   "peerDependencies": {
-    "@tenphi/tasty": ">=3.8.0",
+    "@tastyle/core": "^4.0.0",
     "eslint": ">=8.0.0",
     "typescript": ">=5.6.3"
   },
@@ -76,7 +76,8 @@
   "devDependencies": {
     "@eslint/js": "catalog:",
     "@harnesspm/cli": "catalog:",
-    "@tenphi/tasty": "workspace:*",
+    "@tastyle/core": "workspace:*",
+    "@tastyle/react": "workspace:*",
     "@types/node": "catalog:",
     "@types/semver": "^7.8.0",
     "@typescript-eslint/parser": "^8.56.1",
@@ -97,10 +98,10 @@
     "vitest": "catalog:"
   },
   "peerDependenciesMeta": {
-    "typescript": {
+    "@tastyle/core": {
       "optional": true
     },
-    "@tenphi/tasty": {
+    "typescript": {
       "optional": true
     }
   }

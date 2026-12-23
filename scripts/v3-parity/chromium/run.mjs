@@ -25,6 +25,8 @@ async function bundle(side) {
     },
     bundle: true,
     write: false,
+    // The root tsconfig maps the package names to their source.
+    tsconfigRaw: {},
     define: { 'process.env.NODE_ENV': '"development"' },
     plugins: side.isFaulty ? [createFaultPlugin(side)] : [],
   });

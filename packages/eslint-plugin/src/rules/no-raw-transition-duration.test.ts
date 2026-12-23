@@ -10,7 +10,7 @@ const tester = new RuleTester({
 });
 
 const wrap = (styles: string) => `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { ${styles} } });
       `;
 
@@ -18,7 +18,7 @@ const wrap = (styles: string) => `
 // file itself need not exist — only the config the loader walks up to does.
 const TOKENS_FIXTURE = 'test/fixtures/duration-tokens/component.tsx';
 
-// `$transition` shows up in every case, fixture or not: `@tenphi/tasty` ships a
+// `$transition` shows up in every case, fixture or not: `@tastyle/core` ships a
 // `tasty.config.ts` listing it and the loader reads that as the base of the
 // config chain. So the rule always has at least one token to name — the advice
 // is never "use a token" with no token to point at.
@@ -73,20 +73,20 @@ tester.run('no-raw-transition-duration', rule, {
     wrap(`animation: 'spin 0.2s linear'`),
 
     // A dynamic value is not a static string, so there is nothing to read.
-    'import { tasty } from "@tenphi/tasty";\nconst d = "0.2s";\ntasty({ styles: { transition: `fill ${d}` } });',
+    'import { tasty } from "@tastyle/react";\nconst d = "0.2s";\ntasty({ styles: { transition: `fill ${d}` } });',
 
     // React inline styles, not tasty. The variable name said `styles`; the type
     // says otherwise, and the type wins — there is no `--transition` to inherit
     // here, so the advice would be wrong.
     `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const styles: { wrapper: CSSProperties } = {
           wrapper: { transition: 'background-color 0.2s' },
         };
       `,
     // A transition prop on another component does not prove Tasty semantics.
     `const Button = (props) => null; <Button transition="fill 0.2s" />;`,
-    `import { tasty } from '@tenphi/tasty'; const Button = tasty({ styles: {} });
+    `import { tasty } from '@tastyle/react'; const Button = tasty({ styles: {} });
       function Other(Button) { return <Button transition="fill 0.2s" />; }`,
   ],
   invalid: [
@@ -208,7 +208,7 @@ tester.run('no-raw-transition-duration', rule, {
       ],
     },
     {
-      code: `import { tasty as styled } from '@tenphi/tasty';
+      code: `import { tasty as styled } from '@tastyle/react';
         const Button = styled({ styles: {} });
         <Button transition="fill 0.2s" />;`,
       errors: [
@@ -217,13 +217,13 @@ tester.run('no-raw-transition-duration', rule, {
           suggestions: [
             {
               messageId: 'useDurationToken',
-              output: `import { tasty as styled } from '@tenphi/tasty';
+              output: `import { tasty as styled } from '@tastyle/react';
         const Button = styled({ styles: {} });
         <Button transition="fill $transition" />;`,
             },
             {
               messageId: 'useDefaultDuration',
-              output: `import { tasty as styled } from '@tenphi/tasty';
+              output: `import { tasty as styled } from '@tastyle/react';
         const Button = styled({ styles: {} });
         <Button transition="fill" />;`,
             },
@@ -232,7 +232,7 @@ tester.run('no-raw-transition-duration', rule, {
       ],
     },
     {
-      code: `import { tasty } from '@tenphi/tasty';
+      code: `import { tasty } from '@tastyle/react';
         const Button = tasty({ styles: {} });
         <Button transition={'fill 200ms'} />;`,
       errors: [
@@ -241,13 +241,13 @@ tester.run('no-raw-transition-duration', rule, {
           suggestions: [
             {
               messageId: 'useDurationToken',
-              output: `import { tasty } from '@tenphi/tasty';
+              output: `import { tasty } from '@tastyle/react';
         const Button = tasty({ styles: {} });
         <Button transition={'fill $transition'} />;`,
             },
             {
               messageId: 'useDefaultDuration',
-              output: `import { tasty } from '@tenphi/tasty';
+              output: `import { tasty } from '@tastyle/react';
         const Button = tasty({ styles: {} });
         <Button transition={'fill'} />;`,
             },
@@ -256,7 +256,7 @@ tester.run('no-raw-transition-duration', rule, {
       ],
     },
     {
-      code: `import { tasty } from '@tenphi/tasty';
+      code: `import { tasty } from '@tastyle/react';
         function App() { return <Button transition="fill 200ms" />; }
         const Button = tasty({ styles: {} });`,
       errors: [
@@ -265,13 +265,13 @@ tester.run('no-raw-transition-duration', rule, {
           suggestions: [
             {
               messageId: 'useDurationToken',
-              output: `import { tasty } from '@tenphi/tasty';
+              output: `import { tasty } from '@tastyle/react';
         function App() { return <Button transition="fill $transition" />; }
         const Button = tasty({ styles: {} });`,
             },
             {
               messageId: 'useDefaultDuration',
-              output: `import { tasty } from '@tenphi/tasty';
+              output: `import { tasty } from '@tastyle/react';
         function App() { return <Button transition="fill" />; }
         const Button = tasty({ styles: {} });`,
             },
@@ -399,7 +399,7 @@ tester.run('no-raw-transition-duration', rule, {
     {
       // So is a variant.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ variants: { big: { transition: 'fill 0.2s' } } });
       `,
       errors: [
@@ -410,14 +410,14 @@ tester.run('no-raw-transition-duration', rule, {
               messageId: 'useDurationToken',
               data: { duration: '0.2s', token: '$transition' },
               output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ variants: { big: { transition: 'fill $transition' } } });
       `,
             },
             {
               messageId: 'useDefaultDuration',
               output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ variants: { big: { transition: 'fill' } } });
       `,
             },
@@ -426,7 +426,7 @@ tester.run('no-raw-transition-duration', rule, {
       ],
     },
     {
-      code: `import { useStyles } from '@tenphi/tasty';
+      code: `import { useStyles } from '@tastyle/react';
         useStyles({ transition: 'fill 200ms' });`,
       errors: [
         {
@@ -434,12 +434,12 @@ tester.run('no-raw-transition-duration', rule, {
           suggestions: [
             {
               messageId: 'useDurationToken',
-              output: `import { useStyles } from '@tenphi/tasty';
+              output: `import { useStyles } from '@tastyle/react';
         useStyles({ transition: 'fill $transition' });`,
             },
             {
               messageId: 'useDefaultDuration',
-              output: `import { useStyles } from '@tenphi/tasty';
+              output: `import { useStyles } from '@tastyle/react';
         useStyles({ transition: 'fill' });`,
             },
           ],
@@ -476,7 +476,7 @@ tester.run('no-raw-transition-duration', rule, {
       // offsets, so no edit can be placed safely. The report still stands —
       // it just carries no suggestion, rather than a mis-aimed one.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { transition: 'fill\\u00200.2s' } });
       `,
       errors: [{ messageId: 'rawTransitionDuration', suggestions: [] }],

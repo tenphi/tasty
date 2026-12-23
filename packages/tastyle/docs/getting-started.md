@@ -8,8 +8,8 @@ This is the right starting point when you are ready to try Tasty in code. If you
 
 ## Prerequisites
 
-- **Node.js** >= 20
-- **React** >= 18 (peer dependency)
+- **Node.js** >= 22
+- **React** >= 19 (peer dependency)
 - **Package manager**: pnpm, npm, or yarn
 
 No Tasty configuration is required for the first component.
@@ -19,18 +19,18 @@ No Tasty configuration is required for the first component.
 ## Install
 
 ```bash
-pnpm add @tenphi/tasty
+pnpm add @tastyle/react
 pnpm add -D tastyle
 ```
 
-`tastyle` brings the command line, this documentation and the rules for AI agents. Keep it on the version of `@tenphi/tasty`: they are released together.
+`tastyle` brings the command line, this documentation and the rules for AI agents. Two more packages are for one job each: [`@tastyle/compiler`](tasty-static-setup.md) extracts CSS at build time, and [`@tastyle/astro`](ssr.md#astro) is the Astro integration. Keep them all on the version of `@tastyle/react`: they are released together.
 
 ---
 
 ## Build a button whose states don’t fight
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Button = tasty({
   as: 'button',
@@ -81,7 +81,7 @@ The first component needs no configuration. Use `configure()` once, before your 
 
 ```tsx
 // src/tasty-config.ts
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 configure({
   states: {
@@ -110,7 +110,7 @@ Color tokens like `#primary` and value tokens like `$sidebar-width` resolve to C
 
 ```tsx
 // src/tasty-config.ts
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 configure({
   tokens: {
@@ -258,9 +258,9 @@ Component props are typed from their definitions without extra setup: `modProps`
 
 ```ts
 // tasty.d.ts
-import '@tenphi/tasty';
+import '@tastyle/react';
 
-declare module '@tenphi/tasty' {
+declare module '@tastyle/react' {
   interface TastyNamedColors {
     primary: true;
     surface: true;
@@ -291,9 +291,9 @@ See [Configuration → TypeScript](configuration.md#typescript) for every augmen
 
 | Approach                  | Authoring API                               | CSS is generated                    | Tasty runtime in the browser | Best for                                                         |
 | ------------------------- | ------------------------------------------- | ----------------------------------- | ---------------------------- | ---------------------------------------------------------------- |
-| **Server-only React**     | `tasty()`; optional `@tenphi/tasty/ssr/*`   | During server or static rendering   | None                         | Astro without islands, server-only RSC, SSG                      |
-| **Hydrated React**        | `tasty()` plus `@tenphi/tasty/ssr/*`        | During SSR, then on demand in React | Only in hydrated components  | Interactive React apps, Next.js client components, Astro islands |
-| **Build-time extraction** | `tastyStatic()` from `@tenphi/tasty/static` | During the build                    | None in file mode            | Non-React frameworks or extraction before rendering              |
+| **Server-only React**     | `tasty()`; optional [SSR entries](ssr.md) | During server or static rendering   | None                         | Astro without islands, server-only RSC, SSG                      |
+| **Hydrated React**        | `tasty()` plus the [SSR entries](ssr.md) | During SSR, then on demand in React | Only in hydrated components  | Interactive React apps, Next.js client components, Astro islands |
+| **Build-time extraction** | `tastyStatic()` from `@tastyle/compiler/static` | During the build                    | None in file mode            | Non-React frameworks or extraction before rendering              |
 
 Both `tasty()` and `tastyStatic()` share the same DSL, tokens, units, and state mappings.
 

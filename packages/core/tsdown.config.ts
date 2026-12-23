@@ -1,0 +1,20 @@
+import { definePackage } from '../../tsdown.shared.ts';
+
+export default definePackage(import.meta.dirname, {
+  debug: /[\\/]debug\.ts$/,
+  'runtime-state': /[\\/](?:config-resources|ssr[\\/]ssr-collector-ref)\.ts$/,
+  hydration:
+    /[\\/](?:injector[\\/](?:global-state|types)|ssr[\\/]hydrate)\.ts$/,
+  'config-engine':
+    /[\\/](?:config-normalize|utils[\\/](?:resolve-recipes-core|typography))\.ts$/,
+  'shared-utils':
+    /[\\/]utils[\\/](?:is-dev-env|is-selector|merge-styles|warnings)\.ts$/,
+  dsl: /[\\/](?:parser[\\/].+|plugins[\\/].+|utils[\\/](?:color-math|color-space|colors|function-color|selector-transform|string|styles)\.ts)$/,
+  'css-definitions':
+    /[\\/](?:(?:functions|keyframes|properties|font-face|counter-style)[\\/].+|ssr[\\/](?:artifacts|format-global-rules|format-keyframes|format-property|format-rules)\.ts|utils[\\/](?:hash|name-prefix)\.ts)$/,
+  'style-engine':
+    /[\\/](?:config-state\.ts|(?:styles|chunks|pipeline|states)[\\/].+|utils[\\/]case-converter\.ts)$/,
+  // Hook-free computation and prop helpers belong with the core runtime.
+  'runtime-engine':
+    /[\\/](?:src[\\/](?:config|compute-styles|rsc-cache)\.ts|prop-handlers\.ts|injector[\\/].+|ssr[\\/]collect-auto-properties\.ts|utils[\\/](?:client-state|deps-equal|filter-base-props|has-keys|mod-attrs|process-tokens|resolve-recipes)\.ts)$/,
+});

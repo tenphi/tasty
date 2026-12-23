@@ -11,7 +11,7 @@ Define token references in the component's styles and use `tokens` for dynamic
 per-instance values:
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Progress = tasty({ styles: { width: '$progress' } });
 

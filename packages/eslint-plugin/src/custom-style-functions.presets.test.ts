@@ -7,7 +7,7 @@ const filename = fileURLToPath(
   new URL('../test/fixtures/style-functions/component.ts', import.meta.url),
 );
 const imports = `import { defineComponent, resolveComponentStyles } from '@my-org/styling';
-import { tasty } from '@tenphi/tasty';\n`;
+import { tasty } from '@tastyle/react';\n`;
 
 for (const [preset, rules] of Object.entries({ recommended, strict })) {
   describe(`${preset}: custom style functions`, () => {

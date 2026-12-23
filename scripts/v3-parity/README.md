@@ -49,10 +49,6 @@ The order of rules can depend on the calls before: one that finds a warm cache c
 
 `--self-test` puts one fault at a time into the current build while it loads: another CSS value, other class names, and two copies of core, which is what a mistake in the split of the packages would give. Every output that a fault reaches must then differ.
 
-## After the split
-
-`sides.mjs` is the only file that knows package names and paths in `dist/`. Give `current` the new `entries`, `staticImport` and `packages` there. Take `core` and `ssr` from the core package itself, not from a re-export in the React package: the self-test copies only the files that import each other by a relative path.
-
 ## Corpora
 
 Every `.json` file in `corpus/` is one corpus. `--corpus` takes a file in the same format, for styles that can't be in this repository.

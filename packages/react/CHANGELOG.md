@@ -1,4 +1,4 @@
-# @tenphi/tasty
+# @tastyle/react
 
 ## 3.27.1
 

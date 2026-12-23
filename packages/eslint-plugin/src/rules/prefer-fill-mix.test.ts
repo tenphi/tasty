@@ -5,7 +5,7 @@ import { RuleTester } from '@typescript-eslint/rule-tester';
 import rule from './prefer-fill-mix.js';
 
 /**
- * A project outside this repo with `@tenphi/tasty` at `version` installed, so
+ * A project outside this repo with `@tastyle/core` at `version` installed, so
  * the rule sees that version rather than the one this repo develops against.
  * `null` installs no Tasty at all.
  */
@@ -13,7 +13,7 @@ function project(version: string | null): string {
   const root = mkdtempSync(join(tmpdir(), 'tasty-fill-mix-'));
   writeFileSync(join(root, 'package.json'), '{}');
   if (version !== null) {
-    const pkgDir = join(root, 'node_modules', '@tenphi', 'tasty');
+    const pkgDir = join(root, 'node_modules', '@tastyle', 'core');
     mkdirSync(pkgDir, { recursive: true });
     writeFileSync(join(pkgDir, 'package.json'), JSON.stringify({ version }));
   }
@@ -34,7 +34,7 @@ const missing = project(null);
 function style(value: string, property = 'fill', filename = fillMix) {
   return {
     code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { ${property}: '${value}' } });
       `,
     filename,
@@ -124,7 +124,7 @@ tester.run('prefer-fill-mix with Tasty 3.15', rule, {
     {
       // Every state of a map.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             fill: { '': '#surface #clear', hovered: '#surface #dark.04' },
@@ -133,7 +133,7 @@ tester.run('prefer-fill-mix with Tasty 3.15', rule, {
       `,
       filename: fillMix,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             fill: { '': '#surface', hovered: '#dark 4%, #surface' },
@@ -144,26 +144,26 @@ tester.run('prefer-fill-mix with Tasty 3.15', rule, {
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: \`#surface #dark.04\` } });
       `,
       filename: fillMix,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: \`#dark 4%, #surface\` } });
       `,
       errors: [{ messageId: 'twoColorFill' }],
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
         const card = <Card fill="#surface #dark.04" />;
       `,
       filename: fillMix.replace(/\.ts$/, '.tsx'),
       languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
         const card = <Card fill="#dark 4%, #surface" />;
       `,
@@ -328,7 +328,7 @@ tester.run('prefer-fill-mix with compound colors', rule, {
     {
       // Every state of a map.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             fill: { '': '#surface #clear', hovered: '#surface #dark.04' },
@@ -337,7 +337,7 @@ tester.run('prefer-fill-mix with compound colors', rule, {
       `,
       filename: compound,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             fill: { '': '#surface', hovered: '#surface+#dark.04' },
@@ -385,14 +385,14 @@ tester.run('prefer-fill-mix with compound colors', rule, {
     ),
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
         const card = <Card fill="#dark 4%, #surface" />;
       `,
       filename: compound.replace(/\.ts$/, '.tsx'),
       languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
         const card = <Card fill="#surface+#dark.04" />;
       `,

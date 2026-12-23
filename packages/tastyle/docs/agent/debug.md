@@ -3,7 +3,7 @@
 Reproduce the exact state and viewport. Select the failing DOM node. For a sub-element inspect its styled root too. Compare the effective [merged map](override.md) with the browser.
 
 ```ts
-import { tastyDebug } from '@tenphi/tasty';
+import { tastyDebug } from '@tastyle/react';
 
 export function inspectFill(node: HTMLElement) {
   const { classes, css } = tastyDebug.inspect(node, { raw: true });

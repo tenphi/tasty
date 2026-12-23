@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Enhanced logical style families, mirroring `@tenphi/tasty`'s `logical-list.ts`.
+// Enhanced logical style families, mirroring `@tastyle/core`'s `logical-list.ts`.
 //
 // Tasty v3.8 gave each logical axis/category pair its own handler, named
 // `<axis><Category>` — `blockPadding`, `inlineBorder` — which emits native
@@ -1297,7 +1297,7 @@ export interface DirectionalBoxConfig {
  *
  * `radius` uses corner names rather than sides: a directional modifier
  * addresses the corner *pair* along an edge, so only `top-left` & co. can
- * express a single corner (requires `@tenphi/tasty` >= 2.10).
+ * express a single corner.
  */
 export const DIRECTIONAL_BOX: Record<string, DirectionalBoxConfig> = {
   margin: { identity: '0', positions: BOX_SIDES, fixable: true },
@@ -1321,7 +1321,6 @@ export const DIRECTIONAL_BOX: Record<string, DirectionalBoxConfig> = {
  * Properties that support a `dock` modifier — pin one edge and span its full
  * length. Lets a 4-value box with a single `identity` side collapse, e.g.
  * `inset: 'auto 0 0 0'` -> `inset: '0 bottom dock'`.
- * Requires `@tenphi/tasty` >= 2.10.
  */
 export const DOCK_PROPERTIES = new Set(['inset']);
 
@@ -1460,15 +1459,6 @@ export const SHORTHAND_MAPPING: Record<
   // a `start`/`end` modifier added to the value, and a `border-*` rename also
   // gains the style/colour defaults `border-block` never had (`border-block:
   // 1bw` renders nothing at all), so those stay report-only.
-  //
-  // These renames are why the `@tenphi/tasty` peer floor is 3.8.0. The plugin
-  // never imports tasty, so its constants are fixed at publish time and cannot
-  // adapt to the consumer's version: on 3.7 and below `blockPadding` is not a
-  // style tasty knows, and an unhandled camelCase key renders straight through
-  // to `block-padding`, which the browser drops. The fix would silently delete
-  // the padding, so the floor is the only thing standing between that and a
-  // consumer — recognising the logical names is harmless on an older tasty
-  // (a missed warning), but rewriting *to* them is not.
   paddingBlock: {
     property: 'blockPadding',
     hint: "blockPadding: '...'",
@@ -1683,7 +1673,17 @@ export const PRESET_MODIFIERS = new Set([
 /**
  * Default import sources for tasty.
  */
-export const DEFAULT_IMPORT_SOURCES = ['@tenphi/tasty', '@tenphi/tasty/static'];
+export const DEFAULT_IMPORT_SOURCES = [
+  '@tastyle/react',
+  '@tastyle/core',
+  '@tastyle/compiler/static',
+];
+
+/**
+ * Where the types of styles come from. An app lists only the first; a project
+ * without React has the second.
+ */
+export const TASTY_MODULES = ['@tastyle/react', '@tastyle/core'];
 
 /**
  * Built-in state prefixes that are always valid (not aliases).
@@ -1894,16 +1894,12 @@ export const COLOR_BEARING_PROPERTIES = new Set<string>([
  * writes to, so a future handler that regains pass-through behaviour surfaces
  * as a failing test instead of a silently broken autofix.
  *
- * An empty list here would let `--fix` delete a declaration on 3.0.0/3.0.1,
- * which the `@tenphi/tasty` peer floor rules out — that floor is 3.8.0, set by
- * the logical renames in {@link SHORTHAND_MAPPING} rather than by this list.
- *
  * Note that {@link PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION} is *not* empty:
  * `#token` expansion is still property-scoped (`fontSize: '#accent'` is
  * meaningless and passes through). The two sets are genuinely different.
  *
  * Derived from the runtime, not by hand — `constants.round-trip.test.ts` rebuilds
- * both sets against the installed `@tenphi/tasty` and fails if either drifts.
+ * both sets against the installed `@tastyle/core` and fails if either drifts.
  */
 export const PROPERTIES_WITHOUT_CUSTOM_PROPERTY_EXPANSION = new Set<string>([]);
 

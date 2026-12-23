@@ -5,8 +5,8 @@
  *
  * @example
  * ```ts
- * import { configure } from '@tenphi/tasty';
- * import { okhslPlugin } from '@tenphi/tasty';
+ * import { configure } from '@tastyle/core';
+ * import { okhslPlugin } from '@tastyle/core';
  *
  * configure({
  *   plugins: [okhslPlugin()],

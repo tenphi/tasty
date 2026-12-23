@@ -1,4 +1,4 @@
-import tastyConfig from '../../../tasty.config';
+import tastyConfig from '../tasty.config';
 
 import { resetConfig } from './config';
 

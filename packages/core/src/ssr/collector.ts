@@ -461,7 +461,7 @@ export class ServerStyleCollector {
  *
  * @example
  * ```ts
- * import { createServerStyleCollector } from '@tenphi/tasty/ssr';
+ * import { createServerStyleCollector } from '@tastyle/core/ssr';
  *
  * const collector = createServerStyleCollector();
  * ```

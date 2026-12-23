@@ -3,7 +3,7 @@
 Find the closest preset with `pnpm exec tastyle config`. Check its definition and modifiers before changing a shared preset. This example uses the [price preset](system.md#runtime).
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Amount = tasty({
   as: 'span',

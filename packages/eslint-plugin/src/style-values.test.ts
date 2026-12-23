@@ -1,11 +1,11 @@
 import { Linter } from 'eslint';
 import parser from '@typescript-eslint/parser';
 import { resolve } from 'node:path';
-import { renderStyles } from '@tenphi/tasty';
+import { renderStyles } from '@tastyle/react';
 import plugin from './index.js';
 
 const filename = resolve('test/fixtures/style-values/component.tsx');
-const factory = `import { tasty } from '@tenphi/tasty';\n`;
+const factory = `import { tasty } from '@tastyle/react';\n`;
 const linter = new Linter();
 
 function lint(code: string, rule: string, file = filename) {

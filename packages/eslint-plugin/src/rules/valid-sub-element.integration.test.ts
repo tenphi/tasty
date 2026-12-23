@@ -1,10 +1,10 @@
 import { Linter } from 'eslint';
-import { renderStyles } from '@tenphi/tasty';
+import { renderStyles } from '@tastyle/react';
 import plugin from '../index.js';
 
 describe('valid-sub-element selector scope', () => {
   const linter = new Linter();
-  const bad = `import { tasty } from '@tenphi/tasty'; tasty({ styles: {
+  const bad = `import { tasty } from '@tastyle/react'; tasty({ styles: {
     Level1: { $: "&:is(h1)", preset: "h1" },
     Level2: { $: "&:is(h2)", preset: "h2" },
     Level3: { $: "&:is(h3)", preset: "h3" },
@@ -34,7 +34,7 @@ describe('valid-sub-element selector scope', () => {
   );
 
   it('accepts root state maps, descendant headings and root pseudo-elements', () => {
-    const code = `import { tasty } from '@tenphi/tasty'; tasty({ styles: {
+    const code = `import { tasty } from '@tastyle/react'; tasty({ styles: {
       preset: { '': 'body', ':is(h1)': 'h1', ':is(h2)': 'h2' },
       Level1: { $: 'h1', preset: 'h1' },
       Level2: { $: 'h2', preset: 'h2' },
@@ -57,7 +57,7 @@ describe('valid-sub-element selector scope', () => {
   });
 
   it('treats a nested ampersand as the containing sub-element scope', () => {
-    const code = `import { tasty } from '@tenphi/tasty'; tasty({ styles: { Outer: { Heading: { $: '&:is(h1)', display: 'block' } } } });`;
+    const code = `import { tasty } from '@tastyle/react'; tasty({ styles: { Outer: { Heading: { $: '&:is(h1)', display: 'block' } } } });`;
     const config = [plugin.configs.recommended] as never;
     expect(linter.verify(code, config)).toEqual([
       expect.objectContaining({
@@ -69,14 +69,14 @@ describe('valid-sub-element selector scope', () => {
       Outer: { Heading: { $: '&:is(h1)', display: 'block' } },
     });
     expect(rules[0].selector).toBe(' [data-element="Outer"]:is(h1)');
-    const correct = `import { tasty } from '@tenphi/tasty'; tasty({ styles: { Outer: { display: { '': 'flex', '@own(:is(h1))': 'block' } } } });`;
+    const correct = `import { tasty } from '@tastyle/react'; tasty({ styles: { Outer: { display: { '': 'flex', '@own(:is(h1))': 'block' } } } });`;
     expect(linter.verify(correct, config)).toEqual([]);
   });
 
   it.each(['&@', '&@.heading', '&@::before', '&Body'])(
     'preserves descendant key injection for %s',
     (affix) => {
-      const code = `import { tasty } from '@tenphi/tasty'; tasty({ styles: { Heading: { $: ${JSON.stringify(affix)}, display: 'block' } } });`;
+      const code = `import { tasty } from '@tastyle/react'; tasty({ styles: { Heading: { $: ${JSON.stringify(affix)}, display: 'block' } } });`;
       expect(
         linter.verify(code, [plugin.configs.recommended] as never),
       ).toEqual([]);
@@ -90,7 +90,7 @@ describe('valid-sub-element selector scope', () => {
   it.each(['& :is(h1)', '&:is(h1) :is(h2)', '&.heading .x'])(
     'detects root selection after affix normalization for %s',
     (affix) => {
-      const code = `import { tasty } from '@tenphi/tasty'; tasty({ styles: { Heading: { $: ${JSON.stringify(affix)}, display: 'block' } } });`;
+      const code = `import { tasty } from '@tastyle/react'; tasty({ styles: { Heading: { $: ${JSON.stringify(affix)}, display: 'block' } } });`;
       expect(
         linter.verify(code, [plugin.configs.recommended] as never),
       ).toEqual([

@@ -12,20 +12,20 @@ tester.run('valid-default-state-order', rule, {
   valid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { '': '#purple', hovered: '#danger' } } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { _: '#purple', hovered: '#danger' } } });
       `,
     },
     {
       // Ideal order: '_' floor first, '' default right after it.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             fill: { _: '#purple', '': '#surface', hovered: '#danger' },
@@ -38,11 +38,11 @@ tester.run('valid-default-state-order', rule, {
     {
       // No '_': '' must be first.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { hovered: '#danger', '': '#purple' } } });
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { '': '#purple', hovered: '#danger' } } });
       `,
       errors: [{ messageId: 'misplacedDefaultState' }],
@@ -50,11 +50,11 @@ tester.run('valid-default-state-order', rule, {
     {
       // Both '_' and '' with no other states → '' is redundant.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { _: '#purple', '': '#surface' } } });
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { _: '#purple' } } });
       `,
       errors: [{ messageId: 'redundantDefaultState' }],
@@ -62,7 +62,7 @@ tester.run('valid-default-state-order', rule, {
     {
       // (a) '' before '_' with other states → move '_' to the top.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             fill: { '': '#surface', _: '#purple', hovered: '#danger' },
@@ -70,7 +70,7 @@ tester.run('valid-default-state-order', rule, {
         });
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             fill: { _: '#purple', '': '#surface', hovered: '#danger' },
@@ -83,7 +83,7 @@ tester.run('valid-default-state-order', rule, {
       // (b) both '_' and '' misplaced → move '_' to top (pass 1), then '' to
       // index 1 (pass 2). Two fix passes → array form of `output`.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             fill: { hovered: '#danger', '': '#surface', _: '#purple' },
@@ -92,7 +92,7 @@ tester.run('valid-default-state-order', rule, {
       `,
       output: [
         `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             fill: { _: '#purple', hovered: '#danger', '': '#surface' },
@@ -100,7 +100,7 @@ tester.run('valid-default-state-order', rule, {
         });
       `,
         `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             fill: { _: '#purple', '': '#surface', hovered: '#danger' },
@@ -113,11 +113,11 @@ tester.run('valid-default-state-order', rule, {
     {
       // (d) '_'-only map, '_' not first → move '_' to the top.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { hovered: '#danger', _: '#purple' } } });
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { _: '#purple', hovered: '#danger' } } });
       `,
       errors: [{ messageId: 'misplacedFloorState' }],

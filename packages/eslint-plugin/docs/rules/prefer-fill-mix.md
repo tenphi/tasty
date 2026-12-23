@@ -104,15 +104,8 @@ exact: `'#dark 4%, #surface.5'` is fixed to `'#surface.5+#dark.04'`.
 
 ## Tasty version
 
-The rule does nothing unless the project has `@tenphi/tasty` 3.15.0 or later
-installed: an older Tasty renders only the first color of a two-color fill, so a
-fix would break it.
-
-With Tasty 3.15, which has no compound colors, the rule fixes the
-space-separated form to a comma mix (`'#base #tok.N'` to `'#tok N%, #base'`),
-leaves comma mixes alone, and suggests a weight for a translucent part
-(`'#dark 4%, #surface'`). Once the project is on 3.16, the next run fixes those
-comma mixes to compound colors.
+The rule does nothing unless it finds Tasty 4 installed: fixes are written in the
+syntax of the installed version.
 
 ## Options
 

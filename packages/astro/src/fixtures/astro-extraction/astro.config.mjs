@@ -20,7 +20,7 @@ export default defineConfig({
     resolve: {
       alias: [
         {
-          find: '@tenphi/tasty/ssr/astro-middleware-extract-static',
+          find: '@tastyle/astro/middleware-extract-static',
           replacement: fileURLToPath(
             new URL(
               '../../astro-middleware-extract-static.ts',

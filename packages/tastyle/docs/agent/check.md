@@ -1,6 +1,6 @@
 # Diagnose missing styles or configuration
 
-Run the installed `tastyle` in the target package. If it is missing, add it as a dev dependency in the version of `@tenphi/tasty`. Without React, use Node 20.6+ and check the [setup module](node.md). Tools import project code. For untrusted setups or unavailable tools, inspect the setup, validation config and DOM directly.
+Run the installed `tastyle` in the target package. If it is missing, add it as a dev dependency in the version of `@tastyle/react`. Without React, check the [setup module](node.md). Tools import project code. For untrusted setups or unavailable tools, inspect the setup, validation config and DOM directly.
 
 | Question | Local command | With harnesspm |
 | --- | --- | --- |

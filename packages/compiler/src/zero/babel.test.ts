@@ -42,6 +42,14 @@ function transformCode(
 }
 
 describe('babel plugin', () => {
+  it('fails on the static import of Tasty 3', () => {
+    expect(() =>
+      transformCode(`import { tastyStatic } from '@tenphi/tasty/static';`, {
+        mode: 'inject',
+      }),
+    ).toThrow("Import tastyStatic from '@tastyle/compiler/static'.");
+  });
+
   describe('inject mode', () => {
     let tempDir: string;
 
@@ -55,11 +63,11 @@ describe('babel plugin', () => {
       fs.rmSync(tempDir, { recursive: true, force: true });
     });
 
-    it('should rewrite import to @tenphi/tasty/static/inject', () => {
+    it('should rewrite import to @tastyle/compiler/static/inject', () => {
       const outputPath = path.join(tempDir, 'output.css');
 
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const button = tastyStatic({
   display: 'block',
@@ -71,16 +79,16 @@ const button = tastyStatic({
         mode: 'inject',
       });
 
-      expect(result).toContain('@tenphi/tasty/static/inject');
+      expect(result).toContain('@tastyle/compiler/static/inject');
       expect(result).toContain('injectCSS as _$i');
-      expect(result).not.toContain("'@tenphi/tasty/static'");
+      expect(result).not.toContain("'@tastyle/compiler/static'");
     });
 
     it('should embed CSS inline for styles mode', () => {
       const outputPath = path.join(tempDir, 'output.css');
 
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const button = tastyStatic({
   display: 'block',
@@ -102,7 +110,7 @@ const button = tastyStatic({
 
     it('should keep negative numbers in the emitted styles object', () => {
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const layer = tastyStatic({
   zIndex: -1,
@@ -123,7 +131,7 @@ const layer = tastyStatic({
       const outputPath = path.join(tempDir, 'output.css');
 
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 tastyStatic('body', {
   margin: 0,
@@ -147,7 +155,7 @@ tastyStatic('body', {
       const outputPath = path.join(tempDir, 'output.css');
 
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const base = tastyStatic({
   display: 'flex',
@@ -175,7 +183,7 @@ const extended = tastyStatic(base, {
       const outputPath = path.join(tempDir, 'output.css');
 
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const button = tastyStatic({
   display: 'block',
@@ -200,7 +208,7 @@ const button = tastyStatic({
       const outputPath = path.join(tempDir, 'output.css');
 
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const button = tastyStatic({
   display: 'block',
@@ -219,7 +227,7 @@ const button = tastyStatic({
       const outputPath = path.join(tempDir, 'output.css');
 
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const button = tastyStatic({
   display: 'block',
@@ -263,7 +271,7 @@ const button = tastyStatic({
       );
 
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const button = tastyStatic({
   display: 'block',
@@ -277,7 +285,7 @@ const button = tastyStatic({
 
       expect(result).toBeDefined();
       expect(result).not.toContain('tastyStatic');
-      expect(result).not.toContain('@tenphi/tasty/static');
+      expect(result).not.toContain('@tastyle/compiler/static');
       expect(result).toContain('className');
 
       expect(fs.existsSync(outputPath)).toBe(true);
@@ -290,7 +298,7 @@ const button = tastyStatic({
       const outputPath = path.join(tempDir, 'output.css');
 
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const card = tastyStatic({
   animation: 'fadeIn 1s, 2s steps(4, end) spin',
@@ -321,7 +329,7 @@ const card = tastyStatic({
       fs.writeFileSync(configPath, `export default { devMode: true };`);
 
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const button = tastyStatic({
   display: 'flex',
@@ -344,7 +352,7 @@ const button = tastyStatic({
     it('should normalize plugin config with direct config taking precedence', () => {
       const outputPath = path.join(tempDir, 'output.css');
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const card = tastyStatic({
   recipe: 'card',
@@ -399,7 +407,7 @@ const card = tastyStatic({
       fs.writeFileSync(configPath, `export default {};`);
 
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const button = tastyStatic({
   display: 'block',
@@ -427,7 +435,7 @@ const button = tastyStatic({
       const outputPath = path.join(tempDir, 'output.css');
 
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const button = tastyStatic({
   display: 'block',
@@ -450,7 +458,7 @@ const button = tastyStatic({
       fs.writeFileSync(configPath, `export default { devMode: true };`);
 
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const button = tastyStatic({
   display: 'block',
@@ -472,7 +480,7 @@ const button = tastyStatic({
       const outputPath = path.join(tempDir, 'output.css');
 
       const fileA = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 tastyStatic('body', {
   margin: 0,
@@ -481,7 +489,7 @@ tastyStatic('body', {
 `;
 
       const fileB = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const card = tastyStatic({
   display: 'flex',
@@ -519,7 +527,7 @@ export const x = 1;
       fs.writeFileSync(configPath, `export default {};`);
 
       const codeA = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 tastyStatic('body', { display: 'block' });
 `;
@@ -542,7 +550,7 @@ tastyStatic('body', { display: 'block' });
       );
 
       const codeB = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 tastyStatic('html', { margin: 0 });
 `;
@@ -582,7 +590,7 @@ tastyStatic('html', { margin: 0 });
     it('emits the animated keyframes once and keeps @starting-style', () => {
       transformCode(
         `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 tastyStatic('.spinner', {
   animation: 'spin 1s linear infinite',
@@ -605,7 +613,7 @@ tastyStatic('.spinner', {
       // The CSS file is written once a file contributes styles of its own.
       transformCode(
         `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 tastyStatic('body', { margin: 0 });
 `,
@@ -635,7 +643,7 @@ tastyStatic('body', { margin: 0 });
     it('emits keyframes shared by several sources once', () => {
       transformCode(
         `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const toast = tastyStatic({ animation: 'fade 1s' });
 `,
@@ -667,7 +675,7 @@ const toast = tastyStatic({ animation: 'fade 1s' });
       };
       transformCode(
         `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 tastyStatic('.a', { padding: '2u' });
 `,
         options,
@@ -677,7 +685,7 @@ tastyStatic('.a', { padding: '2u' });
 
       transformCode(
         `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 tastyStatic('.b', { padding: '2u' });
 `,
         options,
@@ -691,7 +699,7 @@ tastyStatic('.b', { padding: '2u' });
     it('drops units and states removed by a config change', () => {
       const configPath = path.join(tempDir, 'tasty-zero.config.ts');
       const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 tastyStatic('.card', { padding: { '': '2u', '@narrow': '1u' } });
 `;
@@ -739,7 +747,7 @@ tastyStatic('.card', { padding: { '': '2u', '@narrow': '1u' } });
         .map((m) => m[0]);
 
     const code = `
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 const card = tastyStatic({ fill: '#white', gap: '$gap', '$gap': '10px' });
 `;

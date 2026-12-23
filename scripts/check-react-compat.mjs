@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Test packed runtime and declarations against older React versions, and the
- * `tastyle` command, also where React is not installed. Build first.
+ * Test packed runtime and declarations against the oldest and the newest React
+ * that Tasty supports, and the `tastyle` command, also where React is not
+ * installed. Build first.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
@@ -12,6 +13,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -23,11 +25,11 @@ const temp = mkdtempSync(join(tmpdir(), 'tasty-react-compat-'));
 const consumerNode = process.env.TASTY_REACT_COMPAT_NODE || process.execPath;
 
 try {
-  const tarballs = packPackages(temp);
+  const tarballs = Object.values(packPackages(temp));
 
   for (const [version, typesVersion] of [
-    ['18.3.1', '18.3.0'],
-    ['19.1.1', '19.0.0'],
+    ['19.0.0', '19.0.0'],
+    [installedVersion('react'), installedVersion('@types/react')],
   ]) {
     const cwd = join(temp, version);
     mkdirSync(cwd);
@@ -163,10 +165,15 @@ try {
   rmSync(temp, { recursive: true, force: true });
 }
 
+/** The version that this repository develops with. */
+function installedVersion(name) {
+  return createRequire(import.meta.url)(`${name}/package.json`).version;
+}
+
 /**
- * A project that builds its CSS with `@tenphi/tasty/zero` needs no React, and
- * the commands must run there too. A setup that imports the React API instead
- * of `@tenphi/tasty/core` must say so, and exit with 2, which config-sync
+ * A project that builds its CSS with `@tastyle/compiler/zero` needs no React,
+ * and the commands must run there too. A setup that imports `@tastyle/react`
+ * instead of `@tastyle/core` must say so, and exit with 2, which config-sync
  * keeps for "cannot compare" (1 is drift).
  */
 function checkWithoutReact(tarballs) {
@@ -184,16 +191,18 @@ function checkWithoutReact(tarballs) {
       '--no-audit',
       '--no-fund',
       '--package-lock=false',
+      // npm would install React, the peer of `@tastyle/react`.
+      '--legacy-peer-deps',
       ...tarballs,
     ],
     { cwd, stdio: 'pipe', timeout: 120_000 },
   );
   const setup = (from) =>
     `import { configure } from '${from}';\nconfigure({ tokens: { '#brand': '#f00' } });\n`;
-  writeFileSync(join(cwd, 'core-setup.mjs'), setup('@tenphi/tasty/core'));
-  writeFileSync(join(cwd, 'react-setup.mjs'), setup('@tenphi/tasty'));
+  writeFileSync(join(cwd, 'core-setup.mjs'), setup('@tastyle/core'));
+  writeFileSync(join(cwd, 'react-setup.mjs'), setup('@tastyle/react'));
   // Hides registerHooks(), so the command takes the register() path that
-  // Node 20.6 to 22.14 have.
+  // Node 22 before 22.15 has.
   writeFileSync(
     join(cwd, 'no-register-hooks.mjs'),
     "import m, { syncBuiltinESMExports } from 'node:module';\ndelete m.registerHooks;\nsyncBuiltinESMExports();\n",
@@ -244,7 +253,7 @@ function checkWithoutReact(tarballs) {
     expect(
       [...args, '--setup', './react-setup.mjs'],
       2,
-      /whose components need react.*@tenphi\/tasty\/core/,
+      /whose components need react.*@tastyle\/core/,
     );
   }
 }

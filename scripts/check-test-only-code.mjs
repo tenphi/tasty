@@ -16,8 +16,10 @@
  * anything a test imports reads as used.
  */
 
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { releaseGroup } from './release-group.mjs';
 
 /**
  * Symbols that may exist for tests but must never reach the build. Private
@@ -63,9 +65,9 @@ const sources = walk('packages/core/src', '.ts')
   .join('\n');
 
 for (const name of TEST_ONLY) {
-  const declared = new RegExp(
-    `(?:function|const|let)\\s+${name}\\b`,
-  ).test(sources);
+  const declared = new RegExp(`(?:function|const|let)\\s+${name}\\b`).test(
+    sources,
+  );
   if (!declared) {
     failures.push(
       `${name} is in the test-only registry but is not declared in packages/core/src. ` +
@@ -75,11 +77,15 @@ for (const name of TEST_ONLY) {
 }
 
 // The check itself: none of them may appear in an emitted file.
-const emitted = walk('dist', '.js');
-if (emitted.length === 0) {
-  console.error('No .js files under dist/ — run `pnpm build` first.');
+const dists = releaseGroup
+  .filter(({ manifest }) => manifest.exports)
+  .map(({ dir }) => join(dir, 'dist'));
+const missing = dists.filter((dist) => !existsSync(dist));
+if (missing.length) {
+  console.error(`${missing.join(', ')} is missing — run \`pnpm build\` first.`);
   process.exit(1);
 }
+const emitted = dists.flatMap((dist) => walk(dist, '.js'));
 
 for (const file of emitted) {
   const code = readFileSync(file, 'utf8');

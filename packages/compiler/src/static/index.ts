@@ -3,7 +3,7 @@
  *
  * Usage:
  * ```typescript
- * import { tastyStatic } from '@tenphi/tasty/static';
+ * import { tastyStatic } from '@tastyle/compiler/static';
  *
  * // Returns StaticStyle object (className + styles + toString)
  * const button = tastyStatic({
@@ -28,7 +28,7 @@
  * ```javascript
  * // babel.config.js
  * plugins: [
- *   ['@tenphi/tasty/babel-plugin', { output: 'public/tasty.css' }]
+ *   ['@tastyle/compiler/babel-plugin', { output: 'public/tasty.css' }]
  * ]
  * ```
  */

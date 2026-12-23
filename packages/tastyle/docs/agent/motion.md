@@ -3,7 +3,7 @@
 For a newly displayed element use `@starting`. Keep the final appearance as the default so content stays visible even when the browser ignores the entry rule.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Notice = tasty({
   as: 'p',

@@ -251,7 +251,7 @@ const tastyVersionCache = new Map<
 >();
 
 /**
- * The version of `@tenphi/tasty` installed for the project `filePath` belongs
+ * The version of `@tastyle/core` installed for the project `filePath` belongs
  * to, or `null` when it cannot be found. Rules whose fixes need a newer Tasty
  * check it, so `--fix` never writes syntax the installed Tasty cannot render.
  */

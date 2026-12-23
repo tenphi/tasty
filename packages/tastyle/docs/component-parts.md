@@ -25,8 +25,8 @@ import {
   Text,
 } from 'react-aria-components';
 import type { MenuProps, MenuTriggerProps } from 'react-aria-components';
-import { tasty } from '@tenphi/tasty';
-import type { Styles, Tokens } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
+import type { Styles, Tokens } from '@tastyle/react';
 
 interface Action {
   id: string;

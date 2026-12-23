@@ -3,7 +3,7 @@
 Keep ordinary CSS properties in camelCase. Look for an equivalent [Tasty property](../styles.md) before adding longhands. This example assumes `#accent` is defined.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Ticket = tasty({
   as: 'button',

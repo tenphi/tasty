@@ -3,7 +3,7 @@
 Start with the call site. Preserve required props, semantics and the base component’s override contract.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Tag = tasty({
   as: 'span',

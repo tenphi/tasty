@@ -8,14 +8,14 @@
  *   JSON-serializable options (`configFile` path instead of a function).
  *   The Babel plugin loads the config internally via jiti.
  *
- * The generated CSS is injected automatically — `@tenphi/tasty/static`
+ * The generated CSS is injected automatically — `@tastyle/compiler/static`
  * imports are replaced with an import of the output CSS file at build time.
  * No manual CSS import in layout files is needed.
  *
  * @example
  * ```javascript
  * // next.config.js
- * const { withTastyZero } = require('@tenphi/tasty/zero/next');
+ * const { withTastyZero } = require('@tastyle/compiler/zero/next');
  *
  * module.exports = withTastyZero({
  *   output: 'public/tasty.css',

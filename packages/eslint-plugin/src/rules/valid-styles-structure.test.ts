@@ -6,7 +6,7 @@ const tester = new RuleTester({
 });
 
 const wrap = (styles: string) => `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { ${styles} } });
       `;
 
@@ -30,16 +30,16 @@ tester.run('valid-styles-structure', rule, {
 
     // A value the plugin cannot see into may well evaluate to an object.
     `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const faces = { Inter: { src: 'url(a.woff2)' } };
         tasty({ styles: { '@font-face': faces } });
       `,
     `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { '@counter-style': theme.counters } });
       `,
     `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { '@function': buildFns() } });
       `,
   ],

@@ -14,7 +14,7 @@ tester.run('require-default-state', rule, {
     // State map with a bare '' default
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '': '#white',
@@ -26,7 +26,7 @@ tester.run('require-default-state', rule, {
     // State map with a '_' fallback floor instead of a '' default
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           inset: {
             '_': 'auto',
@@ -38,7 +38,7 @@ tester.run('require-default-state', rule, {
     // Both '_' floor and '' default present
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             '_': '#white',
@@ -51,7 +51,7 @@ tester.run('require-default-state', rule, {
     // Extending a component: omitting the default is intentional
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const Base = tasty({ styles: { fill: { '': '#white' } } });
         tasty(Base, { styles: {
           fill: {
@@ -78,7 +78,7 @@ tester.run('require-default-state', rule, {
     // A spread may carry the default.
     {
       code: `
-        import type { Styles } from '@tenphi/tasty';
+        import type { Styles } from '@tastyle/react';
         export const BASE_STYLES: Styles = {
           fill: { '': '#clear', hovered: '#surface-2' },
         };
@@ -96,7 +96,7 @@ tester.run('require-default-state', rule, {
     // State map with neither '' default nor '_' floor
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             'hovered': '#blue',

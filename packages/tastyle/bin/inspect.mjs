@@ -254,7 +254,7 @@ const ALWAYS_CHECKED = new Set(['units', 'functions']);
 /**
  * Compares the names configure() defines with the lists the ESLint plugin
  * and the editor check styles against: the project's tasty.config files
- * (following `extends`) over the one @tenphi/tasty ships. Per list: the names
+ * (following `extends`) over the one @tastyle/core ships. Per list: the names
  * lint would wrongly flag, and the listed names nothing defines; or
  * `checked: false` when lint skips the list, as the plugin does: units and
  * functions unless turned off with false, the others when they are empty.

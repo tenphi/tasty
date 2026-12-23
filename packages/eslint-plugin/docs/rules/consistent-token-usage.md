@@ -41,7 +41,7 @@ A suggestion keeps the rest of the value as written. It is withheld when
 JavaScript escapes or JSX entities make the source differ from the value.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 // ❌ '1x' and '1bw' replace these exactly.
 const Card = tasty({ styles: { padding: '8px', border: '1px solid #border' } });

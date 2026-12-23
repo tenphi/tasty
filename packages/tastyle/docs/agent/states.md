@@ -11,7 +11,7 @@ Inspect the rendered control. Use its existing behavior library. Let the behavio
 Spread the full root props onto the button, including its ref and handlers.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useToggleButton } from '@uniaria/react/toggle-button';
 
 const Pin = tasty({
@@ -30,7 +30,7 @@ export function PinOrder() {
 Wrap the behavior with `as`. It supplies the state attributes.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { ToggleButton } from 'react-aria-components';
 
 export const Pin = tasty({

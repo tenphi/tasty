@@ -7,7 +7,7 @@ Use when one consumer needs a different value. If every instance should change, 
 Read the base property and the attributes its behavior supplies. Check that the requested key already exists. This example assumes the project defines the colors and the field exposes these modifiers.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Field = tasty({
   styles: {

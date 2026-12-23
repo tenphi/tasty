@@ -30,7 +30,7 @@ The last key that matches wins, and Tasty turns the earlier keys off, so no two 
 
 ```tsx
 import { Button as AriaButton } from 'react-aria-components';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Button = tasty({
   as: AriaButton,

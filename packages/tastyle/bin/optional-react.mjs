@@ -1,12 +1,12 @@
 /**
  * Loads a copy of Tasty's core build where React is not installed, as in a
- * project that only uses the build-time API (`@tenphi/tasty/zero`).
+ * project that only uses the build-time API (`@tastyle/compiler`).
  *
  * The core build imports React only to read `React.cache`, and its style
  * cache works without it. The commands render no components, so the modules
  * of that import graph get an empty `react` instead, through a Node module
  * hook. Every other module still needs the real one: a setup that imports
- * `@tenphi/tasty`, whose components need React, fails to import as it would
+ * `@tastyle/react`, whose components need React, fails to import as it would
  * in the app.
  *
  * Node runs this module twice where it has no `registerHooks()`: here, and as

@@ -20,11 +20,11 @@ type MessageIds =
   | 'translucentCommaMix'
   | 'useCompound';
 
-/** The first `@tenphi/tasty` release that mixes comma-separated fill colors. */
+/** The first Tasty release that mixes comma-separated fill colors. */
 const FILL_MIX_TASTY_VERSION = '3.15.0';
 
 /**
- * The first `@tenphi/tasty` release with compound colors (`'#surface+#dark.04'`),
+ * The first Tasty release with compound colors (`'#surface+#dark.04'`),
  * which replace both two-color fills.
  */
 const COMPOUND_COLOR_TASTY_VERSION = '3.16.0';

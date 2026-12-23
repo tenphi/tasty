@@ -9,7 +9,7 @@
  *
  * Usage:
  * - Automatically injected by tastyIntegration() via injectScript('before-hydration')
- * - Can be imported manually: `import '@tenphi/tasty/ssr/astro-client'`
+ * - Can be imported manually: `import '@tastyle/astro/client'`
  */
 
 import { hydrateTastyClasses } from '@tastyle/core/ssr/client';

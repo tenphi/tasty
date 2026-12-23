@@ -16,8 +16,8 @@ const LINTABLE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const TYPESCRIPT = /\.(?:[cm]?ts|tsx)$/;
 const DECLARATION = /\.d\.[cm]?ts$/;
 
-/** Tasty's own modules, which every import source list includes. */
-const TASTY = '@tenphi/tasty';
+/** Tasty's own packages, which every import source list includes. */
+const TASTY = ['@tastyle/react', '@tastyle/core', '@tastyle/compiler'];
 
 export function isLintable(file) {
   return LINTABLE.test(file) && !DECLARATION.test(file);
@@ -32,7 +32,7 @@ export function isTypeScript(file) {
  * a text test that runs before anything is parsed.
  */
 export function importsFrom(text, sources = []) {
-  for (const source of new Set([TASTY, ...sources])) {
+  for (const source of new Set([...TASTY, ...sources])) {
     const escaped = source.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
     if (new RegExp(`(['"\`])${escaped}(?:/[^'"\`]*)?\\1`).test(text)) {
       return true;

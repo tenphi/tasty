@@ -15,7 +15,7 @@ Tokens are the foundation of a design system. In Tasty, tokens are defined via `
 Adopt a semantic naming convention that maps intent, not visual appearance. Define tokens via `configure({ tokens })`:
 
 ```tsx
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 configure({
   tokens: {
@@ -170,7 +170,7 @@ Primitives are the layout and utility components that product engineers compose.
 ### Layout primitives
 
 ```tsx
-import { tasty, FLOW_STYLES, POSITION_STYLES } from '@tenphi/tasty';
+import { tasty, FLOW_STYLES, POSITION_STYLES } from '@tastyle/react';
 
 const Space = tasty({
   as: 'div',
@@ -383,7 +383,7 @@ ds/
   index.ts                # Public API: re-exports components + configure
 ```
 
-The key principle: `config.ts` imports tokens and recipes, calls `configure()`, and is imported at the app entry point before any component renders. Components import only from `@tenphi/tasty` — they reference tokens and recipes by name, not by import.
+The key principle: `config.ts` imports tokens and recipes, calls `configure()`, and is imported at the app entry point before any component renders. Components import only from `@tastyle/react` — they reference tokens and recipes by name, not by import.
 
 ---
 

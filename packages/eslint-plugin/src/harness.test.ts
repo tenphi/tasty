@@ -100,7 +100,7 @@ async function lint(
 }
 
 const card = (styles: string) =>
-  `import { tasty } from '@tenphi/tasty';\n\nexport const Card = tasty({\n  styles: ${styles},\n});\n`;
+  `import { tasty } from '@tastyle/react';\n\nexport const Card = tasty({\n  styles: ${styles},\n});\n`;
 
 describe('tasty-lint lint logic', () => {
   it('reports only tasty/* problems, with their place', async () => {
@@ -145,7 +145,7 @@ describe('tasty-lint lint logic', () => {
   });
 
   it('honors Oxlint disable comments in every form', async () => {
-    const code = `import { tasty } from '@tenphi/tasty';
+    const code = `import { tasty } from '@tastyle/react';
 import { Box } from '@acme/ui';
 
 export const Card = tasty({
@@ -193,7 +193,7 @@ export const b = <Box fill="#nope" />;
   });
 
   it('leaves strings, templates and JSX text alone', async () => {
-    const code = `import { tasty } from '@tenphi/tasty';
+    const code = `import { tasty } from '@tastyle/react';
 import { Box } from '@acme/ui';
 
 const note = '// oxlint-disable-next-line tasty/no-raw-color-values';
@@ -392,9 +392,9 @@ export const view = (
   });
 
   it('tells Tasty imports from other text before anything is parsed', () => {
-    expect(importsFrom(`import { tasty } from '@tenphi/tasty';`)).toBe(true);
+    expect(importsFrom(`import { tasty } from '@tastyle/react';`)).toBe(true);
     expect(
-      importsFrom(`import { tastyStatic } from "@tenphi/tasty/static";`),
+      importsFrom(`import { tastyStatic } from "@tastyle/compiler/static";`),
     ).toBe(true);
     expect(
       importsFrom(`import { Button } from '@acme/ui/button';`, ['@acme/ui']),
@@ -402,7 +402,7 @@ export const view = (
     expect(
       importsFrom(`import { Button } from '@acme/uikit';`, ['@acme/ui']),
     ).toBe(false);
-    expect(importsFrom(`const tasty = 1; // @tenphi/tasty`)).toBe(false);
+    expect(importsFrom(`const tasty = 1; // @tastyle/react`)).toBe(false);
   });
 
   it('finds a Tasty function imported from another package', () => {
@@ -565,7 +565,7 @@ describe("tasty-lint and the project's lint config", () => {
       '@acme/kit/styling',
       '@acme/kit',
       'kit/styles',
-      '@tenphi/tasty/static',
+      '@tastyle/compiler/static',
       './local.js',
     ]);
     expect(packages).toEqual(['@acme/kit', 'kit']);
@@ -835,7 +835,7 @@ describe.runIf(existsSync(BUILD))('tasty-lint CLI (needs pnpm build)', () => {
         {
           file: 'components/plain.js',
           message: expect.stringContaining(
-            'imports nothing from @tenphi/tasty or the importSources of tasty.config.*, so the rules may have found no styles in it.',
+            'imports nothing from the @tastyle packages or the importSources of tasty.config.*, so the rules may have found no styles in it.',
           ),
         },
       ]);
@@ -1123,7 +1123,7 @@ export default {
       );
       writeFileSync(
         join(dir, 'plain/Card.styles.js'),
-        styles.replace('@acme/kit/styling', '@tenphi/tasty'),
+        styles.replace('@acme/kit/styling', '@tastyle/react'),
       );
     });
 
@@ -1258,7 +1258,7 @@ export default {
     (parser) => {
       let dir: string;
       const source = [
-        "import { tasty } from '@tenphi/tasty';",
+        "import { tasty } from '@tastyle/react';",
         'type Styles = Record<string, string>;',
         '// oxlint-disable-next-line tasty/no-raw-color-values',
         "const ignored = tasty({ styles: { fill: '#ff0000' } });",

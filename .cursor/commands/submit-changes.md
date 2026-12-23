@@ -11,13 +11,13 @@ Create a changeset file directly (non-interactive):
 
 ```markdown
 ---
-'@tenphi/tasty': patch
+'@tastyle/core': patch
 ---
 
 Short description of what changed.
 ```
 
-- Name the package the change is in: `@tenphi/tasty`, `tastyle` for `packages/tastyle`, or `@tenphi/eslint-plugin-tasty` for `packages/eslint-plugin`. When several change, create one file for each.
+- Name the package the change is in, such as `@tastyle/core` for `packages/core` or `@tenphi/eslint-plugin-tasty` for `packages/eslint-plugin`. When several change, create one file for each. The packages in the `fixed` group of `.changeset/config.json` always get one common version.
 - Use `patch` for fixes and small changes, `minor` for new features and other more significant changes. Do not use `major` unless explicitly asked.
 - The description should be a concise user-facing summary (what changed, not how).
 
@@ -37,7 +37,7 @@ Run `pnpm format` to format code before committing.
 
 ## 5. Build and check bundle size
 
-Run `pnpm build && pnpm size`. **If `size-limit` fails** (a bundle exceeds its limit), increase the failing limit(s) in the `"size-limit"` array in `package.json` by **1 kB** above the reported size, then re-run `pnpm size` to confirm it passes. Include the `package.json` change in the commit.
+Run `pnpm build && pnpm size`. **If `size-limit` fails** (a bundle exceeds its limit), increase the failing limit(s) in `.size-limit.js` by **1 kB** above the reported size, then re-run `pnpm size` to confirm it passes. Include that change in the commit.
 
 ## 6. Commit
 

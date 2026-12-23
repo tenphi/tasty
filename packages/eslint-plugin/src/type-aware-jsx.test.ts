@@ -181,7 +181,7 @@ describe.each([
         styleProps?: readonly string[];
       }): (props: P & BaseStyleProps) => null;`,
     );
-    const code = `import { tasty } from '@tenphi/tasty';
+    const code = `import { tasty } from '@tastyle/react';
       import { Popover as AriaPopover } from 'react-aria-components';
       const PopoverElement = tasty({ as: AriaPopover, styles: { fill: '#popover' } });
       const SizedPopover = tasty({ as: AriaPopover, styleProps: ['maxHeight'] });
@@ -274,7 +274,7 @@ describe.each([
     symlinkSync(resolve('node_modules'), join(dir, 'node_modules'), 'dir');
     writeFileSync(
       join(dir, 'components.tsx'),
-      `import type { Styles, StyleValue } from '@tenphi/tasty';
+      `import type { Styles, StyleValue } from '@tastyle/react';
       export const NonNullableBox = (props: { gap?: NonNullable<Styles['gap']> }) => null;
       export const ExtractBox = (props: { gap?: Extract<StyleValue<'17px' | '1x'>, string> }) => null;`,
     );
@@ -474,7 +474,7 @@ describe.each([
   });
 
   it('preserves style checks when a dependency uses a separate Tasty copy', () => {
-    const nested = join(dir, 'node_modules/other/node_modules/@tenphi/tasty');
+    const nested = join(dir, 'node_modules/other/node_modules/@tastyle/core');
     mkdirSync(nested, { recursive: true });
     writeFileSync(
       join(nested, 'index.d.ts'),
@@ -485,7 +485,7 @@ describe.each([
     );
     writeFileSync(
       join(dir, 'nested.tsx'),
-      `import type { BaseStyleProps } from './node_modules/other/node_modules/@tenphi/tasty';
+      `import type { BaseStyleProps } from './node_modules/other/node_modules/@tastyle/core';
       export const NestedBox = (props: BaseStyleProps) => null;`,
     );
     expect(

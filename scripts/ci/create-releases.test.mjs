@@ -26,6 +26,7 @@ const changelog = (name, ...versions) =>
 describe('createReleases', () => {
   let root;
   let releases;
+  let latest;
 
   /** Writes a package. Without a version it is private. */
   function write(folder, name, version, ...changes) {
@@ -51,15 +52,18 @@ describe('createReleases', () => {
   /** Runs the script against a GitHub that has `releases`. */
   async function run({ fail = () => {} } = {}) {
     const created = [];
+    const found = (tag) => {
+      if (!releases.has(tag)) {
+        throw Object.assign(new Error('Not Found'), { status: 404 });
+      }
+      return { data: { tag_name: tag } };
+    };
     await createReleases({
       github: {
         rest: {
           repos: {
-            async getReleaseByTag({ tag }) {
-              if (!releases.has(tag)) {
-                throw Object.assign(new Error('Not Found'), { status: 404 });
-              }
-            },
+            getReleaseByTag: async ({ tag }) => found(tag),
+            getLatestRelease: async () => found(latest),
             async createRelease(options) {
               fail(options.tag_name);
               releases.add(options.tag_name);
@@ -78,6 +82,7 @@ describe('createReleases', () => {
   beforeEach(() => {
     root = mkdtempSync(join(tmpdir(), 'tasty-releases-'));
     releases = new Set();
+    latest = undefined;
     writeFixed(
       '@tastyle/core',
       '@tastyle/react',
@@ -203,6 +208,22 @@ describe('createReleases', () => {
 
     await expect(result).rejects.toThrow('v4.0.0: Bad credentials');
     expect(createRelease).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['v4.8.3', 'true'],
+    ['v4.10.0', 'false'],
+  ])('when %s is the latest, v4.9.0 gets %s', async (tag, expected) => {
+    write('packages/tastyle', 'tastyle', '4.9.0', '## 4.9.0');
+    writeFixed('tastyle');
+    releases.add(tag);
+    latest = tag;
+
+    const [release] = await run();
+    expect(release).toMatchObject({
+      tag_name: 'v4.9.0',
+      make_latest: expected,
+    });
   });
 
   it('marks a prerelease, which is never the latest', async () => {

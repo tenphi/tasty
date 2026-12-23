@@ -81,23 +81,32 @@ function currentReleases(root) {
  * asks GitHub what exists, so a second run completes a first one that failed.
  */
 export default async function createReleases({ github, repo, sha, root }) {
-  const { createRelease, getReleaseByTag } = github.rest.repos;
+  const { createRelease, getLatestRelease, getReleaseByTag } =
+    github.rest.repos;
   const failures = [];
 
-  async function exists(tag) {
+  /** The release that a request finds, or undefined when GitHub has none. */
+  async function find(request) {
     try {
-      await getReleaseByTag({ ...repo, tag });
-      return true;
+      return (await request).data;
     } catch (error) {
-      if (error.status === 404) return false;
+      if (error.status === 404) return undefined;
       throw error;
     }
+  }
+
+  /** Whether GitHub's "Latest" release is of an older version than this tag. */
+  async function isNewest(tag) {
+    const latest = await find(getLatestRelease(repo));
+    return (
+      !latest || tag.localeCompare(latest.tag_name, 'en', { numeric: true }) > 0
+    );
   }
 
   for (const { tag, packages, isMain } of currentReleases(root)) {
     const prerelease = packages[0].manifest.version.includes('-');
     try {
-      if (await exists(tag)) continue;
+      if (await find(getReleaseByTag({ ...repo, tag }))) continue;
       await createRelease({
         ...repo,
         tag_name: tag,
@@ -105,8 +114,9 @@ export default async function createReleases({ github, repo, sha, root }) {
         name: tag,
         body: releaseNotes(packages),
         prerelease,
-        // The repository's "Latest" release is always the one of the group.
-        make_latest: String(isMain && !prerelease),
+        // The repository's "Latest" release is the newest one of the group. The
+        // job of an older version, run again, must not take it back.
+        make_latest: String(isMain && !prerelease && (await isNewest(tag))),
       });
     } catch (error) {
       failures.push(new Error(`${tag}: ${error.message}`, { cause: error }));

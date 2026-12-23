@@ -21,6 +21,8 @@ Tasty 4 needs React 19 and Node.js 22, and in a Next.js app Next.js 15.1.
 - Prop handlers see `ref` among the props and can return another one.
 - The `displayName` of `tasty({ as: Link })` names the component, `TastyComponent(Link)`. It was `TastyComponent([object Object])` before.
 
+In Next.js, `useGlobalStyles()`, `useRawCSS()`, `computeStyles()` and the other style functions find the `TastyRegistry` of their own request. Below an async Server Component they could write their CSS to the page of another request. `useStyles()` is a plain function now, like the others.
+
 The published types pass a check with `skipLibCheck: false`. `Element` in the types of a component's sub-elements referred to a value instead of the DOM type, and `CSSProperties` extended itself.
 
 A page where the browser denies `localStorage`, such as a sandboxed iframe, no longer fails to load Tasty.

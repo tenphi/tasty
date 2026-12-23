@@ -8,7 +8,7 @@ import { resetConfig } from '../config';
 import { destroy, getCSSText } from '../injector';
 
 import { ServerStyleCollector } from './collector';
-import { registerSSRCollectorGetter } from './ssr-collector-ref';
+import { registerSSRCollectorGetterGlobal } from './ssr-collector-ref';
 
 const FADE = {
   animation: 'fade 1s',
@@ -22,12 +22,12 @@ const OTHER_FADE = {
 
 function serverRender(styles: never[]) {
   const collector = new ServerStyleCollector();
-  registerSSRCollectorGetter(() => collector);
+  registerSSRCollectorGetterGlobal(() => collector);
   try {
     const classNames = styles.map((s) => computeStyles(s).className);
     return { classNames, css: collector.getCSS() };
   } finally {
-    registerSSRCollectorGetter(null as never);
+    registerSSRCollectorGetterGlobal(null as never);
   }
 }
 

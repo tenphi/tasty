@@ -2,7 +2,7 @@ import { getGlobalInjector } from '../config';
 import { fontFaceContentHash, formatFontFaceRule } from '../font-face';
 import type { FontFaceDescriptors, FontFaceInput } from '../injector/types';
 import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
-import type { GetInlineCache } from '../rsc-cache';
+import type { RequestScope } from '../rsc-cache';
 
 export interface FontFaceOptions {
   root?: Document | ShadowRoot;
@@ -12,13 +12,13 @@ export interface FontFaceOptions {
  * `useFontFace()` without a framework: writes the `@font-face` rules to the
  * collector of a server render, to the inline cache or to the page.
  *
- * @param getInlineCache - Returns the cache of the current request
+ * @param scope - The request that renders now
  */
 export function emitFontFace(
   family: string,
   input: FontFaceInput,
   options?: FontFaceOptions,
-  getInlineCache?: GetInlineCache,
+  scope?: RequestScope,
 ): void {
   if (!family) return;
 
@@ -26,7 +26,7 @@ export function emitFontFace(
     ? input
     : [input];
 
-  const target = getStyleTarget(getInlineCache);
+  const target = getStyleTarget(scope);
 
   if (target.mode === 'ssr') {
     for (const desc of descriptors) {

@@ -15,7 +15,6 @@ import { useServerInsertedHTML } from 'next/navigation';
 
 import {
   getRuntimeConfigState,
-  registerRegistryCollector,
   ServerStyleCollector,
 } from '@tastyle/core/internal/ssr';
 import { hydrateTastyClasses } from '@tastyle/core/ssr/client';
@@ -80,10 +79,6 @@ export function TastyRegistry({
     if (isClient) return null;
 
     const instance = new ServerStyleCollector();
-
-    // `tasty()` and `useStyles()` read the context below; the plain style
-    // functions find the collector through the request this binds it to.
-    registerRegistryCollector(instance);
 
     // The generated stylesheet already contains configured global artifacts.
     // Mark that first batch as flushed so only request-specific styles stream.

@@ -1,8 +1,5 @@
 import { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
-import {
-  registerSSRCollectorGetter,
-  registerSSRCollectorGetterGlobal,
-} from '@tastyle/core/src/ssr/ssr-collector-ref';
+import { registerSSRCollectorGetterGlobal } from '@tastyle/core/src/ssr/ssr-collector-ref';
 import {
   disableDevWarnings,
   enableDevWarnings,
@@ -23,11 +20,10 @@ describe('useFunction', () => {
       /* noop */
     });
     collector = new ServerStyleCollector();
-    registerSSRCollectorGetter(() => collector);
+    registerSSRCollectorGetterGlobal(() => collector);
   });
 
   afterEach(() => {
-    registerSSRCollectorGetter(null as never);
     registerSSRCollectorGetterGlobal(null as never);
     consoleWarnSpy.mockRestore();
     disableDevWarnings();

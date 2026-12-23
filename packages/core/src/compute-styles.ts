@@ -59,18 +59,18 @@ import {
 } from './keyframes';
 import type { StyleResult } from './pipeline';
 import {
-  createRSCCache,
   flushPendingCSS,
+  getCollector,
+  getInlineCache,
   rscAllocateClassName,
 } from './rsc-cache';
-import type { GetInlineCache, RSCStyleCache } from './rsc-cache';
+import type { RequestScope, RSCStyleCache } from './rsc-cache';
 import { extractLocalProperties } from './properties';
 import { collectAutoInferredProperties } from './ssr/collect-auto-properties';
 import type { ServerStyleCollector } from './ssr/collector';
 import { formatKeyframesCSS } from './ssr/format-keyframes';
 import { formatPropertyCSS } from './ssr/format-property';
 import { formatRules } from './ssr/format-rules';
-import { getRegisteredSSRCollector } from './ssr/ssr-collector-ref';
 import type { Styles } from './styles/types';
 import { hasKeys } from './utils/has-keys';
 import { resolveRecipes } from './utils/resolve-recipes';
@@ -564,13 +564,13 @@ export function computeStyles(
 }
 
 /**
- * `computeStyles()` for a framework that has a cache for each request: what one
- * call returned inline, the next one leaves out.
+ * `computeStyles()` for a framework, which knows the request that renders now:
+ * its collector, or the cache for what earlier calls returned inline.
  */
 export function computeStylesWith(
   styles: Styles | undefined,
   options?: ComputeStylesOptions,
-  getInlineCache: GetInlineCache = createRSCCache,
+  scope?: RequestScope,
 ): ComputeStylesResult {
   if (!styles || !hasKeys(styles as Record<string, unknown>)) {
     return EMPTY_RESULT;
@@ -594,7 +594,7 @@ export function computeStylesWith(
   const collector =
     options?.ssrCollector !== undefined
       ? options.ssrCollector
-      : getRegisteredSSRCollector();
+      : getCollector(scope);
 
   const chunks: ProcessedChunk[] = [];
 
@@ -619,7 +619,12 @@ export function computeStylesWith(
     collectAncillarySSR(collector, resolved, chunks, ssrKf, ssrKeyframeNames);
   } else if (typeof document === 'undefined') {
     // RSC path: render CSS to strings for inline <style> emission
-    return computeStylesRSC(getInlineCache(), resolved, chunkMap, stableStyles);
+    return computeStylesRSC(
+      getInlineCache(scope),
+      resolved,
+      chunkMap,
+      stableStyles,
+    );
   } else {
     const root = options?.root;
 

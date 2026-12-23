@@ -1,29 +1,66 @@
 /**
- * React context for SSR collector discovery.
+ * The React context in which `TastyRegistry` provides the collector of its
+ * server render.
  *
- * Used by Next.js TastyRegistry to provide the ServerStyleCollector
- * to useStyles() via React context (the streaming-compatible path).
- *
- * This avoids relying on globalThis for cross-layer communication,
- * which leaks between RSC and SSR module graphs in Next.js App Router.
- *
- * The context is created lazily to avoid calling createContext() at
- * module evaluation time, which would break Server Components that
- * import from `@tastyle/react` without using any React hooks. React's
- * `react-server` build has no `createContext` export at all, so it is read
- * off the default export: a named import would fail to link there.
+ * React keeps the context of each request, also where it stops a render and
+ * continues it later. Nothing else does. An `AsyncLocalStorage` that the
+ * registry enters is lost when a client component waited for a Server
+ * Component: React then renders it from the reader of the payload, which never
+ * was in the scope of the registry.
  */
 
 import React from 'react';
 import type { Context } from 'react';
-
 import type { ServerStyleCollector } from '@tastyle/core/ssr';
 
-let _ctx: Context<ServerStyleCollector | null> | undefined;
+let context: Context<ServerStyleCollector | null> | undefined;
 
+/** Whether React is its development build, which it also decides only once. */
+let isDev: boolean | undefined;
+
+/**
+ * Created by the first registry. Server Components import this module too, and
+ * React's `react-server` build has no `createContext`. For the same reason it is
+ * read off the default export: a named import would fail to link there.
+ */
 export function getTastySSRContext(): Context<ServerStyleCollector | null> {
-  if (!_ctx) {
-    _ctx = React.createContext<ServerStyleCollector | null>(null);
+  return (context ??= React.createContext<ServerStyleCollector | null>(null));
+}
+
+/**
+ * The collector of the nearest `TastyRegistry`, for the component that renders
+ * now. `undefined` in the browser, where the registry has none, and outside a
+ * render, such as at the top of a module.
+ *
+ * The style functions are plain functions: they may be called in a condition,
+ * in a loop or in the callback of `useMemo()`. `use()` allows that, but outside
+ * a render it throws, and React's development build also logs an error, there
+ * and in the callback of a hook. Neither call is a mistake, so nothing of it
+ * may show.
+ */
+export function getRegistryCollector(): ServerStyleCollector | undefined {
+  if (!context || typeof document !== 'undefined') return undefined;
+
+  // Not at the top of the module: a page without a bundler loads that too, and
+  // has no `process`. Kept, because reading `process.env` is slow in Node.
+  isDev ??= process.env.NODE_ENV !== 'production';
+  if (!isDev) return readContext(context);
+
+  const { error } = console;
+  console.error = () => undefined;
+  try {
+    return readContext(context);
+  } finally {
+    console.error = error;
   }
-  return _ctx;
+}
+
+function readContext(
+  registry: Context<ServerStyleCollector | null>,
+): ServerStyleCollector | undefined {
+  try {
+    return React.use(registry) ?? undefined;
+  } catch {
+    return undefined;
+  }
 }

@@ -1,7 +1,7 @@
 import { emitRawCSS } from '@tastyle/core/internal/runtime';
 import type { RawCSSOptions } from '@tastyle/core/internal/runtime';
 
-import { getRSCCache } from '../request-cache';
+import { requestScope } from '../request-scope';
 
 // Overload 1: Static CSS string
 export function useRawCSS(css: string, options?: RawCSSOptions): void;
@@ -68,5 +68,5 @@ export function useRawCSS(
   depsOrOptions?: readonly unknown[] | RawCSSOptions,
   options?: RawCSSOptions,
 ): void {
-  emitRawCSS(cssOrFactory, depsOrOptions, options, getRSCCache);
+  emitRawCSS(cssOrFactory, depsOrOptions, options, requestScope);
 }

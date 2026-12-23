@@ -4,7 +4,7 @@ import {
 } from '@tastyle/core/src/compute-styles';
 import { configure, resetConfig } from '@tastyle/core/src/config';
 import { useGlobalStyles } from '../hooks/useGlobalStyles';
-import type * as RequestCacheModule from '../request-cache';
+import type * as RequestScopeModule from '../request-scope';
 import { createRSCCache } from '@tastyle/core/src/rsc-cache';
 import type { RSCStyleCache } from '@tastyle/core/src/rsc-cache';
 import type { Styles } from '@tastyle/core/src/styles/types';
@@ -21,11 +21,15 @@ const { rscTarget } = vi.hoisted(() => ({
 
 // Without a collector, a DOM-less render is an RSC render; point it at a cache
 // the test can read back.
-vi.mock('../request-cache', async (importOriginal) => {
-  const actual = await importOriginal<typeof RequestCacheModule>();
+vi.mock('../request-scope', async (importOriginal) => {
+  const actual = await importOriginal<typeof RequestScopeModule>();
   return {
     ...actual,
-    getRSCCache: () => rscTarget.cache ?? actual.getRSCCache(),
+    requestScope: {
+      ...actual.requestScope,
+      getInlineCache: () =>
+        rscTarget.cache ?? actual.requestScope.getInlineCache!(),
+    },
   };
 });
 
@@ -203,11 +207,9 @@ describe('useGlobalStyles in React Server Components', () => {
     rscTarget.cache = cache;
 
     useGlobalStyles('.spinner', spinner);
-    const { className, css } = computeStylesWith(
-      { fill: false },
-      undefined,
-      () => cache,
-    );
+    const { className, css } = computeStylesWith({ fill: false }, undefined, {
+      getInlineCache: () => cache,
+    });
 
     expect(className).toBe('');
     expect(css).toMatch(/@keyframes spin-\w+/);

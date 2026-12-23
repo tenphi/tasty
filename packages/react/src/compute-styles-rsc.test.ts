@@ -43,7 +43,11 @@ describe('computeStyles RSC ancillary resources', () => {
   it('emits local resources once per request cache', () => {
     const rscCache = createRSCCache();
     const compute = () =>
-      computeStylesWith(styles, { ssrCollector: null }, () => rscCache);
+      computeStylesWith(
+        styles,
+        { ssrCollector: null },
+        { getInlineCache: () => rscCache },
+      );
     const first = compute();
     const second = compute();
 

@@ -1,6 +1,6 @@
 import { injectRawCSS } from '../injector';
 import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
-import type { GetInlineCache } from '../rsc-cache';
+import type { RequestScope } from '../rsc-cache';
 import { createClientState } from '../utils/client-state';
 import { depsEqual } from '../utils/deps-equal';
 import { hashString } from '../utils/hash';
@@ -47,13 +47,13 @@ const getClientState = /* @__PURE__ */ createClientState(
  * `useRawCSS()` without a framework: writes CSS text to the collector of a
  * server render, to the inline cache or to the page.
  *
- * @param getInlineCache - Returns the cache of the current request
+ * @param scope - The request that renders now
  */
 export function emitRawCSS(
   cssOrFactory: string | (() => string),
   depsOrOptions?: readonly unknown[] | RawCSSOptions,
   options?: RawCSSOptions,
-  getInlineCache?: GetInlineCache,
+  scope?: RequestScope,
 ): void {
   const isFactory = typeof cssOrFactory === 'function';
 
@@ -64,7 +64,7 @@ export function emitRawCSS(
     : (depsOrOptions as RawCSSOptions | undefined);
   const id = opts?.id;
 
-  const target = getStyleTarget(getInlineCache);
+  const target = getStyleTarget(scope);
 
   const state =
     target.mode === 'client' ? getClientState(opts?.root ?? document) : null;

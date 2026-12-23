@@ -2,7 +2,7 @@ import { getGlobalInjector, getNamePrefix } from '../config';
 import { formatCounterStyleRule } from '../counter-style';
 import type { CounterStyleDescriptors } from '../injector/types';
 import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
-import type { GetInlineCache } from '../rsc-cache';
+import type { RequestScope } from '../rsc-cache';
 import { createClientState } from '../utils/client-state';
 import { hashString } from '../utils/hash';
 import { makeCounterStyleName } from '../utils/name-prefix';
@@ -23,18 +23,18 @@ const getClientContentToName = /* @__PURE__ */ createClientState(
  * the collector of a server render, to the inline cache or to the page, and
  * returns its name.
  *
- * @param getInlineCache - Returns the cache of the current request
+ * @param scope - The request that renders now
  */
 export function emitCounterStyle(
   descriptors: CounterStyleDescriptors,
   options?: CounterStyleOptions,
-  getInlineCache?: GetInlineCache,
+  scope?: RequestScope,
 ): string {
   if (!descriptors || !descriptors.system) {
     return '';
   }
 
-  const target = getStyleTarget(getInlineCache);
+  const target = getStyleTarget(scope);
 
   if (target.mode === 'ssr') {
     const actualName = target.collector.allocateCounterStyleName(options?.name);

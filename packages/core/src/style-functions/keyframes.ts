@@ -2,7 +2,7 @@ import { getNamePrefix } from '../config';
 import { keyframes } from '../injector';
 import type { KeyframesSteps } from '../injector/types';
 import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
-import type { GetInlineCache } from '../rsc-cache';
+import type { RequestScope } from '../rsc-cache';
 import { formatKeyframesCSS } from '../ssr/format-keyframes';
 import { createClientState } from '../utils/client-state';
 import { depsEqual } from '../utils/deps-equal';
@@ -46,13 +46,13 @@ const getClientState = /* @__PURE__ */ createClientState(
  * of a server render, to the inline cache or to the page, and returns their
  * name.
  *
- * @param getInlineCache - Returns the cache of the current request
+ * @param scope - The request that renders now
  */
 export function emitKeyframes(
   stepsOrFactory: KeyframesSteps | (() => KeyframesSteps),
   depsOrOptions?: readonly unknown[] | KeyframesOptions,
   options?: KeyframesOptions,
-  getInlineCache?: GetInlineCache,
+  scope?: RequestScope,
 ): string {
   const isFactory = typeof stepsOrFactory === 'function';
 
@@ -62,7 +62,7 @@ export function emitKeyframes(
     ? options
     : (depsOrOptions as KeyframesOptions | undefined);
 
-  const target = getStyleTarget(getInlineCache);
+  const target = getStyleTarget(scope);
 
   const clientState =
     target.mode === 'client' ? getClientState(opts?.root ?? document) : null;

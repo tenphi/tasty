@@ -218,7 +218,7 @@ The CLI walks you through selecting the package, the bump type (`patch`, `minor`
 ## Coding Guidelines
 
 - **TypeScript first.** Keep the public API fully typed; prefer narrow, descriptive types over `any`.
-- **No hooks in the core.** The style functions and SSR helpers are intentionally hook-free so they work in React Server Components; `tasty()` and `useStyles()` only read a context, when React provides it. Don't introduce React-only runtime dependencies outside `packages/react`.
+- **No hooks in the core.** `tasty()`, the style functions and the SSR helpers are intentionally hook-free, so they work in React Server Components and can be called in a condition or a loop. They read the context of `TastyRegistry` with `use()`, which allows that. Don't introduce React-only runtime dependencies outside `packages/react`.
 - **Determinism.** The selector model relies on mutually exclusive conditions. When touching the pipeline, add tests that exercise selector exclusivity, not just snapshot output.
 - **Performance.** The pipeline has multi-level caches (parser, state-key, simplify, condition). When changing hot paths, run `pnpm bench` before and after and include the numbers in the PR.
 - **Bundle size.** `pnpm size` enforces per-entry-point limits. If a change increases bundle size, justify it in the PR.

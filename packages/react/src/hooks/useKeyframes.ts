@@ -2,7 +2,7 @@ import type { KeyframesSteps } from '@tastyle/core';
 import { emitKeyframes } from '@tastyle/core/internal/runtime';
 import type { KeyframesOptions } from '@tastyle/core/internal/runtime';
 
-import { getRSCCache } from '../request-cache';
+import { requestScope } from '../request-scope';
 
 /**
  * Inject CSS @keyframes and return the generated animation name.
@@ -75,5 +75,5 @@ export function useKeyframes(
   depsOrOptions?: readonly unknown[] | KeyframesOptions,
   options?: KeyframesOptions,
 ): string {
-  return emitKeyframes(stepsOrFactory, depsOrOptions, options, getRSCCache);
+  return emitKeyframes(stepsOrFactory, depsOrOptions, options, requestScope);
 }

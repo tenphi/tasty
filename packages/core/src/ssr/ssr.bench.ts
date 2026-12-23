@@ -4,7 +4,7 @@ import { computeStyles } from '../compute-styles';
 import type { Styles } from '../styles/types';
 
 import { ServerStyleCollector } from './collector';
-import { registerSSRCollectorGetter } from './ssr-collector-ref';
+import { registerSSRCollectorGetterGlobal } from './ssr-collector-ref';
 
 /**
  * The server has no equivalent of the factory-level `classNameCache` in
@@ -29,7 +29,7 @@ const factoryStyles = {
 } as Styles;
 
 const collector = new ServerStyleCollector();
-registerSSRCollectorGetter(() => collector);
+registerSSRCollectorGetterGlobal(() => collector);
 
 // The first render of a request allocates the class names; every render after
 // it is a repeat, which is what a page full of one component looks like.

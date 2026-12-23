@@ -6,7 +6,7 @@ import {
 } from '../functions';
 import type { FunctionDefinition } from '../injector/types';
 import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
-import type { GetInlineCache } from '../rsc-cache';
+import type { RequestScope } from '../rsc-cache';
 import { warnOnceInDevBuild } from '../utils/warnings';
 
 export interface FunctionOptions {
@@ -18,13 +18,13 @@ export interface FunctionOptions {
  * `useFunction()` without a framework: writes the `@function` rule to the
  * collector of a server render, to the inline cache or to the page.
  *
- * @param getInlineCache - Returns the cache of the current request
+ * @param scope - The request that renders now
  */
 export function emitFunction(
   name: string,
   definition: FunctionDefinition,
   options?: FunctionOptions,
-  getInlineCache?: GetInlineCache,
+  scope?: RequestScope,
 ): void {
   if (!name) {
     warnOnceInDevBuild(
@@ -41,7 +41,7 @@ export function emitFunction(
     return;
   }
 
-  const target = getStyleTarget(getInlineCache);
+  const target = getStyleTarget(scope);
 
   if (target.mode === 'ssr') {
     target.collector.collectInternals();

@@ -4,7 +4,7 @@ export * from '@tastyle/core';
 // React bindings
 export { tasty, Element } from './tasty';
 // Replaces the `computeStyles()` of core, which has no request cache.
-export { computeStyles } from './request-cache';
+export { computeStyles } from './request-scope';
 export {
   useStyles,
   useGlobalStyles,

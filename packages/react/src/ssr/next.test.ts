@@ -4,6 +4,7 @@ import {
   Suspense,
   use,
   useContext,
+  useMemo,
   type ReactNode,
 } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
@@ -19,6 +20,7 @@ import {
   useProperty,
   useRawCSS,
 } from '../hooks';
+import { computeStyles } from '../request-scope';
 import { tasty } from '../tasty';
 import { classesIn, renderStream, sleep } from '../test/render-stream';
 
@@ -158,10 +160,11 @@ describe('TastyRegistry collector lookup', () => {
 
   /**
    * Renders `content` behind Suspense in a registry and returns the HTML and
-   * the registry's collector. Run two at once with the first one waiting
-   * longer, so the two requests' renders interleave.
+   * the registry's collector. `wait` is what suspends it, or for how long. Run
+   * two at once with the first one waiting longer, so the two requests' renders
+   * interleave.
    */
-  async function request(content: ReactNode, delay: number) {
+  async function request(content: ReactNode, wait: number | Promise<void>) {
     let collector: ServerStyleCollector | null = null;
 
     function Probe() {
@@ -169,7 +172,7 @@ describe('TastyRegistry collector lookup', () => {
       return null;
     }
 
-    const ready = sleep(delay);
+    const ready = typeof wait === 'number' ? sleep(wait) : wait;
     const html = await renderStream(
       createElement(
         TastyRegistry,
@@ -226,34 +229,147 @@ describe('TastyRegistry collector lookup', () => {
     expect(fast.collector?.getCSS()).not.toContain('.slow-request');
   });
 
-  it('falls back to the registry created last without AsyncLocalStorage', async () => {
-    // A server with neither `globalThis.AsyncLocalStorage` (Next.js sets it)
-    // nor `process.getBuiltinModule()` (Node 20.16+).
-    const host = process as { getBuiltinModule?: unknown };
-    const getBuiltinModule = host.getBuiltinModule;
-    host.getBuiltinModule = undefined;
-    vi.resetModules();
+  /**
+   * What React waits for when a client component is below an async Server
+   * Component. It continues the render straight from `arrive()`, so in the
+   * async context of whoever reads the payload, and not in that of the request.
+   */
+  function payload() {
+    const waiting: (() => void)[] = [];
+    return {
+      then: (resolve: () => void) => void waiting.push(resolve),
+      arrive: () => waiting.splice(0).forEach((resolve) => resolve()),
+    };
+  }
+
+  it('finds the registry of the request below an async Server Component', async () => {
+    const Box = tasty({ styles: { display: 'grid' } });
+    const ids = [1, 2, 3];
+    const payloads = ids.map(payload);
+
+    function Client({ id }: { id: number }) {
+      useGlobalStyles(`.global-${id}`, { color: 'red' });
+      useRawCSS(`.raw-${id} { top: 0; }`, { id: 'slot' });
+      computeStyles({ order: id });
+      return createElement(Box, { styles: { width: `${id}px` } });
+    }
+
+    const requests = ids.map((id, index) =>
+      request(
+        createElement(Client, { id }),
+        payloads[index] as unknown as Promise<void>,
+      ),
+    );
+    // Every request is waiting before the first one goes on.
+    await sleep(10);
+    payloads.forEach(({ arrive }) => arrive());
+
+    for (const [index, { collector }] of (
+      await Promise.all(requests)
+    ).entries()) {
+      const id = ids[index];
+      const css = collector?.getCSS() ?? '';
+      expect(css).toContain(`.global-${id} {`);
+      expect(css).toContain(`.raw-${id} {`);
+      expect(css).toContain(`order: ${id};`);
+      expect(css).toContain(`width: ${id}px`);
+      expect(css.match(/\.(?:global|raw)-\d/g)).toHaveLength(2);
+    }
+  });
+
+  it('collects into the nearest registry', () => {
+    const collectors: Record<string, ServerStyleCollector | null> = {};
+
+    function Style({ name }: { name: string }) {
+      collectors[name] = useContext(getTastySSRContext());
+      useRawCSS(`.${name} { top: 0; }`);
+      return null;
+    }
+    const style = (name: string) => createElement(Style, { name });
+
+    renderToString(
+      createElement(
+        Fragment,
+        null,
+        createElement(
+          TastyRegistry,
+          null,
+          style('outer'),
+          createElement(TastyRegistry, null, style('inner')),
+          style('after-inner'),
+        ),
+        createElement(TastyRegistry, null, style('second')),
+      ),
+    );
+
+    const css = (name: string) => collectors[name]?.getCSS().split('\n').sort();
+    expect(css('outer')).toEqual([
+      '.after-inner { top: 0; }',
+      '.outer { top: 0; }',
+    ]);
+    expect(css('inner')).toEqual(['.inner { top: 0; }']);
+    expect(css('second')).toEqual(['.second { top: 0; }']);
+  });
+
+  it('collects from a condition, a loop and the callback of a hook without a word', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const error = vi.spyOn(console, 'error');
+    let collector: ServerStyleCollector | null = null;
+
+    function Page({ count }: { count: number }) {
+      collector = useContext(getTastySSRContext());
+      if (count > 1) useRawCSS('.condition { top: 0; }');
+      for (let i = 0; i < count; i++) useRawCSS(`.loop-${i} { top: 0; }`);
+      const className = useMemo(
+        () => computeStyles({ order: count }).className,
+        [count],
+      );
+      return createElement('main', { className });
+    }
 
     try {
-      const { TastyRegistry: Registry } = await import('./next');
-      const hooks = await import('../hooks');
-      const context = await import('./context');
-      let collector: ServerStyleCollector | null = null;
+      renderToString(
+        createElement(TastyRegistry, null, createElement(Page, { count: 2 })),
+      );
 
-      function Probe() {
-        collector = useContext(context.getTastySSRContext());
-        hooks.useGlobalStyles('.no-storage', { color: 'red' });
-        return null;
+      const css = (collector as ServerStyleCollector | null)?.getCSS();
+      for (const part of ['.condition', '.loop-0', '.loop-1', 'order: 2']) {
+        expect(css).toContain(part);
       }
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
 
-      renderToString(createElement(Registry, null, createElement(Probe)));
+  it('collects nothing outside a render', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const error = vi.spyOn(console, 'error');
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined);
+    let collector: ServerStyleCollector | null = null;
 
-      expect((collector as ServerStyleCollector | null)?.getCSS()).toContain(
-        '.no-storage',
+    function Probe() {
+      collector = useContext(getTastySSRContext());
+      return null;
+    }
+
+    try {
+      renderToString(createElement(TastyRegistry, null, createElement(Probe)));
+      useRawCSS('.outside { top: 0; }');
+      const { css } = computeStyles({ order: 7 });
+
+      // The caller gets the CSS back, as in a script.
+      expect(css).toContain('order: 7');
+      expect((collector as ServerStyleCollector | null)?.getCSS()).toBe('');
+      expect(error).not.toHaveBeenCalled();
+      expect(String(warn.mock.calls[0]?.[0])).toContain(
+        'without a style collector',
       );
     } finally {
-      host.getBuiltinModule = getBuiltinModule;
-      vi.resetModules();
+      error.mockRestore();
+      warn.mockRestore();
+      vi.unstubAllEnvs();
     }
   });
 

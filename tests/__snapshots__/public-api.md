@@ -520,7 +520,6 @@ value      emitRawCSS
 type       FontFaceOptions
 type       FunctionOptions
 value      getGlobalInjector
-type       GetInlineCache
 type       GlobalStylesOptions
 value      hasKeys
 value      isDevEnv
@@ -529,6 +528,7 @@ value      openBatchWindow
 value      propHandlerRegistry
 value      queueRSCCSS
 type       RawCSSOptions
+type       RequestScope
 
 ## @tastyle/core/internal/build
 
@@ -593,7 +593,6 @@ value      validateNamePrefix
 
 value      findUnsafeCSSResource
 value      getRuntimeConfigState
-value      registerRegistryCollector
 value+type ServerStyleCollector
 
 ## @tastyle/core/internal/utils

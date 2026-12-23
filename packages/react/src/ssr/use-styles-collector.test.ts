@@ -77,7 +77,7 @@ describe('useStyles() under runWithCollector()', () => {
     const html = runWithCollector(scoped, () =>
       renderToString(
         h(
-          getTastySSRContext().Provider,
+          getTastySSRContext(),
           { value: registry },
           h(Styled, { styles: { padding: '2x' } }),
         ),

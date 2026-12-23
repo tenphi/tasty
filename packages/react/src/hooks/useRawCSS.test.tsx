@@ -1,7 +1,7 @@
 import { configure, resetConfig } from '@tastyle/core/src/config';
 import { getRawCSSText } from '@tastyle/core/src/injector';
 import { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
-import { registerSSRCollectorGetter } from '@tastyle/core/src/ssr/ssr-collector-ref';
+import { registerSSRCollectorGetterGlobal } from '@tastyle/core/src/ssr/ssr-collector-ref';
 
 import { useRawCSS } from './useRawCSS';
 
@@ -15,7 +15,7 @@ describe('useRawCSS', () => {
   });
 
   afterEach(() => {
-    registerSSRCollectorGetter(null as never);
+    registerSSRCollectorGetterGlobal(null as never);
     document.head
       .querySelectorAll('[data-tasty-raw]')
       .forEach((element) => element.remove());
@@ -56,7 +56,7 @@ describe('useRawCSS', () => {
 
   it('preserves replacement semantics for SSR slots', () => {
     const collector = new ServerStyleCollector();
-    registerSSRCollectorGetter(() => collector);
+    registerSSRCollectorGetterGlobal(() => collector);
 
     useRawCSS('.ssr-raw { color: red; }', { id: 'theme' });
     useRawCSS('.ssr-raw { color: blue; }', { id: 'theme' });

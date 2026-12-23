@@ -17,7 +17,7 @@ import { tasty } from '../tasty';
 import { classesIn } from '../test/render-stream';
 
 import { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
-import { registerSSRCollectorGetter } from '@tastyle/core/src/ssr/ssr-collector-ref';
+import { registerSSRCollectorGetterGlobal } from '@tastyle/core/src/ssr/ssr-collector-ref';
 
 /** Server-render one element of a tasty component. */
 function renderOnce(Component: unknown, props: object): { className?: string } {
@@ -30,12 +30,12 @@ function renderRequest(
   props: object = {},
 ): { className?: string; css: string } {
   const collector = new ServerStyleCollector();
-  registerSSRCollectorGetter(() => collector);
+  registerSSRCollectorGetterGlobal(() => collector);
   try {
     const { className } = renderOnce(Component, props);
     return { className, css: collector.getCSS() };
   } finally {
-    registerSSRCollectorGetter(null as never);
+    registerSSRCollectorGetterGlobal(null as never);
   }
 }
 

@@ -52,12 +52,32 @@ describe('style functions without a request cache', () => {
   });
 });
 
+it('style functions and computeStylesWith() collect for the framework', () => {
+  const nearest = createServerStyleCollector();
+  const bound = createServerStyleCollector();
+  let current: typeof nearest | undefined = nearest;
+  const scope = { getCollector: () => current };
+
+  runWithCollector(bound, () => {
+    emitRawCSS('.raw { top: 0; }', undefined, undefined, scope);
+    computeStylesWith({ order: 3 }, undefined, scope);
+
+    // The framework has none, as outside a render.
+    current = undefined;
+    emitRawCSS('.late { top: 0; }', undefined, undefined, scope);
+  });
+
+  expect(nearest.getCSS()).toContain('.raw { top: 0; }');
+  expect(nearest.getCSS()).toContain('order: 3');
+  expect(bound.getCSS()).toBe('.late { top: 0; }');
+});
+
 it('style functions share the request cache with computeStylesWith()', () => {
   const cache = createRSCCache();
-  const getInlineCache = () => cache;
-  emitRawCSS('.raw { top: 0; }', undefined, undefined, getInlineCache);
+  const scope = { getInlineCache: () => cache };
+  emitRawCSS('.raw { top: 0; }', undefined, undefined, scope);
 
-  const { css } = computeStylesWith({ order: 3 }, undefined, getInlineCache);
+  const { css } = computeStylesWith({ order: 3 }, undefined, scope);
   expect(css).toContain('.raw { top: 0; }');
   expect(css).toContain('order: 3');
 });

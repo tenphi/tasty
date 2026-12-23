@@ -11,7 +11,7 @@ export { getGlobalInjector } from '../config';
 export { closeBatchWindow, openBatchWindow } from '../injector/batch';
 export { propHandlerRegistry } from '../prop-handlers';
 export { checkRequestScope, createRSCCache, queueRSCCSS } from '../rsc-cache';
-export type { GetInlineCache } from '../rsc-cache';
+export type { RequestScope } from '../rsc-cache';
 export { emitCounterStyle } from '../style-functions/counter-style';
 export type { CounterStyleOptions } from '../style-functions/counter-style';
 export { emitFontFace } from '../style-functions/font-face';

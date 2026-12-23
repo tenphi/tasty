@@ -2,7 +2,7 @@ import type { Styles } from '@tastyle/core';
 import { emitGlobalStyles } from '@tastyle/core/internal/runtime';
 import type { GlobalStylesOptions } from '@tastyle/core/internal/runtime';
 
-import { getRSCCache } from '../request-cache';
+import { requestScope } from '../request-scope';
 
 /**
  * Inject global styles for a given selector.
@@ -43,5 +43,5 @@ export function useGlobalStyles(
   styles?: Styles,
   options?: GlobalStylesOptions,
 ): void {
-  emitGlobalStyles(selector, styles, options, getRSCCache);
+  emitGlobalStyles(selector, styles, options, requestScope);
 }

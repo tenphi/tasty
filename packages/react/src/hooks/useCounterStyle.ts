@@ -2,7 +2,7 @@ import type { CounterStyleDescriptors } from '@tastyle/core';
 import { emitCounterStyle } from '@tastyle/core/internal/runtime';
 import type { CounterStyleOptions } from '@tastyle/core/internal/runtime';
 
-import { getRSCCache } from '../request-cache';
+import { requestScope } from '../request-scope';
 
 /**
  * Inject a CSS @counter-style rule and return the generated name.
@@ -33,5 +33,5 @@ export function useCounterStyle(
   descriptors: CounterStyleDescriptors,
   options?: CounterStyleOptions,
 ): string {
-  return emitCounterStyle(descriptors, options, getRSCCache);
+  return emitCounterStyle(descriptors, options, requestScope);
 }

@@ -8,7 +8,7 @@ import type {
   ReactNode,
   RefAttributes,
 } from 'react';
-import React, { createElement, Fragment } from 'react';
+import { createElement, Fragment } from 'react';
 import {
   BASE_STYLES,
   getConfig,
@@ -42,26 +42,11 @@ import {
   isDevEnv,
   propHandlerRegistry,
 } from '@tastyle/core/internal/runtime';
-import type { ServerStyleCollector } from '@tastyle/core/ssr';
 
 import type { AllBaseProps, BaseProps } from './base-props';
-import { computeStyles, getRSCCache } from './request-cache';
+import { computeStyles, requestScope } from './request-scope';
 import { getDisplayName } from './utils/get-display-name';
 import { isValidElementType } from './utils/is-valid-element-type';
-import { getTastySSRContext } from './ssr/context';
-
-/**
- * The collector the nearest `TastyRegistry` provides, read on the server, so
- * each request's elements collect into that request's registry. `undefined`
- * without one: `computeStyles()` then looks the collector up itself
- * (`runWithCollector()`, Astro). The browser has no collector to find, and
- * React's `react-server` build has no `useContext`, so both skip the read.
- * Chosen once per module, so the hook order of a component never changes.
- */
-const useRegistryCollector: () => ServerStyleCollector | undefined =
-  typeof document === 'undefined' && typeof React.useContext === 'function'
-    ? () => React.useContext(getTastySSRContext()) ?? undefined
-    : () => undefined;
 
 /**
  * Set the HTML attribute and the data attribute of one is* prop. A DOM tag
@@ -1328,8 +1313,6 @@ function tastyElement<
       }
     }
 
-    const ssrCollector = useRegistryCollector();
-
     const {
       as,
       styles: rawStyles,
@@ -1444,11 +1427,7 @@ function tastyElement<
       const stableStyles = !useFactoryCache && allStyles === baseStyles;
       const result = computeStyles(
         allStyles,
-        ssrCollector
-          ? { ssrCollector, stableStyles }
-          : stableStyles
-            ? STABLE_STYLES
-            : undefined,
+        stableStyles ? STABLE_STYLES : undefined,
       );
       generatedClassName = result.className;
       rscCSS = result.css;
@@ -1535,7 +1514,7 @@ function tastyElement<
     // Class names are extracted from these tags on the client via
     // the doubled-specificity pattern (.tXXX.tXXX), so no <script> is needed.
     if (rscCSS) {
-      checkRequestScope(getRSCCache);
+      checkRequestScope(requestScope);
       const nonce = getConfig().nonce;
 
       return createElement(

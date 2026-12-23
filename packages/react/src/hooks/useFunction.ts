@@ -2,7 +2,7 @@ import type { FunctionDefinition } from '@tastyle/core';
 import { emitFunction } from '@tastyle/core/internal/runtime';
 import type { FunctionOptions } from '@tastyle/core/internal/runtime';
 
-import { getRSCCache } from '../request-cache';
+import { requestScope } from '../request-scope';
 
 export type UseFunctionOptions = FunctionOptions;
 
@@ -40,5 +40,5 @@ export function useFunction(
   definition: FunctionDefinition,
   options?: UseFunctionOptions,
 ): void {
-  emitFunction(name, definition, options, getRSCCache);
+  emitFunction(name, definition, options, requestScope);
 }

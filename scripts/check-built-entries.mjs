@@ -10,7 +10,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { isBuiltin } from 'node:module';
+import { createRequire, isBuiltin } from 'node:module';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
@@ -19,6 +19,7 @@ import { build } from 'esbuild';
 import { releaseGroup } from './workspace.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const require = createRequire(import.meta.url);
 /** The packages with a build; `tastyle` has only a command. */
 const packages = releaseGroup().filter(({ manifest }) => manifest.exports);
 
@@ -328,15 +329,17 @@ async function bundleApp(nodeEnv) {
   const { outputFiles } = await build({
     stdin: {
       contents: `
-        import { configure, getConfig, computeStyles } from '@tastyle/core';
+        import { configure, getConfig, computeStyles } from '@tastyle/react';
         configure({ recipes: { existing: { display: 'block' } } });
         computeStyles({ recipe: 'missing-recipe' });
         globalThis.tastyConfig = getConfig();
       `,
-      // Core itself is not in the node_modules of the root.
-      resolveDir: join(root, 'packages/react'),
+      // The packages are not in the node_modules of the root.
+      resolveDir: join(root, 'packages/compiler'),
     },
     bundle: true,
+    // React comes from a `require` of the page: its own files need `process`.
+    external: ['react'],
     // The root tsconfig maps the package names to their source.
     tsconfigRaw: {},
     platform: 'browser',
@@ -393,6 +396,7 @@ for (const [name, app, globals, expectedDevMode] of [
   const warnings = [];
   const sandbox = {
     ...globals,
+    require,
     console: { warn: (...args) => warnings.push(args.join(' ')) },
   };
   runInNewContext(app, sandbox);

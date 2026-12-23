@@ -10,4 +10,3 @@
 export { getRuntimeConfigState } from '../config-resources';
 export { ServerStyleCollector } from '../ssr/collector';
 export { findUnsafeCSSResource } from '../ssr/css-resources';
-export { registerRegistryCollector } from '../ssr/ssr-collector-ref';

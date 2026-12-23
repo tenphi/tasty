@@ -1,7 +1,7 @@
 import type { PropertyOptions } from '@tastyle/core';
 import { emitProperty } from '@tastyle/core/internal/runtime';
 
-import { getRSCCache } from '../request-cache';
+import { requestScope } from '../request-scope';
 
 /**
  * Options for {@link useProperty}. Extends the shared {@link PropertyOptions}
@@ -51,5 +51,5 @@ export type UsePropertyOptions = PropertyOptions;
  * ```
  */
 export function useProperty(name: string, options?: UsePropertyOptions): void {
-  emitProperty(name, options, getRSCCache);
+  emitProperty(name, options, requestScope);
 }

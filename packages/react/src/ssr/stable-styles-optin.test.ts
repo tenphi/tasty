@@ -16,7 +16,7 @@ import type * as ChunksModule from '@tastyle/core/src/chunks';
 import { tasty } from '../tasty';
 
 import { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
-import { registerSSRCollectorGetter } from '@tastyle/core/src/ssr/ssr-collector-ref';
+import { registerSSRCollectorGetterGlobal } from '@tastyle/core/src/ssr/ssr-collector-ref';
 
 const { optIns } = vi.hoisted(() => ({
   optIns: [] as (boolean | undefined)[],
@@ -45,11 +45,11 @@ vi.mock('@tastyle/core/src/chunks', async (importOriginal) => {
 
 function render(Component: unknown, props: object = {}) {
   const collector = new ServerStyleCollector();
-  registerSSRCollectorGetter(() => collector);
+  registerSSRCollectorGetterGlobal(() => collector);
   try {
     renderToString(createElement(Component as ElementType, props));
   } finally {
-    registerSSRCollectorGetter(null as never);
+    registerSSRCollectorGetterGlobal(null as never);
   }
 }
 

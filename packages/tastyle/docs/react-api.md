@@ -499,11 +499,11 @@ On the client, CSS is injected synchronously into the DOM (idempotent via the in
 
 ## Style Functions
 
-All style functions below work in client components, SSR with a `ServerStyleCollector`, and React Server Components, with no `'use client'` directive. All except `useStyles()` are plain functions, not React hooks; they keep the `use` prefix for backward compatibility. A server-only tree that uses them ships no Tasty styling runtime: see [Choosing a rendering mode](getting-started.md#choosing-a-rendering-mode).
+All style functions below work in client components, SSR with a `ServerStyleCollector`, and React Server Components, with no `'use client'` directive. They are plain functions, not React hooks, so the rules of hooks do not apply; they keep the `use` prefix for backward compatibility. On the server, call them while a component renders: that is how they find the `TastyRegistry` of the request. A server-only tree that uses them ships no Tasty styling runtime: see [Choosing a rendering mode](getting-started.md#choosing-a-rendering-mode).
 
 ### useStyles
 
-Generate a className from a style object. A thin wrapper around `computeStyles()` that also picks up the `TastyRegistry` collector through React context. That makes it a hook on the client: call it inside a component, and use `computeStyles()` outside React. It also works in a Server Component, where it skips the context lookup; like the other style functions there, it cannot emit CSS itself, so the next `tasty()` element in the tree emits it.
+Generate a className from a style object. It is `computeStyles()`, except in a Server Component: like the other style functions there, it cannot emit CSS itself, so the next `tasty()` element in the tree emits it.
 
 ```tsx
 import { useStyles } from '@tastyle/react';
@@ -739,7 +739,7 @@ The definition takes the descriptor shape of the [`@function` style key](dsl.md#
 ### Troubleshooting
 
 - Styles are not updating: make sure `configure()` runs before first render, and verify the generated class name or global rule with [Debug Utilities](debug.md).
-- SSR output looks wrong: check the [SSR guide](ssr.md) for collector setup. All style functions discover the SSR collector via `AsyncLocalStorage` or the global getter registered by `TastyRegistry`.
+- SSR output looks wrong: check the [SSR guide](ssr.md) for collector setup. All style functions write to the nearest `TastyRegistry`, or else to the collector that `runWithCollector()` bound.
 - "Server rendering without a style collector" in development: add `tastyIntegration()` (Astro), `TastyRegistry` (Next.js), or `runWithCollector()` ([why](ssr.md#server-rendering-without-a-style-collector-warning)).
 - No CSS from the style functions in a React Server Component tree: render a `tasty()` component after them in each RSC tree; it emits their CSS ([Using Tasty in Server Components](ssr.md#using-tasty-in-server-components)).
 

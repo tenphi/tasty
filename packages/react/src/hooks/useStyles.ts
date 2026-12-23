@@ -1,25 +1,7 @@
-import React from 'react';
-
 import type { Styles } from '@tastyle/core';
 import { queueRSCCSS } from '@tastyle/core/internal/runtime';
-import type { ServerStyleCollector } from '@tastyle/core/ssr';
 
-import { computeStyles, getRSCCache } from '../request-cache';
-import { getTastySSRContext } from '../ssr/context';
-
-/**
- * The collector `TastyRegistry` provides through context, or `undefined`
- * without one. `undefined` lets `computeStyles()` look the collector up as
- * `tasty()` does (`runWithCollector()`, Astro); `null` would skip that lookup
- * and leave the server render unstyled. React's `react-server` build has no
- * `useContext` (nor any context to read), so a Server Component skips the
- * context. Chosen once per module, so the hook order of a component never
- * changes.
- */
-const useContextCollector: () => ServerStyleCollector | undefined =
-  typeof React.useContext === 'function'
-    ? () => React.useContext(getTastySSRContext()) ?? undefined
-    : () => undefined;
+import { computeStyles, requestScope } from '../request-scope';
 
 export interface UseStylesResult {
   /**
@@ -31,14 +13,11 @@ export interface UseStylesResult {
 }
 
 /**
- * Hook to generate CSS classes from Tasty styles.
- * It calls `computeStyles()` with the style collector of `TastyRegistry`,
- * which it reads from React context. Without a registry `computeStyles()`
- * finds the collector itself, such as the one `runWithCollector()` binds.
+ * Generates the class names of a styles object. The same as
+ * `computeStyles()`, except in Server Components.
  *
- * Works in Server Components too. There, like the other style functions, it
- * cannot emit CSS itself: the next `tasty()` element in the tree emits it, so
- * render one after it.
+ * There, like the other style functions, it cannot emit CSS itself: the next
+ * `tasty()` element in the tree emits it, so render one after it.
  *
  * @example
  * ```tsx
@@ -57,16 +36,13 @@ export function useStyles(
   styles: Styles | undefined,
   options?: { root?: Document | ShadowRoot },
 ): UseStylesResult {
-  const result = computeStyles(styles, {
-    ssrCollector: useContextCollector(),
-    root: options?.root,
-  });
+  const result = computeStyles(styles, options);
 
   // RSC: the CSS comes back for an inline <style>, which only a tasty()
   // element renders. Queue it for the next one, as the other style functions
   // do, rather than drop it with the result.
   if (result.css) {
-    queueRSCCSS(result.css, getRSCCache);
+    queueRSCCSS(result.css, requestScope);
     return { className: result.className };
   }
 

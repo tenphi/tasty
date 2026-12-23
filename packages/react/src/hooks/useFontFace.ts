@@ -2,7 +2,7 @@ import type { FontFaceInput } from '@tastyle/core';
 import { emitFontFace } from '@tastyle/core/internal/runtime';
 import type { FontFaceOptions } from '@tastyle/core/internal/runtime';
 
-import { getRSCCache } from '../request-cache';
+import { requestScope } from '../request-scope';
 
 /**
  * Inject CSS @font-face rules.
@@ -44,5 +44,5 @@ export function useFontFace(
   input: FontFaceInput,
   options?: FontFaceOptions,
 ): void {
-  emitFontFace(family, input, options, getRSCCache);
+  emitFontFace(family, input, options, requestScope);
 }

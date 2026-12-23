@@ -19,7 +19,7 @@ Read the [root `AGENTS.md`](../../AGENTS.md) first: its commands, package rules 
 src/
   tasty.tsx             tasty(): the factory of components, and its types
   base-props.ts         The props of every tasty() component
-  request-cache.ts      The cache of one request, from React.cache, and computeStyles() bound to it
+  request-scope.ts      How core finds the collector and the cache of the request, and computeStyles() bound to it
   batch-provider.tsx    TastyBatchProvider: when batched styles reach the page
   hooks/                useStyles(), and the style functions: names, overloads and docs for the ones in core
   ssr/                  The registry for Next.js, the context it uses, and core's entries exported again
@@ -31,9 +31,9 @@ harness/                Brings the harness of tastyle to the apps that list only
 
 ## Rules
 
-- **No hooks, except where React has them.** `tasty()` and the style functions work in Server Components, where React has no `useContext`, `createContext` or `useInsertionEffect`. Despite their names, the style functions are plain functions. Only `useStyles()` and `tasty()` read a context, the one of `TastyRegistry`, and only if the React build can.
-- **Read such a function as `React.useContext`, from the default import.** A named import stops the whole entry from loading in Server Components. `pnpm check:build` loads it there.
-- **Take `computeStyles()` from `src/request-cache.ts`**, not from `@tastyle/core`. The one in core doesn't know the request, so in Server Components it returns the same CSS on every call.
+- **No hooks in `tasty()` and the style functions.** Despite their names, the style functions are plain functions: they work in Server Components, in a condition and in a loop. They find the `TastyRegistry` of the request with `use()`, which allows that, in `ssr/context.ts`.
+- **Read `createContext`, `useContext` and `useInsertionEffect` from the default import**, as in `React.createContext()`. The React build for Server Components doesn't have them, so a named import stops the whole entry from loading there. `pnpm check:build` loads it there.
+- **Take `computeStyles()` from `src/request-scope.ts`**, not from `@tastyle/core`. The one in core doesn't know the request: in Server Components it returns the same CSS on every call, and below `TastyRegistry` it misses the collector.
 - **No client-only cache on the server.** `tasty()` keeps class names between renders in the browser only. On the server each request must collect its own CSS.
 - **`tastyle` is a dependency that no file imports.** It is there for its command, documentation and harness.
 - **A new public type or export** changes `tests/__snapshots__/public-api.md`, and what core exports, this package exports too.

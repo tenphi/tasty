@@ -7,6 +7,7 @@ import {
 import type { FunctionDefinition } from '../injector/types';
 import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
 import type { GetInlineCache } from '../rsc-cache';
+import { warnOnceInDevBuild } from '../utils/warnings';
 
 export interface FunctionOptions {
   /** Shadow root or document to inject into. */
@@ -26,9 +27,10 @@ export function emitFunction(
   getInlineCache?: GetInlineCache,
 ): void {
   if (!name) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(`[Tasty] useFunction: function name is required`);
-    }
+    warnOnceInDevBuild(
+      'function-name',
+      'useFunction: function name is required',
+    );
     return;
   }
 

@@ -43,6 +43,7 @@ describe('modAttrs', () => {
   });
 
   it('warns about unsupported modifier values in development', () => {
+    vi.stubEnv('NODE_ENV', 'development');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     expect(modAttrs({ invalid: {} as never })).toEqual({});
@@ -51,5 +52,6 @@ describe('modAttrs', () => {
     );
 
     warn.mockRestore();
+    vi.unstubAllEnvs();
   });
 });

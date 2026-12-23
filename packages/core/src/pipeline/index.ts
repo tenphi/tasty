@@ -32,7 +32,6 @@ import {
 import { getStyleHandlers } from '../styles';
 import { handlerInputs } from '../styles/create-handler';
 import type { Styles } from '../styles/types';
-import { isDevEnv } from '../utils/is-dev-env';
 import { isSelector } from '../utils/is-selector';
 import {
   ELEMENT_REFERENCE,
@@ -647,10 +646,7 @@ function invokeHandler(
       const declarations: Record<string, string | string[]> = {};
 
       for (const [prop, val] of Object.entries(styleProps)) {
-        // Regex first so the common case is one cheap test; isDevEnv() is called
-        // lazily (not captured at module load) only once a bad key is seen, which
-        // is both free in production and assertable in tests.
-        if (RE_UPPER_CASE.test(prop) && !prop.startsWith('--') && isDevEnv()) {
+        if (RE_UPPER_CASE.test(prop) && !prop.startsWith('--')) {
           // Custom properties are case-sensitive, hence the `--` exemption. Not
           // auto-corrected: silently rewriting a name is worse than a warning,
           // and no type can catch a non-literal return.

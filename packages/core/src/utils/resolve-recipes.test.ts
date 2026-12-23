@@ -143,7 +143,8 @@ describe('resolveRecipes', () => {
       });
     });
 
-    it('skips unknown recipe names gracefully', () => {
+    it('skips an unknown recipe with a warning', () => {
+      vi.stubEnv('NODE_ENV', 'development');
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation();
 
       const styles: Styles = { recipe: 'unknown card' };
@@ -156,8 +157,12 @@ describe('resolveRecipes', () => {
         radius: '1r',
         border: true,
       });
+      expect(warnSpy).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining('[Tasty] Recipe "unknown" not found.'),
+      );
 
       warnSpy.mockRestore();
+      vi.unstubAllEnvs();
     });
   });
 
@@ -519,6 +524,7 @@ describe('resolveRecipes', () => {
     });
 
     it('none is not looked up as a recipe name', () => {
+      vi.stubEnv('NODE_ENV', 'development');
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation();
 
       const styles: Styles = { recipe: 'none / elevated' };
@@ -530,6 +536,7 @@ describe('resolveRecipes', () => {
       expect(warnSpy).not.toHaveBeenCalled();
 
       warnSpy.mockRestore();
+      vi.unstubAllEnvs();
     });
   });
 });
@@ -599,38 +606,21 @@ describe('recipes config', () => {
     expect(getGlobalRecipes()).toBeNull();
   });
 
-  it('stores recipes even with sub-element keys (validation is dev-mode only)', () => {
-    // Dev-mode validation warnings are only emitted when isDevEnv() returns true.
-    // In test environment (NODE_ENV=test), isDevEnv() returns false.
-    // Here we verify the recipes are still stored correctly.
-    configure({
-      recipes: {
-        bad: {
-          padding: '2x',
-          Title: { preset: 'h3' },
-        } as any,
-      },
-    });
+  it.each([
+    ['a sub-element', { padding: '2x', Title: { preset: 'h3' } }, '"Title"'],
+    ['another recipe', { recipe: 'other', padding: '2x' }, '"recipe" key'],
+  ])('stores a recipe with %s, with a warning', (_name, bad, problem) => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation();
 
-    const recipes = getGlobalRecipes();
-    expect(recipes).toBeDefined();
-    expect(recipes!.bad).toBeDefined();
-  });
+    configure({ recipes: { bad: bad as any } });
 
-  it('stores recipes even with recursive recipe key (validation is dev-mode only)', () => {
-    // Dev-mode validation warnings are only emitted when isDevEnv() returns true.
-    // In test environment (NODE_ENV=test), isDevEnv() returns false.
-    configure({
-      recipes: {
-        bad: {
-          recipe: 'other',
-          padding: '2x',
-        } as any,
-      },
-    });
+    expect(getGlobalRecipes()?.bad).toBeDefined();
+    expect(warnSpy).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(problem),
+    );
 
-    const recipes = getGlobalRecipes();
-    expect(recipes).toBeDefined();
-    expect(recipes!.bad).toBeDefined();
+    warnSpy.mockRestore();
+    vi.unstubAllEnvs();
   });
 });

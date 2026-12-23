@@ -1632,23 +1632,11 @@ export function mergeVariantsIntoSelectorGroups(
  * a single variant with a SelectorGroup for the remaining (differing)
  * conditions.
  *
- * Precondition: all variants must share the same context key (identical
- * at-rules, root/parent/own/selector groups, startingStyle).
+ * The variants must share one context key (identical at-rules,
+ * root/parent/own/selector groups, startingStyle), by which the caller groups
+ * them.
  */
 function factorAndGroup(variants: SelectorVariant[]): SelectorVariant {
-  if (process.env.NODE_ENV !== 'production') {
-    const key0 = getVariantContextKey(variants[0]);
-    for (let i = 1; i < variants.length; i++) {
-      const keyI = getVariantContextKey(variants[i]);
-      if (keyI !== key0) {
-        throw new Error(
-          `factorAndGroup: context key mismatch at index ${i}.\n` +
-            `  expected: ${key0}\n  got:      ${keyI}`,
-        );
-      }
-    }
-  }
-
   // Find common modifier and pseudo keys across ALL variants
   const commonModKeys = findCommonKeys(
     variants.map((v) => v.modifierConditions),

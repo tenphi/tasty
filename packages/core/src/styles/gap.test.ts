@@ -81,8 +81,6 @@ describe('gapStyle', () => {
     });
 
     it('warn about the values they ignore', () => {
-      // `warnOnceDev` reads `NODE_ENV` lazily, and dedupes by key even when
-      // silent, so reset it first.
       resetStyleWarnings();
       vi.stubEnv('NODE_ENV', 'development');
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {

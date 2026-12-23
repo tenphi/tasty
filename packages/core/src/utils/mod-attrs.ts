@@ -5,6 +5,7 @@ import type { Mods } from '../types';
 
 import { Lru } from '../parser/lru';
 import { camelToKebab } from './case-converter';
+import { warnOnceInDevBuild } from './warnings';
 
 const cache = new Lru<string, Record<string, string>>();
 
@@ -34,10 +35,11 @@ export function modAttrs(map: Mods | undefined): Record<string, string> | null {
     } else if (typeof value === 'number') {
       // Number: convert to string
       attrs[attrName] = String(value);
-    } else if (process.env.NODE_ENV !== 'production') {
+    } else {
       // Reject other types (objects, arrays, functions)
-      console.warn(
-        `[Tasty] Invalid mod value for "${key}". Expected boolean, string, or number, got ${typeof value}`,
+      warnOnceInDevBuild(
+        `mod-value:${key}`,
+        `Invalid mod value for "${key}". Expected boolean, string, or number, got ${typeof value}`,
       );
     }
   }

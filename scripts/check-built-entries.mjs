@@ -308,9 +308,10 @@ for (const [mode, debug, expectedDevMode] of [
   const context = `NODE_ENV=${mode}, TASTY_DEBUG=${debug}`;
   assert.equal(result.devMode, expectedDevMode, context);
   assert.equal(result.recipeWarnings.length, expectedDevMode ? 1 : 0, context);
+  // `TASTY_DEBUG` can't show what a production bundle leaves out.
   assert.equal(
     result.staticWarnings.length,
-    mode === 'production' ? 0 : 1,
+    mode === 'development' ? 1 : 0,
     context,
   );
   if (expectedDevMode) {
@@ -322,42 +323,90 @@ for (const [mode, debug, expectedDevMode] of [
   }
 }
 
-// The original runtime debug switch must also survive a consuming app's
-// production bundling and minification, with or without a process shim.
-const consumerBundle = await build({
-  stdin: {
-    contents: `
-      import { configure, getConfig, computeStyles } from '@tastyle/core';
-      configure({ recipes: { existing: { display: 'block' } } });
-      computeStyles({ recipe: 'missing-recipe' });
-      globalThis.tastyConfig = getConfig();
-    `,
-    // Core itself is not in the node_modules of the root.
-    resolveDir: join(root, 'packages/react'),
-  },
-  bundle: true,
-  // The root tsconfig maps the package names to their source.
-  tsconfigRaw: {},
-  platform: 'browser',
-  format: 'iife',
-  write: false,
-  minify: true,
-  define: { 'process.env.NODE_ENV': '"production"' },
-});
+/** An app that makes one mistake, bundled with this in place of NODE_ENV. */
+async function bundleApp(nodeEnv) {
+  const { outputFiles } = await build({
+    stdin: {
+      contents: `
+        import { configure, getConfig, computeStyles } from '@tastyle/core';
+        configure({ recipes: { existing: { display: 'block' } } });
+        computeStyles({ recipe: 'missing-recipe' });
+        globalThis.tastyConfig = getConfig();
+      `,
+      // Core itself is not in the node_modules of the root.
+      resolveDir: join(root, 'packages/react'),
+    },
+    bundle: true,
+    // The root tsconfig maps the package names to their source.
+    tsconfigRaw: {},
+    platform: 'browser',
+    format: 'iife',
+    write: false,
+    minify: true,
+    define: { 'process.env.NODE_ENV': nodeEnv },
+  });
+  return outputFiles[0].text;
+}
 
-for (const processShim of [false, true]) {
-  for (const debug of [false, true]) {
-    const warnings = [];
-    const sandbox = {
-      ...(processShim ? { process: { env: { NODE_ENV: 'production' } } } : {}),
-      window: { localStorage: { getItem: () => (debug ? 'true' : null) } },
-      console: { warn: (...args) => warnings.push(args.join(' ')) },
-    };
-    runInNewContext(consumerBundle.outputFiles[0].text, sandbox);
-    const context = `Production browser, process shim=${processShim}, TASTY_DEBUG=${debug}`;
-    assert.equal(sandbox.tastyConfig.devMode, debug, context);
-    assert.equal(warnings.length, debug ? 1 : 0, context);
-  }
+const productionApp = await bundleApp('"production"');
+const developmentApp = await bundleApp('"development"');
+// As a page without a bundler gets it.
+const unbundledApp = await bundleApp('process.env.NODE_ENV');
+
+const emptyStorage = { localStorage: { getItem: () => null } };
+const debugStorage = { localStorage: { getItem: () => 'true' } };
+// As in a sandboxed iframe.
+const deniedStorage = {
+  get localStorage() {
+    throw new Error('Access is denied for this document.');
+  },
+};
+const processShim = { env: { NODE_ENV: 'production' } };
+
+for (const [name, app, globals, expectedDevMode] of [
+  ['production', productionApp, { window: emptyStorage }, false],
+  [
+    'production, denied storage',
+    productionApp,
+    { window: deniedStorage },
+    false,
+  ],
+  // The debug switch must survive production bundling and minification.
+  ['production, TASTY_DEBUG', productionApp, { window: debugStorage }, true],
+  [
+    'production, process',
+    productionApp,
+    { window: emptyStorage, process: processShim },
+    false,
+  ],
+  [
+    'production, process, TASTY_DEBUG',
+    productionApp,
+    { window: debugStorage, process: processShim },
+    true,
+  ],
+  // A dev server such as Vite's puts NODE_ENV in, and gives no `process`.
+  ['development', developmentApp, { window: emptyStorage }, true],
+  ['no bundler', unbundledApp, { window: emptyStorage }, false],
+  ['no bundler, TASTY_DEBUG', unbundledApp, { window: debugStorage }, true],
+]) {
+  const warnings = [];
+  const sandbox = {
+    ...globals,
+    console: { warn: (...args) => warnings.push(args.join(' ')) },
+  };
+  runInNewContext(app, sandbox);
+  assert.equal(sandbox.tastyConfig.devMode, expectedDevMode, name);
+  assert.equal(warnings.length, expectedDevMode ? 1 : 0, name);
+}
+
+// One text of `emitWarning()`, and one of `warnOnceInDevBuild()`.
+for (const text of ['is not valid state notation', 'Browser rejected CSS']) {
+  assert(developmentApp.includes(text), `The bundle has no "${text}".`);
+  assert(
+    !productionApp.includes(text),
+    `The production bundle contains the warning "${text}".`,
+  );
 }
 
 assertGraphExcludes('@tastyle/compiler/static', [

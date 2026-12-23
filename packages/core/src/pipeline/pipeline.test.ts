@@ -35,6 +35,7 @@ import {
 } from './materialize';
 import { clearParseCache, parseStateKey } from './parseStateKey';
 import { simplifyCondition } from './simplify';
+import { resetStyleWarnings } from '../utils/warnings';
 
 function assertParentCondition(node: ConditionNode): ParentCondition {
   if (node.kind !== 'state' || node.type !== 'parent') {
@@ -3802,6 +3803,15 @@ describe('Sub-element selector affix ($) tests', () => {
   });
 
   describe('Sibling combinators', () => {
+    beforeEach(() => {
+      resetStyleWarnings();
+      vi.stubEnv('NODE_ENV', 'development');
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
     it('should handle valid sibling after element: >Item+', () => {
       const styles = {
         Next: {
@@ -4282,6 +4292,15 @@ describe('Sub-element selector affix ($) tests', () => {
   });
 
   describe('Invalid pattern validation', () => {
+    beforeEach(() => {
+      resetStyleWarnings();
+      vi.stubEnv('NODE_ENV', 'development');
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
     it('should warn and skip numeric-only patterns', () => {
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
         /* noop */

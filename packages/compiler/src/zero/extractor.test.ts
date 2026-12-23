@@ -496,6 +496,17 @@ describe('extractor namePrefix', () => {
   });
 });
 
+it('wraps @starting values of a class in @starting-style', () => {
+  const css = extractStylesWithChunks({
+    opacity: { '': 1, '@starting': 0 },
+  }).map((chunk) => chunk.css);
+
+  expect(css).toHaveLength(1);
+  expect(css[0]).toMatch(
+    /^\.(\S+) \{ opacity: 1; \}\n\n\.\1 \{ @starting-style \{ opacity: 0; \} \}$/,
+  );
+});
+
 describe('extractStylesForSelector', () => {
   it('wraps @starting values in @starting-style', () => {
     const { css } = extractStylesForSelector('.toast', {

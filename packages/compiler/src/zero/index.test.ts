@@ -13,10 +13,12 @@ import {
 afterEach(() => {
   resetConfig();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe('system colors', () => {
   it('lets a color token hold a system color', () => {
+    vi.stubEnv('NODE_ENV', 'development');
     const warn = vi.spyOn(console, 'warn');
     configure({});
 

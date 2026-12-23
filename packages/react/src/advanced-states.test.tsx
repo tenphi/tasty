@@ -1075,12 +1075,6 @@ describe('Advanced State Mapping - CSS Output', () => {
   });
 });
 
-// Warning tests are skipped in test environment because isDevEnv() returns false
-// and warning logic is cached at module load time. Warning functionality is
-// implicitly tested through the successful resolution of predefined states.
-// The warning logic itself is a simple console.warn wrapper that doesn't need
-// extensive testing.
-
 // Direct renderStyles tests: assert on the rule objects the pipeline produces,
 // before the engine gets a chance to normalize or drop anything.
 describe('Advanced State Mapping - renderStyles direct tests', () => {

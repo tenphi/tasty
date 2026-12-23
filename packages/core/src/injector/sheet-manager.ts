@@ -1,7 +1,9 @@
 import { PropertyTypeResolver } from '../properties/property-type-resolver';
 import { getStyleHandlers } from '../styles';
 import { handlerInputs } from '../styles/create-handler';
+import { isDevEnv } from '../utils/is-dev-env';
 import { splitSelectorsSafely } from '../utils/selector-transform';
+import { warnOnceInDevBuild } from '../utils/warnings';
 
 import type {
   CacheMetrics,
@@ -29,6 +31,9 @@ const supportsConstructableSheets =
       return false;
     }
   })();
+
+/** A pseudo-class or pseudo-element of one browser, such as `::-moz-range-thumb`. */
+const RE_VENDOR_PSEUDO = /:-(?:moz|webkit|ms)-/;
 
 function wrapAtRules(css: string, atRules?: string[]): string {
   return (
@@ -399,35 +404,23 @@ export class SheetManager {
                   styleSheet.insertRule(singleRule, idx);
                   recordInsertion(idx);
                 } catch (singleErr) {
-                  // Skip unsupported selector in this engine (e.g., ::-moz-selection in Blink)
-                  if (process.env.NODE_ENV !== 'production') {
-                    console.warn(
-                      '[Tasty] Browser rejected CSS rule:',
-                      singleRule,
-                      singleErr,
-                    );
-                  }
-                }
-              }
-            } else {
-              // Single selector failed — skip it silently (likely unsupported in this engine).
-              // For @property rules specifically, probe once per registry to distinguish
-              // "engine doesn't support @property at all" (e.g., jsdom) from
-              // "engine supports @property but this specific rule is invalid"
-              // (a real user bug worth warning about).
-              if (process.env.NODE_ENV !== 'production') {
-                const isAtProperty = fullRule.startsWith('@property ');
-                const shouldSuppress =
-                  isAtProperty &&
-                  !this.engineSupportsAtProperty(registry, styleSheet);
-                if (!shouldSuppress) {
-                  console.warn(
-                    '[Tasty] Browser rejected CSS rule:',
-                    fullRule,
-                    e,
+                  this.warnAboutRejectedRule(
+                    registry,
+                    styleSheet,
+                    sel,
+                    singleRule,
+                    singleErr,
                   );
                 }
               }
+            } else {
+              this.warnAboutRejectedRule(
+                registry,
+                styleSheet,
+                rule.selector,
+                fullRule,
+                e,
+              );
             }
           }
         } else if (styleElement) {
@@ -785,6 +778,34 @@ export class SheetManager {
   findAvailableRuleIndex(sheet: SheetInfo): number {
     // Always append to the end - CSS doesn't have holes
     return sheet.ruleCount;
+  }
+
+  /**
+   * Warns about a rule that the browser dropped, unless that is expected: the
+   * selector is for another browser, or the engine has no `@property`.
+   */
+  private warnAboutRejectedRule(
+    registry: RootRegistry,
+    styleSheet: CSSStyleSheet,
+    selector: string,
+    css: string,
+    error: unknown,
+  ): void {
+    // Here because of the probe: it writes to the sheet.
+    if (!isDevEnv()) return;
+
+    if (
+      RE_VENDOR_PSEUDO.test(selector) ||
+      (css.startsWith('@property ') &&
+        !this.engineSupportsAtProperty(registry, styleSheet))
+    ) {
+      return;
+    }
+
+    warnOnceInDevBuild(`rejected-rule:${css}`, 'Browser rejected CSS rule:', [
+      css,
+      error,
+    ]);
   }
 
   /**

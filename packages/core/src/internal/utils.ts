@@ -7,3 +7,4 @@
  */
 
 export { mergeStyles } from '../utils/merge-styles';
+export { warnOnceInDevBuild } from '../utils/warnings';

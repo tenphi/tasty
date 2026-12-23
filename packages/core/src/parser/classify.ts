@@ -2,7 +2,7 @@ import { isColorKeyword } from '../utils/color-math';
 import { isTransparent, mixColorAlpha } from '../utils/color-space';
 import { getGlobalPredefinedTokens } from '../utils/styles';
 import { foldDslCase } from '../utils/string';
-import { warnOnceDev } from '../utils/warnings';
+import { warnOnceDev, warnOnceInDevBuild } from '../utils/warnings';
 
 import {
   COLOR_FUNCS,
@@ -170,12 +170,11 @@ export function classify(
   // and skip it. This avoids cases like `drop-shadow(` that are missing a
   // closing parenthesis (e.g., a user-typo in CSS).
   if (token.includes('(') && countOpenParens(token) !== 0) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(
-        '[Tasty] skipped invalid function token with unmatched parentheses:',
-        token,
-      );
-    }
+    warnOnceInDevBuild(
+      `unmatched-parentheses:${token}`,
+      'skipped invalid function token with unmatched parentheses:',
+      [token],
+    );
     return { bucket: Bucket.Mod, processed: '' };
   }
 

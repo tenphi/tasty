@@ -17,11 +17,9 @@
 
 import type { RecipeStyles, Styles } from '../styles/types';
 
-import { isDevEnv } from './is-dev-env';
 import { isSelector } from './is-selector';
 import { mergeStyles } from './merge-styles';
-
-const devMode = isDevEnv();
+import { warnOnceDev } from './warnings';
 
 interface ParsedRecipeGroups {
   base: string[] | null;
@@ -82,12 +80,11 @@ function collectRecipeStyles(
     const recipeStyles = recipes[name];
 
     if (!recipeStyles) {
-      if (devMode) {
-        console.warn(
-          `[Tasty] Recipe "${name}" not found. ` +
-            `Make sure it is defined in configure({ recipes: { ... } }).`,
-        );
-      }
+      warnOnceDev(
+        `recipe:${name}`,
+        `Recipe "${name}" not found. ` +
+          `Make sure it is defined in configure({ recipes: { ... } }).`,
+      );
       continue;
     }
 

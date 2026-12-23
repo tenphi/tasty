@@ -6,8 +6,8 @@
 
 import { hasStylesGenerated } from '../config-state';
 import type { Styles } from '../styles/types';
-import { isDevEnv } from '../utils/is-dev-env';
 import { getGlobalParser, parseStyle } from '../utils/styles';
+import { warnOnceDev } from '../utils/warnings';
 
 /**
  * Parsed advanced state information
@@ -79,21 +79,6 @@ function isReservedStateName(name: string): boolean {
 // Global predefined states storage
 let globalPredefinedStates: Record<string, string> = {};
 
-// Warnings tracking to avoid duplicates
-const emittedWarnings = new Set<string>();
-
-const devMode = isDevEnv();
-
-/**
- * Emit a warning only once
- */
-function warnOnce(key: string, message: string): void {
-  if (devMode && !emittedWarnings.has(key)) {
-    emittedWarnings.add(key);
-    console.warn(message);
-  }
-}
-
 /**
  * Configure global predefined states
  */
@@ -102,9 +87,9 @@ export function setGlobalPredefinedStates(
 ): void {
   if (hasStylesGenerated()) {
     const newStateNames = Object.keys(states).join(', ');
-    warnOnce(
+    warnOnceDev(
       `dynamic-states:${newStateNames}`,
-      `[Tasty] Cannot update predefined states after styles have been generated.\n` +
+      `Cannot update predefined states after styles have been generated.\n` +
         `The new definition(s) for ${newStateNames} will be ignored.`,
     );
     return;
@@ -116,18 +101,18 @@ export function setGlobalPredefinedStates(
 
     // Check for valid name format
     if (!PREDEFINED_STATE_NAME_PATTERN.test(name)) {
-      warnOnce(
+      warnOnceDev(
         `invalid-state-name:${name}`,
-        `[Tasty] Invalid predefined state name '${name}'. Must start with '@' followed by a letter.`,
+        `Invalid predefined state name '${name}'. Must start with '@' followed by a letter.`,
       );
       continue;
     }
 
     // Check for reserved names
     if (BUILTIN_STATES.has(name)) {
-      warnOnce(
+      warnOnceDev(
         `reserved-state:${name}`,
-        `[Tasty] Cannot define predefined state '${name}'. This name is reserved for built-in functionality.`,
+        `Cannot define predefined state '${name}'. This name is reserved for built-in functionality.`,
       );
       continue;
     }
@@ -135,9 +120,9 @@ export function setGlobalPredefinedStates(
     // Reserve bare built-in function names without blocking user-defined names
     // that merely share their prefixes (for example, @media-query).
     if (isReservedStateName(name)) {
-      warnOnce(
+      warnOnceDev(
         `reserved-prefix:${name}`,
-        `[Tasty] Cannot define predefined state '${name}'. This prefix is reserved for built-in functionality.`,
+        `Cannot define predefined state '${name}'. This prefix is reserved for built-in functionality.`,
       );
       continue;
     }
@@ -147,9 +132,9 @@ export function setGlobalPredefinedStates(
       globalPredefinedStates[name] &&
       globalPredefinedStates[name] !== value
     ) {
-      warnOnce(
+      warnOnceDev(
         `duplicate-state:${name}`,
-        `[Tasty] Duplicate predefined state '${name}' in configure(). The last definition will be used.`,
+        `Duplicate predefined state '${name}' in configure(). The last definition will be used.`,
       );
     }
 
@@ -170,7 +155,6 @@ export function getGlobalPredefinedStates(): Record<string, string> {
  */
 export function clearGlobalPredefinedStates(): void {
   globalPredefinedStates = {};
-  emittedWarnings.clear();
 }
 
 /**
@@ -286,9 +270,9 @@ export function resolvePredefinedState(
   if (resolved) return resolved;
 
   // Not found - emit warning
-  warnOnce(
+  warnOnceDev(
     `undefined-state:${stateKey}`,
-    `[Tasty] Undefined predefined state '${stateKey}'.\n` +
+    `Undefined predefined state '${stateKey}'.\n` +
       `Define it in configure({ states: { '${stateKey}': '...' } }) or in the component's styles.`,
   );
 
@@ -320,9 +304,9 @@ export function expandTastyUnits(value: string): string {
     const resolved = parseStyle(token).groups[0]?.values[0] ?? token;
 
     if (resolved.includes('var(')) {
-      warnOnce(
+      warnOnceDev(
         `query-unit-var:${unit}`,
-        `[Tasty] Unit '${unit}' resolves to '${resolved}', which @media and ` +
+        `Unit '${unit}' resolves to '${resolved}', which @media and ` +
           `@container conditions cannot read: custom properties are not ` +
           `available there. Write '${token}' as a px, em, or rem length.`,
       );

@@ -1,4 +1,7 @@
+import type { MockInstance } from 'vitest';
+
 import { renderStyles } from '../pipeline/index';
+import { resetStyleWarnings } from '../utils/warnings';
 
 import { overflowStyle } from './overflow';
 import { scrollbarStyle } from './scrollbar';
@@ -230,11 +233,20 @@ describe('scrollbarStyle', () => {
   });
 
   describe('conflicting modifiers', () => {
-    it('"none" wins over other modifiers and warns', () => {
-      const warnSpy = vi
-        .spyOn(console, 'warn')
-        .mockImplementation(() => undefined);
+    let warnSpy: MockInstance<typeof console.warn>;
 
+    beforeEach(() => {
+      resetStyleWarnings();
+      vi.stubEnv('NODE_ENV', 'development');
+      warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      warnSpy.mockRestore();
+      vi.unstubAllEnvs();
+    });
+
+    it('"none" wins over other modifiers and warns', () => {
       const result = css({ scrollbar: 'none always' });
 
       expect(result['scrollbar-width']).toBe('none');
@@ -242,57 +254,34 @@ describe('scrollbarStyle', () => {
       expect(result['scrollbar-gutter']).toBeUndefined();
       expect(result['scrollbar-color']).toBeUndefined();
       expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[Tasty]'),
-        expect.stringContaining('none'),
+        expect.stringContaining('[Tasty] scrollbar="none" hides the scrollbar'),
       );
-
-      warnSpy.mockRestore();
     });
 
     it('"none" with colors warns about ignored tokens', () => {
-      const warnSpy = vi
-        .spyOn(console, 'warn')
-        .mockImplementation(() => undefined);
-
       const result = css({ scrollbar: 'none #red #blue' });
 
       expect(result['scrollbar-width']).toBe('none');
       expect(result['scrollbar-color']).toBeUndefined();
       expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[Tasty]'),
-        expect.stringContaining('none'),
+        expect.stringContaining('[Tasty] scrollbar="none" hides the scrollbar'),
       );
-
-      warnSpy.mockRestore();
     });
 
     it('"none stable" warns and ignores stable', () => {
-      const warnSpy = vi
-        .spyOn(console, 'warn')
-        .mockImplementation(() => undefined);
-
       const result = css({ scrollbar: 'none stable' });
 
       expect(result['scrollbar-width']).toBe('none');
       expect(result['scrollbar-gutter']).toBeUndefined();
       expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[Tasty]'),
-        expect.stringContaining('none'),
+        expect.stringContaining('[Tasty] scrollbar="none" hides the scrollbar'),
       );
-
-      warnSpy.mockRestore();
     });
 
     it('"none" alone does not warn', () => {
-      const warnSpy = vi
-        .spyOn(console, 'warn')
-        .mockImplementation(() => undefined);
-
       scrollbarStyle({ scrollbar: 'none' });
 
       expect(warnSpy).not.toHaveBeenCalled();
-
-      warnSpy.mockRestore();
     });
   });
 });

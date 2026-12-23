@@ -23,7 +23,7 @@
  * unused is one property load and one branch.
  */
 
-import { isDevEnv } from './utils/is-dev-env';
+import { warnOnceDev } from './utils/warnings';
 
 /** Props object handed to a prop handler. Deliberately untyped: handlers see everything. */
 export type PropHandlerProps = Record<string, unknown>;
@@ -135,9 +135,6 @@ function normalize(
 
 /**
  * Run one handler, treating a nothing/non-object return as "unchanged".
- *
- * `isDevEnv()` is called lazily rather than captured at module load so the
- * warnings are assertable in tests; it is only reached on the misuse path.
  */
 function runOne(
   handler: NormalizedPropHandler,
@@ -149,17 +146,16 @@ function runOne(
     return next;
   }
 
-  if (isDevEnv()) {
-    console.warn(
-      next == null
-        ? `[Tasty] propHandlers["${handler.key}"] (from ${handler.source}) returned ` +
-            `${String(next)}. Props are treated as unchanged — did you forget to ` +
-            `\`return props\`?`
-        : `[Tasty] propHandlers["${handler.key}"] (from ${handler.source}) returned ` +
-            `${Array.isArray(next) ? 'an array' : typeof next}. A prop handler must ` +
-            `return a props object. The result was ignored.`,
-    );
-  }
+  warnOnceDev(
+    `prop-handler:${handler.key}`,
+    next == null
+      ? `propHandlers["${handler.key}"] (from ${handler.source}) returned ` +
+          `${String(next)}. Props are treated as unchanged — did you forget to ` +
+          `\`return props\`?`
+      : `propHandlers["${handler.key}"] (from ${handler.source}) returned ` +
+          `${Array.isArray(next) ? 'an array' : typeof next}. A prop handler must ` +
+          `return a props object. The result was ignored.`,
+  );
 
   return props;
 }

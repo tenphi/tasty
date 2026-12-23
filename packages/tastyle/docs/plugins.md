@@ -423,7 +423,7 @@ describe('glaze plugin', () => {
 Two things to know:
 
 - **Create components inside each test.** `resetConfig()` does not clear a component's own class-name cache, which `tasty()` keeps in DOM environments, so a module-scope component can keep returning a class whose CSS the reset removed.
-- **Dev-mode warnings may not fire.** `isDevEnv()` reports `false` for `NODE_ENV=test`. Warnings that check it lazily can be enabled with `vi.stubEnv('NODE_ENV', 'development')`; some older ones capture it at module load and cannot be triggered from a test at all.
+- **Development warnings are off under `NODE_ENV=test`.** To test one, call `vi.stubEnv('NODE_ENV', 'development')`. Each warning is given once until `resetConfig()`.
 
 ---
 

@@ -1,5 +1,5 @@
 import type { Styles } from '@tastyle/core';
-import { mergeStyles } from '@tastyle/core/internal/utils';
+import { mergeStyles, warnOnceInDevBuild } from '@tastyle/core/internal/utils';
 
 import type { StaticStyle } from './types';
 import { createStaticStyle, isStaticStyle } from './types';
@@ -61,51 +61,22 @@ export function tastyStatic(
   stylesOrBaseOrSelector: Styles | StaticStyle | string,
   styles?: Styles,
 ): StaticStyle | void {
-  // This code only executes if the Babel plugin hasn't processed the file yet.
-  // In a properly configured build, this function is never called at runtime.
+  // The plugin replaces every call that it compiles, so this runs for the ones
+  // it missed.
+  warnOnceInDevBuild(
+    'tasty-static-runtime',
+    'tastyStatic() was called at runtime, so its styles have no CSS. The Babel ' +
+      'plugin did not compile this file: add @tastyle/compiler/babel-plugin to ' +
+      'your Babel config.',
+  );
 
-  if (typeof stylesOrBaseOrSelector === 'string') {
-    // Selector mode: tastyStatic(selector, styles)
-    // The plugin will remove this call entirely
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(
-        `[Tasty] tastyStatic('${stylesOrBaseOrSelector}', styles) was called at runtime. ` +
-          'This indicates the Babel plugin is not configured. ' +
-          'Add @tastyle/compiler/babel-plugin to your Babel config.',
-      );
-    }
-    return; // void
-  }
+  if (typeof stylesOrBaseOrSelector === 'string') return;
 
-  if (isStaticStyle(stylesOrBaseOrSelector)) {
-    // Extension mode: tastyStatic(base, styles)
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(
-        '[Tasty] tastyStatic(base, styles) was called at runtime. ' +
-          'This indicates the Babel plugin is not configured. ' +
-          'Add @tastyle/compiler/babel-plugin to your Babel config.',
-      );
-    }
-    // Merge styles for dev mode preview (won't have real classNames)
-    const mergedStyles = mergeStyles(
-      stylesOrBaseOrSelector.styles,
-      styles || {},
-    );
-    return createStaticStyle('__TASTY_STATIC_NOT_TRANSFORMED__', mergedStyles);
-  }
-
-  // Styles mode: tastyStatic(styles)
-  if (process.env.NODE_ENV !== 'production') {
-    console.warn(
-      '[Tasty] tastyStatic(styles) was called at runtime. ' +
-        'This indicates the Babel plugin is not configured. ' +
-        'Add @tastyle/compiler/babel-plugin to your Babel config.',
-    );
-  }
-
-  // Return placeholder - styles won't be applied without the plugin
+  // An extension keeps its merged styles, but there is no class for them.
   return createStaticStyle(
     '__TASTY_STATIC_NOT_TRANSFORMED__',
-    stylesOrBaseOrSelector,
+    isStaticStyle(stylesOrBaseOrSelector)
+      ? mergeStyles(stylesOrBaseOrSelector.styles, styles || {})
+      : stylesOrBaseOrSelector,
   );
 }

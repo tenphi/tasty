@@ -4,10 +4,9 @@ import type { CSSProperties } from './css-types';
 
 import { normalizeDslName } from './string';
 import { normalizeColorTokenValue, parseStyle } from './styles';
+import { warnOnceInDevBuild } from './warnings';
 
 export { hslToRgbValues } from './color-math';
-
-const devMode = process.env.NODE_ENV !== 'production';
 
 /**
  * Check if a value is a valid token value (string, number, or boolean - not object).
@@ -21,12 +20,11 @@ function isValidTokenValue(
   }
 
   if (typeof value === 'object') {
-    if (devMode) {
-      console.warn(
-        '[Tasty] Object values are not allowed in tokens prop. ' +
-          'Tokens do not support state-based styling. Use a primitive value instead.',
-      );
-    }
+    warnOnceInDevBuild(
+      'token-object',
+      'Object values are not allowed in tokens prop. ' +
+        'Tokens do not support state-based styling. Use a primitive value instead.',
+    );
     return false;
   }
 

@@ -3,6 +3,10 @@ import {
   registerSSRCollectorGetter,
   registerSSRCollectorGetterGlobal,
 } from '@tastyle/core/src/ssr/ssr-collector-ref';
+import {
+  disableDevWarnings,
+  enableDevWarnings,
+} from '@tastyle/core/src/test/dev-env';
 import { useFunction } from './useFunction';
 
 /**
@@ -26,6 +30,7 @@ describe('useFunction', () => {
     registerSSRCollectorGetter(null as never);
     registerSSRCollectorGetterGlobal(null as never);
     consoleWarnSpy.mockRestore();
+    disableDevWarnings();
   });
 
   it('collects a @function rule via the SSR collector', () => {
@@ -56,6 +61,7 @@ describe('useFunction', () => {
   });
 
   it('warns and does nothing when the name is empty', () => {
+    enableDevWarnings();
     useFunction('', { args: ['$value'], result: '$value' });
 
     expect(consoleWarnSpy).toHaveBeenCalledWith(

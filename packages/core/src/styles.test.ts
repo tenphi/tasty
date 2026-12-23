@@ -656,6 +656,7 @@ describe('Tasty style tests', () => {
     });
 
     it('keeps a bare CSS color name as authored, without warning', () => {
+      vi.stubEnv('NODE_ENV', 'development');
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {
         /* noop */
       });
@@ -678,6 +679,7 @@ describe('Tasty style tests', () => {
       expect(warn).not.toHaveBeenCalled();
 
       warn.mockRestore();
+      vi.unstubAllEnvs();
     });
 
     it('resolves a bare token reference through its own variable', () => {
@@ -705,6 +707,7 @@ describe('Tasty style tests', () => {
     });
 
     it('declares an empty value for something that is not a color', () => {
+      vi.stubEnv('NODE_ENV', 'development');
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {
         /* noop */
       });
@@ -713,11 +716,17 @@ describe('Tasty style tests', () => {
       expect(handler({ '#brand': 'not-a-color' })).toEqual({
         '--brand-color': '',
       });
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        '[Tasty] unable to parse color:',
+        'not-a-color',
+      );
 
       warn.mockRestore();
+      vi.unstubAllEnvs();
     });
 
     it('resolves every shape a color value can take', () => {
+      vi.stubEnv('NODE_ENV', 'development');
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {
         /* noop */
       });
@@ -758,6 +767,7 @@ describe('Tasty style tests', () => {
       expect(warn).not.toHaveBeenCalled();
 
       warn.mockRestore();
+      vi.unstubAllEnvs();
     });
 
     it('emits no channel-components companion for any of them', () => {

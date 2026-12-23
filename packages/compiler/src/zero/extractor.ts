@@ -319,18 +319,24 @@ function formatRulesToCSS(rules: StyleResult[], baseSelector: string): string {
         })
         .join(', ');
 
-      let css = `${fullSelector} { ${rule.declarations} }`;
-
-      // Wrap in at-rules (in reverse order for proper nesting)
-      if (rule.atRules && rule.atRules.length > 0) {
-        for (const atRule of [...rule.atRules].reverse()) {
-          css = `${atRule} {\n  ${css}\n}`;
-        }
-      }
-
-      return css;
+      return formatRule(fullSelector, rule);
     })
     .join('\n\n');
+}
+
+/** The CSS of one rule for its full selector, inside its at-rules. */
+function formatRule(selector: string, rule: StyleResult): string {
+  const declarations = rule.startingStyle
+    ? `@starting-style { ${rule.declarations} }`
+    : rule.declarations;
+  let css = `${selector} { ${declarations} }`;
+
+  // The first at-rule is the outer one.
+  for (const atRule of [...(rule.atRules ?? [])].reverse()) {
+    css = `${atRule} {\n  ${css}\n}`;
+  }
+
+  return css;
 }
 
 /**
@@ -345,19 +351,7 @@ function formatRulesDirectly(rules: StyleResult[]): string {
         ? `${rule.rootPrefix} ${rule.selector}`
         : rule.selector;
 
-      const declarations = rule.startingStyle
-        ? `@starting-style { ${rule.declarations} }`
-        : rule.declarations;
-      let css = `${selector} { ${declarations} }`;
-
-      // Wrap in at-rules (in reverse order for proper nesting)
-      if (rule.atRules && rule.atRules.length > 0) {
-        for (const atRule of [...rule.atRules].reverse()) {
-          css = `${atRule} {\n  ${css}\n}`;
-        }
-      }
-
-      return css;
+      return formatRule(selector, rule);
     })
     .join('\n\n');
 }

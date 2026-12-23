@@ -9,7 +9,7 @@ import {
   normalizePropertyDefinition,
 } from '../properties';
 import { hashString } from '../utils/hash';
-import { isDevEnv } from '../utils/is-dev-env';
+import { warnOnceDev } from '../utils/warnings';
 import {
   DEFAULT_NAME_PREFIX,
   makeClassName,
@@ -344,11 +344,10 @@ export class StyleInjector {
     // Hash collision guard: another cache key already owns this class name
     const existingRule = registry.rules.get(className);
     if (existingRule) {
-      if (isDevEnv()) {
-        console.warn(
-          `[Tasty] Hash collision: cache keys produce the same class "${className}". Styles may be incorrect.`,
-        );
-      }
+      warnOnceDev(
+        `hash-collision:${className}`,
+        `Hash collision: cache keys produce the same class "${className}". Styles may be incorrect.`,
+      );
       // Treat as already allocated to avoid overwriting
       registry.cacheKeyToClassName.set(cacheKey, className);
       return { className, isNewAllocation: false };
@@ -970,11 +969,10 @@ export class StyleInjector {
     const effectiveResult = getEffectiveDefinition(name, userDefinition);
 
     if (!effectiveResult.isValid) {
-      if (isDevEnv()) {
-        console.warn(
-          `[Tasty] property(): ${effectiveResult.error}. Got: "${name}"`,
-        );
-      }
+      warnOnceDev(
+        `property:${name}`,
+        `property(): ${effectiveResult.error}. Got: "${name}"`,
+      );
       return;
     }
 

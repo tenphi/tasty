@@ -13,7 +13,6 @@ import {
   clearParseCache,
   clearGlobalPredefinedStates,
   resetHandlers,
-  isDevEnv,
   validateNamePrefix,
   CUSTOM_UNITS,
   getGlobalParser,
@@ -30,9 +29,6 @@ export interface ResolvedZeroConfig {
   normalized: NormalizedConfig;
   functions: Record<string, FunctionDefinition>;
 }
-
-const emittedWarnings = new Set<string>();
-const devMode = isDevEnv();
 
 /**
  * Configuration set through the public `/zero` `configure()`, which the
@@ -57,19 +53,12 @@ export function setActiveZeroConfig(config: ResolvedZeroConfig | null): void {
   activeConfig = config;
 }
 
-function warnOnce(key: string, message: string): void {
-  if (devMode && !emittedWarnings.has(key)) {
-    emittedWarnings.add(key);
-    console.warn(message);
-  }
-}
-
 /** Resolve and apply the style-engine subset used during static extraction. */
 export function configureZero(config: TastyZeroConfig): ResolvedZeroConfig {
   if (config.namePrefix !== undefined) validateNamePrefix(config.namePrefix);
 
   const normalized = normalizeConfig(config);
-  const functions = applyStyleConfig(config, normalized, warnOnce);
+  const functions = applyStyleConfig(config, normalized);
 
   appliedConfig = { source: config, normalized, functions };
   return appliedConfig;
@@ -104,7 +93,6 @@ export function resetZeroConfig(): void {
   resetHandlers();
   resetStyleChunks();
   clearPipelineCache();
-  emittedWarnings.clear();
   resetStyleWarnings();
   appliedConfig = null;
 }

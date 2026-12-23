@@ -1,7 +1,7 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { makeEmptyDetails } from '../parser/types';
 import { parseStyle } from '../utils/styles';
-import { warn } from '../utils/warnings';
+import { warnOnceInDevBuild } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
 import { effectiveOverflow } from './overflow';
@@ -53,8 +53,9 @@ function handleScrollbar({
   if (mods.includes('none')) {
     const ignored = [...mods.filter((m) => m !== 'none'), ...values, ...colors];
 
-    if (ignored.length && process.env.NODE_ENV !== 'production') {
-      warn(
+    if (ignored.length) {
+      warnOnceInDevBuild(
+        `scrollbar-none:${ignored.join()}`,
         `scrollbar="none" hides the scrollbar; other tokens are ignored: ${ignored.join(', ')}`,
       );
     }

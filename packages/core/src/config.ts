@@ -52,7 +52,7 @@ import {
 import { isDevEnv } from './utils/is-dev-env';
 import { isSelector } from './utils/is-selector';
 import { DEFAULT_NAME_PREFIX, validateNamePrefix } from './utils/name-prefix';
-import { resetStyleWarnings } from './utils/warnings';
+import { resetStyleWarnings, warnOnceDev } from './utils/warnings';
 import {
   resetGlobalParseFunctions,
   resetGlobalPredefinedTokens,
@@ -558,21 +558,6 @@ export interface TastyConfig {
   globalStyles?: Record<string, Styles>;
 }
 
-// Warnings tracking to avoid duplicates
-const emittedWarnings = new Set<string>();
-
-const devMode = isDevEnv();
-
-/**
- * Emit a warning only once
- */
-function warnOnce(key: string, message: string): void {
-  if (devMode && !emittedWarnings.has(key)) {
-    emittedWarnings.add(key);
-    console.warn(message);
-  }
-}
-
 // ============================================================================
 // Configuration State
 // ============================================================================
@@ -666,10 +651,6 @@ export function markStylesGenerated(): void {
     typeof document !== 'undefined' &&
     document.querySelector('[data-tasty-ssr]')
   ) {
-    warnOnce(
-      'ssr-globals-skip',
-      '[Tasty] SSR styles detected — skipping client-side global CSS injection to avoid duplicates.',
-    );
     return;
   }
 
@@ -751,7 +732,7 @@ export { hasStylesGenerated } from './config-state';
  */
 export function resetStylesGenerated(): void {
   resetStylesGeneratedState();
-  emittedWarnings.clear();
+  resetStyleWarnings();
 }
 
 // ============================================================================
@@ -774,9 +755,9 @@ export { getGlobalKeyframes } from './config-resources';
  */
 function setGlobalKeyframes(keyframes: Record<string, KeyframesSteps>): void {
   if (hasStylesGenerated()) {
-    warnOnce(
+    warnOnceDev(
       'keyframes-after-styles',
-      `[Tasty] Cannot update keyframes after styles have been generated.\n` +
+      `Cannot update keyframes after styles have been generated.\n` +
         `The new keyframes will be ignored.`,
     );
     return;
@@ -796,9 +777,9 @@ function setGlobalProperties(
   properties: Record<string, PropertyDefinition>,
 ): void {
   if (hasStylesGenerated()) {
-    warnOnce(
+    warnOnceDev(
       'properties-after-styles',
-      `[Tasty] Cannot update properties after styles have been generated.\n` +
+      `Cannot update properties after styles have been generated.\n` +
         `The new properties will be ignored.`,
     );
     return;
@@ -816,9 +797,9 @@ function setGlobalProperties(
  */
 function setGlobalFontFace(fontFace: Record<string, FontFaceInput>): void {
   if (hasStylesGenerated()) {
-    warnOnce(
+    warnOnceDev(
       'fontface-after-styles',
-      `[Tasty] Cannot update fontFaces after styles have been generated.\n` +
+      `Cannot update fontFaces after styles have been generated.\n` +
         `The new font faces will be ignored.`,
     );
     return;
@@ -838,9 +819,9 @@ function setGlobalCounterStyle(
   counterStyle: Record<string, CounterStyleDescriptors>,
 ): void {
   if (hasStylesGenerated()) {
-    warnOnce(
+    warnOnceDev(
       'counterstyle-after-styles',
-      `[Tasty] Cannot update counterStyles after styles have been generated.\n` +
+      `Cannot update counterStyles after styles have been generated.\n` +
         `The new counter styles will be ignored.`,
     );
     return;
@@ -860,9 +841,9 @@ function setGlobalFunction(
   functions: Record<string, FunctionDefinition>,
 ): void {
   if (hasStylesGenerated()) {
-    warnOnce(
+    warnOnceDev(
       'function-after-styles',
-      `[Tasty] Cannot update functions after styles have been generated.\n` +
+      `Cannot update functions after styles have been generated.\n` +
         `The new functions will be ignored.`,
     );
     return;
@@ -906,21 +887,21 @@ export function getGlobalRecipes(): Record<string, RecipeStyles> | null {
  */
 function setGlobalRecipes(recipes: Record<string, RecipeStyles>): void {
   if (hasStylesGenerated()) {
-    warnOnce(
+    warnOnceDev(
       'recipes-after-styles',
-      `[Tasty] Cannot update recipes after styles have been generated.\n` +
+      `Cannot update recipes after styles have been generated.\n` +
         `The new recipes will be ignored.`,
     );
     return;
   }
 
   // Dev-mode validation
-  if (devMode) {
+  if (isDevEnv()) {
     for (const [name, recipeStyles] of Object.entries(recipes)) {
       if (name === 'none') {
-        warnOnce(
+        warnOnceDev(
           'recipe-reserved-none',
-          `[Tasty] Recipe name "none" is reserved. ` +
+          `Recipe name "none" is reserved. ` +
             `It is used as a keyword meaning "no base recipes" ` +
             `(e.g. recipe: 'none / post-recipe'). ` +
             `Choose a different name for your recipe.`,
@@ -929,17 +910,17 @@ function setGlobalRecipes(recipes: Record<string, RecipeStyles>): void {
 
       for (const key of Object.keys(recipeStyles)) {
         if (isSelector(key)) {
-          warnOnce(
+          warnOnceDev(
             `recipe-selector-${name}-${key}`,
-            `[Tasty] Recipe "${name}" contains sub-element key "${key}". ` +
+            `Recipe "${name}" contains sub-element key "${key}". ` +
               `Recipes must be flat styles without sub-element keys. ` +
               `Remove the sub-element key from the recipe definition.`,
           );
         }
         if (key === 'recipe') {
-          warnOnce(
+          warnOnceDev(
             `recipe-recursive-${name}`,
-            `[Tasty] Recipe "${name}" contains a "recipe" key. ` +
+            `Recipe "${name}" contains a "recipe" key. ` +
               `Recipes cannot reference other recipes. ` +
               `Use space-separated names for composition: recipe: 'base elevated'.`,
           );
@@ -961,9 +942,9 @@ function setGlobalRecipes(recipes: Record<string, RecipeStyles>): void {
  */
 function setGlobalConfigTokens(styles: ConfigTokens): void {
   if (hasStylesGenerated()) {
-    warnOnce(
+    warnOnceDev(
       'tokens-after-styles',
-      `[Tasty] Cannot update tokens after styles have been generated.\n` +
+      `Cannot update tokens after styles have been generated.\n` +
         `The new tokens will be ignored.`,
     );
     return;
@@ -981,9 +962,9 @@ function setGlobalConfigTokens(styles: ConfigTokens): void {
  */
 function setGlobalStyles(styles: Record<string, Styles>): void {
   if (hasStylesGenerated()) {
-    warnOnce(
+    warnOnceDev(
       'globalStyles-after-styles',
-      `[Tasty] Cannot update globalStyles after styles have been generated.\n` +
+      `Cannot update globalStyles after styles have been generated.\n` +
         `The new global styles will be ignored.`,
     );
     return;
@@ -1025,10 +1006,11 @@ export function isConfigLocked(): boolean {
  */
 export function configure(config: Partial<TastyConfig> = {}): void {
   if (hasStylesGenerated()) {
-    warnOnce(
+    warnOnceDev(
       'configure-after-styles',
-      `[Tasty] Cannot call configure() after styles have been generated.\n` +
-        `Configuration must be done before the first render. The configuration will be ignored.`,
+      `Cannot call configure() after styles have been generated.\n` +
+        `Configuration must be done before the first render. The configuration will be ignored. ` +
+        `After a hot reload, reload the page to apply it.`,
     );
     return;
   }
@@ -1053,7 +1035,7 @@ export function configure(config: Partial<TastyConfig> = {}): void {
     globalStyles: mergedGlobalStyles,
   } = normalized;
 
-  const functionDefs = applyStyleConfig(config, normalized, warnOnce);
+  const functionDefs = applyStyleConfig(config, normalized);
 
   if (!isFunctionsPolyfillEnabled() && Object.keys(functionDefs).length > 0) {
     setGlobalFunction(functionDefs);
@@ -1205,7 +1187,6 @@ export function resetConfig(): void {
   resetPropHandlers();
   resetBaseStyleProps();
   clearPipelineCache();
-  emittedWarnings.clear();
   resetStyleWarnings();
 
   const storage: TastyGlobalStorage =

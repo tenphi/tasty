@@ -573,7 +573,6 @@ value      hasLocalFontFace
 value      hasLocalFunctions
 value      hasLocalKeyframes
 value      hasLocalProperties
-value      isDevEnv
 value      isFunctionsPolyfillEnabled
 value      makeClassName
 value      makeKeyframeName
@@ -609,6 +608,7 @@ value+type ServerStyleCollector
 ## @tastyle/core/internal/utils
 
 value      mergeStyles
+value      warnOnceInDevBuild
 
 ## @tastyle/core/internal/async-storage
 

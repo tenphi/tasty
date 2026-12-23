@@ -4,7 +4,7 @@ import {
   STYLE_TO_CHUNK,
 } from '../chunks/style-chunk-map';
 import type { ChunkName } from '../chunks/style-chunk-map';
-import { isDevEnv } from '../utils/is-dev-env';
+import { warnOnceDev } from '../utils/warnings';
 import type { AnyStyleHandler, StyleHandlerDefinition } from '../utils/styles';
 
 import { animationNameStyle, animationStyle } from './animation';
@@ -37,17 +37,6 @@ import { shadowStyle } from './shadow';
 import { transitionStyle } from './transition';
 import { userSelectStyle } from './userSelect';
 import { widthStyle } from './width';
-
-/**
- * Dev-mode check evaluated per call rather than at module load.
- *
- * `isDevEnv()` reports `false` for `NODE_ENV=test`, so a module-load capture makes
- * a warning impossible to assert in a test. Only used on paths that already know
- * something is wrong, so the extra call is never on the hot path.
- */
-function inDevMode(): boolean {
-  return isDevEnv();
-}
 
 const _numberConverter = (val: string | number | boolean | undefined) => {
   if (typeof val === 'number') {
@@ -324,16 +313,17 @@ function alignHandlerChunks(
     // The handler bridges two built-in chunks. Resolving this correctly would
     // mean re-deriving chunk membership across the whole handler graph, which can
     // move built-in styles between chunks and change class names — so warn only.
-    if (inDevMode()) {
-      console.warn(
-        `[Tasty] Handler ${describeHandler(handler, options)} depends on ` +
-          `styles from different chunks (${[...known].sort().join(', ')}). ` +
-          `Chunks are cached independently, so this handler will be invoked once ` +
-          `per chunk with only part of its dependencies and can emit stale CSS. ` +
-          `Split it into per-chunk handlers, or have one property expand into the ` +
-          `others before chunking.`,
-      );
-    }
+    const name = describeHandler(handler, options);
+
+    warnOnceDev(
+      `handler-chunks:${name}`,
+      `Handler ${name} depends on ` +
+        `styles from different chunks (${[...known].sort().join(', ')}). ` +
+        `Chunks are cached independently, so this handler will be invoked once ` +
+        `per chunk with only part of its dependencies and can emit stale CSS. ` +
+        `Split it into per-chunk handlers, or have one property expand into the ` +
+        `others before chunking.`,
+    );
 
     return;
   }
@@ -388,9 +378,12 @@ export function registerHandlers(
   for (const registration of registrations) {
     const { handler, options } = registration;
 
-    if (handler.handles.length === 0 && inDevMode()) {
-      console.warn(
-        `[Tasty] Handler ${describeHandler(handler, options)} handles no styles: its list of style names is empty.`,
+    if (handler.handles.length === 0) {
+      const name = describeHandler(handler, options);
+
+      warnOnceDev(
+        `handler-empty:${name}`,
+        `Handler ${name} handles no styles: its list of style names is empty.`,
       );
     }
 
@@ -430,10 +423,8 @@ export function registerHandlers(
     else unhandled.set(registration, [styleName]);
   }
 
-  if (unhandled.size > 0 && inDevMode()) {
-    for (const [{ handler, options }, names] of unhandled) {
-      warnAboutUnhandledStyles(handler, names, options);
-    }
+  for (const [{ handler, options }, names] of unhandled) {
+    warnAboutUnhandledStyles(handler, names, options);
   }
 }
 
@@ -472,9 +463,11 @@ function warnAboutUnhandledStyles(
   options?: RegisterHandlerOptions,
 ): void {
   const list = [...styleNames].sort().join(', ');
+  const name = describeHandler(handler, options);
 
-  console.warn(
-    `[Tasty] Custom handler ${describeHandler(handler, options)} replaced ` +
+  warnOnceDev(
+    `handler-unhandled:${name}:${list}`,
+    `Custom handler ${name} replaced ` +
       `a handler that also handled: ${list}. No handler handles them now, so ` +
       `they emit no CSS of their own: add them to this handler and delegate ` +
       `through \`styleHandlers.*\`, or use a style name that isn't shared.`,

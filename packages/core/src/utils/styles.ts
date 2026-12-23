@@ -5,6 +5,7 @@ import type { ProcessedStyle, StyleDetails } from '../parser/types';
 
 import { isColorKeyword } from './color-math';
 import { parseAlphaMix } from './color-space';
+import { warnOnceInDevBuild } from './warnings';
 
 export {
   getNamedColorHex,
@@ -155,8 +156,6 @@ export interface ParsedColor {
 
 export type StyleMap = Record<string, StyleValue | StyleValueStateMap>;
 
-const devMode = process.env.NODE_ENV !== 'production';
-
 // Precompiled regex patterns for parseColor optimization
 // Match var(--name-color...) and extract the name, regardless of fallbacks.
 // Anchored: a reference inside a color function is an *argument* of that color,
@@ -211,10 +210,6 @@ function isSimpleColorFast(val: string): boolean {
   // A named or system color passes through as authored, case included.
   return isColorKeyword(val);
 }
-
-// Rate limiting for dev warnings to avoid spam
-let colorWarningCount = 0;
-const MAX_COLOR_WARNINGS = 10;
 
 export const CUSTOM_UNITS = {
   r: '6px',
@@ -344,12 +339,11 @@ export function setGlobalPredefinedTokens(
     // #current represents currentcolor which cannot be used as a base for recursive token resolution
     // Note: #current.5 (with opacity) is allowed since it resolves to a concrete color-mix value
     if (lowerKey.startsWith('#') && lowerValue === '#current') {
-      if (process.env.NODE_ENV !== 'production') {
-        console.warn(
-          `[Tasty] Using #current to define color token "${key}" is not supported. ` +
-            `The #current token represents currentcolor which cannot be used as a base for other tokens.`,
-        );
-      }
+      warnOnceInDevBuild(
+        `current-color-token:${key}`,
+        `Using #current to define color token "${key}" is not supported. ` +
+          `The #current token represents currentcolor which cannot be used as a base for other tokens.`,
+      );
       continue; // Skip this token
     }
 
@@ -463,15 +457,8 @@ export function parseColor(val: string, ignoreError = false): ParsedColor {
       ?.colors[0];
 
     if (!extractedColor) {
-      // Rate-limited warning to avoid spam
-      if (!ignoreError && devMode && colorWarningCount < MAX_COLOR_WARNINGS) {
-        console.warn('[Tasty] unable to parse color:', val);
-        colorWarningCount++;
-        if (colorWarningCount === MAX_COLOR_WARNINGS) {
-          console.warn(
-            '[Tasty] color parsing warnings will be suppressed from now on',
-          );
-        }
+      if (!ignoreError) {
+        warnOnceInDevBuild(`color:${val}`, 'unable to parse color:', [val]);
       }
       return {};
     }

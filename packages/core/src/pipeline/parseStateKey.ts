@@ -625,10 +625,7 @@ export function parseStateKey(
   // skip this scan). The regex catches both bare uses and references
   // inside `:is(...)` / `:has(...)` / `:not(...)` / `:where(...)`.
   //
-  // Gated behind `isDevEnv()` because this is a developer-only aid.
-  // `isDevEnv()` uses bracket notation on `process.env` to survive
-  // tasty's own bundling and also returns `false` under `NODE_ENV=test`
-  // / `NODE_ENV=production`, so the warning only fires in real dev.
+  // Behind `isDevEnv()`, because only a warning needs the scan.
   if (isDevEnv()) {
     INTERNAL_PSEUDO_PATTERN.lastIndex = 0;
     const internalMatches = trimmed.match(INTERNAL_PSEUDO_PATTERN);

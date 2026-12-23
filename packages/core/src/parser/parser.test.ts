@@ -604,6 +604,7 @@ describe('StyleProcessor', () => {
   });
 
   test('skips invalid functions while parsing (for example missing closing parenthesis)', () => {
+    vi.stubEnv('NODE_ENV', 'development');
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
       /* noop */
     });
@@ -617,6 +618,7 @@ describe('StyleProcessor', () => {
     expect(warnSpy).toHaveBeenCalled();
 
     warnSpy.mockRestore();
+    vi.unstubAllEnvs();
   });
 
   test('parses function unit handlers correctly without double wrapping in calc()', () => {
@@ -1348,6 +1350,7 @@ describe('#current color token', () => {
   });
 
   test('warning is logged when defining token with bare #current value', () => {
+    vi.stubEnv('NODE_ENV', 'development');
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
       /* noop */
     });
@@ -1365,9 +1368,11 @@ describe('#current color token', () => {
     expect(tokens?.['#my-color']).toBeUndefined();
 
     warnSpy.mockRestore();
+    vi.unstubAllEnvs();
   });
 
   test('#current with opacity is allowed in predefined tokens', () => {
+    vi.stubEnv('NODE_ENV', 'development');
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
       /* noop */
     });
@@ -1390,9 +1395,11 @@ describe('#current color token', () => {
     );
 
     warnSpy.mockRestore();
+    vi.unstubAllEnvs();
   });
 
   test('#current-theme is allowed (not confused with #current)', () => {
+    vi.stubEnv('NODE_ENV', 'development');
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
       /* noop */
     });
@@ -1411,6 +1418,7 @@ describe('#current color token', () => {
     expect(tokens?.['#accent']).toBe('#current-theme');
 
     warnSpy.mockRestore();
+    vi.unstubAllEnvs();
   });
 });
 

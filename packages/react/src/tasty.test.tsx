@@ -6,6 +6,10 @@ import { configure, resetConfig } from '@tastyle/core/src/config';
 import { useGlobalStyles } from './hooks';
 import { getCSSText } from '@tastyle/core/src/injector';
 import { CONTAINER_STYLES } from '@tastyle/core/src/styles/list';
+import {
+  disableDevWarnings,
+  enableDevWarnings,
+} from '@tastyle/core/src/test/dev-env';
 import { tasty } from './tasty';
 
 const BaseButton = tasty({ as: 'button' });
@@ -1185,6 +1189,7 @@ describe('tokens prop', () => {
   });
 
   it('should warn on object token values', () => {
+    enableDevWarnings();
     const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
       /* noop */
     });
@@ -1200,6 +1205,7 @@ describe('tokens prop', () => {
     );
 
     consoleWarnSpy.mockRestore();
+    disableDevWarnings();
   });
 
   it('should work with variants', () => {
@@ -1606,6 +1612,7 @@ describe('useGlobalStyles() hook', () => {
   });
 
   it('should warn when selector affix targets outside root scope', () => {
+    enableDevWarnings();
     const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
       /* noop */
     });
@@ -1626,6 +1633,7 @@ describe('useGlobalStyles() hook', () => {
     );
 
     consoleWarnSpy.mockRestore();
+    disableDevWarnings();
   });
 
   it('should support compact selector affix syntax without spaces', () => {
@@ -1652,11 +1660,10 @@ describe('useGlobalStyles() hook', () => {
   });
 
   it('should not warn when combinator has proper spaces in selector affix ($)', () => {
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {
-        /* noop */
-      });
+    enableDevWarnings();
+    const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
+      /* noop */
+    });
 
     const Component = tasty({
       styles: {
@@ -1669,9 +1676,10 @@ describe('useGlobalStyles() hook', () => {
 
     render(<Component />);
 
-    expect(consoleErrorSpy).not.toHaveBeenCalled();
+    expect(consoleWarnSpy).not.toHaveBeenCalled();
 
-    consoleErrorSpy.mockRestore();
+    consoleWarnSpy.mockRestore();
+    disableDevWarnings();
   });
 
   it('should support multiple useGlobalStyles calls with different selectors', () => {

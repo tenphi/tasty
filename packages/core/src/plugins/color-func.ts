@@ -1,5 +1,4 @@
 import { Lru } from '../parser/lru';
-import { isDevEnv } from '../utils/is-dev-env';
 import { warnOnceDev } from '../utils/warnings';
 import type { StyleDetails } from '../parser/types';
 
@@ -65,12 +64,11 @@ export function createColorFunc(
 
   return (groups: StyleDetails[]): string => {
     if (groups.length === 0 || groups[0].all.length < 3) {
-      if (isDevEnv()) {
-        console.warn(
-          `[Tasty] ${name}(): expected 3 values${expected}, got:`,
-          groups,
-        );
-      }
+      warnOnceDev(
+        `${name}:values`,
+        `${name}(): expected 3 values${expected}, got:`,
+        [groups],
+      );
 
       return 'rgb(0% 0% 0%)';
     }

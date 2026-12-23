@@ -107,8 +107,7 @@ describe('fill diagnostics', () => {
   let warn: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    // `warnOnceDev` records a key even when it stays silent, so each test
-    // starts from a clean slate.
+    // A warning is given once, so each test starts from a clean slate.
     resetStyleWarnings();
     warn = vi.spyOn(console, 'warn').mockImplementation(() => {
       /* noop */

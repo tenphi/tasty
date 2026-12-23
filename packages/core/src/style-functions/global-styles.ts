@@ -17,6 +17,7 @@ import type { Styles } from '../styles/types';
 import { createClientState } from '../utils/client-state';
 import { hashString } from '../utils/hash';
 import { resolveRecipes } from '../utils/resolve-recipes';
+import { warnOnceInDevBuild } from '../utils/warnings';
 
 export interface GlobalStylesOptions {
   /**
@@ -58,12 +59,11 @@ export function emitGlobalStyles(
   if (!styles) return;
 
   if (!selector) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(
-        '[Tasty] useGlobalStyles: selector is required and cannot be empty. ' +
-          'Styles will not be injected.',
-      );
-    }
+    warnOnceInDevBuild(
+      'global-styles-selector',
+      'useGlobalStyles: selector is required and cannot be empty. ' +
+        'Styles will not be injected.',
+    );
     return;
   }
 

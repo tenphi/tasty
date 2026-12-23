@@ -1,18 +1,15 @@
 import type { Styles, StylesWithoutSelectors } from '../styles/types';
 
-import { isDevEnv } from './is-dev-env';
 import { isSelector } from './is-selector';
-
-const devMode = isDevEnv();
+import { warnOnceDev } from './warnings';
 
 const INHERIT_VALUE = '@inherit';
 
 function warnMissingInherit(key: string): void {
-  if (devMode) {
-    console.warn(
-      `[Tasty] @inherit used for state '${key}' that does not exist in the parent style map. Entry skipped.`,
-    );
-  }
+  warnOnceDev(
+    `inherit:${key}`,
+    `@inherit used for state '${key}' that does not exist in the parent style map. Entry skipped.`,
+  );
 }
 
 /**

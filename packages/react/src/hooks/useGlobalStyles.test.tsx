@@ -1,6 +1,10 @@
 import { computeStyles } from '@tastyle/core/src/compute-styles';
 import { configure, resetConfig } from '@tastyle/core/src/config';
 import { getCSSText } from '@tastyle/core/src/injector';
+import {
+  disableDevWarnings,
+  enableDevWarnings,
+} from '@tastyle/core/src/test/dev-env';
 
 import { useGlobalStyles } from './useGlobalStyles';
 
@@ -8,6 +12,7 @@ describe('useGlobalStyles', () => {
   let consoleWarnSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
+    enableDevWarnings();
     consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
       /* noop */
     });
@@ -15,6 +20,7 @@ describe('useGlobalStyles', () => {
 
   afterEach(() => {
     consoleWarnSpy.mockRestore();
+    disableDevWarnings();
   });
 
   it('should warn and not inject when selector is empty string', () => {
@@ -245,13 +251,9 @@ describe('useGlobalStyles in the CSS engine', () => {
 
   it('keeps @starting-style when a rejected list is split', () => {
     // Blink rejects the `-moz-` item, which sends the rule down the split path.
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {
-      /* noop */
-    });
     useGlobalStyles('.gs-fade::-moz-placeholder, .gs-fade', {
       opacity: { '': 1, '@starting': 0 },
     });
-    warn.mockRestore();
 
     const css = getCSSText();
     expect(css).toMatch(/\.gs-fade \{\s*@starting-style \{\s*opacity: 0;/);

@@ -7,20 +7,13 @@ import { resetStyleWarnings } from '../utils/warnings';
 
 /**
  * A group that names direction modifiers takes a single value, applied to every
- * direction it names. Extra values are ignored with a dev-mode warning.
- *
- * `warnOnceDev` calls `isDevEnv()` lazily rather than capturing it at module
- * load, which is what makes `vi.stubEnv('NODE_ENV', 'development')` below work —
- * `isDevEnv()` reports `false` for `NODE_ENV=test`.
+ * direction it names. Extra values are ignored with a development warning.
  */
 describe('ambiguous multi-value directional groups', () => {
   let warnSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    // Mandatory: `warnOnceDev` registers the dedupe key even when the warning is
-    // suppressed, so without this a production-silence test would mute a later
-    // dev test that uses the same value. Vitest isolates module state per file,
-    // not per test.
+    // A warning is given once, and the tests share their values.
     resetStyleWarnings();
     warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
       /* noop */

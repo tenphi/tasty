@@ -24,6 +24,7 @@ import {
   setGlobalPredefinedTokens,
 } from './utils/styles';
 import { generateTypographyTokens } from './utils/typography';
+import { warnOnceDev } from './utils/warnings';
 
 import type { TastyConfig } from './config';
 import type { FunctionsConfig } from './functions';
@@ -59,20 +60,17 @@ export interface NormalizedConfig {
   globalStyles: Record<string, Styles>;
 }
 
-type WarnOnce = (key: string, message: string) => void;
-
 /** Apply parser and style-engine configuration shared by every renderer. */
 export function applyStyleConfig(
   config: Partial<TastyConfig>,
   normalized: NormalizedConfig,
-  warnOnce: WarnOnce,
 ): Record<string, FunctionDefinition> {
   const tokenKeys = new Set(Object.keys(normalized.tokens));
   for (const key of Object.keys(normalized.replaceTokens)) {
     if (tokenKeys.has(key)) {
-      warnOnce(
+      warnOnceDev(
         `token-conflict-${key}`,
-        `[Tasty] Token "${key}" is defined in both \`tokens\` and \`replaceTokens\`. ` +
+        `Token "${key}" is defined in both \`tokens\` and \`replaceTokens\`. ` +
           `\`replaceTokens\` performs parse-time substitution, so the \`tokens\` ` +
           `CSS custom property will be injected but never used by Tasty styles. ` +
           `Remove it from one of the two.`,
@@ -81,9 +79,9 @@ export function applyStyleConfig(
   }
 
   if (config.colorSpace) {
-    warnOnce(
+    warnOnceDev(
       'colorSpace-deprecated',
-      '[Tasty] configure({ colorSpace }) no longer has any effect and will be ' +
+      'configure({ colorSpace }) no longer has any effect and will be ' +
         'removed in the next major. Colors are emitted as authored, and opacity ' +
         'is applied with color-mix(), which the browser resolves against any ' +
         'color. To address channels yourself, write ' +
@@ -109,12 +107,12 @@ export function applyStyleConfig(
   const { parseFuncs, functionDefs } = splitFunctions(
     normalized.functions,
     (key, kind) => {
-      warnOnce(
+      warnOnceDev(
         `functions-mismatch-${key}`,
         kind === 'expected-definition'
-          ? `[Tasty] functions["${key}"]: a "$$"-prefixed key denotes a CSS @function ` +
+          ? `functions["${key}"]: a "$$"-prefixed key denotes a CSS @function ` +
               `and expects a definition object, but received a function. Entry ignored.`
-          : `[Tasty] functions["${key}"]: a bare key denotes a parse function and ` +
+          : `functions["${key}"]: a bare key denotes a parse function and ` +
               `expects a function value, but received an object. ` +
               `Did you mean "$$${key}"? Entry ignored.`,
       );

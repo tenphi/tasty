@@ -378,15 +378,16 @@ describe('propHandlers', () => {
 
   describe('configuration lock', () => {
     it('is rejected after styles have been generated', () => {
+      enableDevWarnings();
       const Box = tasty({ qa: 'Box', styles: { color: '#dark' } });
       render(<Box />);
 
       configure({ propHandlers: { glaze: (props) => props } });
 
       // configure() bails wholesale once styles exist, so nothing is registered.
-      // The accompanying warning is gated on `const devMode = isDevEnv()` read
-      // once at config.ts module load, so flipping the flag mid-test cannot turn
-      // it on — only the effect is asserted here.
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining('Cannot call configure()'),
+      );
       expect(propHandlerRegistry.apply).toBeNull();
       expect(propHandlerRegistry.list).toHaveLength(0);
     });

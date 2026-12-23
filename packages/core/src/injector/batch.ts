@@ -52,8 +52,7 @@
  *    API (`getCSSText`, `cleanup`, `gc`, `destroy`, ...).
  */
 
-import { isDevEnv } from '../utils/is-dev-env';
-import { warn } from '../utils/warnings';
+import { warnOnceDev } from '../utils/warnings';
 
 export interface QueuedWrite {
   /** Perform the deferred sheet write. */
@@ -211,9 +210,12 @@ export function flushStyles(): void {
  * the first time it declines to batch.
  */
 export function warnBatchProviderMissing(): void {
-  if (everOpened || warnedNoProvider || !isDevEnv()) return;
+  if (everOpened || warnedNoProvider) return;
   warnedNoProvider = true;
-  warn('[Tasty] batchInjection needs <TastyBatchProvider> mounted to batch.');
+  warnOnceDev(
+    'batch-provider',
+    'batchInjection needs <TastyBatchProvider> mounted to batch.',
+  );
 }
 
 /**

@@ -67,7 +67,6 @@ export {
 export { formatPropertyCSS } from '../ssr/format-property';
 export { clearGlobalPredefinedStates } from '../states';
 export { resetHandlers } from '../styles/predefined';
-export { isDevEnv } from '../utils/is-dev-env';
 export { mergeStyles } from '../utils/merge-styles';
 export {
   DEFAULT_ZERO_NAME_PREFIX,

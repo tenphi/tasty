@@ -1,4 +1,9 @@
+import type { MockInstance } from 'vitest';
+
 import type { StyleResult } from '../pipeline';
+
+import { disableDevWarnings, enableDevWarnings } from '../test/dev-env';
+import { resetStyleWarnings } from '../utils/warnings';
 
 import { StyleInjector } from './injector';
 import type { StyleInjectorConfig } from './types';
@@ -1210,7 +1215,13 @@ function simulateNoAtPropertySupport() {
 }
 
 describe('StyleInjector @property rejection handling', () => {
+  beforeEach(() => {
+    resetStyleWarnings();
+    enableDevWarnings();
+  });
+
   afterEach(() => {
+    disableDevWarnings();
     document.head.querySelectorAll('[data-tasty]').forEach((el) => el.remove());
     vi.restoreAllMocks();
   });
@@ -1328,5 +1339,44 @@ describe('StyleInjector @property rejection handling', () => {
       injector.destroy();
       warnSpy.mockRestore();
     }
+  });
+});
+
+describe('StyleInjector rejected rules', () => {
+  let warnSpy: MockInstance<typeof console.warn>;
+
+  beforeEach(() => {
+    resetStyleWarnings();
+    enableDevWarnings();
+    warnSpy = vi.spyOn(console, 'warn').mockImplementation(noop);
+  });
+
+  afterEach(() => {
+    disableDevWarnings();
+    warnSpy.mockRestore();
+  });
+
+  function injectSelector(selector: string) {
+    const injector = new StyleInjector({ forceTextInjection: false });
+    injector.inject([{ selector, declarations: 'color: red' }]);
+    injector.destroy();
+  }
+
+  it('warns once about each rule', () => {
+    injectSelector('.t0::before:first-child');
+    injectSelector('.t0::before:first-child');
+    injectSelector('.t0, .t0::before:last-child');
+
+    expect(warnSpy.mock.calls.map(([, css]) => css)).toEqual([
+      '.t0::before:first-child { color: red }',
+      '.t0::before:last-child { color: red }',
+    ]);
+  });
+
+  it('expects a selector for another browser to be rejected', () => {
+    injectSelector('.t0::-moz-range-thumb');
+    injectSelector('.t0, .t0:-moz-placeholder');
+
+    expect(warnSpy).not.toHaveBeenCalled();
   });
 });

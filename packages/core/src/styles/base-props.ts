@@ -10,7 +10,7 @@
  * go stale.
  */
 
-import { isDevEnv } from '../utils/is-dev-env';
+import { warnOnceDev } from '../utils/warnings';
 
 import { BASE_STYLES } from './list';
 
@@ -61,25 +61,23 @@ export function registerBaseStyleProps(names: readonly string[]): void {
   const added: string[] = [];
 
   for (const name of names) {
-    if (isDevEnv()) {
-      if (!VALID_NAME.test(name)) {
-        console.warn(
-          `[Tasty] baseStyleProps entry "${name}" is invalid. Names must start ` +
-            `with a lowercase letter and contain only letters and digits ` +
-            `(capitalised names are sub-element selectors, and "@", "$", "#", ` +
-            `".", "&", "_" prefixes are reserved).`,
-        );
-        continue;
-      }
+    if (!VALID_NAME.test(name)) {
+      warnOnceDev(
+        `base-style-prop:${name}`,
+        `baseStyleProps entry "${name}" is invalid. Names must start ` +
+          `with a lowercase letter and contain only letters and digits ` +
+          `(capitalised names are sub-element selectors, and "@", "$", "#", ` +
+          `".", "&", "_" prefixes are reserved).`,
+      );
+      continue;
+    }
 
-      if (RESERVED_PROP_NAMES.has(name)) {
-        console.warn(
-          `[Tasty] baseStyleProps entry "${name}" collides with a prop tasty() ` +
-            `consumes itself and was ignored.`,
-        );
-        continue;
-      }
-    } else if (!VALID_NAME.test(name) || RESERVED_PROP_NAMES.has(name)) {
+    if (RESERVED_PROP_NAMES.has(name)) {
+      warnOnceDev(
+        `base-style-prop:${name}`,
+        `baseStyleProps entry "${name}" collides with a prop tasty() ` +
+          `consumes itself and was ignored.`,
+      );
       continue;
     }
 

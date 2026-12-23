@@ -1,11 +1,9 @@
 /**
- * Dev-mode toggles for tests.
+ * Turns development warnings on and off in a browser test.
  *
- * `isDevEnv()` (`src/utils/is-dev-env.ts`) has two inputs: the `TASTY_DEBUG`
- * localStorage flag, and `process.env.NODE_ENV`. A real browser has no
- * `process` global, so `vi.stubEnv('NODE_ENV', 'development')` cannot reach it
- * there — the localStorage flag is the only switch that works in the
- * environment users actually ship to, which is why tests use it.
+ * `isDevEnv()` reads `process.env.NODE_ENV`, and Vite puts `"test"` in its
+ * place in the code for the browser, so `vi.stubEnv()` does not reach it. The
+ * `TASTY_DEBUG` flag does. In a Node test, stub `NODE_ENV`.
  */
 
 const FLAG = 'TASTY_DEBUG';

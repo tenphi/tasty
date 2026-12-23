@@ -7,9 +7,9 @@ import type { Bench } from 'vitest';
 import { test } from 'vitest';
 
 import { TastyBatchProvider } from './batch-provider';
-import { configure, resetConfig } from './config';
-import { tastyDebug } from './debug';
-import { destroy, resetStyleBatch } from './injector';
+import { configure, resetConfig } from '@tastyle/core/src/config';
+import { tastyDebug } from '@tastyle/core/src/debug';
+import { destroy, resetStyleBatch } from '@tastyle/core/src/injector';
 import { tasty } from './tasty';
 
 /**

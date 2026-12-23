@@ -12,7 +12,7 @@
  * - Can be imported manually: `import '@tenphi/tasty/ssr/astro-client'`
  */
 
-import { hydrateTastyClasses } from './hydrate';
+import { hydrateTastyClasses } from '@tastyle/core/ssr/client';
 
 if (typeof window !== 'undefined') {
   hydrateTastyClasses();

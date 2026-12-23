@@ -17,7 +17,7 @@
 import React from 'react';
 import type { Context } from 'react';
 
-import type { ServerStyleCollector } from './collector';
+import type { ServerStyleCollector } from '@tastyle/core/ssr';
 
 let _ctx: Context<ServerStyleCollector | null> | undefined;
 

@@ -14,9 +14,9 @@
 import { render } from '@testing-library/react';
 import { page } from 'vitest/browser';
 
-import { computeStyles } from './compute-styles';
-import { configure, resetConfig } from './config';
-import { destroy } from './injector';
+import { computeStyles } from '@tastyle/core/src/compute-styles';
+import { configure, resetConfig } from '@tastyle/core/src/config';
+import { destroy } from '@tastyle/core/src/injector';
 import { tasty } from './tasty';
 
 /** Computed value of `property` on the element rendered for `qa`. */

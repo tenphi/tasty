@@ -1,20 +1,23 @@
-import { getConfig, getGlobalInjector, getGlobalKeyframes } from '../config';
-import { injectGlobal } from '../injector';
-import type { KeyframesSteps } from '../injector/types';
-import { resolveSelectorKeyframes } from '../keyframes';
-import type { StyleResult } from '../pipeline';
-import { renderStyles } from '../pipeline';
-import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
+import {
+  getConfig,
+  getGlobalKeyframes,
+  injectGlobal,
+  renderStyles,
+  resolveRecipes,
+} from '@tastyle/core';
+import type { KeyframesSteps, StyleResult, Styles } from '@tastyle/core';
 import {
   collectAutoInferredProperties,
   collectAutoInferredPropertiesRSC,
-} from '../ssr/collect-auto-properties';
-import { formatGlobalRules } from '../ssr/format-global-rules';
-import { formatKeyframesCSS } from '../ssr/format-keyframes';
-import type { Styles } from '../styles/types';
-import { createClientState } from '../utils/client-state';
-import { hashString } from '../utils/hash';
-import { resolveRecipes } from '../utils/resolve-recipes';
+  createClientState,
+  formatGlobalRules,
+  formatKeyframesCSS,
+  getGlobalInjector,
+  getStyleTarget,
+  hashString,
+  pushRSCCSS,
+  resolveSelectorKeyframes,
+} from '@tastyle/core/internal/runtime';
 
 interface UseGlobalStylesOptions {
   /**

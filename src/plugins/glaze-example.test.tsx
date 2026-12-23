@@ -7,15 +7,15 @@
  */
 import { render } from '@testing-library/react';
 
-import { configure, resetConfig } from '../config';
-import { computeStyles } from '../compute-styles';
-import { getCSSText, isPropertyDefined } from '../injector';
-import { ServerStyleCollector } from '../ssr/collector';
+import { configure, resetConfig } from '@tastyle/core/src/config';
+import { computeStyles } from '@tastyle/core/src/compute-styles';
+import { getCSSText, isPropertyDefined } from '@tastyle/core/src/injector';
+import { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
 import { Element } from '../tasty';
-import { mergeStyles } from '../utils/merge-styles';
+import { mergeStyles } from '@tastyle/core/src/utils/merge-styles';
 
-import type { Styles } from '../styles/types';
-import type { TastyPluginFactory } from './types';
+import type { Styles } from '@tastyle/core/src/styles/types';
+import type { TastyPluginFactory } from '@tastyle/core/src/plugins/types';
 
 interface GlazeConfig {
   tone: string;

@@ -1,7 +1,7 @@
-import { configure, resetConfig } from '../config';
-import { getRawCSSText } from '../injector';
-import { ServerStyleCollector } from '../ssr/collector';
-import { registerSSRCollectorGetter } from '../ssr/ssr-collector-ref';
+import { configure, resetConfig } from '@tastyle/core/src/config';
+import { getRawCSSText } from '@tastyle/core/src/injector';
+import { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
+import { registerSSRCollectorGetter } from '@tastyle/core/src/ssr/ssr-collector-ref';
 
 import { useRawCSS } from './useRawCSS';
 

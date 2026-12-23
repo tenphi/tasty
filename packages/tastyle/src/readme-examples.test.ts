@@ -1,8 +1,8 @@
 /**
  * Pins the runnable examples in README.md so they cannot silently rot.
  */
-import { resetConfig } from '../../../src/config';
-import { renderStyles } from '../../../src/pipeline';
+import { resetConfig } from '@tastyle/core/src/config';
+import { renderStyles } from '@tastyle/core/src/pipeline';
 
 describe('README examples', () => {
   beforeEach(() => resetConfig());

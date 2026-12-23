@@ -1,11 +1,13 @@
-import { getGlobalInjector, isFunctionsPolyfillEnabled } from '../config';
+import type { FunctionDefinition } from '@tastyle/core';
 import {
   formatFunctionRule,
+  getGlobalInjector,
+  getStyleTarget,
+  isFunctionsPolyfillEnabled,
   parseFunctionName,
+  pushRSCCSS,
   registerFunctionPolyfill,
-} from '../functions';
-import type { FunctionDefinition } from '../injector/types';
-import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
+} from '@tastyle/core/internal/runtime';
 
 export interface UseFunctionOptions {
   /** Shadow root or document to inject into. */

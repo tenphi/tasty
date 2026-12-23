@@ -6,15 +6,15 @@ import { createRoot } from 'react-dom/client';
 import { test } from 'vitest';
 
 import { TastyBatchProvider } from './batch-provider';
-import { configure, resetConfig } from './config';
-import { destroy, resetStyleBatch } from './injector';
-import { clearPipelineCache } from './pipeline';
-import { clearConditionCache } from './pipeline/materialize';
-import { clearParseCache } from './pipeline/parseStateKey';
-import { clearSimplifyCache } from './pipeline/simplify';
-import type { Styles } from './styles/types';
+import { configure, resetConfig } from '@tastyle/core/src/config';
+import { destroy, resetStyleBatch } from '@tastyle/core/src/injector';
+import { clearPipelineCache } from '@tastyle/core/src/pipeline';
+import { clearConditionCache } from '@tastyle/core/src/pipeline/materialize';
+import { clearParseCache } from '@tastyle/core/src/pipeline/parseStateKey';
+import { clearSimplifyCache } from '@tastyle/core/src/pipeline/simplify';
+import type { Styles } from '@tastyle/core/src/styles/types';
 import { tasty } from './tasty';
-import { getGlobalParser } from './utils/styles';
+import { getGlobalParser } from '@tastyle/core/src/utils/styles';
 
 /**
  * Bridges the isolated wrapper and injection benchmarks with one representative

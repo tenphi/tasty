@@ -2,12 +2,15 @@
 import type { ComponentType, ComponentProps } from 'react';
 import { createElement, createRef, forwardRef, memo } from 'react';
 import { tasty, filterBaseProps } from '../../src/index';
-import { filterBaseProps as coreFilter } from '../../src/core';
-import { filterBaseProps as directFilter } from '../../src/utils/filter-base-props';
+import { filterBaseProps as coreFilter } from '@tastyle/core';
+import { filterBaseProps as directFilter } from '@tastyle/core/src/utils/filter-base-props';
 import { tasty as directTasty } from '../../src/tasty';
-import type { BasePropsWithoutChildren, BaseStyleProps } from '../../src/types';
+import type {
+  BasePropsWithoutChildren,
+  BaseStyleProps,
+} from '@tastyle/core/src/types';
 
-declare module '../../src/types' {
+declare module '@tastyle/core/src/types' {
   interface TastyBaseStylePropNames {
     margin: true;
   }

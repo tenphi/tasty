@@ -10,14 +10,14 @@
 
 import { render } from '@testing-library/react';
 
-import type * as ChunksModule from './chunks';
+import type * as ChunksModule from '@tastyle/core/src/chunks';
 import { tasty } from './tasty';
 
 const { optIns } = vi.hoisted(() => ({
   optIns: [] as (boolean | undefined)[],
 }));
 
-vi.mock('./chunks', async (importOriginal) => {
+vi.mock('@tastyle/core/src/chunks', async (importOriginal) => {
   const actual = (await importOriginal()) as typeof ChunksModule;
   return {
     ...actual,

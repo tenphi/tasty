@@ -16,7 +16,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { getSSRCollector } from './async-storage';
+import { getSSRCollector } from '@tastyle/core/src/ssr/async-storage';
 import { tastyIntegration } from './astro';
 
 const REPO_ROOT = resolve(__dirname, '../..');

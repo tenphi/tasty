@@ -28,8 +28,8 @@ import {
 } from '../bin/inspect.mjs';
 import { readLintConfig, readSetupConfig } from '../bin/tasty-config.mjs';
 
-import type * as Core from '../../../src/core';
-import { freshTasty } from '../../../src/test/fresh-tasty';
+import type * as Core from '@tastyle/core';
+import { freshTasty } from '@tastyle/core/src/test/fresh-tasty';
 
 const ROOT = join(__dirname, '..');
 /** The folder of @tenphi/tasty. */

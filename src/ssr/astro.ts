@@ -8,11 +8,17 @@
  * Import from '@tenphi/tasty/ssr/astro'.
  */
 
-import { getRuntimeConfigState } from '../config-resources';
-import { getSSRCollector, runWithCollector } from './async-storage';
+import {
+  getSSRCollector,
+  registerSSRCollectorGetterGlobal,
+  runWithCollector,
+} from '@tastyle/core/internal/async-storage';
+import {
+  getRuntimeConfigState,
+  ServerStyleCollector,
+} from '@tastyle/core/internal/ssr';
+
 import { createExtractionMetadata, extractAstroCSS } from './astro-extraction';
-import { ServerStyleCollector } from './collector';
-import { registerSSRCollectorGetterGlobal } from './ssr-collector-ref';
 
 // Wire up ALS-based collector discovery so computeStyles() can find
 // the collector set by tastyMiddleware's runWithCollector().

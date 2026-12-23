@@ -1,6 +1,6 @@
 import type * as ReactModule from 'react';
 
-import type { RSCStyleCache } from './rsc-cache';
+import type { RSCStyleCache } from '@tastyle/core/src/rsc-cache';
 
 /**
  * `React.cache` caches only in React's `react-server` build, inside a request.

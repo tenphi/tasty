@@ -215,8 +215,8 @@ describe('public API surface', () => {
   // entry point, which overruns the 5s default whenever the browser project is
   // competing for the same cores.
   describe.each([
-    ['@tenphi/tasty', () => import('./index')],
-    ['@tenphi/tasty/core', () => import('./core/index')],
+    ['@tenphi/tasty', () => import('@tastyle/react')],
+    ['@tenphi/tasty/core', () => import('@tastyle/core')],
   ])('%s runtime exports', (specifier, load) => {
     it('match the value-flagged names from the compiler pass', async () => {
       const expected = (exportsBySubpath.get(specifier) ?? [])

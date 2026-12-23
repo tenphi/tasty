@@ -11,8 +11,12 @@ import { render } from '@testing-library/react';
 import { StrictMode, useLayoutEffect, useRef } from 'react';
 
 import { TastyBatchProvider } from './batch-provider';
-import { configure, resetConfig } from './config';
-import { destroy, hasPendingStyleWrites, resetStyleBatch } from './injector';
+import { configure, resetConfig } from '@tastyle/core/src/config';
+import {
+  destroy,
+  hasPendingStyleWrites,
+  resetStyleBatch,
+} from '@tastyle/core/src/injector';
 import { tasty } from './tasty';
 
 const WIDTH = 321;

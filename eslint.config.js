@@ -32,6 +32,26 @@ export default tseslint.config(
     },
   },
   {
+    // `@tastyle/<package>/src/*` exists only in this repository: it lets the
+    // tests of one package reach the source of another.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['**/*.{test,bench}.{ts,tsx}', 'src/test/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@tastyle/*/src/**'],
+              message:
+                'Only tests and benchmarks can import the source of another package.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.test.ts', '**/*.test.tsx'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { configure, resetConfig } from '../config';
+import { configure, resetConfig } from '@tastyle/core/src/config';
 import { withTastyNext } from './next-config';
 
 const tempDirs: string[] = [];

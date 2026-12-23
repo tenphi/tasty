@@ -1,10 +1,15 @@
 import React from 'react';
 
-import { computeStyles } from '../compute-styles';
-import { checkRequestScope, getRSCCache, queueRSCCSS } from '../rsc-cache';
-import type { ServerStyleCollector } from '../ssr/collector';
+import { computeStyles } from '@tastyle/core';
+import type { Styles } from '@tastyle/core';
+import {
+  checkRequestScope,
+  getRSCCache,
+  queueRSCCSS,
+} from '@tastyle/core/internal/runtime';
+import type { ServerStyleCollector } from '@tastyle/core/ssr';
+
 import { getTastySSRContext } from '../ssr/context';
-import type { Styles } from '../styles/types';
 
 /**
  * The collector `TastyRegistry` provides through context, or `undefined`

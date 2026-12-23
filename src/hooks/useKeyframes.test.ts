@@ -1,5 +1,5 @@
-import { configure, resetConfig } from '../config';
-import { getCSSText } from '../injector';
+import { configure, resetConfig } from '@tastyle/core/src/config';
+import { getCSSText } from '@tastyle/core/src/injector';
 
 import { useKeyframes } from './useKeyframes';
 

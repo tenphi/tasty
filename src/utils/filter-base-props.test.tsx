@@ -2,9 +2,9 @@ import { cleanup, render } from '@testing-library/react';
 import type { ComponentProps, HTMLAttributes } from 'react';
 
 import { tasty } from '../tasty';
-import type { AllBaseProps } from '../types';
+import type { AllBaseProps } from '@tastyle/core/src/types';
 
-import { filterBaseProps } from './filter-base-props';
+import { filterBaseProps } from '@tastyle/core/src/utils/filter-base-props';
 
 const StyledElement = tasty({ as: 'div' });
 const _ColoredElement = tasty({ styleProps: ['color', 'width'] as const });

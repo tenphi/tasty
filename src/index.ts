@@ -1,5 +1,5 @@
 // Framework-agnostic core
-export * from './core';
+export * from '@tastyle/core';
 
 // React bindings
 export { tasty, Element } from './tasty';
@@ -52,4 +52,4 @@ export type {
   AllBaseProps,
   BaseProps,
   BasePropsWithoutChildren,
-} from './types';
+} from '@tastyle/core/internal/runtime';

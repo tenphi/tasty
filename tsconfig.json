@@ -18,7 +18,15 @@
     "noUnusedParameters": false,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": {
+      "@tastyle/core": ["./src/core/index.ts"],
+      "@tastyle/core/ssr": ["./src/ssr/index.ts"],
+      "@tastyle/core/ssr/client": ["./src/ssr/client.ts"],
+      "@tastyle/core/internal/*": ["./src/internal/*.ts"],
+      "@tastyle/core/src/*": ["./src/*"],
+      "@tastyle/react": ["./src/index.ts"]
+    }
   },
   "include": [
     "src/**/*.ts",

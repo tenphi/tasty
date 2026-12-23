@@ -36,7 +36,7 @@
 export { tastyStatic } from './tastyStatic';
 export { createStaticStyle, isStaticStyle } from './types';
 export type { StaticStyle } from './types';
-export type { Styles } from '../styles/types';
+export type { Styles } from '@tastyle/core';
 
 // Re-export mergeStyles for advanced use cases
-export { mergeStyles } from '../utils/merge-styles';
+export { mergeStyles } from '@tastyle/core/internal/utils';

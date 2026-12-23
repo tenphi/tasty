@@ -9,11 +9,17 @@
  */
 import { render } from '@testing-library/react';
 
-import { configure, resetConfig } from '../config';
+import { configure, resetConfig } from '@tastyle/core/src/config';
 import { Element, tasty } from '../tasty';
-import { disableDevWarnings, enableDevWarnings } from '../test/dev-env';
+import {
+  disableDevWarnings,
+  enableDevWarnings,
+} from '@tastyle/core/src/test/dev-env';
 
-import { baseStylePropsRegistry, getBaseStyleProps } from './base-props';
+import {
+  baseStylePropsRegistry,
+  getBaseStyleProps,
+} from '@tastyle/core/src/styles/base-props';
 
 // Created at module load, before any configure() in this file runs.
 const ModuleScopeBox = tasty({ qa: 'ModuleScopeBox' });

@@ -1,15 +1,18 @@
 import { createElement as h, Suspense, use } from 'react';
 import { renderToString } from 'react-dom/server';
 
-import { computeStyles } from '../compute-styles';
-import { resetConfig } from '../config';
+import { computeStyles } from '@tastyle/core/src/compute-styles';
+import { resetConfig } from '@tastyle/core/src/config';
 import { useStyles } from '../hooks/useStyles';
-import type { Styles } from '../styles/types';
+import type { Styles } from '@tastyle/core/src/styles/types';
 import { classesIn, renderStream, sleep } from '../test/render-stream';
 
 import { getTastySSRContext } from './context';
 // The entry, not its modules: importing it registers the collector lookup.
-import { createServerStyleCollector, runWithCollector } from './index';
+import {
+  createServerStyleCollector,
+  runWithCollector,
+} from '@tastyle/core/ssr';
 
 afterEach(() => {
   resetConfig();

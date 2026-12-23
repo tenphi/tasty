@@ -1,6 +1,6 @@
-import { computeStyles } from '../compute-styles';
-import { configure, resetConfig } from '../config';
-import { getCSSText } from '../injector';
+import { computeStyles } from '@tastyle/core/src/compute-styles';
+import { configure, resetConfig } from '@tastyle/core/src/config';
+import { getCSSText } from '@tastyle/core/src/injector';
 
 import { useGlobalStyles } from './useGlobalStyles';
 

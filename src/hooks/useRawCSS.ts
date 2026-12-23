@@ -1,8 +1,11 @@
-import { injectRawCSS } from '../injector';
-import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
-import { createClientState } from '../utils/client-state';
-import { depsEqual } from '../utils/deps-equal';
-import { hashString } from '../utils/hash';
+import { injectRawCSS } from '@tastyle/core';
+import {
+  createClientState,
+  depsEqual,
+  getStyleTarget,
+  hashString,
+  pushRSCCSS,
+} from '@tastyle/core/internal/runtime';
 
 interface UseRawCSSOptions {
   /**

@@ -1,10 +1,14 @@
-import { getGlobalInjector, getNamePrefix } from '../config';
-import { formatCounterStyleRule } from '../counter-style';
-import type { CounterStyleDescriptors } from '../injector/types';
-import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
-import { createClientState } from '../utils/client-state';
-import { hashString } from '../utils/hash';
-import { makeCounterStyleName } from '../utils/name-prefix';
+import { getNamePrefix } from '@tastyle/core';
+import type { CounterStyleDescriptors } from '@tastyle/core';
+import {
+  createClientState,
+  formatCounterStyleRule,
+  getGlobalInjector,
+  getStyleTarget,
+  hashString,
+  makeCounterStyleName,
+  pushRSCCSS,
+} from '@tastyle/core/internal/runtime';
 
 interface UseCounterStyleOptions {
   name?: string;

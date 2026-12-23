@@ -9,26 +9,33 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
-import type { TastyConfig } from '../config';
-import { formatCounterStyleRule } from '../counter-style';
-import { fontFaceContentHash, formatFontFaceRule } from '../font-face';
-import { formatFunctionRule, parseFunctionName } from '../functions';
-import { resolveSelectorKeyframes } from '../keyframes';
-import { renderStyles } from '../pipeline';
-import type { StyleResult } from '../pipeline';
-import { DEFAULT_PROPERTIES } from '../properties/defaults';
+import type { StyleResult, TastyConfig } from '@tastyle/core';
+import {
+  createServerStyleArtifact,
+  DEFAULT_PROPERTIES,
+  findUnsafeCSSResource,
+  fontFaceContentHash,
+  formatCounterStyleRule,
+  formatFontFaceRule,
+  formatFunctionRule,
+  formatGlobalRules,
+  formatKeyframesCSS,
+  formatPropertyCSS,
+  parseFunctionName,
+  renderStyles,
+  resolveSelectorKeyframes,
+} from '@tastyle/core/internal/build';
+import type {
+  ServerStyleArtifact,
+  ServerStyleArtifactKind,
+} from '@tastyle/core/ssr';
+
 import {
   configureZero,
   functionsForExtraction,
   resetZeroConfig,
 } from '../zero/config';
 import { loadConfigFile } from '../zero/config-file';
-import { createServerStyleArtifact } from './artifacts';
-import type { ServerStyleArtifact, ServerStyleArtifactKind } from './artifacts';
-import { findUnsafeCSSResource } from './css-resources';
-import { formatGlobalRules } from './format-global-rules';
-import { formatKeyframesCSS } from './format-keyframes';
-import { formatPropertyCSS } from './format-property';
 
 const ENV_KEY = 'TASTY_NEXT_SHARED_CSS_HREF';
 

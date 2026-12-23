@@ -1,6 +1,8 @@
 import { playwright } from '@vitest/browser-playwright';
 import { defaultExclude, defineConfig } from 'vitest/config';
 
+import { alias } from './vitest.aliases.ts';
+
 /**
  * Suites that need a **real CSS engine**.
  *
@@ -62,6 +64,7 @@ export default defineConfig({
   test: {
     projects: [
       {
+        resolve: { alias },
         test: {
           name: 'node',
           globals: true,
@@ -90,6 +93,7 @@ export default defineConfig({
         },
       },
       {
+        resolve: { alias },
         test: {
           name: 'browser',
           globals: true,

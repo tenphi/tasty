@@ -32,8 +32,9 @@ import {
 } from '../bin/render.mjs';
 
 import { agentExamples } from '../../../scripts/agent-examples.mjs';
-import { DEFAULT_PROPERTIES } from '../../../src/properties/defaults';
-import { freshTasty } from '../../../src/test/fresh-tasty';
+
+import { freshTasty } from '@tastyle/core/src/test/fresh-tasty';
+import { DEFAULT_PROPERTIES } from '@tastyle/core/src/properties/defaults';
 
 const ROOT = join(__dirname, '..');
 /** The folder of @tenphi/tasty. */

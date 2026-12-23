@@ -1,4 +1,4 @@
-import type { RSCStyleCache } from './rsc-cache';
+import type { RSCStyleCache } from '@tastyle/core/src/rsc-cache';
 
 const { react } = vi.hoisted(() => ({
   react: {
@@ -12,7 +12,7 @@ vi.mock('react', () => ({ default: react }));
 // `rsc-cache` needs only the name prefix from `config`, whose import graph is
 // the whole engine. Each test re-imports `rsc-cache` from scratch, and under a
 // full parallel run transforming that graph took most of the 5s timeout.
-vi.mock('./config', () => ({ getNamePrefix: () => 't' }));
+vi.mock('@tastyle/core/src/config', () => ({ getNamePrefix: () => 't' }));
 
 afterEach(() => {
   react.cache = undefined;
@@ -22,7 +22,7 @@ afterEach(() => {
 describe('RSC cache React compatibility', () => {
   it('loads without the React 19 cache export and keeps fallback state isolated', async () => {
     const { getRSCCache, pushRSCCSS, rscAllocateClassName } =
-      await import('./rsc-cache');
+      await import('@tastyle/core/src/rsc-cache');
     const first = getRSCCache();
     rscAllocateClassName(first, 'component');
     pushRSCCSS(first, 'global', '.private { color: red; }');
@@ -50,7 +50,8 @@ describe('RSC cache React compatibility', () => {
       return request.get(create)!;
     });
     react.cache = cache;
-    const { getRSCCache, pushRSCCSS } = await import('./rsc-cache');
+    const { getRSCCache, pushRSCCSS } =
+      await import('@tastyle/core/src/rsc-cache');
 
     expect(cache).toHaveBeenCalledTimes(1);
     const first = getRSCCache();

@@ -1,10 +1,5 @@
 import { createHash } from 'crypto';
 
-import {
-  categorizeStyleKeys,
-  generateChunkCacheKey,
-  renderStylesForChunk,
-} from '../chunks';
 import type {
   CounterStyleDescriptors,
   FontFaceDescriptors,
@@ -12,55 +7,46 @@ import type {
   FunctionDefinition,
   KeyframesSteps,
   PropertyDefinition,
-} from '../injector/types';
+  StyleResult,
+  Styles,
+} from '@tastyle/core';
 import {
-  extractLocalCounterStyle,
-  formatCounterStyleRule,
-  hasLocalCounterStyle,
-} from '../counter-style';
-import {
-  extractLocalFontFace,
-  formatFontFaceRule,
-  hasLocalFontFace,
-} from '../font-face';
-import { isFunctionsPolyfillEnabled } from '../config-state';
-import {
-  extractLocalFunctions,
-  formatFunctionRule,
-  hasLocalFunctions,
-  parseFunctionName,
-  registerFunctionPolyfill,
-  registerLocalFunctionPolyfills,
-} from '../functions';
-import {
+  categorizeStyleKeys,
+  DEFAULT_PROPERTIES,
+  DEFAULT_ZERO_NAME_PREFIX,
   extractAnimationNamesFromStyles,
+  extractLocalCounterStyle,
+  extractLocalFontFace,
+  extractLocalFunctions,
   extractLocalKeyframes,
+  extractLocalProperties,
   filterUsedKeyframes,
-  hasLocalKeyframes,
-  mergeKeyframes,
-} from '../keyframes';
-import type { StyleResult } from '../pipeline';
-import { renderStyles } from '../pipeline';
-import {
+  formatCounterStyleRule,
+  formatFontFaceRule,
+  formatFunctionRule,
   formatKeyframesCSS,
   formatKeyframesSteps,
-} from '../ssr/format-keyframes';
-import {
-  extractLocalProperties,
+  formatPropertyCSS,
+  generateChunkCacheKey,
   getEffectiveDefinition,
+  hasLocalCounterStyle,
+  hasLocalFontFace,
+  hasLocalFunctions,
+  hasLocalKeyframes,
   hasLocalProperties,
-} from '../properties';
-import { DEFAULT_PROPERTIES } from '../properties/defaults';
-import { PropertyTypeResolver } from '../properties/property-type-resolver';
-import { formatPropertyCSS } from '../ssr/format-property';
-import type { Styles } from '../styles/types';
-import {
-  DEFAULT_ZERO_NAME_PREFIX,
+  isFunctionsPolyfillEnabled,
   makeClassName,
   makeKeyframeName,
+  mergeKeyframes,
+  parseFunctionName,
+  PropertyTypeResolver,
+  registerFunctionPolyfill,
+  registerLocalFunctionPolyfills,
+  renderStyles,
+  renderStylesForChunk,
+  resolveRecipesWith,
   validateNamePrefix,
-} from '../utils/name-prefix';
-import { resolveRecipesWith } from '../utils/resolve-recipes-core';
+} from '@tastyle/core/internal/build';
 
 import type { ResolvedZeroConfig } from './config';
 import {

@@ -1,32 +1,28 @@
 /** Build-time configuration without the browser injector/runtime registries. */
 
-import { resetStyleChunks } from '../chunks/style-chunk-map';
+import type { FunctionDefinition } from '@tastyle/core';
 import {
+  resetStyleChunks,
   applyStyleConfig,
   normalizeConfig,
-  type NormalizedConfig,
-} from '../config-normalize';
-import {
   isFunctionsPolyfillEnabled,
   resetGlobalPolyfillsState,
   resetStylesGeneratedState,
-} from '../config-state';
-import { resetFunctionPolyfills } from '../functions';
-import { clearPipelineCache } from '../pipeline';
-import { clearParseCache } from '../pipeline/parseStateKey';
-import { clearGlobalPredefinedStates } from '../states';
-import { resetHandlers } from '../styles/predefined';
-import { isDevEnv } from '../utils/is-dev-env';
-import { validateNamePrefix } from '../utils/name-prefix';
-import {
+  resetFunctionPolyfills,
+  clearPipelineCache,
+  clearParseCache,
+  clearGlobalPredefinedStates,
+  resetHandlers,
+  isDevEnv,
+  validateNamePrefix,
   CUSTOM_UNITS,
   getGlobalParser,
   resetGlobalParseFunctions,
   resetGlobalPredefinedTokens,
-} from '../utils/styles';
-import { resetStyleWarnings } from '../utils/warnings';
+  resetStyleWarnings,
+} from '@tastyle/core/internal/build';
+import type { NormalizedConfig } from '@tastyle/core/internal/build';
 
-import type { FunctionDefinition } from '../injector/types';
 import type { TastyZeroConfig } from './babel-types';
 
 export interface ResolvedZeroConfig {

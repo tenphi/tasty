@@ -44,5 +44,5 @@ export { CSSWriter, createCSSWriter } from './css-writer';
 export type { CSSWriterOptions } from './css-writer';
 
 // Style merging, with the rules `tasty(Base, { styles })` extends by
-export { mergeStyles } from '../utils/merge-styles';
-export type { Styles } from '../styles/types';
+export { mergeStyles } from '@tastyle/core/internal/build';
+export type { Styles } from '@tastyle/core';

@@ -10,6 +10,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { isBuiltin } from 'node:module';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
@@ -62,6 +63,14 @@ function walk(dir, out = []) {
   return out;
 }
 
+function readImports(file) {
+  return [
+    ...readFileSync(file, 'utf8').matchAll(
+      /^(?:import|export)\s+(?:[^"']*?\s+from\s+)?["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']/gm,
+    ),
+  ].map((match) => match[1] ?? match[2]);
+}
+
 function collectLocalGraph(entry) {
   const seen = new Set();
 
@@ -69,13 +78,8 @@ function collectLocalGraph(entry) {
     if (seen.has(file)) return;
     seen.add(file);
 
-    const source = readFileSync(file, 'utf8');
-    for (const match of source.matchAll(
-      /^(?:import|export)\s+(?:[^"']*?\s+from\s+)?["']([^"']+)["']/gm,
-    )) {
-      if (match[1].startsWith('.')) {
-        visit(join(dirname(file), match[1]));
-      }
+    for (const specifier of readImports(file)) {
+      if (specifier.startsWith('.')) visit(join(dirname(file), specifier));
     }
   }
 
@@ -121,6 +125,19 @@ function assertGraphOnlyLoads(entry, allowedPrefixes) {
       `${entry} unexpectedly loads ${basename(unexpected)}; expected only ` +
         `${allowedPrefixes.join(', ')} chunks.`,
     );
+  }
+}
+
+/** A browser bundle fails to build, or gets an empty stub, on a Node import. */
+function assertGraphRunsInBrowser(entry) {
+  for (const file of collectLocalGraph(entry)) {
+    const builtin = readImports(file).find((specifier) => isBuiltin(specifier));
+
+    if (builtin) {
+      throw new Error(
+        `${entry} reaches ${builtin} through ${basename(file)}; client code must not import Node modules.`,
+      );
+    }
   }
 }
 
@@ -287,8 +304,22 @@ assertGraphSizeAtMost('index.js', 559_600);
 assertGraphSizeAtMost('core/index.js', 522_650);
 assertGraphSizeAtMost('ssr/index.js', 375_350);
 assertGraphSizeAtMost('ssr/astro.js', 389_750);
-assertGraphOnlyLoads('ssr/astro-client.js', ['hydration-']);
+// `client.js` is the public hydration entry: one line that re-exports the chunk.
+assertGraphOnlyLoads('ssr/astro-client.js', ['client.js', 'hydration-']);
 assertGraphOnlyLoads('ssr/client.js', ['hydration-']);
+
+for (const entry of [
+  'index.js',
+  'core/index.js',
+  'static/index.js',
+  'static/inject.js',
+  'ssr/client.js',
+  'ssr/astro-client.js',
+  // Not in `entries`, but Next.js bundles it for the browser.
+  'ssr/next.js',
+]) {
+  assertGraphRunsInBrowser(entry);
+}
 
 const chunkFiles = readdirSync(join(distDir, 'chunks'));
 for (const prefix of expectedChunks) {

@@ -23,10 +23,20 @@ import * as path from 'path';
 import { declare } from '@babel/helper-plugin-utils';
 import * as t from '@babel/types';
 
-import type { ConfigTokens, RecipeStyles, Styles } from '../styles/types';
-import { mergeStyles } from '../utils/merge-styles';
-import { DEFAULT_ZERO_NAME_PREFIX } from '../utils/name-prefix';
-import { resolveRecipesWith } from '../utils/resolve-recipes-core';
+import type {
+  ConfigTokens,
+  CounterStyleDescriptors,
+  FontFaceInput,
+  FunctionDefinition,
+  KeyframesSteps,
+  RecipeStyles,
+  Styles,
+} from '@tastyle/core';
+import {
+  mergeStyles,
+  DEFAULT_ZERO_NAME_PREFIX,
+  resolveRecipesWith,
+} from '@tastyle/core/internal/build';
 
 import { loadConfigFile } from './config-file';
 import { CSSWriter } from './css-writer';
@@ -68,12 +78,6 @@ import type {
 } from './extractor';
 
 import type { NodePath, PluginPass } from '@babel/core';
-import type {
-  CounterStyleDescriptors,
-  FontFaceInput,
-  FunctionDefinition,
-  KeyframesSteps,
-} from '../injector/types';
 
 /**
  * Options for the `@tenphi/tasty/babel-plugin` Babel plugin.

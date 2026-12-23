@@ -10,14 +10,17 @@
  * hid the default. The browser half, `pseudo-element-states.test.tsx`, checks
  * what Chromium applies.
  */
-import { computeStyles } from '../compute-styles';
-import { useGlobalStyles } from '../hooks/useGlobalStyles';
-import { createServerStyleCollector, runWithCollector } from '../ssr';
-import type { Styles } from '../styles/types';
+import { computeStyles } from '@tastyle/core/src/compute-styles';
+import { useGlobalStyles } from '@tastyle/react';
+import {
+  createServerStyleCollector,
+  runWithCollector,
+} from '@tastyle/core/ssr';
+import type { Styles } from '@tastyle/core/src/styles/types';
 import { extractStylesForSelector, extractStylesWithChunks } from '../zero';
 
-import { clearPipelineCache, renderStyles } from './index';
-import { setWarningHandler } from './warnings';
+import { clearPipelineCache, renderStyles } from '@tastyle/core/src/pipeline';
+import { setWarningHandler } from '@tastyle/core/src/pipeline/warnings';
 
 let warnings: string[];
 let restoreWarnings: () => void;

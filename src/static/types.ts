@@ -1,4 +1,4 @@
-import type { Styles } from '../styles/types';
+import type { Styles } from '@tastyle/core';
 
 /**
  * Static style definition returned by tastyStatic().

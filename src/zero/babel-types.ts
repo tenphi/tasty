@@ -6,7 +6,7 @@
  * entry module.
  */
 
-import type { TastyConfig } from '../config';
+import type { TastyConfig } from '@tastyle/core';
 
 /**
  * Build-time configuration for zero-runtime mode.

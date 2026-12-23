@@ -1,6 +1,8 @@
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
+import { alias } from './vitest.aliases.ts';
+
 /**
  * Focused browser benchmarks measure production code paths. Keeping them in a
  * separate project avoids changing the development build used by browser tests
@@ -10,6 +12,7 @@ export default defineConfig({
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
   },
+  resolve: { alias },
   test: {
     globals: true,
     benchmark: {

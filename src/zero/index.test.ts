@@ -1,7 +1,7 @@
 /**
  * The `@tenphi/tasty/zero` entry, used the way a Node build script uses it.
  */
-import { mergeStyles as mergeStylesCore } from '../utils/merge-styles';
+import { mergeStyles as mergeStylesCore } from '@tastyle/core/src/utils/merge-styles';
 
 import {
   configure,

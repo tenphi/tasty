@@ -8,39 +8,45 @@ import type {
   RefAttributes,
 } from 'react';
 import React, { createElement, forwardRef, Fragment } from 'react';
-import type { ComputeStylesOptions } from './compute-styles';
-import { computeStyles } from './compute-styles';
-import type { PropHandlerProps } from './prop-handlers';
-import { propHandlerRegistry } from './prop-handlers';
-import { baseStylePropsRegistry } from './styles/base-props';
-import { BASE_STYLES } from './styles/list';
-import type { Styles, StylesInterface } from './styles/types';
+import {
+  BASE_STYLES,
+  computeStyles,
+  getConfig,
+  isSelector,
+  mergeStyles,
+  modAttrs,
+  processTokens,
+  touch,
+} from '@tastyle/core';
 import type {
-  AllBaseProps,
-  BaseProps,
   BaseStyleProps,
+  ComputeStylesOptions,
   ExtraBaseStyleProps,
-  ModValue,
   Mods,
+  ModValue,
+  PropHandlerProps,
+  StyleInjector,
+  Styles,
+  StylesInterface,
+  StyleValue,
+  StyleValueStateMap,
   TastyCustomProps,
-  TokenValue,
   Tokens,
-} from './types';
-import { getDisplayName } from './utils/get-display-name';
-import { hasKeys } from './utils/has-keys';
-import { isValidElementType } from './utils/is-valid-element-type';
-import { isSelector } from './utils/is-selector';
-import { mergeStyles } from './utils/merge-styles';
-import { modAttrs } from './utils/mod-attrs';
-import { processTokens } from './utils/process-tokens';
-import { getConfig, getGlobalInjector } from './config';
-import { touch } from './injector';
-import type { StyleInjector } from './injector/injector';
-import { checkRequestScope } from './rsc-cache';
-import type { ServerStyleCollector } from './ssr/collector';
-import { getTastySSRContext } from './ssr/context';
+  TokenValue,
+} from '@tastyle/core';
+import {
+  baseStylePropsRegistry,
+  checkRequestScope,
+  getGlobalInjector,
+  hasKeys,
+  propHandlerRegistry,
+} from '@tastyle/core/internal/runtime';
+import type { AllBaseProps, BaseProps } from '@tastyle/core/internal/runtime';
+import type { ServerStyleCollector } from '@tastyle/core/ssr';
 
-import type { StyleValue, StyleValueStateMap } from './utils/styles';
+import { getDisplayName } from './utils/get-display-name';
+import { isValidElementType } from './utils/is-valid-element-type';
+import { getTastySSRContext } from './ssr/context';
 
 /**
  * The collector the nearest `TastyRegistry` provides, read on the server, so

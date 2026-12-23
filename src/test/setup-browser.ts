@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { configure } from '@testing-library/react';
 import { expect } from 'vitest';
 
-import { getCSSTextForNode } from '../injector';
+import { getCSSTextForNode } from '@tastyle/core/src/injector';
 
 configure({ testIdAttribute: 'data-qa' });
 

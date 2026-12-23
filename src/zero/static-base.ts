@@ -21,9 +21,8 @@ import * as path from 'path';
 
 import * as t from '@babel/types';
 
-import type { RecipeStyles, Styles } from '../styles/types';
-import { mergeStyles } from '../utils/merge-styles';
-import { resolveRecipesWith } from '../utils/resolve-recipes-core';
+import type { RecipeStyles, Styles } from '@tastyle/core';
+import { mergeStyles, resolveRecipesWith } from '@tastyle/core/internal/build';
 
 import { resolveImport } from './module-resolver';
 import type { ResolveImportOption } from './module-resolver';

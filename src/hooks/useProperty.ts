@@ -1,7 +1,10 @@
-import { getGlobalInjector } from '../config';
-import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
-import { formatPropertyCSS } from '../ssr/format-property';
-import type { PropertyOptions } from '../injector/types';
+import type { PropertyOptions } from '@tastyle/core';
+import {
+  formatPropertyCSS,
+  getGlobalInjector,
+  getStyleTarget,
+  pushRSCCSS,
+} from '@tastyle/core/internal/runtime';
 
 /**
  * Options for {@link useProperty}. Extends the shared {@link PropertyOptions}

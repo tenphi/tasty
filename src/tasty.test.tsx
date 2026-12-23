@@ -2,10 +2,10 @@ import { cleanup, getByTestId, render } from '@testing-library/react';
 import { act, forwardRef } from 'react';
 import type { ReactNode } from 'react';
 
-import { configure, resetConfig } from './config';
+import { configure, resetConfig } from '@tastyle/core/src/config';
 import { useGlobalStyles } from './hooks';
-import { getCSSText } from './injector';
-import { CONTAINER_STYLES } from './styles/list';
+import { getCSSText } from '@tastyle/core/src/injector';
+import { CONTAINER_STYLES } from '@tastyle/core/src/styles/list';
 import { tasty } from './tasty';
 
 const BaseButton = tasty({ as: 'button' });

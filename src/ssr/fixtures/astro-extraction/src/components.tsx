@@ -9,7 +9,7 @@ import {
   useKeyframes,
   useProperty,
   useRawCSS,
-} from '@tenphi/tasty';
+} from '@tastyle/react';
 
 const SharedRoot = tasty({
   styles: {

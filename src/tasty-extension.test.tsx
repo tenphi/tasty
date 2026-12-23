@@ -6,15 +6,15 @@
 
 import { render } from '@testing-library/react';
 
-import type * as ComputeStylesModule from './compute-styles';
-import { configure, resetConfig } from './config';
-import { destroy, gc, getCSSText } from './injector';
-import type { Styles } from './styles/types';
+import type * as ComputeStylesModule from '@tastyle/core/src/compute-styles';
+import { configure, resetConfig } from '@tastyle/core/src/config';
+import { destroy, gc, getCSSText } from '@tastyle/core/src/injector';
+import type { Styles } from '@tastyle/core/src/styles/types';
 import { tasty } from './tasty';
 
 const { pipeline } = vi.hoisted(() => ({ pipeline: { runs: 0 } }));
 
-vi.mock('./compute-styles', async (importOriginal) => {
+vi.mock('@tastyle/core/src/compute-styles', async (importOriginal) => {
   const actual = await importOriginal<typeof ComputeStylesModule>();
   return {
     ...actual,

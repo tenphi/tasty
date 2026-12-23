@@ -1,7 +1,7 @@
 import { cleanup, render } from '@testing-library/react';
 
-import { resetConfig } from './config';
-import { destroy } from './injector';
+import { resetConfig } from '@tastyle/core/src/config';
+import { destroy } from '@tastyle/core/src/injector';
 import { tasty } from './tasty';
 
 interface PanelProps {

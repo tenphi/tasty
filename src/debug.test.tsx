@@ -1,9 +1,12 @@
 import { cleanup, render } from '@testing-library/react';
 
-import { computeStyles } from './compute-styles';
-import { tastyDebug } from './debug';
-import { configure, resetConfig } from './config';
-import { disableDevWarnings, enableDevWarnings } from './test/dev-env';
+import { computeStyles } from '@tastyle/core/src/compute-styles';
+import { tastyDebug } from '@tastyle/core/src/debug';
+import { configure, resetConfig } from '@tastyle/core/src/config';
+import {
+  disableDevWarnings,
+  enableDevWarnings,
+} from '@tastyle/core/src/test/dev-env';
 import {
   counterStyle,
   destroy,
@@ -15,7 +18,7 @@ import {
   getRawCSSText,
   injectRawCSS,
   property,
-} from './injector';
+} from '@tastyle/core/src/injector';
 
 function Box(props: { color: string }) {
   const { className } = computeStyles({ color: props.color, padding: '2x' });
@@ -61,7 +64,7 @@ describe('tastyDebug', () => {
       delete window.tastyDebug;
       vi.resetModules();
 
-      await import('./debug');
+      await import('@tastyle/core/src/debug');
 
       expect(window.tastyDebug).toBeUndefined();
     });

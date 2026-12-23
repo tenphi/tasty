@@ -1,12 +1,15 @@
-import { computeStyles } from '../compute-styles';
-import { configure, resetConfig } from '../config';
+import { computeStyles } from '@tastyle/core/src/compute-styles';
+import { configure, resetConfig } from '@tastyle/core/src/config';
 import { useGlobalStyles } from '../hooks/useGlobalStyles';
-import type * as RSCModule from '../rsc-cache';
-import type { RSCStyleCache } from '../rsc-cache';
-import type { Styles } from '../styles/types';
+import type * as RSCModule from '@tastyle/core/src/rsc-cache';
+import type { RSCStyleCache } from '@tastyle/core/src/rsc-cache';
+import type { Styles } from '@tastyle/core/src/styles/types';
 
 // The entry, not its modules: importing it registers the collector lookup.
-import { createServerStyleCollector, runWithCollector } from './index';
+import {
+  createServerStyleCollector,
+  runWithCollector,
+} from '@tastyle/core/ssr';
 
 const { rscTarget } = vi.hoisted(() => ({
   rscTarget: { cache: null as RSCStyleCache | null },
@@ -14,7 +17,7 @@ const { rscTarget } = vi.hoisted(() => ({
 
 // Without a collector, a DOM-less render is an RSC render; point it at a cache
 // the test can read back.
-vi.mock('../rsc-cache', async (importOriginal) => {
+vi.mock('@tastyle/core/src/rsc-cache', async (importOriginal) => {
   const actual = await importOriginal<typeof RSCModule>();
   return {
     ...actual,

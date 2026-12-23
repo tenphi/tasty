@@ -9,7 +9,7 @@
 import {
   DEFAULT_ZERO_NAME_PREFIX,
   validateNamePrefix,
-} from '../utils/name-prefix';
+} from '@tastyle/core/internal/build';
 
 import type { TastyZeroConfig } from './babel-types';
 import { configureZero, resetZeroConfig, setActiveZeroConfig } from './config';

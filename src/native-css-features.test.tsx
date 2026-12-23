@@ -1,10 +1,10 @@
 import { render } from '@testing-library/react';
 
-import { computeStyles } from './compute-styles';
-import { resetConfig } from './config';
-import { destroy } from './injector';
-import { createServerStyleCollector } from './ssr/collector';
-import type { Styles } from './styles/types';
+import { computeStyles } from '@tastyle/core/src/compute-styles';
+import { resetConfig } from '@tastyle/core/src/config';
+import { destroy } from '@tastyle/core/src/injector';
+import { createServerStyleCollector } from '@tastyle/core/src/ssr/collector';
+import type { Styles } from '@tastyle/core/src/styles/types';
 import { tasty } from './tasty';
 
 type RenderPath = 'runtime' | 'ssr';

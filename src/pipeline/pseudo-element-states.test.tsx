@@ -10,16 +10,16 @@
  */
 import { cleanup, render } from '@testing-library/react';
 
-import { computeStyles } from '../compute-styles';
+import { computeStyles } from '@tastyle/core/src/compute-styles';
 import { useGlobalStyles } from '../hooks/useGlobalStyles';
-import { destroy } from '../injector';
-import { ServerStyleCollector } from '../ssr/collector';
-import { formatRules } from '../ssr/format-rules';
-import type { Styles } from '../styles/types';
+import { destroy } from '@tastyle/core/src/injector';
+import { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
+import { formatRules } from '@tastyle/core/src/ssr/format-rules';
+import type { Styles } from '@tastyle/core/src/styles/types';
 import { tasty } from '../tasty';
 
-import { renderStyles } from './index';
-import { setWarningHandler } from './warnings';
+import { renderStyles } from '@tastyle/core/src/pipeline';
+import { setWarningHandler } from '@tastyle/core/src/pipeline/warnings';
 
 const ON = 'rgb(0, 128, 0)';
 const OFF = 'rgb(255, 0, 0)';

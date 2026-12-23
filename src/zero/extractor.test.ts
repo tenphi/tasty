@@ -1,4 +1,4 @@
-import { configure, resetConfig } from '../config';
+import { configure, resetConfig } from '@tastyle/core/src/config';
 import {
   extractCounterStyleFromStyles,
   extractFunctionsFromStyles,

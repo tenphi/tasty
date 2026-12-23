@@ -9,7 +9,7 @@ import {
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { configure, resetConfig } from '../config';
+import { configure, resetConfig } from '@tastyle/core/src/config';
 import {
   useCounterStyle,
   useFontFace,
@@ -22,10 +22,13 @@ import {
 import { tasty } from '../tasty';
 import { classesIn, renderStream, sleep } from '../test/render-stream';
 
-import type { ServerStyleCollector } from './collector';
+import type { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
 import { getTastySSRContext } from './context';
 // The entry, not its modules: importing it registers the collector lookup.
-import { createServerStyleCollector, runWithCollector } from './index';
+import {
+  createServerStyleCollector,
+  runWithCollector,
+} from '@tastyle/core/ssr';
 
 const insertedHTML: (() => ReactNode)[] = [];
 

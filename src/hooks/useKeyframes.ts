@@ -1,12 +1,14 @@
-import { getNamePrefix } from '../config';
-import { keyframes } from '../injector';
-import type { KeyframesSteps } from '../injector/types';
-import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
-import { formatKeyframesCSS } from '../ssr/format-keyframes';
-import { createClientState } from '../utils/client-state';
-import { depsEqual } from '../utils/deps-equal';
-import { hashString } from '../utils/hash';
-import { makeKeyframeName } from '../utils/name-prefix';
+import { getNamePrefix, keyframes } from '@tastyle/core';
+import type { KeyframesSteps } from '@tastyle/core';
+import {
+  createClientState,
+  depsEqual,
+  formatKeyframesCSS,
+  getStyleTarget,
+  hashString,
+  makeKeyframeName,
+  pushRSCCSS,
+} from '@tastyle/core/internal/runtime';
 
 interface UseKeyframesOptions {
   name?: string;

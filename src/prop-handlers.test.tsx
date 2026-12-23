@@ -7,12 +7,18 @@
  */
 import { render } from '@testing-library/react';
 
-import { configure, resetConfig } from './config';
-import { getCSSText } from './injector';
-import { propHandlerRegistry, resetPropHandlers } from './prop-handlers';
+import { configure, resetConfig } from '@tastyle/core/src/config';
+import { getCSSText } from '@tastyle/core/src/injector';
+import {
+  propHandlerRegistry,
+  resetPropHandlers,
+} from '@tastyle/core/src/prop-handlers';
 import { tasty } from './tasty';
-import { disableDevWarnings, enableDevWarnings } from './test/dev-env';
-import { mergeStyles } from './utils/merge-styles';
+import {
+  disableDevWarnings,
+  enableDevWarnings,
+} from '@tastyle/core/src/test/dev-env';
+import { mergeStyles } from '@tastyle/core/src/utils/merge-styles';
 
 describe('propHandlers', () => {
   let warnSpy: ReturnType<typeof vi.spyOn>;

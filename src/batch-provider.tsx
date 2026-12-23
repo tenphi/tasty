@@ -3,7 +3,10 @@
 import React from 'react';
 import type { ReactNode } from 'react';
 
-import { closeBatchWindow, openBatchWindow } from './injector/batch';
+import {
+  closeBatchWindow,
+  openBatchWindow,
+} from '@tastyle/core/internal/runtime';
 
 export interface TastyBatchProviderProps {
   children?: ReactNode;

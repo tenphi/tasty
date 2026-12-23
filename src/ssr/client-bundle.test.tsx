@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 
 import { tasty } from '../tasty';
 
-import * as ssr from './index';
+import * as ssr from '@tastyle/core/ssr';
 
 /**
  * A browser bundle stubs `node:async_hooks`, which `@tenphi/tasty/ssr` imports

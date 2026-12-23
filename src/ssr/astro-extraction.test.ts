@@ -7,7 +7,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { createExtractionMetadata } from './astro-extraction';
 import { tastyIntegration } from './astro';
-import type { ServerStyleArtifact, ServerStyleArtifactKind } from './collector';
+import type {
+  ServerStyleArtifact,
+  ServerStyleArtifactKind,
+} from '@tastyle/core/src/ssr/collector';
 
 const tempDirs: string[] = [];
 

@@ -13,11 +13,14 @@
 import { createElement, Fragment, useState, type ReactNode } from 'react';
 import { useServerInsertedHTML } from 'next/navigation';
 
-import { getRuntimeConfigState } from '../config-resources';
-import { ServerStyleCollector } from './collector';
+import {
+  getRuntimeConfigState,
+  registerRegistryCollector,
+  ServerStyleCollector,
+} from '@tastyle/core/internal/ssr';
+import { hydrateTastyClasses } from '@tastyle/core/ssr/client';
+
 import { getTastySSRContext } from './context';
-import { hydrateTastyClasses } from './hydrate';
-import { registerRegistryCollector } from './ssr-collector-ref';
 
 // Auto-hydrate on module load (client only).
 // Reads the class name list from `window.__TASTY__` populated by streaming scripts.

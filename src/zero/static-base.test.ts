@@ -5,7 +5,7 @@ import * as path from 'path';
 import { parseSync, transformSync } from '@babel/core';
 import * as t from '@babel/types';
 
-import { resetConfig } from '../config';
+import { resetConfig } from '@tastyle/core/src/config';
 
 import babelPlugin from './babel';
 import { evaluateObjectExpression } from './static-eval';

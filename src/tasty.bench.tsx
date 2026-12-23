@@ -2,19 +2,22 @@ import { cleanup, render } from '@testing-library/react';
 import { createElement } from 'react';
 import { test } from 'vitest';
 
-import { clearPipelineCache } from './pipeline';
-import { clearConditionCache } from './pipeline/materialize';
-import { clearParseCache } from './pipeline/parseStateKey';
-import { clearSimplifyCache } from './pipeline/simplify';
-import type { Styles } from './styles/types';
-import { registerPropHandler, resetPropHandlers } from './prop-handlers';
+import { clearPipelineCache } from '@tastyle/core/src/pipeline';
+import { clearConditionCache } from '@tastyle/core/src/pipeline/materialize';
+import { clearParseCache } from '@tastyle/core/src/pipeline/parseStateKey';
+import { clearSimplifyCache } from '@tastyle/core/src/pipeline/simplify';
+import type { Styles } from '@tastyle/core/src/styles/types';
+import {
+  registerPropHandler,
+  resetPropHandlers,
+} from '@tastyle/core/src/prop-handlers';
 import {
   registerBaseStyleProps,
   resetBaseStyleProps,
-} from './styles/base-props';
+} from '@tastyle/core/src/styles/base-props';
 import { tasty } from './tasty';
-import { mergeStyles } from './utils/merge-styles';
-import { getGlobalParser } from './utils/styles';
+import { mergeStyles } from '@tastyle/core/src/utils/merge-styles';
+import { getGlobalParser } from '@tastyle/core/src/utils/styles';
 
 function clearAllCaches() {
   clearPipelineCache();

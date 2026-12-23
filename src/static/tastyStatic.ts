@@ -1,5 +1,5 @@
-import type { Styles } from '../styles/types';
-import { mergeStyles } from '../utils/merge-styles';
+import type { Styles } from '@tastyle/core';
+import { mergeStyles } from '@tastyle/core/internal/utils';
 
 import type { StaticStyle } from './types';
 import { createStaticStyle, isStaticStyle } from './types';

@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 
-import { resetConfig } from './config';
+import { resetConfig } from '@tastyle/core/src/config';
 import { tasty } from './tasty';
 
 function computed(element: Element, property: string): string {

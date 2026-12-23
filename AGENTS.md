@@ -116,6 +116,7 @@ src/
   debug.ts               Runtime debug/diagnostic utilities (tastyDebug)
 
   core/                  Core engine without SSR side-effects
+  internal/              What the other packages may import beyond the public API; see Package Boundaries
   static/                tastyStatic() — build-time style generation
   zero/                  Zero-runtime CSS extraction & Babel plugin
     babel.ts             Babel plugin entry
@@ -157,6 +158,22 @@ src/
   ssr/                   Server-side rendering (collector, hydration, framework bindings)
   utils/                 Shared utilities
 ```
+
+## Package Boundaries
+
+`src/` holds the code of four packages, and a file imports from another package by that package's name. The source files of each:
+
+- `@tastyle/react`: `index.ts`, `tasty.tsx`, `batch-provider.tsx`, `hooks/`, `ssr/{context,next,next-navigation.d}.ts`, `utils/{get-display-name,is-valid-element-type}.ts`
+- `@tastyle/compiler`: `zero/`, `static/`, `ssr/next-config.ts`
+- `@tastyle/astro`: `ssr/astro*.ts`
+- `@tastyle/core`: everything else
+
+Rules:
+
+- `paths` in `tsconfig.json` is the only map from a name to a source file. The type checker and the build read it, and `vitest.aliases.ts` makes the Vite aliases from it. Astro reads it too when it builds the test fixture: for each file, from the nearest `tsconfig.json`, and only if its `include` covers that file.
+- Public names come from `@tastyle/core`, `@tastyle/core/ssr` or `@tastyle/core/ssr/client`. The rest come from `@tastyle/core/internal/*`, one entry for each kind of consumer: the comment at the top of each file says for whom it is and what must stay out of its graph. Where a public entry loads too much for a file (the engine for the compiler, a `node:` module or the hydration code for a server integration), take only types from it, and every value, a public one too, from an internal entry.
+- Tests and benchmarks of the other packages reach the modules of core through `@tastyle/core/src/*`. ESLint reports a static import of it in any other file of `src/`.
+- The build resolves every name to its file, so `dist/` never contains `@tastyle/`.
 
 ## Core API
 

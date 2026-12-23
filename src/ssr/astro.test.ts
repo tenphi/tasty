@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { configure, resetConfig } from '../config';
+import { configure, resetConfig } from '@tastyle/core/src/config';
 
-import { getSSRCollector } from './async-storage';
+import { getSSRCollector } from '@tastyle/core/src/ssr/async-storage';
 import { tastyMiddleware } from './astro';
 
 const PNG_MAGIC = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);

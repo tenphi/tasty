@@ -4,8 +4,8 @@ import * as path from 'path';
 
 import { transformSync } from '@babel/core';
 
-import { resetConfig } from '../config';
-import { DEFAULT_PROPERTIES } from '../properties/defaults';
+import { resetConfig } from '@tastyle/core/src/config';
+import { DEFAULT_PROPERTIES } from '@tastyle/core/src/properties/defaults';
 
 import babelPlugin from './babel';
 import {

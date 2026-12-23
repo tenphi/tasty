@@ -1,10 +1,10 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { resetConfig } from './config';
-import type * as RSCModule from './rsc-cache';
-import type { RSCStyleCache } from './rsc-cache';
-import type { Styles } from './styles/types';
+import { resetConfig } from '@tastyle/core/src/config';
+import type * as RSCModule from '@tastyle/core/src/rsc-cache';
+import type { RSCStyleCache } from '@tastyle/core/src/rsc-cache';
+import type { Styles } from '@tastyle/core/src/styles/types';
 import { tasty } from './tasty';
 
 const { rscCache } = vi.hoisted(() => ({
@@ -18,12 +18,12 @@ const { rscCache } = vi.hoisted(() => ({
   } as RSCStyleCache,
 }));
 
-vi.mock('./rsc-cache', async (importOriginal) => {
+vi.mock('@tastyle/core/src/rsc-cache', async (importOriginal) => {
   const actual = await importOriginal<typeof RSCModule>();
   return { ...actual, getRSCCache: () => rscCache };
 });
 
-import { computeStyles } from './compute-styles';
+import { computeStyles } from '@tastyle/core/src/compute-styles';
 
 const styles: Styles = {
   '@property': {

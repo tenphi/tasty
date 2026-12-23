@@ -1,8 +1,8 @@
 import { cleanup, render } from '@testing-library/react';
 
-import { computeStyles } from './compute-styles';
-import { destroy } from './injector';
-import { ServerStyleCollector } from './ssr/collector';
+import { computeStyles } from '@tastyle/core/src/compute-styles';
+import { destroy } from '@tastyle/core/src/injector';
+import { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
 import { tasty } from './tasty';
 
 describe('fontStyle', () => {

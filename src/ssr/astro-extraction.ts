@@ -3,8 +3,8 @@ import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { ServerStyleArtifact } from './collector';
-import { findUnsafeCSSResource } from './css-resources';
+import { findUnsafeCSSResource } from '@tastyle/core/internal/ssr';
+import type { ServerStyleArtifact } from '@tastyle/core/ssr';
 
 const METADATA_START = '<template data-tasty-extract>';
 const METADATA_END = '</template>';

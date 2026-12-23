@@ -1,8 +1,8 @@
-import { ServerStyleCollector } from '../ssr/collector';
+import { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
 import {
   registerSSRCollectorGetter,
   registerSSRCollectorGetterGlobal,
-} from '../ssr/ssr-collector-ref';
+} from '@tastyle/core/src/ssr/ssr-collector-ref';
 import { useFunction } from './useFunction';
 
 /**

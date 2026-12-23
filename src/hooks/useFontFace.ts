@@ -1,7 +1,11 @@
-import { getGlobalInjector } from '../config';
-import { fontFaceContentHash, formatFontFaceRule } from '../font-face';
-import type { FontFaceDescriptors, FontFaceInput } from '../injector/types';
-import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
+import type { FontFaceDescriptors, FontFaceInput } from '@tastyle/core';
+import {
+  fontFaceContentHash,
+  formatFontFaceRule,
+  getGlobalInjector,
+  getStyleTarget,
+  pushRSCCSS,
+} from '@tastyle/core/internal/runtime';
 
 interface UseFontFaceOptions {
   root?: Document | ShadowRoot;

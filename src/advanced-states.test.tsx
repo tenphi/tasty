@@ -1,11 +1,11 @@
 import { cleanup, render } from '@testing-library/react';
 
-import { configure, resetConfig } from './config';
-import { renderStyles } from './pipeline';
+import { configure, resetConfig } from '@tastyle/core/src/config';
+import { renderStyles } from '@tastyle/core/src/pipeline';
 import {
   clearGlobalPredefinedStates,
   setGlobalPredefinedStates,
-} from './states';
+} from '@tastyle/core/src/states';
 import { tasty } from './tasty';
 
 describe('Advanced State Mapping - CSS Output', () => {

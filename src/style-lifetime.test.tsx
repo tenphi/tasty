@@ -1,13 +1,20 @@
 import { cleanup as unmountAll, render } from '@testing-library/react';
 
-import { computeStyles } from './compute-styles';
-import { configure, resetConfig } from './config';
-import { tastyDebug } from './debug';
-import { cleanup, destroy, gc, getCSSText, inject, injector } from './injector';
-import { HYDRATED_RULE_INDEX } from './injector/types';
-import type { RootRegistry, StyleRule } from './injector/types';
-import type { Styles } from './styles/types';
-import { hydrateTastyClasses } from './ssr/hydrate';
+import { computeStyles } from '@tastyle/core/src/compute-styles';
+import { configure, resetConfig } from '@tastyle/core/src/config';
+import { tastyDebug } from '@tastyle/core/src/debug';
+import {
+  cleanup,
+  destroy,
+  gc,
+  getCSSText,
+  inject,
+  injector,
+} from '@tastyle/core/src/injector';
+import { HYDRATED_RULE_INDEX } from '@tastyle/core/src/injector/types';
+import type { RootRegistry, StyleRule } from '@tastyle/core/src/injector/types';
+import type { Styles } from '@tastyle/core/src/styles/types';
+import { hydrateTastyClasses } from '@tastyle/core/src/ssr/hydrate';
 import { tasty } from './tasty';
 
 /**

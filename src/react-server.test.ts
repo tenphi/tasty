@@ -1,4 +1,4 @@
-import type { RSCStyleCache } from './rsc-cache';
+import type { RSCStyleCache } from '@tastyle/core/src/rsc-cache';
 
 /**
  * React's `react-server` build — what a Server Component imports — has no
@@ -54,7 +54,7 @@ describe('React Server Components', { timeout: 30_000 }, () => {
   it('useStyles() collects into the collector runWithCollector() binds, as tasty() does', async () => {
     const { useStyles } = await import('./index');
     const { createServerStyleCollector, runWithCollector } =
-      await import('./ssr/index');
+      await import('@tastyle/core/ssr');
 
     const collector = createServerStyleCollector();
     const result = runWithCollector(collector, () =>

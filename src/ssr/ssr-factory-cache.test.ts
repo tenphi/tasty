@@ -16,8 +16,8 @@ import { renderToString } from 'react-dom/server';
 import { tasty } from '../tasty';
 import { classesIn } from '../test/render-stream';
 
-import { ServerStyleCollector } from './collector';
-import { registerSSRCollectorGetter } from './ssr-collector-ref';
+import { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
+import { registerSSRCollectorGetter } from '@tastyle/core/src/ssr/ssr-collector-ref';
 
 /** Server-render one element of a tasty component. */
 function renderOnce(Component: unknown, props: object): { className?: string } {

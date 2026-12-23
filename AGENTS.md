@@ -23,7 +23,7 @@ The repository is a pnpm workspace. The root is private: it holds the tools, and
 | `pnpm test:node`         | Run only the `node` project (pure logic, no DOM)                                                                                             |
 | `pnpm test:browser`      | Run only the `browser` project (headless Chromium)                                                                                           |
 | `pnpm test:setup`        | Download the Chromium binary the browser project needs                                                                                       |
-| `pnpm typecheck`         | Type-check the source and the type tests in `packages/react/type-tests/` with TypeScript 7                                                   |
+| `pnpm typecheck`         | Type-check the source and the type tests in `packages/*/type-tests/` with TypeScript 7                                                       |
 | `pnpm lint`              | Lint source files                                                                                                                            |
 | `pnpm lint:fix`          | Lint and auto-fix                                                                                                                            |
 | `pnpm format`            | Format with Prettier                                                                                                                         |
@@ -217,7 +217,7 @@ Vitest runs two projects, configured in [`vitest.config.ts`](vitest.config.ts):
 
 **State-map priority.** A state map resolves by authored order: the last key whose condition holds wins. In `packages/core/src`, `test/state-oracle.ts` states that rule directly, and two suites hold the pipeline to it: `pipeline/exclusive.test.ts` (Node, per stage) and `pipeline/state-priority*.test.ts` (browser, computed values plus rule overlap, through the pipeline, runtime, and SSR paths). Any change to `pipeline/` or to cache keys must keep both green. A snapshot pins CSS text, not what it resolves to, so it cannot catch a priority bug. See [Testing Priority](packages/tastyle/docs/pipeline.md#testing-priority).
 
-**Type tests.** `packages/react/type-tests/` holds code that only has to compile, or to fail under a `@ts-expect-error`: `pnpm typecheck` is its test. Add a check of a public type there, not in a Vitest test that starts a compiler. A fixture that augments Tasty's types goes in its `augmented/` folder, which is a program of its own.
+**Type tests.** `type-tests/` in a package holds code that only has to compile, or to fail under a `@ts-expect-error`: `pnpm typecheck` is its test. Add a check of a public type there, not in a Vitest test that starts a compiler. A fixture that augments Tasty's types goes in `packages/react/type-tests/augmented/`, which is a program of its own.
 
 **Why a real browser.** Tasty compiles to CSS, and only a CSS engine can tell you whether that CSS is valid. jsdom and happy-dom reject `@container`, `@starting-style`, `@property`, `@function`, and CSS nesting outright — under jsdom, 53 of the 54 snapshots in `advanced-states.test.tsx` were empty strings asserting nothing, and `@container`/`@starting-style` coverage did not exist at all. Chromium accepts these rules, so the snapshots now pin real CSS and an invalid declaration shows up as a dropped property.
 

@@ -330,7 +330,7 @@ export function tastyIntegration(options?: TastyIntegrationOptions) {
       }: {
         config: {
           base?: string;
-          site?: URL;
+          site?: string;
           build?: {
             assets?: string;
             assetsPrefix?: string | Record<string, string>;
@@ -340,7 +340,7 @@ export function tastyIntegration(options?: TastyIntegrationOptions) {
         base = config.base ?? '/';
         assets = config.build?.assets ?? '_astro';
         assetsPrefix = config.build?.assetsPrefix;
-        site = config.site;
+        site = config.site ? new URL(config.site) : undefined;
       },
       'astro:build:done': async ({ dir }: { dir: URL }) => {
         if (cssMode !== 'extract') return;

@@ -51,7 +51,7 @@ async function runBuild(
   options: Parameters<typeof tastyIntegration>[0],
   config: {
     base?: string;
-    site?: URL;
+    site?: string;
     build?: {
       assets?: string;
       assetsPrefix?: string | Record<string, string>;
@@ -269,7 +269,7 @@ describe('Astro build-wide CSS extraction', () => {
       root,
       { css: { mode: 'extract' } },
       {
-        site: new URL('https://site.example.com'),
+        site: 'https://site.example.com',
         build: { assetsPrefix: 'https://site.example.com/static' },
       },
     );

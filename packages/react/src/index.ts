@@ -52,4 +52,4 @@ export type {
   AllBaseProps,
   BaseProps,
   BasePropsWithoutChildren,
-} from '@tastyle/core/internal/runtime';
+} from './base-props';

@@ -5,12 +5,10 @@ import { tasty, filterBaseProps } from '../../src/index';
 import { filterBaseProps as coreFilter } from '@tastyle/core';
 import { filterBaseProps as directFilter } from '@tastyle/core/src/utils/filter-base-props';
 import { tasty as directTasty } from '../../src/tasty';
-import type {
-  BasePropsWithoutChildren,
-  BaseStyleProps,
-} from '@tastyle/core/src/types';
+import type { BasePropsWithoutChildren } from '../../src/base-props';
+import type { BaseStyleProps } from '@tastyle/core';
 
-declare module '@tastyle/core/src/types' {
+declare module '@tastyle/react' {
   interface TastyBaseStylePropNames {
     margin: true;
   }

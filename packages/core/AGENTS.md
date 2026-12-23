@@ -71,7 +71,7 @@ Core decides which CSS an element needs and where it goes. A framework package d
 - **Speed.** In the browser, a component can keep the class name of a styles object, and call `touch()` instead of `computeStyles()`: that still counts the render, which garbage collection needs. Drop the name when `getGlobalInjector()` returns another injector, or when its `evictions` changes. On the server, always call `computeStyles()`: each request needs its CSS.
 - **Batched writes** (`configure({ batchInjection: true })`). Call `openBatchWindow()` before the children render, and `closeBatchWindow()` after them, before any code can measure the page.
 
-Two files of core import React: `rsc-cache.ts` for `React.cache`, and `types.ts` for the types of props. Don't add a third. What only one framework needs goes in its package.
+One file of core imports React: `rsc-cache.ts`, for `React.cache`. Don't add a second. What only one framework needs goes in its package.
 
 ## Tests
 

@@ -22,19 +22,26 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 /** The packages with a build; `tastyle` has only a command. */
 const packages = releaseGroup.filter(({ manifest }) => manifest.exports);
 
-/** The file that an import of one of the packages loads. */
-function resolveEntry(specifier, importer = 'This check') {
+/**
+ * The file that an import of one of the packages loads, or the one with its
+ * declarations when `condition` is `types`.
+ */
+function resolveEntry(
+  specifier,
+  importer = 'This check',
+  condition = 'import',
+) {
   const target = packages.find(
     ({ name }) => specifier === name || specifier.startsWith(`${name}/`),
   );
   const entry =
     target?.manifest.exports[`.${specifier.slice(target.name.length)}`];
-  if (!entry?.import) {
+  if (!entry?.[condition]) {
     throw new Error(
       `${importer} imports ${specifier}, which no package exports.`,
     );
   }
-  return join(target.dir, entry.import);
+  return join(target.dir, entry[condition]);
 }
 
 /** Every import specifier with JavaScript behind it. */
@@ -109,8 +116,11 @@ function readImports(file) {
   ].map((match) => match[1] ?? match[2]);
 }
 
-/** The files an entry loads, its own and those of the other packages. */
-function collectGraph(entry) {
+/**
+ * The files an entry loads, its own and those of the other packages. With
+ * `types` as the condition, the declarations instead of the JavaScript.
+ */
+function collectGraph(entry, condition = 'import') {
   const seen = new Set();
 
   function visit(file) {
@@ -118,14 +128,16 @@ function collectGraph(entry) {
     seen.add(file);
 
     for (const specifier of readImports(file)) {
-      if (specifier.startsWith('.')) visit(join(dirname(file), specifier));
-      else if (specifier.startsWith('@tastyle/')) {
-        visit(resolveEntry(specifier, relative(root, file)));
+      if (specifier.startsWith('.')) {
+        const path = join(dirname(file), specifier);
+        visit(condition === 'types' ? path.replace(/\.js$/, '.d.ts') : path);
+      } else if (specifier.startsWith('@tastyle/')) {
+        visit(resolveEntry(specifier, relative(root, file), condition));
       }
     }
   }
 
-  visit(resolveEntry(entry));
+  visit(resolveEntry(entry, undefined, condition));
   return [...seen];
 }
 
@@ -178,6 +190,17 @@ function assertGraphRunsInBrowser(entry) {
     if (builtin) {
       throw new Error(
         `${entry} reaches ${builtin} through ${relative(root, file)}; client code must not import Node modules. An entry for servers belongs in \`nodeEntries\`.`,
+      );
+    }
+  }
+}
+
+/** Only `@tastyle/react` needs React's types: the rest works without them. */
+function assertDeclarationsWithoutReact(entry) {
+  for (const file of collectGraph(entry, 'types')) {
+    if (readImports(file).some((specifier) => /^react\b/.test(specifier))) {
+      throw new Error(
+        `The declarations of ${entry} load React in ${relative(root, file)}.`,
       );
     }
   }
@@ -370,6 +393,7 @@ for (const entry of entries) {
 
   // React's components and hooks stay out of what other frameworks load.
   if (!entry.startsWith('@tastyle/react')) {
+    assertDeclarationsWithoutReact(entry);
     const file = collectGraph(entry).find((path) =>
       path.startsWith(join(root, 'packages/react') + sep),
     );

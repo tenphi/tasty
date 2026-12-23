@@ -32,11 +32,6 @@ export { formatGlobalRules } from '../ssr/format-global-rules';
 export { formatKeyframesCSS } from '../ssr/format-keyframes';
 export { formatPropertyCSS } from '../ssr/format-property';
 export { baseStylePropsRegistry } from '../styles/base-props';
-export type {
-  AllBaseProps,
-  BaseProps,
-  BasePropsWithoutChildren,
-} from '../types';
 export { createClientState } from '../utils/client-state';
 export { depsEqual } from '../utils/deps-equal';
 export { hasKeys } from '../utils/has-keys';

@@ -41,9 +41,9 @@ import {
   hasKeys,
   propHandlerRegistry,
 } from '@tastyle/core/internal/runtime';
-import type { AllBaseProps, BaseProps } from '@tastyle/core/internal/runtime';
 import type { ServerStyleCollector } from '@tastyle/core/ssr';
 
+import type { AllBaseProps, BaseProps } from './base-props';
 import { getDisplayName } from './utils/get-display-name';
 import { isValidElementType } from './utils/is-valid-element-type';
 import { getTastySSRContext } from './ssr/context';

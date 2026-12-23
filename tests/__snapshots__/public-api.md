@@ -513,9 +513,6 @@ value      hydrateTastyClasses
 
 ## @tastyle/core/internal/runtime
 
-type       AllBaseProps
-type       BaseProps
-type       BasePropsWithoutChildren
 value      baseStylePropsRegistry
 value      checkRequestScope
 value      closeBatchWindow

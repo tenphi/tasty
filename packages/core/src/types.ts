@@ -1,7 +1,3 @@
-import type { AllHTMLAttributes, ComponentType } from 'react';
-
-import type { CSSProperties } from './utils/css-types';
-
 import type {
   BASE_STYLES,
   BLOCK_INNER_STYLES,
@@ -35,9 +31,6 @@ import type { StylePropValue } from './utils/styles';
  */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface TastyThemeNames {}
-
-type ThemeNameKey = Extract<keyof TastyThemeNames, string>;
-type ThemeName = [ThemeNameKey] extends [never] ? string : ThemeNameKey;
 
 /**
  * Extensible interface for custom props added via `configure({ propHandlers })`.
@@ -114,95 +107,6 @@ export type TokenValue = string | number | boolean | undefined | null;
  * - `#name` keys become `--name-color` CSS properties
  */
 export type Tokens = Record<`$${string}` | `#${string}`, TokenValue>;
-
-type Caps =
-  | 'A'
-  | 'B'
-  | 'C'
-  | 'D'
-  | 'E'
-  | 'F'
-  | 'G'
-  | 'H'
-  | 'I'
-  | 'J'
-  | 'K'
-  | 'L'
-  | 'M'
-  | 'N'
-  | 'O'
-  | 'P'
-  | 'Q'
-  | 'R'
-  | 'S'
-  | 'T'
-  | 'U'
-  | 'V'
-  | 'W'
-  | 'X'
-  | 'Y'
-  | 'Z';
-
-export interface BasePropsWithoutChildren<
-  K extends TagName = TagName,
-> extends Pick<AllHTMLAttributes<HTMLElement>, 'className' | 'role' | 'id'> {
-  /** The HTML tag or React component to render as */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  as?: K | ComponentType<any>;
-  /** QA ID for e2e testing. An alias for `data-qa` attribute. */
-  qa?: string;
-  /** QA value for e2e testing. An alias for `data-qaval` attribute. */
-  qaVal?: string | number;
-  /** Inner element name */
-  element?: `${Caps}${string}`;
-  /** The style map */
-  styles?: Styles;
-  /** The list of element modifiers **/
-  mods?: Mods;
-  /** Whether the element is hidden. Sets `hidden` and `data-hidden`; a component `as` also gets `isHidden` itself */
-  isHidden?: boolean;
-  /** Whether the element is disabled. Sets `disabled` and `data-disabled`; a component `as` also gets `isDisabled` itself */
-  isDisabled?: boolean;
-  /** Whether the element is checked. Sets `checked` and `data-checked`; a component `as` also gets `isChecked` itself */
-  isChecked?: boolean;
-  /** The CSS style map */
-  style?:
-    | CSSProperties
-    | (CSSProperties & Record<string, string | number | null | undefined>);
-  /** User-defined theme for the element. Mapped to `data-theme` attribute. Augment `TastyThemeNames` to register project-specific themes for autocomplete. */
-  theme?: ThemeName | (string & {});
-  /** CSS custom property tokens rendered as inline styles */
-  tokens?: Tokens;
-}
-
-export interface BaseProps<K extends TagName = TagName>
-  extends
-    BasePropsWithoutChildren<K>,
-    Pick<AllHTMLAttributes<HTMLElementTagNameMap[K]>, 'children'> {}
-
-export interface AllBaseProps<K extends TagName = TagName>
-  extends
-    BaseProps<K>,
-    Omit<
-      AllHTMLAttributes<HTMLElementTagNameMap[K]>,
-      | 'style'
-      | 'disabled'
-      | 'hidden'
-      | 'css'
-      | 'content'
-      | 'translate'
-      | 'as'
-      | 'form'
-      | 'bgcolor'
-      | 'background'
-      | 'align'
-      | 'border'
-      | 'color'
-      | 'height'
-      | 'size'
-      | 'width'
-      | 'prefix'
-    > {}
 
 export type BaseStyleProps = Pick<Styles, (typeof BASE_STYLES)[number]>;
 export type PositionStyleProps = Pick<Styles, (typeof POSITION_STYLES)[number]>;

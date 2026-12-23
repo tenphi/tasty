@@ -1,8 +1,8 @@
 import { cleanup, render } from '@testing-library/react';
 import type { ComponentProps, HTMLAttributes } from 'react';
 
+import type { AllBaseProps } from '../base-props';
 import { tasty } from '../tasty';
-import type { AllBaseProps } from '@tastyle/core/src/types';
 
 import { filterBaseProps } from '@tastyle/core/src/utils/filter-base-props';
 

@@ -1,16 +1,14 @@
 /**
  * Generate data DOM attributes from modifier map.
  */
-import type { AllBaseProps } from '../types';
+import type { Mods } from '../types';
 
 import { Lru } from '../parser/lru';
 import { camelToKebab } from './case-converter';
 
 const cache = new Lru<string, Record<string, string>>();
 
-export function modAttrs(
-  map: AllBaseProps['mods'],
-): Record<string, string> | null {
+export function modAttrs(map: Mods | undefined): Record<string, string> | null {
   if (!map) return null;
 
   const cacheKey = JSON.stringify(map);

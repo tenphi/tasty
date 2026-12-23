@@ -110,8 +110,7 @@ function install() {
     // JSON is YAML.
     JSON.stringify({
       packages: ['*', '!kit'],
-      // Nothing but types: core's declarations import those of React.
-      hoistPattern: ['@types/*'],
+      hoist: false,
       overrides: { ...versions, ...fileSpecifiers(tarballs) },
       ...releaseAge(),
     }),

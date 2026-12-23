@@ -18,6 +18,7 @@ Read the [root `AGENTS.md`](../../AGENTS.md) first: its commands, package rules 
 ```text
 src/
   tasty.tsx             tasty(): the factory of components, and its types
+  base-props.ts         The props of every tasty() component
   batch-provider.tsx    TastyBatchProvider: when batched styles reach the page
   hooks/                useStyles() and the style functions
   ssr/                  The registry for Next.js, the context it uses, and core's entries exported again

@@ -36,8 +36,7 @@
     "format": "prettier --write \"src/**/*.ts\" \"harness/**/*.mjs\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"harness/**/*.mjs\"",
     "check:harness": "harnesspm check",
-    "generate:css-properties": "node scripts/generate-css-properties.mjs",
-    "prepublishOnly": "pnpm run build"
+    "generate:css-properties": "node scripts/generate-css-properties.mjs"
   },
   "repository": {
     "type": "git",

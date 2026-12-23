@@ -18,7 +18,7 @@ permissions: {}
 # npm trusts this file's name and the `release` environment: rename neither.
 jobs:
   snapshot:
-    name: Publish snapshot
+    name: Publish snapshots
     # Not for forks: they get no OIDC token.
     if: >-
       github.event_name == 'pull_request'
@@ -32,6 +32,7 @@ jobs:
       id-token: write
     outputs:
       version: ${{ steps.version.outputs.version }}
+      packages: ${{ steps.version.outputs.packages }}
 
     steps:
       # The branch, not its merge with `main`: the version names a commit of the
@@ -66,27 +67,29 @@ jobs:
         run: pnpm install --frozen-lockfile --filter '!tasty-website'
 
       - name: Build
-        run: pnpm build
+        run: pnpm build && pnpm plugin build
 
-      - name: Set snapshot version
+      - name: Set the snapshot version
         id: version
         env:
           SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          VERSION="0.0.0-snapshot.${SHA::7}"
-          npm pkg set version="$VERSION"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+        run: node scripts/ci/snapshots.mjs "0.0.0-snapshot.${SHA::7}"
 
       - name: Clear .npmrc auth token (use OIDC instead)
         run: npm config delete //registry.npmjs.org/:_authToken || true
 
-      # pnpm, not npm: it replaces `catalog:` in the published package.json.
-      - name: Publish snapshot
-        run: pnpm publish --tag pr_${{ github.event.number }} --access public --provenance --no-git-checks
+      # changesets publishes a package after those it depends on, and skips what
+      # npm already has, so a failed run can run again. pnpm would reinstall
+      # first, because the version step changed the manifests.
+      - name: Publish snapshots
+        env:
+          NPM_CONFIG_PROVENANCE: true
+          TAG: pr_${{ github.event.pull_request.number }}
+        run: pnpm --config.verify-deps-before-run=false changeset publish --tag "$TAG" --no-git-tag
 
   # Its own job, so that the build and its dependencies get no write access.
   snapshot-comment:
-    name: Comment the snapshot
+    name: Comment the snapshots
     needs: snapshot
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -104,14 +107,19 @@ jobs:
         uses: actions/github-script@v9.0.0
         env:
           VERSION: ${{ needs.snapshot.outputs.version }}
+          PACKAGES: ${{ needs.snapshot.outputs.packages }}
         with:
           script: |
-            const setMessage = (await import('${{ github.workspace }}/scripts/ci/set-message.mjs')).default;
-            const version = process.env.VERSION;
+            const scripts = '${{ github.workspace }}/scripts/ci';
+            const { default: setMessage } = await import(`${scripts}/set-message.mjs`);
+            const { snapshotMessage } = await import(`${scripts}/snapshots.mjs`);
 
             await setMessage({
               header: '## 📦 Snapshot release',
-              body: `Published [\`${version}\`](https://www.npmjs.com/package/@tenphi/tasty/v/${version}).\n\n\`\`\`\npnpm add @tenphi/tasty@${version}\n\`\`\``,
+              body: snapshotMessage({
+                version: process.env.VERSION,
+                packages: JSON.parse(process.env.PACKAGES),
+              }),
               github,
               repo: context.repo,
               prNumber: context.payload.pull_request.number,

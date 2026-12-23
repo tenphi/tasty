@@ -226,7 +226,7 @@ Releases are automated via the [release workflow](.github/workflows/release.yml)
 
 - Merging changesets to `main` opens a **Version Packages** PR that bumps versions and rewrites `CHANGELOG.md`.
 - Merging that PR publishes each changed package to npm via OIDC trusted publishing and creates its GitHub Release: `v<version>` for Tasty, `@tenphi/eslint-plugin-tasty@<version>` for the plugin.
-- To try a PR before its release, a maintainer gives it the `snapshot` label. The current commit and every later push then publish a snapshot of Tasty under the `pr_<number>` dist-tag. PRs from forks can't publish one.
+- To try a PR before its release, a maintainer gives it the `snapshot` label. The current commit and every later push then publish snapshots of all packages under the `pr_<number>` dist-tag. PRs from forks can't publish one.
 
 Maintainers are responsible for merging the Version Packages PR — contributors don't need to do anything beyond adding changesets.
 

@@ -12,7 +12,7 @@
  * This check keeps it that way: reach one from production code and its
  * declaration reappears in `dist`, and this fails.
  *
- * `knip` cannot cover this — `knip.json` lists test files as entry points, so
+ * `knip` cannot cover this — `knip.js` lists test files as entry points, so
  * anything a test imports reads as used.
  */
 

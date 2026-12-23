@@ -74,4 +74,4 @@ The harness that projects get through [harnesspm](https://www.npmjs.com/package/
 - Tests are `*.test.ts`, next to the code they test. Unused names start with `_`.
 - Every rule is created with `createRule()` and finds style objects through `TastyContext`.
 - Prettier: single quotes, semicolons, trailing commas, 80 columns.
-- Node 20 or later; pnpm.
+- Node 22 or later; pnpm.

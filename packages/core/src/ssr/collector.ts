@@ -461,7 +461,7 @@ export class ServerStyleCollector {
  *
  * @example
  * ```ts
- * import { createServerStyleCollector } from '@tastyle/core/ssr';
+ * import { createServerStyleCollector } from '@tastyle/react/ssr';
  *
  * const collector = createServerStyleCollector();
  * ```

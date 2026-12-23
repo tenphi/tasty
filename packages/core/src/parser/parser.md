@@ -1,24 +1,4 @@
-# Style Parser – Complete Specification (v3)
-
-## Table of Contents
-
-1. [Overview & Scope](#overview--scope)
-2. [Public API](#public-api)
-3. [Core Concepts](#core-concepts)
-4. [Parsing Pipeline](#parsing-pipeline)
-5. [Token-Classification Rules](#token-classification-rules)
-6. [Replacement Rules](#replacement-rules)
-7. [Grouping & ProcessedStyle Construction](#grouping--processedstyle-construction)
-8. [Cache Behavior](#cache-behavior)
-9. [Error Handling & Best-Effort Strategy](#error-handling--best-effort-strategy)
-10. [Normalization Rules](#normalization-rules)
-11. [Performance Constraints](#performance-constraints)
-12. [Definitive Lists](#definitive-lists)
-13. [Edge-Case Playbook](#edge-case-playbook)
-14. [Non-Goals](#non-goals)
-15. [Implementation Plan (for developers)](#implementation-plan-for-developers)
-
----
+# The parser of style values
 
 ## 1. Overview & Scope
 
@@ -315,16 +295,3 @@ it is filed as a color only when its arguments hold one — `light-dark(#dark,
 - Constant-folding math inside `calc()`.
 - Vendor prefix quirks.
 - Generating an AST.
-
----
-
-## 15. Implementation Plan (for developers)
-
-1. Tokenizer + state machine per §4.
-2. Classifier implementing §5 & §6.
-3. Group builder (collect `StyleDetails`).
-4. Output builder (whitespace collapse, commas).
-5. LRU cache (simple doubly-linked list + map).
-6. Exposed mutator methods (`setFunctions`, `setUnits`, `updateOptions`).
-7. Unit tests – provided suite plus all edge cases in §13.
-8. Benchmark with long strings to check O(n) behavior.

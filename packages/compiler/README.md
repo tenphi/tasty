@@ -1,6 +1,6 @@
 # @tastyle/compiler
 
-Build-time CSS for [Tasty](https://github.com/tenphi/tasty#readme): `tastyStatic()`, the Babel plugin that extracts it, wrappers for Next.js, and an API for build scripts in Node.
+Build-time CSS for [Tasty](https://github.com/tenphi/tasty#readme): `tastyStatic()`, the Babel plugin that extracts it, wrappers for Next.js, and an API for build scripts in Node. It is for pages and libraries that need no styling at run time, with or without React.
 
 ```sh
 npm install -D @tastyle/compiler

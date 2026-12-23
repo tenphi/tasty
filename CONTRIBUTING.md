@@ -52,7 +52,7 @@ scripts/             Repo automation (CI helpers)
 .changeset/          Pending changelog entries
 ```
 
-For a deeper map of the codebase, see [`AGENTS.md`](AGENTS.md).
+[`AGENTS.md`](AGENTS.md) has the rules for the whole repository, for people and for coding agents. The `AGENTS.md` in each package has its entries, structure, tests and design decisions: read it before you change the package.
 
 ## Common Scripts
 
@@ -71,11 +71,13 @@ For a deeper map of the codebase, see [`AGENTS.md`](AGENTS.md).
 | `pnpm hygiene` | Lint + format check + typecheck (CI mirror) |
 | `pnpm hygiene:fix` | Auto-fix lint + format, then typecheck |
 | `pnpm size` | Run size-limit checks against the built bundles |
+| `pnpm bench:compare` | Compare the benchmarks of the branch's base and the working tree ([Comparing a Change](packages/tastyle/docs/runtime-benchmarks.md#comparing-a-change)) |
 | `pnpm bench` | Run pipeline benchmarks (Node project) |
 | `pnpm bench:browser` | Run component-render benchmarks (headless Chromium) |
 | `pnpm bench:overhead` / `bench:injection` / `bench:interaction` / `bench:tree` | Production-React browser benchmarks (see [Runtime Benchmarks](packages/tastyle/docs/runtime-benchmarks.md)) |
 | `pnpm bench:cold-start` | Page-load cold-start benchmark (run `pnpm build` first) |
 | `pnpm knip` | Dead-code check |
+| `pnpm check:harness` | Check of the agent harness in `packages/tastyle/harness/` and `packages/react/harness/` |
 | `pnpm check:build` / `check:react-compat` / `check:babel-compat` / `check:apps-compat` / `check:test-only` | Checks of the built entries, of the packed packages with React, with Babel and in small apps, and of test-only code (run after `pnpm build`) |
 | `pnpm plugin <script>` | Run a script of the ESLint plugin: `build`, `test`, `test:linters`, `typecheck`, `lint`, `format`, `check:harness` |
 | `pnpm website <script>` | Run a script of the website: `dev`, `validate`, `hygiene`, `check:harness` |
@@ -112,6 +114,10 @@ test that ends up there fails immediately with `document is not defined`.
 prefer tolerant matchers over exact strings — `oklch(var(--x)/.1)` reads back as
 `oklch(var(--x) / .1)`. When the point is to pin Tasty's own output verbatim,
 configure `forceTextInjection: true` and read it back with `getCSSText()`.
+
+**Testing types.** `type-tests/` in a package holds code that only has to
+compile, or to fail under a `@ts-expect-error`: `pnpm typecheck` is its test.
+Don't write a Vitest test that starts a compiler.
 
 ## Development Workflow
 
@@ -172,6 +178,30 @@ checks).
 Runtime/type dependency or generated-build changes need a changeset; tooling-only
 updates do not.
 
+## Adding a package
+
+A package is a folder of `packages/` with a `package.json`, `tsdown.config.ts`, `README.md` and `LICENSE`, and its name in `fixed` in `.changeset/config.json`. The build, the checks, the snapshots and the release find it there. Copy the fields of `package.json` from another package:
+
+- `exports` are the entries of the build: `./dist/ssr/next.js` is built from `src/ssr/next.ts`.
+- `sideEffects` lists the entries that do something on import. A bundler drops an import of any other file when nothing uses its exports.
+- `dependencies` has the other packages as `workspace:*`. A package never lists one that depends on it.
+
+A few places name the packages by hand:
+
+| Where | When | What reports a missing name |
+| --- | --- | --- |
+| `DEPENDENTS` in `packages/tastyle/bin/config-files.mjs` | The package depends on `@tastyle/core`. When pnpm links only that package to an app, the command line and the ESLint plugin find core through it | A test |
+| `nodeEntries` and `expectedChunks` in `scripts/check-built-entries.mjs` | An entry runs only on a server; two entries share a file | `pnpm check:build` |
+| `paths` in `tsconfig.json` | Another package imports a subpath | Nothing: the types and the tests then come from its last build, not from its source |
+| `.size-limit.js` | An entry ships to the browser | Nothing |
+| `DEFAULT_IMPORT_SOURCES` and `TASTY_MODULES` in `src/constants.ts` of the ESLint plugin, and `TASTY` in its `harness/dev.harnesspm/scripts/lint.mjs` | Apps import `tasty()`, a style function or the types of styles from it | Nothing |
+| `check:harness` in the root `package.json` | The package has a `harness/` | Nothing |
+| The tables of packages in `AGENTS.md`, `README.md` and this file | Always | Nothing |
+
+On npm, a maintainer creates the package and makes the release workflow its trusted publisher.
+
+**A package for another framework** takes the place of `@tastyle/react`: apps install only that one. [What a framework package does](packages/core/AGENTS.md#what-a-framework-package-does) describes what it takes from core and what it adds. Like `@tastyle/react`, it exports all of `@tastyle/core`, core's `/ssr` entries and a `tasty.config.ts`, and depends on `tastyle`, with a `harness/plugin.json` that extends it. Then an app has the command, the documentation and the agent rules too.
+
 ## Changesets
 
 Tasty uses [Changesets](https://github.com/changesets/changesets) to manage versions and the changelog. Every PR with a user-visible change must include a changeset:
@@ -189,7 +219,7 @@ The CLI walks you through selecting the package, the bump type (`patch`, `minor`
 ## Coding Guidelines
 
 - **TypeScript first.** Keep the public API fully typed; prefer narrow, descriptive types over `any`.
-- **No hooks in the core.** `tasty()`, the style functions, and SSR helpers are intentionally hook-free so they work in React Server Components; `useStyles` is the one exception, and it only reads context when React provides it. Don't introduce React-only runtime dependencies outside `packages/react`.
+- **No hooks in the core.** The style functions and SSR helpers are intentionally hook-free so they work in React Server Components; `tasty()` and `useStyles()` only read a context, when React provides it. Don't introduce React-only runtime dependencies outside `packages/react`.
 - **Determinism.** The selector model relies on mutually exclusive conditions. When touching the pipeline, add tests that exercise selector exclusivity, not just snapshot output.
 - **Performance.** The pipeline has multi-level caches (parser, state-key, simplify, condition). When changing hot paths, run `pnpm bench` before and after and include the numbers in the PR.
 - **Bundle size.** `pnpm size` enforces per-entry-point limits. If a change increases bundle size, justify it in the PR.
@@ -214,10 +244,21 @@ Reviewers look for:
 - A clear description of motivation and scope
 - Tests that fail without the change and pass with it
 - Updated docs and a changeset (when user-visible)
-- Green CI: build, lint, format check, typecheck, `knip`, built-entry, React and Babel compatibility, and test-only-code checks, tests, size-limit
+- Green [CI](#ci)
 - No unrelated changes (formatting drift, dependency churn, etc.)
 
 PRs that touch the pipeline or SSR collectors will usually take an extra round of review — that's expected.
+
+## CI
+
+[`ci.yml`](.github/workflows/ci.yml) runs on every pull request and on `main`, in parallel jobs. A new push to a pull request cancels its previous run. A job that needs `dist/` builds it.
+
+- **Checks:** lint, format, harness, dead code (`knip`), types, test-only code, built entries and size.
+- **Tests:** the `node` and `browser` projects, each with the comparison with 3.27.1 (until v4 is released).
+- **Packed packages:** with React, with Babel, and in small apps (`check:react-compat`, `check:babel-compat`, `check:apps-compat`).
+- **ESLint plugin:** its own checks against the Tasty of the same commit, on TypeScript 5.9, 5.6 and 6.0.
+
+[`website.yml`](.github/workflows/website.yml) checks the website when a pull request touches it, the lockfile or the workspace file, and deploys it from `main`. [`website-bump.yml`](.github/workflows/website-bump.yml) moves it to new releases of Tasty and Glaze.
 
 ## Releases
 

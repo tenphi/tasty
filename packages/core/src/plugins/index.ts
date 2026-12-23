@@ -5,8 +5,8 @@
  *
  * @example
  * ```ts
- * import { configure } from '@tastyle/core';
- * import { okhslPlugin } from '@tastyle/core';
+ * import { configure } from '@tastyle/react';
+ * import { okhslPlugin } from '@tastyle/react';
  *
  * configure({
  *   plugins: [okhslPlugin()],

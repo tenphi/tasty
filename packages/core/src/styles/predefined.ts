@@ -494,7 +494,7 @@ function warnAboutUnhandledStyles(
  *
  * @example
  * ```ts
- * import { configure, defineHandler, styleHandlers } from '@tastyle/core';
+ * import { configure, defineHandler, styleHandlers } from '@tastyle/react';
  *
  * configure({
  *   handlers: {

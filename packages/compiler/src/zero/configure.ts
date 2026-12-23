@@ -1,9 +1,8 @@
 /**
- * React-free configuration for the programmatic zero-runtime API.
+ * Configuration for the programmatic zero-runtime API.
  *
- * The main entry's `configure()` also sets up the browser injector and the
- * React runtime around it; a build script that only turns styles into CSS
- * needs neither, nor `react` installed.
+ * `configure()` of `@tastyle/core` also sets up the injector of the page, which
+ * a build script that only turns styles into CSS doesn't need.
  */
 
 import {

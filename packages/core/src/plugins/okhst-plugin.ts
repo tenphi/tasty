@@ -31,8 +31,8 @@ const okhstFunction = createColorFunc('okhst', okhstToSrgb, 'H S T');
  *
  * @example
  * ```ts
- * import { configure } from '@tastyle/core';
- * import { okhstPlugin } from '@tastyle/core';
+ * import { configure } from '@tastyle/react';
+ * import { okhstPlugin } from '@tastyle/react';
  *
  * configure({
  *   plugins: [okhstPlugin()],

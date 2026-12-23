@@ -124,7 +124,7 @@ docs/                 Cookbook documentation site (Astro root)
 
 ## Documentation
 
-Cookbook builds `/docs` from local guides in `docs/pages/` and the installed `@tenphi/tasty` reference. Keep package guidance in the repository's `docs/`. `pnpm build` runs Next.js first because it recreates `out/`, then builds extensionless docs into `out/docs`. The examples in `docs/examples/` compile separately with `pnpm build:docs-examples`. Do not edit the generated `docs/previews.mjs`.
+Cookbook builds `/docs` from local guides in `docs/pages/` and the installed `@tenphi/tasty` reference. Package guidance goes in [`packages/tastyle/docs`](../../packages/tastyle/docs). `pnpm build` runs Next.js first because it recreates `out/`, then builds extensionless docs into `out/docs`. The examples in `docs/examples/` compile separately with `pnpm build:docs-examples`. Do not edit the generated `docs/previews.mjs`.
 
 List new pages in `docs/docs.config.ts`. Preserve existing route and heading links. The package README and directory remain available for old links outside the guide navigation. Links from the Next.js app to `/docs` must be plain `<a>` elements because the docs are a separate site.
 

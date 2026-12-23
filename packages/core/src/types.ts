@@ -25,7 +25,7 @@ import type { StylePropValue } from './utils/styles';
  *
  * @example
  * ```typescript
- * declare module '@tastyle/core' {
+ * declare module '@tastyle/react' {
  *   interface TastyThemeNames {
  *     danger: true;
  *     success: true;
@@ -45,7 +45,7 @@ type ThemeName = [ThemeNameKey] extends [never] ? string : ThemeNameKey;
  *
  * @example
  * ```typescript
- * declare module '@tastyle/core' {
+ * declare module '@tastyle/react' {
  *   interface TastyCustomProps {
  *     glaze: 'soft' | 'strong' | { tone: string; intensity?: number };
  *   }
@@ -62,7 +62,7 @@ export interface TastyCustomProps {}
  *
  * @example
  * ```typescript
- * declare module '@tastyle/core' {
+ * declare module '@tastyle/react' {
  *   interface TastyBaseStylePropNames {
  *     radius: true;
  *     shadow: true;
@@ -248,7 +248,7 @@ export type TagName = keyof HTMLElementTagNameMap;
  *
  * @example
  * ```typescript
- * import type { TastyExtensionConfig } from '@tastyle/core';
+ * import type { TastyExtensionConfig } from '@tastyle/react';
  *
  * const config: TastyExtensionConfig = {
  *   tokens: ['#primary', '#danger', '$spacing'],

@@ -8,7 +8,7 @@
  *
  * @example
  * ```tsx
- * import { hydrateTastyClasses } from '@tastyle/core/ssr/client';
+ * import { hydrateTastyClasses } from '@tastyle/react/ssr/client';
  *
  * hydrateTastyClasses();
  * hydrateRoot(document.getElementById('root')!, <App />);

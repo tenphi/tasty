@@ -52,7 +52,7 @@ The website runs **published** versions of Tasty, Glaze and the ESLint plugin, n
 
 ## Editing the docs
 
-Run `pnpm dev:docs` for the Cookbook site. The human guides live in `docs/pages/`. Add a navigation entry in `docs/docs.config.ts` and preserve existing heading IDs with aliases or section redirects. Use file-backed fences for runnable examples. The package README, directory and reference come from the published `@tenphi/tasty`. Edit those in [`docs/`](../../docs) and the root README: they reach the site with the next release. The installed task index and the public `/docs/llms.txt` have separate audiences.
+Run `pnpm dev:docs` for the Cookbook site. The human guides live in `docs/pages/`. Add a navigation entry in `docs/docs.config.ts` and preserve existing heading IDs with aliases or section redirects. Use file-backed fences for runnable examples. The package README, directory and reference come from the published `@tenphi/tasty`. Edit those in [`packages/tastyle/docs`](../../packages/tastyle/docs) and the [README](../../packages/tastyle/README.md) next to it: they reach the site when it moves to the release that has them. The installed task index and the public `/docs/llms.txt` have separate audiences.
 
 Edit the sandbox examples in `docs/examples/`. Run `pnpm build:docs-examples` after changing their source during development. A separate Node process compiles Tasty styles with Glaze palettes so the demos cannot overwrite Cookbook's theme. Both docs commands generate `docs/previews.mjs` before starting Astro.
 

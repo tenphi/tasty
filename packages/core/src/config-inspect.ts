@@ -98,7 +98,7 @@ function copy<T>(value: T): T {
  *
  * @example
  * ```ts
- * import { configure, inspectConfig } from '@tastyle/core';
+ * import { configure, inspectConfig } from '@tastyle/react';
  *
  * configure({ tokens: { '#primary': '#7a4cff' } });
  * inspectConfig().tokens['#primary']; // '#7a4cff'

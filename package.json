@@ -144,6 +144,7 @@
     "version": "changeset version",
     "release": "changeset publish",
     "plugin": "pnpm --filter @tenphi/eslint-plugin-tasty",
+    "website": "pnpm --filter tasty-website",
     "knip": "knip",
     "check:harness": "harnesspm check",
     "check:build": "node scripts/check-built-entries.mjs",

@@ -10,16 +10,23 @@ const packages = [
   '@uniaria/react',
 ];
 
+const root = fileURLToPath(new URL('../', import.meta.url));
+const readPackage = (path) =>
+  JSON.parse(readFileSync(resolve(root, path, 'package.json'), 'utf8'));
+
 export function playgroundDependencies({ absolutePaths = false } = {}) {
-  const root = fileURLToPath(new URL('../', import.meta.url));
-  const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
+  const pkg = readPackage('.');
   return Object.fromEntries(
     packages.map((name) => {
-      const version = pkg.dependencies?.[name] ?? pkg.devDependencies?.[name];
-      if (!version)
+      const spec = pkg.dependencies?.[name] ?? pkg.devDependencies?.[name];
+      if (!spec)
         throw new Error(
           `Missing playground dependency ${name} in package.json`,
         );
+      // npm can't read pnpm's catalogs, so pin the version the site runs.
+      const version = spec.startsWith('catalog:')
+        ? readPackage(`node_modules/${name}`).version
+        : spec;
       // npm installs the snapshot in a temporary directory.
       return [
         name,

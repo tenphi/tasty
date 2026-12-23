@@ -52,12 +52,7 @@ import {
 import { PREVIEWS } from '../lib/previews';
 
 type BootPhase =
-  | 'coi-registering'
-  | 'booting'
-  | 'mounting'
-  | 'starting'
-  | 'ready'
-  | 'error';
+  'coi-registering' | 'booting' | 'mounting' | 'starting' | 'ready' | 'error';
 
 const PHASE_LABELS: Record<BootPhase, string> = {
   'coi-registering': 'Enabling cross-origin isolation\u2026',

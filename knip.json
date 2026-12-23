@@ -16,6 +16,6 @@
       ]
     }
   },
-  "ignoreWorkspaces": ["packages/eslint-plugin"],
+  "ignoreWorkspaces": ["apps/website", "packages/eslint-plugin"],
   "ignoreExportsUsedInFile": true
 }

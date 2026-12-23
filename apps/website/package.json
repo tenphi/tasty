@@ -1,12 +1,12 @@
 {
-  "name": "tasty-nextjs-example",
+  "name": "tasty-website",
   "version": "0.1.0",
   "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/tenphi/tasty.style.git"
+    "url": "git+https://github.com/tenphi/tasty.git",
+    "directory": "apps/website"
   },
-  "packageManager": "pnpm@10.33.0",
   "scripts": {
     "build:examples": "node scripts/build-examples.mjs",
     "build:previews": "node scripts/build-playground-previews.mjs",
@@ -47,8 +47,8 @@
     "@lezer/highlight": "^1.2.3",
     "@tabler/icons-react": "^3.40.0",
     "@tenphi/cookbook": "0.35.3",
-    "@tenphi/glaze": "3.5.3",
-    "@tenphi/tasty": "3.27.1",
+    "@tenphi/glaze": "catalog:website",
+    "@tenphi/tasty": "catalog:website",
     "@uniaria/core": "0.18.1",
     "@uniaria/react": "0.18.1",
     "@webcontainer/api": "^1.6.1",
@@ -58,43 +58,31 @@
     "fflate": "^0.8.2",
     "lz-string": "^1.5.0",
     "next": "^16.0.0",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "shiki": "^4.0.2"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@harnesspm/cli": "0.24.0",
+    "@eslint/js": "catalog:",
+    "@harnesspm/cli": "catalog:",
     "@next/eslint-plugin-next": "^16.1.6",
-    "@tenphi/eslint-plugin-tasty": "1.26.0",
-    "@types/node": "^22.15.2",
+    "@tenphi/eslint-plugin-tasty": "catalog:website",
+    "@types/node": "catalog:",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@webcontainer/snapshot": "^0.1.0",
     "esbuild": "^0.28.1",
-    "eslint": "^10.0.3",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint": "catalog:",
+    "eslint-config-prettier": "catalog:",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "prettier": "^3.8.1",
-    "puppeteer": "^24.39.0",
+    "prettier": "catalog:",
     "typescript": "^5.8.3",
-    "typescript-eslint": "^8.57.0"
+    "typescript-eslint": "catalog:"
   },
   "browserslist": [
     "chrome >= 120",
     "edge >= 120",
     "firefox >= 121",
     "safari >= 17.2"
-  ],
-  "pnpm": {
-    "overrides": {
-      "@tenphi/eslint-plugin-tasty": "$@tenphi/eslint-plugin-tasty",
-      "@tenphi/glaze": "$@tenphi/glaze",
-      "@tenphi/tasty": "$@tenphi/tasty"
-    },
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "sharp"
-    ]
-  }
+  ]
 }

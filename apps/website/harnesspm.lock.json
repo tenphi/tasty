@@ -3,33 +3,27 @@
   "packages": {
     "@harnesspm/cli": {
       "version": "0.24.0",
-      "plugin": "harnesspm",
-      "integrity": "sha512-9ZbOKkTsXekCzg+ADBU2SbcYh394PU881sJ0QTVlKZ9MW915mQVhrp/NJL1M71wX54nrVJcCBRf8IejvCADzEg=="
+      "plugin": "harnesspm"
     },
     "@tenphi/cookbook": {
       "version": "0.35.3",
-      "plugin": "cookbook",
-      "integrity": "sha512-nNfm/N/x3ODQCLCX576zWHhF07IkdqToTOVcRa0uRsoIuLhIH7P7KVX7b0E/dhCyfDH3CS0FFm6KNYst7D2WEA=="
+      "plugin": "cookbook"
     },
     "@tenphi/eslint-plugin-tasty": {
       "version": "1.26.0",
-      "plugin": "tasty-lint",
-      "integrity": "sha512-KDn/P0U55+pmQ+tcH06lbQ/v/IroW+8pBLtkKhvC4SV0pynfKwHS+/9qas13wXBGxdctXKZx/1FyPYK58Nf9pg=="
+      "plugin": "tasty-lint"
     },
     "@tenphi/glaze": {
       "version": "3.5.3",
-      "plugin": "glaze",
-      "integrity": "sha512-ehmx1DJL66F1gBASt/hDCsOvUHHGJGkBUqgpWnbOwBYZ53gzw0syCbF/p7wxL/uDi3gb6OIyzKgc0KkfwmWvQw=="
+      "plugin": "glaze"
     },
     "@tenphi/tasty": {
       "version": "3.27.1",
-      "plugin": "tasty",
-      "integrity": "sha512-bxvixMaAHiJOOLL5+AuhRRLX/85IO10SwoNzql3l53I9psjFtst4AgdHBW7EFBREkII/4hpSAA4Sk0s3mkJtZg=="
+      "plugin": "tasty"
     },
     "@uniaria/core": {
       "version": "0.18.1",
-      "plugin": "uniaria",
-      "integrity": "sha512-1lt2rst2NROtmxoKcf+Vz4D6k/diXoRe4jCigxqbbThTd8W9Bo2LP5jEDkXjC5xx9yhCBNXFUsV+pzoYVTMvJw=="
+      "plugin": "uniaria"
     }
   },
   "units": {

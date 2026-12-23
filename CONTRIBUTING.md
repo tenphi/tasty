@@ -86,7 +86,7 @@ Run `pnpm hygiene` before pushing — CI runs the same checks.
 
 `pnpm build` builds every package. The other scripts above cover all of them except the ESLint plugin. It has its own, and its tests run against the Tasty build in the workspace, so run `pnpm build` before `pnpm plugin test`. If a change to Tasty breaks a plugin test, fix both in one PR.
 
-The [website](apps/website/README.md) runs published versions, so your change to Tasty or its docs reaches it after the next release.
+The [website](apps/website/README.md) runs published versions, so your change to Tasty or its docs reaches it with a release of the major version it uses.
 
 ## Testing
 

@@ -52,7 +52,7 @@
 
 Marketing site, documentation and interactive playground for `@tenphi/tasty`. The landing page and playground are built with Next.js (App Router) and statically exported; `/docs` is a separate [Cookbook](https://cookbook.tenphi.me) build. Hosted at [https://tasty.style](https://tasty.style).
 
-It is a private package of the [Tasty repository](../../AGENTS.md), and it runs **published** versions of Tasty, Glaze and the ESLint plugin, never the code next to it. Their versions are in the `website` catalog of `pnpm-workspace.yaml`. A change to Tasty or its docs reaches the site with a release: `website-bump.yml` moves the catalog, and `website.yml` deploys. Don't bump Tasty or Glaze by hand, except to a new major version.
+It is a private package of the [Tasty repository](../../AGENTS.md), and it runs **published** versions of Tasty, Glaze and the ESLint plugin, never the code next to it. Their versions are in the `website` catalog of `pnpm-workspace.yaml`. A change to Tasty or its docs reaches the site with a release of the major version it uses: `website-bump.yml` moves the catalog, and `website.yml` deploys. Don't bump Tasty or Glaze by hand, except to a new major version.
 
 The site never needs a changeset. Its commits and pull requests follow the repository's rules.
 

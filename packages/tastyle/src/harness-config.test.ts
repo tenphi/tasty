@@ -2,7 +2,7 @@
  * The harness tools that read the app's config: tasty:config, which lists the
  * names it defines, and tasty:config-sync, which checks tasty.config against
  * them. The queries run against the source, so they need no build; the CLI
- * tests run only once `dist/` exists, as in CI after `pnpm build`.
+ * tests run only once @tenphi/tasty is built, as in CI after `pnpm build`.
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -28,10 +28,12 @@ import {
 } from '../bin/inspect.mjs';
 import { readLintConfig, readSetupConfig } from '../bin/tasty-config.mjs';
 
-import type * as Core from './core';
-import { freshTasty } from './test/fresh-tasty';
+import type * as Core from '../../../src/core';
+import { freshTasty } from '../../../src/test/fresh-tasty';
 
 const ROOT = join(__dirname, '..');
+/** The folder of @tenphi/tasty. */
+const TASTY = join(ROOT, '../..');
 const TASTY_BIN = join(ROOT, 'bin/tasty.mjs');
 
 /** What `loadProject()` hands the queries, around a configured Tasty. */
@@ -309,6 +311,69 @@ describe('tasty:config queries', () => {
       expect(await readLintConfig(join(dir, 'empty'))).toBeUndefined();
     });
 
+    it('follows extends through a package that pnpm links', async () => {
+      // Only the real folder of the kit has the package the kit extends.
+      const store = 'store/kit/node_modules/@acme';
+      write(`${store}/kit/package.json`, {});
+      write(`${store}/kit/tasty.config.json`, { extends: '@acme/base' });
+      write(`${store}/base/package.json`, {});
+      write(`${store}/base/tasty.config.json`, { presets: ['h1'] });
+      write('linked/package.json', {});
+      write('linked/tasty.config.json', { extends: '@acme/kit' });
+      mkdirSync(join(dir, 'linked/node_modules/@acme'), { recursive: true });
+      symlinkSync(
+        join(dir, store, 'kit'),
+        join(dir, 'linked/node_modules/@acme/kit'),
+        'junction',
+      );
+
+      const result = await readLintConfig(join(dir, 'linked'));
+
+      expect(result.config.presets).toEqual(['h1']);
+      expect(result.warnings).toEqual([]);
+    });
+
+    it('asks only Yarn PnP in its projects, not node_modules', async () => {
+      // PnP adds this module to every project. Here it is a fake one, which
+      // ignores one folder and knows one package.
+      write('pnp/node_modules/pnpapi/package.json', {});
+      write(
+        'pnp/node_modules/pnpapi/index.js',
+        `const { join } = require('node:path');
+        exports.findPackageLocator = (path) =>
+          path.includes('ignored') ? null : { name: 'app' };
+        exports.resolveToUnqualified = (name) => {
+          if (name !== '@acme/listed') throw new Error('not listed');
+          return join(__dirname, '../../cache', name);
+        };\n`,
+      );
+      write('pnp/cache/@acme/listed/tasty.config.json', { presets: ['h2'] });
+      for (const name of ['listed', 'unlisted']) {
+        const copy = `pnp/node_modules/@acme/${name}`;
+        write(`${copy}/package.json`, {});
+        write(`${copy}/tasty.config.json`, { presets: ['h3'] });
+      }
+      const read = (folder: string, name: string) => {
+        write(`pnp/${folder}/package.json`, {});
+        write(`pnp/${folder}/tasty.config.json`, { extends: name });
+        return readLintConfig(join(dir, 'pnp', folder));
+      };
+
+      const listed = await read('listed', '@acme/listed');
+      const unlisted = await read('unlisted', '@acme/unlisted');
+      const ignored = await read('ignored', '@acme/listed');
+
+      expect(listed.config.presets).toEqual(['h2']);
+      expect(listed.warnings).toEqual([]);
+      expect(unlisted.config.presets).toBeUndefined();
+      expect(unlisted.warnings).toEqual([
+        expect.stringContaining(
+          "names '@acme/unlisted', which cannot be resolved from",
+        ),
+      ]);
+      expect(ignored.config.presets).toEqual(['h3']);
+    });
+
     it('loads configs as the ESLint plugin does', async () => {
       const named = await readLintConfig(join(dir, 'named'));
       const text = await readLintConfig(join(dir, 'text'));
@@ -437,7 +502,7 @@ describe('tasty:config queries', () => {
   });
 });
 
-const BUILD = join(ROOT, 'dist/core/index.js');
+const BUILD = join(TASTY, 'dist/core/index.js');
 /** On CI, a missing build fails these tests instead of skipping them. */
 const runBuilt = Boolean(process.env.CI) || existsSync(BUILD);
 
@@ -468,7 +533,7 @@ describe.runIf(runBuilt)(
     beforeEach(() => {
       project = realpathSync(mkdtempSync(join(tmpdir(), 'tasty-config-')));
       mkdirSync(join(project, 'node_modules/@tenphi'), { recursive: true });
-      symlinkSync(ROOT, join(project, 'node_modules/@tenphi/tasty'), 'dir');
+      symlinkSync(TASTY, join(project, 'node_modules/@tenphi/tasty'), 'dir');
       mkdirSync(join(project, 'src'));
       write('package.json', '{ "type": "module" }');
       write(

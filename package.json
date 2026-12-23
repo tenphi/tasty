@@ -6,9 +6,6 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "bin": {
-    "tasty": "bin/tasty.mjs"
-  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -98,10 +95,7 @@
     "./tasty.config": "./tasty.config.ts"
   },
   "files": [
-    "bin",
     "dist",
-    "docs",
-    "harness",
     "tasty.config.ts"
   ],
   "sideEffects": [
@@ -126,10 +120,10 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit && tsc --noEmit -p type-tests/augmented",
-    "lint": "eslint src bin",
-    "lint:fix": "eslint src bin --fix",
-    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"bin/**/*.mjs\" \"type-tests/**/*.{ts,tsx,json}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"bin/**/*.mjs\" \"type-tests/**/*.{ts,tsx,json}\"",
+    "lint": "eslint src packages/tastyle",
+    "lint:fix": "eslint src packages/tastyle --fix",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"packages/tastyle/{bin,src}/**/*.{mjs,ts}\" \"type-tests/**/*.{ts,tsx,json}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"packages/tastyle/{bin,src}/**/*.{mjs,ts}\" \"type-tests/**/*.{ts,tsx,json}\"",
     "size": "size-limit",
     "bench": "vitest bench --project \"node (bench)\"",
     "bench:browser": "vitest bench --project \"browser (chromium) (bench)\"",
@@ -145,7 +139,7 @@
     "plugin": "pnpm --filter @tenphi/eslint-plugin-tasty",
     "website": "pnpm --filter tasty-website",
     "knip": "knip",
-    "check:harness": "harnesspm check",
+    "check:harness": "harnesspm -C packages/tastyle check",
     "check:build": "node scripts/check-built-entries.mjs",
     "check:react-compat": "node scripts/check-react-compat.mjs",
     "check:babel-compat": "node scripts/check-babel-compat.mjs",

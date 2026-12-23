@@ -1,0 +1,52 @@
+{
+  "name": "tastyle",
+  "version": "3.27.1",
+  "description": "The command line, documentation and agent harness of Tasty, a styling engine for design systems",
+  "type": "module",
+  "bin": {
+    "tasty": "bin/tasty.mjs"
+  },
+  "files": [
+    "bin",
+    "docs",
+    "harness"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tenphi/tasty.git",
+    "directory": "packages/tastyle"
+  },
+  "keywords": [
+    "tasty",
+    "css-in-js",
+    "styling",
+    "design-system",
+    "cli",
+    "documentation",
+    "ai-agents"
+  ],
+  "author": "Andrey Yamanov",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/tenphi/tasty/issues"
+  },
+  "homepage": "https://github.com/tenphi/tasty/tree/main/packages/tastyle#readme",
+  "peerDependencies": {
+    "jiti": "^2.6.1"
+  },
+  "peerDependenciesMeta": {
+    "jiti": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@tenphi/tasty": "workspace:*"
+  }
+}

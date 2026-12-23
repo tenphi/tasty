@@ -101,8 +101,8 @@ export default tseslint.config(
     },
   },
   {
-    // The `tasty` command line in bin/: Node scripts that print their answer.
-    files: ['bin/**/*.mjs'],
+    // The command line: Node scripts that print their answer.
+    files: ['packages/tastyle/bin/**/*.mjs'],
     languageOptions: {
       globals: { console: 'readonly', process: 'readonly', URL: 'readonly' },
     },

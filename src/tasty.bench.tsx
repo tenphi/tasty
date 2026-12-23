@@ -299,9 +299,9 @@ const PlainBox = tasty({ as: 'div', styles: { padding: '2x' } });
 const GLAZE_STYLES = new Map<string, Styles>();
 
 /**
- * Memoized per input value, which is the guidance in docs/plugins.md: a
- * reference-stable styles object lets the cache key's WeakMap hit instead of
- * re-serializing on every render.
+ * Memoized per input value, which is the guidance in
+ * packages/tastyle/docs/plugins.md: a reference-stable styles object lets the
+ * cache key's WeakMap hit instead of re-serializing on every render.
  */
 function glazeStyles(value: string): Styles {
   let styles = GLAZE_STYLES.get(value);

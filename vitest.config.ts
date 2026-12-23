@@ -66,7 +66,11 @@ export default defineConfig({
           name: 'node',
           globals: true,
           environment: 'node',
-          include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],
+          include: [
+            'src/**/*.test.{ts,tsx}',
+            'packages/tastyle/src/**/*.test.ts',
+            'scripts/**/*.test.mjs',
+          ],
           exclude: [...defaultExclude, ...BROWSER_TESTS],
           benchmark: {
             include: ['src/**/*.bench.{ts,tsx}'],

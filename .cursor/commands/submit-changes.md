@@ -17,7 +17,7 @@ Create a changeset file directly (non-interactive):
 Short description of what changed.
 ```
 
-- Name the package the change is in: `@tenphi/tasty`, or `@tenphi/eslint-plugin-tasty` for `packages/eslint-plugin`. When both change, create one file for each.
+- Name the package the change is in: `@tenphi/tasty`, `tastyle` for `packages/tastyle`, or `@tenphi/eslint-plugin-tasty` for `packages/eslint-plugin`. When several change, create one file for each.
 - Use `patch` for fixes and small changes, `minor` for new features and other more significant changes. Do not use `major` unless explicitly asked.
 - The description should be a concise user-facing summary (what changed, not how).
 

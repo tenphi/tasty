@@ -184,8 +184,8 @@ describe('custom handler registration', () => {
       vi.stubEnv('NODE_ENV', 'development');
 
       // Worth pinning: `fill` is the handler most likely to be overridden (it is
-      // the worked example in docs/plugins.md), and fillStyle also handles
-      // `image` and the whole background-* family.
+      // the worked example in packages/tastyle/docs/plugins.md), and fillStyle
+      // also handles `image` and the whole background-* family.
       configure({
         handlers: {
           fill: ({ fill }) =>
@@ -526,8 +526,9 @@ describe('custom handler registration', () => {
     it('keeps image working when it takes over every name of the built-in', () => {
       vi.stubEnv('NODE_ENV', 'development');
 
-      // Pins the worked example in docs/plugins.md. Taking over the whole group
-      // and delegating to styleHandlers.fill is what keeps `image` alive.
+      // Pins the worked example in packages/tastyle/docs/plugins.md. Taking over
+      // the whole group and delegating to styleHandlers.fill is what keeps
+      // `image` alive.
       configure({
         handlers: {
           fill: defineHandler(styleHandlers.fill.handles, (props) => {

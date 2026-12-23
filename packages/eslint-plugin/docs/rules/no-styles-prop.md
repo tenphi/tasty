@@ -44,7 +44,7 @@ component. That is how a part with its own states, such as an input box or a
 popover, takes its styles: the parent receives them as a `<part>Styles` prop,
 and `tasty(Component, …)` merges every option whose name ends in `Styles`, as
 it merges `styles`. The override is then written once, in that wrapper. See
-Tasty's [Sub-element or its own component](https://github.com/tenphi/tasty/blob/main/docs/methodology.md#sub-element-or-its-own-component).
+Tasty's [Sub-element or its own component](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/methodology.md#sub-element-or-its-own-component).
 
 ```tsx
 import { tasty } from '@tenphi/tasty';

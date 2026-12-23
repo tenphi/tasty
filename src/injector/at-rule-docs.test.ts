@@ -1,5 +1,5 @@
 /**
- * Pins the at-rule injection examples in docs/injector.md.
+ * Pins the at-rule injection examples in packages/tastyle/docs/injector.md.
  *
  * Uses text injection so the assertions read back exactly the CSS Tasty emitted,
  * without the engine's reserialization in between — these cases pin the
@@ -16,7 +16,7 @@ import {
   property,
 } from './index';
 
-describe('docs/injector.md at-rule injection', () => {
+describe('injector.md at-rule injection', () => {
   beforeEach(() => {
     resetConfig();
     configure({ forceTextInjection: true });

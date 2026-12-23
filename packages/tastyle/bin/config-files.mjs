@@ -14,7 +14,8 @@
  *   which lists Tasty's built-in tokens.
  * - Each file merges the chain it `extends` first.
  */
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, realpathSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 
 /**
@@ -87,8 +88,8 @@ export function findConfigFiles(dir) {
     if (current === root) break;
   }
 
-  const packageDir = resolvePackageDir(TASTY_PACKAGE, root);
-  return { own, builtIn: packageDir && findConfigInDir(packageDir) };
+  const tasty = resolveTasty(root);
+  return { own, builtIn: tasty && findConfigInDir(tasty) };
 }
 
 /**
@@ -104,17 +105,54 @@ export function findProjectRoot(dir) {
 }
 
 /**
- * A package's folder, found through node_modules from `dir` upward.
+ * The real folder of the Tasty that code in `dir` imports.
+ *
+ * @param {string} dir
+ * @returns {string | undefined}
+ */
+export function resolveTasty(dir) {
+  return resolvePackageDir(TASTY_PACKAGE, dir);
+}
+
+/**
+ * A package's real folder, found through node_modules from `dir` upward. pnpm
+ * links packages, and only next to the real folder are the package's own
+ * dependencies, such as a config it extends.
+ *
+ * In a Yarn PnP project only PnP answers. Node does not read node_modules
+ * there, so a copy in a folder above is not the one the code imports.
  *
  * @param {string} name
  * @param {string} dir
  * @returns {string | undefined}
  */
 export function resolvePackageDir(name, dir) {
-  return findUp(dir, (current) => {
+  const pnp = findPnpApi(dir);
+  if (pnp) {
+    try {
+      return pnp.resolveToUnqualified(name, join(dir, '/'));
+    } catch {
+      // The project does not list the package.
+      return undefined;
+    }
+  }
+  const found = findUp(dir, (current) => {
     const candidate = join(current, 'node_modules', name);
     return existsSync(join(candidate, 'package.json')) ? candidate : undefined;
   });
+  return found && realpathSync(found);
+}
+
+/** The API of Yarn PnP, when it resolves what code in `dir` imports. */
+function findPnpApi(dir) {
+  try {
+    const pnp = createRequire(join(dir, 'noop.js'))('pnpapi');
+    // It has no locator for the folders in `pnpIgnorePatterns`, which use
+    // node_modules.
+    return pnp.findPackageLocator(join(dir, '/')) ? pnp : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

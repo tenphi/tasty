@@ -1,8 +1,8 @@
 /**
  * What `tasty styles` computes. Every function that reads Tasty takes the
- * Tasty module as its first argument: the tool passes the package's `dist/`
- * build, and `src/harness.test.ts` passes the source, so the tests need no
- * build.
+ * Tasty module as its first argument: the tool passes the build of
+ * @tenphi/tasty, and `src/harness.test.ts` passes the source, so the tests need
+ * no build.
  */
 
 /** CSS units. A number with any other unit in the output stayed raw. */

@@ -1,5 +1,5 @@
 /**
- * Pins the worked `glaze` plugin example from docs/plugins.md.
+ * Pins the worked `glaze` plugin example from packages/tastyle/docs/plugins.md.
  *
  * It exercises the whole chain the docs promise: an object-valued custom prop on
  * every component, memoized styles, a plugin-supplied `@property`, the prop being
@@ -73,7 +73,7 @@ const glazePlugin: TastyPluginFactory = () => ({
   },
 });
 
-describe('docs/plugins.md glaze example', () => {
+describe('plugins.md glaze example', () => {
   beforeEach(() => {
     cache.clear();
     resetConfig();

@@ -13,9 +13,9 @@ export {
   mergeConfigs,
   parseConfigText,
   readConfigChain,
-  resolvePackageDir,
+  resolveTasty,
   runtimeConfigHint,
-} from '../../../bin/config-files.mjs';
+} from '../../tastyle/bin/config-files.mjs';
 export {
   COLOR_FUNCS,
   POLYMORPHIC_COLOR_FUNC,

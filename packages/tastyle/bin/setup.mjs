@@ -17,6 +17,7 @@ import {
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { resolveTasty } from './config-files.mjs';
 import { inspect } from './inspect.mjs';
 import { canImportReact, loadWithoutReact } from './optional-react.mjs';
 import { configChanged, configFingerprint } from './render.mjs';
@@ -81,7 +82,7 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
   }
 
   const own = await copyAt(ownRoot);
-  const appRoot = tastyRootFrom(cwd);
+  const appRoot = resolveTasty(cwd);
   const app = appRoot === undefined ? undefined : await copyAt(appRoot);
   const opened = fingerprints();
 
@@ -99,7 +100,7 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
     const modules = [];
     for (const spec of setup) {
       const file = resolveSetup(spec, cwd, projectDir);
-      const nearRoot = tastyRootFrom(dirname(realpathSync(file)));
+      const nearRoot = resolveTasty(dirname(realpathSync(file)));
       const near = nearRoot === undefined ? undefined : await copyAt(nearRoot);
       modules.push({ spec, file, near });
     }
@@ -235,26 +236,6 @@ function resolveSetup(spec, cwd, projectDir) {
     }
   }
   throw new SetupError(`cannot resolve --setup ${spec} from ${cwd}`);
-}
-
-/** The real folder of the @tenphi/tasty that code in `dir` imports. */
-export function tastyRootFrom(dir) {
-  let entry;
-  try {
-    entry = createRequire(join(dir, 'noop.js')).resolve('@tenphi/tasty');
-  } catch {
-    return undefined;
-  }
-  for (let d = dirname(entry); dirname(d) !== d; d = dirname(d)) {
-    const manifest = join(d, 'package.json');
-    if (
-      existsSync(manifest) &&
-      JSON.parse(readFileSync(manifest, 'utf8')).name === '@tenphi/tasty'
-    ) {
-      return realpathSync(d);
-    }
-  }
-  return undefined;
 }
 
 function importHint(file, error, jiti) {

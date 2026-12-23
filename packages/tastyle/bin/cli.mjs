@@ -3,16 +3,15 @@
  * loading the app's setup the same way, from --setup or from the `setup`
  * field of the nearest tasty.config.
  */
-import { existsSync, realpathSync } from 'node:fs';
-import { isAbsolute, join, relative, sep } from 'node:path';
+import { existsSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveTasty } from './config-files.mjs';
 import { findSetupCandidates, openSetup, SetupError } from './setup.mjs';
 import { readLintConfig, readSetupConfig } from './tasty-config.mjs';
 
-const PACKAGE_ROOT = realpathSync(
-  fileURLToPath(new URL('../', import.meta.url)),
-);
-const BUILD = join(PACKAGE_ROOT, 'dist/core/index.js');
+/** The Tasty this package depends on, used when the app has none. */
+const OWN_TASTY = resolveTasty(dirname(fileURLToPath(import.meta.url)));
 
 /** How every script describes --setup and where it runs. */
 export const SETUP_HELP = `--setup        a module that configures Tasty, imported first: one that
@@ -109,9 +108,10 @@ export function show(path) {
  * meanwhile, so it cannot break --json output.
  */
 export async function loadProject(setup) {
-  if (!existsSync(BUILD)) {
+  if (!OWN_TASTY) fail('cannot find @tenphi/tasty. Install it.');
+  if (!existsSync(join(OWN_TASTY, 'dist/core/index.js'))) {
     fail(
-      `cannot find the Tasty build at ${BUILD}. In the Tasty repository, run \`pnpm build\` first.`,
+      `cannot find the Tasty build in ${OWN_TASTY}. In the Tasty repository, run \`pnpm build\` first.`,
     );
   }
   const cwd = process.cwd();
@@ -135,7 +135,7 @@ export async function loadProject(setup) {
   console.log = (...args) => console.error(...args);
   try {
     // Before tasty.config is read: it may import the app's setup itself.
-    session = await openSetup({ cwd, projectDir, ownRoot: PACKAGE_ROOT });
+    session = await openSetup({ cwd, projectDir, ownRoot: OWN_TASTY });
     tastyConfig = await readLintConfig(cwd);
     // A package with no tasty.config of its own takes `setup` from the
     // nearest one above it, such as a monorepo's root config.

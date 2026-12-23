@@ -2,8 +2,8 @@
  * The agent harness in `harness/` and the `tasty` command line in `bin/` it
  * runs: what `tasty styles` renders and flags, the docs index, and the
  * manifest. The command's logic runs against the source, so these tests need
- * no build; the command line tests that render run only once `dist/` exists,
- * as it does in CI after `pnpm build`.
+ * no build; the command line tests that render run only once @tenphi/tasty is
+ * built, as in CI after `pnpm build`.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
@@ -31,12 +31,13 @@ import {
   renderCss,
 } from '../bin/render.mjs';
 
-import { agentExamples } from '../scripts/agent-examples.mjs';
-
-import { freshTasty } from './test/fresh-tasty';
-import { DEFAULT_PROPERTIES } from './properties/defaults';
+import { agentExamples } from '../../../scripts/agent-examples.mjs';
+import { DEFAULT_PROPERTIES } from '../../../src/properties/defaults';
+import { freshTasty } from '../../../src/test/fresh-tasty';
 
 const ROOT = join(__dirname, '..');
+/** The folder of @tenphi/tasty. */
+const TASTY = join(ROOT, '../..');
 const HARNESS = join(ROOT, 'harness');
 const TASTY_BIN = join(ROOT, 'bin/tasty.mjs');
 const DOCS = join(ROOT, 'docs');
@@ -402,7 +403,7 @@ describe('harness files', () => {
   });
 });
 
-const BUILD = join(ROOT, 'dist/core/index.js');
+const BUILD = join(TASTY, 'dist/core/index.js');
 /** On CI, a missing build fails these tests instead of skipping them. */
 const runBuilt = Boolean(process.env.CI) || existsSync(BUILD);
 
@@ -423,7 +424,7 @@ describe.runIf(runBuilt)('installed agent examples', () => {
       '{"private":true,"type":"module"}',
     );
     mkdirSync(join(app, 'node_modules/@tenphi'), { recursive: true });
-    symlinkSync(ROOT, join(app, 'node_modules/@tenphi/tasty'), 'junction');
+    symlinkSync(TASTY, join(app, 'node_modules/@tenphi/tasty'), 'junction');
   });
   afterEach(() => rmSync(app, { recursive: true, force: true }));
 
@@ -494,7 +495,7 @@ describe.runIf(runBuilt)('installed agent examples', () => {
     `;
     const output = execFileSync(process.execPath, ['--input-type=module'], {
       input,
-      cwd: ROOT,
+      cwd: TASTY,
       encoding: 'utf8',
     });
 
@@ -537,7 +538,7 @@ describe('tasty command line', () => {
     const { status, stdout } = run('--version');
 
     expect(status).toBe(0);
-    expect(stdout.trim()).toBe(manifestVersion());
+    expect(stdout.trim()).toBe(versionOf(ROOT));
   });
 
   it('exits with 2 on an unknown command', () => {
@@ -653,14 +654,14 @@ describe.runIf(runBuilt)('tasty styles (needs pnpm build)', () => {
     beforeAll(() => {
       app = realpathSync(mkdtempSync(join(tmpdir(), 'tasty-styles-')));
       const copy = join(app, 'node_modules/@tenphi/tasty');
-      cpSync(join(ROOT, 'dist'), join(copy, 'dist'), { recursive: true });
+      cpSync(join(TASTY, 'dist'), join(copy, 'dist'), { recursive: true });
       // Tasty's build imports React, which every app on Tasty has.
       symlinkSync(
-        realpathSync(join(ROOT, 'node_modules/react')),
+        realpathSync(join(TASTY, 'node_modules/react')),
         join(app, 'node_modules/react'),
       );
       const manifest = JSON.parse(
-        readFileSync(join(ROOT, 'package.json'), 'utf8'),
+        readFileSync(join(TASTY, 'package.json'), 'utf8'),
       );
       writeFileSync(
         join(copy, 'package.json'),
@@ -729,7 +730,7 @@ describe.runIf(runBuilt)('tasty styles (needs pnpm build)', () => {
       );
 
       expect(warning).toContain('0.0.0-copy (node_modules/@tenphi/tasty)');
-      expect(warning).toContain(manifestVersion());
+      expect(warning).toContain(versionOf(TASTY));
       expect(warning).toContain('make every package use one version');
       // The app's own copy wins: it is the one the app's code imports.
       expect(result.tasty.version).toBe('0.0.0-copy');
@@ -782,8 +783,8 @@ describe.runIf(runBuilt)('tasty styles (needs pnpm build)', () => {
   });
 });
 
-function manifestVersion(): string {
-  return JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+function versionOf(folder: string): string {
+  return JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')).version;
 }
 
 /** Markdown without its fenced code, where `#` lines and links are code. */

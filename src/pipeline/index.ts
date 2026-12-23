@@ -4,7 +4,7 @@
  * Main entrypoint for the style rendering pipeline. Transforms a `Styles`
  * object into an array of `CSSRule` objects ready for DOM injection.
  *
- * Per-handler stages (see docs/pipeline.md for full detail):
+ * Per-handler stages (see packages/tastyle/docs/pipeline.md for full detail):
  *   0.  PRE-PARSE NORMALIZATION    - extractCompoundStates (exclusive.ts)
  *   1.  PARSE CONDITIONS           - parseStyleEntries + parseStateKey
  *   1b. MERGE ENTRIES BY VALUE     - mergeEntriesByValue (exclusive.ts)

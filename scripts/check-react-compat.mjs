@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Test packed runtime and declarations against older React versions, and the
- * `tasty` command the package links, also where React is not installed.
+ * `tasty` command that `tastyle` links, also where React is not installed.
  * Build first.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -15,21 +15,16 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { agentExamples, markdownExamples } from './agent-examples.mjs';
+import { packPackages } from './pack-packages.mjs';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'tasty-react-compat-'));
 // Packing uses repository tooling; consumer checks may use an older Node binary.
 const consumerNode = process.env.TASTY_REACT_COMPAT_NODE || process.execPath;
 
 try {
-  const tarball = join(temp, 'tasty.tgz');
-  execFileSync('pnpm', ['pack', '--out', tarball], {
-    cwd: root,
-    stdio: 'pipe',
-  });
+  const tarballs = packPackages(temp);
 
   for (const [version, typesVersion] of [
     ['18.3.1', '18.3.0'],
@@ -57,7 +52,7 @@ try {
         '--no-audit',
         '--no-fund',
         '--package-lock=false',
-        tarball,
+        ...tarballs,
         `react@${version}`,
         `react-dom@${version}`,
         `@types/react@${typesVersion}`,
@@ -83,7 +78,7 @@ try {
 
     // Compile the actual guides against this consumer's declarations. The two
     // alternatives in states.md use optional libraries outside this matrix.
-    const pkg = join(cwd, 'node_modules/@tenphi/tasty');
+    const pkg = join(cwd, 'node_modules/tastyle');
     const guideFiles = [];
     function addGuide(file, source) {
       if (!source) throw new Error(`Missing guide example for ${file}`);
@@ -164,7 +159,7 @@ try {
     }
   }
 
-  checkWithoutReact(tarball);
+  checkWithoutReact(tarballs);
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
@@ -175,7 +170,7 @@ try {
  * of `@tenphi/tasty/core` must say so, and exit with 2, which config-sync
  * keeps for "cannot compare" (1 is drift).
  */
-function checkWithoutReact(tarball) {
+function checkWithoutReact(tarballs) {
   const cwd = join(temp, 'no-react');
   mkdirSync(cwd);
   writeFileSync(
@@ -190,7 +185,7 @@ function checkWithoutReact(tarball) {
       '--no-audit',
       '--no-fund',
       '--package-lock=false',
-      tarball,
+      ...tarballs,
     ],
     { cwd, stdio: 'pipe', timeout: 120_000 },
   );
@@ -205,7 +200,7 @@ function checkWithoutReact(tarball) {
     "import m, { syncBuiltinESMExports } from 'node:module';\ndelete m.registerHooks;\nsyncBuiltinESMExports();\n",
   );
 
-  const bin = join(cwd, 'node_modules/@tenphi/tasty/bin/tasty.mjs');
+  const bin = join(cwd, 'node_modules/tastyle/bin/tasty.mjs');
   const tasty = (args, nodeArgs = []) => {
     const result = spawnSync(consumerNode, [...nodeArgs, bin, ...args], {
       cwd,

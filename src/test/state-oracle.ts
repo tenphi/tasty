@@ -2,12 +2,12 @@
  * A reference model of how a style state map resolves, for tests.
  *
  * Tasty compiles a state map into mutually exclusive CSS rules through
- * several stages of boolean rewriting (see `docs/pipeline.md`). Each stage is
- * an optimization, and all of them must leave one thing unchanged: in any
- * state of the element, the value that applies is the value of the **last
- * authored key whose condition holds**. The bare `''` default sits below every
- * other key wherever it is authored, and the `_` fallback floor sits below
- * that.
+ * several stages of boolean rewriting (see
+ * `packages/tastyle/docs/pipeline.md`). Each stage is an optimization, and all
+ * of them must leave one thing unchanged: in any state of the element, the
+ * value that applies is the value of the **last authored key whose condition
+ * holds**. The bare `''` default sits below every other key wherever it is
+ * authored, and the `_` fallback floor sits below that.
  *
  * This module states that rule directly, with none of the pipeline's
  * machinery, so a test can compare what the generated CSS does against it in

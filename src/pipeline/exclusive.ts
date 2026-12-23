@@ -735,9 +735,9 @@ export function expandOrConditions(
  *
  * Skip optimisation: when every branch renders into the same at-rule /
  * root / parent / own context (see "Key Design Decision #2" in
- * `docs/pipeline.md`), forcing mutual exclusivity here produces dead
- * `B & !A`-style branches that materialization later folds back into
- * `:is(A, B)`. Bail out and let `materialize.ts` collapse the OR via
+ * `packages/tastyle/docs/pipeline.md`), forcing mutual exclusivity here
+ * produces dead `B & !A`-style branches that materialization later folds back
+ * into `:is(A, B)`. Bail out and let `materialize.ts` collapse the OR via
  * `mergeVariantsIntoSelectorGroups`. Cross-entry exclusivity is still
  * enforced by `buildExclusiveConditions`; the post-build `expandExclusiveOrs`
  * pass still handles De Morgan ORs whose branches actually differ in

@@ -16,7 +16,7 @@
  *   goes first, and each case keeps the median of its rounds.
  * - `--threshold`: the slowdown, in percent of ops/sec, that counts as a
  *   regression. Default 10: the cold pipeline cases move 10–16% between runs
- *   of the same code (docs/runtime-benchmarks.md).
+ *   of the same code (packages/tastyle/docs/runtime-benchmarks.md).
  * - `--chromium`: a Chromium to run the browser suites in, when the one
  *   `pnpm test:setup` downloads is not installed.
  *

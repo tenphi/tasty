@@ -10,11 +10,10 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { agentExamples } from './agent-examples.mjs';
+import { packPackages } from './pack-packages.mjs';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'tasty-babel-compat-'));
 
 // The oldest Babel 7 the peer range allows, the last Babel 7, and Babel 8.
@@ -36,11 +35,7 @@ const BABEL_VERSIONS = [
 ];
 
 try {
-  const tarball = join(temp, 'tasty.tgz');
-  execFileSync('pnpm', ['pack', '--out', tarball], {
-    cwd: root,
-    stdio: 'pipe',
-  });
+  const tarballs = packPackages(temp);
 
   for (const { core, types, pluginUtils, typings } of BABEL_VERSIONS) {
     const cwd = join(temp, core);
@@ -63,7 +58,7 @@ try {
         '--no-audit',
         '--no-fund',
         '--package-lock=false',
-        tarball,
+        ...tarballs,
         `@babel/core@${core}`,
         `@babel/types@${types}`,
         `@babel/helper-plugin-utils@${pluginUtils}`,
@@ -75,7 +70,7 @@ try {
     );
 
     const [config, source] = agentExamples(
-      join(cwd, 'node_modules/@tenphi/tasty'),
+      join(cwd, 'node_modules/tastyle'),
       'static.md',
     );
     writeFileSync(join(cwd, 'babel.config.cjs'), config);

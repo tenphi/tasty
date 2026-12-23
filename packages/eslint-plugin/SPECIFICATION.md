@@ -434,7 +434,7 @@ Use the TypeScript type checker to resolve types. Any object expression whose ty
 
 The two parsers in `src/parsers/` read a style with Tasty's own code, so lint and Tasty split it the same way. What they add is **validation**: Tasty makes CSS from the pieces, and the plugin makes errors from them.
 
-`src/tasty-source.ts` is the only file that imports Tasty's source: the tokenizer, the patterns of tokens and names, the reader of state notation, the color functions, and the loader of `tasty.config.*` (`bin/config-files.mjs`). The build compiles them into the plugin, so it works with any version of `@tenphi/tasty`, or without it.
+`src/tasty-source.ts` is the only file that imports Tasty's source: the tokenizer, the patterns of tokens and names, the reader of state notation, the color functions, and the loader of `tasty.config.*` (`packages/tastyle/bin/config-files.mjs`). The build compiles them into the plugin, so it works with any version of `@tenphi/tasty`, or without it.
 
 `src/parsers/parity.test.ts` runs both on the same styles and lists where their verdicts differ.
 

@@ -12,7 +12,7 @@ import {
   mergeConfigs,
   parseConfigText,
   readConfigChain,
-  resolvePackageDir,
+  resolveTasty,
   runtimeConfigHint,
 } from './tasty-source.js';
 import { version as pluginVersion } from './version.js';
@@ -259,7 +259,7 @@ export function getInstalledTastyVersion(filePath: string): string | null {
   const projectRoot = findProjectRoot(dirname(resolve(filePath)));
   if (!projectRoot) return null;
 
-  const pkgDir = resolvePackageDir('@tenphi/tasty', projectRoot);
+  const pkgDir = resolveTasty(projectRoot);
   if (!pkgDir) return null;
 
   const pkgJson = join(pkgDir, 'package.json');

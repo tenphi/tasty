@@ -14,6 +14,14 @@
         "src/ssr/fixtures/**/*.{astro,mjs}",
         "scripts/**/*.{mjs,tsx}"
       ]
+    },
+    "packages/tastyle": {
+      "entry": [
+        "bin/{config,config-sync,optional-react,styles}.mjs",
+        "src/**/*.test.ts",
+        "src/harness-fixtures/*.mjs"
+      ],
+      "project": ["bin/*.mjs", "src/**/*.{ts,mjs}"]
     }
   },
   "ignoreWorkspaces": ["apps/website", "packages/eslint-plugin"],

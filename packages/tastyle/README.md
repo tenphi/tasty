@@ -126,7 +126,7 @@ Give your agent the same job you just tried.
 
 > Change only the checkout hover to a 12% blue tint. Look up our token first. Show me why sold-out flavors stay red and the original button keeps its hover.
 
-Tasty ships [short, task-specific guides](https://github.com/tenphi/tasty/blob/main/docs/llms.txt) with every install. Point your agent at `node_modules/@tenphi/tasty/docs/llms.txt` for offline instructions that match your version.
+Tasty ships [short, task-specific guides](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/llms.txt) with every install. Point your agent at `node_modules/@tenphi/tasty/docs/llms.txt` for offline instructions that match your version.
 
 For automatic discovery, [connect your agent](https://tasty.style/docs/agents) with harnesspm 0.24+. Tasty gives your agent token lookup and CSS inspection. The ESLint plugin adds `tasty-lint:check` for the files it edits.
 

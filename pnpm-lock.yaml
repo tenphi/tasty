@@ -380,6 +380,15 @@ importers:
         specifier: ^0.159.0
         version: 0.159.0
 
+  packages/tastyle:
+    dependencies:
+      '@tenphi/tasty':
+        specifier: workspace:*
+        version: link:../..
+      jiti:
+        specifier: ^2.6.1
+        version: 2.7.0
+
 packages:
 
   '@adobe/css-tools@4.4.4':

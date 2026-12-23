@@ -8,7 +8,7 @@ By participating in this project you agree to abide by the [Code of Conduct](COD
 
 - **Report a bug** — open a [GitHub issue](https://github.com/tenphi/tasty/issues) with a minimal reproduction (CodeSandbox/StackBlitz link or a small repo is ideal).
 - **Propose a feature** — open an issue describing the use case before opening a PR. For non-trivial changes it's worth discussing the design first to save you time.
-- **Improve the docs** — typo fixes, clarifications, and new examples are all welcome. Docs live under `docs/` and the project root.
+- **Improve the docs** — typo fixes, clarifications, and new examples are all welcome. Docs live under `packages/tastyle/docs/`, with the README next to them.
 - **Submit a fix or feature** — see the workflow below.
 
 For security vulnerabilities, do **not** open a public issue — see [SECURITY.md](SECURITY.md).
@@ -44,10 +44,10 @@ src/                 Source code
   static/            Zero-runtime entry (tastyStatic)
   zero/              Babel plugin for build-time extraction
 type-tests/          Code that `pnpm typecheck` checks: what public types accept and reject
-docs/                Public documentation
 scripts/             Repo automation (CI helpers)
 .changeset/          Pending changelog entries
 packages/
+  tastyle/           tastyle: the command line, public documentation and agent harness
   eslint-plugin/     @tenphi/eslint-plugin-tasty, a package with its own version
 apps/
   website/           tasty.style: the landing page, playground and docs
@@ -74,7 +74,7 @@ For a deeper map of the codebase, see [`AGENTS.md`](AGENTS.md).
 | `pnpm size` | Run size-limit checks against the built bundles |
 | `pnpm bench` | Run pipeline benchmarks (Node project) |
 | `pnpm bench:browser` | Run component-render benchmarks (headless Chromium) |
-| `pnpm bench:overhead` / `bench:injection` / `bench:interaction` / `bench:tree` | Production-React browser benchmarks (see [Runtime Benchmarks](docs/runtime-benchmarks.md)) |
+| `pnpm bench:overhead` / `bench:injection` / `bench:interaction` / `bench:tree` | Production-React browser benchmarks (see [Runtime Benchmarks](packages/tastyle/docs/runtime-benchmarks.md)) |
 | `pnpm bench:cold-start` | Page-load cold-start benchmark (run `pnpm build` first) |
 | `pnpm knip` | Dead-code check |
 | `pnpm check:build` / `check:react-compat` / `check:babel-compat` / `check:test-only` | Built-entry, packed React/Babel compatibility, and test-only-code checks (run after `pnpm build`) |
@@ -83,7 +83,7 @@ For a deeper map of the codebase, see [`AGENTS.md`](AGENTS.md).
 
 Run `pnpm hygiene` before pushing — CI runs the same checks.
 
-The scripts above cover Tasty. The ESLint plugin has its own, and its tests run against the Tasty build in the workspace, so run `pnpm build` before `pnpm plugin test`. If a change to Tasty breaks a plugin test, fix both in one PR.
+The scripts above cover Tasty and `tastyle`. The ESLint plugin has its own, and its tests run against the Tasty build in the workspace, so run `pnpm build` before `pnpm plugin test`. If a change to Tasty breaks a plugin test, fix both in one PR.
 
 The [website](apps/website/README.md) runs published versions, so your change to Tasty or its docs reaches it after the next release.
 
@@ -122,7 +122,7 @@ configure `forceTextInjection: true` and read it back with `getCSSText()`.
    ```
 2. **Make your change.** Keep PRs focused — one logical change per PR is much easier to review and ship.
 3. **Add or update tests.** Bug fixes should include a regression test; features should include coverage for the new behavior. Tests use [Vitest](https://vitest.dev/) and live next to the source they exercise — see [Testing](#testing) for which of the two projects yours belongs in.
-4. **Update the docs.** Public-API changes need a corresponding update under `docs/` (and usually the README's relevant section).
+4. **Update the docs.** Public-API changes need a corresponding update under `packages/tastyle/docs/` (and usually the relevant section of `packages/tastyle/README.md`).
 5. **Add a changeset** (see below) describing the user-facing change.
 6. **Run hygiene + tests:**
    ```bash
@@ -181,11 +181,11 @@ Tasty uses [Changesets](https://github.com/changesets/changesets) to manage vers
 pnpm changeset
 ```
 
-The CLI walks you through selecting the package (Tasty or the ESLint plugin), the bump type (`patch`, `minor`, `major`) and writing a short summary. The summary becomes the changelog entry, so write it for the *consumer*, not the implementer:
+The CLI walks you through selecting the package (Tasty, `tastyle` or the ESLint plugin), the bump type (`patch`, `minor`, `major`) and writing a short summary. The summary becomes the changelog entry, so write it for the *consumer*, not the implementer:
 
 > Fix overlapping selectors when default and custom-state token values coincide but other state values differ.
 
-Internal-only changes (refactors, CI tweaks, doc-only updates) don't need a changeset — note that in the PR description.
+`packages/tastyle/docs` and the README next to it are published, so a change to them needs a changeset for `tastyle`. Internal-only changes (refactors, CI tweaks, updates to contributor docs) don't need one — note that in the PR description.
 
 ## Coding Guidelines
 
@@ -198,7 +198,7 @@ Internal-only changes (refactors, CI tweaks, doc-only updates) don't need a chan
 
 ## Documentation Style
 
-- Audience-first headings (the docs hub at `docs/README.md` is organized by role and task).
+- Audience-first headings (the docs hub at `packages/tastyle/docs/README.md` is organized by role and task).
 - Short, real-world code examples over exhaustive enumerations.
 - Link to the relevant source files when describing internals.
 
@@ -225,7 +225,7 @@ PRs that touch the pipeline or SSR collectors will usually take an extra round o
 Releases are automated via the [release workflow](.github/workflows/release.yml):
 
 - Merging changesets to `main` opens a **Version Packages** PR that bumps versions and rewrites `CHANGELOG.md`.
-- Merging that PR publishes each changed package to npm via OIDC trusted publishing and creates its GitHub Release: `v<version>` for Tasty, `@tenphi/eslint-plugin-tasty@<version>` for the plugin.
+- Merging that PR publishes each changed package to npm via OIDC trusted publishing and creates its GitHub Release: `v<version>` for Tasty, `<package>@<version>` for the others. `tastyle` is always released with Tasty, under the same version.
 - To try a PR before its release, a maintainer gives it the `snapshot` label. The current commit and every later push then publish snapshots of all packages under the `pr_<number>` dist-tag. PRs from forks can't publish one.
 
 Maintainers are responsible for merging the Version Packages PR — contributors don't need to do anything beyond adding changesets.

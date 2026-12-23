@@ -1,0 +1,34 @@
+---
+title: 'Send the shop to finance'
+description: 'Adopt Tasty on one real component. Change table density, protect overdue status and test logical directions.'
+---
+
+import { Example } from '@tenphi/cookbook/components';
+import { ledger } from '../previews.mjs';
+
+Finance wants more rows per screen. Collections wants the overdue invoice to be impossible to miss. Try both requests on the same table.
+
+<Example title="Accounts receivable" html={ledger.html} css={ledger.css} javascript={ledger.javascript} appearance reset resize playground="https://tasty.style/playground#data-grid">
+
+Turn on **Compact**. Cell padding shrinks. The overdue row keeps its warning. Reverse the direction and watch the leading edge travel with the invoice number.
+
+```js file="../examples/labs.mjs" region="invoice" title="Cell and row"
+
+```
+
+</Example>
+
+## Keep the first migration small
+
+1. Pick a component with a painful second use. Capture its current states, keyboard behavior and narrowest supported width.
+2. Keep the table, headers, live data and sorting behavior. Give Tasty ownership of one concern at a time. Here the cells own padding and the row owns urgency.
+3. Translate existing tokens before adding names. When replacing a declaration, remove the old competing declaration in the same change.
+4. Compare both directions and all states. Measure the actual CSS in a production build. Leave unrelated cells alone.
+
+## Try a surprise request
+
+“Only overdue rows need more vertical space.” Which element knows it is overdue? Move that decision to a selector that can see the row or explicitly pass the state down. Changing every compact cell would make the first request disappear.
+
+If the experiment earns another component, document its override contract. If it doesn't, you have one bounded change to undo.
+
+[Logical directions](/styles#logical-properties) · [Rollout guide](/adoption) · [Upgrade an existing Tasty library](/upgrade)

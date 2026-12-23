@@ -1,0 +1,38 @@
+---
+title: 'A receipt with JavaScript off'
+description: 'Generate a standalone stylesheet with @tenphi/tasty/zero in Node. Test HTML, tokens and states without React, a bundler or client JavaScript.'
+---
+
+The shop emails a link to a printable receipt. Even a browser with scripts turned off should distinguish pending orders.
+
+## Build a file {#build #programmatic-api}
+
+Start with [the build dependency](/install#stylesheet). Save these two files side by side. The script runs in Node, so it can write a file for any server, template or framework.
+
+```js file="../examples/build-css.mjs" title="build-css.mjs"
+
+```
+
+```html file="../examples/receipt.html" title="receipt.html"
+
+```
+
+```sh
+node build-css.mjs
+```
+
+You should have a third file, `receipt.css`. Open `receipt.html` directly. Order 43 is dimmer and still says **Pending**. Remove `data-pending` in the inspector. Both receipts should now have full opacity, 16px of padding and a 1px accent border. Try that with JavaScript off.
+
+## Why three pieces?
+
+- **Registrations** tell the browser how typed custom properties work. Emit these once per stylesheet.
+- **Values** put `--accent-color` on `:root`. Naming a token in a rule doesn't give it a value.
+- **Selectors** pair `.receipt` with conditions such as `[data-pending]`. Your rendering layer supplies the attributes.
+
+Delete the root rule and rebuild. Padding still works. If the border loses its color, look at the computed value of `--accent-color`. Restore the root rule before shipping.
+
+## Put it in a build
+
+Run the script before your asset copy step, link the emitted file in the page head and watch the source during development. Pass shared units, recipes and states together. A second `configure()` in `/zero` replaces the first configuration.
+
+[Programmatic API and chunked output](/tasty-static-setup#programmatic-api) · [Extract calls from source files](/tasty-static)

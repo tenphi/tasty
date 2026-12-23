@@ -1,0 +1,32 @@
+---
+title: 'Move a library from v2 to v3'
+description: 'Plan a Tasty 3 migration. Separate mechanical renames from directional shorthand and behavioral changes.'
+---
+
+Choose one component with directional spacing, a color override and a server-rendered route. Record both text directions, keyboard focus and the first HTML response. This is your control sample.
+
+## Make the mechanical pass
+
+Inspect the target workspace's lockfile and peer requirements, then upgrade to Tasty 3. Search the Tasty code paths.
+
+```sh
+rg '@tenphi/tasty/next|hydrateTastyCache|getCssText|setFuncs'
+rg '@properties|@fontFace|@counterStyle|funcs:|fontFace:|counterStyle:'
+```
+
+Styles use `@property`, `@font-face` and `@counter-style`. Configuration uses `properties`, `fontFaces`, `counterStyles` and `functions`. Keep `@keyframes`. [Complete rename table](/migration-v3#at-a-glance)
+
+## The change a search can't make
+
+```diff
+- padding: '2x 4x top right',
++ padding: '2x top, 4x right',
+```
+
+The old declaration named two physical edges. Keep ordinary `'2x 4x'` shorthand unchanged. Run the app in development and check warnings.
+
+## Rerun the control sample
+
+Repeated runtime `configure()` calls now merge collections by key. Check any reset logic. The `theme` prop sets `data-theme`. Next.js extraction uses `@tenphi/tasty/zero/next` while the registry belongs to `@tenphi/tasty/ssr/next`. Rebuild extracted CSS and check hydration.
+
+Run types, lint, `config-sync` and tests. Repeat the original keyboard and direction checks. [Behavior changes](/migration-v3#8-behavior-changes-that-are-not-renames) · [Migration reference](/migration-v3)

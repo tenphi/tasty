@@ -1,0 +1,40 @@
+---
+title: 'Which decisions deserve names?'
+description: 'Define a Tasty design system with shared tokens, typography presets, state aliases and recipes. Keep tools in sync.'
+---
+
+The checkout prints a small receipt. Customer support wants the same receipt in the order history. Before copying the styles, ask which parts should change together.
+
+## Name the second use
+
+| Request                                     | Give it       | Try it              |
+| ------------------------------------------- | ------------- | ------------------- |
+| Both receipts need more breathing room      | A value token | `padding: '$inset'` |
+| Prices should read alike across the shop    | A type preset | `preset: 'price'`   |
+| Several components switch at the same width | A state alias | `'@roomy': 'row'`   |
+| The whole surface repeats                   | A recipe      | `recipe: 'receipt'` |
+
+## Give the app its vocabulary {#setup #design-system-integration}
+
+In a React app put these files together at the package root. If you already call `configure()`, merge the entries there. Import `./setup.mjs` before creating components.
+
+```js file="../examples/setup.mjs" title="setup.mjs"
+
+```
+
+Presets collect typography. Recipes contribute flat styles. Use multiple recipe names at the call site for layers, as in [Stack attack](https://tasty.style/playground#recipe-kitchen). Keep a component's own parts on the component.
+
+## Give tools the same names
+
+```js file="../examples/tasty.config.mjs" title="tasty.config.mjs"
+
+```
+
+```sh
+pnpm exec tasty config-sync
+pnpm exec tasty styles '{"recipe":"receipt","preset":"price"}'
+```
+
+Look for the inset and color variables in the CSS and check that all lists match. Remove `price` from the validation config. The app still has a preset, yet a tool has lost the name. Restore it and run `config-sync` again.
+
+[See a component use this setup](/react) · [Typography details](/typography) · [Configuration](/configuration)

@@ -1,0 +1,30 @@
+---
+title: 'Values and units'
+description: 'Decode Tasty tokens, color opacity, directional shorthand, spacing, width ranges and calculations.'
+---
+
+Start with a CSS value. Add a scale when a decision repeats. Check the project's `configure()` before assuming a unit's size.
+
+| Write          | Read                           |
+| -------------- | ------------------------------ |
+| `#accent`      | `var(--accent-color)`          |
+| `#accent.12`   | Accent at 12% opacity          |
+| `#accent.05`   | 5%, while `.5` means 50%       |
+| `#clear`       | Transparent                    |
+| `#current`     | Current text color             |
+| `$inset`       | `var(--inset)`                 |
+| `($inset, 2x)` | Value with a fallback          |
+| `(100% - 2x)`  | Calculated length              |
+| `2x`           | Two spacing units              |
+| `1r`, `1cr`    | Radius and card radius         |
+| `1bw`, `1ow`   | Border width and outline width |
+
+## Width has a middle
+
+`width: '0 (100% - 2x) 40x'` gives a minimum, preferred width and maximum. At the stock scale, a 300px parent yields 284px. In a 600px parent the maximum caps it at 320px. Two lengths supply a minimum and maximum with automatic preferred width.
+
+## Put each edge next to its value
+
+`padding: '1x top, 2x right'` names physical edges. `inlinePadding: '1x start, 2x end'` follows writing direction. Test it in [Moon mail](https://tasty.style/playground#chat-bubbles).
+
+[Units](/dsl#built-in-units) · [Color functions](/dsl#css-color-functions) · [Width ranges](/styles#width) · [Token substitution](/configuration#replace-tokens-parse-time-substitution)

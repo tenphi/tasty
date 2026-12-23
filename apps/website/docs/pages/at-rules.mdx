@@ -1,0 +1,32 @@
+---
+title: 'At-rules and functions'
+description: 'Find keyframes, typed properties, fonts, counters, feature queries and native CSS functions. Separate parser work from browser work.'
+---
+
+A ticket number needs a custom counter. A gradient needs an angle. Start with the CSS feature you want the browser to receive.
+
+| Need                    | Tasty entry                                          | Try it                                                                   |
+| ----------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------ |
+| A timeline              | [`@keyframes`](/dsl#keyframes)                       | [Beat machine](https://tasty.style/playground#music-visualizer)          |
+| A typed variable        | [`@property`](/dsl#properties-property)              | [Northern lights](https://tasty.style/playground#animated-gradient-card) |
+| A font family           | [`@font-face`](/dsl#font-face-font-face)             | [Type foundry](https://tasty.style/playground#toolbar-builder)           |
+| Numbered items          | [`@counter-style`](/dsl#counter-style-counter-style) | [Orbit report](https://tasty.style/playground#counter-style-parade)      |
+| An entry frame          | [`@starting`](/dsl#starting--entry-animation)        | [Kitchen printer](/motion-lab)                                           |
+| A selector support test | [`@supports`](/dsl#supports--feature-queries)        | [Gift wrap](/modern-css)                                                 |
+
+## Who evaluates a function? {#functions #style-functions}
+
+A parser function registered in `configure({ functions })` can transform a value before CSS reaches the browser. A native CSS function is defined with a `$$` name and can operate on values in CSS.
+
+```ts
+const styles = {
+  '@function': {
+    $$negative: { args: ['$value'], result: '(-1 * $value)' },
+  },
+  margin: '$$negative(1x) top',
+};
+```
+
+Here `$$negative` becomes `--negative`. `$value` reads the argument. Treat native functions as an enhancement where supported. When that margin is required, use ordinary arithmetic or enable `configure({ polyfills: { functions: true } })` and inspect the expanded CSS.
+
+[Descriptor grammar](/dsl#functions-function) · [Function configuration](/configuration#functions) · [Feature fallback](/modern-css)

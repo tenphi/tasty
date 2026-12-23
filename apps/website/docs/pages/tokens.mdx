@@ -1,0 +1,35 @@
+---
+title: 'Name a decision'
+description: 'Learn Tasty color tokens, alpha, custom properties, units and calculations by designing the edge of a checkout field.'
+---
+
+“Give the field a bit more room.” Room outside, room inside, or a wider field? Those are three different edits.
+
+```tsx
+const Field = tasty({
+  styles: {
+    width: '(100% - 2x)',
+    margin: '0 auto',
+    padding: '$inset',
+    radius: '1r',
+    border: '#ink',
+    fill: { '': '#surface', ':hover': '#blue.12' },
+  },
+});
+```
+
+Assume the shop defines `$inset`, `#ink`, `#surface` and `#blue`. In a project, [check their values](/cli) first.
+
+## Measure the edge {#units #built-in-units}
+
+With the stock `x` unit, `2x` is 16px. In a 320px parent, the field asks for 304px. Auto margins share the remaining space. `$inset` sets the space **inside**. Changing the token can affect every field that uses it.
+
+`1r` uses the radius scale. A color-only border takes the default border width. To change it locally set `'$border-width': '2px'` in a system whose `bw` reads that token. Keep `border: '#blue'`. A focus outline has its own unit, `1ow`.
+
+## Read the color
+
+`#blue.12` uses blue at 12% opacity. It picks up the surface underneath. `#blue` resolves through `--blue-color`. A value token such as `$inset` reads `--inset`. Try turning the dial in [Mood dial](https://tasty.style/playground#mood-ring) and watch a single token alter the result.
+
+A name like `#danger` can survive a palette change. Use that name when the decision is “something needs attention.” Reserve `#blue` for requests that really specify blue.
+
+[Configure tokens](/vocabulary) · [Values and units](/values) · [Glaze and brands](/brands)

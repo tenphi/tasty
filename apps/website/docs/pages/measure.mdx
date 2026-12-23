@@ -1,0 +1,28 @@
+---
+title: 'Measure the wait your users notice'
+description: 'Separate Tasty runtime, bundle size, first paint, injection and interaction costs. Compare like-for-like production builds.'
+---
+
+An order page takes too long to open. Tapping the quantity button feels instant. A benchmark of ten thousand taps will tell you very little about that first wait.
+
+## Pick the measurement
+
+| Question                                         | Experiment in the Tasty repository |
+| ------------------------------------------------ | ---------------------------------- |
+| How much work is parsing a style?                | `pnpm bench`                       |
+| What's the cost of an empty React wrapper?       | `pnpm bench:overhead`              |
+| What does initial generation and injection cost? | `pnpm bench:injection`             |
+| What happens after the page is warm?             | `pnpm bench:interaction`           |
+| What does a visitor wait for?                    | `pnpm bench:cold-start`            |
+
+Run these in the engine checkout with its dependencies installed. [Reproduction steps and results](/runtime-benchmarks#reproducing-the-results)
+
+## Count the bytes your route ships {#bytes #bundle-size}
+
+Build the same component and states for production. Record transferred JS and CSS separately, with the same compression. Include shared dependencies once. Measure a cold navigation and a repeat visit. A [standalone stylesheet](/node) can send no Tasty JavaScript while still carrying substantial CSS.
+
+## Bring it back to the product
+
+Keep markup, fonts, network settings, device profile and interaction script fixed. Repeat each run and report the spread. If a number looks extraordinary, inspect the build output before celebrating. Missing styles are very fast.
+
+[Cold start](/runtime-benchmarks#page-load-cold-start) · [Interaction](/runtime-benchmarks#steady-state-interaction) · [Agent experiment](/experiment)

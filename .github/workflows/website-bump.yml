@@ -1,0 +1,93 @@
+name: Website bump
+
+# Moves the website to the newest published Tasty or Glaze, commits that to
+# `main` and deploys it. Its other dependencies come through Dependabot.
+on:
+  # release.yml starts this after a stable release of Tasty.
+  workflow_dispatch:
+    inputs:
+      package:
+        description: The package to move
+        type: choice
+        options: [both, '@tenphi/tasty', '@tenphi/glaze']
+      version:
+        description: A version to wait for until npm shows it
+        type: string
+  # For the release workflow of tenphi/glaze.
+  repository_dispatch:
+    types: [glaze-release]
+  # Picks up a release whose own run failed.
+  schedule:
+    - cron: '17 6 * * *'
+
+# One at a time, so that two bumps don't race to push.
+concurrency:
+  group: website-bump
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  bump:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    # npm can take ten minutes to show a new version.
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      actions: write
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        package: >-
+          ${{ fromJSON(
+            startsWith(inputs.package, '@') && format('["{0}"]', inputs.package)
+            || github.event_name == 'repository_dispatch' && '["@tenphi/glaze"]'
+            || '["@tenphi/tasty", "@tenphi/glaze"]'
+          ) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+
+      - name: Find the newest version
+        id: bump
+        env:
+          PACKAGE: ${{ matrix.package }}
+          VERSION: ${{ inputs.version || github.event.client_payload.version }}
+        run: node scripts/ci/bump-website.mjs "$PACKAGE" "$VERSION"
+
+      - name: Install it
+        if: steps.bump.outputs.changed == 'true'
+        uses: ./.github/actions/setup
+        with:
+          website: true
+          frozen: false
+
+      - name: Update the harness
+        if: steps.bump.outputs.changed == 'true'
+        run: pnpm website exec harnesspm sync --write
+
+      # The build also writes the new version into the playground's downloads.
+      - name: Check and build
+        if: steps.bump.outputs.changed == 'true'
+        run: pnpm website check:harness && pnpm website validate
+
+      - name: Commit and deploy
+        if: steps.bump.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ matrix.package }}
+          TARGET: ${{ steps.bump.outputs.target }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -- pnpm-workspace.yaml pnpm-lock.yaml apps/website
+          git commit -m "chore(website): bump $PACKAGE to $TARGET"
+          # `main` can move while this builds.
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run website.yml --ref main

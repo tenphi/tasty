@@ -1,0 +1,96 @@
+name: Website
+
+# Checks the website on pull requests and publishes tasty.style from `main`. The
+# website runs published versions of Tasty (the `website` catalog in
+# pnpm-workspace.yaml), so a change to the engine reaches it only when
+# website-bump.yml moves it to a release.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - apps/website/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/actions/setup/**
+      - .github/workflows/website.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/website/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/actions/setup/**
+      - .github/workflows/website.yml
+  # website-bump.yml starts this: a push by a workflow starts no other workflow.
+  workflow_dispatch:
+
+concurrency:
+  group: website-${{ github.event.pull_request.number || 'deploy' }}
+  # Never cancel a deployment.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, format, harness
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+        with:
+          website: true
+
+      - name: Harness, configs and contrast
+        run: pnpm website check:harness
+
+      - name: Lint and format check
+        run: pnpm website hygiene
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+        with:
+          website: true
+
+      - name: Type check, build and check the docs
+        run: pnpm website validate
+
+      - name: Upload the site
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4.0.0
+        with:
+          path: apps/website/out
+
+  deploy:
+    name: Deploy to tasty.style
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4.0.5

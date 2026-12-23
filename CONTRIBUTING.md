@@ -49,6 +49,8 @@ scripts/             Repo automation (CI helpers)
 .changeset/          Pending changelog entries
 packages/
   eslint-plugin/     @tenphi/eslint-plugin-tasty, a package with its own version
+apps/
+  website/           tasty.style: the landing page, playground and docs
 ```
 
 For a deeper map of the codebase, see [`AGENTS.md`](AGENTS.md).
@@ -77,10 +79,13 @@ For a deeper map of the codebase, see [`AGENTS.md`](AGENTS.md).
 | `pnpm knip` | Dead-code check |
 | `pnpm check:build` / `check:react-compat` / `check:babel-compat` / `check:test-only` | Built-entry, packed React/Babel compatibility, and test-only-code checks (run after `pnpm build`) |
 | `pnpm plugin <script>` | Run a script of the ESLint plugin: `build`, `test`, `test:linters`, `typecheck`, `lint`, `format`, `check:harness` |
+| `pnpm website <script>` | Run a script of the website: `dev`, `validate`, `hygiene`, `check:harness` |
 
 Run `pnpm hygiene` before pushing — CI runs the same checks.
 
 The scripts above cover Tasty. The ESLint plugin has its own, and its tests run against the Tasty build in the workspace, so run `pnpm build` before `pnpm plugin test`. If a change to Tasty breaks a plugin test, fix both in one PR.
+
+The [website](apps/website/README.md) runs published versions, so your change to Tasty or its docs reaches it after the next release.
 
 ## Testing
 

@@ -1,0 +1,169 @@
+{
+  "lockfileVersion": 1,
+  "packages": {
+    "@harnesspm/cli": {
+      "version": "0.24.0",
+      "plugin": "harnesspm"
+    },
+    "@tenphi/cookbook": {
+      "version": "0.35.3",
+      "plugin": "cookbook"
+    },
+    "@tenphi/eslint-plugin-tasty": {
+      "version": "1.28.0",
+      "plugin": "tasty-lint"
+    },
+    "@tenphi/glaze": {
+      "version": "3.5.3",
+      "plugin": "glaze"
+    },
+    "@tenphi/tasty": {
+      "version": "3.27.1",
+      "plugin": "tasty"
+    },
+    "@uniaria/core": {
+      "version": "0.18.1",
+      "plugin": "uniaria"
+    }
+  },
+  "units": {
+    "cookbook:docs": {
+      "kind": "docs",
+      "hash": "7bf1d405704b3a63"
+    },
+    "cookbook:rules/usage": {
+      "kind": "rules",
+      "hash": "554bce9a7093b9cb"
+    },
+    "cookbook:scripts/check-build": {
+      "kind": "scripts",
+      "hash": "58bae62c497a3589"
+    },
+    "cookbook:scripts/doctor": {
+      "kind": "scripts",
+      "hash": "105654a9343e4258"
+    },
+    "glaze:docs": {
+      "kind": "docs",
+      "hash": "62c3943650eedde2"
+    },
+    "glaze:rules/colors": {
+      "kind": "rules",
+      "hash": "b1b0e38c45c131f4"
+    },
+    "glaze:scripts/audit": {
+      "kind": "scripts",
+      "hash": "82480927b18e12c4"
+    },
+    "glaze:scripts/color": {
+      "kind": "scripts",
+      "hash": "0ddc819e2f48ac8c"
+    },
+    "glaze:scripts/contrast": {
+      "kind": "scripts",
+      "hash": "5264f96e9f443476"
+    },
+    "glaze:scripts/inspect": {
+      "kind": "scripts",
+      "hash": "853b61f3e935516f"
+    },
+    "glaze:skills/glaze-theme": {
+      "kind": "skills",
+      "hash": "a95da5b608e801bd"
+    },
+    "harnesspm:docs": {
+      "kind": "docs",
+      "hash": "a959dd7a19528c0c"
+    },
+    "harnesspm:rules/generated-files": {
+      "kind": "rules",
+      "hash": "fa394ff4cd32a31a"
+    },
+    "harnesspm:rules/harnesspm-config": {
+      "kind": "rules",
+      "hash": "5058c1e2258c9691"
+    },
+    "harnesspm:skills/harnesspm-export": {
+      "kind": "skills",
+      "hash": "1ae8e35300e45e8d"
+    },
+    "harnesspm:skills/harnesspm-import": {
+      "kind": "skills",
+      "hash": "0a003143d732658a"
+    },
+    "harnesspm:skills/harnesspm-improve": {
+      "kind": "skills",
+      "hash": "98486efa55e31576"
+    },
+    "tasty-lint:docs": {
+      "kind": "docs",
+      "hash": "85f3807dc57f6140"
+    },
+    "tasty-lint:hooks/check-edit": {
+      "kind": "hooks",
+      "hash": "60de055481a08446"
+    },
+    "tasty-lint:rules/usage": {
+      "kind": "rules",
+      "hash": "e9be3369b67fa442"
+    },
+    "tasty-lint:scripts/check": {
+      "kind": "scripts",
+      "hash": "b920fa99d648a3a3"
+    },
+    "tasty-lint:scripts/check-edit": {
+      "kind": "scripts",
+      "hash": "b57e2ea2c8aa98ef"
+    },
+    "tasty:docs": {
+      "kind": "docs",
+      "hash": "9fef3d2f58c94ddf"
+    },
+    "tasty:rules/usage": {
+      "kind": "rules",
+      "hash": "ff56e6a2225638da"
+    },
+    "tasty:scripts/config": {
+      "kind": "scripts",
+      "hash": "e5fdabe15dcdc2f1"
+    },
+    "tasty:scripts/config-sync": {
+      "kind": "scripts",
+      "hash": "ab29e0a2f0f24435"
+    },
+    "tasty:scripts/styles": {
+      "kind": "scripts",
+      "hash": "e3fb60fab13dfab9"
+    },
+    "uniaria:docs": {
+      "kind": "docs",
+      "hash": "420a17e7fdb47897"
+    },
+    "uniaria:rules/usage": {
+      "kind": "rules",
+      "hash": "d8f70bf85a7d61b8"
+    },
+    "uniaria:skills/uniaria-build": {
+      "kind": "skills",
+      "hash": "08f5a507f0834f3d"
+    }
+  },
+  "patches": {
+    "glaze:rules/colors": {
+      "@tenphi/cookbook/harness/dev.harnesspm/patches/glaze-colors.patch.md": {
+        "Checking a theme": "d85c02265ff4a304",
+        "Where colors come from": "549e437cb1baf643"
+      }
+    },
+    "tasty-lint:rules/usage": {
+      "@tenphi/cookbook/harness/dev.harnesspm/patches/tasty-lint-usage.patch.md": {
+        "After you change styles": "cd1a972ab5abbe18"
+      }
+    },
+    "tasty:rules/usage": {
+      "@tenphi/cookbook/harness/dev.harnesspm/patches/tasty-usage.patch.md": {
+        "Checking styles": "e1d5c4345e09f230"
+      }
+    }
+  }
+}

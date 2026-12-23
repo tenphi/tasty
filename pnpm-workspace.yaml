@@ -1,6 +1,7 @@
 packages:
   - .
   - packages/*
+  - apps/*
 
 # The tools the packages share, so that their versions can't drift apart.
 catalog:
@@ -15,6 +16,26 @@ catalog:
   tsdown: ^0.23.0
   typescript-eslint: ^8.71.1
   vitest: ^5.0.3
+
+catalogs:
+  # What the website runs: always published versions, never this repository's
+  # code. website-bump.yml moves Tasty and Glaze here after each release.
+  website:
+    '@tenphi/eslint-plugin-tasty': 1.28.0
+    '@tenphi/glaze': 3.5.3
+    '@tenphi/tasty': 3.27.1
+
+# Cookbook, which builds the website's docs, pins its own versions. These keep
+# the docs on the same ones as the rest of the website.
+overrides:
+  '@tenphi/cookbook>@tenphi/eslint-plugin-tasty': 'catalog:website'
+  '@tenphi/cookbook>@tenphi/glaze': 'catalog:website'
+  '@tenphi/cookbook>@tenphi/tasty': 'catalog:website'
+  '@tenphi/docs>@tenphi/glaze': 'catalog:website'
+  '@tenphi/docs>@tenphi/tasty': 'catalog:website'
+  '@tenphi/renderer>@tenphi/eslint-plugin-tasty': 'catalog:website'
+  '@tenphi/renderer>@tenphi/glaze': 'catalog:website'
+  '@tenphi/renderer>@tenphi/tasty': 'catalog:website'
 
 minimumReleaseAge: 20160 # 14 days, in minutes
 minimumReleaseAgeStrict: true
@@ -69,6 +90,12 @@ minimumReleaseAgeExclude:
   - '@typescript/typescript-win32-x64@7.1.2'
   - oxlint@1.98.0
   - typescript@7.1.2
+
+# The website's lint brings Babel 7, and Tasty's optional Babel peers then get
+# their helpers in version 8. The website uses no Babel plugin.
+peerDependencyRules:
+  allowedVersions:
+    '@babel/helper-plugin-utils>@babel/core': '7 || 8'
 
 allowBuilds:
   esbuild: false

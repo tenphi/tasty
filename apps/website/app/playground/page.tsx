@@ -1,0 +1,28 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import { tasty } from '@tenphi/tasty';
+
+const Loading = tasty({
+  styles: {
+    display: 'flex',
+    placeItems: 'center',
+    placeContent: 'center',
+    height: '(100dvh - $header-height)',
+    color: '#text',
+    fill: '#surface',
+    preset: 't2',
+  },
+});
+
+const PlaygroundClient = dynamic(
+  () => import('./components/PlaygroundClient'),
+  {
+    ssr: false,
+    loading: () => <Loading data-playground>Loading playground…</Loading>,
+  },
+);
+
+export default function PlaygroundPage() {
+  return <PlaygroundClient />;
+}

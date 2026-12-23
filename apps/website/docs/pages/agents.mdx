@@ -1,0 +1,54 @@
+---
+title: 'Set up your coding agent'
+description: 'Connect a coding agent to the Tasty guides and tools that install with the package. Then brief one small change and review the result.'
+---
+
+This page is for you, the person who briefs the agent and reviews its work. The agent has its own instructions. They ship inside the package, so you don't paste Tasty rules into a prompt.
+
+## What the agent reads {#guides}
+
+`@tenphi/tasty` installs a task index at `node_modules/@tenphi/tasty/docs/llms.txt`. It links to short guides, one per job. Change an inherited state. Add a token. Fix a hydration mismatch. The agent opens the one it needs and follows a link to the full reference only when it gets stuck.
+
+Those files match the version in your lockfile and work offline. This website teaches people the latest release. A chat assistant without a project can read these pages through the site's [page index](https://tasty.style/docs/llms.txt). In a project the installed guides win.
+
+## Connect it {#connect}
+
+Pick one of two ways.
+
+**With harnesspm.** [harnesspm](https://www.npmjs.com/package/@harnesspm/cli) adds Tasty's style rule and a link to the guides to your project's agent instructions. [Install the Tasty ESLint plugin](/install#eslint) so the agent can also lint its edits. Run these commands at the repo root. Skip the first line if the repo already uses harnesspm.
+
+```sh
+npx -y @harnesspm/cli init
+pnpm exec harnesspm sync
+pnpm exec harnesspm help @tenphi/tasty
+pnpm exec harnesspm help @tenphi/eslint-plugin-tasty
+```
+
+The two `help` commands show what the agent sees. Look for Tasty’s style rule, `tasty:docs` and [three tools](/cli) called `tasty:config`, `tasty:styles` and `tasty:config-sync`. The plugin adds `tasty-lint:check` and a guide for each rule.
+
+The tools load project code. Run `pnpm exec harnesspm approve` in your own terminal and decide which packages to trust. Then review the generated files and commit them.
+
+**Without it.** Add one line to the instructions your agent already reads, such as `AGENTS.md`.
+
+```md
+For Tasty styles, start at node_modules/@tenphi/tasty/docs/llms.txt.
+```
+
+The agent then runs the same checks through the package's own [commands](/cli).
+
+## Brief one small change {#brief}
+
+“Make checkout feel livelier” gives you a large diff to review. Name the decision the agent may change and the ones it must protect.
+
+> Change hover on the checkout flavor field only. Use our accent at 12%. Keep focus, sold-out and disabled priorities. Confirm which token exists and show me the winning fill for hover plus invalid.
+
+You don't have to name a guide. The index sends an inherited edit to the right one.
+
+## Review the diff {#review}
+
+- **The edit.** A good patch changes the existing hover key in place. A new `''` default on the child deserves a second look, because it [replaces the whole map](/override).
+- **The token.** The agent should look the name up. Run `pnpm exec tasty config tokens '#accent'` to see what it saw. A guessed name turns a correct map into an invisible change.
+- **The lint check.** Ask the agent to run `pnpm exec harnesspm run tasty-lint:check` with the paths of the edited style files. Without harnesspm, use your project’s lint command.
+- **The result.** Open the component, hold hover, then mark the flavor invalid. A CSS dump of the child alone cannot prove inheritance.
+
+[Try the same edit yourself](/override) · [Run the agent's commands](/cli) · [Does it work? The experiment](/experiment)

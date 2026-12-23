@@ -1,0 +1,51 @@
+---
+title: 'Open a second shop'
+description: 'Switch a local accent without changing the sold-out rule. Generate light, dark and high-contrast color tokens with Glaze.'
+---
+
+import { Example } from '@tenphi/cookbook/components';
+import { brands } from '../previews.mjs';
+
+A cherry farm opens a branch. It wants a red accent. Your checkout already uses red for “sold out.” Color alone just lost the argument.
+
+<Example title="Same price, different sign" html={brands.html} css={brands.css} javascript={brands.javascript} appearance reset playground="https://tasty.style/playground#chameleon-theme">
+
+Switch branches. The outline and price follow the accent. The warning tint stays put. Now turn off **Sold out**. Even in the cherry branch the text tells you whether you can place an order.
+
+```js file="../examples/labs.mjs" region="shop" title="Shop and price"
+
+```
+
+</Example>
+
+## Two jobs, two names
+
+The shop sets `#accent` locally. The card consumes it. Availability gets its own `#danger` decision, plus a label. If the farm rebrands in spring, the warning needs no edit.
+
+Try dark mode and high contrast in the docs appearance menu. The preview inherits both choices. Check the words against each surface and test keyboard focus. A color that works on white still needs a check on a tint.
+
+## Generate the family with Glaze {#glaze}
+
+Install `@tenphi/glaze` alongside Tasty. This small palette uses Glaze's default tone windows. Export the colors to your shared setup. The states below expect attributes on the document root.
+
+```js
+import { glaze } from '@tenphi/glaze';
+
+const shop = glaze(271, 84);
+shop.colors({
+  surface: { tone: 98, saturation: 0.03 },
+  accent: { base: 'surface', tone: 42, contrast: ['AA', 'AAA'] },
+});
+
+export const tokens = shop.tasty({
+  modes: { highContrast: true },
+  states: {
+    dark: '@root(theme=dark)',
+    highContrast: '@root(contrast=more)',
+  },
+});
+```
+
+Pass `tokens` to `configure`. Switch `data-theme` between `light` and `dark` and `data-contrast` between `normal` and `more`. Inspect `--accent-color`. For separate brands with a shared set of roles, open the configuration in [Flavor lab](https://tasty.style/playground#chameleon-theme).
+
+[Design tokens](/configuration#design-tokens) · [Build a design system](/design-system)

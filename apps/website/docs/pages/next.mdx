@@ -1,0 +1,48 @@
+---
+title: 'Stream a Next.js checkout'
+description: 'Integrate TastyRegistry with the App Router. Check Server Components, client components and static extraction separately.'
+---
+
+The price arrives from the server. The quantity stepper hydrates later. Open the production page with JavaScript off. Both should already look like checkout.
+
+## Put a registry around the client tree
+
+In an App Router project with [Tasty installed](/install#components), keep the shared [setup module](/vocabulary#setup) in `app/` for this example. Import it from both module graphs.
+
+```tsx title="app/registry.tsx"
+'use client';
+
+import './setup.mjs';
+import { TastyRegistry } from '@tenphi/tasty/ssr/next';
+import type { ReactNode } from 'react';
+
+export function Registry({ children }: { children: ReactNode }) {
+  return <TastyRegistry>{children}</TastyRegistry>;
+}
+```
+
+```tsx title="app/layout.tsx"
+import './setup.mjs';
+import { Registry } from './registry';
+import type { ReactNode } from 'react';
+
+export default function Layout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <Registry>{children}</Registry>
+      </body>
+    </html>
+  );
+}
+```
+
+Preserve the other providers in an existing layout. The registry streams client-component CSS and globals. Server Components emit styles inline through `tasty()`. A standalone style call in the server graph needs a later `tasty()` render to emit its CSS.
+
+## Check the second navigation
+
+Run the production build and serve it. Inspect the initial HTML, then turn JavaScript back on. Change quantity and navigate to another order. A pre-rendered rule should still work and the stepper should be able to introduce a new one.
+
+If you also use `tastyStatic()`, [configure withTastyZero](/tasty-static-setup#nextjs) separately. For shared globals see [withTastyNext](/ssr#optional-shared-globals-stylesheet). The two wrappers solve different problems.
+
+[App Router reference](/ssr#nextjs-app-router) · [Diagnose a flash](/shipping)

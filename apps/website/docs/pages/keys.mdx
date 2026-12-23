@@ -1,0 +1,38 @@
+---
+title: 'State keys and merge rules'
+description: 'Look up defaults, fallbacks, selectors, boolean conditions and priority when extending a component.'
+---
+
+Read one property at a time. The last matching conditional value wins. Use the same key on a child to edit the inherited slot.
+
+| Key                  | Reads                           |
+| -------------------- | ------------------------------- |
+| `''`                 | Default in Tasty 3              |
+| `pending`            | `data-pending` on the root      |
+| `size=small`         | `data-size="small"`             |
+| `:hover`             | Native CSS hover                |
+| `@own(:hover)`       | Hover on the styled part itself |
+| `@parent(Group, >)`  | Direct parent named Group       |
+| `@root(theme=dark)`  | Theme on the document root      |
+| `@media(w >= 640px)` | Viewport width                  |
+| `@(w >= 640px)`      | Nearest eligible container      |
+| `@starting`          | Entry frame                     |
+
+Combine with `&` for all, `|` or a comma for any, `!` to negate, and `^` for exactly one of up to four operands. OR binds more tightly than AND. Use parentheses around alternatives.
+
+## Extend or replace {#merge #extending-vs-replacing-state-maps}
+
+| Child contribution                       | Result                                                 |
+| ---------------------------------------- | ------------------------------------------------------ |
+| Existing state only                      | Edit in place                                          |
+| A new state                              | Append it after inherited states                       |
+| `''` in the map                          | Replace the map                                        |
+| `disabled: '@inherit'` after a new state | Move the inherited disabled value to that position     |
+| `null` on a property                     | Remove the inherited value, allow recipe contributions |
+| `false` on a property                    | Also block recipe contributions                        |
+
+## Fallback {#fallback}
+
+Use `_` first when a value must survive an unsupported selector or a missing container. It emits an unconditional declaration. Put `''` second if you also need an ordinary default. [Try the checkbox](/modern-css).
+
+[State syntax](/dsl#state-key-types) · [Advanced states](/dsl#advanced-states--prefix) · [Reset rules](/dsl#resetting-properties-with-null-and-false)

@@ -56,7 +56,7 @@ export function Workflows() {
         <Subheading>For you</Subheading>
         <Copy>
           TypeScript suggests your tokens and presets. The{' '}
-          <Link href="https://github.com/tenphi/eslint-plugin-tasty">
+          <Link href="https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin">
             ESLint and oxlint plugin
           </Link>{' '}
           catches a typo like <InlineCode>#dangre</InlineCode> in the editor and

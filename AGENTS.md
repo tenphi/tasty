@@ -6,7 +6,9 @@
 
 Repository: <https://github.com/tenphi/tasty>
 
-The repository is a pnpm workspace with two published packages, each with its own version and changelog. `@tenphi/tasty` is the root folder, and this file is about it. `@tenphi/eslint-plugin-tasty` is [`packages/eslint-plugin`](packages/eslint-plugin): read its [`AGENTS.md`](packages/eslint-plugin/AGENTS.md) before you change it. Commands run at the root cover only Tasty; `pnpm plugin <script>` runs one of the plugin's.
+The repository is a pnpm workspace with two published packages, each with its own version and changelog, and the website. `@tenphi/tasty` is the root folder, and this file is about it. `@tenphi/eslint-plugin-tasty` is [`packages/eslint-plugin`](packages/eslint-plugin): read its [`AGENTS.md`](packages/eslint-plugin/AGENTS.md) before you change it. Commands run at the root cover only Tasty; `pnpm plugin <script>` runs one of the plugin's.
+
+[`apps/website`](apps/website) is [tasty.style](https://tasty.style), a private package that runs **published** versions of both. Read its [`AGENTS.md`](apps/website/AGENTS.md) before you change it; `pnpm website <script>` runs one of its scripts. Your change to `src/` or `docs/` appears there after a release, not before.
 
 ## Quick Reference
 
@@ -36,6 +38,7 @@ The repository is a pnpm workspace with two published packages, each with its ow
 | `pnpm hygiene:fix`       | Auto-fix lint + format, then typecheck                                                                                           |
 | `pnpm check:harness`     | Validate the agent harness in `harness/` (`harnesspm check`)                                                                     |
 | `pnpm plugin <script>`   | Run a script of the ESLint plugin, such as `pnpm plugin test` (needs `pnpm build` first)                                         |
+| `pnpm website <script>`  | Run a script of the website, such as `pnpm website dev`                                                                          |
 
 ## Before pushing changes
 
@@ -97,6 +100,7 @@ Any necessary consumer support change must be called out and reviewed explicitly
 
 ```
 packages/eslint-plugin/  @tenphi/eslint-plugin-tasty
+apps/website/            tasty.style, on published versions
 src/
   index.ts              Main entry point (runtime exports)
   tasty.tsx              Core tasty() factory — creates styled React components
@@ -246,6 +250,7 @@ Vitest runs two projects, configured in [`vitest.config.ts`](vitest.config.ts):
 
 - **CI**: build, lint, format check, typecheck, harness check (`check:harness`), dead-code check (`knip`), built-entry check (`check:build`), React and Babel compatibility checks (`check:react-compat`, `check:babel-compat`), test-only code check, tests, size limit on push to `main` and PRs. The checks run in parallel jobs, and a new push to a PR cancels its previous run. A job that needs `dist/` builds it. Chromium is installed via Playwright and cached per Playwright version.
 - **Release**: Changesets — on push to `main`, either creates a version PR or publishes to npm
+- **Website**: `website.yml` checks it on PRs that touch `apps/website`, the lockfile or the workspace file, and deploys it to GitHub Pages from `main`. `website-bump.yml` moves it to each stable Tasty release (started by `release.yml`) and to new Glaze releases, commits that to `main` and deploys
 - **ESLint plugin**: its own jobs in `ci.yml` build it and run its checks against the Tasty of the same commit, on TypeScript 5.9, 5.6 and 6.0
 - **Release tags**: `v<version>` for Tasty and `@tenphi/eslint-plugin-tasty@<version>` for the plugin, created with the GitHub releases by `scripts/ci/create-releases.mjs`
 - **Snapshots** (Tasty only): every PR push publishes `0.0.0-snapshot.<sha>` under the `pr_<number>` dist-tag and comments the install command on the PR

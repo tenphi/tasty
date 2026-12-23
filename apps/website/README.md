@@ -29,20 +29,30 @@ This project serves as both the public-facing landing page for Tasty and a produ
 
 ## Getting Started
 
-**Prerequisites:** Node.js 22.18+ (see `.nvmrc`), pnpm 10
+**Prerequisites:** Node.js 22.18+ (see `.nvmrc`), pnpm 11
 
 ```bash
-git clone https://github.com/tenphi/tasty.style.git
-cd tasty.style
+git clone https://github.com/tenphi/tasty.git
+cd tasty
 pnpm install
-pnpm dev
+pnpm website dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
+`pnpm website <script>` runs a script of this package from the repository's root. The commands below run in `apps/website`.
+
+## Versions and deployment
+
+The website runs **published** versions of Tasty, Glaze and the ESLint plugin, never the code in this repository: the playground's downloads pin what the site runs, and the docs describe what people can install. The versions are in the `website` catalog of [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml).
+
+- [`website.yml`](../../.github/workflows/website.yml) checks pull requests that touch the website or the lockfile, and deploys to GitHub Pages from `main`.
+- [`website-bump.yml`](../../.github/workflows/website-bump.yml) runs after each stable release of Tasty, and daily for Tasty and Glaze. It updates the catalog, checks and builds the site, commits to `main` and deploys. A new major version is left for a person.
+- Dependabot updates everything else, the ESLint plugin included. After one of its pull requests changes a package with a harness, run `pnpm website exec harnesspm sync` and commit the result.
+
 ## Editing the docs
 
-Run `pnpm dev:docs` for the Cookbook site. The human guides live in `docs/pages/`. Add a navigation entry in `docs/docs.config.ts` and preserve existing heading IDs with aliases or section redirects. Use file-backed fences for runnable examples. The package README, directory and reference come from the pinned `@tenphi/tasty` dependency. Edit those in [Tasty](https://github.com/tenphi/tasty). The installed task index and the public `/docs/llms.txt` have separate audiences.
+Run `pnpm dev:docs` for the Cookbook site. The human guides live in `docs/pages/`. Add a navigation entry in `docs/docs.config.ts` and preserve existing heading IDs with aliases or section redirects. Use file-backed fences for runnable examples. The package README, directory and reference come from the published `@tenphi/tasty`. Edit those in [`docs/`](../../docs) and the root README: they reach the site with the next release. The installed task index and the public `/docs/llms.txt` have separate audiences.
 
 Edit the sandbox examples in `docs/examples/`. Run `pnpm build:docs-examples` after changing their source during development. A separate Node process compiles Tasty styles with Glaze palettes so the demos cannot overwrite Cookbook's theme. Both docs commands generate `docs/previews.mjs` before starting Astro.
 
@@ -61,7 +71,7 @@ pnpm exec cookbook doctor --root docs
 pnpm check:harness
 ```
 
-The check verifies the committed HarnessPM files, runs strict Tasty lint and the Glaze color audit, then checks all three Tasty configurations and the contrast floors for the app, homepage, playground examples and Cookbook docs. The examples and docs each have a package boundary so their validation uses their own theme and presets. pnpm overrides keep Cookbook on the same Tasty, Glaze and Tasty ESLint plugin versions as the app.
+The check verifies the committed HarnessPM files, runs strict Tasty lint and the Glaze color audit, then checks all three Tasty configurations and the contrast floors for the app, homepage, playground examples and Cookbook docs. The examples and docs each have a package boundary so their validation uses their own theme and presets. The overrides in `pnpm-workspace.yaml` keep Cookbook on the same Tasty, Glaze and Tasty ESLint plugin versions as the app.
 
 ## Scripts
 

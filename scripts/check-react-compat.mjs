@@ -136,9 +136,6 @@ try {
         join(cwd, 'node_modules/typescript/bin/tsc'),
         '--noEmit',
         '--strict',
-        // Validate consumer expressions. Generated declaration internals have
-        // existing errors on main, independently of this dependency upgrade.
-        '--skipLibCheck',
         '--target',
         'ES2022',
         '--module',

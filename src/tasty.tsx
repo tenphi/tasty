@@ -616,13 +616,15 @@ export type SubElementProps<Tag extends keyof JSX.IntrinsicElements = 'div'> =
 /**
  * Generates the sub-element component types from an ElementsDefinition
  */
+// `globalThis.Element` is the DOM type. In the published declarations, `Element`
+// alone would refer to the component of that name that this file exports.
 type SubElementComponents<E extends ElementsDefinition> = {
   [K in keyof E]: ForwardRefExoticComponent<
     PropsWithoutRef<SubElementProps<ResolveElementTag<E[K]>>> &
       RefAttributes<
         ResolveElementTag<E[K]> extends keyof HTMLElementTagNameMap
           ? HTMLElementTagNameMap[ResolveElementTag<E[K]>]
-          : Element
+          : globalThis.Element
       >
   >;
 };

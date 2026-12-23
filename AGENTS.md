@@ -10,7 +10,7 @@ The repository is a pnpm workspace. The root is private: it holds the tools, and
 
 - `@tastyle/core`, `@tastyle/react`, `@tastyle/compiler` and `@tastyle/astro` are Tasty itself, and this file is about them. An app installs `@tastyle/react`, which re-exports what it needs from core.
 - `tastyle` is [`packages/tastyle`](packages/tastyle): the command line, the documentation and the agent harness. Read its [`AGENTS.md`](packages/tastyle/AGENTS.md) before you change it. It has Tasty's version, and the commands at the root cover it.
-- `@tenphi/eslint-plugin-tasty` is [`packages/eslint-plugin`](packages/eslint-plugin), with its own version. Read its [`AGENTS.md`](packages/eslint-plugin/AGENTS.md) before you change it. `pnpm plugin <script>` runs one of its scripts; the commands at the root do not cover it.
+- `@tastyle/eslint-plugin` is [`packages/eslint-plugin`](packages/eslint-plugin), with its own version. Read its [`AGENTS.md`](packages/eslint-plugin/AGENTS.md) before you change it. `pnpm plugin <script>` runs one of its scripts; the commands at the root do not cover it.
 
 [`apps/website`](apps/website) is [tasty.style](https://tasty.style), a private package that runs **published** versions of Tasty and the plugin. Read its [`AGENTS.md`](apps/website/AGENTS.md) before you change it; `pnpm website <script>` runs one of its scripts. Your change to a package or the documentation appears there after a release, not before.
 
@@ -55,7 +55,7 @@ Follow the ordered steps in [`.cursor/commands/submit-changes.md`](.cursor/comma
 3. **Format** — Run `pnpm format` so committed code matches Prettier output.
 4. **Performance** — If the change touches the style pipeline (`packages/core/src/pipeline/`) or `tasty()` (`packages/react/src/tasty.tsx`, `packages/core/src/compute-styles.ts`), run `pnpm bench:compare`: it runs the benchmarks on the branch's base and on your working tree. Narrow it to what the change touches: `--suites node,injection` for the pipeline, `--suites overhead,interaction,tree` for `tasty()`. A case it marks slower blocks the push only when it runs the code you changed: elsewhere it is noise, since identical code moves 5–10% on a shared or virtual machine ([Comparing a Change](packages/tastyle/docs/runtime-benchmarks.md#comparing-a-change)). Read a Tasty case against the raw case from the same run. Fix a slowdown that holds, or explain it in the PR, which shows the table.
 5. **Public API** — If `tests/__snapshots__/public-api.md` changed, the diff **is** a public API change (an added, removed, or renamed export on a `package.json` subpath). Review it line by line and make sure a changeset covers it. Never update that snapshot without one.
-6. **Changeset** — If the change affects published package behavior (features, fixes, refactors, perf), create a changeset file in `.changeset/` as described in `submit-changes.md` and include it in the commit. Use `patch` for fixes/small changes, `minor` for new features/non-breaking API changes, `major` for breaking changes. Name the package the change is in, such as `@tastyle/core`, `tastyle` or `@tenphi/eslint-plugin-tasty`, one changeset for each that changes. The `@tastyle` packages and `tastyle` are always released together, under the same version. The plugin is built with the files its [`src/tasty-source.ts`](packages/eslint-plugin/src/tasty-source.ts) exports from: changing how one of them reads a style or a config changes both packages. `packages/tastyle/docs` and the README next to it are published, so a change to them needs a `tastyle` changeset. Skip the changeset only when the change is purely internal (contributor docs, CI, repo-only churn, tests with no behavior change).
+6. **Changeset** — If the change affects published package behavior (features, fixes, refactors, perf), create a changeset file in `.changeset/` as described in `submit-changes.md` and include it in the commit. Use `patch` for fixes/small changes, `minor` for new features/non-breaking API changes, `major` for breaking changes. Name the package the change is in, such as `@tastyle/core`, `tastyle` or `@tastyle/eslint-plugin`, one changeset for each that changes. All packages except the plugin are always released together, under the same version. The plugin is built with the files its [`src/tasty-source.ts`](packages/eslint-plugin/src/tasty-source.ts) exports from: changing how one of them reads a style or a config changes both packages. `packages/tastyle/docs` and the README next to it are published, so a change to them needs a `tastyle` changeset. Skip the changeset only when the change is purely internal (contributor docs, CI, repo-only churn, tests with no behavior change).
 7. **Commit** — Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `ci`; optional scope). Keep the subject line short. Include the changeset file in the same commit.
 8. **Push** — Do not push to `main`. Confirm the current branch, then push with `git push -u origin HEAD`.
 
@@ -78,7 +78,7 @@ Any necessary consumer support change must be called out and reviewed explicitly
 - **Language**: TypeScript (strict mode, `consistent-type-imports` enforced). Two versions are installed: `tsc` is TypeScript 7 (the `typescript-7` alias), and `import 'typescript'` is TypeScript 6 (`@typescript/typescript6`, with the command `tsc6`), whose JavaScript API typescript-eslint, tsdown and `public-api.test.ts` use
 - **Build**: tsdown — ESM, code-split into shared chunks (`dist/chunks/`), `platform: 'browser'` with Node built-ins external, sourcemaps; a second pass emits `.d.ts` only
 - **Test**: Vitest 5, globals enabled, split into two projects (see [Test environments](#test-environments))
-- **Lint**: ESLint 10 + typescript-eslint + prettier + `@tenphi/eslint-plugin-tasty` (from its source in the workspace, on the repo's own style objects; see `eslint.config.js` for the rules disabled because this repo tests the parser)
+- **Lint**: ESLint 10 + typescript-eslint + prettier + `@tastyle/eslint-plugin` (from its source in the workspace, on the repo's own style objects; see `eslint.config.js` for the rules disabled because this repo tests the parser)
 - **Format**: Prettier — single quotes, semicolons, trailing commas, 80 cols
 - **Versioning**: Changesets
 - **Runtime**: Node >= 22, pnpm 11
@@ -159,7 +159,7 @@ packages/compiler/src/   Build-time extraction
 
 packages/astro/src/      The Astro integration and its middleware
 packages/tastyle/        tastyle: command line, documentation, agent harness
-packages/eslint-plugin/  @tenphi/eslint-plugin-tasty
+packages/eslint-plugin/  @tastyle/eslint-plugin
 apps/website/            tasty.style, on published versions
 tests/                   The snapshot of every public export
 scripts/                 Checks, benchmarks and CI helpers. release-group.mjs lists the packages for them

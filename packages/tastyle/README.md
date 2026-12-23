@@ -49,7 +49,7 @@ In a React 19 app, install Tasty, its command line and its ESLint plugin.
 
 ```sh
 npm install @tastyle/react
-npm install -D tastyle @tenphi/eslint-plugin-tasty
+npm install -D tastyle @tastyle/eslint-plugin
 ```
 
 Put the base button and its checkout override in `Flavor.tsx`.
@@ -99,7 +99,7 @@ The whole checkout edit is `fill: { ':hover': '#blue.12' }`. **Leave out `''` wh
 Add the [Tasty ESLint plugin](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme) to your ESLint 9+ flat config. Keep your file patterns and TypeScript parser. Starting from scratch? [Set up ESLint for TypeScript](https://tasty.style/docs/install#eslint).
 
 ```js
-import tasty from '@tenphi/eslint-plugin-tasty';
+import tasty from '@tastyle/eslint-plugin';
 
 export default [
   // Your existing configs

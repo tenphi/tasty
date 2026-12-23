@@ -260,7 +260,7 @@ function importHint(file, error, jiti) {
   }
   // Without jiti, Node's own import() loads the module.
   const withJiti =
-    'With jiti installed, or @tenphi/eslint-plugin-tasty, which brings it, the tools load the module as bundlers do.';
+    'With jiti installed, or @tastyle/eslint-plugin, which brings it, the tools load the module as bundlers do.';
   if (code === 'ERR_UNKNOWN_FILE_EXTENSION') {
     return `${message}. Node cannot import this file type. Pass a module without JSX, a built .js file, or a .ts file on Node 22.18 or later. ${withJiti}`;
   }

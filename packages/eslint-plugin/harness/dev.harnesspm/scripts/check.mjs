@@ -30,7 +30,7 @@ import { createConfigResolver, isOn } from './project-config.mjs';
 
 const USAGE = `Usage: npx -y @harnesspm/cli run tasty-lint:check <files or folders>... [--strict] [--json]
 
-Lints the files with the Tasty rules of @tenphi/eslint-plugin-tasty only, as
+Lints the files with the Tasty rules of @tastyle/eslint-plugin only, as
 the project's own lint runs them: each file gets the tasty/* rules, their
 options and settings.tasty (such as typeAwareJSX) from the nearest
 .oxlintrc.json, .oxlintrc.jsonc or oxlint.config.* (.ts, .mts, .js, .mjs,
@@ -307,7 +307,7 @@ if (options.json) {
   }
   for (const [config, files] of unused) {
     out.push(
-      `Found ${config}, but it does not name @tenphi/eslint-plugin-tasty or a package in the importSources of tasty.config.*, so ${files.length === 1 ? files[0] : `${files.length} files`} got the ${preset} rules, not its own. If it loads the plugin through a package that re-exports it, list that package in importSources.`,
+      `Found ${config}, but it does not name @tastyle/eslint-plugin or a package in the importSources of tasty.config.*, so ${files.length === 1 ? files[0] : `${files.length} files`} got the ${preset} rules, not its own. If it loads the plugin through a package that re-exports it, list that package in importSources.`,
     );
   }
   for (const n of noTastyImport) out.push(n.message);

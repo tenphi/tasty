@@ -19,7 +19,7 @@ inherit it through `extends`:
 
 ```ts
 // @my-org/ui tasty.config.ts
-import type { TastyValidationConfig } from '@tenphi/eslint-plugin-tasty';
+import type { TastyValidationConfig } from '@tastyle/eslint-plugin';
 
 export default {
   importSources: ['@my-org/ui'],

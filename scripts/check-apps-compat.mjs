@@ -100,7 +100,7 @@ function install() {
   const tarballs = packPackages(temp, [
     ...releaseGroup,
     {
-      name: '@tenphi/eslint-plugin-tasty',
+      name: '@tastyle/eslint-plugin',
       dir: join(root, 'packages/eslint-plugin'),
     },
     { name: '@acme/kit', dir: join(temp, 'kit') },

@@ -17,7 +17,7 @@ Create a changeset file directly (non-interactive):
 Short description of what changed.
 ```
 
-- Name the package the change is in, such as `@tastyle/core` for `packages/core` or `@tenphi/eslint-plugin-tasty` for `packages/eslint-plugin`. When several change, create one file for each. The packages in the `fixed` group of `.changeset/config.json` always get one common version.
+- Name the package the change is in, such as `@tastyle/core` for `packages/core` or `@tastyle/eslint-plugin` for `packages/eslint-plugin`. When several change, create one file for each. The packages in the `fixed` group of `.changeset/config.json` always get one common version.
 - Use `patch` for fixes and small changes, `minor` for new features and other more significant changes. Do not use `major` unless explicitly asked.
 - The description should be a concise user-facing summary (what changed, not how).
 

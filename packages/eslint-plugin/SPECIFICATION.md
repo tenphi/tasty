@@ -1,4 +1,4 @@
-# eslint-plugin-tasty — Specification
+# @tastyle/eslint-plugin — Specification
 
 ESLint plugin for validating `tasty()`, `tastyStatic()`, `useStyles()`, `useGlobalStyles()`, and related APIs of Tasty.
 
@@ -143,11 +143,11 @@ interface TastyValidationConfig {
   extends?: string;
 
   /**
-   * The `@tenphi/eslint-plugin-tasty` versions this config needs, as a semver
+   * The `@tastyle/eslint-plugin` versions this config needs, as a semver
    * range. Every config in the `extends` chain may declare one; linting fails
    * when the installed plugin does not satisfy them all. Prereleases count, so
    * a snapshot of the next release satisfies a range of the current one.
-   * @example '>=1.13.0'
+   * @example '>=4.1.0'
    */
   requires?: string;
 
@@ -286,13 +286,13 @@ interface ProtectedComponentConfig {
 
 Problems in a config file are reported rather than dropped:
 
-- **`requires` not met** — the run fails with `tasty: <file> requires @tenphi/eslint-plugin-tasty <range>, but <version> is installed.` A `requires` that is not a valid semver range fails the same way.
+- **`requires` not met** — the run fails with `tasty: <file> requires @tastyle/eslint-plugin <range>, but <version> is installed.` A `requires` that is not a valid semver range fails the same way.
 - **Unknown keys** — a warning on stderr, once per config file, lists the keys the plugin does not read, such as a typo or a key from a newer plugin. They are ignored.
 - **Known keys of the wrong shape** — a list key that is not a list of strings (or `false`, where that turns a check off), or a `styleFunctions` that is not an object, is a warning and ignored, rather than read character by character or as an empty list. When `tokens`, `states` or a similar key is an object keyed by name, the warnings say the file looks like Tasty's runtime config, which Tasty's SSR guide also names `tasty.config.ts`.
 - **`extends` resolving to nothing** — a non-string value, a package that cannot be resolved, a package without a `tasty.config.*` at its root, or a package subpath that names no config is a warning, and the `extends` is ignored. So is a chain that leads back to a config already in it. A relative or absolute path that is not a file fails the run.
 - **A config that is not an object** — a warning, and the file is ignored.
 
-Warnings go to `console.warn` with an `[eslint-plugin-tasty]` prefix, since neither linter has a channel for problems that belong to no linted file. A failed load is cached against the mtimes of the files it read, like a successful one, so each rule on each file does not reload the chain to fail again.
+Warnings go to `console.warn` with an `[@tastyle/eslint-plugin]` prefix, since neither linter has a channel for problems that belong to no linted file. A failed load is cached against the mtimes of the files it read, like a successful one, so each rule on each file does not reload the chain to fail again.
 
 ### Config reloading
 
@@ -394,7 +394,7 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 
 ### Project Setup
 
-- **Package name:** `@tenphi/eslint-plugin-tasty`
+- **Package name:** `@tastyle/eslint-plugin`
 - **ESLint version:** ESLint 9+ (flat config), with backward compatibility for ESLint 8 (legacy `.eslintrc`).
 - **Language:** TypeScript
 - **Test framework:** Vitest (consistent with tasty ecosystem)

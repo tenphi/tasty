@@ -41,8 +41,8 @@ export interface ProtectedComponentConfig {
 export interface TastyValidationConfig {
   extends?: string;
   /**
-   * The `@tenphi/eslint-plugin-tasty` versions this config needs, as a semver
-   * range such as `'>=1.13.0'`. Every config in the `extends` chain may declare
+   * The `@tastyle/eslint-plugin` versions this config needs, as a semver
+   * range such as `'>=4.1.0'`. Every config in the `extends` chain may declare
    * one, and linting fails when the installed plugin does not satisfy them all.
    */
   requires?: string;

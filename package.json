@@ -30,7 +30,7 @@
     "changeset": "changeset",
     "version": "changeset version",
     "release": "changeset publish",
-    "plugin": "pnpm --filter @tenphi/eslint-plugin-tasty",
+    "plugin": "pnpm --filter @tastyle/eslint-plugin",
     "website": "pnpm --filter tasty-website",
     "knip": "knip",
     "check:harness": "harnesspm -C packages/tastyle check && harnesspm -C packages/react check",

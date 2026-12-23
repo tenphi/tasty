@@ -11,7 +11,7 @@
     "@babel/helper-plugin-utils": "*",
     "@babel/types": "*",
     "@tastyle/compiler": "*",
-    "@tenphi/eslint-plugin-tasty": "*",
+    "@tastyle/eslint-plugin": "*",
     "eslint": "*",
     "tastyle": "*"
   }

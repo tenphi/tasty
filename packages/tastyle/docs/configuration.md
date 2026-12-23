@@ -698,12 +698,12 @@ declare module '@tastyle/react' {
 
 ### `tasty.config.ts`
 
-TypeScript augmentation does not reach the linter or the editor. [`@tenphi/eslint-plugin-tasty`](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme) and the Tasty VS Code extension read a `tasty.config.ts` (or `.js`, `.json`) at the project root instead. It only lists names: it is not passed to `configure()`, and it is unrelated to the Babel plugin's `configFile` (such as `tasty-zero.config.ts`).
+TypeScript augmentation does not reach the linter or the editor. [`@tastyle/eslint-plugin`](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme) and the Tasty VS Code extension read a `tasty.config.ts` (or `.js`, `.json`) at the project root instead. It only lists names: it is not passed to `configure()`, and it is unrelated to the Babel plugin's `configFile` (such as `tasty-zero.config.ts`).
 
 ```ts
 // tasty.config.ts
 import type { TastyExtensionConfig } from '@tastyle/react';
-import type { TastyValidationConfig } from '@tenphi/eslint-plugin-tasty';
+import type { TastyValidationConfig } from '@tastyle/eslint-plugin';
 
 export default {
   tokens: ['#surface', '#text', '#primary', '$sidebar-width'],
@@ -737,8 +737,7 @@ export default {
 - A package with no `tasty.config` of its own takes `setup` from the nearest one above it, up to the repository root, such as a monorepo's root config.
 - The module either calls `configure()` when imported or default-exports a `configure()` object, such as a `tasty-zero.config.ts`. The tools import it in Node, so keep it free of components, CSS imports and browser globals.
 - The tools need no React. Where it is not installed, as with `@tastyle/compiler` alone, install `@tastyle/core` and import `configure()` from it: `@tastyle/react` loads React.
-- The tools load it the way they load `tasty.config.ts`: with `jiti` when the project has it (`@tenphi/eslint-plugin-tasty` depends on it), so it can import local files without extensions, as bundlers allow. Path aliases from `tsconfig.json` or the bundler config are not resolved. Without `jiti`, Node's own `import()` loads it: relative imports then need full extensions, and a TypeScript module needs Node 22.18 or later.
-- `@tenphi/eslint-plugin-tasty` 1.22 and earlier do not know the field: they lint as before, and warn once per run that they ignore it.
+- The tools load it the way they load `tasty.config.ts`: with `jiti` when the project has it (`@tastyle/eslint-plugin` depends on it), so it can import local files without extensions, as bundlers allow. Path aliases from `tsconfig.json` or the bundler config are not resolved. Without `jiti`, Node's own `import()` loads it: relative imports then need full extensions, and a TypeScript module needs Node 22.18 or later.
 
 `tastyle config-sync` checks that the lists lint reads match what `configure()` defines. It reads the files the ESLint plugin reads: every `tasty.config.*` from the folder up to the package root, following `extends`, over the one `@tastyle/core` ships with its built-in names. Like lint, it checks `units` and `functions` even when the files leave them out, and skips the other lists when they are empty. It exits with 1 when `configure()` defines a name the files do not list, which lint would flag in valid styles, or when they list a name nothing defines, so CI can run it, and with 2 when it cannot compare:
 

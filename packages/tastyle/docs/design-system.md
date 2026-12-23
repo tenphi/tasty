@@ -348,7 +348,7 @@ See [Methodology — styles prop vs style prop](methodology.md#styles-prop-vs-st
 
 A vocabulary only holds if mistakes surface early. Register the same names you pass to `configure()` in two places:
 
-- **`tasty.config.ts`** lists the tokens, states, presets, and recipes for [`@tenphi/eslint-plugin-tasty`](getting-started.md#eslint-plugin), with `importSources` naming the module product code imports `tasty()` from. Unknown colors, presets, and recipes then fail lint (`valid-color-token`, `valid-preset`, `valid-recipe`), and `strict` adds checks for unknown `$` tokens and state aliases (`valid-custom-property`, `no-unknown-state-alias`). `npx tastyle config-sync` checks that the lists match `configure()`, so CI can run it.
+- **`tasty.config.ts`** lists the tokens, states, presets, and recipes for [`@tastyle/eslint-plugin`](getting-started.md#eslint-plugin), with `importSources` naming the module product code imports `tasty()` from. Unknown colors, presets, and recipes then fail lint (`valid-color-token`, `valid-preset`, `valid-recipe`), and `strict` adds checks for unknown `$` tokens and state aliases (`valid-custom-property`, `no-unknown-state-alias`). `npx tastyle config-sync` checks that the lists match `configure()`, so CI can run it.
 - **`tasty.d.ts`** registers the color and preset names (`TastyNamedColors`, `TastyPresetNames`), so they autocomplete in editors: [Registering your names](configuration.md#registering-your-names-and-extensions).
 
 Deriving both lists from the same token and recipe modules that `config.ts` imports keeps all three in sync.

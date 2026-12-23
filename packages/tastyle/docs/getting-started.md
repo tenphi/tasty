@@ -163,7 +163,7 @@ The ESLint plugin catches invalid style properties, bad token references, malfor
 ### Install
 
 ```bash
-pnpm add -D @tenphi/eslint-plugin-tasty
+pnpm add -D @tastyle/eslint-plugin
 ```
 
 ### Configure
@@ -172,7 +172,7 @@ Add the plugin to your flat config:
 
 ```js
 // eslint.config.js
-import tasty from '@tenphi/eslint-plugin-tasty';
+import tasty from '@tastyle/eslint-plugin';
 
 export default [
   // ...your other configs

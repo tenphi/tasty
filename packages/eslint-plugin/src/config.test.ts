@@ -135,7 +135,7 @@ describe('requires', () => {
     const path = join(root, 'tasty.config.json');
     writeConfig(path, { requires: '>=99.0.0' });
     expect(() => loadConfig(join(root, 'component.ts'))).toThrow(
-      `tasty: ${path} requires @tenphi/eslint-plugin-tasty >=99.0.0, but ${version} is installed. Upgrade the plugin.`,
+      `tasty: ${path} requires @tastyle/eslint-plugin >=99.0.0, but ${version} is installed. Upgrade the plugin.`,
     );
   });
 
@@ -148,7 +148,7 @@ describe('requires', () => {
       requires: `>=${version}`,
     });
     expect(() => loadConfig(join(root, 'component.ts'))).toThrow(
-      `tasty: ${base} requires @tenphi/eslint-plugin-tasty ^0.1.0`,
+      `tasty: ${base} requires @tastyle/eslint-plugin ^0.1.0`,
     );
   });
 
@@ -179,7 +179,7 @@ describe('config warnings', () => {
     expect(loadConfig(join(root, 'component.ts')).tokens).toEqual(['#brand']);
     expect(warn.mock.calls).toEqual([
       [
-        `[eslint-plugin-tasty] ${path}: ignoring unknown keys 'protectedComponent', 'futureKey'. Check the spelling, or upgrade @tenphi/eslint-plugin-tasty (${version} is installed) if the config was written for a newer version.`,
+        `[@tastyle/eslint-plugin] ${path}: ignoring unknown keys 'protectedComponent', 'futureKey'. Check the spelling, or upgrade @tastyle/eslint-plugin (${version} is installed) if the config was written for a newer version.`,
       ],
     ]);
 
@@ -298,10 +298,10 @@ describe('config warnings', () => {
     ]).toEqual([[], [], false, []]);
     expect(config.styleFunctions).toEqual({});
     expect(warn.mock.calls.map(([message]) => message)).toEqual([
-      `[eslint-plugin-tasty] ${path}: ignoring 'tokens', which must be false or a list of names, not a list with a non-string entry.`,
-      `[eslint-plugin-tasty] ${path}: ignoring 'states', which must be a list of names, not a string.`,
-      `[eslint-plugin-tasty] ${path}: ignoring 'presets', which must be a list of names, not a boolean.`,
-      `[eslint-plugin-tasty] ${path}: ignoring 'styleFunctions', which must be an object keyed by function name, not a list.`,
+      `[@tastyle/eslint-plugin] ${path}: ignoring 'tokens', which must be false or a list of names, not a list with a non-string entry.`,
+      `[@tastyle/eslint-plugin] ${path}: ignoring 'states', which must be a list of names, not a string.`,
+      `[@tastyle/eslint-plugin] ${path}: ignoring 'presets', which must be a list of names, not a boolean.`,
+      `[@tastyle/eslint-plugin] ${path}: ignoring 'styleFunctions', which must be an object keyed by function name, not a list.`,
     ]);
   });
 
@@ -317,8 +317,8 @@ describe('config warnings', () => {
     const hint =
       " It looks like Tasty's runtime config, which the ESLint plugin does not read.";
     expect(warn.mock.calls.map(([message]) => message)).toEqual([
-      `[eslint-plugin-tasty] ${path}: ignoring unknown key 'globalStyles'.${hint}`,
-      `[eslint-plugin-tasty] ${path}: ignoring 'tokens', which must be false or a list of names, not an object.${hint}`,
+      `[@tastyle/eslint-plugin] ${path}: ignoring unknown key 'globalStyles'.${hint}`,
+      `[@tastyle/eslint-plugin] ${path}: ignoring 'tokens', which must be false or a list of names, not an object.${hint}`,
     ]);
   });
 

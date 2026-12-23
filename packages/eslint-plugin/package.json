@@ -1,5 +1,5 @@
 {
-  "name": "@tenphi/eslint-plugin-tasty",
+  "name": "@tastyle/eslint-plugin",
   "version": "3.27.1",
   "description": "ESLint plugin for validating tasty() and tastyStatic() style objects",
   "type": "module",

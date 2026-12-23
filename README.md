@@ -6,14 +6,14 @@ Start with the [Tasty README](packages/tastyle/README.md), or try the [live exam
 
 ## Packages
 
-| Package                                                                                    | Folder                                                    | What it is                                                                      |
-| ------------------------------------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| [`@tastyle/react`](https://www.npmjs.com/package/@tastyle/react)                           | [`packages/react`](packages/react)                        | Tasty for React: the package an app installs                                    |
-| [`@tastyle/core`](https://www.npmjs.com/package/@tastyle/core)                             | [`packages/core`](packages/core)                          | The engine, for any framework                                                   |
-| [`@tastyle/compiler`](https://www.npmjs.com/package/@tastyle/compiler)                     | [`packages/compiler`](packages/compiler)                  | Build-time extraction: `tastyStatic`, the Babel plugin and the Next.js wrappers |
-| [`@tastyle/astro`](https://www.npmjs.com/package/@tastyle/astro)                           | [`packages/astro`](packages/astro)                        | The Astro integration                                                           |
-| [`tastyle`](https://www.npmjs.com/package/tastyle)                                         | [`packages/tastyle`](packages/tastyle)                    | The command line, the documentation and the harness for AI agents               |
-| [`@tenphi/eslint-plugin-tasty`](https://www.npmjs.com/package/@tenphi/eslint-plugin-tasty) | [`packages/eslint-plugin`](packages/eslint-plugin#readme) | The ESLint and Oxlint plugin that checks styles                                 |
+| Package                                                                          | Folder                                                    | What it is                                                                      |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [`@tastyle/react`](https://www.npmjs.com/package/@tastyle/react)                 | [`packages/react`](packages/react)                        | Tasty for React: the package an app installs                                    |
+| [`@tastyle/core`](https://www.npmjs.com/package/@tastyle/core)                   | [`packages/core`](packages/core)                          | The engine, for any framework                                                   |
+| [`@tastyle/compiler`](https://www.npmjs.com/package/@tastyle/compiler)           | [`packages/compiler`](packages/compiler)                  | Build-time extraction: `tastyStatic`, the Babel plugin and the Next.js wrappers |
+| [`@tastyle/astro`](https://www.npmjs.com/package/@tastyle/astro)                 | [`packages/astro`](packages/astro)                        | The Astro integration                                                           |
+| [`tastyle`](https://www.npmjs.com/package/tastyle)                               | [`packages/tastyle`](packages/tastyle)                    | The command line, the documentation and the harness for AI agents               |
+| [`@tastyle/eslint-plugin`](https://www.npmjs.com/package/@tastyle/eslint-plugin) | [`packages/eslint-plugin`](packages/eslint-plugin#readme) | The ESLint and Oxlint plugin that checks styles                                 |
 
 [`apps/website`](apps/website) is the code of [tasty.style](https://tasty.style).
 

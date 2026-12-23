@@ -37,7 +37,7 @@ Lengths and other numbers are outside this rule. [`tasty/consistent-token-usage`
 ## Turning it on
 
 ```js
-import tasty from '@tenphi/eslint-plugin-tasty';
+import tasty from '@tastyle/eslint-plugin';
 
 export default [
   tasty.configs.recommended,

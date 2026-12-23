@@ -19,7 +19,7 @@ export const SETUP_HELP = `--setup        a module that configures Tasty, import
                configure() object, such as a tasty-zero.config.ts. A file path, or
                a path inside a package, such as @acme/ui/dist/setup.js. Repeat it
                for several modules. Loaded with jiti, from the project or
-               @tenphi/eslint-plugin-tasty, so imports need no extensions;
+               @tastyle/eslint-plugin, so imports need no extensions;
                without jiti, Node needs them, and Node 22.18 or later for
                TypeScript.
                Without it, the modules that the \`setup\` field of the nearest

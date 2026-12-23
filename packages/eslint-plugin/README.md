@@ -1,15 +1,15 @@
-# @tenphi/eslint-plugin-tasty
+# @tastyle/eslint-plugin
 
 ESLint plugin for validating `tasty()`, `tastyStatic()`, `useStyles()`, `useGlobalStyles()`, and related APIs of [Tasty](https://github.com/tenphi/tasty).
 
 Catch typos, invalid syntax, and enforce best practices in your tasty style objects at lint time.
 
-**Targets Tasty 4**, the `@tastyle` packages. For `@tenphi/tasty` 3, pin `@tenphi/eslint-plugin-tasty@^1`.
+**Targets Tasty 4**, the `@tastyle` packages. For Tasty 3 (`@tenphi/tasty`), use `@tenphi/eslint-plugin-tasty`.
 
 ## Installation
 
 ```bash
-pnpm add -D @tenphi/eslint-plugin-tasty
+pnpm add -D @tastyle/eslint-plugin
 ```
 
 ## Usage
@@ -18,7 +18,7 @@ pnpm add -D @tenphi/eslint-plugin-tasty
 
 ```js
 // eslint.config.js
-import tasty from '@tenphi/eslint-plugin-tasty';
+import tasty from '@tastyle/eslint-plugin';
 
 export default [
   tasty.configs.recommended,
@@ -29,7 +29,7 @@ export default [
 For stricter checks:
 
 ```js
-import tasty from '@tenphi/eslint-plugin-tasty';
+import tasty from '@tastyle/eslint-plugin';
 
 export default [
   tasty.configs.strict,
@@ -39,7 +39,7 @@ export default [
 ### Manual Rule Configuration
 
 ```js
-import tasty from '@tenphi/eslint-plugin-tasty';
+import tasty from '@tastyle/eslint-plugin';
 
 export default [
   {
@@ -58,15 +58,15 @@ export default [
 
 Use oxlint's [JavaScript plugins](https://oxc.rs/docs/guide/usage/linter/js-plugins)
 to load the same plugin and rule maps. JavaScript plugin support is experimental;
-the integration tests run against oxlint 1.83.0.
+the integration tests run against the oxlint version in [`package.json`](package.json).
 
 ```ts
 // oxlint.config.ts
 import { defineConfig } from 'oxlint';
-import { recommended } from '@tenphi/eslint-plugin-tasty';
+import { recommended } from '@tastyle/eslint-plugin';
 
 export default defineConfig({
-  jsPlugins: [{ name: 'tasty', specifier: '@tenphi/eslint-plugin-tasty' }],
+  jsPlugins: [{ name: 'tasty', specifier: '@tastyle/eslint-plugin' }],
   rules: recommended,
 });
 ```
@@ -123,12 +123,12 @@ list through `extends`. See [`tasty/no-protected-restyle`](docs/rules/no-protect
 ### Versioning a shared config
 
 A config that relies on newer plugin features can say so with `requires`, a
-semver range of `@tenphi/eslint-plugin-tasty` versions:
+semver range of `@tastyle/eslint-plugin` versions:
 
 ```ts
 // tasty.config.ts of a design system that consumers extend
 export default {
-  requires: '>=1.13.0',
+  requires: '>=4.1.0',
   protectedComponents: [{ source: '@my-org/ui', exclude: ['Button.Group'] }],
 };
 ```
@@ -156,7 +156,7 @@ in `importSources`:
 
 ```ts
 // tasty.config.ts
-import type { TastyValidationConfig } from '@tenphi/eslint-plugin-tasty';
+import type { TastyValidationConfig } from '@tastyle/eslint-plugin';
 
 export default {
   importSources: ['@my-org/styling'],
@@ -374,7 +374,7 @@ Enable [`tasty/no-raw-motion-duration`](docs/rules/no-raw-motion-duration.md) as
 tokens for animation timing and explicit CSS durations:
 
 ```js
-import tasty from '@tenphi/eslint-plugin-tasty';
+import tasty from '@tastyle/eslint-plugin';
 
 export default [
   tasty.configs.recommended,
@@ -696,12 +696,12 @@ The package ships an agent harness for [harnesspm](https://www.npmjs.com/package
 The tool and the hook run only in projects that trust the package, in `harnesspm.json`:
 
 ```json
-{ "trust": { "@tenphi/eslint-plugin-tasty": true } }
+{ "trust": { "@tastyle/eslint-plugin": true } }
 ```
 
 Both run the `tasty/*` rules as the project's own lint does, so they report the same problems:
 
-- **Config.** Each file gets the levels and options of the `tasty/*` rules, and `settings.tasty`, from the nearest config above it that loads the plugin: `.oxlintrc.json`, `.oxlintrc.jsonc`, `oxlint.config.ts`, `oxlint.config.mts`, an `oxlint.config.js`, `.mjs` or `.cjs` (which Oxlint reads through `--config`), or an ESLint flat config. A config loads the plugin when it names `@tenphi/eslint-plugin-tasty`, or a package in the `importSources` of `tasty.config.*` that re-exports the plugin, as a design system does when its site cannot import the plugin by name (`import tasty from '@acme/kit/eslint-plugin'`, or `jsPlugins: [{ name: 'tasty', specifier: '@acme/kit/eslint-plugin' }]`). Overrides and ignored files apply. Without such a config, they run the recommended preset (`--strict`: the strict one), and `tasty-lint:check` names any lint config it found that it could not tell loads the plugin. With a config, `--strict` adds the strict preset's rules that the config does not set.
+- **Config.** Each file gets the levels and options of the `tasty/*` rules, and `settings.tasty`, from the nearest config above it that loads the plugin: `.oxlintrc.json`, `.oxlintrc.jsonc`, `oxlint.config.ts`, `oxlint.config.mts`, an `oxlint.config.js`, `.mjs` or `.cjs` (which Oxlint reads through `--config`), or an ESLint flat config. A config loads the plugin when it names `@tastyle/eslint-plugin`, or a package in the `importSources` of `tasty.config.*` that re-exports the plugin, as a design system does when its site cannot import the plugin by name (`import tasty from '@acme/kit/eslint-plugin'`, or `jsPlugins: [{ name: 'tasty', specifier: '@acme/kit/eslint-plugin' }]`). Overrides and ignored files apply. Without such a config, they run the recommended preset (`--strict`: the strict one), and `tasty-lint:check` names any lint config it found that it could not tell loads the plugin. With a config, `--strict` adds the strict preset's rules that the config does not set.
 - **Comments.** `eslint-disable` comments apply, and Oxlint's `oxlint-disable` ones unless the config is ESLint's.
 - **`typeAwareJSX`.** `tasty-lint:check` uses it with TypeScript 5.6–6.x, or 7.1 or later. The hook skips it, since building the TypeScript program takes seconds on every edit, and reads JSX props by their names.
 - **Not covered.** Other plugins' rules do not run. A config the project's lint script names with `--config` is found only under one of the names above. A package that re-exports the plugin is recognized only when `importSources` lists a module of it; list one if it is not there.

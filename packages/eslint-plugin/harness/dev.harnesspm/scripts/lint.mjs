@@ -281,7 +281,7 @@ async function importFile(file) {
 }
 
 export const NO_ESLINT =
-  'cannot find eslint. Install it in the project as a dev dependency: it is a peer dependency of @tenphi/eslint-plugin-tasty, and the tool runs the Tasty rules through ESLint even in a project that lints with Oxlint.';
+  'cannot find eslint. Install it in the project as a dev dependency: it is a peer dependency of @tastyle/eslint-plugin, and the tool runs the Tasty rules through ESLint even in a project that lints with Oxlint.';
 
 /**
  * ESLint as the project installs it, else the copy this package resolves: the
@@ -386,7 +386,7 @@ export async function loadTypeScriptParser(dirs) {
 export function rulePage(name, { projectDir, packageRoot, cwd }) {
   const stable = join(
     projectDir,
-    'node_modules/.harnesspm/pkgs/@tenphi/eslint-plugin-tasty',
+    'node_modules/.harnesspm/pkgs/@tastyle/eslint-plugin',
   );
   const root = existsSync(stable) ? stable : packageRoot;
   return relative(cwd, join(root, 'docs/rules', `${name}.md`));

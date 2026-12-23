@@ -4,7 +4,7 @@
 
 Read the [root `AGENTS.md`](../../AGENTS.md) first: its commands, style and release rules hold here. `pnpm lint`, `pnpm format`, `pnpm knip` and `pnpm test:node` at the root cover this folder. The tests in `src/` that run the command need `pnpm build` first.
 
-- **The version is Tasty's.** A changeset for any of the `@tastyle` packages or `tastyle` releases them all, so an agent always reads the documentation of the engine it has. Name `tastyle` when only the command, the documentation or the harness changes.
+- **The version is Tasty's.** A changeset for any package except the ESLint plugin releases them all, so an agent always reads the documentation of the engine it has. Name `tastyle` when only the command, the documentation or the harness changes.
 - **The dependency goes one way.** `@tastyle/react` depends on `tastyle`, so an app that installs it has the command and the harness. `tastyle` depends on `@tastyle/core` and must not list `@tastyle/react` in any field: its tests find React's package through the aliases at the root.
 
 ## Documentation Files (`docs/`)

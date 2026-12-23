@@ -1,5 +1,5 @@
 /**
- * Reads the tasty.config files that `@tenphi/eslint-plugin-tasty` reads for a
+ * Reads the tasty.config files that `@tastyle/eslint-plugin` reads for a
  * folder, so `tastyle config-sync` compares `configure()` with the lists lint
  * really checks. The plugin finds and merges them with the same code,
  * `config-files.mjs`. Also reads the `setup` field, which names the modules that
@@ -19,7 +19,7 @@ import {
   resolvePackageDir,
 } from './config-files.mjs';
 
-const PLUGIN_PACKAGE = '@tenphi/eslint-plugin-tasty';
+const PLUGIN_PACKAGE = '@tastyle/eslint-plugin';
 
 /**
  * The tasty.config the ESLint plugin uses for files in `dir`, or undefined

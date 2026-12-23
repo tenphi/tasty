@@ -2,7 +2,7 @@
  * Finds, checks and merges `tasty.config` files, the lists of names lint and
  * the editor know.
  *
- * The `tastyle` commands use this file, and `@tenphi/eslint-plugin-tasty`
+ * The `tastyle` commands use this file, and `@tastyle/eslint-plugin`
  * compiles it into its build (`packages/eslint-plugin/src/tasty-source.ts`), so
  * both read a project the same way. It imports only Node's own modules, and it
  * never loads a config itself: the plugin has to do that synchronously, and the

@@ -654,7 +654,7 @@ tasty(Button, { variants: {} });
     assert.notEqual(outdated.status, 0, `${linter.name}: requires fails the run`);
     assert.match(
       outdated.stdout + outdated.stderr,
-      /tasty\.config\.json requires @tenphi\/eslint-plugin-tasty >=99\.0\.0, but \d+\.\d+\.\d+\S* is installed/,
+      /tasty\.config\.json requires @tastyle\/eslint-plugin >=99\.0\.0, but \d+\.\d+\.\d+\S* is installed/,
       `${linter.name}: requires names the config, range and version`,
     );
     writeFileSync(
@@ -696,7 +696,20 @@ tasty(Button, { variants: {} });
   const files = ['Card.tsx', 'Card.stories.tsx', 'generated/Gen.tsx'];
   const key = (file, line, column, rule, severity) =>
     `${file}:${line}:${column} ${rule} ${severity}`;
-  const eslintConfig = `import tasty from '@tenphi/eslint-plugin-tasty';
+  // `name` is what Oxlint calls the plugin.
+  const oxlintProblems = (name) => (output) =>
+    output.diagnostics
+      .filter((d) => d.code.startsWith(`${name}(`))
+      .map((d) =>
+        key(
+          d.filename,
+          d.labels[0].span.line,
+          d.labels[0].span.column,
+          `tasty/${d.code.slice(name.length + 1, -1)}`,
+          d.severity === 'error' ? 'error' : 'warning',
+        ),
+      );
+  const eslintConfig = `import tasty from '@tastyle/eslint-plugin';
 import parser from ${JSON.stringify(pathToFileURL(require.resolve('@typescript-eslint/parser')).href)};
 export default [
   { ignores: ['**/generated/**'] },
@@ -713,18 +726,8 @@ export default [
   const projects = [
     {
       linter: linters.find((l) => l.name === 'oxlint'),
-      problems: (output) =>
-        output.diagnostics
-          .filter((d) => d.code.startsWith('tasty('))
-          .map((d) =>
-            key(
-              d.filename,
-              d.labels[0].span.line,
-              d.labels[0].span.column,
-              `tasty/${d.code.slice('tasty('.length, -1)}`,
-              d.severity === 'error' ? 'error' : 'warning',
-            ),
-          ),
+      files,
+      problems: oxlintProblems('tasty'),
       // Oxlint reads the oxlint-disable comment on line 9.
       expected: [
         'Card.stories.tsx:3:45 tasty/no-raw-color-values warning',
@@ -734,7 +737,27 @@ export default [
       ],
     },
     {
+      // Without a `name` in the config, Oxlint names the plugin by its scope.
+      linter: linters.find((l) => l.name === 'oxlint'),
+      files: ['Card.stories.tsx'],
+      setup: (dir) => {
+        const config = join(dir, '.oxlintrc.json');
+        writeFileSync(
+          config,
+          readFileSync(config, 'utf8')
+            .replace(
+              '{ "name": "tasty", "specifier": "@tastyle/eslint-plugin" }',
+              '"@tastyle/eslint-plugin"',
+            )
+            .replaceAll('"tasty/', '"@tastyle/'),
+        );
+      },
+      problems: oxlintProblems('@tastyle'),
+      expected: ['Card.stories.tsx:3:45 tasty/no-raw-color-values warning'],
+    },
+    {
       linter: linters.find((l) => l.name === 'ESLint'),
+      files,
       setup: (dir) => {
         rmSync(join(dir, '.oxlintrc.json'));
         writeFileSync(join(dir, 'eslint.config.mjs'), eslintConfig);
@@ -776,7 +799,7 @@ export default [
       writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
       // The project installs the plugin, and the parser the tool needs.
       for (const [name, target] of [
-        ['@tenphi/eslint-plugin-tasty', root],
+        ['@tastyle/eslint-plugin', root],
         [
           '@typescript-eslint/parser',
           dirname(require.resolve('@typescript-eslint/parser/package.json')),
@@ -791,7 +814,7 @@ export default [
 
       const lint = spawnSync(
         process.execPath,
-        [project.linter.bin, '--format', 'json', ...files],
+        [project.linter.bin, '--format', 'json', ...project.files],
         { cwd: dir, encoding: 'utf8', timeout: 60_000 },
       );
       assert.ifError(lint.error);
@@ -802,12 +825,16 @@ export default [
         `${project.linter.name}: the fixture project`,
       );
 
-      const tool = spawnSync(process.execPath, [check, ...files, '--json'], {
-        cwd: dir,
-        encoding: 'utf8',
-        timeout: 60_000,
-        env: { ...process.env, HARNESSPM_PROJECT_DIR: dir },
-      });
+      const tool = spawnSync(
+        process.execPath,
+        [check, ...project.files, '--json'],
+        {
+          cwd: dir,
+          encoding: 'utf8',
+          timeout: 60_000,
+          env: { ...process.env, HARNESSPM_PROJECT_DIR: dir },
+        },
+      );
       assert.ifError(tool.error);
       const fromTool = JSON.parse(tool.stdout)
         .problems.map((p) => key(p.file, p.line, p.column, p.rule, p.severity))

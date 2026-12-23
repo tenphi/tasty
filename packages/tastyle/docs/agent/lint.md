@@ -1,13 +1,13 @@
 # Fix a Tasty lint failure
 
-Run project lint on the affected file. Note the rule ID and the installed `@tenphi/eslint-plugin-tasty` version. For `tasty/<rule>` read only its `docs/rules/<rule>.md` in that package.
+Run project lint on the affected file. Note the rule ID and the installed `@tastyle/eslint-plugin` version. For `tasty/<rule>` read only its `docs/rules/<rule>.md` in that package.
 
 ## First install
 
-If missing, add `@tenphi/eslint-plugin-tasty` as a dev dependency. Merge its preset into the existing flat config. Keep the project’s TypeScript parser and file patterns.
+If missing, add `@tastyle/eslint-plugin` as a dev dependency. Merge its preset into the existing flat config. Keep the project’s TypeScript parser and file patterns.
 
 ```js
-import tasty from '@tenphi/eslint-plugin-tasty';
+import tasty from '@tastyle/eslint-plugin';
 
 export default [tasty.configs.recommended];
 ```

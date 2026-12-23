@@ -60,7 +60,7 @@ const warnings = new Set<string>();
 function warnOnce(message: string): void {
   if (warnings.has(message)) return;
   warnings.add(message);
-  console.warn(`[eslint-plugin-tasty] ${message}`);
+  console.warn(`[@tastyle/eslint-plugin] ${message}`);
 }
 
 /** Fails the run when the installed plugin is outside the config's `requires`. */
@@ -73,13 +73,13 @@ function checkRequires(config: TastyValidationConfig, configPath: string) {
     semver.validRange(range) === null
   ) {
     throw new Error(
-      `tasty: ${configPath}: 'requires' must be a semver range of @tenphi/eslint-plugin-tasty versions, such as '>=1.13.0'.`,
+      `tasty: ${configPath}: 'requires' must be a semver range of @tastyle/eslint-plugin versions, such as '>=4.1.0'.`,
     );
   }
   // A snapshot of the next release still satisfies `>=` the current one.
   if (!semver.satisfies(pluginVersion, range, { includePrerelease: true })) {
     throw new Error(
-      `tasty: ${configPath} requires @tenphi/eslint-plugin-tasty ${range}, but ${pluginVersion} is installed. Upgrade the plugin.`,
+      `tasty: ${configPath} requires @tastyle/eslint-plugin ${range}, but ${pluginVersion} is installed. Upgrade the plugin.`,
     );
   }
 }
@@ -94,7 +94,7 @@ function checkKeys(config: Record<string, unknown>, configPath: string) {
   const keys = unknown.map((key) => `'${key}'`).join(', ');
   const hint =
     runtimeConfigHint(config) ||
-    ` Check the spelling, or upgrade @tenphi/eslint-plugin-tasty (${pluginVersion} is installed) if the config was written for a newer version.`;
+    ` Check the spelling, or upgrade @tastyle/eslint-plugin (${pluginVersion} is installed) if the config was written for a newer version.`;
   warnOnce(
     `${configPath}: ignoring unknown ${unknown.length === 1 ? 'key' : 'keys'} ${keys}.${hint}`,
   );
@@ -148,7 +148,7 @@ function loadRawConfig(configPath: string): unknown {
     return parseConfigText(readFileSync(configPath, 'utf-8')) ?? {};
   } catch (err) {
     console.warn(
-      `[eslint-plugin-tasty] Failed to parse config file ${configPath}: ${err instanceof Error ? err.message : err}`,
+      `[@tastyle/eslint-plugin] Failed to parse config file ${configPath}: ${err instanceof Error ? err.message : err}`,
     );
     return {};
   }

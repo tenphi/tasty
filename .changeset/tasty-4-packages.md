@@ -13,7 +13,13 @@ Tasty 4 replaces `@tenphi/tasty` with separate packages. The generated CSS stays
 - `@tastyle/astro` is the Astro integration, `@tenphi/tasty/ssr/astro` before.
 - `@tastyle/core` is the engine, `@tenphi/tasty/core` before. It works without React. In React Server Components take `computeStyles()` from `@tastyle/react`: the one in core has no request cache and returns its CSS on every call.
 
-Tasty 4 needs React 19 and Node.js 22.
+Tasty 4 needs React 19 and Node.js 22, and in a Next.js app Next.js 15.1.
+
+- Components are functions that take `ref` as a prop, no longer `forwardRef()` objects. `typeof Button` is `'function'`, so code that calls every function it gets as a prop has to look for components first. The type is `TastyFunctionComponent` instead of `ForwardRefExoticComponent`. It fits where `FunctionComponent` or `ComponentType` is asked for.
+- A component in React state needs a function around it: `useState(() => Button)` and `setIcon(() => Icon)`. React calls a function that `useState()` or its setter gets.
+- A component in `tasty(Component)` or `as` gets a `ref` prop only when a ref is set. It was `null` before.
+- Prop handlers see `ref` among the props and can return another one.
+- The `displayName` of `tasty({ as: Link })` names the component, `TastyComponent(Link)`. It was `TastyComponent([object Object])` before.
 
 The published types pass a check with `skipLibCheck: false`. `Element` in the types of a component's sub-elements referred to a value instead of the DOM type, and `CSSProperties` extended itself.
 

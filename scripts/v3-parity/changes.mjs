@@ -132,6 +132,11 @@ const imageStyle = createHandler(["image"], (props) => handleFill(props), ["back
     'if (!(fullRule.startsWith("@property ")',
     'if (!/:-(moz|webkit|ms)-/.test(rule.selector) && !(fullRule.startsWith("@property ")',
   ],
+
+  // `ref` is a prop now, and only there when an element has one. 3.27.1 always
+  // set it, which put `"ref":"$undefined"` on every element that Server
+  // Components send to the browser.
+  ['\t\t\tref\n\t\t}', '\t\t\t...(ref && { ref })\n\t\t}'],
 ];
 
 /** Takes from the current build what 3.27.1 can't have. */

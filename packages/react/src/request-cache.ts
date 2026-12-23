@@ -7,8 +7,7 @@
  * CSS and leaves out what the style functions added before it.
  */
 
-// A default import also loads on React 18, which has no named `cache` export.
-import React from 'react';
+import { cache } from 'react';
 
 import type {
   ComputeStylesOptions,
@@ -22,14 +21,10 @@ import {
 import type { GetInlineCache } from '@tastyle/core/internal/runtime';
 
 /**
- * React 18 has no `cache`. Its client and its server rendering with a collector
- * do not use this cache, and anything else must get a new one for each call: one
- * global cache would live across requests.
+ * React keeps the result for one request, in Server Components only. Anywhere
+ * else each call makes a new cache.
  */
-export const getRSCCache: GetInlineCache =
-  typeof React.cache === 'function'
-    ? React.cache(createRSCCache)
-    : createRSCCache;
+export const getRSCCache: GetInlineCache = cache(createRSCCache);
 
 /**
  * Computes the class names of a styles object. It is not a hook, so it works

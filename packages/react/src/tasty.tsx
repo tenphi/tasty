@@ -2,12 +2,13 @@ import type {
   AllHTMLAttributes,
   ComponentType,
   ElementType,
-  ForwardRefExoticComponent,
+  FunctionComponent,
   JSX,
   PropsWithoutRef,
+  ReactNode,
   RefAttributes,
 } from 'react';
-import React, { createElement, forwardRef, Fragment } from 'react';
+import React, { createElement, Fragment } from 'react';
 import {
   BASE_STYLES,
   getConfig,
@@ -38,6 +39,7 @@ import {
   checkRequestScope,
   getGlobalInjector,
   hasKeys,
+  isDevEnv,
   propHandlerRegistry,
 } from '@tastyle/core/internal/runtime';
 import type { ServerStyleCollector } from '@tastyle/core/ssr';
@@ -106,15 +108,26 @@ function handleIsProperties(
 }
 
 /**
+ * Name a component. React's messages and DevTools read `displayName`, and stack
+ * traces the name of the function. Setting that one makes every read of the
+ * function slower, and React reads it at each mount, so only development does.
+ *
+ * The functions themselves need a name with a capital letter: to Fast Refresh,
+ * a function with another name is no component.
+ */
+function nameComponent(Component: TastyFunctionComponent<never>, name: string) {
+  Component.displayName = name;
+  if (isDevEnv()) Object.defineProperty(Component, 'name', { value: name });
+}
+
+/**
  * Creates a sub-element component for compound component patterns.
  * Sub-elements are lightweight components with data-element attribute for CSS targeting.
  */
 function createSubElement<Tag extends keyof JSX.IntrinsicElements>(
   elementName: string,
   definition: SubElementDefinition<Tag>,
-): ForwardRefExoticComponent<
-  PropsWithoutRef<SubElementProps<Tag>> & RefAttributes<unknown>
-> {
+) {
   // Normalize definition to object form
   const config =
     typeof definition === 'string'
@@ -125,7 +138,7 @@ function createSubElement<Tag extends keyof JSX.IntrinsicElements>(
   const defaultQa = config.qa;
   const defaultQaVal = config.qaVal;
 
-  const SubElement = forwardRef<unknown, SubElementProps<Tag>>((props, ref) => {
+  function SubElement(props: SubElementProps<Tag>) {
     const {
       qa,
       qaVal,
@@ -137,10 +150,12 @@ function createSubElement<Tag extends keyof JSX.IntrinsicElements>(
       theme,
       className,
       style,
+      ref,
       ...htmlProps
     } = props as SubElementProps<Tag> & {
       className?: string;
       style?: Record<string, unknown>;
+      ref?: unknown;
     };
 
     // Build mod attributes
@@ -175,8 +190,8 @@ function createSubElement<Tag extends keyof JSX.IntrinsicElements>(
       isDisabled: isDisabled ?? (htmlProps as Record<string, unknown>).disabled,
       isHidden: isHidden ?? (htmlProps as Record<string, unknown>).hidden,
       isChecked: isChecked ?? (htmlProps as Record<string, unknown>).checked,
-      ref,
     } as Record<string, unknown>;
+    if (ref) elementProps.ref = ref;
 
     // Handle is* properties (isDisabled -> disabled + data-disabled, etc.)
     handleIsProperties(elementProps, typeof tag !== 'string');
@@ -189,29 +204,41 @@ function createSubElement<Tag extends keyof JSX.IntrinsicElements>(
       delete elementProps['data-theme'];
 
     return createElement(tag, elementProps);
-  });
+  }
 
-  SubElement.displayName = `SubElement(${elementName})`;
+  nameComponent(SubElement, `SubElement(${elementName})`);
 
-  return SubElement as ForwardRefExoticComponent<
-    PropsWithoutRef<SubElementProps<Tag>> & RefAttributes<unknown>
-  >;
+  return SubElement;
 }
 
-type AnySubElement = ReturnType<typeof createSubElement>;
-
-/** Create the sub-element components an `elements` definition declares. */
-function createSubElements(
+/** Add the sub-element components that an `elements` option declares. */
+function defineSubElements(
+  Component: object,
   elements: ElementsDefinition,
-): Record<string, AnySubElement> {
-  const subElements: Record<string, AnySubElement> = {};
+): void {
   for (const [name, definition] of Object.entries(elements)) {
-    subElements[name] = createSubElement(
+    defineStatic(
+      Component,
       name,
-      definition as SubElementDefinition<keyof JSX.IntrinsicElements>,
+      createSubElement(
+        name,
+        definition as SubElementDefinition<keyof JSX.IntrinsicElements>,
+      ),
     );
   }
-  return subElements;
+}
+
+/**
+ * Add a static to a component. An assignment to `name` or `length` would throw:
+ * a function has its own, which are read-only.
+ */
+function defineStatic(Component: object, key: string, value: unknown): void {
+  Object.defineProperty(Component, key, {
+    value,
+    configurable: true,
+    enumerable: true,
+    writable: true,
+  });
 }
 
 /** Statics React itself reads; never copied from a base onto its extension. */
@@ -236,11 +263,11 @@ const REACT_STATICS = new Set([
  */
 function hoistComponentStatics(target: object, source: object): void {
   for (const key of Object.keys(source)) {
-    if (REACT_STATICS.has(key) || key in target) continue;
+    if (REACT_STATICS.has(key)) continue;
 
     const value = (source as Record<string, unknown>)[key];
     if (typeof value !== 'string' && isValidElementType(value)) {
-      (target as Record<string, unknown>)[key] = value;
+      defineStatic(target, key, value);
     }
   }
 }
@@ -620,13 +647,26 @@ export type SubElementProps<Tag extends keyof JSX.IntrinsicElements = 'div'> =
   };
 
 /**
+ * A component that `tasty()` creates. React's `FunctionComponent` can also
+ * return a promise, so `ElementRef` and `(props: Props) => ReactNode` don't take
+ * it. `Omit` drops that signature and keeps the statics: without them
+ * `tasty(Card)` takes `Card` for options.
+ */
+export interface TastyFunctionComponent<P> extends Omit<
+  FunctionComponent<P>,
+  never
+> {
+  (props: P): ReactNode;
+}
+
+/**
  * Generates the sub-element component types from an ElementsDefinition
  */
 // `globalThis.Element` is the DOM type. In the published declarations, `Element`
 // alone would refer to the component of that name that this file exports.
 type SubElementComponents<E extends ElementsDefinition> = {
-  [K in keyof E]: ForwardRefExoticComponent<
-    PropsWithoutRef<SubElementProps<ResolveElementTag<E[K]>>> &
+  [K in keyof E]: TastyFunctionComponent<
+    SubElementProps<ResolveElementTag<E[K]>> &
       RefAttributes<
         ResolveElementTag<E[K]> extends keyof HTMLElementTagNameMap
           ? HTMLElementTagNameMap[ResolveElementTag<E[K]>]
@@ -944,7 +984,7 @@ export type TastyComponentPropsWithDefaults<
 /**
  * The component type returned by the `tasty(options)` element-factory overload.
  *
- * It's a regular React forward-ref component whose props are typed from the
+ * It's a regular function component whose props are typed from the
  * factory-time `as` value. Polymorphism is at factory time: each call to
  * `tasty({ as: X })` produces a component whose prop API includes `X`'s own
  * props (so `tasty({ as: NextLink })` exposes `href`, `replace`, `prefetch`,
@@ -960,7 +1000,7 @@ export type TastyPolymorphicComponent<
   V extends VariantMap,
   M extends ModPropsInput,
   TP extends TokenPropsInput,
-> = ForwardRefExoticComponent<
+> = TastyFunctionComponent<
   PropsWithoutRef<TastyElementProps<K, V, DefaultAs, M, TP>> &
     RefAttributes<unknown>
 >;
@@ -1035,8 +1075,10 @@ function tastyWrap<
     variants,
     variant: defaultVariant,
     elements,
+    // Not a default prop: all instances would share it.
+    ref: _ref,
     ...defaultProps
-  } = (options ?? {}) as TastyProps<K, V, E, P, M, TP>;
+  } = (options ?? {}) as TastyProps<K, V, E, P, M, TP> & { ref?: unknown };
 
   const defaultStyles = (defaultProps as { styles?: Styles }).styles;
   const {
@@ -1073,8 +1115,8 @@ function tastyWrap<
 
   const mergedCache: MergedStylesCache = new WeakMap();
 
-  const _WrappedComponent = forwardRef<any, any>((props, ref) => {
-    const { as, element, ...restProps } = props as Record<string, unknown>;
+  function TastyWrappedComponent(props: Record<string, unknown>) {
+    const { as, element, ref, ...restProps } = props;
 
     const propStyles = stylePropNames
       ? takeProps(restProps, stylePropNames)
@@ -1123,8 +1165,8 @@ function tastyWrap<
       ...mergedStylesMap,
       as: (as as string | undefined) ?? extendTag,
       element: (element as string | undefined) || extendElement,
-      ref,
     } as Record<string, unknown>;
+    if (ref) elementProps.ref = ref;
 
     restoreDefaultProps(elementProps, defaultProps, defaultPropKeys);
     if (variant !== undefined) elementProps.variant = variant;
@@ -1157,20 +1199,21 @@ function tastyWrap<
       Component as ComponentType<P>,
       elementProps as unknown as P,
     );
-  });
-
-  _WrappedComponent.displayName = `TastyWrappedComponent(${getDisplayName(
-    Component,
-    (defaultProps as any).qa ?? (extendTag as any) ?? 'Anonymous',
-  )})`;
-
-  // Keep the base's sub-elements, then add (or replace with) this one's own.
-  hoistComponentStatics(_WrappedComponent, Component);
-  if (elements) {
-    Object.assign(_WrappedComponent, createSubElements(elements));
   }
 
-  return _WrappedComponent as unknown as ComponentType<
+  nameComponent(
+    TastyWrappedComponent,
+    `TastyWrappedComponent(${getDisplayName(
+      Component,
+      (defaultProps as any).qa ?? getDisplayName(extendTag as ElementType),
+    )})`,
+  );
+
+  // Keep the base's sub-elements, then add (or replace with) this one's own.
+  hoistComponentStatics(TastyWrappedComponent, Component);
+  if (elements) defineSubElements(TastyWrappedComponent, elements);
+
+  return TastyWrappedComponent as unknown as ComponentType<
     TastyComponentPropsWithDefaults<P, DefaultProps>
   >;
 }
@@ -1192,8 +1235,10 @@ function tastyElement<
     tokens: defaultTokens,
     mods: defaultMods,
     elements,
+    // Not a default prop: all instances would share it.
+    ref: _ref,
     ...defaultProps
-  } = tastyOptions;
+  } = tastyOptions as TastyProps<K, V, E> & { ref?: unknown };
 
   // Pre-compute merged styles for each variant (if variants are defined)
   // This avoids creating separate component instances per variant
@@ -1266,21 +1311,22 @@ function tastyElement<
   // hot path does not allocate it.
   const STABLE_STYLES: ComputeStylesOptions = { stableStyles: true };
 
-  const _TastyComponent = forwardRef<
-    unknown,
-    AllBasePropsWithMods<K> & WithVariant<V>
-  >((incomingProps, ref) => {
+  function TastyComponent(incomingProps: PropHandlerProps) {
     // Global props middleware (`configure({ propHandlers })`). Runs before any
     // destructuring so a handler can rewrite every tasty prop — `styles`, `mods`,
     // `tokens`, `variant`, `as`, `element`, `qa` — and strip its own custom props
-    // so they never reach the DOM. `ref` is out of reach: forwardRef separates it.
+    // so they never reach the DOM.
     // Fast path while nothing is registered: one property load and one branch.
+    let allProps: PropHandlerProps = incomingProps;
     const applyPropHandlers = propHandlerRegistry.apply;
-    const allProps = applyPropHandlers
-      ? (applyPropHandlers(
-          incomingProps as unknown as PropHandlerProps,
-        ) as unknown as typeof incomingProps)
-      : incomingProps;
+    if (applyPropHandlers) {
+      allProps = applyPropHandlers(incomingProps);
+      // A handler that builds new props can forget the ref, and then it would
+      // stay empty without a word.
+      if ('ref' in incomingProps && !('ref' in allProps)) {
+        allProps = { ...allProps, ref: incomingProps.ref };
+      }
+    }
 
     const ssrCollector = useRegistryCollector();
 
@@ -1296,13 +1342,17 @@ function tastyElement<
       tokens,
       style,
       theme,
+      // By name: among the other props it is copied twice, and a mount with a
+      // ref is measurably slower.
+      ref,
       ...otherProps
-    } = allProps as Record<string, unknown> as AllBasePropsWithMods<K> &
+    } = allProps as AllBasePropsWithMods<K> &
       WithVariant<V> & {
         className?: string;
         tokens?: Tokens;
         style?: Record<string, unknown>;
         theme?: string;
+        ref?: unknown;
       };
 
     const styles = rawStyles;
@@ -1470,8 +1520,8 @@ function tastyElement<
       ...(otherProps as unknown as Record<string, unknown>),
       className: finalClassName,
       style: mergedStyle,
-      ref,
     } as Record<string, unknown>;
+    if (ref) elementProps.ref = ref;
 
     restoreDefaultProps(elementProps, otherDefaultProps, defaultPropKeys);
 
@@ -1501,18 +1551,17 @@ function tastyElement<
     }
 
     return el;
-  });
-
-  _TastyComponent.displayName = `TastyComponent(${
-    (defaultProps as any).qa || originalAs
-  })`;
-
-  // Attach sub-element components if elements are defined
-  if (elements) {
-    return Object.assign(_TastyComponent, createSubElements(elements));
   }
 
-  return _TastyComponent;
+  nameComponent(
+    TastyComponent,
+    `TastyComponent(${
+      (defaultProps as any).qa || getDisplayName(originalAs as ElementType)
+    })`,
+  );
+  if (elements) defineSubElements(TastyComponent, elements);
+
+  return TastyComponent;
 }
 
 export const Element = /* @__PURE__ */ tasty({});

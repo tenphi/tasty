@@ -27,3 +27,4 @@ export { emitRawCSS } from '../style-functions/raw-css';
 export type { RawCSSOptions } from '../style-functions/raw-css';
 export { baseStylePropsRegistry } from '../styles/base-props';
 export { hasKeys } from '../utils/has-keys';
+export { isDevEnv } from '../utils/is-dev-env';

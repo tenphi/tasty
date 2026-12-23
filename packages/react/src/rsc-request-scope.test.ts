@@ -18,7 +18,7 @@ vi.mock('react', async (importOriginal) => {
     let request: RSCStyleCache | undefined;
     return () => (react.caching ? (request ??= create()) : create());
   };
-  return { ...actual, default: { ...actual, cache } };
+  return { ...actual, cache };
 });
 
 // Each test imports the engine from scratch; under a full parallel run that

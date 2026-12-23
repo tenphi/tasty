@@ -33,6 +33,7 @@ export type {
   TastyElementOptions,
   TastyElementProps,
   TastyPolymorphicComponent,
+  TastyFunctionComponent,
   TastyComponentPropsWithDefaults,
   TastyExtensionProps,
   ComponentStatics,

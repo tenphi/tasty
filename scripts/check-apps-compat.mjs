@@ -7,7 +7,8 @@
  * The apps are in `apps-compat/`: `tools` (the command line, lint and Babel),
  * `next`, `astro` and `types`. The last two get their component from the linked
  * package `ui`, and don't list Tasty for React. `astro` also uses `kit`, which
- * is installed from a tarball, as from npm.
+ * is installed from a tarball, as from npm. `next` is also built with the oldest
+ * Next.js and React that Tasty supports.
  */
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -55,8 +56,24 @@ const bin = (app, name, args, options) =>
 const read = (path) => readFileSync(join(temp, path), 'utf8');
 const write = (path, text) => writeFileSync(join(temp, path), text);
 
+/** What the app `next-oldest` gets: the lower ends of the peer ranges. */
+const oldest = {
+  'next-oldest>next': '15.1.0',
+  'next-oldest>react': '19.0.0',
+  'next-oldest>react-dom': '19.0.0',
+};
+
 function install() {
   cpSync(new URL('./apps-compat/', import.meta.url), temp, { recursive: true });
+
+  cpSync(join(temp, 'next'), join(temp, 'next-oldest'), { recursive: true });
+  write(
+    'next-oldest/package.json',
+    JSON.stringify({
+      ...JSON.parse(read('next/package.json')),
+      name: 'next-oldest',
+    }),
+  );
 
   // The same Astro app, but it lists Tasty for React too. Vite then finds that
   // package from the app, and could load it apart from the others.
@@ -107,7 +124,7 @@ function install() {
     JSON.stringify({
       packages: ['*', '!kit'],
       hoist: false,
-      overrides: { ...versions, ...fileSpecifiers(tarballs) },
+      overrides: { ...versions, ...oldest, ...fileSpecifiers(tarballs) },
       ...releaseAge(),
     }),
   );
@@ -167,9 +184,9 @@ function checkTools() {
   assert.doesNotMatch(code, /tastyStatic\(/);
 }
 
-function checkNext() {
-  bin('next', 'next', ['build']);
-  const html = read('next/.next/server/app/index.html');
+function checkNext(app) {
+  bin(app, 'next', ['build']);
+  const html = read(`${app}/.next/server/app/index.html`);
   assert.match(html, /padding: ?21px/, 'The CSS of the server component');
   assert.match(html, /padding: ?35px/, 'The CSS of the client component');
 }
@@ -196,7 +213,11 @@ try {
   for (const [what, check] of [
     ['Installing the packed packages', install],
     ['Checking the command line, lint and Babel', checkTools],
-    ['Building the Next.js app', checkNext],
+    ['Building the Next.js app', () => checkNext('next')],
+    [
+      `Building it with Next.js ${oldest['next-oldest>next']}`,
+      () => checkNext('next-oldest'),
+    ],
     ['Building the Astro apps and checking types', checkAstroAndTypes],
   ]) {
     const start = performance.now();

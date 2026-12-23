@@ -81,7 +81,7 @@ describe('the request cache in an app bundle', () => {
         { format: 'esm', external: ['react'] },
       );
 
-      expect(code).toMatch(/React\d*\.cache\(createRSCCache\)/);
+      expect(code).toMatch(/\bcache\d*\(createRSCCache\)/);
     },
   );
 });

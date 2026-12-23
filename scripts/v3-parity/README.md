@@ -50,7 +50,7 @@ Only these parts of a text may differ: the name of the package, which includes t
 
 - That the CSS is right: both sides can have the same bug.
 - Anything about Astro, Next.js, the programmatic `zero` API, the helper that inject mode calls in the browser, `tastyDebug`, types, bundle size or speed. Other checks and tests cover those.
-- What happens in Firefox, in Safari or with React 18.
+- What happens in Firefox, in Safari or with another version of React.
 
 The order of rules can depend on the calls before: one that finds a warm cache can return them in another order. Both sides make the same calls in the same order, so when only the order differs, look at the caches first.
 

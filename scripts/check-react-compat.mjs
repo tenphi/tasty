@@ -58,7 +58,7 @@ try {
         `react-dom@${version}`,
         `@types/react@${typesVersion}`,
         `@types/react-dom@${typesVersion}`,
-        '@types/node@20.19.0',
+        '@types/node@22.0.0',
         'typescript@5.4.5',
       ],
       { cwd, stdio: 'pipe', timeout: 120_000 },

@@ -141,9 +141,5 @@ export function TastyRegistry({
     return createElement(Fragment, null, linkEl, styleEl, scriptEl);
   });
 
-  return createElement(
-    getTastySSRContext().Provider,
-    { value: collector },
-    children,
-  );
+  return createElement(getTastySSRContext(), { value: collector }, children);
 }

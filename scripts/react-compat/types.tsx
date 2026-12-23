@@ -1,4 +1,5 @@
 import { createRef, forwardRef } from 'react';
+import type { ComponentProps } from 'react';
 import { configure, tasty, useStyles } from '@tastyle/react';
 import { computeStyles } from '@tastyle/core';
 import { tastyStatic } from '@tastyle/compiler/static';
@@ -24,6 +25,16 @@ const button = (
   </Button>
 );
 
+const Card = tasty({ as: 'section', elements: { Title: 'h2' } });
+function Panel({ ref, ...props }: ComponentProps<typeof Card>) {
+  return (
+    <Card {...props} ref={ref}>
+      <Card.Title ref={createRef<HTMLHeadingElement>()} />
+    </Card>
+  );
+}
+const panel = <Panel ref={createRef<HTMLElement>()} />;
+
 const Base = forwardRef<HTMLButtonElement, { label: string }>(
   ({ label }, forwardedRef) => <button ref={forwardedRef}>{label}</button>,
 );
@@ -35,4 +46,4 @@ const computed = computeStyles({ display: 'grid' });
 const staticStyles = tastyStatic({ display: 'flex' });
 const collector = createServerStyleCollector();
 
-void [button, extended, styles, computed, staticStyles, collector];
+void [button, panel, extended, styles, computed, staticStyles, collector];

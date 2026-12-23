@@ -15,7 +15,7 @@ Zero-runtime delivery is an outcome, not an alias for `tastyStatic()`. When `tas
 | Dependency | Version | Required for                                                                                    |
 | ---------- | ------- | ----------------------------------------------------------------------------------------------- |
 | `react`    | >= 19   | All SSR entry points (matches the current peer dependency of `@tastyle/react`)                   |
-| `next`     | >= 14   | Next.js integration (`@tastyle/react/ssr/next`) — App Router with `useServerInsertedHTML`        |
+| `next`     | >= 15.1 | Next.js integration (`@tastyle/react/ssr/next`) — App Router with `useServerInsertedHTML`        |
 | Node.js    | >= 22   | Generic / streaming SSR (`@tastyle/react/ssr`) — uses `node:async_hooks` for `AsyncLocalStorage` |
 
 The Astro integration is a package of its own: `pnpm add @tastyle/astro`. It needs `@astrojs/react`. Like `@tastyle/react/ssr`, it imports `node:async_hooks`, so the server runtime must provide it. `css: { mode: 'extract' }` requires Astro 5 or newer.

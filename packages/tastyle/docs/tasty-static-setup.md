@@ -168,7 +168,7 @@ export default withTastyZero({
 | `config`     | `TastyZeroConfig`    | —                    | Inline build config, for a config that doesn't change during dev                    |
 | `configDeps` | `string[]`           | `[]`                 | Extra files the config depends on, for cache invalidation                           |
 
-**Turbopack**, the default bundler since Next.js 16, gets `turbopack.rules` with `babel-loader` and JSON-serializable options. That is why it needs `configFile` (a path, loaded with `jiti`) rather than a `config` function, and `babel-loader` installed in your project.
+**Turbopack**, the default bundler since Next.js 16, needs Next.js 15.3 or later here. It gets `turbopack.rules` with `babel-loader` and JSON-serializable options. That is why it needs `configFile` (a path, loaded with `jiti`) rather than a `config` function, and `babel-loader` installed in your project.
 
 **CSS injection:** every file that imports from `@tastyle/compiler/static` gets that import replaced with an import of the output file, so you import no CSS yourself. The file is created as an empty stub before the first build, so fresh clones and CI builds work. Add it to `.gitignore`:
 

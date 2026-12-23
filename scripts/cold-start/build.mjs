@@ -54,7 +54,6 @@ export async function buildAssets({ components }) {
       'export const createContext = R.createContext;',
       'export const Fragment = R.Fragment;',
       'export const createElement = R.createElement;',
-      'export const forwardRef = R.forwardRef;',
       'export const useContext = R.useContext;',
       'export const useInsertionEffect = R.useInsertionEffect;',
       'export const cache = R.cache;',

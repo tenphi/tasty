@@ -321,7 +321,7 @@ importers:
         specifier: ^2.6.1
         version: 2.7.0
       next:
-        specifier: '>=14.0.0'
+        specifier: '>=15.1.0'
         version: 16.4.6(@babel/core@8.0.6)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
     devDependencies:
       '@tastyle/react':
@@ -429,7 +429,7 @@ importers:
         specifier: ^19.0.0
         version: 19.3.0
       next:
-        specifier: '>=14.0.0'
+        specifier: '>=15.1.0'
         version: 16.4.6(@babel/core@8.0.6)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react:
         specifier: ^19.0.0

@@ -226,6 +226,7 @@ type       TastyElementOptions
 type       TastyElementProps
 type       TastyExtensionConfig
 type       TastyExtensionProps
+type       TastyFunctionComponent
 type       TastyNamedColors
 type       TastyPlugin
 type       TastyPluginFactory
@@ -522,6 +523,7 @@ value      getGlobalInjector
 type       GetInlineCache
 type       GlobalStylesOptions
 value      hasKeys
+value      isDevEnv
 type       KeyframesOptions
 value      openBatchWindow
 value      propHandlerRegistry

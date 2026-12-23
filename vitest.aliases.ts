@@ -9,7 +9,7 @@ import tsconfig from './tsconfig.json' with { type: 'json' };
  */
 export const alias = Object.entries(tsconfig.compilerOptions.paths).map(
   ([name, [target]]) => ({
-    find: new RegExp(`^${name.replace('*', '(.+)')}$`),
-    replacement: resolve(import.meta.dirname, target.replace('*', '$1')),
+    find: new RegExp(`^${name.replaceAll('*', '(.+)')}$`),
+    replacement: resolve(import.meta.dirname, target.replaceAll('*', '$1')),
   }),
 );

@@ -4,7 +4,7 @@
   "description": "The command line, documentation and agent harness of Tasty, a styling engine for design systems",
   "type": "module",
   "bin": {
-    "tasty": "bin/tasty.mjs"
+    "tastyle": "bin/tasty.mjs"
   },
   "files": [
     "bin",

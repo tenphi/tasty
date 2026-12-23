@@ -723,7 +723,7 @@ Keep it in step with `configure()`: token names with their `#` or `$`, custom un
 
 #### `setup`: the module that calls `configure()`
 
-The `tasty` commands (`config`, `styles` and `config-sync`, which the harness tools for AI agents `tasty:config`, `tasty:styles` and `tasty:config-sync` run; see [AI coding agents](../README.md#ai-coding-agents)) import the app's setup to see its real config. Name the module in `setup`, and they find it without `--setup`:
+The `tastyle` commands (`config`, `styles` and `config-sync`, which the harness tools for AI agents `tasty:config`, `tasty:styles` and `tasty:config-sync` run; see [AI coding agents](../README.md#ai-coding-agents)) import the app's setup to see its real config. Name the module in `setup`, and they find it without `--setup`:
 
 ```ts
 // tasty.config.ts
@@ -740,12 +740,12 @@ export default {
 - The tools load it the way they load `tasty.config.ts`: with `jiti` when the project has it (`@tenphi/eslint-plugin-tasty` depends on it), so it can import local files without extensions, as bundlers allow. Path aliases from `tsconfig.json` or the bundler config are not resolved. Without `jiti`, Node's own `import()` loads it: relative imports then need full extensions, and a TypeScript module needs Node 22.18 or later.
 - `@tenphi/eslint-plugin-tasty` 1.22 and earlier do not know the field: they lint as before, and warn once per run that they ignore it.
 
-`tasty config-sync` checks that the lists lint reads match what `configure()` defines. It reads the files the ESLint plugin reads: every `tasty.config.*` from the folder up to the package root, following `extends`, over the one `@tenphi/tasty` ships with its built-in names. Like lint, it checks `units` and `functions` even when the files leave them out, and skips the other lists when they are empty. It exits with 1 when `configure()` defines a name the files do not list, which lint would flag in valid styles, or when they list a name nothing defines, so CI can run it, and with 2 when it cannot compare:
+`tastyle config-sync` checks that the lists lint reads match what `configure()` defines. It reads the files the ESLint plugin reads: every `tasty.config.*` from the folder up to the package root, following `extends`, over the one `@tenphi/tasty` ships with its built-in names. Like lint, it checks `units` and `functions` even when the files leave them out, and skips the other lists when they are empty. It exits with 1 when `configure()` defines a name the files do not list, which lint would flag in valid styles, or when they list a name nothing defines, so CI can run it, and with 2 when it cannot compare:
 
 ```bash
-npx @tenphi/tasty config-sync
+npx tastyle config-sync
 ```
 
-Name the scoped package, or run `pnpm exec tasty config-sync`: where `@tenphi/tasty` is not installed, `npx tasty` installs another package. An agent runs the same check as `npx -y @harnesspm/cli run tasty:config-sync`.
+The command comes from the [`tastyle`](getting-started.md#install) package. An agent runs the same check as `npx -y @harnesspm/cli run tasty:config-sync`.
 
 See [Style DSL](dsl.md) for state maps, tokens, units, and extending semantics, and [React API](react-api.md) for `tasty()`, style functions, and component props.

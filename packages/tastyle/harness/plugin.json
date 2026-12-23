@@ -10,14 +10,14 @@
       "docs": "../docs",
       "scripts": {
         "styles": {
-          "bin": "tasty",
+          "bin": "tastyle",
           "args": ["styles"],
           "description": "Print the CSS a Tasty styles object produces and report rendering warnings, including unknown token references when the --setup config defines tokens",
           "usage": "'<styles JSON>'|- [--setup <module>]... [--json]",
           "allow": true
         },
         "config": {
-          "bin": "tasty",
+          "bin": "tastyle",
           "args": ["config"],
           "description": "List the names the app's Tasty config defines (tokens, presets, recipes, state aliases, units, functions), or the values of one kind, with the app's setup loaded",
           "usage": "[tokens|recipes|states] [<name>] [--search <text>] [--setup <module>]... [--json]",
@@ -25,7 +25,7 @@
           "answers": [1]
         },
         "config-sync": {
-          "bin": "tasty",
+          "bin": "tastyle",
           "args": ["config-sync"],
           "description": "Check that tasty.config lists the names the app's configure() defines, for the ESLint plugin and the editor; exits with 1 when they drift",
           "usage": "[--setup <module>]... [--json]",

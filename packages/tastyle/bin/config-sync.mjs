@@ -1,5 +1,5 @@
 /**
- * `tasty config-sync`, the harness tool tasty:config-sync: checks that
+ * `tastyle config-sync`, the harness tool tasty:config-sync: checks that
  * tasty.config lists the names the app's configure() defines, for the ESLint
  * plugin and the editor. Exits with 1 when they drift, so CI can run it.
  */
@@ -15,7 +15,7 @@ import {
 } from './cli.mjs';
 import { InspectError, sync } from './inspect.mjs';
 
-const USAGE = `Usage: tasty config-sync [--setup <module>]... [--json]
+const USAGE = `Usage: tastyle config-sync [--setup <module>]... [--json]
 
 Checks that tasty.config.ts lists the names the app's configure() defines. The
 ESLint plugin and the editor check styles against tasty.config.ts, so a name

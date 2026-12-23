@@ -13,7 +13,7 @@ Work in the consuming package. Check `package.json`, lockfile, app entry, build 
 ## React runtime
 
 1. **Existing project** — Trace the module calling `configure()` and the component library’s imports. Reuse that setup and the project’s token names. If a package already supplies them, skip to verification.
-2. **Fresh project** — With Node 20+ and React 18 or 19, run `pnpm add @tenphi/tasty`. Import the setup module before any module that generates styles. Keep it loadable in Node for the tools.
+2. **Fresh project** — With Node 20+ and React 18 or 19, run `pnpm add @tenphi/tasty` and `pnpm add -D tastyle`, the command line. Import the setup module before any module that generates styles. Keep it loadable in Node for the tools.
 
 ```js
 // src/tasty-setup.mjs
@@ -47,4 +47,4 @@ export default {
 
 ## Verify
 
-Run `pnpm exec tasty config tokens '#accent'` and `pnpm exec tasty config-sync` for this example. Render `<Receipt>Order 42</Receipt>` and check for a solid accent border. Run project lint, types and build. [Diagnose failures or use harnesspm](check.md)
+Run `pnpm exec tastyle config tokens '#accent'` and `pnpm exec tastyle config-sync` for this example. Render `<Receipt>Order 42</Receipt>` and check for a solid accent border. Run project lint, types and build. [Diagnose failures or use harnesspm](check.md)

@@ -1,6 +1,6 @@
 /**
- * The agent harness in `harness/` and the `tasty` command line in `bin/` it
- * runs: what `tasty styles` renders and flags, the docs index, and the
+ * The agent harness in `harness/` and the `tastyle` command line in `bin/` it
+ * runs: what `tastyle styles` renders and flags, the docs index, and the
  * manifest. The command's logic runs against the source, so these tests need
  * no build; the command line tests that render run only once @tenphi/tasty is
  * built, as in CI after `pnpm build`.
@@ -303,14 +303,14 @@ describe('harness files', () => {
     };
   };
 
-  it('runs every script as a command of the tasty bin', () => {
+  it('runs every script as a command of the tastyle bin', () => {
     const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-    expect(pkg.bin).toEqual({ tasty: 'bin/tasty.mjs' });
+    expect(pkg.bin).toEqual({ tastyle: 'bin/tasty.mjs' });
     expect(pkg.files).toContain('bin');
     for (const [name, script] of Object.entries(
       plugin.extensions['dev.harnesspm'].scripts,
     )) {
-      expect(script.bin).toBe('tasty');
+      expect(script.bin).toBe('tastyle');
       expect(script.args).toEqual([name]);
       expect(existsSync(join(ROOT, 'bin', `${name}.mjs`))).toBe(true);
     }
@@ -329,7 +329,7 @@ describe('harness files', () => {
         { encoding: 'utf8' },
       );
       expect(help.split('\n')[0]).toBe(
-        `Usage: tasty ${script.args.join(' ')} ${script.usage}`,
+        `Usage: tastyle ${script.args.join(' ')} ${script.usage}`,
       );
     }
   });
@@ -469,7 +469,7 @@ describe.runIf(runBuilt)('installed agent examples', () => {
 
     // Only pass the JSON argument from the guide, never execute a shell fence.
     const [command] = agentExamples(ROOT, 'system.md', ['sh']);
-    const styles = command.match(/^pnpm exec tasty styles '(.+)'$/m)?.[1];
+    const styles = command.match(/^pnpm exec tastyle styles '(.+)'$/m)?.[1];
     if (!styles) throw new Error('Missing styles example in system.md');
     const { css, warnings } = JSON.parse(run('styles', styles, '--json'));
     expect(warnings).toEqual([]);
@@ -513,7 +513,7 @@ describe.runIf(runBuilt)('installed agent examples', () => {
   });
 });
 
-describe('tasty command line', () => {
+describe('tastyle command line', () => {
   // Run as a person runs it: without harnesspm's environment.
   const { HARNESSPM_PROJECT_DIR: _dir, ...env } = process.env;
   const run = (...args: string[]) =>
@@ -527,7 +527,7 @@ describe('tasty command line', () => {
       const { status, stdout } = run(...args);
 
       expect(status).toBe(0);
-      expect(stdout.split('\n')[0]).toBe('Usage: tasty <command> [options]');
+      expect(stdout.split('\n')[0]).toBe('Usage: tastyle <command> [options]');
       for (const command of ['styles', 'config', 'config-sync']) {
         expect(stdout).toMatch(new RegExp(`^  ${command} +\\w`, 'm'));
       }
@@ -545,7 +545,7 @@ describe('tasty command line', () => {
     const unknown = run('style');
 
     expect(unknown.status).toBe(2);
-    expect(unknown.stderr).toContain('tasty: unknown command "style"');
+    expect(unknown.stderr).toContain('tastyle: unknown command "style"');
   });
 
   it('names another command the way the caller runs it', () => {
@@ -559,18 +559,18 @@ describe('tasty command line', () => {
       },
     );
 
-    expect(direct.stderr).toContain('tasty config tokens --search');
+    expect(direct.stderr).toContain('tastyle config tokens --search');
     expect(tool.stderr).toContain('tasty:config tokens --search');
   });
 
   it('starts through its #! line, as npm links it', () => {
     const help = execFileSync(TASTY_BIN, ['--help'], { encoding: 'utf8' });
 
-    expect(help).toContain('Usage: tasty <command> [options]');
+    expect(help).toContain('Usage: tastyle <command> [options]');
   });
 });
 
-describe.runIf(runBuilt)('tasty styles (needs pnpm build)', () => {
+describe.runIf(runBuilt)('tastyle styles (needs pnpm build)', () => {
   const script = TASTY_BIN;
   const fixtures = join(__dirname, 'harness-fixtures');
   const run = (...args: string[]) =>

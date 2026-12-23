@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * The `tasty` command line: picks the command and runs it. Each command is a
+ * The `tastyle` command line: picks the command and runs it. Each command is a
  * module in this folder that reads its options from `process.argv` when it is
  * imported, so the command's name comes out of `argv` first.
  *
  * The harness tools `tasty:styles`, `tasty:config` and `tasty:config-sync`
- * run these commands through harnesspm (`"bin": "tasty"` in harness/plugin.json).
+ * run these commands through harnesspm (`"bin": "tastyle"` in
+ * harness/plugin.json).
  */
 
 import { readFileSync } from 'node:fs';
@@ -16,17 +17,15 @@ const COMMANDS = {
   'config-sync': 'check that tasty.config lists the names configure() defines',
 };
 
-const OVERVIEW = `Usage: tasty <command> [options]
-       tasty --version
+const OVERVIEW = `Usage: tastyle <command> [options]
+       tastyle --version
 
 Commands:
 ${Object.entries(COMMANDS)
   .map(([name, summary]) => `  ${name.padEnd(13)}${summary}`)
   .join('\n')}
 
-Run tasty <command> --help for its options. Run it as
-npx @tenphi/tasty <command> or pnpm exec tasty <command>: where @tenphi/tasty
-is not installed, npx tasty installs another package.`;
+Run tastyle <command> --help for its options.`;
 
 const name = process.argv[2];
 if (name === undefined || name === '--help' || name === '-h') {
@@ -40,7 +39,7 @@ if (name === '--version' || name === '-v') {
 }
 if (!Object.hasOwn(COMMANDS, name)) {
   console.error(
-    `tasty: unknown command "${name}". Commands: ${Object.keys(COMMANDS).join(', ')}. Run tasty --help.`,
+    `tastyle: unknown command "${name}". Commands: ${Object.keys(COMMANDS).join(', ')}. Run tastyle --help.`,
   );
   process.exit(2);
 }

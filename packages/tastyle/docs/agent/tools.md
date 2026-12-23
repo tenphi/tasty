@@ -4,8 +4,8 @@ Work from the package containing the target component. Check its installed `@ten
 
 ## Find the docs
 
-- With harnesspm follow the `tasty:docs` entry in project instructions. `pnpm exec harnesspm help @tenphi/tasty` shows the effective rule, including project patches.
-- Without it, start at `node_modules/@tenphi/tasty/docs/llms.txt` in the consuming workspace. Follow relative links from the file containing them.
+- With harnesspm follow the `tasty:docs` entry in project instructions. `pnpm exec harnesspm help tastyle` shows the effective rule, including project patches.
+- Without it, start at `node_modules/tastyle/docs/llms.txt` in the consuming workspace. Follow relative links from the file containing them.
 
 ## Connect harnesspm
 
@@ -21,6 +21,6 @@ pnpm exec harnesspm run tasty:styles '{"border":"#accent"}'
 pnpm exec harnesspm run tasty:config-sync
 ```
 
-Without harnesspm use `pnpm exec tasty config`, `pnpm exec tasty styles` and `pnpm exec tasty config-sync` with the same arguments. Avoid `npx tasty`, which can resolve a different package.
+Without harnesspm use `pnpm exec tastyle config`, `pnpm exec tastyle styles` and `pnpm exec tastyle config-sync` with the same arguments.
 
 If scripts are blocked, inspect project files and DOM directly. A missing setup means the project vocabulary is unknown. [Resolve setup and config drift](check.md)

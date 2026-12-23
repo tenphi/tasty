@@ -22,7 +22,7 @@ const Field = tasty({
 });
 ```
 
-For a blue hover tint on orders only, check `pnpm exec tasty config tokens '#blue'` or `harnesspm run tasty:config tokens '#blue'`. Change only the existing branch.
+For a blue hover tint on orders only, check `pnpm exec tastyle config tokens '#blue'` or `harnesspm run tasty:config tokens '#blue'`. Change only the existing branch.
 
 ```tsx
 const OrderField = tasty(Field, {

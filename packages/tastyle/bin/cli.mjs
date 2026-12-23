@@ -1,5 +1,5 @@
 /**
- * What the `tasty` commands share: their common options, their errors, and
+ * What the `tastyle` commands share: their common options, their errors, and
  * loading the app's setup the same way, from --setup or from the `setup`
  * field of the nearest tasty.config.
  */
@@ -31,19 +31,19 @@ const log = console.log;
 /**
  * How the caller runs `command`, for output that names another command: the
  * harness tool `tasty:<command>` under harnesspm, which sets
- * HARNESSPM_PROJECT_DIR, else `tasty <command>`.
+ * HARNESSPM_PROJECT_DIR, else `tastyle <command>`.
  */
 export function commandName(command) {
   return process.env.HARNESSPM_PROJECT_DIR
     ? `tasty:${command}`
-    : `tasty ${command}`;
+    : `tastyle ${command}`;
 }
 
 /** Prints the message and exits: 2 for a wrong call or setup, as --help says. */
 export function fail(message, code = 2) {
   console.warn = warn;
   console.log = log;
-  console.error(`tasty: ${message}`);
+  console.error(`tastyle: ${message}`);
   process.exit(code);
 }
 

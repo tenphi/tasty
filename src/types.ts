@@ -272,7 +272,7 @@ export interface TastyExtensionConfig {
    * The module, or modules, that configure Tasty at runtime: one that calls
    * `configure()` when imported, or one that default-exports a `configure()`
    * object. A file path relative to this config file, or a path inside a
-   * package. The `tasty` commands (`npx @tenphi/tasty config`, `styles`,
+   * package. The `tastyle` commands (`npx tastyle config`, `styles`,
    * `config-sync`), which the harness tools for AI agents run, load it to read
    * the real config; the lists in this file stay what lint checks.
    * @example './src/tasty-setup.ts'

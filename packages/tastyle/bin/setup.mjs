@@ -1,6 +1,6 @@
 /**
  * Loads the app's Tasty setup: imports the modules that configure Tasty and
- * picks the copy of @tenphi/tasty they configured. Shared by the `tasty`
+ * picks the copy of @tenphi/tasty they configured. Shared by the `tastyle`
  * commands through `cli.mjs`.
  *
  * Every copy of @tenphi/tasty a run can see is tracked by its real folder: a

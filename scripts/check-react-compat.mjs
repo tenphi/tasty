@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
  * Test packed runtime and declarations against older React versions, and the
- * `tasty` command that `tastyle` links, also where React is not installed.
- * Build first.
+ * `tastyle` command, also where React is not installed. Build first.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
@@ -64,16 +63,16 @@ try {
     );
 
     // npm links the bin and makes it executable; run it as a shell would.
-    console.log(`Running the packed tasty command with React ${version}`);
+    console.log(`Running the packed tastyle command with React ${version}`);
     const css = JSON.parse(
       execFileSync(
-        join(cwd, 'node_modules/.bin/tasty'),
+        join(cwd, 'node_modules/.bin/tastyle'),
         ['styles', '{"padding":"2x"}', '--json'],
         { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
       ),
     ).css;
     if (!css.includes('padding: 16px')) {
-      throw new Error(`tasty styles printed unexpected CSS:\n${css}`);
+      throw new Error(`tastyle styles printed unexpected CSS:\n${css}`);
     }
 
     // Compile the actual guides against this consumer's declarations. The two
@@ -201,7 +200,7 @@ function checkWithoutReact(tarballs) {
   );
 
   const bin = join(cwd, 'node_modules/tastyle/bin/tasty.mjs');
-  const tasty = (args, nodeArgs = []) => {
+  const tastyle = (args, nodeArgs = []) => {
     const result = spawnSync(consumerNode, [...nodeArgs, bin, ...args], {
       cwd,
       encoding: 'utf8',
@@ -209,15 +208,15 @@ function checkWithoutReact(tarballs) {
     return { ...result, output: `${result.stdout}${result.stderr}` };
   };
   const expect = (args, status, pattern, nodeArgs) => {
-    const result = tasty(args, nodeArgs);
+    const result = tastyle(args, nodeArgs);
     if (result.status !== status || !pattern.test(result.output)) {
       throw new Error(
-        `Without React, tasty ${args.join(' ')} exited with ${result.status}, not ${status}, or did not print ${pattern}:\n${result.output}`,
+        `Without React, tastyle ${args.join(' ')} exited with ${result.status}, not ${status}, or did not print ${pattern}:\n${result.output}`,
       );
     }
   };
 
-  console.log('Running the packed tasty command without React');
+  console.log('Running the packed tastyle command without React');
   if (existsSync(join(cwd, 'node_modules/react'))) {
     throw new Error('npm installed react, so this checks nothing');
   }

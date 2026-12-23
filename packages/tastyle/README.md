@@ -45,11 +45,11 @@ Use Node 20+. For a build-only package, run `npm install -D @tenphi/tasty`. The 
 
 ## Quick start
 
-In a React 18 or 19 app, install Tasty and its ESLint plugin.
+In a React 18 or 19 app, install Tasty, its command line and its ESLint plugin.
 
 ```sh
 npm install @tenphi/tasty
-npm install -D @tenphi/eslint-plugin-tasty
+npm install -D tastyle @tenphi/eslint-plugin-tasty
 ```
 
 Put the base button and its checkout override in `Flavor.tsx`.
@@ -126,7 +126,7 @@ Give your agent the same job you just tried.
 
 > Change only the checkout hover to a 12% blue tint. Look up our token first. Show me why sold-out flavors stay red and the original button keeps its hover.
 
-Tasty ships [short, task-specific guides](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/llms.txt) with every install. Point your agent at `node_modules/@tenphi/tasty/docs/llms.txt` for offline instructions that match your version.
+The `tastyle` package brings [short, task-specific guides](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/llms.txt). Point your agent at `node_modules/tastyle/docs/llms.txt` for offline instructions that match your version.
 
 For automatic discovery, [connect your agent](https://tasty.style/docs/agents) with harnesspm 0.24+. Tasty gives your agent token lookup and CSS inspection. The ESLint plugin adds `tasty-lint:check` for the files it edits.
 
@@ -135,9 +135,9 @@ At the repository root, run `npx -y @harnesspm/cli init`, or `npx harnesspm sync
 Try the checks yourself. The CLI loads your setup, so run it in a project you trust. Give `styles` the merged map to inspect all three branches.
 
 ```sh
-npx @tenphi/tasty config tokens '#blue'
-npx @tenphi/tasty styles '{"fill":{"":"#clear",":hover":"#blue.12","sold-out":"#danger"}}'
-npx @tenphi/tasty config-sync
+npx tastyle config tokens '#blue'
+npx tastyle styles '{"fill":{"":"#clear",":hover":"#blue.12","sold-out":"#danger"}}'
+npx tastyle config-sync
 ```
 
 ## Glaze

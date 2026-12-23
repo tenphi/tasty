@@ -1,6 +1,6 @@
 # Tasty Docs
 
-This page is a directory of the reference pages, written for people. For lessons with live examples, visit [tasty.style](https://tasty.style/docs/). AI agents start at `docs/llms.txt` in the installed package: it lists short tasks and links here for edge cases.
+This page is a directory of the reference pages, written for people. For lessons with live examples, visit [tasty.style](https://tasty.style/docs/). AI agents start at `docs/llms.txt` in the installed `tastyle` package: it lists short tasks and links here for edge cases.
 
 ## Start Here
 

@@ -1,6 +1,6 @@
 # Change typography
 
-Find the closest preset with `pnpm exec tasty config`. Check its definition and modifiers before changing a shared preset. This example uses the [price preset](system.md#runtime).
+Find the closest preset with `pnpm exec tastyle config`. Check its definition and modifiers before changing a shared preset. This example uses the [price preset](system.md#runtime).
 
 ```tsx
 import { tasty } from '@tenphi/tasty';

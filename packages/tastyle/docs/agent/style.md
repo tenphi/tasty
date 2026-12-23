@@ -1,6 +1,6 @@
 # Style rules
 
-Check the base and state source. Run `pnpm exec tasty config` or `harnesspm run tasty:config` in the target package. [Setup issues](check.md)
+Check the base and state source. Run `pnpm exec tastyle config` or `harnesspm run tasty:config` in the target package. [Setup issues](check.md)
 
 - Declare `styles` on `tasty()`. Pass flags via `mods`, dynamic values via `tokens`. Extend components accepting `styles`. Otherwise wrap with `tasty({ as: X, styles })`.
 - Use project tokens, units and presets. Prefer `fill: '#accent.12'` (12% opacity), `radius: '1r'`, `gap: '$gap'`, `width: '(100% - 2x)'`.

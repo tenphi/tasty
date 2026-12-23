@@ -1,5 +1,5 @@
 /**
- * `tasty config`, the harness tool tasty:config: lists what the app's Tasty
+ * `tastyle config`, the harness tool tasty:config: lists what the app's Tasty
  * config defines (tokens, presets, recipes, state aliases, units and functions),
  * with the app's setup loaded.
  */
@@ -15,7 +15,7 @@ import {
 } from './cli.mjs';
 import { InspectError, overview, recipes, states, tokens } from './inspect.mjs';
 
-const USAGE = `Usage: tasty config [tokens|recipes|states] [<name>] [--search <text>] [--setup <module>]... [--json]
+const USAGE = `Usage: tastyle config [tokens|recipes|states] [<name>] [--search <text>] [--setup <module>]... [--json]
 
 Lists the names the app's Tasty config defines, so styles use only real ones:
 color and value tokens, typography presets, recipes, state aliases, units and

@@ -1,6 +1,6 @@
 # Change shared design tokens and styles
 
-Run `pnpm exec tasty config` in the target package. Check themes, plugins and affected consumers first.
+Run `pnpm exec tastyle config` in the target package. Check themes, plugins and affected consumers first.
 
 ## Runtime
 
@@ -42,10 +42,10 @@ export default {
 };
 ```
 
-Run `pnpm exec tasty config-sync` per package. Check skipped lists and inspect output.
+Run `pnpm exec tastyle config-sync` per package. Check skipped lists and inspect output.
 
 ```sh
-pnpm exec tasty styles '{"recipe":"receipt","preset":"price","display":"flex","gap":{"":"1x","@roomy":"2x"}}'
+pnpm exec tastyle styles '{"recipe":"receipt","preset":"price","display":"flex","gap":{"":"1x","@roomy":"2x"}}'
 ```
 
 Check for `var(--inset)`, `var(--accent-color)`, price font tokens and a 640px container query. Lint and render. [Resolve drift](check.md#config-drift)

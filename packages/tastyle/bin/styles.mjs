@@ -1,7 +1,7 @@
 /**
- * `tasty styles`, the harness tool tasty:styles: prints the CSS Tasty generates
- * for a styles object, with the app's configuration loaded first, and reports
- * problems found during rendering.
+ * `tastyle styles`, the harness tool tasty:styles: prints the CSS Tasty
+ * generates for a styles object, with the app's configuration loaded first, and
+ * reports problems found during rendering.
  */
 import { readFileSync } from 'node:fs';
 import {
@@ -23,7 +23,7 @@ import {
   renderCss,
 } from './render.mjs';
 
-const USAGE = `Usage: tasty styles '<styles JSON>'|- [--setup <module>]... [--json]
+const USAGE = `Usage: tastyle styles '<styles JSON>'|- [--setup <module>]... [--json]
 
 Prints the CSS Tasty generates for a styles object, as tasty() and useStyles()
 render it: recipes resolved, one class per style chunk, and every state as a

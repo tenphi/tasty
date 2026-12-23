@@ -1,21 +1,21 @@
 # Diagnose missing styles or configuration
 
-Run the installed binary in the target package. Without React, use Node 20.6+ and check the [setup module](node.md). Tools import project code. For untrusted setups or unavailable tools, inspect the setup, validation config and DOM directly.
+Run the installed `tastyle` in the target package. If it is missing, add it as a dev dependency in the version of `@tenphi/tasty`. Without React, use Node 20.6+ and check the [setup module](node.md). Tools import project code. For untrusted setups or unavailable tools, inspect the setup, validation config and DOM directly.
 
 | Question | Local command | With harnesspm |
 | --- | --- | --- |
-| Which version and setup loaded? | `pnpm exec tasty config` | `harnesspm run tasty:config` |
-| Is the token defined? | `pnpm exec tasty config tokens '#accent'` | `harnesspm run tasty:config tokens '#accent'` |
-| What CSS is generated? | `pnpm exec tasty styles '{"border":"#accent"}'` | `harnesspm run tasty:styles '{"border":"#accent"}'` |
-| Do lint and runtime names agree? | `pnpm exec tasty config-sync` | `harnesspm run tasty:config-sync` |
+| Which version and setup loaded? | `pnpm exec tastyle config` | `harnesspm run tasty:config` |
+| Is the token defined? | `pnpm exec tastyle config tokens '#accent'` | `harnesspm run tasty:config tokens '#accent'` |
+| What CSS is generated? | `pnpm exec tastyle styles '{"border":"#accent"}'` | `harnesspm run tasty:styles '{"border":"#accent"}'` |
+| Do lint and runtime names agree? | `pnpm exec tastyle config-sync` | `harnesspm run tasty:config-sync` |
 
 Run harnesspm through the project’s package manager. Respect its trust settings.
 
 ## No setup or missing token
 
-1. Check the reported setup. If missing, locate `configure()` or the exported options. Try `pnpm exec tasty config --setup ./src/tasty-setup.mjs` with that path.
+1. Check the reported setup. If missing, locate `configure()` or the exported options. Try `pnpm exec tastyle config --setup ./src/tasty-setup.mjs` with that path.
 2. Relative `setup` paths start at the declaring config. Lint reads configs up to the nearest `package.json` and follows `extends`. Without a package config, the CLI can inherit `setup` from the nearest config up to the repo root. [Loading TypeScript and shared packages](../configuration.md#setup-the-module-that-calls-configure)
-3. Check local `tokens` props. Search with `pnpm exec tasty config tokens --search accent` before adding names.
+3. Check local `tokens` props. Search with `pnpm exec tastyle config tokens --search accent` before adding names.
 
 ## Styles compile but look wrong
 

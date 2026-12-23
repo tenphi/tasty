@@ -507,7 +507,7 @@ const BUILD = join(TASTY, 'dist/core/index.js');
 const runBuilt = Boolean(process.env.CI) || existsSync(BUILD);
 
 describe.runIf(runBuilt)(
-  'tasty config and config-sync (needs pnpm build)',
+  'tastyle config and config-sync (needs pnpm build)',
   () => {
     let project: string;
     const write = (file: string, text: string) =>

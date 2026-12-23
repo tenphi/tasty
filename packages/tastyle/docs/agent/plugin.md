@@ -26,4 +26,4 @@ configure({ plugins: [receiptPlugin] });
 - For value syntax choose `functions`. A bare key defines a parser function. A `$$` key defines a CSS `@function`.
 - Register `stripe` in `styles` and `step` in `units` in the lint config. [Add types](types.md).
 
-With the setup loaded run `pnpm exec tasty styles '{"stripe":"2step"}'`. Expect an 8px inline-start border. Check both directions and the absence of a stripe when omitted.
+With the setup loaded run `pnpm exec tastyle styles '{"stripe":"2step"}'`. Expect an 8px inline-start border. Check both directions and the absence of a stripe when omitted.

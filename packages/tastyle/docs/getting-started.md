@@ -20,7 +20,10 @@ No Tasty configuration is required for the first component.
 
 ```bash
 pnpm add @tenphi/tasty
+pnpm add -D tastyle
 ```
+
+`tastyle` brings the command line, this documentation and the rules for AI agents. Keep it on the version of `@tenphi/tasty`: they are released together.
 
 ---
 
@@ -194,7 +197,7 @@ export default {
 
 Every list is optional; leaving one out skips that check. `importSources` matters when your design system re-exports `tasty()` from its own module: the plugin only lints calls whose import it can trace.
 
-The lists must match what `configure()` defines. `npx @tenphi/tasty config-sync` compares them and exits with 1 when they drift, so CI can run it; with [Tasty's harness for AI agents](../README.md#ai-coding-agents), an agent runs it as `tasty:config-sync`. See [`setup`](configuration.md#setup-the-module-that-calls-configure).
+The lists must match what `configure()` defines. `npx tastyle config-sync` compares them and exits with 1 when they drift, so CI can run it; with [Tasty's harness for AI agents](../README.md#ai-coding-agents), an agent runs it as `tasty:config-sync`. See [`setup`](configuration.md#setup-the-module-that-calls-configure).
 
 ### What `recommended` catches
 

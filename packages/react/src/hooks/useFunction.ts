@@ -9,6 +9,8 @@ import {
   registerFunctionPolyfill,
 } from '@tastyle/core/internal/runtime';
 
+import { getRSCCache } from '../request-cache';
+
 export interface UseFunctionOptions {
   /** Shadow root or document to inject into. */
   root?: Document | ShadowRoot;
@@ -62,7 +64,7 @@ export function useFunction(
     return;
   }
 
-  const target = getStyleTarget();
+  const target = getStyleTarget(getRSCCache);
 
   if (target.mode === 'ssr') {
     target.collector.collectInternals();

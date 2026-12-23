@@ -18,9 +18,11 @@ vi.mock('@tastyle/core/src/compute-styles', async (importOriginal) => {
   const actual = await importOriginal<typeof ComputeStylesModule>();
   return {
     ...actual,
-    computeStyles: (...args: Parameters<typeof actual.computeStyles>) => {
+    computeStylesWith: (
+      ...args: Parameters<typeof actual.computeStylesWith>
+    ) => {
       pipeline.runs++;
-      return actual.computeStyles(...args);
+      return actual.computeStylesWith(...args);
     },
   };
 });

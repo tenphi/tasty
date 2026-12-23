@@ -1,6 +1,6 @@
 # Target a shadow root
 
-Find the styled node’s DOM root after mounting. Document selectors cannot reach inside a shadow tree. For a widget use the client APIs that take `root`. The host app must provide the React peer for the [v3 runtime](runtime.md).
+Find the styled node’s DOM root after mounting. Document selectors cannot reach inside a shadow tree. For a widget use the client APIs that take `root`. This example imports `@tastyle/react`, so the host app must provide React 19. `computeStyles` alone also comes [without React](runtime.md).
 
 ```ts
 import { computeStyles, useGlobalStyles } from '@tastyle/react';

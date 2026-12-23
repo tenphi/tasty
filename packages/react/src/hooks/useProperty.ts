@@ -6,6 +6,8 @@ import {
   pushRSCCSS,
 } from '@tastyle/core/internal/runtime';
 
+import { getRSCCache } from '../request-cache';
+
 /**
  * Options for {@link useProperty}. Extends the shared {@link PropertyOptions}
  * (which is `PropertyDefinition` plus an optional injection `root`).
@@ -74,7 +76,7 @@ export function useProperty(name: string, options?: UsePropertyOptions): void {
     return;
   }
 
-  const target = getStyleTarget();
+  const target = getStyleTarget(getRSCCache);
 
   if (target.mode === 'ssr') {
     target.collector.collectInternals();

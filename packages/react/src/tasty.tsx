@@ -10,7 +10,6 @@ import type {
 import React, { createElement, forwardRef, Fragment } from 'react';
 import {
   BASE_STYLES,
-  computeStyles,
   getConfig,
   isSelector,
   mergeStyles,
@@ -44,6 +43,7 @@ import {
 import type { ServerStyleCollector } from '@tastyle/core/ssr';
 
 import type { AllBaseProps, BaseProps } from './base-props';
+import { computeStyles, getRSCCache } from './request-cache';
 import { getDisplayName } from './utils/get-display-name';
 import { isValidElementType } from './utils/is-valid-element-type';
 import { getTastySSRContext } from './ssr/context';
@@ -1485,7 +1485,7 @@ function tastyElement<
     // Class names are extracted from these tags on the client via
     // the doubled-specificity pattern (.tXXX.tXXX), so no <script> is needed.
     if (rscCSS) {
-      checkRequestScope();
+      checkRequestScope(getRSCCache);
       const nonce = getConfig().nonce;
 
       return createElement(

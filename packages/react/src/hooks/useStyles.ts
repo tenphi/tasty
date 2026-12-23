@@ -1,14 +1,10 @@
 import React from 'react';
 
-import { computeStyles } from '@tastyle/core';
 import type { Styles } from '@tastyle/core';
-import {
-  checkRequestScope,
-  getRSCCache,
-  queueRSCCSS,
-} from '@tastyle/core/internal/runtime';
+import { queueRSCCSS } from '@tastyle/core/internal/runtime';
 import type { ServerStyleCollector } from '@tastyle/core/ssr';
 
+import { computeStyles, getRSCCache } from '../request-cache';
 import { getTastySSRContext } from '../ssr/context';
 
 /**
@@ -71,8 +67,7 @@ export function useStyles(
   // element renders. Queue it for the next one, as the other style functions
   // do, rather than drop it with the result.
   if (result.css) {
-    checkRequestScope();
-    queueRSCCSS(getRSCCache(), result.css);
+    queueRSCCSS(result.css, getRSCCache);
     return { className: result.className };
   }
 

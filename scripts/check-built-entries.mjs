@@ -195,13 +195,21 @@ function assertGraphRunsInBrowser(entry) {
   }
 }
 
-/** Only `@tastyle/react` needs React's types: the rest works without them. */
-function assertDeclarationsWithoutReact(entry) {
-  for (const file of collectGraph(entry, 'types')) {
-    if (readImports(file).some((specifier) => /^react\b/.test(specifier))) {
-      throw new Error(
-        `The declarations of ${entry} load React in ${relative(root, file)}.`,
+/**
+ * Only `@tastyle/react` needs React: an app without it can use the rest. A type
+ * from React counts too, since it needs `@types/react`.
+ */
+function assertWithoutReact(entry) {
+  for (const condition of ['import', 'types']) {
+    for (const file of collectGraph(entry, condition)) {
+      const specifier = readImports(file).find((name) =>
+        /^(?:react(?:-dom)?|@tastyle\/react)(?:\/|$)/.test(name),
       );
+      if (specifier) {
+        throw new Error(
+          `${entry} loads ${specifier} through ${relative(root, file)}.`,
+        );
+      }
     }
   }
 }
@@ -390,15 +398,7 @@ assertGraphOnlyLoads('@tastyle/astro/client', ['client.js', 'hydration-']);
 
 for (const entry of entries) {
   if (!nodeEntries.has(entry)) assertGraphRunsInBrowser(entry);
-
-  // React's components and hooks stay out of what other frameworks load.
-  if (!entry.startsWith('@tastyle/react')) {
-    assertDeclarationsWithoutReact(entry);
-    const file = collectGraph(entry).find((path) =>
-      path.startsWith(join(root, 'packages/react') + sep),
-    );
-    if (file) throw new Error(`${entry} loads ${relative(root, file)}.`);
-  }
+  if (!entry.startsWith('@tastyle/react')) assertWithoutReact(entry);
 }
 
 const emitted = packages.flatMap(({ dir }) => walk(join(dir, 'dist'), '.js'));

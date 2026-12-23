@@ -51,7 +51,7 @@ The tests of the command line run the built packages, so build first. The browse
 - **Import from another package by its name**, never by a path. `paths` in `tsconfig.json` is the only map from a name to a source file: the type checker, the tests and Astro read it. The build reads `tsconfig.base.json`, which has no `paths`, so the names stay imports and an app has each module once.
 - **Public names come from the public entries** of core. The rest come from `@tastyle/core/internal/*`, one entry for each kind of consumer: [internal entries](packages/core/AGENTS.md#internal-entries).
 - **Tests and benchmarks** of the other packages reach any module of core through `@tastyle/core/src/*`. ESLint reports it in other files.
-- **`pnpm check:build` follows the imports from package to package.** It reports a name the other package doesn't export, code of one package inside another, and a `node:` module or React's components in an entry that must not load them.
+- **`pnpm check:build` follows the imports from package to package.** It reports a name the other package doesn't export, code of one package inside another, and a `node:` module or React in an entry that must not load it.
 - **An app sees only the package it installs.** Name `@tastyle/react` in the documentation and in the examples of JSDoc, also for what core defines.
 
 To add a package, such as one for another framework, follow [Adding a package](CONTRIBUTING.md#adding-a-package) and [What a framework package does](packages/core/AGENTS.md#what-a-framework-package-does).

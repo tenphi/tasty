@@ -40,18 +40,19 @@ describe(
       warn.mockRestore();
     });
 
-    /** Server-render two `tasty()` elements and a style function. */
+    /** Server-render two `tasty()` elements and two style functions. */
     async function renderPage(): Promise<string> {
-      const { createElement, Fragment } = await import('react');
+      const { createElement } = await import('react');
       const { renderToString } = await import('react-dom/server');
-      const { tasty, useRawCSS } = await import('./index');
+      const { tasty, useRawCSS, useStyles } = await import('./index');
 
       const Card = tasty({ styles: { color: '#purple' } });
       function Page() {
         useRawCSS('.page { margin: 0; }');
+        const { className } = useStyles({ display: 'grid' });
         return createElement(
-          Fragment,
-          null,
+          'main',
+          { className },
           createElement(Card),
           createElement(Card),
         );
@@ -72,6 +73,18 @@ describe(
         'without a style collector',
       );
       expect(String(warn.mock.calls[0][0])).toContain('tastyIntegration()');
+    });
+
+    it('warns for a page that only calls useStyles()', async () => {
+      react.caching = false;
+      const { createElement } = await import('react');
+      const { renderToString } = await import('react-dom/server');
+      const { useStyles } = await import('./index');
+
+      const Page = () => createElement('main', useStyles({ display: 'grid' }));
+      renderToString(createElement(Page));
+
+      expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it('stays quiet inside a Server Components request', async () => {

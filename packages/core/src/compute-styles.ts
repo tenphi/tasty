@@ -59,11 +59,11 @@ import {
 } from './keyframes';
 import type { StyleResult } from './pipeline';
 import {
+  createRSCCache,
   flushPendingCSS,
-  getRSCCache,
   rscAllocateClassName,
 } from './rsc-cache';
-import type { RSCStyleCache } from './rsc-cache';
+import type { GetInlineCache, RSCStyleCache } from './rsc-cache';
 import { extractLocalProperties } from './properties';
 import { collectAutoInferredProperties } from './ssr/collect-auto-properties';
 import type { ServerStyleCollector } from './ssr/collector';
@@ -192,11 +192,11 @@ function collectAncillaryRSC(
  * and return combined { className, css }.
  */
 function computeStylesRSC(
+  rscCache: RSCStyleCache,
   styles: Styles,
   chunkMap: Map<string, string[]>,
   stableStyles: boolean,
 ): ComputeStylesResult {
-  const rscCache = getRSCCache();
   const cssParts: string[] = [];
   const classNames: string[] = [];
   const rscUsedKf = getUsedKeyframes(styles);
@@ -564,6 +564,18 @@ export function computeStyles(
   styles: Styles | undefined,
   options?: ComputeStylesOptions,
 ): ComputeStylesResult {
+  return computeStylesWith(styles, options);
+}
+
+/**
+ * `computeStyles()` for a framework that has a cache for each request: what one
+ * call returned inline, the next one leaves out.
+ */
+export function computeStylesWith(
+  styles: Styles | undefined,
+  options?: ComputeStylesOptions,
+  getInlineCache: GetInlineCache = createRSCCache,
+): ComputeStylesResult {
   if (!styles || !hasKeys(styles as Record<string, unknown>)) {
     return EMPTY_RESULT;
   }
@@ -611,7 +623,7 @@ export function computeStyles(
     collectAncillarySSR(collector, resolved, chunks, ssrKf, ssrKeyframeNames);
   } else if (typeof document === 'undefined') {
     // RSC path: render CSS to strings for inline <style> emission
-    return computeStylesRSC(resolved, chunkMap, stableStyles);
+    return computeStylesRSC(getInlineCache(), resolved, chunkMap, stableStyles);
   } else {
     const root = options?.root;
 

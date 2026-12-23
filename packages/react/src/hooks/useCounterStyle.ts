@@ -10,6 +10,8 @@ import {
   pushRSCCSS,
 } from '@tastyle/core/internal/runtime';
 
+import { getRSCCache } from '../request-cache';
+
 interface UseCounterStyleOptions {
   name?: string;
   root?: Document | ShadowRoot;
@@ -54,7 +56,7 @@ export function useCounterStyle(
     return '';
   }
 
-  const target = getStyleTarget();
+  const target = getStyleTarget(getRSCCache);
 
   if (target.mode === 'ssr') {
     const actualName = target.collector.allocateCounterStyleName(options?.name);

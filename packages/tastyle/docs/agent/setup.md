@@ -6,7 +6,7 @@ Work in the consuming package. Check `package.json`, lockfile, app entry, build 
 
 - A standalone stylesheet for any framework → [Node generation](node.md).
 - Existing `tastyStatic()` calls → [static extraction](static.md). Verify the generated CSS loads.
-- Existing DOM nodes with the React peer installed → [runtime classes](runtime.md).
+- Existing DOM nodes, with or without React → [runtime classes](runtime.md).
 - React on the server → [Next.js, Astro or custom SSR](server.md). Check the first response and hydration.
 - React in the browser → steps below.
 

@@ -19,7 +19,6 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveTasty } from './config-files.mjs';
 import { inspect } from './inspect.mjs';
-import { canImportReact, loadWithoutReact } from './optional-react.mjs';
 import { configChanged, configFingerprint } from './render.mjs';
 import { loadJiti } from './tasty-config.mjs';
 
@@ -50,24 +49,7 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
     const version = JSON.parse(
       readFileSync(join(root, 'package.json'), 'utf8'),
     ).version;
-    // A project that only uses the build-time API has no React to give.
-    const reactless = !canImportReact(build);
-    if (reactless && !loadWithoutReact(build)) {
-      throw new SetupError(
-        `@tastyle/core ${version} (${show(root)}) needs react, which is not installed, to load on Node ${process.versions.node}. Use Node 20.6 or later, or install react.`,
-      );
-    }
-    let core;
-    try {
-      core = await import(pathToFileURL(build).href);
-    } catch (error) {
-      if (!reactless) throw error;
-      // A version whose core reads more of React than `React.cache`.
-      throw new SetupError(
-        `@tastyle/core ${version} (${show(root)}) cannot load without react, which is not installed: ${error instanceof Error ? error.message : error}. Install react.`,
-        { cause: error },
-      );
-    }
+    const core = await import(pathToFileURL(build).href);
     if (typeof core.computeStyles !== 'function') return undefined;
     const copy = {
       root,

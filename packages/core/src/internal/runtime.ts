@@ -6,6 +6,7 @@
  * import a `node:` module. `./async-storage` is a separate entry for that.
  */
 
+export { computeStylesWith } from '../compute-styles';
 export { getGlobalInjector, isFunctionsPolyfillEnabled } from '../config';
 export { formatCounterStyleRule } from '../counter-style';
 export { fontFaceContentHash, formatFontFaceRule } from '../font-face';
@@ -19,11 +20,12 @@ export { resolveSelectorKeyframes } from '../keyframes';
 export { propHandlerRegistry } from '../prop-handlers';
 export {
   checkRequestScope,
-  getRSCCache,
+  createRSCCache,
   getStyleTarget,
   pushRSCCSS,
   queueRSCCSS,
 } from '../rsc-cache';
+export type { GetInlineCache } from '../rsc-cache';
 export {
   collectAutoInferredProperties,
   collectAutoInferredPropertiesRSC,

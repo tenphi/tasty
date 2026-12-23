@@ -47,7 +47,7 @@ export default {
     ...packages,
     'packages/tastyle': {
       entry: [
-        'bin/{config,config-sync,optional-react,styles}.mjs',
+        'bin/{config,config-sync,styles}.mjs',
         'src/**/*.test.ts',
         'src/harness-fixtures/*.mjs',
       ],

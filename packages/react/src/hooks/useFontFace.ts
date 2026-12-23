@@ -7,6 +7,8 @@ import {
   pushRSCCSS,
 } from '@tastyle/core/internal/runtime';
 
+import { getRSCCache } from '../request-cache';
+
 interface UseFontFaceOptions {
   root?: Document | ShadowRoot;
 }
@@ -57,7 +59,7 @@ export function useFontFace(
     ? input
     : [input];
 
-  const target = getStyleTarget();
+  const target = getStyleTarget(getRSCCache);
 
   if (target.mode === 'ssr') {
     for (const desc of descriptors) {

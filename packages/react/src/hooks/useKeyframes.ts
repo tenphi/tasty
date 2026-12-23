@@ -10,6 +10,8 @@ import {
   pushRSCCSS,
 } from '@tastyle/core/internal/runtime';
 
+import { getRSCCache } from '../request-cache';
+
 interface UseKeyframesOptions {
   name?: string;
   root?: Document | ShadowRoot;
@@ -121,7 +123,7 @@ export function useKeyframes(
     ? options
     : (depsOrOptions as UseKeyframesOptions | undefined);
 
-  const target = getStyleTarget();
+  const target = getStyleTarget(getRSCCache);
 
   const clientState =
     target.mode === 'client' ? getClientState(opts?.root ?? document) : null;

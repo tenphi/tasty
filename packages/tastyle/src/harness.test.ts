@@ -658,11 +658,6 @@ describe.runIf(runBuilt)('tastyle styles (needs pnpm build)', () => {
       app = realpathSync(mkdtempSync(join(tmpdir(), 'tasty-styles-')));
       const copy = join(app, 'node_modules/@tastyle/core');
       cpSync(join(TASTY, 'dist'), join(copy, 'dist'), { recursive: true });
-      // Tasty's build imports React, which every app on Tasty has.
-      symlinkSync(
-        realpathSync(join(TASTY, 'node_modules/react')),
-        join(app, 'node_modules/react'),
-      );
       const manifest = JSON.parse(
         readFileSync(join(TASTY, 'package.json'), 'utf8'),
       );

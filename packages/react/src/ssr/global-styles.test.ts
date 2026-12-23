@@ -1,7 +1,11 @@
-import { computeStyles } from '@tastyle/core/src/compute-styles';
+import {
+  computeStyles,
+  computeStylesWith,
+} from '@tastyle/core/src/compute-styles';
 import { configure, resetConfig } from '@tastyle/core/src/config';
 import { useGlobalStyles } from '../hooks/useGlobalStyles';
-import type * as RSCModule from '@tastyle/core/src/rsc-cache';
+import type * as RequestCacheModule from '../request-cache';
+import { createRSCCache } from '@tastyle/core/src/rsc-cache';
 import type { RSCStyleCache } from '@tastyle/core/src/rsc-cache';
 import type { Styles } from '@tastyle/core/src/styles/types';
 
@@ -17,15 +21,11 @@ const { rscTarget } = vi.hoisted(() => ({
 
 // Without a collector, a DOM-less render is an RSC render; point it at a cache
 // the test can read back.
-vi.mock('@tastyle/core/src/rsc-cache', async (importOriginal) => {
-  const actual = await importOriginal<typeof RSCModule>();
+vi.mock('../request-cache', async (importOriginal) => {
+  const actual = await importOriginal<typeof RequestCacheModule>();
   return {
     ...actual,
     getRSCCache: () => rscTarget.cache ?? actual.getRSCCache(),
-    getStyleTarget: () =>
-      rscTarget.cache
-        ? { mode: 'rsc' as const, cache: rscTarget.cache }
-        : actual.getStyleTarget(),
   };
 });
 
@@ -181,17 +181,8 @@ describe('keyframes configured in another module copy', () => {
 });
 
 describe('useGlobalStyles in React Server Components', () => {
-  const createCache = (): RSCStyleCache => ({
-    cacheKeyToClassName: new Map(),
-    emittedKeys: new Set(),
-    internalsEmitted: false,
-    pendingCSS: [],
-    keyToIndex: new Map(),
-    generatedNames: new Map(),
-  });
-
   it('emits @starting-style and keyframes inline', () => {
-    const cache = createCache();
+    const cache = createRSCCache();
     rscTarget.cache = cache;
 
     useGlobalStyles('.spinner', {
@@ -208,10 +199,15 @@ describe('useGlobalStyles in React Server Components', () => {
   });
 
   it('hands pending CSS to a component that renders no class', () => {
-    rscTarget.cache = createCache();
+    const cache = createRSCCache();
+    rscTarget.cache = cache;
 
     useGlobalStyles('.spinner', spinner);
-    const { className, css } = computeStyles({ fill: false });
+    const { className, css } = computeStylesWith(
+      { fill: false },
+      undefined,
+      () => cache,
+    );
 
     expect(className).toBe('');
     expect(css).toMatch(/@keyframes spin-\w+/);

@@ -7,6 +7,8 @@ import {
   pushRSCCSS,
 } from '@tastyle/core/internal/runtime';
 
+import { getRSCCache } from '../request-cache';
+
 interface UseRawCSSOptions {
   /**
    * Shadow root or document to inject into. Update tracking is per-root: the
@@ -119,7 +121,7 @@ export function useRawCSS(
     : (depsOrOptions as UseRawCSSOptions | undefined);
   const id = opts?.id;
 
-  const target = getStyleTarget();
+  const target = getStyleTarget(getRSCCache);
 
   const state =
     target.mode === 'client' ? getClientState(opts?.root ?? document) : null;

@@ -85,14 +85,6 @@
     "url": "https://github.com/tenphi/tasty/issues"
   },
   "homepage": "https://github.com/tenphi/tasty/tree/main/packages/core#readme",
-  "peerDependencies": {
-    "react": "^19.0.0"
-  },
-  "peerDependenciesMeta": {
-    "react": {
-      "optional": true
-    }
-  },
   "dependencies": {
     "csstype": "^3.1.0"
   }

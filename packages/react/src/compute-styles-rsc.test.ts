@@ -2,28 +2,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { resetConfig } from '@tastyle/core/src/config';
-import type * as RSCModule from '@tastyle/core/src/rsc-cache';
-import type { RSCStyleCache } from '@tastyle/core/src/rsc-cache';
+import { computeStylesWith } from '@tastyle/core/src/compute-styles';
+import { createRSCCache } from '@tastyle/core/src/rsc-cache';
 import type { Styles } from '@tastyle/core/src/styles/types';
 import { tasty } from './tasty';
-
-const { rscCache } = vi.hoisted(() => ({
-  rscCache: {
-    cacheKeyToClassName: new Map(),
-    emittedKeys: new Set(),
-    internalsEmitted: false,
-    pendingCSS: [],
-    keyToIndex: new Map(),
-    generatedNames: new Map(),
-  } as RSCStyleCache,
-}));
-
-vi.mock('@tastyle/core/src/rsc-cache', async (importOriginal) => {
-  const actual = await importOriginal<typeof RSCModule>();
-  return { ...actual, getRSCCache: () => rscCache };
-});
-
-import { computeStyles } from '@tastyle/core/src/compute-styles';
 
 const styles: Styles = {
   '@property': {
@@ -54,21 +36,16 @@ const styles: Styles = {
 };
 
 describe('computeStyles RSC ancillary resources', () => {
-  beforeEach(() => {
-    rscCache.cacheKeyToClassName.clear();
-    rscCache.emittedKeys.clear();
-    rscCache.internalsEmitted = false;
-    rscCache.pendingCSS.length = 0;
-    rscCache.keyToIndex.clear();
-    rscCache.generatedNames.clear();
-    resetConfig();
-  });
+  beforeEach(() => resetConfig());
 
   afterEach(() => resetConfig());
 
   it('emits local resources once per request cache', () => {
-    const first = computeStyles(styles, { ssrCollector: null });
-    const second = computeStyles(styles, { ssrCollector: null });
+    const rscCache = createRSCCache();
+    const compute = () =>
+      computeStylesWith(styles, { ssrCollector: null }, () => rscCache);
+    const first = compute();
+    const second = compute();
 
     expect(first.className).toMatch(/^t[a-z0-9]+/);
     expect(first.css?.match(/@property --rsc-progress/g)).toHaveLength(1);

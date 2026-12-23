@@ -4,7 +4,7 @@ Use this when an existing DOM node or a library accepts a class string. For a re
 
 ## Existing DOM node
 
-Add `@tastyle/core` to the app. Importing it loads the React peer. For a project without React, use [Node generation](node.md) or [static extraction](static.md). If the peer is installed, apply all generated classes and preserve unrelated ones.
+Add `@tastyle/core` to the app. It works without React. Apply all generated classes and preserve unrelated ones. In React Server Components take `computeStyles` from `@tastyle/react`: the one in core repeats CSS there, because it cannot tell one request from another. To generate CSS before the app runs, use [Node generation](node.md) or [static extraction](static.md).
 
 ```ts
 import { computeStyles } from '@tastyle/core';

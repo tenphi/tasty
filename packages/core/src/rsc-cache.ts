@@ -1,15 +1,15 @@
 /**
- * Shared RSC (React Server Components) inline style cache.
+ * The cache of one request for CSS that is returned inline instead of written
+ * to a page or a collector, as in React Server Components.
  *
- * Uses React.cache for per-request memoization in Server Components.
- * Both computeStyles() and standalone style functions (useGlobalStyles,
- * useRawCSS, useKeyframes, useProperty, useFontFace, useCounterStyle)
- * share this cache so that CSS accumulated by standalone functions is
- * flushed into inline <style> tags by the next tasty() component.
+ * `computeStyles()` and the style functions share it: what the style functions
+ * add to it comes back from the next `computeStyles()` call, for the `<style>`
+ * tag of that element.
+ *
+ * Core does not know what a request is. The framework passes a function that
+ * returns the cache of the current one. A framework without such a thing passes
+ * nothing, and every call then gets a new cache.
  */
-
-// A default import also loads on React 18, which has no named `cache` export.
-import React from 'react';
 
 import { getNamePrefix } from './config';
 import type { ServerStyleCollector } from './ssr/collector';
@@ -31,12 +31,7 @@ export interface RSCStyleCache {
   scopeChecked?: boolean;
 }
 
-/**
- * Per-request RSC style cache using React.cache.
- * React.cache provides per-request memoization in Server Components,
- * so each request gets its own isolated cache.
- */
-const createRSCCache = (): RSCStyleCache => ({
+export const createRSCCache = (): RSCStyleCache => ({
   cacheKeyToClassName: new Map(),
   emittedKeys: new Set(),
   internalsEmitted: false,
@@ -45,44 +40,42 @@ const createRSCCache = (): RSCStyleCache => ({
   generatedNames: new Map(),
 });
 
-// React 18 has no RSC cache API. Its client and collector-backed SSR paths do
-// not use this cache; a fallback call must still allocate isolated state rather
-// than retain one global cache across requests. React 19 keeps request caching.
-export const getRSCCache =
-  typeof React.cache === 'function'
-    ? React.cache(createRSCCache)
-    : createRSCCache;
+/** Returns the cache of the current request. */
+export type GetInlineCache = () => RSCStyleCache;
 
 let requestScopeMissing = false;
 
 /**
  * Warn, once and in development, when server rendering finds no request scope:
- * no SSR collector, and `React.cache` does not cache. That is React's standard
- * build — Astro without `tastyIntegration()`, or a client component server
- * rendered without `TastyRegistry` — where `cache` only caches in Server
- * Components. Each call then gets a fresh cache, so every `tasty()` element
- * inlines all of its CSS, and nothing emits the configured globals (tokens,
- * `@property` defaults such as `--gap`, `globalStyles`, `@font-face`) or the CSS
- * of the standalone style functions.
+ * no SSR collector, and `getInlineCache` returns another cache each time. That is
+ * React's standard build — Astro without `tastyIntegration()`, or a client
+ * component server rendered without `TastyRegistry` — where `React.cache` only
+ * caches in Server Components. Each call then gets a fresh cache, so every
+ * `tasty()` element inlines all of its CSS, and nothing emits the configured
+ * globals (tokens, `@property` defaults such as `--gap`, `globalStyles`,
+ * `@font-face`) or the CSS of the standalone style functions.
  *
  * Nothing here can stand in for the missing scope: a cache shared beyond one
  * call would leak between requests, or lose CSS rendered into a Suspense
  * boundary that falls back.
  *
- * Called from React rendering only (`tasty()`, `useStyles()`, the style
- * functions). A script calling `computeStyles()` directly gets the CSS back
- * and owns emitting it.
+ * Called from rendering only (`tasty()`, `useStyles()`, the style functions). A
+ * script calling `computeStyles()` directly gets the CSS back and owns emitting
+ * it.
  */
-export function checkRequestScope(): void {
+export function checkRequestScope(
+  getInlineCache: GetInlineCache = createRSCCache,
+): void {
   if (requestScopeMissing) return;
 
-  const rscCache = getRSCCache();
+  const rscCache = getInlineCache();
   if (rscCache.scopeChecked) return;
   rscCache.scopeChecked = true;
 
-  if (getRSCCache() === rscCache) return;
+  if (getInlineCache() === rscCache) return;
 
-  // The React build does not change at runtime, so one miss settles it.
+  // Whether a framework has a request scope does not change at runtime, so one
+  // miss settles it.
   requestScopeMissing = true;
   warnOnceDev(
     'rsc-request-scope',
@@ -159,8 +152,12 @@ export function pushRSCCSS(
  * caller that renders no `<style>` of its own (`useStyles()`). The next
  * `tasty()` element emits it.
  */
-export function queueRSCCSS(rscCache: RSCStyleCache, css: string): void {
-  rscCache.pendingCSS.push(css);
+export function queueRSCCSS(
+  css: string,
+  getInlineCache: GetInlineCache = createRSCCache,
+): void {
+  checkRequestScope(getInlineCache);
+  getInlineCache().pendingCSS.push(css);
 }
 
 type StyleTarget =
@@ -173,12 +170,14 @@ type StyleTarget =
  * Centralizes the three-way detection (SSR collector / RSC cache / client DOM)
  * used by all style functions.
  */
-export function getStyleTarget(): StyleTarget {
+export function getStyleTarget(
+  getInlineCache: GetInlineCache = createRSCCache,
+): StyleTarget {
   const collector = getRegisteredSSRCollector();
   if (collector) return { mode: 'ssr', collector };
   if (typeof document === 'undefined') {
-    checkRequestScope();
-    return { mode: 'rsc', cache: getRSCCache() };
+    checkRequestScope(getInlineCache);
+    return { mode: 'rsc', cache: getInlineCache() };
   }
   return { mode: 'client' };
 }

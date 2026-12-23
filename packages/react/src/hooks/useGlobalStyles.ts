@@ -19,6 +19,8 @@ import {
   resolveSelectorKeyframes,
 } from '@tastyle/core/internal/runtime';
 
+import { getRSCCache } from '../request-cache';
+
 interface UseGlobalStylesOptions {
   /**
    * Stable identifier for update tracking (client-only). When provided,
@@ -95,7 +97,7 @@ export function useGlobalStyles(
     return;
   }
 
-  const target = getStyleTarget();
+  const target = getStyleTarget(getRSCCache);
 
   // Resolve the client slot once — both the fast path below and the injection
   // at the end need it.

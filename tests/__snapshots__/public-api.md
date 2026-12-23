@@ -518,7 +518,9 @@ value      checkRequestScope
 value      closeBatchWindow
 value      collectAutoInferredProperties
 value      collectAutoInferredPropertiesRSC
+value      computeStylesWith
 value      createClientState
+value      createRSCCache
 value      depsEqual
 value      fontFaceContentHash
 value      formatCounterStyleRule
@@ -528,7 +530,7 @@ value      formatGlobalRules
 value      formatKeyframesCSS
 value      formatPropertyCSS
 value      getGlobalInjector
-value      getRSCCache
+type       GetInlineCache
 value      getStyleTarget
 value      hashString
 value      hasKeys

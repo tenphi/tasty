@@ -11,6 +11,14 @@ const tasty = await createJiti(import.meta.url).import(
   { default: true },
 );
 
+// `@tastyle/<package>/src/*` exists only in this repository: it lets the tests
+// of one package reach the source of another.
+const sourceOfAnotherPackage = {
+  group: ['@tastyle/*/src/**'],
+  message:
+    'Only tests and benchmarks can import the source of another package.',
+};
+
 export default tseslint.config(
   eslint.configs.recommended,
   tseslint.configs.recommended,
@@ -32,19 +40,34 @@ export default tseslint.config(
     },
   },
   {
-    // `@tastyle/<package>/src/*` exists only in this repository: it lets the
-    // tests of one package reach the source of another.
     files: ['packages/*/src/**/*.{ts,tsx}'],
     ignores: ['**/*.{test,bench}.{ts,tsx}', 'packages/*/src/test/**'],
     rules: {
       'no-restricted-imports': [
         'error',
+        { patterns: [sourceOfAnotherPackage] },
+      ],
+    },
+  },
+  {
+    // These packages work without React.
+    files: ['packages/{core,compiler,astro}/src/**/*.{ts,tsx}'],
+    ignores: [
+      '**/*.{test,bench}.{ts,tsx}',
+      'packages/*/src/test/**',
+      'packages/astro/src/fixtures/**',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
         {
           patterns: [
+            sourceOfAnotherPackage,
             {
-              group: ['@tastyle/*/src/**'],
+              // A `group` of `react` would also match `@tastyle/react`.
+              regex: '^react(-dom)?(/|$)',
               message:
-                'Only tests and benchmarks can import the source of another package.',
+                'Only `@tastyle/react` can import React, types included.',
             },
           ],
         },

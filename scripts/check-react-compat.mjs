@@ -201,23 +201,17 @@ function checkWithoutReact(tarballs) {
     `import { configure } from '${from}';\nconfigure({ tokens: { '#brand': '#f00' } });\n`;
   writeFileSync(join(cwd, 'core-setup.mjs'), setup('@tastyle/core'));
   writeFileSync(join(cwd, 'react-setup.mjs'), setup('@tastyle/react'));
-  // Hides registerHooks(), so the command takes the register() path that
-  // Node 22 before 22.15 has.
-  writeFileSync(
-    join(cwd, 'no-register-hooks.mjs'),
-    "import m, { syncBuiltinESMExports } from 'node:module';\ndelete m.registerHooks;\nsyncBuiltinESMExports();\n",
-  );
 
   const bin = join(cwd, 'node_modules/tastyle/bin/tasty.mjs');
-  const tastyle = (args, nodeArgs = []) => {
-    const result = spawnSync(consumerNode, [...nodeArgs, bin, ...args], {
+  const tastyle = (args) => {
+    const result = spawnSync(consumerNode, [bin, ...args], {
       cwd,
       encoding: 'utf8',
     });
     return { ...result, output: `${result.stdout}${result.stderr}` };
   };
-  const expect = (args, status, pattern, nodeArgs) => {
-    const result = tastyle(args, nodeArgs);
+  const expect = (args, status, pattern) => {
+    const result = tastyle(args);
     if (result.status !== status || !pattern.test(result.output)) {
       throw new Error(
         `Without React, tastyle ${args.join(' ')} exited with ${result.status}, not ${status}, or did not print ${pattern}:\n${result.output}`,
@@ -233,14 +227,11 @@ function checkWithoutReact(tarballs) {
   expect(['config'], 0, /Built-in tokens: #clear/);
   expect(['styles', '{"padding":"1x"}'], 0, /padding: 8px/);
   expect(['config-sync'], 2, /No tasty\.config/);
-  for (const nodeArgs of [[], ['--import', './no-register-hooks.mjs']]) {
-    expect(
-      ['styles', '{"fill":"#brand"}', '--setup', './core-setup.mjs'],
-      0,
-      /background-color: var\(--brand-color\)/,
-      nodeArgs,
-    );
-  }
+  expect(
+    ['styles', '{"fill":"#brand"}', '--setup', './core-setup.mjs'],
+    0,
+    /background-color: var\(--brand-color\)/,
+  );
   writeFileSync(
     join(cwd, 'tasty.config.json'),
     JSON.stringify({ tokens: ['#brand'] }),

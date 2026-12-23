@@ -1,0 +1,37 @@
+---
+title: 'Does this need a plugin?'
+description: 'Choose a recipe, value function or Tasty plugin. Implement a logical stripe with a custom unit and inspect the generated CSS.'
+---
+
+Three teams want a stripe on the leading edge of an invoice. If the stripe is always the same, use `inlineBorder: '#accent start'` in a recipe. Now suppose every report author needs to choose the width on a new scale.
+
+## Give the width a unit
+
+```ts
+import { configure, defineHandler, parseStyle } from '@tenphi/tasty';
+import type { TastyPlugin } from '@tenphi/tasty';
+
+const invoice = {
+  name: 'invoice',
+  units: { step: '4px' },
+  handlers: {
+    stripe: defineHandler(['stripe'], ({ stripe }) => {
+      if (!stripe) return;
+      const width = parseStyle(String(stripe)).output;
+      return { 'border-inline-start': `${width} solid currentcolor` };
+    }),
+  },
+} satisfies TastyPlugin;
+
+configure({ plugins: [invoice] });
+```
+
+A handler receives the already selected state value. It still needs to parse `2step`. Return CSS declarations after parsing. Use `functions` for a value calculation and `propHandlers` when you need component props. Static extraction can't execute a component's prop behavior.
+
+## Check the cost of the new word
+
+Load that setup before styles run. Register `stripe` and `step` for [lint and types](/tooling). Run `pnpm exec tasty styles '{"stripe":"2step"}'`. Expect an 8px inline-start border that follows writing direction.
+
+Remove the style. No stripe should remain. If the project extracts CSS, supply the plugin to the build too. A plugin that replaces a built-in handler can displace an entire group, so check which names it owns.
+
+[Custom handlers and dependencies](/plugins#custom-style-handlers) · [Configuration options](/configuration)

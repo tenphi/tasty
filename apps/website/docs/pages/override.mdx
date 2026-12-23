@@ -1,0 +1,45 @@
+---
+title: 'Change one state'
+description: 'Extend a Tasty component without resetting its map. Test keyboard focus against hover, invalid and disabled.'
+---
+
+import { Example } from '@tenphi/cookbook/components';
+import { keyboard } from '../previews.mjs';
+
+Checkout wants a stronger blue when someone tabs into the flavor field. The stock warning must still win. You have the base field and one property to change. **Which key would you send in a code review?**
+
+<Example title="Focus challenge" html={keyboard.html} css={keyboard.css} javascript={keyboard.javascript} appearance reset playground="https://tasty.style/playground#last-scoop">
+
+Tab from **Disabled** into the field. Try again with **Change focus** checked. The ring stays visible in both versions. Add **Sold out** and tab back. The red tint should win inside the blue ring.
+
+```js file="../examples/order.mjs" region="field" title="Base field"
+
+```
+
+```js file="../examples/order.mjs" region="focus" title="Solution"
+
+```
+
+</Example>
+
+## Put it on the child
+
+```tsx
+const CheckoutField = tasty(Field, {
+  styles: { fill: { 'focus-within': '#blue.24' } },
+});
+```
+
+The field supplies `data-focus-within`. The key already exists, so it keeps its position between hover and invalid. The outline belongs to another property. A fill edit leaves that cue alone.
+
+## Three different requests
+
+| Request                           | What to change                                                 |
+| --------------------------------- | -------------------------------------------------------------- |
+| Change focus here                 | Use the existing key on the child.                             |
+| Change focus everywhere           | Edit the base field or its semantic token.                     |
+| Give the child its own priorities | Include `''` and write the complete map in the order you want. |
+
+A **new** key appends. Adding `':focus-within'` with a colon would ask the browser a different question and could put focus after invalid. Check which attributes your behavior supplies before changing the spelling.
+
+[Merge rules and nested states](/dsl#extending-vs-replacing-state-maps) · [Interactive states](/interactive-states)

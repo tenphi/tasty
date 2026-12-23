@@ -1,0 +1,109 @@
+'use client';
+
+import NextLink from 'next/link';
+import { tasty } from '@tenphi/tasty';
+import { IconBrandGithub } from '@tabler/icons-react';
+import Button from '@/app/ui/Button';
+import TastyLogo from './TastyLogo';
+import ThemeSwitcher from './ThemeSwitcher';
+import ContrastSwitcher from './ContrastSwitcher';
+
+const HeaderElement = tasty({
+  as: 'header',
+  styles: {
+    position: 'sticky',
+    inset: '0 top',
+    zIndex: 100,
+    fill: '#surface.6',
+    backdropFilter: 'blur(1.5x)',
+    border: 'bottom',
+    width: '100%',
+    Inner: {
+      $: '>',
+      display: 'flex',
+      flow: 'row',
+      placeItems: 'center',
+      padding: '0 2x',
+      height: '$header-height',
+      width: '100%',
+      margin: '0 auto',
+    },
+    LogoMark: {
+      $: '>Inner>Logo>',
+      position: 'relative',
+      height: '3.5x',
+      width: '3.5x',
+      inset: '-0.125x top',
+    },
+    LogoText: {
+      $: '>Inner>Logo>',
+      preset: 'h3',
+      color: '#text',
+      hide: {
+        '': false,
+        '@mobile': true,
+      },
+    },
+    Actions: {
+      $: '>Inner>',
+      display: 'flex',
+      flow: 'row',
+      gap: '1x',
+      placeItems: 'center',
+      margin: 'auto left',
+    },
+  },
+  elements: {
+    Inner: 'div',
+    LogoText: 'span',
+    Actions: 'div',
+  },
+});
+
+const LogoLink = tasty({
+  as: NextLink,
+  element: 'Logo',
+  styles: {
+    display: 'inline-flex',
+    placeItems: 'center',
+    gap: '0.5x',
+    textDecoration: 'none',
+    color: '#text',
+    transition: 'opacity',
+    opacity: {
+      '': 1,
+      ':hover': 0.8,
+    },
+  },
+});
+
+export default function Header() {
+  return (
+    <HeaderElement>
+      <HeaderElement.Inner>
+        <LogoLink href="/" aria-label="Tasty home">
+          <TastyLogo />
+          <HeaderElement.LogoText>Tasty</HeaderElement.LogoText>
+        </LogoLink>
+        <HeaderElement.Actions>
+          <ThemeSwitcher />
+          <ContrastSwitcher />
+          <Button
+            as="a"
+            href="https://github.com/tenphi/tasty"
+            variant="ghost"
+            padding="1x"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub repository"
+          >
+            <IconBrandGithub size={20} />
+          </Button>
+          <Button as="a" href="/docs/" padding="1x 2x" preset="t3m">
+            Docs
+          </Button>
+        </HeaderElement.Actions>
+      </HeaderElement.Inner>
+    </HeaderElement>
+  );
+}

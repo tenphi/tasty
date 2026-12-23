@@ -1,0 +1,16 @@
+.next
+docs/.astro
+docs/previews.mjs
+node_modules
+public
+pnpm-lock.yaml
+tsconfig.tsbuildinfo
+output.snapshot.html
+.harnesspm
+.agents
+.claude/skills
+.claude/rules
+.codex
+AGENTS.md
+CLAUDE.md
+harnesspm.lock.json

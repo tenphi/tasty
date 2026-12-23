@@ -1,0 +1,45 @@
+---
+title: 'When the menu escapes'
+description: 'Debug a portaled popover by tracing DOM ancestry. Forward tokens, modifiers and part overrides across the boundary.'
+---
+
+The menu works in Storybook. Inside the checkout it gets clipped, so you move it into a portal. The clipping goes away. So does your brand color.
+
+## Trace the missing ancestor
+
+Inspect the menu in the Elements panel. Can you walk up through the field? A portal can preserve the React owner while putting a node elsewhere in the DOM. A descendant selector and a CSS variable inherited from the field both follow that DOM path.
+
+## Give the floating surface its own root
+
+```tsx
+import { createPortal } from 'react-dom';
+import { tasty } from '@tenphi/tasty';
+
+const Menu = tasty({
+  styles: {
+    padding: '1x',
+    border: { '': '#accent', invalid: '#danger' },
+    radius: '1r',
+    fill: '#surface',
+  },
+});
+```
+
+At the existing overlay mount, pass the same local decision to both roots. Here `accent` and `invalid` come from the field owner. The theme defines `#surface` and `#danger` above both mounts.
+
+```tsx
+createPortal(
+  <Menu tokens={{ '#accent': accent }} mods={{ invalid }}>
+    {options}
+  </Menu>,
+  overlayRoot,
+);
+```
+
+Keep the existing behavior responsible for positioning, focus, selection and dismissal. This fragment styles its surface. If consumers can customize the menu, route `menuStyles` to this component's `styles`.
+
+## Test the boundary
+
+Render two fields with different accents. Open each menu. Inspect `--accent-color` on the floating node, then press Escape and check that focus returns to the trigger. Toggle invalid on just one field.
+
+[Try Sundae bar](https://tasty.style/playground#sundae-bar) · [Complete portal example](/component-parts#3-portals) · [Shared edges in Corner shop](https://tasty.style/playground#shared-border-radius)

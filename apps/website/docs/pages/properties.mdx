@@ -1,0 +1,51 @@
+---
+title: 'Find a property'
+description: 'An A–Z index of enhanced Tasty properties and CSS equivalents, including background-color, border-radius and logical spacing.'
+---
+
+Looking for `background-color`? Write `fill`. Painting an SVG path? Use `svgFill`. For ordinary CSS without a dedicated handler, use camelCase. `opacity: '.6'` works as written.
+
+[State keys](/keys) · [Values and units](/values) · [React props](/react-api) · [Configuration](/configuration) · [CLI](/cli)
+
+## Enhanced properties A–Z
+
+| Tasty                                              | CSS or purpose                            |
+| -------------------------------------------------- | ----------------------------------------- |
+| [`align`](/styles#align)                           | Alignment                                 |
+| [`animation`](/styles#animation)                   | Keyframes and timing                      |
+| [`border`](/styles#border)                         | border-color, border-width, border-style  |
+| [`color`](/styles#color)                           | Text color                                |
+| [`display`](/styles#display)                       | Display mode                              |
+| [`fade`](/styles#fade)                             | Edge masks                                |
+| [`fill`](/styles#fill)                             | background-color, background              |
+| [`flow`](/styles#flow)                             | flex-direction, flex-wrap, grid-auto-flow |
+| [`font`](/styles#font)                             | font-family                               |
+| [`gap`](/styles#gap)                               | row-gap, column-gap                       |
+| [`gridAreas`](/styles#gridareas)                   | grid-template-areas                       |
+| [`gridColumns`](/styles#gridcolumns)               | grid-template-columns                     |
+| [`gridRows`](/styles#gridrows)                     | grid-template-rows                        |
+| [`gridTemplate`](/styles#gridtemplate)             | grid-template                             |
+| [`height`](/styles#height)                         | min-height, max-height                    |
+| [`image`](/styles#image)                           | background-image                          |
+| [`inset`](/styles#inset)                           | top, right, bottom, left                  |
+| [`justify`](/styles#justify)                       | Justification                             |
+| [`margin`](/styles#margin)                         | Outer space                               |
+| [`outline`](/styles#outline)                       | Focus ring, outline-offset                |
+| [`overscrollBehavior`](/styles#overscrollbehavior) | Scroll chaining                           |
+| [`padding`](/styles#padding)                       | Inner space                               |
+| [`place`](/styles#place)                           | Alignment on both axes                    |
+| [`preset`](/styles#preset)                         | Typography group                          |
+| [`radius`](/styles#radius)                         | border-radius                             |
+| [`scrollbar`](/styles#scrollbar)                   | Scrollbars                                |
+| [`shadow`](/styles#shadow)                         | box-shadow                                |
+| [`svgFill`](/styles#svgfill)                       | SVG fill                                  |
+| [`textOverflow`](/styles#textoverflow)             | Clipping and ellipsis                     |
+| [`transition`](/styles#transition)                 | Changes between states                    |
+| [`userSelect`](/styles#userselect)                 | Text selection                            |
+| [`width`](/styles#width)                           | min-width, max-width                      |
+
+## Choose a direction
+
+Use [logical properties](/styles#logical-properties) when writing direction matters. `inlinePadding: '2x start'` follows the reader's starting edge. `padding: '2x left'` stays on the left. For independent flex sizing decisions use `flexGrow`, `flexShrink` and `flexBasis`.
+
+[All recommended properties](/styles#recommended-props) · [Value parsing and custom units](/dsl#built-in-units)

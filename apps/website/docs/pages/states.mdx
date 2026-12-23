@@ -1,0 +1,31 @@
+---
+title: 'Which state wins?'
+description: 'Read Tasty state maps, data attributes and CSS pseudo-classes. Predict a conflict before opening DevTools.'
+---
+
+The checkout is closed. Your pointer is still over the button, and a request is pending. **What color should it be?**
+
+```js file="../examples/order.mjs" region="field" title="The flavor field"
+
+```
+
+## Read from the bottom
+
+Start at the last branch. Is the field disabled? Stop there. Otherwise, is the order invalid? Keep going up until a condition matches. `''` is the default in Tasty 3.
+
+| True on the same field | Fill         | Why you still know what happened              |
+| ---------------------- | ------------ | --------------------------------------------- |
+| Hover                  | `#text.08`   | The pointer is inside.                        |
+| Hover and focus        | `#focus.16`  | Keyboard users keep their focus cue.          |
+| Focus and invalid      | `#danger.16` | The error wins. The outline has its own map.  |
+| All four states        | `#text.05`   | Ordering has closed. Keep a text explanation. |
+
+Try changing the order in [Stamp club](https://tasty.style/playground#button). Put hover below pressed. Hold the button down and explain the result before letting go.
+
+## Where does the state live?
+
+`hovered` reads `data-hovered`. A behavior such as UniAria can put it there. `:hover` asks the browser. Likewise, a `disabled` modifier can change the look while the native `disabled` attribute actually prevents activation. Supply both when the control needs both.
+
+A key like `'pending & (:hover | :focus-visible)'` needs pending and either interaction. Parenthesize mixed expressions. Within one map the last match still wins. External stylesheets still participate in the CSS cascade.
+
+[Change one state](/override) · [State keys and priority](/keys) · [Wire native and library states](/interactive-states)

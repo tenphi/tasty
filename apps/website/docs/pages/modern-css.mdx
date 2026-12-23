@@ -1,0 +1,31 @@
+---
+title: 'Keep the checkbox working'
+description: 'Pair :has() and @supports with an unconditional fallback. Explore typed properties and CSS @function in Tasty.'
+---
+
+import { Example } from '@tenphi/cookbook/components';
+import { wrap } from '../previews.mjs';
+
+Gift wrapping costs extra. A checked box carries that choice. A blue border makes it easier to spot on a busy form.
+
+<Example title="Gift counter" html={wrap.html} css={wrap.css} javascript={wrap.javascript} appearance reset>
+
+Press Space on the checkbox. In a browser that supports `:has()` the label gets a blue border. Disable the feature rule in DevTools. The original border and working checkbox remain.
+
+```js file="../examples/labs.mjs" region="wrap" title="Enhancement"
+
+```
+
+</Example>
+
+## Why the underscore?
+
+Here `_` means **always emit this value**. A browser can discard an entire selector when it encounters syntax it doesn't understand, even inside a negation. `''` is the ordinary conditional default. The fallback keeps a border even if the browser discards everything else.
+
+`@supports($, :has(*))` is Tasty syntax for a CSS selector support test. In the supported branch, `:has(:checked)` asks about the descendant. No change handler needs to copy the value to the label.
+
+## Hand a number to the browser
+
+Open [Northern lights](https://tasty.style/playground#animated-gradient-card). Find the angle token. A concrete custom property value such as `'0deg'` lets Tasty infer an angle and register it with `@property`. A browser can then interpolate that value. Keep the end state useful when interpolation is unavailable.
+
+A native `@function` lets a stylesheet reuse a calculation. Browser support varies. For required calculations, use the [function expansion option](/configuration#polyfills) or plain arithmetic. [See both kinds of functions](/at-rules).

@@ -260,6 +260,8 @@ export function sync(ctx) {
     units: {
       defined: config.customUnits,
       known: Object.keys(config.units),
+      // Tasty finds a unit in any case, and keeps its name in lowercase.
+      key: (name) => name.toLowerCase(),
     },
     functions: config.functions && {
       defined: config.functions.filter(

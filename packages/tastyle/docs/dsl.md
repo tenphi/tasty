@@ -189,7 +189,7 @@ padding: '$card-padding'; // → var(--card-padding)
 border: '1bw $my-style'; // → 1px var(--my-style) var(--border-color)
 ```
 
-- Names keep their case, since CSS custom properties are case-sensitive: `$myVar` is `--myVar` and is referenced as `$myVar`. A leading capital is not supported and folds — `$Foo` and `#Purple` become `--foo` and `--purple-color` — so start names lowercase. Kebab-case (`$my-var`) remains the convention.
+- Names keep their case, since CSS custom properties are case-sensitive: `$myVar` is `--myVar` and is referenced as `$myVar`. A leading capital is not supported and folds — `$Foo` and `#Purple` become `--foo` and `--purple-color` — so start names lowercase. A name that starts with a digit folds up to its first hyphen: `#2XL` is `--2xl-color`. Kebab-case (`$my-var`) remains the convention.
 - A `$name` reference is untyped: it fills the first free slot in a shorthand. Above, `$my-style` lands in the line style's slot, before the default color.
 - Write a color as `#name`. `$name-color` is only for pointing at a raw CSS custom property, one with no token behind it, that holds a color.
 - `preset` and `transition` take token _names_, not values, so a `$name` cannot stand in for one: Tasty warns in development and ignores it.
@@ -205,6 +205,20 @@ mods={{ hovered: true, theme: 'danger' }}
 ```
 
 Modifiers can also be exposed as top-level component props via `modProps` — see [React API — Mod Props](react-api.md#mod-props).
+
+### Case
+
+URLs, strings and names keep the case you write. CSS compares most names with their case, so write a name the same way in every place:
+
+```jsx
+gridTemplateAreas: '"Header Main"'; // → "Header Main"
+gridArea: 'Header'; // → Header, not header
+image: 'url(/img/Hero.PNG)'; // → url(/img/Hero.PNG)
+```
+
+This covers container names, grid areas and lines, counters, keyframes and view transitions. Font names keep their case too, but match in any case. A preset name follows the rule for [`$name`](#custom-property).
+
+Units and functions work in any case. Write keywords in lowercase: some styles, such as `outline` and `gap`, don't recognize one with capitals, and most properties emit it as you wrote it. A number with letters reads as a number with a unit, and becomes lower case: `$size: '2XL'` holds `2xl`, so query it as `@($size=2xl)`.
 
 ---
 
@@ -436,9 +450,7 @@ const Checkbox = tasty({
 
 A custom property whose fallback is a single color is read as a color, so it
 also fills the color slot: `border: '1bw var(--accent, Highlight)'`, as does
-`($accent, Highlight)`. Keywords are case-insensitive: a color token keeps the
-case it was written in, and a property value such as `border` or `fill` emits
-them lowercase.
+`($accent, Highlight)`. CSS reads color keywords in any [case](#case).
 
 The deprecated system colors (`Menu`, `Window`, `ButtonHighlight`, …) are not
 recognized.
@@ -1059,7 +1071,7 @@ const Pulse = tasty({
 });
 ```
 
-Keyframes names are case-sensitive and keep their authored case in `animation` and `animationName` (`fadeIn`, not `fadein`), so they match `@keyframes` defined here, in `configure({ keyframes })`, or in plain CSS. Everything else in the value — durations, timing functions, keywords — is parsed as usual.
+Keyframes names are case-sensitive: `animation: 'fadeIn 1s'` matches `fadeIn`, and not `fadein`, defined here, in `configure({ keyframes })`, or in plain CSS.
 
 Tasty emits each keyframes block under its name plus a hash of its steps (`pulse` becomes `pulse-12fwaqf`) and rewrites `animation` and `animationName` to match, so a local name works only in the styles object that declares it. Keyframes for the whole app go in [`configure({ keyframes })`](configuration.md#options); a local definition with the same name wins over the global one. Only the keyframes an `animation` or `animationName` references are injected. Names that match neither, such as `@keyframes` from plain CSS, pass through unchanged. To inject keyframes outside a styles object, [`useKeyframes()`](react-api.md#usekeyframes) returns the name it generates.
 

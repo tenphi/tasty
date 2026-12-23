@@ -13,7 +13,7 @@ export const configurations = {
     plugins: [okhslPlugin(), okhstPlugin()],
     units: { q: (amount) => `calc(${amount} * 3px)`, u: '7px' },
     functions: {
-      double: (groups) =>
+      toDouble: (groups) =>
         `calc(${groups[0]?.output ?? groups[0]?.input ?? '1px'} * 2)`,
     },
     handlers: {
@@ -54,7 +54,7 @@ export function createPage(tasty) {
       glow: '3px',
       fill: { '': 'okhsl(200 50% 50%)', '@narrow': '#purple' },
       border: true,
-      width: 'double(2x)',
+      width: 'toDouble(2x)',
       preset: 't9',
       gap: '$big',
       animation: 'fade 1s',

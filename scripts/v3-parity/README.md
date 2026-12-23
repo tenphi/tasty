@@ -75,13 +75,15 @@ Every `.json` file in `corpus/` is one corpus. `--corpus` takes a file in the sa
 - `configs`: configurations to try one by one, each with the same few styles. Optional.
 - `"<undefined>"`, `"<NaN>"` and `"<Infinity>"` stand for the values that JSON does not have.
 
-They were recorded once, from the code of 3.27.1:
+All but one were recorded once, from the code of 3.27.1:
 
 - `tests.json`: the arguments of `renderStyles()`, `computeStyles()` and `configure()` in a run of the Node and browser tests, logged by a Vite plugin. The tests of the harness and of the public API were left out.
 - `website.json` and `playground.json`: the options of every `tasty()` call and the configuration of the website and of the playground's examples, logged by a stand-in for `@tenphi/tasty` while their modules loaded.
 - `docs.json` and `plugin.json`: the literal styles objects in the code blocks of the documentation, and in the code that the ESLint plugin's tests lint, found with Babel.
 
 Duplicates are gone, and so is everything with a function in it: `scenarios.mjs` has those.
+
+`case.json` is written by hand: URLs, strings, names and keywords with capitals, which are rare in the others.
 
 ## Removing it
 

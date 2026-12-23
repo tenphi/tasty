@@ -12,6 +12,7 @@
 import type { PropertyDefinition } from '../injector/types';
 import { RE_NUMBER, RE_RAW_UNIT } from '../parser/const';
 import type { Styles } from '../styles/types';
+import { normalizeDslName } from '../utils/string';
 import { warnOnceInDevBuild } from '../utils/warnings';
 
 // ============================================================================
@@ -63,8 +64,8 @@ export function parsePropertyToken(token: string): ParsedPropertyToken | null {
   const match = PROPERTY_TOKEN_PATTERN.exec(token);
   if (!match) return null;
 
-  const [, sigil, name] = match;
-  const isColor = sigil === '#';
+  const isColor = match[1] === '#';
+  const name = normalizeDslName(match[2]);
 
   return { cssName: isColor ? `--${name}-color` : `--${name}`, isColor };
 }

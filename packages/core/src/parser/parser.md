@@ -106,8 +106,8 @@ Each `StyleParser` instance maintains its own LRU cache.
 ## 4. Parsing Pipeline
 
 1. **Pre-scan normalization**
-   - Lower-case entire string.
-   - Strip CSS comments `/* … */`.
+   - Strip CSS comments `/* … */`, except in strings and `url()` addresses.
+   - Lower-case what can't be a name: functions, units, hex colors (see §10).
 2. **Single-pass state machine**
    - Track depth (parentheses), `inUrl`, and `inQuote` flags.
    - At depth 0 & outside quotes/url:
@@ -139,6 +139,9 @@ Each `StyleParser` instance maintains its own LRU cache.
 | 11    | Fallback                                                                                   | modifier |
 
 Each processed string is inserted into its bucket and into `all` in source order.
+A word (rules 10, 10b, 11) matches in any case. Its bucket gets it in lower case,
+and `all` and the output get it as written, because it can also be a name. The
+CSS-wide keywords can't, so they are always lower case.
 
 A custom-property reference is untyped — the parser cannot know whether
 `var(--brand)` holds a length or a color, and a `-color` suffix is a naming
@@ -195,13 +198,18 @@ group (`border`, `outline`) must place such a reference once, not in both slots.
 
 ## 10. Normalization Rules
 
-- Input is case-folded before parsing, **except** the body of a DSL identifier
-  (`$name`, `$$name`, `#name`, `##name`), which names a case-sensitive CSS custom
-  property and keeps its inner case: `$myVar` → `var(--myVar)`. The identifier's
-  first character always folds — a leading capital is not a supported name, so
-  `$Foo` → `var(--foo)` — and hex literals fold whole (`#FF0000` is a color, not a
-  name). Every place that derives a CSS name from an identifier applies the same
-  rule (`normalizeDslName`), so a token definition and a reference to it agree.
+- Strings, addresses in `url()` and words keep their case: CSS compares them with
+  it, or the property decides (`gridArea: 'Header'`, `position: 'Absolute'`).
+- Function names, units and hex literals fold (`2X`, `CALC()`, `#FF0000`), and so
+  do the names that custom functions and units are registered under.
+- The body of a DSL identifier (`$name`, `$$name`, `#name`, `##name`) names a
+  case-sensitive CSS custom property and keeps its inner case: `$myVar` →
+  `var(--myVar)`. Its first character always folds — a leading capital is not a
+  supported name, so `$Foo` → `var(--foo)`. A name that starts with a digit reads
+  as a number with a unit (`preset: '2XL'`), so its first word folds. Every place
+  that derives a CSS name from an identifier applies the same rule
+  (`normalizeDslName`), so a token definition and a reference to it agree. A name
+  in CSS form (`var(--MyVar)`) is kept exactly as written.
 - Predefined-token *lookup* stays case-insensitive: `configure({ replaceTokens: {
   $CardPadding: '4x' } })` is matched by `$cardpadding`. Only the name a reference
   *emits* preserves case.

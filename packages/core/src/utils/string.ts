@@ -5,23 +5,26 @@ export function toSnakeCase(str: string): string {
 }
 
 /**
- * Remove CSS comments. One that is never closed stays.
- *
- * A scan and not a regular expression: a pattern looks for the end again from
- * every `/*`, so many comments that are never closed take quadratic time.
+ * What a value holds as text: a string, up to the end of the value when nothing
+ * closes it, or a `url(` and its address without quotes, which is the one group.
+ */
+const TEXT = String.raw`"(?:\\[^]|[^"\\]+)*"?|'(?:\\[^]|[^'\\]+)*'?|(?<![\w-])(url\((?:\\[^]|[^"'()\\]+)*)`;
+
+const RE_COMMENT = new RegExp(
+  String.raw`${TEXT}|(\/\*[^]*?\*\/)|\/\*[^]*`,
+  'gi',
+);
+
+/**
+ * Remove CSS comments. One that is never closed stays, and so does what looks
+ * like one in a string or in the address of a `url()`.
  */
 export function stripComments(src: string): string {
-  let out = '';
-  let from = 0;
+  if (!src.includes('/*')) return src;
 
-  for (;;) {
-    const open = src.indexOf('/*', from);
-    const close = open < 0 ? -1 : src.indexOf('*/', open + 2);
-    if (close < 0) return from ? out + src.slice(from) : src;
-
-    out += src.slice(from, open);
-    from = close + 2;
-  }
+  return src.replace(RE_COMMENT, (piece, _url, comment) =>
+    comment ? '' : piece,
+  );
 }
 
 /**
@@ -33,6 +36,9 @@ export function stripComments(src: string): string {
  * folded rather than kebab-cased (`--foo`, not `---foo`) and every later
  * character is left alone.
  *
+ * A name that starts with a digit reads as a number with a unit in a value
+ * (`preset: '2XL'`), so it folds like one: `--2xl`.
+ *
  * Every place that turns a `$name` / `#name` identifier into a CSS name goes
  * through this, so authoring a token and referencing it always agree.
  */
@@ -40,64 +46,61 @@ export function normalizeDslName(name: string): string {
   if (!name) return name;
 
   const first = name[0];
+  if (first >= '0' && first <= '9') {
+    return name.replace(/^\w+/, (word) => word.toLowerCase());
+  }
+
   const lower = first.toLowerCase();
 
   return lower === first ? name : lower + name.slice(1);
 }
 
 /**
- * A DSL identifier — `$name`, `$$name`, `#name` or `##name` — or a custom
- * property name written out as CSS (`--name`, as in `var(--name)`).
+ * The pieces of a value that {@link foldDslCase} reads, the first match wins:
+ *
+ * - a string or the address of a `url()`
+ * - `$name`, `$$name`, `#name` or `##name`
+ * - `--name`, as in CSS
+ * - a number with its unit
+ * - a word, escapes included, or a function name with its `(`
  */
-const RE_DSL_IDENTIFIER = /(\$\$?|##?|--)([a-zA-Z_][a-zA-Z0-9_-]*)/g;
+const RE_PIECE = new RegExp(
+  String.raw`${TEXT}|(\$\$?|##?)([a-z_\u0080-\uffff][\w\-\u0080-\uffff]*)|--[\w-]*|(\d\w*)|(?:\\[^]|[a-z_\u0080-\uffff])(?:\\[^]|[\w\-\u0080-\uffff])*(\()?`,
+  'gi',
+);
 
 /**
- * Case-fold a DSL string for parsing, preserving the case of custom-property
- * names.
+ * Lowercase what the parser reads itself, wherever case means nothing in CSS:
+ * function names, units and hex colors.
  *
- * Everything the parser matches on — keywords, units, modifiers, function names,
- * color-token names — is compared lowercase. The names of custom properties are
- * case-sensitive in CSS: `$myVar` has to reference the same `--myVar` that the
- * token definition emits.
+ * Everything that can be a name in CSS keeps its case: strings, addresses,
+ * custom properties and words. A word can also be a keyword, but only the
+ * property tells which, so the parser decides per token (see `classify()`).
  *
- * So identifier bodies keep their case (their first character still folds, see
- * {@link normalizeDslName}), and everything else is lowercased.
- * Hex literals are excluded — `#FF0000` is a color, not a name, and must fold to
- * match {@link RE_HEX}. A name written out as CSS (`var(--myVar)`) is kept
+ * The first letter of a `$name` or `#name` still folds, see
+ * {@link normalizeDslName}. A name written out as CSS (`var(--MyVar)`) is kept
  * exactly as written, the way the browser matches it.
  */
 export function foldDslCase(src: string): string {
-  const folded = src.toLowerCase();
+  // Most values are lowercase already.
+  if (src.toLowerCase() === src) return src;
 
-  // Fast paths, in the order they pay off: an input that was already lowercase
-  // has no case to protect, and one without a sigil has no identifier to protect.
-  // Only a mixed-case value with a name in it reaches the scan below.
-  if (
-    folded === src ||
-    (!src.includes('$') && !src.includes('#') && !src.includes('--'))
-  ) {
-    return folded;
-  }
+  return src.replace(
+    RE_PIECE,
+    (
+      piece: string,
+      url?: string,
+      sigil?: string,
+      name = '',
+      number?: string,
+      call?: string,
+    ) => {
+      if (url) return `url(${url.slice(4)}`;
 
-  RE_DSL_IDENTIFIER.lastIndex = 0;
+      const isHex = sigil?.[0] === '#' && RE_HEX.test(name.toLowerCase());
+      if (isHex || number || call) return piece.toLowerCase();
 
-  let out = '';
-  let last = 0;
-  let match: RegExpExecArray | null;
-
-  while ((match = RE_DSL_IDENTIFIER.exec(src))) {
-    const [whole, prefix, body] = match;
-
-    out += src.slice(last, match.index).toLowerCase();
-    out +=
-      prefix +
-      (prefix === '--'
-        ? body
-        : prefix[0] === '#' && RE_HEX.test(body.toLowerCase())
-          ? body.toLowerCase()
-          : normalizeDslName(body));
-    last = match.index + whole.length;
-  }
-
-  return out + src.slice(last).toLowerCase();
+      return sigil ? sigil + normalizeDslName(name) : piece;
+    },
+  );
 }

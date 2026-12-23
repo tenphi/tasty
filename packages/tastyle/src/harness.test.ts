@@ -174,13 +174,19 @@ describe('tasty:styles issues', () => {
       fill: { '': '#surfce.5', hovered: '#surface+#surfce.1' },
       color: '#text',
       Label: { margin: '$gapp', padding: '2x' },
+      Icon: { color: '#2XL', fill: '#2XM' },
     };
     expect(findIssues(t, styles, renderCss(t, styles).css)).toEqual([]);
 
     const configured = await freshTasty();
     configured.configure({
       units: { x: 'var(--gap)' },
-      tokens: { '#surface': '#fff', '#text': '#000', $gap: '8px' },
+      tokens: {
+        '#surface': '#fff',
+        '#text': '#000',
+        '#2XL': '#eee',
+        $gap: '8px',
+      },
     });
     const issues = findIssues(
       configured,
@@ -191,6 +197,7 @@ describe('tasty:styles issues', () => {
     expect(issues).toEqual([
       expect.stringContaining('Color "#surfce"'),
       expect.stringContaining('Token "$gapp"'),
+      expect.stringContaining('Color "#2XM"'),
     ]);
   });
 

@@ -392,6 +392,10 @@ it('leaves zero, token definitions, quoted content, URLs and identifiers alone',
   }
 });
 
+it('takes a preset that starts with a digit for a name', () => {
+  expect(lint(`<Box preset="2XL" />;`, 'valid-custom-unit')).toEqual([]);
+});
+
 it('skips CSS function names while validating their token arguments', () => {
   expect(lint(`<Box fill="##tint(#surface)" />;`, 'valid-color-token')).toEqual(
     [],

@@ -229,7 +229,7 @@ export function resolvePredefinedState(
  * the `1x` inside an identifier such as `--size-1x`. Same shape as the parser's
  * unit token.
  */
-const RE_QUERY_UNIT_NUMBER = /(?<![\w.-])(?:\d*\.\d+|\d+)([a-z][a-z0-9]*)\b/g;
+const RE_QUERY_UNIT_NUMBER = /(?<![\w.-])(?:\d*\.\d+|\d+)([a-z][a-z0-9]*)\b/gi;
 
 /**
  * Resolve Tasty units in a query condition (e.g. `40x` → `320px`).
@@ -244,7 +244,9 @@ export function expandTastyUnits(value: string): string {
   if (!units) return value;
 
   return value.replace(RE_QUERY_UNIT_NUMBER, (token, unit: string) => {
-    if (!Object.prototype.hasOwnProperty.call(units, unit)) return token;
+    if (!Object.prototype.hasOwnProperty.call(units, unit.toLowerCase())) {
+      return token;
+    }
 
     const resolved = parseStyle(token).groups[0]?.values[0] ?? token;
 

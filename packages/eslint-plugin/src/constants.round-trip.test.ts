@@ -330,7 +330,7 @@ describe('the words the style handlers take', () => {
 
   it('the preset modifiers are the same', () => {
     expect([...PRESET_MODIFIERS].sort()).toEqual(
-      words(source('preset'), /modTokens\.includes\('([\w-]+)'\)/g),
+      words(source('preset'), /mods\.includes\('([\w-]+)'\)/g),
     );
   });
 

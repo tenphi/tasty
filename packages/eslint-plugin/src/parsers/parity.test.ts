@@ -149,6 +149,8 @@ describe('values', () => {
     ['1.5', 'value'],
     ['calc(1x + 2px)', 'value'],
     ['"a, b"', 'value'],
+    ['"/* note */"', 'value'],
+    ['url(/a/*b*/c.png)', 'value'],
     ['ellipsis', 'mod'],
   ])('both read %s as a %s', (value, kind) => {
     expect({ tasty: compiled(value), lint: linted(value) }).toEqual({

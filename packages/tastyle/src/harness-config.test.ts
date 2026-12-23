@@ -472,6 +472,22 @@ describe('tasty:config queries', () => {
       expect(nothing.message).toContain('./src/setup.mjs configured nothing');
     });
 
+    it('finds a unit with capitals, which Tasty keeps in lowercase', async () => {
+      const tastyConfig = {
+        ...(await readLintConfig(join(dir, 'other'))),
+        config: { units: ['gridStep'], functions: ['toRem'] },
+      };
+      const report = sync(
+        await setupCtx(
+          { units: { gridStep: '4px' }, functions: { toRem: () => '1rem' } },
+          { tastyConfig, cwd: join(dir, 'other') },
+        ),
+      );
+      const inSync = { missingFromTastyConfig: [], notDefinedAtRuntime: [] };
+
+      expect(report.lists).toMatchObject({ units: inSync, functions: inSync });
+    });
+
     it('checks units and functions even when the config leaves them out, as lint does', async () => {
       const tastyConfig = await readLintConfig(join(dir, 'other'));
       const report = sync(

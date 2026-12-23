@@ -121,6 +121,14 @@ describe('Advanced State Mapping', () => {
           expect(expandTastyUnits('w < 6bp')).toBe('w < 600px');
         });
 
+        it('should read a unit in any case', () => {
+          getGlobalParser().setUnits({ ...CUSTOM_UNITS, gridStep: '100px' });
+
+          expect(expandTastyUnits('w < 40X')).toBe('w < 320px');
+          expect(expandTastyUnits('w < 6gridStep')).toBe('w < 600px');
+          expect(expandTastyUnits('w < 40EM')).toBe('w < 40EM');
+        });
+
         it('should pass a custom-property unit through as calc()', () => {
           // Nothing literal to expand to; reported in development.
           getGlobalParser().setUnits({ ...CUSTOM_UNITS, x: 'var(--gap)' });

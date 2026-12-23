@@ -66,7 +66,7 @@ Two distinctions do most of the work:
 
 `configure({ handlers })` adds a style property, or replaces a built-in one. A handler receives the style properties it declared and returns CSS declarations. Handlers must be pure and synchronous: they are called once per state combination and the results are cached.
 
-Values arrive **state-resolved but unparsed** — the raw authored DSL string (`'2x'`, `'#purple.5'`, `true`, `4`). Call the exported `parseStyle()` / `parseColor()` yourself; nothing parses them for you.
+Values arrive **state-resolved but unparsed** — the raw authored DSL string (`'2x'`, `'#purple.5'`, `true`, `4`). Call the exported `parseStyle()` / `parseColor()` yourself; nothing parses them for you. In a parsed group, `mods`, `values` and `colors` hold keywords in lower case, to compare with. `all` and `output` hold them as written, so take a name from there.
 
 A handler definition takes one of two forms:
 

@@ -66,10 +66,9 @@ const MAP: Record<string, string[]> = {
 };
 
 /**
- * Names that reach the handler in a form other than the CSS property they
- * stand for. The parser lowercases tokens, so the `zIndex` style name arrives
- * as `zindex`, which is not a CSS property; it means `z-index`, timing token
- * included, exactly as if the CSS name had been written.
+ * Style names, in lower case, that are not the CSS property they stand for:
+ * `zIndex` means `z-index`, timing token included, exactly as if the CSS name
+ * had been written.
  */
 const NAME_ALIASES: Record<string, string> = {
   zindex: 'z-index',
@@ -102,14 +101,15 @@ function getTiming(name: string): string {
 function handleTransition({ transition }: { transition?: string }) {
   if (!transition) return null;
 
+  const processed = parseStyle(transition);
+  const lowercase = processed.output.toLowerCase();
+
   // `none` turns every transition off. It is the whole value, not a property
   // name to transition with a timing token of its own.
-  const keyword = String(transition).trim().toLowerCase();
-  if (keyword === 'none' || CSS_WIDE_KEYWORDS.has(keyword)) {
-    return { transition: keyword };
+  if (lowercase === 'none' || CSS_WIDE_KEYWORDS.has(lowercase)) {
+    return { transition: lowercase };
   }
 
-  const processed = parseStyle(transition);
   const map: Record<string, string> = {};
   // Properties set by an entry that names exactly one property. A group such
   // as `theme` that also covers one of them leaves it alone, whatever the
@@ -119,7 +119,14 @@ function handleTransition({ transition }: { transition?: string }) {
   const named = new Set<string>();
 
   for (const group of processed.groups) {
-    const tokens = group.all;
+    // CSS reads properties and easings in any case, and they are looked up in
+    // lower case. Only a custom property has a name with a case of its own.
+    const tokens =
+      processed.output === lowercase
+        ? group.all
+        : group.all.map((token) =>
+            token.includes('--') ? token : token.toLowerCase(),
+          );
     let name = tokens[0];
 
     // The name doubles as the property to transition and as the timing token, so

@@ -30,7 +30,7 @@ describe('system colors', () => {
 
     expect(css).toBe(
       ':root { --sys-canvas-color: Canvas; --sys-highlight-color: Highlight; ' +
-        '--sys-gray-color: var(--other, graytext); }',
+        '--sys-gray-color: var(--other, GrayText); }',
     );
     expect(warn).not.toHaveBeenCalled();
   });

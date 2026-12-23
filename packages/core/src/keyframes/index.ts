@@ -70,9 +70,7 @@ export function mergeKeyframes(
  * Example: "fadeIn 300ms, slideIn 500ms ease-out" → ["fadeIn", "slideIn"]
  */
 function collectAnimationNamesFromValue(value: string, names: Set<string>) {
-  for (const item of scanAnimationNames(value)) {
-    if (item) names.add(item.name);
-  }
+  for (const name of scanAnimationNames(value)) names.add(name);
 }
 
 /**

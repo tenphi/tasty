@@ -270,17 +270,17 @@ function valuesOf(styles, property) {
   return found;
 }
 
-function cssNameOf(token, normalize = false) {
+function cssNameOf(token) {
   const sigil = token[0];
   if (sigil !== '#' && sigil !== '$') {
     return token.startsWith('--') ? token : `--${token}`;
   }
-  const name = token.slice(1);
-  // The DSL folds the first letter. Registered CSS properties keep their name.
-  const cssName = normalize
-    ? name.charAt(0).toLowerCase() + name.slice(1)
-    : name;
-  return `--${cssName}${sigil === '#' ? '-color' : ''}`;
+  // As the DSL does: it folds the first letter, and a name that starts with a
+  // digit up to its first hyphen.
+  const name = token
+    .slice(1)
+    .replace(/^(?:\d\w*|[A-Z])/, (start) => start.toLowerCase());
+  return `--${name}${sigil === '#' ? '-color' : ''}`;
 }
 
 function withoutLiterals(value) {
@@ -307,8 +307,7 @@ function findTokenIssues(t, styles, config, { declarations, properties }) {
 
   const defined = new Set([
     ...properties,
-    ...tokens.map((token) => cssNameOf(token, true)),
-    ...Object.keys(config.properties).map((name) => cssNameOf(name)),
+    ...[...tokens, ...Object.keys(config.properties)].map(cssNameOf),
   ]);
   const missing = new Map();
   const walk = (value) => {
@@ -316,7 +315,7 @@ function findTokenIssues(t, styles, config, { declarations, properties }) {
       for (const [token] of withoutLiterals(value).matchAll(
         /(?<![#$\\])[#$][\w-]+/g,
       )) {
-        const name = cssNameOf(token, true);
+        const name = cssNameOf(token);
         if (references.has(name) && !defined.has(name))
           missing.set(token, name);
       }

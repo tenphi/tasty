@@ -22,8 +22,8 @@ export function resolveFunctionColor(str: string): string | null {
   // Ensure the global parser (and therefore the default color functions) is
   // initialized before consulting the function registry.
   getGlobalParser();
-  const functions = getGlobalParseFunctions();
-  if (!(name in functions)) return null;
+  const functions = Object.keys(getGlobalParseFunctions());
+  if (!functions.some((key) => key.toLowerCase() === name)) return null;
 
   const out = getGlobalParser().process(str).output;
   if (!out || !RE_COLOR_OUT.test(out)) return null;

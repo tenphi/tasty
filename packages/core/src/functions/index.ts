@@ -16,6 +16,7 @@
 import type { FunctionDefinition, FunctionParameter } from '../injector/types';
 import type { StyleDetails } from '../parser/types';
 import type { Styles } from '../styles/types';
+import { normalizeDslName } from '../utils/string';
 import { customFunction, parseStyle } from '../utils/styles';
 
 // ============================================================================
@@ -79,10 +80,8 @@ export function extractLocalFunctions(
  * Accepts `$$name`, `$name`, `--name`, or bare `name` → `--name`.
  */
 export function parseFunctionName(token: string): string {
-  if (token.startsWith('$$')) return `--${token.slice(2)}`;
-  if (token.startsWith('$')) return `--${token.slice(1)}`;
   if (token.startsWith('--')) return token;
-  return `--${token}`;
+  return `--${normalizeDslName(token.replace(/^\$\$?/, ''))}`;
 }
 
 /**
@@ -90,9 +89,8 @@ export function parseFunctionName(token: string): string {
  * Accepts `$name`, `--name`, or bare `name` → `--name`.
  */
 export function parseParamName(token: string): string {
-  if (token.startsWith('$')) return `--${token.slice(1)}`;
   if (token.startsWith('--')) return token;
-  return `--${token}`;
+  return `--${normalizeDslName(token.replace(/^\$/, ''))}`;
 }
 
 // ============================================================================

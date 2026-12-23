@@ -5,6 +5,7 @@ import { classify } from './classify';
 import { Lru } from './lru';
 import { scan } from './tokenizer';
 import type {
+  ClassifiedToken,
   ParserOptions,
   ProcessedStyle,
   StyleDetails,
@@ -37,6 +38,20 @@ function warnSpacedCompound(src: string, tokens: string[]): void {
   }
 }
 
+/**
+ * Functions and units in a value are lowercased before they are looked up, so
+ * the name has to be in lower case too: `toRem` is called as `toRem(24)`.
+ */
+function lowercaseNames<T>(named: Record<string, T>): Record<string, T> {
+  return Object.fromEntries(
+    Object.entries(named).map(([name, value]) => [
+      // The name of a CSS function (`--toRem`) keeps its case.
+      name.startsWith('--') ? name : name.toLowerCase(),
+      value,
+    ]),
+  );
+}
+
 export class StyleParser {
   private cache: Lru<string, ProcessedStyle>;
   constructor(private opts: ParserOptions = {}) {
@@ -49,7 +64,7 @@ export class StyleParser {
     const hit = this.cache.get(key);
     if (hit) return hit;
 
-    // strip comments, then case-fold everything except custom-property names
+    // strip comments, then lowercase what has no case of its own
     const stripped = foldDslCase(stripComments(src));
 
     const groups: StyleDetails[] = [];
@@ -57,7 +72,11 @@ export class StyleParser {
     let currentPart = makeEmptyPart();
     let parts: StyleDetailsPart[] = [];
 
-    const pushToken = (bucket: Bucket, processed: string) => {
+    const pushToken = ({
+      bucket,
+      processed,
+      written = processed,
+    }: ClassifiedToken) => {
       if (!processed) return;
 
       // If the previous token was a url(...) value, merge this token into it so that
@@ -69,8 +88,8 @@ export class StyleParser {
 
       if (prevIsUrlValue) {
         // Extend the existing url(...) value regardless of current bucket.
-        currentPart.values[currentPart.values.length - 1] += ` ${processed}`;
-        currentPart.all[currentPart.all.length - 1] += ` ${processed}`;
+        currentPart.values[currentPart.values.length - 1] += ` ${written}`;
+        currentPart.all[currentPart.all.length - 1] += ` ${written}`;
         return;
       }
 
@@ -90,7 +109,7 @@ export class StyleParser {
           currentPart.values.push(processed);
           break;
       }
-      currentPart.all.push(processed);
+      currentPart.all.push(written);
     };
 
     const endPart = (reset = true) => {
@@ -142,10 +161,7 @@ export class StyleParser {
           currentGroup.input = tok;
         }
 
-        const { bucket, processed } = classify(tok, this.opts, (sub) =>
-          this.process(sub),
-        );
-        pushToken(bucket, processed);
+        pushToken(classify(tok, this.opts, (sub) => this.process(sub)));
       }
       if (isSlash) endPart();
       if (isComma) endGroup();
@@ -168,12 +184,17 @@ export class StyleParser {
   }
 
   setFunctions(functions: Required<ParserOptions>['functions']): void {
-    this.opts.functions = functions;
+    this.opts.functions = lowercaseNames(functions);
     this.cache.clear();
   }
 
   setUnits(units: Required<ParserOptions>['units']): void {
-    this.opts.units = units;
+    const lowered = lowercaseNames(units);
+    // A unit can be made of another one: `{ bigStep: '2gridStep' }`.
+    for (const [name, unit] of Object.entries(lowered)) {
+      if (typeof unit === 'string') lowered[name] = foldDslCase(unit);
+    }
+    this.opts.units = lowered;
     this.cache.clear();
   }
 

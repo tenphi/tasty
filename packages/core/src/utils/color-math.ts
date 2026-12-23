@@ -613,9 +613,12 @@ const SYSTEM_COLORS = new Set(
  * case-insensitively, as CSS matches them.
  */
 export function isColorKeyword(name: string): boolean {
-  const lower = name.toLowerCase();
+  return isLowerColorKeyword(name.toLowerCase());
+}
 
-  return getNamedColorHex().has(lower) || SYSTEM_COLORS.has(lower);
+/** {@link isColorKeyword} for a name that is in lower case already. */
+export function isLowerColorKeyword(name: string): boolean {
+  return getNamedColorHex().has(name) || SYSTEM_COLORS.has(name);
 }
 
 // ============================================================================

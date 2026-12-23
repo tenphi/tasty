@@ -41,7 +41,7 @@ describe('transitionStyle', () => {
       });
     });
 
-    it.each(['none', 'None', ' none '])(
+    it.each(['none', 'None', ' none ', 'none /* off */'])(
       'passes %j through as the whole value',
       (transition) => {
         expect(transitionStyle({ transition })).toEqual({ transition: 'none' });

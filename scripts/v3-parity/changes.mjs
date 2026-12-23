@@ -170,6 +170,120 @@ const imageStyle = createHandler(["image"], (props) => handleFill(props), ["back
     'runWithCollector() from @tenphi/tasty/ssr elsewhere.',
     'runWithCollector() elsewhere.',
   ],
+
+  // Strings, URLs and names keep their case, because CSS reads them with it.
+  // Only functions, units and hex colors are lowercased. tenphi/tasty#597.
+  [
+    'const folded = src.toLowerCase();\n\tif (folded === src || !src.includes("$") && !src.includes("#") && !src.includes("--")) return folded;',
+    String.raw`if (src.toLowerCase() === src) return src;
+	return src.replace(/"(?:\\[^]|[^"\\])*"?|'(?:\\[^]|[^'\\])*'?|(url\((?:\\[^]|[^"'()\\])*)|(\$\$?|##?)([a-z_\u0080-\uffff][\w\-\u0080-\uffff]*)|--[\w-]*|(\d\w*)|(?:\\[^]|[a-z_\u0080-\uffff])(?:\\[^]|[\w\-\u0080-\uffff])*(\()?/gi, (piece, url, sigil, name = "", number, call) => {
+		if (url) return "url(" + url.slice(4);
+		const isHex = sigil?.[0] === "#" && RE_HEX.test(name.toLowerCase());
+		if (isHex || number || call) return piece.toLowerCase();
+		return sigil ? sigil + normalizeDslName(name) : piece;
+	});
+	const folded = src;`,
+  ],
+  // A word can be a keyword, for the buckets, or a name, for the output.
+  [
+    'if (VALUE_KEYWORDS.has(token)) return {\n\t\tbucket: 1,\n\t\tprocessed: token\n\t};\n\tif (token === "transparent" || token === "currentcolor" || isColorKeyword(token)) return {\n\t\tbucket: 0,\n\t\tprocessed: token\n\t};\n\treturn {\n\t\tbucket: 2,\n\t\tprocessed: token\n\t};',
+    `const word = token.startsWith("--") ? token : token.toLowerCase();
+	return {
+		bucket: VALUE_KEYWORDS.has(word) ? 1 : word === "transparent" || word === "currentcolor" || isColorKeyword(word) ? 0 : 2,
+		processed: word,
+		written: CSS_WIDE_KEYWORDS.has(word) ? word : token
+	};`,
+  ],
+  [
+    'const pushToken = (bucket, processed) => {',
+    'const pushToken = (bucket, processed, written = processed) => {',
+  ],
+  [
+    'currentPart.values[currentPart.values.length - 1] += ` ${processed}`;\n\t\t\t\tcurrentPart.all[currentPart.all.length - 1] += ` ${processed}`;',
+    'currentPart.values[currentPart.values.length - 1] += ` ${written}`;\n\t\t\t\tcurrentPart.all[currentPart.all.length - 1] += ` ${written}`;',
+  ],
+  ['currentPart.all.push(processed);', 'currentPart.all.push(written);'],
+  [
+    'const { bucket, processed } = classify(',
+    'const { bucket, processed, written } = classify(',
+  ],
+  ['pushToken(bucket, processed);', 'pushToken(bucket, processed, written);'],
+  // `preset` and `transition` look for keywords in what is as written now. The
+  // name of a preset follows the rule of `$name`.
+  ['PRESET_MODIFIERS.has(t)', 'PRESET_MODIFIERS.has(t.toLowerCase())'],
+  ['nameMods.includes(token)', 'nameMods.includes(token.toLowerCase())'],
+  [
+    '"inherit" : nameToken || "inherit";',
+    '"inherit" : normalizeDslName(nameToken) || "inherit";',
+  ],
+  [
+    'const modTokens = isModOnly ? nameTokens : modPart?.all ?? [];',
+    'const modTokens = (isModOnly ? nameTokens : modPart?.all ?? []).map((t) => t.toLowerCase());',
+  ],
+  [
+    'const tokens = group.all;\n\t\tlet name = tokens[0];',
+    'const tokens = group.all.map((token) => token.includes("--") ? token : token.toLowerCase());\n\t\tlet name = tokens[0];',
+  ],
+  // What looks like a comment in a string or a URL is none.
+  [
+    'let out = "";\n\tlet from = 0;\n\tfor (;;) {\n\t\tconst open = src.indexOf("/*", from);',
+    String.raw`return src.replace(/"(?:\\[^]|[^"\\])*"?|'(?:\\[^]|[^'\\])*'?|(?<![\w-])url\((?:\\[^]|[^"'()\\])*|(\/\*[^]*?\*\/)|\/\*[^]*/gi, (piece, comment) => comment ? "" : piece);
+	let out = "";
+	let from = 0;
+	for (;;) {
+		const open = src.indexOf("/*", from);`,
+  ],
+  // A name that starts with a digit reads as a number with a unit in a value,
+  // so it is lowercased like one where it is defined too.
+  [
+    'const lower = first.toLowerCase();',
+    'if (first >= "0" && first <= "9") return name.replace(/^\\w+/, (word) => word.toLowerCase());\n\tconst lower = first.toLowerCase();',
+  ],
+  // The names in `@property`, `@function` and style queries follow the rule of
+  // `$name` too, so they meet the token.
+  [
+    'import { E as parseStyle, Q as RE_RAW_UNIT,',
+    'import { E as parseStyle, J as normalizeDslName, Q as RE_RAW_UNIT,',
+  ],
+  [
+    'let cssName;\n\tif (token.startsWith("#"))',
+    'let cssName;\n\tif (/^[$#]/.test(token)) name = normalizeDslName(name);\n\tif (token.startsWith("#"))',
+  ],
+  [
+    'if (token.startsWith("$$")) return `--${token.slice(2)}`;\n\tif (token.startsWith("$")) return `--${token.slice(1)}`;\n\tif (token.startsWith("--")) return token;\n\treturn `--${token}`;',
+    'if (token.startsWith("--")) return token;\n\treturn `--${normalizeDslName(token.replace(/^\\$\\$?/, ""))}`;',
+  ],
+  [
+    'if (token.startsWith("$")) return `--${token.slice(1)}`;\n\tif (token.startsWith("--")) return token;\n\treturn `--${token}`;',
+    'if (token.startsWith("--")) return token;\n\treturn `--${normalizeDslName(token.replace(/^\\$/, ""))}`;',
+  ],
+  [
+    'if (token.startsWith("#")) cssName = `--${token.slice(1)}-color`;\n\t\t\telse if (token.startsWith("$")) cssName = `--${token.slice(1)}`;',
+    'if (/^[$#]/.test(token)) cssName = getEffectiveDefinition(token, {}).cssName;',
+  ],
+  [
+    'value.length > 0 ? property.trim() : property,',
+    'normalizeDslName(property.trim()),',
+  ],
+  // A color mix written by hand fades in any case.
+  ['\\* 100%\\)),\\s*transparent\\)$/;', '\\* 100%\\)),\\s*transparent\\)$/i;'],
+  // Functions and units are called in lower case, so they are kept by that name.
+  [
+    'this.opts.functions = functions;',
+    'this.opts.functions = Object.fromEntries(Object.entries(functions).map(([name, fn]) => [name.startsWith("--") ? name : name.toLowerCase(), fn]));',
+  ],
+  [
+    'this.opts.units = units;',
+    'this.opts.units = Object.fromEntries(Object.entries(units).map(([name, unit]) => [name.toLowerCase(), typeof unit === "string" ? foldDslCase(unit) : unit]));',
+  ],
+  [
+    '(?:\\d*\\.\\d+|\\d+)([a-z][a-z0-9]*)\\b/g;',
+    '(?:\\d*\\.\\d+|\\d+)([a-z][a-z0-9]*)\\b/gi;',
+  ],
+  [
+    'hasOwnProperty.call(units, unit)',
+    'hasOwnProperty.call(units, unit.toLowerCase())',
+  ],
 ];
 
 /** Takes from the current build what 3.27.1 can't have. */

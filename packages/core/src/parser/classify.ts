@@ -1,4 +1,4 @@
-import { isColorKeyword } from '../utils/color-math';
+import { isColorKeyword, isLowerColorKeyword } from '../utils/color-math';
 import { isTransparent, mixColorAlpha } from '../utils/color-space';
 import { getGlobalPredefinedTokens } from '../utils/styles';
 import { foldDslCase } from '../utils/string';
@@ -6,6 +6,7 @@ import { warnOnceDev, warnOnceInDevBuild } from '../utils/warnings';
 
 import {
   COLOR_FUNCS,
+  CSS_WIDE_KEYWORDS,
   DERIVED_COLOR_FUNCS,
   POLYMORPHIC_COLOR_FUNC,
   RE_COLOR_LAYER,
@@ -22,7 +23,12 @@ import {
 } from './const';
 import { StyleParser } from './parser';
 import { countOpenParens } from './tokenizer';
-import type { ParserOptions, ProcessedStyle, StyleDetails } from './types';
+import type {
+  ClassifiedToken,
+  ParserOptions,
+  ProcessedStyle,
+  StyleDetails,
+} from './types';
 import { Bucket } from './types';
 
 /**
@@ -162,7 +168,7 @@ export function classify(
   raw: string,
   opts: ParserOptions,
   recurse: (str: string) => ProcessedStyle,
-): { bucket: Bucket; processed: string } {
+): ClassifiedToken {
   const token = raw.trim();
   if (!token) return { bucket: Bucket.Mod, processed: '' };
 
@@ -672,21 +678,30 @@ export function classify(
     return { bucket: Bucket.Value, processed: token };
   }
 
-  // 10. Literal value keywords
-  if (VALUE_KEYWORDS.has(token)) {
-    return { bucket: Bucket.Value, processed: token };
+  // What is left is a word: a keyword, or a name that the author chose, which
+  // CSS reads with its case. Only the property tells which, so the bucket gets
+  // the lower case, to compare with keywords, and the output gets it as written.
+  const word = token.toLowerCase();
+  const bucket =
+    // 10. Literal value keywords
+    VALUE_KEYWORDS.has(word)
+      ? Bucket.Value
+      : // 10b. Keyword colors: the special ones, the CSS named colors and the
+        // system colors. None has a token form, so the keyword itself is the color.
+        word === 'transparent' ||
+          word === 'currentcolor' ||
+          isLowerColorKeyword(word)
+        ? Bucket.Color
+        : // 11. Fallback modifier
+          Bucket.Mod;
+
+  // Nothing to keep: it is in lower case, or a keyword that can't be a name.
+  if (word === token || CSS_WIDE_KEYWORDS.has(word)) {
+    return { bucket, processed: word };
   }
 
-  // 10b. Keyword colors: the special ones, the CSS named colors and the system
-  // colors. None has a token form, so the keyword itself is the color.
-  if (
-    token === 'transparent' ||
-    token === 'currentcolor' ||
-    isColorKeyword(token)
-  ) {
-    return { bucket: Bucket.Color, processed: token };
-  }
-
-  // 11. Fallback modifier
-  return { bucket: Bucket.Mod, processed: token };
+  // A custom property name (`--myProp`) is never a keyword.
+  return token.startsWith('--')
+    ? { bucket, processed: token }
+    : { bucket, processed: word, written: token };
 }

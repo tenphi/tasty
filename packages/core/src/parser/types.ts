@@ -12,17 +12,32 @@ export enum Bucket {
   ColorValue,
 }
 
+/** What `classify()` makes of one token. */
+export interface ClassifiedToken {
+  bucket: Bucket;
+  /** The CSS of the token, as its bucket holds it. */
+  processed: string;
+  /** The same as `all` and `output` hold it, when that differs. */
+  written?: string;
+}
+
 /**
  * A part within a group, representing a slash-separated segment.
  * For example, in `'2px solid #red / 4px'`, there are two parts:
  * - Part 0: `2px solid #red`
  * - Part 1: `4px`
+ *
+ * A word can be a keyword, which CSS reads in any case, or a name, which keeps
+ * its case. `mods`, `values` and `colors` hold words in lower case, to compare
+ * with keywords. `all` and `output` hold them as they were written.
  */
 export interface StyleDetailsPart {
   mods: string[];
   values: string[];
   colors: string[];
+  /** Every token, in order. */
   all: string[];
+  /** The CSS of the part: `all`, joined with spaces. */
   output: string;
 }
 

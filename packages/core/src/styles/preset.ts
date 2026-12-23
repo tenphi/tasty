@@ -1,5 +1,6 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { isColorKeyword } from '../utils/color-math';
+import { normalizeDslName } from '../utils/string';
 import { parseStyle, resolveCustomProperties } from '../utils/styles';
 import { createHandler } from './create-handler';
 import { isTokenNameReference } from './shared';
@@ -165,33 +166,38 @@ function handlePreset({
     const modPart = parts[1];
 
     const nameTokens = namePart?.all ?? [];
+    const nameMods = namePart?.mods ?? [];
     // Mod-only shorthand: all tokens in parts[0] are recognized modifiers.
     const isModOnly =
-      nameTokens.length > 0 && nameTokens.every((t) => PRESET_MODIFIERS.has(t));
+      nameMods.length > 0 &&
+      nameMods.length === nameTokens.length &&
+      nameMods.every((mod) => PRESET_MODIFIERS.has(mod));
 
     // The first modifier names the preset. A name may also be a color keyword
     // (`mark`, `highlight`), which the parser files as a color instead, so the
     // two are taken in source order.
-    const nameMods = namePart?.mods ?? [];
     const nameToken =
       nameTokens.find(
-        (token) => nameMods.includes(token) || isColorKeyword(token),
+        (token) =>
+          nameMods.includes(token.toLowerCase()) || isColorKeyword(token),
       ) ??
       namePart?.values[0] ??
       '';
     // A reference cannot name a preset; fall back to `inherit`, the same name an
     // absent preset resolves to, rather than emitting `var(--var(--x)-font-size)`.
+    // Any other name is a part of a custom property name, so it follows the
+    // same rule as a `$name`.
     const name =
       isModOnly || isTokenNameReference('preset', nameToken)
         ? 'inherit'
-        : nameToken || 'inherit';
+        : normalizeDslName(nameToken) || 'inherit';
 
-    const modTokens = isModOnly ? nameTokens : (modPart?.all ?? []);
-    const isStrong = modTokens.includes('strong') || modTokens.includes('bold');
-    const isItalic = modTokens.includes('italic');
-    const isIcon = modTokens.includes('icon');
-    const isTight = modTokens.includes('tight');
-    const isNormal = modTokens.includes('normal');
+    const mods = isModOnly ? nameMods : (modPart?.mods ?? []);
+    const isStrong = mods.includes('strong') || mods.includes('bold');
+    const isItalic = mods.includes('italic');
+    const isIcon = mods.includes('icon');
+    const isTight = mods.includes('tight');
+    const isNormal = mods.includes('normal');
 
     // Set preset values for properties not explicitly overridden
     if (fontSize == null) {

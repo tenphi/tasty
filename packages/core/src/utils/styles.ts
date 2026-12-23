@@ -300,13 +300,12 @@ let __globalPredefinedTokens: Record<string, string> = {
  * Set global predefined tokens.
  * Called from configure() after processing token values.
  * Merges with existing tokens (new tokens override existing ones with same key).
- * Keys are normalized to lowercase (parser lowercases input before classification).
+ * Keys are kept in lowercase, because a token is found in any case.
  * @internal
  */
 export function setGlobalPredefinedTokens(
   tokens: Record<string, string>,
 ): void {
-  // Normalize keys to lowercase for case-insensitive matching
   const normalizedTokens: Record<string, string> = {};
   for (const [key, value] of Object.entries(tokens)) {
     const lowerKey = key.toLowerCase();

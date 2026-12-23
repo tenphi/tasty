@@ -7,7 +7,6 @@ import type { ChunkName } from '../chunks/style-chunk-map';
 import { warnOnceDev } from '../utils/warnings';
 import type { AnyStyleHandler, StyleHandlerDefinition } from '../utils/styles';
 
-import { animationNameStyle, animationStyle } from './animation';
 import { borderStyle } from './border';
 import { blockSizeStyle } from './blockSize';
 import { colorStyle } from './color';
@@ -201,8 +200,6 @@ export function predefine(): StyleHandlerMap {
     displayStyle,
     overflowStyle,
     transitionStyle,
-    animationStyle,
-    animationNameStyle,
     backgroundColorStyle,
     fillStyle,
     imageStyle,

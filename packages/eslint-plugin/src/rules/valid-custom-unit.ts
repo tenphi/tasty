@@ -55,8 +55,9 @@ export default createRule<[], MessageIds>({
       }
     }
 
-    return stringStyleValueListeners(ctx, (value, node) => {
-      checkUnitsInValue(value, node);
+    return stringStyleValueListeners(ctx, (value, node, property) => {
+      // A preset is a name, also when it reads as a number with a unit: `2XL`.
+      if (property !== 'preset') checkUnitsInValue(value, node);
     });
   },
 });

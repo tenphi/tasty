@@ -1656,8 +1656,8 @@ describe('Color keywords', () => {
   });
 
   test.each([
-    ['var(--accent, Highlight)', 'var(--accent, highlight)'],
-    ['($accent, Highlight)', 'var(--accent, highlight)'],
+    ['var(--accent, Highlight)', 'var(--accent, Highlight)'],
+    ['($accent, Highlight)', 'var(--accent, Highlight)'],
     ['($accent, #purple)', 'var(--accent, var(--purple-color))'],
     ['var(--accent, #purple)', 'var(--accent, var(--purple-color))'],
     ['var(--accent, var(--other, red))', 'var(--accent, var(--other, red))'],

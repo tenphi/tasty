@@ -10,6 +10,13 @@ describe('stripComments', () => {
     ['/* a /* b */ 1x */', ' 1x */'],
     ['1x /* open', '1x /* open'],
     ['/* a */1x /*/', '1x /*/'],
+    ['"/* a */" /* b */ \'/* c */\'', '"/* a */"  \'/* c */\''],
+    ['"/* a \\" */" /* b */1x', '"/* a \\" */" 1x'],
+    ["/* it's */1x /* b */", '1x '],
+    ['URL(/a/*b*/c.png)/* d */ 1x', 'URL(/a/*b*/c.png) 1x'],
+    ['url("/*a*/"/* b */)', 'url("/*a*/")'],
+    ['"/* open', '"/* open'],
+    ['curl(/* ) */ 2x)', 'curl( 2x)'],
   ])('reads %s as %s', (value, expected) => {
     expect(stripComments(value)).toBe(expected);
   });

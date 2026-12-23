@@ -63,6 +63,10 @@ In development, a page with two copies of `@tastyle/core` gets a warning: `confi
 
 `transition: 'fill'` is `background-color` alone. For the image, add `image`. Next to `theme`, `fill` now keeps its own timing.
 
+URLs, strings and names keep the case you write: `url(/img/Hero.PNG)`, `content: '"Hello World"'`, `containerName: 'Card'`, `preset: 'myHeading'`. They were lowercased before. A name must now have the same case in every place that uses it, such as `gridArea` and `gridTemplateAreas`. A keyword can keep its case too, such as `currentColor` in `boxShadow`. It means the same, but a snapshot of the CSS can change. A `/* … */` in a string or a URL stays too.
+
+Parse functions and units can have capitals in their names: `configure({ functions: { toRem } })` makes `toRem(24)` work. So can presets and color tokens that start with a digit, such as `2XL`. In CSS, such a name is in lower case up to its first hyphen: `$2XL` is `--2xl` now, not `--2XL`. Change `var(--2XL)` and `var(--2XL-font-size)` in your own CSS. A capital at the start, as in `$Kind`, is lower case in `@property`, `@function` and `@($Kind=…)` too, as it was in values: `--kind`.
+
 Options and forms that 3.x had deprecated are gone, and a few that had a better one beside them:
 
 - `configure({ colorSpace })`, which had no effect, and the `ColorSpace` type.

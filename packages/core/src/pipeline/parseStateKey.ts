@@ -23,6 +23,7 @@ import { expandQueryUnits, resolvePredefinedState } from '../states';
 import { camelToKebab } from '../utils/case-converter';
 import { isDevEnv } from '../utils/is-dev-env';
 import { transformSelectorContent } from '../utils/selector-transform';
+import { normalizeDslName } from '../utils/string';
 
 import type { ConditionNode, NumericBound } from './conditions';
 import { emitWarning } from './warnings';
@@ -455,8 +456,8 @@ class ConditionReader implements StateReader<ConditionNode> {
     if (query === 'style') {
       const [property, ...value] = condition.slice(1).split('=');
       return createContainerStyleCondition(
+        normalizeDslName(property.trim()),
         // Without a value, it checks that the property exists: @($variant)
-        value.length > 0 ? property.trim() : property,
         value.length > 0 ? unquote(value.join('=').trim()) : undefined,
         containerName,
         false,

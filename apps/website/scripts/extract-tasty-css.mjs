@@ -337,6 +337,8 @@ function parsePage(path, html) {
     styleTags.push({
       css: tag.slice(openingEnd + 1, -'</style>'.length),
       opening,
+      start: match.index,
+      end: match.index + tag.length,
     });
   }
 
@@ -377,20 +379,21 @@ function stylesheetLink(page, filename) {
   return `<link rel="stylesheet" href="${ASSET_HREF}/${filename}" data-tasty-ssr=""${nonce ?? ''}>`;
 }
 
+/** Links to the stylesheets take the place of the first inline style. */
 function transformPage(page, stylesheets) {
-  let replaced = false;
+  const links = stylesheets
+    .map(({ filename }) => stylesheetLink(page, filename))
+    .join('');
+  const [first, ...rest] = page.styleTags;
+  let html = page.html.slice(0, first.start) + links;
+  let end = first.end;
 
-  return page.html.replace(STYLE_TAG_PATTERN, (tag) => {
-    const opening = tag.slice(0, tag.indexOf('>') + 1);
+  for (const tag of rest) {
+    html += page.html.slice(end, tag.start);
+    end = tag.end;
+  }
 
-    if (!TASTY_ATTRIBUTE_PATTERN.test(opening)) return tag;
-    if (replaced) return '';
-
-    replaced = true;
-    return stylesheets
-      .map(({ filename }) => stylesheetLink(page, filename))
-      .join('');
-  });
+  return html + page.html.slice(end);
 }
 
 async function removeStaleStylesheets() {

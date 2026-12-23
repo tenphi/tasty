@@ -661,7 +661,7 @@ export function hexToRgb(hex: string): string | null {
  * @returns Array of RGB values (0-255 range), converting percentages as needed.
  */
 export function getRgbValuesFromRgbaString(str: string): number[] {
-  const match = str.match(/rgba?\(([^)]+)\)/i);
+  const match = str.match(/rgba?\(([^()]+)\)/i);
   if (!match) return [];
 
   const inner = match[1].trim();
@@ -708,7 +708,7 @@ export function strToRgb(
  * deg/turn/rad hue units, and slash alpha notation.
  */
 export function hslStringToRgb(hslStr: string): string | null {
-  const match = hslStr.match(/hsla?\(([^)]+)\)/i);
+  const match = hslStr.match(/hsla?\(([^()]+)\)/i);
   if (!match) return null;
 
   const inner = match[1].trim();
@@ -750,7 +750,7 @@ export function hslStringToRgb(hslStr: string): string | null {
  * Supports deg/turn/rad hue units and percentage lightness.
  */
 export function oklchStringToRgb(oklchStr: string): string | null {
-  const match = oklchStr.match(/oklch\(([^)]+)\)/i);
+  const match = oklchStr.match(/oklch\(([^()]+)\)/i);
   if (!match) return null;
 
   const inner = match[1].trim();

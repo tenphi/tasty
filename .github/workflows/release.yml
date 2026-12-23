@@ -67,7 +67,7 @@ jobs:
         run: pnpm install --frozen-lockfile --filter '!tasty-website'
 
       - name: Build
-        run: pnpm build && pnpm plugin build
+        run: pnpm build
 
       - name: Set the snapshot version
         id: version
@@ -134,8 +134,6 @@ jobs:
       contents: write
       pull-requests: write
       id-token: write
-      # Starts website-bump.yml.
-      actions: write
 
     steps:
       - name: Checkout
@@ -166,7 +164,7 @@ jobs:
         run: pnpm install --frozen-lockfile --filter '!tasty-website'
 
       - name: Build
-        run: pnpm build && pnpm plugin build
+        run: pnpm build
 
       - name: Clear .npmrc auth token (use OIDC instead)
         run: npm config delete //registry.npmjs.org/:_authToken || true
@@ -179,38 +177,20 @@ jobs:
           publish-script: pnpm release
           pr-title: 'chore: version packages'
           commit-message: 'chore: version packages'
-          # The next step does both: in a workspace, this action would tag
-          # Tasty as `@tenphi/tasty@<version>` instead of `v<version>`.
+          # The next step does both: this action would give each package a tag
+          # of its own, also those that are released together.
           create-github-releases: false
           push-git-tags: false
         env:
           NPM_CONFIG_PROVENANCE: true
 
-      # These run also when a package failed to publish: another one may be out.
+      # Runs when npm has every version of this commit, also if an earlier run
+      # published them. It creates only what is missing.
       - name: Create GitHub releases
-        id: releases
-        if: ${{ !cancelled() && steps.changesets.outputs.published == 'true' }}
+        if: steps.changesets.outputs.has-changesets == 'false'
         uses: actions/github-script@v9.0.0
-        env:
-          PUBLISHED: ${{ steps.changesets.outputs.published-packages }}
         with:
           script: |
-            const createReleases = (await import('${{ github.workspace }}/scripts/ci/create-releases.mjs')).default;
-            const packages = JSON.parse(process.env.PUBLISHED);
-            const tasty = packages.find(({ name }) => name === '@tenphi/tasty');
+            const { default: createReleases } = await import('${{ github.workspace }}/scripts/ci/create-releases.mjs');
 
-            core.setOutput('tasty', tasty?.version ?? '');
-            await createReleases({
-              packages,
-              github,
-              repo: context.repo,
-              sha: context.sha,
-            });
-
-      # The website runs published versions. This moves it to a stable release.
-      - name: Move the website to the new Tasty
-        if: ${{ !cancelled() && steps.releases.outputs.tasty && !contains(steps.releases.outputs.tasty, '-') }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.releases.outputs.tasty }}
-        run: gh workflow run website-bump.yml --ref main -f package=@tenphi/tasty -f version="$VERSION"
+            await createReleases({ github, repo: context.repo, sha: context.sha });

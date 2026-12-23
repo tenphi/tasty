@@ -258,14 +258,14 @@ PRs that touch the pipeline or SSR collectors will usually take an extra round o
 - **Packed packages:** with React, with Babel, and in small apps (`check:react-compat`, `check:babel-compat`, `check:apps-compat`).
 - **ESLint plugin:** its own checks against the Tasty of the same commit, on TypeScript 5.9, 5.6 and 6.0.
 
-[`website.yml`](.github/workflows/website.yml) checks the website when a pull request touches it, the lockfile or the workspace file, and deploys it from `main`. [`website-bump.yml`](.github/workflows/website-bump.yml) moves it to new releases of Tasty and Glaze.
+[`website.yml`](.github/workflows/website.yml) checks the website when a pull request touches it, the lockfile or the workspace file, and deploys it from `main`. [`website-bump.yml`](.github/workflows/website-bump.yml) moves it to new releases of `@tenphi/tasty` 3 and Glaze, every day or when started.
 
 ## Releases
 
 Releases are automated via the [release workflow](.github/workflows/release.yml):
 
 - Merging changesets to `main` opens a **Version Packages** PR that bumps versions and rewrites `CHANGELOG.md`.
-- Merging that PR publishes each changed package to npm via OIDC trusted publishing and creates its GitHub Release: `v<version>` for Tasty, `<package>@<version>` for the others. All packages except the ESLint plugin are always released together, under the same version.
+- Merging that PR publishes each changed package to npm via OIDC trusted publishing. Then it creates the GitHub Releases: one `v<version>` for the packages that always share a version (`fixed` in `.changeset/config.json`: all except the ESLint plugin), and `<package>@<version>` for each other package. If the job fails, run it again: it does only what is missing.
 - To try a PR before its release, a maintainer gives it the `snapshot` label. The current commit and every later push then publish snapshots of all packages under the `pr_<number>` dist-tag. PRs from forks can't publish one.
 
 Maintainers are responsible for merging the Version Packages PR — contributors don't need to do anything beyond adding changesets.

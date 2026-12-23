@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
-import { releaseGroup } from './release-group.mjs';
+import { releaseGroup } from './workspace.mjs';
 
 /**
  * Pack packages into `dir`: the release group, unless told otherwise. They
@@ -9,7 +9,7 @@ import { releaseGroup } from './release-group.mjs';
  * install their tarballs together. Returns the path of each tarball by package
  * name.
  */
-export function packPackages(dir, packages = releaseGroup) {
+export function packPackages(dir, packages = releaseGroup()) {
   return Object.fromEntries(
     packages.map(({ name, dir: cwd }) => {
       const tarball = join(

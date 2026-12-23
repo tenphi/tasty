@@ -25,7 +25,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { packPackages } from './pack-packages.mjs';
-import { releaseGroup } from './release-group.mjs';
+import { publishedPackages } from './workspace.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const temp = realpathSync(mkdtempSync(join(tmpdir(), 'tasty-apps-compat-')));
@@ -98,11 +98,7 @@ function install() {
     }),
   );
   const tarballs = packPackages(temp, [
-    ...releaseGroup,
-    {
-      name: '@tastyle/eslint-plugin',
-      dir: join(root, 'packages/eslint-plugin'),
-    },
+    ...publishedPackages(),
     { name: '@acme/kit', dir: join(temp, 'kit') },
   ]);
   write(

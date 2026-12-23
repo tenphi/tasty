@@ -1,4 +1,4 @@
-import { releaseGroup } from './scripts/release-group.mjs';
+import { releaseGroup } from './scripts/workspace.mjs';
 
 /**
  * The packages with a build. Their entries are the public `exports` of
@@ -6,7 +6,7 @@ import { releaseGroup } from './scripts/release-group.mjs';
  * reports what none of them uses.
  */
 const packages = Object.fromEntries(
-  releaseGroup
+  releaseGroup()
     .filter(({ manifest }) => manifest.exports)
     .map(({ name, manifest }) => [
       name.replace('@tastyle/', 'packages/'),

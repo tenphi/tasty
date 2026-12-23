@@ -47,7 +47,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 The website runs **published** versions of Tasty, Glaze and the ESLint plugin, never the code in this repository: the playground's downloads pin what the site runs, and the docs describe what people can install. The versions are in the `website` catalog of [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml).
 
 - [`website.yml`](../../.github/workflows/website.yml) checks pull requests that touch the website or the lockfile, and deploys to GitHub Pages from `main`.
-- [`website-bump.yml`](../../.github/workflows/website-bump.yml) runs after each stable release of Tasty, and daily for Tasty and Glaze. It updates the catalog, checks and builds the site, commits to `main` and deploys. A new major version is left for a person.
+- [`website-bump.yml`](../../.github/workflows/website-bump.yml) runs every day for `@tenphi/tasty` and Glaze, after a release of Glaze, and when a person starts it. It updates the catalog, checks and builds the site, commits to `main` and deploys. A new major version is left for a person.
 - Dependabot updates everything else, the ESLint plugin included. After one of its pull requests changes a package with a harness, run `pnpm website exec harnesspm sync` and commit the result.
 
 ## Editing the docs

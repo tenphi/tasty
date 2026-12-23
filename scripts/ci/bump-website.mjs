@@ -60,7 +60,7 @@ const major = (version) => Number(version.split('.')[0]);
 /**
  * The newest stable release on the installed major version, or the installed
  * one when npm shows nothing newer: a stale answer must not cause a downgrade.
- * Every pull request publishes a `0.0.0-snapshot.<sha>`, which is not stable.
+ * A snapshot, `0.0.0-snapshot.<sha>`, is not stable.
  */
 export function targetVersion(installed, published) {
   return published

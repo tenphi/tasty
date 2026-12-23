@@ -19,7 +19,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { releaseGroup } from './release-group.mjs';
+import { releaseGroup } from './workspace.mjs';
 
 /**
  * Symbols that may exist for tests but must never reach the build. Private
@@ -77,7 +77,7 @@ for (const name of TEST_ONLY) {
 }
 
 // The check itself: none of them may appear in an emitted file.
-const dists = releaseGroup
+const dists = releaseGroup()
   .filter(({ manifest }) => manifest.exports)
   .map(({ dir }) => join(dir, 'dist'));
 const missing = dists.filter((dist) => !existsSync(dist));

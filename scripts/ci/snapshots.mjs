@@ -2,15 +2,11 @@
 // writes the pull request comment that lists them.
 //
 // Usage: node scripts/ci/snapshots.mjs <version>
-import {
-  appendFileSync,
-  existsSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+import { publishedPackages } from '../workspace.mjs';
 
 const RANGES = ['dependencies', 'optionalDependencies', 'peerDependencies'];
 
@@ -20,27 +16,21 @@ const RANGES = ['dependencies', 'optionalDependencies', 'peerDependencies'];
  * published as that exact version, and changesets takes the publish order from
  * it.
  */
-export function setSnapshotVersion(version, root = process.cwd()) {
-  const packages = [
-    root,
-    ...readdirSync(join(root, 'packages')).map((n) =>
-      join(root, 'packages', n),
-    ),
-  ]
-    .map((dir) => join(dir, 'package.json'))
-    .filter((file) => existsSync(file))
-    .map((file) => ({ file, manifest: JSON.parse(readFileSync(file, 'utf8')) }))
-    .filter(({ manifest }) => !manifest.private);
+export function setSnapshotVersion(version, root) {
+  const packages = publishedPackages(root);
   const names = packages.map(({ manifest }) => manifest.name).sort();
 
-  for (const { file, manifest } of packages) {
+  for (const { dir, manifest } of packages) {
     manifest.version = version;
     for (const field of RANGES) {
       for (const name of Object.keys(manifest[field] ?? {})) {
         if (names.includes(name)) manifest[field][name] = 'workspace:*';
       }
     }
-    writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
+    writeFileSync(
+      join(dir, 'package.json'),
+      `${JSON.stringify(manifest, null, 2)}\n`,
+    );
   }
 
   return names;

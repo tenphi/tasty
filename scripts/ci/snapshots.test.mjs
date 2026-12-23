@@ -44,7 +44,7 @@ describe('setSnapshotVersion', () => {
   afterEach(() => rmSync(root, { recursive: true, force: true }));
 
   it('gives all published packages one version and pins them to it', () => {
-    write('.', {
+    write('packages/engine', {
       name: 'engine',
       version: '3.0.0',
       dependencies: { core: 'workspace:^' },
@@ -55,7 +55,7 @@ describe('setSnapshotVersion', () => {
       'engine',
       'plugin',
     ]);
-    expect(read('.')).toEqual({
+    expect(read('packages/engine')).toEqual({
       name: 'engine',
       version: VERSION,
       dependencies: { core: 'workspace:*' },
@@ -73,14 +73,14 @@ describe('setSnapshotVersion', () => {
 
   it('leaves a private package alone', () => {
     const manifest = {
-      name: 'workspace',
+      name: 'fixture',
       private: true,
       dependencies: { core: 'workspace:^' },
     };
-    write('.', manifest);
+    write('packages/fixture', manifest);
 
     expect(setSnapshotVersion(VERSION, root)).toEqual(['core', 'plugin']);
-    expect(read('.')).toEqual(manifest);
+    expect(read('packages/fixture')).toEqual(manifest);
   });
 });
 

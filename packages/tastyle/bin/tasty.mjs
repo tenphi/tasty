@@ -15,6 +15,7 @@ const COMMANDS = {
   styles: 'print the CSS a styles object produces, with the app config loaded',
   config: 'list the names the app config defines, or the values of one kind',
   'config-sync': 'check that tasty.config lists the names configure() defines',
+  migrate: 'move the code of an app or a library from Tasty 3 to Tasty 4',
 };
 
 const OVERVIEW = `Usage: tastyle <command> [options]

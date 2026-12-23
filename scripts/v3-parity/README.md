@@ -89,4 +89,6 @@ Duplicates are gone, and so is everything with a function in it: `scenarios.mjs`
 
 ## Removing it
 
-Delete this folder, the `check:v3-parity` script and the `tasty-v3` and `react-server-dom-webpack` dependencies in `package.json`, their settings in `pnpm-workspace.yaml`, the steps in `.github/workflows/ci.yml`, and the row in `AGENTS.md`.
+Delete this folder, the `check:v3-parity` script and the `react-server-dom-webpack` dependency in `package.json`, its settings in `pnpm-workspace.yaml`, the steps in `.github/workflows/ci.yml`, and the row in `AGENTS.md`.
+
+The tests of `tastyle migrate` stay for all of 4.x and need two things from here: keep the `tasty-v3` dependency, and move `corpus/` next to `packages/tastyle/src/migrate.test.ts`, which reads it.

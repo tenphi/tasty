@@ -13,6 +13,8 @@ Tasty 4 replaces `@tenphi/tasty` with separate packages. The generated CSS stays
 - `@tastyle/astro` is the Astro integration, `@tenphi/tasty/ssr/astro` before.
 - `@tastyle/core` is the engine, `@tenphi/tasty/core` before. It works without React. In React Server Components take `computeStyles()` from `@tastyle/react`: the one in core has no request cache and returns its CSS on every call.
 
+`npx tastyle migrate` moves an app or a library from Tasty 3: it renames the packages and the state keys, and lists what is left to change by hand.
+
 Tasty 4 needs React 19 and Node.js 22, and in a Next.js app Next.js 15.1.
 
 - Components are functions that take `ref` as a prop, no longer `forwardRef()` objects. `typeof Button` is `'function'`, so code that calls every function it gets as a prop has to look for components first. The type is `TastyFunctionComponent` instead of `ForwardRefExoticComponent`. It fits where `FunctionComponent` or `ComponentType` is asked for.

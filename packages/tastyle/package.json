@@ -47,6 +47,7 @@
     }
   },
   "dependencies": {
+    "@babel/parser": "^7.29.0",
     "@tastyle/core": "workspace:*"
   }
 }

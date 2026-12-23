@@ -47,11 +47,11 @@ export default {
     ...packages,
     'packages/tastyle': {
       entry: [
-        'bin/{config,config-sync,styles}.mjs',
+        'bin/{config,config-sync,migrate,styles}.mjs',
         'src/**/*.test.ts',
         'src/harness-fixtures/*.mjs',
       ],
-      project: ['bin/*.mjs', 'src/**/*.{ts,mjs}'],
+      project: ['bin/**/*.mjs', 'src/**/*.{ts,mjs}'],
     },
   },
   ignoreWorkspaces: ['apps/website', 'packages/eslint-plugin'],

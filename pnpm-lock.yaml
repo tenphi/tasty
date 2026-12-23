@@ -443,6 +443,9 @@ importers:
 
   packages/tastyle:
     dependencies:
+      '@babel/parser':
+        specifier: ^7.29.0
+        version: 7.29.18
       '@tastyle/core':
         specifier: workspace:*
         version: link:../core
@@ -9410,7 +9413,7 @@ snapshots:
 
   magicast@0.5.5:
     dependencies:
-      '@babel/parser': 7.29.8
+      '@babel/parser': 7.29.18
       '@babel/types': 7.29.18
       source-map-js: 1.2.2
 

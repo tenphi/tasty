@@ -140,6 +140,15 @@ npx tastyle styles '{"fill":{"_":"#clear",":hover":"#blue.12","sold-out":"#dange
 npx tastyle config-sync
 ```
 
+## Move from Tasty 3
+
+`tastyle migrate` moves an app or a UI library to Tasty 4: it renames the packages and the state keys, and lists what is left to you. Run it before you install Tasty 4. The [migration guide](docs/migration-v4.md) has all the steps, and the changes that the command can't find.
+
+```sh
+npx tastyle migrate --dry-run # Prints the report and changes nothing
+npx tastyle migrate
+```
+
 ## Glaze
 
 [Glaze](https://github.com/tenphi/glaze) generates palettes for light, dark and high contrast. Use semantic names like `#danger` in the component and supply the palette at the system boundary.

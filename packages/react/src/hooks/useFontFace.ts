@@ -1,17 +1,8 @@
-import type { FontFaceDescriptors, FontFaceInput } from '@tastyle/core';
-import {
-  fontFaceContentHash,
-  formatFontFaceRule,
-  getGlobalInjector,
-  getStyleTarget,
-  pushRSCCSS,
-} from '@tastyle/core/internal/runtime';
+import type { FontFaceInput } from '@tastyle/core';
+import { emitFontFace } from '@tastyle/core/internal/runtime';
+import type { FontFaceOptions } from '@tastyle/core/internal/runtime';
 
 import { getRSCCache } from '../request-cache';
-
-interface UseFontFaceOptions {
-  root?: Document | ShadowRoot;
-}
 
 /**
  * Inject CSS @font-face rules.
@@ -51,36 +42,7 @@ interface UseFontFaceOptions {
 export function useFontFace(
   family: string,
   input: FontFaceInput,
-  options?: UseFontFaceOptions,
+  options?: FontFaceOptions,
 ): void {
-  if (!family) return;
-
-  const descriptors: FontFaceDescriptors[] = Array.isArray(input)
-    ? input
-    : [input];
-
-  const target = getStyleTarget(getRSCCache);
-
-  if (target.mode === 'ssr') {
-    for (const desc of descriptors) {
-      const hash = fontFaceContentHash(family, desc);
-      const css = formatFontFaceRule(family, desc);
-      target.collector.collectFontFace(hash, css);
-    }
-    return;
-  }
-
-  if (target.mode === 'rsc') {
-    for (const desc of descriptors) {
-      const hash = fontFaceContentHash(family, desc);
-      const css = formatFontFaceRule(family, desc);
-      pushRSCCSS(target.cache, `__ff:${hash}`, css);
-    }
-    return;
-  }
-
-  const injector = getGlobalInjector();
-  for (const desc of descriptors) {
-    injector.fontFace(family, desc, { root: options?.root });
-  }
+  emitFontFace(family, input, options, getRSCCache);
 }

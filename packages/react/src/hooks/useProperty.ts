@@ -1,10 +1,5 @@
 import type { PropertyOptions } from '@tastyle/core';
-import {
-  formatPropertyCSS,
-  getGlobalInjector,
-  getStyleTarget,
-  pushRSCCSS,
-} from '@tastyle/core/internal/runtime';
+import { emitProperty } from '@tastyle/core/internal/runtime';
 
 import { getRSCCache } from '../request-cache';
 
@@ -69,51 +64,5 @@ export type UsePropertyOptions = PropertyOptions;
  * ```
  */
 export function useProperty(name: string, options?: UsePropertyOptions): void {
-  if (!name) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(`[Tasty] useProperty: property name is required`);
-    }
-    return;
-  }
-
-  const target = getStyleTarget(getRSCCache);
-
-  if (target.mode === 'ssr') {
-    target.collector.collectInternals();
-
-    const css = formatPropertyCSS(name, {
-      syntax: options?.syntax,
-      inherits: options?.inherits,
-      initialValue: options?.initialValue,
-    });
-    if (css) {
-      target.collector.collectProperty(name, css);
-    }
-    return;
-  }
-
-  if (target.mode === 'rsc') {
-    const css = formatPropertyCSS(name, {
-      syntax: options?.syntax,
-      inherits: options?.inherits,
-      initialValue: options?.initialValue,
-    });
-    if (css) {
-      pushRSCCSS(target.cache, `__prop:${name}`, css);
-    }
-    return;
-  }
-
-  const injector = getGlobalInjector();
-
-  if (injector.isPropertyDefined(name, { root: options?.root })) {
-    return;
-  }
-
-  injector.property(name, {
-    syntax: options?.syntax,
-    inherits: options?.inherits,
-    initialValue: options?.initialValue,
-    root: options?.root,
-  });
+  emitProperty(name, options, getRSCCache);
 }

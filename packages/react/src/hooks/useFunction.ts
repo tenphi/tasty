@@ -1,20 +1,10 @@
 import type { FunctionDefinition } from '@tastyle/core';
-import {
-  formatFunctionRule,
-  getGlobalInjector,
-  getStyleTarget,
-  isFunctionsPolyfillEnabled,
-  parseFunctionName,
-  pushRSCCSS,
-  registerFunctionPolyfill,
-} from '@tastyle/core/internal/runtime';
+import { emitFunction } from '@tastyle/core/internal/runtime';
+import type { FunctionOptions } from '@tastyle/core/internal/runtime';
 
 import { getRSCCache } from '../request-cache';
 
-export interface UseFunctionOptions {
-  /** Shadow root or document to inject into. */
-  root?: Document | ShadowRoot;
-}
+export type UseFunctionOptions = FunctionOptions;
 
 /**
  * Register a CSS @function (custom function).
@@ -50,39 +40,5 @@ export function useFunction(
   definition: FunctionDefinition,
   options?: UseFunctionOptions,
 ): void {
-  if (!name) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(`[Tasty] useFunction: function name is required`);
-    }
-    return;
-  }
-
-  // @function polyfill: register an inline closure so call sites are expanded
-  // into plain CSS by the parser. No native @function rule is emitted.
-  if (isFunctionsPolyfillEnabled()) {
-    registerFunctionPolyfill(name, definition);
-    return;
-  }
-
-  const target = getStyleTarget(getRSCCache);
-
-  if (target.mode === 'ssr') {
-    target.collector.collectInternals();
-
-    const css = formatFunctionRule(name, definition);
-    if (css) {
-      target.collector.collectFunction(parseFunctionName(name), css);
-    }
-    return;
-  }
-
-  if (target.mode === 'rsc') {
-    const css = formatFunctionRule(name, definition);
-    if (css) {
-      pushRSCCSS(target.cache, `__func:${parseFunctionName(name)}`, css);
-    }
-    return;
-  }
-
-  getGlobalInjector().func(name, definition, { root: options?.root });
+  emitFunction(name, definition, options, getRSCCache);
 }

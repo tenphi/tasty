@@ -21,7 +21,7 @@ src/
   base-props.ts         The props of every tasty() component
   request-cache.ts      The cache of one request, from React.cache, and computeStyles() bound to it
   batch-provider.tsx    TastyBatchProvider: when batched styles reach the page
-  hooks/                useStyles() and the style functions
+  hooks/                useStyles(), and the style functions: names, overloads and docs for the ones in core
   ssr/                  The registry for Next.js, the context it uses, and core's entries exported again
   utils/                Helpers for components
   test/                 The setup of the browser tests

@@ -1,7 +1,10 @@
 name: Release
 
 on:
+  # A snapshot needs the `snapshot` label. A label set when the pull request
+  # opens sends `labeled` too.
   pull_request:
+    types: [labeled, synchronize, reopened]
   push:
     branches: [main]
 
@@ -10,22 +13,33 @@ concurrency:
   # Never cancel a release while it publishes.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-permissions:
-  contents: write
-  pull-requests: write
-  id-token: write
+permissions: {}
 
+# npm trusts this file's name and the `release` environment: rename neither.
 jobs:
   snapshot:
-    name: Build & snapshot release
-    if: github.event_name == 'pull_request'
+    name: Publish snapshot
+    # Not for forks: they get no OIDC token.
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && contains(github.event.pull_request.labels.*.name, 'snapshot')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
     steps:
+      # The branch, not its merge with `main`: the version names a commit of the
+      # pull request, and a second run builds the same code.
       - name: Checkout
         uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6.1.0
@@ -56,11 +70,12 @@ jobs:
 
       - name: Set snapshot version
         id: version
+        env:
+          SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          SHORT_SHA=$(git rev-parse --short HEAD)
-          SNAPSHOT_VERSION="0.0.0-snapshot.${SHORT_SHA}"
-          npm pkg set version="${SNAPSHOT_VERSION}"
-          echo "version=${SNAPSHOT_VERSION}" >> $GITHUB_OUTPUT
+          VERSION="0.0.0-snapshot.${SHA::7}"
+          npm pkg set version="$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Clear .npmrc auth token (use OIDC instead)
         run: npm config delete //registry.npmjs.org/:_authToken || true
@@ -69,18 +84,37 @@ jobs:
       - name: Publish snapshot
         run: pnpm publish --tag pr_${{ github.event.number }} --access public --provenance --no-git-checks
 
+  # Its own job, so that the build and its dependencies get no write access.
+  snapshot-comment:
+    name: Comment the snapshot
+    needs: snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
       - name: Comment on PR
         uses: actions/github-script@v9.0.0
+        env:
+          VERSION: ${{ needs.snapshot.outputs.version }}
         with:
           script: |
             const setMessage = (await import('${{ github.workspace }}/scripts/ci/set-message.mjs')).default;
+            const version = process.env.VERSION;
 
             await setMessage({
               header: '## 📦 Snapshot release',
-              body: `Published [\`${{ steps.version.outputs.version }}\`](https://www.npmjs.com/package/@tenphi/tasty/v/${{ steps.version.outputs.version }}).\n\n\`\`\`\npnpm add @tenphi/tasty@${{ steps.version.outputs.version }}\n\`\`\``,
+              body: `Published [\`${version}\`](https://www.npmjs.com/package/@tenphi/tasty/v/${version}).\n\n\`\`\`\npnpm add @tenphi/tasty@${version}\n\`\`\``,
               github,
               repo: context.repo,
-              prNumber: ${{ github.event.number }},
+              prNumber: context.payload.pull_request.number,
             });
 
   release:

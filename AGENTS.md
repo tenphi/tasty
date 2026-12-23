@@ -253,7 +253,7 @@ Vitest runs two projects, configured in [`vitest.config.ts`](vitest.config.ts):
 - **Website**: `website.yml` checks it on PRs that touch `apps/website`, the lockfile or the workspace file, and deploys it to GitHub Pages from `main`. `website-bump.yml` moves it to each stable Tasty release (started by `release.yml`) and to new Glaze releases, commits that to `main` and deploys
 - **ESLint plugin**: its own jobs in `ci.yml` build it and run its checks against the Tasty of the same commit, on TypeScript 5.9, 5.6 and 6.0
 - **Release tags**: `v<version>` for Tasty and `@tenphi/eslint-plugin-tasty@<version>` for the plugin, created with the GitHub releases by `scripts/ci/create-releases.mjs`
-- **Snapshots** (Tasty only): every PR push publishes `0.0.0-snapshot.<sha>` under the `pr_<number>` dist-tag and comments the install command on the PR
+- **Snapshots** (Tasty only): on a PR with the `snapshot` label, every push publishes `0.0.0-snapshot.<sha>` under the `pr_<number>` dist-tag and comments the install command on the PR
 - **npm trusted publishing**: OIDC provenance via the `release` GitHub environment
 
 ## Key Design Decisions

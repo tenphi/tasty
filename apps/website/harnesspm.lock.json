@@ -14,7 +14,7 @@
       "plugin": "tasty-lint"
     },
     "@tenphi/glaze": {
-      "version": "3.5.3",
+      "version": "3.6.0",
       "plugin": "glaze"
     },
     "@tenphi/tasty": {
@@ -45,7 +45,7 @@
     },
     "glaze:docs": {
       "kind": "docs",
-      "hash": "62c3943650eedde2"
+      "hash": "0a0e444c0921a377"
     },
     "glaze:rules/colors": {
       "kind": "rules",

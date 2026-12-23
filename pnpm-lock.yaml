@@ -44,20 +44,20 @@ catalogs:
       specifier: 1.28.0
       version: 1.28.0
     '@tenphi/glaze':
-      specifier: 3.5.3
-      version: 3.5.3
+      specifier: 3.6.0
+      version: 3.6.0
     '@tenphi/tasty':
       specifier: 3.27.1
       version: 3.27.1
 
 overrides:
   '@tenphi/cookbook>@tenphi/eslint-plugin-tasty': 1.28.0
-  '@tenphi/cookbook>@tenphi/glaze': 3.5.3
+  '@tenphi/cookbook>@tenphi/glaze': 3.6.0
   '@tenphi/cookbook>@tenphi/tasty': 3.27.1
-  '@tenphi/docs>@tenphi/glaze': 3.5.3
+  '@tenphi/docs>@tenphi/glaze': 3.6.0
   '@tenphi/docs>@tenphi/tasty': 3.27.1
   '@tenphi/renderer>@tenphi/eslint-plugin-tasty': 1.28.0
-  '@tenphi/renderer>@tenphi/glaze': 3.5.3
+  '@tenphi/renderer>@tenphi/glaze': 3.6.0
   '@tenphi/renderer>@tenphi/tasty': 3.27.1
 
 importers:
@@ -202,7 +202,7 @@ importers:
         version: 0.35.3(@astrojs/markdown-satteri@0.4.10)(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(@types/node@24.19.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(astro@7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(esbuild@0.28.2)(eslint@10.15.0(jiti@2.7.0))(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(typescript@5.9.3)(yaml@2.9.1)
       '@tenphi/glaze':
         specifier: catalog:website
-        version: 3.5.3
+        version: 3.6.0
       '@tenphi/tasty':
         specifier: catalog:website
         version: 3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
@@ -2628,8 +2628,8 @@ packages:
       typescript:
         optional: true
 
-  '@tenphi/glaze@3.5.3':
-    resolution: {integrity: sha512-ehmx1DJL66F1gBASt/hDCsOvUHHGJGkBUqgpWnbOwBYZ53gzw0syCbF/p7wxL/uDi3gb6OIyzKgc0KkfwmWvQw==}
+  '@tenphi/glaze@3.6.0':
+    resolution: {integrity: sha512-eevFJggo0dp5juoU/v9s4HAwE/gxD2It8F6yKPnM71T7l/Z77GFWaaOIzxaDCAGorS65/vAm972xVcvEaLC01A==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -7420,7 +7420,7 @@ snapshots:
     dependencies:
       '@tenphi/docs': 0.35.3(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))
       '@tenphi/eslint-plugin-tasty': 1.28.0(@tenphi/tasty@3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0))(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)
-      '@tenphi/glaze': 3.5.3
+      '@tenphi/glaze': 3.6.0
       '@tenphi/renderer': 0.35.3(@astrojs/markdown-satteri@0.4.10)(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(@types/node@24.19.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(astro@7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(esbuild@0.28.2)(eslint@10.15.0(jiti@2.7.0))(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(typescript@5.9.3)(yaml@2.9.1)
       '@tenphi/tasty': 3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
       astro: 7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
@@ -7451,7 +7451,7 @@ snapshots:
 
   '@tenphi/docs@0.35.3(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))':
     dependencies:
-      '@tenphi/glaze': 3.5.3
+      '@tenphi/glaze': 3.6.0
       '@tenphi/tasty': 3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
       github-slugger: 2.0.0
       hast-util-from-html: 2.1.0
@@ -7489,7 +7489,7 @@ snapshots:
       oxc-parser: 0.159.0
       typescript: 5.9.3
 
-  '@tenphi/glaze@3.5.3': {}
+  '@tenphi/glaze@3.6.0': {}
 
   '@tenphi/renderer@0.35.3(@astrojs/markdown-satteri@0.4.10)(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(@types/node@24.19.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(astro@7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(esbuild@0.28.2)(eslint@10.15.0(jiti@2.7.0))(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(typescript@5.9.3)(yaml@2.9.1)':
     dependencies:
@@ -7502,7 +7502,7 @@ snapshots:
       '@pagefind/default-ui': 1.5.2
       '@tenphi/docs': 0.35.3(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))
       '@tenphi/eslint-plugin-tasty': 1.28.0(@tenphi/tasty@3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0))(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)
-      '@tenphi/glaze': 3.5.3
+      '@tenphi/glaze': 3.6.0
       '@tenphi/tasty': 3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
       '@uniaria/core': 0.18.1
       '@uniaria/elements': 0.18.1

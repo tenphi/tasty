@@ -22,7 +22,7 @@ catalogs:
   # code. website-bump.yml moves Tasty and Glaze here after each release.
   website:
     '@tenphi/eslint-plugin-tasty': 1.28.0
-    '@tenphi/glaze': 3.5.3
+    '@tenphi/glaze': 3.6.0
     '@tenphi/tasty': 3.27.1
 
 # Cookbook, which builds the website's docs, pins its own versions. These keep

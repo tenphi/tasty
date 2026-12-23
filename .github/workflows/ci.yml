@@ -111,6 +111,12 @@ jobs:
       - name: Test
         run: pnpm test:node
 
+      # Until v4 is released: scripts/v3-parity/README.md.
+      - name: Compare with 3.27.1 (Node)
+        run: |
+          pnpm check:v3-parity --self-test --only node
+          pnpm check:v3-parity --only node
+
   test-browser:
     name: Test (browser)
     runs-on: ubuntu-latest
@@ -145,6 +151,13 @@ jobs:
 
       - name: Test
         run: pnpm test:browser
+
+      # Until v4 is released: scripts/v3-parity/README.md.
+      - name: Compare with 3.27.1 (Chromium)
+        run: |
+          pnpm build
+          pnpm check:v3-parity --self-test --only chromium
+          pnpm check:v3-parity --only chromium
 
   # The plugin's tests check its rules against the Tasty of this commit, so a
   # change to Tasty that breaks them fails here.

@@ -34,6 +34,7 @@ The repository is a pnpm workspace with two published packages, each with its ow
 | `pnpm bench:compare`     | Run the benchmarks on the branch's base and on the working tree, and print each case's change (docs/runtime-benchmarks.md)       |
 | `pnpm size`              | Check bundle sizes (size-limit)                                                                                                  |
 | `pnpm check:test-only`   | Verify test-only code stays out of the build (run after `pnpm build`)                                                            |
+| `pnpm check:v3-parity`   | Compare the output with the published 3.27.1 until v4 is released (`scripts/v3-parity/`, needs `pnpm build` first)               |
 | `pnpm hygiene`           | Run lint + format check + typecheck together                                                                                     |
 | `pnpm hygiene:fix`       | Auto-fix lint + format, then typecheck                                                                                           |
 | `pnpm check:harness`     | Validate the agent harness in `harness/` (`harnesspm check`)                                                                     |

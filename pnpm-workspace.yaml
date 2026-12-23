@@ -93,9 +93,22 @@ minimumReleaseAgeExclude:
 
 # The website's lint brings Babel 7, and Tasty's optional Babel peers then get
 # their helpers in version 8. The website uses no Babel plugin.
+#
+# scripts/v3-parity renders Server Components with 19.3.1, because 19.3.0 has a
+# security hole. It works with the React 19.3.0 installed here.
 peerDependencyRules:
   allowedVersions:
     '@babel/helper-plugin-utils>@babel/core': '7 || 8'
+    'react-server-dom-webpack>react': '19.3'
+    'react-server-dom-webpack>react-dom': '19.3'
+
+# scripts/v3-parity uses only this package's server renderer, which needs no
+# webpack.
+packageExtensions:
+  react-server-dom-webpack:
+    peerDependenciesMeta:
+      webpack:
+        optional: true
 
 allowBuilds:
   esbuild: false

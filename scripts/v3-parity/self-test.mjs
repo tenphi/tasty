@@ -3,6 +3,7 @@
  * build, compares it with the build as it is, and expects a difference in
  * every output that the fault reaches.
  */
+import { checkChanges } from './apply-changes.mjs';
 import { readCorpora } from './corpus.mjs';
 import { withChange, withTwoCores } from './faults.mjs';
 import { Report } from './report.mjs';
@@ -57,6 +58,7 @@ export async function runSelfTest(halves) {
   let passed = true;
 
   for (const fault of FAULTS) {
+    checkChanges(fault.side);
     for (const [half, run] of Object.entries(halves)) {
       if (!fault.halves.includes(half)) continue;
 

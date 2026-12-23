@@ -1,6 +1,6 @@
 # Parity with v3
 
-Version 4 moves Tasty into packages. The moves must change no generated CSS and no class name. This check proves it: it renders the same styles with the published `@tenphi/tasty@3.27.1` and with the build in this repository, and compares the texts character by character.
+Version 4 moves Tasty into packages and removes what is old. This check proves that it changes only the CSS and the class names that it means to change. It renders the same styles with the published `@tenphi/tasty@3.27.1` and with the build in this repository, and compares the texts character by character. What differs on purpose is [in a list](#differences-on-purpose).
 
 It is a tool for the work on v4. Delete it before the release, see [Removing it](#removing-it).
 
@@ -37,6 +37,15 @@ The styles come from the corpora below, and from `scenarios.mjs`: a page with th
 
 Only these parts of a text may differ: the name of the package, which includes the specifier of the inject module, and the temporary folder in the errors of the Babel plugin. No output has generated ids in it.
 
+## Differences on purpose
+
+[`changes.mjs`](changes.mjs) has a list of changes for each side: `[from, to]`, a piece of the built code and what replaces it while the code loads. So a difference is described by its cause, and every text is still compared in full.
+
+- **Change 3.27.1 to do what v4 does:** `publishedChanges`. Use `currentChanges` only for what the code of 3.27.1 can't be made to do.
+- **Never edit the compared texts**, or leave a style out of the corpora.
+- **Say why** v4 differs, in a comment on each entry, and add the entry in the commit that makes the difference.
+- **Take a short piece of code that is found only where it should change.** The check stops when an entry no longer fits, and prints it.
+
 ## What it does not prove
 
 - That the CSS is right: both sides can have the same bug.
@@ -47,7 +56,7 @@ The order of rules can depend on the calls before: one that finds a warm cache c
 
 ## Self-test
 
-`--self-test` puts one fault at a time into the current build while it loads: another CSS value, other class names, and two copies of core, which is what a mistake in the split of the packages would give. Every output that a fault reaches must then differ.
+`--self-test` puts one fault at a time into the current build, in the way of the changes above: another CSS value, other class names, and two copies of core, which is what a mistake in the split of the packages would give. Every output that a fault reaches must then differ.
 
 ## Corpora
 

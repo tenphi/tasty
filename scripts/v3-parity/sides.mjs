@@ -5,6 +5,8 @@
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { checkChanges } from './apply-changes.mjs';
+import { currentChanges, publishedChanges } from './changes.mjs';
 
 const v3Dist = new URL('./', import.meta.resolve('tasty-v3'));
 const packages = new URL('../../packages/', import.meta.url);
@@ -22,6 +24,7 @@ export const published = {
   staticImport: '@tenphi/tasty/static',
   // The names that the report replaces with `<package>`.
   packages: ['@tenphi/tasty'],
+  changes: publishedChanges,
 };
 
 export const current = {
@@ -43,11 +46,13 @@ export const current = {
     // In the first line of every extracted CSS file.
     '@tenphi/tasty',
   ],
+  changes: currentChanges,
 };
 
 /**
- * Stops when the current build is missing, or when a build would load a React
- * of its own: every component would then fail, and look like a difference.
+ * Stops when the current build is missing, when a build would load a React of
+ * its own, or when a change does not fit: the differences that follow would
+ * hide the reason.
  */
 export function checkSides() {
   if (
@@ -64,5 +69,6 @@ export function checkSides() {
     if (used !== react) {
       throw new Error(`${side.name} loads another React: ${used}`);
     }
+    checkChanges(side);
   }
 }

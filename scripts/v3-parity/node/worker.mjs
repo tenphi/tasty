@@ -4,14 +4,14 @@
  * or two configurations, must not meet.
  */
 import { parentPort, workerData } from 'node:worker_threads';
-import { installFault } from '../faults.mjs';
+import { installChanges } from '../apply-changes.mjs';
 
 const { side, job } = workerData;
 const texts = [];
 const warnings = new Set();
 
 console.warn = console.error = (...args) => warnings.add(args.join(' '));
-if (side.isFaulty) installFault(side);
+installChanges(side);
 
 /** Records what `render` returns, or the error it throws. */
 async function add(output, item, render) {

@@ -3,8 +3,8 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
+import { createChangesPlugin } from '../apply-changes.mjs';
 import { splitCorpus } from '../corpus.mjs';
-import { createFaultPlugin } from '../faults.mjs';
 import { runInParallel } from '../run-in-parallel.mjs';
 import { configurations } from '../scenarios.mjs';
 
@@ -28,7 +28,7 @@ async function bundle(side) {
     // The root tsconfig maps the package names to their source.
     tsconfigRaw: {},
     define: { 'process.env.NODE_ENV': '"development"' },
-    plugins: side.isFaulty ? [createFaultPlugin(side)] : [],
+    plugins: [createChangesPlugin(side)],
   });
   return outputFiles[0].text;
 }

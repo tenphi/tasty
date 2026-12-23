@@ -10,6 +10,11 @@ updates:
       exclude:
         - '@tenphi/*'
         - '@harnesspm/*'
+        - '@uniaria/*'
+    # website-bump.yml moves these after each release.
+    ignore:
+      - dependency-name: '@tenphi/tasty'
+      - dependency-name: '@tenphi/glaze'
     groups:
       babel:
         patterns: ['@babel/*']

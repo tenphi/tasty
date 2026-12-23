@@ -1,6 +1,14 @@
 name: Set up the workspace
 description: Install pnpm, Node.js and the locked dependencies. Check out first.
 
+inputs:
+  website:
+    description: Install the website's dependencies instead of the packages'
+    default: 'false'
+  frozen:
+    description: Fail when the lockfile is out of date
+    default: 'true'
+
 runs:
   using: composite
   steps:
@@ -12,7 +20,15 @@ runs:
       with:
         node-version: 22
         cache: pnpm
+        # The second file gives the website a cache of its own.
+        cache-dependency-path: |
+          pnpm-lock.yaml
+          ${{ inputs.website == 'true' && 'apps/website/package.json' || '' }}
 
+    # The website has several hundred dependencies that the packages don't need.
     - name: Install dependencies
       shell: bash
-      run: pnpm install --frozen-lockfile
+      env:
+        FILTER: ${{ inputs.website == 'true' && 'tasty-website' || '!tasty-website' }}
+        FROZEN: ${{ inputs.frozen == 'true' && '--frozen-lockfile' || '--no-frozen-lockfile' }}
+      run: pnpm install --filter "$FILTER" "$FROZEN"

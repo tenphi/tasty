@@ -342,6 +342,21 @@ function extractCSSWideKeyword(group) {`,
   ],
   ['font === "monospace"', 'String(font).toLowerCase() === "monospace"'],
 
+  // A state with `undefined` turns off the states below it, so a map with one
+  // has other CSS, and another class, than a map without it.
+  [
+    'for (const key of Object.keys(obj)) if (obj[key] !== void 0) {\n\t\t\tif (result.length > 1)',
+    'for (const key of Object.keys(obj)) {\n\t\t\tif (result.length > 1)',
+  ],
+  [
+    '} else sv = JSON.stringify(v);',
+    '} else sv = JSON.stringify(v, (_, value) => value ?? null);',
+  ],
+  [
+    'const ivs = JSON.stringify(innerObj[ik]);',
+    'const ivs = JSON.stringify(innerObj[ik], (_, value) => value ?? null);',
+  ],
+
   // The default state is `_` and the fallback floor is `__`, before `''` and
   // `_`. The warnings about them name the new keys.
   [

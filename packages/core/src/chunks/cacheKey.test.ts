@@ -197,6 +197,30 @@ describe('generateChunkCacheKey', () => {
     ).not.toBe(generateChunkCacheKey(disabledWins, 'appearance', ['shadow']));
   });
 
+  // `hovered: isWide ? '2x' : undefined` sets nothing on hover, where the map
+  // without `hovered` has `1x`.
+  it('distinguishes a state without a value from no such state', () => {
+    const unset = { gap: { _: '1x', hovered: undefined } };
+    const missing = { gap: { _: '1x' } };
+
+    expect(generateChunkCacheKey(unset, 'layout', ['gap'])).not.toBe(
+      generateChunkCacheKey(missing, 'layout', ['gap']),
+    );
+    expect(
+      generateChunkCacheKey({ Icon: unset }, 'subcomponents', ['Icon']),
+    ).not.toBe(
+      generateChunkCacheKey({ Icon: missing }, 'subcomponents', ['Icon']),
+    );
+    // A style without a value is as if it wasn't there.
+    expect(
+      generateChunkCacheKey(
+        { Icon: { ...missing, fill: undefined } },
+        'subcomponents',
+        ['Icon'],
+      ),
+    ).toBe(generateChunkCacheKey({ Icon: missing }, 'subcomponents', ['Icon']));
+  });
+
   it('distinguishes reordered state maps nested in a sub-element', () => {
     const checkedWins = {
       Icon: { fill: { _: '#a', disabled: '#c', checked: '#b' } },

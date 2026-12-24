@@ -2486,6 +2486,18 @@ describe('renderStyles integration', () => {
     expect(renderStyles({ display: { _: null } }, '.test')).toEqual([]);
   });
 
+  // Both maps have one key in JSON, so the first one's rules were cached for
+  // the second.
+  it('keeps a state without a value apart from no such state', () => {
+    const select = (order: Record<string, number | undefined>) =>
+      renderStyles({ order }, '.t').map((rule) => rule.selector);
+
+    expect(select({ _: 1 })).toEqual(['.t']);
+    expect(select({ _: 1, hovered: undefined })).toEqual([
+      '.t:where(:not([data-hovered]))',
+    ]);
+  });
+
   describe('a map without a default beside other styles of its handler', () => {
     it('keeps a plain value outside the map’s states', () => {
       expect(

@@ -95,6 +95,9 @@ function stringifyStyle(key: string, value: unknown): string {
  * Serialize a style value, keeping the authored key order of every object in
  * it. Uses a WeakMap cache for object values to avoid re-serializing the same
  * references.
+ *
+ * `undefined` is written too: a state without a value still turns off the
+ * states below it, so the map has other CSS than one without that state.
  */
 function stringifyValue(value: unknown): string {
   if (value === null || value === undefined) return String(value);
@@ -112,10 +115,8 @@ function stringifyValue(value: unknown): string {
     const obj = value as Record<string, unknown>;
     result = '{';
     for (const key of Object.keys(obj)) {
-      if (obj[key] !== undefined) {
-        if (result.length > 1) result += ',';
-        result += `${JSON.stringify(key)}:${stringifyValue(obj[key])}`;
-      }
+      if (result.length > 1) result += ',';
+      result += `${JSON.stringify(key)}:${stringifyValue(obj[key])}`;
     }
     result += '}';
   }

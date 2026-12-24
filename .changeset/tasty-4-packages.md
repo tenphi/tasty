@@ -80,6 +80,8 @@ URLs, strings and names keep the case you write: `url(/img/Hero.PNG)`, `content:
 
 Parse functions and units can have capitals in their names: `configure({ functions: { toRem } })` makes `toRem(24)` work. So can presets and color tokens that start with a digit, such as `2XL`. In CSS, such a name is in lower case up to its first hyphen: `$2XL` is `--2xl` now, not `--2XL`. Change `var(--2XL)` and `var(--2XL-font-size)` in your own CSS. A capital at the start, as in `$Kind`, is lower case in `@property`, `@function` and `@($Kind=…)` too, as it was in values: `--kind`.
 
+A state with the value `undefined`, such as `hovered: isWide ? '2x' : undefined`, no longer changes other elements. Tasty gave one class to a map with it and to the same map without the state, so on hover both had what the first one on the page had.
+
 Every style takes its keywords in any case. `outline: 'Inherit'`, `gap: 'Normal'` and a `gap` next to `display: 'Grid'` now give the CSS they give in lower case. A keyword also works when it has a comment next to it or comes from `replaceTokens`.
 
 Options and forms that 3.x had deprecated are gone, and a few that had a better one beside them:

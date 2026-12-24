@@ -6,6 +6,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inspect } from 'node:util';
 import { resolveTasty } from './config-files.mjs';
 import { findSetupCandidates, openSetup, SetupError } from './setup.mjs';
 import { readLintConfig, readSetupConfig } from './tasty-config.mjs';
@@ -120,7 +121,12 @@ export async function loadProject(setup) {
   // Tasty warns only in development, and the warnings are part of the answer.
   process.env.NODE_ENV = 'development';
   let collected = [];
-  console.warn = (...args) => collected.push(args.map(String).join(' '));
+  // A warning can have an object after its text, such as a state map.
+  const toText = (arg) =>
+    typeof arg === 'object' && !(arg instanceof Error)
+      ? inspect(arg, { breakLength: Infinity })
+      : String(arg);
+  console.warn = (...args) => collected.push(args.map(toText).join(' '));
   const takeWarnings = () => {
     const taken = collected;
     collected = [];

@@ -606,6 +606,21 @@ describe.runIf(runBuilt)('tastyle styles (needs pnpm build)', () => {
     ]);
   });
 
+  it('shows the state map that a warning is about', () => {
+    const { warnings } = JSON.parse(
+      run(
+        '{"padding":{"":"1x","hovered":"2x"}}',
+        '--setup',
+        './setup.mjs',
+        '--json',
+      ),
+    );
+
+    expect(warnings).toEqual([
+      expect.stringMatching(/first such style: \{ '': '1x', hovered: '2x' \}$/),
+    ]);
+  });
+
   it('warns without a setup and names the files that configure Tasty', () => {
     const out = run('{"padding":"2x"}');
 

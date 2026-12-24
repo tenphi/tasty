@@ -14,7 +14,7 @@
 import { resetFunctionPolyfills } from './functions';
 import { applyStyleConfig, normalizeConfig } from './config-normalize';
 import {
-  getEffectiveProperties,
+  getEffectivePropertiesByName,
   getGlobalConfigTokens,
   getGlobalCounterStyles,
   getGlobalFontFaces,
@@ -46,7 +46,6 @@ import { StyleInjector } from './injector/injector';
 import { resolveSelectorKeyframes } from './keyframes';
 import { clearPipelineCache, renderStyles } from './pipeline';
 import { clearParseCache } from './pipeline/parseStateKey';
-import { getEffectiveDefinition } from './properties';
 import { clearGlobalPredefinedStates } from './states';
 import { resetHandlers } from './styles/predefined';
 import {
@@ -652,21 +651,6 @@ function warnAboutSecondCopy(): void {
 }
 
 /**
- * Tells the injector which properties the server CSS defines. Without this, the
- * first new style that sets one would register it again, with a guessed syntax
- * and another initial value, and change the elements that use it.
- */
-function markPropertiesDefined(): void {
-  const { injectedProperties } =
-    getGlobalInjector()._sheetManager.getRegistry(document);
-
-  for (const [token, definition] of Object.entries(getEffectiveProperties())) {
-    const property = getEffectiveDefinition(token, definition);
-    if (property) injectedProperties.add(property.cssName);
-  }
-}
-
-/**
  * Mark that styles have been generated (called by injector on first inject)
  * This locks the configuration - no further changes allowed.
  * Also injects internal and global properties.
@@ -677,6 +661,8 @@ export function markStylesGenerated(): void {
   if (!markStylesGeneratedState()) return;
   warnAboutSecondCopy();
 
+  const properties = getEffectivePropertiesByName();
+
   // When SSR styles are already in the document, the SSR collector's
   // collectInternals() already rendered tokens, @property, globalStyles,
   // @font-face, @counter-style, and @function. Skip client-side injection to
@@ -685,7 +671,10 @@ export function markStylesGenerated(): void {
     typeof document !== 'undefined' &&
     document.querySelector('[data-tastyle-ssr]')
   ) {
-    markPropertiesDefined();
+    // The server CSS defines them. The injector can't look there when it comes
+    // from another origin.
+    const { injectedProperties } = injector._sheetManager.getRegistry(document);
+    for (const cssName of properties.keys()) injectedProperties.add(cssName);
     return;
   }
 
@@ -696,8 +685,8 @@ export function markStylesGenerated(): void {
   const configuredGlobalStyles = getGlobalStyles();
 
   // Inject all properties (defaults merged with user-configured overrides)
-  for (const [token, definition] of Object.entries(getEffectiveProperties())) {
-    injector.property(token, definition);
+  for (const [cssName, definition] of properties) {
+    injector.insertProperty(document, cssName, definition);
   }
 
   // Inject global @font-face rules (eagerly — fonts should be available before render)

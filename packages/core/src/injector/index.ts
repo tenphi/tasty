@@ -97,8 +97,9 @@ export function keyframes(
  * Define a CSS @property custom property.
  * This enables advanced features like animating custom properties.
  *
- * Note: @property rules are global and persistent once defined.
- * Re-registering the same property name is a no-op.
+ * Note: @property rules are global and persistent once defined. The definition
+ * of `configure()` or of Tasty itself wins, and without one the first. Another
+ * one is ignored.
  *
  * @param name - The token: `$name` for `--name`, `#name` for the color `--name-color`
  * @param options - Property configuration

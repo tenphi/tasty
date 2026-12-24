@@ -11,7 +11,7 @@ import type { StyleResult } from '../pipeline';
 import { parsePropertyToken } from '../properties';
 import { PropertyTypeResolver } from '../properties/property-type-resolver';
 import type { RSCStyleCache } from '../rsc-cache';
-import { pushRSCCSS } from '../rsc-cache';
+import { pushRSCProperty } from '../rsc-cache';
 import type { Styles } from '../styles/types';
 
 import type { ServerStyleCollector } from './collector';
@@ -38,9 +38,8 @@ function scanAndEmitAutoProperties(
     }
   }
 
-  // Tasty's default properties and `configure({ properties })` are emitted by
-  // the collector's internals with their own definitions; inferring one again
-  // would register it twice, the second time with a guessed initial value.
+  // The collector's internals have Tasty's default properties and the ones of
+  // `configure({ properties })`. Their definitions win over a guessed one.
   const declared = getEffectivePropertiesByName();
   const resolver = new PropertyTypeResolver();
 
@@ -74,7 +73,7 @@ export function collectAutoInferredProperties(
   styles?: Styles,
 ): void {
   scanAndEmitAutoProperties(rules, styles, (name, css) => {
-    collector.collectProperty(`__auto:${name}`, css);
+    collector.collectProperty(name, css);
   });
 }
 
@@ -88,6 +87,6 @@ export function collectAutoInferredPropertiesRSC(
   styles?: Styles,
 ): void {
   scanAndEmitAutoProperties(rules, styles, (name, css) => {
-    pushRSCCSS(rscCache, `__auto:${name}`, css);
+    pushRSCProperty(rscCache, name, css);
   });
 }

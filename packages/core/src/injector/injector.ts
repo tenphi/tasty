@@ -3,6 +3,10 @@
  * Eliminates CSS string parsing for better performance
  */
 
+import {
+  getEffectivePropertiesByName,
+  resolveProperty,
+} from '../config-resources';
 import type { StyleResult } from '../pipeline';
 import { getEffectiveDefinition } from '../properties';
 import { hashString } from '../utils/hash';
@@ -153,6 +157,29 @@ function registerHydratedClass(
   registry.pinCounts.set(className, 0);
 }
 
+/**
+ * Whether the CSS of the server defines a property. The browser can't know it
+ * otherwise: it doesn't read the styles of a hydrated class, and a part of the
+ * page can have no component in the browser.
+ */
+function isInServerCSS(root: Document, cssName: string): boolean {
+  for (const sheet of root.styleSheets) {
+    const owner = sheet.ownerNode as Element | null;
+    if (!owner?.hasAttribute?.('data-tastyle-ssr')) continue;
+
+    try {
+      for (const rule of sheet.cssRules) {
+        // The collector writes them before the other rules.
+        if (!('inherits' in rule)) break;
+        if ((rule as CSSPropertyRule).name === cssName) return true;
+      }
+    } catch {
+      // The sheet comes from another origin.
+    }
+  }
+  return false;
+}
+
 /** A class name reserved by `allocateClassName()` whose CSS was never injected. */
 function isPreAllocated(ruleInfo: RuleInfo): boolean {
   return (
@@ -201,11 +228,17 @@ export class StyleInjector {
         rule.declarations,
         (name) => defined.has(name),
         (name, syntax, initialValue) => {
-          this.insertPropertyRule(registry, doc, name, {
-            syntax,
-            inherits: true,
-            initialValue,
-          });
+          this.insertProperty(
+            doc,
+            name,
+            // The first style writes the configured ones to the page. Keyframes
+            // can come before it, and another document has none of them.
+            getEffectivePropertiesByName().get(name) ?? {
+              syntax,
+              inherits: true,
+              initialValue,
+            },
+          );
         },
       );
     }
@@ -250,7 +283,7 @@ export class StyleInjector {
    * `onApplied` records the caller's dedupe bookkeeping. When the write is
    * queued it runs eagerly, so a repeat call before the flush bails out instead
    * of queueing the same rule twice — the same reasoning as
-   * `insertPropertyRule`'s eager marking. When written synchronously it runs
+   * `insertProperty`'s eager marking. When written synchronously it runs
    * only on success, preserving the existing retry-on-failure behaviour.
    */
   private writeGlobalRule(
@@ -909,8 +942,8 @@ export class StyleInjector {
    *
    * Example: `property('$rotation', { syntax: '<angle>', initialValue: '0deg' })`
    *
-   * It has no dispose: the property is global. The first definition of a name
-   * wins, and a later one is ignored.
+   * It has no dispose: the property is global. The definition of `configure()`
+   * or of Tasty itself wins, and without one the first. Another one is ignored.
    */
   property(
     name: string,
@@ -918,34 +951,27 @@ export class StyleInjector {
       root?: Document | ShadowRoot;
     },
   ): void {
-    const root = getDocument(options?.root);
-    const registry = this.sheetManager.getRegistry(root);
-
-    const property = getEffectiveDefinition(name, {
-      syntax: options?.syntax,
-      inherits: options?.inherits,
-      initialValue: options?.initialValue,
-    });
-    if (!property) return;
-
-    this.insertPropertyRule(
-      registry,
-      root,
-      property.cssName,
-      property.definition,
-    );
+    const property = resolveProperty(name, options ?? {});
+    if (property) {
+      this.insertProperty(
+        getDocument(options?.root),
+        property.cssName,
+        property.definition,
+      );
+    }
   }
 
   /**
-   * Build and insert a single `@property` rule into the given registry.
-   * No-op if the property was already injected.
+   * Write the `@property` rule for a CSS name, unless the document has one.
+   *
+   * @internal
    */
-  private insertPropertyRule(
-    registry: RootRegistry,
-    root: Document | ShadowRoot,
+  insertProperty(
+    root: Document,
     cssName: string,
     definition: PropertyDefinition,
   ): void {
+    const registry = this.sheetManager.getRegistry(root);
     if (registry.injectedProperties.has(cssName)) {
       return;
     }
@@ -961,6 +987,9 @@ export class StyleInjector {
     // Without this, every render's auto-property scan would re-attempt the
     // same rejected rules and flood the console with warnings.
     registry.injectedProperties.add(cssName);
+
+    // A second rule would win on the page.
+    if (isInServerCSS(root, cssName)) return;
 
     this.writeGlobalRule(registry, [rule], `property:${cssName}`, root);
   }

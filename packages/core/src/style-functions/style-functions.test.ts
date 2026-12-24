@@ -281,4 +281,64 @@ describe('two rules with one name in Server Components', () => {
       expect.stringContaining(`two different "${atRule} `),
     ]);
   });
+
+  describe('@property', () => {
+    type Call = (scope: RequestScope) => Styles | void;
+
+    const angle = (initialValue: string) => ({
+      syntax: '<angle>',
+      initialValue,
+    });
+    const inStyles =
+      (value: string): Call =>
+      () => ({ '@property': { $turn: angle(value) } });
+    const inFunction =
+      (value: string): Call =>
+      (scope) =>
+        emitProperty('$turn', angle(value), scope);
+    const inferred: Call = (scope) =>
+      emitGlobalStyles('.page', { $turn: '30deg' }, undefined, scope);
+
+    afterEach(() => resetConfig());
+
+    /** The `@property --turn` rules of a request, each one once. */
+    function renderTurn(calls: Call[]) {
+      const { css, warnings } = render(calls);
+      const rules = css.filter((rule) => rule.startsWith('@property --turn '));
+      return { rules: [...new Set(rules)], warnings };
+    }
+
+    it.each<[string, Call[]]>([
+      ['a style', [inStyles('10deg'), inferred]],
+      ['useProperty()', [inferred, inFunction('10deg'), inStyles('10deg')]],
+    ])('the configured one, not the one of %s', (_, calls) => {
+      configure({ properties: { $turn: angle('45deg') } });
+      const { rules, warnings } = renderTurn(calls);
+
+      // The same rule as in the CSS of the collector.
+      const collector = createServerStyleCollector();
+      collector.collectInternals();
+      expect(rules).toEqual([
+        '@property --turn { syntax: "<angle>"; inherits: true; initial-value: 45deg; }',
+      ]);
+      expect(collector.getCSS()).toContain(rules[0]);
+      expect(warnings).toEqual([
+        expect.stringContaining(
+          'two different "@property --turn" rules, and the configured one',
+        ),
+      ]);
+    });
+
+    it.each<[string, string, Call[]]>([
+      ['a style', '10deg', [inStyles('10deg'), inFunction('20deg'), inferred]],
+      ['useProperty()', '10deg', [inFunction('10deg'), inStyles('20deg')]],
+      ['a type that Tasty inferred', '0deg', [inferred, inStyles('10deg')]],
+    ])('the first one, from %s', (_, value, calls) => {
+      const { rules } = renderTurn(calls);
+
+      expect(rules).toEqual([
+        `@property --turn { syntax: "<angle>"; inherits: true; initial-value: ${value}; }`,
+      ]);
+    });
+  });
 });

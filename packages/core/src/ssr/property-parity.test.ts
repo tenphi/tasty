@@ -1,0 +1,363 @@
+/**
+ * A page has one definition of a custom property, whichever side writes it:
+ * the one of `configure()` or of Tasty itself, and without one the first that
+ * renders. The browser applies the last `@property` rule with a name, so these
+ * tests read the initial value that the page ends up with.
+ */
+import { computeStyles } from '../compute-styles';
+import { configure, resetConfig } from '../config';
+import { createInjector, destroy, getCSSText, property } from '../injector';
+import type { PropertyDefinition } from '../injector/types';
+import { emitKeyframes } from '../style-functions/keyframes';
+import { emitProperty } from '../style-functions/property';
+import type { Styles } from '../styles/types';
+import { disableDevWarnings, enableDevWarnings } from '../test/dev-env';
+import { resetStyleWarnings } from '../utils/warnings';
+
+import { ServerStyleCollector } from './collector';
+import { registerSSRCollectorGetterGlobal } from './ssr-collector-ref';
+
+type Render = () => void;
+
+const angle = (initialValue: string): PropertyDefinition => ({
+  syntax: '<angle>',
+  inherits: false,
+  initialValue,
+});
+
+const style =
+  (styles: Styles): Render =>
+  () =>
+    computeStyles(styles);
+
+const define = (token: string, definition: PropertyDefinition): Render =>
+  style({ '@property': { [token]: definition }, opacity: 0.5 });
+
+const other = style({ order: 1 });
+
+/** The values in the `@property` rules for a name, in the order of the rules. */
+function valuesIn(css: string, name: string): string[] {
+  const rules = css.matchAll(
+    new RegExp(`@property ${name} \\{[^}]*initial-value: ([^;}]*)`, 'g'),
+  );
+  return [...rules].map((match) => match[1].trim());
+}
+
+/** The value that a property has where nothing sets it. */
+function valueOnPage(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name);
+}
+
+function serverRender(renders: Render[], collector: ServerStyleCollector) {
+  registerSSRCollectorGetterGlobal(() => collector);
+  try {
+    for (const render of renders) render();
+  } finally {
+    registerSSRCollectorGetterGlobal(null as never);
+  }
+  return collector.flushCSS();
+}
+
+/** Puts a part of a server response on the page. */
+function receive(css: string, collector: ServerStyleCollector): void {
+  const tag = document.createElement('style');
+  tag.setAttribute('data-tastyle-ssr', '');
+  tag.textContent = css;
+  document.head.append(tag);
+  (window.__TASTY__ ??= []).push(...collector.getRenderedClassNames());
+}
+
+function reset(): void {
+  destroy();
+  resetConfig();
+  delete window.__TASTY__;
+  for (const tag of document.querySelectorAll('[data-tastyle-ssr]')) {
+    tag.remove();
+  }
+}
+
+beforeEach(reset);
+
+afterEach(() => {
+  reset();
+  disableDevWarnings();
+  vi.restoreAllMocks();
+});
+
+interface Case {
+  title: string;
+  configured?: Record<string, PropertyDefinition>;
+  renders: Render[];
+  name: string;
+  value: string;
+}
+
+const configured = { $rot: angle('45deg') };
+
+const cases: Case[] = [
+  {
+    title: 'configured, and a style defines it first',
+    configured,
+    renders: [define('$rot', angle('10deg')), other],
+    name: '--rot',
+    value: '45deg',
+  },
+  {
+    title: 'configured, and a later style defines it',
+    configured,
+    renders: [other, define('$rot', angle('10deg'))],
+    name: '--rot',
+    value: '45deg',
+  },
+  {
+    title: 'configured, and useProperty() defines it first',
+    configured,
+    renders: [() => emitProperty('$rot', angle('10deg')), other],
+    name: '--rot',
+    value: '45deg',
+  },
+  {
+    title: 'configured, and useProperty() defines it later',
+    configured,
+    renders: [other, () => emitProperty('$rot', angle('10deg'))],
+    name: '--rot',
+    value: '45deg',
+  },
+  {
+    title: 'configured, and keyframes set it first',
+    configured,
+    renders: [
+      () => emitKeyframes({ from: { $rot: '0deg' }, to: { $rot: '1turn' } }),
+      other,
+    ],
+    name: '--rot',
+    value: '45deg',
+  },
+  {
+    title: 'configured by its color token, and defined by its other token',
+    configured: { '#rot': { initialValue: 'rgb(1 2 3)' } },
+    renders: [
+      define('$rot-color', { syntax: '<color>', initialValue: 'rgb(3 2 1)' }),
+      other,
+    ],
+    name: '--rot-color',
+    value: 'rgb(1, 2, 3)',
+  },
+  {
+    title: 'a default of Tasty',
+    renders: [
+      define('$gap', { syntax: '<length>', initialValue: '1px' }),
+      other,
+    ],
+    name: '--gap',
+    value: '8px',
+  },
+  {
+    title: 'a default of Tasty that is configured by its other token',
+    configured: {
+      '$border-color': { syntax: '<color>', initialValue: 'rgb(1 2 3)' },
+    },
+    renders: [other],
+    name: '--border-color',
+    value: 'rgb(1, 2, 3)',
+  },
+  {
+    title: 'defined by two styles',
+    renders: [define('$rot', angle('10deg')), define('$rot', angle('20deg'))],
+    name: '--rot',
+    value: '10deg',
+  },
+  {
+    title: 'defined by a style after useProperty()',
+    renders: [
+      () => emitProperty('$rot', angle('10deg')),
+      define('$rot', angle('20deg')),
+    ],
+    name: '--rot',
+    value: '10deg',
+  },
+  {
+    title: 'inferred by a style, and a later one defines it',
+    renders: [style({ $rot: '30deg' }), define('$rot', angle('10deg'))],
+    name: '--rot',
+    value: '0deg',
+  },
+  {
+    title: 'defined by a style, and a later one infers it',
+    renders: [define('$rot', angle('10deg')), style({ $rot: '30deg' })],
+    name: '--rot',
+    value: '10deg',
+  },
+];
+
+describe.each(cases)(
+  'the definition of a property: $title',
+  ({ configured, renders, name, value }) => {
+    beforeEach(() => {
+      if (configured) configure({ properties: configured });
+    });
+
+    it('in the browser', () => {
+      for (const render of renders) render();
+
+      expect(valuesIn(getCSSText(), name)).toHaveLength(1);
+      expect(valueOnPage(name)).toBe(value);
+    });
+
+    it('on the server, and after hydration', () => {
+      const collector = new ServerStyleCollector();
+      const css = serverRender(renders, collector);
+      expect(valuesIn(css, name)).toHaveLength(1);
+
+      receive(css, collector);
+      expect(valueOnPage(name)).toBe(value);
+
+      for (const render of renders) render();
+      expect(valueOnPage(name)).toBe(value);
+    });
+  },
+);
+
+it('configure() replaces what property() defined before it', () => {
+  property('$rot', angle('10deg'));
+  configure({ properties: configured });
+  other();
+
+  expect(valueOnPage('--rot')).toBe('45deg');
+});
+
+it('property() does not lock the configuration', () => {
+  property('$gap', { syntax: '<length>', initialValue: '1px' });
+  configure({ properties: configured });
+  define('$rot', angle('10deg'))();
+
+  expect(valueOnPage('--gap')).toBe('8px');
+  expect(valueOnPage('--rot')).toBe('45deg');
+});
+
+it('hydration keeps the first definition of a page that streams', () => {
+  const collector = new ServerStyleCollector();
+  const late = [style({ $rot: '30deg' }), define('$rot', angle('10deg'))];
+
+  receive(serverRender([other], collector), collector);
+  other();
+  receive(serverRender(late, collector), collector);
+  for (const render of late) render();
+
+  expect(valueOnPage('--rot')).toBe('0deg');
+});
+
+it('hydration keeps a definition that only the server rendered', () => {
+  const collector = new ServerStyleCollector();
+  receive(serverRender([define('$rot', angle('10deg'))], collector), collector);
+  // Tasty would infer `0deg` for it.
+  style({ $rot: '30deg' })();
+
+  expect(valueOnPage('--rot')).toBe('10deg');
+});
+
+it('hydration keeps the first definition of an extracted stylesheet', async () => {
+  const renders = [style({ $rot: '30deg' }), define('$rot', angle('10deg'))];
+  const collector = new ServerStyleCollector();
+  const css = serverRender(renders, collector);
+  const href = URL.createObjectURL(new Blob([css], { type: 'text/css' }));
+
+  receive('', collector);
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.setAttribute('data-tastyle-ssr', '');
+  await new Promise((resolve) => {
+    link.onload = resolve;
+    link.href = href;
+    document.head.append(link);
+  });
+  for (const render of renders) render();
+
+  expect(valueOnPage('--rot')).toBe('0deg');
+  URL.revokeObjectURL(href);
+});
+
+it('another document gets the configured definitions too', () => {
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  const root = frame.contentDocument!;
+  configure({ properties: configured });
+
+  computeStyles({ '@property': { $rot: angle('10deg') }, order: 1 }, { root });
+  // Tasty would infer `transparent` for it.
+  computeStyles({ '#current': '#purple' }, { root });
+
+  const page = getComputedStyle(root.documentElement);
+  expect(page.getPropertyValue('--rot')).toBe('45deg');
+  expect(valuesIn(getCSSText({ root }), '--current-color')).not.toContain(
+    'transparent',
+  );
+  frame.remove();
+});
+
+it('another injector keeps the configured definition of the page', () => {
+  configure({ properties: configured });
+  other();
+  const injector = createInjector();
+  injector.injectGlobal([{ selector: 'p', declarations: '--rot: 30deg;' }]);
+  createInjector().property('$rot', angle('10deg'));
+
+  expect(valueOnPage('--rot')).toBe('45deg');
+});
+
+describe('the warning about a definition that is ignored', () => {
+  let warn: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    enableDevWarnings();
+    resetStyleWarnings();
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    configure({ properties: configured });
+  });
+
+  const renders = [
+    define('$rot', angle('10deg')),
+    define('$rot', angle('20deg')),
+    () => emitProperty('$rot', angle('10deg')),
+  ];
+  const message = expect.stringContaining('"@property --rot"');
+
+  it.each(renders)('is given once in the browser (%#)', (render) => {
+    render();
+    render();
+
+    expect(warn.mock.calls).toEqual([[message]]);
+  });
+
+  it.each(renders)('is given once on the server (%#)', (render) => {
+    serverRender([render, render], new ServerStyleCollector());
+
+    expect(warn.mock.calls).toEqual([[message]]);
+  });
+
+  it('is not given for an equal definition or an inferred type', () => {
+    const equal = [
+      define('$rot', { ...angle('45deg'), syntax: '"<angle>"' }),
+      define('$gap', { syntax: '<length>', initialValue: '1x' }),
+      style({ $rot: '30deg', '#current': '#purple' }),
+    ];
+    serverRender(equal, new ServerStyleCollector());
+    for (const render of equal) render();
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('is not given when the configuration replaces a default', () => {
+    resetConfig();
+    configure({
+      properties: {
+        $gap: { syntax: '<length>', initialValue: '4px' },
+        '$border-color': { syntax: '<color>', initialValue: 'rgb(1 2 3)' },
+      },
+    });
+    serverRender([other], new ServerStyleCollector());
+    other();
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+});

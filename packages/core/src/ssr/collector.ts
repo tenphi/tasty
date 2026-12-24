@@ -12,7 +12,7 @@
  */
 
 import {
-  getEffectiveProperties,
+  getEffectivePropertiesByName,
   getGlobalConfigTokens,
   getGlobalCounterStyles,
   getGlobalFontFaces,
@@ -36,7 +36,7 @@ import {
 import { warnNameConflict } from '../utils/warnings';
 import { createServerStyleArtifact } from './artifacts';
 import type { ServerStyleArtifact, ServerStyleArtifactKind } from './artifacts';
-import { formatPropertyCSS } from './format-property';
+import { formatPropertyRule } from './format-property';
 import { formatGlobalRules } from './format-global-rules';
 import { formatKeyframesCSS } from './format-keyframes';
 import { formatRules } from './format-rules';
@@ -99,13 +99,9 @@ export class ServerStyleCollector {
     if (this.internalsCollected) return;
     this.internalsCollected = true;
 
-    for (const [token, definition] of Object.entries(
-      getEffectiveProperties(),
-    )) {
-      const css = formatPropertyCSS(token, definition);
-      if (css) {
-        this.collectProperty(`__prop:${token}`, css);
-      }
+    // First, so they win over the definitions of styles.
+    for (const [cssName, definition] of getEffectivePropertiesByName()) {
+      this.collectProperty(cssName, formatPropertyRule(cssName, definition));
     }
 
     const tokenStyles = getGlobalConfigTokens();
@@ -207,7 +203,8 @@ export class ServerStyleCollector {
   }
 
   /**
-   * Record a @property rule. Deduplicated by name.
+   * Record a @property rule, by its CSS name (`--name`). The first one with a
+   * name stays, as in the browser.
    */
   collectProperty(name: string, css: string): void {
     if (!this.propertyRules.has(name)) {

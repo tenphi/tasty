@@ -505,6 +505,8 @@ configure({
 });
 ```
 
+They win over a definition of the same property in a style or in `useProperty()`. In development, a warning names a property that has another definition there.
+
 To disable auto-inference entirely (only explicit `@property` will be used):
 
 ```jsx

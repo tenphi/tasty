@@ -45,8 +45,9 @@ const BROWSER_TESTS = [
   'packages/compiler/src/static/inject.test.ts',
   // SSR hydration reads styles back out of the document.
   'packages/core/src/ssr/ssr.test.ts',
-  // Compares a server render against a client one, so it needs both.
+  // They compare a server render against a client one, so they need both.
   'packages/core/src/ssr/keyframes-parity.test.ts',
+  'packages/core/src/ssr/property-parity.test.ts',
   // Extracted shared/page stylesheet ordering needs the cascade engine.
   'packages/astro/src/astro-extraction-browser.test.ts',
 ];

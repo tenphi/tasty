@@ -43,10 +43,26 @@ export function warnOnceInDevBuild(
 }
 
 /**
+ * Runs a check that can end in a warning. For a check with a cost of its own:
+ * Vite and esbuild drop the whole call from a production bundle, as they do
+ * with `warnOnceInDevBuild()`.
+ */
+export function checkInDevBuild(check: () => void): void {
+  try {
+    if (process.env.NODE_ENV !== 'production') check();
+  } catch {
+    check();
+  }
+}
+
+/**
  * Warns that a page has only one of two different rules with one name. Takes
  * the CSS of a rule, or its start up to the name.
  */
-export function warnNameConflict(css: string, kept: 'first' | 'last'): void {
+export function warnNameConflict(
+  css: string,
+  kept: 'first' | 'last' | 'configured',
+): void {
   const rule = css.split(/[({]/, 1)[0].trimEnd();
   warnOnceInDevBuild(
     `name-conflict:${rule}`,

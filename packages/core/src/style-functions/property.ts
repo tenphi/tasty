@@ -1,8 +1,9 @@
 import { getGlobalInjector } from '../config';
+import { resolveProperty } from '../config-resources';
 import type { PropertyOptions } from '../injector/types';
-import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
+import { getStyleTarget, pushRSCProperty } from '../rsc-cache';
 import type { RequestScope } from '../rsc-cache';
-import { formatPropertyCSS } from '../ssr/format-property';
+import { formatPropertyRule } from '../ssr/format-property';
 
 /**
  * `useProperty()` without a framework: writes the `@property` rule to the
@@ -17,42 +18,20 @@ export function emitProperty(
 ): void {
   const target = getStyleTarget(scope);
 
+  if (target.mode === 'client') {
+    getGlobalInjector().property(name, options);
+    return;
+  }
+
+  if (target.mode === 'ssr') target.collector.collectInternals();
+
+  const property = resolveProperty(name, options ?? {});
+  if (!property) return;
+
+  const css = formatPropertyRule(property.cssName, property.definition);
   if (target.mode === 'ssr') {
-    target.collector.collectInternals();
-
-    const css = formatPropertyCSS(name, {
-      syntax: options?.syntax,
-      inherits: options?.inherits,
-      initialValue: options?.initialValue,
-    });
-    if (css) {
-      target.collector.collectProperty(name, css);
-    }
-    return;
+    target.collector.collectProperty(property.cssName, css);
+  } else {
+    pushRSCProperty(target.cache, property.cssName, css);
   }
-
-  if (target.mode === 'rsc') {
-    const css = formatPropertyCSS(name, {
-      syntax: options?.syntax,
-      inherits: options?.inherits,
-      initialValue: options?.initialValue,
-    });
-    if (css) {
-      pushRSCCSS(target.cache, `__prop:${name}`, css);
-    }
-    return;
-  }
-
-  const injector = getGlobalInjector();
-
-  if (injector.isPropertyDefined(name, { root: options?.root })) {
-    return;
-  }
-
-  injector.property(name, {
-    syntax: options?.syntax,
-    inherits: options?.inherits,
-    initialValue: options?.initialValue,
-    root: options?.root,
-  });
 }

@@ -582,6 +582,14 @@ export { warnNameConflict, warnOnceDev as a,`,
     'const resolver = registry.propertyTypeResolver;',
     'registry = this.sheetManager.getRegistry(document);\n\t\tconst resolver = registry.propertyTypeResolver;',
   ],
+
+  // A collector has one rule for a property, by its CSS name: the configured
+  // one, else the first, as in the browser. 3.27.1 wrote one for each key, and
+  // the last one won. tenphi/tasty#602.
+  [
+    'collectProperty(name, css) {',
+    'collectProperty(name, css) {\n\t\tname = css.split(" ", 2)[1];',
+  ],
 ];
 
 /** Takes from the current build what 3.27.1 can't have. */

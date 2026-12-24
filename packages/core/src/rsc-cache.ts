@@ -262,6 +262,19 @@ export function pushRSCCSS(
 }
 
 /**
+ * Queue the `@property` rule of a style function, by its CSS name. The first
+ * one with a name wins, also over the ones of later elements.
+ */
+export function pushRSCProperty(
+  rscCache: RSCStyleCache,
+  cssName: string,
+  css: string,
+): void {
+  const key = `__prop:${cssName}`;
+  pushRSCCSS(rscCache, key, rscAtRuleStyle(rscCache, key, () => css).css);
+}
+
+/**
  * Queue what `computeStylesWith()` returned, for a caller that renders no
  * `<style>` of its own (`useStyles()`). The next `tasty()` element emits it.
  */

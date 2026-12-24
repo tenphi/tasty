@@ -22,6 +22,7 @@ import {
   hasGlobalKeyframes,
   isFunctionsPolyfillEnabled,
 } from './config';
+import { resolveProperty } from './config-resources';
 import {
   counterStyle,
   fontFace,
@@ -69,10 +70,11 @@ import {
 } from './rsc-cache';
 import type { InlineStyle, RequestScope, RSCStyleCache } from './rsc-cache';
 import { extractLocalProperties } from './properties';
+import type { EffectiveDefinition } from './properties';
 import { collectAutoInferredProperties } from './ssr/collect-auto-properties';
 import type { ServerStyleCollector } from './ssr/collector';
 import { formatKeyframesCSS } from './ssr/format-keyframes';
-import { formatPropertyCSS } from './ssr/format-property';
+import { formatPropertyRule } from './ssr/format-property';
 import { formatRules } from './ssr/format-rules';
 import type { Styles } from './styles/types';
 import { hasKeys } from './utils/has-keys';
@@ -117,6 +119,17 @@ interface ProcessedChunk {
 
 const EMPTY_RESULT: InlineStylesResult = { className: '' };
 
+/** The properties under `'@property'`, or `null` when there are none. */
+function resolveLocalProperties(styles: Styles): EffectiveDefinition[] | null {
+  const localProperties = extractLocalProperties(styles);
+  return (
+    localProperties &&
+    Object.entries(localProperties).flatMap(
+      ([token, definition]) => resolveProperty(token, definition) ?? [],
+    )
+  );
+}
+
 // ---------------------------------------------------------------------------
 // RSC (React Server Components) inline style support
 // ---------------------------------------------------------------------------
@@ -148,10 +161,10 @@ function ancillaryStylesRSC(
     }
   }
 
-  const localProperties = extractLocalProperties(styles);
+  const localProperties = resolveLocalProperties(styles);
   if (localProperties) {
-    for (const [token, definition] of Object.entries(localProperties)) {
-      add(`__prop:${token}`, () => formatPropertyCSS(token, definition));
+    for (const { cssName, definition } of localProperties) {
+      add(`__prop:${cssName}`, () => formatPropertyRule(cssName, definition));
     }
   }
 
@@ -428,13 +441,13 @@ function collectAncillarySSR(
     }
   }
 
-  const localProperties = extractLocalProperties(styles);
+  const localProperties = resolveLocalProperties(styles);
   if (localProperties) {
-    for (const [token, definition] of Object.entries(localProperties)) {
-      const css = formatPropertyCSS(token, definition);
-      if (css) {
-        collector.collectProperty(token, css);
-      }
+    for (const { cssName, definition } of localProperties) {
+      collector.collectProperty(
+        cssName,
+        formatPropertyRule(cssName, definition),
+      );
     }
   }
 

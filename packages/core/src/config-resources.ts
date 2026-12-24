@@ -15,10 +15,12 @@ import type {
   KeyframesSteps,
   PropertyDefinition,
 } from './injector/types';
-import type { DeclaredPropertyEntry } from './properties';
-import { indexPropertiesByName } from './properties';
+import type { EffectiveDefinition } from './properties';
+import { getEffectiveDefinition, indexPropertiesByName } from './properties';
 import { DEFAULT_PROPERTIES } from './properties/defaults';
+import { formatPropertyDeclarations } from './ssr/format-property';
 import type { ConfigTokens, Styles } from './styles/types';
+import { checkInDevBuild, warnNameConflict } from './utils/warnings';
 
 interface RuntimeConfigState {
   namePrefix?: string;
@@ -69,7 +71,7 @@ export function getEffectiveProperties(): Record<string, PropertyDefinition> {
 
 let effectivePropertyIndex: {
   source: Record<string, PropertyDefinition> | null | undefined;
-  index: ReadonlyMap<string, DeclaredPropertyEntry>;
+  index: ReadonlyMap<string, PropertyDefinition>;
 } | null = null;
 
 /**
@@ -80,7 +82,7 @@ let effectivePropertyIndex: {
  */
 export function getEffectivePropertiesByName(): ReadonlyMap<
   string,
-  DeclaredPropertyEntry
+  PropertyDefinition
 > {
   const source =
     globalProperties ??
@@ -93,6 +95,33 @@ export function getEffectivePropertiesByName(): ReadonlyMap<
   const index = indexPropertiesByName(getEffectiveProperties());
   effectivePropertyIndex = { source, index };
   return index;
+}
+
+/**
+ * The property that a token registers, for a definition from outside the
+ * configuration: a style or a style function. The definition of `configure()`,
+ * or of Tasty itself, wins over it, so that the order of the renders can't
+ * change a property that the whole app shares.
+ */
+export function resolveProperty(
+  token: string,
+  definition: PropertyDefinition,
+): EffectiveDefinition | null {
+  const property = getEffectiveDefinition(token, definition);
+  const configured =
+    property && getEffectivePropertiesByName().get(property.cssName);
+  if (!configured) return property;
+
+  checkInDevBuild(() => {
+    if (
+      formatPropertyDeclarations(property.definition) !==
+      formatPropertyDeclarations(configured)
+    ) {
+      warnNameConflict(`@property ${property.cssName}`, 'configured');
+    }
+  });
+
+  return { cssName: property.cssName, definition: configured };
 }
 
 export function getGlobalFontFaces(): Record<string, FontFaceInput> | null {

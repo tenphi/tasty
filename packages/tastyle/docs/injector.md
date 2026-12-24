@@ -287,7 +287,7 @@ Beyond ordinary rules, the injector has a dedicated entry point per at-rule. All
 | Function | Injects | Notes |
 |---|---|---|
 | `keyframes(steps, nameOrOptions?)` | `@keyframes` | The exception: ref-counted and disposed immediately when unused. Returns the injected name, which may differ from the requested one. |
-| `property(name, options?)` | `@property` | `name` is a token: `$name` or `#name`. Usually unnecessary — types are inferred automatically unless `configure({ autoPropertyTypes: false })`. |
+| `property(name, options?)` | `@property` | `name` is a token: `$name` or `#name`. Usually unnecessary — types are inferred automatically unless `configure({ autoPropertyTypes: false })`. A definition in `configure({ properties })` or of Tasty itself wins over this one. |
 | `fontFace(family, descriptors, options?)` | `@font-face` | Deduplicated by family **and** descriptor content, so several faces of one family coexist. |
 | `counterStyle(name, descriptors, options?)` | `@counter-style` | |
 | `func(name, definition, options?)` | `@function` | `name` accepts `$$name`, `$name`, or `--name`. Abbreviated because `function` is a reserved word. |

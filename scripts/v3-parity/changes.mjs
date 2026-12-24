@@ -140,7 +140,7 @@ function resetConfig() {
   ],
   [
     'rules.push(`${key} { ${value.trim()} }`);',
-    'const ignored = Object.entries(steps).filter((step) => typeof step[1] === "string").map((step) => `${step[0]} { ${step[1]} }`).join(" "); const message = `Keyframes steps written as CSS strings are ignored: ${ignored}. Write a styles object for each, such as { opacity: 0.4 }.`; warnOnceDev(message, message);',
+    'const ignored = Object.entries(steps).filter((step) => typeof step[1] === "string").map((step) => `${step[0]} { ${step[1]} }`).join(" "); const message = `Keyframes ignore this: ${ignored}. A step is an object of styles, not a CSS string, and each style has one value, without states: { opacity: 0.4 }.`; warnOnceDev(message, message);',
   ],
   ['allDeclarations.push(value.trim());', ''],
   // The page of a server render works as it should, so there is no warning.

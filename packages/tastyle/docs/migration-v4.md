@@ -328,6 +328,8 @@ In `presets`, a number in `lineHeight` was a ratio before too.
 
 The same is true for `useKeyframes()`, `keyframes()` and `configure({ keyframes })`.
 
+A step has no states. A state map in it gave no value or a wrong one before. Now Tasty leaves that style out, and warns in development.
+
 - **Find it:** the report, a type error, the lint rule `tasty/valid-styles-structure`, and a warning in development.
 - **If you miss it:** Tasty ignores the step, so the animation does nothing. Production gives no message.
 

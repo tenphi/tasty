@@ -17,7 +17,7 @@ type TastyWarningCode =
   | 'INVALID_STATE_KEY'
   | 'PSEUDO_ELEMENT_STATE_IGNORED'
   | 'CIRCULAR_STATE_ALIAS'
-  | 'RAW_KEYFRAMES_STEP';
+  | 'INVALID_KEYFRAMES_STEP';
 
 interface TastyWarning {
   code: TastyWarningCode;

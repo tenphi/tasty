@@ -30,12 +30,21 @@ export function formatKeyframesSteps(steps: KeyframesSteps): {
       continue;
     }
 
-    const styleMap = (value || {}) as StyleValueStateMap;
-    const styleNames = Object.keys(styleMap).sort();
+    const styles = (value || {}) as StyleValueStateMap;
+    const styleNames = Object.keys(styles).sort();
+    const styleMap: StyleValueStateMap = {};
     const handlerQueue: StyleHandler[] = [];
     const seenHandlers = new Set<StyleHandler>();
 
     styleNames.forEach((styleName) => {
+      const style = styles[styleName];
+      // A step has no states either. A handler would skip a map of them, or
+      // give the property its default value.
+      if (style && typeof style === 'object') {
+        ignored.push(`${key} { ${styleName}: ${JSON.stringify(style)} }`);
+        return;
+      }
+      styleMap[styleName] = style;
       getStyleHandlers(styleName).forEach((handler) => {
         if (!seenHandlers.has(handler)) {
           seenHandlers.add(handler);
@@ -87,8 +96,8 @@ export function formatKeyframesSteps(steps: KeyframesSteps): {
 
   if (ignored.length > 0) {
     emitWarning(
-      'RAW_KEYFRAMES_STEP',
-      `Keyframes steps written as CSS strings are ignored: ${ignored.join(' ')}. Write a styles object for each, such as { opacity: 0.4 }.`,
+      'INVALID_KEYFRAMES_STEP',
+      `Keyframes ignore this: ${ignored.join(' ')}. A step is an object of styles, not a CSS string, and each style has one value, without states: { opacity: 0.4 }.`,
     );
   }
 

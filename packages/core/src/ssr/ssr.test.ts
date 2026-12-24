@@ -141,7 +141,7 @@ describe('formatKeyframesCSS', () => {
     );
   });
 
-  it('ignores the steps that are CSS strings, with one warning', () => {
+  it('ignores CSS strings and maps of states, with one warning', () => {
     const warnings: { code: string; message: string }[] = [];
     const restore = setWarningHandler((warning) => warnings.push(warning));
 
@@ -151,15 +151,21 @@ describe('formatKeyframesCSS', () => {
         from: 'opacity: 0',
         // @ts-expect-error A step is a styles object.
         '50%': 'opacity: .4',
-        to: { opacity: 1 },
+        to: {
+          opacity: 1,
+          // @ts-expect-error A step has no states.
+          padding: { _: '2x', hovered: '3x' },
+          // @ts-expect-error A step has no states.
+          color: { _: 'red' },
+        },
       });
 
       expect(css).toBe('@keyframes fadeIn { to { opacity: 1 } }');
       expect(warnings).toEqual([
         {
-          code: 'RAW_KEYFRAMES_STEP',
+          code: 'INVALID_KEYFRAMES_STEP',
           message:
-            'Keyframes steps written as CSS strings are ignored: from { opacity: 0 } 50% { opacity: .4 }. Write a styles object for each, such as { opacity: 0.4 }.',
+            'Keyframes ignore this: from { opacity: 0 } 50% { opacity: .4 } to { color: {"_":"red"} } to { padding: {"_":"2x","hovered":"3x"} }. A step is an object of styles, not a CSS string, and each style has one value, without states: { opacity: 0.4 }.',
         },
       ]);
     } finally {

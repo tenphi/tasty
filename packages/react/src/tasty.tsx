@@ -986,19 +986,6 @@ export type TastyPolymorphicComponent<
     RefAttributes<unknown>
 >;
 
-// An omitted styleProps list must not infer the entire StyleList constraint:
-// that would claim every CSS name, including the `as` component's own props.
-export function tasty<
-  K extends StyleList = readonly never[],
-  V extends VariantMap = VariantMap,
-  E extends ElementsDefinition = Record<string, never>,
-  AsType extends ElementType = 'div',
-  M extends ModPropsInput = readonly never[],
-  TP extends TokenPropsInput = readonly never[],
->(
-  options: TastyElementOptions<K, V, E, AsType, M, TP>,
-  secondArg?: never,
-): TastyPolymorphicComponent<AsType, K, V, M, TP> & SubElementComponents<E>;
 export function tasty<
   Props extends PropsWithStyles,
   DefaultProps extends Partial<Props> = Partial<Props>,
@@ -1015,6 +1002,21 @@ export function tasty<
 ): ComponentType<TastyExtensionProps<Props, DefaultProps, K, V, M, TP>> &
   ComponentStatics<C> &
   (string extends keyof E ? unknown : SubElementComponents<E>);
+// The last overload, because TypeScript 7 reports only the errors of the last
+// one that takes as many arguments as the call.
+//
+// An omitted styleProps list must not infer the entire StyleList constraint:
+// that would claim every CSS name, including the `as` component's own props.
+export function tasty<
+  K extends StyleList = readonly never[],
+  V extends VariantMap = VariantMap,
+  E extends ElementsDefinition = Record<string, never>,
+  AsType extends ElementType = 'div',
+  M extends ModPropsInput = readonly never[],
+  TP extends TokenPropsInput = readonly never[],
+>(
+  options: TastyElementOptions<K, V, E, AsType, M, TP>,
+): TastyPolymorphicComponent<AsType, K, V, M, TP> & SubElementComponents<E>;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Implementation

@@ -6,7 +6,12 @@ import type {
   PropertyDefinition,
 } from '../injector/types';
 import type { CSSProperties } from '../utils/css-types';
-import type { StyleValue, StyleValueStateMap } from '../utils/styles';
+import type {
+  NoOldDefaultState,
+  StateMap,
+  StyleValue,
+  StyleValueStateMap,
+} from '../utils/styles';
 
 /**
  * Extensible interface for named color tokens.
@@ -743,7 +748,8 @@ export interface StylesIndexSignature {
 
 export type Styles = StylesWithoutSelectors &
   SpecialStyleProperties &
-  StylesIndexSignature;
+  StylesIndexSignature &
+  NoOldDefaultState;
 
 /**
  * Value type for design tokens passed to `configure({ tokens })`.
@@ -753,7 +759,7 @@ export type ConfigTokenValue =
   | string
   | number
   | boolean
-  | Record<string, string | number | boolean | undefined | null | '@inherit'>;
+  | StateMap<string | number | boolean | undefined | null | '@inherit'>;
 
 /**
  * Design tokens injected as CSS custom properties on `:root`.

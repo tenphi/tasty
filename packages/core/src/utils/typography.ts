@@ -1,5 +1,7 @@
 import type { ConfigTokens } from '../styles/types';
 
+import type { StateMap } from './styles';
+
 const RESERVED_PRESET_NAMES = new Set([
   'strong',
   'bold',
@@ -18,9 +20,7 @@ const RESERVED_PRESET_NAMES = new Set([
  * fontWeight: { _: '400', '@dark': '300' }
  */
 export type TypographyTokenValue =
-  | string
-  | number
-  | Record<string, string | number | undefined | null | '@inherit'>;
+  string | number | StateMap<string | number | undefined | null | '@inherit'>;
 
 /**
  * Typography preset configuration.

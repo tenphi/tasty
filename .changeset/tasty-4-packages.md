@@ -60,6 +60,7 @@ inset: { __: 'auto', '@(scroll-state(stuck: top))': '0 auto auto' }, // was { _:
 
 - `npx tastyle migrate` renames both in your code.
 - All of 4.x still reads a map with a `''` as Tasty 3 did, also the `_` next to it. In development, the page gets one warning, which shows the first such style. If the style comes from a package, update the package. Until then, override it with `mergeStyles()`, not with a spread: in `{ ...map, _: '#text' }`, a `''` in `map` makes the `_` a floor.
+- The types reject `''` in styles, tokens, presets and style props, and the error names the command. A map that is typed as `Record<string, string>` still passes.
 - A `_` without a `''` next to it is a default now, with no warning: Tasty can't know that it was a floor. In `{ _: '20px', wide: null }`, nothing applies in the state `wide` anymore. An override such as `{ _: '1x' }` replaces the map below it. Before, it extended it.
 - When `mergeStyles()` merges a state map, the result has the new keys. Read `map._`, not `map['']`.
 

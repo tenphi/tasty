@@ -1,5 +1,6 @@
 import type { StyleResult } from '../pipeline';
 import type { PropertyTypeResolver } from '../properties/property-type-resolver';
+import type { NoOldDefaultState } from '../utils/styles';
 
 import type { QueuedWrite } from './batch';
 
@@ -270,7 +271,8 @@ export interface KeyframesInfo {
 }
 
 /** The styles of each step, by its selector: `from`, `to` or a percentage. */
-export type KeyframesSteps = Record<string, Record<string, string | number>>;
+export type KeyframesSteps = Record<string, Record<string, string | number>> &
+  NoOldDefaultState;
 
 export interface KeyframesResult {
   toString(): string;

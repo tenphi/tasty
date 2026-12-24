@@ -30,8 +30,26 @@ export function normalizeColorTokenValue<T>(
   return value as T;
 }
 
-export type StyleValueStateMap<T = string> = Record<
-  string,
+/**
+ * Makes `''`, the default state of Tasty 3, an error. The type is the text that
+ * TypeScript prints.
+ */
+export interface NoOldDefaultState {
+  ''?: 'The default state is `_`, not an empty string. Run `npx tastyle migrate`.';
+}
+
+/** The state keys with a fixed meaning. */
+export interface ReservedStates<V> extends NoOldDefaultState {
+  /** The default state: applies when no other state of the map does. */
+  _?: V;
+  /** The fallback floor: always applies, under every other state of the map. */
+  __?: V;
+}
+
+/** Values by state. */
+export type StateMap<V> = Record<string, V> & ReservedStates<V>;
+
+export type StyleValueStateMap<T = string> = StateMap<
   StyleValue<T> | '@inherit'
 >;
 

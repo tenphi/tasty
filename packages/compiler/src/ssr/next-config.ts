@@ -59,7 +59,7 @@ export interface TastyNextOptions {
    * Project-relative path to a TypeScript/JavaScript module whose default
    * export is a Tasty configuration object.
    *
-   * @example './app/tasty.config.ts'
+   * @example './app/tasty-config.ts'
    */
   configFile?: string;
 

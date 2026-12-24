@@ -153,9 +153,9 @@ export function fontFace(
 /**
  * Inject a CSS @counter-style rule.
  *
- * Permanent and global — no dispose or ref-counting. Deduplicates by name and
- * overrides an existing rule by default. Pass `weak: true` for global
- * `configure()` definitions, which never clobber an existing rule.
+ * Permanent and global — no dispose or ref-counting. The first definition of a
+ * name stays, and another one warns in development. Pass `weak: true` for a
+ * default, as `configure()` does: it gives way to any other definition.
  */
 export function counterStyle(
   name: string,
@@ -168,9 +168,8 @@ export function counterStyle(
 /**
  * Inject a CSS @function rule (custom function).
  *
- * Permanent and global — no dispose or ref-counting. Deduplicates by function
- * name and overrides an existing rule by default. Pass `weak: true` for global
- * `configure()` definitions, which never clobber an existing rule.
+ * Permanent and global — no dispose or ref-counting. The first definition of a
+ * name stays, and `weak` works as in `counterStyle()`.
  *
  * @param name - The function name (`$$name`, `$name`, or `--name`)
  * @param definition - Function definition (args, returns, result, local vars)

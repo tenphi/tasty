@@ -88,7 +88,7 @@ export interface TastyConfig {
   nonce?: string;
   /** Maximum rules per stylesheet (default: 8192) */
   maxRulesPerSheet?: number;
-  /** Force text injection mode, auto-detected in test environments (default: auto) */
+  /** Write rules as the text of a `<style>` element, not with `insertRule()` (default: false) */
   forceTextInjection?: boolean;
   /** Enable development mode features: performance metrics and debug info (default: auto) */
   devMode?: boolean;

@@ -21,7 +21,7 @@ export interface GlobalInjectResult {
 
 export interface StyleInjectorConfig {
   nonce?: string;
-  maxRulesPerSheet?: number; // default: infinite (no cap)
+  maxRulesPerSheet?: number; // default: 8192
   forceTextInjection?: boolean; // default: auto-detected (true in test environments, false otherwise)
   /** Enable development mode features: performance metrics and debug information storage */
   devMode?: boolean; // default: auto-detected (true in development, false in production)
@@ -106,7 +106,7 @@ export interface InjectOptions {
  */
 export interface GCOptions {
   root?: Document | ShadowRoot;
-  /** Bypass capacity threshold and remove ALL unused styles. */
+  /** Ignore `capacity`. Styles unused for less than `grace` stay. */
   force?: boolean;
 }
 

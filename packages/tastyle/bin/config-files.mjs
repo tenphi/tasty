@@ -321,8 +321,8 @@ function checkShapes(config, path, host) {
 }
 
 /**
- * A sentence for a config that looks like the one `configure()` takes: Tasty's
- * SSR guide keeps that in a `tasty.config.ts` too. Empty for any other.
+ * A sentence for a config that looks like the one `configure()` takes. Empty
+ * for any other.
  *
  * @param {Record<string, any>} config
  * @returns {string}

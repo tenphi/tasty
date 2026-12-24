@@ -20,8 +20,7 @@
  * tastyStatic('.heading', { preset: 'h1' });
  *
  * // Usage in JSX
- * <div className={button} />           // toString() coercion
- * <div className={button.className} /> // Explicit
+ * <div className={button.className} />
  * ```
  *
  * Requires the Babel plugin to be configured:

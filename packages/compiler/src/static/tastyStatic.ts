@@ -16,7 +16,7 @@ import { createStaticStyle, isStaticStyle } from './types';
  * });
  * // After build: { className: 'ts3f2a1b', styles: {...}, toString() }
  *
- * <div className={button} />  // Works via toString()
+ * <div className={button.className} />
  * ```
  */
 export function tastyStatic(styles: Styles): StaticStyle;

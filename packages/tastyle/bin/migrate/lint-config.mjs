@@ -1,7 +1,7 @@
 /**
  * Updates `tasty.config`, which the ESLint plugin reads, and the files of code
- * that it extends. An old `requires` stops
- * the linter, so it never goes by without a word.
+ * that it extends. An old `requires` stops the linter, so it is changed or
+ * reported. In a JSON file that `tasty.config` extends, it is neither.
  */
 import { hasCode, keyOf, textOf, unwrap } from './syntax.mjs';
 

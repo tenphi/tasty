@@ -3,15 +3,11 @@ import type { Styles } from '@tastyle/core';
 /**
  * Static style definition returned by tastyStatic().
  *
- * Supports both explicit className access and implicit string coercion via toString().
- *
  * @example
  * ```typescript
  * const button = tastyStatic({ fill: '#blue' });
  *
- * // Both work in JSX:
- * <div className={button} />           // Uses toString()
- * <div className={button.className} /> // Explicit
+ * <div className={button.className} />
  *
  * // Extension:
  * const primary = tastyStatic(button, { fill: '#purple' });
@@ -31,8 +27,7 @@ export interface StaticStyle {
   styles: Styles;
 
   /**
-   * Returns className for implicit string coercion.
-   * Enables `<div className={button} />` syntax.
+   * Returns className, for template literals: `${button} other`.
    */
   toString(): string;
 }

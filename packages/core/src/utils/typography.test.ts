@@ -49,6 +49,28 @@ describe('generateTypographyTokens', () => {
     });
   });
 
+  it('gives a number the unit that it has in a style, in a state map too', () => {
+    expect(
+      generateTypographyTokens({
+        h1: {
+          fontSize: { _: 32, '@mobile': 24 },
+          lineHeight: 1.5,
+          letterSpacing: -0.5,
+          fontWeight: 400,
+          boldFontWeight: 700,
+          iconSize: 20,
+        },
+      }),
+    ).toEqual({
+      '$h1-font-size': { _: '32px', '@mobile': '24px' },
+      '$h1-line-height': 1.5,
+      '$h1-letter-spacing': '-0.5px',
+      '$h1-font-weight': 400,
+      '$h1-bold-font-weight': 700,
+      '$h1-icon-size': '20px',
+    });
+  });
+
   it('should pass through state maps for all optional fields', () => {
     const result = generateTypographyTokens({
       h1: {

@@ -133,8 +133,8 @@ function resolveFontFamily(
  * - With `preset`: overrides the preset value for that property
  * - Without `preset`: outputs the CSS directly
  *
- * Number values are converted to pixels for fontSize, lineHeight, letterSpacing.
- * fontWeight accepts numbers directly (e.g., 400, 700).
+ * Number values are converted to pixels for fontSize and letterSpacing. In
+ * lineHeight a number is a ratio, and fontWeight takes it as is (400, 700).
  *
  * font vs fontFamily:
  * - `font` is the recommended prop with special handling (monospace, boolean, fallback)
@@ -253,7 +253,8 @@ function handlePreset({
     styles['font-size'] = fontSizeVal;
   }
 
-  const lineHeightVal = toCSS(lineHeight, true);
+  // A number is a ratio, as in CSS.
+  const lineHeightVal = toCSS(lineHeight, false);
   if (lineHeightVal) {
     styles['line-height'] = lineHeightVal;
   }

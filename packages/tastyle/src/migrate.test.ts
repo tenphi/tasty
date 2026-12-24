@@ -387,6 +387,16 @@ describe('what Tasty 4 does not read', () => {
       'urlCase',
     ],
     [
+      'a number in lineHeight',
+      `const styles = { Title: { lineHeight: 20 } };`,
+      'lineHeight',
+    ],
+    [
+      'one in a state',
+      `const styles = { lineHeight: { _: '20px', hovered: 1.5 } };`,
+      'lineHeight',
+    ],
+    [
       'colorSpace',
       `configure({ colorSpace: 'oklch' });`,
       'removedOption colorSpace: remove it, it did nothing',
@@ -442,6 +452,10 @@ describe('what Tasty 4 does not read', () => {
     `const styles = { background: false, backgroundSize: '1x' };`,
     `<p style={{ background: 'red', backgroundSize: '1px' }} />;`,
     `const styles = { image: 'url(/img/hero.png)' };`,
+    `const styles = { lineHeight: { _: 0, hovered: '1.5' } };`,
+    `<p style={{ lineHeight: 1.5 }} />;`,
+    `tasty.configure({ presets: { h1: { lineHeight: 1.5 } } });`,
+    `const presets: Styles = { h1: { lineHeight: 1.5 } };`,
     `const styles = { image: 'url("data:image/png;base64,AbC")' };`,
     `const styles = { '@font-face': { A: { src: 'url(/A.woff2)' } } };`,
     `useRawCSS('.a { background: url(/A.png) }');`,

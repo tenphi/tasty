@@ -560,6 +560,22 @@ describe('Tasty style tests', () => {
     );
   });
 
+  it('reads a number in lineHeight as a ratio, and in the other sizes as pixels', () => {
+    expect(
+      presetStyle({
+        fontSize: 16,
+        lineHeight: 1.5,
+        letterSpacing: -0.5,
+        fontWeight: 600,
+      }),
+    ).toEqual({
+      'font-size': '16px',
+      'line-height': '1.5',
+      'letter-spacing': '-0.5px',
+      'font-weight': '600',
+    });
+  });
+
   it('should share the sans fallback across preset and direct font output', () => {
     expect(presetStyle({ font: true })).toEqual({
       'font-family': SANS_FONT,

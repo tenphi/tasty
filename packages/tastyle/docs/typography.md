@@ -56,7 +56,7 @@ configure({
 ```
 
 - `fontSize`, `lineHeight` and `fontWeight` are required; `letterSpacing` defaults to `normal`. `boldFontWeight`, `iconSize`, `textTransform`, `fontFamily` and `fontStyle` are optional, and a preset that leaves one out takes the `default` preset's.
-- Write a length with its unit, `'16px'`: a number gets no unit here. A `lineHeight` without a unit is a ratio.
+- A number is the same as in a style: `fontSize: 16` is `16px`, and `lineHeight: 1.5` is a ratio.
 - A value can be a state map, for a size that changes with the screen or the theme.
 - Each preset becomes tokens, such as `$t2-font-size`. A token of the same name in `tokens` wins.
 - The modifier words (`strong`, `bold`, `italic`, `icon`, `tight`, `normal`) can't be preset names.

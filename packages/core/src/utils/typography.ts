@@ -26,6 +26,8 @@ export type TypographyTokenValue =
  * Typography preset configuration.
  * Each preset defines font properties that get expanded into CSS custom properties.
  * All fields accept plain values or state maps for responsive/theme-aware tokens.
+ * A number is in pixels in `fontSize`, `letterSpacing` and `iconSize`, and a
+ * ratio in `lineHeight`.
  *
  * Use with `generateTypographyTokens()` to create typography tokens for your design system.
  */
@@ -39,6 +41,16 @@ export interface TypographyPreset {
   textTransform?: TypographyTokenValue;
   fontFamily?: TypographyTokenValue;
   fontStyle?: TypographyTokenValue;
+}
+
+/** Give a number the unit that it gets in a style, in a state map too. */
+function toLength<T>(value: T): T | string {
+  if (typeof value === 'number') return `${value}px`;
+  if (!value || typeof value !== 'object') return value;
+
+  return Object.fromEntries(
+    Object.entries(value).map(([state, item]) => [state, toLength(item)]),
+  ) as T;
 }
 
 /**
@@ -76,9 +88,11 @@ export function generateTypographyTokens(
       );
     }
 
-    tokens[`$${name}-font-size`] = preset.fontSize;
+    tokens[`$${name}-font-size`] = toLength(preset.fontSize);
     tokens[`$${name}-line-height`] = preset.lineHeight;
-    tokens[`$${name}-letter-spacing`] = preset.letterSpacing ?? 'normal';
+    tokens[`$${name}-letter-spacing`] = toLength(
+      preset.letterSpacing ?? 'normal',
+    );
     tokens[`$${name}-font-weight`] = preset.fontWeight;
 
     if (preset.boldFontWeight !== undefined) {
@@ -86,7 +100,7 @@ export function generateTypographyTokens(
     }
 
     if (preset.iconSize !== undefined) {
-      tokens[`$${name}-icon-size`] = preset.iconSize;
+      tokens[`$${name}-icon-size`] = toLength(preset.iconSize);
     }
 
     if (preset.textTransform !== undefined) {

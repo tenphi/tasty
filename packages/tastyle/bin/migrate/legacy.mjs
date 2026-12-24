@@ -14,6 +14,8 @@ export const LEGACY_NOTES = {
     'background does not remove the other background* styles any more. Delete those that had no effect.',
   urlCase:
     'A url() keeps its capitals now. It was made lowercase before, so check the name of the file or the id.',
+  lineHeight:
+    "A number in lineHeight is a ratio now, as in CSS. Before, it was in pixels: write '20px' in place of 20.",
   keyframesString:
     "The steps of keyframes are objects now: '50%': { opacity: 0.4 }, not '50%': 'opacity: 0.4'.",
   propertyName:
@@ -81,8 +83,16 @@ export function createLegacyVisitor({ names, inTasty }, { notes }) {
     const key = keyOf(prop);
     const value = unwrap(prop.value);
     if (key === 'fill' || key === 'backgroundColor') {
-      for (const string of stringsIn(value)) {
-        if (hasTwoColors(string)) note('twoColorFill', string);
+      for (const item of valuesIn(value)) {
+        if (hasTwoColors(item)) note('twoColorFill', item);
+      }
+    }
+    if (key === 'lineHeight' && !isInPresets(parents)) {
+      for (const item of valuesIn(value)) {
+        const isNumber = item.type === 'NumericLiteral' && item.value > 0;
+        if (isNumber && names.isInStyles(prop, parents)) {
+          note('lineHeight', item);
+        }
       }
     }
     for (const [name, options] of Object.entries(REMOVED_OPTIONS)) {
@@ -92,6 +102,13 @@ export function createLegacyVisitor({ names, inTasty }, { notes }) {
     }
     readRegistry(key, value, parents);
   }
+
+  /** In a preset, a number in `lineHeight` was a ratio in Tasty 3 too. */
+  const isInPresets = (parents) =>
+    isInCallOf('generateTypographyTokens', parents) ||
+    parents.some((parent) =>
+      /presets$/i.test(keyOf(parent) ?? parent.id?.name),
+    );
 
   /** `properties` and `handlers`, as an option of `configure()` or a variable. */
   function readRegistry(key, value, parents) {
@@ -216,18 +233,19 @@ function isTuple(node) {
   );
 }
 
-/** The strings a style can have: itself, `a ? '…' : '…'`, and those of its states. */
-function* stringsIn(node) {
+/** The values a style can have: itself, `a ? '…' : '…'`, and those of its states. */
+function* valuesIn(node) {
   node = unwrap(node);
   if (node?.type === 'JSXExpressionContainer') node = unwrap(node.expression);
-  if (textOf(node) !== null) yield node;
-  else if (node?.type === 'ConditionalExpression') {
-    yield* stringsIn(node.consequent);
-    yield* stringsIn(node.alternate);
+  if (node?.type === 'ConditionalExpression') {
+    yield* valuesIn(node.consequent);
+    yield* valuesIn(node.alternate);
   } else if (node?.type === 'LogicalExpression') {
-    yield* stringsIn(node.right);
+    yield* valuesIn(node.right);
   } else if (node?.type === 'ObjectExpression') {
-    for (const { value } of node.properties) yield* stringsIn(value);
+    for (const { value } of node.properties) yield* valuesIn(value);
+  } else if (node) {
+    yield node;
   }
 }
 
@@ -237,6 +255,7 @@ function* stringsIn(node) {
  */
 function hasTwoColors(node) {
   const value = textOf(node);
+  if (value === null) return false;
   if (node.type === 'StringLiteral' && !/[#$]|\w\(/.test(value)) return false;
   let flat = value.replace('!important', '');
   while (/\([^()]*\)/.test(flat)) flat = flat.replace(/\([^()]*\)/g, '');

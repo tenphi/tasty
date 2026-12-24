@@ -78,6 +78,8 @@ See also [what the command does for you](#what-the-command-does-for-you).
    # Names keep their case
    rg "(container(Name)?|grid\w+|counter\w*|viewTransitionName|listStyleType|preset|content)(: |=)(\{ ?.*?: )?['\"\`]+[^'\"\`]*[A-Z]" .
    rg "url\([^)]*[A-Z]" .
+   # A number in lineHeight is a ratio
+   rg "lineHeight['\"]?(: |=\{)(\{ ?.*?: )?[\d.]" .
    ```
 
 4. **Read the headings in [Special cases](#special-cases)**, and the sections that are about your project.
@@ -300,6 +302,20 @@ This is about grid areas and lines, containers, counters, view transitions, and 
 
 - **Find it:** the report lists each `url()` with capitals in your styles. For the rest, use the searches. They miss the values in style queries, and in a state map with several lines.
 - **If you miss it:** an image does not load, an element is in the wrong grid area, or a container query does not match. Tasty gives no message.
+
+### A number in `lineHeight` is a ratio
+
+This is what a number means in CSS and in the `style` of React. Before, it was in pixels:
+
+```diff
+- lineHeight: 20,
++ lineHeight: '20px',
+```
+
+In `presets`, a number in `lineHeight` was a ratio before too.
+
+- **Find it:** the report. It misses style props, such as `<Text lineHeight={20} />`: use the search. Both miss a number in a variable.
+- **If you miss it:** the lines are far apart. Tasty gives no message.
 
 ### Keyframes steps are objects
 

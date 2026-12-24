@@ -241,6 +241,8 @@ function resetConfig() {
     'const tokens = group.all;\n\t\tlet name = tokens[0];',
     'const tokens = group.all.map((token) => token.includes("--") ? token : token.toLowerCase());\n\t\tlet name = tokens[0];',
   ],
+  // A number in `lineHeight` is a ratio, as in CSS.
+  ['toCSS(lineHeight, true)', 'toCSS(lineHeight, false)'],
   // What looks like a comment in a string or a URL is none.
   [
     'let out = "";\n\tlet from = 0;\n\tfor (;;) {\n\t\tconst open = src.indexOf("/*", from);',

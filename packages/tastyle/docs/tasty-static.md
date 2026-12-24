@@ -129,7 +129,7 @@ For hover, focus and the other interactive states, see [Interactive States](inte
 
 ## Limitations
 
-1. **Literals only**: write strings, numbers, booleans, `null`, and objects and arrays of those. The build fails for a variable, a function call, a spread, a template literal with `${}`, `as const` or `satisfies`.
+1. **Literals only**: write strings, numbers, booleans, `null`, and objects and arrays of those. The build fails for a variable, a function call, a spread or a template literal with `${}`. Types such as `as const` and `satisfies Styles` are fine.
 2. **No props**: there are no `styleProps`, `mods` or `styles` props. Set a state from outside with a class or attribute the styles select, or switch the component to `tasty()`.
 3. **The Babel plugin must process the file**: otherwise the call has no CSS, returns the class `__TASTY_STATIC_NOT_TRANSFORMED__` and warns in development.
 4. **Only calls**: the plugin replaces the calls of `tastyStatic` and removes its import, so the build fails when you store the function in a variable or pass it on. You can give it another name, `import { tastyStatic as css }`, and import it from a module of yours that has `export { tastyStatic } from '@tastyle/compiler/static'`.

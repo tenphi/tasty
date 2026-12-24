@@ -11,6 +11,23 @@ import * as t from '@babel/types';
 /** Builds the error to throw for a node that can't be evaluated. */
 export type Fail = (node: t.Node, message: string) => Error;
 
+/** Drops what types and parentheses wrap around an expression. */
+export function unwrap(node: t.Node): t.Node {
+  let current = node;
+
+  while (
+    t.isTSAsExpression(current) ||
+    t.isTSSatisfiesExpression(current) ||
+    t.isTSNonNullExpression(current) ||
+    t.isTSTypeAssertion(current) ||
+    t.isParenthesizedExpression(current)
+  ) {
+    current = current.expression;
+  }
+
+  return current;
+}
+
 /**
  * Evaluate an ObjectExpression to a plain JavaScript object.
  * Only supports static values that can be determined at build time.
@@ -56,7 +73,9 @@ export function evaluateObjectExpression(
 /**
  * Evaluate an expression to a JavaScript value.
  */
-function evaluateExpression(node: t.Node, fail: Fail): unknown {
+function evaluateExpression(expression: t.Node, fail: Fail): unknown {
+  const node = unwrap(expression);
+
   if (t.isStringLiteral(node)) {
     return node.value;
   }

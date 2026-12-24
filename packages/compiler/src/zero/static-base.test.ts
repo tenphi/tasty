@@ -38,6 +38,7 @@ function transform(
   dir: string,
   name: string,
   options: Record<string, unknown> = {},
+  parserOpts: object = {},
 ): string {
   const filename = path.join(dir, name);
   const result = transformSync(fs.readFileSync(filename, 'utf8'), {
@@ -45,6 +46,7 @@ function transform(
     babelrc: false,
     configFile: false,
     parserOpts: {
+      ...parserOpts,
       plugins: name.endsWith('.tsx') ? ['typescript', 'jsx'] : ['typescript'],
     },
     plugins: [
@@ -291,6 +293,37 @@ export const wrong = tastyStatic(other, { fill: '#purple' });`,
     expect(() => transform(dir, 'wrong.ts')).toThrow(
       'A base must be a StaticStyle from tastyStatic() (',
     );
+  });
+
+  it('looks through types and parentheses, in a base and in the file', () => {
+    const styles = `{
+  padding: '1x' as const,
+  gap: <string>'1x',
+  zIndex: -(1 as number),
+  color: { _: ('#white' satisfies string), hovered: ['#purple'!] } as const,
+}`;
+    const dir = project({
+      'card.ts': `${IMPORT}export const card = tastyStatic(${styles} satisfies Styles);
+export const panel = (tastyStatic((card as StaticStyle), <Styles>${styles})) as StaticStyle;`,
+      'page.ts': `${IMPORT}import { panel } from './card';
+export const page = tastyStatic(panel!, (${styles}) as const);
+export const plain = tastyStatic(<Styles>${styles});
+tastyStatic('.page' as string, ${styles} as const);`,
+    });
+    const expected = {
+      padding: '1x',
+      gap: '1x',
+      zIndex: -1,
+      color: { _: '#white', hovered: ['#purple'] },
+    };
+
+    for (const parserOpts of [{}, { createParenthesizedExpressions: true }]) {
+      const code = transform(dir, 'page.ts', {}, parserOpts);
+
+      expect(exported(code, 'page').styles).toEqual(expected);
+      expect(exported(code, 'plain').styles).toEqual(expected);
+      expect(code).not.toContain('tastyStatic');
+    }
   });
 
   it('reads a base again once its file changes', () => {

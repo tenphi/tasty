@@ -26,7 +26,7 @@ import { mergeStyles, resolveRecipesWith } from '@tastyle/core/internal/build';
 
 import { resolveImport } from './module-resolver';
 import type { ResolveImportOption } from './module-resolver';
-import { evaluateObjectExpression } from './static-eval';
+import { evaluateObjectExpression, unwrap } from './static-eval';
 import type { Fail } from './static-eval';
 
 import type { NodePath } from '@babel/core';
@@ -142,7 +142,7 @@ function evaluateBase(
     t.isCallExpression(expression) &&
     isTastyStatic(expression.callee, site)
   ) {
-    const [first, second] = expression.arguments;
+    const [first, second] = expression.arguments.map(unwrap);
 
     if (t.isObjectExpression(first)) {
       return resolveRecipesWith(
@@ -698,23 +698,6 @@ function findExport(
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-/** Drops what types and parentheses wrap around an expression. */
-function unwrap(node: t.Node): t.Node {
-  let current = node;
-
-  while (
-    t.isTSAsExpression(current) ||
-    t.isTSSatisfiesExpression(current) ||
-    t.isTSNonNullExpression(current) ||
-    t.isTSTypeAssertion(current) ||
-    t.isParenthesizedExpression(current)
-  ) {
-    current = current.expression;
-  }
-
-  return current;
-}
 
 export function exportName(node: t.Identifier | t.StringLiteral): string {
   return t.isIdentifier(node) ? node.name : node.value;

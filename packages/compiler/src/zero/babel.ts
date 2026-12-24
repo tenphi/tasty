@@ -58,7 +58,7 @@ import {
   scopeSite,
 } from './static-base';
 import type { StaticBaseContext } from './static-base';
-import { evaluateObjectExpression } from './static-eval';
+import { evaluateObjectExpression, unwrap } from './static-eval';
 import type { Fail } from './static-eval';
 import {
   extractCounterStyleFromStyles,
@@ -421,7 +421,7 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
 
         prepareFile(path, state);
 
-        const args = path.node.arguments;
+        const args = path.node.arguments.map(unwrap);
 
         if (args.length === 0) {
           throw path.buildCodeFrameError(
@@ -607,7 +607,7 @@ function failAtCall(path: NodePath): Fail {
  */
 function handleStylesMode(
   path: NodePath<t.CallExpression>,
-  args: t.CallExpression['arguments'],
+  args: t.Node[],
   cssWriter: CSSWriter,
   state: PluginState,
   mode: 'file' | 'inject',
@@ -695,7 +695,7 @@ function handleStylesMode(
  */
 function handleExtensionMode(
   path: NodePath<t.CallExpression>,
-  args: t.CallExpression['arguments'],
+  args: t.Node[],
   cssWriter: CSSWriter,
   state: PluginState,
   mode: 'file' | 'inject',
@@ -818,7 +818,7 @@ function handleExtensionMode(
  */
 function handleSelectorMode(
   path: NodePath<t.CallExpression>,
-  args: t.CallExpression['arguments'],
+  args: t.Node[],
   cssWriter: CSSWriter,
   mode: 'file' | 'inject',
   sourceFile?: string,

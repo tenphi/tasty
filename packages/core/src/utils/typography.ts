@@ -2,12 +2,17 @@ import type { ConfigTokens } from '../styles/types';
 
 import type { StateMap } from './styles';
 
-const RESERVED_PRESET_NAMES = new Set([
+/**
+ * The words that change a preset, as in `preset: 't2 / strong'`. `preset` reads
+ * them before the names and in any case, so no preset can have one as its name.
+ */
+export const PRESET_MODIFIERS = new Set([
   'strong',
   'bold',
   'italic',
   'icon',
   'tight',
+  'normal',
 ]);
 
 /**
@@ -82,7 +87,7 @@ export function generateTypographyTokens(
   const tokens: ConfigTokens = {} as ConfigTokens;
 
   for (const [name, preset] of Object.entries(presets)) {
-    if (RESERVED_PRESET_NAMES.has(name)) {
+    if (PRESET_MODIFIERS.has(name.toLowerCase())) {
       throw new Error(
         `Invalid typography preset name "${name}". This name is reserved as a preset modifier.`,
       );

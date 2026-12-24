@@ -2,18 +2,10 @@ import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { isColorKeyword } from '../utils/color-math';
 import { normalizeDslName } from '../utils/string';
 import { parseStyle, resolveCustomProperties } from '../utils/styles';
+import { PRESET_MODIFIERS } from '../utils/typography';
 import { createHandler } from './create-handler';
 import { isTokenNameReference } from './shared';
 import type { CSSMap } from '../utils/styles';
-
-const PRESET_MODIFIERS = new Set([
-  'strong',
-  'bold',
-  'italic',
-  'icon',
-  'tight',
-  'normal',
-]);
 
 // `$font-sans-fallback` / `$font-mono-fallback` are Tasty default properties
 // holding full font stacks, so they need no fallback of their own.

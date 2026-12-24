@@ -1,3 +1,5 @@
+import { presetStyle } from '../styles/preset';
+
 import { generateTypographyTokens } from './typography';
 
 describe('generateTypographyTokens', () => {
@@ -18,19 +20,22 @@ describe('generateTypographyTokens', () => {
     });
   });
 
-  it('should throw for reserved preset names', () => {
-    expect(() =>
-      generateTypographyTokens({
-        bold: {
-          fontSize: '16px',
-          lineHeight: '24px',
-          fontWeight: 400,
-        },
-      }),
-    ).toThrow(
-      'Invalid typography preset name "bold". This name is reserved as a preset modifier.',
-    );
-  });
+  it.each(['strong', 'bold', 'italic', 'icon', 'tight', 'normal', 'Bold'])(
+    'throws for the preset name "%s", which `preset` reads as a modifier',
+    (name) => {
+      // No preset is read: the font stays as it is around the element.
+      expect(presetStyle({ preset: name })).toMatchObject({
+        'font-family': 'inherit',
+      });
+      expect(() =>
+        generateTypographyTokens({
+          [name]: { fontSize: '16px', lineHeight: '24px', fontWeight: 400 },
+        }),
+      ).toThrow(
+        `Invalid typography preset name "${name}". This name is reserved as a preset modifier.`,
+      );
+    },
+  );
 
   it('should support state maps for typography values', () => {
     expect(

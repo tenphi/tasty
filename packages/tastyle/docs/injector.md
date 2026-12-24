@@ -62,8 +62,8 @@ const result = inject([{
   needsClassName: true,
 }]);
 
-console.log(result.className); // 'th8n0uh' — `t` + base36 hash of the rules
-// Injected: .th8n0uh.th8n0uh { color: red; padding: 10px; }
+console.log(result.className); // 't17k5p4n' — `t` + base36 hash of the rules
+// Injected: .t17k5p4n.t17k5p4n { color: red; padding: 10px; }
 
 // Release the pin; the class becomes collectible once nothing renders it
 result.dispose();
@@ -177,7 +177,7 @@ const result = testInjector.inject(rules);
 Injects CSS keyframes with automatic deduplication.
 
 ```typescript
-// Generated name (tk0, tk1, … — namePrefix + 'k' + counter)
+// Generated name (tkf0, tkf1, … — namePrefix + 'kf' + counter)
 const fadeIn = keyframes({
   from: { opacity: 0 },
   to: { opacity: 1 },

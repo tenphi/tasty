@@ -93,7 +93,7 @@ export class ServerStyleCollector {
    *
    * Internals are always emitted here — the RSC path deliberately
    * defers to SSR so that tokens appear exactly once per page in
-   * <style data-tasty-ssr> (avoiding duplication of large token sets).
+   * <style data-tastyle-ssr> (avoiding duplication of large token sets).
    */
   collectInternals(): void {
     if (this.internalsCollected) return;

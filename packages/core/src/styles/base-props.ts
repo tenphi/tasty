@@ -41,7 +41,7 @@ interface BaseStylePropsRegistry {
   version: number;
 }
 
-const GTKEY = '__tasty_base_style_props__';
+const GTKEY = '__tastyle_base_style_props__';
 
 const globalStore = globalThis as unknown as Record<string, unknown>;
 

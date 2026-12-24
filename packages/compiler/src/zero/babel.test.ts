@@ -312,7 +312,7 @@ const card = tastyStatic({
       transformCode(code, { output: outputPath });
 
       const css = fs.readFileSync(outputPath, 'utf-8');
-      const names = [...css.matchAll(/@keyframes (tsk[a-f0-9]+)/g)].map(
+      const names = [...css.matchAll(/@keyframes (tskf[a-f0-9]+)/g)].map(
         (m) => m[1],
       );
 
@@ -391,7 +391,7 @@ const card = tastyStatic({
       const css = fs.readFileSync(outputPath, 'utf-8');
       expect(css).toContain('--space: 8px');
       expect(css).toContain('padding: var(--space)');
-      expect(css).toContain('@keyframes tsk');
+      expect(css).toContain('@keyframes tskf');
       expect(css).toContain('@font-face');
       expect(css).toContain('@counter-style marks');
       expect(css).toContain('@function --negative');
@@ -604,7 +604,7 @@ tastyStatic('.spinner', {
       const css = fs.readFileSync(outputPath, 'utf-8');
       const names = keyframesIn(css);
 
-      expect(names).toEqual([expect.stringMatching(/^tsk[a-f0-9]{6}$/)]);
+      expect(names).toEqual([expect.stringMatching(/^tskf[a-f0-9]{8}$/)]);
       expect(css).toContain(`animation: ${names[0]} 1s linear infinite;`);
       expect(css).toContain('.spinner { @starting-style { opacity: 0; } }');
     });
@@ -663,7 +663,7 @@ const toast = tastyStatic({ animation: 'fade 1s' });
 
       const names = keyframesIn(css);
 
-      expect(names).toEqual([expect.stringMatching(/^tsk[a-f0-9]{6}$/)]);
+      expect(names).toEqual([expect.stringMatching(/^tskf[a-f0-9]{8}$/)]);
       expect(css).toContain(`.toast { animation: ${names[0]} 1s; }`);
       expect(css).toContain(`.banner { animation: ${names[0]} 3s; }`);
     });

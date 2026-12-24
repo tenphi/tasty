@@ -34,13 +34,13 @@ let globalConfigTokens: ConfigTokens | null = null;
 let globalStyles: Record<string, Styles> | null = null;
 let globalKeyframes: Record<string, KeyframesSteps> | null = null;
 
-const GTKEY_TOKENS = '__tasty_cfg_tokens__';
-const GTKEY_FONT_FACE = '__tasty_cfg_font_face__';
-const GTKEY_COUNTER_STYLE = '__tasty_cfg_counter_style__';
-const GTKEY_FUNCTION = '__tasty_cfg_function__';
-const GTKEY_PROPERTIES = '__tasty_cfg_properties__';
-const GTKEY_GLOBAL_STYLES = '__tasty_cfg_global_styles__';
-const GTKEY_KEYFRAMES = '__tasty_cfg_keyframes__';
+const GTKEY_TOKENS = '__tastyle_cfg_tokens__';
+const GTKEY_FONT_FACE = '__tastyle_cfg_font_face__';
+const GTKEY_COUNTER_STYLE = '__tastyle_cfg_counter_style__';
+const GTKEY_FUNCTION = '__tastyle_cfg_function__';
+const GTKEY_PROPERTIES = '__tastyle_cfg_properties__';
+const GTKEY_GLOBAL_STYLES = '__tastyle_cfg_global_styles__';
+const GTKEY_KEYFRAMES = '__tastyle_cfg_keyframes__';
 
 function setOnGlobalThis(key: string, value: unknown): void {
   (globalThis as Record<string, unknown>)[key] = value;

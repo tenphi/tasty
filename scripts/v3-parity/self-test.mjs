@@ -19,7 +19,7 @@ const FAULTS = [
   },
   {
     name: 'changed class names',
-    side: withChange(current, 'hash = 5381', 'hash = 5382'),
+    side: withChange(current, 'hash = 0x811c9dc5', 'hash = 0x811c9dc6'),
     halves: ['node', 'chromium'],
     // Rules have no class yet, and `tastyStatic()` makes its own names.
     outOfReach: [

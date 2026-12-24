@@ -39,13 +39,7 @@ export const current = {
     babelPlugin: new URL('compiler/dist/zero/babel.js', packages).href,
   },
   staticImport: '@tastyle/compiler/static',
-  packages: [
-    '@tastyle/react',
-    '@tastyle/core',
-    '@tastyle/compiler',
-    // In the first line of every extracted CSS file.
-    '@tenphi/tasty',
-  ],
+  packages: ['@tastyle/react', '@tastyle/core', '@tastyle/compiler'],
   changes: currentChanges,
 };
 

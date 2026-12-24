@@ -34,7 +34,7 @@ tasty() renders                hydrateTastyClasses() reads window.__TASTY__
        └─ collector.collect()
                                  tasty() renders
 After render:                    └─ computeStyles()
-  <style data-tasty-ssr>             └─ class name known → skip pipeline
+  <style data-tastyle-ssr>           └─ class name known → skip pipeline
   <script> (pushes to __TASTY__)     └─ no CSS re-injection
 ```
 
@@ -181,7 +181,7 @@ meaning; use root-relative, absolute, or data URLs.
 
 - `TastyRegistry` is a `'use client'` component, but Next.js still server-renders it on initial page load. The `'use client'` boundary is required solely to access `useServerInsertedHTML` — **not** because `tasty()` components need the client.
 - During SSR, `TastyRegistry` creates a `ServerStyleCollector`, provides it through React context, and registers it via a module-level getter (not `globalThis` — this avoids leaking between Next.js's separate RSC and SSR module graphs). `tasty()` components and `useStyles()` read the context, which React keeps per request, so concurrent streamed requests collect into their own registries. The other style functions — `computeStyles()`, `useGlobalStyles()`, `useRawCSS()`, `useKeyframes()`, `useProperty()`, `useFontFace()`, `useCounterStyle()`, and `useFunction()` — are plain functions with no context to read. `TastyRegistry` also binds its collector to the request it renders in through `AsyncLocalStorage`, which Next.js provides, and they find it there. Two cases miss it: a client component below an async Server Component that the page had to wait for, because React renders it outside that scope, and a server without `AsyncLocalStorage`. There they fall back to the registry created last, which under concurrent requests can be another request's, and their CSS is then missing from their own page. In such a component use `tasty()` or `useStyles()`, and keep global CSS in a client component that renders without waiting.
-- `TastyRegistry` uses `useServerInsertedHTML` to flush collected CSS into the HTML stream as `<style data-tasty-ssr>` tags. This is fully streaming-compatible — styles are injected alongside each Suspense boundary as it resolves.
+- `TastyRegistry` uses `useServerInsertedHTML` to flush collected CSS into the HTML stream as `<style data-tastyle-ssr>` tags. This is fully streaming-compatible — styles are injected alongside each Suspense boundary as it resolves.
 - A companion inline `<script>` tag pushes the rendered class names into `window.__TASTY__` for each flush. This streaming-friendly approach accumulates the class list incrementally as Suspense boundaries resolve.
 - When the `@tastyle/react/ssr/next` module loads on the client, `hydrateTastyClasses()` runs automatically from `window.__TASTY__` and pre-populates the injector's rules map. During hydration, `computeStyles()` sees the class name is already registered and skips the entire pipeline.
 
@@ -287,7 +287,7 @@ export default defineConfig({
 This gives you:
 
 - A `ServerStyleCollector` per request via `AsyncLocalStorage`, deduplicating CSS across all React trees on the page
-- A single consolidated `<style data-tasty-ssr>` injected into `</head>`
+- A single consolidated `<style data-tastyle-ssr>` injected into `</head>`
 - A `<script>` tag pushing the rendered class names into `window.__TASTY__` for client hydration
 - Auto-injected client hydration script (via `injectScript('before-hydration')`) so islands skip the style pipeline during hydration -- no need to import anything manually in each island component
 
@@ -347,7 +347,7 @@ export default defineConfig({
 `css.mode` defaults to `'inline'`, so existing projects keep their current
 output. Extraction requires Astro 5 or newer and only applies to prerendered
 production pages. Development, preview-time SSR, and on-demand routes continue
-to receive the normal inline `<style data-tasty-ssr>` output.
+to receive the normal inline `<style data-tastyle-ssr>` output.
 
 Extraction writes every artifact emitted by all styled pages to a shared
 stylesheet. Each page's strict set difference is written to a separate page
@@ -453,7 +453,7 @@ const classNames = collector.getRenderedClassNames();
 const fullHtml = `
   <html>
     <head>
-      <style data-tasty-ssr>${css}</style>
+      <style data-tastyle-ssr>${css}</style>
       <script>(window.__TASTY__=window.__TASTY__||[]).push(${JSON.stringify(classNames)})</script>
     </head>
     <body>
@@ -491,7 +491,7 @@ body.pipe(res, { end: false });
 body.on('end', () => {
   // Styles collected after the shell (Suspense boundaries) + class list
   const css = collector.flushCSS();
-  if (css) res.write(`<style data-tasty-ssr>${css}</style>`);
+  if (css) res.write(`<style data-tastyle-ssr>${css}</style>`);
 
   const classNames = collector.getRenderedClassNames();
   res.end(
@@ -505,7 +505,7 @@ runWithCollector(collector, () => {
       // Styles collected for the shell
       const css = collector.flushCSS();
       res.write(
-        `<!DOCTYPE html><html><head><style data-tasty-ssr>${css}</style></head><body><div id="root">`,
+        `<!DOCTYPE html><html><head><style data-tastyle-ssr>${css}</style></head><body><div id="root">`,
       );
       pipe(body);
     },
@@ -540,12 +540,12 @@ Constructor: `new ServerStyleCollector(namePrefix?)`, or use the `createServerSt
 | `allocateClassName(cacheKey)`              | Allocate a deterministic, content-hashed class name for a cache key (e.g. `t1a2b3` with the default prefix). The same `cacheKey` always produces the same class name on server and client when both share the same `namePrefix`. Returns `{ className, isNewAllocation }`. |
 | `collectChunk(cacheKey, className, rules)` | Record CSS rules for a chunk. Deduplicated by `cacheKey`.                                                                                                                                                                                                                  |
 | `collectKeyframes(name, css)`              | Record a `@keyframes` rule. Deduplicated by name.                                                                                                                                                                                                                          |
-| `allocateKeyframeName(providedName?)`      | Allocate a keyframe name. Returns `providedName` if given, otherwise generates one using `${namePrefix}k${counter}` (e.g. `tk0`, `tk1`, ...).                                                                                                                              |
+| `allocateKeyframeName(providedName?)`      | Allocate a keyframe name. Returns `providedName` if given, otherwise generates one using `${namePrefix}kf${counter}` (e.g. `tkf0`, `tkf1`, ...).                                                                                                                           |
 | `collectProperty(name, css)`               | Record a `@property` rule. Deduplicated by name.                                                                                                                                                                                                                           |
 | `collectFontFace(key, css)`                | Record a `@font-face` rule. Deduplicated by content hash.                                                                                                                                                                                                                  |
 | `collectCounterStyle(name, css, options?)` | Record a `@counter-style` rule, keyed by name. A different rule under the same name replaces the earlier one (and is re-flushed when streaming); `{ weak: true }`, used for `configure()` definitions, never replaces.                                                     |
 | `collectFunction(name, css, options?)`     | Record a CSS `@function` rule (from `useFunction` or `@function` styles). Same replace/`weak` semantics as `collectCounterStyle`.                                                                                                                                          |
-| `allocateCounterStyleName(providedName?)`  | Allocate a counter-style name. Returns `providedName` if given, otherwise generates one using `${namePrefix}c${counter}` (e.g. `tc0`, `tc1`, ...).                                                                                                                         |
+| `allocateCounterStyleName(providedName?)`  | Allocate a counter-style name. Returns `providedName` if given, otherwise generates one using `${namePrefix}cs${counter}` (e.g. `tcs0`, `tcs1`, ...).                                                                                                                      |
 | `collectGlobalStyles(key, css)`            | Record global styles (from `useGlobalStyles`). Deduplicated by key.                                                                                                                                                                                                        |
 | `collectRawCSS(key, css)`                  | Record raw CSS text (from `useRawCSS`). Deduplicated by key.                                                                                                                                                                                                               |
 | `collectInternals()`                       | Collect eager configured globals: `@property`, `:root` tokens and presets, `@font-face`, `@counter-style`, `@function`, and `globalStyles`. Called automatically on first chunk collection; idempotent.                                                                    |
@@ -606,15 +606,15 @@ The `TastyRegistry` or `tastyIntegration` is missing. Ensure your layout wraps t
 
 ### Hydration mismatch warnings
 
-Class names are content hashes of the resolved styles, so render order does not affect them. Unnamed `useKeyframes()` and `useCounterStyle()` names are counters (`tk0`, `tc0`) on both server and client; pass `name` if the two sides can call them in a different order. If you see mismatches, ensure `hydrateTastyClasses()` runs before React hydration. For Next.js, this is automatic. For Astro with `tastyIntegration()`, this is also automatic. For manual Astro middleware setups, import `@tastyle/astro/client` in your island components. For custom setups, call `hydrateTastyClasses()` from `@tastyle/react/ssr/client` before `hydrateRoot()`.
+Class names are content hashes of the resolved styles, so render order does not affect them. Unnamed `useKeyframes()` and `useCounterStyle()` names are counters (`tkf0`, `tcs0`) on both server and client; pass `name` if the two sides can call them in a different order. If you see mismatches, ensure `hydrateTastyClasses()` runs before React hydration. For Next.js, this is automatic. For Astro with `tastyIntegration()`, this is also automatic. For manual Astro middleware setups, import `@tastyle/astro/client` in your island components. For custom setups, call `hydrateTastyClasses()` from `@tastyle/react/ssr/client` before `hydrateRoot()`.
 
 Class names are also derived from the _resolved_ styles, so the server and the client must configure Tasty identically. Anything that changes what a component's styles resolve to will produce a mismatch if it is registered on only one side — `namePrefix`, `recipes`, `handlers`, and the `propHandlers` / `baseStyleProps` extension points described in [Plugins](plugins.md). Call the same `configure()` on both; global CSS is deduplicated automatically, so no `typeof window` guard is needed.
 
 ### Styles duplicated after hydration
 
-**Global CSS** (`:root` tokens, `@property`, `globalStyles`, `@font-face`, `@counter-style`, `@function`) configured via `configure()` is automatically deduplicated. When Tasty detects an inline or extracted `[data-tasty-ssr]` stylesheet in the document, it skips client-side injection of globals that were already rendered by the SSR collector. This means `configure()` can be called with the full config on both server and client — no `typeof window === 'undefined'` guard is needed.
+**Global CSS** (`:root` tokens, `@property`, `globalStyles`, `@font-face`, `@counter-style`, `@function`) configured via `configure()` is automatically deduplicated. When Tasty detects an inline or extracted `[data-tastyle-ssr]` stylesheet in the document, it skips client-side injection of globals that were already rendered by the SSR collector. This means `configure()` can be called with the full config on both server and client — no `typeof window === 'undefined'` guard is needed.
 
-**Component CSS**: SSR `<style data-tasty-ssr>` tags remain in the DOM. The client injector creates separate `<style>` elements for any new styles. SSR styles are never modified or removed by the client. If this is a concern for very large apps, you can remove the SSR style tags and hydration scripts manually after hydration:
+**Component CSS**: SSR `<style data-tastyle-ssr>` tags remain in the DOM. The client injector creates separate `<style>` elements for any new styles. SSR styles are never modified or removed by the client. If this is a concern for very large apps, you can remove the SSR style tags and hydration scripts manually after hydration:
 
 ```tsx
 import { hydrateTastyClasses } from '@tastyle/react/ssr/client';
@@ -623,7 +623,7 @@ hydrateTastyClasses();
 hydrateRoot(root, <App />);
 
 // Optional: remove SSR style tags and class-list scripts after hydration
-document.querySelectorAll('style[data-tasty-ssr]').forEach((el) => el.remove());
+document.querySelectorAll('style[data-tastyle-ssr]').forEach((el) => el.remove());
 document.querySelectorAll('script').forEach((el) => {
   if (el.textContent?.includes('__TASTY__')) el.remove();
 });

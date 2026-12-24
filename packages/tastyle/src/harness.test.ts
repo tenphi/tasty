@@ -93,7 +93,6 @@ describe('tasty:styles config summary', () => {
     expect(configChanged(before, after)).toBe(true);
     expect(after.units.x).toBe('var(--gap)');
     expect(after.states).toContain('@dark');
-    // Pins the global key the tool reads the config tokens from.
     expect(after.tokens).toContain('#surface');
   });
 

@@ -694,7 +694,7 @@ describe('hydrateTastyClasses', () => {
     const className = `t${hashString(cacheKey)}`;
     hydrateTastyClasses([className]);
 
-    expect((window as any).__TASTY_GLOBAL_INJECTOR__).toBeUndefined();
+    expect((window as any).__tastyle_injector__).toBeUndefined();
     expect(injector.instance.allocateClassName(cacheKey).isNewAllocation).toBe(
       false,
     );
@@ -1003,8 +1003,8 @@ describe('ServerStyleCollector namePrefix', () => {
     const collector = new ServerStyleCollector();
     const kf = collector.allocateKeyframeName();
     const cs = collector.allocateCounterStyleName();
-    expect(kf).toMatch(/^mbk\d+$/);
-    expect(cs).toMatch(/^mbc\d+$/);
+    expect(kf).toMatch(/^mbkf\d+$/);
+    expect(cs).toMatch(/^mbcs\d+$/);
   });
 
   it('matches the runtime injector for the same cacheKey + prefix', () => {

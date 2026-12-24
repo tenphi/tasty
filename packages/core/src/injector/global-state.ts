@@ -1,7 +1,7 @@
 import type { StyleInjector } from './injector';
 import { HYDRATED_RULE_INDEX } from './types';
 
-const GLOBAL_INJECTOR_KEY = '__TASTY_GLOBAL_INJECTOR__';
+const GLOBAL_INJECTOR_KEY = '__tastyle_injector__';
 
 interface TastyGlobalStorage {
   [GLOBAL_INJECTOR_KEY]?: StyleInjector;

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { findUnsafeCSSResource } from '@tastyle/core/internal/ssr';
 import type { ServerStyleArtifact } from '@tastyle/core/ssr';
 
-const METADATA_START = '<template data-tasty-extract>';
+const METADATA_START = '<template data-tastyle-extract>';
 const METADATA_END = '</template>';
 
 interface ExtractablePage {
@@ -48,7 +48,7 @@ function parseExtractablePage(
     return null;
   }
 
-  const styleStart = html.lastIndexOf('<style data-tasty-ssr', metadataStart);
+  const styleStart = html.lastIndexOf('<style data-tastyle-ssr', metadataStart);
   if (styleStart === -1) return null;
   const styleOpenEnd = html.indexOf('>', styleStart);
   const styleEnd = html.indexOf('</style>', styleOpenEnd + 1);
@@ -166,7 +166,7 @@ function stylesheetHref(
 
 function stylesheetLink(page: ExtractablePage, href: string): string {
   const nonceAttr = page.styleOpen.match(/\snonce="[^"]*"/)?.[0] ?? '';
-  return `<link rel="stylesheet" href="${href}" data-tasty-ssr${nonceAttr}>`;
+  return `<link rel="stylesheet" href="${href}" data-tastyle-ssr${nonceAttr}>`;
 }
 
 function transformPage(page: ExtractablePage, hrefs: string[]): string {

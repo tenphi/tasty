@@ -17,7 +17,7 @@ export function inspectFill(node: HTMLElement) {
 }
 ```
 
-Use a temporary development probe. Replace the token and CSS property with the ones involved. For hydrated classes, `css` can be empty here. Check the original `data-tasty-ssr` stylesheet or response before concluding a rule is missing.
+Use a temporary development probe. Replace the token and CSS property with the ones involved. For hydrated classes, `css` can be empty here. Check the original `data-tastyle-ssr` stylesheet or response before concluding a rule is missing.
 
 1. **Class missing** — Check that the component forwards `className`, or `styles` for a Tasty extension. For [static CSS](static.md) inspect the transformed file.
 2. **Selector misses** — Compare real attributes, parent relationship, pseudo-class and active queries. Check higher-priority exclusions. A portal changes ancestry.

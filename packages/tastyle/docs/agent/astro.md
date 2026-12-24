@@ -16,4 +16,4 @@ export default defineConfig({
 - **No hydration** — Use `tastyIntegration({ islands: false })` to omit class transfer and the Tasty client script.
 - **Prerendered production pages** — Add `css: { mode: 'extract' }` to the integration options for shared and page stylesheets on Astro 5+. Use root-relative or absolute asset URLs. Shared rules load first. On-demand routes still use inline CSS. [Extraction constraints](../ssr.md#build-wide-css-extraction)
 
-Build and serve the output. With JavaScript off check the first paint and the head for `data-tasty-ssr` or loaded CSS links. With islands enabled check an interaction after hydration. For static-only pages check that Tasty emits no class-transfer script. [Manual middleware](../ssr.md#astro) · [CSP](csp.md)
+Build and serve the output. With JavaScript off check the first paint and the head for `data-tastyle-ssr` or loaded CSS links. With islands enabled check an interaction after hydration. For static-only pages check that Tasty emits no class-transfer script. [Manual middleware](../ssr.md#astro) · [CSP](csp.md)

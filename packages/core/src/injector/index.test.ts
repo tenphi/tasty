@@ -290,9 +290,9 @@ describe('Global Style Injector API', () => {
     });
 
     it('should skip global CSS injection when SSR styles are present', () => {
-      // Simulate SSR by adding a <style data-tasty-ssr> element
+      // Simulate SSR by adding a <style data-tastyle-ssr> element
       const ssrStyle = document.createElement('style');
-      ssrStyle.setAttribute('data-tasty-ssr', '');
+      ssrStyle.setAttribute('data-tastyle-ssr', '');
       ssrStyle.textContent = ':root { --my-token: 8px; }';
       document.head.appendChild(ssrStyle);
 
@@ -331,7 +331,7 @@ describe('Global Style Injector API', () => {
       const ssrLink = document.createElement('link');
       ssrLink.rel = 'stylesheet';
       ssrLink.href = '/tasty.css';
-      ssrLink.setAttribute('data-tasty-ssr', '');
+      ssrLink.setAttribute('data-tastyle-ssr', '');
       document.head.appendChild(ssrLink);
 
       configure({
@@ -592,7 +592,7 @@ describe('Global Style Injector API', () => {
         to: { opacity: 1 },
       });
 
-      expect(fade.toString()).toMatch(/^tk\d+$/);
+      expect(fade.toString()).toMatch(/^tkf\d+$/);
       expect(typeof fade.dispose).toBe('function');
 
       const styleElements = document.head.querySelectorAll('[data-tasty]');
@@ -619,7 +619,7 @@ describe('Global Style Injector API', () => {
         '100%': { transform: 'rotate(360deg)' },
       });
 
-      expect(spin.toString()).toMatch(/^tk\d+$/);
+      expect(spin.toString()).toMatch(/^tkf\d+$/);
     });
 
     it('should handle empty steps', () => {
@@ -641,7 +641,7 @@ describe('Global Style Injector API', () => {
         },
       });
 
-      expect(animation.toString()).toMatch(/^tk\d+$/);
+      expect(animation.toString()).toMatch(/^tkf\d+$/);
 
       const styleElements = document.head.querySelectorAll('[data-tasty]');
       const allCssText = Array.from(styleElements)
@@ -680,7 +680,7 @@ describe('Global Style Injector API', () => {
         },
       });
 
-      expect(animation.toString()).toMatch(/^tk\d+$/);
+      expect(animation.toString()).toMatch(/^tkf\d+$/);
 
       const styleElements = document.head.querySelectorAll('[data-tasty]');
       const allCssText = Array.from(styleElements)
@@ -706,7 +706,7 @@ describe('Global Style Injector API', () => {
         { root: shadowRoot },
       );
 
-      expect(pulse.toString()).toMatch(/^tk\d+$/);
+      expect(pulse.toString()).toMatch(/^tkf\d+$/);
       expect(shadowRoot.querySelectorAll('[data-tasty]').length).toBe(1);
     });
 
@@ -717,7 +717,7 @@ describe('Global Style Injector API', () => {
       fade.dispose();
 
       // Should still work after dispose (cleanup happens later)
-      expect(name).toMatch(/^tk\d+$/);
+      expect(name).toMatch(/^tkf\d+$/);
     });
 
     it('should allow custom names via options', () => {
@@ -765,7 +765,7 @@ describe('Global Style Injector API', () => {
       );
 
       expect(fade1.toString()).toBe('fade');
-      expect(fade2.toString()).toMatch(/^fade-tk\d+$/); // Collision: unique name generated
+      expect(fade2.toString()).toMatch(/^fade-tkf\d+$/); // Collision: unique name generated
     });
 
     it('should allow same name after dispose (for dynamic updates)', () => {

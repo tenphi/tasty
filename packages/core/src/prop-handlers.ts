@@ -70,7 +70,7 @@ interface PropHandlerRegistry {
 
 // Held on globalThis so a duplicated module graph (Astro's server/client split)
 // shares one registry, matching how the rest of the global config is stored.
-const GTKEY = '__tasty_prop_handlers__';
+const GTKEY = '__tastyle_prop_handlers__';
 
 const globalStore = globalThis as unknown as Record<string, unknown>;
 

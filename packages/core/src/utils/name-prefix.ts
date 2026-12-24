@@ -8,9 +8,10 @@
  *
  * All three derive from a single configurable prefix so that an app
  * can namespace every identifier under one string. Discriminator letters
- * (`k`, `c`) keep the three kinds visually distinct in devtools — they
- * are not required for correctness (CSS keeps these in separate
- * namespaces), only for readability.
+ * (`kf`, `cs`) keep the three kinds visually distinct in devtools. They
+ * are also not the ones of `@tenphi/tasty` 3 (`k`, `c`): a name with a
+ * counter, such as `tkf0`, would otherwise be in both when they share a
+ * page.
  *
  * The runtime / SSR / RSC paths must agree on the prefix; otherwise the
  * client-side hash for a given style will not match the server-rendered
@@ -65,22 +66,22 @@ export function makeClassName(prefix: string, hash: string): string {
 }
 
 /**
- * Build a keyframe name: `${prefix}k${suffix}`.
- * The `k` discriminator keeps keyframe names visually distinct from
+ * Build a keyframe name: `${prefix}kf${suffix}`.
+ * The `kf` discriminator keeps keyframe names visually distinct from
  * class names sharing the same prefix. `suffix` is typically a content
  * hash but may be a counter for ad-hoc allocation.
  */
 export function makeKeyframeName(prefix: string, suffix: string): string {
-  return `${prefix}k${suffix}`;
+  return `${prefix}kf${suffix}`;
 }
 
 /**
- * Build a counter-style name: `${prefix}c${suffix}`.
- * The `c` discriminator keeps counter-style names visually distinct
+ * Build a counter-style name: `${prefix}cs${suffix}`.
+ * The `cs` discriminator keeps counter-style names visually distinct
  * from class names sharing the same prefix.
  */
 export function makeCounterStyleName(prefix: string, suffix: string): string {
-  return `${prefix}c${suffix}`;
+  return `${prefix}cs${suffix}`;
 }
 
 /** Escape a string for safe inclusion in a regex literal. */

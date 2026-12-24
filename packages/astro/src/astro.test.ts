@@ -64,7 +64,7 @@ describe('tastyMiddleware', () => {
     const result = await onRequest({}, next);
 
     expect(await result.text()).toContain(
-      '<style data-tasty-ssr nonce="astro-nonce">',
+      '<style data-tastyle-ssr nonce="astro-nonce">',
     );
   });
 

@@ -7,7 +7,7 @@
 let stylesGenerated = false;
 let globalPolyfills: { functions?: boolean } | null = null;
 
-const GTKEY_POLYFILLS = '__tasty_cfg_polyfills__';
+const GTKEY_POLYFILLS = '__tastyle_cfg_polyfills__';
 
 export function hasStylesGenerated(): boolean {
   return stylesGenerated;

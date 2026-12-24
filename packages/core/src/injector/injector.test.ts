@@ -1071,7 +1071,7 @@ describe('StyleInjector namePrefix', () => {
       to: { opacity: 1 },
     });
 
-    expect(kf.toString()).toMatch(/^mbk\d+$/);
+    expect(kf.toString()).toMatch(/^mbkf\d+$/);
     kf.dispose();
   });
 
@@ -1159,7 +1159,7 @@ describe('StyleInjector namePrefix', () => {
     const rscStyle = document.createElement('style');
     rscStyle.setAttribute('data-tasty-rsc', '');
     rscStyle.textContent =
-      '.mbabc123.mbabc123 { color: red } @keyframes mbk0 { 0%{opacity:0} }';
+      '.mbabc123.mbabc123 { color: red } @keyframes mbkf0 { 0%{opacity:0} }';
     document.head.appendChild(rscStyle);
 
     try {
@@ -1171,7 +1171,7 @@ describe('StyleInjector namePrefix', () => {
       const registry = rscInjector['sheetManager'].getRegistry(document);
       expect(registry.rules.has('mbabc123')).toBe(true);
       // Keyframe name must not be picked up as a hydrated class
-      expect(registry.rules.has('mbk0')).toBe(false);
+      expect(registry.rules.has('mbkf0')).toBe(false);
     } finally {
       rscStyle.remove();
       rscInjector.destroy();

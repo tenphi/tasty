@@ -104,7 +104,7 @@ describe('TastyRegistry shared stylesheet', () => {
     const first = flushInsertedHTML();
     expect(first).toContain('rel="stylesheet"');
     expect(first).toContain('href="/_tasty/tasty.shared.abc.css"');
-    expect(first).toContain('data-tasty-ssr=""');
+    expect(first).toContain('data-tastyle-ssr=""');
     expect(first).toContain('nonce="nonce-value"');
     expect(first).toContain('display: block');
     expect(first).not.toContain('--shared-gap: 12px');

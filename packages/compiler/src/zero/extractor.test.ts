@@ -101,7 +101,7 @@ describe('extractStylesWithChunks', () => {
     const chunks2 = extractStylesWithChunks(styles);
 
     expect(chunks1).toEqual(chunks2);
-    expect(chunks1[0].className).toMatch(/^ts[a-f0-9]{6}$/);
+    expect(chunks1[0].className).toMatch(/^ts[a-f0-9]{8}$/);
   });
 
   it('should generate same className for same styles', () => {
@@ -242,8 +242,8 @@ describe('extractKeyframesFromStyles', () => {
     const result = extractKeyframesFromStyles(styles);
 
     expect(result.keyframes).toHaveLength(1);
-    // Default zero-runtime prefix is 'ts', keyframe discriminator is 'k'
-    expect(result.keyframes[0].name).toMatch(/^tsk[a-f0-9]{6}$/);
+    // Default zero-runtime prefix is 'ts', keyframe discriminator is 'kf'
+    expect(result.keyframes[0].name).toMatch(/^tskf[a-f0-9]{8}$/);
     expect(result.nameMap.get('fadeIn')).toBe(result.keyframes[0].name);
   });
 
@@ -473,14 +473,14 @@ describe('extractor namePrefix', () => {
   it('defaults to "ts" so static classes do not collide with runtime', () => {
     expect(getExtractorNamePrefix()).toBe('ts');
     const chunks = extractStylesWithChunks({ display: 'block' });
-    expect(chunks[0].className).toMatch(/^ts[a-f0-9]{6}$/);
+    expect(chunks[0].className).toMatch(/^ts[a-f0-9]{8}$/);
   });
 
   it('honors a custom prefix for both class and keyframe names', () => {
     setExtractorNamePrefix('mb');
 
     const chunks = extractStylesWithChunks({ display: 'block' });
-    expect(chunks[0].className).toMatch(/^mb[a-f0-9]{6}$/);
+    expect(chunks[0].className).toMatch(/^mb[a-f0-9]{8}$/);
 
     const result = extractKeyframesFromStyles({
       animation: 'fadeIn 1s',
@@ -488,7 +488,7 @@ describe('extractor namePrefix', () => {
         fadeIn: { from: { opacity: 0 }, to: { opacity: 1 } },
       },
     });
-    expect(result.keyframes[0].name).toMatch(/^mbk[a-f0-9]{6}$/);
+    expect(result.keyframes[0].name).toMatch(/^mbkf[a-f0-9]{8}$/);
   });
 
   it('rejects an invalid prefix', () => {
@@ -532,7 +532,7 @@ describe('extractStylesForSelector', () => {
     });
 
     const name = /@keyframes (\S+)/.exec(css)?.[1];
-    expect(name).toMatch(/^tsk[a-f0-9]{6}$/);
+    expect(name).toMatch(/^tskf[a-f0-9]{8}$/);
     expect(css).toBe(
       `@keyframes ${name} { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }\n\n` +
         `.spinner { animation: ${name} 1s linear infinite; }`,
@@ -555,7 +555,7 @@ describe('extractStylesForSelector', () => {
     });
 
     expect(css).toContain('--my-animation: spin;');
-    expect(css).toMatch(/[^-]animation: tsk[a-f0-9]{6} 1s;/);
+    expect(css).toMatch(/[^-]animation: tskf[a-f0-9]{8} 1s;/);
   });
 
   it('leaves selectors that contain animation: alone', () => {
@@ -565,10 +565,10 @@ describe('extractStylesForSelector', () => {
     });
 
     expect(css).toMatch(
-      /\.animation:where\(:not\(:hover\)\) \{ animation: tsk[a-f0-9]{6} 1s; \}/,
+      /\.animation:where\(:not\(:hover\)\) \{ animation: tskf[a-f0-9]{8} 1s; \}/,
     );
     expect(css).toMatch(
-      /\.animation:where\(:hover\) \{ animation: tsk[a-f0-9]{6} 2s; \}/,
+      /\.animation:where\(:hover\) \{ animation: tskf[a-f0-9]{8} 2s; \}/,
     );
   });
 
@@ -581,7 +581,7 @@ describe('extractStylesForSelector', () => {
       },
     });
 
-    const names = [...css.matchAll(/@keyframes (tsk[a-f0-9]{6})/g)].map(
+    const names = [...css.matchAll(/@keyframes (tskf[a-f0-9]{8})/g)].map(
       (m) => m[1],
     );
     expect(names).toHaveLength(2);
@@ -596,7 +596,7 @@ describe('extractStylesForSelector', () => {
       '@keyframes': { spin: { to: { opacity: 0 } } },
     });
 
-    expect(css).toMatch(/animation: tsk[a-f0-9]{6} 1s, spin-fast 2s;/);
+    expect(css).toMatch(/animation: tskf[a-f0-9]{8} 1s, spin-fast 2s;/);
   });
 
   it('gives every item of a selector list the states and sub-elements', () => {

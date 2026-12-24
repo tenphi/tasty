@@ -72,7 +72,7 @@ export interface TastyRegistryProps {
 export function TastyRegistry({
   children,
   transferCache = true,
-  sharedStylesheet = process.env.TASTY_NEXT_SHARED_CSS_HREF,
+  sharedStylesheet = process.env.TASTYLE_NEXT_SHARED_CSS_HREF,
 }: TastyRegistryProps) {
   const isClient = typeof window !== 'undefined';
 
@@ -110,7 +110,7 @@ export function TastyRegistry({
         key: 'tasty-shared-styles',
         rel: 'stylesheet',
         href: sharedStylesheet,
-        'data-tasty-ssr': '',
+        'data-tastyle-ssr': '',
         nonce,
       });
     }
@@ -119,7 +119,7 @@ export function TastyRegistry({
 
     const styleEl = createElement('style', {
       key: 'tasty-ssr-styles',
-      'data-tasty-ssr': '',
+      'data-tastyle-ssr': '',
       nonce,
       dangerouslySetInnerHTML: { __html: css },
     });

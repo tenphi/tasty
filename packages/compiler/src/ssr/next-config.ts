@@ -37,7 +37,7 @@ import {
 } from '../zero/config';
 import { loadConfigFile } from '../zero/config-file';
 
-const ENV_KEY = 'TASTY_NEXT_SHARED_CSS_HREF';
+const ENV_KEY = 'TASTYLE_NEXT_SHARED_CSS_HREF';
 
 interface NextConfig {
   basePath?: string;

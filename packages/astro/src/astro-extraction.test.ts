@@ -32,7 +32,7 @@ function artifact(
 function html(artifacts: ServerStyleArtifact[], nonce?: string): string {
   const nonceAttr = nonce ? ` nonce="${nonce}"` : '';
   const css = artifacts.map(({ css }) => css).join('\n');
-  return `<html><head><style data-tasty-ssr${nonceAttr}>${css}</style>${createExtractionMetadata(artifacts)}</head><body></body></html>`;
+  return `<html><head><style data-tastyle-ssr${nonceAttr}>${css}</style>${createExtractionMetadata(artifacts)}</head><body></body></html>`;
 }
 
 async function makeOutput(files: Record<string, string>): Promise<string> {
@@ -132,8 +132,8 @@ describe('Astro build-wide CSS extraction', () => {
       shared.map(({ css }) => css).join('\n'),
     );
     expect(assetNames(index)).toEqual([assetName(index, 'shared')]);
-    expect(index).toContain('data-tasty-ssr nonce="abc"');
-    expect(index).not.toContain('<style data-tasty-ssr');
+    expect(index).toContain('data-tastyle-ssr nonce="abc"');
+    expect(index).not.toContain('<style data-tastyle-ssr');
     expect(index.match(/<link rel="stylesheet"/g)).toHaveLength(1);
   });
 
@@ -429,9 +429,9 @@ describe('Astro build-wide CSS extraction', () => {
     expect(index).not.toContain('navy');
     expect(about).not.toContain('navy');
     expect(about).not.toContain('crimson');
-    expect(index).not.toContain('<style data-tasty-ssr');
+    expect(index).not.toContain('<style data-tastyle-ssr');
     expect(index.match(/<link rel="stylesheet"/g)).toHaveLength(2);
-    expect(index.match(/data-tasty-ssr nonce="abc"/g)).toHaveLength(2);
+    expect(index.match(/data-tastyle-ssr nonce="abc"/g)).toHaveLength(2);
   });
 
   it('extracts shared and page-only component CSS into ordered assets', async () => {
@@ -466,7 +466,7 @@ describe('Astro build-wide CSS extraction', () => {
       assetName(index, 'shared'),
       assetName(index, 'page'),
     ]);
-    expect(index).not.toContain('data-tasty-extract');
+    expect(index).not.toContain('data-tastyle-extract');
   });
 
   it('uses shared CSS as the base cascade and page CSS as the override', async () => {
@@ -554,8 +554,8 @@ describe('Astro build-wide CSS extraction', () => {
       assetName(about, 'shared'),
       assetName(about, 'page'),
     ]);
-    expect(index).not.toContain('<style data-tasty-ssr');
-    expect(index).toContain('data-tasty-ssr nonce="abc"');
+    expect(index).not.toContain('<style data-tastyle-ssr');
+    expect(index).toContain('data-tastyle-ssr nonce="abc"');
   });
 
   it('writes only page stylesheets when styled pages share no artifacts', async () => {
@@ -756,7 +756,7 @@ describe('Astro build-wide CSS extraction', () => {
     expect(await read(root, `_astro/${assetName(index, 'page')}`)).toBe(
       common.css,
     );
-    expect(index).not.toContain('<style data-tasty-ssr');
+    expect(index).not.toContain('<style data-tastyle-ssr');
   });
 
   it('keeps inline mode unchanged when css.mode is omitted', async () => {

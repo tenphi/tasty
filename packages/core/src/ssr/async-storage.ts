@@ -21,7 +21,7 @@ import type { AsyncLocalStorage } from 'node:async_hooks';
 
 import type { ServerStyleCollector } from './collector';
 
-const ALS_KEY = '__tasty_ssr_als__';
+const ALS_KEY = '__tastyle_ssr_als__';
 
 type Storage = AsyncLocalStorage<ServerStyleCollector>;
 

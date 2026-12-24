@@ -198,7 +198,7 @@ describe('astro middleware entrypoints', () => {
     const { onRequest } = await import('./astro-middleware');
     const html = await render(onRequest);
 
-    expect(html).toContain('<style data-tasty-ssr>');
+    expect(html).toContain('<style data-tastyle-ssr>');
     expect(html).toContain('window.__TASTY__');
   });
 
@@ -206,7 +206,7 @@ describe('astro middleware entrypoints', () => {
     const { onRequest } = await import('./astro-middleware-static');
     const html = await render(onRequest);
 
-    expect(html).toContain('<style data-tasty-ssr>');
+    expect(html).toContain('<style data-tastyle-ssr>');
     expect(html).not.toContain('<script');
     expect(html).not.toContain('window.__TASTY__');
   });
@@ -228,7 +228,9 @@ describe('astro middleware entrypoints', () => {
       return (await onRequest({ isPrerendered } as never, next)).text();
     };
 
-    expect(await renderWithContext(true)).toContain('data-tasty-extract');
-    expect(await renderWithContext(false)).not.toContain('data-tasty-extract');
+    expect(await renderWithContext(true)).toContain('data-tastyle-extract');
+    expect(await renderWithContext(false)).not.toContain(
+      'data-tastyle-extract',
+    );
   });
 });

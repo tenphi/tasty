@@ -52,7 +52,11 @@ import {
 import { isDevEnv } from './utils/is-dev-env';
 import { isSelector } from './utils/is-selector';
 import { DEFAULT_NAME_PREFIX, validateNamePrefix } from './utils/name-prefix';
-import { resetStyleWarnings, warnOnceDev } from './utils/warnings';
+import {
+  resetStyleWarnings,
+  warnOnceDev,
+  warnOnceInDevBuild,
+} from './utils/warnings';
 import {
   resetGlobalParseFunctions,
   resetGlobalPredefinedTokens,
@@ -226,8 +230,8 @@ export interface TastyConfig {
    * Discriminator letters are inserted between the prefix and the hash
    * for non-class names so the three kinds stay visually distinct:
    * - class:         `${namePrefix}${hash}`        — e.g. `t1a2b3`
-   * - keyframe:      `${namePrefix}k${hash}`       — e.g. `tk1a2b3`
-   * - counter-style: `${namePrefix}c${hash}`       — e.g. `tc1a2b3`
+   * - keyframe:      `${namePrefix}kf${hash}`      — e.g. `tkf1a2b3`
+   * - counter-style: `${namePrefix}cs${hash}`      — e.g. `tcs1a2b3`
    *
    * The runtime, SSR, and RSC paths must agree on this value or
    * hydration will mismatch. The zero-runtime build path defaults to
@@ -569,18 +573,23 @@ let currentConfig: TastyConfig | null = null;
 let globalRecipes: Record<string, RecipeStyles> | null = null;
 
 // Global injector instance key
-const GLOBAL_INJECTOR_KEY = '__TASTY_GLOBAL_INJECTOR__';
+const GLOBAL_INJECTOR_KEY = '__tastyle_injector__';
+
+// `configure` of the copy of this module that the page used first
+const FIRST_COPY_KEY = '__tastyle_first_copy__';
 
 interface TastyGlobalStorage {
   [GLOBAL_INJECTOR_KEY]?: StyleInjector;
+  [FIRST_COPY_KEY]?: typeof configure;
 }
 
 declare global {
   interface Window {
     [GLOBAL_INJECTOR_KEY]?: StyleInjector;
+    [FIRST_COPY_KEY]?: typeof configure;
   }
 
-  var __TASTY_GLOBAL_INJECTOR__: StyleInjector | undefined;
+  var __tastyle_injector__: StyleInjector | undefined;
 }
 
 /**
@@ -636,12 +645,41 @@ function createDefaultConfig(isTest?: boolean): TastyConfig {
 // ============================================================================
 
 /**
+ * Warns when another copy of this module runs on the page. Each copy has its
+ * own states, units, recipes and handlers, but they share one injector, so the
+ * settings of one don't reach the styles of the other.
+ *
+ * Only in a browser: a server can load two copies for good reasons, such as
+ * one for Server Components and one for the server render of client components.
+ */
+function warnAboutSecondCopy(): void {
+  if (typeof document === 'undefined' || !isDevEnv()) return;
+
+  const storage: TastyGlobalStorage = window;
+  storage[FIRST_COPY_KEY] ??= configure;
+
+  if (storage[FIRST_COPY_KEY] !== configure) {
+    // A dev server that finds a new dependency can load the packages again, and
+    // then reloads the page. Only a page that stays really has two copies.
+    setTimeout(() => {
+      warnOnceInDevBuild(
+        'two-copies',
+        'Two copies of Tasty run on this page, and configure() reaches only ' +
+          'one of them. Make every package that uses Tasty resolve ' +
+          '`@tastyle/core` to the same files.',
+      );
+    }, 1000);
+  }
+}
+
+/**
  * Mark that styles have been generated (called by injector on first inject)
  * This locks the configuration - no further changes allowed.
  * Also injects internal and global properties.
  */
 export function markStylesGenerated(): void {
   if (!markStylesGeneratedState()) return;
+  warnAboutSecondCopy();
 
   // When SSR styles are already in the document, the SSR collector's
   // collectInternals() already rendered tokens, @property, globalStyles,
@@ -649,7 +687,7 @@ export function markStylesGenerated(): void {
   // avoid duplicate CSS rules.
   if (
     typeof document !== 'undefined' &&
-    document.querySelector('[data-tasty-ssr]')
+    document.querySelector('[data-tastyle-ssr]')
   ) {
     return;
   }
@@ -1119,6 +1157,8 @@ export function configure(config: Partial<TastyConfig> = {}): void {
     ...injectorConfig,
   };
 
+  warnAboutSecondCopy();
+
   // Store the config
   currentConfig = fullConfig;
   setRuntimeConfigState(fullConfig);
@@ -1192,4 +1232,5 @@ export function resetConfig(): void {
   const storage: TastyGlobalStorage =
     typeof window !== 'undefined' ? window : globalThis;
   delete storage[GLOBAL_INJECTOR_KEY];
+  delete storage[FIRST_COPY_KEY];
 }

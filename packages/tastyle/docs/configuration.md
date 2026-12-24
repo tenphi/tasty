@@ -6,6 +6,8 @@ Call it **before any styles are generated** — at module scope in your entry fi
 
 Repeated `configure()` calls merge. Each call adds to what earlier calls registered, key by key, in every registry (`states`, `units`, `functions`, `handlers`, `propHandlers`, `baseStyleProps`, `tokens`, `replaceTokens`, `recipes`, `keyframes`, `properties`, `fontFaces`, `counterStyles`); `globalStyles` merges per selector. A later value for the same key wins.
 
+`configure()` reaches only the copy of `@tastyle/core` it comes from. When a page loads two, a warning in development says so: check that every package that uses Tasty resolves `@tastyle/core` to the same files, for example with `npm ls @tastyle/core`.
+
 For a guided setup, see [Getting Started](getting-started.md). To package configuration as a plugin, see [Plugins](plugins.md). For the higher-level docs map, see the [Docs Hub](README.md).
 
 ```jsx
@@ -286,14 +288,14 @@ configure({
 
 The prefix is prepended verbatim to the hash, so include any separator inside the prefix string itself:
 
-| Setting                     | Class         | Keyframe       | Counter-style  |
-| --------------------------- | ------------- | -------------- | -------------- |
-| `'t'` (`tasty` default)     | `t1a2b3`      | `tk1a2b3`      | `tc1a2b3`      |
-| `'ts'` (build-time default) | `ts1a2b3`     | `tsk1a2b3`     | `tsc1a2b3`     |
-| `'mb'`                      | `mb1a2b3`     | `mbk1a2b3`     | `mbc1a2b3`     |
-| `'myapp-'`                  | `myapp-1a2b3` | `myapp-k1a2b3` | `myapp-c1a2b3` |
+| Setting                     | Class         | Keyframe        | Counter-style   |
+| --------------------------- | ------------- | --------------- | --------------- |
+| `'t'` (`tasty` default)     | `t1a2b3`      | `tkf1a2b3`      | `tcs1a2b3`      |
+| `'ts'` (build-time default) | `ts1a2b3`     | `tskf1a2b3`     | `tscs1a2b3`     |
+| `'mb'`                      | `mb1a2b3`     | `mbkf1a2b3`     | `mbcs1a2b3`     |
+| `'myapp-'`                  | `myapp-1a2b3` | `myapp-kf1a2b3` | `myapp-cs1a2b3` |
 
-The single-letter discriminators (`k` for keyframes, `c` for counter-styles) keep the three kinds visually distinct in devtools — they are not required for correctness because CSS keeps these in separate namespaces.
+The discriminators (`kf` for keyframes, `cs` for counter-styles) keep the three kinds visually distinct in devtools — they are not required for correctness because CSS keeps these in separate namespaces.
 
 ### Rules
 

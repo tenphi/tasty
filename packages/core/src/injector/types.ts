@@ -212,7 +212,7 @@ export interface RootRegistry {
   keyframesCache: Map<string, KeyframesCacheEntry>;
   /** Keyframes name to content hash mapping for collision detection */
   keyframesNameToContent: Map<string, string>; // providedName -> contentHash
-  /** Counter for generating keyframes names like k0, k1, k2... */
+  /** Counter for generating keyframes names like tkf0, tkf1, tkf2... */
   keyframesCounter: number;
   /** Map of injected @property names to their normalized declarations for tracking */
   injectedProperties: Map<string, string>; // propertyName -> normalized declaration

@@ -105,13 +105,20 @@ export function getExtractorNamePrefix(): string {
 }
 
 /**
+ * The hash in a generated name. It has 8 digits, and 6 in `@tenphi/tasty` 3, so
+ * the same styles have another name when both are on one page.
+ */
+function hashContent(content: string): string {
+  return createHash('md5').update(content).digest('hex').slice(0, 8);
+}
+
+/**
  * Generate a deterministic className from a cache key using content hash.
  * This ensures the same styles always produce the same className,
  * regardless of build order or incremental compilation.
  */
 function generateClassName(cacheKey: string): string {
-  const hash = createHash('md5').update(cacheKey).digest('hex').slice(0, 6);
-  return makeClassName(currentNamePrefix, hash);
+  return makeClassName(currentNamePrefix, hashContent(cacheKey));
 }
 
 /**
@@ -364,13 +371,14 @@ function formatRulesDirectly(rules: StyleResult[]): string {
  * This ensures the same keyframes content always produces the same name,
  * enabling automatic deduplication across elements and files.
  *
- * Uses the configured prefix with a `k` discriminator so keyframe names
+ * Uses the configured prefix with a `kf` discriminator so keyframe names
  * stay visually distinct from class names sharing the same prefix.
  */
 function generateKeyframesName(steps: KeyframesSteps): string {
-  const content = JSON.stringify(steps);
-  const hash = createHash('md5').update(content).digest('hex').slice(0, 6);
-  return makeKeyframeName(currentNamePrefix, hash);
+  return makeKeyframeName(
+    currentNamePrefix,
+    hashContent(JSON.stringify(steps)),
+  );
 }
 
 /**

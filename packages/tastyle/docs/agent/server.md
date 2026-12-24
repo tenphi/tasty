@@ -28,7 +28,7 @@ export function renderPage(app: ReactElement) {
 }
 ```
 
-Use the framework’s serializer to send `classes` as page data. Put `css` in a `<style data-tasty-ssr>` in the head and `html` inside the mount node. Apply the project’s [CSP nonce](csp.md) where required.
+Use the framework’s serializer to send `classes` as page data. Put `css` in a `<style data-tastyle-ssr>` in the head and `html` inside the mount node. Apply the project’s [CSP nonce](csp.md) where required.
 
 ```tsx
 import type { ReactElement } from 'react';

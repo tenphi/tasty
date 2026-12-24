@@ -9,6 +9,18 @@
 
 /** Gives 3.27.1 what v4 does in another way. */
 export const publishedChanges = [
+  // Generated names differ, so that 3.27.1 and v4 can be on one page: another
+  // hash, which also tells `2rem` from `40em`, more digits for the names of
+  // `tastyStatic()`, and other letters in the names with a counter.
+  ['let hash = 5381;', 'let hash = 2166136261;'],
+  [
+    'hash = (hash << 5) + hash + str.charCodeAt(i) | 0;',
+    'hash = Math.imul(hash ^ str.charCodeAt(i), 16777619);',
+  ],
+  ['.digest("hex").slice(0, 6)', '.digest("hex").slice(0, 8)'],
+  ['return `${prefix}k${suffix}`;', 'return `${prefix}kf${suffix}`;'],
+  ['return `${prefix}c${suffix}`;', 'return `${prefix}cs${suffix}`;'],
+
   // Classes of `tastyStatic()` keep `@starting-style`: without it, the start of
   // a transition overrides the style itself. tenphi/tasty#596.
   [

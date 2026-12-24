@@ -81,40 +81,14 @@ const PRESET_MODIFIERS = new Set([
   'normal',
 ]);
 
-// Tasty shares these configured resources across copies through globalThis.
-const CONFIG_TOKENS_KEY = '__tasty_cfg_tokens__';
-const CONFIG_PROPERTIES_KEY = '__tasty_cfg_properties__';
-const CONFIG_GLOBAL_STYLES_KEY = '__tasty_cfg_global_styles__';
-
-/**
- * Tasty's built-in @property definitions, by CSS name. Copies of Tasty from
- * before inspectConfig() do not report them.
- */
-export const DEFAULT_PROPERTIES = [
-  '--tasty-second-fill-color',
-  '--current-color',
-  '--white-color',
-  '--black-color',
-  '--border-color',
-  '--outline-color',
-  '--gap',
-  '--radius',
-  '--border-width',
-  '--outline-width',
-  '--transition',
-  '--sharp-radius',
-  '--bold-font-weight',
-  '--font-sans-fallback',
-  '--font-mono-fallback',
-];
-
 /** The parts of the configuration that a setup module changes. */
 export function configSummary(t) {
+  const { units, states, recipes, tokens } = t.inspectConfig();
   return {
-    units: { ...(t.getGlobalParser().getUnits() ?? {}) },
-    states: Object.keys(t.getGlobalPredefinedStates() ?? {}),
-    recipes: Object.keys(t.getGlobalRecipes() ?? {}),
-    tokens: Object.keys(globalThis[CONFIG_TOKENS_KEY] ?? {}),
+    units,
+    states: Object.keys(states),
+    recipes: Object.keys(recipes),
+    tokens: Object.keys(tokens),
   };
 }
 
@@ -130,8 +104,7 @@ export function configFingerprint(t) {
     units,
     states,
     recipes,
-    configured:
-      typeof t.getConfig === 'function' ? identityOf(t.getConfig()) : 0,
+    configured: identityOf(t.getConfig()),
   };
 }
 
@@ -320,7 +293,8 @@ function withoutLiterals(value) {
 }
 
 /** Authored DSL references that survive rendering as a var() without a fallback. */
-function findTokenIssues(t, styles, tokens, { declarations, properties }) {
+function findTokenIssues(t, styles, config, { declarations, properties }) {
+  const tokens = Object.keys(config.tokens);
   const references = new Set();
   for (const { value } of declarations) {
     for (const [, name] of withoutLiterals(value).matchAll(
@@ -332,12 +306,9 @@ function findTokenIssues(t, styles, tokens, { declarations, properties }) {
   if (references.size === 0) return [];
 
   const defined = new Set([
-    ...DEFAULT_PROPERTIES,
     ...properties,
     ...tokens.map((token) => cssNameOf(token, true)),
-    ...Object.keys(globalThis[CONFIG_PROPERTIES_KEY] ?? {}).map((name) =>
-      cssNameOf(name),
-    ),
+    ...Object.keys(config.properties).map((name) => cssNameOf(name)),
   ]);
   const missing = new Map();
   const walk = (value) => {
@@ -356,9 +327,7 @@ function findTokenIssues(t, styles, tokens, { declarations, properties }) {
   walk(styles);
   if (missing.size === 0) return [];
 
-  for (const [selector, globalStyles] of Object.entries(
-    globalThis[CONFIG_GLOBAL_STYLES_KEY] ?? {},
-  )) {
+  for (const [selector, globalStyles] of Object.entries(config.globalStyles)) {
     for (const rule of t.renderStyles(globalStyles, selector)) {
       for (const property of inspectCss(rule.declarations).properties) {
         defined.add(property);
@@ -385,10 +354,11 @@ function findTokenIssues(t, styles, tokens, { declarations, properties }) {
  */
 export function findIssues(t, styles, css) {
   const issues = [];
+  const config = t.inspectConfig();
 
   // Once any recipe is configured, Tasty warns about an unknown one itself.
   // With none configured, it drops every recipe silently.
-  if (!t.hasGlobalRecipes()) {
+  if (Object.keys(config.recipes).length === 0) {
     const names = new Set(
       valuesOf(styles, 'recipe')
         .flatMap((value) => value.split(/[\s/]+/))
@@ -401,7 +371,7 @@ export function findIssues(t, styles, css) {
     }
   }
 
-  const tokens = Object.keys(globalThis[CONFIG_TOKENS_KEY] ?? {});
+  const tokens = Object.keys(config.tokens);
   const presets = new Set(
     tokens
       .filter((token) => token.endsWith('-font-size'))
@@ -428,7 +398,7 @@ export function findIssues(t, styles, css) {
 
   const rendered = inspectCss(css);
   if (tokens.length > 0) {
-    issues.push(...findTokenIssues(t, styles, tokens, rendered));
+    issues.push(...findTokenIssues(t, styles, config, rendered));
   }
 
   const rawUnits = new Map();

@@ -18,7 +18,6 @@ import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveTasty } from './config-files.mjs';
-import { inspect } from './inspect.mjs';
 import { configChanged, configFingerprint } from './render.mjs';
 import { loadJiti } from './tasty-config.mjs';
 
@@ -56,7 +55,7 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
       version,
       t: core,
       // The config before any setup module ran: Tasty's built-ins.
-      defaults: inspect(core),
+      defaults: core.inspectConfig(),
       setups: [],
     };
     copies.set(root, copy);
@@ -72,9 +71,9 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
    * Import the `setup` modules and choose the copy of Tasty to render with.
    *
    * Returns the chosen copy (`t`, `version`, `root`, and its `defaults`: what
-   * `inspect()` read before any setup ran), what each module did (`loaded`),
-   * and `warnings` about modules that changed nothing or setups that
-   * configured several copies.
+   * `inspectConfig()` gave before any setup ran), what each module did
+   * (`loaded`), and `warnings` about modules that changed nothing or setups
+   * that configured several copies.
    */
   async function load(setup) {
     // Every module's own copy of Tasty is loaded before any module runs, so

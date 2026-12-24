@@ -143,7 +143,7 @@ export function tastyMiddleware(options?: TastyMiddlewareOptions) {
 
     const nonce = getRuntimeConfigState()?.nonce;
     const nonceAttr = nonce ? ` nonce="${nonce}"` : '';
-    const styleTag = `<style data-tasty-ssr${nonceAttr}>${css}</style>`;
+    const styleTag = `<style data-tastyle-ssr${nonceAttr}>${css}</style>`;
     const metadataTag = extractionMetadata
       ? createExtractionMetadata(collector.getArtifacts())
       : '';

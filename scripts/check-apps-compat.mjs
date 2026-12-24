@@ -183,7 +183,7 @@ function checkAstroAndTypes() {
     const html = read(`${app}/dist/index.html`);
     // `ui` configures the nonce and the unit, and `kit` the token. Another copy
     // of core on the server would miss what one of them configures.
-    assert.match(html, /<style data-tasty-ssr nonce="test-nonce">/, app);
+    assert.match(html, /<style data-tastyle-ssr nonce="test-nonce">/, app);
     assert.match(html, /padding: 21px/, `${app}: the linked package`);
     assert.match(html, /padding: 35px/, `${app}: the installed package`);
     assert.match(html, /--kit-color: teal/, `${app}: the installed package`);

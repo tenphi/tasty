@@ -165,7 +165,7 @@ const List = tasty({
     },
   },
 });
-// → .t1x29r0l.t1x29r0l > [data-element="Item"]::after { content: ""; }
+// → .tqih70l.tqih70l > [data-element="Item"]::after { content: ""; }
 ```
 
 Keep conditions such as `:last-child` out of `$` and write them as `@own(:last-child)` in a state map; `tasty/no-state-in-selector` warns otherwise. When `$` ends in a pseudo-element, `@own()` describes the pseudo-element instead (see [`@own(...)`](#own--sub-elements-own-state)), so a condition on the element it belongs to stays in `$`, before the pseudo-element: `$: 'a[rel="next"]::before'`.

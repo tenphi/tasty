@@ -6,7 +6,7 @@
 'tastyle': major
 ---
 
-Tasty 4 replaces `@tenphi/tasty` with separate packages. The generated CSS and the class names stay the same, unless a line below says otherwise.
+Tasty 4 replaces `@tenphi/tasty` with separate packages. The generated CSS stays the same, unless a line below says otherwise.
 
 - `@tastyle/react` is what an app installs: `tasty()`, the style functions, `configure()` and server rendering, also for Next.js. It brings `tastyle`: the command line, whose command was `tasty`, and the documentation for AI agents.
 - `@tastyle/compiler` holds build-time extraction: `static`, `babel-plugin`, `zero`, `zero/next` and `ssr/next-config` keep their paths. It is a development dependency, except in a Next.js app, where `next start` loads the `next.config` that imports it, and in a published library built with `mode: 'inject'`, whose code imports it.
@@ -22,3 +22,11 @@ A page where the browser denies `localStorage`, such as a sandboxed iframe, no l
 Classes from `tastyStatic()` keep `@starting-style`. The value of an `@starting` state replaced the normal one before.
 
 Development warnings now show in a Vite app, and with any other bundler that puts `NODE_ENV` into the code but gives the page no `process`. Each one is given once. None is given with `NODE_ENV=test`: a test that expects one sets another `NODE_ENV`, or `localStorage.TASTY_DEBUG` to `'true'`.
+
+Tasty 4 and `@tenphi/tasty` 3 can run on one page, so an app can move while a library in it still uses 3. Each has its own configuration, its own styles and its own names:
+
+- Class names have another hash. In 3, `width: '2rem'` and `width: '40em'` had one name, so the second element got the CSS of the first. Names from `tastyStatic()` have 8 digits, not 6, so two styles of a large app no longer get one name by chance.
+- Generated names of keyframes start with `tkf`, not `tk`, and those of counter styles with `tcs`, not `tc`. With `namePrefix`, its value replaces the `t`.
+- The attribute on server-rendered styles is `data-tastyle-ssr`, not `data-tasty-ssr`. A server template that you write yourself needs it too, or the client writes the global CSS again. The other attributes, such as `data-tasty` and `data-element`, stay.
+
+In development, a page with two copies of `@tastyle/core` gets a warning: `configure()` reaches only one of them.

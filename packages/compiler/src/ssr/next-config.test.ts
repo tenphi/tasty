@@ -68,7 +68,7 @@ describe('withTastyNext', () => {
       headers: existingHeaders,
       webpack: existingWebpack,
     });
-    const href = result.env?.TASTY_NEXT_SHARED_CSS_HREF;
+    const href = result.env?.TASTYLE_NEXT_SHARED_CSS_HREF;
 
     // Pin the full CSS byte stream: rule ordering and formatting feed the
     // content-addressed filename and must remain collector-compatible.
@@ -146,7 +146,8 @@ describe('withTastyNext', () => {
         },
       },
     })({});
-    const filename = result.env?.TASTY_NEXT_SHARED_CSS_HREF?.split('/').at(-1);
+    const filename =
+      result.env?.TASTYLE_NEXT_SHARED_CSS_HREF?.split('/').at(-1);
     const css = await readFile(join(outputDir, filename!), 'utf8');
 
     expect(css).toContain('@property --plugin-size');
@@ -172,7 +173,8 @@ describe('withTastyNext', () => {
         },
       },
     })({});
-    const filename = result.env?.TASTY_NEXT_SHARED_CSS_HREF?.split('/').at(-1);
+    const filename =
+      result.env?.TASTYLE_NEXT_SHARED_CSS_HREF?.split('/').at(-1);
     const css = await readFile(join(outputDir, filename!), 'utf8');
     const names = [...css.matchAll(/@keyframes (\S+)/g)].map((m) => m[1]);
 
@@ -195,7 +197,7 @@ describe('withTastyNext', () => {
       configFile: './tasty.config.ts',
       outputDir,
     })({});
-    const href = result.env?.TASTY_NEXT_SHARED_CSS_HREF;
+    const href = result.env?.TASTYLE_NEXT_SHARED_CSS_HREF;
 
     expect(href).toMatch(
       /^\/generated\/tasty\/tasty\.shared\.[a-f\d]{12}\.css$/,
@@ -265,7 +267,7 @@ describe('withTastyNext', () => {
       config: {},
     })({ basePath: '', output: 'export' });
 
-    expect(result.env?.TASTY_NEXT_SHARED_CSS_HREF).toMatch(
+    expect(result.env?.TASTYLE_NEXT_SHARED_CSS_HREF).toMatch(
       /^\/_tasty\/tasty\.shared\.[a-f\d]{12}\.css$/,
     );
     expect(result.headers).toBeUndefined();
@@ -279,7 +281,7 @@ describe('withTastyNext', () => {
       config: {},
     })({});
 
-    expect(result.env?.TASTY_NEXT_SHARED_CSS_HREF).toMatch(
+    expect(result.env?.TASTYLE_NEXT_SHARED_CSS_HREF).toMatch(
       /^\/assets\/tasty\.shared\.[a-f\d]{12}\.css$/,
     );
   });

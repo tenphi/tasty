@@ -164,7 +164,7 @@ describe('configured globals on the server', () => {
 describe('keyframes configured in another module copy', () => {
   it('resolve the same way for classes and global styles', () => {
     // What a configure() in a separate module graph (Astro) leaves behind.
-    (globalThis as Record<string, unknown>).__tasty_cfg_keyframes__ = {
+    (globalThis as Record<string, unknown>).__tastyle_cfg_keyframes__ = {
       fade: { from: { opacity: 0 } },
     };
 

@@ -21,7 +21,6 @@ import { join } from 'node:path';
 
 import { resolveTasty } from '../bin/config-files.mjs';
 import {
-  inspect,
   InspectError,
   overview,
   recipes,
@@ -169,24 +168,6 @@ describe('tasty:config queries', () => {
     expect(states(ctx).functions).toEqual(
       expect.arrayContaining(['double', ...ctx.defaults.functions]),
     );
-  });
-
-  it('reads a copy of Tasty from before inspectConfig()', async () => {
-    const t = await freshTasty();
-    const legacy = { ...t, inspectConfig: undefined };
-    const defaults = inspect(legacy);
-    t.configure(config);
-    const ctx = { ...(await setupCtx(config)), t: legacy, defaults };
-
-    expect(inspect(legacy).functions).toBeNull();
-    expect(overview(ctx)).toMatchObject({
-      colorTokens: ['#primary'],
-      functions: null,
-    });
-    expect(states(ctx).functions).toBeNull();
-    expect(tokens(ctx, { name: '$gap' })).toEqual([
-      expect.objectContaining({ source: 'built-in' }),
-    ]);
   });
 
   it('describes a function unit by name', async () => {
@@ -518,17 +499,6 @@ describe('tasty:config queries', () => {
       expect(emptyStates.lists.states).toEqual({
         checked: false,
         reason: 'the list is empty, so lint does not check these names',
-      });
-    });
-
-    it('cannot list the parse functions of an older copy of Tasty', async () => {
-      const tastyConfig = await readLintConfig(join(dir, 'src'));
-      const ctx = await setupCtx(config, { tastyConfig, cwd: dir });
-      const legacy = { ...ctx.t, inspectConfig: undefined };
-
-      expect(sync({ ...ctx, t: legacy }).lists.functions).toEqual({
-        checked: false,
-        reason: 'this copy of Tasty cannot list them',
       });
     });
   });

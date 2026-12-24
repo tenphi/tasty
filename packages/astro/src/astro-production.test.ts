@@ -59,10 +59,10 @@ describe('Astro production extraction fixture', () => {
     expect(about.match(/tasty\.(?:shared|page)\.[a-f0-9]+\.css/g)).toHaveLength(
       1,
     );
-    expect(index).not.toContain('<style data-tasty-ssr');
-    expect(about).not.toContain('<style data-tasty-ssr');
-    expect(index).not.toContain('data-tasty-extract');
-    expect(about).not.toContain('data-tasty-extract');
+    expect(index).not.toContain('<style data-tastyle-ssr');
+    expect(about).not.toContain('<style data-tastyle-ssr');
+    expect(index).not.toContain('data-tastyle-extract');
+    expect(about).not.toContain('data-tastyle-extract');
     expect(index).not.toContain('<script');
     expect(about).not.toContain('<script');
 

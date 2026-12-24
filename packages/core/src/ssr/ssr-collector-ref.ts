@@ -23,7 +23,7 @@ import type { ServerStyleCollector } from './collector';
 
 type SSRCollectorGetter = () => ServerStyleCollector | null;
 
-const GETTER_KEY = '__tasty_ssr_collector_getter__';
+const GETTER_KEY = '__tastyle_ssr_collector_getter__';
 
 let _getSSRCollector: SSRCollectorGetter | null = null;
 

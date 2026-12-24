@@ -73,7 +73,7 @@ describe('zero configure()', () => {
     });
 
     const name = /@keyframes (\S+)/.exec(css)?.[1];
-    expect(name).toMatch(/^tsk[a-f0-9]{6}$/);
+    expect(name).toMatch(/^tskf[a-f0-9]{8}$/);
     expect(css).toContain(`.toast { animation: ${name} 1s; }`);
   });
 
@@ -90,7 +90,7 @@ describe('zero configure()', () => {
     });
 
     expect(css).toMatch(
-      /@keyframes tsk[a-f0-9]{6} \{ from \{ background-color: var\(--red-color\); transform: translateX\(8px\) \} \}/,
+      /@keyframes tskf[a-f0-9]{8} \{ from \{ background-color: var\(--red-color\); transform: translateX\(8px\) \} \}/,
     );
   });
 
@@ -98,7 +98,7 @@ describe('zero configure()', () => {
     configure({ namePrefix: 'build' });
 
     expect(extractStylesWithChunks({ display: 'block' })[0].className).toMatch(
-      /^build[a-f0-9]{6}$/,
+      /^build[a-f0-9]{8}$/,
     );
   });
 
@@ -116,7 +116,7 @@ describe('zero configure()', () => {
     expect(css).not.toContain('var(--unit)');
     expect(css).not.toContain('@media');
     expect(extractStylesWithChunks({ display: 'block' })[0].className).toMatch(
-      /^next[a-f0-9]{6}$/,
+      /^next[a-f0-9]{8}$/,
     );
   });
 
@@ -130,7 +130,7 @@ describe('zero configure()', () => {
       '.a { padding: 4px; }',
     );
     expect(extractStylesWithChunks({ display: 'block' })[0].className).toMatch(
-      /^build[a-f0-9]{6}$/,
+      /^build[a-f0-9]{8}$/,
     );
   });
 
@@ -145,7 +145,7 @@ describe('zero configure()', () => {
       '.a { padding: 4px; }',
     );
     expect(extractStylesWithChunks({ display: 'block' })[0].className).toMatch(
-      /^build[a-f0-9]{6}$/,
+      /^build[a-f0-9]{8}$/,
     );
   });
 
@@ -158,7 +158,7 @@ describe('zero configure()', () => {
     resetConfig();
 
     expect(extractStylesWithChunks({ display: 'block' })[0].className).toMatch(
-      /^ts[a-f0-9]{6}$/,
+      /^ts[a-f0-9]{8}$/,
     );
     expect(
       extractStylesForSelector('.card', { padding: '2u' }).css,

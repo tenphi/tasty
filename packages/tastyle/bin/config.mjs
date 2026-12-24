@@ -121,7 +121,7 @@ function overviewLines(names) {
   return [
     ...always.map(([label, list]) => `${label}: ${listOf(list)}`),
     ...whenAny
-      .filter(([, list]) => list === null || list.length > 0)
+      .filter(([, list]) => list.length > 0)
       .map(([label, list]) => `${label}: ${listOf(list)}`),
     `Built-in tokens: ${listOf(names.builtInTokens)}`,
     ...(names.namePrefix === 't' ? [] : [`Class prefix: ${names.namePrefix}`]),
@@ -167,9 +167,7 @@ function stateLines(data) {
   ];
 }
 
-/** Names, or null when this copy of Tasty cannot list them. */
 function listOf(names) {
-  if (names === null) return 'unknown for this version of Tasty';
   return names.length > 0 ? names.join(', ') : 'none';
 }
 

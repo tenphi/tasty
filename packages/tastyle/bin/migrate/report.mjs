@@ -32,7 +32,7 @@ export function formatReport(result) {
 
   const { libraries, passed, harnessConfigs, published } = result;
   const stay =
-    "If a package has no version for Tasty 4 yet, wait with this change, or keep '' and _ in the maps you pass to it. Tasty 3 takes _ for the floor, so its components keep their own default, without a message.";
+    "If a package has no version for Tasty 4 yet, wait with this change, or keep '' and _ in the maps you pass to it, and import tasty() from @tenphi/tasty where it extends one of its components. Tasty 3 takes _ for the floor, so its components keep their own default, without a message.";
   const direct = `The maps that go straight to it, or spread one of its maps (${passed.length}):`;
 
   const sections = [

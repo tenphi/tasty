@@ -6,7 +6,7 @@ import { TextDecoder } from 'node:util';
 
 /** History, and what a tool writes from other files. */
 const SKIPPED =
-  /(^|\/)(CHANGELOG[^/]*|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|harnesspm\.lock\.json|\.pnp\.[^/]+)$|(^|\/)\.yarn\/|\.min\.[^/]+$|\.map$/i;
+  /(^|\/)(CHANGELOG[^/]*|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|harnesspm\.lock\.json|\.pnp\.[^/]+)$|(^|\/)\.yarn\/|\.min\.[^/]+$|\.(map|tsbuildinfo)$/i;
 const MAX_SIZE = 2_000_000;
 
 /** Why the command cannot run in a folder. */

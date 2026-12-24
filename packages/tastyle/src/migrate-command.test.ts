@@ -353,6 +353,9 @@ const App = () => {
     });
     const { status, output } = migrate();
     expect(status).toBe(0);
+    expect(output).toContain(
+      'import tasty() from @tenphi/tasty where it extends one of its components',
+    );
     expect(output).toContain(`spread one of its maps (4):
     src/App.jsx:3  padding: { '': '1x' } } });
     src/App.jsx:5  padding: { … '': '7x' } } });
@@ -807,6 +810,7 @@ catalog:
       'README.md': 'Run `npm i @tenphi/tasty` and `npx tasty config`.\n',
       'src/Card.tsx': APP,
       'src/links.ts': `const links = { '': '#top', about: '#about' };\n`,
+      'tsconfig.tsbuildinfo': '{"root":["./node_modules/@tenphi/tasty"]}\n',
     });
     writeFileSync(join(root, 'src/latin.ts'), Buffer.from([0x2f, 0x2f, 0xe9]));
     symlinkSync('Card.tsx', join(root, 'src/Link.tsx'));
@@ -836,6 +840,7 @@ catalog:
     expect(output).toMatch(/still name Tasty 3\. .*\n {2}README\.md:1\n/);
     expect(output).not.toContain('Link.tsx');
     expect(output).not.toContain('CHANGELOG');
+    expect(output).not.toContain('tsbuildinfo');
     expect(read('vendor/other/a.ts')).toBe(APP);
     expect(read('src/tokens.ts')).toContain(`{ _: '#b', '@dark': '#c' }`);
   });

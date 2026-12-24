@@ -736,6 +736,9 @@ function takeTypesRSC(rscCache, rules) {
     'if (localKf) for (const steps of Object.values(localKf)) scanKeyframeSteps(steps, resolver, isPropertyDefined, registerProperty);',
     '',
   ],
+  // Compiled code has no id for its CSS: with the selector as the id, the page
+  // kept only the first of two calls with one selector.
+  ['[t.stringLiteral(id), t.stringLiteral(css)]', '[t.stringLiteral(css)]'],
   // A style that can reset another one is in its chunk, and next to `all` or
   // `grid` everything is in one. In two chunks, the first class on the page lost.
   // The class of a sub-element depends on the order of its styles, as its CSS.

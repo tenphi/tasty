@@ -418,7 +418,7 @@ tester.run('prefer-shorthand-property', rule, {
     },
     {
       code: `
-        import { tastyStatic } from '@tastyle/react';
+        import { tastyStatic } from '@tastyle/compiler/static';
         tastyStatic(Base, { marginLeft: '2x' });
       `,
       errors: [
@@ -437,11 +437,11 @@ tester.run('prefer-shorthand-property', rule, {
     // Selector mode is not an extension layer — the fix stands.
     {
       code: `
-        import { tastyStatic } from '@tastyle/react';
+        import { tastyStatic } from '@tastyle/compiler/static';
         tastyStatic('.card', { backgroundColor: '#purple' });
       `,
       output: `
-        import { tastyStatic } from '@tastyle/react';
+        import { tastyStatic } from '@tastyle/compiler/static';
         tastyStatic('.card', { fill: '#purple' });
       `,
       errors: [{ messageId: 'preferShorthand' }],
@@ -509,11 +509,11 @@ tester.run('prefer-shorthand-property', rule, {
     // An `as const` selector is still selector mode, so the fix stands.
     {
       code: `
-        import { tastyStatic } from '@tastyle/react';
+        import { tastyStatic } from '@tastyle/compiler/static';
         tastyStatic('.card' as const, { backgroundColor: '#purple' });
       `,
       output: `
-        import { tastyStatic } from '@tastyle/react';
+        import { tastyStatic } from '@tastyle/compiler/static';
         tastyStatic('.card' as const, { fill: '#purple' });
       `,
       errors: [{ messageId: 'preferShorthand' }],

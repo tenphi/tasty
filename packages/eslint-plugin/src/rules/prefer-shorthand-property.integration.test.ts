@@ -124,7 +124,7 @@ describe('prefer-shorthand-property token guidance', () => {
       true,
     ],
   ])('includes applicable token guidance in %s', (call, usesTokensProp) => {
-    const code = `import { tasty, tastyStatic, useStyles, useGlobalStyles } from '@tastyle/react'; ${call};`;
+    const code = `import { tasty, useStyles, useGlobalStyles } from '@tastyle/react'; import { tastyStatic } from '@tastyle/compiler/static'; ${call};`;
     const config = [
       {
         ...ruleConfig[0],

@@ -228,7 +228,7 @@ configure({ nonce: 'your-nonce-value' });
 
 The nonce is automatically applied to all `<style>` and `<script>` tags injected by `TastyRegistry`. Call it in the module that renders `TastyRegistry`; `app/layout.tsx` is a Server Component and configures a separate module instance.
 
-Server Components need the same call in their own instance. With a nonce, their `<style>` tags stay before the elements, where `:first-child` and `+` in the parent see them, because React leaves the nonce out of a tag that it moves. Each class is before the first element that needs it. If that element is in a `<Suspense>` fallback, its styles go away with it, so render an element with the same styles before the boundary. Client components need a `TastyRegistry` above them then: without one, their tags are in the HTML of the server only, and hydration fails.
+Server Components need the same call in their own instance. With a nonce, their `<style>` tags stay before the elements, where `:first-child` and `+` in the parent see them, because React leaves the nonce out of a tag that it moves. Each class is before the first element that needs it. If that element is in a `<Suspense>` fallback, its styles go away with it, so render an element with the same styles before the boundary. No element repeats a style that `computeStyles()` returned, so render its `css`. Client components need a `TastyRegistry` above them then: without one, their tags are in the HTML of the server only, and hydration fails.
 
 ---
 

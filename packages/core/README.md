@@ -2,7 +2,11 @@
 
 The engine of [Tasty](https://github.com/tenphi/tasty#readme): the style language, its compiler to CSS, the injector and the server collector. It works without React.
 
-A React app installs [`@tastyle/react`](https://www.npmjs.com/package/@tastyle/react), which exports everything from here. Install `@tastyle/core` to style elements without React, with `computeStyles()`. In React Server Components take that function from `@tastyle/react`: the one here has no request cache and returns its CSS on every call.
+A React app installs [`@tastyle/react`](https://www.npmjs.com/package/@tastyle/react), which exports everything from here. List `@tastyle/core` yourself, in the same version, when you:
+
+- style elements without React, with `computeStyles()`. In React Server Components take that function from `@tastyle/react`: the one here has no request cache and returns its CSS on every call;
+- publish types that use Tasty, such as those of `tasty()` components. With npm, Yarn or another install that puts all packages in one folder, TypeScript writes `import("@tastyle/core")` into them. List it where you list `@tastyle/react`, not only in `devDependencies`: a bundler can copy the types of a development dependency into your package;
+- use pnpm and `preserveSymlinks` in `tsconfig.json`. TypeScript can't find core behind `@tastyle/react` then, and reports errors such as `Module '"@tastyle/react"' has no exported member 'CONTAINER_STYLES'`.
 
 The entries under `@tastyle/core/internal` are for the other Tasty packages and can change in any release.
 

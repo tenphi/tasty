@@ -11,7 +11,7 @@ Tasty 4 replaces `@tenphi/tasty` with separate packages. The generated CSS stays
 - `@tastyle/react` is what an app installs: `tasty()`, the style functions, `configure()` and server rendering, also for Next.js. It brings `tastyle`: the command line, whose command was `tasty`, and the documentation for AI agents.
 - `@tastyle/compiler` holds build-time extraction: `static`, `babel-plugin`, `zero`, `zero/next` and `ssr/next-config` keep their paths. It is a development dependency, except in a Next.js app, where `next start` loads the `next.config` that imports it, and in a published library built with `mode: 'inject'`, whose code imports it.
 - `@tastyle/astro` is the Astro integration, `@tenphi/tasty/ssr/astro` before.
-- `@tastyle/core` is the engine, `@tenphi/tasty/core` before. It works without React. In React Server Components take `computeStyles()` from `@tastyle/react`: the one in core has no request cache and returns its CSS on every call.
+- `@tastyle/core` is the engine, `@tenphi/tasty/core` before. It works without React. In React Server Components take `computeStyles()` from `@tastyle/react`: the one in core has no request cache and returns its CSS on every call. A library that publishes types lists core next to `@tastyle/react`, and so does a project that uses pnpm and `preserveSymlinks` in `tsconfig.json`: [the README of core](https://github.com/tenphi/tasty/blob/main/packages/core/README.md) says why.
 
 `npx tastyle migrate` moves an app or a library from Tasty 3: it renames the packages and the state keys, and lists what is left to change by hand.
 

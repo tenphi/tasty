@@ -1,11 +1,14 @@
 /**
- * The server and the client have to agree about local `@keyframes`: the same
+ * The server and the client have to agree about `@keyframes`: the same
  * definition must get the same name and the same class on both sides, or
- * hydration finds a class the server never emitted.
+ * hydration finds a class or an attribute the server never emitted. So must
+ * `@counter-style`.
  */
 import { computeStyles } from '../compute-styles';
 import { resetConfig } from '../config';
 import { destroy, getCSSText } from '../injector';
+import { emitCounterStyle } from '../style-functions/counter-style';
+import { emitKeyframes } from '../style-functions/keyframes';
 
 import { ServerStyleCollector } from './collector';
 import { registerSSRCollectorGetterGlobal } from './ssr-collector-ref';
@@ -108,5 +111,53 @@ describe('SSR/client parity for local keyframes', () => {
     expect(getCSSText()).toMatch(
       /@keyframes show-\w+ \{\s*(?:to|100%) \{ opacity: 1;? \}\s*\}/,
     );
+  });
+});
+
+describe('SSR/client parity for the style functions', () => {
+  afterEach(() => {
+    destroy();
+    resetConfig();
+  });
+
+  const steps = { from: { opacity: 0 }, to: { opacity: 1 } };
+  const dash = { system: 'cyclic', symbols: '"-"' };
+
+  const names = (css: string) =>
+    [...css.matchAll(/@(?:keyframes|counter-style)\s+([\w-]+)/g)]
+      .map((m) => m[1])
+      .sort();
+
+  it('gives a rule the same name on both sides, whatever came before it', () => {
+    const calls = [
+      () => emitKeyframes(steps, { name: 'fade' }),
+      () => emitKeyframes(steps, { name: 'show' }),
+      () => emitKeyframes(steps),
+      () => emitKeyframes({ from: { opacity: 1 } }),
+      () => emitCounterStyle(dash, { name: 'dash' }),
+      () => emitCounterStyle(dash),
+      () => emitCounterStyle({ system: 'cyclic', symbols: '"+"' }),
+    ];
+
+    const collector = new ServerStyleCollector();
+    registerSSRCollectorGetterGlobal(() => collector);
+    let server: string[];
+    try {
+      server = calls.map((call) => call());
+    } finally {
+      registerSSRCollectorGetterGlobal(null as never);
+    }
+
+    const client = calls
+      .toReversed()
+      .map((call) => call())
+      .reverse();
+
+    expect(client).toEqual(server);
+    expect(new Set(server).size).toBe(calls.length);
+    expect(server).toEqual(expect.arrayContaining(['fade', 'show', 'dash']));
+    // Each name has a rule.
+    expect(names(collector.getCSS())).toEqual([...server].sort());
+    expect(names(getCSSText())).toEqual([...server].sort());
   });
 });

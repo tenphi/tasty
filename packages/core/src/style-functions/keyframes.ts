@@ -25,7 +25,7 @@ interface NamedSlotEntry {
 }
 
 interface ClientKeyframesState {
-  /** cacheKey (name + serialized steps) -> generated animation name */
+  /** cacheKey (name + serialized steps) -> name of the injected rule */
   contentToName: Map<string, string>;
   /** provided name -> the single injection that slot currently owns */
   namedSlots: Map<string, NamedSlotEntry>;
@@ -83,40 +83,38 @@ export function emitKeyframes(
     return '';
   }
 
+  // From the content: the server and the browser call the style functions in
+  // another order, and a page can have several collectors.
+  const providedName = opts?.name;
+  const content = JSON.stringify(steps);
+  const requestedName =
+    providedName || makeKeyframeName(getNamePrefix(), hashString(content));
+
   if (target.mode === 'ssr') {
-    const actualName = target.collector.allocateKeyframeName(opts?.name);
-    const css = formatKeyframesCSS(actualName, steps);
-    target.collector.collectKeyframes(actualName, css);
-    return actualName;
+    target.collector.collectKeyframes(
+      requestedName,
+      formatKeyframesCSS(requestedName, steps),
+    );
+    return requestedName;
   }
+
+  const cacheKey = `${requestedName}:${content}`;
 
   if (target.mode === 'rsc') {
-    const serializedContent = JSON.stringify(steps);
-    const key = `__kf:${opts?.name ?? ''}:${serializedContent}`;
-
-    const existingName = target.cache.generatedNames.get(key);
-    if (existingName) return existingName;
-
-    const actualName =
-      opts?.name ??
-      makeKeyframeName(getNamePrefix(), hashString(serializedContent));
-    const css = formatKeyframesCSS(actualName, steps);
-    pushRSCCSS(target.cache, key, css);
-    target.cache.generatedNames.set(key, actualName);
-    return actualName;
+    pushRSCCSS(
+      target.cache,
+      `__kf:${cacheKey}`,
+      formatKeyframesCSS(requestedName, steps),
+    );
+    return requestedName;
   }
 
-  // Client path: stable name via content-based dedup
   const state = clientState ?? getClientState(opts?.root ?? document);
-  const serializedContent = JSON.stringify(steps);
-  const cacheKey = `${opts?.name ?? ''}:${serializedContent}`;
 
   const cachedName = state.contentToName.get(cacheKey);
   if (cachedName) {
     return cachedName;
   }
-
-  const providedName = opts?.name;
 
   // A named slot owns exactly one injection. When its content changes, drop the
   // previous one first: disposing frees the name so the new steps can reclaim
@@ -134,7 +132,7 @@ export function emitKeyframes(
   }
 
   const result = keyframes(steps, {
-    name: providedName,
+    name: requestedName,
     root: opts?.root,
   });
 

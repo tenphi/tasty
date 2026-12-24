@@ -177,7 +177,7 @@ const result = testInjector.inject(rules);
 Injects CSS keyframes with automatic deduplication.
 
 ```typescript
-// Generated name (tkf0, tkf1, … — namePrefix + 'kf' + counter)
+// Generated name, such as tkf1a2b3: namePrefix + 'kf' + a hash of the steps
 const fadeIn = keyframes({
   from: { opacity: 0 },
   to: { opacity: 1 },

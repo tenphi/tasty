@@ -8,7 +8,7 @@ Disable JavaScript. Match a rendered class against the response CSS and linked s
 
 ## Class names differ
 
-Compare the server and first client render with identical inputs. Check installed versions, setup import order, `namePrefix`, units, recipes, plugin order and initial props. Resolved styles determine class hashes. Give counter-based keyframes or counter styles explicit names if registration order can differ.
+Compare the server and first client render with identical inputs. Check installed versions, setup import order, `namePrefix`, units, recipes, plugin order and initial props. Resolved styles determine class hashes, and the steps or descriptors the names that `useKeyframes()` and `useCounterStyle()` generate.
 
 ## Classes match but rules are duplicated
 

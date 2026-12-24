@@ -23,6 +23,8 @@ Tasty 4 needs React 19 and Node.js 22, and in a Next.js app Next.js 15.1.
 
 In Next.js, `useGlobalStyles()`, `useRawCSS()`, `computeStyles()` and the other style functions find the `TastyRegistry` of their own request. Below an async Server Component they could write their CSS to the page of another request. `useStyles()` is a plain function now, like the others.
 
+`useKeyframes()` and `useCounterStyle()` without a `name` generate one from the content, the same on the server and in the browser. It was a number in the order of the calls, so with two `TastyRegistry` on a page an element could play the wrong animation, and React could report attributes that don't match. A `name` you give always stays, also in `keyframes()`: another name with the same steps no longer takes its place. `allocateKeyframeName()` and `allocateCounterStyleName()` of `ServerStyleCollector` are gone.
+
 The published types pass a check with `skipLibCheck: false`. `Element` in the types of a component's sub-elements referred to a value instead of the DOM type, and `CSSProperties` extended itself.
 
 A page where the browser denies `localStorage`, such as a sandboxed iframe, no longer fails to load Tasty.

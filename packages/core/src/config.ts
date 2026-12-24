@@ -751,7 +751,7 @@ export function markStylesGenerated(): void {
           );
           // Held for good, like the global rules that animate them.
           for (const [name, steps] of keyframes ?? []) {
-            injector.keyframes(steps, { name, distinctByName: true });
+            injector.keyframes(steps, { name });
           }
           injector.injectGlobal(rules);
         }

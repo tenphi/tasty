@@ -2,7 +2,7 @@ import { getGlobalInjector } from '../config';
 
 /**
  * Build a per-(injector, root) client state cache for the standalone style
- * functions (`useGlobalStyles`, `useRawCSS`, `useKeyframes`, `useCounterStyle`).
+ * functions (`useGlobalStyles`, `useRawCSS`, `useKeyframes`).
  *
  * Two levels, both weak:
  *

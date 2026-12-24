@@ -311,6 +311,33 @@ describe('TastyRegistry collector lookup', () => {
     expect(css('second')).toEqual(['.second { top: 0; }']);
   });
 
+  it('gives an animation the same name in every registry of a page', () => {
+    function Animated({ steps }: { steps: Record<string, object> }) {
+      return createElement('i', {
+        style: { animationName: useKeyframes(steps) },
+      });
+    }
+    const fade = { from: { opacity: 0 } };
+    const grow = { from: { scale: 0 } };
+    const registry = (...all: Record<string, object>[]) =>
+      createElement(
+        TastyRegistry,
+        null,
+        all.map((steps, key) => createElement(Animated, { key, steps })),
+      );
+
+    const html = renderToString(
+      createElement(Fragment, null, registry(fade, grow), registry(grow, fade)),
+    );
+
+    const names = [...html.matchAll(/animation-name:([\w-]+)/g)].map(
+      (m) => m[1],
+    );
+    const [fadeName, growName] = names;
+    expect(growName).not.toBe(fadeName);
+    expect(names).toEqual([fadeName, growName, growName, fadeName]);
+  });
+
   it('collects from a condition, a loop and the callback of a hook without a word', () => {
     vi.stubEnv('NODE_ENV', 'development');
     const error = vi.spyOn(console, 'error');

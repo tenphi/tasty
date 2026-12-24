@@ -123,6 +123,7 @@ export function createPage(tasty) {
         { system: 'cyclic', symbols: '"*"' },
         { name: 'star' },
       ),
+      tasty.useCounterStyle({ system: 'cyclic', symbols: '"-"' }),
     ];
 
     return createElement('p', { className }, names.join(' '));

@@ -189,12 +189,10 @@ export interface RootRegistry {
   cacheKeyToClassName: Map<string, string>; // cacheKey -> className
   /** Performance metrics (optional) */
   metrics?: CacheMetrics;
-  /** Keyframes cache by content hash -> entry */
+  /** Keyframes cache by name and content -> entry */
   keyframesCache: Map<string, KeyframesCacheEntry>;
-  /** Keyframes name to content hash mapping for collision detection */
-  keyframesNameToContent: Map<string, string>; // providedName -> contentHash
-  /** Counter for generating keyframes names like tkf0, tkf1, tkf2... */
-  keyframesCounter: number;
+  /** Keyframes name -> its key in `keyframesCache`, for collision detection */
+  keyframesNameToContent: Map<string, string>;
   /** The custom properties that already have an `@property` rule */
   injectedProperties: Set<string>;
   /** Content hashes of injected @font-face rules for deduplication */

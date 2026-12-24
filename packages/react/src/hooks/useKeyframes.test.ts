@@ -75,7 +75,7 @@ describe.each([
     const rules = keyframeRules();
 
     // One rule, not three stacked — the old ones are disposed, and the slot
-    // reclaims the plain `pulse` name instead of minting `pulse-tkf0`, `pulse-tkf1`
+    // reclaims the plain `pulse` name instead of a generated one.
     expect(rules).toHaveLength(1);
 
     // The surviving rule holds the latest steps only. Asserted in both modes:

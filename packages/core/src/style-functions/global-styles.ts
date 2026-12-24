@@ -197,8 +197,7 @@ function holdKeyframes(
 
   const injector = getGlobalInjector();
   const disposers = [...keyframes].map(
-    ([name, steps]) =>
-      injector.keyframes(steps, { name, root, distinctByName: true }).dispose,
+    ([name, steps]) => injector.keyframes(steps, { name, root }).dispose,
   );
 
   return () => {

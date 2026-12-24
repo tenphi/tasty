@@ -173,7 +173,6 @@ export class SheetManager {
         metrics: this.config.devMode ? createMetrics() : undefined,
         keyframesCache: new Map(),
         keyframesNameToContent: new Map(),
-        keyframesCounter: 0,
         injectedProperties: new Set<string>(),
         injectedFontFaces: new Set<string>(),
         injectedCounterStyles: new Map<string, boolean>(),

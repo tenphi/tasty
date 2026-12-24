@@ -81,12 +81,15 @@ const EMPTY_KEYFRAMES_INFO = {
 } as unknown as KeyframesInfo;
 
 /**
- * Extract class names from `<style data-tasty-rsc>` tags.
+ * Extract class names from the inline `<style>` tags of Server Components: the
+ * ones that React moved to the head, and the ones next to an element.
  * The doubled-specificity pattern `.tXXX.tXXX` makes extraction reliable.
  */
 function extractRSCClassNames(rscClassRegex: RegExp): string[] {
   if (typeof document === 'undefined') return [];
-  const styles = document.querySelectorAll('style[data-tasty-rsc]');
+  const styles = document.querySelectorAll(
+    'style[data-tasty-rsc], style[data-precedence="tasty"]',
+  );
   if (styles.length === 0) return [];
 
   const classSet = new Set<string>();
@@ -107,7 +110,7 @@ function extractRSCClassNames(rscClassRegex: RegExp): string[] {
  *
  * Sources:
  * 1. `window.__TASTY__` — pushed by SSR/RSC streaming scripts
- * 2. `<style data-tasty-rsc>` tags — inline CSS emitted by RSC components
+ * 2. The inline `<style>` tags of Server Components
  *
  * Called inside `inject()` / `allocateClassName()` to pick up
  * class names rendered on the server (including during SPA navigation).
@@ -127,7 +130,7 @@ function syncServerClasses(
     registry.serverClassSyncIndex = classes.length;
   }
 
-  // Source 2: <style data-tasty-rsc> tags (RSC inline styles)
+  // Source 2: the inline <style> tags of Server Components
   if (!registry.rscStylesScanned) {
     registry.rscStylesScanned = true;
     for (const cls of extractRSCClassNames(rscClassRegex)) {
@@ -752,15 +755,7 @@ export class StyleInjector {
       let entry = registry.localKeyframes.get(resolved);
 
       if (!entry) {
-        // `distinctByName`: the rules rewritten to this name need a rule under
-        // it. Two authored animations can share steps — `fade` and `spin` with
-        // the same from/to — and would otherwise collapse onto whichever name
-        // was injected first, leaving the other animating nothing.
-        const injected = this.keyframes(definition, {
-          name: resolved,
-          root,
-          distinctByName: true,
-        });
+        const injected = this.keyframes(definition, { name: resolved, root });
         entry = {
           name: injected.toString(),
           dispose: injected.dispose,
@@ -1103,8 +1098,8 @@ export class StyleInjector {
   /**
    * Inject keyframes and return object with toString() and dispose()
    *
-   * Keyframes are cached by content (steps). If the same content is injected
-   * multiple times with different provided names, the first injected name is reused.
+   * Without a name, the content gives one. Each name has its own rule, also
+   * when two have the same steps: what animates a name needs a rule under it.
    *
    * If the same name is provided with different content (collision), a unique
    * name is generated to avoid overwriting the existing keyframes.
@@ -1116,22 +1111,11 @@ export class StyleInjector {
       | {
           root?: Document | ShadowRoot;
           name?: string;
-          /**
-           * Give this name its own rule even if another name already carries
-           * the same steps. Without it two names with identical steps share
-           * one rule under whichever name arrived first — fine when the caller
-           * only wants the animation, wrong when the name has to be the one it
-           * asked for.
-           */
-          distinctByName?: boolean;
         },
   ): KeyframesResult {
     // Parse parameters
     const isStringName = typeof nameOrOptions === 'string';
     const providedName = isStringName ? nameOrOptions : nameOrOptions?.name;
-    const distinctByName = isStringName
-      ? false
-      : (nameOrOptions?.distinctByName ?? false);
     const root = isStringName ? document : nameOrOptions?.root || document;
     const registry = this.sheetManager.getRegistry(root);
 
@@ -1144,50 +1128,30 @@ export class StyleInjector {
       };
     }
 
-    // Content-based cache key, scoped to the name when the caller needs that
-    // exact name to exist.
-    const contentHash =
-      distinctByName && providedName
-        ? `${providedName}\u0000${JSON.stringify(steps)}`
-        : JSON.stringify(steps);
+    const content = JSON.stringify(steps);
+    const generateName = () =>
+      makeKeyframeName(this.namePrefix, hashString(content));
+    const requestedName = providedName || generateName();
+    const cacheKey = `${requestedName}\u0000${content}`;
 
     // Check if this exact content is already cached
-    const existing = registry.keyframesCache.get(contentHash);
+    const existing = registry.keyframesCache.get(cacheKey);
     if (existing) {
       existing.refCount++;
       return {
         toString: () => existing.name,
-        dispose: () => this.disposeKeyframes(contentHash, registry),
+        dispose: () => this.disposeKeyframes(cacheKey, registry),
       };
     }
 
-    // Determine the actual name to use
-    let actualName: string;
+    let actualName = requestedName;
+    const existingKey = registry.keyframesNameToContent.get(requestedName);
 
-    if (providedName) {
-      // Check if this name is already used with different content
-      const existingContentForName =
-        registry.keyframesNameToContent.get(providedName);
-
-      if (existingContentForName && existingContentForName !== contentHash) {
-        // Name collision: same name, different content
-        // Generate a unique name to avoid overwriting
-        actualName = `${providedName}-${makeKeyframeName(
-          this.namePrefix,
-          String(registry.keyframesCounter++),
-        )}`;
-      } else {
-        // Name is available or used with same content
-        actualName = providedName;
-        // Track this name -> content mapping
-        registry.keyframesNameToContent.set(providedName, contentHash);
-      }
+    if (existingKey && existingKey !== cacheKey) {
+      // Name collision: same name, different content
+      actualName = `${requestedName}-${generateName()}`;
     } else {
-      // No name provided, generate one
-      actualName = makeKeyframeName(
-        this.namePrefix,
-        String(registry.keyframesCounter++),
-      );
+      registry.keyframesNameToContent.set(requestedName, cacheKey);
     }
 
     // The insertion plus the `@property` scan over the resulting declarations.
@@ -1206,13 +1170,13 @@ export class StyleInjector {
 
       this.inferProperties(registry, [{ declarations }], root);
 
-      const entry = registry.keyframesCache.get(contentHash);
+      const entry = registry.keyframesCache.get(cacheKey);
       if (entry) {
         // Batched path: the entry was reserved up front, fill in the real info.
         entry.info = info;
         entry.pending = undefined;
       } else {
-        registry.keyframesCache.set(contentHash, {
+        registry.keyframesCache.set(cacheKey, {
           name: actualName,
           refCount: 1,
           info,
@@ -1238,20 +1202,20 @@ export class StyleInjector {
         refCount: 1,
         info: EMPTY_KEYFRAMES_INFO,
       };
-      registry.keyframesCache.set(contentHash, entry);
+      registry.keyframesCache.set(cacheKey, entry);
 
       entry.pending = enqueueStyleWrite(() => {
         if (applyWrite()) return;
         // Rejected: drop the reservation so a later call can retry, mirroring
         // the unbatched path which never caches a failed insertion.
-        if (registry.keyframesCache.get(contentHash) === entry) {
-          registry.keyframesCache.delete(contentHash);
+        if (registry.keyframesCache.get(cacheKey) === entry) {
+          registry.keyframesCache.delete(cacheKey);
         }
       });
 
       return {
         toString: () => actualName,
-        dispose: () => this.disposeKeyframes(contentHash, registry),
+        dispose: () => this.disposeKeyframes(cacheKey, registry),
       };
     }
 
@@ -1266,15 +1230,15 @@ export class StyleInjector {
 
     return {
       toString: () => actualName,
-      dispose: () => this.disposeKeyframes(contentHash, registry),
+      dispose: () => this.disposeKeyframes(cacheKey, registry),
     };
   }
 
   /**
    * Dispose keyframes
    */
-  private disposeKeyframes(contentHash: string, registry: RootRegistry): void {
-    const entry = registry.keyframesCache.get(contentHash);
+  private disposeKeyframes(cacheKey: string, registry: RootRegistry): void {
+    const entry = registry.keyframesCache.get(cacheKey);
     if (!entry) return;
 
     entry.refCount--;
@@ -1287,15 +1251,11 @@ export class StyleInjector {
         // Dispose immediately - keyframes are global and safe to clean up right away
         this.sheetManager.deleteKeyframes(registry, entry.info);
       }
-      registry.keyframesCache.delete(contentHash);
+      registry.keyframesCache.delete(cacheKey);
 
-      // Clean up name-to-content mapping if this name was tracked
-      // Find and remove the mapping for this content hash
-      for (const [name, hash] of registry.keyframesNameToContent.entries()) {
-        if (hash === contentHash) {
-          registry.keyframesNameToContent.delete(name);
-          break;
-        }
+      // The name is free again, unless other keyframes had it first
+      if (registry.keyframesNameToContent.get(entry.name) === cacheKey) {
+        registry.keyframesNameToContent.delete(entry.name);
       }
 
       // Update metrics

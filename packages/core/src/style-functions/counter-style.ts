@@ -3,7 +3,6 @@ import { formatCounterStyleRule } from '../counter-style';
 import type { CounterStyleDescriptors } from '../injector/types';
 import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
 import type { RequestScope } from '../rsc-cache';
-import { createClientState } from '../utils/client-state';
 import { hashString } from '../utils/hash';
 import { makeCounterStyleName } from '../utils/name-prefix';
 
@@ -11,12 +10,6 @@ export interface CounterStyleOptions {
   name?: string;
   root?: Document | ShadowRoot;
 }
-
-let clientCounterStyleCounter = 0;
-
-const getClientContentToName = /* @__PURE__ */ createClientState(
-  () => new Map<string, string>(),
-);
 
 /**
  * `useCounterStyle()` without a framework: writes the `@counter-style` rule to
@@ -34,48 +27,29 @@ export function emitCounterStyle(
     return '';
   }
 
+  // From the content, for the same reason as the names of keyframes.
+  const content = JSON.stringify(descriptors);
+  const name =
+    options?.name || makeCounterStyleName(getNamePrefix(), hashString(content));
+
   const target = getStyleTarget(scope);
 
   if (target.mode === 'ssr') {
-    const actualName = target.collector.allocateCounterStyleName(options?.name);
-    const css = formatCounterStyleRule(actualName, descriptors);
-    target.collector.collectCounterStyle(actualName, css);
-    return actualName;
+    target.collector.collectCounterStyle(
+      name,
+      formatCounterStyleRule(name, descriptors),
+    );
+  } else if (target.mode === 'rsc') {
+    pushRSCCSS(
+      target.cache,
+      `__cs:${name}:${content}`,
+      formatCounterStyleRule(name, descriptors),
+    );
+  } else {
+    getGlobalInjector().counterStyle(name, descriptors, {
+      root: options?.root,
+    });
   }
-
-  if (target.mode === 'rsc') {
-    const serializedContent = JSON.stringify(descriptors);
-    const key = `__cs:${options?.name ?? ''}:${serializedContent}`;
-
-    const existingName = target.cache.generatedNames.get(key);
-    if (existingName) return existingName;
-
-    const actualName =
-      options?.name ??
-      makeCounterStyleName(getNamePrefix(), hashString(serializedContent));
-    const css = formatCounterStyleRule(actualName, descriptors);
-    pushRSCCSS(target.cache, key, css);
-    target.cache.generatedNames.set(key, actualName);
-    return actualName;
-  }
-
-  // Client path: stable name via content-based dedup
-  const contentToName = getClientContentToName(options?.root ?? document);
-  const serializedContent = JSON.stringify(descriptors);
-  const cacheKey = `${options?.name ?? ''}:${serializedContent}`;
-
-  const existingName = contentToName.get(cacheKey);
-  if (existingName) {
-    return existingName;
-  }
-
-  const name =
-    options?.name ??
-    makeCounterStyleName(getNamePrefix(), String(clientCounterStyleCounter++));
-  contentToName.set(cacheKey, name);
-
-  const injector = getGlobalInjector();
-  injector.counterStyle(name, descriptors, { root: options?.root });
 
   return name;
 }

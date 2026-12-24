@@ -22,8 +22,6 @@ export interface RSCStyleCache {
   pendingCSS: string[];
   /** Maps dedup key -> its slot in `pendingCSS`, so slot-keyed CSS can be replaced. */
   keyToIndex: Map<string, number>;
-  /** Maps dedup key -> generated name for keyframes and counter-styles in RSC mode. */
-  generatedNames: Map<string, string>;
   /** Set once {@link checkRequestScope} has looked at this cache. */
   scopeChecked?: boolean;
 }
@@ -33,7 +31,6 @@ export const createRSCCache = (): RSCStyleCache => ({
   emittedKeys: new Set(),
   pendingCSS: [],
   keyToIndex: new Map(),
-  generatedNames: new Map(),
 });
 
 /**

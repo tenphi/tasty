@@ -31,8 +31,6 @@ import { hashString } from '../utils/hash';
 import {
   DEFAULT_NAME_PREFIX,
   makeClassName,
-  makeCounterStyleName,
-  makeKeyframeName,
   validateNamePrefix,
 } from '../utils/name-prefix';
 import { createServerStyleArtifact } from './artifacts';
@@ -62,13 +60,12 @@ export class ServerStyleCollector {
   private flushedCounterStyleKeys = new Set<string>();
   private functionRules = new Map<string, string>();
   private flushedFunctionKeys = new Set<string>();
-  private keyframesCounter = 0;
-  private counterStyleCounter = 0;
   private internalsCollected = false;
   private namePrefix: string;
 
   /**
-   * @param namePrefix - Optional override for the configured prefix.
+   * @param namePrefix - Optional override for the configured prefix, for the
+   *   class names of this collector.
    *   Defaults to the value from `configure({ namePrefix })` (or `'t'`).
    *   Pass an explicit prefix when constructing a collector outside the
    *   normal configure() lifecycle (e.g. in tests). Validated eagerly
@@ -225,16 +222,6 @@ export class ServerStyleCollector {
   }
 
   /**
-   * Allocate a keyframe name for SSR. Uses provided name or generates one.
-   */
-  allocateKeyframeName(providedName?: string): string {
-    return (
-      providedName ??
-      makeKeyframeName(this.namePrefix, String(this.keyframesCounter++))
-    );
-  }
-
-  /**
    * Record a @font-face rule. Deduplicated by key (content hash).
    */
   collectFontFace(key: string, css: string): void {
@@ -285,16 +272,6 @@ export class ServerStyleCollector {
     // If a rule with this name was already flushed (streaming), allow the
     // overriding rule to be flushed again so it wins by source order.
     this.flushedFunctionKeys.delete(name);
-  }
-
-  /**
-   * Allocate a counter-style name for SSR. Uses provided name or generates one.
-   */
-  allocateCounterStyleName(providedName?: string): string {
-    return (
-      providedName ??
-      makeCounterStyleName(this.namePrefix, String(this.counterStyleCounter++))
-    );
   }
 
   /**

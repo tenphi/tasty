@@ -27,5 +27,5 @@ export const SyncDot = tasty({
 Render `<SyncDot mods={{ pending: true }}>Syncing</SyncDot>`. Verify opacity varies. Clear `pending` or enable reduced motion. In either case check `animation-name: none` and a readable label. Keep the motion branch last so it also wins during pending.
 
 - Names are case-sensitive. Tasty rewrites a local name and its references together. Inspect the emitted name instead of copying a hash.
-- Share steps via `configure({ keyframes })`. Local definitions win. For an imperative rule [`useKeyframes`](../react-api.md#usekeyframes) returns the resolved name. Use a distinct stable `name` per owner for updates and SSR.
+- Share steps via `configure({ keyframes })`. Local definitions win. For an imperative rule [`useKeyframes`](../react-api.md#usekeyframes) returns the resolved name. If its steps change, give each owner a distinct stable `name`.
 - For missing rules check the reference in `animation` or `animationName` and the [target root](roots.md). [Resolution](../dsl.md#keyframes)

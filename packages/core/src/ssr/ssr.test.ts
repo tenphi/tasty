@@ -1020,15 +1020,6 @@ describe('ServerStyleCollector namePrefix', () => {
     expect(alloc.className).toMatch(/^zz[a-z0-9]+$/);
   });
 
-  it('uses the prefix for keyframe and counter-style names', () => {
-    configure({ namePrefix: 'mb' });
-    const collector = new ServerStyleCollector();
-    const kf = collector.allocateKeyframeName();
-    const cs = collector.allocateCounterStyleName();
-    expect(kf).toMatch(/^mbkf\d+$/);
-    expect(cs).toMatch(/^mbcs\d+$/);
-  });
-
   it('matches the runtime injector for the same cacheKey + prefix', () => {
     configure({ namePrefix: 'mb' });
     const collector = new ServerStyleCollector();

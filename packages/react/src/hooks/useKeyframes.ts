@@ -6,7 +6,8 @@ import { requestScope } from '../request-scope';
 
 /**
  * Inject CSS @keyframes and return the generated animation name.
- * Deduplicates by content — identical steps always return the same name.
+ * Without a `name`, the same steps always give the same name, on the server and
+ * in the browser.
  *
  * Works in all environments: client, SSR with collector, and React Server Components.
  *

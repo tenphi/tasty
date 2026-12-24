@@ -11,7 +11,8 @@
 export const publishedChanges = [
   // Generated names differ, so that 3.27.1 and v4 can be on one page: another
   // hash, which also tells `2rem` from `40em`, more digits for the names of
-  // `tastyStatic()`, and other letters in the names with a counter.
+  // `tastyStatic()`, and other letters in the names of keyframes and counter
+  // styles.
   ['let hash = 5381;', 'let hash = 2166136261;'],
   [
     'hash = (hash << 5) + hash + str.charCodeAt(i) | 0;',
@@ -20,6 +21,22 @@ export const publishedChanges = [
   ['.digest("hex").slice(0, 6)', '.digest("hex").slice(0, 8)'],
   ['return `${prefix}k${suffix}`;', 'return `${prefix}kf${suffix}`;'],
   ['return `${prefix}c${suffix}`;', 'return `${prefix}cs${suffix}`;'],
+  // Those names are a hash of the rule everywhere, as they were in Server
+  // Components. A counter gave the same name to different keyframes of two
+  // `TastyRegistry` on a page.
+  [
+    'target.collector.allocateKeyframeName(opts?.name)',
+    'opts?.name ?? makeKeyframeName(getNamePrefix(), hashString(JSON.stringify(steps)))',
+  ],
+  [
+    'target.collector.allocateCounterStyleName(options?.name)',
+    'options?.name ?? makeCounterStyleName(getNamePrefix(), hashString(JSON.stringify(descriptors)))',
+  ],
+  [
+    '} else actualName = makeKeyframeName(this.namePrefix, String(registry.keyframesCounter++));',
+    '} else actualName = makeKeyframeName(this.namePrefix, hashString(contentHash));',
+  ],
+  ['String(clientCounterStyleCounter++)', 'hashString(serializedContent)'],
 
   // A fill is one color, so nothing paints or transitions a second one.
   [

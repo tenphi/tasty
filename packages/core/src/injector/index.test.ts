@@ -617,7 +617,7 @@ describe('Global Style Injector API', () => {
         to: { opacity: 1 },
       });
 
-      expect(fade.toString()).toMatch(/^tkf\d+$/);
+      expect(fade.toString()).toMatch(/^tkf[a-z0-9]+$/);
       expect(typeof fade.dispose).toBe('function');
 
       const styleElements = document.head.querySelectorAll('[data-tasty]');
@@ -644,7 +644,7 @@ describe('Global Style Injector API', () => {
         '100%': { transform: 'rotate(360deg)' },
       });
 
-      expect(spin.toString()).toMatch(/^tkf\d+$/);
+      expect(spin.toString()).toMatch(/^tkf[a-z0-9]+$/);
     });
 
     it('should handle empty steps', () => {
@@ -666,7 +666,7 @@ describe('Global Style Injector API', () => {
         },
       });
 
-      expect(animation.toString()).toMatch(/^tkf\d+$/);
+      expect(animation.toString()).toMatch(/^tkf[a-z0-9]+$/);
 
       const styleElements = document.head.querySelectorAll('[data-tasty]');
       const allCssText = Array.from(styleElements)
@@ -705,7 +705,7 @@ describe('Global Style Injector API', () => {
         },
       });
 
-      expect(animation.toString()).toMatch(/^tkf\d+$/);
+      expect(animation.toString()).toMatch(/^tkf[a-z0-9]+$/);
 
       const styleElements = document.head.querySelectorAll('[data-tasty]');
       const allCssText = Array.from(styleElements)
@@ -731,7 +731,7 @@ describe('Global Style Injector API', () => {
         { root: shadowRoot },
       );
 
-      expect(pulse.toString()).toMatch(/^tkf\d+$/);
+      expect(pulse.toString()).toMatch(/^tkf[a-z0-9]+$/);
       expect(shadowRoot.querySelectorAll('[data-tasty]').length).toBe(1);
     });
 
@@ -742,7 +742,7 @@ describe('Global Style Injector API', () => {
       fade.dispose();
 
       // Should still work after dispose (cleanup happens later)
-      expect(name).toMatch(/^tkf\d+$/);
+      expect(name).toMatch(/^tkf[a-z0-9]+$/);
     });
 
     it('should allow custom names via options', () => {
@@ -763,7 +763,7 @@ describe('Global Style Injector API', () => {
       expect(customFade.toString()).toBe('directName');
     });
 
-    it('should cache by content (steps) for deduplication', () => {
+    it('should cache by name and content (steps) for deduplication', () => {
       const fade1 = keyframes(
         { from: { opacity: 0 }, to: { opacity: 1 } },
         { name: 'fade' },
@@ -772,11 +772,18 @@ describe('Global Style Injector API', () => {
         { from: { opacity: 0 }, to: { opacity: 1 } },
         'fade',
       );
-      const fade3 = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
+      const other = keyframes(
+        { from: { opacity: 0 }, to: { opacity: 1 } },
+        'other',
+      );
 
       expect(fade1.toString()).toBe('fade');
-      expect(fade2.toString()).toBe('fade'); // Same content = reused
-      expect(fade3.toString()).toBe('fade'); // Same content = reused (even without name)
+      expect(fade2.toString()).toBe('fade');
+      expect(other.toString()).toBe('other'); // Its own rule: CSS can use the name
+      expect(getCSSText().match(/@keyframes [\w-]+/g)).toEqual([
+        '@keyframes fade',
+        '@keyframes other',
+      ]);
     });
 
     it('should generate unique name for same name with different content', () => {
@@ -790,7 +797,7 @@ describe('Global Style Injector API', () => {
       );
 
       expect(fade1.toString()).toBe('fade');
-      expect(fade2.toString()).toMatch(/^fade-tkf\d+$/); // Collision: unique name generated
+      expect(fade2.toString()).toMatch(/^fade-tkf[a-z0-9]+$/); // Collision: unique name generated
     });
 
     it('should allow same name after dispose (for dynamic updates)', () => {

@@ -317,11 +317,12 @@ class ConditionReader implements StateReader<ConditionNode> {
    * Single, simple attribute selectors become structured modifiers so the
    * pipeline can reason about their mutual exclusivity (same attribute,
    * different value can never match at once). Complex forms (~=, |=, case
-   * flags, namespaces, multiple attrs, combinators) stay opaque pseudos.
+   * flags, namespaces, multiple attrs, combinators, a quote inside the value)
+   * stay opaque pseudos.
    */
   private parseAttribute(raw: string): ConditionNode {
     const match =
-      /^\[\s*([a-zA-Z_][\w-]*)\s*(?:(=|\^=|\$=|\*=)\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]+)))?\s*\]$/.exec(
+      /^\[\s*([a-zA-Z_][\w-]*)\s*(?:(=|\^=|\$=|\*=)\s*(?:"([^"]*)"|'([^'"]*)'|([^\]\s"']+)))?\s*\]$/.exec(
         raw,
       );
     if (!match) return createPseudoCondition(raw, false, raw);

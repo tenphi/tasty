@@ -4,6 +4,22 @@ import { destroy, getCSSText } from './injector';
 import { ServerStyleCollector } from './ssr/collector';
 import type { Styles } from './styles/types';
 
+describe('computeStyles with an attribute state', () => {
+  it.each([`[title='a"(']`, `[title="a\\"("]`])('matches %s', (state) => {
+    const element = document.createElement('div');
+    document.body.append(element);
+    element.className = computeStyles({
+      opacity: { _: 0.9, [state]: 0.5 },
+    }).className;
+
+    expect(getComputedStyle(element).opacity).toBe('0.9');
+    element.title = 'a"(';
+    expect(getComputedStyle(element).opacity).toBe('0.5');
+    element.remove();
+    destroy();
+  });
+});
+
 describe('computeStyles with a null display default', () => {
   afterEach(() => {
     destroy();

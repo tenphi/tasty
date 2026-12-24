@@ -216,6 +216,12 @@ async function checkNext(app) {
     'A client component gives children to a server component',
   );
 
+  assert(loadsEngine(app, 'index'), 'A client component needs the engine');
+  assert(
+    !loadsEngine(app, 'server'),
+    'A page of Server Components loads the style engine in the browser',
+  );
+
   const links = read(`${app}/.next/server/app/static.html`).matchAll(
     /<link rel="stylesheet" href="\/_next\/([^"?]+)/g,
   );
@@ -248,6 +254,15 @@ const stylesOf = (html) =>
     html.matchAll(/<style[^>]*>(.*?)<\/style>/gs),
     ([, css]) => css,
   ).join('\n');
+
+/** Whether the scripts of a page have a name that is in the style engine. */
+const loadsEngine = (app, page) =>
+  Array.from(
+    read(`${app}/.next/server/app/${page}.html`).matchAll(
+      /<script src="\/_next\/([^"?]+)/g,
+    ),
+    ([, path]) => read(`${app}/.next/${decodeURIComponent(path)}`),
+  ).some((code) => code.includes('__tastyle_cfg_tokens__'));
 
 /** Starts a Next.js app and requests these paths at once. */
 async function requestNext(app, paths) {

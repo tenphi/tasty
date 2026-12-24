@@ -1,6 +1,7 @@
 /** Peers of the packages, and what Node provides. */
 const external = [
   'react',
+  'next/navigation',
   '@babel/core',
   '@babel/helper-plugin-utils',
   '@babel/types',
@@ -74,6 +75,12 @@ export default [
     limit: '0.5 kB',
   },
   {
+    name: 'Next.js registry in the browser',
+    path: 'packages/react/dist/ssr/next.js',
+    import: '{ TastyRegistry }',
+    limit: '1.05 kB',
+  },
+  {
     name: 'Next.js config',
     path: 'packages/compiler/dist/ssr/next-config.js',
     import: '{ withTastyNext }',
@@ -84,6 +91,8 @@ export default [
   modifyEsbuildConfig: (config) => ({
     ...config,
     external,
+    // What Next.js writes into a bundle for the browser.
+    define: { ...config.define, 'process.env.NEXT_RUNTIME': '""' },
     // The root tsconfig maps the package names to their source.
     tsconfigRaw: {},
   }),

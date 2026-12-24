@@ -1,5 +1,6 @@
 'use client';
 
+import './tasty-setup';
 import { useState } from 'react';
 import { tasty } from '@tastyle/react';
 

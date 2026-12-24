@@ -23,9 +23,9 @@ Astro needs a package of its own, `@tastyle/astro`, next to `@astrojs/react`. It
 Components that render only on the server send their HTML and CSS, and no styling code:
 
 - **Astro without islands:** with `tastyIntegration({ islands: false })`, the page has no JavaScript of Tasty.
-- **Next.js Server Components:** the browser gets only a few lines, which keep an element and its `<style>` tags together. But the module that renders `TastyRegistry` is a client component, so what it imports from Tasty loads too, `configure()` included.
+- **Next.js Server Components:** the browser gets less than 1 kB, gzipped: `TastyRegistry`, and what keeps an element and its `<style>` tags together. But the module that renders `TastyRegistry` is a client component, so `configure()` in it adds the style engine, 35 to 60 kB. To leave the engine out, [configure only the server](#configure-only-the-server) there.
 
-Check the JavaScript of your build to be sure.
+To be sure, check which JavaScript your page loads. Next.js can also load the code of the pages that it links to.
 
 [`tastyStatic()`](tasty-static.md) extracts the CSS at build time instead, before anything renders. Use it when there is no React, or no server render.
 
@@ -103,6 +103,31 @@ If you call `configure()`, import the module that calls it in both files. Server
 | `transferCache` | `boolean` | `true` | Sends the class names to the browser. With `false`, the HTML is smaller, but hydration writes the CSS again |
 | `sharedStylesheet` | `string \| false` | From `withTastyNext()` | The URL of the [shared stylesheet](#optional-shared-globals-stylesheet). `false` keeps the global CSS in the page |
 
+### Configure only the server
+
+A registry that imports the module with `configure()` brings the style engine to every page. The browser needs it only for client components that use Tasty. If many pages have none, load that module in the registry only on the server:
+
+```tsx
+// app/tasty-registry.tsx
+'use client';
+
+import { TastyRegistry } from '@tastyle/react/ssr/next';
+
+// Next.js leaves this out of the code for the browser.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+if (typeof window === 'undefined') require('./tasty-setup');
+
+export default function TastyStyleRegistry({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return <TastyRegistry>{children}</TastyRegistry>;
+}
+```
+
+Then add `import './tasty-setup'` to each client component that uses Tasty. Without it, the browser doesn't know your states, units and recipes.
+
 ### Optional shared globals stylesheet
 
 Without it, every page has the CSS of your configuration in a `<style>` tag. `withTastyNext()` writes that CSS to one file, which all pages link and the browser caches. The CSS of components and style functions stays in the page.
@@ -174,7 +199,7 @@ The file has the built-in and configured `@property` rules, tokens and presets, 
 
 ### How it works
 
-- `TastyRegistry` is a client component only because `useServerInsertedHTML` needs one. It still renders on the server, and Server Components can be inside it.
+- `TastyRegistry` is a client component only because `useServerInsertedHTML` needs one. It still renders on the server, and Server Components can be inside it. The code that only the server needs stays out of the browser.
 - It writes the CSS to the stream as `<style data-tastyle-ssr>`, before the HTML that needs it, also for each `<Suspense>` boundary that resolves later. A `<script>` next to it adds the class names to `window.__TASTY__`.
 - In the browser, importing `@tastyle/react/ssr/next` reads these names. There is nothing to call.
 - Call the style functions and `computeStyles()` while a component renders. At the top of a module, in an event handler or after an `await` there is no registry to find: on the server, `computeStyles()` then returns its CSS as `css`, and the CSS of a style function is lost. They are plain functions, so a condition, a loop or the callback of `useMemo()` is fine.

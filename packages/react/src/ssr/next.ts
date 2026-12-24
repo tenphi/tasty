@@ -73,27 +73,35 @@ export function TastyRegistry({
   transferCache = true,
   sharedStylesheet = process.env.TASTYLE_NEXT_SHARED_CSS_HREF,
 }: TastyRegistryProps) {
-  const isClient = typeof window !== 'undefined';
+  const [server] = useState(() => {
+    // In the browser, Next.js replaces NEXT_RUNTIME with `''`. So its bundlers
+    // drop this branch, and all of the style engine with it. In an installed
+    // package they keep what is behind `typeof window`, which is here for jsdom.
+    // The nonce is read here because its module brings the engine too.
+    if (process.env.NEXT_RUNTIME !== '' && typeof window === 'undefined') {
+      const collector = new ServerStyleCollector();
 
-  const [collector] = useState(() => {
-    if (isClient) return null;
+      // The generated stylesheet already contains configured global artifacts.
+      // Mark that first batch as flushed so only request-specific styles stream.
+      if (sharedStylesheet) {
+        collector.collectInternals();
+        collector.flushCSS();
+      }
 
-    const instance = new ServerStyleCollector();
-
-    // The generated stylesheet already contains configured global artifacts.
-    // Mark that first batch as flushed so only request-specific styles stream.
-    if (sharedStylesheet) {
-      instance.collectInternals();
-      instance.flushCSS();
+      return {
+        collector,
+        nonce: getRuntimeConfigState()?.nonce,
+        isLinkMissing: Boolean(sharedStylesheet),
+      };
     }
 
-    return instance;
+    return null;
   });
-  const [streamState] = useState(() => ({ sharedStylesheetFlushed: false }));
-  const nonce = getRuntimeConfigState()?.nonce;
 
   useServerInsertedHTML(() => {
-    if (!collector) return null;
+    if (!server) return null;
+
+    const { collector, nonce } = server;
 
     // The styles of Server Components never get here, but they need the tokens
     // and the other globals of `configure()`. A page can have no other styles.
@@ -102,8 +110,8 @@ export function TastyRegistry({
     const classNames = collector.getRenderedClassNames();
 
     let linkEl = null;
-    if (sharedStylesheet && !streamState.sharedStylesheetFlushed) {
-      streamState.sharedStylesheetFlushed = true;
+    if (server.isLinkMissing) {
+      server.isLinkMissing = false;
       linkEl = createElement('link', {
         key: 'tasty-shared-styles',
         rel: 'stylesheet',
@@ -139,5 +147,9 @@ export function TastyRegistry({
     return createElement(Fragment, null, linkEl, styleEl, scriptEl);
   });
 
-  return createElement(getTastySSRContext(), { value: collector }, children);
+  return createElement(
+    getTastySSRContext(),
+    { value: server?.collector ?? null },
+    children,
+  );
 }

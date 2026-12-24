@@ -4,7 +4,7 @@
  * Utilities for extracting and processing CSS @property definitions in styles.
  * Unlike keyframes, properties are permanent once registered and don't need cleanup.
  *
- * Property names use tasty token syntax:
+ * A property is named by its token:
  * - `$name` for regular properties → `--name`
  * - `#name` for color properties → `--name-color` (auto-sets syntax: '<color>')
  */
@@ -12,6 +12,7 @@
 import type { PropertyDefinition } from '../injector/types';
 import { RE_NUMBER, RE_RAW_UNIT } from '../parser/const';
 import type { Styles } from '../styles/types';
+import { warnOnceInDevBuild } from '../utils/warnings';
 
 // ============================================================================
 // Constants
@@ -19,36 +20,14 @@ import type { Styles } from '../styles/types';
 
 const PROPERTIES_KEY = '@property';
 
-/**
- * Valid CSS custom property name pattern (after the -- prefix).
- * Must start with a letter or underscore, followed by letters, digits, hyphens, or underscores.
- */
-const VALID_PROPERTY_NAME_PATTERN = /^[a-z_][a-z0-9-_]*$/i;
+/** `$name` or `#name`. A name starts with a letter or an underscore. */
+const PROPERTY_TOKEN_PATTERN = /^([$#])([a-z_][a-z0-9-_]*)$/i;
 
-// ============================================================================
-// Validation Functions
-// ============================================================================
-
-/**
- * Validate a CSS custom property name (the part after --).
- * Returns true if the name is valid for use as a CSS custom property.
- */
-export function isValidPropertyName(name: string): boolean {
-  return VALID_PROPERTY_NAME_PATTERN.test(name);
-}
-
-/**
- * Result of parsing a property token.
- */
 interface ParsedPropertyToken {
   /** The CSS custom property name (e.g., '--my-prop') */
   cssName: string;
   /** Whether this is a color property */
   isColor: boolean;
-  /** Whether the token was valid */
-  isValid: boolean;
-  /** Error message if invalid */
-  error?: string;
 }
 
 // ============================================================================
@@ -82,85 +61,20 @@ export function extractLocalProperties(
 // ============================================================================
 
 /**
- * Parse a property token name and return the CSS property name and whether it's a color.
- * Supports tasty token syntax and validates the property name.
+ * Read a property token:
+ * - `$name` → `--name`
+ * - `#name` → `--name-color`, a color
  *
- * Token formats:
- * - `$name` → { cssName: '--name', isColor: false }
- * - `#name` → { cssName: '--name-color', isColor: true }
- * - `--name` → { cssName: '--name', isColor: false } (legacy, auto-detect color by suffix)
- * - `name` → { cssName: '--name', isColor: false } (legacy)
- *
- * @param token - The property token to parse
- * @returns Parsed result with cssName, isColor, isValid, and optional error
+ * Returns `null` for any other name.
  */
-export function parsePropertyToken(token: string): ParsedPropertyToken {
-  if (!token || typeof token !== 'string') {
-    return {
-      cssName: '',
-      isColor: false,
-      isValid: false,
-      error: 'Property token must be a non-empty string',
-    };
-  }
+export function parsePropertyToken(token: string): ParsedPropertyToken | null {
+  const match = PROPERTY_TOKEN_PATTERN.exec(token);
+  if (!match) return null;
 
-  let name: string;
-  let isColor: boolean;
+  const [, sigil, name] = match;
+  const isColor = sigil === '#';
 
-  if (token.startsWith('$')) {
-    // Regular property token: $name → --name
-    name = token.slice(1);
-    isColor = false;
-  } else if (token.startsWith('#')) {
-    // Color property token: #name → --name-color
-    name = token.slice(1);
-    isColor = true;
-  } else if (token.startsWith('--')) {
-    // Legacy format with -- prefix
-    name = token.slice(2);
-    isColor = token.endsWith('-color');
-  } else {
-    // Legacy format without prefix
-    name = token;
-    isColor = token.endsWith('-color');
-  }
-
-  // Validate the name
-  if (!name) {
-    return {
-      cssName: '',
-      isColor,
-      isValid: false,
-      error: 'Property name cannot be empty',
-    };
-  }
-
-  if (!isValidPropertyName(name)) {
-    return {
-      cssName: '',
-      isColor,
-      isValid: false,
-      error: `Invalid property name "${name}". Must start with a letter or underscore, followed by letters, digits, hyphens, or underscores.`,
-    };
-  }
-
-  // Build the CSS custom property name
-  // For #name tokens, we add -color suffix
-  // For legacy formats (--name-color or name-color), the name already includes -color
-  let cssName: string;
-  if (token.startsWith('#')) {
-    // Color token: #name → --name-color
-    cssName = `--${name}-color`;
-  } else {
-    // All other formats: just add -- prefix
-    cssName = `--${name}`;
-  }
-
-  return {
-    cssName,
-    isColor,
-    isValid: true,
-  };
+  return { cssName: isColor ? `--${name}-color` : `--${name}`, isColor };
 }
 
 /** A declared property, found by the custom property it registers. */
@@ -185,7 +99,7 @@ export function indexPropertiesByName(
 
   for (const [token, definition] of Object.entries(properties)) {
     const parsed = parsePropertyToken(token);
-    if (parsed.isValid) index.set(parsed.cssName, { token, definition });
+    if (parsed) index.set(parsed.cssName, { token, definition });
   }
 
   return index;
@@ -194,16 +108,6 @@ export function indexPropertiesByName(
 // ============================================================================
 // Normalization Functions
 // ============================================================================
-
-/**
- * Normalize a property name to the CSS custom property format.
- *
- * @deprecated Use parsePropertyToken instead for proper token handling
- */
-export function normalizePropertyName(name: string): string {
-  const result = parsePropertyToken(name);
-  return result.isValid ? result.cssName : `--${name}`;
-}
 
 /**
  * Normalize a property definition to a consistent string representation.
@@ -229,61 +133,43 @@ export function normalizePropertyDefinition(def: PropertyDefinition): string {
   return JSON.stringify(normalized);
 }
 
-/**
- * Result of getEffectiveDefinition.
- */
-interface EffectiveDefinitionResult {
+interface EffectiveDefinition {
   /** The CSS custom property name */
   cssName: string;
-  /** The effective property definition */
   definition: PropertyDefinition;
-  /** Whether the token was valid */
-  isValid: boolean;
-  /** Error message if invalid */
-  error?: string;
 }
 
 /**
- * Get the effective property definition for a token.
- * For color tokens (#name), auto-sets syntax to '<color>' and defaults initialValue to 'transparent'.
+ * The custom property a token registers, with its full definition: a color
+ * token (`#name`) always has the `<color>` syntax, and starts `transparent`
+ * unless the definition says otherwise.
  *
- * @param token - Property token ($name, #name, --name, or plain name)
- * @param userDefinition - User-provided definition options
- * @returns Effective definition with cssName, definition, isValid, and optional error
+ * Returns `null` for a name that is not a token, with a development warning.
+ * Every way to declare a property goes through here.
  */
 export function getEffectiveDefinition(
   token: string,
-  userDefinition: PropertyDefinition,
-): EffectiveDefinitionResult {
+  definition: PropertyDefinition,
+): EffectiveDefinition | null {
   const parsed = parsePropertyToken(token);
 
-  if (!parsed.isValid) {
-    return {
-      cssName: '',
-      definition: userDefinition,
-      isValid: false,
-      error: parsed.error,
-    };
+  if (!parsed) {
+    warnOnceInDevBuild(
+      `property-name:${token}`,
+      `The property name "${token}" is ignored. Write "$name" to register --name, or "#name" to register the color --name-color. A name starts with a letter or an underscore.`,
+    );
+    return null;
   }
 
-  if (parsed.isColor) {
-    // Color properties have fixed syntax and default initialValue
-    return {
-      cssName: parsed.cssName,
-      definition: {
-        syntax: '<color>', // Always '<color>' for color tokens, cannot be overridden
-        inherits: userDefinition.inherits, // Allow inherits to be customized
-        initialValue: userDefinition.initialValue ?? 'transparent', // Default to transparent
-      },
-      isValid: true,
-    };
-  }
+  if (!parsed.isColor) return { cssName: parsed.cssName, definition };
 
-  // Regular properties use the definition as-is
   return {
     cssName: parsed.cssName,
-    definition: userDefinition,
-    isValid: true,
+    definition: {
+      syntax: '<color>',
+      inherits: definition.inherits,
+      initialValue: definition.initialValue ?? 'transparent',
+    },
   };
 }
 

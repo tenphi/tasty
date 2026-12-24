@@ -477,9 +477,13 @@ export function extractConfigProperties(
     ...DEFAULT_PROPERTIES,
     ...properties,
   })) {
-    const { cssName, isValid } = getEffectiveDefinition(token, definition);
-    const css = isValid ? formatPropertyCSS(token, definition) : '';
-    if (css) results.push({ name: cssName, css });
+    const property = getEffectiveDefinition(token, definition);
+    if (property) {
+      results.push({
+        name: property.cssName,
+        css: formatPropertyCSS(token, definition),
+      });
+    }
   }
 
   return results;
@@ -507,19 +511,9 @@ export function extractPropertiesFromStyles(
   if (hasLocalProperties(styles)) {
     const localProps = extractLocalProperties(styles);
     if (localProps) {
-      for (const token of Object.keys(localProps)) {
-        // Normalize token to CSS name
-        let cssName: string;
-        if (token.startsWith('#')) {
-          cssName = `--${token.slice(1)}-color`;
-        } else if (token.startsWith('$')) {
-          cssName = `--${token.slice(1)}`;
-        } else if (token.startsWith('--')) {
-          cssName = token;
-        } else {
-          cssName = `--${token}`;
-        }
-        registered.add(cssName);
+      for (const [token, definition] of Object.entries(localProps)) {
+        const property = getEffectiveDefinition(token, definition);
+        if (property) registered.add(property.cssName);
       }
     }
   }

@@ -1,8 +1,5 @@
 /**
- * Format @property CSS rules for SSR output.
- *
- * Replicates the CSS construction from StyleInjector.property()
- * but returns a CSS string instead of inserting into the DOM.
+ * Format `@property` rules.
  */
 
 import type { PropertyDefinition } from '../injector/types';
@@ -10,24 +7,27 @@ import { getEffectiveDefinition } from '../properties';
 import type { StyleValue } from '../utils/styles';
 import { parseStyle } from '../utils/styles';
 
-/**
- * Format a single @property rule as a CSS string.
- *
- * Returns the full `@property --name { ... }` text, or empty string
- * if the token is invalid.
- */
+/** The rule a property token registers, or an empty string for a wrong name. */
 export function formatPropertyCSS(
   token: string,
   definition: PropertyDefinition,
 ): string {
-  const result = getEffectiveDefinition(token, definition);
-  if (!result.isValid) return '';
+  const property = getEffectiveDefinition(token, definition);
 
-  return buildPropertyRule(result.cssName, result.definition);
+  return property
+    ? formatPropertyRule(property.cssName, property.definition)
+    : '';
 }
 
-function buildPropertyRule(
+/** The rule for a custom property, by its CSS name (`--name`). */
+export function formatPropertyRule(
   cssName: string,
+  definition: PropertyDefinition,
+): string {
+  return `@property ${cssName} { ${formatPropertyDeclarations(definition)} }`;
+}
+
+export function formatPropertyDeclarations(
   definition: PropertyDefinition,
 ): string {
   const parts: string[] = [];
@@ -38,21 +38,17 @@ function buildPropertyRule(
     parts.push(`syntax: ${syntax};`);
   }
 
-  const inherits = definition.inherits ?? true;
-  parts.push(`inherits: ${inherits ? 'true' : 'false'};`);
+  // CSS requires `inherits`.
+  parts.push(`inherits: ${(definition.inherits ?? true) ? 'true' : 'false'};`);
 
   if (definition.initialValue != null) {
-    let initialValueStr: string;
-    if (typeof definition.initialValue === 'number') {
-      initialValueStr = String(definition.initialValue);
-    } else {
-      initialValueStr = parseStyle(
-        definition.initialValue as StyleValue,
-      ).output;
-    }
-    parts.push(`initial-value: ${initialValueStr};`);
+    const initialValue =
+      typeof definition.initialValue === 'number'
+        ? definition.initialValue
+        : // The parser resolves custom units and functions.
+          parseStyle(definition.initialValue as StyleValue).output;
+    parts.push(`initial-value: ${initialValue};`);
   }
 
-  const declarations = parts.join(' ').trim();
-  return `@property ${cssName} { ${declarations} }`;
+  return parts.join(' ');
 }

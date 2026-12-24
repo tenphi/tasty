@@ -1389,7 +1389,7 @@ function tastyElement<
     let rscCSS: string | undefined;
 
     if (generatedClassName !== undefined) {
-      touch(generatedClassName);
+      touch();
     } else {
       const stableStyles = !useFactoryCache && allStyles === baseStyles;
       const result = computeStyles(

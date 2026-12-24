@@ -33,10 +33,10 @@ export interface TastyPlugin {
    * @example
    * ```ts
    * handlers: {
-   *   // Simple handler - lookup style inferred from key
+   *   // A plain function handles its key
    *   fill: ({ fill }) => fill ? { 'background-color': fill } : undefined,
-   *   // Multi-property handler
-   *   spacing: [['gap', 'padding'], ({ gap, padding }) => ({ ... })],
+   *   // `defineHandler()` handles the styles it lists
+   *   spacing: defineHandler(['gap', 'padding'], ({ gap, padding }) => ({ ... })),
    * }
    * ```
    */

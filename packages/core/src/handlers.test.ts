@@ -23,52 +23,20 @@ describe('Style Handlers Configuration', () => {
       expect(typeof normalized).toBe('function');
     });
 
-    it('should normalize single lookup style tuple', () => {
-      const handler = ({ myProp }) =>
-        myProp ? { 'custom-prop': myProp } : undefined;
-      const normalized = normalizeHandlerDefinition('customName', [
-        'myProp',
-        handler,
-      ]);
+    it('should use a handler from defineHandler() as it is', () => {
+      const handler = defineHandler(['rowGap', 'gap'], ({ gap }) => ({ gap }));
 
-      expect(normalized.handles).toEqual(['myProp']);
+      expect(normalizeHandlerDefinition('customGap', handler)).toBe(handler);
     });
 
-    it('should normalize multi lookup style tuple', () => {
-      const handler = ({ display: _display, flow: _flow, gap }) =>
-        gap ? { gap: gap } : undefined;
-      const normalized = normalizeHandlerDefinition('customGap', [
-        ['display', 'flow', 'gap'],
-        handler,
-      ]);
-
-      expect(normalized.handles).toEqual(['display', 'flow', 'gap']);
-    });
-
-    it('should throw error for incomplete tuple (missing handler)', () => {
-      expect(() => {
-        // @ts-expect-error - testing invalid input
-        normalizeHandlerDefinition('fill', ['fill']);
-      }).toThrow(
-        '[Tasty] Invalid handler definition for "fill". Expected a function after the style names',
-      );
-    });
-
-    it('should throw error for tuple with invalid first element', () => {
-      expect(() => {
-        // @ts-expect-error - testing invalid input
-        normalizeHandlerDefinition('test', [123, () => ({})]);
-      }).toThrow(
-        '[Tasty] Invalid handler definition for "test". The style names must be a string or an array of strings',
-      );
-    });
-
-    it('should throw error for non-function, non-array definition', () => {
-      expect(() => {
-        // @ts-expect-error - testing invalid input
-        normalizeHandlerDefinition('test', 'invalid');
-      }).toThrow(
-        '[Tasty] Invalid handler definition for "test". Expected function, [string, function], or [string[], function]',
+    it.each([
+      ['a list of names with a function', [['gap'], () => ({})]],
+      ['a string', 'invalid'],
+    ])('should reject %s', (_name, definition) => {
+      expect(() =>
+        normalizeHandlerDefinition('spacing', definition as never),
+      ).toThrow(
+        '[Tasty] Invalid handler definition for "spacing". Expected a function, or a handler from defineHandler(names, function).',
       );
     });
 

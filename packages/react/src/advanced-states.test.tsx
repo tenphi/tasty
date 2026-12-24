@@ -2,10 +2,7 @@ import { cleanup, render } from '@testing-library/react';
 
 import { configure, resetConfig } from '@tastyle/core/src/config';
 import { renderStyles } from '@tastyle/core/src/pipeline';
-import {
-  clearGlobalPredefinedStates,
-  setGlobalPredefinedStates,
-} from '@tastyle/core/src/states';
+import { clearGlobalPredefinedStates } from '@tastyle/core/src/states';
 import { tasty } from './tasty';
 
 describe('Advanced State Mapping - CSS Output', () => {
@@ -541,13 +538,14 @@ describe('Advanced State Mapping - CSS Output', () => {
 
   describe('predefined states (global)', () => {
     beforeEach(() => {
-      // Set up global predefined states
-      setGlobalPredefinedStates({
-        '@mobile': '@media(w < 768px)',
-        '@tablet': '@media(768px <= w < 1024px)',
-        '@desktop': '@media(w >= 1024px)',
-        '@dark': '@root(theme=dark)',
-        '@print': '@media:print',
+      configure({
+        states: {
+          '@mobile': '@media(w < 768px)',
+          '@tablet': '@media(768px <= w < 1024px)',
+          '@desktop': '@media(w >= 1024px)',
+          '@dark': '@root(theme=dark)',
+          '@print': '@media:print',
+        },
       });
     });
 

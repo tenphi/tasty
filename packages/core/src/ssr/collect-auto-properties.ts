@@ -15,7 +15,7 @@ import { pushRSCCSS } from '../rsc-cache';
 import type { Styles } from '../styles/types';
 
 import type { ServerStyleCollector } from './collector';
-import { formatPropertyCSS } from './format-property';
+import { formatPropertyRule } from './format-property';
 
 /**
  * Scan rendered rules for auto-inferable custom properties and emit
@@ -33,9 +33,7 @@ function scanAndEmitAutoProperties(
     if (localProps && typeof localProps === 'object') {
       for (const token of Object.keys(localProps as Record<string, unknown>)) {
         const parsed = parsePropertyToken(token);
-        if (parsed.isValid) {
-          registered.add(parsed.cssName);
-        }
+        if (parsed) registered.add(parsed.cssName);
       }
     }
   }
@@ -53,14 +51,10 @@ function scanAndEmitAutoProperties(
       (name) => registered.has(name) || declared.has(name),
       (name, syntax, initialValue) => {
         registered.add(name);
-        const css = formatPropertyCSS(name, {
-          syntax,
-          inherits: true,
-          initialValue,
-        });
-        if (css) {
-          emit(name, css);
-        }
+        emit(
+          name,
+          formatPropertyRule(name, { syntax, inherits: true, initialValue }),
+        );
       },
     );
   }

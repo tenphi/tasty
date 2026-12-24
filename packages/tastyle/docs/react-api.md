@@ -635,11 +635,10 @@ function Spinner() {
 }
 ```
 
-`useProperty()` accepts Tasty token syntax for the property name:
+The property is named by its token:
 
 - `$name` defines `--name`
-- `#name` defines `--name-color` and auto-infers `<color>`
-- `--name` is also supported for existing CSS variables
+- `#name` defines `--name-color`, with the `<color>` syntax
 
 Tasty already registers `@property` for the custom properties your styles assign, with an inferred type ([Properties](dsl.md#properties-property)); call `useProperty()` for one it doesn't see or that needs other settings.
 

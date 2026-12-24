@@ -34,7 +34,6 @@ value+type ChunkSheetRegistry
 value      cleanup
 value      color
 value      COLOR_STYLES
-type       ColorSpace
 type       ColorStyleProps
 type       ComponentStatics
 value      computeStyles
@@ -184,7 +183,6 @@ type       ResolveTokenProps
 type       RootRegistry
 type       RuleInfo
 type       Selector
-value      setGlobalPredefinedStates
 type       SheetInfo
 value+type SheetManager
 type       ShortGridStyles
@@ -305,7 +303,6 @@ value+type ChunkSheetRegistry
 value      cleanup
 value      color
 value      COLOR_STYLES
-type       ColorSpace
 type       ColorStyleProps
 value      computeStyles
 type       ComputeStylesOptions
@@ -445,7 +442,6 @@ value      resolveRecipes
 type       RootRegistry
 type       RuleInfo
 type       Selector
-value      setGlobalPredefinedStates
 type       SheetInfo
 value+type SheetManager
 type       ShortGridStyles

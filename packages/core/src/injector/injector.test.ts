@@ -673,8 +673,8 @@ describe('StyleInjector', () => {
       ];
       injector.inject(rules);
 
-      expect(injector.isPropertyDefined('--pulse-scale')).toBe(true);
-      expect(injector.isPropertyDefined('--gap')).toBe(true);
+      expect(injector.isPropertyDefined('$pulse-scale')).toBe(true);
+      expect(injector.isPropertyDefined('$gap')).toBe(true);
     });
 
     it('should auto-register @property for --*-color properties', () => {
@@ -686,7 +686,7 @@ describe('StyleInjector', () => {
       ];
       injector.inject(rules);
 
-      expect(injector.isPropertyDefined('--theme-color')).toBe(true);
+      expect(injector.isPropertyDefined('#theme')).toBe(true);
     });
 
     it('should auto-register @property for keyframe custom properties', () => {
@@ -698,7 +698,7 @@ describe('StyleInjector', () => {
         { name: 'pulse' },
       );
 
-      expect(injector.isPropertyDefined('--pulse-scale')).toBe(true);
+      expect(injector.isPropertyDefined('$pulse-scale')).toBe(true);
     });
 
     it('should auto-register @property for global rules', () => {
@@ -710,7 +710,7 @@ describe('StyleInjector', () => {
       ];
       injector.injectGlobal(globalRules);
 
-      expect(injector.isPropertyDefined('--spacing')).toBe(true);
+      expect(injector.isPropertyDefined('$spacing')).toBe(true);
     });
 
     it('should resolve var() chain across inject calls', () => {
@@ -721,7 +721,7 @@ describe('StyleInjector', () => {
         },
       ];
       injector.inject(rules1);
-      expect(injector.isPropertyDefined('--a')).toBe(false);
+      expect(injector.isPropertyDefined('$a')).toBe(false);
 
       const rules2: StyleResult[] = [
         {
@@ -730,8 +730,8 @@ describe('StyleInjector', () => {
         },
       ];
       injector.inject(rules2);
-      expect(injector.isPropertyDefined('--b')).toBe(true);
-      expect(injector.isPropertyDefined('--a')).toBe(true);
+      expect(injector.isPropertyDefined('$b')).toBe(true);
+      expect(injector.isPropertyDefined('$a')).toBe(true);
     });
 
     it('should disable auto-injection when autoPropertyTypes is false', () => {
@@ -748,8 +748,8 @@ describe('StyleInjector', () => {
       ];
       noAutoInjector.inject(rules);
 
-      expect(noAutoInjector.isPropertyDefined('--scale')).toBe(false);
-      expect(noAutoInjector.isPropertyDefined('--gap')).toBe(false);
+      expect(noAutoInjector.isPropertyDefined('$scale')).toBe(false);
+      expect(noAutoInjector.isPropertyDefined('$gap')).toBe(false);
     });
 
     it('should not override explicit @property definitions', () => {
@@ -767,7 +767,7 @@ describe('StyleInjector', () => {
       ];
       injector.inject(rules);
 
-      expect(injector.isPropertyDefined('--scale')).toBe(true);
+      expect(injector.isPropertyDefined('$scale')).toBe(true);
     });
   });
 
@@ -790,7 +790,7 @@ describe('StyleInjector', () => {
 
       const cssText = injector.getCSSText();
       expect(cssText).not.toContain('--brand-color-rgb');
-      expect(injector.isPropertyDefined('--brand-color-rgb')).toBe(false);
+      expect(injector.isPropertyDefined('$brand-color-rgb')).toBe(false);
     });
 
     it('registers a non-color property under its own name only', () => {
@@ -801,7 +801,7 @@ describe('StyleInjector', () => {
       });
 
       expect(injector.isPropertyDefined('$rotation')).toBe(true);
-      expect(injector.isPropertyDefined('--rotation-rgb')).toBe(false);
+      expect(injector.isPropertyDefined('$rotation-rgb')).toBe(false);
     });
   });
 
@@ -1237,7 +1237,6 @@ describe('StyleInjector @property rejection handling', () => {
       // Even though the underlying insertRule threw, the registry must
       // remember the attempt so subsequent calls do not re-attempt it.
       expect(injector.isPropertyDefined('#accent')).toBe(true);
-      expect(injector.isPropertyDefined('--accent-color')).toBe(true);
 
       // Calling property() again for the same token must short-circuit.
       injector.property('#accent', { initialValue: 'red' });

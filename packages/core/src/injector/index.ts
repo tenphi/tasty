@@ -97,19 +97,18 @@ export function keyframes(
  * Note: @property rules are global and persistent once defined.
  * Re-registering the same property name is a no-op.
  *
- * @param name - The custom property name (must start with --)
+ * @param name - The token: `$name` for `--name`, `#name` for the color `--name-color`
  * @param options - Property configuration
  *
  * @example
  * ```ts
  * // Define a color property that can be animated
- * property('--my-color', {
- *   syntax: '<color>',
+ * property('#accent', {
  *   initialValue: 'red',
  * });
  *
  * // Define an angle property
- * property('--rotation', {
+ * property('$rotation', {
  *   syntax: '<angle>',
  *   inherits: false,
  *   initialValue: '0deg',
@@ -123,7 +122,7 @@ export function property(name: string, options?: PropertyOptions): void {
 /**
  * Check if a CSS @property has already been defined
  *
- * @param name - The custom property name to check
+ * @param name - The token of the property: `$name` or `#name`
  * @param options - Options including root
  */
 export function isPropertyDefined(
@@ -264,17 +263,10 @@ export function cleanup(root?: Document | ShadowRoot): void {
 /**
  * Count a render, so that a collection pass is scheduled every
  * `gc.touchInterval` of them. Used internally by computeStyles and tasty().
- *
- * @deprecated The class name is ignored — collection asks the DOM what is
- * rendered rather than recording usage per class. The argument is kept so
- * existing calls still compile.
  */
-export function touch(
-  className: string,
-  options?: { root?: Document | ShadowRoot },
-): void {
+export function touch(options?: { root?: Document | ShadowRoot }): void {
   if (!getConfig().gc) return;
-  getGlobalInjector().touch(className, options);
+  getGlobalInjector().touch(options);
 }
 
 /**

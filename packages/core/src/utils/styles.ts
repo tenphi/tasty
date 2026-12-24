@@ -121,32 +121,13 @@ export type AnyStyleHandler = ((
   StyleHandlerNames;
 
 /**
- * Handler definition forms for configure() and plugins.
- * - Handler from {@link defineHandler}: handles and reads the names it declares.
- *   So does a built-in one from `styleHandlers`
- * - Plain function: handles its key name
- * - Single property tuple: ['styleName', handler]
- * - Multi-property tuple: [['style1', 'style2'], handler]
- * - Either tuple with options: [names, handler, { reads: ['display'] }] also
- *   receives the `reads` names without handling them
- *
- * Use {@link defineHandler} to have the names inferred into the handler's
- * parameter type instead of annotating it by hand.
+ * What `handlers` of configure() and of a plugin take:
+ * - a plain function, which handles its key name
+ * - a handler from {@link defineHandler}, which handles and reads the names it
+ *   declares, or a built-in one from `styleHandlers`
  */
 export type StyleHandlerDefinition<TDeps extends string = string> =
-  | RawStyleHandler<StyleHandlerProps<TDeps>>
-  | [
-      TDeps | readonly TDeps[],
-      RawStyleHandler<StyleHandlerProps<TDeps>>,
-      {
-        /**
-         * Style names the handler reads without handling them: another
-         * handler emits them, and replacing that handler leaves this one in
-         * place.
-         */
-        reads?: readonly TDeps[];
-      }?,
-    ];
+  RawStyleHandler<StyleHandlerProps<TDeps>>;
 
 export interface ParsedColor {
   color?: string;

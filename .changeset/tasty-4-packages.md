@@ -42,3 +42,12 @@ In development, a page with two copies of `@tastyle/core` gets a warning: `confi
 - A custom handler for `fill`, `image` or a `background*` style replaces only the styles it lists. One that extends the built-in `fill` handles `styleHandlers.fill.handles` and needs `{ reads: styleHandlers.fill.reads }` too, or `fill` no longer gives way to `backgroundColor` and `background`. One that lists the `background*` styles itself has to write their CSS: `styleHandlers.fill()` gives none for them.
 
 `transition: 'fill'` is `background-color` alone. For the image, add `image`. Next to `theme`, `fill` now keeps its own timing.
+
+Options and forms that 3.x had deprecated are gone, and a few that had a better one beside them:
+
+- `configure({ colorSpace })`, which had no effect, and the `ColorSpace` type.
+- A property is named by its token: `$name` for `--name`, `#name` for the color `--name-color`. This is for `useProperty()`, `property()`, `isPropertyDefined()`, the `@property` style and `configure({ properties })`. Another name, such as `--name` or `name`, registers nothing and gives a warning in development.
+- A custom handler is a function, or `defineHandler(names, function)`. A list, such as `[['gap', 'padding'], fn]`, is an error. `propHandlers` still take lists.
+- `touch()` takes no class name, only `{ root }`. `gc.touchInterval` counts renders now, as its documentation says, and not each class of a render.
+- `setGlobalPredefinedStates()`. Use `configure({ states })`.
+- The `labelable` option of `filterBaseProps()`, which had no effect.

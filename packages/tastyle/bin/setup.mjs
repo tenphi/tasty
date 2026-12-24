@@ -288,7 +288,7 @@ export function findSetupCandidates(root) {
           const text = readFileSync(path, 'utf8');
           if (
             /['"]@tastyle\/[\w/-]+['"]/.test(text) &&
-            /\b(configure|setGlobalPredefinedStates)\s*\(/.test(text)
+            /\bconfigure\s*\(/.test(text)
           ) {
             found.push(relative(root, path));
           } else if (/^tasty[\w.-]*\.config\.[cm]?[jt]s$/.test(entry.name)) {

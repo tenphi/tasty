@@ -18,8 +18,7 @@ import {
   tastyClassRegex,
   validateNamePrefix,
 } from '../utils/name-prefix';
-import type { StyleValue } from '../utils/styles';
-import { parseStyle } from '../utils/styles';
+import { formatPropertyDeclarations } from '../ssr/format-property';
 
 import {
   enqueueStyleWrite,
@@ -200,11 +199,10 @@ export class StyleInjector {
         rule.declarations,
         (name) => defined.has(name),
         (name, syntax, initialValue) => {
-          this.property(name, {
+          this.insertPropertyRule(registry, root, name, {
             syntax,
             inherits: true,
             initialValue,
-            root,
           });
         },
       );
@@ -936,13 +934,11 @@ export class StyleInjector {
   /**
    * Define a CSS @property custom property.
    *
-   * Accepts tasty token syntax for the property name:
+   * The name is a token:
    * - `$name` → defines `--name`
    * - `#name` → defines `--name-color` (auto-sets syntax: '<color>', defaults initialValue: 'transparent')
-   * - `--name` → defines `--name` (legacy format)
    *
-   * Example:
-   * @property --rotation { syntax: "<angle>"; inherits: false; initial-value: 45deg; }
+   * Example: `property('$rotation', { syntax: '<angle>', initialValue: '0deg' })`
    *
    * Note: No caching or dispose — this defines a global property.
    *
@@ -958,28 +954,19 @@ export class StyleInjector {
     const root = options?.root || document;
     const registry = this.sheetManager.getRegistry(root);
 
-    // Parse the token and get effective definition
-    // This handles $name, #name, --name formats and auto-sets syntax for colors
-    const userDefinition: PropertyDefinition = {
+    const property = getEffectiveDefinition(name, {
       syntax: options?.syntax,
       inherits: options?.inherits,
       initialValue: options?.initialValue,
-    };
+    });
+    if (!property) return;
 
-    const effectiveResult = getEffectiveDefinition(name, userDefinition);
-
-    if (!effectiveResult.isValid) {
-      warnOnceDev(
-        `property:${name}`,
-        `property(): ${effectiveResult.error}. Got: "${name}"`,
-      );
-      return;
-    }
-
-    const cssName = effectiveResult.cssName;
-    const definition = effectiveResult.definition;
-
-    this.insertPropertyRule(registry, root, cssName, definition, name);
+    this.insertPropertyRule(
+      registry,
+      root,
+      property.cssName,
+      property.definition,
+    );
   }
 
   /**
@@ -991,42 +978,14 @@ export class StyleInjector {
     root: Document | ShadowRoot,
     cssName: string,
     definition: PropertyDefinition,
-    cacheKey: string,
   ): void {
     if (registry.injectedProperties.has(cssName)) {
       return;
     }
 
-    const parts: string[] = [];
-
-    if (definition.syntax != null) {
-      let syntax = String(definition.syntax).trim();
-      if (!/^['"]/u.test(syntax)) syntax = `"${syntax}"`;
-      parts.push(`syntax: ${syntax};`);
-    }
-
-    // inherits is required by the CSS @property spec - default to true
-    const inherits = definition.inherits ?? true;
-    parts.push(`inherits: ${inherits ? 'true' : 'false'};`);
-
-    if (definition.initialValue != null) {
-      let initialValueStr: string;
-      if (typeof definition.initialValue === 'number') {
-        initialValueStr = String(definition.initialValue);
-      } else {
-        // Process via tasty parser to resolve custom units/functions
-        initialValueStr = parseStyle(
-          definition.initialValue as StyleValue,
-        ).output;
-      }
-      parts.push(`initial-value: ${initialValueStr};`);
-    }
-
-    const declarations = parts.join(' ').trim();
-
-    const rule: StyleRule = {
+    const rule = {
       selector: `@property ${cssName}`,
-      declarations,
+      declarations: formatPropertyDeclarations(definition),
     } as StyleRule;
 
     // Mark as attempted BEFORE inserting so repeated calls bail early even
@@ -1039,16 +998,14 @@ export class StyleInjector {
       normalizePropertyDefinition(definition),
     );
 
-    this.writeGlobalRule(registry, [rule], `property:${cacheKey}`, root);
+    this.writeGlobalRule(registry, [rule], `property:${cssName}`, root);
   }
 
   /**
    * Check whether a given @property name was already injected by this injector.
    *
-   * Accepts tasty token syntax:
-   * - `$name` → checks `--name`
-   * - `#name` → checks `--name-color`
-   * - `--name` → checks `--name` (legacy format)
+   * The name is a token: `$name` checks `--name`, and `#name` checks
+   * `--name-color`.
    */
   isPropertyDefined(
     name: string,
@@ -1058,13 +1015,9 @@ export class StyleInjector {
     const root = options?.root || document;
     const registry = this.sheetManager.getRegistry(root);
 
-    // Parse the token to get the CSS property name
-    const effectiveResult = getEffectiveDefinition(name, {});
-    if (!effectiveResult.isValid) {
-      return false;
-    }
+    const property = getEffectiveDefinition(name, {});
 
-    return registry.injectedProperties.has(effectiveResult.cssName);
+    return !!property && registry.injectedProperties.has(property.cssName);
   }
 
   /**
@@ -1287,22 +1240,7 @@ export class StyleInjector {
 
       const { info, declarations } = result;
 
-      // Auto-register @property for custom properties found in keyframe declarations
-      if (this.config.autoPropertyTypes !== false && declarations) {
-        const resolver = registry.propertyTypeResolver;
-        resolver.scanDeclarations(
-          declarations,
-          (name) => registry.injectedProperties.has(name),
-          (name, syntax, initialValue) => {
-            this.property(name, {
-              syntax,
-              inherits: true,
-              initialValue,
-              root,
-            });
-          },
-        );
-      }
+      this.inferProperties(registry, [{ declarations }], root);
 
       const entry = registry.keyframesCache.get(contentHash);
       if (entry) {
@@ -1412,13 +1350,8 @@ export class StyleInjector {
    * Count a render, and schedule a collection pass every `touchInterval` of
    * them. Nothing else: what a class is worth keeping is decided by the sweep's
    * own DOM scan, so rendering does not track usage at all.
-   *
-   * @deprecated The class name is ignored — pass anything, or stop calling it.
-   * Collection no longer records per-class usage, and scheduling does not need
-   * to know which class was rendered. A class handed back by `inject()` is
-   * marked wanted there, which is what reuse actually goes through.
    */
-  touch(_className: string, options?: { root?: Document | ShadowRoot }): void {
+  touch(options?: { root?: Document | ShadowRoot }): void {
     if (typeof document === 'undefined') return;
     if (!this.config.gc) return;
 

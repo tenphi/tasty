@@ -77,6 +77,7 @@ import { configure, resetConfig } from '../config';
 import { formatRules } from '../ssr/format-rules';
 import { expandTastyUnits } from '../states';
 import type { StyleResult } from './index';
+import { defineHandler } from '../styles/define-handler';
 import type { Styles } from '../styles/types';
 
 describe('native animation shorthand', () => {
@@ -2823,13 +2824,10 @@ describe('renderStyles integration', () => {
         seen = [];
         configure({
           handlers: {
-            probe: [
-              ['probe', 'probeExtra'],
-              (props: Record<string, unknown>) => {
-                seen.push(props);
-                return { '--probe': String(props.probe) };
-              },
-            ],
+            probe: defineHandler(['probe', 'probeExtra'], (props) => {
+              seen.push(props);
+              return { '--probe': String(props.probe) };
+            }),
           },
         });
       });

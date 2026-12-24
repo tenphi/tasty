@@ -18,7 +18,6 @@ export {
 export type { TastyConfig } from './config';
 export { inspectConfig } from './config-inspect';
 export type { TastyConfigInspection } from './config-inspect';
-export type { ColorSpace } from './utils/color-space';
 export {
   DEFAULT_NAME_PREFIX,
   DEFAULT_ZERO_NAME_PREFIX,
@@ -57,11 +56,7 @@ export {
 export type { ChunkName, ChunkInfo } from './chunks';
 
 // State mapping utilities
-export {
-  getGlobalPredefinedStates,
-  setGlobalPredefinedStates,
-  createStateParserContext,
-} from './states';
+export { getGlobalPredefinedStates, createStateParserContext } from './states';
 export type {
   StateParserContext,
   ParsedAdvancedState,

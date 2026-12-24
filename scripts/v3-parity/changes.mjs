@@ -95,6 +95,8 @@ const imageStyle = createHandler(["image"], (props) => handleFill(props), ["back
     '.join(", ")} { ${rule.startingStyle ? `@starting-style { ${rule.declarations} }` : rule.declarations} }`;',
   ],
 
+  // The `colorSpace` option is gone. It had no effect but a warning.
+  ['if (config.colorSpace)', 'if (false)'],
   // The page of a server render works as it should, so there is no warning.
   [
     'warnOnce("ssr-globals-skip", "[Tasty] SSR styles detected — skipping client-side global CSS injection to avoid duplicates.");',

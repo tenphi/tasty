@@ -1,20 +1,9 @@
 /**
- * Color handling that survives into the emitted CSS.
+ * How an alpha is applied to a color.
  *
- * Tasty does not rewrite a color into a particular color space: opacity is
- * applied with `color-mix()`, which the browser resolves against whatever a
- * value turns out to be, so a color is emitted exactly as authored. What is left
- * here is how an alpha gets applied.
+ * Tasty emits a color as it is written and applies opacity with `color-mix()`,
+ * which the browser resolves against any color.
  */
-
-/**
- * The color space a `#name` token's value used to be rewritten into.
- *
- * @deprecated Kept for the `colorSpace` config option, which no longer has any
- * effect. Colors are emitted as authored and opacity is always applied in
- * `oklab` through `color-mix()`.
- */
-export type ColorSpace = 'rgb' | 'hsl' | 'oklch';
 
 /**
  * Fade a whole color: `color-mix(in oklab, <color> <percentage>, transparent)`.

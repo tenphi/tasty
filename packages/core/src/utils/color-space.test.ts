@@ -1,11 +1,4 @@
-import { configure, resetConfig } from '../config';
-import { createStyle } from '../styles/createStyle';
-
 import { alphaToPercentage, mixColorAlpha, parseAlphaMix } from './color-space';
-
-afterEach(() => {
-  resetConfig();
-});
 
 describe('mixColorAlpha', () => {
   it('mixes the color against transparent in oklab', () => {
@@ -30,11 +23,9 @@ describe('mixColorAlpha', () => {
     }
   });
 
-  it('always mixes in oklab, whatever colorSpace says', () => {
-    // oklab is unbounded, so a wide-gamut color is not clamped, and rectangular,
-    // so there is no hue to interpolate against `transparent`.
-    configure({ colorSpace: 'rgb' });
-
+  it('mixes a wide-gamut color in oklab too', () => {
+    // oklab is unbounded, so the color is not clamped, and rectangular, so
+    // there is no hue to interpolate against `transparent`.
     expect(mixColorAlpha('oklch(0.7 0.35 30)', '50%')).toBe(
       'color-mix(in oklab, oklch(0.7 0.35 30) 50%, transparent)',
     );
@@ -119,44 +110,5 @@ describe('alphaToPercentage', () => {
   ])('clamps %s to %s', (alpha, expected) => {
     // A mix percentage outside 0%–100% is a parse error, not a clamp.
     expect(alphaToPercentage(alpha)).toBe(expected);
-  });
-});
-
-describe('the colorSpace option is inert', () => {
-  // It used to rewrite a `#name` token's value into the configured space. The
-  // value is now emitted as authored, whatever the option says. (The
-  // deprecation warning itself goes through config's `warnOnce`, which is
-  // suppressed under NODE_ENV=test, so the behavior is what gets asserted.)
-  const handler = createStyle('#brand');
-
-  it('leaves a hex literal alone in every space', () => {
-    for (const colorSpace of ['rgb', 'hsl', 'oklch'] as const) {
-      resetConfig();
-      configure({ colorSpace });
-
-      expect(handler({ '#brand': '#f80' })).toEqual({
-        '--brand-color': '#f80',
-      });
-    }
-  });
-
-  it('leaves a native color function alone in every space', () => {
-    for (const colorSpace of ['rgb', 'hsl', 'oklch'] as const) {
-      resetConfig();
-      configure({ colorSpace });
-
-      expect(handler({ '#brand': 'hsl(120 100% 50%)' })).toEqual({
-        '--brand-color': 'hsl(120 100% 50%)',
-      });
-    }
-  });
-
-  it('leaves a bare CSS color name alone in every space', () => {
-    for (const colorSpace of ['rgb', 'hsl', 'oklch'] as const) {
-      resetConfig();
-      configure({ colorSpace });
-
-      expect(handler({ '#brand': 'red' })).toEqual({ '--brand-color': 'red' });
-    }
   });
 });

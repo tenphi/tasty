@@ -66,7 +66,6 @@ configure({
 | `plugins`            | `TastyPlugin[]`                                  | -                                                                                    | Plugins that bundle `functions`, `units`, `states`, `handlers`, `propHandlers`, `baseStyleProps`, `tokens`, `replaceTokens`, `recipes`, `presets`, `globalStyles`, `properties`, `keyframes`, `fontFaces`, and `counterStyles` (processed in order; later override earlier, and direct config wins over all). See [Plugins](plugins.md) |
 | `gc`                 | `GCConfig`                                       | -                                                                                    | Turns on automatic collection of unused styles: `{ touchInterval?, capacity?, grace? }` (defaults `1000`, `1000`, `10000` ms). Without it nothing is collected automatically; call `gc()` yourself                                                                                                                                      |
 | `batchInjection`     | `boolean \| 'always'`                            | `false`                                                                              | Defer stylesheet writes and apply them in one batch. See [Batched injection](#batched-injection)                                                                                                                                                                                                                                        |
-| `colorSpace`         | `'rgb' \| 'hsl' \| 'oklch'`                      | -                                                                                    | **Deprecated** — no longer has any effect. See [Color space](#color-space)                                                                                                                                                                                                                                                              |
 | `namePrefix`         | `string`                                         | `'t'` (`tasty`) / `'ts'` (build-time)                                                | Prefix prepended to every generated identifier (class, keyframe, counter-style names). Must match `^[a-zA-Z_][a-zA-Z0-9_-]{0,31}$`. See [Name prefix](#name-prefix).                                                                                                                                                                    |
 
 ---
@@ -194,85 +193,6 @@ useLayoutEffect(() => {
 
 `hasPendingStyleWrites()` reports whether anything is queued, and
 `resetStyleBatch()` drops the queue without applying it (tests only).
-
----
-
-## Color Space
-
-> **Deprecated.** `configure({ colorSpace })` no longer has any effect and will
-> be removed in the next major. Setting it warns in development.
-
-A `#name` token's value used to be rewritten into a configured color space, so
-`#brand: '#ff8800'` declared `--brand-color: oklch(0.75 0.16 55)`. That existed
-to serve the opacity suffix, which needed numeric channels to write an alpha
-into. Opacity now mixes the token with `transparent` —
-`color-mix(in oklab, var(--brand-color) 50%, transparent)` — which the browser
-resolves against any color, so there is nothing left for the setting to decide.
-
-A color is emitted exactly as authored:
-
-```jsx
-configure({ tokens: { '#brand': '#ff8800' } });
-// → --brand-color: #ff8800
-```
-
-That holds for every form: a hex literal, a native color function, a bare CSS
-color name, a `color-mix()`, a `light-dark()`, a fallback chain. A `#token`
-reference still resolves to its `var()` chain, and a plugin color function such
-as `okhsl()` is still resolved by the parser to the color it denotes.
-
-To address a token's channels, use relative color syntax against the token:
-
-```css
-background: oklch(from var(--brand-color) calc(l * 1.2) c h);
-```
-
-This works on any `<color>`, including the ones no build-time conversion could
-have evaluated, and `oklch` is unbounded, so a wide-gamut color survives a round
-trip a narrower space would clamp. Relative color syntax is Baseline 2024 (Chrome
-125, Firefox 128, Safari 18), so the [opacity suffix](dsl.md#color-tokens--opacity)
-uses the widely available `color-mix()` instead.
-
-### Migrating off `colorSpace`
-
-Drop the option. If you relied on the uniform output format, nothing in Tasty
-needs it — author your tokens in the space you want them emitted in, since the
-value now passes through untouched:
-
-```jsx
-// before: any input, normalized to the configured space on the way out
-configure({ colorSpace: 'oklch', tokens: { '#brand': '#ff8800' } });
-
-// after: author it in the space you want
-configure({ tokens: { '#brand': 'oklch(0.75 0.16 55)' } });
-```
-
-### Migrating off the channel companions
-
-A `#name` token used to declare a second variable beside `--name-color` holding
-its channels decomposed, suffixed with the configured space —
-`--brand-color-oklch: 0.75 0.16 55` — and a `color` style emitted
-`--current-color-{space}` beside `--current-color`. Both are gone, for the same
-reason: they existed so an opacity suffix had channels to write an alpha into.
-
-These were never part of the public API, but they were visible in the emitted
-CSS, so hand-authored CSS may reference one. Address the token itself instead:
-
-```css
-/* before */
-color: oklch(var(--brand-color-oklch) / 0.5);
-background: oklch(var(--brand-color-oklch));
-
-/* after */
-color: color-mix(in oklab, var(--brand-color) 50%, transparent);
-background: var(--brand-color);
-```
-
-The replacement is strictly more capable — the companion could only be
-decomposed for a color the engine could evaluate at build time, while
-`color-mix()` works on every `<color>` (see
-[Color Tokens & Opacity](dsl.md#color-tokens--opacity)). It is also what
-`#brand.5` emits.
 
 ---
 

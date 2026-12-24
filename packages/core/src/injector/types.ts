@@ -71,9 +71,8 @@ export interface StyleUsage {
 /**
  * Configuration for the style garbage collector.
  *
- * GC is triggered by touch count rather than timers: every `touchInterval`
- * touches, an idle callback is scheduled to evict unused styles above
- * `capacity`, oldest first.
+ * Renders trigger it rather than timers: every `touchInterval` of them, an idle
+ * callback is scheduled to evict unused styles above `capacity`, oldest first.
  */
 export interface GCConfig {
   /**
@@ -90,7 +89,7 @@ export interface GCConfig {
   grace?: number;
 
   /**
-   * Number of touch events between automatic GC cycles.
+   * Number of renders between automatic collections.
    * @default 1000
    */
   touchInterval?: number;

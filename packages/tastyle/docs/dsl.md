@@ -255,6 +255,13 @@ works on every one of these:
   `calc(var(--fade) * 100%)`, because a mix percentage cannot be a `<number>`,
   so `$fade` has to hold `.5`, not `50%`.
 
+Tasty writes a color into the CSS the way you wrote it: the token `'#brand': '#ff8800'` declares `--brand-color: #ff8800`. To change one channel of a token, use relative color syntax, which works on any color:
+
+```jsx
+fill: 'oklch(from #brand calc(l * 1.2) c h)';
+// → oklch(from var(--brand-color) calc(l * 1.2) c h)
+```
+
 ### `#clear` is transparent
 
 `#clear` is a built-in [replace token](#replace-tokens) for `transparent`.
@@ -302,8 +309,7 @@ with a fill of `#current.18` under it lands at `.072`. Color ramps built on
 
 Fades always mix `in oklab`: it is unbounded, so a wide-gamut color is not
 clamped, and rectangular, so there is no hue to interpolate against
-`transparent`. Nothing configures it — see
-[Color space](configuration.md#color-space).
+`transparent`.
 
 ### Compound colors
 
@@ -1095,7 +1101,7 @@ Use explicit `@property` when you need non-default settings like `inherits: fals
 },
 ```
 
-Keys use token syntax: `$name` registers `--name`; `#name` registers `--name-color`, with the `<color>` syntax and, unless you give one, a `transparent` initial value; and `--name` registers the name as written. To register a property for the whole app, use [`configure({ properties })`](configuration.md#auto-property-types), or from a component, [`useProperty()`](react-api.md#useproperty).
+Keys are tokens: `$name` registers `--name`, and `#name` registers `--name-color`, with the `<color>` syntax and, unless you give one, a `transparent` initial value. To register a property for the whole app, use [`configure({ properties })`](configuration.md#auto-property-types), or from a component, [`useProperty()`](react-api.md#useproperty).
 
 ### Default properties
 

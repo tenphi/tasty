@@ -36,7 +36,7 @@ describe('GC: touch / gc', () => {
       (globalThis as any).requestIdleCallback = () => ++scheduled;
 
       // touchInterval is 5
-      for (let i = 0; i < 5; i++) injector.touch('t0');
+      for (let i = 0; i < 5; i++) injector.touch();
 
       expect(scheduled).toBe(1);
 
@@ -49,7 +49,7 @@ describe('GC: touch / gc', () => {
       const origRIC = globalThis.requestIdleCallback;
       (globalThis as any).requestIdleCallback = () => ++scheduled;
 
-      for (let i = 0; i < 50; i++) plain.touch('t0');
+      for (let i = 0; i < 50; i++) plain.touch();
 
       expect(scheduled).toBe(0);
 
@@ -60,7 +60,7 @@ describe('GC: touch / gc', () => {
     it('tracks nothing per class — the sweep decides what is wanted', () => {
       const registry = injector['sheetManager'].getRegistry(document);
 
-      injector.touch('t0 t1 t2');
+      injector.touch();
 
       // No per-class bookkeeping on the render path at all: one counter.
       expect(registry.touchCount).toBe(1);
@@ -74,10 +74,9 @@ describe('GC: touch / gc', () => {
 
   describe('gc', () => {
     it('should skip when unused count is within capacity', () => {
-      const { className, dispose } = injector.inject([
+      const { dispose } = injector.inject([
         createStyleRule('.t0.t0', 'color: red'),
       ]);
-      injector.touch(className);
       dispose();
 
       // capacity is 3, 1 unused entry → within capacity
@@ -86,15 +85,9 @@ describe('GC: touch / gc', () => {
     });
 
     it('should not count pinned styles against capacity', () => {
-      const classNames: string[] = [];
-
       // Create 5 styles, all pinned
       for (let i = 0; i < 5; i++) {
-        const { className } = injector.inject([
-          createStyleRule(`.test-${i}`, `order: ${i}`),
-        ]);
-        classNames.push(className);
-        injector.touch(className);
+        injector.inject([createStyleRule(`.test-${i}`, `order: ${i}`)]);
       }
 
       // capacity=3, but all 5 are pinned → 0 unused → skip
@@ -145,7 +138,6 @@ describe('GC: touch / gc', () => {
         createStyleRule('.t0.t0', 'color: red'),
       ]);
 
-      injector.touch(className);
       dispose();
 
       // Put the className in the DOM
@@ -161,10 +153,7 @@ describe('GC: touch / gc', () => {
     it('should never evict pinned styles', () => {
       // Create 5 styles, all pinned (not disposed)
       for (let i = 0; i < 5; i++) {
-        const { className } = injector.inject([
-          createStyleRule(`.test-${i}`, `order: ${i}`),
-        ]);
-        injector.touch(className);
+        injector.inject([createStyleRule(`.test-${i}`, `order: ${i}`)]);
       }
 
       const swept = injector.gc({ force: true });
@@ -183,7 +172,6 @@ describe('GC: touch / gc', () => {
         { cacheKey: 'test-key' },
       );
 
-      injector.touch(className);
       dispose();
 
       // Force-evict
@@ -205,7 +193,6 @@ describe('GC: touch / gc', () => {
       const { className, dispose } = injector.inject([
         createStyleRule('.t0.t0', 'color: red'),
       ]);
-      injector.touch(className);
       dispose();
 
       // one candidate, capacity is 3 — normally would skip
@@ -223,10 +210,6 @@ describe('GC: touch / gc', () => {
       const { className: c3, dispose: d3 } = injector.inject([
         createStyleRule('.t2.t2', 'color: green'),
       ]);
-
-      injector.touch(r1.className);
-      injector.touch(r2.className);
-      injector.touch(c3);
 
       // r1: pinned (not disposed)
       // r2: in DOM
@@ -378,11 +361,7 @@ describe('GC: touch / gc', () => {
 
       // Reach the touch interval so a GC is pending
       for (let i = 0; i < 5; i++) {
-        const { className, dispose } = injector.inject([
-          createStyleRule(`.destroy-${i}`, `order: ${i}`),
-        ]);
-        injector.touch(className);
-        dispose();
+        injector.touch();
       }
 
       injector.destroy();

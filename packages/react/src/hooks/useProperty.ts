@@ -16,14 +16,13 @@ export type UsePropertyOptions = PropertyOptions;
  * Note: @property rules are global and persistent once defined.
  * The function ensures the property is only registered once per root.
  *
- * Accepts tasty token syntax for the property name:
+ * The name is a token:
  * - `$name` → defines `--name`
  * - `#name` → defines `--name-color` (auto-sets syntax: '<color>', defaults initialValue: 'transparent')
- * - `--name` → defines `--name` (legacy format)
  *
  * Works in all environments: client, SSR with collector, and React Server Components.
  *
- * @param name - The property token ($name, #name) or CSS property name (--name)
+ * @param name - The property token: `$name` or `#name`
  * @param options - Property configuration
  *
  * @example Basic property with token syntax
@@ -48,18 +47,6 @@ export type UsePropertyOptions = PropertyOptions;
  *
  *   // Now --theme-color can be animated with CSS transitions
  *   return <div style={{ '--theme-color': 'blue' } as React.CSSProperties}>Colored</div>;
- * }
- * ```
- *
- * @example Legacy format (still supported)
- * ```tsx
- * function ResizableBox() {
- *   useProperty('--box-size', {
- *     syntax: '<length>',
- *     initialValue: '100px',
- *   });
- *
- *   return <div style={{ width: 'var(--box-size)' }} />;
  * }
  * ```
  */

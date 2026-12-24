@@ -665,9 +665,7 @@ export function computeStylesWith(
       }
     }
 
-    for (const chunk of chunks) {
-      touch(chunk.className, { root });
-    }
+    if (chunks.length > 0) touch({ root });
   }
 
   if (chunks.length === 0) return EMPTY_RESULT;

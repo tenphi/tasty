@@ -41,11 +41,9 @@ describe('custom handler registration', () => {
 
       configure({
         handlers: {
-          glaze: [
-            ['fill', 'glaze'],
-            ({ fill, glaze }) =>
-              glaze ? { 'background-color': String(fill ?? glaze) } : undefined,
-          ],
+          glaze: defineHandler(['fill', 'glaze'], ({ fill, glaze }) =>
+            glaze ? { 'background-color': String(fill ?? glaze) } : undefined,
+          ),
         },
       });
 
@@ -57,13 +55,10 @@ describe('custom handler registration', () => {
 
       configure({
         handlers: {
-          glaze: [
-            ['fill', 'glaze'],
-            (props) => {
-              calls.push({ ...props });
-              return { 'background-color': 'red' };
-            },
-          ],
+          glaze: defineHandler(['fill', 'glaze'], (props) => {
+            calls.push({ ...props });
+            return { 'background-color': 'red' };
+          }),
         },
       });
 
@@ -77,10 +72,9 @@ describe('custom handler registration', () => {
     it('keeps all-unknown dependency names together in misc', () => {
       configure({
         handlers: {
-          glaze: [
-            ['glaze', 'glazeTone'],
-            ({ glaze }) => (glaze ? { filter: 'blur(1px)' } : undefined),
-          ],
+          glaze: defineHandler(['glaze', 'glazeTone'], ({ glaze }) =>
+            glaze ? { filter: 'blur(1px)' } : undefined,
+          ),
         },
       });
 
@@ -95,7 +89,7 @@ describe('custom handler registration', () => {
       // cannot be fixed without re-chunking built-in styles.
       configure({
         handlers: {
-          spacing: [['fill', 'padding'], () => ({ color: 'red' })],
+          spacing: defineHandler(['fill', 'padding'], () => ({ color: 'red' })),
         },
       });
 
@@ -107,7 +101,7 @@ describe('custom handler registration', () => {
     it('restores built-in chunk assignments on resetConfig()', () => {
       configure({
         handlers: {
-          glaze: [['fill', 'glaze'], () => ({ color: 'red' })],
+          glaze: defineHandler(['fill', 'glaze'], () => ({ color: 'red' })),
         },
       });
       expect(STYLE_TO_CHUNK.get('glaze')).toBe(CHUNK_NAMES.APPEARANCE);
@@ -449,20 +443,6 @@ describe('custom handler registration', () => {
           .join(' '),
       ).toBe('');
     });
-
-    it('rejects reads that are not a list of style names', () => {
-      expect(() =>
-        configure({
-          handlers: {
-            stack: [
-              'stack',
-              () => undefined,
-              { reads: 'display' as unknown as string[] },
-            ],
-          },
-        }),
-      ).toThrow(/reads/);
-    });
   });
 
   describe('handler results', () => {
@@ -603,7 +583,7 @@ describe('custom handler registration', () => {
 
     it('rejects names and handlers of the wrong type where it is called', () => {
       expect(() => defineHandler(1 as never, () => undefined)).toThrow(
-        /The style names must be a string or an array of strings/,
+        /The style names must be an array of strings/,
       );
       expect(() => defineHandler(['stack'], undefined as never)).toThrow(
         /"stack"\. Expected a function/,

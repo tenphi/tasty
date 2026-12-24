@@ -63,7 +63,6 @@ import {
 } from './utils/styles';
 
 import type { FunctionsConfig } from './functions';
-import type { ColorSpace } from './utils/color-space';
 
 import type {
   CounterStyleDescriptors,
@@ -147,21 +146,6 @@ export interface TastyConfig {
    */
   functions?: FunctionsConfig;
   /**
-   * @deprecated No longer has any effect; will be removed in the next major.
-   * Setting it warns in development.
-   *
-   * A `#name` token's value used to be rewritten into this color space so an
-   * opacity suffix had numeric channels to write an alpha into. Opacity now uses
-   * `color-mix(in oklab, var(--name-color) 50%, transparent)`, which the
-   * browser resolves against any color, so a color is emitted exactly as
-   * authored and there is nothing left for the setting to decide.
-   *
-   * To address a token's channels yourself, write relative color syntax against
-   * the token: `oklch(from var(--brand-color) calc(l * 1.2) c h)`. It works on
-   * every `<color>`, including the ones no conversion could evaluate.
-   */
-  colorSpace?: ColorSpace;
-  /**
    * Automatically infer and register CSS @property declarations
    * from custom property values found in styles, keyframes, and global config.
    * Covers all types: \<color\>, \<number\>, \<length\>, \<angle\>, \<percentage\>, \<time\>.
@@ -212,8 +196,8 @@ export interface TastyConfig {
   batchInjection?: boolean | 'always';
   /**
    * Garbage collection configuration for unused styles.
-   * GC is triggered by touch count: every `touchInterval` touches, the
-   * oldest unused styles are evicted when their count exceeds `capacity`.
+   * Every `touchInterval` renders, the oldest unused styles are evicted when
+   * their count exceeds `capacity`.
    * @example
    * ```ts
    * configure({
@@ -1150,7 +1134,6 @@ export function configure(config: Partial<TastyConfig> = {}): void {
     tokens: _tokens,
     replaceTokens: _replaceTokens,
     recipes: _recipes,
-    colorSpace: _colorSpace,
     presets: _presets,
     globalStyles: _globalStyles,
     ...injectorConfig

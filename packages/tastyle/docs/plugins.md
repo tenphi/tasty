@@ -68,15 +68,12 @@ Two distinctions do most of the work:
 
 Values arrive **state-resolved but unparsed** — the raw authored DSL string (`'2x'`, `'#purple.5'`, `true`, `4`). Call the exported `parseStyle()` / `parseColor()` yourself; nothing parses them for you.
 
-A handler definition can take these forms:
+A handler definition takes one of two forms:
 
-| Form          | Syntax                                          | Description                                                              |
-| ------------- | ----------------------------------------------- | ------------------------------------------------------------------------ |
-| Handler       | `defineHandler(names, handler, { reads })`      | Handles and reads the names it declares, with their types inferred       |
-| Function only | `handler`                                       | Handles its key name; receives only that property                        |
-| Single dep    | `['styleName', handler]`                        | Handles the specified style property                                     |
-| Multi dep     | `[['dep1', 'dep2', ...], handler]`              | Handles all of the listed properties; runs when any of them is present   |
-| With reads    | `[['dep1', ...], handler, { reads: ['dep3'] }]` | Also receives `dep3`, and runs when it is present, but doesn't handle it |
+| Form                                       | What it handles                                                                                                                                         |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `handler`, a plain function                | Its key name. It receives only that property                                                                                                            |
+| `defineHandler(names, handler, { reads })` | The names it lists. It runs when any of them is present, and receives them all. It receives the `reads` too, and runs for them, but doesn't handle them |
 
 A handler **handles** the styles it lists: each style name has one handler that handles it, so registering one replaces the handler that handled that name before (see [Replacing a built-in handler](#replacing-a-built-in-handler)). A handler **reads** a style when its output depends on a style another handler handles, the way the built-in `gap` reads `display` to choose between `gap` and child margins. List those in `reads`: the handler receives them and runs when they change, and the handler of that style keeps it. A read style that no handler handles, such as a plain CSS property like `opacity`, keeps rendering as that CSS property.
 
@@ -92,7 +89,7 @@ import {
 
 configure({
   handlers: {
-    // Function only — new single-prop handler
+    // A plain function: handles `elevation`
     elevation: ({ elevation }) => {
       const level = parseInt(elevation) || 1;
       return {
@@ -101,7 +98,7 @@ configure({
       };
     },
 
-    // Multi dep — triggered by either name, receives both
+    // Two names: runs for either, receives both
     stripe: defineHandler(
       ['stripe', 'stripeColor'],
       ({ stripe, stripeColor }) => {

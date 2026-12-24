@@ -1,5 +1,6 @@
 import type { Styles } from '../styles/types';
 import { CUSTOM_UNITS } from '../utils/styles';
+import { resetStyleWarnings } from '../utils/warnings';
 
 import { DEFAULT_PROPERTIES } from './defaults';
 
@@ -8,13 +9,16 @@ import {
   getEffectiveDefinition,
   hasLocalProperties,
   inferSyntaxFromValue,
-  isValidPropertyName,
   normalizePropertyDefinition,
-  normalizePropertyName,
   parsePropertyToken,
 } from './index';
 
 describe('properties', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
   describe('hasLocalProperties', () => {
     it('should return false when no @property defined', () => {
       const styles: Styles = { fill: '#red' };
@@ -72,83 +76,41 @@ describe('properties', () => {
     });
   });
 
-  describe('isValidPropertyName', () => {
-    it('should return true for valid property names', () => {
-      expect(isValidPropertyName('my-prop')).toBe(true);
-      expect(isValidPropertyName('myProp')).toBe(true);
-      expect(isValidPropertyName('my_prop')).toBe(true);
-      expect(isValidPropertyName('_private')).toBe(true);
-      expect(isValidPropertyName('a')).toBe(true);
-      expect(isValidPropertyName('prop123')).toBe(true);
-    });
-
-    it('should return false for invalid property names', () => {
-      expect(isValidPropertyName('')).toBe(false);
-      expect(isValidPropertyName('123invalid')).toBe(false);
-      expect(isValidPropertyName('-starts-with-dash')).toBe(false);
-      expect(isValidPropertyName('has space')).toBe(false);
-      expect(isValidPropertyName('has.dot')).toBe(false);
-    });
-  });
-
   describe('parsePropertyToken', () => {
     it('should parse $name token to --name', () => {
       const result = parsePropertyToken('$my-prop');
-      expect(result.cssName).toBe('--my-prop');
-      expect(result.isColor).toBe(false);
-      expect(result.isValid).toBe(true);
+      expect(result?.cssName).toBe('--my-prop');
+      expect(result?.isColor).toBe(false);
     });
 
     it('should parse #name token to --name-color', () => {
       const result = parsePropertyToken('#theme');
-      expect(result.cssName).toBe('--theme-color');
-      expect(result.isColor).toBe(true);
-      expect(result.isValid).toBe(true);
+      expect(result?.cssName).toBe('--theme-color');
+      expect(result?.isColor).toBe(true);
     });
 
-    it('should parse --name legacy format', () => {
-      const result = parsePropertyToken('--my-prop');
-      expect(result.cssName).toBe('--my-prop');
-      expect(result.isColor).toBe(false);
-      expect(result.isValid).toBe(true);
-    });
+    it.each(['my-prop', 'myProp', 'my_prop', '_private', 'a', 'prop123'])(
+      'should accept the name %s',
+      (name) => {
+        expect(parsePropertyToken(`$${name}`)?.cssName).toBe(`--${name}`);
+        expect(parsePropertyToken(`#${name}`)?.cssName).toBe(`--${name}-color`);
+      },
+    );
 
-    it('should detect color in --name-color legacy format', () => {
-      const result = parsePropertyToken('--my-color');
-      expect(result.cssName).toBe('--my-color');
-      expect(result.isColor).toBe(true);
-      expect(result.isValid).toBe(true);
-    });
-
-    it('should parse name without prefix as legacy format', () => {
-      const result = parsePropertyToken('my-prop');
-      expect(result.cssName).toBe('--my-prop');
-      expect(result.isColor).toBe(false);
-      expect(result.isValid).toBe(true);
-    });
-
-    it('should return invalid for empty token', () => {
-      const result = parsePropertyToken('');
-      expect(result.isValid).toBe(false);
-      expect(result.error).toBeDefined();
-    });
-
-    it('should return invalid for $ with no name', () => {
-      const result = parsePropertyToken('$');
-      expect(result.isValid).toBe(false);
-      expect(result.error).toContain('empty');
-    });
-
-    it('should return invalid for # with no name', () => {
-      const result = parsePropertyToken('#');
-      expect(result.isValid).toBe(false);
-      expect(result.error).toContain('empty');
-    });
-
-    it('should return invalid for names starting with numbers', () => {
-      const result = parsePropertyToken('$123invalid');
-      expect(result.isValid).toBe(false);
-      expect(result.error).toContain('Invalid property name');
+    it.each([
+      undefined as never,
+      '',
+      '$',
+      '#',
+      '$123invalid',
+      '$-starts-with-dash',
+      '$has space',
+      '#has.dot',
+      '--my-prop',
+      '--my-color',
+      'my-prop',
+    ])('should return null for %j, which is not a token', (token) => {
+      expect(parsePropertyToken(token)).toBeNull();
     });
   });
 
@@ -160,9 +122,8 @@ describe('properties', () => {
         initialValue: '45deg',
       });
 
-      expect(result.isValid).toBe(true);
-      expect(result.cssName).toBe('--rotation');
-      expect(result.definition).toEqual({
+      expect(result?.cssName).toBe('--rotation');
+      expect(result?.definition).toEqual({
         syntax: '<angle>',
         inherits: false,
         initialValue: '45deg',
@@ -174,9 +135,8 @@ describe('properties', () => {
         initialValue: 'purple',
       });
 
-      expect(result.isValid).toBe(true);
-      expect(result.cssName).toBe('--theme-color');
-      expect(result.definition).toEqual({
+      expect(result?.cssName).toBe('--theme-color');
+      expect(result?.definition).toEqual({
         syntax: '<color>',
         inherits: undefined,
         initialValue: 'purple',
@@ -186,9 +146,8 @@ describe('properties', () => {
     it('should default initialValue to transparent for #name tokens', () => {
       const result = getEffectiveDefinition('#accent', {});
 
-      expect(result.isValid).toBe(true);
-      expect(result.cssName).toBe('--accent-color');
-      expect(result.definition).toEqual({
+      expect(result?.cssName).toBe('--accent-color');
+      expect(result?.definition).toEqual({
         syntax: '<color>',
         inherits: undefined,
         initialValue: 'transparent',
@@ -201,9 +160,8 @@ describe('properties', () => {
         initialValue: 'white',
       });
 
-      expect(result.isValid).toBe(true);
-      expect(result.cssName).toBe('--bg-color');
-      expect(result.definition).toEqual({
+      expect(result?.cssName).toBe('--bg-color');
+      expect(result?.definition).toEqual({
         syntax: '<color>',
         inherits: false,
         initialValue: 'white',
@@ -216,35 +174,25 @@ describe('properties', () => {
         initialValue: 'red',
       });
 
-      expect(result.isValid).toBe(true);
-      expect(result.definition.syntax).toBe('<color>');
+      expect(result?.definition.syntax).toBe('<color>');
     });
 
-    it('should return invalid for invalid tokens', () => {
-      const result = getEffectiveDefinition('$123invalid', {
-        syntax: '<number>',
-      });
+    it('should return null and warn for a name that is not a token', () => {
+      resetStyleWarnings();
+      vi.stubEnv('NODE_ENV', 'development');
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
 
-      expect(result.isValid).toBe(false);
-      expect(result.error).toBeDefined();
-    });
-  });
+      expect(getEffectiveDefinition('--angle', { syntax: '<angle>' })).toBe(
+        null,
+      );
+      expect(getEffectiveDefinition('--angle', {})).toBe(null);
 
-  describe('normalizePropertyName (legacy)', () => {
-    it('should handle $name token format', () => {
-      expect(normalizePropertyName('$my-prop')).toBe('--my-prop');
-    });
-
-    it('should handle #name token format', () => {
-      expect(normalizePropertyName('#theme')).toBe('--theme-color');
-    });
-
-    it('should keep -- prefix if already present', () => {
-      expect(normalizePropertyName('--my-color')).toBe('--my-color');
-    });
-
-    it('should add -- prefix for plain names', () => {
-      expect(normalizePropertyName('my-color')).toBe('--my-color');
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        '[Tasty] The property name "--angle" is ignored. Write "$name" to register --name, or "#name" to register the color --name-color. A name starts with a letter or an underscore.',
+      );
     });
   });
 

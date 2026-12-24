@@ -78,17 +78,6 @@ export function applyStyleConfig(
     }
   }
 
-  if (config.colorSpace) {
-    warnOnceDev(
-      'colorSpace-deprecated',
-      'configure({ colorSpace }) no longer has any effect and will be ' +
-        'removed in the next major. Colors are emitted as authored, and opacity ' +
-        'is applied with color-mix(), which the browser resolves against any ' +
-        'color. To address channels yourself, write ' +
-        '`oklch(from var(--name-color) l c h)` against the token.',
-    );
-  }
-
   if (Object.keys(normalized.states).length > 0) {
     setGlobalPredefinedStates(normalized.states);
   }

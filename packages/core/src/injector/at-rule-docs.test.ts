@@ -27,7 +27,7 @@ describe('injector.md at-rule injection', () => {
   it('property() accepts a $name token', () => {
     property('$card-elevation', { syntax: '<number>', initialValue: '0' });
 
-    expect(isPropertyDefined('--card-elevation')).toBe(true);
+    expect(isPropertyDefined('$card-elevation')).toBe(true);
   });
 
   it('fontFace() injects a family', () => {

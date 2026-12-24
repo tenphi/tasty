@@ -13,7 +13,7 @@ import { blockSizeStyle } from './blockSize';
 import { colorStyle } from './color';
 import { handlerInputs, isHandler } from './create-handler';
 import { createStyle } from './createStyle';
-import { buildHandler } from './define-handler';
+import { defineHandler } from './define-handler';
 import { displayStyle } from './display';
 import { fadeStyle } from './fade';
 import {
@@ -247,28 +247,24 @@ export function predefine(): StyleHandlerMap {
 // ============================================================================
 
 /**
- * Turn a handler definition into a handler:
- * - a finished handler (`defineHandler()`, `styleHandlers.*`) is used as it is
- * - a plain function handles its key name
- * - [string, fn] and [string[], fn] handle the names they list
- * - [names, fn, { reads }] also receives `reads` without handling them
+ * Turn a handler definition into a handler: a finished handler
+ * (`defineHandler()`, `styleHandlers.*`) is used as it is, and a plain function
+ * handles its key name.
  */
 export function normalizeHandlerDefinition(
   keyName: string,
   definition: StyleHandlerDefinition,
 ): AnyStyleHandler {
-  if (typeof definition === 'function') {
-    return isHandler(definition)
-      ? definition
-      : buildHandler(keyName, keyName, definition);
+  if (typeof definition !== 'function') {
+    throw new Error(
+      `[Tasty] Invalid handler definition for "${keyName}". ` +
+        'Expected a function, or a handler from defineHandler(names, function).',
+    );
   }
 
-  if (Array.isArray(definition)) return buildHandler(keyName, ...definition);
-
-  throw new Error(
-    `[Tasty] Invalid handler definition for "${keyName}". ` +
-      'Expected function, [string, function], or [string[], function].',
-  );
+  return isHandler(definition)
+    ? definition
+    : defineHandler([keyName], definition);
 }
 
 export interface RegisterHandlerOptions {

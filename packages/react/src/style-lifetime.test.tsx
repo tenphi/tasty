@@ -225,6 +225,15 @@ describe('style lifetime', () => {
     expect(getRegistry().rules.has(detached)).toBe(true);
   });
 
+  it('counts a render once, however many classes it produced', () => {
+    configure({ gc: { touchInterval: 1_000_000 } });
+
+    const { className } = computeStyles(RICH_STYLES);
+
+    expect(className.split(' ').length).toBeGreaterThan(1);
+    expect(getRegistry().touchCount).toBe(1);
+  });
+
   it('collects on its own once the touch interval is reached', () => {
     // The browser decides when it is idle, and that can take seconds on a busy
     // machine, so the test runs the scheduled sweep itself.
@@ -239,10 +248,7 @@ describe('style lifetime', () => {
     const { container, rerender } = render(<Box color="#blue" />);
     const detached = domClasses(container)[0];
 
-    // No manual gc() call: rendering alone has to get the sweep scheduled. The
-    // rerender swaps in a colour the registry has not seen, so it is a fresh
-    // class name and a guaranteed touch — `touch()` skips repeats of the same
-    // name inside one millisecond, which would make this timing-bound.
+    // No manual gc() call: rendering alone has to get the sweep scheduled.
     rerender(<Box color="#red" />);
 
     expect(sweeps).toHaveLength(1);

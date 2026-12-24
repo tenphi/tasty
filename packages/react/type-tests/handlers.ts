@@ -24,6 +24,7 @@ configure({
   handlers: {
     stack,
     elevation: ({ elevation }) => ({ 'z-index': String(elevation) }),
+    // @ts-expect-error `defineHandler()` lists the names.
     single: ['single', ({ single }) => ({ order: String(single) })],
     // Take over every name of a built-in handler and pass the rest on to it.
     fill: defineHandler(styleHandlers.fill.handles, (props) =>

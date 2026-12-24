@@ -121,9 +121,7 @@ describe('processTokens', () => {
   });
 
   describe('native color functions with var() tokens', () => {
-    // Regression: oklch(... var(...) ...) was round-tripped through sRGB,
-    // NaN'ing the var() hue. Same-space native functions must preserve
-    // var()/calc() tokens verbatim. See color-space.ts same-space fast path.
+    // A color is emitted as authored. Converting one would lose its `var()`.
     it('preserves var() in an oklch() token with a $hue replaceToken', () => {
       configure({ replaceTokens: { $hue: 'var(--hue)' } });
 

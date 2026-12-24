@@ -53,4 +53,24 @@ describe('SSR auto-inferred @property', () => {
     expect(rules).toHaveLength(1);
     expect(rules[0]).toContain('syntax: "<angle>"');
   });
+
+  it('infers a property whose definition is not named by its token', () => {
+    const rules = propertyRules(
+      {
+        $lean: '10deg',
+        '@property': {
+          '--lean': {
+            syntax: '<angle>',
+            inherits: false,
+            initialValue: '1deg',
+          },
+        },
+      },
+      '--lean',
+    );
+
+    expect(rules).toEqual([
+      '@property --lean { syntax: "<angle>"; inherits: true; initial-value: 0deg; }',
+    ]);
+  });
 });

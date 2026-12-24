@@ -37,8 +37,6 @@ const ignoredEventPropNames = [
 const ignoredEventProps = new Set<string>(ignoredEventPropNames);
 
 interface PropsFilterOptions {
-  // @deprecated
-  labelable?: boolean;
   propNames?: ReadonlySet<string>;
   eventProps?: boolean;
 }

@@ -431,11 +431,11 @@ describe('batched injection', () => {
 
     it('isPropertyDefined', () => {
       injector = makeInjector('always');
-      injector.property('--batched-prop', {
+      injector.property('$batched-prop', {
         syntax: '<length>',
         initialValue: '0px',
       });
-      expect(injector.isPropertyDefined('--batched-prop')).toBe(true);
+      expect(injector.isPropertyDefined('$batched-prop')).toBe(true);
     });
 
     // The whole read surface, so a new read API that forgets to flush — and
@@ -445,7 +445,7 @@ describe('batched injection', () => {
       ['getCSSText', (i) => i.getCSSText()],
       ['getCSSTextForClasses', (i) => i.getCSSTextForClasses(['t0'])],
       ['getRawCSSText', (i) => i.getRawCSSText()],
-      ['isPropertyDefined', (i) => i.isPropertyDefined('--x')],
+      ['isPropertyDefined', (i) => i.isPropertyDefined('$x')],
       ['getMetrics', (i) => i.getMetrics()],
       ['cleanup', (i) => i.cleanup()],
       ['gc', (i) => i.gc()],

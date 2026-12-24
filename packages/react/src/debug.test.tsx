@@ -194,7 +194,7 @@ describe('tastyDebug', () => {
 
       injectGlobal([{ selector: '.debug-global', declarations: 'color: red' }]);
       injectRawCSS('.debug-raw { color: blue; }');
-      property('--debug-prop', { syntax: '<length>', initialValue: '0px' });
+      property('$debug-prop', { syntax: '<length>', initialValue: '0px' });
       fontFace('DebugFace', { src: 'url(a.woff2)' });
       counterStyle('debug-counter', { system: 'cyclic', symbols: '"x"' });
       func('--debug-fn', { returns: '<length>', body: '1px' });

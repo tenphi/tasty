@@ -113,7 +113,7 @@ describe('plugins.md glaze example', () => {
 
     // @property rules live in the injector's property registry, not the rule
     // sheet that getCSSText() returns.
-    expect(isPropertyDefined('--glaze-bg-color')).toBe(true);
+    expect(isPropertyDefined('#glaze-bg')).toBe(true);
   });
 
   it('returns a reference-stable styles object per value', () => {

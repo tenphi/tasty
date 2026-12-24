@@ -220,7 +220,7 @@ configure({
   forceTextInjection: false,         // Force textContent insertion (auto-detected for tests)
   nonce: 'csp-nonce',                // CSP nonce for security
   gc: {                              // Garbage collection for unused styles
-    touchInterval: 1000,             // Touch events between GC cycles (default: 1000)
+    touchInterval: 1000,             // Renders between sweeps (default: 1000)
     capacity: 1000,                  // Max unused styles to retain (default: 1000)
   },
   states: {                          // Global predefined states for advanced state mapping
@@ -287,7 +287,7 @@ Beyond ordinary rules, the injector has a dedicated entry point per at-rule. All
 | Function | Injects | Notes |
 |---|---|---|
 | `keyframes(steps, nameOrOptions?)` | `@keyframes` | The exception: ref-counted and disposed immediately when unused. Returns the injected name, which may differ from the requested one. |
-| `property(name, options?)` | `@property` | `name` accepts `$name`, `#name`, or `--name`. Usually unnecessary — types are inferred automatically unless `configure({ autoPropertyTypes: false })`. |
+| `property(name, options?)` | `@property` | `name` is a token: `$name` or `#name`. Usually unnecessary — types are inferred automatically unless `configure({ autoPropertyTypes: false })`. |
 | `fontFace(family, descriptors, options?)` | `@font-face` | Deduplicated by family **and** descriptor content, so several faces of one family coexist. |
 | `counterStyle(name, descriptors, options?)` | `@counter-style` | |
 | `func(name, definition, options?)` | `@function` | `name` accepts `$$name`, `$name`, or `--name`. Abbreviated because `function` is a reserved word. |
@@ -385,14 +385,14 @@ being in the DOM, and nothing else.
 import { configure, gc } from '@tastyle/react';
 
 // Keyframes: Disposed immediately when refCount = 0 (safer for global scope)
-// CSS rules: Tracked by touch count and cleaned up via gc()
+// CSS rules: Collected by gc(), which a render schedules every `touchInterval`
 //
 // A CSS rule is collectible when no element carries its class AND nobody
 // pinned it with inject().
 
 configure({
   gc: {
-    touchInterval: 1000,   // Schedule GC every 1000 touches
+    touchInterval: 1000,   // Schedule a sweep every 1000 renders
     capacity: 1000,        // Max unused styles to retain
   },
 });
@@ -573,7 +573,7 @@ import { configure } from '@tastyle/react';
 
 configure({
   gc: {
-    touchInterval: 1000,   // Schedule GC every 1000 style touches
+    touchInterval: 1000,   // Schedule a sweep every 1000 renders
     capacity: 1000,        // Max unused styles to retain
   },
 });

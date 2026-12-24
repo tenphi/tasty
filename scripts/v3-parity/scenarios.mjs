@@ -19,7 +19,7 @@ export const configurations = {
     handlers: {
       fill: ({ fill }) =>
         fill && { 'background-color': String(fill), '--filled': '1' },
-      glow: ['glow', ({ glow }) => glow && { 'box-shadow': `0 0 ${glow} red` }],
+      glow: ({ glow }) => glow && { 'box-shadow': `0 0 ${glow} red` },
     },
     propHandlers: {
       tone: ({ tone, ...props }) => ({ ...props, fill: `#${tone}` }),

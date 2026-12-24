@@ -1,6 +1,5 @@
 import type {
   RawStyleHandler,
-  StyleHandler,
   StyleHandlerNames,
   StyleHandlerProps,
 } from '../utils/styles';
@@ -11,58 +10,11 @@ const isNameList = (value: unknown): value is readonly string[] =>
   Array.isArray(value) && value.every((name) => typeof name === 'string');
 
 /**
- * Check the parts of a handler definition and build the handler. `label` names
- * the definition in an error.
- *
- * The handler is a new function each time: the one passed in may be shared by
- * several definitions, each with its own names.
- */
-export function buildHandler(
-  label: string,
-  names: unknown,
-  handler: unknown,
-  options?: unknown,
-): StyleHandler {
-  const invalid = `[Tasty] Invalid handler definition for "${label}".`;
-  const handles = typeof names === 'string' ? [names] : names;
-  const reads = (options as { reads?: unknown } | undefined)?.reads ?? [];
-
-  if (!isNameList(handles)) {
-    throw new Error(
-      `${invalid} The style names must be a string or an array of strings.`,
-    );
-  }
-  if (typeof handler !== 'function') {
-    throw new Error(
-      `${invalid} Expected a function after the style names: [string, function] or [string[], function].`,
-    );
-  }
-  if (!isNameList(reads)) {
-    throw new Error(`${invalid} \`reads\` must be an array of style names.`);
-  }
-
-  return createHandler(
-    handles,
-    (props: StyleHandlerProps) => (handler as RawStyleHandler)(props),
-    // A name the handler also handles is handled, not read.
-    reads.filter((name) => !handles.includes(name)),
-  );
-}
-
-/**
  * Declare a style handler with its style names inferred into the handler's
  * parameter type.
  *
- * Without it, the tuple form needs a hand-written parameter annotation that can
- * silently drift from the name list:
- *
  * ```ts
- * // Annotation and name list are maintained separately.
- * handlers: {
- *   spacing: [['gap', 'padding'], ({ gap, padding }: { gap?: string; padding?: string }) => …],
- * }
- *
- * // Both come from the same array; a typo in the destructure is a type error.
+ * // A typo in the destructure is a type error.
  * handlers: {
  *   spacing: defineHandler(['gap', 'padding'], ({ gap, padding }) => …),
  * }
@@ -115,5 +67,27 @@ export function defineHandler<
   options?: { reads?: TReads },
 ): RawStyleHandler<StyleHandlerProps<THandles[number] | TReads[number]>> &
   StyleHandlerNames<THandles, TReads> {
-  return buildHandler(String(handles), handles, handler, options) as never;
+  const invalid = `[Tasty] Invalid handler definition for "${String(handles)}".`;
+  const reads: unknown = options?.reads ?? [];
+
+  if (!isNameList(handles)) {
+    throw new Error(`${invalid} The style names must be an array of strings.`);
+  }
+  if (typeof handler !== 'function') {
+    throw new Error(
+      `${invalid} Expected a function after the style names: defineHandler(names, function).`,
+    );
+  }
+  if (!isNameList(reads)) {
+    throw new Error(`${invalid} \`reads\` must be an array of style names.`);
+  }
+
+  return createHandler(
+    handles,
+    // A new function each time: several definitions, each with its own names,
+    // can share the one passed in.
+    (props: StyleHandlerProps) => (handler as RawStyleHandler)(props),
+    // A name the handler also handles is handled, not read.
+    reads.filter((name) => !handles.includes(name)),
+  ) as never;
 }

@@ -134,8 +134,7 @@ function loadRawConfig(configPath: string): unknown {
   try {
     const jiti = createJiti(dirname(configPath), { moduleCache: false });
     const mod = jiti(configPath) as Record<string, unknown>;
-    const config = mod.default ?? mod;
-    if (config && typeof config === 'object') return config;
+    return mod.default ?? mod;
   } catch {
     // Fall through to text-based parsing.
   }

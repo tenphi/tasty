@@ -329,4 +329,20 @@ describe('config warnings', () => {
     expect(loadConfig(join(root, 'component.ts')).tokens).toEqual([]);
     expect(warn.mock.lastCall?.[0]).toContain('the config must be an object');
   });
+
+  it.each(['5', "'#brand'", "() => ({ tokens: ['#brand'] })"])(
+    'ignores a module that exports %s',
+    (value) => {
+      const warn = warnings();
+      const root = project();
+      const path = join(root, 'tasty.config.mjs');
+      writeFileSync(path, `export default ${value};`);
+      expect(loadConfig(join(root, 'component.ts')).tokens).toEqual([]);
+      expect(warn.mock.calls).toEqual([
+        [
+          `[@tastyle/eslint-plugin] ${path}: the config must be an object. It is ignored.`,
+        ],
+      ]);
+    },
+  );
 });

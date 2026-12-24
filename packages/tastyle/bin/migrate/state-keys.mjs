@@ -17,6 +17,8 @@ export const STATE_KEY_NOTES = {
   floorKey: 'This may be a state map. If it is, rename its _ to __.',
   defaultUse:
     "The key of the default state is _ now. If '' means that state here, write '_'.",
+  defaultTest:
+    "The key of the default state is _ now, which is not empty. If this tests the key of a state, compare it with '_'.",
   floorUse:
     "The key of the floor, which applies under every state, is __ now. If '_' means it here, write '__'.",
 };
@@ -135,6 +137,25 @@ export function createStateKeyVisitor(file, out) {
     }
   }
 
+  /**
+   * Reports a test whether a key is empty: `key || 'default'`, or one whose
+   * result has the key in a text or as a name, `key && map[key]`. Most others,
+   * such as `if (key)`, are about something else than a state.
+   */
+  function readTest(node, test, result) {
+    const key = sourceOf(test);
+    if (!KEY_VARIABLE.test(key) || !/^[\w.]+$/.test(key)) return;
+    const value = unwrap(result);
+    const parts = value.computed ? [value.property] : (value.expressions ?? []);
+    if (
+      node.operator === '||'
+        ? textOf(value)
+        : parts.some((part) => sourceOf(part) === key)
+    ) {
+      note('defaultTest', node);
+    }
+  }
+
   /** Keeps strings that `finish()` looks at, when all states are known. */
   function readUses(of, node, values) {
     if (!uses.has(of)) uses.set(of, []);
@@ -180,12 +201,19 @@ export function createStateKeyVisitor(file, out) {
     } else if (node.type === 'LogicalExpression') {
       // state ?? ''
       readUses(sourceOf(node.left), node, [node.right]);
+      if (node.operator !== '??') readTest(node, node.left, node.right);
+    } else if (node.type === 'ConditionalExpression') {
+      readTest(node, node.test, node.consequent);
     } else if (node.type === 'SwitchCase' && node.test) {
       readUses(sourceOf(parent.discriminant), node, [node.test]);
     } else if (/CallExpression$/.test(node.type)) {
       const callee = sourceOf(node.callee);
+      const name = lastName(node.callee);
       node.arguments.forEach((argument, index) => {
-        if (/^hasOwn/.test(lastName(node.callee)) && textOf(argument) === '') {
+        // The '' in get(object, path, '') is no key.
+        const isLookup =
+          /^hasOwn/.test(name) || (index === 0 && /^(get|has)$/.test(name));
+        if (isLookup && textOf(argument) === '') {
           note('defaultUse', node);
         } else readUses(`${callee}(${index}`, node, [argument]);
       });

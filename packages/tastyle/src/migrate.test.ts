@@ -204,6 +204,7 @@ describe('other uses of the state keys', () => {
     ['reads', `map[''];`],
     ['tests', `'' in map;`],
     ['tests of own keys', `Object.hasOwn(map, '');`],
+    ['lookups in a Map', `map.get('');`],
     ['destructuring', `const { '': light } = map;`],
     ['types', `interface Map { ''?: string }`],
     ['lists', `['', '@dark'].map(read);`],
@@ -243,6 +244,17 @@ describe('other uses of the state keys', () => {
   });
 
   it.each([
+    "key || 'default';",
+    'state || `the ${name}`;',
+    'key ? `${parent} & ${key}` : parent;',
+    'stateKey && map[stateKey];',
+    'item.key ? map[item.key]! : null;',
+  ])('reports a test whether a state key is empty: %s', (code) => {
+    expect(migrate(code).notes).toEqual(['1 defaultTest']);
+    expect(migrate(code, { inTasty: false }).notes).toEqual([]);
+  });
+
+  it.each([
     ['reads', `map._; map['_'];`, 2],
     ['tests', `'_' in map;`, 1],
     ['types', `interface Map { _?: string }`, 1],
@@ -257,6 +269,11 @@ describe('other uses of the state keys', () => {
     `apiKey === '' || key.trim() === '';`,
     `switch (text) { case '': }`,
     `setText('');`,
+    `get(map, 'a.b', '');`,
+    `if (key) read(key); if (!state) read(map);`,
+    `key ? read(key) : key && item.key;`,
+    `state ? 'open' : 'closed'; key ? \`\${value}\` : null;`,
+    `value || 'none'; a === b.key ? \`\${b.key}\` : a;`,
     `[''].concat(list);`,
     `id.replace('_', '-') + '_';`,
     `list.map((_, i) => i);`,

@@ -177,7 +177,7 @@ Four things are left to you.
 + const order = ['_', '@dark'];
 ```
 
-**3. Find code that tests or sorts the keys.** `key === ''` is never true now, and `if (key)` always is. The report has only some of the first kind, and none of the second:
+**3. Find code that tests or sorts the keys.** `key === ''` is never true now, and `if (key)` always is. The report lists the forms below, but not `if (key)`, and no sorted keys:
 
 ```diff
 - const isDefault = key === '';

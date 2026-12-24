@@ -13,7 +13,7 @@ import { hasCode, readTrees, walk } from './syntax.mjs';
 
 /** What the visitors look for. A file without any of it is not parsed. */
 const HAS_WORK =
-  /''|""|``|\b__?\b|fill|background|url\(|handlers|propert(y|ies)\b|@tenphi\/tasty|@tastyle\/|(from|to|%)['"]?\s*:/;
+  /''|""|``|\b__?\b|fill|background|url\(|handlers|propert(y|ies)\b|@tenphi\/tasty|@tastyle\/|(from|to|%)['"]?\s*:|\b(key|state|stateKey)\s*(\?|&&|\|\|)/;
 /** An import of the engine of Tasty 4. Its ESLint plugin can come first. */
 const V4_IMPORT =
   /(?<=\b(from|import|require\()\s*)['"]@tastyle\/(?!eslint-plugin)/g;

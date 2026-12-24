@@ -70,6 +70,38 @@ interface ModuleRef {
 }
 
 /**
+ * Whether `callee` is `tastyStatic`. Its name in the file doesn't matter, only
+ * the one it is imported by: a file can rename it, read it from a namespace
+ * (`ui.tastyStatic`), or import it from a module that re-exports it.
+ */
+export function isTastyStatic(callee: t.Node, site: Site): boolean {
+  const isMember =
+    t.isMemberExpression(callee) && memberName(callee) === 'tastyStatic';
+  const name = isMember ? callee.object : callee;
+
+  if (!t.isIdentifier(name)) return false;
+
+  const definition = site.lookup(name.name);
+
+  if (definition?.kind === 'import') {
+    return isMember || definition.imported === 'tastyStatic';
+  }
+
+  if (isMember || name.name !== 'tastyStatic') return false;
+  // A tool can add the import after this plugin.
+  if (!definition) return true;
+
+  // `const { tastyStatic } = require(…)`, or `= require(…).tastyStatic`. Another
+  // variable, a function or a parameter with the name is not Tasty's.
+  const { node } = definition;
+
+  return (
+    t.isMemberExpression(node) ||
+    (t.isVariableDeclarator(node) && t.isObjectPattern(node.id))
+  );
+}
+
+/**
  * The styles of the base `node` names, as the base's own `tastyStatic()` call
  * compiles them. `scope` and `file` are where the extension call is.
  */
@@ -108,7 +140,7 @@ function evaluateBase(
 
   if (
     t.isCallExpression(expression) &&
-    t.isIdentifier(expression.callee, { name: 'tastyStatic' })
+    isTastyStatic(expression.callee, site)
   ) {
     const [first, second] = expression.arguments;
 
@@ -325,7 +357,7 @@ function resolveModule(
 // The file being transformed: Babel's scope
 // ---------------------------------------------------------------------------
 
-function scopeSite(scope: Scope, file: string): Site {
+export function scopeSite(scope: Scope, file: string): Site {
   return {
     file,
     lookup: (name) => bindingDefinition(scope, name, file),
@@ -684,7 +716,7 @@ function unwrap(node: t.Node): t.Node {
   return current;
 }
 
-function exportName(node: t.Identifier | t.StringLiteral): string {
+export function exportName(node: t.Identifier | t.StringLiteral): string {
   return t.isIdentifier(node) ? node.name : node.value;
 }
 

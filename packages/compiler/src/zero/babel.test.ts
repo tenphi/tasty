@@ -65,6 +65,164 @@ tastyStatic(' ', { padding: '1x' });`,
     ).toThrow('tastyStatic() got an empty selector');
   });
 
+  describe('finding the calls', () => {
+    const ENTRY = '@tastyle/compiler/static';
+    const COMPILED = 'className: "tsadbd8e6c"';
+    const STYLES = `{ padding: '1x' }`;
+    let output: string;
+
+    /** The code after the plugin, with the import of the CSS as `out.css`. */
+    const compile = (code: string, options: Record<string, unknown> = {}) =>
+      transformCode(code, { output, ...options })!.replace(
+        /import "[^"]*out\.css"/g,
+        'import "out.css"',
+      );
+
+    beforeEach(() => {
+      output = path.join(createTempDir(), 'out.css');
+    });
+
+    afterEach(() => {
+      clearWriterCache();
+      resetConfig();
+      fs.rmSync(path.dirname(output), { recursive: true, force: true });
+    });
+
+    it.each([
+      ['another name', `import { tastyStatic as css } from '${ENTRY}'`, 'css'],
+      ['a namespace', `import * as T from '${ENTRY}'`, 'T.tastyStatic'],
+      [
+        'a string name',
+        `import { "tastyStatic" as css } from '${ENTRY}'`,
+        'css',
+      ],
+    ])('compiles a call by %s', (_, declaration, callee) => {
+      const code = `${declaration};
+const base = ${callee}(${STYLES});
+export function get() {
+  return ${callee}(base, { padding: '1x' });
+}`;
+
+      for (const options of [
+        {},
+        { injectImport: false },
+        { mode: 'inject' as const },
+      ]) {
+        const result = compile(code, options);
+
+        expect(result.split(COMPILED)).toHaveLength(3);
+        expect(result).not.toContain(`${callee}(`);
+        expect(result).not.toContain(ENTRY + '"');
+      }
+    });
+
+    it('compiles a call above the import', () => {
+      const result = compile(
+        `export const a = css(${STYLES});
+import { tastyStatic as css } from '${ENTRY}';`,
+      );
+
+      expect(result).toContain(COMPILED);
+      expect(result.match(/import "out\.css"/g)).toHaveLength(1);
+    });
+
+    it('compiles a call of a re-export, and adds the import it needs', () => {
+      const code = `import { tastyStatic, gap } from './tasty/static';
+import { ui } from './ui';
+export const a = [tastyStatic(${STYLES}), ui.tastyStatic(${STYLES}), gap];`;
+      const result = compile(code);
+
+      expect(result.split(COMPILED)).toHaveLength(3);
+      expect(result.match(/import "out\.css"/g)).toHaveLength(1);
+      expect(result).toContain("from './tasty/static'");
+      expect(compile(code, { mode: 'inject' })).toContain(
+        'import { injectCSS as _$i }',
+      );
+      expect(compile(code, { injectImport: false })).not.toContain('out.css');
+    });
+
+    it('leaves a module alone that passes on what another one re-exports', () => {
+      const code = `import { tastyStatic } from './tasty';
+export { tastyStatic };`;
+
+      expect(compile(code)).toBe(code);
+    });
+
+    it('imports the output once for several imports', () => {
+      const result = compile(
+        `import { tastyStatic } from '${ENTRY}';
+import type { StaticStyle } from '${ENTRY}';
+export const a: StaticStyle = tastyStatic(${STYLES});`,
+        { mode: 'inject' },
+      );
+
+      expect(result.match(/injectCSS as _\$i/g)).toHaveLength(1);
+    });
+
+    it('compiles a call that has no import', () => {
+      for (const start of [
+        '',
+        `const { tastyStatic } = require('${ENTRY}');`,
+        `const tastyStatic = require('${ENTRY}').tastyStatic;`,
+      ]) {
+        const code = `${start}
+module.exports = tastyStatic(${STYLES});`;
+
+        expect(compile(code)).toContain(COMPILED);
+        expect(compile(code)).not.toContain('out.css');
+        expect(compile(code, { mode: 'inject' })).toContain('injectCSS as _$i');
+      }
+    });
+
+    it('leaves another function with the name alone', () => {
+      for (const code of [
+        `const tastyStatic = (styles) => styles;
+export const a = tastyStatic(${STYLES});`,
+        `function tastyStatic(styles) {}
+tastyStatic(${STYLES});`,
+        `import { tastyStatic } from '${ENTRY}';
+export const get = (tastyStatic) => tastyStatic(${STYLES});`,
+        `export const get = ({ tastyStatic }) => tastyStatic(${STYLES});`,
+      ]) {
+        expect(compile(code)).not.toContain('className');
+      }
+    });
+
+    it('allows the types of the import', () => {
+      const code = `import * as T from '${ENTRY}';
+import { tastyStatic, StaticStyle } from '${ENTRY}';
+interface Props extends T.StaticStyle, StaticStyle {}
+class Card implements T.StaticStyle {}
+export const get: typeof tastyStatic | typeof T.tastyStatic = null!;`;
+
+      expect(() => compile(code)).not.toThrow();
+    });
+
+    it.each([
+      ['a variable', 'const css = tastyStatic;'],
+      ['an argument', 'wrap(tastyStatic);'],
+      ['a method', `tastyStatic.call(null, ${STYLES});`],
+      ['a cast', `(tastyStatic as any)(${STYLES});`],
+      ['an export', 'export { tastyStatic };'],
+      ['a part of a namespace', 'const { tastyStatic: css } = T;'],
+    ])('fails when tastyStatic is %s', (_, use) => {
+      const code = `import { tastyStatic } from '${ENTRY}';
+import * as T from '${ENTRY}';
+${use}`;
+
+      expect(() => compile(code)).toThrow('tastyStatic can only be called');
+    });
+
+    it('fails on a re-export under another name', () => {
+      expect(() =>
+        compile(`export { tastyStatic as css } from '${ENTRY}';`),
+      ).toThrow('Re-export tastyStatic under its own name');
+      expect(compile(`export { tastyStatic } from '${ENTRY}';`)).toContain(
+        'export { tastyStatic }',
+      );
+    });
+  });
+
   describe('inject mode', () => {
     let tempDir: string;
 

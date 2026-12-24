@@ -50,7 +50,13 @@ import type { TastyZeroConfig } from './babel-types';
 export type { TastyZeroConfig } from './babel-types';
 import { functionsForExtraction, reapplyZeroConfig } from './config';
 import type { ResolveImportOption } from './module-resolver';
-import { StaticBaseError, resolveBaseStyles } from './static-base';
+import {
+  StaticBaseError,
+  exportName,
+  isTastyStatic,
+  resolveBaseStyles,
+  scopeSite,
+} from './static-base';
 import type { StaticBaseContext } from './static-base';
 import { evaluateObjectExpression } from './static-eval';
 import type { Fail } from './static-eval';
@@ -165,6 +171,8 @@ interface PluginState extends PluginPass {
   sourceFile?: string;
   /** Whether this file added CSS blocks to the writer (via tastyStatic calls) */
   _fileAddedCSS?: boolean;
+  /** Whether this file imports the CSS, or the function that injects it */
+  hasOutputImport?: boolean;
   /** Collects the CSS of the build, or of this file alone with `cssFile` */
   cssWriter: CSSWriter;
 }
@@ -268,6 +276,20 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
     }
   }
 
+  /** The import that compiled code needs. Null when the file has it already. */
+  function takeOutputImport(state: PluginState): t.ImportDeclaration | null {
+    if (state.hasOutputImport || (mode === 'file' && !injectImport))
+      return null;
+    state.hasOutputImport = true;
+
+    return mode === 'inject'
+      ? t.importDeclaration(
+          [t.importSpecifier(t.identifier('_$i'), t.identifier('injectCSS'))],
+          t.stringLiteral('@tastyle/compiler/static/inject'),
+        )
+      : createCSSImport(cssFile ?? resolvedOutputPath, state);
+  }
+
   /**
    * Adds what a file needs once, before its first call is compiled. At the end
    * of the file, a plugin for CommonJS can have renamed `_$i` already.
@@ -277,9 +299,18 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
     state._fileAddedCSS = true;
 
     const program = path.scope.getProgramParent().path as NodePath<t.Program>;
+    const isImport = (statement: NodePath) => statement.isImportDeclaration();
+
+    // `tastyStatic` can come from a module that re-exports it. A file without
+    // any import can be CommonJS, where one would break `module.exports`.
+    if (mode === 'inject' || program.get('body').some(isImport)) {
+      const outputImport = takeOutputImport(state);
+      if (outputImport) program.unshiftContainer('body', outputImport);
+    }
+
     program
       .get('body')
-      .findLast((statement) => statement.isImportDeclaration())
+      .findLast(isImport)
       ?.insertAfter(
         configCSS.flatMap(([id, css]) =>
           css ? t.expressionStatement(createInjectCallAST(id, css)) : [],
@@ -310,6 +341,7 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
         ),
       };
       this._fileAddedCSS = false;
+      this.hasOutputImport = false;
       this.cssWriter = cssFile
         ? new CSSWriter(cssFile, { devMode })
         : entry.writer;
@@ -350,40 +382,42 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
           );
         }
 
-        if (
-          source === '@tastyle/compiler/static' ||
-          source.endsWith('/tasty/static')
-        ) {
-          if (mode === 'inject') {
-            nodePath.replaceWith(
-              t.importDeclaration(
-                [
-                  t.importSpecifier(
-                    t.identifier('_$i'),
-                    t.identifier('injectCSS'),
-                  ),
-                ],
-                t.stringLiteral('@tastyle/compiler/static/inject'),
-              ),
-            );
-          } else if (injectImport) {
-            nodePath.replaceWith(
-              createCSSImport(cssFile ?? resolvedOutputPath, state),
-            );
-          } else {
-            nodePath.remove();
-          }
+        const isEntry = source === '@tastyle/compiler/static';
+        checkUses(nodePath, isEntry, state.sourcePath);
+        if (!isEntry) return;
+
+        const outputImport = takeOutputImport(state);
+        if (outputImport) {
+          nodePath.replaceWith(outputImport);
+        } else {
+          // Its names stay in the scope, where they lead to the calls below.
+          nodePath.node.specifiers = [];
+          nodePath.remove();
+        }
+      },
+
+      ExportNamedDeclaration(nodePath: NodePath<t.ExportNamedDeclaration>) {
+        const { source, specifiers } = nodePath.node;
+        const isRenamed = specifiers.some(
+          (specifier) =>
+            t.isExportSpecifier(specifier) &&
+            exportName(specifier.local) === 'tastyStatic' &&
+            exportName(specifier.exported) !== 'tastyStatic',
+        );
+
+        if (source && isRenamed) {
+          throw nodePath.buildCodeFrameError(
+            '[Tasty] Re-export tastyStatic under its own name. The Babel plugin ' +
+              'finds the calls in other files by it.',
+          );
         }
       },
 
       // Transform tastyStatic() calls
       CallExpression(path: NodePath<t.CallExpression>, state: PluginState) {
-        const callee = path.node.callee;
+        const site = scopeSite(path.scope, state.sourcePath);
 
-        // Match tastyStatic(...) calls
-        if (!t.isIdentifier(callee, { name: 'tastyStatic' })) {
-          return;
-        }
+        if (!isTastyStatic(path.node.callee, site)) return;
 
         prepareFile(path, state);
 
@@ -512,6 +546,55 @@ function createModuleParser(
 
     return ast as t.File;
   };
+}
+
+/**
+ * Reports a use of an imported `tastyStatic` that is not a call. Only a call can
+ * be compiled, and the import of the entry is gone then.
+ */
+function checkUses(
+  declaration: NodePath<t.ImportDeclaration>,
+  isEntry: boolean,
+  file: string,
+): void {
+  for (const specifier of declaration.node.specifiers) {
+    const isChecked = t.isImportSpecifier(specifier)
+      ? exportName(specifier.imported) === 'tastyStatic'
+      : isEntry;
+    if (!isChecked) continue;
+
+    const binding = declaration.scope.getBinding(specifier.local.name);
+
+    for (const use of binding?.referencePaths ?? []) {
+      const { parent } = use;
+      const call = t.isMemberExpression(parent)
+        ? use.parentPath!.parent
+        : parent;
+      const isCall =
+        t.isCallExpression(call) &&
+        isTastyStatic(call.callee, scopeSite(use.scope, file));
+      // `T.StaticStyle`, `typeof tastyStatic`. In Babel 8, the first one is a
+      // member expression after `extends` and `implements`.
+      const isType =
+        t.isTSEntityName(parent) ||
+        t.isTSType(parent) ||
+        /^TS(Class|Interface)/.test(call.type);
+      // `export { tastyStatic }` of what another module re-exports. That import
+      // stays, and the calls in other files are found by the name.
+      const isReExport =
+        !isEntry &&
+        t.isExportSpecifier(parent) &&
+        exportName(parent.exported) === 'tastyStatic';
+
+      if (!isCall && !isType && !isReExport) {
+        throw use.buildCodeFrameError(
+          '[Tasty] tastyStatic can only be called. The Babel plugin compiles ' +
+            'the calls and removes the import. To use it in other files, import ' +
+            "it there from '@tastyle/compiler/static'.",
+        );
+      }
+    }
+  }
 }
 
 /** Reports an evaluation error at the `tastyStatic()` call. */

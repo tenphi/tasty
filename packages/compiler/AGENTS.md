@@ -24,7 +24,7 @@ src/
     babel.ts            The Babel plugin
     build-css.ts        Loads the configuration of a build and writes its CSS
     static-eval.ts      Reads the literals in a call of tastyStatic()
-    static-base.ts      Finds the styles of the base that a call extends, also in another file
+    static-base.ts      Finds the calls of tastyStatic(), and the styles of the base that one extends, also in another file
     module-resolver.ts  Finds the file of an import, as the bundler would
     extractor.ts        From styles to CSS and class names
     css-writer.ts       Orders the CSS and writes the file

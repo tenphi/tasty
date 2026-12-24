@@ -269,6 +269,30 @@ export const wideCard = tastyStatic(cardStyles, { width: '100%' });\n`,
     });
   });
 
+  it('finds the call of a base by its import, not by its name', () => {
+    const dir = project({
+      'card.ts': `import { tastyStatic as css } from '@tastyle/compiler/static';
+import * as T from '@tastyle/compiler/static';
+const tastyStatic = (styles: object) => styles;
+export const card = css({ padding: '1x' });
+export const panel = T.tastyStatic(card, { gap: '1x' });
+export const other = tastyStatic({ padding: '1x' });`,
+      'page.ts': `${IMPORT}import { panel } from './card';
+export const page = tastyStatic(panel, { fill: '#purple' });`,
+      'wrong.ts': `${IMPORT}import { other } from './card';
+export const wrong = tastyStatic(other, { fill: '#purple' });`,
+    });
+
+    expect(exported(transform(dir, 'page.ts'), 'page').styles).toEqual({
+      padding: '1x',
+      gap: '1x',
+      fill: '#purple',
+    });
+    expect(() => transform(dir, 'wrong.ts')).toThrow(
+      'A base must be a StaticStyle from tastyStatic() (',
+    );
+  });
+
   it('reads a base again once its file changes', () => {
     const dir = project({
       'card.ts': CARD,

@@ -131,23 +131,26 @@ function loadRawConfig(configPath: string): unknown {
   }
 
   // Try jiti first — it resolves imports and TypeScript natively.
+  let failure: unknown;
   try {
     const jiti = createJiti(dirname(configPath), { moduleCache: false });
     const mod = jiti(configPath) as Record<string, unknown>;
     return mod.default ?? mod;
-  } catch {
-    // Fall through to text-based parsing.
+  } catch (error) {
+    failure = error;
   }
 
   // Fallback: text-based extraction (no import support).
   try {
-    return parseConfigText(readFileSync(configPath, 'utf-8')) ?? {};
-  } catch (err) {
-    console.warn(
-      `[@tastyle/eslint-plugin] Failed to parse config file ${configPath}: ${err instanceof Error ? err.message : err}`,
-    );
-    return {};
+    const config = parseConfigText(readFileSync(configPath, 'utf-8'));
+    if (config) return config;
+  } catch {
+    // Why the file did not load says more.
   }
+  warnOnce(
+    `${configPath} does not load, so it is ignored: ${failure instanceof Error ? failure.message : failure}`,
+  );
+  return {};
 }
 
 /**

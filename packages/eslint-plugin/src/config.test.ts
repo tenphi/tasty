@@ -330,6 +330,30 @@ describe('config warnings', () => {
     expect(warn.mock.lastCall?.[0]).toContain('the config must be an object');
   });
 
+  it('says why a config does not load', () => {
+    const warn = warnings();
+    const root = project();
+    const path = join(root, 'tasty.config.mjs');
+    writeFileSync(
+      path,
+      "import { define } from './missing.mjs';\nexport default define({ tokens: ['#brand'] });",
+    );
+    expect(loadConfig(join(root, 'component.ts')).tokens).toEqual([]);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.lastCall?.[0]).toMatch(
+      /tasty\.config\.mjs does not load, so it is ignored: .*missing\.mjs/,
+    );
+
+    // The literal alone is enough.
+    writeFileSync(
+      path,
+      "import './missing.mjs';\nexport default { tokens: ['#brand'] };",
+    );
+    utimesSync(path, new Date(), new Date(Date.now() + 10_000));
+    expect(loadConfig(join(root, 'component.ts')).tokens).toEqual(['#brand']);
+    expect(warn).toHaveBeenCalledOnce();
+  });
+
   it.each(['5', "'#brand'", "() => ({ tokens: ['#brand'] })"])(
     'ignores a module that exports %s',
     (value) => {

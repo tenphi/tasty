@@ -290,6 +290,7 @@ Problems in a config file are reported rather than dropped:
 - **Known keys of the wrong shape** — a list key that is not a list of strings (or `false`, where that turns a check off), or a `styleFunctions` that is not an object, is a warning and ignored, rather than read character by character or as an empty list. When `tokens`, `states` or a similar key is an object keyed by name, the warnings say the file looks like Tasty's runtime config.
 - **`extends` resolving to nothing** — a non-string value, a package that cannot be resolved, a package without a `tasty.config.*` at its root, or a package subpath that names no config is a warning, and the `extends` is ignored. So is a chain that leads back to a config already in it. A relative or absolute path that is not a file fails the run.
 - **A config that is not an object** — a warning, and the file is ignored.
+- **A module that does not load**, such as one with a missing import — a warning with the reason, and the file is ignored. An object literal after `export default` is still read when it uses no other names.
 
 Warnings go to `console.warn` with an `[@tastyle/eslint-plugin]` prefix, since neither linter has a channel for problems that belong to no linted file. A failed load is cached against the mtimes of the files it read, like a successful one, so each rule on each file does not reload the chain to fail again.
 

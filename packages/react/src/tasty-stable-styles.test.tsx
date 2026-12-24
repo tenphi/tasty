@@ -1,7 +1,7 @@
 /**
  * The client counterpart to `src/ssr/stable-styles-optin.test.ts`.
  *
- * In the browser the factory-level `classNameCache` answers every render after
+ * In the browser the class names of the component answer every render after
  * the first, so `computeStyles()` never sees a given factory styles object
  * twice. Opting into the chunk-key memo there would write entries nothing ever
  * reads back — the store being the expensive half of that memo. This file runs
@@ -49,7 +49,7 @@ describe('stableStyles opt-in in the browser', () => {
     render(<Card />);
 
     // The first render is the only one that reaches computeStyles; after it
-    // classNameCache takes over, so any entry stored here is write-only.
+    // kept class names take over, so any entry stored here is write-only.
     expect(optIns.length).toBeGreaterThan(0);
     expect(optIns.some((reusable) => reusable === true)).toBe(false);
   });

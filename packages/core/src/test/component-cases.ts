@@ -330,6 +330,12 @@ export const componentCases: ComponentCase[] = [
     },
   },
   {
+    name: 'zero as the qaVal of an instance',
+    options: [{ qaVal: 1 }],
+    props: { qaVal: 0 },
+    out: { attributes: { 'data-qaval': '0' } },
+  },
+  {
     name: 'the tag of an instance',
     options: [{ as: 'button', styles: { color: '#text' } }],
     props: { as: 'a', href: '#a' },

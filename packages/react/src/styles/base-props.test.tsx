@@ -51,7 +51,7 @@ describe('baseStyleProps', () => {
   });
 
   it('promotes a style on a factory created BEFORE configure()', () => {
-    // The core regression for the lazy, version-invalidated propsToCheck memo:
+    // The core regression for the lazy, version-invalidated list of names:
     // an eager memo computed at factory creation would never see this.
     configure({ baseStyleProps: ['radius'] });
 

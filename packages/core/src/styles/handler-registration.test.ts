@@ -4,7 +4,7 @@
  * warning, and dependency-name inference.
  *
  * Components are not involved here, but note for anything that renders: since
- * `resetConfig()` does not clear factory-level caches in `tasty.tsx`, components
+ * `resetConfig()` does not clear the caches that a component keeps, components
  * must be created inside `it()`.
  */
 import { CHUNK_NAMES, STYLE_TO_CHUNK } from '../chunks/style-chunk-map';

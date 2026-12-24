@@ -133,7 +133,7 @@ test(`generateChunkCacheKey, ${BATCH} operations per sample`, async ({
 
     // The shape a write-only opt-in has: an object keyed once, stored, and never
     // looked up again — what the client would pay if `tasty()` opted in on the
-    // single render that reaches computeStyles before classNameCache takes over.
+    // single render that reaches computeStyles before the kept class names take over.
     // The gap to the row above is exactly what that mistake costs.
     bench(
       'all chunks (fresh styles object every call, stored but never read)',
@@ -145,8 +145,8 @@ test(`generateChunkCacheKey, ${BATCH} operations per sample`, async ({
     ),
 
     // A styles object that survives across renders — what SSR sees on every
-    // render of a `tasty({ styles })` definition, since the client-side
-    // `classNameCache` in tasty.tsx is disabled on the server. Only these
+    // render of a `tasty({ styles })` definition, since `createClassNames()` in
+    // component/styles.ts keeps class names only in the browser. Only these
     // callers opt into the memo.
     bench('all chunks (stable styles object)', () => {
       for (let i = 0; i < BATCH; i++) {

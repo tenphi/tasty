@@ -2,7 +2,7 @@
  * `stableStyles` is what lets chunk cache keys be memoized on a styles object.
  * Storing an entry is the expensive half of that memo, so it must only happen
  * where the entry will be read back: on the server, which has no equivalent of
- * the factory-level `classNameCache` in tasty.tsx and therefore re-enters
+ * the class names that core's `createClassNames()` keeps and therefore re-enters
  * `computeStyles()` with the same object on every render.
  *
  * This file runs in the node project, so `document` is undefined — the server

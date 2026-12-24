@@ -1,6 +1,6 @@
 /**
- * The factory-level `classNameCache` in tasty.tsx is deliberately skipped on
- * the server: `computeStyles()` is what feeds the per-request SSR collector
+ * The class names that a component keeps, in core's `createClassNames()`, are
+ * deliberately not kept on the server: `computeStyles()` is what feeds the per-request SSR collector
  * and what produces the RSC inline `<style>`, so short-circuiting it would
  * return a className for CSS that was never emitted for that request.
  *

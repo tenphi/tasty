@@ -371,11 +371,14 @@ value      hydrateTastyClasses
 
 ## @tastyle/core/internal/runtime
 
-value      baseStylePropsRegistry
 value      checkRequestScope
 value      closeBatchWindow
+type       ComponentOptions
 value      computeStylesWith
+value      createElementResolver
+value      createExtensionResolver
 value      createRSCCache
+value      createSubElementResolver
 value      emitCounterStyle
 value      emitFontFace
 value      emitFunction
@@ -383,18 +386,13 @@ value      emitGlobalStyles
 value      emitKeyframes
 value      emitProperty
 value      emitRawCSS
-value      getGlobalInjector
-value      hasDefaultState
-value      hasKeys
 type       InlineStyle
 value      isDevEnv
 value      openBatchWindow
-value      processTokens
-value      propHandlerRegistry
+type       Props
 value      queueInlineStyles
 type       RequestScope
 value      takeInlineCSS
-value      touch
 
 ## @tastyle/core/internal/build
 

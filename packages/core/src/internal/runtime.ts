@@ -6,11 +6,12 @@
  * import a `node:` module. `./async-storage` is a separate entry for that.
  */
 
+export { createElementResolver } from '../component/element';
+export { createExtensionResolver } from '../component/extension';
+export { createSubElementResolver } from '../component/sub-element';
+export type { ComponentOptions, Props } from '../component/types';
 export { computeStylesWith } from '../compute-styles';
-export { getGlobalInjector } from '../config';
-export { touch } from '../injector';
 export { closeBatchWindow, openBatchWindow } from '../injector/batch';
-export { propHandlerRegistry } from '../prop-handlers';
 export {
   checkRequestScope,
   createRSCCache,
@@ -25,8 +26,4 @@ export { emitGlobalStyles } from '../style-functions/global-styles';
 export { emitKeyframes } from '../style-functions/keyframes';
 export { emitProperty } from '../style-functions/property';
 export { emitRawCSS } from '../style-functions/raw-css';
-export { baseStylePropsRegistry } from '../styles/base-props';
-export { hasKeys } from '../utils/has-keys';
 export { isDevEnv } from '../utils/is-dev-env';
-export { processTokens } from '../utils/process-tokens';
-export { hasDefaultState } from '../utils/state-map';

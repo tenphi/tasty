@@ -95,6 +95,8 @@ An attribute state can have a quote in its value: `[title='a"b']` or `[title="a\
 
 A state with the value `undefined`, such as `hovered: isWide ? '2x' : undefined`, no longer changes other elements. Tasty gave one class to a map with it and to the same map without the state, so on hover both had what the first one on the page had.
 
+`qaVal={0}` gives `data-qaval="0"` on a component, as it did on a sub-element. It gave no attribute, or the value of the `qaVal` option.
+
 Every style takes its keywords in any case. `outline: 'Inherit'`, `gap: 'Normal'` and a `gap` next to `display: 'Grid'` now give the CSS they give in lower case. A keyword also works when it has a comment next to it or comes from `replaceTokens`.
 
 `inherit`, `initial`, `unset`, `revert` and `revert-layer` work in every style. `textOverflow: 'inherit'` and a color token such as `'#accent': 'inherit'` gave no CSS. `font: 'inherit'`, `paddingTop: 'inherit'` and `margin: '1x, inherit top'` gave CSS that browsers reject. `border: 'inherit top'` changed all four sides.

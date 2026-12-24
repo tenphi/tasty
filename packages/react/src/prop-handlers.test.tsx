@@ -2,7 +2,7 @@
  * `configure({ propHandlers })` — props middleware for every tasty component.
  *
  * Components are created **inside** each `it()`: `resetConfig()` does not clear the
- * factory-level `classNameCache` or the `propsToCheck` memo in `tasty.tsx`, so a
+ * class names and the list of style props that a component keeps, so a
  * module-scope component would carry state across tests.
  */
 import { render } from '@testing-library/react';

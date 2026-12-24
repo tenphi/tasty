@@ -7,8 +7,8 @@ import { ServerStyleCollector } from './collector';
 import { registerSSRCollectorGetterGlobal } from './ssr-collector-ref';
 
 /**
- * The server has no equivalent of the factory-level `classNameCache` in
- * tasty.tsx — it is skipped when `document` is undefined, because
+ * On the server, `createClassNames()` in component/styles.ts keeps no class
+ * names between renders — it does so only with a `document`, because
  * `computeStyles()` is what feeds the per-request collector. So every render
  * of every component re-enters `computeStyles()` with the same factory styles
  * object, and re-derives the same chunk cache keys.

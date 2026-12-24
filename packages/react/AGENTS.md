@@ -17,7 +17,7 @@ Read the [root `AGENTS.md`](../../AGENTS.md) first: its commands, package rules 
 
 ```text
 src/
-  tasty.tsx             tasty(): the factory of components, and its types
+  tasty.tsx             tasty(): makes the components, and has their types. What they render comes from component/ in core
   base-props.ts         The props of every tasty() component
   request-scope.ts      How core finds the collector and the cache of the request, and computeStyles() bound to it
   inline-styles.ts      The <style> tags of tasty() elements in Server Components
@@ -36,7 +36,7 @@ harness/                Brings the harness of tastyle to the apps that list only
 - **No hooks in `tasty()` and the style functions.** Despite their names, the style functions are plain functions: they work in Server Components, in a condition and in a loop. They find the `TastyRegistry` of the request with `use()`, which allows that, in `ssr/context.ts`.
 - **Read `createContext`, `useContext` and `useInsertionEffect` from the default import**, as in `React.createContext()`. The React build for Server Components doesn't have them, so a named import stops the whole entry from loading there. `pnpm check:build` loads it there.
 - **Pass `requestScope` from `src/request-scope.ts` to core**, or take `computeStyles()` from there, not from `@tastyle/core`. The one in core doesn't know the request: in Server Components it returns the same CSS on every call, and below `TastyRegistry` it misses the collector.
-- **No client-only cache on the server.** `tasty()` keeps class names between renders in the browser only. On the server each request must collect its own CSS.
+- **What doesn't need React goes in core.** `tasty.tsx` makes the components, and [`component/`](../core/src/component) in core decides what they render, for every framework.
 - **`tastyle` is a dependency that no file imports.** It is there for its command, documentation and harness.
 - **A new public type or export** changes `tests/__snapshots__/public-api.md`, and what core exports, this package exports too.
 
@@ -46,4 +46,4 @@ harness/                Brings the harness of tastyle to the apps that list only
 - `type-tests/augmented/` extends Tasty's types, as an app does, so it is a program of its own.
 - `pnpm check:react-compat` runs the packed package with the oldest and the newest supported React. `pnpm check:apps-compat` builds small apps with it, in Astro and in the oldest and the newest supported Next.js too. Both need `pnpm build` first.
 - `component-cases*.test.*` render [the cases that every framework shares](../core/AGENTS.md#tests).
-- A change to `tasty.tsx` needs `pnpm bench:compare --suites overhead,interaction,tree`.
+- A change to `tasty.tsx`, or to `component/` in core, needs `pnpm bench:compare --suites overhead,interaction,tree`.

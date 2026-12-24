@@ -1,0 +1,142 @@
+import type { Styles } from '../styles/types';
+import { mergeStyles } from '../utils/merge-styles';
+import {
+  createModProps,
+  createTokenProps,
+  joinClassName,
+  layerMaps,
+  layerStyle,
+  restoreDefaultProps,
+  takeProps,
+} from './props';
+import { createVariants, getMergedStyles } from './styles';
+import type { MergedStylesCache } from './styles';
+import type { ComponentOptions, Props } from './types';
+
+/**
+ * Options merged with the instance's values rather than passed on as default
+ * props, besides the `*Styles` ones.
+ */
+const MERGED_OPTIONS = new Set([
+  'styles',
+  'mods',
+  'tokens',
+  'theme',
+  'className',
+  'style',
+]);
+
+/**
+ * `tasty(Base, { … })` without a framework: from the props of an instance to the
+ * props of `Base`, in a new object. A prop that is `undefined` in it is not set.
+ *
+ * `Base` still resolves its own options when it renders. The `styleProps`,
+ * `modProps`, `tokenProps` and `variants` of the extension resolve here into the
+ * `styles`, `mods` and `tokens` it passes on, and the `variant` it passes on
+ * still selects the base's own variants. Other options are default props, with
+ * `styles` and `*Styles` merged under instance ones.
+ */
+export function createExtensionResolver(
+  options: ComponentOptions,
+): (props: Props) => Props {
+  const {
+    as: typeOption,
+    element: elementOption,
+    styleProps,
+    modProps,
+    tokenProps,
+    variants,
+    variant: variantOption,
+    elements: _elements,
+    // Not a default prop: all instances would share it.
+    ref: _ref,
+    ...defaultProps
+  } = options;
+
+  const takeModProps = createModProps(modProps);
+  const takeTokenProps = createTokenProps(tokenProps);
+  const getVariantStyles = createVariants(
+    defaultProps.styles,
+    variants,
+    variantOption,
+  );
+
+  const propsWithStyles = ['styles'];
+  // Options passed on as default props. The others merge with the instance's
+  // values below.
+  const defaultPropKeys: string[] = [];
+  for (const prop of Object.keys(defaultProps)) {
+    if (prop.endsWith('Styles')) propsWithStyles.push(prop);
+    else if (!MERGED_OPTIONS.has(prop)) defaultPropKeys.push(prop);
+  }
+
+  const mergedCache: MergedStylesCache = new WeakMap();
+
+  return (props) => {
+    const { as, element, ref, ...ownProps } = props as ComponentOptions;
+
+    // These move their props out of `ownProps`.
+    const propStyles = styleProps ? takeProps(ownProps, styleProps) : undefined;
+    const propMods = takeModProps(ownProps);
+    const propTokens = takeTokenProps(ownProps);
+
+    const variant = ownProps.variant ?? variantOption;
+
+    // Unchanged instance styles keep the merged object stable across renders,
+    // so the base can answer from its class name cache.
+    const mergedStyles: Props = {};
+    for (const prop of propsWithStyles) {
+      const own = ownProps[prop] as Styles | undefined;
+      const option =
+        prop === 'styles'
+          ? getVariantStyles(variant)
+          : (defaultProps[prop] as Styles | undefined);
+
+      mergedStyles[prop] =
+        own != null && option != null
+          ? getMergedStyles(mergedCache, option, own).styles
+          : (own ?? option);
+    }
+
+    if (propStyles) {
+      mergedStyles.styles = mergeStyles(
+        mergedStyles.styles as Styles | undefined,
+        propStyles as Styles,
+      );
+    }
+
+    const baseProps: Props = {
+      ...defaultProps,
+      ...ownProps,
+      ...mergedStyles,
+      as: as ?? typeOption,
+      element: element || elementOption,
+    };
+    if (ref) baseProps.ref = ref;
+
+    restoreDefaultProps(baseProps, defaultProps, defaultPropKeys);
+    if (variant !== undefined) baseProps.variant = variant;
+    // Like `styles`, the `mods` and `tokens` options merge under the instance's,
+    // key by key, and mod and token props go on top.
+    if (defaultProps.mods || propMods) {
+      baseProps.mods = layerMaps(defaultProps.mods, ownProps.mods, propMods);
+    }
+    if (defaultProps.tokens || propTokens) {
+      baseProps.tokens = layerMaps(
+        defaultProps.tokens,
+        ownProps.tokens,
+        propTokens,
+      );
+    }
+    // An instance `theme` left undefined keeps the option's, as a mod does. A
+    // `className` option joins the instance's, a `style` option goes under it.
+    if (ownProps.theme === undefined) baseProps.theme = defaultProps.theme;
+    baseProps.className = joinClassName(
+      defaultProps.className,
+      ownProps.className,
+    );
+    baseProps.style = layerStyle(defaultProps.style, ownProps.style);
+
+    return baseProps;
+  };
+}

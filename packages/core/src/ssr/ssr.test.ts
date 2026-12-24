@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { configure, resetConfig } from '../config';
 import { inject, injector } from '../injector';
+import { setWarningHandler } from '../pipeline/warnings';
 
 import { collectAutoInferredProperties } from './collect-auto-properties';
 import { ServerStyleCollector } from './collector';
@@ -131,14 +132,40 @@ describe('formatRules', () => {
 // ============================================================================
 
 describe('formatKeyframesCSS', () => {
-  it('formats raw string keyframes steps', () => {
+  it('formats the styles of each step', () => {
     const css = formatKeyframesCSS('fadeIn', {
-      from: 'opacity: 0',
-      to: 'opacity: 1',
+      from: { opacity: 0 },
+      to: { opacity: 1, fill: '#dark' },
     });
     expect(css).toBe(
-      '@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }',
+      '@keyframes fadeIn { from { opacity: 0 } to { background-color: var(--dark-color); opacity: 1 } }',
     );
+  });
+
+  it('ignores the steps that are CSS strings, with one warning', () => {
+    const warnings: { code: string; message: string }[] = [];
+    const restore = setWarningHandler((warning) => warnings.push(warning));
+
+    try {
+      const css = formatKeyframesCSS('fadeIn', {
+        // @ts-expect-error A step is a styles object.
+        from: 'opacity: 0',
+        // @ts-expect-error A step is a styles object.
+        '50%': 'opacity: .4',
+        to: { opacity: 1 },
+      });
+
+      expect(css).toBe('@keyframes fadeIn { to { opacity: 1 } }');
+      expect(warnings).toEqual([
+        {
+          code: 'RAW_KEYFRAMES_STEP',
+          message:
+            'Keyframes steps written as CSS strings are ignored: from { opacity: 0 } 50% { opacity: .4 }. Write a styles object for each, such as { opacity: 0.4 }.',
+        },
+      ]);
+    } finally {
+      restore();
+    }
   });
 });
 
@@ -745,11 +772,6 @@ describe('hydrateTastyClasses', () => {
 
     expect(result.className).toBe(expectedClassName);
     expect(typeof result.dispose).toBe('function');
-  });
-
-  it('trackRef returns null for unknown cacheKey', () => {
-    const result = injector.instance.trackRef('NONEXISTENT:key');
-    expect(result).toBeNull();
   });
 
   it('post-hydration: inject() reuses SSR className without re-inserting CSS', () => {

@@ -57,11 +57,7 @@ export type { ChunkName, ChunkInfo } from './chunks';
 
 // State mapping utilities
 export { getGlobalPredefinedStates, createStateParserContext } from './states';
-export type {
-  StateParserContext,
-  ParsedAdvancedState,
-  AtRuleContext,
-} from './states';
+export type { StateParserContext } from './states';
 
 // Style handlers & definitions
 export { defineHandler, styleHandlers } from './styles';

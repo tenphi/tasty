@@ -105,34 +105,6 @@ export function indexPropertiesByName(
   return index;
 }
 
-// ============================================================================
-// Normalization Functions
-// ============================================================================
-
-/**
- * Normalize a property definition to a consistent string representation.
- * Used for comparing definitions to detect type conflicts.
- *
- * Only `syntax` and `inherits` are compared — `initialValue` is intentionally
- * excluded because different components may set different defaults for the
- * same typed property (e.g. auto-inferred `0px` vs explicit `6px`).
- *
- * Keys are sorted alphabetically to ensure consistent comparison:
- * { inherits: true, syntax: '<color>' } === { syntax: '<color>', inherits: true }
- */
-export function normalizePropertyDefinition(def: PropertyDefinition): string {
-  const normalized: Record<string, unknown> = {};
-
-  if (def.inherits !== undefined) {
-    normalized.inherits = def.inherits;
-  }
-  if (def.syntax !== undefined) {
-    normalized.syntax = def.syntax;
-  }
-
-  return JSON.stringify(normalized);
-}
-
 interface EffectiveDefinition {
   /** The CSS custom property name */
   cssName: string;

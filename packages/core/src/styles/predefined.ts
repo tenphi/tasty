@@ -43,13 +43,6 @@ import { transitionStyle } from './transition';
 import { userSelectStyle } from './userSelect';
 import { widthStyle } from './width';
 
-const _numberConverter = (val: string | number | boolean | undefined) => {
-  if (typeof val === 'number') {
-    return `${val}px`;
-  }
-
-  return val;
-};
 /**
  * Read a grid track count, or `undefined` when the value isn't one.
  *
@@ -58,8 +51,7 @@ const _numberConverter = (val: string | number | boolean | undefined) => {
  * otherwise emit `grid-template-columns: 2` — invalid CSS that browsers drop
  * silently.
  *
- * Zero and negatives yield `undefined`. Zero already produced an empty value,
- * and a negative number used to throw inside `String.repeat`.
+ * Zero and negatives yield `undefined`: `String.repeat` throws on a negative.
  */
 function trackCount(
   val: string | number | boolean | undefined,
@@ -432,17 +424,6 @@ export function registerHandlers(
   for (const [{ handler, options }, names] of unhandled) {
     warnAboutUnhandledStyles(handler, names, options);
   }
-}
-
-/**
- * Register one custom handler. See {@link registerHandlers}, which a
- * `configure()` call uses for all of its handlers at once.
- */
-export function registerHandler(
-  handler: AnyStyleHandler,
-  options?: RegisterHandlerOptions,
-): void {
-  registerHandlers([{ handler, options }]);
 }
 
 /**

@@ -105,7 +105,7 @@ export class StyleParser {
     const endGroup = (reset = true) => {
       endPart(reset); // finalize last part
 
-      // Ensure at least one part exists (even if empty) for backward compat
+      // A group always has a part, even an empty one: handlers read `parts[0]`.
       if (parts.length === 0) {
         parts.push(makeEmptyPart());
       }

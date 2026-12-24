@@ -57,7 +57,7 @@ type ProcessedStyle = {
 type UnitHandler = (scalar: number) => string;
 
 interface ParserOptions {
-  funcs?: Record<
+  functions?: Record<
     string,
     (parsedArgs: StyleDetails[]) => string
   >;
@@ -75,8 +75,8 @@ class StyleParser {
   /** Parse a style string. */
   process(src: string): ProcessedStyle;
 
-  /** Replace the entire funcs table. */
-  setFunctions(functions: Required<ParserOptions>['funcs']): void;
+  /** Replace the entire functions table. */
+  setFunctions(functions: Required<ParserOptions>['functions']): void;
 
   /** Replace the entire units table. */
   setUnits(units: Required<ParserOptions>['units']): void;
@@ -129,7 +129,7 @@ Each `StyleParser` instance maintains its own LRU cache.
 | 2     | Custom property – `$ident` → `var(--ident)`; `($ident,fallback)` → `var(--ident, <processed fallback>)`. Must start with letter or underscore, followed by letters, numbers, hyphens, or underscores. An ident ending in `-color` is filed under both buckets (see note below). | value / color+value |
 | 3     | Hash token – `#xxxxxx` if valid hex → `var(--xxxxxx-color, #xxxxxx)`; otherwise `var(--name-color)`. | color    |
 | 4     | Color function – name in list §12.2 followed by `(` (balanced). `light-dark()` is a color only when its arguments hold one, otherwise a value. | color / value |
-| 5     | User / other function – `ident(` not in color list; parse args recursively, hand off to `funcs[name]` if provided; else rebuild with processed args. A `var()` whose fallback is a single color (`var(--accent, Highlight)`) is a color. | value / color |
+| 5     | User / other function – `ident(` not in color list; parse args recursively, hand off to `functions[name]` if provided; else rebuild with processed args. A `var()` whose fallback is a single color (`var(--accent, Highlight)`) is a color. | value / color |
 | 6     | Color fallback – `(#name, fallback)` → `var(--name-color, <processed fallback>)`. Supports unlimited nesting. Fallback can be another color token, nested color fallback, hex literal, or CSS color function. | color    |
 | 7     | Custom property fallback – `($ident, fallback)` → `var(--ident, <processed fallback>)`. If the ident ends with `-color` it is filed under **both** buckets (see §5 note), otherwise value. | color+value/value |
 | 8     | Auto-calc group – parentheses not preceded by identifier. See §6.                          | value    |
@@ -144,9 +144,8 @@ A custom-property reference is untyped — the parser cannot know whether
 `var(--brand)` holds a length or a color, and a `-color` suffix is a naming
 convention, not a type. A reference whose name ends with `-color` is therefore
 filed under **both** `colors` and `values` (`Bucket.ColorValue`), appearing once in
-`all`. A color slot can read it, and so can a handler reading `values` — which
-previously found nothing and emitted its own default, so `padding: '$brand-color'`
-silently became `padding: var(--gap)`. Handlers that fill several slots from one
+`all`. A color slot can read it, and so can a handler reading `values`:
+`padding: '$brand-color'` is `padding: var(--brand-color)`. Handlers that fill several slots from one
 group (`border`, `outline`) must place such a reference once, not in both slots.
 
 ---
@@ -165,7 +164,7 @@ group (`border`, `outline`) must place such a reference once, not in both slots.
 | Opacity on `#current`    | `#current.5` → `color-mix(in oklab, currentcolor 50%, transparent)`, faded like any token. It **composes** with any alpha an ancestor already applied — `currentcolor` is inherited, so `.4` means "40% of what reaches me" and a nested `.18` under it lands at `.072`. |
 | Opacity on a static color | A *predefined token* resolving to a literal color function is faded in place, since its channels are right there: a channel function takes the alpha after a slash (`#brand: 'hsl(220 90% 50%)'` → `#brand.5` → `hsl(220 90% 50% / .5)`), a derived one is faded as a whole (`#brand: 'light-dark(#a, #b)'` → `color-mix(in oklab, light-dark(…) 50%, transparent)`). See §12.2. |
 | Color functions          | Arguments are parsed, inner colors re-expanded; function name retained.                     |
-| User functions           | If `funcs[name]` exists → call with parsed arg-`StyleDetails[]`, use return string.<br>Else rebuild `ident(<processed args>)`. |
+| User functions           | If `functions[name]` exists → call with parsed arg-`StyleDetails[]`, use return string.<br>Else rebuild `ident(<processed args>)`. |
 
 ---
 

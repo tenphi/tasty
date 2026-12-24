@@ -5,7 +5,7 @@
  */
 import { computeStyles } from '../compute-styles';
 import { resetConfig } from '../config';
-import { destroy } from '../injector';
+import { destroy, getCSSText } from '../injector';
 
 import { ServerStyleCollector } from './collector';
 import { registerSSRCollectorGetter } from './ssr-collector-ref';
@@ -93,5 +93,20 @@ describe('SSR/client parity for local keyframes', () => {
     const second = computeStyles(OTHER_FADE).className;
 
     expect([first, second]).toEqual(server.classNames);
+  });
+
+  it('leaves out a step that is a CSS string on both sides', () => {
+    const styles = {
+      animation: 'show 1s',
+      '@keyframes': { show: { from: 'opacity: 0', to: { opacity: 1 } } },
+    } as never;
+
+    const { css } = serverRender([styles]);
+    expect(css).toMatch(/@keyframes show-\w+ \{ to \{ opacity: 1 \} \}/);
+
+    computeStyles(styles);
+    expect(getCSSText()).toMatch(
+      /@keyframes show-\w+ \{\s*(?:to|100%) \{ opacity: 1;? \}\s*\}/,
+    );
   });
 });

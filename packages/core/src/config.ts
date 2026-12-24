@@ -41,6 +41,7 @@ import {
 import { resetStyleChunks } from './chunks/style-chunk-map';
 import type { PropHandlerDefinition } from './prop-handlers';
 import { registerPropHandler, resetPropHandlers } from './prop-handlers';
+import { resetStyleBatch } from './injector/batch';
 import { StyleInjector } from './injector/injector';
 import { resolveSelectorKeyframes } from './keyframes';
 import { clearPipelineCache, renderStyles } from './pipeline';
@@ -67,7 +68,6 @@ import type { FunctionsConfig } from './functions';
 import type {
   CounterStyleDescriptors,
   FontFaceInput,
-  FunctionDefinition,
   GCConfig,
   KeyframesSteps,
   PropertyDefinition,
@@ -607,14 +607,8 @@ export function isTestEnvironment(): boolean {
   }
 
   // Check for other test runners
-  if (typeof globalThis !== 'undefined') {
-    const gt = globalThis as unknown as Record<string, unknown>;
-    if (gt.vitest || gt.mocha) {
-      return true;
-    }
-  }
-
-  return false;
+  const { vitest, mocha } = globalThis as unknown as Record<string, unknown>;
+  return Boolean(vitest || mocha);
 }
 
 /**
@@ -754,14 +748,6 @@ export function markStylesGenerated(): void {
  */
 export { hasStylesGenerated } from './config-state';
 
-/**
- * Reset styles generated flag (for testing only)
- */
-export function resetStylesGenerated(): void {
-  resetStylesGeneratedState();
-  resetStyleWarnings();
-}
-
 // ============================================================================
 // Global Keyframes Management
 // ============================================================================
@@ -775,108 +761,6 @@ export function hasGlobalKeyframes(): boolean {
 }
 
 export { getGlobalKeyframes } from './config-resources';
-
-/**
- * Set global keyframes (called from configure).
- * Internal use only.
- */
-function setGlobalKeyframes(keyframes: Record<string, KeyframesSteps>): void {
-  if (hasStylesGenerated()) {
-    warnOnceDev(
-      'keyframes-after-styles',
-      `Cannot update keyframes after styles have been generated.\n` +
-        `The new keyframes will be ignored.`,
-    );
-    return;
-  }
-  mergeGlobalKeyframes(keyframes);
-}
-
-// ============================================================================
-// Global Properties Management
-// ============================================================================
-
-/**
- * Set global properties (called from configure).
- * Internal use only.
- */
-function setGlobalProperties(
-  properties: Record<string, PropertyDefinition>,
-): void {
-  if (hasStylesGenerated()) {
-    warnOnceDev(
-      'properties-after-styles',
-      `Cannot update properties after styles have been generated.\n` +
-        `The new properties will be ignored.`,
-    );
-    return;
-  }
-  mergeGlobalProperties(properties);
-}
-
-// ============================================================================
-// Global Font Face Management
-// ============================================================================
-
-/**
- * Set global font faces (called from configure).
- * Internal use only.
- */
-function setGlobalFontFace(fontFace: Record<string, FontFaceInput>): void {
-  if (hasStylesGenerated()) {
-    warnOnceDev(
-      'fontface-after-styles',
-      `Cannot update fontFaces after styles have been generated.\n` +
-        `The new font faces will be ignored.`,
-    );
-    return;
-  }
-  mergeGlobalFontFaces(fontFace);
-}
-
-// ============================================================================
-// Global Counter Style Management
-// ============================================================================
-
-/**
- * Set global counter styles (called from configure).
- * Internal use only.
- */
-function setGlobalCounterStyle(
-  counterStyle: Record<string, CounterStyleDescriptors>,
-): void {
-  if (hasStylesGenerated()) {
-    warnOnceDev(
-      'counterstyle-after-styles',
-      `Cannot update counterStyles after styles have been generated.\n` +
-        `The new counter styles will be ignored.`,
-    );
-    return;
-  }
-  mergeGlobalCounterStyles(counterStyle);
-}
-
-// ============================================================================
-// Global Function Management
-// ============================================================================
-
-/**
- * Set global functions (called from configure).
- * Internal use only.
- */
-function setGlobalFunction(
-  functions: Record<string, FunctionDefinition>,
-): void {
-  if (hasStylesGenerated()) {
-    warnOnceDev(
-      'function-after-styles',
-      `Cannot update functions after styles have been generated.\n` +
-        `The new functions will be ignored.`,
-    );
-    return;
-  }
-  mergeGlobalFunctions(functions);
-}
 
 // ============================================================================
 // Polyfills Management
@@ -913,15 +797,6 @@ export function getGlobalRecipes(): Record<string, RecipeStyles> | null {
  * Internal use only.
  */
 function setGlobalRecipes(recipes: Record<string, RecipeStyles>): void {
-  if (hasStylesGenerated()) {
-    warnOnceDev(
-      'recipes-after-styles',
-      `Cannot update recipes after styles have been generated.\n` +
-        `The new recipes will be ignored.`,
-    );
-    return;
-  }
-
   // Dev-mode validation
   if (isDevEnv()) {
     for (const [name, recipeStyles] of Object.entries(recipes)) {
@@ -957,46 +832,6 @@ function setGlobalRecipes(recipes: Record<string, RecipeStyles>): void {
   }
 
   globalRecipes = { ...(globalRecipes ?? {}), ...recipes };
-}
-
-// ============================================================================
-// Global Token Styles Management
-// ============================================================================
-
-/**
- * Set global token styles (called from configure).
- * Internal use only.
- */
-function setGlobalConfigTokens(styles: ConfigTokens): void {
-  if (hasStylesGenerated()) {
-    warnOnceDev(
-      'tokens-after-styles',
-      `Cannot update tokens after styles have been generated.\n` +
-        `The new tokens will be ignored.`,
-    );
-    return;
-  }
-  mergeGlobalConfigTokens(styles);
-}
-
-// ============================================================================
-// Global Styles Management
-// ============================================================================
-
-/**
- * Set configured global styles (called from configure).
- * Internal use only.
- */
-function setGlobalStyles(styles: Record<string, Styles>): void {
-  if (hasStylesGenerated()) {
-    warnOnceDev(
-      'globalStyles-after-styles',
-      `Cannot update globalStyles after styles have been generated.\n` +
-        `The new global styles will be ignored.`,
-    );
-    return;
-  }
-  mergeGlobalStyles(styles);
 }
 
 /**
@@ -1065,27 +900,27 @@ export function configure(config: Partial<TastyConfig> = {}): void {
   const functionDefs = applyStyleConfig(config, normalized);
 
   if (!isFunctionsPolyfillEnabled() && Object.keys(functionDefs).length > 0) {
-    setGlobalFunction(functionDefs);
+    mergeGlobalFunctions(functionDefs);
   }
 
   // Handle keyframes
   if (Object.keys(mergedKeyframes).length > 0) {
-    setGlobalKeyframes(mergedKeyframes);
+    mergeGlobalKeyframes(mergedKeyframes);
   }
 
   // Handle properties
   if (Object.keys(mergedProperties).length > 0) {
-    setGlobalProperties(mergedProperties);
+    mergeGlobalProperties(mergedProperties);
   }
 
   // Handle font faces
   if (Object.keys(mergedFontFaces).length > 0) {
-    setGlobalFontFace(mergedFontFaces);
+    mergeGlobalFontFaces(mergedFontFaces);
   }
 
   // Handle counter styles
   if (Object.keys(mergedCounterStyles).length > 0) {
-    setGlobalCounterStyle(mergedCounterStyles);
+    mergeGlobalCounterStyles(mergedCounterStyles);
   }
 
   // Handle props middleware
@@ -1104,7 +939,7 @@ export function configure(config: Partial<TastyConfig> = {}): void {
 
   // Handle tokens (CSS custom properties on :root)
   if (Object.keys(mergedConfigTokens).length > 0) {
-    setGlobalConfigTokens(mergedConfigTokens);
+    mergeGlobalConfigTokens(mergedConfigTokens);
   }
 
   // Handle recipes
@@ -1114,7 +949,7 @@ export function configure(config: Partial<TastyConfig> = {}): void {
 
   // Handle global styles
   if (Object.keys(mergedGlobalStyles).length > 0) {
-    setGlobalStyles(mergedGlobalStyles);
+    mergeGlobalStyles(mergedGlobalStyles);
   }
 
   const {
@@ -1215,6 +1050,7 @@ export function resetConfig(): void {
   resetPropHandlers();
   resetBaseStyleProps();
   clearPipelineCache();
+  resetStyleBatch();
   resetStyleWarnings();
 
   const storage: TastyGlobalStorage =

@@ -56,13 +56,12 @@ const RE_DSL_IDENTIFIER = /(\$\$?|##?|--)([a-zA-Z_][a-zA-Z0-9_-]*)/g;
  * names.
  *
  * Everything the parser matches on — keywords, units, modifiers, function names,
- * color-token names — is compared lowercase, so the whole string used to be
- * lowercased up front. That also folded custom-property names, which are
- * case-sensitive in CSS: `$myVar` referenced `var(--myvar)` while the token
- * definition emitted `--myVar`, so the two could never meet.
+ * color-token names — is compared lowercase. The names of custom properties are
+ * case-sensitive in CSS: `$myVar` has to reference the same `--myVar` that the
+ * token definition emits.
  *
- * Identifier bodies now keep their case (their first character still folds, see
- * {@link normalizeDslName}); everything else is lowercased exactly as before.
+ * So identifier bodies keep their case (their first character still folds, see
+ * {@link normalizeDslName}), and everything else is lowercased.
  * Hex literals are excluded — `#FF0000` is a color, not a name, and must fold to
  * match {@link RE_HEX}. A name written out as CSS (`var(--myVar)`) is kept
  * exactly as written, the way the browser matches it.
@@ -72,8 +71,7 @@ export function foldDslCase(src: string): string {
 
   // Fast paths, in the order they pay off: an input that was already lowercase
   // has no case to protect, and one without a sigil has no identifier to protect.
-  // Both reduce to the single fold this replaced, so only mixed-case values that
-  // actually name a custom property reach the scan below.
+  // Only a mixed-case value with a name in it reaches the scan below.
   if (
     folded === src ||
     (!src.includes('$') && !src.includes('#') && !src.includes('--'))

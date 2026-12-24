@@ -191,8 +191,8 @@ useLayoutEffect(() => {
 }, []);
 ```
 
-`hasPendingStyleWrites()` reports whether anything is queued, and
-`resetStyleBatch()` drops the queue without applying it (tests only).
+`hasPendingStyleWrites()` reports whether anything is queued. In tests,
+`resetConfig()` drops the queue without applying it.
 
 ---
 

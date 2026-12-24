@@ -55,7 +55,6 @@ describe('computeStyles RSC ancillary resources', () => {
     expect(first.css?.match(/@counter-style rsc-dashes/g)).toHaveLength(1);
     expect(first.css?.match(/@function --rsc-double/g)).toHaveLength(1);
     expect(first.css?.match(/@keyframes rsc-fade-[a-z0-9]+/g)).toHaveLength(1);
-    expect(rscCache.internalsEmitted).toBe(true);
 
     expect(second.className).toBe(first.className);
     expect(second.css).toBeUndefined();

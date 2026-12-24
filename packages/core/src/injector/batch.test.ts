@@ -1,3 +1,6 @@
+import { computeStyles } from '../compute-styles';
+import { configure, resetConfig } from '../config';
+
 import {
   flushStyles,
   hasPendingStyleWrites,
@@ -461,6 +464,16 @@ describe('batched injection', () => {
 
       expect(hasPendingStyleWrites()).toBe(false);
     });
+  });
+
+  it('drops the queue when the config is reset', () => {
+    configure({ batchInjection: 'always' });
+    computeStyles({ color: 'red' });
+    expect(hasPendingStyleWrites()).toBe(true);
+
+    resetConfig();
+
+    expect(hasPendingStyleWrites()).toBe(false);
   });
 
   // -------------------------------------------------------------------------

@@ -97,14 +97,6 @@ export function setExtractorNamePrefix(prefix: string): void {
 }
 
 /**
- * Get the prefix currently used by the zero-runtime extractor.
- * Exposed primarily for tests.
- */
-export function getExtractorNamePrefix(): string {
-  return currentNamePrefix;
-}
-
-/**
  * The hash in a generated name. It has 8 digits, and 6 in `@tenphi/tasty` 3, so
  * the same styles have another name when both are on one page.
  */
@@ -285,13 +277,8 @@ function escapeRegex(str: string): string {
 function formatRulesToCSS(rules: StyleResult[], baseSelector: string): string {
   return rules
     .map((rule) => {
-      // Handle selector as array (OR conditions) or string
-      // Note: renderStyles without className joins array selectors with '|||' placeholder
-      const selectorParts = Array.isArray(rule.selector)
-        ? rule.selector
-        : rule.selector
-          ? rule.selector.split('|||')
-          : [''];
+      // `renderStyles()` joins the selectors of OR conditions with `|||`.
+      const selectorParts = rule.selector.split('|||');
 
       // Prefix each selector part with the base selector
       const fullSelector = selectorParts
@@ -362,9 +349,6 @@ function formatRulesDirectly(rules: StyleResult[]): string {
     })
     .join('\n\n');
 }
-
-// Note: With hash-based className generation, counter management functions
-// are no longer needed. ClassNames are deterministic based on content.
 
 /**
  * Generate a deterministic keyframes name from content hash.

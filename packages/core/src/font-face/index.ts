@@ -91,18 +91,6 @@ export function formatFontFaceRule(
 }
 
 /**
- * Format all @font-face rules for a family (handles single or array form).
- * Returns an array of CSS strings, one per rule.
- */
-export function formatFontFaceRules(
-  family: string,
-  input: FontFaceInput,
-): string[] {
-  const descriptors = Array.isArray(input) ? input : [input];
-  return descriptors.map((desc) => formatFontFaceRule(family, desc));
-}
-
-/**
  * Generate a content hash for deduplication of a single font-face rule.
  */
 export function fontFaceContentHash(

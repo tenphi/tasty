@@ -32,10 +32,9 @@ export interface UseStylesResult {
 
 /**
  * Hook to generate CSS classes from Tasty styles.
- * Thin wrapper around `computeStyles()` that adds React context-based
- * SSR collector discovery for backward compatibility with TastyRegistry.
- * Without a registry it finds the collector as `computeStyles()` does, such
- * as the one `runWithCollector()` binds.
+ * It calls `computeStyles()` with the style collector of `TastyRegistry`,
+ * which it reads from React context. Without a registry `computeStyles()`
+ * finds the collector itself, such as the one `runWithCollector()` binds.
  *
  * Works in Server Components too. There, like the other style functions, it
  * cannot emit CSS itself: the next `tasty()` element in the tree emits it, so

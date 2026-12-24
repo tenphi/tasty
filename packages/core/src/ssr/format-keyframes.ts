@@ -1,19 +1,18 @@
 /**
- * Format @keyframes CSS rules for SSR output.
- *
- * Replicates the stepsToCSS logic from SheetManager but as a
- * standalone function that doesn't need DOM access.
+ * Format `@keyframes` rules, for the injector, the server collector and the
+ * compiler.
  */
 
 import type { KeyframesSteps } from '../injector/types';
+import { emitWarning } from '../pipeline/warnings';
 import { getStyleHandlers } from '../styles';
 import { handlerInputs } from '../styles/create-handler';
 import type { CSSMap, StyleHandler, StyleValueStateMap } from '../utils/styles';
 
 /**
  * Convert keyframes steps to a CSS string, plus every step's declarations for
- * `@property` inference. Replicates SheetManager.stepsToCSS() without the
- * class instance.
+ * `@property` inference. A step has no states and no sub-elements, so a
+ * handler's `$` selectors are ignored.
  */
 export function formatKeyframesSteps(steps: KeyframesSteps): {
   css: string;
@@ -21,11 +20,13 @@ export function formatKeyframesSteps(steps: KeyframesSteps): {
 } {
   const rules: string[] = [];
   const allDeclarations: string[] = [];
+  const ignored: string[] = [];
 
   for (const [key, value] of Object.entries(steps)) {
+    // The type has no strings. One that comes without a type check must not be
+    // read as a map: its characters would be the values of styles 0, 1, 2.
     if (typeof value === 'string') {
-      rules.push(`${key} { ${value.trim()} }`);
-      allDeclarations.push(value.trim());
+      ignored.push(`${key} { ${value} }`);
       continue;
     }
 
@@ -82,6 +83,13 @@ export function formatKeyframesSteps(steps: KeyframesSteps): {
 
     rules.push(`${key} { ${declarations.trim()} }`);
     if (declarations) allDeclarations.push(declarations);
+  }
+
+  if (ignored.length > 0) {
+    emitWarning(
+      'RAW_KEYFRAMES_STEP',
+      `Keyframes steps written as CSS strings are ignored: ${ignored.join(' ')}. Write a styles object for each, such as { opacity: 0.4 }.`,
+    );
   }
 
   return { css: rules.join(' '), declarations: allDeclarations.join('; ') };

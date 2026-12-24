@@ -5,7 +5,6 @@ function createCache(): RSCStyleCache {
   return {
     cacheKeyToClassName: new Map(),
     emittedKeys: new Set(),
-    internalsEmitted: false,
     pendingCSS: [],
     keyToIndex: new Map(),
     generatedNames: new Map(),

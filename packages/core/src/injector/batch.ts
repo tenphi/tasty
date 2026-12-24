@@ -96,9 +96,9 @@ let warnedNoProvider = false;
 /**
  * Queue a sheet write.
  *
- * Returns a handle whose `cancel()` drops the write if the caller disposes
- * before the flush. The handle is intentionally tiny — one is allocated per
- * injected class, on the cache-miss path only.
+ * Returns a handle: a caller that disposes before the flush sets its
+ * `cancelled`, and the write is dropped. The handle is intentionally tiny — one
+ * is allocated per injected class, on the cache-miss path only.
  */
 export function enqueueStyleWrite(run: () => void): QueuedWrite {
   // A write triggered by the write currently being drained — an `@property`

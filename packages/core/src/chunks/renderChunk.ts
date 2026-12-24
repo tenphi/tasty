@@ -84,7 +84,7 @@ export function renderStylesForChunk(
   pipelineCacheKey?: string,
 ): RenderResult {
   if (styleKeys.length === 0) {
-    return { rules: [], className: '' };
+    return { rules: [] };
   }
 
   // Fast path: skip building filteredStyles when pipeline has a cached result

@@ -11,7 +11,6 @@ type       AllBaseProps
 type       AllBasePropsWithMods
 type       AnyStyleHandler
 value      APPEARANCE_CHUNK_STYLES
-type       AtRuleContext
 value      BASE_STYLES
 type       BaseProps
 type       BasePropsWithoutChildren
@@ -147,7 +146,6 @@ value      OUTER_STYLES
 type       OuterStyleProps
 value      ownKeyframes
 value      parseColor
-type       ParsedAdvancedState
 type       ParsedColor
 type       ParseFunction
 type       ParserOptions
@@ -208,7 +206,6 @@ type       StyleRule
 type       Styles
 type       StylesInterface
 type       StylesWithoutSelectors
-type       StyleUsage
 type       StyleValue
 type       StyleValueStateMap
 type       SubElementDefinition
@@ -282,7 +279,6 @@ type       TastyRegistryProps
 
 type       AnyStyleHandler
 value      APPEARANCE_CHUNK_STYLES
-type       AtRuleContext
 value      BASE_STYLES
 type       BaseStyleProps
 value      BLOCK_INNER_STYLES
@@ -410,7 +406,6 @@ value      OUTER_STYLES
 type       OuterStyleProps
 value      ownKeyframes
 value      parseColor
-type       ParsedAdvancedState
 type       ParsedColor
 type       ParseFunction
 type       ParserOptions
@@ -467,7 +462,6 @@ type       StyleRule
 type       Styles
 type       StylesInterface
 type       StylesWithoutSelectors
-type       StyleUsage
 type       StyleValue
 type       StyleValueStateMap
 type       SuffixForSelector

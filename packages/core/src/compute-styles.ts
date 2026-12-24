@@ -206,10 +206,6 @@ function computeStylesRSC(
   const pendingCSS = flushPendingCSS(rscCache);
   if (pendingCSS) cssParts.push(pendingCSS);
 
-  // Global internals are emitted by the SSR collector. This marker only keeps
-  // the RSC request state aligned with that collector-owned lifecycle.
-  rscCache.internalsEmitted = true;
-
   for (const [chunkName, chunkStyleKeys] of chunkMap) {
     if (chunkStyleKeys.length === 0) continue;
 

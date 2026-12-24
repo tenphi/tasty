@@ -97,6 +97,16 @@ const imageStyle = createHandler(["image"], (props) => handleFill(props), ["back
 
   // The `colorSpace` option is gone. It had no effect but a warning.
   ['if (config.colorSpace)', 'if (false)'],
+  // A keyframes step is a styles object. A CSS string is ignored.
+  [
+    'const FUNCTION_KEY = "@function";',
+    'import { a as warnOnceDev } from "./shared-utils-1IjbL3_W.js";\nconst FUNCTION_KEY = "@function";',
+  ],
+  [
+    'rules.push(`${key} { ${value.trim()} }`);',
+    'const ignored = Object.entries(steps).filter((step) => typeof step[1] === "string").map((step) => `${step[0]} { ${step[1]} }`).join(" "); const message = `Keyframes steps written as CSS strings are ignored: ${ignored}. Write a styles object for each, such as { opacity: 0.4 }.`; warnOnceDev(message, message);',
+  ],
+  ['allDeclarations.push(value.trim());', ''],
   // The page of a server render works as it should, so there is no warning.
   [
     'warnOnce("ssr-globals-skip", "[Tasty] SSR styles detected — skipping client-side global CSS injection to avoid duplicates.");',

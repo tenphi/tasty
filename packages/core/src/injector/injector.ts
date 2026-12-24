@@ -4,10 +4,7 @@
  */
 
 import type { StyleResult } from '../pipeline';
-import {
-  getEffectiveDefinition,
-  normalizePropertyDefinition,
-} from '../properties';
+import { getEffectiveDefinition } from '../properties';
 import { hashString } from '../utils/hash';
 import { warnOnceDev } from '../utils/warnings';
 import {
@@ -796,34 +793,6 @@ export class StyleInjector {
   }
 
   /**
-   * Pin an already-injected cacheKey and return the handle that releases it.
-   * For callers that skipped the pipeline on a cache hit but still need the
-   * class held. Returns null if the cacheKey is not found.
-   */
-  trackRef(
-    cacheKey: string,
-    options?: { root?: Document | ShadowRoot },
-  ): InjectResult | null {
-    const root = options?.root || document;
-    const registry = this.sheetManager.getRegistry(root);
-
-    if (!registry.cacheKeyToClassName.has(cacheKey)) return null;
-
-    const className = registry.cacheKeyToClassName.get(cacheKey)!;
-    const pins = registry.pinCounts.get(className) || 0;
-    registry.pinCounts.set(className, pins + 1);
-
-    if (registry.metrics) {
-      registry.metrics.hits++;
-    }
-
-    return {
-      className,
-      dispose: () => this.unpin(className, registry),
-    };
-  }
-
-  /**
    * Release one pin on a className. At zero pins the class is not deleted — it
    * stays cached and collectible, and `gc()` decides when it actually goes.
    */
@@ -940,10 +909,8 @@ export class StyleInjector {
    *
    * Example: `property('$rotation', { syntax: '<angle>', initialValue: '0deg' })`
    *
-   * Note: No caching or dispose — this defines a global property.
-   *
-   * If the same property is registered with different options, a warning is emitted
-   * but the original definition is preserved (CSS @property cannot be redefined).
+   * It has no dispose: the property is global. The first definition of a name
+   * wins, and a later one is ignored.
    */
   property(
     name: string,
@@ -993,10 +960,7 @@ export class StyleInjector {
     // don't support @property reject every @property rule unconditionally).
     // Without this, every render's auto-property scan would re-attempt the
     // same rejected rules and flood the console with warnings.
-    registry.injectedProperties.set(
-      cssName,
-      normalizePropertyDefinition(definition),
-    );
+    registry.injectedProperties.add(cssName);
 
     this.writeGlobalRule(registry, [rule], `property:${cssName}`, root);
   }
@@ -1390,14 +1354,9 @@ export class StyleInjector {
 
   /**
    * The one definition of "unused": this injector owns the class's rules, no
-   * element in `root` carries it, and nobody pinned it.
+   * element in `root` carries it, and nobody pinned it. `gc()`, `getMetrics()`
+   * and `tastyDebug` all read it from here, so they never disagree.
    *
-   * `gc()` evicts from this set, `getMetrics()` counts it, and `tastyDebug`
-   * reports it — all through here, so the three can never disagree about what
-   * "unused" means. Entries carry their last `touch()` so callers can drop the
-   * oldest first; a class that was never touched sorts as oldest.
-   */
-  /**
    * Everything the injector holds falls into one of five bands, and only the
    * last of them is ever deleted:
    *
@@ -1486,8 +1445,7 @@ export class StyleInjector {
    * 2. Scans the DOM for live tasty classNames — the DOM, not a ref count, is
    *    what says a class rendered by a component is still in use.
    * 3. With `force: true`: deletes every unused class.
-   *    Without `force`: keeps the `capacity` most recently touched and deletes
-   *    the rest, oldest first.
+   *    Without `force`: keeps the `capacity` classes that went out of use last.
    *
    * @returns Number of styles evicted.
    */

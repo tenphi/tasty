@@ -325,7 +325,6 @@ export type {
   SheetInfo,
   RootRegistry,
   StyleRule,
-  StyleUsage,
   KeyframesInfo,
   KeyframesResult,
   KeyframesSteps,

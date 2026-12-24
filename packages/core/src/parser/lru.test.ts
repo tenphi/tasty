@@ -1,51 +1,6 @@
 import { Lru } from './lru';
 
 describe('Lru', () => {
-  it('should call onEvict callback when items are evicted', () => {
-    const evictedItems: { key: string; value: string }[] = [];
-    const onEvict = (key: string, value: string) => {
-      evictedItems.push({ key, value });
-    };
-
-    const lru = new Lru<string, string>(2, onEvict);
-
-    // Fill cache
-    lru.set('a', 'value-a');
-    lru.set('b', 'value-b');
-
-    // No evictions yet
-    expect(evictedItems).toHaveLength(0);
-
-    // This should evict 'a'
-    lru.set('c', 'value-c');
-
-    expect(evictedItems).toHaveLength(1);
-    expect(evictedItems[0]).toEqual({ key: 'a', value: 'value-a' });
-
-    // This should evict 'b'
-    lru.set('d', 'value-d');
-
-    expect(evictedItems).toHaveLength(2);
-    expect(evictedItems[1]).toEqual({ key: 'b', value: 'value-b' });
-  });
-
-  it('should allow setting onEvict callback after construction', () => {
-    const evictedItems: { key: string; value: string }[] = [];
-    const lru = new Lru<string, string>(2);
-
-    // Set callback later
-    lru.setOnEvict((key, value) => {
-      evictedItems.push({ key, value });
-    });
-
-    lru.set('a', 'value-a');
-    lru.set('b', 'value-b');
-    lru.set('c', 'value-c'); // Should evict 'a'
-
-    expect(evictedItems).toHaveLength(1);
-    expect(evictedItems[0]).toEqual({ key: 'a', value: 'value-a' });
-  });
-
   it('should return all keys via keys() method', () => {
     const lru = new Lru<string, string>(3);
 
@@ -60,28 +15,12 @@ describe('Lru', () => {
     expect(keys).toContain('third');
   });
 
-  it('should handle eviction callback errors gracefully', () => {
-    const errorCallback = () => {
-      throw new Error('Eviction error');
-    };
-
-    const lru = new Lru<string, string>(1, errorCallback);
-
-    // This should not throw despite the callback error
-    expect(() => {
-      lru.set('a', 'value-a');
-      lru.set('b', 'value-b'); // Should evict 'a' and call errorCallback
-    }).not.toThrow();
-  });
-
-  it('should work without onEvict callback', () => {
+  it('evicts the oldest entry over the limit', () => {
     const lru = new Lru<string, string>(2);
 
-    expect(() => {
-      lru.set('a', 'value-a');
-      lru.set('b', 'value-b');
-      lru.set('c', 'value-c'); // Should evict 'a' without error
-    }).not.toThrow();
+    lru.set('a', 'value-a');
+    lru.set('b', 'value-b');
+    lru.set('c', 'value-c');
 
     expect(lru.get('a')).toBeUndefined();
     expect(lru.get('b')).toBe('value-b');
@@ -89,10 +28,7 @@ describe('Lru', () => {
   });
 
   it('evicts the least-recently-used entry, not the oldest insert', () => {
-    const evicted: string[] = [];
-    const lru = new Lru<string, string>(2, (key) => {
-      evicted.push(key);
-    });
+    const lru = new Lru<string, string>(2);
 
     lru.set('a', 'value-a');
     lru.set('b', 'value-b');
@@ -102,17 +38,13 @@ describe('Lru', () => {
 
     lru.set('c', 'value-c');
 
-    expect(evicted).toEqual(['b']);
     expect(lru.get('a')).toBe('value-a');
     expect(lru.get('b')).toBeUndefined();
     expect(lru.get('c')).toBe('value-c');
   });
 
   it('keeps eviction order correct when the middle entry is read', () => {
-    const evicted: string[] = [];
-    const lru = new Lru<string, string>(3, (key) => {
-      evicted.push(key);
-    });
+    const lru = new Lru<string, string>(3);
 
     lru.set('a', '1');
     lru.set('b', '2');
@@ -122,28 +54,24 @@ describe('Lru', () => {
     expect(lru.get('b')).toBe('2');
 
     lru.set('d', '4'); // evicts 'a' (LRU)
-    lru.set('e', '5'); // evicts 'c' (next LRU)
+    expect(Array.from(lru.keys()).sort()).toEqual(['b', 'c', 'd']);
 
-    expect(evicted).toEqual(['a', 'c']);
+    lru.set('e', '5'); // evicts 'c' (next LRU)
     expect(Array.from(lru.keys()).sort()).toEqual(['b', 'd', 'e']);
   });
 
   it('re-setting an existing key refreshes recency without growing the cache', () => {
-    const evicted: string[] = [];
-    const lru = new Lru<string, string>(2, (key) => {
-      evicted.push(key);
-    });
+    const lru = new Lru<string, string>(2);
 
     lru.set('a', '1');
     lru.set('b', '2');
     lru.set('a', '1-updated');
 
-    expect(evicted).toEqual([]);
-    expect(Array.from(lru.keys())).toHaveLength(2);
+    expect(Array.from(lru.keys()).sort()).toEqual(['a', 'b']);
 
     lru.set('c', '3');
 
-    expect(evicted).toEqual(['b']);
+    expect(lru.get('b')).toBeUndefined();
     expect(lru.get('a')).toBe('1-updated');
   });
 

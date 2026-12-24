@@ -18,23 +18,14 @@ export class Lru<K, V> {
   private map = new Map<K, LruNode<K, V>>();
   private head: LruNode<K, V> | null = null;
   private tail: LruNode<K, V> | null = null;
-  private onEvict?: (key: K, value: V) => void;
 
-  constructor(
-    private limit = 1000,
-    onEvict?: (key: K, value: V) => void,
-  ) {
+  constructor(private limit = 1000) {
     // Normalize limit; fall back to sensible default (1000) to keep caching enabled
     let normalized = Number.isFinite(this.limit)
       ? Math.floor(this.limit)
       : 1000;
     if (normalized <= 0) normalized = 1000;
     this.limit = normalized;
-    this.onEvict = onEvict;
-  }
-
-  setOnEvict(fn?: (key: K, value: V) => void) {
-    this.onEvict = fn;
   }
 
   get(key: K): V | undefined {
@@ -94,14 +85,6 @@ export class Lru<K, V> {
     if (!node) return;
     this.detach(node);
     this.map.delete(node.key);
-
-    if (this.onEvict) {
-      try {
-        this.onEvict(node.key, node.value);
-      } catch {
-        // ignore user callback errors
-      }
-    }
   }
 
   clear() {

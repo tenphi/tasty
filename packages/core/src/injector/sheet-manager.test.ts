@@ -66,7 +66,6 @@ describe('SheetManager', () => {
 
       expect(sheet.sheet).toBeInstanceOf(HTMLStyleElement);
       expect(sheet.ruleCount).toBe(0);
-      expect(sheet.holes).toEqual([]);
       expect(registry.sheets).toContain(sheet);
     });
 
@@ -541,27 +540,6 @@ describe('SheetManager', () => {
     });
   });
 
-  describe('findAvailableRuleIndex', () => {
-    it('should return next rule count for new rule insertion', () => {
-      const registry = sheetManager.getRegistry(document);
-      const sheet = sheetManager.createSheet(registry, document);
-
-      sheet.ruleCount = 5;
-
-      const index = sheetManager.findAvailableRuleIndex(sheet);
-      expect(index).toBe(5);
-    });
-
-    it('should return 0 for empty sheet', () => {
-      const registry = sheetManager.getRegistry(document);
-      const sheet = sheetManager.createSheet(registry, document);
-
-      expect(sheet.ruleCount).toBe(0);
-      const index = sheetManager.findAvailableRuleIndex(sheet);
-      expect(index).toBe(0);
-    });
-  });
-
   describe('pin tracking', () => {
     it('should keep a rule that has no pins', () => {
       const registry = sheetManager.getRegistry(document);
@@ -605,23 +583,6 @@ describe('SheetManager', () => {
 
       expect(registry.pinCounts.get(className)).toBe(1);
       expect(registry.rules.has(className)).toBe(true);
-    });
-  });
-
-  describe('getTotalRuleCount', () => {
-    it('should count rules across all sheets minus holes', () => {
-      const registry = sheetManager.getRegistry(document);
-
-      const sheet1 = sheetManager.createSheet(registry, document);
-      sheet1.ruleCount = 5;
-      sheet1.holes = [1, 3];
-
-      const sheet2 = sheetManager.createSheet(registry, document);
-      sheet2.ruleCount = 3;
-      sheet2.holes = [0];
-
-      const total = sheetManager.getTotalRuleCount(registry);
-      expect(total).toBe(5);
     });
   });
 

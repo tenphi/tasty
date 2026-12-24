@@ -30,7 +30,7 @@ describe('inspectConfig', () => {
       replaceTokens: { '$card-padding': '4x' },
       presets: { h1: { fontSize: '32px', lineHeight: '1.2' } },
       recipes: { card: { padding: '4x', fill: '#surface' } },
-      keyframes: { spin: { from: 'rotate: 0deg', to: 'rotate: 360deg' } },
+      keyframes: { spin: { to: { rotate: '360deg' } } },
       properties: { $angle: { syntax: '<angle>', initialValue: '0deg' } },
       functions: { double: (groups) => `calc(2 * ${groups[0].output})` },
       baseStyleProps: ['radius'],

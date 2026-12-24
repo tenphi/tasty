@@ -5,7 +5,6 @@ import {
   extractLocalFontFace,
   fontFaceContentHash,
   formatFontFaceRule,
-  formatFontFaceRules,
   hasLocalFontFace,
 } from './index';
 
@@ -107,28 +106,6 @@ describe('Font Face Utilities', () => {
       expect(css).not.toContain('font-style');
       expect(css).not.toContain('font-display');
       expect(css).not.toContain('unicode-range');
-    });
-  });
-
-  describe('formatFontFaceRules', () => {
-    it('should handle single descriptor', () => {
-      const desc: FontFaceDescriptors = {
-        src: 'url("/fonts/brand.woff2") format("woff2")',
-      };
-      const rules = formatFontFaceRules('Test', desc);
-      expect(rules).toHaveLength(1);
-      expect(rules[0]).toContain('@font-face');
-    });
-
-    it('should handle array of descriptors', () => {
-      const input: FontFaceInput = [
-        { src: 'url("/fonts/regular.woff2") format("woff2")', fontWeight: 400 },
-        { src: 'url("/fonts/bold.woff2") format("woff2")', fontWeight: 700 },
-      ];
-      const rules = formatFontFaceRules('Test', input);
-      expect(rules).toHaveLength(2);
-      expect(rules[0]).toContain('font-weight: 400');
-      expect(rules[1]).toContain('font-weight: 700');
     });
   });
 

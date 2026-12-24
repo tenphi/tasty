@@ -28,19 +28,19 @@ export interface StyleDetailsPart {
 
 /**
  * A group of style details, representing a comma-separated segment.
- * Contains aggregated values from all parts for backward compatibility,
- * plus the structured `parts` array for handlers that need slash separation.
+ * It has the tokens of all its parts together, for the handlers that don't care
+ * about slashes, and each part on its own in `parts`.
  */
 export interface StyleDetails {
   input: string;
   output: string;
-  /** Aggregated mods from all parts (backward compatible) */
+  /** The mods of all parts */
   mods: string[];
-  /** Aggregated values from all parts (backward compatible) */
+  /** The values of all parts */
   values: string[];
-  /** Aggregated colors from all parts (backward compatible) */
+  /** The colors of all parts */
   colors: string[];
-  /** Aggregated all tokens from all parts (backward compatible) */
+  /** All tokens of all parts */
   all: string[];
   /** Slash-separated parts within this group */
   parts: StyleDetailsPart[];

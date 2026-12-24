@@ -31,14 +31,12 @@ describe('RSC cache React compatibility', () => {
     const first = getRSCCache();
     rscAllocateClassName(first, 'component');
     pushRSCCSS(first, 'global', '.private { color: red; }');
-    first.internalsEmitted = true;
     first.generatedNames.set('animation', 'private-animation');
 
     const second = getRSCCache();
     expect(second).not.toBe(first);
     expect(second.cacheKeyToClassName.size).toBe(0);
     expect(second.emittedKeys.size).toBe(0);
-    expect(second.internalsEmitted).toBe(false);
     expect(second.pendingCSS).toEqual([]);
     expect(second.keyToIndex.size).toBe(0);
     expect(second.generatedNames.size).toBe(0);

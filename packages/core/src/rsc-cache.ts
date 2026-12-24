@@ -21,7 +21,6 @@ import { warnOnceDev } from './utils/warnings';
 export interface RSCStyleCache {
   cacheKeyToClassName: Map<string, string>;
   emittedKeys: Set<string>;
-  internalsEmitted: boolean;
   pendingCSS: string[];
   /** Maps dedup key -> its slot in `pendingCSS`, so slot-keyed CSS can be replaced. */
   keyToIndex: Map<string, number>;
@@ -34,7 +33,6 @@ export interface RSCStyleCache {
 export const createRSCCache = (): RSCStyleCache => ({
   cacheKeyToClassName: new Map(),
   emittedKeys: new Set(),
-  internalsEmitted: false,
   pendingCSS: [],
   keyToIndex: new Map(),
   generatedNames: new Map(),

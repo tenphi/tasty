@@ -6,7 +6,7 @@ import { renderStyles } from './pipeline';
 import {
   defineHandler,
   normalizeHandlerDefinition,
-  registerHandler,
+  registerHandlers,
   resetHandlers,
   STYLE_HANDLER_MAP,
   styleHandlers,
@@ -80,7 +80,7 @@ describe('Style Handlers Configuration', () => {
     }
   });
 
-  describe('registerHandler', () => {
+  describe('registerHandlers', () => {
     it('should replace the handler of the names it handles', () => {
       // Get the original handler count
       const _originalHandlers = STYLE_HANDLER_MAP['fill']?.length || 0;
@@ -91,14 +91,14 @@ describe('Style Handlers Configuration', () => {
       );
 
       // Register it
-      registerHandler(customFill);
+      registerHandlers([{ handler: customFill }]);
 
       // Should have replaced (not appended)
       expect(STYLE_HANDLER_MAP['fill']).toHaveLength(1);
       expect(STYLE_HANDLER_MAP['fill'][0]).toBe(customFill);
 
       // Restore original by re-registering built-in handler
-      registerHandler(styleHandlers.fill);
+      registerHandlers([{ handler: styleHandlers.fill }]);
     });
 
     it('should register a handler under several names', () => {
@@ -110,7 +110,7 @@ describe('Style Handlers Configuration', () => {
         }),
       );
 
-      registerHandler(multiHandler);
+      registerHandlers([{ handler: multiHandler }]);
 
       expect(STYLE_HANDLER_MAP['propA']).toEqual([multiHandler]);
       expect(STYLE_HANDLER_MAP['propB']).toEqual([multiHandler]);
@@ -156,7 +156,7 @@ describe('Style Handlers Configuration', () => {
       const originalHandler = STYLE_HANDLER_MAP['fill']?.[0];
 
       // Register custom
-      registerHandler(customFill);
+      registerHandlers([{ handler: customFill }]);
 
       // Render styles
       const result = renderStyles({ fill: 'blue' }, '.test');
@@ -166,7 +166,7 @@ describe('Style Handlers Configuration', () => {
 
       // Restore original
       if (originalHandler) {
-        registerHandler(originalHandler);
+        registerHandlers([{ handler: originalHandler }]);
       }
     });
 
@@ -183,7 +183,7 @@ describe('Style Handlers Configuration', () => {
       const originalHandler = STYLE_HANDLER_MAP['fill']?.[0];
 
       // Register custom
-      registerHandler(customFill);
+      registerHandlers([{ handler: customFill }]);
 
       // Test gradient path
       const gradientResult = renderStyles(
@@ -200,7 +200,7 @@ describe('Style Handlers Configuration', () => {
 
       // Restore original
       if (originalHandler) {
-        registerHandler(originalHandler);
+        registerHandlers([{ handler: originalHandler }]);
       }
     });
   });
@@ -214,7 +214,7 @@ describe('Style Handlers Configuration', () => {
       const customFill = defineHandler(['fill'], ({ fill }) =>
         fill ? { 'background-color': `custom-${fill}` } : undefined,
       );
-      registerHandler(customFill);
+      registerHandlers([{ handler: customFill }]);
 
       // Verify custom handler is registered
       expect(STYLE_HANDLER_MAP['fill'][0]).toBe(customFill);
@@ -232,7 +232,7 @@ describe('Style Handlers Configuration', () => {
       const customElevation = defineHandler(['elevation'], ({ elevation }) =>
         elevation ? { 'box-shadow': `0 ${elevation}px` } : undefined,
       );
-      registerHandler(customElevation);
+      registerHandlers([{ handler: customElevation }]);
 
       // Verify custom handler is registered
       expect(STYLE_HANDLER_MAP['elevation']).toBeDefined();
@@ -273,7 +273,7 @@ describe('Style Handlers Configuration', () => {
       const customFill = defineHandler(['fill'], ({ fill }) =>
         fill ? { 'background-color': `reset-test-${fill}` } : undefined,
       );
-      registerHandler(customFill);
+      registerHandlers([{ handler: customFill }]);
 
       // Verify custom handler is registered
       expect(STYLE_HANDLER_MAP['fill'][0]).toBe(customFill);
@@ -295,7 +295,7 @@ describe('Style Handlers Configuration', () => {
       const customFill = defineHandler(['fill'], ({ fill }) =>
         fill ? { 'background-color': `cached-${fill}` } : undefined,
       );
-      registerHandler(customFill);
+      registerHandlers([{ handler: customFill }]);
 
       // Render to populate cache
       const cachedResult = renderStyles({ fill: 'test-value' }, '.cache-test');

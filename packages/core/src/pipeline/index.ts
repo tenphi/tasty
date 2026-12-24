@@ -84,12 +84,10 @@ import { emitWarning } from './warnings';
 const RE_UPPER_CASE = /[A-Z]/;
 
 // ============================================================================
-// Types (compatible with old renderStyles API)
+// Types
 // ============================================================================
 
-/**
- * Matches the old StyleResult interface for backward compatibility
- */
+/** One CSS rule. */
 export interface StyleResult {
   selector: string;
   declarations: string;
@@ -107,12 +105,9 @@ export interface StyleResult {
   layer?: number;
 }
 
-/**
- * Matches the old RenderResult interface for backward compatibility
- */
+/** Rules without a selector of their own: the caller gives them a class. */
 export interface RenderResult {
   rules: StyleResult[];
-  className?: string;
 }
 
 interface ComputedRule {
@@ -818,7 +813,7 @@ const VALID_TOKEN_PATTERNS = [
   /^\[[^\]]+\]/, // Attribute selectors ([type="text"], [role])
   /^[a-z][a-z0-9-]*/, // HTML tag names (a, div, button, my-component)
   /^\s+/, // Whitespace (ignored during parsing)
-  /^&/, // Root reference (stripped, kept for backward compat)
+  /^&/, // Root reference (stripped: every selector starts at the root)
 ];
 
 /**
@@ -1632,7 +1627,7 @@ function mergeStyleResults(results: StyleResult[]): StyleResult[] {
 }
 
 // ============================================================================
-// Public API: renderStyles (compatible with old API)
+// Public API: renderStyles
 // ============================================================================
 
 /**

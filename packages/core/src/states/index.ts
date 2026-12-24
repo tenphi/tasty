@@ -4,32 +4,9 @@
  * This module handles global and local predefined states for the Tasty styling system.
  */
 
-import { hasStylesGenerated } from '../config-state';
 import type { Styles } from '../styles/types';
 import { getGlobalParser, parseStyle } from '../utils/styles';
 import { warnOnceDev } from '../utils/warnings';
-
-/**
- * Parsed advanced state information
- *
- * @deprecated Nothing in Tasty returns it. It will be removed in the next major
- * version.
- */
-export interface ParsedAdvancedState {
-  type:
-    | 'media'
-    | 'container'
-    | 'root'
-    | 'parent'
-    | 'own'
-    | 'starting'
-    | 'predefined'
-    | 'modifier';
-  condition: string; // e.g., 'width <= 920px' or 'hovered'
-  containerName?: string; // for container queries
-  raw: string; // original state key
-  mediaType?: string; // for @media:screen, @media:print, etc.
-}
 
 /**
  * Context for state parsing operations
@@ -38,17 +15,6 @@ export interface StateParserContext {
   localPredefinedStates: Record<string, string>;
   globalPredefinedStates: Record<string, string>;
   isSubElement?: boolean; // true when processing sub-element styles (for @own() validation)
-}
-
-/**
- * At-rule context for CSS generation
- */
-export interface AtRuleContext {
-  media?: string[]; // @media conditions to wrap rule in (merged with 'and')
-  container?: { name?: string; condition: string }[]; // @container conditions (nested)
-  startingStyle?: boolean;
-  rootStates?: string[]; // :root state selectors (e.g., '[data-theme="dark"]')
-  negatedRootStates?: string[]; // Negated :root state selectors for non-overlapping rules (e.g., ':not([data-theme="dark"])')
 }
 
 // Built-in state names that cannot be overridden
@@ -85,16 +51,6 @@ let globalPredefinedStates: Record<string, string> = {};
 export function setGlobalPredefinedStates(
   states: Record<string, string>,
 ): void {
-  if (hasStylesGenerated()) {
-    const newStateNames = Object.keys(states).join(', ');
-    warnOnceDev(
-      `dynamic-states:${newStateNames}`,
-      `Cannot update predefined states after styles have been generated.\n` +
-        `The new definition(s) for ${newStateNames} will be ignored.`,
-    );
-    return;
-  }
-
   // Validate state names
   for (const name of Object.keys(states)) {
     const value = states[name];
@@ -183,17 +139,6 @@ export function extractPredefinedStateRefs(value: string): string[] {
   }
 
   return refs;
-}
-
-/**
- * Check if a state key is a predefined state reference
- */
-export function isPredefinedStateRef(stateKey: string): boolean {
-  return (
-    PREDEFINED_STATE_NAME_PATTERN.test(stateKey) &&
-    !BUILTIN_STATES.has(stateKey) &&
-    !isReservedStateName(stateKey)
-  );
 }
 
 const _localStatesCache = new WeakMap<object, Record<string, string>>();

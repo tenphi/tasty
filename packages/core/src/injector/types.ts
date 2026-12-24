@@ -27,12 +27,6 @@ export interface StyleInjectorConfig {
   /** Enable development mode features: performance metrics and debug information storage */
   devMode?: boolean; // default: auto-detected (true in development, false in production)
   /**
-   * Global predefined states for advanced state mapping.
-   * These are state aliases that can be used in any component.
-   * Example: { '@mobile': '@media(w < 920px)', '@dark': '@root(theme=dark)' }
-   */
-  states?: Record<string, string>;
-  /**
    * Automatically infer and register CSS @property declarations
    * from custom property values. When false, only explicit @property are used.
    * @default true
@@ -54,18 +48,6 @@ export interface StyleInjectorConfig {
    * @default false
    */
   batchInjection?: boolean | 'always';
-}
-
-/**
- * Per-className usage tracking for GC.
- */
-/**
- * @deprecated Nothing reads this any more. Collection asks the DOM what is
- * rendered rather than tracking usage per class, so there is no usage record
- * to describe. Kept so existing imports keep type-checking.
- */
-export interface StyleUsage {
-  lastTouchedAt: number;
 }
 
 /**
@@ -149,7 +131,10 @@ export interface RuleInfo {
   cssText?: string[];
   /** Inclusive end index of the contiguous block of inserted rules for this className */
   endRuleIndex?: number;
-  /** NEW: exact indices of all inserted rules for this className */
+  /**
+   * The index of each rule of this class, in ascending order. Absent while the
+   * class has no rule in a sheet.
+   */
   indices?: number[];
 }
 
@@ -161,14 +146,13 @@ export interface SheetInfo {
   /** Constructable CSSStyleSheet used in adopted mode (ShadowRoot targets) */
   constructableSheet?: CSSStyleSheet;
   ruleCount: number;
-  holes: number[]; // Available rule indices from deletions
   /**
    * True when this sheet is written through `textContent` instead of CSSOM.
    * Decided once at sheet creation so a sheet is never half CSSOM / half text.
    */
   textMode?: boolean;
   /**
-   * Inserted rule texts in rule-index order. Maintained only in text mode —
+   * Inserted rule texts in rule-index order. Present only in text mode —
    * it is what makes deletion possible there, since `textContent` cannot be
    * edited rule-by-rule and has to be rebuilt.
    */
@@ -203,8 +187,6 @@ export interface RootRegistry {
   rules: Map<string, RuleInfo>; // className -> rule info (includes both active and unused)
   /** Cache key to className mapping to avoid dual storage of RuleInfo objects */
   cacheKeyToClassName: Map<string, string>; // cacheKey -> className
-  /** Deduplication set of fully materialized CSS rules inserted into sheets */
-  ruleTextSet: Set<string>;
   /** Performance metrics (optional) */
   metrics?: CacheMetrics;
   /** Keyframes cache by content hash -> entry */
@@ -213,8 +195,8 @@ export interface RootRegistry {
   keyframesNameToContent: Map<string, string>; // providedName -> contentHash
   /** Counter for generating keyframes names like tkf0, tkf1, tkf2... */
   keyframesCounter: number;
-  /** Map of injected @property names to their normalized declarations for tracking */
-  injectedProperties: Map<string, string>; // propertyName -> normalized declaration
+  /** The custom properties that already have an `@property` rule */
+  injectedProperties: Set<string>;
   /** Content hashes of injected @font-face rules for deduplication */
   injectedFontFaces: Set<string>;
   /**
@@ -281,7 +263,6 @@ export interface RootRegistry {
   atPropertySupported?: boolean;
 }
 
-// StyleRule is now just an alias for StyleResult from the pipeline
 export type StyleRule = StyleResult;
 
 export interface KeyframesInfo {
@@ -292,8 +273,8 @@ export interface KeyframesInfo {
   cssText?: string;
 }
 
-type KeyframeStep = string | Record<string, string | number>;
-export type KeyframesSteps = Record<string, KeyframeStep>;
+/** The styles of each step, by its selector: `from`, `to` or a percentage. */
+export type KeyframesSteps = Record<string, Record<string, string | number>>;
 
 export interface KeyframesResult {
   toString(): string;

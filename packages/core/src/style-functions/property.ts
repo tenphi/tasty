@@ -3,7 +3,6 @@ import type { PropertyOptions } from '../injector/types';
 import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
 import type { GetInlineCache } from '../rsc-cache';
 import { formatPropertyCSS } from '../ssr/format-property';
-import { warnOnceInDevBuild } from '../utils/warnings';
 
 /**
  * `useProperty()` without a framework: writes the `@property` rule to the
@@ -16,14 +15,6 @@ export function emitProperty(
   options?: PropertyOptions,
   getInlineCache?: GetInlineCache,
 ): void {
-  if (!name) {
-    warnOnceInDevBuild(
-      'property-name',
-      'useProperty: property name is required',
-    );
-    return;
-  }
-
   const target = getStyleTarget(getInlineCache);
 
   if (target.mode === 'ssr') {

@@ -13,10 +13,6 @@ const RE_COLOR_OUT =
  * value to the global parser (which already runs the registered parse function)
  * and returns the result only when it looks like a color. Returns `null` when
  * `str` is not a registered custom function or its output is not a color.
- *
- * This is the generic replacement for the previously hardcoded okhsl/okhst
- * conversion branches scattered across `strToRgb`, `resolveToRgbaValues`, and
- * the `#token.alpha` injection path.
  */
 export function resolveFunctionColor(str: string): string | null {
   const m = RE_FUNC_NAME.exec(str);

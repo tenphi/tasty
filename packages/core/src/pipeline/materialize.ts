@@ -1441,17 +1441,6 @@ export function branchesProduceDifferentContexts(
 }
 
 /**
- * Combine OR conditions into CSS
- *
- * OR in CSS means multiple selector variants (DNF).
- * After deduplication, variants that differ only in their base
- * modifier/pseudo conditions are merged into :is() groups.
- *
- * Note: OR exclusivity is handled at the pipeline level (expandOrConditions),
- * so here we just collect all variants. Any remaining ORs in the condition
- * tree (e.g., from De Morgan expansion) are handled as simple alternatives.
- */
-/**
  * Serialize a single negated own-element selector leaf (modifier or pseudo)
  * to its *positive* selector string, for use inside a combined `:not(...)`.
  *
@@ -1522,6 +1511,17 @@ function tryRecombineNegatedSelectorOr(
   return { variants: [v], isImpossible: false };
 }
 
+/**
+ * Combine OR conditions into CSS
+ *
+ * OR in CSS means multiple selector variants (DNF).
+ * After deduplication, variants that differ only in their base
+ * modifier/pseudo conditions are merged into :is() groups.
+ *
+ * Note: OR exclusivity is handled at the pipeline level (expandOrConditions),
+ * so here we just collect all variants. Any remaining ORs in the condition
+ * tree (e.g., from De Morgan expansion) are handled as simple alternatives.
+ */
 function orToCSS(children: ConditionNode[]): CSSComponents {
   // De Morgan recombination: OR(¬a, ¬b, ...) → single :not(a b ...).
   const recombined = tryRecombineNegatedSelectorOr(children);

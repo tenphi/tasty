@@ -269,10 +269,6 @@ export function getGlobalParser(): StyleParser {
 }
 
 /**
- * Get the current custom functions registry.
- * Used by configure() to merge with new functions.
- */
-/**
  * The live parse-function registry.
  *
  * @internal Returns the mutable internal map; writing to it bypasses the

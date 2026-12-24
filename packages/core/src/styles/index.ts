@@ -8,6 +8,6 @@ export { defineHandler } from './define-handler';
 export {
   getStyleHandlers,
   normalizeHandlerDefinition,
-  registerHandler,
+  registerHandlers,
   resetHandlers,
 } from './predefined';

@@ -2,7 +2,7 @@
  * Tests for Advanced State Mapping functionality
  */
 
-import { resetStylesGenerated } from '../config';
+import { resetConfig } from '../config';
 import { expandDimensionShorthands } from '../parser/state-key';
 import { CUSTOM_UNITS, getGlobalParser } from '../utils/styles';
 
@@ -14,7 +14,6 @@ import {
   extractLocalPredefinedStates,
   extractPredefinedStateRefs,
   getGlobalPredefinedStates,
-  isPredefinedStateRef,
   setGlobalPredefinedStates,
 } from './index';
 
@@ -22,7 +21,7 @@ describe('Advanced State Mapping', () => {
   beforeEach(() => {
     // Reset global state between tests
     clearGlobalPredefinedStates();
-    resetStylesGenerated();
+    resetConfig();
   });
 
   describe('Helper Functions', () => {
@@ -160,34 +159,6 @@ describe('Advanced State Mapping', () => {
       });
     });
 
-    describe('isPredefinedStateRef', () => {
-      it('should return true for predefined state references', () => {
-        expect(isPredefinedStateRef('@mobile')).toBe(true);
-        expect(isPredefinedStateRef('@dark')).toBe(true);
-        expect(isPredefinedStateRef('@compact-mode')).toBe(true);
-        expect(isPredefinedStateRef('@media-query')).toBe(true);
-        expect(isPredefinedStateRef('@rooted')).toBe(true);
-        expect(isPredefinedStateRef('@parental')).toBe(true);
-        expect(isPredefinedStateRef('@owned')).toBe(true);
-      });
-
-      it('should return false for built-in states', () => {
-        expect(isPredefinedStateRef('@media')).toBe(false);
-        expect(isPredefinedStateRef('@root')).toBe(false);
-        expect(isPredefinedStateRef('@parent')).toBe(false);
-        expect(isPredefinedStateRef('@own')).toBe(false);
-        expect(isPredefinedStateRef('@starting')).toBe(false);
-        expect(isPredefinedStateRef('@supports')).toBe(false);
-        expect(isPredefinedStateRef('@media(w < 920px)')).toBe(false);
-        expect(isPredefinedStateRef('@media:print')).toBe(false);
-        expect(isPredefinedStateRef('@root(dark)')).toBe(false);
-        expect(isPredefinedStateRef('@parent(hovered)')).toBe(false);
-        expect(isPredefinedStateRef('@own(hovered)')).toBe(false);
-        expect(isPredefinedStateRef('@(w < 600px)')).toBe(false);
-        expect(isPredefinedStateRef('@bad.name')).toBe(false);
-      });
-    });
-
     describe('extractPredefinedStateRefs', () => {
       it('should extract predefined state references', () => {
         const refs = extractPredefinedStateRefs('@mobile & @dark');
@@ -228,7 +199,7 @@ describe('Advanced State Mapping', () => {
   describe('Predefined States Configuration', () => {
     beforeEach(() => {
       clearGlobalPredefinedStates();
-      resetStylesGenerated();
+      resetConfig();
     });
 
     it('should set global predefined states', () => {

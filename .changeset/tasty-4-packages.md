@@ -51,3 +51,7 @@ Options and forms that 3.x had deprecated are gone, and a few that had a better 
 - `touch()` takes no class name, only `{ root }`. `gc.touchInterval` counts renders now, as its documentation says, and not each class of a render.
 - `setGlobalPredefinedStates()`. Use `configure({ states })`.
 - The `labelable` option of `filterBaseProps()`, which had no effect.
+- A keyframes step is a styles object. Instead of the CSS string `{ from: 'opacity: 0' }`, write `{ from: { opacity: 0 } }`. A string is ignored, with a warning in development.
+- The types `StyleUsage`, `ParsedAdvancedState` and `AtRuleContext`, which nothing used, and the `states` option of `createInjector()`, which had no effect.
+
+`resetConfig()` also drops the writes that `batchInjection` has queued.

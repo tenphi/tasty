@@ -118,11 +118,8 @@ type DebugRoot = Document | ShadowRoot | null;
 /**
  * The root these helpers read, or `null` where there is no DOM.
  *
- * `document` used to be a default parameter value, and a default is evaluated
- * at the call site — so every read below threw a bare `ReferenceError` under
- * Node, taking out five of the eight public methods. A debug utility must not
- * be able to fail an SSR render because a call was left in, so the DOM-less
- * case reports an empty result and says why.
+ * A call that was left in the code must not fail a server render, so the
+ * helpers report an empty result there and say why.
  */
 function defaultRoot(): DebugRoot {
   return typeof document === 'undefined' ? null : document;
@@ -453,12 +450,7 @@ function getSourceCssForClasses(
 
 function getDefs(root: DebugRoot = defaultRoot()) {
   const registry = getRegistry(root);
-  let properties: string[] = [];
-  if (registry?.injectedProperties) {
-    properties = Array.from(
-      (registry.injectedProperties as Map<string, string>).keys(),
-    ).sort();
-  }
+  const properties = [...(registry?.injectedProperties ?? [])].sort();
 
   const keyframes: { name: string; refCount: number }[] = [];
   if (registry) {

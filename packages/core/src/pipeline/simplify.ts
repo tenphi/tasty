@@ -647,11 +647,6 @@ function boundsWithinExcludedRange(
 // ============================================================================
 
 /**
- * Check for attribute value conflicts
- * e.g., [data-theme="dark"] & [data-theme="light"] → FALSE
- * e.g., [data-theme="dark"] & ![data-theme] → FALSE
- */
-/**
  * Generic value-conflict checker for grouped conditions.
  *
  * Groups terms by a key, splits into positive/negated, then checks:
@@ -710,6 +705,11 @@ function hasGroupedValueConflict<T extends { negated: boolean }>(
   return false;
 }
 
+/**
+ * Check for attribute value conflicts
+ * e.g., [data-theme="dark"] & [data-theme="light"] → FALSE
+ * e.g., [data-theme="dark"] & ![data-theme] → FALSE
+ */
 function hasAttributeConflict(terms: ConditionNode[]): boolean {
   // Top-level modifiers: `schema=dark & schema=light`.
   if (
@@ -799,21 +799,6 @@ function hasContainerStyleConflict(terms: ConditionNode[]): boolean {
 // ============================================================================
 
 /**
- * Remove negations that are implied by positive terms.
- *
- * Key optimizations:
- * 1. style(--variant: danger) implies NOT style(--variant: success)
- *    → If we have style(--variant: danger) & not style(--variant: success),
- *      the negation is redundant and can be removed.
- *
- * 2. [data-theme="dark"] implies NOT [data-theme="light"]
- *    → Same logic for attribute selectors.
- *
- * This produces cleaner CSS:
- *   Before: @container style(--variant: danger) and (not style(--variant: success))
- *   After:  @container style(--variant: danger)
- */
-/**
  * Collect positive values from terms and build a "is this negation implied?" check.
  *
  * A negation is implied (redundant) when a positive term for the same group
@@ -870,6 +855,21 @@ function buildImpliedNegationCheck(
   };
 }
 
+/**
+ * Remove negations that are implied by positive terms.
+ *
+ * Key optimizations:
+ * 1. style(--variant: danger) implies NOT style(--variant: success)
+ *    → If we have style(--variant: danger) & not style(--variant: success),
+ *      the negation is redundant and can be removed.
+ *
+ * 2. [data-theme="dark"] implies NOT [data-theme="light"]
+ *    → Same logic for attribute selectors.
+ *
+ * This produces cleaner CSS:
+ *   Before: @container style(--variant: danger) and (not style(--variant: success))
+ *   After:  @container style(--variant: danger)
+ */
 function removeImpliedNegations(terms: ConditionNode[]): ConditionNode[] {
   const isImplied = buildImpliedNegationCheck(terms);
   return terms.filter((t) => !isImplied(t));

@@ -9,7 +9,6 @@ import {
   getEffectiveDefinition,
   hasLocalProperties,
   inferSyntaxFromValue,
-  normalizePropertyDefinition,
   parsePropertyToken,
 } from './index';
 
@@ -192,65 +191,6 @@ describe('properties', () => {
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn).toHaveBeenCalledWith(
         '[Tasty] The property name "--angle" is ignored. Write "$name" to register --name, or "#name" to register the color --name-color. A name starts with a letter or an underscore.',
-      );
-    });
-  });
-
-  describe('normalizePropertyDefinition', () => {
-    it('should create consistent JSON for same properties in different order', () => {
-      const def1 = { syntax: '<color>', inherits: true, initialValue: 'red' };
-      const def2 = { inherits: true, initialValue: 'red', syntax: '<color>' };
-      const def3 = { initialValue: 'red', syntax: '<color>', inherits: true };
-
-      const normalized1 = normalizePropertyDefinition(def1);
-      const normalized2 = normalizePropertyDefinition(def2);
-      const normalized3 = normalizePropertyDefinition(def3);
-
-      expect(normalized1).toBe(normalized2);
-      expect(normalized2).toBe(normalized3);
-    });
-
-    it('should handle partial definitions', () => {
-      const defSyntaxOnly = { syntax: '<color>' };
-      const defInheritsOnly = { inherits: false };
-
-      expect(normalizePropertyDefinition(defSyntaxOnly)).toBe(
-        '{"syntax":"<color>"}',
-      );
-      expect(normalizePropertyDefinition(defInheritsOnly)).toBe(
-        '{"inherits":false}',
-      );
-    });
-
-    it('should ignore initialValue in comparison', () => {
-      const def1 = { syntax: '<length>', initialValue: '0px' };
-      const def2 = { syntax: '<length>', initialValue: '6px' };
-
-      expect(normalizePropertyDefinition(def1)).toBe(
-        normalizePropertyDefinition(def2),
-      );
-    });
-
-    it('should handle empty definition', () => {
-      const def = {};
-      expect(normalizePropertyDefinition(def)).toBe('{}');
-    });
-
-    it('should produce different results for different syntax', () => {
-      const def1 = { syntax: '<color>' };
-      const def2 = { syntax: '<length>' };
-
-      expect(normalizePropertyDefinition(def1)).not.toBe(
-        normalizePropertyDefinition(def2),
-      );
-    });
-
-    it('should produce different results for different inherits values', () => {
-      const def1 = { inherits: true };
-      const def2 = { inherits: false };
-
-      expect(normalizePropertyDefinition(def1)).not.toBe(
-        normalizePropertyDefinition(def2),
       );
     });
   });

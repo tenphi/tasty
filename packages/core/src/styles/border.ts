@@ -110,11 +110,11 @@ export function parseBorderValue(
 /**
  * Border style handler with multi-group support.
  *
- * Single group (backward compatible):
+ * Single group:
  * - `border="1bw solid #red"` - all sides
  * - `border="1bw solid #red top left"` - only top and left
  *
- * Multi-group (new):
+ * Several groups:
  * - `border="1bw #red, 2bw #blue top"` - all sides red 1bw, then top overridden to blue 2bw
  * - `border="1bw, dashed top bottom, #purple left right"` - base 1bw, dashed on top/bottom, purple on left/right
  *
@@ -176,7 +176,7 @@ function mainBorderStyle(
 
   if (!groups.length) return null;
 
-  // Single group - use original logic for backward compatibility
+  // One group can use the `border` shorthand.
   if (groups.length === 1) {
     const group = groups[0];
     const keyword = extractCSSWideKeyword(group);

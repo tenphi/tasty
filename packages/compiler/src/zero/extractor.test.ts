@@ -6,7 +6,6 @@ import {
   extractPropertiesFromStyles,
   extractStylesForSelector,
   extractStylesWithChunks,
-  getExtractorNamePrefix,
   setExtractorNamePrefix,
 } from './extractor';
 
@@ -471,7 +470,6 @@ describe('extractor namePrefix', () => {
   });
 
   it('defaults to "ts" so static classes do not collide with runtime', () => {
-    expect(getExtractorNamePrefix()).toBe('ts');
     const chunks = extractStylesWithChunks({ display: 'block' });
     expect(chunks[0].className).toMatch(/^ts[a-f0-9]{8}$/);
   });

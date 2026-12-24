@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { getStateAtoms, parseStateKey } from './state-key-parser.js';
+import {
+  getStateAtoms,
+  isStateNotation,
+  parseStateKey,
+} from './state-key-parser.js';
 
 describe('state-key-parser', () => {
   describe('valid state keys', () => {
@@ -298,5 +302,43 @@ describe('state-key-parser', () => {
         { value: 'theme=dark', own: true },
       ]);
     });
+  });
+});
+
+describe('isStateNotation', () => {
+  it.each([
+    '_',
+    '__',
+    ':hover',
+    '.active',
+    '[open]',
+    '!hovered',
+    'theme=danger',
+    'hovered & pressed',
+    'hovered | @mobile',
+    '(hovered | focused) & !disabled',
+    '@media(w < 600px)',
+    '@mobile & hovered',
+    '::before',
+  ])('takes %s for a state', (key) => {
+    expect(isStateNotation(key)).toBe(true);
+  });
+
+  it.each([
+    'hovered',
+    'hovered, focused',
+    'font-size',
+    '--gap',
+    '$gap',
+    '#accent',
+    'Title',
+    '@mobile',
+    '@keyframes',
+    '&:hover',
+    '> span',
+    'a:hover',
+    'input[type="text"]',
+  ])('leaves %s alone', (key) => {
+    expect(isStateNotation(key)).toBe(false);
   });
 });

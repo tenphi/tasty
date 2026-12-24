@@ -11,11 +11,12 @@ State maps go inside property values. A state key at the top of a styles object,
 ## Examples
 
 ```js
-// ❌ State key '_' at top level is not valid. State maps belong inside property values.
+// ❌ The state '_' cannot be at the top level of the styles.
 tastyStatic({
   _: { fill: '#white' },
   __: { fill: '#white' }, // the '__' fallback floor goes inside a property too
   ':hover': { fill: '#gray' },
+  'hovered & pressed': { fill: '#gray' },
 });
 
 // ✅ A state map inside the property
@@ -23,6 +24,7 @@ tastyStatic({
   fill: {
     _: '#white',
     ':hover': '#gray',
+    'hovered & pressed': '#gray',
   },
 });
 
@@ -51,7 +53,7 @@ tasty({
 
 ## Checks
 
-1. Top-level keys are properties, sub-elements or special keys, not state keys: `_`, `__`, `:hover`, `.active`, `[open]`. A modifier such as `hovered: { … }` reads like a property name, so it is not reported.
+1. Top-level keys are properties, sub-elements or special keys, not state keys: `_`, `__`, `:hover`, `.active`, `[open]`, `!hovered`, `theme=danger`, `hovered & pressed`, `@media(w < 600px)`. Selectors such as `::before` or `.icon .label` don't belong there either: write a [sub-element](valid-sub-element.md). A name such as `hovered: { … }` can also be a misspelled property, so [`tasty/known-property`](known-property.md#a-name-with-styles-in-it) reports it.
 2. `@keyframes` is an object of `{ name: { step: styles } }`. A step is a styles object, not a CSS string.
 3. `@property` is an object of `{ '$name': { syntax, inherits, initialValue } }`. `$name` registers `--name`, and `#name` registers the color `--name-color`.
 4. `@font-face` is an object of `{ familyName: descriptors | descriptors[] }`.

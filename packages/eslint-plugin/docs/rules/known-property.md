@@ -19,7 +19,17 @@ tasty({ styles: { colour: '#purple' } });
 
 // ❌ Unknown style property 'boarder'
 tasty({ styles: { boarder: true } });
+
+// ❌ 'hovered' is neither a style nor a sub-element
+tasty({ styles: { hovered: { fill: '#purple' } } });
+
+// ✅ A state goes into the value of each style
+tasty({ styles: { fill: { _: '#white', hovered: '#purple' } } });
 ```
+
+## A name with styles in it
+
+In other CSS-in-JS libraries, a state is a key with styles in it. Tasty reads such a key as the name of a style, so `hovered: { fill: '#purple' }` styles nothing. The report says where a state goes. If the name is a sub-element, start it with a capital letter: `Title: { preset: 'h3' }`, not `title`.
 
 ## What counts as known
 
@@ -47,6 +57,7 @@ The native logical spellings (`paddingBlock`, `insetInlineStart`, `borderBlockCo
 - A key that starts with `@` is an at-rule key (`@keyframes`, `@property`, …) or a local state alias.
 - A key that starts with `$` or `$$` defines a custom property (`$name` is `--name`).
 - A key that starts with `#` or `##` defines a color token (`#name` is `--name-color`).
+- A key that can only be a state, such as `':hover'`, `'theme=danger'` or `'hovered & pressed'`, is reported by [`tasty/valid-styles-structure`](valid-styles-structure.md).
 - `--name` custom properties and vendor-prefixed properties (`-webkit-…`).
 - A key that starts with `&` is a nested selector, which [`tasty/no-nested-selector`](no-nested-selector.md) reports.
 

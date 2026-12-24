@@ -83,6 +83,7 @@ export default createRule<[], MessageIds>({
           continue;
 
         if (prop.value.type !== 'ObjectExpression') continue;
+        if (ctx.isStateBlock(prop)) continue;
 
         for (const stateProp of prop.value.properties) {
           if (stateProp.type !== 'Property') continue;

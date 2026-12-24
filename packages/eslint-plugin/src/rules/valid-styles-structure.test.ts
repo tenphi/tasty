@@ -40,6 +40,9 @@ tester.run('valid-styles-structure', rule, {
     // Ordinary styles are untouched.
     wrap(`padding: '2x'`),
 
+    // A name can be a misspelled style too: `known-property` reports it.
+    wrap(`hovered: { fill: '#a' }`),
+
     // A value the plugin cannot see into may well evaluate to an object.
     `
         import { tasty } from '@tastyle/react';
@@ -56,11 +59,50 @@ tester.run('valid-styles-structure', rule, {
       `,
   ],
   invalid: [
+    // A state goes into the value of a style.
+    ...[
+      ':hover',
+      '.active',
+      '[open]',
+      '!hovered',
+      'theme=danger',
+      'hovered & pressed',
+      '@media(w < 600px)',
+    ].flatMap((key) =>
+      [
+        wrap(`'${key}': { padding: '1x' }`),
+        wrap(`Icon: { '${key}': { padding: '1x' } }`),
+      ].map((code) => ({
+        code,
+        errors: [
+          {
+            messageId: 'stateKeyAtTopLevel' as const,
+            data: { key, example: `_: '#white', '${key}': '#gray'` },
+          },
+        ],
+      })),
+    ),
+    // These are no states, so the advice is not to use them as one.
+    ...['::before', '.icon .label', ':hover > span'].map((key) => ({
+      code: wrap(`'${key}': { padding: '1x' }`),
+      errors: [{ messageId: 'selectorAtTopLevel' as const, data: { key } }],
+    })),
+    ...['_', '__'].map((key) => ({
+      code: wrap(`${key}: { padding: '1x' }`),
+      errors: [
+        {
+          messageId: 'stateKeyAtTopLevel' as const,
+          data: { key, example: `_: '#white'` },
+        },
+      ],
+    })),
+
     // Tasty ignores an object at any other `@` key.
     ...[
       `'@fontFace': { Inter: { src: 'url(a.woff2)' } }`,
       `'@keyframe': { fade: { from: { opacity: 0 } } }`,
-      `'@media(w < 600px)': { padding: '1x' }`,
+      `'@mobile': { padding: '1x' }`,
+      `'@media (max-width: 600px)': { padding: '1x' }`,
       `Icon: { '@properties': { '$x': { syntax: '<number>' } } }`,
     ].map((styles) => ({
       code: wrap(styles),
@@ -68,7 +110,7 @@ tester.run('valid-styles-structure', rule, {
     })),
     ...[
       `'@fontFace': { Inter: { src: 'url(a.woff2)' } } as const`,
-      `'@media(w < 600px)': ({ padding: '1x' } satisfies Styles)`,
+      `'@mobile': ({ padding: '1x' } satisfies Styles)`,
     ].map((styles) => ({
       code: wrap(styles),
       filename: 'file.ts',

@@ -69,6 +69,7 @@ export default createRule<[], MessageIds>({
         if (key === 'hide' || extended.includes(key)) continue;
 
         if (prop.value.type !== 'ObjectExpression') continue;
+        if (ctx.isStateBlock(prop)) continue;
 
         // A spread may bring the default state with it (`...BASE_STYLES.fill`),
         // and its source is often a cast member expression that cannot be read.

@@ -122,6 +122,11 @@ tester.run('known-property', rule, {
         const BLOCKS: { [key: string]: Styles } = { header: { padding: '2x' } };
       `,
     },
+    // `valid-styles-structure` reports a key that can only be a state.
+    `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ':hover': { fill: '#a' }, 'hovered & pressed': { fill: '#a' } } });
+      `,
     // An unannotated constant is a shared value, not a style object by name.
     `const CARD_STYLES = { colour: '#purple' };`,
   ],
@@ -184,6 +189,33 @@ tester.run('known-property', rule, {
       code: `
         import { configure, tasty } from '@tastyle/react';
         ${call}
+      `,
+      errors: [
+        { messageId: 'unknownProperty' as const, data: { name: 'colour' } },
+      ],
+    })),
+    // A name with styles in it is a state or a sub-element in the wrong form.
+    ...[
+      `hovered: { fill: '#a' }`,
+      `hovered: { colour: '#a', padding: '1x' }`,
+      `hovered: { Title: { fill: '#a' } }`,
+      `hovered: { $gap: '1x' }`,
+    ].map((styles) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${styles} } });
+      `,
+      errors: [{ messageId: 'stateBlock' as const, data: { name: 'hovered' } }],
+    })),
+    // Without a style in it, the object is a state map.
+    ...[
+      `{ hovered: '#a' }`,
+      `{ _: '#a', filter: '#b' }`,
+      `{ '@mobile': '#a' }`,
+    ].map((map) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { colour: ${map} } });
       `,
       errors: [
         { messageId: 'unknownProperty' as const, data: { name: 'colour' } },

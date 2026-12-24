@@ -7,6 +7,7 @@ import {
   DEFAULT_IMPORT_SOURCES,
   KNOWN_CSS_PROPERTIES,
   KNOWN_TASTY_PROPERTIES,
+  SHORTHAND_MAPPING,
   SPECIAL_STYLE_KEYS,
 } from './constants.js';
 import {
@@ -28,7 +29,10 @@ import {
 } from './type-aware-jsx.js';
 import { isModuleTastyComponent } from './module-components.js';
 import { gateJSXAttribute } from './jsx-report-gate.js';
-import { isUnconditionalState } from './parsers/state-key-parser.js';
+import {
+  isStateNotation,
+  isUnconditionalState,
+} from './parsers/state-key-parser.js';
 
 /**
  * Every object is considered, then TastyContext gates it by its actual context.
@@ -1513,6 +1517,37 @@ export class TastyContext {
     }
 
     return false;
+  }
+
+  /** Whether Tasty reads this key of a styles object, as a style or otherwise. */
+  isStyleKey(key: string): boolean {
+    return (
+      isPlausibleStyleKey(key) ||
+      // A custom property or a vendor prefix: `--name`, `-webkit-mask`.
+      key.startsWith('-') ||
+      key in SHORTHAND_MAPPING ||
+      this.config.styles.includes(key)
+    );
+  }
+
+  /**
+   * Whether a key of a styles object is a state with styles in it, as other
+   * CSS-in-JS libraries take it: `hovered: { fill: '#gray' }`. The value is not
+   * a state map then. `valid-styles-structure` reports a key that can only be a
+   * state, and `known-property` a name.
+   */
+  isStateBlock(prop: TSESTree.Property): boolean {
+    const key = getKeyName(prop.key);
+    if (key === null) return false;
+    if (isStateNotation(key)) return true;
+    if (this.isStyleKey(key)) return false;
+
+    // A state map has states for keys, and `@mobile` can be one.
+    const names = objectEntries(prop.value).map(({ name }) => name);
+    return (
+      !names.some(isUnconditionalState) &&
+      names.some((name) => !name.startsWith('@') && isPlausibleStyleKey(name))
+    );
   }
 
   /**

@@ -45,6 +45,7 @@ tasty(Button, {
 ## Not reported
 
 - `hide`: an element that no state hides is shown.
+- A state with styles in it, such as `hovered: { fill: '#blue' }`: [`tasty/known-property`](known-property.md#a-name-with-styles-in-it) or [`tasty/valid-styles-structure`](valid-styles-structure.md) says where the state goes.
 - A style in the `styles` of a component whose `variants` set it too: the map extends the one of each variant.
 - Extension layers: `tasty(Base, { styles })`, a `styles` prop, a later `mergeStyles` argument, a recipe in `configure({ recipes })` and other partial overrides. There, a map without `_` extends the map it is merged with.
 - A state map that spreads another (`{ ...BASE_STYLES.fill, hovered: '#blue' }`): the spread may bring the default state.

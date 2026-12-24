@@ -8,11 +8,16 @@ import {
   objectEntries,
   unwrapExpression,
 } from '../utils.js';
-import { isUnconditionalState } from '../parsers/state-key-parser.js';
+import {
+  isStateNotation,
+  isUnconditionalState,
+  parseStateKey,
+} from '../parsers/state-key-parser.js';
 import { RE_NAME } from '../tasty-source.js';
 
 type MessageIds =
   | 'stateKeyAtTopLevel'
+  | 'selectorAtTopLevel'
   | 'invalidKeyframesStructure'
   | 'invalidPropertiesStructure'
   | 'invalidFontFaceStructure'
@@ -61,7 +66,9 @@ export default createRule<[], MessageIds>({
     },
     messages: {
       stateKeyAtTopLevel:
-        "State key '{{key}}' at top level is not valid. State maps belong inside property values, not at the root of the styles object.",
+        "The state '{{key}}' cannot be at the top level of the styles. It goes into the value of each style, such as fill: { {{example}} }.",
+      selectorAtTopLevel:
+        "Tasty ignores '{{key}}' at the top level of the styles. A state goes into the value of each style, such as fill: { _: '#white', ':hover': '#gray' }. To style another element or a pseudo-element, write a sub-element, such as Before: { $: '&::before', content: '\"\"' }.",
       invalidKeyframesStructure:
         '@keyframes value must be an object of { name: { step: styles } }.',
       invalidPropertiesStructure:
@@ -77,7 +84,7 @@ export default createRule<[], MessageIds>({
       invalidPropertyName:
         "Tasty ignores the property name '{{name}}'. Write '$name' to register --name, or '#name' to register the color --name-color. A name starts with a letter or an underscore.",
       unknownSpecialKey:
-        "Tasty ignores '{{key}}' with an object. The keys that take one are {{known}}. A state belongs inside a property value.",
+        "Tasty ignores '{{key}}' with an object. The keys that take one are {{known}}. A state goes into the value of each style, such as fill: { _: '#white', '@media(w < 600px)': '#gray' }.",
       recipeNotString: "'recipe' value must be a string.",
     },
     schema: [],
@@ -85,19 +92,6 @@ export default createRule<[], MessageIds>({
   defaultOptions: [],
   create(context) {
     const ctx = new TastyContext(context);
-
-    const STATE_KEY_PATTERNS = [
-      /^:/, // pseudo-class
-      /^\./, // class selector
-      /^\[/, // attribute selector
-    ];
-
-    function looksLikeStateKey(key: string): boolean {
-      // The default state '_' and the fallback floor '__' are state-map keys,
-      // never top-level.
-      if (isUnconditionalState(key)) return true;
-      return STATE_KEY_PATTERNS.some((p) => p.test(key));
-    }
 
     function checkSteps(steps: TSESTree.Node): void {
       for (const { name: step, value } of objectEntries(steps)) {
@@ -132,11 +126,14 @@ export default createRule<[], MessageIds>({
         if (key === null) continue;
 
         // Check for state keys at top level (common mistake)
-        if (looksLikeStateKey(key)) {
+        if (isStateNotation(key)) {
+          const state = isUnconditionalState(key) ? '' : `, '${key}': '#gray'`;
           context.report({
             node: prop.key,
-            messageId: 'stateKeyAtTopLevel',
-            data: { key },
+            messageId: parseStateKey(key).errors.length
+              ? 'selectorAtTopLevel'
+              : 'stateKeyAtTopLevel',
+            data: { key, example: `_: '#white'${state}` },
           });
           continue;
         }

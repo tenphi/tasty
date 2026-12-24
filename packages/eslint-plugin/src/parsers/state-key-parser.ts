@@ -380,6 +380,17 @@ export function isUnconditionalState(key: string): boolean {
   );
 }
 
+/**
+ * Whether a key of a styles object can only be a state, `_`, `theme=danger` or
+ * `hovered & pressed`, or starts as one, `:hover` or `::before`. A name such as
+ * `hovered`, or a list of names, can be something else.
+ */
+export function isStateNotation(key: string): boolean {
+  if (isUnconditionalState(key) || /^[:.[]/.test(key)) return true;
+  if (/^@?[\w\s,-]+$/.test(key) || /^[A-Z]/.test(key)) return false;
+  return parseStateKey(key).errors.length === 0;
+}
+
 /** Check a state key, or the state expression that a state alias stands for. */
 export function parseStateKey(stateKey: string): StateKeyResult {
   const checker = new StateKeyChecker();

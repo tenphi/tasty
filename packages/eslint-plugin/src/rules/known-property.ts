@@ -2,14 +2,9 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
 import { getKeyName } from '../utils.js';
-import {
-  KNOWN_TASTY_PROPERTIES,
-  KNOWN_CSS_PROPERTIES,
-  SPECIAL_STYLE_KEYS,
-  SHORTHAND_MAPPING,
-} from '../constants.js';
+import { isStateNotation } from '../parsers/state-key-parser.js';
 
-type MessageIds = 'unknownProperty';
+type MessageIds = 'unknownProperty' | 'stateBlock';
 
 export default createRule<[], MessageIds>({
   name: 'known-property',
@@ -22,6 +17,8 @@ export default createRule<[], MessageIds>({
     messages: {
       unknownProperty:
         "Unknown style property '{{name}}'. Check the spelling or use a valid Tasty/CSS property.",
+      stateBlock:
+        "'{{name}}' is neither a style nor a sub-element. A state goes into the value of each style, such as fill: { _: '#white', hovered: '#gray' }. The name of a sub-element starts with a capital letter.",
     },
     schema: [],
   },
@@ -38,45 +35,12 @@ export default createRule<[], MessageIds>({
         const key = getKeyName(prop.key);
         if (key === null) continue;
 
-        // Sub-element keys (uppercase start)
-        if (/^[A-Z]/.test(key)) continue;
-
-        // Nested selectors (handled by no-nested-selector)
-        if (key.startsWith('&')) continue;
-
-        // Special @ keys
-        if (key.startsWith('@')) continue;
-
-        // Custom CSS property definitions
-        if (key.startsWith('$')) continue;
-
-        // Color token definitions
-        if (key.startsWith('#')) continue;
-
-        // CSS custom properties (--foo)
-        if (key.startsWith('--')) continue;
-
-        // Vendor-prefixed properties (-webkit-*, -moz-*, etc.)
-        if (key.startsWith('-')) continue;
-
-        // Known tasty property
-        if (KNOWN_TASTY_PROPERTIES.has(key)) continue;
-
-        // Known CSS property
-        if (KNOWN_CSS_PROPERTIES.has(key)) continue;
-
-        // Special style keys
-        if (SPECIAL_STYLE_KEYS.has(key)) continue;
-
-        // Shorthand mappings (reported by prefer-shorthand-property)
-        if (key in SHORTHAND_MAPPING) continue;
-
-        // Custom styles from config
-        if (ctx.config.styles.includes(key)) continue;
+        // `valid-styles-structure` reports a key that can only be a state.
+        if (ctx.isStyleKey(key) || isStateNotation(key)) continue;
 
         context.report({
           node: prop.key,
-          messageId: 'unknownProperty',
+          messageId: ctx.isStateBlock(prop) ? 'stateBlock' : 'unknownProperty',
           data: { name: key },
         });
       }

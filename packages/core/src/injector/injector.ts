@@ -6,7 +6,8 @@
 import type { StyleResult } from '../pipeline';
 import { getEffectiveDefinition } from '../properties';
 import { hashString } from '../utils/hash';
-import { warnOnceDev } from '../utils/warnings';
+import { isDevEnv } from '../utils/is-dev-env';
+import { warnNameConflict, warnOnceDev } from '../utils/warnings';
 import {
   DEFAULT_NAME_PREFIX,
   makeClassName,
@@ -1012,86 +1013,83 @@ export class StyleInjector {
   /**
    * Inject a CSS @counter-style rule.
    *
-   * Permanent and global — no dispose or ref-counting. Deduplicates by name.
-   * By default a definition overrides a previously injected one of the same
-   * name. Pass `weak: true` for global `configure()` definitions, which must
-   * never clobber an existing rule (so component-local definitions win
-   * regardless of injection order).
+   * Permanent and global — no dispose or ref-counting. The first definition of
+   * a name stays. Pass `weak: true` for global `configure()` definitions, which
+   * give way to another one, whichever comes first.
    */
   counterStyle(
     name: string,
     descriptors: CounterStyleDescriptors,
     options?: { root?: Document | ShadowRoot; weak?: boolean },
   ): void {
-    const root = options?.root || document;
-    const registry = this.sheetManager.getRegistry(root);
-    const isWeak = options?.weak === true;
-
-    const existingIsStrong = registry.injectedCounterStyles.get(name);
-    if (existingIsStrong !== undefined) {
-      // A weak (global) definition never overrides; a strong one keeps the
-      // first definition. Only a strong definition replacing a weak one wins.
-      if (isWeak || existingIsStrong === true) {
-        return;
-      }
-      this.writeSheet(() => {
-        this.sheetManager.deleteGlobalRule(registry, `counterstyle:${name}`);
-      });
-    }
-
-    const rule: StyleRule = {
-      selector: `@counter-style ${name}`,
-      declarations: formatCounterStyleDeclarations(descriptors),
-    } as StyleRule;
-
-    this.writeGlobalRule(registry, [rule], `counterstyle:${name}`, root, () => {
-      registry.injectedCounterStyles.set(name, !isWeak);
-    });
+    this.injectNamedRule(
+      `counterstyle:${name}`,
+      () => ({
+        selector: `@counter-style ${name}`,
+        declarations: formatCounterStyleDeclarations(descriptors),
+      }),
+      options,
+    );
   }
 
   /**
    * Inject a CSS @function rule (custom function).
    *
-   * Permanent and global — no dispose or ref-counting. Deduplicates by function
-   * name. By default a definition overrides a previously injected one of the
-   * same name. Pass `weak: true` for global `configure()` definitions, which
-   * must never clobber an existing rule (so component-local definitions win
-   * regardless of injection order).
+   * Permanent and global — no dispose or ref-counting. The first definition of
+   * a function name stays, and `weak` works, as in `counterStyle()`.
    */
   func(
     name: string,
     definition: FunctionDefinition,
     options?: { root?: Document | ShadowRoot; weak?: boolean },
   ): void {
+    this.injectNamedRule(
+      `function:${parseFunctionName(name)}`,
+      () => ({
+        selector: formatFunctionPrelude(
+          name,
+          definition.args,
+          definition.returns,
+        ),
+        declarations: formatFunctionDeclarations(definition),
+      }),
+      options,
+    );
+  }
+
+  private injectNamedRule(
+    key: string,
+    getRule: () => StyleRule,
+    options?: { root?: Document | ShadowRoot; weak?: boolean },
+  ): void {
     const root = options?.root || document;
     const registry = this.sheetManager.getRegistry(root);
     const isWeak = options?.weak === true;
 
-    const cssName = parseFunctionName(name);
-
-    const existingIsStrong = registry.injectedFunctions.get(cssName);
-    if (existingIsStrong !== undefined) {
-      // A weak (global) definition never overrides; a strong one keeps the
-      // first definition. Only a strong definition replacing a weak one wins.
-      if (isWeak || existingIsStrong === true) {
+    const existing = registry.namedRules.get(key);
+    if (existing) {
+      if (isWeak) return;
+      if (!existing.isWeak) {
+        // Every render comes here, so only development compares the rules.
+        if (isDevEnv()) {
+          const { selector, declarations } = getRule();
+          if (
+            selector !== existing.rule.selector ||
+            declarations !== existing.rule.declarations
+          ) {
+            warnNameConflict(selector, 'first');
+          }
+        }
         return;
       }
       this.writeSheet(() => {
-        this.sheetManager.deleteGlobalRule(registry, `function:${cssName}`);
+        this.sheetManager.deleteGlobalRule(registry, key);
       });
     }
 
-    const rule: StyleRule = {
-      selector: formatFunctionPrelude(
-        name,
-        definition.args,
-        definition.returns,
-      ),
-      declarations: formatFunctionDeclarations(definition),
-    } as StyleRule;
-
-    this.writeGlobalRule(registry, [rule], `function:${cssName}`, root, () => {
-      registry.injectedFunctions.set(cssName, !isWeak);
+    const rule = getRule();
+    this.writeGlobalRule(registry, [rule], key, root, () => {
+      registry.namedRules.set(key, { rule, isWeak });
     });
   }
 

@@ -197,17 +197,10 @@ export interface RootRegistry {
   /** Content hashes of injected @font-face rules for deduplication */
   injectedFontFaces: Set<string>;
   /**
-   * Injected @counter-style rules. Maps the name to whether it was injected
-   * "strong" (`true`, the default — overrides) or "weak" (`false`, global
-   * `configure()` definitions that never clobber an existing rule).
+   * Injected @counter-style and @function rules, by their key in `globalRules`.
+   * A weak one, of a global `configure()` definition, gives way to another.
    */
-  injectedCounterStyles: Map<string, boolean>;
-  /**
-   * Injected @function rules. Maps the CSS function name to whether it was
-   * injected "strong" (`true`, the default — overrides) or "weak" (`false`,
-   * global `configure()` definitions that never clobber an existing rule).
-   */
-  injectedFunctions: Map<string, boolean>;
+  namedRules: Map<string, { rule: StyleRule; isWeak: boolean }>;
   /** Global rules tracking for index adjustment */
   globalRules: Map<string, RuleInfo>; // globalKey -> rule info
   /** Resolver for auto-inferring @property types from declaration values */

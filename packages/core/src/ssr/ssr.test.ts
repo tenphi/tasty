@@ -316,15 +316,44 @@ describe('ServerStyleCollector', () => {
     expect(css).toContain('@property --rotation');
   });
 
-  it('deduplicates keyframes and properties by name', () => {
+  it('keeps the last keyframes and the first property with a name', () => {
     const collector = new ServerStyleCollector();
 
     collector.collectKeyframes('k1', 'first');
     collector.collectKeyframes('k1', 'second');
+    collector.collectProperty('p1', 'third');
+    collector.collectProperty('p1', 'fourth');
 
-    const css = collector.getCSS();
-    expect(css).toContain('first');
-    expect(css).not.toContain('second');
+    expect(collector.getCSS()).toBe('third\nsecond');
+  });
+
+  it('sends keyframes again when they change between two flushes', () => {
+    const collector = new ServerStyleCollector();
+
+    collector.collectKeyframes('k1', 'first');
+    expect(collector.flushCSS()).toBe('first');
+    collector.collectKeyframes('k1', 'first');
+    expect(collector.flushCSS()).toBe('');
+    collector.collectKeyframes('k1', 'second');
+    expect(collector.flushCSS()).toBe('second');
+  });
+
+  it('sends a rule again only when it replaces a weak one', () => {
+    const collector = new ServerStyleCollector();
+
+    collector.collectCounterStyle('c', 'global', { weak: true });
+    expect(collector.flushCSS()).toBe('global');
+    collector.collectCounterStyle('c', 'global');
+    expect(collector.flushCSS()).toBe('');
+    collector.collectCounterStyle('c', 'other');
+    expect(collector.flushCSS()).toBe('');
+
+    collector.collectFunction('--f', 'weak', { weak: true });
+    expect(collector.flushCSS()).toBe('weak');
+    collector.collectFunction('--f', 'local');
+    expect(collector.flushCSS()).toBe('local');
+    collector.collectFunction('--f', 'other');
+    expect(collector.flushCSS()).toBe('');
   });
 
   it('collects @function rules', () => {

@@ -33,6 +33,7 @@ import {
   makeClassName,
   validateNamePrefix,
 } from '../utils/name-prefix';
+import { warnNameConflict } from '../utils/warnings';
 import { createServerStyleArtifact } from './artifacts';
 import type { ServerStyleArtifact, ServerStyleArtifactKind } from './artifacts';
 import { formatPropertyCSS } from './format-property';
@@ -60,6 +61,8 @@ export class ServerStyleCollector {
   private flushedCounterStyleKeys = new Set<string>();
   private functionRules = new Map<string, string>();
   private flushedFunctionKeys = new Set<string>();
+  /** The rules of `configure()` that a rule with the same name can replace. */
+  private weakRules = new Set<string>();
   private internalsCollected = false;
   private namePrefix: string;
 
@@ -213,12 +216,17 @@ export class ServerStyleCollector {
   }
 
   /**
-   * Record a @keyframes rule. Deduplicated by name.
+   * Record a @keyframes rule. Another one with the same name replaces it, as
+   * in the browser, where a component can change its steps.
    */
   collectKeyframes(name: string, css: string): void {
-    if (!this.keyframeRules.has(name)) {
-      this.keyframeRules.set(name, css);
-    }
+    const existing = this.keyframeRules.get(name);
+    if (existing === css) return;
+    if (existing !== undefined) warnNameConflict(css, 'last');
+
+    this.keyframeRules.set(name, css);
+    // Streaming can have sent the other one. The later rule wins on the page.
+    this.flushedKeyframeKeys.delete(name);
   }
 
   /**
@@ -231,47 +239,69 @@ export class ServerStyleCollector {
   }
 
   /**
-   * Record a @counter-style rule. Deduplicated by name and overrides an
-   * existing rule by default. Pass `weak: true` for global `configure()`
-   * definitions, which never clobber an existing rule.
+   * Record a @counter-style rule. The first one with a name stays, as in the
+   * browser. Pass `weak: true` for global `configure()` definitions, which
+   * give way to another rule.
    */
   collectCounterStyle(
     name: string,
     css: string,
     options?: { weak?: boolean },
   ): void {
-    const existing = this.counterStyleRules.get(name);
-    if (existing === undefined) {
-      this.counterStyleRules.set(name, css);
-      return;
-    }
-    if (options?.weak || existing === css) return;
-    this.counterStyleRules.set(name, css);
-    // If a rule with this name was already flushed (streaming), allow the
-    // overriding rule to be flushed again so it wins by source order.
-    this.flushedCounterStyleKeys.delete(name);
+    this.collectNamedRule(
+      this.counterStyleRules,
+      this.flushedCounterStyleKeys,
+      name,
+      css,
+      options?.weak,
+    );
   }
 
   /**
-   * Record a @function rule. Deduplicated by CSS function name and overrides an
-   * existing rule by default. Pass `weak: true` for global `configure()`
-   * definitions, which never clobber an existing rule.
+   * Record a @function rule, by its CSS function name. The first one with a
+   * name stays, and `weak` works, as in `collectCounterStyle()`.
    */
   collectFunction(
     name: string,
     css: string,
     options?: { weak?: boolean },
   ): void {
-    const existing = this.functionRules.get(name);
+    this.collectNamedRule(
+      this.functionRules,
+      this.flushedFunctionKeys,
+      name,
+      css,
+      options?.weak,
+    );
+  }
+
+  private collectNamedRule(
+    rules: Map<string, string>,
+    flushedKeys: Set<string>,
+    name: string,
+    css: string,
+    weak = false,
+  ): void {
+    const existing = rules.get(name);
+
     if (existing === undefined) {
-      this.functionRules.set(name, css);
+      rules.set(name, css);
+      if (weak) this.weakRules.add(css);
       return;
     }
-    if (options?.weak || existing === css) return;
-    this.functionRules.set(name, css);
-    // If a rule with this name was already flushed (streaming), allow the
-    // overriding rule to be flushed again so it wins by source order.
-    this.flushedFunctionKeys.delete(name);
+    if (weak) return;
+
+    const isExistingWeak = this.weakRules.delete(existing);
+    if (existing === css) return;
+
+    if (!isExistingWeak) {
+      warnNameConflict(css, 'first');
+      return;
+    }
+
+    rules.set(name, css);
+    // Streaming can have sent the weak one. The later rule wins on the page.
+    flushedKeys.delete(name);
   }
 
   /**

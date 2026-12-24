@@ -1,22 +1,19 @@
 import { getNamePrefix } from '../config';
 import { keyframes } from '../injector';
 import type { KeyframesSteps } from '../injector/types';
-import { getStyleTarget, pushRSCCSS, queueAtRule } from '../rsc-cache';
-import type { RequestScope } from '../rsc-cache';
+import { getStyleTarget, queueAtRule } from '../rsc-cache';
+import type { RequestScope, StyleTarget } from '../rsc-cache';
 import { formatKeyframesCSS } from '../ssr/format-keyframes';
 import { createClientState } from '../utils/client-state';
-import { depsEqual } from '../utils/deps-equal';
 import { hashString } from '../utils/hash';
 import { makeKeyframeName } from '../utils/name-prefix';
+import { warnNameConflict } from '../utils/warnings';
+
+import { runFactory } from './run-factory';
 
 export interface KeyframesOptions {
   name?: string;
   root?: Document | ShadowRoot;
-}
-
-interface FactoryDepsEntry {
-  deps: readonly unknown[];
-  name: string;
 }
 
 interface NamedSlotEntry {
@@ -29,15 +26,12 @@ interface ClientKeyframesState {
   contentToName: Map<string, string>;
   /** provided name -> the single injection that slot currently owns */
   namedSlots: Map<string, NamedSlotEntry>;
-  /** provided name -> last factory deps, to skip re-evaluating the factory */
-  factoryDeps: Map<string, FactoryDepsEntry>;
 }
 
 const getClientState = /* @__PURE__ */ createClientState(
   (): ClientKeyframesState => ({
     contentToName: new Map(),
     namedSlots: new Map(),
-    factoryDeps: new Map(),
   }),
 );
 
@@ -54,38 +48,39 @@ export function emitKeyframes(
   options?: KeyframesOptions,
   scope?: RequestScope,
 ): string {
-  const isFactory = typeof stepsOrFactory === 'function';
-
-  const deps =
-    isFactory && Array.isArray(depsOrOptions) ? depsOrOptions : undefined;
-  const opts = isFactory
-    ? options
-    : (depsOrOptions as KeyframesOptions | undefined);
-
   const target = getStyleTarget(scope);
 
-  const clientState =
-    target.mode === 'client' ? getClientState(opts?.root ?? document) : null;
-
-  // Client deps cache: skip factory re-evaluation when deps haven't changed
-  if (isFactory && deps && opts?.name && clientState) {
-    const cached = clientState.factoryDeps.get(opts.name);
-    if (cached && depsEqual(cached.deps, deps)) {
-      return cached.name;
-    }
+  if (typeof stepsOrFactory !== 'function') {
+    return writeKeyframes(
+      target,
+      stepsOrFactory,
+      depsOrOptions as KeyframesOptions | undefined,
+    );
   }
 
-  const steps = isFactory
-    ? (stepsOrFactory as () => KeyframesSteps)()
-    : (stepsOrFactory as KeyframesSteps);
+  const deps = Array.isArray(depsOrOptions) ? depsOrOptions : undefined;
+  const providedName = options?.name;
+  if (!deps || !providedName) {
+    return writeKeyframes(target, stepsOrFactory(), options);
+  }
 
+  return runFactory(target, options.root, `kf:${providedName}`, deps, () =>
+    writeKeyframes(target, stepsOrFactory(), options),
+  );
+}
+
+function writeKeyframes(
+  target: StyleTarget,
+  steps: KeyframesSteps,
+  options?: KeyframesOptions,
+): string {
   if (!steps || Object.keys(steps).length === 0) {
     return '';
   }
 
   // From the content: the server and the browser call the style functions in
   // another order, and a page can have several collectors.
-  const providedName = opts?.name;
+  const providedName = options?.name;
   const content = JSON.stringify(steps);
   const requestedName =
     providedName || makeKeyframeName(getNamePrefix(), hashString(content));
@@ -98,15 +93,19 @@ export function emitKeyframes(
     return requestedName;
   }
 
-  const cacheKey = `${requestedName}:${content}`;
-
   if (target.mode === 'rsc') {
     if (providedName) {
-      pushRSCCSS(
-        target.cache,
-        `__kf:${cacheKey}`,
-        formatKeyframesCSS(requestedName, steps),
-      );
+      const { namedRules, queue } = target.cache;
+      const key = `__kf:${providedName}`;
+      const css = formatKeyframesCSS(providedName, steps);
+      const last = namedRules.get(key);
+
+      // The last one applies, as with a collector: it has to come last.
+      if (last !== css) {
+        if (last !== undefined) warnNameConflict(css, 'last');
+        namedRules.set(key, css);
+        queue.push({ css });
+      }
     } else {
       queueAtRule(target.cache, `__kf:${requestedName}`, () =>
         formatKeyframesCSS(requestedName, steps),
@@ -115,7 +114,8 @@ export function emitKeyframes(
     return requestedName;
   }
 
-  const state = clientState ?? getClientState(opts?.root ?? document);
+  const cacheKey = `${requestedName}:${content}`;
+  const state = getClientState(options?.root ?? document);
 
   const cachedName = state.contentToName.get(cacheKey);
   if (cachedName) {
@@ -139,7 +139,7 @@ export function emitKeyframes(
 
   const result = keyframes(steps, {
     name: requestedName,
-    root: opts?.root,
+    root: options?.root,
   });
 
   const name = result.toString();
@@ -147,10 +147,6 @@ export function emitKeyframes(
 
   if (providedName) {
     state.namedSlots.set(providedName, { cacheKey, dispose: result.dispose });
-
-    if (deps) {
-      state.factoryDeps.set(providedName, { deps, name });
-    }
   }
 
   return name;

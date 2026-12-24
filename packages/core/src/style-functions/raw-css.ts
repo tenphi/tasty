@@ -1,9 +1,10 @@
 import { injectRawCSS } from '../injector';
 import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
-import type { RequestScope } from '../rsc-cache';
+import type { RequestScope, StyleTarget } from '../rsc-cache';
 import { createClientState } from '../utils/client-state';
-import { depsEqual } from '../utils/deps-equal';
 import { hashString } from '../utils/hash';
+
+import { runFactory } from './run-factory';
 
 export interface RawCSSOptions {
   /**
@@ -31,15 +32,12 @@ interface ClientRawCSSState {
   entries: Map<string, ClientEntry>;
   /** content hashes injected without an id (permanent, deduped) */
   dedup: Set<string>;
-  /** id -> last factory deps, to skip re-evaluating the factory */
-  deps: Map<string, readonly unknown[]>;
 }
 
 const getClientState = /* @__PURE__ */ createClientState(
   (): ClientRawCSSState => ({
     entries: new Map(),
     dedup: new Set(),
-    deps: new Map(),
   }),
 );
 
@@ -55,33 +53,38 @@ export function emitRawCSS(
   options?: RawCSSOptions,
   scope?: RequestScope,
 ): void {
-  const isFactory = typeof cssOrFactory === 'function';
-
-  const deps =
-    isFactory && Array.isArray(depsOrOptions) ? depsOrOptions : undefined;
-  const opts = isFactory
-    ? options
-    : (depsOrOptions as RawCSSOptions | undefined);
-  const id = opts?.id;
-
   const target = getStyleTarget(scope);
 
-  const state =
-    target.mode === 'client' ? getClientState(opts?.root ?? document) : null;
-
-  // Client deps cache: skip factory re-evaluation when deps haven't changed
-  if (isFactory && deps && id && state) {
-    const cachedDeps = state.deps.get(id);
-    if (cachedDeps && depsEqual(cachedDeps, deps)) {
-      return;
-    }
+  if (typeof cssOrFactory !== 'function') {
+    writeRawCSS(
+      target,
+      cssOrFactory,
+      depsOrOptions as RawCSSOptions | undefined,
+    );
+    return;
   }
 
-  const css = isFactory
-    ? (cssOrFactory as () => string)()
-    : (cssOrFactory as string);
+  const deps = Array.isArray(depsOrOptions) ? depsOrOptions : undefined;
+  const id = options?.id;
+  if (!deps || !id) {
+    writeRawCSS(target, cssOrFactory(), options);
+    return;
+  }
 
-  if (!css.trim()) return;
+  runFactory(target, options.root, `raw:${id}`, deps, () =>
+    writeRawCSS(target, cssOrFactory(), options),
+  );
+}
+
+/** Returns the CSS that is on the page now, `''` when there was none. */
+function writeRawCSS(
+  target: StyleTarget,
+  css: string,
+  options?: RawCSSOptions,
+): string {
+  if (!css.trim()) return '';
+
+  const id = options?.id;
 
   if (target.mode !== 'client') {
     // A slot key (explicit `id`) replaces, matching client update tracking;
@@ -93,26 +96,25 @@ export function emitRawCSS(
     } else {
       pushRSCCSS(target.cache, key, css, replace);
     }
-    return;
+    return css;
   }
 
-  // Client path
-  if (!state) return;
+  const state = getClientState(options?.root ?? document);
 
   if (id) {
     const existing = state.entries.get(id);
     if (existing) {
-      if (existing.css === css) return;
+      if (existing.css === css) return css;
       existing.dispose();
     }
 
-    const { dispose } = injectRawCSS(css, opts);
+    const { dispose } = injectRawCSS(css, options);
     state.entries.set(id, { css, dispose });
-    if (deps) state.deps.set(id, deps);
   } else {
     const contentKey = hashString(css);
-    if (state.dedup.has(contentKey)) return;
+    if (state.dedup.has(contentKey)) return css;
     state.dedup.add(contentKey);
-    injectRawCSS(css, opts);
+    injectRawCSS(css, options);
   }
+  return css;
 }

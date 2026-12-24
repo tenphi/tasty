@@ -14,7 +14,7 @@ import type { ServerStyleCollector } from './ssr/collector';
 import { getRegisteredSSRCollector } from './ssr/ssr-collector-ref';
 import { hashString } from './utils/hash';
 import { makeClassName } from './utils/name-prefix';
-import { warnOnceDev } from './utils/warnings';
+import { warnNameConflict, warnOnceDev } from './utils/warnings';
 
 /** CSS for a `<style>` tag. */
 export interface InlineStyle {
@@ -37,6 +37,8 @@ export interface RSCStyleCache {
   styles: Map<string, Required<InlineStyle>>;
   /** Those of them that {@link takeInlineCSS} returned. */
   taken: Set<InlineStyle>;
+  /** The at-rule under each name that its author chose, by kind and name. */
+  namedRules: Map<string, string>;
   emittedKeys: Set<string>;
   /** What the next `computeStyles()` returns besides its own styles. */
   queue: InlineStyle[];
@@ -49,6 +51,7 @@ export interface RSCStyleCache {
 export const createRSCCache = (): RSCStyleCache => ({
   styles: new Map(),
   taken: new Set(),
+  namedRules: new Map(),
   emittedKeys: new Set(),
   queue: [],
   keyToIndex: new Map(),
@@ -161,6 +164,25 @@ export function rscAtRuleStyle(
   return style;
 }
 
+/**
+ * The rule for a name that the author of a `@counter-style` or a `@function`
+ * chose: the first one, as in the browser and in a collector.
+ */
+export function rscNamedRule(
+  rscCache: RSCStyleCache,
+  key: string,
+  css: string,
+): string {
+  const first = rscCache.namedRules.get(key);
+  if (first === undefined) {
+    rscCache.namedRules.set(key, css);
+    return css;
+  }
+
+  if (first !== css) warnNameConflict(css, 'first');
+  return first;
+}
+
 /** Returns what the style functions queued, and clears the queue. */
 export function flushQueue(rscCache: RSCStyleCache): InlineStyle[] {
   if (rscCache.queue.length === 0) return [];
@@ -251,7 +273,7 @@ export function queueInlineStyles(
   getInlineCache(scope).queue.push(...styles);
 }
 
-type StyleTarget =
+export type StyleTarget =
   | { mode: 'ssr'; collector: ServerStyleCollector }
   | { mode: 'rsc'; cache: RSCStyleCache }
   | { mode: 'client' };

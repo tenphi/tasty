@@ -5,7 +5,7 @@ import {
   registerFunctionPolyfill,
 } from '../functions';
 import type { FunctionDefinition } from '../injector/types';
-import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
+import { getStyleTarget, pushRSCCSS, rscNamedRule } from '../rsc-cache';
 import type { RequestScope } from '../rsc-cache';
 import { warnOnceInDevBuild } from '../utils/warnings';
 
@@ -56,7 +56,8 @@ export function emitFunction(
   if (target.mode === 'rsc') {
     const css = formatFunctionRule(name, definition);
     if (css) {
-      pushRSCCSS(target.cache, `__func:${parseFunctionName(name)}`, css);
+      const key = `__func:${parseFunctionName(name)}`;
+      pushRSCCSS(target.cache, key, rscNamedRule(target.cache, key, css));
     }
     return;
   }

@@ -726,7 +726,7 @@ function useFontFace(
 
 ### useCounterStyle
 
-Inject a `@counter-style` rule and get back the counter style name. Permanent — no cleanup on unmount. Deduplicates by name. The descriptors are those of the [`@counter-style` style key](dsl.md#counter-style-counter-style).
+Inject a `@counter-style` rule and get back the counter style name. Permanent — no cleanup on unmount. The first one with a `name` stays, and a different one gives a development warning. The descriptors are those of the [`@counter-style` style key](dsl.md#counter-style-counter-style).
 
 ```tsx
 import { useCounterStyle } from '@tastyle/react';
@@ -761,7 +761,7 @@ function useCounterStyle(
 
 ### useFunction
 
-Register a CSS `@function` (custom function). Permanent — no cleanup on unmount. Deduplicates by function name. The function name accepts `$$name` (matching the call site `$$name(...)`), `$name`, or `--name`.
+Register a CSS `@function` (custom function). Permanent — no cleanup on unmount. The first one with a name stays, and a different one gives a development warning. The function name accepts `$$name` (matching the call site `$$name(...)`), `$name`, or `--name`.
 
 ```tsx
 import { tasty, useFunction } from '@tastyle/react';

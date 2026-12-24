@@ -1,6 +1,7 @@
 import { computeStyles, computeStylesWith } from '../compute-styles';
 import { configure, resetConfig } from '../config';
 import { createRSCCache } from '../rsc-cache';
+import type { RequestScope } from '../rsc-cache';
 // The entry, not its modules: importing it registers the collector lookup.
 import { createServerStyleCollector, runWithCollector } from '../ssr';
 import { emitCounterStyle } from './counter-style';
@@ -10,6 +11,8 @@ import { emitGlobalStyles } from './global-styles';
 import { emitKeyframes } from './keyframes';
 import { emitProperty } from './property';
 import { emitRawCSS } from './raw-css';
+import type { Styles } from '../styles/types';
+import { resetStyleWarnings } from '../utils/warnings';
 
 /** Calls every function as a framework without a request cache does. */
 function emitAll(): void {
@@ -158,4 +161,124 @@ it('emitKeyframes() and emitCounterStyle() name a rule after its content', () =>
   } finally {
     resetConfig();
   }
+});
+
+describe('two rules with one name in Server Components', () => {
+  const steps = (opacity: number) => ({ to: { opacity } });
+  const mark = (symbols: string) => ({ system: 'cyclic', symbols });
+  const size = (result: string) => ({ args: ['$value'], result });
+
+  beforeEach(() => {
+    resetStyleWarnings();
+    vi.stubEnv('NODE_ENV', 'development');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  /** The CSS of one request, with an element after each call. */
+  function render(calls: ((scope: RequestScope) => Styles | void)[]) {
+    const warn = vi.spyOn(console, 'warn').mockReturnValue();
+    const cache = createRSCCache();
+    const scope = { getInlineCache: () => cache };
+    const styles = calls.flatMap(
+      (call) =>
+        computeStylesWith(call(scope) ?? undefined, undefined, scope)
+          .inlineStyles!,
+    );
+    // React keeps one tag for each `href`.
+    const seen = new Set<string>();
+    const css = styles
+      .filter(({ href }) => !href || (!seen.has(href) && seen.add(href)))
+      .map((style) => style.css);
+
+    return { css, warnings: warn.mock.calls.map(([message]) => message) };
+  }
+
+  it('the last @keyframes', () => {
+    const { css, warnings } = render(
+      [0.1, 0.1, 0.2, 0.1].map((opacity) => (scope) => {
+        emitKeyframes(steps(opacity), { name: 'pulse' }, undefined, scope);
+      }),
+    );
+
+    // The later rule wins on the page.
+    expect(css).toEqual(
+      [0.1, 0.2, 0.1].map(
+        (opacity) => `@keyframes pulse { to { opacity: ${opacity} } }`,
+      ),
+    );
+    expect(warnings).toEqual([
+      expect.stringContaining('two different "@keyframes pulse" rules'),
+    ]);
+  });
+
+  it('the first @keyframes of a factory with equal deps', () => {
+    const { css, warnings } = render(
+      [0.1, 0.2].map((opacity) => (scope) => {
+        const factory = () => steps(opacity);
+        emitKeyframes(factory, [], { name: 'pulse' }, scope);
+      }),
+    );
+
+    expect(css).toEqual(['@keyframes pulse { to { opacity: 0.1 } }']);
+    expect(warnings).toEqual([]);
+  });
+
+  it('the first CSS of a useRawCSS() factory with equal deps', () => {
+    const { css } = render(
+      [0, 1].map((top) => (scope) => {
+        const factory = () => `.raw { top: ${top}; }`;
+        emitRawCSS(factory, [], { id: 'raw' }, scope);
+      }),
+    );
+
+    expect(css).toEqual(['.raw { top: 0; }']);
+  });
+
+  it.each<[string, ((scope: RequestScope) => Styles | void)[]]>([
+    [
+      '@counter-style',
+      [
+        (scope) => void emitCounterStyle(mark('"-"'), { name: 'mark' }, scope),
+        (scope) => void emitCounterStyle(mark('"."'), { name: 'mark' }, scope),
+        () => ({ '@counter-style': { mark: mark('"+"') } }),
+      ],
+    ],
+    [
+      '@counter-style',
+      [
+        () => ({ '@counter-style': { mark: mark('"-"') } }),
+        () => ({ '@counter-style': { mark: mark('"."') } }),
+        (scope) => void emitCounterStyle(mark('"+"'), { name: 'mark' }, scope),
+      ],
+    ],
+    [
+      '@function',
+      [
+        (scope) => emitFunction('$$size', size('$value'), undefined, scope),
+        (scope) => emitFunction('$$size', size('1px'), undefined, scope),
+        () => ({ '@function': { $$size: size('2px') } }),
+      ],
+    ],
+    [
+      '@function',
+      [
+        () => ({ '@function': { $$size: size('$value') } }),
+        () => ({ '@function': { $$size: size('1px') } }),
+        (scope) => emitFunction('$$size', size('2px'), undefined, scope),
+      ],
+    ],
+  ])('the first %s, from a style function or from styles', (atRule, calls) => {
+    const { css, warnings } = render(calls);
+
+    expect(css.length).toBeGreaterThan(0);
+    expect(new Set(css).size).toBe(1);
+    expect(css[0]).toMatch(/symbols: "-"|result: var\(--value\)/);
+    expect(warnings).toEqual([
+      expect.stringContaining(`two different "${atRule} `),
+    ]);
+  });
 });

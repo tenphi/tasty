@@ -119,6 +119,12 @@ export function createPage(tasty) {
         { name: 'pop' },
       ),
       tasty.useKeyframes({ from: { width: '1x' }, to: { width: '2x' } }),
+      // With equal deps, the second factory does not run.
+      ...['1x', '2x'].map((height) =>
+        tasty.useKeyframes(() => ({ to: { height } }), ['key'], {
+          name: 'grow',
+        }),
+      ),
       tasty.useCounterStyle(
         { system: 'cyclic', symbols: '"*"' },
         { name: 'star' },

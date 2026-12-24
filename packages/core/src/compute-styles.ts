@@ -64,6 +64,7 @@ import {
   getInlineCache,
   rscAtRuleStyle,
   rscClassStyle,
+  rscNamedRule,
   takeInlineCSS,
 } from './rsc-cache';
 import type { InlineStyle, RequestScope, RSCStyleCache } from './rsc-cache';
@@ -135,6 +136,10 @@ function ancillaryStylesRSC(
     const style = rscAtRuleStyle(rscCache, key, getCSS);
     if (style.css) inlineStyles.push(style);
   };
+  const addNamed = (key: string, css: string) => {
+    const first = rscNamedRule(rscCache, key, css);
+    add(key, () => first);
+  };
 
   if (usedKf && keyframeNames) {
     for (const [authored, steps] of Object.entries(usedKf)) {
@@ -167,9 +172,7 @@ function ancillaryStylesRSC(
   const localCounterStyle = extractLocalCounterStyle(styles);
   if (localCounterStyle) {
     for (const [name, descriptors] of Object.entries(localCounterStyle)) {
-      add(`__cs:${name}:${JSON.stringify(descriptors)}`, () =>
-        formatCounterStyleRule(name, descriptors),
-      );
+      addNamed(`__cs:${name}`, formatCounterStyleRule(name, descriptors));
     }
   }
 
@@ -177,7 +180,8 @@ function ancillaryStylesRSC(
     const localFunctions = extractLocalFunctions(styles);
     if (localFunctions) {
       for (const [name, definition] of Object.entries(localFunctions)) {
-        add(`__func:${parseFunctionName(name)}`, () =>
+        addNamed(
+          `__func:${parseFunctionName(name)}`,
           formatFunctionRule(name, definition),
         );
       }

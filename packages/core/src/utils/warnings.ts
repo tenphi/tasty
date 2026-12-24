@@ -42,6 +42,19 @@ export function warnOnceInDevBuild(
   }
 }
 
+/**
+ * Warns that a page has only one of two different rules with one name. Takes
+ * the CSS of a rule, or its start up to the name.
+ */
+export function warnNameConflict(css: string, kept: 'first' | 'last'): void {
+  const rule = css.split(/\s*[({]/, 1)[0];
+  warnOnceInDevBuild(
+    `name-conflict:${rule}`,
+    `There are two different "${rule}" rules, and the ${kept} one applies to ` +
+      'the whole page. Give each its own name.',
+  );
+}
+
 /** Forgets the warnings given so far. */
 export function resetStyleWarnings(): void {
   emittedWarnings.clear();

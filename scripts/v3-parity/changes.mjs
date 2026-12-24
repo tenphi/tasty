@@ -468,6 +468,85 @@ const isShorthandKeyword = (word) => /^(auto|normal|running|paused|(alternate-)?
     'for (const [original, replacement] of nameMap) {\n\t\t\tif (prop === "animation" && /^(reverse|infinite)$/i.test(original)) continue;',
   ],
 
+  // Of two rules with one name, a server render has the one that the browser
+  // has: the last `@keyframes`, the first `@counter-style` or `@function`. It
+  // was the other way around. Development gives a warning.
+  [
+    'export { warnOnceDev as a,',
+    `function warnNameConflict(css, kept) {
+	const rule = css.split(/\\s*[({]/, 1)[0];
+	warnOnceDev(\`name-conflict:\${rule}\`, \`There are two different "\${rule}" rules, and the \${kept} one applies to the whole page. Give each its own name.\`);
+}
+export { warnNameConflict, warnOnceDev as a,`,
+  ],
+  [
+    '// src/ssr/collector.ts\n',
+    'import { warnNameConflict } from "./shared-utils-1IjbL3_W.js";\n',
+  ],
+  [
+    'if (!this.keyframeRules.has(name)) this.keyframeRules.set(name, css);',
+    `const existing = this.keyframeRules.get(name);
+		if (existing === css) return;
+		if (existing !== void 0) warnNameConflict(css, "last");
+		this.keyframeRules.set(name, css);
+		this.flushedKeyframeKeys.delete(name);`,
+  ],
+  [
+    'flushedCounterStyleKeys = /* @__PURE__ */ new Set();',
+    'flushedCounterStyleKeys = /* @__PURE__ */ new Set();\n\tweakRules = new Set();',
+  ],
+  [
+    'Rules.set(name, css);\n\t\t\treturn;',
+    'Rules.set(name, css);\n\t\t\tif (options?.weak) this.weakRules.add(css);\n\t\t\treturn;',
+  ],
+  [
+    'if (options?.weak || existing === css) return;',
+    `if (options?.weak) return;
+		const isExistingWeak = this.weakRules.delete(existing);
+		if (existing === css) return;
+		if (!isExistingWeak) return warnNameConflict(css, "first");`,
+  ],
+  [
+    'import { a as warnOnceDev, i as warn, n as isSelector, o as isDevEnv,',
+    'import { warnNameConflict, a as warnOnceDev, i as warn, n as isSelector, o as isDevEnv,',
+  ],
+  [
+    'const existingIsStrong = registry.injectedCounterStyles.get(name);',
+    'const css = formatCounterStyleRule(name, descriptors);\n\t\tconst existingIsStrong = registry.injectedCounterStyles.get(name);\n\t\tif (!isWeak && existingIsStrong && registry[name] !== css) warnNameConflict(css, "first");',
+  ],
+  [
+    'registry.injectedCounterStyles.set(name, !isWeak);',
+    'registry.injectedCounterStyles.set(name, !isWeak);\n\t\t\tregistry[name] = css;',
+  ],
+  [
+    'const existingIsStrong = registry.injectedFunctions.get(cssName);',
+    'const css = formatFunctionRule(name, definition);\n\t\tconst existingIsStrong = registry.injectedFunctions.get(cssName);\n\t\tif (!isWeak && existingIsStrong && registry[cssName] !== css) warnNameConflict(css, "first");',
+  ],
+  [
+    'registry.injectedFunctions.set(cssName, !isWeak);',
+    'registry.injectedFunctions.set(cssName, !isWeak);\n\t\t\tregistry[cssName] = css;',
+  ],
+
+  // In Server Components too, the first `@counter-style` with a name stays.
+  [
+    'const key = `__cs:${name}:${JSON.stringify(descriptors)}`;',
+    'const key = `__cs:${name}`;',
+  ],
+  [
+    'const key = `__cs:${options?.name ?? ""}:${serializedContent}`;',
+    'const key = `__cs:${options?.name ?? `:${serializedContent}`}`;',
+  ],
+  // `useKeyframes()` skips a factory with equal deps in every render. Only the
+  // browser did.
+  [
+    'if (isFactory && deps && opts?.name && clientState) {\n\t\tconst cached = clientState.factoryDeps',
+    'const factoryDeps = (clientState ?? target.collector ?? target.cache).factoryDeps ??= new Map();\n\tif (deps && opts?.name) {\n\t\tconst cached = factoryDeps',
+  ],
+  [
+    'if (!steps || Object.keys(steps).length === 0) return "";',
+    'if (!steps || Object.keys(steps).length === 0) return "";\n\tif (deps && opts?.name) factoryDeps.set(opts.name, { deps, name: opts.name });',
+  ],
+
   // The class of `tastyStatic()` styles that animate a local or configured
   // `@keyframes` depends on its steps. Two animations shared a class before.
   [

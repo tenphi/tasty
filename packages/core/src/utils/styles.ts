@@ -35,7 +35,7 @@ export function normalizeColorTokenValue<T>(
  * TypeScript prints.
  */
 export interface NoOldDefaultState {
-  ''?: 'The default state is `_`, not an empty string. Run `npx tastyle migrate`.';
+  ''?: 'The default state is `_`, not an empty string. Run `npx tastyle migrate` on your code. If the style comes from a package, update the package.';
 }
 
 /** The state keys with a fixed meaning. */

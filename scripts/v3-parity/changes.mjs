@@ -425,6 +425,21 @@ function extractCSSWideKeyword(group) {`,
     'result.outline = `${outlinePart',
     'result.outline = extractCSSWideKeyword(outlinePart) ?? `${outlinePart',
   ],
+
+  // An image in `fill` or `backgroundColor` gives a warning, not a declaration
+  // that browsers reject. `fill: 'none'` is transparent for the same reason.
+  [
+    'if (!isMix && !(groups[0]?.colors.length > 1)) return false;',
+    'const isImage = /^\\s*(?!--)(url|[\\w-]*(image-set|cross-fade|gradient))\\(/i.test(value);\n\tif (!isImage && !isMix && !(groups[0]?.colors.length > 1)) return false;',
+  ],
+  [
+    "(isMix ? 'Write",
+    "(isImage ? 'Write an image in the `image` style.' : isMix ? 'Write",
+  ],
+  [
+    'if (hasSeveralColors("fill", fill, groups)) return null;',
+    'if (hasSeveralColors("fill", fill, groups)) return null;\n\t\tif (/^\\s*none\\s*$/i.test(fill)) return { "background-color": "transparent" };',
+  ],
 ];
 
 /** Takes from the current build what 3.27.1 can't have. */

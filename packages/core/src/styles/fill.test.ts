@@ -34,6 +34,15 @@ describe('a malformed compound', () => {
   });
 });
 
+describe('`none`', () => {
+  it.each(['none', 'None', 'none /* flat */'])(
+    'is a transparent fill, as in `background`: %s',
+    (fill) => {
+      expect(cssOf({ fill })).toEqual([' background-color: transparent;']);
+    },
+  );
+});
+
 describe('the plain CSS names', () => {
   it('win over `fill` and `image`', () => {
     expect(cssOf({ fill: '#a', backgroundColor: '#b' })).toEqual([
@@ -111,7 +120,7 @@ describe('`image`', () => {
   });
 });
 
-describe('two colors', () => {
+describe('what is not one color', () => {
   let warn: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
@@ -163,6 +172,42 @@ describe('two colors', () => {
           `backgroundColor="${backgroundColor}" is ignored: a background is one color.`,
         ),
       );
+    },
+  );
+
+  it.each([
+    'url(a.png)',
+    'url(a.png) (#a, #b)',
+    'URL(a.png) #a',
+    'url(a.png), #a',
+    'linear-gradient(#a, #b)',
+    'repeating-conic-gradient(#a, #b)',
+    'image-set("a.png" 1x)',
+    '-webkit-image-set("a.png" 1x)',
+    'cross-fade(url(a.png), url(b.png), 50%)',
+  ])('an image gives no CSS, and a warning: %s', (value) => {
+    const warning =
+      'is ignored: a background is one color. Write an image in the ' +
+      '`image` style.';
+
+    expect(fillStyle({ fill: value })).toBeNull();
+    expect(warn).toHaveBeenLastCalledWith(`[Tasty] fill="${value}" ${warning}`);
+    expect(backgroundColorStyle({ backgroundColor: value })).toBeNull();
+    expect(warn).toHaveBeenLastCalledWith(
+      `[Tasty] backgroundColor="${value}" ${warning}`,
+    );
+  });
+
+  it.each(['$$brand-gradient(#a)', '$$gradient(#a)'])(
+    'a custom function can give a color, whatever its name: %s',
+    (value) => {
+      const color = value.replace('$$', '--').replace('#a', 'var(--a-color)');
+
+      expect(fillStyle({ fill: value })).toEqual({ 'background-color': color });
+      expect(backgroundColorStyle({ backgroundColor: value })).toEqual({
+        'background-color': color,
+      });
+      expect(warn).not.toHaveBeenCalled();
     },
   );
 

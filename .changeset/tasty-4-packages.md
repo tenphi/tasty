@@ -68,6 +68,9 @@ inset: { __: 'auto', '@(scroll-state(stuck: top))': '0 auto auto' }, // was { _:
 
 - Instead of `'#surface #dark.04'`, write `'#surface+#dark.04'`.
 - Instead of `'#dark 4%, #surface'`, write `'#surface+#dark.04'` too. For any other mix, write `color-mix()`, such as `'color-mix(in srgb, #dark $weight, #surface)'`.
+- An image gives no background and a warning too. Browsers always rejected it there. Write it in `image`.
+
+`fill: 'none'` is a transparent background. It gave `background-color: none`, which browsers reject, so an element kept its other background, such as the grey of a `<button>`.
 
 `background`, `backgroundColor`, `backgroundImage` and the other `background*` styles are plain CSS:
 

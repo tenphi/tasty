@@ -132,7 +132,7 @@ export interface StylesInterface extends Omit<
    * - `fill="oklch(0.7 0.15 200)"` // OKLCH color
    * - `fill="#surface+#dark.04"` // `#dark` at 4% opacity over `#surface`, as one color
    *
-   * `fill={false}` sets no fill. `fill={true}` names no color and is ignored, and so are two colors with a space or a comma between them.
+   * `fill="none"` is transparent, and `fill={false}` sets no fill. `fill={true}` names no color and is ignored, and so are an image, which goes in `image`, and two colors with a space or a comma between them.
    */
   fill?: ColorValue | boolean;
   /**

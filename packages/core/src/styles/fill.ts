@@ -8,26 +8,32 @@ import { warnOnceDev } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
 
+/** A CSS function that gives an image. A custom one, `--name()`, can give a color. */
+const RE_IMAGE = /^(?!--)(url|[\w-]*(image-set|cross-fade|gradient))\(/;
+
 /**
- * Whether a background has more than one color. The browser would drop all of
- * them, so the style is ignored with a warning.
+ * Whether a background is not one color, but an image or more than one color.
+ * The browser would drop it all, so the style is ignored with a warning.
  */
-function hasSeveralColors(
+function isNotOneColor(
   name: string,
   value: string,
-  { groups }: ProcessedStyle,
+  { groups, output }: ProcessedStyle,
 ): boolean {
+  const isImage = groups[0]?.values.length > 0 && RE_IMAGE.test(output);
   const isMix = groups.length > 1;
-  if (!isMix && !(groups[0]?.colors.length > 1)) return false;
+  if (!isImage && !isMix && !(groups[0]?.colors.length > 1)) return false;
 
   warnOnceDev(
     `colors:${name}:${value}`,
     `${name}="${value}" is ignored: a background is one color. ` +
-      (isMix
-        ? 'Write "#dark 4%, #surface" as "#surface+#dark.04", and any other ' +
-          'mix as "color-mix(in srgb, #dark $weight, #surface)".'
-        : 'To paint the second color over the first, join them with a plus ' +
-          'and give the second an opacity: "#surface+#dark.04".'),
+      (isImage
+        ? 'Write an image in the `image` style.'
+        : isMix
+          ? 'Write "#dark 4%, #surface" as "#surface+#dark.04", and any ' +
+            'other mix as "color-mix(in srgb, #dark $weight, #surface)".'
+          : 'To paint the second color over the first, join them with a plus ' +
+            'and give the second an opacity: "#surface+#dark.04".'),
   );
   return true;
 }
@@ -59,15 +65,23 @@ function handleFill({
   }
 
   const processed = parseStyle(fill);
-  if (hasSeveralColors('fill', fill, processed)) return null;
+  if (isNotOneColor('fill', fill, processed)) return null;
 
   const color = processed.groups[0]?.colors[0];
+  if (color) return { 'background-color': color };
+
+  // `none` is no color in CSS, so the browser would drop it and keep the color
+  // of a rule below, such as its own grey of a button.
+  if (processed.output.toLowerCase() === 'none') {
+    return { 'background-color': 'transparent' };
+  }
+
   // No color found: the value may still be a custom-property reference the
   // parser classified as a plain value (`$name` is a color only when the name
   // ends with `-color`), so substitute before falling back to the raw input.
-  if (!color && isDroppedValue(fill)) return null;
+  if (isDroppedValue(fill)) return null;
 
-  return { 'background-color': color || resolveCustomProperties(fill) };
+  return { 'background-color': resolveCustomProperties(fill) };
 }
 
 export const fillStyle = createHandler(['fill'], handleFill, [
@@ -83,7 +97,7 @@ function handleBackgroundColor({
   if (backgroundColor == null || backgroundColor === false) return null;
 
   const processed = parseStyle(backgroundColor);
-  if (hasSeveralColors('backgroundColor', backgroundColor, processed)) {
+  if (isNotOneColor('backgroundColor', backgroundColor, processed)) {
     return null;
   }
 

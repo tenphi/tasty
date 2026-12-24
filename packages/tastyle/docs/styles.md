@@ -323,6 +323,7 @@ Background color with design token support. Preferred over `backgroundColor` and
 | `"#surface+#dark.04"`                           | `#dark` at 4% opacity over `#surface`, as one color — see [Compound colors](dsl.md#compound-colors) |
 | `"rgb(255 128 0)"`                              | CSS color value                                                                                     |
 | `"color-mix(in oklab, #primary 50%, #surface)"` | CSS color function — see [CSS Color Functions](dsl.md#css-color-functions)                          |
+| `"none"`                                        | A transparent background, as `background: 'none'` gives in CSS                                      |
 
 #### Overlays
 
@@ -339,7 +340,7 @@ If an overlay has to stay a translucent token, draw the layer yourself with `fil
 
 #### One color
 
-A fill is one color, and so is `backgroundColor`. Two colors are ignored with a development warning, whether a space or a comma separates them:
+A fill is one color, and so is `backgroundColor`. An image, which goes in [`image`](#image), is ignored with a development warning. So are two colors, whether a space or a comma separates them:
 
 | Instead of              | Write                                                                                                |
 | ----------------------- | ---------------------------------------------------------------------------------------------------- |

@@ -35,14 +35,6 @@ interface ParsedPropertyToken {
 // ============================================================================
 
 /**
- * Check if styles object has local @property definition.
- * Fast path: single property lookup.
- */
-export function hasLocalProperties(styles: Styles): boolean {
-  return PROPERTIES_KEY in styles;
-}
-
-/**
  * Extract local @property from styles object.
  * Returns null if no local properties (fast path).
  */

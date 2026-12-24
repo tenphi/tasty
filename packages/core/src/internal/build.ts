@@ -51,11 +51,7 @@ export {
 export { clearPipelineCache, renderStyles } from '../pipeline';
 export { clearParseCache } from '../pipeline/parseStateKey';
 export { DEFAULT_PROPERTIES } from '../properties/defaults';
-export {
-  extractLocalProperties,
-  getEffectiveDefinition,
-  hasLocalProperties,
-} from '../properties';
+export { extractLocalProperties, getEffectiveDefinition } from '../properties';
 export { PropertyTypeResolver } from '../properties/property-type-resolver';
 export { createServerStyleArtifact } from '../ssr/artifacts';
 export { findUnsafeCSSResource } from '../ssr/css-resources';

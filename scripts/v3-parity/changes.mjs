@@ -95,6 +95,13 @@ const imageStyle = createHandler(["image"], (props) => handleFill(props), ["back
     '.join(", ")} { ${rule.startingStyle ? `@starting-style { ${rule.declarations} }` : rule.declarations} }`;',
   ],
 
+  // `tastyStatic()` writes the rule of a property that a style defines. Before,
+  // the definition only kept the property from being registered by its value.
+  [
+    '\t\t\tregistered.add(cssName);\n\t\t}\n\t}\n\tconst resolver',
+    '\t\t\tif (registered.has(cssName)) continue;\n\t\t\tregistered.add(cssName);\n\t\t\tresults.push({ name: cssName, css: formatPropertyCSS(token, localProps[token]) });\n\t\t}\n\t}\n\tconst resolver',
+  ],
+
   // The `colorSpace` option is gone. It had no effect but a warning.
   ['if (config.colorSpace)', 'if (false)'],
   // A keyframes step is a styles object. A CSS string is ignored.

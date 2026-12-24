@@ -7,7 +7,6 @@ import { DEFAULT_PROPERTIES } from './defaults';
 import {
   extractLocalProperties,
   getEffectiveDefinition,
-  hasLocalProperties,
   inferSyntaxFromValue,
   parsePropertyToken,
 } from './index';
@@ -16,30 +15,6 @@ describe('properties', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
-  });
-
-  describe('hasLocalProperties', () => {
-    it('should return false when no @property defined', () => {
-      const styles: Styles = { fill: '#red' };
-      expect(hasLocalProperties(styles)).toBe(false);
-    });
-
-    it('should return true when @property is defined', () => {
-      const styles: Styles = {
-        fill: '#red',
-        '@property': {
-          '$my-prop': { syntax: '<number>', initialValue: '0' },
-        },
-      };
-      expect(hasLocalProperties(styles)).toBe(true);
-    });
-
-    it('should return true even when @property is empty object', () => {
-      const styles: Styles = {
-        '@property': {},
-      };
-      expect(hasLocalProperties(styles)).toBe(true);
-    });
   });
 
   describe('extractLocalProperties', () => {

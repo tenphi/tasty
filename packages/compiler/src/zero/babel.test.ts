@@ -791,6 +791,24 @@ const card = tastyStatic({ fill: '#white', gap: '$gap', '$gap': '10px' });
       ]);
     });
 
+    it('emits the properties that a style defines', () => {
+      const definition = `'@property': { $angle: { syntax: '<angle>', initialValue: '10deg' } }`;
+      transformCode(
+        `
+import { tastyStatic } from '@tastyle/compiler/static';
+
+const card = tastyStatic({ rotate: '$angle', ${definition} });
+tastyStatic('.legacy-card', { $angle: '20deg', rotate: '$angle', ${definition} });
+`,
+        { output: outputPath },
+      );
+      const css = fs.readFileSync(outputPath, 'utf-8');
+
+      expect(propertyRule(css, '--angle')).toEqual([
+        '@property --angle { syntax: "<angle>"; inherits: true; initial-value: 10deg; }',
+      ]);
+    });
+
     it('injects them once per file in inject mode', () => {
       const result = transformCode(code, {
         output: outputPath,

@@ -403,7 +403,7 @@ describe('extractPropertiesFromStyles', () => {
     expect(properties).toEqual([]);
   });
 
-  it('should not extract for explicitly declared properties', () => {
+  it('writes a defined property as it is defined, also without inference', () => {
     const styles = {
       '$pulse-scale': 1 as unknown as string,
       transform: 'scale($pulse-scale)',
@@ -413,13 +413,30 @@ describe('extractPropertiesFromStyles', () => {
           inherits: false,
           initialValue: '1',
         },
+        '#pulse': { syntax: '<color>', initialValue: 'red' },
       },
     };
+    const defined = [
+      {
+        name: '--pulse-scale',
+        css: '@property --pulse-scale { syntax: "<number>"; inherits: false; initial-value: 1; }',
+      },
+      {
+        name: '--pulse-color',
+        css: '@property --pulse-color { syntax: "<color>"; inherits: true; initial-value: red; }',
+      },
+    ];
 
-    const properties = extractPropertiesFromStyles(styles);
-
-    const scaleRule = properties.find((p) => p.name === '--pulse-scale');
-    expect(scaleRule).toBeUndefined();
+    expect(extractPropertiesFromStyles(styles)).toEqual(defined);
+    expect(
+      extractPropertiesFromStyles(styles, { autoPropertyTypes: false }),
+    ).toEqual(defined);
+    // The configuration has a rule for it already.
+    expect(
+      extractPropertiesFromStyles(styles, {
+        defined: new Set(['--pulse-scale']),
+      }),
+    ).toEqual([defined[1]]);
   });
 
   it('should extract from keyframe declarations', () => {

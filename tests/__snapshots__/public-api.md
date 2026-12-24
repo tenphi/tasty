@@ -562,7 +562,6 @@ value      hasLocalCounterStyle
 value      hasLocalFontFace
 value      hasLocalFunctions
 value      hasLocalKeyframes
-value      hasLocalProperties
 value      isFunctionsPolyfillEnabled
 value      makeClassName
 value      makeKeyframeName

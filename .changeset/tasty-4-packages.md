@@ -21,6 +21,8 @@ A page where the browser denies `localStorage`, such as a sandboxed iframe, no l
 
 Classes from `tastyStatic()` keep `@starting-style`. The value of an `@starting` state replaced the normal one before.
 
+`tastyStatic()` writes the rule for a property that a style defines under `'@property'`. Before, the definition only stopped Tasty from registering the property by its value.
+
 After hydration, a style that only the client renders no longer registers a configured or built-in property again with another initial value, which changed the elements that use it. If your server writes the page itself, check two things that the documentation of server rendering had wrong: the script with the class names adds each name, `push(...classNames)`, and the server's `<style>` tags stay in the page.
 
 Development warnings now show in a Vite app, and with any other bundler that puts `NODE_ENV` into the code but gives the page no `process`. Each one is given once. None is given with `NODE_ENV=test`: a test that expects one sets another `NODE_ENV`, or `localStorage.TASTY_DEBUG` to `'true'`.

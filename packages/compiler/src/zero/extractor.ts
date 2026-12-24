@@ -33,7 +33,6 @@ import {
   hasLocalFontFace,
   hasLocalFunctions,
   hasLocalKeyframes,
-  hasLocalProperties,
   isFunctionsPolyfillEnabled,
   makeClassName,
   makeKeyframeName,
@@ -474,9 +473,9 @@ export function extractConfigProperties(
 }
 
 /**
- * Extract auto-inferred @property declarations from styles.
- * Scans rendered style declarations and keyframe declarations for custom properties
- * whose types can be inferred from their values.
+ * Extract the `@property` rules of a styles object: those it defines under
+ * `'@property'`, and those whose type can be inferred from a value in its
+ * declarations and keyframes.
  *
  * @param styles - The styles object
  * @param options - Whether inference is on, and which properties to leave alone
@@ -486,21 +485,25 @@ export function extractPropertiesFromStyles(
   styles: Styles,
   options?: PropertyExtractionOptions,
 ): ExtractedProperty[] {
-  if (options?.autoPropertyTypes === false) return [];
-
   const registered = new Set<string>(options?.defined);
   const results: ExtractedProperty[] = [];
 
-  // Collect explicitly declared properties (they take precedence)
-  if (hasLocalProperties(styles)) {
-    const localProps = extractLocalProperties(styles);
-    if (localProps) {
-      for (const [token, definition] of Object.entries(localProps)) {
-        const property = getEffectiveDefinition(token, definition);
-        if (property) registered.add(property.cssName);
-      }
-    }
+  // A definition comes before inference, and a configured one before both, as
+  // at run time.
+  for (const [token, definition] of Object.entries(
+    extractLocalProperties(styles) ?? {},
+  )) {
+    const property = getEffectiveDefinition(token, definition);
+    if (!property || registered.has(property.cssName)) continue;
+
+    registered.add(property.cssName);
+    results.push({
+      name: property.cssName,
+      css: formatPropertyCSS(token, definition),
+    });
   }
+
+  if (options?.autoPropertyTypes === false) return results;
 
   const resolver = new PropertyTypeResolver();
 

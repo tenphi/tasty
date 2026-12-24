@@ -522,13 +522,15 @@ type       FunctionOptions
 value      getGlobalInjector
 type       GlobalStylesOptions
 value      hasKeys
+type       InlineStyle
 value      isDevEnv
 type       KeyframesOptions
 value      openBatchWindow
 value      propHandlerRegistry
-value      queueRSCCSS
+value      queueInlineStyles
 type       RawCSSOptions
 type       RequestScope
+value      takeInlineCSS
 
 ## @tastyle/core/internal/build
 

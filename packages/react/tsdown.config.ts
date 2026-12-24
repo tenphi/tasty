@@ -1,3 +1,3 @@
 import { definePackage } from '../../tsdown.shared.ts';
 
-export default definePackage(import.meta.dirname);
+export default definePackage(import.meta.dirname, {}, ['styled-element']);

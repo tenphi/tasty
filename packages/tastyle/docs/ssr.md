@@ -195,7 +195,18 @@ Every Tasty style function needs no `'use client'`, so it can be used directly i
 - `useGlobalStyles()`, `useRawCSS()` — inject styles by selector
 - `useKeyframes()`, `useProperty()`, `useFontFace()`, `useCounterStyle()`, `useFunction()` — inject ancillary CSS rules
 
-Next.js renders Server Components in a separate module graph that cannot see the collector `TastyRegistry` registers, so their CSS takes the RSC inline path: it is accumulated in a per-request `React.cache` and emitted as an inline `<style>` tag by the next `tasty()` component in the tree. Standalone style functions, `useStyles()` included, cannot emit CSS on their own, so make sure a `tasty()` component renders after them in every RSC tree. The RSC path does not emit configured globals (tokens, `@property`, `globalStyles`); those come from `TastyRegistry`'s collector or the `withTastyNext()` shared stylesheet. For the same reason, import the module that calls `configure()` from `app/layout.tsx` as well as from the registry module, so the RSC graph sees the same states, recipes, and units.
+Next.js renders Server Components in a separate module graph, without React context, so their CSS does not reach `TastyRegistry`. It goes into inline `<style>` tags instead:
+
+- **A `tasty()` element renders the styles of its own classes**, as `<style href precedence="tasty">`. React [moves these tags to the `<head>`](https://react.dev/reference/react-dom/components/style#special-rendering-behavior), keeps one for each class and leaves it in the page. So an element has its styles wherever it renders: in a `<Suspense>` fallback, in the content that replaces it, and after a navigation. Inside an `<svg>`, React leaves the tags where they are, so every shape repeats its own. Style many shapes as a sub-element of the `<svg>`, not as `tasty()` elements.
+- **An element and its tags are one client component.** So another client component can clone the element, with other props, a `ref` or other children, as component libraries do with an `asChild` or `render` prop. The `type` of the element is that component, not the HTML tag. An element that is `as` a Server Component, such as `Link` of Next.js, can't be cloned: it has its tags next to it. Render it in a client component of your own, and pass that one.
+- **Pass a value that comes from data through `tokens`**, not `styles`. React never removes a tag that it moved. So a dashboard that sets a new `width` in `styles` on each refresh adds a tag each time, and every refresh takes longer than the one before. New steps in `useKeyframes()` without a `name` do the same. A token is a custom property on the element and needs no new CSS: see [`tokens` prop for dynamic values](methodology.md#tokens-prop-for-dynamic-values).
+- **A custom property, a counter style, a CSS function and the font faces of a family have one definition for the whole app**, also in `@property` and the like in `styles`. CSS knows them by their name, and the tags stay after a navigation. Give another definition another name.
+- **A style function has no element**, so the next `tasty()` element in the tree renders its CSS. That is true of `useStyles()` too. Render one after the call.
+- **Global rules stay before that element**, in a `<style data-tasty-rsc>`, so the rules of a page leave with it. These are the rules of `useGlobalStyles()`, `useRawCSS()`, `useProperty()` and `useFunction()`, and of `useKeyframes()` and `useCounterStyle()` with a `name`. In the parent, `:first-child` and `+` see that tag. With `cacheComponents`, Next.js keeps the last pages in the document, hidden, and their global rules still apply: begin the selector with a class that only that page has.
+- **Call the functions with global rules outside a `<Suspense>` boundary.** A rule is in the page once, where it was first. If that is a fallback, the rule goes away with it, also when the content calls the function again.
+- **Configured globals** (tokens, `@property`, `globalStyles`) are not in these tags. They come from `TastyRegistry` or from the `withTastyNext()` shared stylesheet.
+
+Import the module that calls `configure()` from `app/layout.tsx` as well as from the registry module, so that Server Components see the same states, recipes, and units.
 
 ### Options
 
@@ -217,6 +228,8 @@ configure({ nonce: 'your-nonce-value' });
 
 The nonce is automatically applied to all `<style>` and `<script>` tags injected by `TastyRegistry`. Call it in the module that renders `TastyRegistry`; `app/layout.tsx` is a Server Component and configures a separate module instance.
 
+Server Components need the same call in their own instance. With a nonce, their `<style>` tags stay before the elements, where `:first-child` and `+` in the parent see them, because React leaves the nonce out of a tag that it moves. Each class is before the first element that needs it. If that element is in a `<Suspense>` fallback, its styles go away with it, so render an element with the same styles before the boundary. Client components need a `TastyRegistry` above them then: without one, their tags are in the HTML of the server only, and hydration fails.
+
 ---
 
 ## Astro
@@ -225,7 +238,7 @@ Tasty offers several levels of Astro integration. Choose the one that matches yo
 
 | Setup                                                            | Config needed | Deduplication                       | Hooks work                        | Client JS      |
 | ---------------------------------------------------------------- | ------------- | ----------------------------------- | --------------------------------- | -------------- |
-| Zero setup                                                       | None          | None (each element inlines its CSS) | No (style functions emit nothing) | None           |
+| Zero setup                                                       | None          | Within one React tree               | No (style functions emit nothing) | None           |
 | `tastyIntegration({ islands: false })`                           | One line      | Cross-tree                          | Yes                               | None           |
 | `tastyIntegration()`                                             | One line      | Cross-tree                          | Yes                               | Auto-hydration |
 | `tastyIntegration({ css: { mode: 'extract' } })`                 | One line      | Cross-tree and cross-page           | Yes                               | Auto-hydration |
@@ -233,7 +246,7 @@ Tasty offers several levels of Astro integration. Choose the one that matches yo
 
 ### Zero setup (static pages)
 
-`tasty()` components work in Astro with **no configuration**. Each component emits its own inline `<style>` tag during server rendering via the RSC inline path. Just import and use:
+`tasty()` components work in Astro with **no configuration**. Each React tree on the page starts with an inline `<style>` tag that has the CSS of its elements. Just import and use:
 
 ```tsx
 // src/components/Card.tsx
@@ -264,7 +277,7 @@ import Card from '../components/Card.tsx';
 </html>
 ```
 
-**Trade-offs**: Astro renders React with the standard `react` build, where `React.cache` does nothing, so there is no per-request style cache. Every `tasty()` element inlines the full CSS for its classes, even when the same component renders twice. Configured globals (`:root` tokens, `@property` defaults, `globalStyles`, `@font-face`) are never emitted, because only the SSR collector emits them, and CSS from `useGlobalStyles`, `useRawCSS`, `useKeyframes`, `useProperty`, `useFontFace`, `useCounterStyle`, and `useFunction` is dropped. Without the [default properties](dsl.md#default-properties), styles that read them resolve to nothing: `border: true` and `outline: true` draw nothing, and `transition` with no duration does not animate. In development, Tasty warns once that it is rendering without a style collector.
+**Trade-offs**: Astro renders each component of a page as a React tree of its own, so a component that is on the page twice brings its CSS twice. Configured globals (`:root` tokens, `@property` defaults, `globalStyles`, `@font-face`) are never emitted, because only the SSR collector emits them, and CSS from `useGlobalStyles`, `useRawCSS`, `useKeyframes`, `useProperty`, `useFontFace`, `useCounterStyle`, and `useFunction` is dropped. Without the [default properties](dsl.md#default-properties), styles that read them resolve to nothing: `border: true` and `outline: true` draw nothing, and `transition` with no duration does not animate. In development, Tasty warns once that it is rendering without a style collector.
 
 Best for trying Tasty out with plain values, as above. Use `tastyIntegration()` for anything that relies on `configure()` or on Tasty's default tokens.
 
@@ -613,7 +626,7 @@ Class names are also derived from the _resolved_ styles, so the server and the c
 
 **Global CSS** (`:root` tokens, `@property`, `globalStyles`, `@font-face`, `@counter-style`, `@function`) configured via `configure()` is automatically deduplicated. When Tasty detects an inline or extracted `[data-tastyle-ssr]` stylesheet in the document, it skips client-side injection of globals that were already rendered by the SSR collector. This means `configure()` can be called with the full config on both server and client — no `typeof window === 'undefined'` guard is needed.
 
-**Component CSS**: the server's `<style data-tastyle-ssr>` tags stay in the document, and the client creates `<style>` elements only for new styles. Don't remove the server's tags after hydration: the client doesn't write the CSS they hold again, so the page would lose it. If the client does write every component rule again, check the script with the class names: `push(...classNames)` adds each name, and `push(classNames)` adds one list that matches no class.
+**Component CSS**: the server's `<style data-tastyle-ssr>` tags stay in the document, and the client creates `<style>` elements only for new styles. Don't remove the server's tags after hydration: the client doesn't write the CSS they hold again, so the page would lose it. The same is true of the `<style data-precedence="tasty">` tags of [Server Components](#using-tasty-in-server-components). If the client does write every component rule again, check the script with the class names: `push(...classNames)` adds each name, and `push(classNames)` adds one list that matches no class.
 
 ### `AsyncLocalStorage` not available
 
@@ -621,4 +634,4 @@ Class names are also derived from the _resolved_ styles, so the server and the c
 
 ### "Server rendering without a style collector" warning
 
-Tasty rendered on the server with no collector and no React Server Components request scope: Astro without `tastyIntegration()`, a client component server-rendered without `TastyRegistry`, a custom setup that skips `runWithCollector()`, or a style function called outside a component's render. Each `tasty()` element then inlines all of its CSS, and configured globals (tokens, the default `@property` set, `globalStyles`, `@font-face`) and the CSS of the standalone style functions are not emitted. Add the integration for your framework. The warning is shown once, in development only.
+Tasty rendered on the server with no collector and no React Server Components request scope: Astro without `tastyIntegration()`, a client component server-rendered without `TastyRegistry`, a custom setup that skips `runWithCollector()`, or a style function called outside a component's render. Only the CSS of `tasty()` elements then arrives, in inline `<style>` tags. Configured globals (tokens, the default `@property` set, `globalStyles`, `@font-face`) and the CSS of the style functions are not emitted, and `useId()` in a client component gives other ids on the server than in the browser. Add the integration for your framework. The warning is shown once, in development only.

@@ -154,7 +154,37 @@ const imageStyle = createHandler(["image"], (props) => handleFill(props), ["back
   // set it, which put `"ref":"$undefined"` on every element that Server
   // Components send to the browser.
   ['\t\t\tref\n\t\t}', '\t\t\t...(ref && { ref })\n\t\t}'],
+  // An element sends no undefined props in the payload of Server Components,
+  // where each one is a word.
+  [
+    'const el = createElement(type, elementProps);',
+    'if (typeof document === "undefined") for (const key in elementProps) if (elementProps[key] === undefined) delete elementProps[key]; const el = createElement(type, elementProps);',
+  ],
+  // React keeps one tag for each class, and useStyles() is in the list.
+  [
+    'Each tasty() element inlines all of its CSS, and configured globals (tokens, @property defaults such as --gap, globalStyles, @font-face) and the CSS of useGlobalStyles(), useRawCSS(), useKeyframes() and the other style functions are not emitted.',
+    'Configured globals (tokens, @property defaults such as --gap, globalStyles, @font-face) and the CSS of useStyles(), useGlobalStyles(), useRawCSS() and the other style functions are not emitted.',
+  ],
+  // Core gives this warning for every framework, so it names no React package.
+  [
+    'runWithCollector() from @tenphi/tasty/ssr elsewhere.',
+    'runWithCollector() elsewhere.',
+  ],
 ];
 
 /** Takes from the current build what 3.27.1 can't have. */
-export const currentChanges = [];
+export const currentChanges = [
+  // In Server Components every element has the styles of its classes, in tags
+  // that React moves to the head, and is one component with them. Put the CSS
+  // before the first element that needs it, as 3.27.1 does, to compare its text.
+  // tenphi/tasty#599.
+  [
+    'if (nonce || !href) inPlace.push(style);',
+    'if (true) inPlace.push(style);',
+  ],
+  ['key: "tasty",', ''],
+  [
+    'return createStyledElement(type, elementProps, inlineStyles);',
+    'const styleTags = renderInlineStyles(inlineStyles); if (styleTags.length) return createElement(Fragment, null, ...styleTags, createElement(type, elementProps));',
+  ],
+];

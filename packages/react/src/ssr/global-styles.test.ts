@@ -194,7 +194,7 @@ describe('useGlobalStyles in React Server Components', () => {
       opacity: { '': 1, '@starting': 0 },
     });
 
-    const css = cache.pendingCSS.join('\n');
+    const css = cache.queue.map(({ css }) => css).join('\n');
     const name = /@keyframes (\S+)/.exec(css)?.[1];
 
     expect(name).toMatch(/^spin-\w+$/);
@@ -207,9 +207,12 @@ describe('useGlobalStyles in React Server Components', () => {
     rscTarget.cache = cache;
 
     useGlobalStyles('.spinner', spinner);
-    const { className, css } = computeStylesWith({ fill: false }, undefined, {
-      getInlineCache: () => cache,
-    });
+    const { className, inlineStyles } = computeStylesWith(
+      { fill: false },
+      undefined,
+      { getInlineCache: () => cache },
+    );
+    const css = inlineStyles?.map(({ css }) => css).join('\n');
 
     expect(className).toBe('');
     expect(css).toMatch(/@keyframes spin-\w+/);

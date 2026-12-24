@@ -11,7 +11,7 @@
  * Next.js and React that Tasty supports.
  */
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
   cpSync,
   mkdtempSync,
@@ -31,16 +31,18 @@ import { publishedPackages } from './workspace.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const temp = realpathSync(mkdtempSync(join(tmpdir(), 'tasty-apps-compat-')));
 
+const env = {
+  ...process.env,
+  ASTRO_TELEMETRY_DISABLED: '1',
+  NEXT_TELEMETRY_DISABLED: '1',
+};
+
 /** Runs a command in an app and returns what it printed. */
 function run(app, command, args, { status = 0 } = {}) {
   const result = spawnSync(command, args, {
     cwd: join(temp, app),
     encoding: 'utf8',
-    env: {
-      ...process.env,
-      ASTRO_TELEMETRY_DISABLED: '1',
-      NEXT_TELEMETRY_DISABLED: '1',
-    },
+    env,
   });
   const output = `${result.stdout}${result.stderr}`;
   if (result.status !== status) {
@@ -184,11 +186,61 @@ function checkTools() {
   assert.doesNotMatch(code, /tastyStatic\(/);
 }
 
-function checkNext(app) {
+async function checkNext(app) {
   bin(app, 'next', ['build']);
   const html = read(`${app}/.next/server/app/index.html`);
-  assert.match(html, /padding: ?21px/, 'The CSS of the server component');
-  assert.match(html, /padding: ?35px/, 'The CSS of the client component');
+  const styles = stylesOf(html);
+  assert.match(styles, /padding: ?21px/, 'The CSS of the server component');
+  assert.match(styles, /padding: ?35px/, 'The CSS of the client component');
+  // Next.js waits for the content, so the page never has the fallback.
+  assert.match(styles, /padding: ?63px/, 'The CSS that a fallback had first');
+  assert.match(
+    html,
+    /<button class="[^"]+">Open<\/button>/,
+    'A client component gives children to a server component',
+  );
+
+  // Pages that render at the same time have only their own rules.
+  const names = Array.from({ length: 12 }, (_, index) => `page-${index}`);
+  const pages = await requestNext(app, names);
+  assert.deepEqual(
+    pages.map((html) => [...new Set(stylesOf(html).match(/page-\d+/g))]),
+    names.map((name) => [name]),
+    'The rules of the style functions of each page',
+  );
+}
+
+/** The CSS in the `<style>` tags. The payload in the page has CSS too. */
+const stylesOf = (html) =>
+  Array.from(
+    html.matchAll(/<style[^>]*>(.*?)<\/style>/gs),
+    ([, css]) => css,
+  ).join('\n');
+
+/** Starts a Next.js app and requests these paths at once. */
+async function requestNext(app, paths) {
+  const cli = join(temp, app, 'node_modules/next/dist/bin/next');
+  const server = spawn(process.execPath, [cli, 'start', '--port', '0'], {
+    cwd: join(temp, app),
+    env,
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  try {
+    const origin = await new Promise((resolve, reject) => {
+      let output = '';
+      server.stdout.on('data', (chunk) => {
+        output += chunk;
+        const url = /http:\/\/localhost:\d+/.exec(output);
+        if (url && output.includes('Ready')) resolve(url[0]);
+      });
+      server.on('exit', () => reject(new Error(`next start:\n${output}`)));
+    });
+    return await Promise.all(
+      paths.map(async (path) => (await fetch(`${origin}/${path}`)).text()),
+    );
+  } finally {
+    server.kill();
+  }
 }
 
 function checkAstroAndTypes() {
@@ -221,7 +273,7 @@ try {
     ['Building the Astro apps and checking types', checkAstroAndTypes],
   ]) {
     const start = performance.now();
-    check();
+    await check();
     console.log(
       `${what}: passed in ${((performance.now() - start) / 1000).toFixed(1)} s`,
     );

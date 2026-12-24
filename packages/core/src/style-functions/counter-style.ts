@@ -1,7 +1,7 @@
 import { getGlobalInjector, getNamePrefix } from '../config';
 import { formatCounterStyleRule } from '../counter-style';
 import type { CounterStyleDescriptors } from '../injector/types';
-import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
+import { getStyleTarget, pushRSCCSS, queueAtRule } from '../rsc-cache';
 import type { RequestScope } from '../rsc-cache';
 import { hashString } from '../utils/hash';
 import { makeCounterStyleName } from '../utils/name-prefix';
@@ -40,11 +40,17 @@ export function emitCounterStyle(
       formatCounterStyleRule(name, descriptors),
     );
   } else if (target.mode === 'rsc') {
-    pushRSCCSS(
-      target.cache,
-      `__cs:${name}:${content}`,
-      formatCounterStyleRule(name, descriptors),
-    );
+    if (options?.name) {
+      pushRSCCSS(
+        target.cache,
+        `__cs:${name}:${content}`,
+        formatCounterStyleRule(name, descriptors),
+      );
+    } else {
+      queueAtRule(target.cache, `__cs:${name}`, () =>
+        formatCounterStyleRule(name, descriptors),
+      );
+    }
   } else {
     getGlobalInjector().counterStyle(name, descriptors, {
       root: options?.root,

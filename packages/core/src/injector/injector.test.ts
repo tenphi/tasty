@@ -1148,35 +1148,42 @@ describe('StyleInjector namePrefix', () => {
     gcInjector.destroy();
   });
 
-  it('extracts hydrated class names from <style data-tasty-rsc> using the prefix', () => {
-    const rscInjector = new StyleInjector({
-      forceTextInjection: true,
-      namePrefix: 'mb',
-    });
-
-    // Simulate an RSC inline style block: doubled-specificity selector for
-    // an `mb`-prefixed class, plus an unrelated keyframe (must not match).
-    const rscStyle = document.createElement('style');
-    rscStyle.setAttribute('data-tasty-rsc', '');
-    rscStyle.textContent =
-      '.mbabc123.mbabc123 { color: red } @keyframes mbkf0 { 0%{opacity:0} }';
-    document.head.appendChild(rscStyle);
-
-    try {
-      // Injecting any cacheKey triggers syncServerClasses → RSC scan.
-      rscInjector.inject(cssToStyleResults('&{ color: blue; }'), {
-        cacheKey: 'force-rsc-sync',
+  it.each([
+    ['data-tasty-rsc', ''],
+    // What React makes of a <style href precedence>
+    ['data-precedence', 'tasty'],
+  ])(
+    'extracts hydrated class names from <style %s="%s"> using the prefix',
+    (attribute, value) => {
+      const rscInjector = new StyleInjector({
+        forceTextInjection: true,
+        namePrefix: 'mb',
       });
 
-      const registry = rscInjector['sheetManager'].getRegistry(document);
-      expect(registry.rules.has('mbabc123')).toBe(true);
-      // Keyframe name must not be picked up as a hydrated class
-      expect(registry.rules.has('mbkf0')).toBe(false);
-    } finally {
-      rscStyle.remove();
-      rscInjector.destroy();
-    }
-  });
+      // Simulate an RSC inline style block: doubled-specificity selector for
+      // an `mb`-prefixed class, plus an unrelated keyframe (must not match).
+      const rscStyle = document.createElement('style');
+      rscStyle.setAttribute(attribute, value);
+      rscStyle.textContent =
+        '.mbabc123.mbabc123 { color: red } @keyframes mbkf0 { 0%{opacity:0} }';
+      document.head.appendChild(rscStyle);
+
+      try {
+        // Injecting any cacheKey triggers syncServerClasses → RSC scan.
+        rscInjector.inject(cssToStyleResults('&{ color: blue; }'), {
+          cacheKey: 'force-rsc-sync',
+        });
+
+        const registry = rscInjector['sheetManager'].getRegistry(document);
+        expect(registry.rules.has('mbabc123')).toBe(true);
+        // Keyframe name must not be picked up as a hydrated class
+        expect(registry.rules.has('mbkf0')).toBe(false);
+      } finally {
+        rscStyle.remove();
+        rscInjector.destroy();
+      }
+    },
+  );
 });
 
 // ---------------------------------------------------------------------------

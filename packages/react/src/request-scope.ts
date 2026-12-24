@@ -18,6 +18,7 @@ import type {
 import {
   computeStylesWith,
   createRSCCache,
+  takeInlineCSS,
 } from '@tastyle/core/internal/runtime';
 import type { RequestScope } from '@tastyle/core/internal/runtime';
 
@@ -49,5 +50,11 @@ export function computeStyles(
   styles: Styles | undefined,
   options?: ComputeStylesOptions,
 ): ComputeStylesResult {
-  return computeStylesWith(styles, options, requestScope);
+  const result = computeStylesWith(styles, options, requestScope);
+  if (!result.inlineStyles) return result;
+
+  return {
+    className: result.className,
+    css: takeInlineCSS(result.inlineStyles, requestScope),
+  };
 }

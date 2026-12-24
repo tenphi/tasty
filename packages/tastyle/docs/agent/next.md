@@ -30,7 +30,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 }
 ```
 
-Preserve existing providers. The registry streams client-component CSS and globals. Server Components emit inline styles through `tasty()`. A standalone style call in that graph needs a subsequent `tasty()` render to emit its CSS. For shared globals see [`withTastyNext`](../ssr.md#optional-shared-globals-stylesheet).
+Preserve existing providers. The registry streams client-component CSS and globals. In Server Components each `tasty()` element brings its own styles, and React moves them to `<style data-precedence="tasty">` in the head for good, so pass values from data via [`tokens`](tokens.md), not `styles`. Don't pass a `tasty()` element that is `as` a Server Component, such as `Link`, to an `asChild` or `render` prop: it comes with its `<style>` tags as siblings. A standalone style call in that graph needs a subsequent `tasty()` render to emit its CSS. Call the ones with global rules, such as `useGlobalStyles()`, outside a Suspense boundary. For shared globals see [`withTastyNext`](../ssr.md#optional-shared-globals-stylesheet).
 
 ## Static extraction
 

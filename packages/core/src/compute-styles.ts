@@ -6,7 +6,7 @@
  *
  * 1. SSR collector — styles collected via ServerStyleCollector
  * 2. Client inject — styles injected synchronously into the DOM
- * 3. RSC inline — styles returned as CSS strings for inline <style> emission
+ * 3. RSC inline — styles returned, for the caller to put into `<style>` tags
  *
  * This enables tasty() components to work as React Server Components.
  */
@@ -59,12 +59,14 @@ import {
 } from './keyframes';
 import type { StyleResult } from './pipeline';
 import {
-  flushPendingCSS,
+  flushQueue,
   getCollector,
   getInlineCache,
-  rscAllocateClassName,
+  rscAtRuleStyle,
+  rscClassStyle,
+  takeInlineCSS,
 } from './rsc-cache';
-import type { RequestScope, RSCStyleCache } from './rsc-cache';
+import type { InlineStyle, RequestScope, RSCStyleCache } from './rsc-cache';
 import { extractLocalProperties } from './properties';
 import { collectAutoInferredProperties } from './ssr/collect-auto-properties';
 import type { ServerStyleCollector } from './ssr/collector';
@@ -79,6 +81,13 @@ export interface ComputeStylesResult {
   className: string;
   /** CSS text to emit as an inline <style> tag (RSC mode only). */
   css?: string;
+}
+
+/** What `computeStylesWith()` returns: a list of styles in place of the CSS. */
+export interface InlineStylesResult {
+  className: string;
+  /** What to render in `<style>` tags. Only where nothing else writes the CSS. */
+  inlineStyles?: readonly InlineStyle[];
 }
 
 export interface ComputeStylesOptions {
@@ -102,44 +111,39 @@ interface ProcessedChunk {
   animations?: string[];
 }
 
-const EMPTY_RESULT: ComputeStylesResult = { className: '' };
+const EMPTY_RESULT: InlineStylesResult = { className: '' };
 
 // ---------------------------------------------------------------------------
 // RSC (React Server Components) inline style support
 // ---------------------------------------------------------------------------
 
 /**
- * Collect per-component ancillary CSS (keyframes, @property, font-face,
- * counter-style) for RSC mode.
+ * The at-rules of an element (keyframes, @property, font-face, counter-style,
+ * function) for RSC mode.
  */
-function collectAncillaryRSC(
+function ancillaryStylesRSC(
   rscCache: RSCStyleCache,
   styles: Styles,
   usedKf: Record<string, KeyframesSteps> | null,
   keyframeNames: Map<string, string> | null,
-): string {
-  const parts: string[] = [];
+): InlineStyle[] {
+  const inlineStyles: InlineStyle[] = [];
+  const add = (key: string, getCSS: () => string) => {
+    const style = rscAtRuleStyle(rscCache, key, getCSS);
+    if (style.css) inlineStyles.push(style);
+  };
 
   if (usedKf && keyframeNames) {
     for (const [authored, steps] of Object.entries(usedKf)) {
       const name = keyframeNames.get(authored) as string;
-      const key = `__kf:${name}`;
-      if (!rscCache.emittedKeys.has(key)) {
-        rscCache.emittedKeys.add(key);
-        parts.push(formatKeyframesCSS(name, steps));
-      }
+      add(`__kf:${name}`, () => formatKeyframesCSS(name, steps));
     }
   }
 
   const localProperties = extractLocalProperties(styles);
   if (localProperties) {
     for (const [token, definition] of Object.entries(localProperties)) {
-      const key = `__prop:${token}`;
-      if (!rscCache.emittedKeys.has(key)) {
-        rscCache.emittedKeys.add(key);
-        const css = formatPropertyCSS(token, definition);
-        if (css) parts.push(css);
-      }
+      add(`__prop:${token}`, () => formatPropertyCSS(token, definition));
     }
   }
 
@@ -150,12 +154,9 @@ function collectAncillaryRSC(
         ? input
         : [input];
       for (const desc of descriptors) {
-        const hash = fontFaceContentHash(family, desc);
-        const key = `__ff:${hash}`;
-        if (!rscCache.emittedKeys.has(key)) {
-          rscCache.emittedKeys.add(key);
-          parts.push(formatFontFaceRule(family, desc));
-        }
+        add(`__ff:${fontFaceContentHash(family, desc)}`, () =>
+          formatFontFaceRule(family, desc),
+        );
       }
     }
   }
@@ -163,11 +164,9 @@ function collectAncillaryRSC(
   const localCounterStyle = extractLocalCounterStyle(styles);
   if (localCounterStyle) {
     for (const [name, descriptors] of Object.entries(localCounterStyle)) {
-      const key = `__cs:${name}:${JSON.stringify(descriptors)}`;
-      if (!rscCache.emittedKeys.has(key)) {
-        rscCache.emittedKeys.add(key);
-        parts.push(formatCounterStyleRule(name, descriptors));
-      }
+      add(`__cs:${name}:${JSON.stringify(descriptors)}`, () =>
+        formatCounterStyleRule(name, descriptors),
+      );
     }
   }
 
@@ -175,36 +174,34 @@ function collectAncillaryRSC(
     const localFunctions = extractLocalFunctions(styles);
     if (localFunctions) {
       for (const [name, definition] of Object.entries(localFunctions)) {
-        const key = `__func:${parseFunctionName(name)}`;
-        if (!rscCache.emittedKeys.has(key)) {
-          rscCache.emittedKeys.add(key);
-          parts.push(formatFunctionRule(name, definition));
-        }
+        add(`__func:${parseFunctionName(name)}`, () =>
+          formatFunctionRule(name, definition),
+        );
       }
     }
   }
 
-  return parts.join('\n');
+  return inlineStyles;
 }
 
 /**
  * Process all chunks in RSC mode: render CSS to strings, allocate classNames,
- * and return combined { className, css }.
+ * and return both. The styles are all that this element needs, not only the
+ * ones that are new in the request: an earlier element can be a Suspense
+ * fallback, which React removes or never renders.
  */
 function computeStylesRSC(
   rscCache: RSCStyleCache,
   styles: Styles,
   chunkMap: Map<string, string[]>,
   stableStyles: boolean,
-): ComputeStylesResult {
-  const cssParts: string[] = [];
+): InlineStylesResult {
   const classNames: string[] = [];
   const rscUsedKf = getUsedKeyframes(styles);
   const rscKeyframeNames = rscUsedKf ? resolveKeyframesNames(rscUsedKf) : null;
 
-  // Flush CSS accumulated by standalone style functions
-  const pendingCSS = flushPendingCSS(rscCache);
-  if (pendingCSS) cssParts.push(pendingCSS);
+  // What the standalone style functions queued
+  const inlineStyles = flushQueue(rscCache);
 
   for (const [chunkName, chunkStyleKeys] of chunkMap) {
     if (chunkStyleKeys.length === 0) continue;
@@ -231,34 +228,21 @@ function computeStylesRSC(
       rscKeyframeNames,
     );
 
-    const { className, isNew } = rscAllocateClassName(rscCache, cacheKey);
-    classNames.push(className);
-
-    if (isNew) {
-      const css = formatRules(rules, className);
-      if (css) cssParts.push(css);
-    }
+    const style = rscClassStyle(rscCache, cacheKey, (className) =>
+      formatRules(rules, className),
+    );
+    classNames.push(style.href);
+    if (style.css) inlineStyles.push(style);
   }
 
-  const ancillaryCSS = collectAncillaryRSC(
-    rscCache,
-    styles,
-    rscUsedKf,
-    rscKeyframeNames,
+  inlineStyles.push(
+    ...ancillaryStylesRSC(rscCache, styles, rscUsedKf, rscKeyframeNames),
   );
-  if (ancillaryCSS) cssParts.push(ancillaryCSS);
-
-  const css = cssParts.join('\n');
-
-  // CSS taken from the pending queue (or marked emitted above) has to go out
-  // with this result even when no class did — nothing else will emit it now.
-  if (classNames.length === 0) {
-    return css ? { className: '', css } : EMPTY_RESULT;
-  }
 
   return {
     className: classNames.join(' '),
-    css: css || undefined,
+    // The style functions can queue one style many times.
+    inlineStyles: [...new Set(inlineStyles)],
   };
 }
 
@@ -560,7 +544,13 @@ export function computeStyles(
   styles: Styles | undefined,
   options?: ComputeStylesOptions,
 ): ComputeStylesResult {
-  return computeStylesWith(styles, options);
+  const result = computeStylesWith(styles, options);
+  if (!result.inlineStyles) return result;
+
+  return {
+    className: result.className,
+    css: takeInlineCSS(result.inlineStyles),
+  };
 }
 
 /**
@@ -571,12 +561,21 @@ export function computeStylesWith(
   styles: Styles | undefined,
   options?: ComputeStylesOptions,
   scope?: RequestScope,
-): ComputeStylesResult {
-  if (!styles || !hasKeys(styles as Record<string, unknown>)) {
+): InlineStylesResult {
+  const collector =
+    options?.ssrCollector !== undefined
+      ? options.ssrCollector
+      : getCollector(scope);
+  const isInline = !collector && typeof document === 'undefined';
+
+  // Inline, an element without styles still renders what the style functions
+  // queued. It may also have styles in another render, and has to be built the
+  // same way then.
+  if (!isInline && (!styles || !hasKeys(styles as Record<string, unknown>))) {
     return EMPTY_RESULT;
   }
 
-  const resolved = resolveRecipes(styles);
+  const resolved = resolveRecipes(styles ?? {});
 
   // Only the caller's own object can be declared reusable. When recipe
   // resolution rewrites it, `resolved` is a fresh per-render object and
@@ -590,11 +589,6 @@ export function computeStylesWith(
   }
 
   const chunkMap = categorizeStyleKeys(resolved as Record<string, unknown>);
-
-  const collector =
-    options?.ssrCollector !== undefined
-      ? options.ssrCollector
-      : getCollector(scope);
 
   const chunks: ProcessedChunk[] = [];
 
@@ -617,8 +611,8 @@ export function computeStylesWith(
     }
 
     collectAncillarySSR(collector, resolved, chunks, ssrKf, ssrKeyframeNames);
-  } else if (typeof document === 'undefined') {
-    // RSC path: render CSS to strings for inline <style> emission
+  } else if (isInline) {
+    // RSC path: return the styles, for the caller to put into <style> tags
     return computeStylesRSC(
       getInlineCache(scope),
       resolved,

@@ -78,9 +78,59 @@ it('style functions share the request cache with computeStylesWith()', () => {
   const scope = { getInlineCache: () => cache };
   emitRawCSS('.raw { top: 0; }', undefined, undefined, scope);
 
-  const { css } = computeStylesWith({ order: 3 }, undefined, scope);
-  expect(css).toContain('.raw { top: 0; }');
-  expect(css).toContain('order: 3');
+  const { className, inlineStyles } = computeStylesWith(
+    { order: 3 },
+    undefined,
+    scope,
+  );
+  // The rules of a selector have no name to share one tag by.
+  expect(inlineStyles).toEqual([
+    { css: '.raw { top: 0; }' },
+    { href: className, css: `.${className}.${className} { order: 3; }` },
+  ]);
+});
+
+it('style functions queue an at-rule for each element, unless its name can mean another one', () => {
+  const cache = createRSCCache();
+  const scope = { getInlineCache: () => cache };
+  const steps = { from: { opacity: 0 } };
+  const dash = { system: 'cyclic', symbols: '"-"' };
+
+  /** What the element after the calls renders. It has no styles of its own. */
+  const render = () => {
+    emitKeyframes(steps, undefined, undefined, scope);
+    emitCounterStyle(dash, undefined, scope);
+    emitFontFace('Brand', { src: 'url(/brand.woff2)' }, undefined, scope);
+    emitGlobalStyles(
+      '.page',
+      { animation: 'pulse 1s', '@keyframes': { pulse: steps } },
+      undefined,
+      scope,
+    );
+    emitKeyframes(steps, { name: 'fade' }, undefined, scope);
+    emitCounterStyle(dash, { name: 'dash' }, scope);
+    return computeStylesWith(undefined, undefined, scope).inlineStyles!;
+  };
+  const namesOf = (styles: ReturnType<typeof render>) =>
+    styles.map(({ css }) => css.replace(/ \{.*/s, ''));
+
+  const fallback = render();
+  const content = render();
+
+  expect(namesOf(content)).toEqual([
+    expect.stringMatching(/^@keyframes tkf\w+$/),
+    expect.stringMatching(/^@counter-style tcs\w+$/),
+    '@font-face',
+    expect.stringMatching(/^@keyframes pulse-\w+$/),
+  ]);
+  expect(namesOf(fallback)).toEqual([
+    ...namesOf(content),
+    '.page',
+    '@keyframes fade',
+    '@counter-style dash',
+  ]);
+  // React keeps one tag for each `href`.
+  expect(content).toEqual(fallback.filter(({ href }) => href));
 });
 
 it('emitKeyframes() and emitCounterStyle() name a rule after its content', () => {

@@ -96,7 +96,7 @@ const expectedChunks = {
     'shared-utils-',
     'style-engine-',
   ],
-  '@tastyle/react': ['context-'],
+  '@tastyle/react': ['context-', 'styled-element.js'],
   '@tastyle/compiler': ['build-config-', 'config-file-', 'zero-engine-'],
 };
 
@@ -263,6 +263,15 @@ for (const entry of ['@tastyle/react', '@tastyle/core', '@tastyle/core/ssr']) {
     { stdio: 'pipe' },
   );
 }
+
+// Next.js finds the client component of Server Components by this directive. The
+// browser loads the file on their pages, where Tasty has no other code.
+const styledElement = join(
+  packages.find(({ name }) => name === '@tastyle/react').dir,
+  'dist/styled-element.js',
+);
+assert.match(readFileSync(styledElement, 'utf8'), /^["']use client["'];/);
+assert.deepEqual(readImports(styledElement), ['react']);
 
 // Source tests cannot catch NODE_ENV being folded to "development" while the
 // package is built. Load the emitted runtime in fresh consumer processes.
@@ -461,7 +470,7 @@ for (const file of emitted) {
   if (entryFiles.has(file)) continue;
   const { name } = packages.find(({ dir }) => file.startsWith(dir + sep));
   chunks[name] ??= [];
-  chunks[name].push(basename(file).replace(/[\w-]{8}\.js$/, ''));
+  chunks[name].push(basename(file).replace(/(?<=-)[\w-]{8}\.js$/, ''));
 }
 assert.deepEqual(chunks, expectedChunks);
 

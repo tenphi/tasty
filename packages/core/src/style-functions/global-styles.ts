@@ -5,7 +5,7 @@ import type { KeyframesSteps } from '../injector/types';
 import { resolveSelectorKeyframes } from '../keyframes';
 import { renderStyles } from '../pipeline';
 import type { StyleResult } from '../pipeline';
-import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
+import { getStyleTarget, pushRSCCSS, queueAtRule } from '../rsc-cache';
 import type { RequestScope } from '../rsc-cache';
 import {
   collectAutoInferredProperties,
@@ -139,9 +139,7 @@ export function emitGlobalStyles(
   if (target.mode === 'rsc') {
     if (keyframes) {
       for (const [name, steps] of keyframes) {
-        pushRSCCSS(
-          target.cache,
-          `__kf:${name}`,
+        queueAtRule(target.cache, `__kf:${name}`, () =>
           formatKeyframesCSS(name, steps),
         );
       }

@@ -8,10 +8,9 @@ import type {
   ReactNode,
   RefAttributes,
 } from 'react';
-import { createElement, Fragment } from 'react';
+import { createElement } from 'react';
 import {
   BASE_STYLES,
-  getConfig,
   isSelector,
   mergeStyles,
   modAttrs,
@@ -36,15 +35,17 @@ import type {
 } from '@tastyle/core';
 import {
   baseStylePropsRegistry,
-  checkRequestScope,
+  computeStylesWith,
   getGlobalInjector,
   hasKeys,
   isDevEnv,
   propHandlerRegistry,
 } from '@tastyle/core/internal/runtime';
+import type { InlineStyle } from '@tastyle/core/internal/runtime';
 
 import type { AllBaseProps, BaseProps } from './base-props';
-import { computeStyles, requestScope } from './request-scope';
+import { createStyledElement } from './inline-styles';
+import { requestScope } from './request-scope';
 import { getDisplayName } from './utils/get-display-name';
 import { isValidElementType } from './utils/is-valid-element-type';
 
@@ -1419,18 +1420,19 @@ function tastyElement<
       if (useFactoryCache) generatedClassName = classNameCache.get(baseStyles);
     }
 
-    let rscCSS: string | undefined;
+    let inlineStyles: readonly InlineStyle[] | undefined;
 
     if (generatedClassName !== undefined) {
       touch();
     } else {
       const stableStyles = !useFactoryCache && allStyles === baseStyles;
-      const result = computeStyles(
+      const result = computeStylesWith(
         allStyles,
         stableStyles ? STABLE_STYLES : undefined,
+        requestScope,
       );
       generatedClassName = result.className;
-      rscCSS = result.css;
+      inlineStyles = result.inlineStyles;
       if (mergedEntry) {
         mergedEntry.className = generatedClassName;
       } else if (useFactoryCache && allStyles === baseStyles) {
@@ -1508,28 +1510,19 @@ function tastyElement<
 
     handleIsProperties(elementProps, typeof type !== 'string');
 
-    const el = createElement(type, elementProps);
-
-    // RSC mode: wrap element with inline <style> tag.
-    // Class names are extracted from these tags on the client via
-    // the doubled-specificity pattern (.tXXX.tXXX), so no <script> is needed.
-    if (rscCSS) {
-      checkRequestScope(requestScope);
-      const nonce = getConfig().nonce;
-
-      return createElement(
-        Fragment,
-        null,
-        createElement('style', {
-          'data-tasty-rsc': '',
-          nonce,
-          dangerouslySetInnerHTML: { __html: rscCSS },
-        }),
-        el,
+    if (inlineStyles) {
+      // The payload of Server Components has a word for each undefined prop.
+      for (const key in elementProps) {
+        if (elementProps[key] === undefined) delete elementProps[key];
+      }
+      return createStyledElement(
+        type as ElementType,
+        elementProps,
+        inlineStyles,
       );
     }
 
-    return el;
+    return createElement(type, elementProps);
   }
 
   nameComponent(

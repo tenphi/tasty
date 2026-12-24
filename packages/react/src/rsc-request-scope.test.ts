@@ -65,8 +65,8 @@ describe(
       react.caching = false;
       const html = await renderPage();
 
-      // Correct, if verbose: each element carries its own CSS.
-      expect(html.match(/<style data-tasty-rsc/g)).toHaveLength(2);
+      // Each element renders its CSS, and React keeps one tag of it.
+      expect(html.match(/<style/g)).toHaveLength(1);
       expect(html).toContain('color: var(--purple-color)');
       expect(warn).toHaveBeenCalledTimes(1);
       expect(String(warn.mock.calls[0][0])).toContain(

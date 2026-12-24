@@ -25,6 +25,12 @@ In Next.js, `useGlobalStyles()`, `useRawCSS()`, `computeStyles()` and the other 
 
 `useKeyframes()` and `useCounterStyle()` without a `name` generate one from the content, the same on the server and in the browser. It was a number in the order of the calls, so with two `TastyRegistry` on a page an element could play the wrong animation, and React could report attributes that don't match. A `name` you give always stays, also in `keyframes()`: another name with the same steps no longer takes its place. `allocateKeyframeName()` and `allocateCounterStyleName()` of `ServerStyleCollector` are gone.
 
+In Server Components, content keeps its styles when something else had the same component first: a `<Suspense>` fallback, a root `not-found` page, which Next.js sends with every page, or a page that the user left. `tasty()` renders `<style href precedence="tasty">`, which React moves to the `<head>` and keeps there, in place of a `<style data-tasty-rsc>` before the element. The keyframes, counter styles and font faces of the style functions go there too, unless you gave them a `name`. The global rules of the style functions, and every rule with a configured `nonce`, stay in the `<style data-tasty-rsc>`.
+
+An element of a Server Component also keeps its state on `router.refresh()` when another element above it comes or goes, and a client component that clones it (`asChild`, `render`) gets one element. Before, both failed for the first element with some styles. An element that is `as` a Server Component, such as `Link` of Next.js, can never be cloned now: render it in a client component. It worked before when another element had the same styles first. The `type` of an element in the payload is a component of Tasty, not the HTML tag. A client component without a `TastyRegistry` hydrates without an error and keeps its styles.
+
+React never removes the moved tags. Pass values that come from data through `tokens`, not `styles`, or a page that refreshes often gets a tag for each new value and slows down.
+
 The published types pass a check with `skipLibCheck: false`. `Element` in the types of a component's sub-elements referred to a value instead of the DOM type, and `CSSProperties` extended itself.
 
 A page where the browser denies `localStorage`, such as a sandboxed iframe, no longer fails to load Tasty.

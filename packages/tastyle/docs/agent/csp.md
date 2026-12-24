@@ -19,6 +19,6 @@ Run this before importing a module that renders or injects CSS. Nonces on style 
 ## Server
 
 - Use the application's fresh, unpredictable nonce per response. For [custom SSR](server.md), pass it to the template for the collected style tag and any inline scripts, consistent with the relevant directives.
-- Tasty configuration is shared within a module instance. Never rotate `configure({ nonce })` per request in a shared server process. For [Next.js](next.md) or [Astro](astro.md) check the actual tags from the integration. If request isolation is unavailable, choose a compatible delivery path such as [external CSS](node.md).
+- Tasty configuration is shared within a module instance. Never rotate `configure({ nonce })` per request in a shared server process. In Next.js, configure the nonce for Server Components too: React drops it from the `<style>` tags it moves, so Tasty keeps them next to the elements then. For [Next.js](next.md) or [Astro](astro.md) check the actual tags from the integration. If request isolation is unavailable, choose a compatible delivery path such as [external CSS](node.md).
 
 Compare two fresh responses. Check the nonce on each tag via the DOM `.nonce` property, load with JavaScript off, then trigger a client-only style. Verify computed styles and the absence of CSP violations in both phases.

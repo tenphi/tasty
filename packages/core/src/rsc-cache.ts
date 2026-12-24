@@ -16,20 +16,41 @@ import { hashString } from './utils/hash';
 import { makeClassName } from './utils/name-prefix';
 import { warnOnceDev } from './utils/warnings';
 
+/** CSS for a `<style>` tag. */
+export interface InlineStyle {
+  /**
+   * Stands for the CSS: the class name of its rules, or a hash. A page needs one
+   * tag for each `href`, and it can keep that tag for good, because the CSS does
+   * nothing until something names it.
+   *
+   * Global rules have none. They apply to the page that asked for them, so they
+   * have to go when it goes. The same is true of an at-rule that a style
+   * function writes under a name its caller chose: another page can use that
+   * name for another rule.
+   */
+  href?: string;
+  css: string;
+}
+
 export interface RSCStyleCache {
-  cacheKeyToClassName: Map<string, string>;
+  /** The styles with an `href`, by the cache key of a class or of an at-rule. */
+  styles: Map<string, Required<InlineStyle>>;
+  /** Those of them that {@link takeInlineCSS} returned. */
+  taken: Set<InlineStyle>;
   emittedKeys: Set<string>;
-  pendingCSS: string[];
-  /** Maps dedup key -> its slot in `pendingCSS`, so slot-keyed CSS can be replaced. */
+  /** What the next `computeStyles()` returns besides its own styles. */
+  queue: InlineStyle[];
+  /** Maps dedup key -> its slot in `queue`, so slot-keyed CSS can be replaced. */
   keyToIndex: Map<string, number>;
   /** Set once {@link checkRequestScope} has looked at this cache. */
   scopeChecked?: boolean;
 }
 
 export const createRSCCache = (): RSCStyleCache => ({
-  cacheKeyToClassName: new Map(),
+  styles: new Map(),
+  taken: new Set(),
   emittedKeys: new Set(),
-  pendingCSS: [],
+  queue: [],
   keyToIndex: new Map(),
 });
 
@@ -70,10 +91,9 @@ let requestScopeMissing = false;
  * build — Astro without `tastyIntegration()`, a client component server
  * rendered without `TastyRegistry`, or a style function called outside a
  * render — where `React.cache` only caches in Server Components. Each call then
- * gets a fresh cache, so every `tasty()` element inlines all of its CSS, and
- * nothing emits the configured globals (tokens, `@property` defaults such as
- * `--gap`, `globalStyles`, `@font-face`) or the CSS of the standalone style
- * functions.
+ * gets a fresh cache, so nothing emits the configured globals (tokens,
+ * `@property` defaults such as `--gap`, `globalStyles`, `@font-face`) or the CSS
+ * of the standalone style functions. Only the CSS of `tasty()` elements arrives.
  *
  * Nothing here can stand in for the missing scope: a cache shared beyond one
  * call would leak between requests, or lose CSS rendered into a Suspense
@@ -98,43 +118,97 @@ export function checkRequestScope(scope?: RequestScope): void {
   warnOnceDev(
     'rsc-request-scope',
     'Server rendering without a style collector, outside React Server Components. ' +
-      'Each tasty() element inlines all of its CSS, and configured globals (tokens, ' +
-      '@property defaults such as --gap, globalStyles, @font-face) and the CSS of ' +
-      'useGlobalStyles(), useRawCSS(), useKeyframes() and the other style functions ' +
-      'are not emitted. Use tastyIntegration() in Astro, TastyRegistry in Next.js, ' +
-      'or runWithCollector() from @tastyle/react/ssr elsewhere.',
+      'Configured globals (tokens, @property defaults such as --gap, globalStyles, ' +
+      '@font-face) and the CSS of useStyles(), useGlobalStyles(), useRawCSS() and the ' +
+      'other style functions are not emitted. Use tastyIntegration() in Astro, ' +
+      'TastyRegistry in Next.js, or runWithCollector() elsewhere.',
   );
 }
 
-export function rscAllocateClassName(
+/** The class of a chunk, with its CSS. */
+export function rscClassStyle(
   rscCache: RSCStyleCache,
   cacheKey: string,
-): { className: string; isNew: boolean } {
-  const existing = rscCache.cacheKeyToClassName.get(cacheKey);
-  if (existing) return { className: existing, isNew: false };
+  getCSS: (className: string) => string,
+): Required<InlineStyle> {
+  let style = rscCache.styles.get(cacheKey);
 
-  // Content-hash ensures stable names across all environments (RSC, SSR, client),
-  // enabling cross-environment dedup and preventing class collisions.
-  const className = makeClassName(getNamePrefix(), hashString(cacheKey));
-  rscCache.cacheKeyToClassName.set(cacheKey, className);
-  return { className, isNew: true };
+  if (!style) {
+    // Content-hash ensures stable names across all environments (RSC, SSR, client),
+    // enabling cross-environment dedup and preventing class collisions.
+    const className = makeClassName(getNamePrefix(), hashString(cacheKey));
+    style = { href: className, css: getCSS(className) };
+    rscCache.styles.set(cacheKey, style);
+  }
+
+  return style;
 }
 
-/**
- * Flush any pending CSS accumulated by standalone functions.
- * Returns the CSS string and clears the buffer.
- */
-export function flushPendingCSS(rscCache: RSCStyleCache): string {
-  if (rscCache.pendingCSS.length === 0) return '';
-  const css = rscCache.pendingCSS.join('\n');
-  rscCache.pendingCSS.length = 0;
+/** An at-rule that can stay, such as `@keyframes`. The first one of a key wins. */
+export function rscAtRuleStyle(
+  rscCache: RSCStyleCache,
+  key: string,
+  getCSS: () => string,
+): Required<InlineStyle> {
+  let style = rscCache.styles.get(key);
+
+  if (!style) {
+    const css = getCSS();
+    style = { href: `@${hashString(css)}`, css };
+    rscCache.styles.set(key, style);
+  }
+
+  return style;
+}
+
+/** Returns what the style functions queued, and clears the queue. */
+export function flushQueue(rscCache: RSCStyleCache): InlineStyle[] {
+  if (rscCache.queue.length === 0) return [];
+  const queue = rscCache.queue;
+  rscCache.queue = [];
   // The slots are gone with the buffer; a later replace has to append instead.
   rscCache.keyToIndex.clear();
-  return css;
+  return queue;
 }
 
 /**
- * Push CSS into the RSC pending buffer with dedup via emittedKeys.
+ * The CSS of `styles` for a caller that puts it into one `<style>` tag. A
+ * request gets each style once this way: such a tag stays where it is, so a
+ * second one would only repeat it.
+ */
+export function takeInlineCSS(
+  styles: readonly InlineStyle[],
+  scope?: RequestScope,
+): string | undefined {
+  const { taken } = getInlineCache(scope);
+  const parts: string[] = [];
+
+  for (const style of styles) {
+    if (style.href) {
+      if (taken.has(style)) continue;
+      taken.add(style);
+    }
+    parts.push(style.css);
+  }
+
+  return parts.join('\n') || undefined;
+}
+
+/**
+ * Queue an at-rule of a style function whose key stands for its content. Like
+ * the class of an element, every call queues it: the earlier ones can be in a
+ * Suspense fallback, which React removes.
+ */
+export function queueAtRule(
+  rscCache: RSCStyleCache,
+  key: string,
+  getCSS: () => string,
+): void {
+  rscCache.queue.push(rscAtRuleStyle(rscCache, key, getCSS));
+}
+
+/**
+ * Queue the other CSS of a style function, with dedup via emittedKeys.
  * Returns true if the CSS was added, false if it was already emitted.
  *
  * Pass `replace` for slot-keyed entries (an explicit `id`), where the last write
@@ -152,7 +226,7 @@ export function pushRSCCSS(
     const pendingIndex = rscCache.keyToIndex.get(key);
 
     if (pendingIndex !== undefined) {
-      rscCache.pendingCSS[pendingIndex] = css;
+      rscCache.queue[pendingIndex] = { css };
       return true;
     }
   } else if (rscCache.emittedKeys.has(key)) {
@@ -160,19 +234,21 @@ export function pushRSCCSS(
   }
 
   rscCache.emittedKeys.add(key);
-  rscCache.keyToIndex.set(key, rscCache.pendingCSS.length);
-  rscCache.pendingCSS.push(css);
+  rscCache.keyToIndex.set(key, rscCache.queue.length);
+  rscCache.queue.push({ css });
   return true;
 }
 
 /**
- * Queue CSS that `computeStyles()` already deduplicated and returned, for a
- * caller that renders no `<style>` of its own (`useStyles()`). The next
- * `tasty()` element emits it.
+ * Queue what `computeStylesWith()` returned, for a caller that renders no
+ * `<style>` of its own (`useStyles()`). The next `tasty()` element emits it.
  */
-export function queueRSCCSS(css: string, scope?: RequestScope): void {
+export function queueInlineStyles(
+  styles: readonly InlineStyle[],
+  scope?: RequestScope,
+): void {
   checkRequestScope(scope);
-  getInlineCache(scope).pendingCSS.push(css);
+  getInlineCache(scope).queue.push(...styles);
 }
 
 type StyleTarget =

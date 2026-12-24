@@ -1,7 +1,7 @@
 import { getGlobalInjector } from '../config';
 import { fontFaceContentHash, formatFontFaceRule } from '../font-face';
 import type { FontFaceDescriptors, FontFaceInput } from '../injector/types';
-import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
+import { getStyleTarget, queueAtRule } from '../rsc-cache';
 import type { RequestScope } from '../rsc-cache';
 
 export interface FontFaceOptions {
@@ -39,9 +39,11 @@ export function emitFontFace(
 
   if (target.mode === 'rsc') {
     for (const desc of descriptors) {
-      const hash = fontFaceContentHash(family, desc);
-      const css = formatFontFaceRule(family, desc);
-      pushRSCCSS(target.cache, `__ff:${hash}`, css);
+      queueAtRule(
+        target.cache,
+        `__ff:${fontFaceContentHash(family, desc)}`,
+        () => formatFontFaceRule(family, desc),
+      );
     }
     return;
   }

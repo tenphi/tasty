@@ -1,7 +1,10 @@
 import type { Styles } from '@tastyle/core';
-import { queueRSCCSS } from '@tastyle/core/internal/runtime';
+import {
+  computeStylesWith,
+  queueInlineStyles,
+} from '@tastyle/core/internal/runtime';
 
-import { computeStyles, requestScope } from '../request-scope';
+import { requestScope } from '../request-scope';
 
 export interface UseStylesResult {
   /**
@@ -36,15 +39,15 @@ export function useStyles(
   styles: Styles | undefined,
   options?: { root?: Document | ShadowRoot },
 ): UseStylesResult {
-  const result = computeStyles(styles, options);
+  const { className, inlineStyles } = computeStylesWith(
+    styles,
+    options,
+    requestScope,
+  );
 
-  // RSC: the CSS comes back for an inline <style>, which only a tasty()
-  // element renders. Queue it for the next one, as the other style functions
-  // do, rather than drop it with the result.
-  if (result.css) {
-    queueRSCCSS(result.css, requestScope);
-    return { className: result.className };
-  }
+  // RSC: only a tasty() element renders a <style>. Queue the CSS for the next
+  // one, as the other style functions do.
+  if (inlineStyles) queueInlineStyles(inlineStyles, requestScope);
 
-  return result;
+  return { className };
 }

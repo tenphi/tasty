@@ -1,9 +1,9 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { resetConfig } from '@tastyle/core/src/config';
+import { configure, resetConfig } from '@tastyle/core/src/config';
 import { computeStylesWith } from '@tastyle/core/src/compute-styles';
-import { createRSCCache } from '@tastyle/core/src/rsc-cache';
+import { createRSCCache, takeInlineCSS } from '@tastyle/core/src/rsc-cache';
 import type { Styles } from '@tastyle/core/src/styles/types';
 import { tasty } from './tasty';
 
@@ -42,12 +42,16 @@ describe('computeStyles RSC ancillary resources', () => {
 
   it('emits local resources once per request cache', () => {
     const rscCache = createRSCCache();
-    const compute = () =>
-      computeStylesWith(
-        styles,
-        { ssrCollector: null },
-        { getInlineCache: () => rscCache },
-      );
+    const scope = { getInlineCache: () => rscCache };
+    const compute = () => {
+      const result = computeStylesWith(styles, { ssrCollector: null }, scope);
+      const inlineStyles = result.inlineStyles!;
+      return {
+        ...result,
+        inlineStyles,
+        css: takeInlineCSS(inlineStyles, scope),
+      };
+    };
     const first = compute();
     const second = compute();
 
@@ -62,6 +66,13 @@ describe('computeStyles RSC ancillary resources', () => {
 
     expect(second.className).toBe(first.className);
     expect(second.css).toBeUndefined();
+
+    // An element asks for all it needs, also when an earlier one had it.
+    expect(second.inlineStyles).toHaveLength(first.inlineStyles.length);
+    for (const [index, style] of second.inlineStyles.entries()) {
+      expect(style).toBe(first.inlineStyles[index]);
+      expect(style.href).toMatch(/^[t@][a-z0-9]+$/);
+    }
   });
 
   it('forwards generated CSS through the tasty component RSC wrapper', () => {
@@ -69,7 +80,17 @@ describe('computeStyles RSC ancillary resources', () => {
     const html = renderToStaticMarkup(createElement(Box));
 
     expect(html).toMatch(
-      /^<style data-tasty-rsc="">[^<]*display:\s*flex[^<]*<\/style><div class="t[a-z0-9]+"><\/div>$/,
+      /^<style data-precedence="tasty" data-href="(t[a-z0-9]+)">[^<]*display:\s*flex[^<]*<\/style><div class="\1"><\/div>$/,
+    );
+  });
+
+  it('keeps the tag next to the element with a nonce, which React would drop', () => {
+    configure({ nonce: 'abc' });
+    const Box = tasty({ styles: { display: 'flex' } });
+    const html = renderToStaticMarkup(createElement(Box));
+
+    expect(html).toMatch(
+      /^<style data-tasty-rsc="" nonce="abc">[^<]*display:\s*flex[^<]*<\/style><div class="t[a-z0-9]+"><\/div>$/,
     );
   });
 });

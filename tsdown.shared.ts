@@ -28,10 +28,14 @@ function packageEntries(packageDir: string): Record<string, string> {
  *
  * `chunks` names the files that share a chunk: a pattern for the end of a path
  * in `src/`, the first match wins. Without it, Rolldown chooses the chunks.
+ *
+ * `clientFiles` names the files in `src/` that start with `'use client'` and are
+ * no entry. Each is a file in `dist/` too, or Rolldown drops the directive.
  */
 export function definePackage(
   packageDir: string,
   chunks: Record<string, RegExp> = {},
+  clientFiles: string[] = [],
 ) {
   const shared = {
     cwd: packageDir,
@@ -54,6 +58,12 @@ export function definePackage(
     {
       ...shared,
       name: 'runtime',
+      entry: {
+        ...shared.entry,
+        ...Object.fromEntries(
+          clientFiles.map((name) => [name, `src/${name}.ts`]),
+        ),
+      },
       dts: false,
       clean: true,
       inputOptions: {

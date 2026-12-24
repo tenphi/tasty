@@ -1,7 +1,7 @@
 import { getNamePrefix } from '../config';
 import { keyframes } from '../injector';
 import type { KeyframesSteps } from '../injector/types';
-import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
+import { getStyleTarget, pushRSCCSS, queueAtRule } from '../rsc-cache';
 import type { RequestScope } from '../rsc-cache';
 import { formatKeyframesCSS } from '../ssr/format-keyframes';
 import { createClientState } from '../utils/client-state';
@@ -101,11 +101,17 @@ export function emitKeyframes(
   const cacheKey = `${requestedName}:${content}`;
 
   if (target.mode === 'rsc') {
-    pushRSCCSS(
-      target.cache,
-      `__kf:${cacheKey}`,
-      formatKeyframesCSS(requestedName, steps),
-    );
+    if (providedName) {
+      pushRSCCSS(
+        target.cache,
+        `__kf:${cacheKey}`,
+        formatKeyframesCSS(requestedName, steps),
+      );
+    } else {
+      queueAtRule(target.cache, `__kf:${requestedName}`, () =>
+        formatKeyframesCSS(requestedName, steps),
+      );
+    }
     return requestedName;
   }
 

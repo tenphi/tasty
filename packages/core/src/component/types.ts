@@ -34,7 +34,10 @@ export interface ComponentOptions extends Props {
   theme?: string;
   qa?: string;
   qaVal?: string | number;
-  /** A text. The one of an instance comes after it. */
+  /**
+   * A text, or a function that gives one, for a component that calls it. The
+   * class of an instance comes after it.
+   */
   className?: unknown;
   /** An object. The one of an instance goes over it, key by key. */
   style?: unknown;
@@ -52,7 +55,8 @@ export interface ResolvedElement {
   type: unknown;
   /**
    * A new object, with the names that React has: the class is in `className`,
-   * and `style` is an object. One that is `undefined` is not set.
+   * as a function if one was given, and `style` is an object. One that is
+   * `undefined` is not set.
    */
   props: Props;
   /** What to render in `<style>` tags. Only where nothing else writes the CSS. */

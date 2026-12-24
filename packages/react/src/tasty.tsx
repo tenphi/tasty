@@ -412,9 +412,14 @@ export type TastyElementOptions<
     theme?: BaseProps['theme'];
     /**
      * Default class, joined with the instance's. Meant for a third-party
-     * library that targets a class; put Tasty's own CSS in `styles`.
+     * library that targets a class; put Tasty's own CSS in `styles`. A function
+     * where the component in `as` takes one.
      */
-    className?: string;
+    className?:
+      | string
+      | ('className' extends keyof ResolveAsProps<AsType>
+          ? ResolveAsProps<AsType>['className']
+          : never);
     /**
      * Default inline style, merged under the instance's. Meant for a
      * third-party library that needs inline styles; put CSS in `styles`, and

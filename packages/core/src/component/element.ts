@@ -119,7 +119,10 @@ export function createElementResolver(
       processTokens(layerMaps(tokensOption, tokens, propTokens)),
       layerStyle(styleOption, style),
     );
-    const givenClassName = joinClassName(classNameOption, className);
+    const allClassNames = joinClassName(
+      joinClassName(classNameOption, className),
+      ownClassName,
+    );
 
     const props: Props = {
       'data-element': element || elementOption,
@@ -128,10 +131,7 @@ export function createElementResolver(
       ...defaultProps,
       ...dataAttributes,
       ...otherProps,
-      className:
-        givenClassName && ownClassName
-          ? `${givenClassName} ${ownClassName}`
-          : givenClassName || ownClassName,
+      className: allClassNames,
       style: inlineStyle,
     };
     if (ref) props.ref = ref;

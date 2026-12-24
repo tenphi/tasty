@@ -105,7 +105,7 @@ Props forwarded to the `as` component keep their declared types and requiredness
 Both forms take them, and the instance's values go on top:
 
 - **`theme`** sets a default `theme` mod: `tasty({ theme: 'dark' })` renders `data-theme="dark"`, so `theme=dark` states match. The instance's `theme`, `mods`, and mod props override it.
-- **`className` and `style`** are for a third-party library that targets a class or needs inline styles. The option's class comes before the instance's, and its style merges under the instance's, key by key. Put your own CSS in `styles` and dynamic values in `tokens`: a class or an inline style skips states, tokens, and the extension merge. `tasty/no-classname-prop` and `tasty/no-style-prop` flag these options, as they flag the props ([`style` as an escape hatch](methodology.md#style--react-inline-styles-escape-hatch)).
+- **`className` and `style`** are for a third-party library that targets a class or needs inline styles. The option's class comes before the instance's, and its style merges under the instance's, key by key. Where the component takes a function as `className`, as React Aria's do, the option and the prop can both be functions, and Tasty adds the other classes to what they return. Put your own CSS in `styles` and dynamic values in `tokens`: a class or an inline style skips states, tokens, and the extension merge. `tasty/no-classname-prop` and `tasty/no-style-prop` flag these options, as they flag the props ([`style` as an escape hatch](methodology.md#style--react-inline-styles-escape-hatch)).
 
 ### Other options are default props
 

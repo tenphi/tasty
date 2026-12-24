@@ -236,41 +236,23 @@ describe('extension options', () => {
     expect(el().style.opacity).toBe('0.5');
   });
 
-  it('lets a className or style function from the instance replace the option', () => {
-    // react-aria-components take render functions for both.
-    type RenderProp<T> = T | ((state: { isHovered: boolean }) => T);
+  it('lets a style function from the instance replace the option', () => {
+    // react-aria-components take a render function.
+    type Style = Record<string, string>;
     function Rac({
-      className,
       style,
     }: {
       styles?: Styles;
-      className?: RenderProp<string>;
-      style?: RenderProp<Record<string, string>>;
+      style?: Style | ((state: { isHovered: boolean }) => Style);
     }) {
       const state = { isHovered: false };
-      return (
-        <div
-          className={
-            typeof className === 'function' ? className(state) : className
-          }
-          style={typeof style === 'function' ? style(state) : style}
-        />
-      );
+      return <div style={typeof style === 'function' ? style(state) : style} />;
     }
 
-    const Card = tasty(Rac, {
-      className: 'lib-card',
-      style: { opacity: '0.5' },
-    });
-    const { container } = render(
-      <Card
-        className={() => 'from-function'}
-        style={() => ({ color: 'red' })}
-      />,
-    );
+    const Card = tasty(Rac, { style: { opacity: '0.5' } });
+    const { container } = render(<Card style={() => ({ color: 'red' })} />);
     const el = rendered(container.firstElementChild);
 
-    expect(el.className).toBe('from-function');
     expect(el.style.color).toBe('red');
     expect(el.style.opacity).toBe('');
   });

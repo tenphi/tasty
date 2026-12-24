@@ -80,3 +80,115 @@ describe('wrapped component prop forwarding', () => {
     expect(getComputedStyle(element).display).toBe('flex');
   });
 });
+
+describe('a className that is a function', () => {
+  type ClassName = (state: {
+    isPressed: boolean;
+    defaultClassName: string;
+  }) => string | undefined;
+
+  /** What it got, and what it made of it, as React Aria Components do. */
+  const received: unknown[] = [];
+  function AriaButton({
+    className,
+    isPressed = false,
+  }: {
+    className?: string | ClassName;
+    isPressed?: boolean;
+  }) {
+    received.push(className);
+    const defaultClassName = 'aria-Button';
+    const own =
+      typeof className === 'function'
+        ? className({ isPressed, defaultClassName })
+        : className;
+    return <button className={own ?? defaultClassName} />;
+  }
+
+  const byState: ClassName = ({ isPressed }) => (isPressed ? 'down' : 'up');
+  const nothing: ClassName = () => undefined;
+  const styles = { padding: '2x' };
+
+  /** The class names, with the generated one at the end as `*`. */
+  function classNames(element: Element | null) {
+    return element!.className.replace(/\bt[0-9a-z]+$/, '*');
+  }
+
+  beforeEach(() => {
+    received.length = 0;
+  });
+  afterEach(() => {
+    cleanup();
+    destroy();
+    resetConfig();
+  });
+
+  it('is called with the state, and gets the generated class', () => {
+    const Button = tasty({ as: AriaButton, styles });
+    const { container, rerender } = render(<Button className={byState} />);
+    const element = container.firstElementChild!;
+
+    expect(classNames(element)).toBe('up *');
+    expect(getComputedStyle(element).padding).toBe('16px');
+
+    rerender(<Button className={byState} isPressed />);
+    expect(classNames(element)).toBe('down *');
+
+    rerender(
+      <Button className={(state) => `${state.defaultClassName} mine`} />,
+    );
+    expect(classNames(element)).toBe('aria-Button mine *');
+
+    rerender(<Button className={nothing} />);
+    expect(classNames(element)).toBe('*');
+
+    rerender(<Button className="mine" />);
+    expect(classNames(element)).toBe('mine *');
+    expect(getComputedStyle(element).padding).toBe('16px');
+  });
+
+  it.each<[string, string | ClassName, string | ClassName | undefined, string]>(
+    [
+      ['a text', 'lib', byState, 'lib up *'],
+      ['a text, and nothing', 'lib', nothing, 'lib *'],
+      ['a function, and a text', byState, 'mine', 'up mine *'],
+      ['a function, and no class', byState, undefined, 'up *'],
+      ['a function, and another', byState, () => 'mine', 'up mine *'],
+    ],
+  )('joins an option that is %s', (_name, option, className, expected) => {
+    const Button = tasty({ as: AriaButton, className: option, styles });
+    const { container } = render(<Button className={className} />);
+    expect(classNames(container.firstElementChild)).toBe(expected);
+  });
+
+  it('goes through a chain of extensions', () => {
+    const Base = tasty({ as: AriaButton, className: 'one', styles });
+    const Middle = tasty(Base, { className: byState });
+    const Button = tasty(Middle, { className: 'three' });
+
+    const { container } = render(<Button className={() => 'four'} isPressed />);
+    expect(classNames(container.firstElementChild)).toBe(
+      'one down three four *',
+    );
+  });
+
+  it('stays the same function when there is nothing to add', () => {
+    const Button = tasty(tasty({ as: AriaButton }), {});
+    const { container } = render(<Button className={nothing} />);
+
+    expect(new Set(received)).toEqual(new Set([nothing]));
+    expect(classNames(container.firstElementChild)).toBe('aria-Button');
+  });
+
+  it('is a mistake on a tag, which React reports', () => {
+    const error = vi.spyOn(console, 'error').mockReturnValue(undefined);
+    const Card = tasty({ as: 'section', styles });
+    const { container } = render(
+      <Card {...({ className: byState } as object)} />,
+    );
+
+    expect(container.innerHTML).toBe('<section></section>');
+    expect(error.mock.calls[0]?.join(' ')).toContain('Invalid value for prop');
+    error.mockRestore();
+  });
+});

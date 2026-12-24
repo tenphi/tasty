@@ -140,17 +140,24 @@ export function withTheme(
 }
 
 /**
- * The `className` option joined with the instance's, the option first, so a
- * class a library needs stays when an instance adds one. An instance value
- * that isn't a string (react-aria-components takes a function) replaces it.
+ * Two class names, one after the other. The option's comes before the
+ * instance's, so a class a library needs stays when an instance adds one, and
+ * the generated ones come last.
+ *
+ * Some components, such as React Aria's, take a function of their state in place
+ * of a text. Then the result is a function too, which only the component can
+ * call.
  */
-export function joinClassName(option: unknown, instance: unknown): unknown {
-  return option &&
-    instance &&
-    typeof option === 'string' &&
-    typeof instance === 'string'
-    ? `${option} ${instance}`
-    : instance || option;
+export function joinClassName(first: unknown, second: unknown): unknown {
+  if (!first || !second) return first || second;
+  if (typeof first !== 'function' && typeof second !== 'function') {
+    return `${first as string} ${second as string}`;
+  }
+  return (state: unknown) =>
+    joinClassName(
+      typeof first === 'function' ? first(state) : first,
+      typeof second === 'function' ? second(state) : second,
+    );
 }
 
 /**

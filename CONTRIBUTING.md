@@ -64,7 +64,6 @@ scripts/             Repo automation (CI helpers)
 | `pnpm test:browser` | Run only the browser project (headless Chromium) |
 | `pnpm test:setup` | Download the Chromium binary the browser project needs |
 | `pnpm test:watch` | Watch mode for tests |
-| `pnpm test:coverage` | Run tests with coverage |
 | `pnpm typecheck` | Type-check the source and the type tests with TypeScript 7 |
 | `pnpm lint` / `pnpm lint:fix` | Lint with ESLint |
 | `pnpm format` / `pnpm format:check` | Prettier formatting |

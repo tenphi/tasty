@@ -12,7 +12,6 @@
     "test:browser": "vitest run --project browser",
     "test:setup": "playwright install chromium",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit && tsc --noEmit -p packages/react/type-tests/augmented",
     "lint": "eslint packages tests --ignore-pattern packages/eslint-plugin",
     "lint:fix": "pnpm lint --fix",

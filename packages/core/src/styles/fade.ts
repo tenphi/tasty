@@ -64,11 +64,11 @@ function processGroup(
 function handleFade({ fade }: { fade?: string }) {
   if (!fade) return null;
 
-  if (CSS_WIDE_KEYWORDS.has(fade)) {
-    return { mask: fade, 'mask-composite': fade };
-  }
+  const { groups, output } = parseStyle(fade);
 
-  const groups = parseStyle(fade).groups;
+  if (CSS_WIDE_KEYWORDS.has(output)) {
+    return { mask: output, 'mask-composite': output };
+  }
 
   if (!groups.length) return null;
 

@@ -1,4 +1,3 @@
-import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { parseStyle, resolveCustomProperties } from '../utils/styles';
 
 import { createHandler } from './create-handler';
@@ -15,9 +14,7 @@ interface OverflowStyleProps {
  * modifier, unless `none` hides the scrollbar.
  */
 function scrollbarForcesScroll(scrollbar: unknown): boolean {
-  if (typeof scrollbar !== 'string' || CSS_WIDE_KEYWORDS.has(scrollbar)) {
-    return false;
-  }
+  if (typeof scrollbar !== 'string') return false;
 
   const mods = parseStyle(scrollbar).groups[0]?.mods ?? [];
 

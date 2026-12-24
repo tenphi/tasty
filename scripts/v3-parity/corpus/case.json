@@ -35,7 +35,16 @@
 {"transition":"NONE"},
 {"border":"2BW Dashed Red TOP","radius":"1R Top-Left","padding":"1X Left, Inherit Top","shadow":"INSET 0 0 1X Red"},
 {"width":"MIN 2X","height":"Stretch","scrollbar":"Always Thin","textOverflow":"Ellipsis / 2"},
-{"position":"Absolute","userSelect":"None","top":"CALC(100% - 2X)"}
+{"position":"Absolute","userSelect":"None","top":"CALC(100% - 2X)"},
+{"outline":"Inherit","shadow":"UNSET","fade":"Initial","scrollbar":"Revert"},
+{"width":"Inherit","minWidth":"2X","blockSize":"Revert-Layer"},
+{"border":"Inherit","padding":"Unset","marginTop":"INHERIT","blockInset":"Revert"},
+{"display":"Inline-Grid","flow":"Row Dense","gap":"1X"},
+{"display":"FLEX","flow":"Column","gap":"Normal"},
+{"flow":"Row Wrap","gap":"1X 2X"},
+{"flow":"Row NoWrap","gap":"1X","columnGap":"Normal"},
+{"overflow":"Auto","scrollbar":"Always"},
+{"textOverflow":"Initial","font":"Monospace"}
 ],
 "configs": [
 {"units":{"GU":"3px"},"tokens":{"$cardArea":"MainArea","#2XL":"#Purple","$2XL":"2X"},"globalStyles":{"body":{"padding":"2GU","image":"url(/Body.PNG)"}}}

@@ -15,9 +15,9 @@ function handleFlow({
 
   let style;
 
-  if (display.includes('grid')) {
+  if (/grid/i.test(display)) {
     style = 'grid-auto-flow';
-  } else if (display.includes('flex')) {
+  } else if (/flex/i.test(display)) {
     style = 'flex-flow';
   }
 

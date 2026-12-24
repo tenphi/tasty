@@ -1,4 +1,3 @@
-import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { DIRECTIONS, parseStyle } from '../utils/styles';
 import { BORDER_STYLES } from './const';
 import { createHandler } from './create-handler';
@@ -96,7 +95,6 @@ export function parseBorderValue(
     typeof value === 'number' ? `${value}px` : String(value).trim();
 
   if (!stringValue) return null;
-  if (CSS_WIDE_KEYWORDS.has(stringValue)) return stringValue;
 
   const group = parseStyle(stringValue).groups[0];
   if (!group) return null;
@@ -165,13 +163,7 @@ function mainBorderStyle(
 
   if (border === true) border = '1bw';
 
-  const strBorder = String(border);
-
-  if (CSS_WIDE_KEYWORDS.has(strBorder)) {
-    return { border: strBorder };
-  }
-
-  const processed = parseStyle(strBorder);
+  const processed = parseStyle(String(border));
   const groups = processed.groups;
 
   if (!groups.length) return null;

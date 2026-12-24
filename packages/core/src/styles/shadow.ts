@@ -17,17 +17,15 @@ function handleShadow({ shadow }: { shadow?: string | boolean }) {
 
   if (shadow === true) shadow = 'var(--shadow)';
 
-  if (CSS_WIDE_KEYWORDS.has(shadow)) {
-    return { 'box-shadow': shadow };
-  }
-
   // Shadow layers are split by the parser, not by a plain `split(',')` — a
   // color function brings commas of its own, so `color-mix(in oklab, …)` would
   // otherwise be torn into pieces that are neither a layer nor a color.
-  const { groups } = parseStyle(shadow);
+  const { groups, output } = parseStyle(shadow);
 
   return {
-    'box-shadow': groups.map(toBoxShadow).join(','),
+    'box-shadow': CSS_WIDE_KEYWORDS.has(output)
+      ? output
+      : groups.map(toBoxShadow).join(','),
   };
 }
 

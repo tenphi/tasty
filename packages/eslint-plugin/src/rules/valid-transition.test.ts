@@ -19,6 +19,9 @@ tester.run('valid-transition', rule, {
       'opacity .2s cubic-bezier(0.5, 0.05, 0.3, 0.95)',
       'opacity .2s cubic-bezier(0.5, 0.05, 0.3, 0.95), visibility .5s steps(2, jump-end)',
       'opacity .2s linear(0, 0.25 25%, 1)',
+      // A name works in any case.
+      'Theme .2s, Opacity .2s, Text-Decoration-Color .2s, zIndex .2s',
+      'None',
     ].map((value) => ({
       code: `
         import { tasty } from '@tastyle/react';

@@ -102,12 +102,12 @@ function resolveFontFamily(
     return null;
   }
 
-  if (font === 'monospace') {
-    return MONO_FONT;
-  }
-
   if (font === true) {
     return SANS_FONT;
+  }
+
+  if (String(font).toLowerCase() === 'monospace') {
+    return MONO_FONT;
   }
 
   return `${resolveCustomProperties(font)}, ${SANS_FONT}`;

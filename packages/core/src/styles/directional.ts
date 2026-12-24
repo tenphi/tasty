@@ -1,5 +1,4 @@
 import type { StyleDetails } from '../parser/types';
-import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { parseStyle } from '../utils/styles';
 import {
   extractCSSWideKeyword,
@@ -62,11 +61,7 @@ function parseSingleValue(
   if (!val) return null;
   if (val === true) val = trueValue;
 
-  const strVal = String(val);
-
-  if (CSS_WIDE_KEYWORDS.has(strVal)) return strVal;
-
-  const { values } = parseStyle(strVal).groups[0] ?? { values: [] };
+  const { values } = parseStyle(String(val)).groups[0] ?? { values: [] };
 
   return values[0] || resolveDefaultValue(defaultValue);
 }
@@ -250,34 +245,28 @@ export function processDirectionalStyle(
       const strMain = main === true ? trueValue : String(main);
 
       if (strMain) {
-        const keyword = CSS_WIDE_KEYWORDS.has(strMain) ? strMain : null;
+        const processed = parseStyle(strMain);
+        const groups = processed.groups ?? [];
 
-        if (keyword) {
-          dirs.top = dirs.right = dirs.bottom = dirs.left = keyword;
-        } else {
-          const processed = parseStyle(strMain);
-          const groups = processed.groups ?? [];
+        for (const group of groups) {
+          const modFlags = directionModFlags(group.mods, spanModifiers);
+          if (modFlags & DIRECTION_LONGHAND) useLonghand = true;
 
-          for (const group of groups) {
-            const modFlags = directionModFlags(group.mods, spanModifiers);
-            if (modFlags & DIRECTION_LONGHAND) useLonghand = true;
+          const kw = extractCSSWideKeyword(group);
 
-            const kw = extractCSSWideKeyword(group);
+          if (kw) {
+            const directions = modFlags & DIRECTION_MASK;
 
-            if (kw) {
-              const directions = modFlags & DIRECTION_MASK;
-
-              if (!directions) {
-                dirs.top = dirs.right = dirs.bottom = dirs.left = kw;
-              } else {
-                if (directions & DIRECTION_TOP) dirs.top = kw;
-                if (directions & DIRECTION_RIGHT) dirs.right = kw;
-                if (directions & DIRECTION_BOTTOM) dirs.bottom = kw;
-                if (directions & DIRECTION_LEFT) dirs.left = kw;
-              }
+            if (!directions) {
+              dirs.top = dirs.right = dirs.bottom = dirs.left = kw;
             } else {
-              applyGroup(dirs, group, modFlags, property, defaultValue);
+              if (directions & DIRECTION_TOP) dirs.top = kw;
+              if (directions & DIRECTION_RIGHT) dirs.right = kw;
+              if (directions & DIRECTION_BOTTOM) dirs.bottom = kw;
+              if (directions & DIRECTION_LEFT) dirs.left = kw;
             }
+          } else {
+            applyGroup(dirs, group, modFlags, property, defaultValue);
           }
         }
       }

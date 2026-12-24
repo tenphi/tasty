@@ -56,45 +56,14 @@ export function dimensionStyle(
   return ({ value, min, max }: DimensionProps) => {
     if (isUnset(value) && isUnset(min) && isUnset(max)) return null;
 
-    if (typeof value === 'string' && CSS_WIDE_KEYWORDS.has(value)) {
-      const styles: Record<string, string> = {
-        [name]: value,
-        [minStyle]: value,
-        [maxStyle]: value,
-      };
-
-      const minVal = parseDimensionValue(min);
-      const maxVal = parseDimensionValue(max);
-      if (minVal) styles[minStyle] = minVal;
-      if (maxVal) styles[maxStyle] = maxVal;
-
-      return styles;
-    }
-
-    if (value === true) {
-      const styles: Record<string, string | string[]> = {
-        [name]: 'auto',
-        [minStyle]: 'initial',
-        [maxStyle]: 'initial',
-      };
-
-      // Apply individual min/max overrides
-      const minVal = parseDimensionValue(min);
-      const maxVal = parseDimensionValue(max);
-      if (minVal) styles[minStyle] = minVal;
-      if (maxVal) styles[maxStyle] = maxVal;
-
-      return styles;
-    }
-
     const styles: Record<string, string | string[]> = {
       [name]: 'auto',
       [minStyle]: 'initial',
       [maxStyle]: 'initial',
     };
 
-    // Process main dimension value
-    if (!isUnset(value)) {
+    // Process main dimension value. `true` keeps the defaults.
+    if (!isUnset(value) && value !== true) {
       let val = value;
       if (typeof val === 'number') {
         val = `${val}px`;
@@ -142,6 +111,12 @@ export function dimensionStyle(
           styles[maxStyle] = values[2];
         } else {
           styles[name] = values[0] || 'auto';
+
+          // A CSS-wide keyword is for the limits too.
+          if (CSS_WIDE_KEYWORDS.has(processed.output)) {
+            styles[minStyle] = processed.output;
+            styles[maxStyle] = processed.output;
+          }
         }
       }
 

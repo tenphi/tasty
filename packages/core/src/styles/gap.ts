@@ -1,4 +1,5 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
+import { makeEmptyDetails } from '../parser/types';
 import { parseStyle } from '../utils/styles';
 import { warnOnceDev } from '../utils/warnings';
 import { createHandler } from './create-handler';
@@ -8,7 +9,7 @@ type GapValue = string | number | boolean | NoType;
 
 /**
  * A part that margins cannot stand in for: a CSS-wide keyword, which defers to
- * the cascade, or `normal`, which the parser would read as a modifier.
+ * the cascade, or `normal`.
  */
 function isKeyword(value: string): boolean {
   return value === 'normal' || CSS_WIDE_KEYWORDS.has(value);
@@ -24,9 +25,10 @@ function parseGapValues(name: string, value: GapValue, max: number): string[] {
 
   const str = value === true ? '1x' : String(value);
 
-  if (isKeyword(str)) return [str];
+  const { values, mods } = parseStyle(str).groups[0] ?? makeEmptyDetails();
 
-  const values = parseStyle(str).groups[0]?.values ?? [];
+  // The parser takes `normal` for a modifier.
+  if (!values.length && mods.includes('normal')) return ['normal'];
 
   if (values.length > max) {
     warnOnceDev(
@@ -94,8 +96,8 @@ function handleGap({
   }
 
   const hasGap = values.length > 0;
-  const isGrid = typeof display === 'string' && display.includes('grid');
-  const isFlex = typeof display === 'string' && display.includes('flex');
+  const isGrid = typeof display === 'string' && /grid/i.test(display);
+  const isFlex = typeof display === 'string' && /flex/i.test(display);
 
   // Without `gap`, a longhand is its own CSS property on any layout, as `top`
   // is for `inset`: the display may come from outside the styles (a base
@@ -109,10 +111,8 @@ function handleGap({
   // part, and a wrapping flow both. A keyword part, and a longhand the flow
   // doesn't use (`columnGap` in a multi-column layout), render as their own
   // property; the unused part of `gap` renders nothing.
-  const isWrap = flow
-    ? flow.includes('wrap') && !flow.includes('nowrap')
-    : false;
-  const isRow = flow ? flow.includes('row') : false;
+  const isWrap = flow ? /wrap/i.test(flow) && !/nowrap/i.test(flow) : false;
+  const isRow = flow ? /row/i.test(flow) : false;
   const margins: Record<string, string> = {};
   const native: { row?: string; column?: string } = {};
 

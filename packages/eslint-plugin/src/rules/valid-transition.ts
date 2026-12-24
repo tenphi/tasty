@@ -151,14 +151,17 @@ export default createRule<[], MessageIds>({
           continue;
         }
 
+        // Tasty and CSS read a name in any case, except for `--name`.
+        const lower = name.toLowerCase();
         if (
-          NON_TRANSITION_STYLE_NAMES.has(name) ||
+          NON_TRANSITION_STYLE_NAMES.has(lower) ||
           (!SEMANTIC_TRANSITIONS.has(name) &&
+            !SEMANTIC_TRANSITIONS.has(lower) &&
             !KNOWN_CSS_PROPERTIES.has(name) &&
-            !KNOWN_CSS_PROPERTIES.has(kebabToCamel(name)) &&
+            !KNOWN_CSS_PROPERTIES.has(kebabToCamel(lower)) &&
             !name.startsWith('--') &&
-            name !== 'all' &&
-            name !== 'none')
+            lower !== 'all' &&
+            lower !== 'none')
         ) {
           context.report({
             node,

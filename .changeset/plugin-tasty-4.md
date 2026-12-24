@@ -21,3 +21,4 @@ The plugin is `@tastyle/eslint-plugin` now, `@tenphi/eslint-plugin-tasty` before
 - `extends` in `tasty.config` now follows a package that pnpm links to the packages it extends itself, and packages are found in Yarn PnP projects. Lint can report more or fewer names after it.
 - A `/* … */` in a string or a URL is not reported as a comment, because Tasty 4 keeps it.
 - `tasty/valid-custom-unit` no longer reports a preset that starts with a digit, such as `preset: '2XL'`. Tasty 4 finds it.
+- `tasty/valid-preset` and `tasty/valid-transition` take keywords in any case, as Tasty does.

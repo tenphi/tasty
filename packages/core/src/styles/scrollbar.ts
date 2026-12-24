@@ -33,16 +33,17 @@ function handleScrollbar({
 }: ScrollbarStyleProps): Record<string, string> | null {
   if (!scrollbar) return null;
 
-  if (typeof scrollbar === 'string' && CSS_WIDE_KEYWORDS.has(scrollbar)) {
-    return {
-      'scrollbar-width': scrollbar,
-      'scrollbar-color': scrollbar,
-    };
-  }
-
   // `true` is treated as `thin` (empty string is falsy, caught by the guard above)
   const value = scrollbar === true ? 'thin' : scrollbar;
   const processed = parseStyle(String(value));
+
+  if (CSS_WIDE_KEYWORDS.has(processed.output)) {
+    return {
+      'scrollbar-width': processed.output,
+      'scrollbar-color': processed.output,
+    };
+  }
+
   const { mods, colors, values } = processed.groups[0] ?? makeEmptyDetails();
 
   const defaultThumbColor = 'var(--scrollbar-thumb-color)';
@@ -88,10 +89,7 @@ function handleScrollbar({
     const result = effectiveOverflow({ overflow, textOverflow, scrollbar });
 
     // scrollbar-gutter only applies with scroll/auto overflow
-    if (
-      !style['scrollbar-gutter'] &&
-      (result === 'scroll' || result === 'auto')
-    ) {
+    if (!style['scrollbar-gutter'] && /^(?:scroll|auto)$/i.test(result ?? '')) {
       style['scrollbar-gutter'] = 'stable';
     }
   }

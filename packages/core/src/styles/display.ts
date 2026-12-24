@@ -13,13 +13,7 @@ interface DisplayStyleProps {
 function textOverflowMode(
   textOverflow: unknown,
 ): { mode: 'ellipsis' | 'clip'; clampPart?: { values: string[] } } | null {
-  if (
-    textOverflow == null ||
-    typeof textOverflow === 'boolean' ||
-    textOverflow === 'initial'
-  ) {
-    return null;
-  }
+  if (textOverflow == null || typeof textOverflow === 'boolean') return null;
 
   const group = parseStyle(String(textOverflow)).groups[0];
   const modePart = group?.parts[0];
@@ -59,15 +53,18 @@ function applyTextOverflow(
   textOverflow: string | boolean,
   whiteSpace?: string,
 ): void {
-  if (textOverflow === true || textOverflow === 'initial') {
-    result['text-overflow'] = 'initial';
+  const truncation = textOverflowMode(textOverflow);
+
+  if (!truncation) {
+    if (
+      textOverflow === true ||
+      parseStyle(textOverflow).output === 'initial'
+    ) {
+      result['text-overflow'] = 'initial';
+    }
 
     return;
   }
-
-  const truncation = textOverflowMode(textOverflow);
-
-  if (!truncation) return;
 
   const { mode, clampPart } = truncation;
 

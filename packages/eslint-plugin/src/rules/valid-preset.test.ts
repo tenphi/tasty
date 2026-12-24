@@ -46,6 +46,13 @@ tester.run('valid-preset', rule, {
         tasty({ styles: { preset: 'h1 / strong italic tight' } });
       `,
     },
+    // Tasty reads its keywords in any case.
+    ...['h1 / Strong Italic', 'BOLD', 'Inherit'].map((preset) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { preset: '${preset}' } });
+      `,
+    })),
     // `normal` sets `line-height: normal`.
     {
       code: `

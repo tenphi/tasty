@@ -41,14 +41,14 @@ export default createRule<[], MessageIds>({
       const modSegment = segments[1]?.trim();
 
       if (!nameSegment) return;
-      if (CSS_GLOBAL_KEYWORDS.has(nameSegment)) return;
+      if (CSS_GLOBAL_KEYWORDS.has(nameSegment.toLowerCase())) return;
 
       const nameTokens = nameSegment.split(/\s+/).filter(Boolean);
       // Mod-only shorthand: every token in the name segment is a recognized
       // modifier (e.g. preset="bold", preset="bold italic").
       const isModOnlyShorthand =
         nameTokens.length > 0 &&
-        nameTokens.every((t) => PRESET_MODIFIERS.has(t));
+        nameTokens.every((t) => PRESET_MODIFIERS.has(t.toLowerCase()));
 
       if (!isModOnlyShorthand) {
         const presetName = nameTokens[0];
@@ -67,7 +67,7 @@ export default createRule<[], MessageIds>({
 
       if (modSegment) {
         for (const mod of modSegment.split(/\s+/).filter(Boolean)) {
-          if (!PRESET_MODIFIERS.has(mod)) {
+          if (!PRESET_MODIFIERS.has(mod.toLowerCase())) {
             context.report({
               node,
               messageId: 'unknownModifier',

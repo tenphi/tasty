@@ -218,7 +218,7 @@ image: 'url(/img/Hero.PNG)'; // → url(/img/Hero.PNG)
 
 This covers container names, grid areas and lines, counters, keyframes and view transitions. Font names keep their case too, but match in any case. A preset name follows the rule for [`$name`](#custom-property).
 
-Units and functions work in any case. Write keywords in lowercase: some styles, such as `outline` and `gap`, don't recognize one with capitals, and most properties emit it as you wrote it. A number with letters reads as a number with a unit, and becomes lower case: `$size: '2XL'` holds `2xl`, so query it as `@($size=2xl)`.
+Keywords, units and functions work in any case. A number with letters reads as a number with a unit, and becomes lower case: `$size: '2XL'` holds `2xl`, so query it as `@($size=2xl)`.
 
 ---
 

@@ -284,6 +284,51 @@ const imageStyle = createHandler(["image"], (props) => handleFill(props), ["back
     'hasOwnProperty.call(units, unit)',
     'hasOwnProperty.call(units, unit.toLowerCase())',
   ],
+
+  // Every handler knows its keywords in any case.
+  [
+    'function extractCSSWideKeyword(group) {',
+    `function foldKeyword(value) {
+	const word = String(value).toLowerCase();
+	return CSS_WIDE_KEYWORDS.has(word) ? word : value;
+}
+function extractCSSWideKeyword(group) {`,
+  ],
+  [
+    'if (typeof value === "string" && CSS_WIDE_KEYWORDS.has(value)) {',
+    'value = foldKeyword(value);\n\t\tif (typeof value === "string" && CSS_WIDE_KEYWORDS.has(value)) {',
+  ],
+  [
+    'if (typeof outline === "string" && CSS_WIDE_KEYWORDS.has(outline))',
+    'outline = foldKeyword(outline);\n\t\tif (typeof outline === "string" && CSS_WIDE_KEYWORDS.has(outline))',
+  ],
+  [
+    'if (typeof scrollbar === "string" && CSS_WIDE_KEYWORDS.has(scrollbar))',
+    'scrollbar = foldKeyword(scrollbar);\n\tif (typeof scrollbar === "string" && CSS_WIDE_KEYWORDS.has(scrollbar))',
+  ],
+  [
+    'if (CSS_WIDE_KEYWORDS.has(fade))',
+    'fade = foldKeyword(fade);\n\tif (CSS_WIDE_KEYWORDS.has(fade))',
+  ],
+  [
+    'if (CSS_WIDE_KEYWORDS.has(shadow))',
+    'shadow = foldKeyword(shadow);\n\tif (CSS_WIDE_KEYWORDS.has(shadow))',
+  ],
+  [
+    'if (isKeyword(str)) return [str];',
+    'if (isKeyword(str.toLowerCase())) return [str.toLowerCase()];',
+  ],
+  ['display.includes(', 'display.toLowerCase().includes('],
+  ['flow.includes(', 'flow.toLowerCase().includes('],
+  [
+    'textOverflow === true || textOverflow === "initial"',
+    'textOverflow === true || textOverflow.toLowerCase() === "initial"',
+  ],
+  [
+    'result === "scroll" || result === "auto"',
+    '/^(scroll|auto)$/i.test(result)',
+  ],
+  ['font === "monospace"', 'String(font).toLowerCase() === "monospace"'],
 ];
 
 /** Takes from the current build what 3.27.1 can't have. */

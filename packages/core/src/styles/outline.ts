@@ -29,14 +29,15 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
 
   // Handle outline (0 is valid - means no outline)
   if (outline != null && outline !== false) {
-    if (typeof outline === 'string' && CSS_WIDE_KEYWORDS.has(outline)) {
-      result.outline = outline;
-    } else {
-      let outlineValue: string | boolean | number = outline;
-      if (outline === true) outlineValue = '1ow';
-      if (outline === 0) outlineValue = '0';
+    let outlineValue: string | boolean | number = outline;
+    if (outline === true) outlineValue = '1ow';
+    if (outline === 0) outlineValue = '0';
 
-      const processed = parseStyle(String(outlineValue));
+    const processed = parseStyle(String(outlineValue));
+
+    if (CSS_WIDE_KEYWORDS.has(processed.output)) {
+      result.outline = processed.output;
+    } else {
       const group = processed.groups[0];
 
       if (group) {

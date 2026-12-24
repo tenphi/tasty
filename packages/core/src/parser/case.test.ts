@@ -10,12 +10,15 @@ import { inspectConfig } from '../config-inspect';
 import { formatFunctionRule } from '../functions';
 import { renderStyles } from '../pipeline';
 import { parsePropertyToken } from '../properties';
+import { styleHandlers } from '../styles';
 import type { Styles } from '../styles/types';
 import { resolveFunctionColor } from '../utils/function-color';
 import { processTokens } from '../utils/process-tokens';
 import { foldDslCase, normalizeDslName } from '../utils/string';
 import { parseColor, parseStyle } from '../utils/styles';
 import { generateTypographyTokens } from '../utils/typography';
+
+import { CSS_WIDE_KEYWORDS } from './const';
 
 const css = (styles: Styles) =>
   renderStyles(styles, '.t')
@@ -273,22 +276,127 @@ describe('DSL name case', () => {
   });
 
   describe('keywords in any case', () => {
-    it.each<[Styles, Styles]>([
-      [{ border: '2BW Dashed Red TOP' }, { border: '2bw dashed red top' }],
-      [{ padding: '1X Left' }, { padding: '1x left' }],
-      [{ width: 'MIN 2X' }, { width: 'min 2x' }],
-      [{ height: 'Stretch' }, { height: 'stretch' }],
-      [{ radius: '1R Top' }, { radius: '1r top' }],
-      [{ flow: 'Row Wrap' }, { flow: 'row wrap' }],
-      [{ scrollbar: 'Always Thin' }, { scrollbar: 'always thin' }],
-      [{ textOverflow: 'Ellipsis / 2' }, { textOverflow: 'ellipsis / 2' }],
-      [{ fill: 'Red' }, { fill: 'red' }],
-      [
-        { transition: 'Fill .2S Ease-In 1S, zIndex' },
-        { transition: 'fill .2s ease-in 1s, z-index' },
+    /**
+     * The words each handler reads. A string is the value of the first style it
+     * handles. The CSS-wide keywords are tried with every style.
+     */
+    const SIZES = ['auto', 'stretch', 'min 2x', 'max 2x', 'fixed 2x'];
+    const SIDES = ['1x top', 'inherit left, 2x right', 'auto longhand'];
+    const EDGES = ['1x start', 'inherit end', 'auto longhand'];
+    const KEYWORDS: Record<keyof typeof styleHandlers, (string | Styles)[]> = {
+      blockSize: SIZES,
+      border: ['2bw dashed red top', 'dotted left, inherit', 'none longhand'],
+      color: ['red', 'transparent', 'currentcolor'],
+      display: [
+        'grid',
+        { whiteSpace: 'pre-wrap' },
+        { textOverflow: 'ellipsis / 2' },
+        { textOverflow: 'clip' },
       ],
-    ])('%o', (styles, lowercase) => {
-      expect(renderStyles(styles, '.t')).toEqual(renderStyles(lowercase, '.t'));
+      overflow: [
+        'auto',
+        { overflow: 'auto', textOverflow: 'ellipsis' },
+        { overflow: 'auto', textOverflow: 'initial' },
+        { scrollbar: 'always' },
+        { overflow: 'clip', scrollbar: 'always none' },
+      ],
+      fade: ['2x', '2x top red blue', 'left, 1x right'],
+      fill: ['red', 'transparent', 'currentcolor'],
+      image: ['none'],
+      svgFill: ['red', 'none'],
+      flow: [
+        { display: 'inline-grid', flow: 'row dense' },
+        { display: 'inline-flex', flow: 'column wrap' },
+      ],
+      gap: [
+        '1x',
+        'normal',
+        { display: 'grid', gap: '1x' },
+        { display: 'inline-flex', gap: '1x 2x' },
+        { flow: 'row', gap: '1x' },
+        { flow: 'row wrap', gap: '1x' },
+        { flow: 'row nowrap', gap: '1x' },
+        { gap: '1x', rowGap: 'normal', columnGap: 'inherit' },
+      ],
+      height: SIZES,
+      inset: [...SIDES, '2x bottom dock'],
+      inlineSize: SIZES,
+      blockPadding: EDGES,
+      inlinePadding: EDGES,
+      blockMargin: EDGES,
+      inlineMargin: EDGES,
+      blockInset: EDGES,
+      inlineInset: EDGES,
+      blockScrollMargin: EDGES,
+      inlineScrollMargin: EDGES,
+      blockScrollPadding: EDGES,
+      inlineScrollPadding: EDGES,
+      blockBorder: ['2bw dashed red start', 'dotted longhand'],
+      inlineBorder: ['2bw dashed red start', 'dotted longhand'],
+      margin: SIDES,
+      outline: ['2ow dashed red / 1x', 'none'],
+      padding: SIDES,
+      placement: ['center start', { align: 'center' }, { justify: 'stretch' }],
+      preset: [
+        'h1 / strong italic tight',
+        'bold italic',
+        { font: 'monospace' },
+        { fontStyle: 'italic', fontWeight: 'bold' },
+        { textTransform: 'uppercase' },
+      ],
+      radius: ['1r top-left', '1r top', 'round', 'ellipse', 'leaf', 'backleaf'],
+      scrollMargin: SIDES,
+      scrollPadding: SIDES,
+      scrollbar: [
+        'thin red blue',
+        'auto',
+        'none',
+        'stable',
+        'both-edges',
+        { overflow: 'auto', scrollbar: 'always' },
+        { overflow: 'scroll', scrollbar: 'always' },
+        { scrollbar: 'always', textOverflow: 'ellipsis' },
+      ],
+      shadow: ['inset 0 0 1x red', 'none'],
+      transition: ['fill .2s ease-in 1s, opacity', 'none'],
+      userSelect: ['none'],
+      width: SIZES,
+    };
+
+    const withValues = (styles: Styles, change: (value: string) => string) =>
+      Object.fromEntries(
+        Object.entries(styles).map(([name, value]) => [
+          name,
+          change(String(value)),
+        ]),
+      ) as Styles;
+    const anyCase = (styles: Styles) =>
+      JSON.stringify(renderStyles(styles, '.t')).toLowerCase();
+
+    it.each(Object.entries(KEYWORDS))('%s', (key, values) => {
+      const { handles } = styleHandlers[key as keyof typeof styleHandlers];
+      const all = [
+        ...values.map((value) =>
+          typeof value === 'string' ? { [handles[0]]: value } : value,
+        ),
+        ...handles.flatMap((name) =>
+          [...CSS_WIDE_KEYWORDS].map((keyword) => ({ [name]: keyword })),
+        ),
+      ] as Styles[];
+
+      for (const styles of all) {
+        const upper = withValues(styles, (value) => value.toUpperCase());
+        const title = withValues(styles, (value) =>
+          value.replace(/\b[a-z]/g, (letter) => letter.toUpperCase()),
+        );
+
+        expect(anyCase(upper)).toBe(anyCase(styles));
+        expect(anyCase(title)).toBe(anyCase(styles));
+      }
+    });
+
+    it('takes a value that is no string', () => {
+      expect(css({ font: 5 } as unknown as Styles)).toMatch(/^font-family: 5,/);
     });
 
     it('gives handlers keywords in lower case and the rest as written', () => {

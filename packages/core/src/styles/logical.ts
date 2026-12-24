@@ -1,6 +1,5 @@
-import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { parseStyle } from '../utils/styles';
-import type { StyleHandler, StyleValue } from '../utils/styles';
+import type { StyleHandler } from '../utils/styles';
 import { warnOnceDev } from '../utils/warnings';
 import { parseBorderValue } from './border';
 import { createHandler } from './create-handler';
@@ -72,13 +71,7 @@ function logicalAxisStyle<const Name extends string>({
     if (value === true) value = trueValue;
     if (typeof value === 'number') value = `${value}px`;
 
-    const strValue = String(value);
-
-    if (CSS_WIDE_KEYWORDS.has(strValue)) {
-      return { [cssProperty]: strValue };
-    }
-
-    const groups = parseStyle(strValue as StyleValue).groups ?? [];
+    const groups = parseStyle(String(value)).groups ?? [];
     if (!groups.length) return null;
 
     const edges: Record<LogicalDirection, string> = {

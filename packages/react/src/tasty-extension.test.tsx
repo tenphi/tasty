@@ -413,4 +413,23 @@ describe('render cost', () => {
       expect(getComputedStyle(el).paddingTop).toBe('16px');
     },
   );
+
+  it('counts a render with cached styles, so that gc() runs by itself', () => {
+    // The collection waits until the page is idle.
+    const whenIdle = vi.spyOn(window, 'requestIdleCallback');
+    whenIdle.mockReturnValue(1);
+    onTestFinished(() => whenIdle.mockRestore());
+    configure({ gc: { touchInterval: 4, capacity: 0, grace: 0 } });
+    const Card = tasty({ styles: { padding: '2x' } });
+    const Gone = tasty({ styles: { margin: '3x' } });
+
+    const { rerender } = render([<Card key="card" />, <Gone key="gone" />]);
+    rerender([<Card key="card" />]);
+    expect(getCSSText()).toContain('margin: 24px');
+
+    rerender([<Card key="card" />]);
+    expect(whenIdle).toHaveBeenCalledOnce();
+    whenIdle.mock.calls[0][0]({ didTimeout: false, timeRemaining: () => 50 });
+    expect(getCSSText()).not.toContain('margin: 24px');
+  });
 });

@@ -45,4 +45,5 @@ harness/                Brings the harness of tastyle to the apps that list only
 - Most tests render in the browser. The ones for the server and for Server Components run in Node: every `*.test.ts` outside `hooks/`.
 - `type-tests/augmented/` extends Tasty's types, as an app does, so it is a program of its own.
 - `pnpm check:react-compat` runs the packed package with the oldest and the newest supported React. `pnpm check:apps-compat` builds small apps with it, in Astro and in the oldest and the newest supported Next.js too. Both need `pnpm build` first.
+- `component-cases*.test.*` render [the cases that every framework shares](../core/AGENTS.md#tests).
 - A change to `tasty.tsx` needs `pnpm bench:compare --suites overhead,interaction,tree`.

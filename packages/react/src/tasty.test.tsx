@@ -493,6 +493,18 @@ describe('tasty() API', () => {
     expect(input).toHaveAttribute('data-disabled', 'custom');
   });
 
+  it('maps isChecked on sub-elements', () => {
+    const FormElement = tasty({ elements: { Input: 'input' } });
+
+    const { getByTestId } = render(
+      <FormElement.Input isChecked readOnly type="checkbox" qa="input" />,
+    );
+
+    const input = getByTestId('input') as HTMLInputElement;
+    expect(input.checked).toBe(true);
+    expect(input).toHaveAttribute('data-checked', '');
+  });
+
   it('should preserve native boolean attributes on sub-elements', () => {
     const FormElement = tasty({ elements: { Input: 'input' } });
 

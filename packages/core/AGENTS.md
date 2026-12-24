@@ -56,7 +56,7 @@ src/
   plugins/            The plugin API, okhsl() and okhst()
   keyframes/ properties/ functions/ font-face/ counter-style/   One folder for each at-rule
   ssr/                The collector, hydration, and how a render finds its collector
-  test/               Helpers for tests
+  test/               Helpers for tests, and the cases that every tasty() shares
 ```
 
 The ESLint plugin is built with files of `parser/` and `utils/`: [`tasty-source.ts`](../eslint-plugin/src/tasty-source.ts) lists them. A change to how one of them reads a style changes what lint reports, so run `pnpm plugin test` too.
@@ -80,6 +80,7 @@ Only `@tastyle/react` imports React, types included. ESLint reports it in the so
 ## Tests
 
 - **The priority of states.** In a state map, the last key whose condition holds wins. `src/test/state-oracle.ts` states that rule by itself, and two suites compare the pipeline with it: `pipeline/exclusive.test.ts` for each stage, in Node, and `pipeline/state-priority*.test.ts` for computed values and overlapping rules, in the browser. After a change to `pipeline/` or to a cache key, both must pass. A snapshot has the text of the CSS, not what it resolves to, so it can't find a wrong priority. See [Testing Priority](../tastyle/docs/pipeline.md#testing-priority).
+- **What a `tasty()` component renders** is in `src/test/component-cases.ts`, as data: options and props in, an element with its styles out. The tests of React render every case, on a server and on a page. Add a case there for behavior that doesn't depend on the framework.
 - **A browser without a feature** has to be simulated, because Chromium supports `@property` and the rest: see `simulateNoAtPropertySupport()` in `injector/injector.test.ts`.
 - **Development warnings** are off in tests. Turn them on with `vi.stubEnv('NODE_ENV', 'development')` in Node. In the browser that has no effect, because Vite puts `"test"` into the code: use `enableDevWarnings()` from `src/test/dev-env.ts`. A warning is given once, so call `resetStyleWarnings()` before a test that expects one.
 

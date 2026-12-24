@@ -1,8 +1,8 @@
-const _ids = new Set<string>();
+const _written = new Set<string>();
 
-export function injectCSS(id: string, css: string): void {
-  if (_ids.has(id) || typeof document === 'undefined') return;
-  _ids.add(id);
+export function injectCSS(css: string): void {
+  if (_written.has(css) || typeof document === 'undefined') return;
+  _written.add(css);
   let el = document.head.querySelector(
     'style[data-tasty-static]',
   ) as HTMLStyleElement | null;

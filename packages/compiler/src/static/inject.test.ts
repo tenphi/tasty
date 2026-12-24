@@ -1,45 +1,35 @@
 import { injectCSS } from './inject';
 
+const getStyles = () =>
+  document.head.querySelectorAll('style[data-tasty-static]');
+
 describe('injectCSS', () => {
+  // The module remembers what it has written, so each test has its own CSS.
   beforeEach(() => {
     document.head.innerHTML = '';
-    // Reset module-level _ids set by re-importing with clean state.
-    // Since we can't easily reset the Set, we use unique ids per test.
   });
 
   it('should create a <style> element on first call', () => {
-    injectCSS('test-create', '.a { color: red }');
+    injectCSS('.create { color: red }');
 
-    const el = document.head.querySelector('style[data-tasty-static]');
-    expect(el).not.toBeNull();
-    expect(el?.textContent).toContain('.a { color: red }');
+    expect(getStyles()).toHaveLength(1);
+    expect(getStyles()[0].textContent).toBe('.create { color: red }\n');
   });
 
-  it('should reuse the same <style> element for multiple calls', () => {
-    injectCSS('test-reuse-1', '.a { color: red }');
-    injectCSS('test-reuse-2', '.b { color: blue }');
+  it('should write every call into one <style> element', () => {
+    injectCSS('.many { color: red }');
+    injectCSS('.many { margin: 0 }');
 
-    const elements = document.head.querySelectorAll('style[data-tasty-static]');
-    expect(elements.length).toBe(1);
-    expect(elements[0].textContent).toContain('.a { color: red }');
-    expect(elements[0].textContent).toContain('.b { color: blue }');
+    expect(getStyles()).toHaveLength(1);
+    expect(getStyles()[0].textContent).toBe(
+      '.many { color: red }\n.many { margin: 0 }\n',
+    );
   });
 
-  it('should deduplicate by id', () => {
-    injectCSS('test-dedup', '.a { color: red }');
-    injectCSS('test-dedup', '.a { color: red }');
+  it('should write the same CSS once', () => {
+    injectCSS('.once { color: red }');
+    injectCSS('.once { color: red }');
 
-    const el = document.head.querySelector('style[data-tasty-static]');
-    const matches = (el?.textContent ?? '').match(/\.a \{ color: red \}/g);
-    expect(matches?.length).toBe(1);
-  });
-
-  it('should allow different ids with same CSS', () => {
-    injectCSS('test-diff-id-1', '.a { color: red }');
-    injectCSS('test-diff-id-2', '.a { color: red }');
-
-    const el = document.head.querySelector('style[data-tasty-static]');
-    const matches = (el?.textContent ?? '').match(/\.a \{ color: red \}/g);
-    expect(matches?.length).toBe(2);
+    expect(getStyles()[0].textContent).toBe('.once { color: red }\n');
   });
 });

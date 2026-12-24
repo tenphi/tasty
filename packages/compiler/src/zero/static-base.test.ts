@@ -408,7 +408,7 @@ export const wideCard = tastyStatic(cardStyles, { width: '100%' });\n`,
           'export declare const card: unknown;\n',
         'node_modules/@acme/ui/dist/index.js': `import { injectCSS as _$i } from '@tastyle/compiler/static/inject';
 export const card = { className: "ts1", styles: { fill: "#white", padding: -1 }, toString() { return this.className; } };
-export const button = (_$i("ts2", ".ts2{}"), { className: "ts2", styles: { fill: "#purple", Icon: { color: "#white" } }, toString() { return this.className; } });\n`,
+export const button = (_$i(".ts2{}"), { className: "ts2", styles: { fill: "#purple", Icon: { color: "#white" } }, toString() { return this.className; } });\n`,
         'page.ts': `${IMPORT}import { card, button } from '@acme/ui';
 export const pageCard = tastyStatic(card, { width: '100%' });
 export const pageButton = tastyStatic(button, { Icon: { opacity: 0.5 } });\n`,

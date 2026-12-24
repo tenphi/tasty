@@ -32,9 +32,10 @@ function createTempDir(): string {
 function transformCode(
   code: string,
   pluginOptions: Record<string, unknown> = {},
+  filename = 'test.tsx',
 ): string | null | undefined {
   const result = transformSync(code, {
-    filename: 'test.tsx',
+    filename,
     plugins: [[babelPlugin, pluginOptions]],
     parserOpts: {
       plugins: ['typescript', 'jsx'],
@@ -329,7 +330,7 @@ tastyStatic('body', {
       });
 
       expect(result).toContain('_$i(');
-      expect(result).toContain('"body"');
+      expect(result).toContain('_$i("body {');
       expect(result).toContain('margin');
       expect(result).toContain('padding');
       expect(result).not.toContain('tastyStatic');
@@ -384,7 +385,7 @@ const button = tastyStatic({
         },
       });
 
-      expect(result).toContain('_$i(":root"');
+      expect(result).toContain('_$i(":root ');
       expect(result).toContain('--gap');
     });
 
@@ -443,8 +444,8 @@ export const button = tastyStatic({ display: 'block' });
         configFile: false,
       })!.code;
 
-      expect(result).toContain('_injectCSS("@property"');
-      expect(result).toContain('_injectCSS(":root"');
+      expect(result).toContain('_injectCSS("@property ');
+      expect(result).toContain('_injectCSS(":root ');
       expect(result).not.toContain('_$i(');
     });
 
@@ -853,6 +854,38 @@ tastyStatic('html', { margin: 0 });
     const keyframesIn = (css: string) =>
       [...css.matchAll(/@keyframes (\S+)/g)].map((m) => m[1]);
 
+    it('keeps the rules of every call with the same selector', () => {
+      const compile = (filename: string, styles: string[]) =>
+        transformCode(
+          `import { tastyStatic } from '@tastyle/compiler/static';\n` +
+            styles
+              .map((value) => `tastyStatic('body', { ${value} });`)
+              .join('\n'),
+          { output: outputPath },
+          filename,
+        );
+      const rules = () =>
+        fs.readFileSync(outputPath, 'utf-8').match(/^body .*$/gm);
+
+      compile('a.ts', ['padding: 0', 'margin: 0']);
+      compile('b.ts', ['color: "red"']);
+
+      expect(rules()).toEqual([
+        'body { padding: 0px; }',
+        'body { margin: 0px; }',
+        expect.stringContaining('color: red;'),
+      ]);
+
+      // A dev server compiles a file again after an edit.
+      compile('a.ts', ['padding: 0', 'margin: "1x"']);
+
+      expect(rules()).toEqual([
+        'body { padding: 0px; }',
+        'body { margin: 8px; }',
+        expect.stringContaining('color: red;'),
+      ]);
+    });
+
     it('emits the animated keyframes once and keeps @starting-style', () => {
       transformCode(
         `
@@ -1157,7 +1190,7 @@ const card = tastyStatic({ animation: 'grow 1s', $size: '30deg', $lean: '1px' })
         },
       });
 
-      expect(result?.match(/_\$i\("@property"/g)).toHaveLength(1);
+      expect(result?.match(/_\$i\("@property /g)).toHaveLength(1);
       expect(result).toContain('@property --white-color');
       expect(result).toContain('@property --card-size');
     });

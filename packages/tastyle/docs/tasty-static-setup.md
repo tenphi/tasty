@@ -309,14 +309,10 @@ The `@tastyle/compiler/static` import is rewritten to `@tastyle/compiler/static/
 ```tsx
 import { injectCSS as _$i } from '@tastyle/compiler/static/inject';
 
-_$i(
-  '@property',
-  '@property --current-color { … }\n@property --white-color { … }\n…',
-);
+_$i('@property --current-color { … }\n@property --white-color { … }\n…');
 
 const button =
   (_$i(
-    'tsa903d61e ts070801e8',
     '.tsa903d61e.tsa903d61e { background-color: var(--purple-color); }\n.ts070801e8.ts070801e8 { padding: 16px 32px; }',
   ),
   {
@@ -327,14 +323,14 @@ const button =
     },
   });
 
-_$i('.heading', '.heading { font-size: var(--h1-font-size, …); … }');
+_$i('.heading { font-size: var(--h1-font-size, …); … }');
 ```
 
-Each file that calls `tastyStatic()` starts with Tasty's default `@property` rules, and with the `properties`, tokens and global styles of your config. `injectCSS()` skips an id that it has written already, so the page gets them once.
+Each file that calls `tastyStatic()` starts with Tasty's default `@property` rules, and with the `properties`, tokens and global styles of your config. `injectCSS()` skips CSS that it has written already, so the page gets them once.
 
 **Publishing a library:** list `@tastyle/compiler` in its `dependencies`. The built code imports `@tastyle/compiler/static/inject`, so the apps that install the library need it.
 
-**Hot reload:** changed styles get a new class name, so their CSS is added. The old CSS stays in the page, and no element uses it.
+**Hot reload:** changed styles get a new class name, so their CSS is added. The old CSS stays in the page, and no element uses it. A call with a selector, such as `tastyStatic('body', { … })`, keeps its old rules until you reload the page: the new rules come after them.
 
 **Limits:**
 

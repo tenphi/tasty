@@ -173,6 +173,8 @@ interface PluginState extends PluginPass {
   _fileAddedCSS?: boolean;
   /** Whether this file imports the CSS, or the function that injects it */
   hasOutputImport?: boolean;
+  /** How many `tastyStatic(selector, styles)` calls of this file are compiled */
+  selectorCalls: number;
   /** Collects the CSS of the build, or of this file alone with `cssFile` */
   cssWriter: CSSWriter;
 }
@@ -258,12 +260,12 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
     defined: new Set(entry.configured.properties.keys()),
   };
 
-  // The CSS of the configuration, by id. Each file of inject mode has it.
-  const configCSS: [id: string, css: string | undefined][] = [];
+  // The CSS of the configuration. Each file of inject mode has it.
+  const configCSS: (string | undefined)[] = [];
   if (mode === 'inject') {
     configCSS.push(
-      ['@property', [...entry.configured.properties.values()].join('\n')],
-      [':root', extractCSSFromStyles(':root', config.normalized.tokens)],
+      [...entry.configured.properties.values()].join('\n'),
+      extractCSSFromStyles(':root', config.normalized.tokens),
     );
     for (const [selector, styles] of Object.entries(
       config.normalized.globalStyles,
@@ -272,7 +274,7 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
         ...extractAtRules(styles),
         extractCSSFromStyles(selector, styles, config.normalized.keyframes),
       ].filter(Boolean);
-      configCSS.push([selector, css.join('\n\n')]);
+      configCSS.push(css.join('\n\n'));
     }
   }
 
@@ -312,8 +314,8 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
       .get('body')
       .findLast(isImport)
       ?.insertAfter(
-        configCSS.flatMap(([id, css]) =>
-          css ? t.expressionStatement(createInjectCallAST(id, css)) : [],
+        configCSS.flatMap((css) =>
+          css ? t.expressionStatement(createInjectCallAST(css)) : [],
         ),
       );
   }
@@ -342,6 +344,7 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
       };
       this._fileAddedCSS = false;
       this.hasOutputImport = false;
+      this.selectorCalls = 0;
       this.cssWriter = cssFile
         ? new CSSWriter(cssFile, { devMode })
         : entry.writer;
@@ -442,9 +445,8 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
           handleSelectorMode(
             path,
             args,
-            state.cssWriter,
+            state,
             mode,
-            state.sourceFile,
             config.normalized.keyframes,
             propertyOptions,
             config.normalized.fontFaces,
@@ -672,7 +674,7 @@ function handleStylesMode(
       functions,
       chunks,
     );
-    const injectCall = createInjectCallAST(className, allCSS);
+    const injectCall = createInjectCallAST(allCSS);
 
     path.replaceWith(t.sequenceExpression([injectCall, staticStyleObject]));
   } else {
@@ -795,7 +797,7 @@ function handleExtensionMode(
       functions,
       chunks,
     );
-    const injectCall = createInjectCallAST(className, allCSS);
+    const injectCall = createInjectCallAST(allCSS);
 
     path.replaceWith(t.sequenceExpression([injectCall, staticStyleObject]));
   } else {
@@ -819,9 +821,8 @@ function handleExtensionMode(
 function handleSelectorMode(
   path: NodePath<t.CallExpression>,
   args: t.Node[],
-  cssWriter: CSSWriter,
+  state: PluginState,
   mode: 'file' | 'inject',
-  sourceFile?: string,
   globalKeyframes?: Record<string, KeyframesSteps>,
   propertyOptions?: PropertyExtractionOptions,
   globalFontFace?: Record<string, FontFaceInput>,
@@ -893,7 +894,7 @@ function handleSelectorMode(
     for (const fn of functions) cssParts.push(fn.css);
     cssParts.push(selectorCSS);
 
-    const injectCall = createInjectCallAST(selector, cssParts.join('\n'));
+    const injectCall = createInjectCallAST(cssParts.join('\n'));
 
     const parent = path.parentPath;
     if (parent && t.isExpressionStatement(parent.node)) {
@@ -902,6 +903,8 @@ function handleSelectorMode(
       path.replaceWith(injectCall);
     }
   } else {
+    const { cssWriter, sourceFile, sourcePath } = state;
+
     writeCSSToWriter(
       cssWriter,
       keyframes,
@@ -912,7 +915,13 @@ function handleSelectorMode(
       [],
       sourceFile,
     );
-    cssWriter.add(selector, selectorCSS, sourceFile);
+    // Many calls can have one selector. The key has the place of the call, so
+    // that a call that you edit replaces its old rules in a dev server.
+    cssWriter.add(
+      `${sourcePath}:${state.selectorCalls++}:${selector}`,
+      selectorCSS,
+      sourceFile,
+    );
 
     const parent = path.parentPath;
     if (parent && t.isExpressionStatement(parent.node)) {
@@ -1004,13 +1013,10 @@ function createCSSImport(
 }
 
 /**
- * Create an `_$i(id, css)` call expression AST node for inject mode.
+ * Create an `_$i(css)` call expression AST node for inject mode.
  */
-function createInjectCallAST(id: string, css: string): t.CallExpression {
-  return t.callExpression(t.identifier('_$i'), [
-    t.stringLiteral(id),
-    t.stringLiteral(css),
-  ]);
+function createInjectCallAST(css: string): t.CallExpression {
+  return t.callExpression(t.identifier('_$i'), [t.stringLiteral(css)]);
 }
 
 /**

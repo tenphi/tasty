@@ -12,7 +12,7 @@ describeStatePriority(() => {
   // runners are several times slower than a laptop.
   describe('random maps', { timeout: 30_000 }, () => {
     // Two maps on styles one handler reads. Most have no default, so each
-    // leaves states unset that the other sets. Some have a `_` floor: where
+    // leaves states unset that the other sets. Some have a `__` floor: where
     // both styles have one, two rules can share a selector with a rule that
     // carries a floor between them (issue #561).
     function randomSiblings(

@@ -83,7 +83,7 @@ In Tasty, the same intent is declared as a state map:
 
 ```tsx
 fill: {
-  '': '#primary',
+  _: '#primary',
   ':hover': '#primary-hover',
   '[disabled]': '#surface',
 }
@@ -194,7 +194,7 @@ const Button = tasty({
   as: 'button',
   styles: {
     fill: {
-      '': '#primary',
+      _: '#primary',
       ':hover': '#primary-hover',
       ':active': '#primary-pressed',
       'theme=danger': '#danger',
@@ -203,11 +203,11 @@ const Button = tasty({
       disabled: '#surface',
     },
     color: {
-      '': '#on-primary',
+      _: '#on-primary',
       disabled: '#text.40',
     },
     cursor: {
-      '': 'pointer',
+      _: 'pointer',
       disabled: 'not-allowed',
     },
   },

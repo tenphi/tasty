@@ -29,7 +29,7 @@ tasty({
 // ✅ A state map for a pseudo-class
 tasty({
   styles: {
-    fill: { '': '#white', ':hover': '#blue' },
+    fill: { _: '#white', ':hover': '#blue' },
   },
 });
 ```

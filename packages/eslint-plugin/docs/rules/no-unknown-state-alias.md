@@ -12,16 +12,16 @@ Tasty cannot expand an alias it does not know, so the state never applies. A typ
 
 ```js
 // ❌ Unknown state alias '@drak'. Add it to 'states' in your tasty config, or define it locally as a '@name' key.
-padding: { '': '4x', '@drak': '2x' }
+padding: { _: '4x', '@drak': '2x' }
 
 // ❌ The same alias inside a compound key
-padding: { '': '4x', 'hovered & @drak': '2x' }
+padding: { _: '4x', 'hovered & @drak': '2x' }
 
 // ✅ A local alias
 tasty({
   styles: {
     '@compact': 'size=small',
-    padding: { '': '4x', '@compact': '2x' },
+    padding: { _: '4x', '@compact': '2x' },
   },
 });
 ```

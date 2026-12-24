@@ -35,11 +35,11 @@ export default createRule<[], MessageIds>({
     type: 'suggestion',
     docs: {
       description:
-        "Warn when a state mapping object doesn't have a default ('') key",
+        "Warn when a state mapping object doesn't have a default ('_') key",
     },
     messages: {
       missingDefaultState:
-        "State mapping for '{{property}}' has no default ('') or fallback floor ('_') value.",
+        "State mapping for '{{property}}' has no default state ('_') or fallback floor ('__').",
     },
     schema: [],
   },
@@ -51,7 +51,7 @@ export default createRule<[], MessageIds>({
       const styleCtx = ctx.getStyleContext(node);
       if (!styleCtx) return;
 
-      // Skip if extending (omitting '' is intentional)
+      // Skip if extending (omitting '_' is intentional)
       if (styleCtx.isExtending) return;
 
       const extended = stylesOfVariants(node);
@@ -75,7 +75,7 @@ export default createRule<[], MessageIds>({
         if (prop.value.properties.some((p) => p.type === 'SpreadElement'))
           continue;
 
-        // A '' default or a '_' fallback floor both provide a value in the
+        // A '_' default or a '__' fallback floor both provide a value in the
         // normal state, so either one satisfies the requirement.
         const hasDefault = prop.value.properties.some((p) => {
           if (p.type !== 'Property' || p.computed) return false;

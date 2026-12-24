@@ -43,11 +43,11 @@ const Trigger = tasty({
     padding: '1x 1.5x',
     radius: '1r',
     fill: {
-      '': '#surface',
+      _: '#surface',
       hovered: '#surface-hover',
       pressed: '#surface-pressed',
     },
-    Icon: { color: { '': '#text-soft', hovered: '#text' } },
+    Icon: { color: { _: '#text-soft', hovered: '#text' } },
   },
 });
 
@@ -72,12 +72,12 @@ const Item = tasty({
     padding: '1x 1.5x',
     radius: '1r',
     fill: {
-      '': '#clear',
+      _: '#clear',
       focused: '#surface-hover',
       pressed: '#surface-pressed',
     },
     Label: { flexGrow: 1 },
-    Shortcut: { color: { '': '#text-soft', focused: '#text' } },
+    Shortcut: { color: { _: '#text-soft', focused: '#text' } },
   },
 });
 

@@ -17,7 +17,7 @@ To autocomplete your own token and preset names, see [TypeScript autocomplete](g
 Object where keys represent states and values are the styles to apply:
 
 ```jsx
-fill: { '': '#white', hovered: '#gray.05', 'theme=danger': '#red' }
+fill: { _: '#white', hovered: '#gray.05', 'theme=danger': '#red' }
 ```
 
 Define an alias for one component by adding an `'@name': '<state expression>'` key to its styles. It works like a global alias from [`configure({ states })`](configuration.md#options), scoped to that component:
@@ -25,7 +25,7 @@ Define an alias for one component by adding an `'@name': '<state expression>'` k
 ```jsx
 styles: {
   '@narrow': '@media(w < 600px)',
-  fill: { '': '#surface', '@narrow': '#surface-mobile' },
+  fill: { _: '#surface', '@narrow': '#surface-mobile' },
 }
 ```
 
@@ -41,7 +41,7 @@ configure({
 
 styles: {
   '@compact': '@collapsed | @media:print', // local, built on a global alias
-  padding: { '': '4x', '@compact': '2x' },
+  padding: { _: '4x', '@compact': '2x' },
 }
 ```
 
@@ -83,7 +83,7 @@ A comma between states means OR (`hovered, focused` = `hovered | focused`). Quot
 
 ```jsx
 fill: {
-  '': '#surface',
+  _: '#surface',
   'hovered ^ focused': '#accent',  // active when hovered OR focused, but not both
 }
 ```
@@ -98,10 +98,10 @@ Key order sets priority — later keys win and turn off earlier ones via negatio
 
 ```jsx
 // Correct — default first
-color: { '': '#text', hovered: '#accent' }
+color: { _: '#text', hovered: '#accent' }
 
-// Auto-corrected with a warning — '' moved to the front
-color: { hovered: '#accent', '': '#text' }
+// Auto-corrected with a warning — '_' moved to the front
+color: { hovered: '#accent', _: '#text' }
 ```
 
 The bare `''` default still **receives negation** (it is turned off when a higher-priority state matches). For a value that must always apply as a guaranteed floor — even where a query is _unknown_ — use the [`_` fallback floor](#_--fallback-floor) instead, or beside it.
@@ -354,10 +354,10 @@ checkers can read and transitions interpolate. A faded base is exact too:
 Every layer's token has to be opaque. The mix counts a layer's own alpha as well
 as its opacity suffix, and lowers the alpha of the whole color, so a layer token
 that holds a translucent color, or turns transparent in some state, leaves the
-result see-through: with `'#overlay': { '': '#clear', hovered: '#dark' }`,
+result see-through: with `'#overlay': { _: '#clear', hovered: '#dark' }`,
 `'#surface+#overlay.04'` is 96% opaque at rest. Vary the opacity instead
 (`'#surface+#dark.$hover'`), or give each state its own color
-(`fill: { '': '#surface', hovered: '#surface+#dark.04' }`).
+(`fill: { _: '#surface', hovered: '#surface+#dark.04' }`).
 
 - Write it as one word: `#surface + #dark.04` is three separate values, and
   Tasty warns in development.
@@ -440,10 +440,10 @@ const Checkbox = tasty({
   styles: {
     '#forced-border': 'CanvasText',
     border: {
-      '': '1bw #border',
+      _: '1bw #border',
       '@media(forced-colors: active)': '1bw #forced-border',
     },
-    outline: { '': false, focused: '2px Highlight' },
+    outline: { _: false, focused: '2px Highlight' },
   },
 });
 ```
@@ -575,9 +575,9 @@ When a style property uses a state map, the merge behavior depends on whether th
 - **Has `''` key** — replace mode: child defines everything from scratch
 
 ```jsx
-// Parent has: fill: { '': '#white', hovered: '#blue', disabled: '#gray' }
+// Parent has: fill: { _: '#white', hovered: '#blue', disabled: '#gray' }
 
-// Extend — no '' key, parent states preserved
+// Extend — no '_' key, parent states preserved
 const MyButton = tasty(Button, {
   styles: {
     fill: {
@@ -587,11 +587,11 @@ const MyButton = tasty(Button, {
   },
 });
 
-// Replace — has '' key, parent states dropped
+// Replace — has '_' key, parent states dropped
 const MyButton = tasty(Button, {
   styles: {
     fill: {
-      '': '#red',
+      _: '#red',
       hovered: '#blue',
     },
   },
@@ -609,7 +609,7 @@ fill: {
 
 // Replace mode: cherry-pick disabled from parent
 fill: {
-  '': '#red',
+  _: '#red',
   disabled: '@inherit',
 }
 ```
@@ -683,7 +683,7 @@ Media queries support dimension shorthands:
 
 ```jsx
 fill: {
-  '': '#surface',
+  _: '#surface',
   '@media(w < 768px)': '#surface-mobile',
   '@media(600px <= w < 1200px)': '#surface-tablet',
   '@media(prefers-color-scheme: dark)': '#surface-dark',
@@ -725,7 +725,7 @@ Container queries use the syntax `@(name, condition)` for named containers or `@
 const Panel = tasty({
   styles: {
     flow: {
-      '': 'column',
+      _: 'column',
       '@(layout, w >= 600px)': 'row',
     },
   },
@@ -760,7 +760,7 @@ as `at-rule()`. Use `$` as the first argument to test selector support:
 
 ```jsx
 display: {
-  '': 'flex',
+  _: 'flex',
   '@supports(display: grid)': 'grid',
 }
 ```
@@ -771,7 +771,7 @@ other states use the same syntax as property queries:
 
 ```jsx
 color: {
-  _: 'red',
+  __: 'red',
   '@supports(at-rule(@scope)) & @supports(display: grid)': 'blue',
 }
 ```
@@ -803,7 +803,7 @@ higher-priority states simply layer over it via the cascade.
 
 ```jsx
 inset: {
-  _: '0 top',
+  __: '0 top',
   '@supports(container-type: scroll-state) & @(scroll-state(scrolled: block-end))':
     '-80x top',
 }
@@ -862,8 +862,8 @@ while `_` is always on (layered underneath).**
   applying and the "unset on this state" intent is lost.
 
   ```jsx
-  // '' : color unsets while loading.  '_' : color stays #text while loading.
-  color: { '': '#text', loading: '' }
+  // '_' : color unsets while loading.  '__' : color stays #text while loading.
+  color: { _: '#text', loading: '' }
   ```
 
 - **States with different output shapes.** Because `_` layers additively, when
@@ -884,7 +884,7 @@ These docs use `data-schema` in examples. If your app standardizes on a differen
 
 ```jsx
 color: {
-  '': '#text',
+  _: '#text',
   '@root(schema=dark)': '#text-on-dark',
   '@root(.premium-user)': '#gold',
 }
@@ -909,7 +909,7 @@ const Nav = tasty({
   styles: {
     NavItem: {
       color: {
-        '': '#text',
+        _: '#text',
         '@own(:hover)': '#primary',
         '@own(:focus-visible)': '#primary',
         selected: '#primary', // root-level modifier
@@ -933,7 +933,7 @@ When `$` ends in a pseudo-element, `@own()` is the pseudo-element's own state an
 ```jsx
 Label: {
   $: '@::part(label)',
-  color: { '': '#text', '@own(:focus)': '#primary' },
+  color: { _: '#text', '@own(:focus)': '#primary' },
 },
 // → .t0.t0 [data-element="Label"]::part(label):where(:focus) { … }
 ```
@@ -949,8 +949,8 @@ Wraps the rule in `@starting-style`, enabling CSS entry animations for elements 
 ```jsx
 const FadeIn = tasty({
   styles: {
-    opacity: { '': '1', '@starting': '0' },
-    transform: { '': 'scale(1)', '@starting': 'scale(0.95)' },
+    opacity: { _: '1', '@starting': '0' },
+    transform: { _: 'scale(1)', '@starting': 'scale(0.95)' },
     transition: 'opacity, translate',
   },
 });
@@ -970,7 +970,7 @@ A bare capitalized name matches `data-element` exactly (`@parent(Group)` = `@par
 const Highlight = tasty({
   styles: {
     fill: {
-      '': '#white',
+      _: '#white',
       '@parent(hovered)': '#gray.05', // Any ancestor has [data-hovered]
       '@parent(Group, >)': '#dark-02', // Direct parent is Group
     },
@@ -995,7 +995,7 @@ const Card = tasty({
   styles: {
     Label: {
       color: {
-        '': '#text',
+        _: '#text',
         '@parent(hovered)': '#primary',
       },
     },
@@ -1016,7 +1016,7 @@ Capitalized element names become `[data-element="…"]`. Lowercase tags, classes
 const Card = tasty({
   styles: {
     display: {
-      '': 'block',
+      _: 'block',
       ':has(> Icon)': 'grid', // has Icon as direct child
       ':has(+ Icon)': 'grid', // immediately followed by an Icon sibling
       ':has(~ Icon)': 'grid', // has an Icon sibling somewhere after

@@ -42,7 +42,7 @@ tester.run('no-raw-motion-duration', rule, {
       errors: [{ messageId: 'rawMotionDuration', suggestions: [] }],
     },
     {
-      code: wrap(`animationDuration: { '': '300ms', hovered: '0s' }`),
+      code: wrap(`animationDuration: { _: '300ms', hovered: '0s' }`),
       errors: [{ messageId: 'rawMotionDuration', suggestions: [] }],
     },
     {

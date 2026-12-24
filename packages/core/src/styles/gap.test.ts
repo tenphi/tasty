@@ -236,7 +236,7 @@ describe('gap with its longhands in the pipeline', () => {
       rules({
         display: 'flex',
         gap: '1x',
-        columnGap: { '': 0, '@media(w >= 640px)': '2x' },
+        columnGap: { _: 0, '@media(w >= 640px)': '2x' },
       }),
     ).toEqual([
       { atRules: undefined, selector: '.t', declarations: 'display: flex;' },

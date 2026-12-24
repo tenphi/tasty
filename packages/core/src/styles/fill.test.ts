@@ -84,7 +84,7 @@ describe('the plain CSS names', () => {
     expect(cssOf({ fill: '#a', backgroundColor: false })).toEqual([]);
     expect(cssOf({ image: 'url(a)', backgroundImage: false })).toEqual([]);
     expect(
-      cssOf({ fill: '#a', backgroundColor: { '': '#b', hovered: false } }),
+      cssOf({ fill: '#a', backgroundColor: { _: '#b', hovered: false } }),
     ).toEqual([
       ':where(:not([data-hovered])) background-color: var(--b-color);',
     ]);
@@ -92,7 +92,7 @@ describe('the plain CSS names', () => {
 
   it('keep their floor where a state is `false`', () => {
     expect(
-      cssOf({ fill: '#a', backgroundColor: { _: '#b', hovered: false } }),
+      cssOf({ fill: '#a', backgroundColor: { __: '#b', hovered: false } }),
     ).toEqual([' background-color: var(--b-color);']);
   });
 });
@@ -169,7 +169,7 @@ describe('two colors', () => {
   it('leave the other states and the image', () => {
     expect(
       cssOf({
-        fill: { '': '#surface', hovered: '#surface #dark.04' },
+        fill: { _: '#surface', hovered: '#surface #dark.04' },
         image: 'url(a)',
       }),
     ).toEqual([

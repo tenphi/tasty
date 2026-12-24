@@ -334,7 +334,7 @@ const Card = tasty({
   styles: {
     // eslint-disable-next-line tasty/no-style-spread -- generated defaults are shared by all cards
     ...sharedStyles,
-    fill: { '': '#surface', active: '#primary' },
+    fill: { _: '#surface', active: '#primary' },
   },
 });
 ```

@@ -80,7 +80,7 @@ describe('tasty:config queries', () => {
     states: { '@mobile': '@media(w < 768px)' },
     units: { cols: 'calc(100% / 12)' },
     tokens: {
-      '#primary': { '': '#7a4cff', '@dark': '#a78bfa' },
+      '#primary': { _: '#7a4cff', '@dark': '#a78bfa' },
       '$sidebar-width': '280px',
     },
     replaceTokens: { '$card-padding': '4x' },
@@ -113,7 +113,7 @@ describe('tasty:config queries', () => {
     expect(byName['#primary']).toEqual({
       name: '#primary',
       cssVar: '--primary-color',
-      value: { '': '#7a4cff', '@dark': '#a78bfa' },
+      value: { _: '#7a4cff', '@dark': '#a78bfa' },
       source: 'tokens',
     });
     expect(byName['$h1-font-size']).toMatchObject({ source: 'preset h1' });

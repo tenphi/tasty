@@ -54,7 +54,7 @@ describe.each([
         containerType: 'inline-size',
         width: '300px',
       },
-      { color: { '': 'red', [`@(${n('CardBox')}, w < 400px)`]: 'green' } },
+      { color: { _: 'red', [`@(${n('CardBox')}, w < 400px)`]: 'green' } },
     );
 
     expect(getComputedStyle(inner).color).toBe(GREEN);
@@ -68,8 +68,8 @@ describe.each([
       const [, inner] = render(
         { [property]: n('Primary') },
         {
-          color: { '': 'red', [`@(${property}=${n('Primary')})`]: 'green' },
-          caretColor: { '': 'red', [`@(${property})`]: 'green' },
+          color: { _: 'red', [`@(${property}=${n('Primary')})`]: 'green' },
+          caretColor: { _: 'red', [`@(${property})`]: 'green' },
         },
       );
 

@@ -7,7 +7,7 @@ describe('prefer-state-negation integration', () => {
   const linter = new Linter();
 
   it('reports the drop-indicator selector as a warning and fixes it cleanly', () => {
-    const code = `import { tasty } from '@tastyle/react'; tasty({ styles: { display: { '': 'block', ':not(:has(~ :not([data-drop-indicator])))': 'flex' } } });`;
+    const code = `import { tasty } from '@tastyle/react'; tasty({ styles: { display: { _: 'block', ':not(:has(~ :not([data-drop-indicator])))': 'flex' } } });`;
     const messages = linter.verify(code, config);
     expect(messages).toEqual([
       expect.objectContaining({
@@ -47,7 +47,7 @@ describe('prefer-state-negation integration', () => {
     [':not(:has(~))', '!:is(:has(~))'],
     ['!:not(:hover)', '!!:hover'],
   ])('preserves rendered CSS for %s', (input, output) => {
-    const code = `import { tasty } from '@tastyle/react'; tasty({ styles: { display: { '': 'block', ${JSON.stringify(input)}: 'flex' } } });`;
+    const code = `import { tasty } from '@tastyle/react'; tasty({ styles: { display: { _: 'block', ${JSON.stringify(input)}: 'flex' } } });`;
     const fixed = linter.verifyAndFix(code, config);
     expect(fixed.fixed).toBe(true);
     expect(fixed.output).toContain(`${JSON.stringify(output)}: 'flex'`);

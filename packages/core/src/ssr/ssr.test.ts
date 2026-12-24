@@ -962,7 +962,7 @@ describe('collectAutoInferredProperties', () => {
     const collector = new ServerStyleCollector();
     const styles = {
       $angle: {
-        '': '0deg',
+        _: '0deg',
         ':hover': '30deg',
         ':active': '60deg',
       },

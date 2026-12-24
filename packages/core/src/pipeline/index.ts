@@ -33,6 +33,7 @@ import { getStyleHandlers } from '../styles';
 import { handlerInputs } from '../styles/create-handler';
 import type { Styles } from '../styles/types';
 import { isSelector } from '../utils/is-selector';
+import { readStateMap } from '../utils/read-state-map';
 import {
   ELEMENT_REFERENCE,
   pseudoElementIndex,
@@ -100,7 +101,7 @@ export interface StyleResult {
   /**
    * Rules with the same selector and at-rules merge into one only when their
    * `layer` is the same too: a rule in a later layer has to stay after a
-   * rule between them (a `_` floor it layers over). Unset for the first
+   * rule between them (a `__` floor it layers over). Unset for the first
    * layer, which is all most styles have.
    */
   layer?: number;
@@ -119,13 +120,13 @@ interface ComputedRule {
   /**
    * Cascade order hint (source priority of the highest-priority style entry
    * that contributed to this rule). Higher = should appear later in the
-   * stylesheet so it wins the cascade. Used to emit `_` fallback floor rules
+   * stylesheet so it wins the cascade. Used to emit `__` fallback floor rules
    * before the higher-priority rules that layer over them, since `:where()`
    * makes all rules share specificity and source order decides the winner.
    */
   order: number;
   /**
-   * How many of the contributing entries are `_` floors. Rules overlap only
+   * How many of the contributing entries are `__` floors. Rules overlap only
    * through floors, and of the rules that match in a state, the one to win
    * carries the fewest: a floor stands in only where its style has no state
    * that holds. So a handler emits its rules with more floors first
@@ -135,7 +136,7 @@ interface ComputedRule {
 }
 
 /**
- * Put a handler's rules that carry more `_` floors first, keeping the order
+ * Put a handler's rules that carry more `__` floors first, keeping the order
  * of the rest.
  *
  * The post-pass then sorts all rules by `order`, stably. A rule with more
@@ -203,7 +204,7 @@ function runPipeline(
 
   // Order rules by their cascade order hint (ascending source priority) so
   // higher-priority rules come later and win. This is load-bearing once
-  // selector specificity is equalized via `:where()`: `_` fallback floor
+  // selector specificity is equalized via `:where()`: `__` fallback floor
   // rules (low order) must precede the higher-priority rules that layer over
   // them. The sort is stable, so equal-order rules keep their emission
   // order. Mutually-exclusive rules are unaffected by ordering.
@@ -229,7 +230,7 @@ const layeredRules = new WeakSet<CSSRule[]>();
  * Rules that share a selector and at-rules are merged into one, at the first
  * one's place (`mergeStyleResults`, `formatRules`, `SheetManager`). That moves
  * a rule in front of every rule between the two. It matters for one kind of
- * rule: a rule of the same handler that carries more `_` floors, which the
+ * rule: a rule of the same handler that carries more `__` floors, which the
  * moved rule layers over. Such a rule starts a new layer for its selector,
  * and later rules with that selector join the new layer.
  */
@@ -277,7 +278,7 @@ function assignLayers(rules: CSSRule[]): CSSRule[] {
 /**
  * Of identical rules, keep the last. It overrides every rule between it and
  * the earlier ones, so dropping those changes nothing; dropping the last
- * instead would hand its states to a rule in between, such as a `_` floor.
+ * instead would hand its states to a rule in between, such as a `__` floor.
  */
 function dropRepeatedRules(rules: CSSRule[]): CSSRule[] {
   if (rules.length <= 1) return rules;
@@ -299,7 +300,7 @@ function dropRepeatedRules(rules: CSSRule[]): CSSRule[] {
 /**
  * Stable sort CSS rules by their `order` hint ascending. Rules without an
  * `order` are treated as 0. `Array.prototype.sort` is stable (ES2019+,
- * Node >= 20), so equal-order rules keep their emission order — the `_`
+ * Node >= 20), so equal-order rules keep their emission order — the `__`
  * fallback floor (low order) stays before the overrides that layer over it.
  */
 function stableSortByOrder(rules: CSSRule[]): CSSRule[] {
@@ -493,7 +494,7 @@ function processHandlerQueue(
  * resolve each style's value map into a list of mutually-exclusive entries.
  * Simple non-mapping values produce a single TRUE-conditioned entry.
  *
- * When the handler has several styles set, a map without a `''` default also
+ * When the handler has several styles set, a map without a `_` default also
  * gets an `unset` entry for the states it leaves out, so the other styles
  * render there too (see `addUnsetRemainder`).
  */
@@ -517,18 +518,20 @@ function buildExclusivesForHandler(
     if (value === undefined) continue;
 
     if (isValueMapping(value)) {
+      const valueMap = readStateMap(value, styleName);
+
       // Stage 0: Eliminate redundant compound state dimensions before parsing.
-      // E.g. { '': A, '@dark': B, '@hc': A, '@dark & @hc': B }
-      // reduces to { '': A, '@dark': B } because @hc is irrelevant.
+      // E.g. { _: A, '@dark': B, '@hc': A, '@dark & @hc': B }
+      // reduces to { _: A, '@dark': B } because @hc is irrelevant.
       const reduced = extractCompoundStates(
         target.own || target.root
           ? dropPseudoElementMismatches(
               styleName,
-              value as Record<string, StyleValue>,
+              valueMap,
               parserContext,
               target,
             )
-          : (value as Record<string, StyleValue>),
+          : valueMap,
       );
 
       // Stage 1: Parse entries from value mapping.
@@ -1280,7 +1283,7 @@ function computeStateCombinations(
   // Cartesian product of all combinations
   const combinations = cartesianProduct(entriesPerStyle);
 
-  // Styles with a `_` floor that has a value.
+  // Styles with a `__` floor that has a value.
   const floored = new Set<string>();
   for (const entries of entriesPerStyle) {
     for (const entry of entries) {
@@ -1302,7 +1305,7 @@ function computeStateCombinations(
     // simplify, being the negation of every map's states.
     if (combo.every((entry) => entry.unset)) continue;
 
-    // A state with no value leaves its style to the `_` floor. The floor's
+    // A state with no value leaves its style to the `__` floor. The floor's
     // own combination covers these states with the floor's value, where this
     // one would hand the handler an empty style to reset.
     if (

@@ -63,7 +63,7 @@ describe('useGlobalStyles on the server', () => {
   it('wraps @starting values in @starting-style', () => {
     const css = collect(() =>
       useGlobalStyles('.toast', {
-        opacity: { '': 1, '@starting': 0 },
+        opacity: { _: 1, '@starting': 0 },
         transition: 'opacity 0.2s',
       }),
     );
@@ -105,7 +105,7 @@ describe('useGlobalStyles on the server', () => {
   it('gives every item of a selector list the states and sub-elements', () => {
     const css = collect(() =>
       useGlobalStyles('.card, .panel', {
-        fill: { '': '#white', selected: '#blue' },
+        fill: { _: '#white', selected: '#blue' },
         Icon: { color: '#red' },
       }),
     );
@@ -126,7 +126,7 @@ describe('configured globals on the server', () => {
         '@dark':
           '@root(schema=dark) | (!@root(schema) & @media(prefers-color-scheme: dark))',
       },
-      tokens: { '#primary': { '': '#purple', '@dark': '#light-purple' } },
+      tokens: { '#primary': { _: '#purple', '@dark': '#light-purple' } },
     });
 
     const css = collect(() => computeStyles({ fill: '#primary' }));
@@ -191,7 +191,7 @@ describe('useGlobalStyles in React Server Components', () => {
 
     useGlobalStyles('.spinner', {
       ...spinner,
-      opacity: { '': 1, '@starting': 0 },
+      opacity: { _: 1, '@starting': 0 },
     });
 
     const css = cache.queue.map(({ css }) => css).join('\n');

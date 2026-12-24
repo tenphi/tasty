@@ -66,11 +66,11 @@ export const Flavor = tasty({
     border: '#current',
     radius: '1r',
     fill: {
-      '': '#clear',
+      _: '#clear',
       ':hover': '#current.08',
       'sold-out': '#danger',
     },
-    color: { '': '#current', 'sold-out': '#white' },
+    color: { _: '#current', 'sold-out': '#white' },
   },
 });
 
@@ -136,7 +136,7 @@ Try the checks yourself. The CLI loads your setup, so run it in a project you tr
 
 ```sh
 npx tastyle config tokens '#blue'
-npx tastyle styles '{"fill":{"":"#clear",":hover":"#blue.12","sold-out":"#danger"}}'
+npx tastyle styles '{"fill":{"_":"#clear",":hover":"#blue.12","sold-out":"#danger"}}'
 npx tastyle config-sync
 ```
 

@@ -12,7 +12,7 @@ import { tasty } from '@tastyle/react';
 const Field = tasty({
   styles: {
     fill: {
-      '': '#field',
+      _: '#field',
       hovered: '#ink.08',
       'focus-within': '#focus',
       invalid: '#danger',

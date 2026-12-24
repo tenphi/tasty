@@ -35,7 +35,7 @@ tester.run('prefer-hide', rule, {
         import { tasty } from '@tastyle/react';
         tasty({
           styles: {
-            display: { '': 'flex', hovered: 'none' },
+            display: { _: 'flex', hovered: 'none' },
           },
         });
       `,

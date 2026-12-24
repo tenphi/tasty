@@ -61,7 +61,7 @@ configure({
 
 Leave out the `units` block to keep the [built-in fixed scale](dsl.md#built-in-units), or set fixed values there instead (`units: { x: '8px', r: '4px' }`). Define the token a unit points at; until you do, `--gap`, `--radius`, `--border-width`, and `--outline-width` start at the built-in unit values. Boolean shorthands follow the same scale: `radius: true` is `1r`, `border: true` is `1bw`, and `outline: true` is `1ow`.
 
-A token's value can be a state map, so theme switching belongs in tokens (`'#surface': { '': '#fff', '@dark': '#1c1c1e' }`) rather than in component state maps: components stay theme-agnostic.
+A token's value can be a state map, so theme switching belongs in tokens (`'#surface': { _: '#fff', '@dark': '#1c1c1e' }`) rather than in component state maps: components stay theme-agnostic.
 
 The `#on-*` convention names the text color that sits on top of a fill — `#on-primary` is the text color on a `#primary` background. This makes state maps self-documenting: `fill: '#primary'` and `color: '#on-primary'` clearly belong together.
 
@@ -103,9 +103,9 @@ Every component can now use these without repeating the query logic:
 ```tsx
 const Card = tasty({
   styles: {
-    padding: { '': '4x', '@mobile': '2x' },
-    flow: { '': 'row', '@mobile': 'column' },
-    radius: { '': '1r', '@mobile': '0' },
+    padding: { _: '4x', '@mobile': '2x' },
+    flow: { _: 'row', '@mobile': 'column' },
+    radius: { _: '1r', '@mobile': '0' },
   },
 });
 ```
@@ -138,8 +138,8 @@ configure({
       preset: 't3',
     },
     interactive: {
-      cursor: { '': 'pointer', disabled: 'not-allowed' },
-      opacity: { '': '1', disabled: '.5' },
+      cursor: { _: 'pointer', disabled: 'not-allowed' },
+      opacity: { _: '1', disabled: '.5' },
       transition: 'theme',
     },
   },
@@ -208,7 +208,7 @@ Product engineers use these to compose layouts without writing CSS:
   <Button placeSelf="end">Add Item</Button>
 </Space>
 
-<Grid gridColumns={{ '': '1fr', '@tablet': '1fr 1fr', '@desktop': '1fr 1fr 1fr' }} gap="3x">
+<Grid gridColumns={{ _: '1fr', '@tablet': '1fr 1fr', '@desktop': '1fr 1fr 1fr' }} gap="3x">
   <Card>...</Card>
   <Card>...</Card>
   <Card>...</Card>
@@ -227,20 +227,20 @@ const Button = tasty({
   modProps: { size: ['sm', 'md', 'lg'] as const },
   styles: {
     recipe: 'interactive',
-    padding: { '': '1.5x 3x', 'size=sm': '1x 2x', 'size=lg': '2x 4x' },
+    padding: { _: '1.5x 3x', 'size=sm': '1x 2x', 'size=lg': '2x 4x' },
     radius: '1r',
   },
   variants: {
     default: {
       fill: {
-        '': '#primary',
+        _: '#primary',
         ':hover': '#primary-hover',
         disabled: '#surface',
       },
       color: '#on-primary',
     },
     danger: {
-      fill: { '': '#danger', ':hover': '#danger-hover', disabled: '#surface' },
+      fill: { _: '#danger', ':hover': '#danger-hover', disabled: '#surface' },
       color: '#on-danger',
     },
   },
@@ -324,10 +324,10 @@ A design system works best when the rules for customization are explicit. Tasty 
 const DangerButton = tasty(Button, {
   styles: {
     fill: {
-      '': '#danger',
+      _: '#danger',
       ':hover': '#danger-hover',
       ':active': '#danger-pressed',
-      disabled: '@inherit', // a map with '' replaces the parent's; keep its disabled branch
+      disabled: '@inherit', // a map with '_' replaces the parent's; keep its disabled branch
     },
     color: '#on-danger',
   },

@@ -44,7 +44,7 @@ describe('no-state-in-selector integration', () => {
       Link: {
         $: 'a',
         color: {
-          '': '#white',
+          _: '#white',
           '@own(:hover)': '#black',
           ':focus-within': '#clear',
         },
@@ -58,7 +58,7 @@ describe('no-state-in-selector integration', () => {
     const { rules } = renderStyles({
       Link: {
         $: 'a',
-        color: { '': '#text', '@own(:hover)': '#active' },
+        color: { _: '#text', '@own(:hover)': '#active' },
       },
     });
     expect(

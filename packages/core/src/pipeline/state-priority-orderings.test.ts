@@ -15,7 +15,7 @@ describeStatePriority(() => {
     ];
 
     const maps = permutations(ENTRIES).map((entries): OracleMap => ({
-      '': '1',
+      _: '1',
       ...Object.fromEntries(entries),
     }));
 

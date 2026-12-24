@@ -11,11 +11,11 @@ const direct = {
 } satisfies Styles;
 
 const states = {
-  overscrollBehaviorBlock: { '': 'auto', active: 'chain' },
-  overscrollBehaviorInline: { '': 'contain', active: 'chain' },
-  overscrollBehaviorX: { '': 'none', active: 'chain' },
+  overscrollBehaviorBlock: { _: 'auto', active: 'chain' },
+  overscrollBehaviorInline: { _: 'contain', active: 'chain' },
+  overscrollBehaviorX: { _: 'none', active: 'chain' },
   overscrollBehaviorY: {
-    _: 'auto',
+    __: 'auto',
     '@supports(overscroll-behavior-y: chain)': 'chain',
   },
 } satisfies Styles;

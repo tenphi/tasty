@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { createChangesPlugin } from '../apply-changes.mjs';
-import { splitCorpus } from '../corpus.mjs';
+import { renameStateKeys, splitCorpus } from '../corpus.mjs';
 import { runInParallel } from '../run-in-parallel.mjs';
 import { configurations } from '../scenarios.mjs';
 
@@ -58,7 +58,7 @@ async function callInPage(browser, side, script, name, args) {
   try {
     result = await page.evaluate(
       ([name, args]) => window.parity[name](...args),
-      [name, args],
+      [name, renameStateKeys(args, side.stateKeys)],
     );
   } catch (error) {
     // After the others: a bundle that fails to load is the reason for this one.

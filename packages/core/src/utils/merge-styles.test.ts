@@ -108,7 +108,7 @@ describe('mergeStyles', () => {
   describe('extend mode — state map without default key', () => {
     const parentStyles: Styles = {
       fill: {
-        '': '#white+#primary',
+        _: '#white+#primary',
         hovered: '#white+#primary-text',
         pressed: '#white+#primary',
         disabled: '#white+#primary-disabled',
@@ -124,13 +124,13 @@ describe('mergeStyles', () => {
 
       const keys = Object.keys(result.fill as object);
       expect(keys).toEqual([
-        '',
+        '_',
         'hovered',
         'pressed',
         'disabled',
         'custom-state',
       ]);
-      expect((result.fill as any)['']).toBe('#white+#primary');
+      expect((result.fill as any)._).toBe('#white+#primary');
       expect((result.fill as any).hovered).toBe('#white+#primary-text');
       expect((result.fill as any).pressed).toBe('#white+#primary');
       expect((result.fill as any).disabled).toBe('#white+#primary-disabled');
@@ -145,9 +145,9 @@ describe('mergeStyles', () => {
       } as Styles);
 
       const keys = Object.keys(result.fill as object);
-      expect(keys).toEqual(['', 'hovered', 'pressed', 'disabled']);
+      expect(keys).toEqual(['_', 'hovered', 'pressed', 'disabled']);
       expect((result.fill as any).disabled).toBe('#gray.20');
-      expect((result.fill as any)['']).toBe('#white+#primary');
+      expect((result.fill as any)._).toBe('#white+#primary');
     });
 
     it('should preserve an explicitly undefined state override', () => {
@@ -158,7 +158,7 @@ describe('mergeStyles', () => {
       } as Styles);
 
       expect(Object.keys(result.fill as object)).toEqual([
-        '',
+        '_',
         'hovered',
         'pressed',
         'disabled',
@@ -192,7 +192,7 @@ describe('mergeStyles', () => {
       } as Styles);
 
       const keys = Object.keys(result.fill as object);
-      expect(keys).toEqual(['', 'hovered', 'disabled']);
+      expect(keys).toEqual(['_', 'hovered', 'disabled']);
       expect((result.fill as any).pressed).toBeUndefined();
     });
 
@@ -204,7 +204,7 @@ describe('mergeStyles', () => {
       } as Styles);
 
       expect(result.fill).toEqual({
-        '': '#purple',
+        _: '#purple',
         hovered: '#blue',
       });
     });
@@ -221,7 +221,7 @@ describe('mergeStyles', () => {
       );
 
       expect(result.fill).toEqual({
-        '': true,
+        _: true,
         hovered: '#blue',
       });
     });
@@ -252,7 +252,7 @@ describe('mergeStyles', () => {
       );
 
       expect(result.opacity).toEqual({
-        '': 1,
+        _: 1,
         hovered: 0.8,
       });
     });
@@ -274,7 +274,7 @@ describe('mergeStyles', () => {
   describe('replace mode — state map with default key', () => {
     const parentStyles: Styles = {
       fill: {
-        '': '#white+#primary',
+        _: '#white+#primary',
         hovered: '#white+#primary-text',
         pressed: '#white+#primary',
         disabled: '#white+#primary-disabled',
@@ -284,29 +284,29 @@ describe('mergeStyles', () => {
     it('should replace all parent states', () => {
       const result = mergeStyles(parentStyles, {
         fill: {
-          '': '#red',
+          _: '#red',
           hovered: '#blue',
         },
       } as Styles);
 
       const keys = Object.keys(result.fill as object);
-      expect(keys).toEqual(['', 'hovered']);
-      expect((result.fill as any)['']).toBe('#red');
+      expect(keys).toEqual(['_', 'hovered']);
+      expect((result.fill as any)._).toBe('#red');
       expect((result.fill as any).hovered).toBe('#blue');
     });
 
     it('should cherry-pick parent states with @inherit', () => {
       const result = mergeStyles(parentStyles, {
         fill: {
-          '': '#red',
+          _: '#red',
           hovered: '#blue',
           disabled: '@inherit',
         },
       } as Styles);
 
       const keys = Object.keys(result.fill as object);
-      expect(keys).toEqual(['', 'hovered', 'disabled']);
-      expect((result.fill as any)['']).toBe('#red');
+      expect(keys).toEqual(['_', 'hovered', 'disabled']);
+      expect((result.fill as any)._).toBe('#red');
       expect((result.fill as any).hovered).toBe('#blue');
       expect((result.fill as any).disabled).toBe('#white+#primary-disabled');
     });
@@ -314,39 +314,39 @@ describe('mergeStyles', () => {
     it('should strip null entries', () => {
       const result = mergeStyles(parentStyles, {
         fill: {
-          '': '#red',
+          _: '#red',
           hovered: '#blue',
           pressed: null,
         },
       } as Styles);
 
       const keys = Object.keys(result.fill as object);
-      expect(keys).toEqual(['', 'hovered']);
+      expect(keys).toEqual(['_', 'hovered']);
     });
 
     it('should skip @inherit for non-existent parent key', () => {
       const result = mergeStyles(parentStyles, {
         fill: {
-          '': '#red',
+          _: '#red',
           nonexistent: '@inherit',
         },
       } as Styles);
 
       const keys = Object.keys(result.fill as object);
-      expect(keys).toEqual(['']);
+      expect(keys).toEqual(['_']);
       expect((result.fill as any).nonexistent).toBeUndefined();
     });
 
     it('should work when parent has no value for the property', () => {
       const result = mergeStyles({ padding: '2x' }, {
         fill: {
-          '': '#white',
+          _: '#white',
           hovered: '#blue',
         },
       } as Styles);
 
       expect(result.fill).toEqual({
-        '': '#white',
+        _: '#white',
         hovered: '#blue',
       });
     });
@@ -355,7 +355,7 @@ describe('mergeStyles', () => {
   describe('@inherit — state repositioning (extend mode)', () => {
     const parentStyles: Styles = {
       fill: {
-        '': '#white+#primary',
+        _: '#white+#primary',
         hovered: '#white+#primary-text',
         pressed: '#white+#primary',
         disabled: '#white+#primary-disabled',
@@ -372,7 +372,7 @@ describe('mergeStyles', () => {
 
       const keys = Object.keys(result.fill as object);
       expect(keys).toEqual([
-        '',
+        '_',
         'hovered',
         'pressed',
         'custom-state',
@@ -393,7 +393,7 @@ describe('mergeStyles', () => {
 
       const keys = Object.keys(result.fill as object);
       expect(keys).toEqual([
-        '',
+        '_',
         'hovered',
         'custom-state',
         'pressed',
@@ -413,7 +413,7 @@ describe('mergeStyles', () => {
 
       const keys = Object.keys(result.fill as object);
       expect(keys).toEqual([
-        '',
+        '_',
         'hovered',
         'newA',
         'pressed',
@@ -430,7 +430,7 @@ describe('mergeStyles', () => {
       } as Styles);
 
       const keys = Object.keys(result.fill as object);
-      expect(keys).toEqual(['', 'hovered', 'pressed', 'disabled']);
+      expect(keys).toEqual(['_', 'hovered', 'pressed', 'disabled']);
       expect((result.fill as any).nonexistent).toBeUndefined();
     });
   });
@@ -441,7 +441,7 @@ describe('mergeStyles', () => {
         {
           Icon: {
             color: {
-              '': '#gray',
+              _: '#gray',
               disabled: '#light-gray',
             },
           },
@@ -457,7 +457,7 @@ describe('mergeStyles', () => {
 
       const iconStyles = result.Icon as any;
       expect(iconStyles.color).toEqual({
-        '': '#gray',
+        _: '#gray',
         disabled: '#light-gray',
         loading: '#dark-gray',
       });
@@ -481,7 +481,7 @@ describe('mergeStyles', () => {
     it('should handle extend + remove + reposition together', () => {
       const parentStyles: Styles = {
         fill: {
-          '': '#white',
+          _: '#white',
           hovered: '#blue',
           pressed: '#green',
           focused: '#purple',
@@ -498,7 +498,7 @@ describe('mergeStyles', () => {
       } as Styles);
 
       const keys = Object.keys(result.fill as object);
-      expect(keys).toEqual(['', 'hovered', 'focused', 'custom', 'disabled']);
+      expect(keys).toEqual(['_', 'hovered', 'focused', 'custom', 'disabled']);
       expect((result.fill as any).pressed).toBeUndefined();
       expect((result.fill as any).disabled).toBe('#gray');
       expect((result.fill as any).custom).toBe('#custom');
@@ -509,7 +509,7 @@ describe('mergeStyles', () => {
     it('should support multi-level extension', () => {
       const base: Styles = {
         fill: {
-          '': '#white',
+          _: '#white',
           hovered: '#blue',
         },
       };
@@ -527,7 +527,7 @@ describe('mergeStyles', () => {
       const result = mergeStyles(base, level1, level2);
 
       expect(Object.keys(result.fill as object)).toEqual([
-        '',
+        '_',
         'hovered',
         'pressed',
         'disabled',
@@ -541,12 +541,12 @@ describe('mergeStyles', () => {
       };
       const variant: Styles = {
         fill: {
-          '': '#white',
+          _: '#white',
           hovered: '#blue',
           disabled: '#light-gray',
         },
         border: {
-          '': '#white.2',
+          _: '#white.2',
           pressed: '#primary-text',
           disabled: '#clear',
         },
@@ -560,18 +560,18 @@ describe('mergeStyles', () => {
       const result = mergeStyles(base, variant, extensions);
 
       expect(Object.keys(result.border as object)).toEqual([
-        '',
+        '_',
         'pressed',
         'disabled',
         'type=primary',
       ]);
-      expect((result.border as any)['']).toBe('#white.2');
+      expect((result.border as any)._).toBe('#white.2');
       expect((result.border as any).pressed).toBe('#primary-text');
       expect((result.border as any).disabled).toBe('#clear');
       expect((result.border as any)['type=primary']).toBe('#clear');
 
       expect(result.fill).toEqual({
-        '': '#white',
+        _: '#white',
         hovered: '#blue',
         disabled: '#light-gray',
       });
@@ -580,7 +580,7 @@ describe('mergeStyles', () => {
     it('should support multi-level @inherit chaining', () => {
       const base: Styles = {
         fill: {
-          '': '#white',
+          _: '#white',
           hovered: '#blue',
           disabled: '#gray',
         },
@@ -601,7 +601,7 @@ describe('mergeStyles', () => {
       const result = mergeStyles(base, level1, level2);
 
       const keys = Object.keys(result.fill as object);
-      expect(keys).toEqual(['', 'hovered', 'pressed', 'loading', 'disabled']);
+      expect(keys).toEqual(['_', 'hovered', 'pressed', 'loading', 'disabled']);
       expect((result.fill as any).disabled).toBe('#gray');
     });
   });
@@ -633,14 +633,14 @@ describe('mergeStyles', () => {
     it('should handle extend with all entries removed via null', () => {
       const parentStyles: Styles = {
         fill: {
-          '': '#white',
+          _: '#white',
           hovered: '#blue',
         },
       };
 
       const result = mergeStyles(parentStyles, {
         fill: {
-          '': null,
+          _: null,
           hovered: null,
         },
       } as Styles);
@@ -655,7 +655,7 @@ describe('mergeStyles', () => {
         {
           Icon: {
             color: {
-              '': '#gray',
+              _: '#gray',
               disabled: '#light-gray',
               hovered: '#dark-gray',
             },
@@ -664,7 +664,7 @@ describe('mergeStyles', () => {
         {
           Icon: {
             color: {
-              '': '#blue',
+              _: '#blue',
               disabled: '@inherit',
             },
           },
@@ -673,7 +673,7 @@ describe('mergeStyles', () => {
 
       const iconStyles = result.Icon as any;
       expect(iconStyles.color).toEqual({
-        '': '#blue',
+        _: '#blue',
         disabled: '#light-gray',
       });
     });

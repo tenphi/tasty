@@ -3,7 +3,7 @@
  *
  * The one guarantee every pipeline stage has to keep is that a state map
  * resolves by authored order: in any state, the last key whose condition
- * holds wins, and the `''` default applies only when no other key does. The
+ * holds wins, and the `_` default applies only when no other key does. The
  * stages that simplify a map on the way to CSS (don't-care extraction,
  * same-value merging, exclusive negation, OR expansion, rule merging) are
  * each allowed to rewrite it only in ways that keep that true.
@@ -148,7 +148,7 @@ function applyState(
  *
  * - the computed `order` is the value the oracle resolves;
  * - rules are mutually exclusive: at most one distinct value applies (plus
- *   the `_` floor, which is layered underneath by design). Two overlapping
+ *   the `__` floor, which is layered underneath by design). Two overlapping
  *   rules can still compute the right value, because the cascade sort puts
  *   the higher-priority one last, but the pipeline promises not to rely on
  *   that — so an overlap is a failure even when the value is right.
@@ -214,7 +214,7 @@ export function checkPriority(
           return;
         }
 
-        const floor = target.map._ ?? undefined;
+        const floor = target.map.__ ?? undefined;
         const applied = new Set(
           rulesOf[index]
             .filter((rule) => target.styled.matches(rule.selector))
@@ -259,7 +259,7 @@ export type SiblingStyles = [min: OracleMap | string, max: OracleMap | string];
  *
  * One handler reads both styles, so it runs once per combination of their
  * entries. Each style must still resolve by its own map in every state,
- * whatever the other one is there: a map without a `''` default sets nothing
+ * whatever the other one is there: a map without a `_` default sets nothing
  * outside its states, and must not unset its sibling with it.
  *
  * Oracle values become lengths (`'2'` is `20px`). Where a style resolves to

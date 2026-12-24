@@ -8,6 +8,7 @@ import {
   DEFAULT_STATE,
   FLOOR_STATE,
   MAX_XOR_OPERANDS,
+  OLD_DEFAULT_STATE,
   expandDimensionShorthands,
   isMisusedReservedState,
   isStateOperator,
@@ -368,9 +369,15 @@ export function getStateAtoms(stateKey: string): StateAtom[] {
   return atoms;
 }
 
-/** Whether a key is the default state or the fallback floor. They test nothing. */
+/**
+ * Whether a key is the default state or the fallback floor. They test nothing.
+ * Nor does `''`, the default state of Tasty 3, which only `valid-state-key`
+ * reports.
+ */
 export function isUnconditionalState(key: string): boolean {
-  return key === DEFAULT_STATE || key === FLOOR_STATE;
+  return (
+    key === DEFAULT_STATE || key === FLOOR_STATE || key === OLD_DEFAULT_STATE
+  );
 }
 
 /** Check a state key, or the state expression that a state alias stands for. */
@@ -383,8 +390,8 @@ export function parseStateKey(stateKey: string): StateKeyResult {
   if (isMisusedReservedState(key)) {
     checker.errors.push({
       message:
-        'The fallback floor "_" cannot be combined with other state ' +
-        'logic. Use "_" on its own as a map-wide fallback floor.',
+        '"_" (the default state) and "__" (the fallback floor) cannot be ' +
+        'combined with other states. Use each on its own.',
     });
   } else {
     checker.read(key);

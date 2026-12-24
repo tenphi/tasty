@@ -47,11 +47,11 @@ tester.run('no-important', rule, {
       // A genuine state map inside a sub-element is still reported.
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { Icon: { fill: { '': '#red !important' } } } });
+        tasty({ styles: { Icon: { fill: { _: '#red !important' } } } });
       `,
       output: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { Icon: { fill: { '': '#red' } } } });
+        tasty({ styles: { Icon: { fill: { _: '#red' } } } });
       `,
       errors: [{ messageId: 'noImportant' }],
     },

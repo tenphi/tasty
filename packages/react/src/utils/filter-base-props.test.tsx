@@ -71,8 +71,8 @@ describe('filtered DOM props', () => {
       <FilteredStyleElement
         id="filtered"
         title="Details"
-        color={{ '': '#purple', active: '#red' }}
-        width={{ '': '2x', active: '4x' }}
+        color={{ _: '#purple', active: '#red' }}
+        width={{ _: '2x', active: '4x' }}
         aria-label="Open"
         data-state="open"
       />,

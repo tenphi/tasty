@@ -82,7 +82,7 @@ describe('animation names', () => {
     it('keeps the case in every state', () => {
       expect(
         declarations({
-          animation: { '': 'fadeIn 1s', hovered: 'fadeOut 1s' },
+          animation: { _: 'fadeIn 1s', hovered: 'fadeOut 1s' },
         }).join(' '),
       ).toMatch(/fadeIn 1s;.*fadeOut 1s;/);
     });

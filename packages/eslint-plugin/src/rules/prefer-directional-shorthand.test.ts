@@ -105,8 +105,8 @@ tester.run('prefer-directional-shorthand', rule, {
     },
     // state maps are checked per state
     {
-      code: wrap("margin: { '': '0 0 1x 0' }"),
-      output: wrap("margin: { '': '1x bottom' }"),
+      code: wrap("margin: { _: '0 0 1x 0' }"),
+      output: wrap("margin: { _: '1x bottom' }"),
       errors: [{ messageId: 'preferDirectionalShorthand' }],
     },
   ],

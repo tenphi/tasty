@@ -305,7 +305,7 @@ describe('scrollbar pipeline integration', () => {
   it('should handle scrollbar with state conditions', () => {
     const styles = {
       scrollbar: {
-        '': 'thin',
+        _: 'thin',
         hovered: 'thin #red',
       },
     };
@@ -330,7 +330,7 @@ describe('scrollbar pipeline integration', () => {
 
   it('writes overflow once per value, next to a plain scrollbar', () => {
     const result = renderStyles(
-      { overflow: { '': 'auto', hovered: 'hidden' }, scrollbar: 'none' },
+      { overflow: { _: 'auto', hovered: 'hidden' }, scrollbar: 'none' },
       '.box',
     );
     const css = result.map((r) => `${r.selector}{${r.declarations}}`).join('');

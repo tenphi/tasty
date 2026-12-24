@@ -25,12 +25,12 @@ import { emitWarning } from './warnings';
  */
 interface ParsedStyleEntry {
   styleKey: string; // e.g., 'padding', 'fill'
-  stateKey: string; // Original key: '', 'compact', '@media(w < 768px)'
+  stateKey: string; // Original key: '_', 'compact', '@media(w < 768px)'
   value: StyleValue; // The style value (before handler processing)
   condition: ConditionNode; // Parsed condition tree
   priority: number; // Order in original object (higher = higher priority)
   /**
-   * When true (set by the standalone `_` key), this entry is a map-wide
+   * When true (set by the standalone `__` key), this entry is a map-wide
    * fallback floor. It always applies (its condition is `TRUE`), opts out
    * of RECEIVING negation from higher-priority entries, and never negates
    * lower-priority entries. It is pulled out of the negation cascade and
@@ -38,7 +38,7 @@ interface ParsedStyleEntry {
    */
   floor?: boolean;
   /**
-   * When true, the entry stands for the states a map without a `''` default
+   * When true, the entry stands for the states a map without a `_` default
    * leaves unset (see `addUnsetRemainder`). It carries no value: the style is
    * absent from the snapshots it contributes to.
    */
@@ -86,7 +86,7 @@ export function buildExclusiveConditions(
   const result: ExclusiveStyleEntry[] = [];
   const priorConditions: ConditionNode[] = [];
 
-  // Pull the `_` fallback floor out of the negation cascade entirely. It
+  // Pull the `__` fallback floor out of the negation cascade entirely. It
   // always applies (TRUE condition), never receives negation, and never
   // negates lower-priority entries — so the remaining entries can be built
   // with a plain, unconditional negation pass. The floor is re-appended
@@ -140,8 +140,8 @@ export function buildExclusiveConditions(
     // Every entry blocks the ones below it. That includes an entry whose
     // condition always holds — a tautological key, or same-value keys that
     // merged into one (`@media(w > 1px) | !@media(w > 1px)`): nothing below
-    // it can apply, and negating it makes every lower entry FALSE. The bare
-    // `''` default is TRUE too, but it is always the lowest priority, so
+    // it can apply, and negating it makes every lower entry FALSE. The
+    // default state is TRUE too, but it is always the lowest priority, so
     // nothing comes after it.
     priorConditions.push(entry.condition);
   }
@@ -162,7 +162,7 @@ export function buildExclusiveConditions(
  * Parse style entries from a value mapping object.
  *
  * @param styleKey The style key (e.g., 'padding')
- * @param valueMap The value mapping { '': '2x', 'compact': '1x', '@media(w < 768px)': '0.5x' }
+ * @param valueMap The value mapping { _: '2x', compact: '1x', '@media(w < 768px)': '0.5x' }
  * @param parseCondition Function to parse state keys into conditions
  * @returns Parsed entries ordered by priority (highest first)
  */
@@ -178,9 +178,6 @@ export function parseStyleEntries(
   keys.forEach((stateKey) => {
     const value = valueMap[stateKey];
 
-    // The standalone `_` key is the map-wide fallback floor. It must be used
-    // on its own — it cannot be combined with state logic (`_ & hovered`,
-    // `_ | x`). A misused `_` is warned about and ignored.
     if (stateKey === FLOOR_STATE) {
       floorEntry = {
         styleKey,
@@ -193,12 +190,13 @@ export function parseStyleEntries(
       return;
     }
 
+    // `_` and `__` must be on their own, not in `_ & hovered` or `__ | x`.
     if (isMisusedReservedState(stateKey)) {
       emitWarning(
         'INVALID_FALLBACK_KEY',
-        `Style key "${stateKey}" (in "${styleKey}") combines the fallback "_" with ` +
-          `other state logic. "_" can only be used on its own as a map-wide ` +
-          `fallback floor. The key has been ignored.`,
+        `Style key "${stateKey}" (in "${styleKey}") combines "_" or "__" with ` +
+          `other states. "_" (the default state) and "__" (the fallback floor) ` +
+          `can only be used on their own. The key has been ignored.`,
       );
       return;
     }
@@ -215,20 +213,18 @@ export function parseStyleEntries(
     });
   });
 
-  // A floor combined only with a bare `""` default (and no other states) is
-  // redundant: the `""` default would always be superseded by the floor, so
-  // only the floor's value matters. Drop the `""` default and warn.
+  // With a floor and no other states, the default is redundant: the floor
+  // applies wherever the default does. Drop the default and warn.
   if (floorEntry !== null) {
     const hasOtherStates = entries.some((e) => e.condition.kind !== 'true');
     const hasDefault = entries.some((e) => e.condition.kind === 'true');
     if (!hasOtherStates && hasDefault) {
       emitWarning(
         'REDUNDANT_DEFAULT_STATE',
-        `Style "${styleKey}" defines both a "_" fallback and a "" default with no ` +
-          `other states. The "" default is redundant (always superseded by "_"); ` +
-          `the "_" value is used and the "" default is ignored.`,
+        `Style "${styleKey}" has a fallback floor ("__") and a default state ("_"), ` +
+          `and no other states. The default is redundant: the "__" value is used ` +
+          `and the "_" value is ignored.`,
       );
-      // Only the floor remains; drop the redundant bare default.
       entries.length = 0;
     }
   }
@@ -252,7 +248,7 @@ export function parseStyleEntries(
 }
 
 /**
- * Give a map with no `''` default (and no `_` floor) an entry for the states
+ * Give a map with no `_` default (and no `__` floor) an entry for the states
  * it leaves unset.
  *
  * A handler runs once per combination of its styles' entries. Without this
@@ -271,7 +267,7 @@ export function addUnsetRemainder(
   entries: ParsedStyleEntry[],
   styleKey: string,
 ): ParsedStyleEntry[] {
-  // A `''` default, a `_` floor or a key that always holds covers every state.
+  // A `_` default, a `__` floor or a key that always holds covers every state.
   for (const entry of entries) {
     if (entry.condition.kind === 'true') return entries;
   }
@@ -290,20 +286,20 @@ export function addUnsetRemainder(
 }
 
 /**
- * Resolve the bare `''` default state (`condition.kind === 'true'`) in a
- * style value map.
+ * Resolve the default state `_` (`condition.kind === 'true'`) in a style
+ * value map.
  *
- * The bare default only behaves correctly as the **first** (lowest-priority)
+ * The default only behaves correctly as the **first** (lowest-priority)
  * key. When it appears later, `buildExclusiveConditions` processes it first
  * (after the reverse), never adds it to the prior list, and never negates it
  * — so it silently overrides every state authored before it.
  *
- * This function, given entries in authored order, moves a misplaced bare
+ * This function, given entries in authored order, moves a misplaced
  * default to the front (lowest priority), preserving the relative order of
  * all other entries, and emits a `MISPLACED_DEFAULT_STATE` warning.
  *
- * The `_` fallback floor is pulled out before this runs (see
- * `parseStyleEntries`), so only the bare `''` default is considered here.
+ * The `__` fallback floor is pulled out before this runs (see
+ * `parseStyleEntries`), so only the default is considered here.
  */
 function normalizeDefaultStates(
   entries: ParsedStyleEntry[],
@@ -311,7 +307,7 @@ function normalizeDefaultStates(
 ): ParsedStyleEntry[] {
   const defaultPos = entries.findIndex((e) => e.condition.kind === 'true');
 
-  // No bare default, or already first: nothing to do (the common case).
+  // No default, or already first: nothing to do (the common case).
   if (defaultPos <= 0) {
     return entries;
   }
@@ -320,9 +316,8 @@ function normalizeDefaultStates(
   emitWarning(
     'MISPLACED_DEFAULT_STATE',
     `Style "${styleKey}" defines the default state "${defaultEntry.stateKey}" ` +
-      `after other states. A bare default ("") must be the first key, ` +
-      `otherwise it overrides the states above it. It has been moved to the ` +
-      `first position. Define default states first.`,
+      `after other states. Write it first. Tasty has moved it to the front, ` +
+      `because it applies only when no other state does.`,
   );
 
   return [
@@ -368,7 +363,7 @@ function normalizeDefaultStates(
  * `disabled > pressed > hovered`.
  *
  * Example (SAFE — still merges):
- * `{ '': light, '@dark': dark, '@hc': hc, '@dark & @hc': dark }`.
+ * `{ _: light, '@dark': dark, '@hc': hc, '@dark & @hc': dark }`.
  * C_h = `@dark & @hc`, C_l = `@dark`, C_m = `@hc`.
  * `@hc & @dark & !(@dark & @hc) = @hc & @dark & (!@dark | !@hc)`
  * simplifies to FALSE, so merging the two darks into one `@dark` rule
@@ -390,7 +385,7 @@ export function mergeEntriesByValue(
   const merged: ParsedStyleEntry[] = [];
 
   for (const entry of entries) {
-    // Defaults are never merged with non-defaults. The `_` fallback floor
+    // Defaults are never merged with non-defaults. The `__` fallback floor
     // has a `TRUE` condition, so this same guard excludes it from merging;
     // it participates in Stage 6 `mergeByValue` later instead.
     if (entry.condition.kind === 'true') {
@@ -411,7 +406,7 @@ export function mergeEntriesByValue(
 
       // An intermediate that always holds (a tautological key, or keys that
       // already merged into one) is checked like any other: it blocks every
-      // entry below it. The `''` default and the `_` floor are always the
+      // entry below it. The `_` default and the `__` floor are always the
       // lowest priorities, so they are never intermediates.
       let safe = true;
       for (let k = j + 1; k < merged.length; k++) {
@@ -492,7 +487,7 @@ interface CascadeKey {
  * Eliminate don't-care state atoms from a value map.
  *
  * A value map is a priority cascade: the last authored key whose
- * condition holds wins, and the bare `''` default is always the lowest
+ * condition holds wins, and the `_` default is always the lowest
  * priority. An atom is a **don't-care** when flipping it never changes
  * which value wins, for any combination of the other atoms. Every key
  * that mentions a don't-care atom is dropped: with the atom forced absent
@@ -501,8 +496,8 @@ interface CascadeKey {
  *
  * The analysis is over the cascade, not over individual keys. A key is
  * *not* made redundant by a same-value key with the atom removed — in
- * `{ '': A, checked: B, 'invalid & checked': C, disabled: A }` the
- * `disabled` key matches `''` but still outranks `checked`, so an element
+ * `{ _: A, checked: B, 'invalid & checked': C, disabled: A }` the
+ * `disabled` key matches `_` but still outranks `checked`, so an element
  * that is both disabled and checked gets `A`, and `disabled` must stay.
  *
  * This runs **before** condition parsing so that downstream stages
@@ -517,8 +512,8 @@ interface CascadeKey {
  * one for every state that can really occur.
  *
  * @example
- *   { '': A, '@dark': B, '@hc': A, '@dark & @hc': B }
- *   // @hc is a don't-care → { '': A, '@dark': B }
+ *   { _: A, '@dark': B, '@hc': A, '@dark & @hc': B }
+ *   // @hc is a don't-care → { _: A, '@dark': B }
  */
 export function extractCompoundStates(
   valueMap: Record<string, StyleValue>,
@@ -536,9 +531,9 @@ export function extractCompoundStates(
   let hasFloor = false;
 
   for (const key of keys) {
-    // The `_` fallback floor is not part of the cascade (it always applies
-    // underneath it), and a misused `_` key is ignored by parseStyleEntries.
-    // Both are kept verbatim and never looked into.
+    // The `__` fallback floor is not part of the cascade (it always applies
+    // underneath it), and parseStyleEntries ignores a key that misuses `_` or
+    // `__`. Both are kept verbatim and never looked into.
     if (key === FLOOR_STATE || isMisusedReservedState(key)) {
       hasFloor ||= key === FLOOR_STATE;
       continue;
@@ -557,7 +552,7 @@ export function extractCompoundStates(
 
     masks.set(key, mask);
     const entry = { mask, value: serializeValue(valueMap[key]) };
-    // A misplaced `''` is moved to the lowest priority by
+    // A misplaced `_` is moved to the lowest priority by
     // normalizeDefaultStates, so that is where it resolves.
     if (key === DEFAULT_STATE) cascade.unshift(entry);
     else cascade.push(entry);
@@ -579,7 +574,7 @@ export function extractCompoundStates(
     keptStates ||= mask !== undefined && key !== DEFAULT_STATE;
   }
 
-  // `{ _: F, '': A }` means "use the floor" (see parseStyleEntries), so a
+  // `{ __: F, _: A }` means "use the floor" (see parseStyleEntries), so a
   // reduction must not leave a floor alone with the default: that would
   // replace `A` with `F`. Keep the original states instead.
   if (hasFloor && !keptStates && DEFAULT_STATE in newMap) return valueMap;
@@ -645,7 +640,7 @@ function isDontCare(cascade: CascadeKey[], bit: number): boolean {
  *
  * Returns `null` if the key contains `|`, `^`, or `,` at the top level
  * (making it ineligible for atom-level extraction).
- * Returns `[]` for the empty string (default key).
+ * Returns `[]` for the default state.
  */
 function splitTopLevelAnd(key: string): string[] | null {
   if (key === DEFAULT_STATE) return [];
@@ -836,7 +831,7 @@ function collectOrBranches(condition: ConditionNode): ConditionNode[] {
  * This is logically equivalent but ensures each branch has proper context.
  *
  * Example:
- *   Input: { "": V1, "@supports(...) & :has()": V2 }
+ *   Input: { _: V1, "@supports(...) & :has()": V2 }
  *   V2's exclusive = @supports & :has
  *   V1's exclusive = !(@supports & :has) = !@supports | !:has
  *

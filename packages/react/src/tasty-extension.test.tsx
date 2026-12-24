@@ -36,7 +36,7 @@ afterEach(() => {
 const Base = tasty({
   styles: {
     display: 'block',
-    color: { '': '#dark', isActive: '#purple' },
+    color: { _: '#dark', isActive: '#purple' },
   },
   elements: { Title: 'h2' },
 });

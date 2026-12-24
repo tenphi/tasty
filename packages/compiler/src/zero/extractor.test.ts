@@ -49,7 +49,7 @@ describe('extractStylesWithChunks', () => {
   it('preserves nested at-rule support functions in selector and chunk output', () => {
     const styles = {
       order: {
-        _: 1,
+        __: 1,
         '@supports(at-rule(@scope)) & @supports(display: grid)': 2,
         '!@supports(at-rule(@scope))': 3,
       },
@@ -78,7 +78,7 @@ describe('extractStylesWithChunks', () => {
     ['overscrollBehaviorY', 'overscroll-behavior-y'],
   ])('extracts chain feature queries for %s', (property, cssProperty) => {
     const styles = {
-      [property]: { _: 'auto', [`@supports(${cssProperty}: chain)`]: 'chain' },
+      [property]: { __: 'auto', [`@supports(${cssProperty}: chain)`]: 'chain' },
     };
     const outputs = [
       extractStylesForSelector('.probe', styles).css,
@@ -128,10 +128,10 @@ describe('extractStylesWithChunks', () => {
     // Later keys win, so these style a checked, disabled element differently
     // and must not share a class (or one of them ships the other's CSS).
     const checkedWins = {
-      padding: { '': '1x', disabled: '3x', checked: '2x' },
+      padding: { _: '1x', disabled: '3x', checked: '2x' },
     };
     const disabledWins = {
-      padding: { '': '1x', checked: '2x', disabled: '3x' },
+      padding: { _: '1x', checked: '2x', disabled: '3x' },
     };
 
     const [first] = extractStylesWithChunks(checkedWins);
@@ -513,7 +513,7 @@ describe('extractor namePrefix', () => {
 
 it('wraps @starting values of a class in @starting-style', () => {
   const css = extractStylesWithChunks({
-    opacity: { '': 1, '@starting': 0 },
+    opacity: { _: 1, '@starting': 0 },
   }).map((chunk) => chunk.css);
 
   expect(css).toHaveLength(1);
@@ -525,7 +525,7 @@ it('wraps @starting values of a class in @starting-style', () => {
 describe('extractStylesForSelector', () => {
   it('wraps @starting values in @starting-style', () => {
     const { css } = extractStylesForSelector('.toast', {
-      opacity: { '': 1, '@starting': 0 },
+      opacity: { _: 1, '@starting': 0 },
       transition: 'opacity 0.2s',
     });
 
@@ -575,7 +575,7 @@ describe('extractStylesForSelector', () => {
 
   it('leaves selectors that contain animation: alone', () => {
     const { css } = extractStylesForSelector('.animation', {
-      animation: { '': 'spin 1s', ':hover': 'spin 2s' },
+      animation: { _: 'spin 1s', ':hover': 'spin 2s' },
       '@keyframes': { spin: { to: { opacity: 0 } } },
     });
 
@@ -616,7 +616,7 @@ describe('extractStylesForSelector', () => {
 
   it('gives every item of a selector list the states and sub-elements', () => {
     const { css } = extractStylesForSelector('.card, .panel', {
-      fill: { '': '#white', selected: '#blue' },
+      fill: { _: '#white', selected: '#blue' },
       Icon: { color: '#red' },
     });
 
@@ -631,7 +631,7 @@ describe('extractStylesForSelector', () => {
 
   it('joins root states to a :root selector', () => {
     const { css } = extractStylesForSelector(':root', {
-      '#accent': { '': '#06f', '@root(scheme=dark)': '#49f' },
+      '#accent': { _: '#06f', '@root(scheme=dark)': '#49f' },
     });
 
     expect(css).toBe(

@@ -14,14 +14,14 @@ Reports `@own(...)` in a state key of the root styles, where it is redundant.
 // ❌ @own() is redundant outside sub-element styles.
 tasty({
   styles: {
-    fill: { '': '#white', '@own(:hover)': '#blue' },
+    fill: { _: '#white', '@own(:hover)': '#blue' },
   },
 });
 
 // ✅ After the autofix
 tasty({
   styles: {
-    fill: { '': '#white', ':hover': '#blue' },
+    fill: { _: '#white', ':hover': '#blue' },
   },
 });
 
@@ -29,7 +29,7 @@ tasty({
 tasty({
   styles: {
     Icon: {
-      fill: { '': '#white', '@own(:hover)': '#blue' },
+      fill: { _: '#white', '@own(:hover)': '#blue' },
     },
   },
 });

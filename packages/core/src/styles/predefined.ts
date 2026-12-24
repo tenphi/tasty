@@ -46,7 +46,7 @@ import { widthStyle } from './width';
  * Read a grid track count, or `undefined` when the value isn't one.
  *
  * Plain digit strings count: every value inside a state map arrives as a
- * string, so `gridColumns: { '': '2', '@media(w < 600px)': '1' }` would
+ * string, so `gridColumns: { _: '2', '@media(w < 600px)': '1' }` would
  * otherwise emit `grid-template-columns: 2` — invalid CSS that browsers drop
  * silently.
  *

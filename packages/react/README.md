@@ -14,7 +14,7 @@ const Button = tasty({
   styles: {
     padding: '1x 2x',
     radius: '1r',
-    fill: { '': '#clear', ':hover': '#black.10', disabled: '#clear' },
+    fill: { _: '#clear', ':hover': '#black.10', disabled: '#clear' },
   },
 });
 ```

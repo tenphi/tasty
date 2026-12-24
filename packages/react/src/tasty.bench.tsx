@@ -56,16 +56,16 @@ test('tasty() factory', async ({ bench }) => {
         styles: {
           padding: '2x 4x',
           fill: {
-            '': '#primary',
+            _: '#primary',
             ':hover': '#primary-text',
             disabled: '#muted',
           },
           color: {
-            '': '#white',
+            _: '#white',
             disabled: '#muted-text',
           },
           border: {
-            '': '1bw solid #border',
+            _: '1bw solid #border',
             '@media (width < 768px)': 'none',
           },
           radius: '1r',
@@ -147,12 +147,12 @@ const ButtonWithStates = tasty({
   styles: {
     padding: '2x 4x',
     fill: {
-      '': '#primary',
+      _: '#primary',
       ':hover': '#primary-text',
       disabled: '#muted',
     },
     color: {
-      '': '#white',
+      _: '#white',
       disabled: '#muted-text',
     },
     border: '1bw solid #border',
@@ -187,8 +187,8 @@ const WithModProps = tasty({
     size: ['small', 'medium', 'large'] as const,
   },
   styles: {
-    fill: { '': '#surface', isActive: '#primary' },
-    padding: { '': '2x', 'size=large': '4x' },
+    fill: { _: '#surface', isActive: '#primary' },
+    padding: { _: '2x', 'size=large': '4x' },
   },
 });
 

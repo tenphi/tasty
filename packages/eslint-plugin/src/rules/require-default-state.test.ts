@@ -11,38 +11,45 @@ const tester = new RuleTester({
 
 tester.run('require-default-state', rule, {
   valid: [
-    // State map with a bare '' default
+    // State map with a '_' default
     {
       code: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             'hovered': '#blue',
           },
         }});
       `,
     },
-    // State map with a '_' fallback floor instead of a '' default
+    // The default state of Tasty 3, which valid-state-key reports
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { '': '#white', hovered: '#blue' } } });
+      `,
+    },
+    // State map with a '__' fallback floor instead of a '_' default
     {
       code: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: {
           inset: {
-            '_': 'auto',
+            '__': 'auto',
             '@(scroll-state(stuck: top))': '0 auto auto auto',
           },
         }});
       `,
     },
-    // Both '_' floor and '' default present
+    // Both '__' floor and '_' default present
     {
       code: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
-            '_': '#white',
-            '': '#gray',
+            '__': '#white',
+            _: '#gray',
             'hovered': '#blue',
           },
         }});
@@ -59,7 +66,7 @@ tester.run('require-default-state', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        const Base = tasty({ styles: { fill: { '': '#white' } } });
+        const Base = tasty({ styles: { fill: { _: '#white' } } });
         tasty(Base, { styles: {
           fill: {
             'hovered': '#blue',
@@ -74,7 +81,7 @@ tester.run('require-default-state', rule, {
       `,
     },
     // A `styles` prop is an extension layer: the component it lands on already
-    // provides the normal-state value, so omitting '' is intentional here for
+    // provides the normal-state value, so omitting '_' is intentional here for
     // the same reason it is in `tasty(Base, {…})`.
     {
       code: `
@@ -95,7 +102,7 @@ tester.run('require-default-state', rule, {
         import { tasty } from '@tastyle/react';
         tasty({
           styles: { border: { 'type=primary': '#clear' } },
-          variants: { primary: { border: { '': '#white.2' } } },
+          variants: { primary: { border: { _: '#white.2' } } },
         });
       `,
     },
@@ -104,7 +111,7 @@ tester.run('require-default-state', rule, {
       code: `
         import type { Styles } from '@tastyle/react';
         export const BASE_STYLES: Styles = {
-          fill: { '': '#clear', hovered: '#surface-2' },
+          fill: { _: '#clear', hovered: '#surface-2' },
         };
         export const CLEAR_STYLES: Styles = {
           ...BASE_STYLES,
@@ -128,7 +135,7 @@ tester.run('require-default-state', rule, {
       `,
       errors: [{ messageId: 'missingDefaultState' }],
     },
-    // State map with neither '' default nor '_' floor
+    // State map with neither '_' default nor '__' floor
     {
       code: `
         import { tasty } from '@tastyle/react';

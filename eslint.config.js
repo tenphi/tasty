@@ -105,8 +105,8 @@ export default tseslint.config(
       // assert the errors and fallbacks.
       'tasty/valid-value': 'off',
       'tasty/valid-custom-unit': 'off',
-      // State-map tests deliberately omit or misorder the default/`_` keys to
-      // assert the warnings and autocorrection.
+      // State-map tests deliberately omit or misorder `_` and `__` to assert
+      // the warnings and autocorrection.
       'tasty/require-default-state': 'off',
       'tasty/valid-default-state-order': 'off',
       // The plugin does not know every pseudo-class the parser supports

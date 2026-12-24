@@ -20,7 +20,7 @@ tastyStatic({ padding: `${base}x` });
 
 // ✅ Valid
 tastyStatic({ padding: '2x' });
-tastyStatic({ padding: { '': '2x', '@mobile': '1x' } });
+tastyStatic({ padding: { _: '2x', '@mobile': '1x' } });
 ```
 
 ## Checks

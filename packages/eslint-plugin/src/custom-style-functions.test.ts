@@ -58,7 +58,7 @@ tester.run('custom style functions: detection and fixes', noImportant, {
       `defineComponent('Card', { variants: { active: { fill: 'red !important' } } });`,
       `defineComponent('Card', { variants: { Active: { fill: 'red !important' } } });`,
       `defineComponent('Card', { styles: { Label: { Icon: { fill: 'red !important' } } } });`,
-      `defineComponent('Card', { styles: { fill: { '': 'red', hovered: 'blue !important' } } });`,
+      `defineComponent('Card', { styles: { fill: { _: 'red', hovered: 'blue !important' } } });`,
       `defineComponent('Card', { 'styles': { fill: 'red !important' } as Styles } satisfies Options);`,
       `defineComponent('Card', { 'variants': { Active: { fill: 'red !important' } as Styles } as Variants });`,
       `defineComponent('Card', { styles: { Label: ({ fill: 'red !important' } satisfies Styles) } });`,
@@ -102,17 +102,17 @@ tester.run(
     valid: [
       imports +
         `defineComponent('Card', { styles: {
-      'Label': resolveComponentStyles('Label', { fill: { '': '#clear', '@own(:hover)': '#white' } }),
+      'Label': resolveComponentStyles('Label', { fill: { _: '#clear', '@own(:hover)': '#white' } }),
     } });`,
     ],
     invalid: [
       {
         code:
           imports +
-          `const registry = { Card: defineComponent('Card', { styles: { fill: { '': '#clear', '@own(:hover)': '#white' } } }) };`,
+          `const registry = { Card: defineComponent('Card', { styles: { fill: { _: '#clear', '@own(:hover)': '#white' } } }) };`,
         output:
           imports +
-          `const registry = { Card: defineComponent('Card', { styles: { fill: { '': '#clear', ':hover': '#white' } } }) };`,
+          `const registry = { Card: defineComponent('Card', { styles: { fill: { _: '#clear', ':hover': '#white' } } }) };`,
         errors: [{ messageId: 'ownAtRoot' }],
       },
     ],

@@ -21,7 +21,7 @@ padding: false // false removes the property, on any property
 textAlign: true
 
 // ❌ The same check applies inside a state map
-fill: { '': '#surface', hovered: true }
+fill: { _: '#surface', hovered: true }
 ```
 
 ## Properties that take `true`

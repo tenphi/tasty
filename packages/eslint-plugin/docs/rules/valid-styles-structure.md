@@ -11,17 +11,17 @@ State maps go inside property values. A state key at the top of a styles object,
 ## Examples
 
 ```js
-// ❌ State key '' at top level is not valid. State maps belong inside property values.
+// ❌ State key '_' at top level is not valid. State maps belong inside property values.
 tastyStatic({
-  '': { fill: '#white' },
-  _: { fill: '#white' }, // the '_' floor goes inside a property too
+  _: { fill: '#white' },
+  __: { fill: '#white' }, // the '__' floor goes inside a property too
   ':hover': { fill: '#gray' },
 });
 
 // ✅ A state map inside the property
 tastyStatic({
   fill: {
-    '': '#white',
+    _: '#white',
     ':hover': '#gray',
   },
 });

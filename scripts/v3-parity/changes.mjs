@@ -341,6 +341,22 @@ function extractCSSWideKeyword(group) {`,
     '/^(scroll|auto)$/i.test(result)',
   ],
   ['font === "monospace"', 'String(font).toLowerCase() === "monospace"'],
+
+  // The default state is `_` and the fallback floor is `__`, before `''` and
+  // `_`. The warnings about them name the new keys.
+  [
+    'combines the fallback "_" with other state logic. "_" can only be used on its own as a map-wide fallback floor.',
+    'combines "_" or "__" with other states. "_" (the default state) and "__" (the fallback floor) can only be used on their own.',
+  ],
+  [
+    'defines both a "_" fallback and a "" default with no other states. The "" default is redundant (always superseded by "_"); the "_" value is used and the "" default is ignored.',
+    'has a fallback floor ("__") and a default state ("_"), and no other states. The default is redundant: the "__" value is used and the "_" value is ignored.',
+  ],
+  ['the default state "${defaultEntry.stateKey}"', 'the default state "_"'],
+  [
+    'A bare default ("") must be the first key, otherwise it overrides the states above it. It has been moved to the first position. Define default states first.',
+    'Write it first. Tasty has moved it to the front, because it applies only when no other state does.',
+  ],
 ];
 
 /** Takes from the current build what 3.27.1 can't have. */
@@ -358,4 +374,18 @@ export const currentChanges = [
     'return createStyledElement(type, elementProps, inlineStyles);',
     'const styleTags = renderInlineStyles(inlineStyles); if (styleTags.length) return createElement(Fragment, null, ...styleTags, createElement(type, elementProps));',
   ],
+
+  // A class name is a hash of the styles with their state keys, and compiled
+  // code has these keys too. Write both as 3.27.1 does, to compare them. In
+  // compiled code, a key with an object names a style, not a state.
+  [
+    'result += `${JSON.stringify(key)}:${stringifyValue(obj[key])}`;',
+    'result += `${JSON.stringify(key === "_" ? "" : key === "__" ? "_" : key)}:${stringifyValue(obj[key])}`;',
+  ],
+  [
+    'const properties = Object.entries(value).map(([key, val]) => t.',
+    'const properties = Object.entries(value).map(([key, val]) => [val?.constructor === Object ? key : key === "_" ? "" : key === "__" ? "_" : key, val]).map(([key, val]) => t.',
+  ],
+  // The scenarios keep the keys of Tasty 3 on both sides, which gives a warning.
+  ['warnOnceInDevBuild("old-default-state"', 'void ("old-default-state"'],
 ];

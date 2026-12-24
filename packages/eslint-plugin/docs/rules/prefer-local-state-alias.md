@@ -18,8 +18,8 @@ const CLEAR_TEXT_MOVING = 'clear-text & (.react-draggable-dragging | .resizing)'
 
 const Card = tasty({
   styles: {
-    radius: { '': '0.5r', [CLEAR_TEXT_MOVING]: '$host-radius' },
-    fill: { '': false, [CLEAR_TEXT_MOVING]: '#surface' },
+    radius: { _: '0.5r', [CLEAR_TEXT_MOVING]: '$host-radius' },
+    fill: { _: false, [CLEAR_TEXT_MOVING]: '#surface' },
   },
 });
 
@@ -27,8 +27,8 @@ const Card = tasty({
 const Card = tasty({
   styles: {
     '@clear-text-moving': 'clear-text & (.react-draggable-dragging | .resizing)',
-    radius: { '': '0.5r', '@clear-text-moving': '$host-radius' },
-    fill: { '': false, '@clear-text-moving': '#surface' },
+    radius: { _: '0.5r', '@clear-text-moving': '$host-radius' },
+    fill: { _: false, '@clear-text-moving': '#surface' },
   },
 });
 ```
@@ -42,7 +42,7 @@ const LEFT_LIT = 'resizing-left | :has(> [data-edge="left"]:hover)';
 
 const WINDOW_STYLES: Styles = {
   border: {
-    '': '#border',
+    _: '#border',
     [TOP_LIT]: '#border, top #primary',
     [LEFT_LIT]: '#border, left #primary',
     [`(${TOP_LIT}) & (${LEFT_LIT})`]: '#border, top left #primary',
@@ -54,7 +54,7 @@ const WINDOW_STYLES: Styles = {
   '@top-lit': 'resizing-top | :has(> [data-edge="top"]:hover)',
   '@left-lit': 'resizing-left | :has(> [data-edge="left"]:hover)',
   border: {
-    '': '#border',
+    _: '#border',
     '@top-lit': '#border, top #primary',
     '@left-lit': '#border, left #primary',
     '@top-lit & @left-lit': '#border, top left #primary',

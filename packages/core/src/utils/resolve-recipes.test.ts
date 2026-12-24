@@ -371,7 +371,7 @@ describe('resolveRecipes', () => {
               ':-webkit-autofill': 'inherit',
             },
             '-webkit-text-fill-color': {
-              '': 'currentColor',
+              _: 'currentColor',
               ':-webkit-autofill': '#primary',
             },
           },
@@ -394,11 +394,11 @@ describe('resolveRecipes', () => {
         appearance: 'none',
         color: 'inherit',
         preset: {
-          '': 't3',
+          _: 't3',
           ':-webkit-autofill': 'inherit',
         },
         '-webkit-text-fill-color': {
-          '': 'currentColor',
+          _: 'currentColor',
           ':-webkit-autofill': '#primary',
         },
       });
@@ -408,7 +408,7 @@ describe('resolveRecipes', () => {
       const styles: Styles = {
         recipe: 'reset input / input-autofill',
         preset: {
-          '': 't3',
+          _: 't3',
           ':hover': 't2',
         },
       };
@@ -420,12 +420,12 @@ describe('resolveRecipes', () => {
         appearance: 'none',
         color: 'inherit',
         preset: {
-          '': 't3',
+          _: 't3',
           ':hover': 't2',
           ':-webkit-autofill': 'inherit',
         },
         '-webkit-text-fill-color': {
-          '': 'currentColor',
+          _: 'currentColor',
           ':-webkit-autofill': '#primary',
         },
       });
@@ -452,11 +452,11 @@ describe('resolveRecipes', () => {
 
       expect(result).toEqual({
         preset: {
-          '': 't3',
+          _: 't3',
           ':-webkit-autofill': 'inherit',
         },
         '-webkit-text-fill-color': {
-          '': 'currentColor',
+          _: 'currentColor',
           ':-webkit-autofill': '#primary',
         },
       });
@@ -500,11 +500,11 @@ describe('resolveRecipes', () => {
 
       expect(result).toEqual({
         preset: {
-          '': 't3',
+          _: 't3',
           ':-webkit-autofill': 'inherit',
         },
         '-webkit-text-fill-color': {
-          '': 'currentColor',
+          _: 'currentColor',
           ':-webkit-autofill': '#primary',
         },
       });

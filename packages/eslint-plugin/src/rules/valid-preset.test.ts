@@ -93,7 +93,7 @@ tester.run('valid-preset', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { preset: { '': 'h1', ':hover': 'h1 / strong italic' } } });
+        tasty({ styles: { preset: { _: 'h1', ':hover': 'h1 / strong italic' } } });
       `,
     },
   ],

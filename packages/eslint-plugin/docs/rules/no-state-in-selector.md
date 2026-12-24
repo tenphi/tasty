@@ -37,7 +37,7 @@ const Content = tasty({
     Link: {
       $: 'a',
       color: {
-        '': '#text',
+        _: '#text',
         '@own(:hover)': '#active',
       },
     },
@@ -98,7 +98,7 @@ const Pagination = tasty({
     Label: {
       // Not '@::part(label):hover': @own(:hover) is the part's own state.
       $: '@::part(label)',
-      color: { '': '#text', '@own(:hover)': '#active' },
+      color: { _: '#text', '@own(:hover)': '#active' },
     },
   },
 });

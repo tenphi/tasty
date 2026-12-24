@@ -1,8 +1,8 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`modProps > should work with style state maps via modProps 1`] = `
-".t1eafvft.t1eafvft:where(:not([data-is-active])) { background-color: var(--white-color); }
-.t1eafvft.t1eafvft:where([data-is-active]) { background-color: var(--purple-color); }"
+".tovc0ae.tovc0ae:where(:not([data-is-active])) { background-color: var(--white-color); }
+.tovc0ae.tovc0ae:where([data-is-active]) { background-color: var(--purple-color); }"
 `;
 
 exports[`tasty() API > should allow multiple wrapping 1`] = `
@@ -13,32 +13,32 @@ exports[`tasty() API > should allow multiple wrapping 1`] = `
 `;
 
 exports[`tasty() API > should allow nested modifiers 1`] = `
-".tb5s5a1.tb5s5a1:where(:first-child) { color: transparent; --current-color: transparent; }
-.tb5s5a1.tb5s5a1:where(:not(:first-child)) { color: var(--black-color); --current-color: var(--black-color); }"
+".t1r9j8qg.t1r9j8qg:where(:first-child) { color: transparent; --current-color: transparent; }
+.t1r9j8qg.t1r9j8qg:where(:not(:first-child)) { color: var(--black-color); --current-color: var(--black-color); }"
 `;
 
 exports[`tasty() API > should apply extend-mode base styles on top of variant 1`] = `
-".t1baccob.t1baccob:where(:not([data-disabled]):not([data-pressed]):not([data-type="primary"])) { border: 1px solid color-mix(in oklab, var(--white-color) 20%, transparent); }
-.t1baccob.t1baccob:where(:not([data-hovered])) { background-color: var(--primary-color); }
-.t1baccob.t1baccob:where([data-pressed]:not([data-disabled]):not([data-type="primary"])) { border: 1px solid var(--primary-text-color); }
-.t1baccob.t1baccob:where([data-hovered]) { background-color: var(--primary-text-color); }
-.t1baccob.t1baccob:where(:is([data-disabled], [data-type="primary"])) { border: 1px solid transparent; }
+".t15kf931.t15kf931:where(:not([data-disabled]):not([data-pressed]):not([data-type="primary"])) { border: 1px solid color-mix(in oklab, var(--white-color) 20%, transparent); }
+.t15kf931.t15kf931:where(:not([data-hovered])) { background-color: var(--primary-color); }
+.t15kf931.t15kf931:where([data-pressed]:not([data-disabled]):not([data-type="primary"])) { border: 1px solid var(--primary-text-color); }
+.t15kf931.t15kf931:where([data-hovered]) { background-color: var(--primary-text-color); }
+.t15kf931.t15kf931:where(:is([data-disabled], [data-type="primary"])) { border: 1px solid transparent; }
 .tjisppu.tjisppu { padding: 16px; }"
 `;
 
 exports[`tasty() API > should apply extend-mode base styles on top of variant 2`] = `
-".t1b1hgwy.t1b1hgwy:where(:not([data-pressed]):not([data-type="primary"])) { border: 1px solid color-mix(in oklab, var(--primary-color) 15%, transparent); }
-.t1b1hgwy.t1b1hgwy { background-color: color-mix(in oklab, var(--primary-color) 10%, transparent); }
-.t1b1hgwy.t1b1hgwy:where([data-pressed]:not([data-type="primary"])) { border: 1px solid color-mix(in oklab, var(--primary-color) 30%, transparent); }
-.t1b1hgwy.t1b1hgwy:where([data-type="primary"]) { border: 1px solid transparent; }
+".t9j9iwz.t9j9iwz:where(:not([data-pressed]):not([data-type="primary"])) { border: 1px solid color-mix(in oklab, var(--primary-color) 15%, transparent); }
+.t9j9iwz.t9j9iwz { background-color: color-mix(in oklab, var(--primary-color) 10%, transparent); }
+.t9j9iwz.t9j9iwz:where([data-pressed]:not([data-type="primary"])) { border: 1px solid color-mix(in oklab, var(--primary-color) 30%, transparent); }
+.t9j9iwz.t9j9iwz:where([data-type="primary"]) { border: 1px solid transparent; }
 .tjisppu.tjisppu { padding: 16px; }"
 `;
 
 exports[`tasty() API > should be able to override styles 1`] = `".t1rryfnx.t1rryfnx { color: color-mix(in oklab, var(--black-color) 10%, transparent); --current-color: color-mix(in oklab, var(--black-color) 10%, transparent); }"`;
 
 exports[`tasty() API > should create element styles 1`] = `
-".t114eo57.t114eo57:where(:not([data-modified])) [data-element="Element"] { color: var(--dark-color); --current-color: var(--dark-color); }
-.t114eo57.t114eo57:where([data-modified]) [data-element="Element"] { color: var(--purple-color); --current-color: var(--purple-color); }"
+".ta57jf2.ta57jf2:where(:not([data-modified])) [data-element="Element"] { color: var(--dark-color); --current-color: var(--dark-color); }
+.ta57jf2.ta57jf2:where([data-modified]) [data-element="Element"] { color: var(--purple-color); --current-color: var(--purple-color); }"
 `;
 
 exports[`tasty() API > should define style props 1`] = `".t1sp87yb.t1sp87yb { border: 1px solid var(--border-color); }"`;
@@ -50,56 +50,56 @@ exports[`tasty() API > should handle color fallback syntax 1`] = `".tka4gfl.tka4
 exports[`tasty() API > should handle fill fallback syntax 1`] = `".tf4mm29.tf4mm29 { background-color: var(--surface-color, var(--white-color)); }"`;
 
 exports[`tasty() API > should merge element styles 1`] = `
-".t1gxdkeq.t1gxdkeq:where(:not([data-modified])) [data-element="Element"] { color: var(--dark-color); --current-color: var(--dark-color); }
-.t1gxdkeq.t1gxdkeq [data-element="Element"] { background-color: var(--black-color); }
-.t1gxdkeq.t1gxdkeq:where([data-modified]) [data-element="Element"] { color: var(--purple-color); --current-color: var(--purple-color); }"
+".t1wxdpcb.t1wxdpcb:where(:not([data-modified])) [data-element="Element"] { color: var(--dark-color); --current-color: var(--dark-color); }
+.t1wxdpcb.t1wxdpcb [data-element="Element"] { background-color: var(--black-color); }
+.t1wxdpcb.t1wxdpcb:where([data-modified]) [data-element="Element"] { color: var(--purple-color); --current-color: var(--purple-color); }"
 `;
 
 exports[`tasty() API > should merge styles 1`] = `
-".ti1m9ne.ti1m9ne:where(:not([data-modified])) { color: var(--dark-color); --current-color: var(--dark-color); }
-.ti1m9ne.ti1m9ne { background-color: var(--black-color); }
-.ti1m9ne.ti1m9ne:where([data-modified]) { color: var(--purple-color); --current-color: var(--purple-color); }"
+".t48go1r.t48go1r:where(:not([data-modified])) { color: var(--dark-color); --current-color: var(--dark-color); }
+.t48go1r.t48go1r { background-color: var(--black-color); }
+.t48go1r.t48go1r:where([data-modified]) { color: var(--purple-color); --current-color: var(--purple-color); }"
 `;
 
 exports[`tasty() API > should merge styles in custom prop 1`] = `
-".ti1m9ne.ti1m9ne:where(:not([data-modified])) { color: var(--dark-color); --current-color: var(--dark-color); }
-.ti1m9ne.ti1m9ne { background-color: var(--black-color); }
-.ti1m9ne.ti1m9ne:where([data-modified]) { color: var(--purple-color); --current-color: var(--purple-color); }"
+".t48go1r.t48go1r:where(:not([data-modified])) { color: var(--dark-color); --current-color: var(--dark-color); }
+.t48go1r.t48go1r { background-color: var(--black-color); }
+.t48go1r.t48go1r:where([data-modified]) { color: var(--purple-color); --current-color: var(--purple-color); }"
 `;
 
 exports[`tasty() API > should optimize attribute selectors 1`] = `
-".t4clhj1.t4clhj1:where(:not([data-size="large"]):not([data-size="medium"])) { padding: 8px 0px 0px; }
-.t4clhj1.t4clhj1:where([data-size="medium"]) { padding: 16px 0px 0px; }
-.t4clhj1.t4clhj1:where([data-size="large"]) { padding: 24px 0px 0px; }"
+".trte6h6.trte6h6:where(:not([data-size="large"]):not([data-size="medium"])) { padding: 8px 0px 0px; }
+.trte6h6.trte6h6:where([data-size="medium"]) { padding: 16px 0px 0px; }
+.trte6h6.trte6h6:where([data-size="large"]) { padding: 24px 0px 0px; }"
 `;
 
 exports[`tasty() API > should optimize attribute selectors 2`] = `
-".th07f40.th07f40:where(:not([data-size="large"]):not([data-selected][data-size="medium"])) { padding: 8px 0px 0px; }
-.th07f40.th07f40:where([data-selected][data-size="medium"]) { padding: 16px 0px 0px; }
-.th07f40.th07f40:where([data-size="large"]) { padding: 24px 0px 0px; }"
+".t1x6mszt.t1x6mszt:where(:not([data-size="large"]):not([data-selected][data-size="medium"])) { padding: 8px 0px 0px; }
+.t1x6mszt.t1x6mszt:where([data-selected][data-size="medium"]) { padding: 16px 0px 0px; }
+.t1x6mszt.t1x6mszt:where([data-size="large"]) { padding: 24px 0px 0px; }"
 `;
 
 exports[`tasty() API > should optimize attribute selectors 3`] = `
-".t1kkiowl.t1kkiowl:where(:not([data-selected]):not([data-size="medium"])) { padding: 8px 0px 0px; }
-.t1kkiowl.t1kkiowl:where(:not([data-selected][data-size="large"]):is([data-selected], [data-size="medium"])) { padding: 16px 0px 0px; }
-.t1kkiowl.t1kkiowl:where([data-selected][data-size="large"]) { padding: 24px 0px 0px; }"
+".t8y1snm.t8y1snm:where(:not([data-selected]):not([data-size="medium"])) { padding: 8px 0px 0px; }
+.t8y1snm.t8y1snm:where(:not([data-selected][data-size="large"]):is([data-selected], [data-size="medium"])) { padding: 16px 0px 0px; }
+.t8y1snm.t8y1snm:where([data-selected][data-size="large"]) { padding: 24px 0px 0px; }"
 `;
 
 exports[`tasty() API > should pass styles from tasty 1`] = `".t1katnef.t1katnef { color: transparent; --current-color: transparent; }"`;
 
 exports[`tasty() API > should support camelCase modifiers 1`] = `
-".t1b8feqt.t1b8feqt:where(:not([data-somehow-modified])) { color: var(--dark-color); --current-color: var(--dark-color); }
-.t1b8feqt.t1b8feqt:where([data-somehow-modified]) { color: var(--purple-color); --current-color: var(--purple-color); }"
+".t19oc76i.t19oc76i:where(:not([data-somehow-modified])) { color: var(--dark-color); --current-color: var(--dark-color); }
+.t19oc76i.t19oc76i:where([data-somehow-modified]) { color: var(--purple-color); --current-color: var(--purple-color); }"
 `;
 
 exports[`tasty() API > should support kebab-case modifiers 1`] = `
-".tks34h2.tks34h2:where(:not([data-somehow-modified])) { color: var(--dark-color); --current-color: var(--dark-color); }
-.tks34h2.tks34h2:where([data-somehow-modified]) { color: var(--purple-color); --current-color: var(--purple-color); }"
+".tzee68n.tzee68n:where(:not([data-somehow-modified])) { color: var(--dark-color); --current-color: var(--dark-color); }
+.tzee68n.tzee68n:where([data-somehow-modified]) { color: var(--purple-color); --current-color: var(--purple-color); }"
 `;
 
 exports[`tasty() API > should support modifiers 1`] = `
-".ter8jqf.ter8jqf:where(:not([data-modified])) { color: var(--dark-color); --current-color: var(--dark-color); }
-.ter8jqf.ter8jqf:where([data-modified]) { color: var(--purple-color); --current-color: var(--purple-color); }"
+".t2tf0ym.t2tf0ym:where(:not([data-modified])) { color: var(--dark-color); --current-color: var(--dark-color); }
+.t2tf0ym.t2tf0ym:where([data-modified]) { color: var(--purple-color); --current-color: var(--purple-color); }"
 `;
 
 exports[`tasty() API > should support variants 1`] = `".t4dnfrm.t4dnfrm { color: var(--black-color); --current-color: var(--black-color); }"`;

@@ -126,7 +126,7 @@ describe('Keyframes Utilities', () => {
     it('should extract from state mappings', () => {
       const styles: Styles = {
         animation: {
-          '': 'fadeIn 300ms',
+          _: 'fadeIn 300ms',
           hovered: 'pulse 1s infinite',
         },
       };
@@ -209,7 +209,7 @@ describe('Keyframes Utilities', () => {
         animation: 'fadeIn 300ms',
         Label: {
           animationName: {
-            '': 'fadeIn',
+            _: 'fadeIn',
             hovered: 'pulse',
           },
           Content: { animation: 'pulse 1s' },

@@ -45,7 +45,7 @@ describe('zero configure()', () => {
     });
 
     const { css } = extractStylesForSelector('.card', {
-      padding: { '': '$gutter', '@narrow': '2u' },
+      padding: { _: '$gutter', '@narrow': '2u' },
     });
 
     expect(css).toContain('padding: calc(3 * var(--unit));');
@@ -110,7 +110,7 @@ describe('zero configure()', () => {
     configure({ namePrefix: 'next' });
 
     const { css } = extractStylesForSelector('.card', {
-      padding: { '': '2u', '@narrow': '1x' },
+      padding: { _: '2u', '@narrow': '1x' },
     });
 
     expect(css).not.toContain('var(--unit)');

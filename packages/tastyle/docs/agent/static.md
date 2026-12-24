@@ -24,7 +24,7 @@ import { tastyStatic } from '@tastyle/compiler/static';
 export const stamp = tastyStatic({
   padding: '1x 2x',
   radius: '1r',
-  opacity: { '': '1', pending: '.6' },
+  opacity: { _: '1', pending: '.6' },
 });
 ```
 

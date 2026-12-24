@@ -256,7 +256,7 @@ function hoistComponentStatics(target: object, source: object): void {
 /**
  * Merge each variant over the base styles, once, at factory time.
  *
- * Extend-mode state maps in the base styles (no `''` key, not a selector) are
+ * Extend-mode state maps in the base styles (no `_` key, not a selector) are
  * pulled out and applied AFTER the variant merge, so they survive replace-mode
  * maps in variants. Without a `default` variant, `default` is the base styles.
  */

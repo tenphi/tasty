@@ -91,8 +91,8 @@ describe('filterBaseProps', () => {
   it('drops style props unless explicitly allowed', () => {
     const props = {
       id: 'styled',
-      color: { '': '#purple', active: '#red' },
-      width: { '': '2x', active: '4x' },
+      color: { _: '#purple', active: '#red' },
+      width: { _: '2x', active: '4x' },
       display: 'flex',
       padding: '2x',
       styles: { fill: '#purple' },

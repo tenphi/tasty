@@ -47,7 +47,7 @@ export default [
     name: 'static',
     path: 'packages/compiler/dist/static/index.js',
     import: '*',
-    limit: '1 kB',
+    limit: '1.05 kB',
   },
   {
     name: 'zero',

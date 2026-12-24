@@ -18,7 +18,7 @@ width: 'calc(100% - 2x)'
 width: '(100% - 2x)'
 
 // ❌ Also inside a state map
-margin: { '': '0', hovered: 'calc(1x + 2x)' }
+margin: { _: '0', hovered: 'calc(1x + 2x)' }
 ```
 
 ## Where it applies

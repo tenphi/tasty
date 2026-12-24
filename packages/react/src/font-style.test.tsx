@@ -36,7 +36,7 @@ describe('fontStyle', () => {
     const Text = tasty({
       styles: {
         preset: 't3 / italic',
-        fontStyle: { '': 'normal', emphasized: 'italic' },
+        fontStyle: { _: 'normal', emphasized: 'italic' },
       },
     });
     const { getByTestId, rerender } = render(<Text qa="text">Text</Text>);

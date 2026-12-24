@@ -3,8 +3,9 @@ import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
 import { getKeyName, getStringValue } from '../utils.js';
 import { parseStateKey } from '../parsers/state-key-parser.js';
+import { OLD_DEFAULT_STATE } from '../tasty-source.js';
 
-type MessageIds = 'invalidStateKey' | 'unknownAlias';
+type MessageIds = 'invalidStateKey' | 'oldDefaultState' | 'unknownAlias';
 
 export default createRule<[], MessageIds>({
   name: 'valid-state-key',
@@ -15,6 +16,8 @@ export default createRule<[], MessageIds>({
     },
     messages: {
       invalidStateKey: '{{reason}}',
+      oldDefaultState:
+        "The state key '' is from Tasty 3. The default state is '_' now, and the fallback floor, '_' before, is '__'. Run `npx tastyle migrate` to rename both in all your styles.",
       unknownAlias:
         "Unknown state alias '{{alias}}'. Configured aliases: {{known}}.",
     },
@@ -29,7 +32,12 @@ export default createRule<[], MessageIds>({
       keyNode: TSESTree.Node,
       localAliases: string[],
     ): void {
-      if (key === '') return;
+      // No fix: with `''` renamed, a `_` next to it changes its meaning, and a
+      // later run can't tell which maps are done.
+      if (key === OLD_DEFAULT_STATE) {
+        context.report({ node: keyNode, messageId: 'oldDefaultState' });
+        return;
+      }
 
       const result = parseStateKey(key);
 

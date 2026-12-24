@@ -134,13 +134,13 @@ describe.each<RenderPath>(['runtime', 'ssr'])(
         ['bw', '@media(w < 9000bw)'],
         ['decimal', '@media(w < 999.5x)'],
       ])('resolves the `%s` unit in @media', (_, query) => {
-        const element = mount({ order: { '': 1, [query]: 2 } }, path);
+        const element = mount({ order: { _: 1, [query]: 2 } }, path);
 
         expect(computed(element, 'order')).toBe('2');
       });
 
       it('keeps the default when the bound does not hold', () => {
-        const element = mount({ order: { '': 1, '@media(w < 1x)': 2 } }, path);
+        const element = mount({ order: { _: 1, '@media(w < 1x)': 2 } }, path);
 
         expect(computed(element, 'order')).toBe('1');
       });
@@ -149,7 +149,7 @@ describe.each<RenderPath>(['runtime', 'ssr'])(
         configure({ units: { bp: '1000px' } });
 
         const element = mount(
-          { order: { '': 1, '@media(w < 10bp)': 2, '@media(w < 0.001bp)': 3 } },
+          { order: { _: 1, '@media(w < 10bp)': 2, '@media(w < 0.001bp)': 3 } },
           path,
         );
 
@@ -163,7 +163,7 @@ describe.each<RenderPath>(['runtime', 'ssr'])(
         const element = mount(
           {
             order: {
-              '': 1,
+              _: 1,
               '@(w < 100x)': 2, // 800px: holds
               '@(w < 10x)': 3, // 80px: does not
             },
@@ -245,7 +245,7 @@ describe.each<RenderPath>(['runtime', 'ssr'])(
 
       it('keeps the floor of `backgroundColor` in a state without a color', () => {
         const element = mount(
-          { fill: '#black', backgroundColor: { _: '#white', hovered: false } },
+          { fill: '#black', backgroundColor: { __: '#white', hovered: false } },
           path,
         );
         element.setAttribute('data-hovered', '');
@@ -335,7 +335,7 @@ describe.each<RenderPath>(['runtime', 'ssr'])(
     describe('false and none under a state', () => {
       it('writes no padding for false', () => {
         const element = mount(
-          { display: 'block', padding: { '': false, hovered: '2x' } },
+          { display: 'block', padding: { _: false, hovered: '2x' } },
           path,
         );
 
@@ -344,7 +344,7 @@ describe.each<RenderPath>(['runtime', 'ssr'])(
 
       it('turns transitions off with `none`', () => {
         const element = mount(
-          { transition: { '': 'opacity 80ms', ':not(:hover)': 'none' } },
+          { transition: { _: 'opacity 80ms', ':not(:hover)': 'none' } },
           path,
         );
 

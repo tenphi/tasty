@@ -15,7 +15,7 @@ tester.run('no-nested-state-map', rule, {
         import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             'hovered': '#blue',
             'hovered & pressed': '#red',
           },
@@ -29,9 +29,9 @@ tester.run('no-nested-state-map', rule, {
         import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             'hovered': {
-              '': '#blue',
+              _: '#blue',
               'pressed': '#red',
             },
           },

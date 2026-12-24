@@ -673,7 +673,7 @@ describe('single-letter state names', () => {
   });
 
   it('keeps a single-letter key conditional', () => {
-    const rules = renderStyles({ order: { '': '1', x: '2' } }, '.t');
+    const rules = renderStyles({ order: { _: '1', x: '2' } }, '.t');
 
     expect(rules).toEqual([
       { selector: '.t:where(:not([data-x]))', declarations: 'order: 1;' },
@@ -948,7 +948,7 @@ describe('XOR integration with renderStyles', () => {
   it('should render XOR branches for A ^ B with correct selectors', () => {
     const styles = {
       color: {
-        '': 'black',
+        _: 'black',
         'hovered ^ focused': 'red',
       },
     };
@@ -968,7 +968,7 @@ describe('XOR integration with renderStyles', () => {
   it('should render default with exclusive negation of XOR branches', () => {
     const styles = {
       color: {
-        '': 'black',
+        _: 'black',
         'hovered ^ focused': 'red',
       },
     };
@@ -984,7 +984,7 @@ describe('XOR integration with renderStyles', () => {
   it('should handle A & (B ^ C) — AND combined with XOR', () => {
     const styles = {
       color: {
-        '': 'black',
+        _: 'black',
         'disabled & (hovered ^ focused)': 'gray',
       },
     };
@@ -1000,7 +1000,7 @@ describe('XOR integration with renderStyles', () => {
   it('should handle A | (B ^ C) — OR combined with XOR', () => {
     const styles = {
       color: {
-        '': 'black',
+        _: 'black',
         'pressed | (hovered ^ focused)': 'blue',
       },
     };
@@ -1015,7 +1015,7 @@ describe('XOR integration with renderStyles', () => {
   it('should handle XOR with @media queries', () => {
     const styles = {
       color: {
-        '': 'black',
+        _: 'black',
         '@media(w < 768px) ^ @media(w < 1024px)': 'red',
       },
     };
@@ -1035,7 +1035,7 @@ describe('XOR integration with renderStyles', () => {
   it('should handle chained XOR: A ^ B ^ C', () => {
     const styles = {
       color: {
-        '': 'black',
+        _: 'black',
         'hovered ^ focused ^ disabled': 'red',
       },
     };
@@ -1053,7 +1053,7 @@ describe('De Morgan expansion in exclusive conditions', () => {
     const entries = parseStyleEntries(
       'padding',
       {
-        '': '4x',
+        _: '4x',
         'hovered & focused': '2x',
       },
       parseStateKey,
@@ -1062,7 +1062,7 @@ describe('De Morgan expansion in exclusive conditions', () => {
     const exclusive = buildExclusiveConditions(entries);
     expect(exclusive.length).toBe(2);
 
-    const defaultEntry = exclusive.find((e) => e.stateKey === '');
+    const defaultEntry = exclusive.find((e) => e.stateKey === '_');
     expect(defaultEntry).toBeDefined();
     expect(defaultEntry!.exclusiveCondition.kind).not.toBe('false');
   });
@@ -1092,7 +1092,7 @@ describe('buildExclusiveConditions()', () => {
     const entries = parseStyleEntries(
       'padding',
       {
-        '': '4x',
+        _: '4x',
         hovered: '2x',
       },
       parseStateKey,
@@ -1103,14 +1103,14 @@ describe('buildExclusiveConditions()', () => {
     // parseStyleEntries reverses so highest priority comes first
     // First entry should be hovered (highest priority), last should be default
     expect(exclusive[0].stateKey).toBe('hovered');
-    expect(exclusive[1].stateKey).toBe('');
+    expect(exclusive[1].stateKey).toBe('_');
   });
 
   it('should add negation to lower priority entries', () => {
     const entries = parseStyleEntries(
       'padding',
       {
-        '': '4x',
+        _: '4x',
         hovered: '2x',
       },
       parseStateKey,
@@ -1119,7 +1119,7 @@ describe('buildExclusiveConditions()', () => {
     const exclusive = buildExclusiveConditions(entries);
 
     // Default entry should have !hovered exclusive condition
-    const defaultEntry = exclusive.find((e) => e.stateKey === '');
+    const defaultEntry = exclusive.find((e) => e.stateKey === '_');
     expect(defaultEntry).toBeDefined();
     // The exclusive condition should be a negated state (NOT hovered)
     expect(defaultEntry!.exclusiveCondition.kind).toBe('state');
@@ -1132,7 +1132,7 @@ describe('buildExclusiveConditions()', () => {
     const entries = parseStyleEntries(
       'padding',
       {
-        '': '4x',
+        _: '4x',
         hovered: '2x',
         'hovered & !hovered': '1x', // Impossible
       },
@@ -1153,33 +1153,33 @@ describe('misplaced default state reordering', () => {
     clearPipelineCache();
   });
 
-  it('moves a non-first "" default to the lowest priority', () => {
-    // Authored with "" AFTER hovered. parseStyleEntries returns entries
+  it('moves a non-first "_" default to the lowest priority', () => {
+    // Authored with "_" AFTER hovered. parseStyleEntries returns entries
     // highest-priority-first, so the default must end up LAST here.
     const entries = parseStyleEntries(
       'color',
       {
         hovered: 'blue',
-        '': 'red',
+        _: 'red',
       },
       parseStateKey,
     );
 
-    expect(entries.map((e) => e.stateKey)).toEqual(['hovered', '']);
+    expect(entries.map((e) => e.stateKey)).toEqual(['hovered', '_']);
     // The default's priority is the lowest after normalization.
-    const defaultEntry = entries.find((e) => e.stateKey === '')!;
+    const defaultEntry = entries.find((e) => e.stateKey === '_')!;
     const hoveredEntry = entries.find((e) => e.stateKey === 'hovered')!;
     expect(defaultEntry.priority).toBeLessThan(hoveredEntry.priority);
   });
 
-  it('produces the same exclusive CSS regardless of "" position', () => {
+  it('produces the same exclusive CSS regardless of "_" position', () => {
     const defaultFirst = renderStyles(
-      { color: { '': 'red', hovered: 'blue' } },
+      { color: { _: 'red', hovered: 'blue' } },
       '.btn',
     );
     clearPipelineCache();
     const defaultLast = renderStyles(
-      { color: { hovered: 'blue', '': 'red' } },
+      { color: { hovered: 'blue', _: 'red' } },
       '.btn',
     );
 
@@ -1217,7 +1217,7 @@ describe('misplaced default state reordering', () => {
     const authorFirst = renderStyles(
       {
         color: {
-          '': 'red',
+          _: 'red',
           hovered: 'blue',
           pressed: 'green',
           '@media(w >= 768px)': 'darkblue',
@@ -1233,7 +1233,7 @@ describe('misplaced default state reordering', () => {
           hovered: 'blue',
           pressed: 'green',
           '@media(w >= 768px)': 'darkblue',
-          '': 'red',
+          _: 'red',
         },
       },
       '.btn',
@@ -1244,7 +1244,7 @@ describe('misplaced default state reordering', () => {
       {
         color: {
           hovered: 'blue',
-          '': 'red',
+          _: 'red',
           pressed: 'green',
           '@media(w >= 768px)': 'darkblue',
         },
@@ -1259,24 +1259,24 @@ describe('misplaced default state reordering', () => {
     expect(normalize(defaultMiddle)).toEqual(normalize(authorFirst));
   });
 
-  it('places a non-first "_" floor at the lowest priority', () => {
+  it('places a non-first "__" floor at the lowest priority', () => {
     const entries = parseStyleEntries(
       'color',
       {
         hovered: 'blue',
-        _: 'red',
+        __: 'red',
       },
       parseStateKey,
     );
 
-    const floorEntry = entries.find((e) => e.stateKey === '_')!;
+    const floorEntry = entries.find((e) => e.stateKey === '__')!;
     const hoveredEntry = entries.find((e) => e.stateKey === 'hovered')!;
     expect(floorEntry.floor).toBe(true);
     expect(floorEntry.priority).toBeLessThan(hoveredEntry.priority);
 
     clearPipelineCache();
     const result = renderStyles(
-      { color: { hovered: 'blue', _: 'red' } },
+      { color: { hovered: 'blue', __: 'red' } },
       '.btn',
     );
     // The floor stays bare (opt-out of negation) and is emitted before the
@@ -1289,14 +1289,14 @@ describe('misplaced default state reordering', () => {
     );
   });
 
-  it('emits MISPLACED_DEFAULT_STATE when "" is not first', async () => {
+  it('emits MISPLACED_DEFAULT_STATE when "_" is not first', async () => {
     const { setWarningHandler } = await import('./warnings');
     const warnings: { code: string; message: string }[] = [];
     const restore = setWarningHandler((w) => {
       warnings.push(w);
     });
 
-    parseStyleEntries('color', { hovered: 'blue', '': 'red' }, parseStateKey);
+    parseStyleEntries('color', { hovered: 'blue', _: 'red' }, parseStateKey);
 
     expect(warnings.some((w) => w.code === 'MISPLACED_DEFAULT_STATE')).toBe(
       true,
@@ -1305,7 +1305,7 @@ describe('misplaced default state reordering', () => {
     restore();
   });
 
-  it('does not warn or reorder when "" is already first', async () => {
+  it('does not warn or reorder when "_" is already first', async () => {
     const { setWarningHandler } = await import('./warnings');
     const warnings: { code: string; message: string }[] = [];
     const restore = setWarningHandler((w) => {
@@ -1314,7 +1314,7 @@ describe('misplaced default state reordering', () => {
 
     const entries = parseStyleEntries(
       'color',
-      { '': 'red', hovered: 'blue' },
+      { _: 'red', hovered: 'blue' },
       parseStateKey,
     );
 
@@ -1322,12 +1322,12 @@ describe('misplaced default state reordering', () => {
       false,
     );
     // Highest-priority-first: hovered then default.
-    expect(entries.map((e) => e.stateKey)).toEqual(['hovered', '']);
+    expect(entries.map((e) => e.stateKey)).toEqual(['hovered', '_']);
 
     restore();
   });
 
-  it('keeps a "_" floor alongside a bare "" default with other states', async () => {
+  it('keeps a "__" floor alongside a "_" default with other states', async () => {
     const { setWarningHandler } = await import('./warnings');
     const warnings: { code: string; message: string }[] = [];
     const restore = setWarningHandler((w) => {
@@ -1337,14 +1337,14 @@ describe('misplaced default state reordering', () => {
     const entries = parseStyleEntries(
       'color',
       {
-        '': 'black',
-        _: 'gray',
+        _: 'black',
+        __: 'gray',
         pressed: 'red',
       },
       parseStateKey,
     );
 
-    // Both the floor and the bare default survive (other states exist), and
+    // Both the floor and the default survive (other states exist), and
     // neither triggers a misplacement or redundancy warning.
     expect(warnings.some((w) => w.code === 'MISPLACED_DEFAULT_STATE')).toBe(
       false,
@@ -1352,34 +1352,34 @@ describe('misplaced default state reordering', () => {
     expect(warnings.some((w) => w.code === 'REDUNDANT_DEFAULT_STATE')).toBe(
       false,
     );
-    // Highest-priority-first after reverse: pressed, "" default, then the
+    // Highest-priority-first after reverse: pressed, "_" default, then the
     // floor (lowest priority).
-    expect(entries.map((e) => e.stateKey)).toEqual(['pressed', '', '_']);
-    const floorEntry = entries.find((e) => e.stateKey === '_')!;
+    expect(entries.map((e) => e.stateKey)).toEqual(['pressed', '_', '__']);
+    const floorEntry = entries.find((e) => e.stateKey === '__')!;
     expect(floorEntry.floor).toBe(true);
 
     restore();
   });
 });
 
-describe('redundant default state ("_" + bare "")', () => {
+describe('redundant default state ("__" and "_")', () => {
   beforeEach(() => {
     clearPipelineCache();
   });
 
-  it('drops the bare "" default and keeps the "_" floor', () => {
+  it('drops the "_" default and keeps the "__" floor', () => {
     const entries = parseStyleEntries(
       'color',
       {
-        '': 'red',
-        _: 'green',
+        _: 'red',
+        __: 'green',
       },
       parseStateKey,
     );
 
     const stateKeys = entries.map((e) => e.stateKey);
-    expect(stateKeys).toContain('_');
-    expect(stateKeys).not.toContain('');
+    expect(stateKeys).toContain('__');
+    expect(stateKeys).not.toContain('_');
   });
 
   it('emits REDUNDANT_DEFAULT_STATE', async () => {
@@ -1389,7 +1389,7 @@ describe('redundant default state ("_" + bare "")', () => {
       warnings.push(w);
     });
 
-    parseStyleEntries('color', { '': 'red', _: 'green' }, parseStateKey);
+    parseStyleEntries('color', { _: 'red', __: 'green' }, parseStateKey);
 
     expect(warnings.some((w) => w.code === 'REDUNDANT_DEFAULT_STATE')).toBe(
       true,
@@ -1398,12 +1398,12 @@ describe('redundant default state ("_" + bare "")', () => {
     restore();
   });
 
-  it('renders only the "_" floor value', () => {
-    const result = renderStyles({ color: { '': 'red', _: 'green' } }, '.btn');
+  it('renders only the "__" floor value', () => {
+    const result = renderStyles({ color: { _: 'red', __: 'green' } }, '.btn');
 
-    // The dropped "" value must not appear at all.
+    // The dropped "_" value must not appear at all.
     expect(result.some((r) => r.declarations.includes('red'))).toBe(false);
-    // The "_" floor renders as a bare rule.
+    // The "__" floor renders as a bare rule.
     const floorRule = result.find((r) => r.declarations.includes('green'));
     expect(floorRule).toBeDefined();
     expect(floorRule!.selector).not.toContain(':not');
@@ -1519,7 +1519,7 @@ describe('attribute mutual-exclusivity optimization', () => {
 
     function buildFillMap() {
       const fill: Record<string, string> = {
-        '': '#purple-04',
+        _: '#purple-04',
         '[data-variant="waiting"]': '#purple-04.1',
       };
       for (const theme of THEMES) {
@@ -1595,7 +1595,7 @@ describe('mergeEntriesByValue with default + same-value state', () => {
   it('should preserve pressed state when its value matches default', () => {
     const styles = {
       fill: {
-        '': '#primary',
+        _: '#primary',
         hovered: '#primary-text',
         pressed: '#primary',
         disabled: '#primary-disabled',
@@ -1622,7 +1622,7 @@ describe('mergeEntriesByValue with default + same-value state', () => {
   it('should produce mutually exclusive selectors for all states', () => {
     const styles = {
       color: {
-        '': 'red',
+        _: 'red',
         hovered: 'blue',
         pressed: 'red',
         disabled: 'gray',
@@ -2137,7 +2137,7 @@ describe('Integration: Exclusive conditions for media queries', () => {
     const entries = parseStyleEntries(
       'gridTemplateColumns',
       {
-        '': '1fr 1fr 1fr', // Default: w > 1400px
+        _: '1fr 1fr 1fr', // Default: w > 1400px
         '@media(w <= 1400px)': '1fr 1fr', // 920px < w <= 1400px
         '@media(w <= 920px)': '1fr', // w <= 920px
       },
@@ -2157,7 +2157,7 @@ describe('Integration: Exclusive conditions for media queries', () => {
     expect(exclusive[1].exclusiveCondition.kind).toBe('compound');
 
     // Third (default): !(w <= 920px) & !(w <= 1400px) → w > 1400px
-    expect(exclusive[2].stateKey).toBe('');
+    expect(exclusive[2].stateKey).toBe('_');
   });
 });
 
@@ -2175,7 +2175,7 @@ describe('query bounds in different units', () => {
   it('keeps a branch that only an em bound separates from a px one', () => {
     expect(
       rulesFor({
-        '': 'red',
+        _: 'red',
         '@media(w < 40em)': 'green',
         '@media(w < 600px)': 'blue',
       }),
@@ -2190,7 +2190,7 @@ describe('query bounds in different units', () => {
     ['@media(w >= 600px) & @media(w < 40em)', '@media'],
     ['@(w >= 600px) & @(w < 40em)', '@container'],
   ])('does not treat %s as an empty range', (stateKey, atRule) => {
-    expect(rulesFor({ '': 'red', [stateKey]: 'blue' })).toContainEqual([
+    expect(rulesFor({ _: 'red', [stateKey]: 'blue' })).toContainEqual([
       'color: blue',
       [`${atRule} (width < 40em) and (width >= 600px)`],
     ]);
@@ -2202,7 +2202,7 @@ describe('query bounds in different units', () => {
       '(width > 40em) and (width > 600px)',
     ],
   ])('keeps both bounds of %s', (stateKey, query) => {
-    expect(rulesFor({ '': 'red', [stateKey]: 'blue' })).toContainEqual([
+    expect(rulesFor({ _: 'red', [stateKey]: 'blue' })).toContainEqual([
       'color: blue',
       [`@media ${query}`],
     ]);
@@ -2210,14 +2210,14 @@ describe('query bounds in different units', () => {
 
   it('still merges and prunes bounds in one unit', () => {
     expect(
-      rulesFor({ '': 'red', '@media(w > 400px) & @media(w > 600px)': 'blue' }),
+      rulesFor({ _: 'red', '@media(w > 400px) & @media(w > 600px)': 'blue' }),
     ).toContainEqual(['color: blue', ['@media (width > 600px)']]);
     expect(
-      rulesFor({ '': 'red', '@media(w >= 800px) & @media(w < 600px)': 'blue' }),
+      rulesFor({ _: 'red', '@media(w >= 800px) & @media(w < 600px)': 'blue' }),
     ).toEqual([['color: red', []]]);
     // A Tasty unit resolves to px (40x = 320px), so it compares with px bounds.
     expect(
-      rulesFor({ '': 'red', '@media(w > 40x) & @media(w > 600px)': 'blue' }),
+      rulesFor({ _: 'red', '@media(w > 40x) & @media(w > 600px)': 'blue' }),
     ).toContainEqual(['color: blue', ['@media (width > 600px)']]);
   });
 });
@@ -2238,7 +2238,7 @@ describe('excluded bounds merged into ranges', () => {
     ['@container', '@(w >= 480px)', '@(w >= 640px)'],
     ['@container layout', '@(layout, w >= 480px)', '@(layout, w >= 640px)'],
   ])('writes one range per rule in %s', (atRule, narrow, wide) => {
-    expect(rulesFor({ '': 'red', [narrow]: 'green', [wide]: 'blue' })).toEqual([
+    expect(rulesFor({ _: 'red', [narrow]: 'green', [wide]: 'blue' })).toEqual([
       ['color: red', [`${atRule} (width < 480px)`]],
       ['color: green', [`${atRule} (480px <= width < 640px)`]],
       ['color: blue', [`${atRule} (width >= 640px)`]],
@@ -2246,7 +2246,7 @@ describe('excluded bounds merged into ranges', () => {
   });
 
   it('keeps an excluded bound with nothing to merge with', () => {
-    expect(rulesFor({ '': 'red', '@media(w >= 640px)': 'blue' })).toEqual([
+    expect(rulesFor({ _: 'red', '@media(w >= 640px)': 'blue' })).toEqual([
       ['color: red', ['@media (not (width >= 640px))']],
       ['color: blue', ['@media (width >= 640px)']],
     ]);
@@ -2255,7 +2255,7 @@ describe('excluded bounds merged into ranges', () => {
   it('keeps an excluded band, which no one range can say', () => {
     expect(
       rulesFor({
-        '': 'red',
+        _: 'red',
         '@media(w >= 800px)': 'green',
         '@media(480px <= w < 640px)': 'blue',
       }),
@@ -2268,14 +2268,14 @@ describe('excluded bounds merged into ranges', () => {
   it('keeps the one width that two exclusive bounds leave', () => {
     expect(
       rulesFor({
-        '': 'red',
+        _: 'red',
         '@media(w < 600px)': 'green',
         '@media(w > 600px)': 'blue',
       }),
     ).toContainEqual(['color: red', ['@media (600px <= width <= 600px)']]);
     expect(
       rulesFor({
-        '': 'red',
+        _: 'red',
         '@media(w >= 600px) & @media(w <= 600px)': 'blue',
       }),
     ).toContainEqual(['color: blue', ['@media (600px <= width <= 600px)']]);
@@ -2287,7 +2287,7 @@ describe('excluded bounds merged into ranges', () => {
     ['@media(w <= 600px) & @media(w < 600px)', '(width < 600px)'],
     ['@media(w < 600px) & @media(w <= 600px)', '(width < 600px)'],
   ])('keeps the stricter of two equal bounds in %s', (stateKey, query) => {
-    expect(rulesFor({ '': 'red', [stateKey]: 'blue' })).toContainEqual([
+    expect(rulesFor({ _: 'red', [stateKey]: 'blue' })).toContainEqual([
       'color: blue',
       [`@media ${query}`],
     ]);
@@ -2299,7 +2299,7 @@ describe('Tasty units in query conditions', () => {
   // token only means a Tasty length in a feature that takes a length.
   function atRulesFor(stateKey: string): string[] {
     return renderStyles(
-      { color: { '': 'red', [stateKey]: 'blue' } },
+      { color: { _: 'red', [stateKey]: 'blue' } },
       '.t',
     ).flatMap((rule) => rule.atRules ?? []);
   }
@@ -2367,7 +2367,7 @@ describe('Tasty units in query conditions', () => {
     const rules = renderStyles(
       {
         '@hidpi': '@media(min-resolution: 2x)',
-        color: { '': 'red', '@hidpi': 'blue' },
+        color: { _: 'red', '@hidpi': 'blue' },
       },
       '.t',
     );
@@ -2380,7 +2380,7 @@ describe('Tasty units in query conditions', () => {
 describe('container queries over other size features', () => {
   function atRulesFor(stateKey: string): string[] {
     return renderStyles(
-      { color: { '': 'red', [stateKey]: 'blue' } },
+      { color: { _: 'red', [stateKey]: 'blue' } },
       '.t',
     ).flatMap((rule) => rule.atRules ?? []);
   }
@@ -2456,7 +2456,7 @@ describe('renderStyles integration', () => {
   it('leaves a null display default unset while rendering flex flow', () => {
     expect(
       renderStyles(
-        { display: { '': null, active: 'flex' }, flow: 'row wrap' },
+        { display: { _: null, active: 'flex' }, flow: 'row wrap' },
         '.test',
       ),
     ).toEqual([
@@ -2470,7 +2470,7 @@ describe('renderStyles integration', () => {
   it('renders a null flow default without losing the display', () => {
     expect(
       renderStyles(
-        { display: 'flex', flow: { '': null, active: 'column' } },
+        { display: 'flex', flow: { _: null, active: 'column' } },
         '.test',
       ),
     ).toEqual([
@@ -2483,7 +2483,7 @@ describe('renderStyles integration', () => {
   });
 
   it('renders a null display without flow', () => {
-    expect(renderStyles({ display: { '': null } }, '.test')).toEqual([]);
+    expect(renderStyles({ display: { _: null } }, '.test')).toEqual([]);
   });
 
   describe('a map without a default beside other styles of its handler', () => {
@@ -2510,7 +2510,7 @@ describe('renderStyles integration', () => {
         ).sort(byDeclarations),
       ).toEqual(
         renderStyles(
-          { display: 'grid', hide: { '': false, compact: true } },
+          { display: 'grid', hide: { _: false, compact: true } },
           '.test',
         ).sort(byDeclarations),
       );
@@ -2595,7 +2595,7 @@ describe('renderStyles integration', () => {
       ]);
     });
 
-    describe('beside a `_` floor', () => {
+    describe('beside a `__` floor', () => {
       const render = (styles: Styles) =>
         renderStyles(styles, '.t').map(
           (rule) => `${rule.selector} { ${rule.declarations} }`,
@@ -2604,7 +2604,7 @@ describe('renderStyles integration', () => {
       it('leaves the floor as the only base, under the states', () => {
         expect(
           render({
-            display: { _: 'block', wide: 'grid' },
+            display: { __: 'block', wide: 'grid' },
             hide: { compact: true },
           }),
         ).toEqual([
@@ -2620,7 +2620,7 @@ describe('renderStyles integration', () => {
         // the rule would sit before the floor’s own or after `alpha`’s.
         expect(
           render({
-            padding: { _: '1x', alpha: '2x 1x 1x 1x' },
+            padding: { __: '1x', alpha: '2x 1x 1x 1x' },
             paddingTop: { beta: '2x' },
           }),
         ).toEqual([
@@ -2630,8 +2630,8 @@ describe('renderStyles integration', () => {
         ]);
         expect(
           render({
-            padding: { _: '1x', alpha: '2x 1x 1x 1x' },
-            paddingTop: { '': null, beta: '2x' },
+            padding: { __: '1x', alpha: '2x 1x 1x 1x' },
+            paddingTop: { _: null, beta: '2x' },
           }),
         ).toEqual([
           '.t:where(:not([data-beta])) { padding: 8px; }',
@@ -2645,8 +2645,8 @@ describe('renderStyles integration', () => {
         // too. No rule resets it.
         expect(
           render({
-            minWidth: { _: '20px', d: null },
-            maxWidth: { '': '10px', d: '20px' },
+            minWidth: { __: '20px', d: null },
+            maxWidth: { _: '10px', d: '20px' },
           }),
         ).toEqual([
           '.t:where(:not([data-d])) { width: auto; min-width: 20px; max-width: 10px; }',
@@ -2657,10 +2657,10 @@ describe('renderStyles integration', () => {
       it('keeps the floor under a state with no value of a toggle', () => {
         // The floor cannot be turned off: `shown: false` is how to show it.
         expect(
-          render({ display: 'grid', hide: { _: true, shown: null } }),
+          render({ display: 'grid', hide: { __: true, shown: null } }),
         ).toEqual(['.t { display: none; }']);
         expect(
-          render({ display: 'grid', hide: { _: true, shown: false } }),
+          render({ display: 'grid', hide: { __: true, shown: false } }),
         ).toEqual([
           '.t { display: none; }',
           '.t:where([data-shown]) { display: grid; }',
@@ -2669,13 +2669,13 @@ describe('renderStyles integration', () => {
 
       it('renders the other styles under a floor with no value', () => {
         expect(
-          render({ display: 'grid', hide: { _: null, compact: true } }),
+          render({ display: 'grid', hide: { __: null, compact: true } }),
         ).toEqual([
           '.t { display: grid; }',
           '.t:where([data-compact]) { display: none; }',
         ]);
         expect(
-          render({ minWidth: { _: undefined, a: '30px' }, maxWidth: '20px' }),
+          render({ minWidth: { __: undefined, a: '30px' }, maxWidth: '20px' }),
         ).toEqual([
           '.t { width: auto; min-width: initial; max-width: 20px; }',
           '.t:where([data-a]) { width: auto; min-width: 30px; max-width: 20px; }',
@@ -2689,7 +2689,7 @@ describe('renderStyles integration', () => {
         expect(
           render({
             fill: { hovered: '#b' },
-            padding: { _: '1x', hovered: '2x' },
+            padding: { __: '1x', hovered: '2x' },
           }),
         ).toEqual([
           '.t:where([data-hovered]) { background-color: var(--b-color); }',
@@ -2699,8 +2699,8 @@ describe('renderStyles integration', () => {
         expect(
           render({
             height: '10x',
-            minHeight: { '': null, compact: '5x' },
-            width: { _: '1x', '!compact': '2x' },
+            minHeight: { _: null, compact: '5x' },
+            width: { __: '1x', '!compact': '2x' },
           }),
         ).toEqual([
           '.t:where(:not([data-compact])) { height: 80px; min-height: initial; max-height: initial; }',
@@ -2714,8 +2714,8 @@ describe('renderStyles integration', () => {
         // Both `hovered` rules come after the floor, so they merge as ever.
         expect(
           render({
-            padding: { _: '1x', hovered: '2x' },
-            fill: { '': '#a', hovered: '#b' },
+            padding: { __: '1x', hovered: '2x' },
+            fill: { _: '#a', hovered: '#b' },
             color: { hovered: '#c' },
           }),
         ).toEqual([
@@ -2728,7 +2728,7 @@ describe('renderStyles integration', () => {
       it('marks the rule that stays apart for the injector and SSR', () => {
         const { rules } = renderStyles({
           fill: { hovered: '#b' },
-          padding: { _: '1x', hovered: '2x' },
+          padding: { __: '1x', hovered: '2x' },
         });
 
         expect(rules.map((rule) => rule.layer)).toEqual([
@@ -2750,9 +2750,9 @@ describe('renderStyles integration', () => {
           {
             Title: {
               padding: '2x',
-              paddingInline: { _: '1x', hovered: '3x' },
+              paddingInline: { __: '1x', hovered: '3x' },
               overflow: 'hidden',
-              overflowX: { _: 'auto', hovered: 'scroll' },
+              overflowX: { __: 'auto', hovered: 'scroll' },
             },
           },
           '.t',
@@ -2775,8 +2775,8 @@ describe('renderStyles integration', () => {
         // `min-width` under `beta` also matches. It comes before `alpha`’s.
         expect(
           render({
-            minWidth: { _: '10px', alpha: '30px' },
-            maxWidth: { '': '20px', beta: '40px' },
+            minWidth: { __: '10px', alpha: '30px' },
+            maxWidth: { _: '20px', beta: '40px' },
           }),
         ).toEqual([
           '.t:where(:not([data-beta])) { width: auto; min-width: 10px; max-width: 20px; }',
@@ -2790,15 +2790,15 @@ describe('renderStyles integration', () => {
         // `x` hides with and without `p`. The two rules merge, and must stay
         // after the `p` rule, which carries the floor.
         expect(
-          render({ hide: { _: false, x: true }, display: { p: 'grid' } }),
+          render({ hide: { __: false, x: true }, display: { p: 'grid' } }),
         ).toEqual([
           '.t:where([data-p]) { display: grid; }',
           '.t:where([data-x]) { display: none; }',
         ]);
         expect(
           render({
-            hide: { _: false, x: true },
-            display: { '': 'block', p: 'grid' },
+            hide: { __: false, x: true },
+            display: { _: 'block', p: 'grid' },
           }),
         ).toEqual([
           '.t:where(:not([data-p])) { display: block; }',
@@ -2809,7 +2809,7 @@ describe('renderStyles integration', () => {
 
       it('still merges a state into the floor of a single map', () => {
         expect(
-          render({ opacity: { _: '0.5', x: '1', 'x & y': '0.5' } }),
+          render({ opacity: { __: '0.5', x: '1', 'x & y': '0.5' } }),
         ).toEqual([
           '.t { opacity: 0.5; }',
           '.t:where([data-x]:not([data-y])) { opacity: 1; }',
@@ -2871,7 +2871,7 @@ describe('renderStyles integration', () => {
     expect(
       renderStyles(
         {
-          display: { '': null, active: 'flex' },
+          display: { _: null, active: 'flex' },
           flow: 'row',
           gap: '8px',
         },
@@ -2897,10 +2897,10 @@ describe('renderStyles integration', () => {
       whiteSpace: 'nowrap',
     };
     const mapped = {
-      display: { '': 'flex' },
-      flow: { '': 'row wrap' },
-      gap: { '': '8px' },
-      whiteSpace: { '': 'nowrap' },
+      display: { _: 'flex' },
+      flow: { _: 'row wrap' },
+      gap: { _: '8px' },
+      whiteSpace: { _: 'nowrap' },
     };
 
     expect(renderStyles(direct, '.test')).toEqual(
@@ -2920,7 +2920,7 @@ describe('renderStyles integration', () => {
   it('should handle radius with value mapping', () => {
     const styles = {
       radius: {
-        '': true,
+        _: true,
         'type=link & !focused': 0,
       },
     };
@@ -2970,7 +2970,7 @@ describe('renderStyles integration', () => {
   it('should generate OR selectors for exclusive conditions', () => {
     const styles = {
       color: {
-        '': 'black',
+        _: 'black',
         'hovered | focused': 'red',
       },
     };
@@ -2987,7 +2987,7 @@ describe('renderStyles integration', () => {
     const styles = {
       '@mobile': '@media(w <= 1000px)',
       color: {
-        '': 'purple',
+        _: 'purple',
         '@mobile': 'red',
       },
     };
@@ -3004,7 +3004,7 @@ describe('renderStyles integration', () => {
   it('should generate @supports at-rule for feature query', () => {
     const styles = {
       display: {
-        '': 'block',
+        _: 'block',
         '@supports(display: grid)': 'grid',
       },
     };
@@ -3023,7 +3023,7 @@ describe('renderStyles integration', () => {
   it('should generate @supports at-rule for selector query', () => {
     const styles = {
       display: {
-        '': 'block',
+        _: 'block',
         '@supports($, :has(*))': 'flex',
       },
     };
@@ -3042,7 +3042,7 @@ describe('renderStyles integration', () => {
   it('should handle negated @supports condition', () => {
     const styles = {
       display: {
-        '': 'grid',
+        _: 'grid',
         '!@supports(display: grid)': 'block',
       },
     };
@@ -3060,7 +3060,7 @@ describe('renderStyles integration', () => {
   it('should apply exclusive logic to @supports queries', () => {
     const styles = {
       display: {
-        '': 'block',
+        _: 'block',
         '@supports(display: grid)': 'grid',
         '@supports($, :has(*))': 'flex',
       },
@@ -3102,7 +3102,7 @@ describe('renderStyles integration', () => {
   it('should eliminate impossible @supports combinations', () => {
     const styles = {
       display: {
-        '': 'block',
+        _: 'block',
         '@supports(display: grid)': 'grid',
         '@supports($, :has(*))': 'flex',
         '!@supports(display: grid)': 'inline-block',
@@ -3200,7 +3200,7 @@ describe('Complex OR conditions with mixed types', () => {
     // attribute; that's covered by a separate test below.
     const styles = {
       color: {
-        '': '#white',
+        _: '#white',
         '(@media(prefers-color-scheme: light) | @media(prefers-color-scheme: no-preference)) | (@root(prefers-schema=light) & @root(prefers-contrast=more))':
           '#dark',
       },
@@ -3246,7 +3246,7 @@ describe('Complex OR conditions with mixed types', () => {
     // drops the latter.
     const styles = {
       color: {
-        '': 'red',
+        _: 'red',
         '@root(schema) | @root(schema=dark)': 'blue',
       },
     };
@@ -3271,7 +3271,7 @@ describe('Complex OR conditions with mixed types', () => {
 
     const styles = {
       color: {
-        '': 'red',
+        _: 'red',
         '@root(theme=dark & mode=compact)': 'blue',
       },
     };
@@ -3289,7 +3289,7 @@ describe('Complex OR conditions with mixed types', () => {
 
     const styles = {
       color: {
-        '': 'red',
+        _: 'red',
         '@parent(theme=dark & !disabled)': 'blue',
       },
     };
@@ -3342,7 +3342,7 @@ describe('Complex OR conditions with mixed types', () => {
     ],
   ])('renders %s like %s', (shorthand, explicit) => {
     const render = (key: string) =>
-      renderStyles({ order: { '': '1', [key]: '2' } }, '.t');
+      renderStyles({ order: { _: '1', [key]: '2' } }, '.t');
     expect(render(shorthand)).toEqual(render(explicit));
   });
 
@@ -3351,7 +3351,7 @@ describe('Complex OR conditions with mixed types', () => {
 
     const styles = {
       color: {
-        '': 'red',
+        _: 'red',
         '@root(theme=dark | mode=compact)': 'blue',
       },
     };
@@ -3371,7 +3371,7 @@ describe('Complex OR conditions with mixed types', () => {
 
     const styles = {
       color: {
-        '': 'red',
+        _: 'red',
         '@parent(hovered | focused)': 'blue',
       },
     };
@@ -4351,7 +4351,7 @@ describe('@supports queries snapshot tests', () => {
   it('should render @supports feature query', () => {
     const styles = {
       display: {
-        '': 'block',
+        _: 'block',
         '@supports(display: grid)': 'grid',
       },
     };
@@ -4363,7 +4363,7 @@ describe('@supports queries snapshot tests', () => {
   it('should render @supports selector query', () => {
     const styles = {
       display: {
-        '': 'block',
+        _: 'block',
         '@supports($, :has(*))': 'flex',
       },
     };
@@ -4375,7 +4375,7 @@ describe('@supports queries snapshot tests', () => {
   it('should render multiple @supports with exclusive logic', () => {
     const styles = {
       display: {
-        '': 'block',
+        _: 'block',
         '@supports(display: flex)': 'flex',
         '@supports(display: grid)': 'grid',
       },
@@ -4388,7 +4388,7 @@ describe('@supports queries snapshot tests', () => {
   it('should render @supports combined with AND', () => {
     const styles = {
       display: {
-        '': 'block',
+        _: 'block',
         '@supports(display: grid) & @supports($, :has(*))': 'grid',
       },
     };
@@ -4400,7 +4400,7 @@ describe('@supports queries snapshot tests', () => {
   it('should render @supports combined with OR', () => {
     const styles = {
       display: {
-        '': 'block',
+        _: 'block',
         '@supports(display: grid) | @supports(display: flex)': 'flex',
       },
     };
@@ -4412,7 +4412,7 @@ describe('@supports queries snapshot tests', () => {
   it('should render @supports with modifiers', () => {
     const styles = {
       color: {
-        '': 'black',
+        _: 'black',
         '@supports(display: grid) & hovered': 'blue',
       },
     };
@@ -4426,7 +4426,7 @@ describe('@supports queries snapshot tests', () => {
     // where A = @supports($, :has(*)) and B = :has(> Icon)
     const styles = {
       display: {
-        '': 'block', // !A | !B
+        _: 'block', // !A | !B
         '@supports($, :has(*)) & :has(> Icon)': 'grid', // A & B
       },
     };
@@ -4483,7 +4483,7 @@ describe('@supports queries snapshot tests', () => {
     // Using display property to avoid color normalization issues
     const styles = {
       display: {
-        '': 'block', // V2 - should apply to !A only
+        _: 'block', // V2 - should apply to !A only
         '@supports($, :has(*)) & !:has(> Icon)': 'flex', // V3 - A & !B
         '@supports($, :has(*)) & :has(> Icon)': 'grid', // V1 - A & B
       },
@@ -4528,7 +4528,7 @@ describe('@supports queries snapshot tests', () => {
   it('should render @supports combined with @media', () => {
     const styles = {
       display: {
-        '': 'block',
+        _: 'block',
         '@media(w <= 768px) & @supports(display: grid)': 'grid',
       },
     };
@@ -4540,7 +4540,7 @@ describe('@supports queries snapshot tests', () => {
   it('should render @supports combined with @container', () => {
     const styles = {
       display: {
-        '': 'block',
+        _: 'block',
         '@(w <= 400px) & @supports(display: grid)': 'grid',
       },
     };
@@ -4559,7 +4559,7 @@ describe('@supports queries snapshot tests', () => {
     // inside the supported scope.
     const styles = {
       display: {
-        '': 'block',
+        _: 'block',
         '@supports(container-type: scroll-state) & @(scroll-state(scrolled: block-end))':
           'grid',
       },
@@ -4612,7 +4612,7 @@ describe('@supports queries snapshot tests', () => {
   it('should eliminate impossible @supports combinations', () => {
     const styles = {
       display: {
-        '': 'block',
+        _: 'block',
         '@supports(display: grid)': 'grid',
         '@supports($, :has(*))': 'flex',
         '!@supports(display: grid)': 'inline-block',
@@ -4625,19 +4625,19 @@ describe('@supports queries snapshot tests', () => {
   });
 });
 
-describe('_ fallback floor', () => {
+describe('__ fallback floor', () => {
   beforeEach(() => {
     clearPipelineCache();
   });
 
-  it('should emit a bare default + positive override for the scroll-state case', () => {
+  it('should emit a bare floor and a positive override for the scroll-state case', () => {
     // The unknown-query hole: `@supports(container-type: scroll-state)` may
     // be true while the `scroll-state(...)` container query is unknown. With
-    // the `_` floor the default is NOT negated by the override, so it persists
-    // as a cascade floor and the override layers on top when it does match.
+    // the `__` floor the base is NOT negated by the override, so it persists,
+    // and the override layers on top when it does match.
     const styles = {
       inset: {
-        _: '0 top',
+        __: '0 top',
         '@supports(container-type: scroll-state) & @(scroll-state(scrolled: block-end))':
           '-10px top',
       },
@@ -4686,14 +4686,14 @@ describe('_ fallback floor', () => {
     expect(result).toMatchSnapshot();
   });
 
-  it('persists the floor alongside a "" default and other states', () => {
-    // `_` is the always-on floor; `""` is the negated default; `pressed` is a
+  it('persists the floor alongside a "_" default and other states', () => {
+    // `__` is the floor, `_` is the negated default, and `pressed` is a
     // higher-priority state. The floor must stay bare while the default still
     // receives negation from the higher-priority states.
     const styles = {
       color: {
-        '': 'black',
-        _: 'gray',
+        _: 'black',
+        __: 'gray',
         pressed: 'red',
       },
     } as const;
@@ -4705,12 +4705,12 @@ describe('_ fallback floor', () => {
     expect(pressedRule).toBeDefined();
     expect(pressedRule!.selector).toContain('[data-pressed]');
 
-    // The `_` floor is a bare rule, never negated.
+    // The `__` floor is a bare rule, never negated.
     const floorRule = result.find((r) => r.declarations.includes('gray'));
     expect(floorRule).toBeDefined();
     expect(floorRule!.selector).not.toContain(':not');
 
-    // The bare default still receives negation from `pressed`.
+    // The default still receives negation from `pressed`.
     const defaultRule = result.find(
       (r) => r.declarations.includes('black') && r.selector.includes(':where('),
     );
@@ -4725,10 +4725,10 @@ describe('_ fallback floor', () => {
     expect(result).toMatchSnapshot();
   });
 
-  it('should treat a standalone "_" as a guaranteed floor', () => {
+  it('should treat a standalone "__" as a guaranteed floor', () => {
     const styles = {
       color: {
-        _: 'black',
+        __: 'black',
         hovered: 'blue',
       },
     } as const;
@@ -4751,45 +4751,58 @@ describe('_ fallback floor', () => {
     );
   });
 
-  it('should warn and ignore "_" combined with state logic', async () => {
-    const { setWarningHandler } = await import('./warnings');
-    const warnings: { code: string; message: string }[] = [];
-    const restore = setWarningHandler((w) => {
-      warnings.push(w);
-    });
+  it.each(['_', '__'])(
+    'should warn and ignore "%s" combined with state logic',
+    async (reserved) => {
+      const { setWarningHandler } = await import('./warnings');
+      const warnings: { code: string; message: string }[] = [];
+      const restore = setWarningHandler((w) => {
+        warnings.push(w);
+      });
 
-    const orResult = renderStyles(
-      { color: { '': 'black', '_ | hovered': 'blue' } },
-      '.btn',
-    );
-    expect(warnings.some((w) => w.code === 'INVALID_FALLBACK_KEY')).toBe(true);
-    // The misused entry is ignored, so its value never renders.
-    expect(orResult.some((r) => r.declarations.includes('blue'))).toBe(false);
+      const orResult = renderStyles(
+        { color: { _: 'black', [`${reserved} | hovered`]: 'blue' } },
+        '.btn',
+      );
+      expect(warnings.some((w) => w.code === 'INVALID_FALLBACK_KEY')).toBe(
+        true,
+      );
+      // The misused entry is ignored, so its value never renders.
+      expect(orResult.some((r) => r.declarations.includes('blue'))).toBe(false);
 
-    clearPipelineCache();
-    warnings.length = 0;
-    const andResult = renderStyles(
-      { color: { '': 'black', '_ & hovered': 'green' } },
-      '.btn',
-    );
-    expect(warnings.some((w) => w.code === 'INVALID_FALLBACK_KEY')).toBe(true);
-    expect(andResult.some((r) => r.declarations.includes('green'))).toBe(false);
+      clearPipelineCache();
+      warnings.length = 0;
+      const andResult = renderStyles(
+        { color: { _: 'black', [`${reserved} & hovered`]: 'green' } },
+        '.btn',
+      );
+      expect(warnings.some((w) => w.code === 'INVALID_FALLBACK_KEY')).toBe(
+        true,
+      );
+      expect(andResult.some((r) => r.declarations.includes('green'))).toBe(
+        false,
+      );
 
-    restore();
-  });
+      restore();
+    },
+  );
 
   it('cannot be redefined via configure({ states })', () => {
     resetConfig();
-    // Attempt to hijack "_" as a :hover alias; "_" is intercepted before
-    // state resolution, so the attempt has no effect and "_" stays the floor.
-    configure({ states: { _: ':hover' } });
+    // Attempt to hijack both keys as :hover aliases. They are intercepted
+    // before state resolution, so the attempt has no effect.
+    configure({ states: { _: ':hover', __: ':hover' } });
 
     const result = renderStyles(
-      { color: { _: 'black', hovered: 'blue' } },
+      { color: { __: 'black', _: 'red', hovered: 'blue' } },
       '.btn',
     );
 
-    // If "_" had been redefined to :hover, the floor would carry a :hover
+    const defaultRule = result.find((r) => r.declarations.includes('red'));
+    expect(defaultRule).toBeDefined();
+    expect(defaultRule!.selector).not.toContain(':hover');
+
+    // If "__" had been redefined to :hover, the floor would carry a :hover
     // selector. It must remain a bare floor instead.
     const floorRule = result.find((r) => r.declarations.includes('black'));
     expect(floorRule).toBeDefined();
@@ -4807,7 +4820,7 @@ describe('Vendor-prefixed pseudo-classes', () => {
 
   it('should tokenize :-webkit-autofill as a pseudo-class', () => {
     const styles = {
-      color: { '': 'black', ':-webkit-autofill': 'blue' },
+      color: { _: 'black', ':-webkit-autofill': 'blue' },
     };
 
     const result = renderStyles(styles, '.input');
@@ -4843,7 +4856,7 @@ describe('Vendor-prefixed pseudo-classes', () => {
   it('should work with predefined state alias', () => {
     const styles = {
       '@autofill': ':-webkit-autofill',
-      color: { '': 'black', '@autofill': 'blue' },
+      color: { _: 'black', '@autofill': 'blue' },
     };
 
     const result = renderStyles(styles, '.input');
@@ -4858,7 +4871,7 @@ describe('Vendor-prefixed pseudo-classes', () => {
 
   it('should work with :-moz-placeholder', () => {
     const styles = {
-      color: { '': 'black', ':-moz-placeholder': 'gray' },
+      color: { _: 'black', ':-moz-placeholder': 'gray' },
     };
 
     const result = renderStyles(styles, '.input');
@@ -4974,7 +4987,7 @@ describe('Sub-element scoped predefined states', () => {
     const styles = {
       Label: {
         '@active': ':focus',
-        color: { '': 'black', '@active': 'blue' },
+        color: { _: 'black', '@active': 'blue' },
       },
     };
 
@@ -4991,9 +5004,9 @@ describe('Sub-element scoped predefined states', () => {
   it('should inherit parent-level @name inside sub-elements', () => {
     const styles = {
       '@compact': '@(w < 400px)',
-      padding: { '': '16px', '@compact': '8px' },
+      padding: { _: '16px', '@compact': '8px' },
       Label: {
-        color: { '': 'black', '@compact': 'gray' },
+        color: { _: 'black', '@compact': 'gray' },
       },
     };
 
@@ -5011,10 +5024,10 @@ describe('Sub-element scoped predefined states', () => {
     const styles = {
       Label: {
         '@active': ':focus',
-        color: { '': 'black', '@active': 'blue' },
+        color: { _: 'black', '@active': 'blue' },
       },
       Icon: {
-        color: { '': 'black', '@active': 'red' },
+        color: { _: 'black', '@active': 'red' },
       },
     };
 
@@ -5041,10 +5054,10 @@ describe('Sub-element scoped predefined states', () => {
   it('should allow sub-element @name to override parent @name', () => {
     const styles = {
       '@custom': ':hover',
-      color: { '': 'black', '@custom': 'red' },
+      color: { _: 'black', '@custom': 'red' },
       Label: {
         '@custom': ':focus',
-        color: { '': 'black', '@custom': 'blue' },
+        color: { _: 'black', '@custom': 'blue' },
       },
     };
 
@@ -5083,9 +5096,9 @@ describe('Sub-element scoped predefined states', () => {
     const styles = {
       Label: {
         '@active': ':focus',
-        color: { '': 'black', '@active': 'blue' },
+        color: { _: 'black', '@active': 'blue' },
         '&::placeholder': {
-          color: { '': 'gray', '@active': 'lightblue' },
+          color: { _: 'gray', '@active': 'lightblue' },
         },
       },
     };
@@ -5145,7 +5158,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
 
     it('should transform :has(> Icon) capitalized name to [data-element]', () => {
       const result = renderStyles(
-        { display: { '': 'block', ':has(> Icon)': 'flex' } },
+        { display: { _: 'block', ':has(> Icon)': 'flex' } },
         '.c',
       );
       const rule = result.find(
@@ -5161,7 +5174,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
       const result = renderStyles(
         {
           display: {
-            '': 'block',
+            _: 'block',
             ':is(> Field + input:checked)': 'grid',
           },
         },
@@ -5175,7 +5188,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
 
     it('should transform :has(Body > Row) with multiple elements', () => {
       const result = renderStyles(
-        { display: { '': 'block', ':has(Body > Row)': 'flex' } },
+        { display: { _: 'block', ':has(Body > Row)': 'flex' } },
         '.c',
       );
       const rule = result.find((r) =>
@@ -5188,7 +5201,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
 
     it('should transform :where(Section > Header) and preserve wrapper', () => {
       const result = renderStyles(
-        { display: { '': 'block', ':where(Section > Header)': 'flex' } },
+        { display: { _: 'block', ':where(Section > Header)': 'flex' } },
         '.c',
       );
       const rule = result.find((r) =>
@@ -5201,7 +5214,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
 
     it('should leave lowercase HTML tags unchanged in :has()', () => {
       const result = renderStyles(
-        { display: { '': 'block', ':has(button)': 'flex' } },
+        { display: { _: 'block', ':has(button)': 'flex' } },
         '.c',
       );
       const rule = result.find((r) => r.selector.includes(':has(button)'));
@@ -5210,7 +5223,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
 
     it('should leave lowercase HTML tags unchanged in :is()', () => {
       const result = renderStyles(
-        { display: { '': 'block', ':is(fieldset > label)': 'flex' } },
+        { display: { _: 'block', ':is(fieldset > label)': 'flex' } },
         '.c',
       );
       const rule = result.find((r) => r.selector.includes('fieldset > label'));
@@ -5227,7 +5240,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
 
     it('should produce :not([data-element="Panel"]) in CSS output', () => {
       const result = renderStyles(
-        { display: { '': 'block', ':not(Panel)': 'flex' } },
+        { display: { _: 'block', ':not(Panel)': 'flex' } },
         '.c',
       );
       const rule = result.find((r) =>
@@ -5261,7 +5274,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
   describe('negation in CSS output', () => {
     it('should output !:is(button) as :not(button)', () => {
       const result = renderStyles(
-        { display: { '': 'block', '!:is(button)': 'flex' } },
+        { display: { _: 'block', '!:is(button)': 'flex' } },
         '.c',
       );
       const rule = result.find((r) => r.selector.includes(':not(button)'));
@@ -5270,7 +5283,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
 
     it('should output !:has(> Icon) as :not(:has(...))', () => {
       const result = renderStyles(
-        { display: { '': 'block', '!:has(> Icon)': 'flex' } },
+        { display: { _: 'block', '!:has(> Icon)': 'flex' } },
         '.c',
       );
       const rule = result.find((r) =>
@@ -5281,7 +5294,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
 
     it('should output !:where(Section) as :not(Section)', () => {
       const result = renderStyles(
-        { display: { '': 'block', '!:where(Section)': 'flex' } },
+        { display: { _: 'block', '!:where(Section)': 'flex' } },
         '.c',
       );
       const rule = result.find((r) =>
@@ -5364,7 +5377,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
 
     it('double negation of :not(:first-child) unwraps in rendered CSS', () => {
       const result = renderStyles(
-        { color: { '': 'red', ':not(:first-child)': 'blue' } },
+        { color: { _: 'red', ':not(:first-child)': 'blue' } },
         '.c',
       );
       const defaultRule = result.find(
@@ -5377,7 +5390,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
 
     it('double negation of :not(a) keeps :is(a) wrapper in rendered CSS', () => {
       const result = renderStyles(
-        { display: { '': 'block', ':not(a)': 'flex' } },
+        { display: { _: 'block', ':not(a)': 'flex' } },
         '.c',
       );
       const defaultRule = result.find(
@@ -5417,7 +5430,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
 
     it('should produce valid CSS in rendered output', () => {
       const result = renderStyles(
-        { display: { '': 'block', ':has(>)': 'flex' } },
+        { display: { _: 'block', ':has(>)': 'flex' } },
         '.c',
       );
       const rule = result.find(
@@ -5451,7 +5464,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
       const result = renderStyles(
         {
           display: {
-            '': 'block',
+            _: 'block',
             ':has(> Icon) & hovered': 'flex',
           },
         },
@@ -5469,7 +5482,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
       const result = renderStyles(
         {
           display: {
-            '': 'block',
+            _: 'block',
             '@parent(hovered) & :has(> Icon)': 'flex',
           },
         },
@@ -5488,7 +5501,7 @@ describe('Enhanced pseudo-classes (:is, :has, :not, :where)', () => {
       const result = renderStyles(
         {
           display: {
-            '': 'block',
+            _: 'block',
             ':has(> Icon) | :has(> Button)': 'flex',
           },
         },
@@ -5564,7 +5577,7 @@ describe('Value mod partial-match operators', () => {
   describe('CSS output', () => {
     it('should render ^= operator in attribute selector', () => {
       const result = renderStyles(
-        { display: { '': 'block', 'type^=full': 'flex' } },
+        { display: { _: 'block', 'type^=full': 'flex' } },
         '.c',
       );
       const rule = result.find(
@@ -5578,7 +5591,7 @@ describe('Value mod partial-match operators', () => {
 
     it('should render $= operator in attribute selector', () => {
       const result = renderStyles(
-        { display: { '': 'block', 'type$=screen': 'flex' } },
+        { display: { _: 'block', 'type$=screen': 'flex' } },
         '.c',
       );
       const rule = result.find(
@@ -5592,7 +5605,7 @@ describe('Value mod partial-match operators', () => {
 
     it('should render *= operator in attribute selector', () => {
       const result = renderStyles(
-        { display: { '': 'block', 'name*=test': 'flex' } },
+        { display: { _: 'block', 'name*=test': 'flex' } },
         '.c',
       );
       const rule = result.find(
@@ -5606,7 +5619,7 @@ describe('Value mod partial-match operators', () => {
 
     it('should combine partial-match operator with boolean logic', () => {
       const result = renderStyles(
-        { display: { '': 'block', 'type^=full & active': 'flex' } },
+        { display: { _: 'block', 'type^=full & active': 'flex' } },
         '.c',
       );
       const rule = result.find(
@@ -5648,7 +5661,7 @@ describe('Token CSS deduplication with compound states', () => {
   it('should not produce duplicate :root rules when dark == dark+HC', () => {
     const tokens = {
       '#shadow-border': {
-        '': 'rgb(200 200 200)',
+        _: 'rgb(200 200 200)',
         '@dark-root': 'rgb(11 52 59)',
         '@high-contrast-root': 'rgb(180 180 180)',
         '@dark-root & @high-contrast-root': 'rgb(11 52 59)',
@@ -5780,7 +5793,7 @@ describe('Token CSS deduplication with compound states', () => {
   it('should merge dark and dark+HC into a single dark rule when values match', () => {
     const tokens = {
       '#shadow-border': {
-        '': 'rgb(200 200 200)',
+        _: 'rgb(200 200 200)',
         '@dark-root': 'rgb(11 52 59)',
         '@high-contrast-root': 'rgb(180 180 180)',
         '@dark-root & @high-contrast-root': 'rgb(11 52 59)',
@@ -5849,7 +5862,7 @@ describe('Token CSS deduplication with compound states', () => {
   it('should merge default and HC entries when values match (same string)', () => {
     const tokens = {
       '#surface': {
-        '': 'rgb(255 255 255)',
+        _: 'rgb(255 255 255)',
         '@dark-root': 'rgb(30 30 30)',
         '@high-contrast-root': 'rgb(255 255 255)',
         '@dark-root & @high-contrast-root': 'rgb(10 10 10)',
@@ -5878,7 +5891,7 @@ describe('Token CSS deduplication with compound states', () => {
   it('should produce non-overlapping selectors when handler output matches for default and HC', () => {
     const tokens = {
       '#border': {
-        '': 'rgb(200 200 200)',
+        _: 'rgb(200 200 200)',
         '@dark-root': 'rgb(50 50 50)',
         '@high-contrast-root': 'rgb(200 200 200)',
         '@dark-root & @high-contrast-root': 'rgb(50 50 50)',
@@ -5927,7 +5940,7 @@ describe('Token CSS deduplication with compound states', () => {
   it('should not produce overlapping selectors with identical declarations', () => {
     const tokens = {
       '#shadow-border': {
-        '': 'rgb(200 200 200)',
+        _: 'rgb(200 200 200)',
         '@dark-root': 'rgb(11 52 59)',
         '@high-contrast-root': 'rgb(180 180 180)',
         '@dark-root & @high-contrast-root': 'rgb(11 52 59)',
@@ -5963,7 +5976,7 @@ describe('Token CSS deduplication with compound states', () => {
 
     const tokens = {
       '#accent-text': {
-        '': 'okhsl(340 45% 51.12%)',
+        _: 'okhsl(340 45% 51.12%)',
         '@dark-root': 'okhsl(340 45% 58.72%)',
         '@high-contrast-root': 'okhsl(340 45% 39.07%)',
         '@dark-root & @high-contrast-root': 'okhsl(340 45% 63.33%)',
@@ -6006,7 +6019,7 @@ describe('Token CSS deduplication with compound states', () => {
 
     const tokens = {
       '#surface': {
-        '': 'rgb(255 255 255)',
+        _: 'rgb(255 255 255)',
         '@dark-root': 'rgb(37 34 31)',
         '@high-contrast-root': 'rgb(255 255 255)',
         '@dark-root & @high-contrast-root': 'rgb(40 40 40)',
@@ -6153,7 +6166,7 @@ describe('Container style query rendering', () => {
   it('should render @(card, style(--theme: dark)) as @container card style()', () => {
     const styles = {
       color: {
-        '': '#light',
+        _: '#light',
         '@(card, style(--theme: dark))': '#dark',
       },
     };
@@ -6174,7 +6187,7 @@ describe('Container style query rendering', () => {
   it('should render unnamed @(style(--variant: primary)) as @container style()', () => {
     const styles = {
       color: {
-        '': '#gray',
+        _: '#gray',
         '@(style(--variant: primary))': '#blue',
       },
     };
@@ -6195,7 +6208,7 @@ describe('Container style query rendering', () => {
   it('should combine a style query with a dimension query on the same container', () => {
     const styles = {
       color: {
-        '': '#gray',
+        _: '#gray',
         '@(card, style(--theme: dark)) & @(card, w < 400px)': '#dark',
       },
     };
@@ -6219,7 +6232,7 @@ describe('Container style query rendering', () => {
   it('should combine a style query with a modifier into nested selector under @container', () => {
     const styles = {
       color: {
-        '': '#gray',
+        _: '#gray',
         '@(card, style(--theme: dark)) & hovered': '#highlight',
       },
     };
@@ -6249,7 +6262,7 @@ describe('expandExclusiveOrs: mixed at-rule types', () => {
     // correct at-rule wrapping (not as a bare base rule).
     const styles = {
       display: {
-        '': 'block',
+        _: 'block',
         '@supports(display: grid) & @(card, w < 400px)': 'grid',
       },
     };
@@ -6287,7 +6300,7 @@ describe('expandExclusiveOrs: mixed at-rule types', () => {
   it('sorts @supports before modifier so modifier branch inherits at-rule context', () => {
     const styles = {
       display: {
-        '': 'block',
+        _: 'block',
         '@supports(display: grid) & hovered': 'grid',
       },
     };
@@ -6318,7 +6331,7 @@ describe('expandExclusiveOrs: mixed at-rule types', () => {
   it('sorts @media before modifier so modifier branch inherits at-rule context', () => {
     const styles = {
       color: {
-        '': 'red',
+        _: 'red',
         '@media(w < 600px) & pressed': 'blue',
       },
     };
@@ -6347,7 +6360,7 @@ describe('expandExclusiveOrs: mixed at-rule types', () => {
   it('handles reversed source order: modifier & @supports — sort still puts at-rule first', () => {
     const styles = {
       color: {
-        '': 'red',
+        _: 'red',
         'focused & @supports(display: grid)': 'blue',
       },
     };
@@ -6376,7 +6389,7 @@ describe('expandExclusiveOrs: mixed at-rule types', () => {
   it('handles two at-rules (@media & @container): both branches keep at-rule context', () => {
     const styles = {
       color: {
-        '': 'red',
+        _: 'red',
         '@media(w < 600px) & @(card, w < 400px)': 'blue',
       },
     };
@@ -6402,7 +6415,7 @@ describe('expandExclusiveOrs: mixed at-rule types', () => {
   it('handles modifier & modifier: no at-rules, sort is no-op, uses :not() selectors', () => {
     const styles = {
       color: {
-        '': 'red',
+        _: 'red',
         'hovered & pressed': 'blue',
       },
     };
@@ -6428,7 +6441,7 @@ describe('expandExclusiveOrs: mixed at-rule types', () => {
   it('handles three-way compound: @supports & @media & modifier — at-rules sort first', () => {
     const styles = {
       color: {
-        '': 'red',
+        _: 'red',
         '@supports(display: grid) & @media(w < 600px) & focused': 'blue',
       },
     };
@@ -6488,7 +6501,7 @@ describe('Edge cases: empty and impossible styles', () => {
     // hasNestedModifierConflict catches this across sibling wrappers.
     const styles = {
       color: {
-        '': '#gray',
+        _: '#gray',
         '@root(schema=dark) & @root(schema=light)': '#red',
       },
     };
@@ -6505,7 +6518,7 @@ describe('Edge cases: empty and impossible styles', () => {
     // FALSE, and the wrapper collapses with it.
     const styles = {
       color: {
-        '': '#gray',
+        _: '#gray',
         '@root(schema=dark & schema=light)': '#red',
       },
     };
@@ -6521,7 +6534,7 @@ describe('Edge cases: empty and impossible styles', () => {
     const styles = {
       Label: {
         color: {
-          '': '#gray',
+          _: '#gray',
           '@own(schema=dark) & @own(schema=light)': '#red',
         },
       },
@@ -6539,7 +6552,7 @@ describe('Edge cases: empty and impossible styles', () => {
     // different ancestors). The rule is still emitted.
     const styles = {
       color: {
-        '': '#gray',
+        _: '#gray',
         '@parent(schema=dark) & @parent(schema=light)': '#red',
       },
     };
@@ -6727,7 +6740,7 @@ describe('Compound state CSS bloat fixes', () => {
 
     const tokens = {
       '#accent-text': {
-        '': 'okhsl(240 75% 51%)',
+        _: 'okhsl(240 75% 51%)',
         '@dark-root': 'okhsl(240 75% 59%)',
         '@high-contrast-root': 'okhsl(240 75% 39%)',
         '@dark-root & @high-contrast-root': 'okhsl(240 75% 63%)',
@@ -6788,7 +6801,7 @@ describe('Compound state CSS bloat fixes', () => {
 
     const tokens = {
       '#accent-text': {
-        '': 'okhsl(240 75% 51%)',
+        _: 'okhsl(240 75% 51%)',
         '@dark-root': 'okhsl(240 75% 59%)',
         '@high-contrast-root': 'okhsl(240 75% 39%)',
         '@dark-root & @high-contrast-root': 'okhsl(240 75% 63%)',
@@ -6889,7 +6902,7 @@ describe('many state keys with OR and XOR', () => {
   /** Total selector length of a map with `count` keys and a default. */
   function selectorLength(count: number, key: (i: number) => string): number {
     clearPipelineCache();
-    const order: Record<string, string> = { '': '0' };
+    const order: Record<string, string> = { _: '0' };
     for (let i = 0; i < count; i++) order[key(i)] = String(i + 1);
 
     const rules = renderStyles({ order }, '.t');
@@ -6921,7 +6934,7 @@ describe('many state keys with OR and XOR', () => {
   it('multiplies a few of them out, which drops what cannot match', () => {
     clearPipelineCache();
     const rules = renderStyles(
-      { order: { '': '0', 'a ^ b': '1', 'c ^ d': '2' } },
+      { order: { _: '0', 'a ^ b': '1', 'c ^ d': '2' } },
       '.t',
     );
 
@@ -7003,7 +7016,7 @@ describe('Top-level pseudo-class / pseudo-element keys', () => {
     const result = renderStyles(
       {
         color: {
-          '': 'red',
+          _: 'red',
           ':hover': 'blue',
         },
       },

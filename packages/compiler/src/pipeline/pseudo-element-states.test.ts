@@ -59,7 +59,7 @@ describe('@own() on a sub-element whose $ ends in a pseudo-element', () => {
   ])('puts a pseudo-class state of %s after the pseudo-element', ($, el) => {
     expect(
       selectors({
-        Target: { $, color: { '': 'red', '@own(:focus)': 'blue' } },
+        Target: { $, color: { _: 'red', '@own(:focus)': 'blue' } },
       }),
     ).toEqual([`.root${el}:where(:not(:focus))`, `.root${el}:where(:focus)`]);
     expect(warnings).toEqual([]);
@@ -80,7 +80,7 @@ describe('@own() on a sub-element whose $ ends in a pseudo-element', () => {
     ':focus & @own([open])',
   ])('drops %s with a warning', (state) => {
     const rules = renderStyles(
-      { Target: { $: 'a::before', content: { '': '"off"', [state]: '"on"' } } },
+      { Target: { $: 'a::before', content: { _: '"off"', [state]: '"on"' } } },
       '.root',
     );
     expect(rules).toEqual([
@@ -95,7 +95,7 @@ describe('@own() on a sub-element whose $ ends in a pseudo-element', () => {
         Target: {
           $: 'a::before',
           color: {
-            '': 'red',
+            _: 'red',
             ':focus': 'green',
             '@own([open])': 'black',
             '@own(:hover)': 'blue',
@@ -115,7 +115,7 @@ describe('@own() on a sub-element whose $ ends in a pseudo-element', () => {
       selectors({
         Target: {
           $: 'a::before',
-          color: { '': 'red', selected: 'blue', '@parent([open])': 'green' },
+          color: { _: 'red', selected: 'blue', '@parent([open])': 'green' },
         },
       }),
     ).toEqual([
@@ -134,7 +134,7 @@ describe('@own() on a sub-element whose $ ends in a pseudo-element', () => {
   ])('keeps attribute states on %s, which ends in an element', ($, el) => {
     expect(
       selectors({
-        Target: { $, color: { '': 'red', '@own([open])': 'blue' } },
+        Target: { $, color: { _: 'red', '@own([open])': 'blue' } },
       }),
     ).toEqual([`.root${el}:where(:not([open]))`, `.root${el}:where([open])`]);
     expect(warnings).toEqual([]);
@@ -145,7 +145,7 @@ describe('@own() on a sub-element whose $ ends in a pseudo-element', () => {
       selectors({
         Target: {
           $: 'summary::marker, summary',
-          color: { '': 'red', '@own([open])': 'blue' },
+          color: { _: 'red', '@own([open])': 'blue' },
         },
       }),
     ).toEqual([
@@ -160,7 +160,7 @@ describe('@own() on a sub-element whose $ ends in a pseudo-element', () => {
     expect(
       selectors({
         '&::before': {
-          color: { '': 'red', '@own(:hover)': 'blue', '@own([open])': 'green' },
+          color: { _: 'red', '@own(:hover)': 'blue', '@own([open])': 'green' },
         },
       }),
     ).toEqual([
@@ -174,7 +174,7 @@ describe('@own() on a sub-element whose $ ends in a pseudo-element', () => {
     const { rules } = renderStyles({
       Icon: {
         $: 'a::before',
-        content: { '': 'none', '@own(:hover)': '""', '@own([rel])': '"x"' },
+        content: { _: 'none', '@own(:hover)': '""', '@own([rel])': '"x"' },
       },
     });
     expect(rules.map((rule) => rule.selector)).toEqual([
@@ -189,7 +189,7 @@ describe('a direct selector that ends in a pseudo-element', () => {
   it('puts @parent before the pseudo-element and own states after it', () => {
     expect(
       selectors(
-        { color: { '': 'red', ':hover': 'blue', '@parent(.dark)': 'green' } },
+        { color: { _: 'red', ':hover': 'blue', '@parent(.dark)': 'green' } },
         '.card::before',
       ),
     ).toEqual([
@@ -203,7 +203,7 @@ describe('a direct selector that ends in a pseudo-element', () => {
   it('drops attribute and modifier states with a warning', () => {
     expect(
       selectors(
-        { color: { '': 'red', '[data-on]': 'blue', selected: 'green' } },
+        { color: { _: 'red', '[data-on]': 'blue', selected: 'green' } },
         '.card::before',
       ),
     ).toEqual(['.card::before']);
@@ -216,7 +216,7 @@ describe('a direct selector that ends in a pseudo-element', () => {
   it('joins @root states to a root selector before the pseudo-element', () => {
     expect(
       selectors(
-        { color: { '': 'red', ':hover': 'blue', '@root(.dark)': 'green' } },
+        { color: { _: 'red', ':hover': 'blue', '@root(.dark)': 'green' } },
         'html::before',
       ),
     ).toEqual([
@@ -229,7 +229,7 @@ describe('a direct selector that ends in a pseudo-element', () => {
   it('keeps a pseudo-class written after the pseudo-element with it', () => {
     expect(
       selectors(
-        { '&:hover': { color: { '': 'red', ':focus': 'blue' } } },
+        { '&:hover': { color: { _: 'red', ':focus': 'blue' } } },
         '.host::part(x)',
       ),
     ).toEqual([
@@ -241,7 +241,7 @@ describe('a direct selector that ends in a pseudo-element', () => {
   it('renders the items of a selector list by what they end in', () => {
     expect(
       selectors(
-        { color: { '': 'red', '[data-on]': 'blue' } },
+        { color: { _: 'red', '[data-on]': 'blue' } },
         '.a::before, .b, .c:after',
       ),
     ).toEqual([
@@ -263,11 +263,11 @@ describe('pseudo-element states through every rendering mode', () => {
   const styles: Styles = {
     Icon: {
       $: 'a::before',
-      content: { '': '"off"', '@own([rel="next"])': '"on"' },
+      content: { _: '"off"', '@own([rel="next"])': '"on"' },
     },
     Part: {
       $: '@::part(label)',
-      color: { '': '#text', '@own(:focus)': '#accent' },
+      color: { _: '#text', '@own(:focus)': '#accent' },
     },
   };
 
@@ -303,7 +303,7 @@ describe('pseudo-element states through every rendering mode', () => {
       computeStyles(styles);
       useGlobalStyles('.card', styles);
       useGlobalStyles('.global::before', {
-        content: { '': '"off"', ':hover': '"on"', '[data-on]': '"x"' },
+        content: { _: '"off"', ':hover': '"on"', '[data-on]': '"x"' },
       });
     });
     const css = collector.getCSS();

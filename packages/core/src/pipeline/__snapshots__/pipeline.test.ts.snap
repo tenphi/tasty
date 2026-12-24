@@ -304,7 +304,7 @@ exports[`@supports queries snapshot tests > should render multiple @supports wit
 ]
 `;
 
-exports[`_ fallback floor > persists the floor alongside a "" default and other states 1`] = `
+exports[`__ fallback floor > persists the floor alongside a "_" default and other states 1`] = `
 [
   {
     "declarations": "color: gray; --current-color: gray;",
@@ -321,7 +321,7 @@ exports[`_ fallback floor > persists the floor alongside a "" default and other 
 ]
 `;
 
-exports[`_ fallback floor > should emit a bare default + positive override for the scroll-state case 1`] = `
+exports[`__ fallback floor > should emit a bare floor and a positive override for the scroll-state case 1`] = `
 [
   {
     "declarations": "inset: 0 auto auto auto;",

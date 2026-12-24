@@ -1,7 +1,7 @@
 /** The Node half: everything that Tasty renders without a browser. */
 import { availableParallelism } from 'node:os';
 import { Worker } from 'node:worker_threads';
-import { splitCorpus } from '../corpus.mjs';
+import { renameStateKeys, splitCorpus } from '../corpus.mjs';
 import { runInParallel } from '../run-in-parallel.mjs';
 
 const PART_SIZE = 1000;
@@ -11,7 +11,7 @@ function runJob(side, job) {
 
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('worker.mjs', import.meta.url), {
-      workerData: { side, job },
+      workerData: { side, job: renameStateKeys(job, side.stateKeys) },
       execArgv: isFlight ? ['--conditions=react-server'] : [],
       env: {
         ...process.env,

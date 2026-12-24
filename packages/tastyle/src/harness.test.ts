@@ -70,7 +70,7 @@ describe('tasty:styles rendering', () => {
     t.configure({ states: { '@mobile': '@media(w < 768px)' } });
 
     const { css } = renderCss(t, {
-      color: { '': '#text', hovered: '#accent', '@mobile': '#red' },
+      color: { _: '#text', hovered: '#accent', '@mobile': '#red' },
     });
 
     expect(css).toContain('[data-hovered]');
@@ -146,7 +146,7 @@ describe('tasty:styles issues', () => {
   it('checks preset names only when the config defines presets', async () => {
     const t = await freshTasty();
     const styles = {
-      preset: { '': 't3', hovered: 'h9 strong' },
+      preset: { _: 't3', hovered: 'h9 strong' },
       Label: { preset: 'h3' },
     };
     expect(findIssues(t, styles, renderCss(t, styles).css)).toEqual([]);
@@ -171,7 +171,7 @@ describe('tasty:styles issues', () => {
   it('flags missing colors and tokens once the config defines tokens', async () => {
     const t = await freshTasty();
     const styles = {
-      fill: { '': '#surfce.5', hovered: '#surface+#surfce.1' },
+      fill: { _: '#surfce.5', hovered: '#surface+#surfce.1' },
       color: '#text',
       Label: { margin: '$gapp', padding: '2x' },
       Icon: { color: '#2XL', fill: '#2XM' },
@@ -592,7 +592,7 @@ describe.runIf(runBuilt)('tastyle styles (needs pnpm build)', () => {
 
   it('loads a setup module that calls configure() on import', () => {
     const out = run(
-      '{"padding":{"":"2x","@mobile":"1x"}}',
+      '{"padding":{"_":"2x","@mobile":"1x"}}',
       '--setup',
       './setup.mjs',
     );
@@ -708,7 +708,7 @@ describe.runIf(runBuilt)('tastyle styles (needs pnpm build)', () => {
     it('resolves a package path in --setup from the current folder', () => {
       const result = runIn(
         app,
-        '{"color":{"":"#a","@wide":"#b"}}',
+        '{"color":{"_":"#a","@wide":"#b"}}',
         '--setup',
         '@acme/ui/setup.mjs',
         '--setup',
@@ -760,7 +760,7 @@ describe.runIf(runBuilt)('tastyle styles (needs pnpm build)', () => {
       const result = JSON.parse(
         execFileSync(
           process.execPath,
-          [script, 'styles', '{"color":{"":"#a","@wide":"#b"}}', '--json'],
+          [script, 'styles', '{"color":{"_":"#a","@wide":"#b"}}', '--json'],
           {
             cwd: pkg,
             encoding: 'utf8',

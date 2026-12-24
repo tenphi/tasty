@@ -24,6 +24,8 @@ export const published = {
   staticImport: '@tenphi/tasty/static',
   // The names that the report replaces with `<package>`.
   packages: ['@tenphi/tasty'],
+  // How it writes the two reserved state keys of the corpora.
+  stateKeys: new Map(),
   changes: publishedChanges,
 };
 
@@ -40,6 +42,10 @@ export const current = {
   },
   staticImport: '@tastyle/compiler/static',
   packages: ['@tastyle/react', '@tastyle/core', '@tastyle/compiler'],
+  stateKeys: new Map([
+    ['', '_'],
+    ['_', '__'],
+  ]),
   changes: currentChanges,
 };
 

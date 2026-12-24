@@ -11,7 +11,7 @@ const Option = tasty({
     display: 'flex',
     gap: '1x',
     border: {
-      _: '#current',
+      __: '#current',
       '@supports($, :has(*)) & :has(:checked)': '#accent',
     },
   },

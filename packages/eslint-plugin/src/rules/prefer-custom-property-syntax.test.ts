@@ -177,11 +177,11 @@ tester.run('prefer-custom-property-syntax', rule, {
       // A state map inherits the outer property's expansion rules.
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { color: { '': 'var(--row-color-secondary)' } } });
+        tasty({ styles: { color: { _: 'var(--row-color-secondary)' } } });
       `,
       output: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { color: { '': '$row-color-secondary' } } });
+        tasty({ styles: { color: { _: '$row-color-secondary' } } });
       `,
       errors: [{ messageId: 'preferCustomPropertySyntax' }],
     },

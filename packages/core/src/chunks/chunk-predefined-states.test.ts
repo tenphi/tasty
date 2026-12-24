@@ -14,7 +14,7 @@ describe('Chunking with local predefined states', () => {
     const styles: Styles = {
       '@mobile': '@media(w < 600px)',
       padding: {
-        '': '4x',
+        _: '4x',
         '@mobile': '2x',
       },
       fill: '#purple',
@@ -53,7 +53,7 @@ describe('Chunking with local predefined states', () => {
       '@compact': '@(w < 400px)',
       Label: {
         padding: {
-          '': '2x',
+          _: '2x',
           '@compact': '1x',
         },
       },
@@ -85,11 +85,11 @@ describe('Chunking with local predefined states', () => {
       '@mobile': '@media(w < 600px)',
       '@dark': '@root(theme=dark)',
       fill: {
-        '': '#white',
+        _: '#white',
         '@dark': '#dark',
       },
       padding: {
-        '': '4x',
+        _: '4x',
         '@mobile': '2x',
       },
     };
@@ -126,7 +126,7 @@ describe('Chunking with local predefined states', () => {
     // This is the exact pattern from Layout.stories.tsx that was reported as not working
     const styles: Styles = {
       color: {
-        '': '#purple',
+        _: '#purple',
         '@mobile': '#danger-text',
       },
       '@mobile': '@media(w <= 1000px)',
@@ -166,7 +166,7 @@ describe('Chunking with local predefined states', () => {
       const styles: Styles = {
         '@narrow': '@tiny',
         '@tiny': `@media(w < ${breakpoint})`,
-        fill: { '': '#white', '@narrow': '#purple' },
+        fill: { _: '#white', '@narrow': '#purple' },
       };
       const keys = categorizeStyleKeys(styles as Record<string, unknown>).get(
         'appearance',

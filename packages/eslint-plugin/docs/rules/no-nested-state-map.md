@@ -13,16 +13,16 @@ A state map's keys are states and its values are style values. Tasty does not re
 ```js
 // ❌ Nested state maps are not allowed. Use combined state keys instead.
 fill: {
-  '': '#white',
+  _: '#white',
   hovered: {
-    '': '#blue',
+    _: '#blue',
     pressed: '#red',
   },
 }
 
 // ✅ Combined states
 fill: {
-  '': '#white',
+  _: '#white',
   hovered: '#blue',
   'hovered & pressed': '#red',
 }

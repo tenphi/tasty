@@ -35,7 +35,7 @@ describe('valid-sub-element selector scope', () => {
 
   it('accepts root state maps, descendant headings and root pseudo-elements', () => {
     const code = `import { tasty } from '@tastyle/react'; tasty({ styles: {
-      preset: { '': 'body', ':is(h1)': 'h1', ':is(h2)': 'h2' },
+      preset: { _: 'body', ':is(h1)': 'h1', ':is(h2)': 'h2' },
       Level1: { $: 'h1', preset: 'h1' },
       Level2: { $: 'h2', preset: 'h2' },
       Before: { $: '&::before', content: '""' },
@@ -69,7 +69,7 @@ describe('valid-sub-element selector scope', () => {
       Outer: { Heading: { $: '&:is(h1)', display: 'block' } },
     });
     expect(rules[0].selector).toBe(' [data-element="Outer"]:is(h1)');
-    const correct = `import { tasty } from '@tastyle/react'; tasty({ styles: { Outer: { display: { '': 'flex', '@own(:is(h1))': 'block' } } } });`;
+    const correct = `import { tasty } from '@tastyle/react'; tasty({ styles: { Outer: { display: { _: 'flex', '@own(:is(h1))': 'block' } } } });`;
     expect(linter.verify(correct, config)).toEqual([]);
   });
 

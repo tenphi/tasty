@@ -112,7 +112,7 @@ describe('prefer-shorthand-property token guidance', () => {
   );
 
   it.each([
-    [`tasty({ styles: { minHeight: { '': '100vh', compact: '20x' } } })`, true],
+    [`tasty({ styles: { minHeight: { _: '100vh', compact: '20x' } } })`, true],
     [`tasty({ styles: { Body: { minHeight: '100vh' } } })`, true],
     [`tastyStatic({ minHeight: '100vh' })`, false],
     [`tastyStatic('.card', { minHeight: '100vh' })`, false],

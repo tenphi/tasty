@@ -55,7 +55,7 @@ tester.run('no-style-spread', rule, {
         // eslint-disable-next-line @rule-tester/no-style-spread -- intentionally replace complete state maps
         ...outerStyles,
         ...overrides,
-        fill: { '': '#surface', ...states },
+        fill: { _: '#surface', ...states },
       };`,
       output: null,
       errors: [{ messageId: 'styleSpread' }],
@@ -95,7 +95,7 @@ tester.run('no-style-spread', rule, {
     {
       code: `const styles: Styles = {
         ...outerStyles, ...overrides,
-        fill: { '': '#surface', ...firstStates, ...secondStates },
+        fill: { _: '#surface', ...firstStates, ...secondStates },
         Label: { ...firstLabel, ...secondLabel },
         animation: ['pulse 1s', ...extraAnimations],
       };`,
@@ -118,7 +118,7 @@ tester.run('no-style-spread', rule, {
       code: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: {
-          fill: { '': '#surface', ...activeStyles },
+          fill: { _: '#surface', ...activeStyles },
           Label: { ...labelStyles },
         } });
       `,

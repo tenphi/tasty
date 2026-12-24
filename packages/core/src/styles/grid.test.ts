@@ -33,7 +33,7 @@ describe('grid track shorthands', () => {
     it('expands digit strings inside a state map', () => {
       const declarations = declarationsFor({
         gridColumns: {
-          '': '3',
+          _: '3',
           '@media(w <= 600px)': '1',
         },
       });

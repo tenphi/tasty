@@ -250,11 +250,11 @@ configure({
   tokens: {
     '$sidebar-width': '280px',
     '#primary': {
-      '': '#purple',
+      _: '#purple',
       '@dark': '#light-purple',
     },
     '$font-size': {
-      '': '14px',
+      _: '14px',
       '@mobile': '12px',
     },
   },

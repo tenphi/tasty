@@ -1,7 +1,8 @@
 import type { Styles, StylesWithoutSelectors } from '../styles/types';
 
 import { isSelector } from './is-selector';
-import { DEFAULT_STATE, hasDefaultState } from './state-map';
+import { readStateMap } from './read-state-map';
+import { DEFAULT_STATE } from './state-map';
 import { warnOnceDev } from './warnings';
 
 const INHERIT_VALUE = '@inherit';
@@ -22,12 +23,15 @@ function isStateMap(value: unknown): value is Record<string, unknown> {
 
 /**
  * Normalize a parent value to a state map.
- * - Already a state map → return as-is
- * - Non-null, non-false primitive → wrap as `{ '': value }`
+ * - Already a state map → return with the keys of Tasty 4
+ * - Non-null, non-false primitive → wrap as `{ _: value }`
  * - null / undefined / false → return null (no parent to merge with)
  */
-function normalizeToStateMap(value: unknown): Record<string, unknown> | null {
-  if (isStateMap(value)) return value as Record<string, unknown>;
+function normalizeToStateMap(
+  value: unknown,
+  styleName: string,
+): Record<string, unknown> | null {
+  if (isStateMap(value)) return readStateMap(value, styleName);
   if (value != null && value !== false) return { [DEFAULT_STATE]: value };
   return null;
 }
@@ -35,9 +39,9 @@ function normalizeToStateMap(value: unknown): Record<string, unknown> | null {
 /**
  * Resolve a child state map against a parent value.
  *
- * Mode is determined by whether the child contains a `''` (default) key:
- * - No `''` → extend mode: parent entries preserved, child adds/overrides/repositions
- * - Has `''` → replace mode: child defines everything, `@inherit` cherry-picks from parent
+ * Mode is determined by whether the child contains a `_` (default) key:
+ * - No `_` → extend mode: parent entries preserved, child adds/overrides/repositions
+ * - Has `_` → replace mode: child defines everything, `@inherit` cherry-picks from parent
  *
  * In both modes:
  * - `@inherit` value → resolve from parent state map
@@ -46,9 +50,11 @@ function normalizeToStateMap(value: unknown): Record<string, unknown> | null {
  */
 function resolveStateMap(
   parentValue: unknown,
-  childMap: Record<string, unknown>,
+  childValue: Record<string, unknown>,
+  styleName: string,
 ): Record<string, unknown> {
-  const parentMap = normalizeToStateMap(parentValue);
+  const parentMap = normalizeToStateMap(parentValue, styleName);
+  const childMap = readStateMap(childValue, styleName);
 
   if (!parentMap) {
     // No parent to merge with — strip nulls and @inherit, return child entries
@@ -61,7 +67,7 @@ function resolveStateMap(
     return result;
   }
 
-  return hasDefaultState(childMap)
+  return DEFAULT_STATE in childMap
     ? resolveReplaceMode(parentMap, childMap)
     : resolveExtendMode(parentMap, childMap);
 }
@@ -146,10 +152,7 @@ function mergeSubElementStyles(
     } else if (val === null) {
       delete merged[key];
     } else if (isStateMap(val)) {
-      merged[key] = resolveStateMap(
-        parent ? parent[key] : undefined,
-        val as Record<string, unknown>,
-      );
+      merged[key] = resolveStateMap(parent ? parent[key] : undefined, val, key);
     }
   }
 
@@ -206,6 +209,7 @@ export function mergeStyles(...objects: (Styles | undefined | null)[]): Styles {
           (resultStyles as Record<string, unknown>)[key] = resolveStateMap(
             styles[key],
             newValue as Record<string, unknown>,
+            key,
           );
         }
       }

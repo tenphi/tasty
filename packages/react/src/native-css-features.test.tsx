@@ -49,7 +49,7 @@ describe.each<RenderPath>(['runtime', 'ssr'])(
       const element = mount(
         {
           order: {
-            _: 1,
+            __: 1,
             '@supports(at-rule(@scope))': 2,
             '@supports(at-rule(@scope)) & @supports(display: grid)': 3,
             '!@supports(at-rule(@scope))': 4,
@@ -67,7 +67,7 @@ describe.each<RenderPath>(['runtime', 'ssr'])(
 
     it('keeps the fallback floor for an unsupported at-rule', () => {
       const element = mount(
-        { order: { _: 1, '@supports(at-rule(@tasty-unknown))': 2 } },
+        { order: { __: 1, '@supports(at-rule(@tasty-unknown))': 2 } },
         path,
       );
 
@@ -84,7 +84,7 @@ describe.each<RenderPath>(['runtime', 'ssr'])(
       expect(CSS.supports(cssProperty, 'chain')).toBe(true);
 
       const element = mount(
-        { [property]: { '': 'contain', active: 'chain' } },
+        { [property]: { _: 'contain', active: 'chain' } },
         path,
       );
 

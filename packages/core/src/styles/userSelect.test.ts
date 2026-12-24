@@ -62,7 +62,7 @@ describe('userSelect through the pipeline', () => {
 
   it('keeps the pair together under every state', () => {
     const rules = renderStyles(
-      { userSelect: { '': 'text', disabled: 'none' } },
+      { userSelect: { _: 'text', disabled: 'none' } },
       '.x',
     );
 

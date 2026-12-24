@@ -17,12 +17,12 @@ function makeStyles(i: number): Styles {
     padding: `${i}px`,
     gap: `${i + 1}px`,
     fill: {
-      '': '#surface',
+      _: '#surface',
       ':hover': `#primary-${i}`,
       disabled: '#muted',
     },
     color: {
-      '': '#text',
+      _: '#text',
       '@root(schema=dark)': '#text-dark',
     },
     border: '1bw solid #border',
@@ -35,7 +35,7 @@ function makeStylesWithLocalStates(i: number): Styles {
   return {
     ...(makeStyles(i) as Record<string, unknown>),
     '@active': ':hover, :focus-visible',
-    preset: { '': 't3', '@active': 't3m' },
+    preset: { _: 't3', '@active': 't3m' },
   } as Styles;
 }
 

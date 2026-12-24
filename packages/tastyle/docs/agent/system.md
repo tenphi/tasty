@@ -45,7 +45,7 @@ export default {
 Run `pnpm exec tastyle config-sync` per package. Check skipped lists and inspect output.
 
 ```sh
-pnpm exec tastyle styles '{"recipe":"receipt","preset":"price","display":"flex","gap":{"":"1x","@roomy":"2x"}}'
+pnpm exec tastyle styles '{"recipe":"receipt","preset":"price","display":"flex","gap":{"_":"1x","@roomy":"2x"}}'
 ```
 
 Check for `var(--inset)`, `var(--accent-color)`, price font tokens and a 640px container query. Lint and render. [Resolve drift](check.md#config-drift)

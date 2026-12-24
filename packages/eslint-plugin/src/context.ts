@@ -1352,7 +1352,7 @@ export class TastyContext {
   /**
    * Every object argument of `mergeStyles(base, ...overrides)` is a style
    * object. The first is the base; each later one is layered on top, where a
-   * state map without `''` extends the one below it rather than replacing it.
+   * state map without `_` extends the one below it rather than replacing it.
    */
   private getMergeStylesContext(
     call: TSESTree.CallExpression,

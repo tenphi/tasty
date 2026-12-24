@@ -301,7 +301,7 @@ function checkUnsetRemainder(
     const applying = entries.filter((entry) => entry.holds(state));
     const unset = applying.filter((entry) => entry.unset);
     const keyHolds = keys.some(
-      (key) => key === '' || key === '_' || evaluateKey(key, state),
+      (key) => key === '_' || key === '__' || evaluateKey(key, state),
     );
 
     if (unset.length !== (keyHolds ? 0 : 1) || applying.length === 0) {
@@ -333,17 +333,17 @@ describe('extractCompoundStates', () => {
   it('drops a genuine don’t-care atom', () => {
     expect(
       extractCompoundStates({
-        '': 'A',
+        _: 'A',
         '@dark': 'B',
         '@hc': 'A',
         '@dark & @hc': 'B',
       }),
-    ).toEqual({ '': 'A', '@dark': 'B' });
+    ).toEqual({ _: 'A', '@dark': 'B' });
   });
 
   it('keeps a later key equal to the default that outranks an earlier key', () => {
     const map = {
-      '': 'A',
+      _: 'A',
       checked: 'B',
       'invalid & checked': 'C',
       disabled: 'A',
@@ -354,21 +354,21 @@ describe('extractCompoundStates', () => {
 
   it('keeps an atom whose key only matches a same-value key below it', () => {
     // `beta` has the default's value, but outranks `alpha & beta`.
-    const map = { '': '1', 'alpha & beta': '2', alpha: '2', beta: '1' };
+    const map = { _: '1', 'alpha & beta': '2', alpha: '2', beta: '1' };
 
     expect(extractCompoundStates(map)).toEqual(map);
   });
 
-  it('does not leave the `_` floor alone with the default', () => {
-    // Every state equals the default, but `{ _, '' }` alone would mean "use
+  it('does not leave the `__` floor alone with the default', () => {
+    // Every state equals the default, but `{ __, _ }` alone would mean "use
     // the floor" (REDUNDANT_DEFAULT_STATE), so the map is kept as written.
-    const map = { _: 'F', '': 'A', alpha: 'A', 'alpha & beta': 'A' };
+    const map = { __: 'F', _: 'A', alpha: 'A', 'alpha & beta': 'A' };
 
     expect(extractCompoundStates(map)).toBe(map);
   });
 
   it('leaves a map with more atoms than it can track unchanged', () => {
-    const map: Record<string, string> = { '': 'A', 'x0 & y0': 'A' };
+    const map: Record<string, string> = { _: 'A', 'x0 & y0': 'A' };
     for (let i = 1; i <= 32; i++) map[`x${i}`] = 'A';
 
     expect(extractCompoundStates(map)).toBe(map);
@@ -409,25 +409,25 @@ describe('stages 0–3 keep state map priority', () => {
 
   it('a later key equal to the default outranks an earlier key', () => {
     expect(
-      checkStages({ '': '1', alpha: '2', 'beta & alpha': '3', gamma: '1' }),
+      checkStages({ _: '1', alpha: '2', 'beta & alpha': '3', gamma: '1' }),
     ).toBeNull();
   });
 
   it('same-value keys that merge into an always-true entry block the default', () => {
     expect(
-      checkStages({ '': '1', beta: '3', alpha: '2', '!alpha': '2' }),
+      checkStages({ _: '1', beta: '3', alpha: '2', '!alpha': '2' }),
     ).toBeNull();
   });
 
   it('same-value keys do not merge across an always-true entry', () => {
     expect(
-      checkStages({ '': '1', alpha: '2', beta: '3', '!beta': '3', gamma: '2' }),
+      checkStages({ _: '1', alpha: '2', beta: '3', '!beta': '3', gamma: '2' }),
     ).toBeNull();
   });
 
   it('a key that always holds blocks every key below it', () => {
     expect(
-      checkStages({ '': '1', alpha: '3', 'alpha | !alpha': '2', beta: '3' }),
+      checkStages({ _: '1', alpha: '3', 'alpha | !alpha': '2', beta: '3' }),
     ).toBeNull();
   });
 

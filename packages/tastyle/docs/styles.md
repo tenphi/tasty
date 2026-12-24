@@ -62,7 +62,7 @@ query and a fallback floor when targeting browsers without it:
 
 ```jsx
 overscrollBehaviorBlock: {
-  _: 'auto',
+  __: 'auto',
   '@supports(overscroll-behavior-block: chain)': 'chain',
 }
 ```
@@ -329,7 +329,7 @@ Background color with design token support. Preferred over `backgroundColor` and
 An overlay over a base color is a [compound color](dsl.md#compound-colors), with an opaque overlay token and its opacity in the suffix:
 
 ```jsx
-fill: { '': '#surface', hovered: '#surface+#dark.04', pressed: '#surface+#dark.08' }
+fill: { _: '#surface', hovered: '#surface+#dark.04', pressed: '#surface+#dark.08' }
 // hovered → background-color: color-mix(in srgb, var(--dark-color) 4%, var(--surface-color));
 ```
 
@@ -755,7 +755,7 @@ CSS-wide keyword, or a token (`$name`). Do not write `-webkit-user-select`
 yourself.
 
 ```jsx
-userSelect: { '': 'text', disabled: 'none' }
+userSelect: { _: 'text', disabled: 'none' }
 ```
 
 ```css

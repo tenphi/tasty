@@ -128,7 +128,7 @@ tester.run('no-raw-color-values', rule, {
       // Named color inside a state map is scoped by the parent property.
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { '': 'red' } } });
+        tasty({ styles: { fill: { _: 'red' } } });
       `,
       errors: [{ messageId: 'rawNamedColor', data: { name: 'red' } }],
     },
@@ -146,7 +146,7 @@ tester.run('no-raw-color-values', rule, {
       // A genuine state map inside a sub-element is still reported.
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { Icon: { fill: { '': 'red' } } } });
+        tasty({ styles: { Icon: { fill: { _: 'red' } } } });
       `,
       errors: [{ messageId: 'rawNamedColor', data: { name: 'red' } }],
     },

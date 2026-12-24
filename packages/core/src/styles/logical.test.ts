@@ -214,8 +214,8 @@ describe('logical style handlers', () => {
 
   it('keeps state maps independent between logical categories', () => {
     const { rules } = renderStyles({
-      blockPadding: { '': '1x', hovered: '2x' },
-      inlinePadding: { '': '3x', pressed: '4x' },
+      blockPadding: { _: '1x', hovered: '2x' },
+      inlinePadding: { _: '3x', pressed: '4x' },
     });
     const css = rules.map((rule) => `${rule.selector}{${rule.declarations}}`);
 

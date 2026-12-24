@@ -36,12 +36,12 @@ const Button = tasty({
   as: AriaButton,
   styles: {
     fill: {
-      '': '#accent',
+      _: '#accent',
       hovered: '#accent-hover',
       pressed: '#accent-pressed',
       disabled: '#disabled',
     },
-    outline: { '': '#clear', 'focus-visible': '1ow #focus / 1bw' },
+    outline: { _: '#clear', 'focus-visible': '1ow #focus / 1bw' },
     transition: 'fill, outline',
   },
 });
@@ -51,8 +51,8 @@ A disabled button that is hovered gets `#disabled`: `disabled` comes last. Join 
 
 ## 3. Whose state
 
-- **The root's.** Inside a sub-element, a key reads the root's state: `Label: { color: { '': '#text', disabled: '#text.5' } }` dims the label when the root is disabled.
-- **The sub-element's own.** `@own(…)` reads the sub-element's state: `Icon: { color: { '': '#text', '@own(hovered)': '#accent' } }`. [`@own()`](dsl.md#own--sub-elements-own-state)
+- **The root's.** Inside a sub-element, a key reads the root's state: `Label: { color: { _: '#text', disabled: '#text.5' } }` dims the label when the root is disabled.
+- **The sub-element's own.** `@own(…)` reads the sub-element's state: `Icon: { color: { _: '#text', '@own(hovered)': '#accent' } }`. [`@own()`](dsl.md#own--sub-elements-own-state)
 - **An ancestor's.** `@parent(hovered)` reads any ancestor, `@parent(hovered, >)` the direct parent. [`@parent()`](dsl.md#parent--parent-element-states)
 - **Another component's.** A part that is its own component, or one in a portal, doesn't see the root's states. Pass them to it as `mods`. [Components with parts](component-parts.md)
 
@@ -64,9 +64,9 @@ A size is a value modifier. Declare it with `modProps`, and give each property a
 const Field = tasty({
   modProps: { size: ['small', 'medium'] as const },
   styles: {
-    height: { '': '5x', 'size=small': '4x' },
-    padding: { '': '0 1.5x', 'size=small': '0 1x' },
-    preset: { '': 't2', 'size=small': 't3' },
+    height: { _: '5x', 'size=small': '4x' },
+    padding: { _: '0 1.5x', 'size=small': '0 1x' },
+    preset: { _: 't2', 'size=small': 't3' },
   },
 });
 
@@ -80,5 +80,5 @@ const Field = tasty({
 `tastyle styles '<json>'` prints the CSS a styles object makes, with the selector of each state. With Tasty's harness, an agent runs it as `tasty:styles`:
 
 ```sh
-npx tastyle styles '{"fill":{"":"#accent","hovered":"#accent-hover","disabled":"#disabled"}}'
+npx tastyle styles '{"fill":{"_":"#accent","hovered":"#accent-hover","disabled":"#disabled"}}'
 ```

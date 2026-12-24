@@ -12,10 +12,10 @@ Reports a top-level `:not(...)` in a state key. Tasty's `!` prefix says the same
 
 ```js
 // ❌ Use the '!' prefix instead of top-level :not() in state keys.
-fill: { '': '#white', ':not(:hover)': '#blue' }
+fill: { _: '#white', ':not(:hover)': '#blue' }
 
 // ✅ After the autofix
-fill: { '': '#white', '!:hover': '#blue' }
+fill: { _: '#white', '!:hover': '#blue' }
 ```
 
 ## Autofix

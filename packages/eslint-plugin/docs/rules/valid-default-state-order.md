@@ -11,23 +11,23 @@ A state map resolves in the order it is written: the last key whose condition ho
 ## Examples
 
 ```js
-// ❌ Default state ('') in 'fill' must be the first key in the state map.
-fill: { hovered: '#blue', '': '#white' }
+// ❌ Default state ('_') in 'fill' must be the first key in the state map.
+fill: { hovered: '#blue', _: '#white' }
 
 // ✅ After the autofix
-fill: { '': '#white', hovered: '#blue' }
+fill: { _: '#white', hovered: '#blue' }
 
-// ❌ Fallback floor ('_') in 'fill' must be the first key in the state map, above the '' default.
-fill: { '': '#white', _: '#gray', hovered: '#blue' }
-
-// ✅ After the autofix
-fill: { _: '#gray', '': '#white', hovered: '#blue' }
-
-// ❌ Default state ('') in 'fill' is redundant when '_' is the only other state.
-fill: { _: '#gray', '': '#white' }
+// ❌ Fallback floor ('__') in 'fill' must be the first key in the state map, above the '_' default.
+fill: { _: '#white', __: '#gray', hovered: '#blue' }
 
 // ✅ After the autofix
-fill: { _: '#gray' }
+fill: { __: '#gray', _: '#white', hovered: '#blue' }
+
+// ❌ Default state ('_') in 'fill' is redundant when the fallback floor ('__') is the only other state.
+fill: { __: '#gray', _: '#white' }
+
+// ✅ After the autofix
+fill: { __: '#gray' }
 ```
 
 ## Checks

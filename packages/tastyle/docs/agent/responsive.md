@@ -13,8 +13,8 @@ const Summary = tasty({
   styles: {
     '@wideCart': '@(cart, w >= 640px)',
     display: 'flex',
-    flow: { '': 'column', '@wideCart': 'row' },
-    gap: { '': '1x', '@wideCart': '2x' },
+    flow: { _: 'column', '@wideCart': 'row' },
+    gap: { _: '1x', '@wideCart': '2x' },
   },
 });
 ```

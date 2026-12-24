@@ -20,14 +20,14 @@ const Pagination = tasty({
     NextArrow: {
       $: 'a::before',
       content: {
-        '': 'none',
+        _: 'none',
         '@own([rel="next"])': '"→"', // attributes
       },
     },
     Marker: {
       $: 'li::marker',
       color: {
-        '': '#text',
+        _: '#text',
         '@own(:last-child)': '#accent', // position in the DOM tree
         '@own(selected)': '#active', // modifiers
       },
@@ -59,7 +59,7 @@ const Pagination = tasty({
     Marker: { $: 'li:last-child::marker', color: '#accent' },
     Label: {
       $: '@::part(label)',
-      color: { '': '#text', '@own(:hover)': '#active' },
+      color: { _: '#text', '@own(:hover)': '#active' },
     },
   },
 });

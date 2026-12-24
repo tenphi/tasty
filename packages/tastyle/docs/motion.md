@@ -9,8 +9,8 @@ A toast should catch your eye once. A progress indicator may repeat for a minute
 ```tsx
 const Button = tasty({
   styles: {
-    fill: { '': '#accent', ':hover': '#accent-hover' },
-    outline: { '': '#clear', ':focus-visible': '1ow #focus' },
+    fill: { _: '#accent', ':hover': '#accent-hover' },
+    outline: { _: '#clear', ':focus-visible': '1ow #focus' },
     transition: 'fill, outline',
   },
 });
@@ -42,7 +42,7 @@ const Spinner = tasty({
 
 ## 3. Entering and leaving
 
-- **An element that appears**, such as a toast, animates from its `@starting` values: `opacity: { '': '1', '@starting': '0' }` with `transition: 'opacity'`. [`@starting`](dsl.md#starting--entry-animation)
+- **An element that appears**, such as a toast, animates from its `@starting` values: `opacity: { _: '1', '@starting': '0' }` with `transition: 'opacity'`. [`@starting`](dsl.md#starting--entry-animation)
 - **A React Aria overlay** (`Popover`, `Modal`, `Tooltip`) sets `entering` while it opens and `exiting` while it closes, and stays mounted until its transitions and animations end:
 
 ```tsx
@@ -52,8 +52,8 @@ import { tasty } from '@tastyle/react';
 const Popover = tasty({
   as: AriaPopover,
   styles: {
-    opacity: { '': '1', 'entering | exiting': '0' },
-    translate: { '': '0', 'entering | exiting': '0 -.5x' },
+    opacity: { _: '1', 'entering | exiting': '0' },
+    translate: { _: '0', 'entering | exiting': '0 -.5x' },
     transition: 'opacity, translate',
   },
 });
@@ -69,12 +69,12 @@ import { configure } from '@tastyle/react';
 configure({
   tokens: {
     $transition: {
-      '': '120ms',
+      _: '120ms',
       '@media(prefers-reduced-motion: reduce)': '0s',
     },
   },
 });
 ```
 
-- **For one style**, turn it off with a state: `transition: { '': 'fill, translate', '@media(prefers-reduced-motion: reduce)': 'none' }`, and the same for `animation`. A project often names that state, as `@reduced-motion`; `tasty:config` lists its aliases.
+- **For one style**, turn it off with a state: `transition: { _: 'fill, translate', '@media(prefers-reduced-motion: reduce)': 'none' }`, and the same for `animation`. A project often names that state, as `@reduced-motion`; `tasty:config` lists its aliases.
 - **Keep the change, drop the movement.** A reduced-motion state can keep `opacity` and drop `translate` and `scale`.

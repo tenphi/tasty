@@ -29,7 +29,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           padding: {
-            '': '4x',
+            _: '4x',
             '@media(width <= 920px)': '2x',
           },
         },
@@ -43,7 +43,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           padding: {
-            '': '4x',
+            _: '4x',
             '@media(w < 600px)': '2x',
             '@media(h > 800px)': '6x',
           },
@@ -59,7 +59,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           padding: {
-            '': '4x',
+            _: '4x',
             '@media(w < 768px)': '2x',
             '@media(w < 480px)': '1x',
           },
@@ -74,7 +74,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           padding: {
-            '': '4x',
+            _: '4x',
             '@media(w <= 40x)': '2x',
           },
         },
@@ -88,7 +88,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           display: {
-            '': 'block',
+            _: 'block',
             // eslint-disable-next-line tasty/prefer-hide -- tests the @media:print state key on `display` itself
             '@media:print': 'none',
           },
@@ -103,7 +103,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           gridColumns: {
-            '': '1',
+            _: '1',
             '@media(600px <= w < 900px)': '2',
             '@media(w >= 900px)': '3',
           },
@@ -120,7 +120,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           gridColumns: {
-            '': '1fr 1fr 1fr', // for w > 1400px (default)
+            _: '1fr 1fr 1fr', // for w > 1400px (default)
             '@media(w <= 1400px)': '1fr 1fr', // for 920px < w <= 1400px
             '@media(w <= 920px)': '1fr', // for w <= 920px
           },
@@ -138,7 +138,7 @@ describe('Advanced State Mapping - CSS Output', () => {
         styles: {
           containerType: 'inline-size',
           padding: {
-            '': '4x',
+            _: '4x',
             '@(w < 600px)': '2x',
           },
         },
@@ -152,7 +152,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           padding: {
-            '': '4x',
+            _: '4x',
             '@(layout, w < 600px)': '2x',
           },
         },
@@ -166,7 +166,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@(layout, $compact)': '#dark-02',
           },
         },
@@ -180,7 +180,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@(layout, $variant=danger)': '#danger',
           },
         },
@@ -196,7 +196,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@root(theme=dark)': '#dark-02',
           },
         },
@@ -210,7 +210,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@root(.compact-mode)': '#gray-05',
           },
         },
@@ -224,7 +224,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@root([data-high-contrast])': '#black',
           },
         },
@@ -238,7 +238,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@root(theme=dark | mode=compact)': '#dark-02',
           },
         },
@@ -254,7 +254,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@parent(hovered)': '#gray-05',
           },
         },
@@ -268,7 +268,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@parent(hovered, >)': '#gray-05',
           },
         },
@@ -282,7 +282,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@parent(theme=dark)': '#dark-02',
           },
         },
@@ -296,7 +296,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@parent(.active)': '#blue',
           },
         },
@@ -310,7 +310,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@parent(hovered) & @parent(focused)': '#blue',
           },
         },
@@ -324,7 +324,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@parent(hovered) | @parent(focused)': '#blue',
           },
         },
@@ -338,7 +338,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@parent(hovered | focused)': '#blue',
           },
         },
@@ -352,7 +352,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             disabled: '#gray-03',
             '@parent(hovered)': '#blue',
             '@parent(hovered) & disabled': '#gray-05',
@@ -368,7 +368,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@root(theme=dark)': '#dark-02',
             '@parent(hovered)': '#gray-05',
           },
@@ -385,7 +385,7 @@ describe('Advanced State Mapping - CSS Output', () => {
           fill: '#white',
           Label: {
             fill: {
-              '': '#gray-02',
+              _: '#gray-02',
               '@parent(hovered)': '#blue',
             },
           },
@@ -400,7 +400,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@parent([aria-expanded="true"])': '#blue',
           },
         },
@@ -415,7 +415,7 @@ describe('Advanced State Mapping - CSS Output', () => {
     const Element = tasty({
       styles: {
         order: {
-          '': '1',
+          _: '1',
           '@parent([aria-label="Control, Group"], >) & :has(> Control-Group[title="Large Group"])':
             '2',
         },
@@ -439,15 +439,15 @@ describe('Advanced State Mapping - CSS Output', () => {
     const Element = tasty({
       styles: {
         order: {
-          '': '1',
+          _: '1',
           ':nth-child(1 of :is(.a, .b))': '2',
         },
         opacity: {
-          '': '1',
+          _: '1',
           '@media(w > calc(10px + 2px))': '.5',
         },
         zIndex: {
-          '': '1',
+          _: '1',
           '@media(w < calc(10px + 2px))': '2',
         },
       },
@@ -471,7 +471,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           opacity: {
-            '': '1',
+            _: '1',
             '@starting': '0',
           },
         },
@@ -485,11 +485,11 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           opacity: {
-            '': '1',
+            _: '1',
             '@starting': '0',
           },
           scale: {
-            '': '1',
+            _: '1',
             '@starting': '.9',
           },
         },
@@ -506,7 +506,7 @@ describe('Advanced State Mapping - CSS Output', () => {
         styles: {
           '@mobile': '@media(w < 600px)',
           padding: {
-            '': '4x',
+            _: '4x',
             '@mobile': '2x',
           },
         },
@@ -523,7 +523,7 @@ describe('Advanced State Mapping - CSS Output', () => {
           '@medium': '@media(400px <= w < 800px)',
           '@large': '@media(w >= 800px)',
           padding: {
-            '': '2x',
+            _: '2x',
             '@small': '1x',
             '@medium': '3x',
             '@large': '4x',
@@ -553,7 +553,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           padding: {
-            '': '4x',
+            _: '4x',
             '@mobile': '2x',
           },
         },
@@ -567,7 +567,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           padding: {
-            '': '2x',
+            _: '2x',
             '@mobile': '1x',
             '@tablet': '3x',
             '@desktop': '4x',
@@ -585,7 +585,7 @@ describe('Advanced State Mapping - CSS Output', () => {
           // Override global @mobile with local definition
           '@mobile': '@media(w < 480px)',
           padding: {
-            '': '4x',
+            _: '4x',
             '@mobile': '2x',
           },
         },
@@ -601,7 +601,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           padding: {
-            '': '4x',
+            _: '4x',
             hovered: '5x',
             '@media(w < 600px)': '2x',
             '@media(w < 600px) & hovered': '3x',
@@ -617,7 +617,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             disabled: '#gray-03',
             '@root(theme=dark)': '#dark-02',
             '@root(theme=dark) & disabled': '#dark-04',
@@ -637,7 +637,7 @@ describe('Advanced State Mapping - CSS Output', () => {
           padding: '4x',
           Header: {
             padding: {
-              '': '2x',
+              _: '2x',
               '@media(w < 600px)': '1x',
             },
           },
@@ -654,7 +654,7 @@ describe('Advanced State Mapping - CSS Output', () => {
           fill: '#white',
           Header: {
             fill: {
-              '': '#gray-02',
+              _: '#gray-02',
               '@root(theme=dark)': '#dark-03',
             },
           },
@@ -672,7 +672,7 @@ describe('Advanced State Mapping - CSS Output', () => {
           fill: '#white',
           Label: {
             color: {
-              '': '#dark',
+              _: '#dark',
               '@own(hovered)': '#purple',
             },
           },
@@ -689,7 +689,7 @@ describe('Advanced State Mapping - CSS Output', () => {
         styles: {
           Label: {
             opacity: {
-              '': '1',
+              _: '1',
               '!@own(focused)': '0.7',
             },
           },
@@ -706,7 +706,7 @@ describe('Advanced State Mapping - CSS Output', () => {
         styles: {
           Icon: {
             color: {
-              '': '#gray',
+              _: '#gray',
               disabled: '#light-gray',
               '@own(hovered) & !disabled': '#purple',
             },
@@ -724,7 +724,7 @@ describe('Advanced State Mapping - CSS Output', () => {
         styles: {
           Label: {
             fontSize: {
-              '': '16px',
+              _: '16px',
               '@own(hovered)': '18px',
               '@media(w < 600px)': '14px',
               '@media(w < 600px) & @own(hovered)': '16px',
@@ -757,7 +757,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '(#surface, #white)',
+            _: '(#surface, #white)',
             '@root(theme=dark)': '(#dark-surface, #dark-02)',
           },
         },
@@ -771,7 +771,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           border: {
-            '': '1bw solid #border',
+            _: '1bw solid #border',
             '@root(theme=dark)': '1bw solid #dark-05',
             '@media(w < 600px)': 'none',
           },
@@ -788,7 +788,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           color: {
-            '': '#white',
+            _: '#white',
             '(@media(prefers-color-scheme: light) | @media(prefers-color-scheme: no-preference)) | (@root(prefers-schema=light) & @root(schema=system))':
               '#dark',
           },
@@ -803,7 +803,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           color: {
-            '': '#dark',
+            _: '#dark',
             '@root(schema=dark) | (!@root(schema) & @media(prefers-color-scheme: dark))':
               '#white',
           },
@@ -818,7 +818,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           color: {
-            '': '#dark',
+            _: '#dark',
             '(@media(prefers-color-scheme: dark) & @root(prefers-schema=system)) | (@root(prefers-schema=dark) & @media(prefers-color-scheme: no-preference))':
               '#white',
           },
@@ -837,7 +837,7 @@ describe('Advanced State Mapping - CSS Output', () => {
             '(@media(prefers-color-scheme: dark) & @root(prefers-schema=system)) | (@root(prefers-schema=dark) & @media(prefers-color-scheme: no-preference))',
 
           color: {
-            '': '#dark',
+            _: '#dark',
             '@darkMode': '#white',
           },
         },
@@ -851,11 +851,11 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           display: {
-            '': 'flex',
+            _: 'flex',
             '@media(w < 600px)': 'grid',
           },
           hide: {
-            '': false,
+            _: false,
             '@media(w < 600px)': true,
           },
         },
@@ -869,11 +869,11 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           display: {
-            '': 'flex',
+            _: 'flex',
             '@media(w < 1200px)': 'grid',
           },
           hide: {
-            '': false,
+            _: false,
             '@media(w < 600px)': true,
           },
         },
@@ -889,7 +889,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           padding: {
-            '': '4x',
+            _: '4x',
             '@media(w < 600px)': '2x',
             '@root(theme=dark)': '3x',
             '@media(w >= 1200px)': '6x',
@@ -906,7 +906,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@root(theme=dark)': '#dark-02',
             '@root(highContrast)': '#black',
           },
@@ -922,7 +922,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           padding: {
-            '': '4x',
+            _: '4x',
             '@media(w < 600px)': '2x',
             '@media(h < 400px)': '1x',
           },
@@ -938,7 +938,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           padding: {
-            '': '4x',
+            _: '4x',
             hovered: '5x',
             '@media(w < 600px)': '2x',
             '@media(w < 600px) & hovered': '3x',
@@ -955,7 +955,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@root(theme=dark)': '#dark-02',
             '@root(theme=dark) & hovered': '#dark-03',
             hovered: '#gray-01',
@@ -972,7 +972,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@root(theme=dark)': '#dark-02',
             '@root(theme=light)': '#light-01',
             '@root(mode=compact)': '#gray-02',
@@ -991,7 +991,7 @@ describe('Advanced State Mapping - CSS Output', () => {
           padding: '4x',
           Header: {
             padding: {
-              '': '2x',
+              _: '2x',
               '@media(w < 600px)': '1x',
               '@root(theme=dark)': '3x',
             },
@@ -1008,7 +1008,7 @@ describe('Advanced State Mapping - CSS Output', () => {
       const Element = tasty({
         styles: {
           gridColumns: {
-            '': '4',
+            _: '4',
             '@media(w <= 1200px)': '3',
             '@media(w <= 800px)': '2',
             '@media(w <= 400px)': '1',
@@ -1027,7 +1027,7 @@ describe('Advanced State Mapping - CSS Output', () => {
         },
         styles: {
           padding: {
-            '': '4x',
+            _: '4x',
             '@compact': '2x',
             '@compact & hovered': '3x',
             hovered: '5x',
@@ -1045,7 +1045,7 @@ describe('Advanced State Mapping - CSS Output', () => {
           containerType: 'inline-size',
           containerName: 'card',
           padding: {
-            '': '4x',
+            _: '4x',
             '@(card, w < 400px)': '2x',
             '@(card, w >= 400px)': '3x',
           },
@@ -1061,7 +1061,7 @@ describe('Advanced State Mapping - CSS Output', () => {
         styles: {
           containerType: 'inline-size',
           fill: {
-            '': '#white',
+            _: '#white',
             '@(style(--theme: dark))': '#dark-02',
           },
         },
@@ -1080,7 +1080,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
     it('should generate startingStyle flag for entry animations', () => {
       const { rules } = renderStyles({
         opacity: {
-          '': '1',
+          _: '1',
           '@starting': '0',
         },
       });
@@ -1102,11 +1102,11 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
     it('should handle @starting with multiple properties', () => {
       const { rules } = renderStyles({
         opacity: {
-          '': '1',
+          _: '1',
           '@starting': '0',
         },
         fill: {
-          '': '#white',
+          _: '#white',
           '@starting': '#transparent',
         },
       });
@@ -1125,7 +1125,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
     it('should emit @starting-style rules after normal rules', () => {
       const { rules } = renderStyles({
         opacity: {
-          '': '1',
+          _: '1',
           '@starting': '0',
         },
       });
@@ -1146,7 +1146,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
     it('should generate @container at-rule for unnamed queries', () => {
       const { rules } = renderStyles({
         padding: {
-          '': '4x',
+          _: '4x',
           '@(w < 400px)': '2x',
         },
       });
@@ -1166,7 +1166,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
         containerName: 'card',
         containerType: 'inline-size',
         padding: {
-          '': '4x',
+          _: '4x',
           '@(card, w >= 600px)': '3x',
         },
       });
@@ -1186,7 +1186,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
       const { rules } = renderStyles({
         containerType: 'inline-size',
         gridColumns: {
-          '': '1fr 1fr 1fr', // for w > 800px (default)
+          _: '1fr 1fr 1fr', // for w > 800px (default)
           '@(w <= 800px)': '1fr 1fr', // for 400px < w <= 800px
           '@(w <= 400px)': '1fr', // for w <= 400px
         },
@@ -1217,7 +1217,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
       // @($variant=danger) & @($variant=success) should be impossible
       const { rules } = renderStyles({
         fill: {
-          '': '#white',
+          _: '#white',
           '@($variant=danger) & @($variant=success)': '#red', // Impossible
         },
       });
@@ -1239,7 +1239,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
       // @($variant=danger) & @($size=large) should work - different properties
       const { rules } = renderStyles({
         fill: {
-          '': '#white',
+          _: '#white',
           '@($variant=danger) & @($size=large)': '#red',
         },
       });
@@ -1268,7 +1268,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
       // Both should work, with value checks having higher priority
       const { rules } = renderStyles({
         fill: {
-          '': '#light',
+          _: '#light',
           '@($variant)': '#purple', // When --variant exists
           '@($variant=danger)': '#danger', // When --variant equals 'danger'
           '@($variant=success)': '#success', // When --variant equals 'success'
@@ -1345,7 +1345,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
       // So we should NOT see both in the same condition
       const { rules } = renderStyles({
         fill: {
-          '': '#light',
+          _: '#light',
           '@($variant=danger)': '#danger',
           '@($variant=success)': '#success',
         },
@@ -1373,7 +1373,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
     it('should generate @container at-rule for raw function query (unnamed)', () => {
       const { rules } = renderStyles({
         position: {
-          '': 'relative',
+          _: 'relative',
           '@(scroll-state(stuck: top))': 'sticky',
         },
       });
@@ -1392,7 +1392,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
     it('should generate @container at-rule for raw function query (named)', () => {
       const { rules } = renderStyles({
         position: {
-          '': 'relative',
+          _: 'relative',
           '@(nav, scroll-state(stuck: top))': 'sticky',
         },
       });
@@ -1411,7 +1411,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
     it('should negate raw function container query', () => {
       const { rules } = renderStyles({
         position: {
-          '': 'sticky',
+          _: 'sticky',
           '!@(scroll-state(stuck: top))': 'relative',
         },
       });
@@ -1428,7 +1428,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
     it('should combine raw function query with style query on same container', () => {
       const { rules } = renderStyles({
         fill: {
-          '': '#white',
+          _: '#white',
           '@(nav, scroll-state(stuck: top)) & @(nav, $variant=dark)': '#dark',
         },
       });
@@ -1448,7 +1448,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
     it('should generate @container for raw style() function', () => {
       const { rules } = renderStyles({
         color: {
-          '': '#text',
+          _: '#text',
           '@(style(--theme: dark))': '#white',
         },
       });
@@ -1481,7 +1481,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
       // If display has a value and hide is undefined, should still work
       const { rules } = renderStyles({
         display: {
-          '': 'flex',
+          _: 'flex',
           '@media:print': 'none',
         },
         // hide is not defined
@@ -1495,7 +1495,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
     });
 
     it('should handle style with no default and only conditional state', () => {
-      // When no default ('') is provided, only generate CSS for the conditional state
+      // When no default ('_') is provided, only generate CSS for the conditional state
       const { rules } = renderStyles({
         display: {
           '@media:print': 'none',
@@ -1512,7 +1512,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
     it('should render XOR with exclusive selectors via renderStyles', () => {
       const { rules } = renderStyles({
         color: {
-          '': 'black',
+          _: 'black',
           'hovered ^ focused': 'red',
         },
       });
@@ -1528,7 +1528,7 @@ describe('Advanced State Mapping - renderStyles direct tests', () => {
       const Element = tasty({
         styles: {
           color: {
-            '': 'black',
+            _: 'black',
             'hovered ^ focused': 'red',
           },
         },

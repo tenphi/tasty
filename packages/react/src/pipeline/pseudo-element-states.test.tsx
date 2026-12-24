@@ -23,30 +23,30 @@ import { setWarningHandler } from '@tastyle/core/src/pipeline/warnings';
 
 const ON = 'rgb(0, 128, 0)';
 const OFF = 'rgb(255, 0, 0)';
-const color = { '': 'rgb(255 0 0)', '@own([data-on])': 'rgb(0 128 0)' };
+const color = { _: 'rgb(255 0 0)', '@own([data-on])': 'rgb(0 128 0)' };
 
 const styles: Styles = {
   // Pseudo-class states the pseudo-element itself is in.
   Part: {
     $: '@::part(label)',
-    color: { '': 'rgb(255 0 0)', '@own(:focus)': 'rgb(0 128 0)' },
+    color: { _: 'rgb(255 0 0)', '@own(:focus)': 'rgb(0 128 0)' },
   },
   Thumb: {
     $: '@::-webkit-scrollbar-thumb',
-    color: { '': 'rgb(255 0 0)', '@own(:hover)': 'rgb(0 128 0)' },
+    color: { _: 'rgb(255 0 0)', '@own(:hover)': 'rgb(0 128 0)' },
   },
   // Attribute states a pseudo-element can't have: dropped, default kept.
   Link: {
     $: 'a::before',
-    content: { '': '"off"', '@own([rel="next"])': '"on"' },
+    content: { _: '"off"', '@own([rel="next"])': '"on"' },
   },
-  Legacy: { $: 'b:after', content: { '': '"off"', '@own([data-on])': '"on"' } },
+  Legacy: { $: 'b:after', content: { _: '"off"', '@own([data-on])': '"on"' } },
   Letter: { $: 'p:first-letter', color },
   Item: { $: '@::marker', color },
   Field: { $: '@::placeholder', color },
   Summary: { $: 'summary::marker, summary::-webkit-details-marker', color },
-  Dialog: { $: '@::backdrop', opacity: { '': '0.25', '@own([open])': '0.75' } },
-  '&::after': { content: { '': '"off"', '@own([data-root-on])': '"on"' } },
+  Dialog: { $: '@::backdrop', opacity: { _: '0.25', '@own([open])': '0.75' } },
+  '&::after': { content: { _: '"off"', '@own([data-root-on])': '"on"' } },
 };
 
 const FIXTURE = `
@@ -211,13 +211,13 @@ describe('states on a global selector that ends in a pseudo-element', () => {
 
   it('apply to the pseudo-element, with ancestry on its element', () => {
     useGlobalStyles('.pe-host::part(label)', {
-      color: { '': 'rgb(255 0 0)', ':focus': 'rgb(0 128 0)' },
+      color: { _: 'rgb(255 0 0)', ':focus': 'rgb(0 128 0)' },
     });
     useGlobalStyles('.pe-field::placeholder', {
-      color: { '': 'rgb(255 0 0)', '@parent([data-on])': 'rgb(0 128 0)' },
+      color: { _: 'rgb(255 0 0)', '@parent([data-on])': 'rgb(0 128 0)' },
     });
     useGlobalStyles('.pe-before::before', {
-      content: { '': '"off"', '[data-on]': '"on"' },
+      content: { _: '"off"', '[data-on]': '"on"' },
     });
 
     const host = document.createElement('div');

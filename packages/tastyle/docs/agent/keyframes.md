@@ -16,7 +16,7 @@ export const SyncDot = tasty({
       },
     },
     animation: {
-      '': 'none',
+      _: 'none',
       pending: 'syncPulse 1.2s ease-in-out infinite',
       '@media(prefers-reduced-motion: reduce)': 'none',
     },

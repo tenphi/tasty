@@ -38,7 +38,7 @@ describe('mergeStyles() arguments', () => {
         import { mergeStyles, type Styles } from '@tastyle/react';
         const BASE: Styles = { fill: '#surface' };
         export const A: Styles = mergeStyles(BASE, {
-          fill: { '': '#no-such-color-token', hovered: '#surface' },
+          fill: { _: '#no-such-color-token', hovered: '#surface' },
           color: '#another-missing-token',
           colour: '#surface',
           ...BASE,
@@ -53,7 +53,7 @@ describe('mergeStyles() arguments', () => {
   });
 
   it('treats only the base as needing state-map defaults', () => {
-    // An override's state map without '' extends the one below it.
+    // An override's state map without '_' extends the one below it.
     expect(
       check(`
         import { mergeStyles } from '@tastyle/react';
@@ -114,10 +114,10 @@ describe('local state aliases around mergeStyles()', () => {
         export const A = tasty({
           styles: {
             '@native-row': ':has(> a)',
-            padding: { '': '1x', '@native-row': 0 },
+            padding: { _: '1x', '@native-row': 0 },
             Icon: mergeStyles(BASE, {
-              pointerEvents: { '': 'auto', '@native-row': 'none' },
-              Glyph: { fill: { '': '#white', '@native-row': '#black' } },
+              pointerEvents: { _: 'auto', '@native-row': 'none' },
+              Glyph: { fill: { _: '#white', '@native-row': '#black' } },
             }),
           },
         });
@@ -132,7 +132,7 @@ describe('local state aliases around mergeStyles()', () => {
         tasty({
           styles: mergeStyles(
             { '@pinned': ':has(> [data-pinned])' },
-            { fill: { '': '#white', '@pinned': '#black' } },
+            { fill: { _: '#white', '@pinned': '#black' } },
           ),
         });
       `),
@@ -147,7 +147,7 @@ describe('local state aliases around mergeStyles()', () => {
           styles: {
             Row: {
               '@pinned': ':has(> [data-pinned])',
-              Cell: { fill: { '': '#white', '@pinned': '#black' } },
+              Cell: { fill: { _: '#white', '@pinned': '#black' } },
             },
           },
         });
@@ -162,8 +162,8 @@ describe('local state aliases around mergeStyles()', () => {
         tasty({
           styles: {
             Row: { '@pinned': ':has(> [data-pinned])' },
-            Cell: { fill: { '': '#white', '@pinned': '#black' } },
-            Icon: mergeStyles(base, { fill: { '': '#white', '@other': '#black' } }),
+            Cell: { fill: { _: '#white', '@pinned': '#black' } },
+            Icon: mergeStyles(base, { fill: { _: '#white', '@other': '#black' } }),
           },
         });
         mergeStyles({ '@other': ':hover' }, {});

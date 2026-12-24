@@ -17,7 +17,7 @@ A compound color says the same as one color, in every color slot. `'#surface+#da
 const Item = tasty({
   styles: {
     fill: {
-      '': '#surface #clear',
+      _: '#surface #clear',
       hovered: '#surface #dark.04',
       pressed: '#dark 8%, #surface',
     },
@@ -28,7 +28,7 @@ const Item = tasty({
 const Item = tasty({
   styles: {
     fill: {
-      '': '#surface',
+      _: '#surface',
       hovered: '#surface+#dark.04',
       pressed: '#surface+#dark.08',
     },

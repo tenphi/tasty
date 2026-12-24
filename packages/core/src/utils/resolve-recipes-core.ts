@@ -9,8 +9,8 @@
  *
  * The `/` separator splits base recipes (before component styles)
  * from post recipes (after component styles). All merges use mergeStyles
- * semantics: primitives and state maps with '' key fully replace;
- * state maps without '' key extend the existing value.
+ * semantics: primitives and state maps with a `_` key fully replace;
+ * state maps without a `_` key extend the existing value.
  *
  * Returns the same object reference if no recipes are present (zero overhead).
  */

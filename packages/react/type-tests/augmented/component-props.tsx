@@ -106,7 +106,7 @@ for (const factory of [tasty, directTasty]) {
       position="top-right"
       color="muted"
       width={12}
-      padding={{ '': '1x', active: '2x' }}
+      padding={{ _: '1x', active: '2x' }}
       active
       tone="#purple"
       variant="strong"
@@ -242,8 +242,8 @@ const props = {
   'aria-': 'bare prefix',
   'data-state': 'open',
   'data-': 'bare prefix',
-  color: { '': '#purple', active: '#red' },
-  width: { '': '2x', active: '4x' },
+  color: { _: '#purple', active: '#red' },
+  width: { _: '2x', active: '4x' },
   unknown: 123,
   onClick: (event: MouseEvent) => event.type,
   onCustom: () => true,

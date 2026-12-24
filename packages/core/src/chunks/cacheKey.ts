@@ -78,8 +78,8 @@ function isEntryFresh(
  * Serialize the value of style `key`.
  *
  * Key order is significant in a style value: a state map resolves by it
- * (later keys win), so `{ '': A, checked: B, disabled: C }` and
- * `{ '': A, disabled: C, checked: B }` style a checked, disabled element
+ * (later keys win), so `{ _: A, checked: B, disabled: C }` and
+ * `{ _: A, disabled: C, checked: B }` style a checked, disabled element
  * differently and must not share a key. Only a sub-element's styles object
  * (the value of a selector key) is order-insensitive, since its keys are
  * style names; it is serialized with sorted keys so equal styles authored

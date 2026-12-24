@@ -6,8 +6,8 @@
  * `packages/tastyle/docs/pipeline.md`). Each stage is an optimization, and all
  * of them must leave one thing unchanged: in any state of the element, the
  * value that applies is the value of the **last authored key whose condition
- * holds**. The bare `''` default sits below every other key wherever it is
- * authored, and the `_` fallback floor sits below that.
+ * holds**. The `_` default sits below every other key wherever it is
+ * authored, and the `__` fallback floor sits below that.
  *
  * This module states that rule directly, with none of the pipeline's
  * machinery, so a test can compare what the generated CSS does against it in
@@ -204,10 +204,10 @@ export function evaluateKey(key: string, state: OracleState): boolean {
 /**
  * The value `map` applies in `state`, or `null` when it applies nothing.
  *
- * The last authored key that holds wins. The `''` default applies only when
- * no other key holds, and the `_` floor applies wherever nothing else puts a
+ * The last authored key that holds wins. The `_` default applies only when
+ * no other key holds, and the `__` floor applies wherever nothing else puts a
  * value (including under a winning key whose value is `null`). A map of only
- * `_` and `''` uses the floor, matching `REDUNDANT_DEFAULT_STATE`.
+ * `__` and `_` uses the floor, matching `REDUNDANT_DEFAULT_STATE`.
  */
 export function resolveStateMap(
   map: OracleMap,
@@ -217,18 +217,18 @@ export function resolveStateMap(
   let winner: { value: OracleValue } | undefined;
 
   for (const key of keys) {
-    if (key === '' || key === '_') continue;
+    if (key === '_' || key === '__') continue;
     if (evaluateKey(key, state)) winner = { value: map[key] };
   }
 
-  const onlyDefaultAndFloor = keys.every((key) => key === '' || key === '_');
+  const onlyDefaultAndFloor = keys.every((key) => key === '_' || key === '__');
 
-  if (!winner && '' in map && !(onlyDefaultAndFloor && '_' in map)) {
-    winner = { value: map[''] };
+  if (!winner && '_' in map && !(onlyDefaultAndFloor && '__' in map)) {
+    winner = { value: map._ };
   }
 
   const value = winner?.value ?? null;
-  if (value === null && '_' in map) return map._;
+  if (value === null && '__' in map) return map.__;
   return value;
 }
 
@@ -302,9 +302,9 @@ export interface RandomMapOptions {
   values: readonly OracleValue[];
   /** Allow `|`, `^`, `!` and parenthesized groups, not just `&` of atoms. */
   operators?: boolean;
-  /** Probability of a `''` default (always authored first). */
+  /** Probability of a `_` default (always authored first). */
   defaultChance?: number;
-  /** Probability of a `_` floor. */
+  /** Probability of a `__` floor. */
   floorChance?: number;
 }
 
@@ -361,13 +361,13 @@ export function randomStateMap(
   const map: OracleMap = {};
 
   if (random() < (options.floorChance ?? 0)) {
-    map._ = pick(
+    map.__ = pick(
       random,
       options.values.filter((v) => v !== null),
     );
   }
   if (random() < (options.defaultChance ?? 0.8)) {
-    map[''] = pick(
+    map._ = pick(
       random,
       options.values.filter((v) => v !== null),
     );

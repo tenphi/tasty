@@ -15,20 +15,20 @@ describeStatePriority(() => {
   describe('hand-written cases', () => {
     const CASES: [name: string, map: OracleMap][] = [
       // The reported bug: `gamma` has the default's value, and was merged
-      // into `''` once the `&` key switched don't-care extraction on — losing
+      // into `_` once the `&` key switched don't-care extraction on — losing
       // its priority over `alpha`.
       [
         'a later key equal to the default outranks an earlier key',
-        { '': '1', alpha: '2', 'beta & alpha': '3', gamma: '1' },
+        { _: '1', alpha: '2', 'beta & alpha': '3', gamma: '1' },
       ],
       [
         'the same map without the compound key',
-        { '': '1', alpha: '2', gamma: '1' },
+        { _: '1', alpha: '2', gamma: '1' },
       ],
       [
         'the same map with the never-matching workaround key',
         {
-          '': '1',
+          _: '1',
           alpha: '2',
           'beta & alpha': '3',
           'gamma & alpha': '4',
@@ -37,36 +37,36 @@ describeStatePriority(() => {
       ],
       [
         'a later key equal to the default outranks an earlier compound key',
-        { '': '1', 'alpha & beta': '2', gamma: '1', 'd & alpha': '3' },
+        { _: '1', 'alpha & beta': '2', gamma: '1', 'd & alpha': '3' },
       ],
       [
         'a genuine don’t-care atom (full truth table)',
-        { '': '1', alpha: '2', beta: '1', 'alpha & beta': '2' },
+        { _: '1', alpha: '2', beta: '1', 'alpha & beta': '2' },
       ],
       [
         'the truth table reordered so the single-atom key wins',
-        { '': '1', 'alpha & beta': '2', alpha: '2', beta: '1' },
+        { _: '1', 'alpha & beta': '2', alpha: '2', beta: '1' },
       ],
       [
         'a compound key equal to a later single key keeps its position',
-        { '': '1', 'alpha & beta': '2', gamma: '3', beta: '2' },
+        { _: '1', 'alpha & beta': '2', gamma: '3', beta: '2' },
       ],
       [
         'a full truth table with distinct values',
-        { '': '1', alpha: '2', beta: '3', 'alpha & beta': '4' },
+        { _: '1', alpha: '2', beta: '3', 'alpha & beta': '4' },
       ],
       [
         'the compound key authored first loses to both atoms',
-        { '': '1', 'alpha & beta': '4', alpha: '2', beta: '3' },
+        { _: '1', 'alpha & beta': '4', alpha: '2', beta: '3' },
       ],
       [
         'same-value keys interleaved with other values',
-        { '': '1', alpha: '2', beta: '3', gamma: '2', 'alpha & d': '1' },
+        { _: '1', alpha: '2', beta: '3', gamma: '2', 'alpha & d': '1' },
       ],
       [
         'a long cascade where later keys repeat earlier values',
         {
-          '': '1',
+          _: '1',
           alpha: '2',
           'alpha & beta': '3',
           beta: '1',
@@ -77,44 +77,44 @@ describeStatePriority(() => {
       ],
       [
         'keys with the same atoms in a different order',
-        { '': '1', 'alpha & beta': '2', gamma: '3', 'beta & alpha': '4' },
+        { _: '1', 'alpha & beta': '2', gamma: '3', 'beta & alpha': '4' },
       ],
       [
         'an OR key between same-value keys',
-        { '': '1', 'alpha | beta': '2', 'alpha & gamma': '1', beta: '3' },
+        { _: '1', 'alpha | beta': '2', 'alpha & gamma': '1', beta: '3' },
       ],
       [
         'negated atoms',
-        { '': '1', '!alpha': '2', 'alpha & beta': '2', beta: '1' },
+        { _: '1', '!alpha': '2', 'alpha & beta': '2', beta: '1' },
       ],
       [
         'negated compound',
-        { '': '1', '!(alpha & beta)': '2', gamma: '1', 'alpha & gamma': '3' },
+        { _: '1', '!(alpha & beta)': '2', gamma: '1', 'alpha & gamma': '3' },
       ],
       [
         'XOR',
-        { '': '1', 'alpha ^ beta': '2', 'alpha & gamma': '3', gamma: '2' },
+        { _: '1', 'alpha ^ beta': '2', 'alpha & gamma': '3', gamma: '2' },
       ],
       [
         '`&` binds loosest: `alpha & beta | gamma` is `alpha & (beta | gamma)`',
-        { '': '1', 'alpha & beta | gamma': '2', beta: '1' },
+        { _: '1', 'alpha & beta | gamma': '2', beta: '1' },
       ],
       [
         '`!` binds tightest: `!alpha | beta`',
-        { '': '1', '!alpha | beta': '2', 'alpha & gamma': '3' },
+        { _: '1', '!alpha | beta': '2', 'alpha & gamma': '3' },
       ],
       [
         'value modifiers that exclude each other',
-        { '': '1', 'theme=dark': '2', 'theme=light & alpha': '3', theme: '1' },
+        { _: '1', 'theme=dark': '2', 'theme=light & alpha': '3', theme: '1' },
       ],
       [
         'a boolean modifier over its own values',
-        { '': '1', theme: '2', 'theme=dark': '1', 'theme=dark & alpha': '2' },
+        { _: '1', theme: '2', 'theme=dark': '1', 'theme=dark & alpha': '2' },
       ],
       [
         'the reported shape with @root',
         {
-          '': '1',
+          _: '1',
           alpha: '2',
           '@root(night) & beta': '3',
           '@root(night)': '1',
@@ -123,7 +123,7 @@ describeStatePriority(() => {
       [
         'the reported shape with @parent',
         {
-          '': '1',
+          _: '1',
           alpha: '2',
           '@parent(open) & beta': '3',
           '@parent(open)': '1',
@@ -132,7 +132,7 @@ describeStatePriority(() => {
       [
         '@root and @parent against element modifiers',
         {
-          '': '1',
+          _: '1',
           '@root(night)': '2',
           '@parent(open) & alpha': '3',
           alpha: '1',
@@ -142,7 +142,7 @@ describeStatePriority(() => {
       [
         'the reported shape with @supports',
         {
-          '': '1',
+          _: '1',
           '@media(w > 1px) & alpha': '2',
           beta: '3',
           '@supports(display: grid)': '1',
@@ -151,7 +151,7 @@ describeStatePriority(() => {
       [
         'at-rules that never match',
         {
-          '': '1',
+          _: '1',
           alpha: '2',
           '@media(w > 99999px) & beta': '3',
           '@supports(display: frobnicate)': '4',
@@ -167,44 +167,44 @@ describeStatePriority(() => {
         { alpha: '1', beta: '2', 'alpha & gamma': '3', gamma: '1' },
       ],
       [
-        'the `_` floor under the same shape',
-        { _: '5', alpha: '1', 'alpha & beta': '2', beta: '1' },
+        'the `__` floor under the same shape',
+        { __: '5', alpha: '1', 'alpha & beta': '2', beta: '1' },
       ],
       [
-        'the `_` floor with every state equal to the default',
-        { _: '5', '': '1', alpha: '1', 'alpha & beta': '1' },
+        'the `__` floor with every state equal to the default',
+        { __: '5', _: '1', alpha: '1', 'alpha & beta': '1' },
       ],
       [
         'null values leave the property unset',
-        { '': '1', alpha: null, 'alpha & beta': '2', beta: null },
+        { _: '1', alpha: null, 'alpha & beta': '2', beta: null },
       ],
       [
-        'null values let the `_` floor through',
-        { _: '5', '': '1', alpha: null, 'beta & alpha': '2' },
+        'null values let the `__` floor through',
+        { __: '5', _: '1', alpha: null, 'beta & alpha': '2' },
       ],
       [
         'a misplaced default still sits below every key',
-        { alpha: '2', '': '1', 'alpha & beta': '3', beta: '1' },
+        { alpha: '2', _: '1', 'alpha & beta': '3', beta: '1' },
       ],
       // Same-value keys that merge into a condition that always holds: the
       // merged entry must still block everything below it, the default
       // included, instead of being treated as a second default.
       [
         'a modifier and its negation with one value',
-        { '': '1', alpha: '2', '!alpha': '2', beta: '3' },
+        { _: '1', alpha: '2', '!alpha': '2', beta: '3' },
       ],
       [
         'a modifier and its negation with one value, authored last',
-        { '': '1', beta: '3', alpha: '2', '!alpha': '2' },
+        { _: '1', beta: '3', alpha: '2', '!alpha': '2' },
       ],
       [
         'a value modifier and its negation with one value',
-        { '': '1', 'theme=dark': '2', '!theme=dark': '2', beta: '3' },
+        { _: '1', 'theme=dark': '2', '!theme=dark': '2', beta: '3' },
       ],
       [
         'a media query and its negation with one value',
         {
-          '': '1',
+          _: '1',
           '@media(w > 1px)': '2',
           '!@media(w > 1px)': '2',
           alpha: '3',
@@ -212,11 +212,11 @@ describeStatePriority(() => {
       ],
       [
         'a key that always holds',
-        { '': '1', alpha: '3', 'alpha | !alpha': '2', beta: '3' },
+        { _: '1', alpha: '3', 'alpha | !alpha': '2', beta: '3' },
       ],
       [
         'same-value keys do not merge across keys that together always hold',
-        { '': '1', alpha: '2', beta: '3', '!beta': '3', gamma: '2' },
+        { _: '1', alpha: '2', beta: '3', '!beta': '3', gamma: '2' },
       ],
       [
         'keys that together always hold, without a default',
@@ -225,7 +225,7 @@ describeStatePriority(() => {
       [
         ':has() against element modifiers',
         {
-          '': '1',
+          _: '1',
           alpha: '2',
           ':has(> [data-inner]) & beta': '3',
           ':has(> [data-inner])': '1',
@@ -234,7 +234,7 @@ describeStatePriority(() => {
       [
         'overlapping media ranges',
         {
-          '': '1',
+          _: '1',
           '@media(w < 99999px) & alpha': '2',
           '@media(1px < w < 99999px)': '3',
           '@media(w > 1px) & beta': '1',
@@ -245,7 +245,7 @@ describeStatePriority(() => {
       [
         'media ranges in different units',
         {
-          '': '1',
+          _: '1',
           '@media(w < 150em)': '2',
           '@media(w > 200px) & @media(w > 150em)': '3',
           '@media(w > 200px) & alpha': '4',
@@ -256,7 +256,7 @@ describeStatePriority(() => {
       [
         'more OR combinations than one selector lists',
         {
-          '': '1',
+          _: '1',
           '(alpha ^ beta) & (gamma | d)': '2',
           '(theme=dark ^ :has(> [data-inner])) & (gamma | alpha)': '3',
           '(alpha ^ d) & (theme=light | beta)': '4',
@@ -265,7 +265,7 @@ describeStatePriority(() => {
       [
         'many OR combinations beside an at-rule',
         {
-          '': '1',
+          _: '1',
           'alpha ^ beta': '2',
           'gamma ^ d': '3',
           'theme=dark ^ :has(> [data-inner])': '4',
@@ -275,7 +275,7 @@ describeStatePriority(() => {
       [
         'many OR combinations with an at-rule inside one',
         {
-          '': '1',
+          _: '1',
           '(alpha ^ beta) & (gamma | @media(w > 99999px))': '2',
           '(theme=dark ^ :has(> [data-inner])) & (gamma | alpha)': '3',
           '(alpha ^ d) & (theme=light | beta)': '4',
@@ -284,7 +284,7 @@ describeStatePriority(() => {
       [
         'many OR combinations with states of other elements',
         {
-          '': '1',
+          _: '1',
           '(alpha ^ beta) & (gamma | @parent(open))': '2',
           '(theme=dark ^ :has(> [data-inner])) & (gamma | alpha)': '3',
           '(alpha ^ d) & (theme=light | @root(night))': '4',
@@ -298,7 +298,7 @@ describeStatePriority(() => {
       [
         'the reported shape with @own',
         {
-          '': '1',
+          _: '1',
           alpha: '2',
           '@own(epsilon) & beta': '3',
           '@own(epsilon)': '1',
@@ -307,7 +307,7 @@ describeStatePriority(() => {
       [
         'root and own states interleaved',
         {
-          '': '1',
+          _: '1',
           '@own(epsilon)': '2',
           'alpha & @own(epsilon)': '3',
           alpha: '2',
@@ -347,41 +347,41 @@ describeStatePriority(() => {
       ],
       [
         'a default on one side only',
-        { '': '1', alpha: '2' },
+        { _: '1', alpha: '2' },
         { 'beta | gamma': '3' },
       ],
       [
         'a floor beside a map without a default',
-        { _: '1', alpha: '2' },
+        { __: '1', alpha: '2' },
         { beta: '3' },
       ],
       // Issue #560: the rule with the floor's value under `beta` was written
       // after the `alpha & beta` one.
       [
         'a floor beside a map with a default',
-        { _: '1', alpha: '3' },
-        { '': '2', beta: '3' },
+        { __: '1', alpha: '3' },
+        { _: '2', beta: '3' },
       ],
       [
         'a floor beside a map with several keys',
-        { _: '1', alpha: '2', 'alpha & gamma': '3' },
+        { __: '1', alpha: '2', 'alpha & gamma': '3' },
         { beta: '1', gamma: '2', 'beta & gamma': '3' },
       ],
       // A state with no value leaves its style to the floor: no rule may
       // reset it there.
       [
         'a state with no value over a floor',
-        { _: '2', alpha: null },
-        { '': '1', alpha: '2' },
+        { __: '2', alpha: null },
+        { _: '1', alpha: '2' },
       ],
       [
         'a state with no value over a floor, beside a plain value',
-        { _: '2', alpha: null },
+        { __: '2', alpha: null },
         '1',
       ],
       [
         'a state with no value over a floor, beside a map without a default',
-        { _: '2', alpha: null, 'alpha & beta': '3' },
+        { __: '2', alpha: null, 'alpha & beta': '3' },
         { beta: '1', gamma: '3' },
       ],
       // With `alpha` and `beta`, the first style's state gives the same rule
@@ -389,21 +389,21 @@ describeStatePriority(() => {
       // kept, and it must be the one after the first style's floor.
       [
         'a rule that repeats under a floor',
-        { _: '2', gamma: '3', 'alpha & beta': '3', 'd & gamma': '1' },
-        { _: '1', alpha: '1', gamma: '1' },
+        { __: '2', gamma: '3', 'alpha & beta': '3', 'd & gamma': '1' },
+        { __: '1', alpha: '1', gamma: '1' },
       ],
       // Issue #561: two rules share the `alpha & !beta` selector, and a rule
       // with the first style's floor sits between them. Merged at the first
       // one's place, the second would lose to that floor.
       [
         'a floor on both maps',
-        { _: '1', alpha: '3' },
-        { _: '5', alpha: '4', beta: '2' },
+        { __: '1', alpha: '3' },
+        { __: '5', alpha: '4', beta: '2' },
       ],
       [
         'a floor and a default on both maps',
-        { _: '1', '': '2', alpha: '3', gamma: null, 'd & beta': '3' },
-        { _: '3', d: null, alpha: '1' },
+        { __: '1', _: '2', alpha: '3', gamma: null, 'd & beta': '3' },
+        { __: '3', d: null, alpha: '1' },
       ],
       [
         'keys that cover every state',
@@ -439,8 +439,8 @@ describeStatePriority(() => {
     // `:not([data-compact])` rule would come before the floor and lose.
     const styles: Styles = {
       height: '10x',
-      minHeight: { '': null, compact: '5x' },
-      width: { _: '1x', '!compact': '2x' },
+      minHeight: { _: null, compact: '5x' },
+      width: { __: '1x', '!compact': '2x' },
     };
 
     it.each(['pipeline', 'runtime'] as const)(

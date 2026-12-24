@@ -39,17 +39,17 @@ const Button = tasty({
     radius: '8px',
     border: '0',
     fill: {
-      '': 'royalblue',
+      _: 'royalblue',
       ':hover': 'blue',
       ':active': 'navy',
       disabled: 'lightgray',
     },
     color: {
-      '': 'white',
+      _: 'white',
       disabled: 'dimgray',
     },
     cursor: {
-      '': 'pointer',
+      _: 'pointer',
       disabled: 'not-allowed',
     },
   },
@@ -128,7 +128,7 @@ Tokens support state maps for responsive or theme-aware values:
 configure({
   tokens: {
     '#primary': {
-      '': 'oklch(55% 0.25 265)',
+      _: 'oklch(55% 0.25 265)',
       '@dark': 'oklch(75% 0.2 265)',
     },
   },

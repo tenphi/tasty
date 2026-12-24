@@ -15,7 +15,7 @@ const RESERVED_PRESET_NAMES = new Set([
  * // Plain value
  * fontWeight: '400'
  * // State map
- * fontWeight: { '': '400', '@dark': '300' }
+ * fontWeight: { _: '400', '@dark': '300' }
  */
 export type TypographyTokenValue =
   | string

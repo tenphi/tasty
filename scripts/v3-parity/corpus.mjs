@@ -25,9 +25,40 @@ function decode(value) {
   );
 }
 
-/** The styles object as JavaScript source, for `tastyStatic()`. */
-function toSource(styles) {
-  return JSON.stringify(styles).replace(/"<(undefined|NaN|Infinity)>"/g, '$1');
+/** A decoded value as JavaScript source. */
+export function toSource(value) {
+  if (Array.isArray(value)) return `[${value.map(toSource)}]`;
+  if (typeof value === 'string') return JSON.stringify(value);
+  if (value === null || typeof value !== 'object') return String(value);
+
+  const properties = Object.entries(value).map(
+    ([key, item]) => `${JSON.stringify(key)}:${toSource(item)}`,
+  );
+  return `{${properties}}`;
+}
+
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * A copy of `value` whose state maps have other names for the reserved keys.
+ * In the corpora, such a key also names a style or a state alias, by mistake.
+ * There it stays.
+ */
+export function renameStateKeys(value, names) {
+  if (Array.isArray(value)) {
+    return value.map((item) => renameStateKeys(item, names));
+  }
+  if (!isObject(value)) return value;
+
+  const isStateMap = !Object.values(value).some(isObject);
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [
+      isStateMap && names.has(key) ? names.get(key) : key,
+      key === 'states' ? item : renameStateKeys(item, names),
+    ]),
+  );
 }
 
 export function readCorpus(file) {
@@ -42,14 +73,16 @@ export function readCorpus(file) {
   return {
     name,
     configure: decode(configure),
-    configs: decode(configs),
+    configs: configs.map((config, index) => ({
+      name: `${name} config #${index} ${JSON.stringify(config)}`,
+      config: decode(config),
+    })),
     items: styles.map((entry, index) => {
       const [selector, value] = Array.isArray(entry) ? entry : [null, entry];
       return {
         name: `${name} #${index} ${JSON.stringify(entry)}`,
         selector,
         styles: decode(value),
-        source: toSource(value),
       };
     }),
   };

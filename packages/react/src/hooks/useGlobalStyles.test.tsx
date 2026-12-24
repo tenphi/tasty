@@ -118,7 +118,7 @@ describe.each([
   it('should replace a multi-rule injection wholesale', () => {
     const styles = (color: string) => ({
       fill: color,
-      color: { '': '#dark', ':hover': '#purple' },
+      color: { _: '#dark', ':hover': '#purple' },
     });
 
     useGlobalStyles('.multi', styles('#red'), { id: 'multi' });
@@ -218,7 +218,7 @@ describe('useGlobalStyles in the CSS engine', () => {
 
   it('applies states and sub-elements to every item of a selector list', () => {
     useGlobalStyles('.gs-card, .gs-panel', {
-      fill: { '': 'rgb(1, 1, 1)', selected: 'rgb(2, 2, 2)' },
+      fill: { _: 'rgb(1, 1, 1)', selected: 'rgb(2, 2, 2)' },
       Icon: { color: 'rgb(3, 3, 3)' },
     });
 
@@ -237,7 +237,7 @@ describe('useGlobalStyles in the CSS engine', () => {
 
   it('defines root-state custom properties on the root itself', () => {
     useGlobalStyles(':root', {
-      '$gs-gap': { '': '1px', '@root(gs-scheme=dark)': '2px' },
+      '$gs-gap': { _: '1px', '@root(gs-scheme=dark)': '2px' },
     });
     const gap = () =>
       getComputedStyle(document.documentElement)
@@ -252,7 +252,7 @@ describe('useGlobalStyles in the CSS engine', () => {
   it('keeps @starting-style when a rejected list is split', () => {
     // Blink rejects the `-moz-` item, which sends the rule down the split path.
     useGlobalStyles('.gs-fade::-moz-placeholder, .gs-fade', {
-      opacity: { '': 1, '@starting': 0 },
+      opacity: { _: 1, '@starting': 0 },
     });
 
     const css = getCSSText();
@@ -286,7 +286,7 @@ describe('useGlobalStyles in the CSS engine', () => {
   it('defines configured root-state tokens and animates configured global styles', () => {
     configure({
       states: { '@gs-dark': '@root(gs-scheme=dark)' },
-      tokens: { '$gs-gap': { '': '1px', '@gs-dark': '2px' } },
+      tokens: { '$gs-gap': { _: '1px', '@gs-dark': '2px' } },
       globalStyles: { '.gs-configured': spinner },
     });
     computeStyles({ display: 'block' });

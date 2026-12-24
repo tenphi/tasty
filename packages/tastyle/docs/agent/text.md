@@ -8,7 +8,7 @@ import { tasty } from '@tastyle/react';
 const Amount = tasty({
   as: 'span',
   styles: {
-    preset: { '': 'price', overdue: 'price / strong' },
+    preset: { _: 'price', overdue: 'price / strong' },
     Unit: { preset: 'italic' },
   },
   elements: { Unit: 'span' },

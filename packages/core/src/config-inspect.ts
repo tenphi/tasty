@@ -36,7 +36,7 @@ import {
 export interface TastyConfigInspection {
   /**
    * Design tokens: `#name` colors and `$name` values, each a value or a state
-   * map such as `{ '': '#purple', '@dark': '#violet' }`. Includes the tokens
+   * map such as `{ _: '#purple', '@dark': '#violet' }`. Includes the tokens
    * that `presets` generate (`$h1-font-size`, …).
    */
   tokens: ConfigTokens;

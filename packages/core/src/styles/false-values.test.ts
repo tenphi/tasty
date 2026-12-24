@@ -26,7 +26,7 @@ describe('false writes nothing', () => {
   });
 
   it.each(STYLE_NAMES)('%s: false under the default state', (name) => {
-    const rules = renderStyles({ [name]: { '': false, hovered: '2x' } }, '.x');
+    const rules = renderStyles({ [name]: { _: false, hovered: '2x' } }, '.x');
 
     expect(rules.map((rule) => rule.selector).join(' ')).not.toContain(
       ':not([data-hovered])',

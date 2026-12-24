@@ -18,12 +18,12 @@ Every Tasty component has a **root element** and zero or more **sub-elements**. 
 const Alert = tasty({
   styles: {
     padding: '3x',
-    fill: { '': '#surface', 'type=danger': '#danger.10' },
-    border: { '': '1bw solid #border', 'type=danger': '1bw solid #danger' },
+    fill: { _: '#surface', 'type=danger': '#danger.10' },
+    border: { _: '1bw solid #border', 'type=danger': '1bw solid #danger' },
     radius: '1r',
 
     Icon: {
-      color: { '': '#text-secondary', 'type=danger': '#danger' },
+      color: { _: '#text-secondary', 'type=danger': '#danger' },
       width: '3x',
       height: '3x',
     },
@@ -140,7 +140,7 @@ Use `variants` for looks that replace each other (primary, danger, ghost) and `m
 const Button = tasty({
   as: 'button',
   modProps: { isLoading: Boolean, size: ['sm', 'md', 'lg'] as const },
-  styles: { padding: { '': '1.5x 3x', 'size=sm': '1x 2x' }, radius: '1r' },
+  styles: { padding: { _: '1.5x 3x', 'size=sm': '1x 2x' }, radius: '1r' },
   variants: {
     default: { fill: '#primary', color: '#on-primary' },
     danger: { fill: '#danger', color: '#on-danger' },
@@ -298,7 +298,7 @@ This is preferred over `<Card styles={{ border: '1bw solid #danger' }}>` for the
 
 Tasty's `configure()` is not just setup — it directly reduces the complexity of every component in the system, by moving what each one would repeat into one definition:
 
-- **State aliases eliminate repetition.** Components write `padding: { '': '4x', '@mobile': '2x' }` instead of inlining `'@media(w < 768px)'` in every map. If the breakpoint changes from `768px` to `640px`, you update one line in `configure()` and every component adjusts. [Defining state aliases](design-system.md#defining-state-aliases)
+- **State aliases eliminate repetition.** Components write `padding: { _: '4x', '@mobile': '2x' }` instead of inlining `'@media(w < 768px)'` in every map. If the breakpoint changes from `768px` to `640px`, you update one line in `configure()` and every component adjusts. [Defining state aliases](design-system.md#defining-state-aliases)
 - **Recipes extract repeated patterns.** `recipe: 'card'` replaces the padding, fill, radius and border every card-like component would repeat. Change `card`'s radius from `1r` to `2r` and every component using it updates. [Creating recipes](design-system.md#creating-recipes)
 - **Design tokens enforce consistency.** Components use `$card-padding` instead of hardcoding `4x`, so the token is the single source of truth, and a token with a state map is theme-aware. [Designing your token vocabulary](design-system.md#designing-your-token-vocabulary)
 
@@ -339,7 +339,7 @@ Tasty's `configure()` is not just setup — it directly reduces the complexity o
 const Card = tasty({
   modProps: ['isCompact'] as const,
   styles: {
-    padding: { '': '4x', isCompact: '2x' },
+    padding: { _: '4x', isCompact: '2x' },
   },
 });
 ```

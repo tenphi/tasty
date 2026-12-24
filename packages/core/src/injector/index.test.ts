@@ -202,7 +202,7 @@ describe('Global Style Injector API', () => {
         },
         tokens: {
           '$my-gap': {
-            '': '8px',
+            _: '8px',
             '@dark': '4px',
           },
         },
@@ -229,15 +229,15 @@ describe('Global Style Injector API', () => {
         },
         tokens: {
           '$gap-sm': {
-            '': '4px',
+            _: '4px',
             '@dark': '2px',
           },
           '$gap-md': {
-            '': '8px',
+            _: '8px',
             '@dark': '4px',
           },
           '$gap-lg': {
-            '': '16px',
+            _: '16px',
             '@dark': '8px',
           },
         },

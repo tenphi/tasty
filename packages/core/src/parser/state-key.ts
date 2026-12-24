@@ -315,13 +315,13 @@ export function expandDimensionShorthands(condition: string): string {
 }
 
 /**
- * Whether a key combines `_`, the fallback of the whole map, with other states:
- * `_ & hovered`. It must be on its own. A `_` inside a longer name, such as
- * `_private`, is not a fallback.
+ * Whether a key combines `_`, the default state, or `__`, the fallback floor,
+ * with other states: `_ & hovered`. Each must be on its own. A `_` inside a
+ * longer name, such as `_private`, is neither.
  */
 export function isMisusedReservedState(key: string): boolean {
   if (key === DEFAULT_STATE || key === FLOOR_STATE || !key.includes('_')) {
     return false;
   }
-  return /(?:^|[\s&|^,(])_(?:[\s&|^,)]|$)/.test(key);
+  return /(?:^|[\s&|^,(])__?(?:[\s&|^,)]|$)/.test(key);
 }

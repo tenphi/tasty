@@ -17,7 +17,7 @@ tester.run('no-own-at-root', rule, {
         tasty({ styles: {
           Icon: {
             fill: {
-              '': '#white',
+              _: '#white',
               '@own(:hover)': '#blue',
             },
           },
@@ -30,7 +30,7 @@ tester.run('no-own-at-root', rule, {
         import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             ':hover': '#blue',
           },
         }});
@@ -41,14 +41,14 @@ tester.run('no-own-at-root', rule, {
       code: `
         import { tasty, type Styles } from '@tastyle/react';
         const CELL_STYLES: Styles = {
-          textAlign: { '': 'start', '@own(align=center)': 'center' },
-          position: { '': 'static', '@own(pin=start | pin=end)': 'sticky' },
-          Icon: { fill: { '': '#white', '@own(:hover)': '#blue' } },
+          textAlign: { _: 'start', '@own(align=center)': 'center' },
+          position: { _: 'static', '@own(pin=start | pin=end)': 'sticky' },
+          Icon: { fill: { _: '#white', '@own(:hover)': '#blue' } },
         };
         const VARIANTS: Record<string, Styles> = {
-          pinned: { position: { '': 'static', '@own(pin)': 'sticky' } },
+          pinned: { position: { _: 'static', '@own(pin)': 'sticky' } },
         };
-        const cellStyles = { fill: { '': '#white', '@own(selected)': '#blue' } };
+        const cellStyles = { fill: { _: '#white', '@own(selected)': '#blue' } };
         tasty({
           styles: {
             Cell: { $: '> Body > Row >', ...CELL_STYLES },
@@ -62,7 +62,7 @@ tester.run('no-own-at-root', rule, {
       code: `
         import { configure } from '@tastyle/react';
         configure({
-          recipes: { row: { fill: { '': '#white', '@own(:hover)': '#blue' } } },
+          recipes: { row: { fill: { _: '#white', '@own(:hover)': '#blue' } } },
         });
       `,
     },
@@ -80,7 +80,7 @@ tester.run('no-own-at-root', rule, {
         import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@own(:hover)': '#blue',
           },
         }});
@@ -89,7 +89,7 @@ tester.run('no-own-at-root', rule, {
         import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             ':hover': '#blue',
           },
         }});
@@ -102,7 +102,7 @@ tester.run('no-own-at-root', rule, {
         import { tasty } from '@tastyle/react';
         tasty({ styles: {
           transform: {
-            '': 'scale(1)',
+            _: 'scale(1)',
             '@parent(:hover) & !@own(:hover)': 'scale(0.95)',
           },
         }});
@@ -111,7 +111,7 @@ tester.run('no-own-at-root', rule, {
         import { tasty } from '@tastyle/react';
         tasty({ styles: {
           transform: {
-            '': 'scale(1)',
+            _: 'scale(1)',
             '@parent(:hover) & !:hover': 'scale(0.95)',
           },
         }});
@@ -138,19 +138,19 @@ tester.run('no-own-at-root', rule, {
     ].map(([before, after]) => ({
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { '': '#white', '${before}': '#blue' } } });
+        tasty({ styles: { fill: { _: '#white', '${before}': '#blue' } } });
       `,
       output: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { '': '#white', '${after}': '#blue' } } });
+        tasty({ styles: { fill: { _: '#white', '${after}': '#blue' } } });
       `,
       errors: [{ messageId: 'ownAtRoot' as const }],
     })),
     // No fix when the map has the bare key too, or may have it: JavaScript
     // would move the value to the place of the first one, before `pressed`.
     ...[
-      `'': '1x', hovered: '2x', pressed: '3x', '@own(hovered)': '4x'`,
-      `'': '1x', 'hovered, focused': '2x', pressed: '3x', '@own(hovered, focused)': '4x'`,
+      `'_': '1x', hovered: '2x', pressed: '3x', '@own(hovered)': '4x'`,
+      `'_': '1x', 'hovered, focused': '2x', pressed: '3x', '@own(hovered, focused)': '4x'`,
       `...BASE, pressed: '3x', '@own(hovered)': '4x'`,
       `[STATE]: '2x', pressed: '3x', '@own(hovered)': '4x'`,
     ].map((map) => ({

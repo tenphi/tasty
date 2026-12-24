@@ -45,7 +45,7 @@ describe('selector lists in direct selector mode', () => {
 
   it('applies states to every item of the list', () => {
     const rules = renderStyles(
-      { fill: { '': '#white', selected: '#blue' } },
+      { fill: { _: '#white', selected: '#blue' } },
       '.card, .panel',
     );
 
@@ -64,7 +64,7 @@ describe('selector lists in direct selector mode', () => {
   it('keeps commas nested in an item', () => {
     expect(
       selectorsOf(
-        { color: { '': '#red', hovered: '#blue' } },
+        { color: { _: '#red', hovered: '#blue' } },
         ':is(.a, .b) > .c, [data-x="1,2"]',
       ),
     ).toEqual([
@@ -76,7 +76,7 @@ describe('selector lists in direct selector mode', () => {
   it('prefixes every item with an ancestor root state', () => {
     expect(
       selectorsOf(
-        { color: { '': '#red', '@root(theme=dark)': '#blue' } },
+        { color: { _: '#red', '@root(theme=dark)': '#blue' } },
         'a, b',
       ),
     ).toEqual([
@@ -95,7 +95,7 @@ describe('selector lists in direct selector mode', () => {
 });
 
 describe('root states on a root selector', () => {
-  const styles = { $accent: { '': '#06f', '@root(scheme=dark)': '#49f' } };
+  const styles = { $accent: { _: '#06f', '@root(scheme=dark)': '#49f' } };
 
   it.each([
     [':root', ':root'],
@@ -124,7 +124,7 @@ describe('root states on a root selector', () => {
       renderStyles(
         {
           color: {
-            '': '#red',
+            _: '#red',
             '@root(scheme=dark)': '#blue',
             hovered: '#green',
           },
@@ -142,7 +142,7 @@ describe('root states on a root selector', () => {
   it('places the states before a pseudo-element', () => {
     expect(
       renderStyles(
-        { color: { '': '#red', '@root(scheme=dark)': '#blue' } },
+        { color: { _: '#red', '@root(scheme=dark)': '#blue' } },
         'html::selection',
       ).map((rule) => rule.selector),
     ).toEqual([
@@ -155,8 +155,8 @@ describe('root states on a root selector', () => {
     expect(
       renderStyles(
         {
-          color: { '': '#red', '@root(scheme=dark) & hovered': '#blue' },
-          Icon: { color: { '': '#red', '@root(scheme=dark)': '#blue' } },
+          color: { _: '#red', '@root(scheme=dark) & hovered': '#blue' },
+          Icon: { color: { _: '#red', '@root(scheme=dark)': '#blue' } },
         },
         ':root',
       ).map((rule) => rule.selector),

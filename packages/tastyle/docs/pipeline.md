@@ -81,7 +81,7 @@ Output: CSSRule[]
 **Layers:** Rules that share a selector and at-rules are later merged into one rule, at the first one's place (`mergeStyleResults` for a direct selector, `formatRules` for SSR, `SheetManager.insertRule` at runtime). That moves a rule in front of every rule between the two, which matters when one of those is a rule of the same handler that carries more `_` floors: the moved rule layers over it. `assignLayers` (`index.ts`) finds these after the sort: such a rule starts a new `layer` for its selector, and later rules with that selector join the new layer. The three mergers merge only within a layer (`StyleResult.layer`, unset for the first one), so the rule stays a rule of its own after the floor:
 
 ```typescript
-// { fill: { hovered: '#b' }, padding: { _: '1x', hovered: '2x' } }
+// { fill: { hovered: '#b' }, padding: { __: '1x', hovered: '2x' } }
 //
 // .t:where([data-hovered]) { background-color: … }   ← fill, order 0
 // .t { padding: 8px; }                               ← the floor
@@ -105,7 +105,7 @@ Runs on each style's value map **before** any parsing, when the map has at least
 3. An atom is a don't-care when, in every state, the cascade resolves to the same value with the atom present as with it absent. Only the states `(K₁ minus the atom) ∪ K₀`, for every key `K₁` that contains the atom and every key `K₀` that does not (or none), can tell the two apart, so the check is quadratic in the number of keys rather than exponential in atoms.
 4. Drop every key that contains a don't-care atom. With the atom forced absent those keys never match, and by definition the result is unchanged.
 
-The check is over the cascade, not over pairs of keys. In `{ '': A, checked: B, 'invalid & checked': C, disabled: A }`, `disabled` has the default's value, but it outranks `checked`: a checked, disabled element gets `A`, so `disabled` is not a don't-care. (An earlier pairwise rule — "every key with the atom has a same-value partner without it" — folded `disabled` into `''` here and lost that priority.)
+The check is over the cascade, not over pairs of keys. In `{ _: A, checked: B, 'invalid & checked': C, disabled: A }`, `disabled` has the default's value, but it outranks `checked`: a checked, disabled element gets `A`, so `disabled` is not a don't-care. (An earlier pairwise rule — "every key with the atom has a same-value partner without it" — folded `disabled` into `''` here and lost that priority.)
 
 Atoms are compared as strings and treated as independent. Real atoms can be related (`theme=dark` vs `theme=light`, nested media ranges); that only rules states out, so a don't-care over independent atoms is one for every real state too. Two guards keep the rewrite safe: a map with more than 32 distinct atoms is left unreduced, and a reduction that would leave the `_` floor alone with `''` (which means "use the floor", see Stage 1) is skipped.
 
@@ -117,11 +117,11 @@ Removing don't-care dimensions before parsing prevents combinatorial blowup in l
 
 ```typescript
 // Input (value map)
-{ '': 'A', '@dark': 'B', '@hc': 'A', '@dark & @hc': 'B' }
+{ _: 'A', '@dark': 'B', '@hc': 'A', '@dark & @hc': 'B' }
 // @hc is a don't-care: its presence never changes the value.
 
 // Output
-{ '': 'A', '@dark': 'B' }
+{ _: 'A', '@dark': 'B' }
 ```
 
 ---
@@ -242,7 +242,7 @@ Without this pass a value map like `{ '@dark': 'red', '@dark & @hc': 'red' }` wo
 ];
 ```
 
-The compound dark/HC dedup pattern `{ '': light, '@dark': dark, '@hc': hc, '@dark & @hc': dark }` also collapses cleanly because `@hc & @dark & !(@dark & @hc)` simplifies to FALSE — the intermediate `@hc` is structurally blocked by the contradiction.
+The compound dark/HC dedup pattern `{ _: light, '@dark': dark, '@hc': hc, '@dark & @hc': dark }` also collapses cleanly because `@hc & @dark & !(@dark & @hc)` simplifies to FALSE — the intermediate `@hc` is structurally blocked by the contradiction.
 
 ### Example — Unsafe merge (must NOT collapse)
 
@@ -359,7 +359,7 @@ This eliminates CSS specificity wars. Instead of relying on cascade order, each 
 
 ```typescript
 // Style value mapping
-{ padding: { '': '2x', 'compact': '1x', '@media(w < 768px)': '0.5x' } }
+{ padding: { _: '2x', 'compact': '1x', '@media(w < 768px)': '0.5x' } }
 
 // After exclusive building (highest priority first):
 // @media(w < 768px): applies when media matches
@@ -440,7 +440,7 @@ The entries of a map without a `''` default (and without a `_` floor) do not cov
 
 So when a handler has several styles set, `addUnsetRemainder` (`exclusive.ts`) gives such a map one more entry before Stage 2a: an implicit default marked `unset`, at priority 0. Stages 2b–3 turn it into the negation of the map's states, and drop it when those states already cover everything. In its combinations the style is absent from the snapshot, as when it is not set at all, and a combination where every style is unset is skipped.
 
-A state with no value (`null`) under a `_` floor that has a value is skipped the same way: `{ minWidth: { _: '20px', wide: null } }` leaves `wide` to the floor, whose own combination already covers it. Without the skip, the handler would get the style unset there and could write a reset over the floor.
+A state with no value (`null`) under a `_` floor that has a value is skipped the same way: `{ minWidth: { __: '20px', wide: null } }` leaves `wide` to the floor, whose own combination already covers it. Without the skip, the handler would get the style unset there and could write a reset over the floor.
 
 ```typescript
 // { display: 'grid', hide: { compact: true } }
@@ -697,7 +697,7 @@ LRU and small auxiliary caches:
 ```typescript
 const styles = {
   color: {
-    '': '#white',
+    _: '#white',
     '@media(prefers-color-scheme: dark)': '#dark',
     hovered: '#highlight',
   },
@@ -707,7 +707,7 @@ const styles = {
 ### Stage 1: Parse Conditions
 
 ```
-'' → TrueCondition
+_ → TrueCondition
 '@media(prefers-color-scheme: dark)' → MediaCondition(subtype: 'feature', feature: 'prefers-color-scheme', featureValue: 'dark')
 'hovered' → ModifierCondition(attribute: 'data-hovered')
 ```
@@ -791,7 +791,7 @@ Impossible combinations are detected at multiple levels (simplification, variant
 
 Parse, simplify, condition-to-CSS, and full-pipeline results are cached independently, enabling fast re-rendering when only parts of the style object change.
 
-Cache keys must respect key order where it carries meaning. A state map resolves by key order, so `{ '': A, checked: B, disabled: C }` and `{ '': A, disabled: C, checked: B }` are different styles and must get different keys (and classes). Only the style keys of a styles object, including a sub-element's, are order-insensitive, so they may be sorted. `stringifyStyles` (pipeline cache) and `generateChunkCacheKey` (class allocation) both follow this rule.
+Cache keys must respect key order where it carries meaning. A state map resolves by key order, so `{ _: A, checked: B, disabled: C }` and `{ _: A, disabled: C, checked: B }` are different styles and must get different keys (and classes). Only the style keys of a styles object, including a sub-element's, are order-insensitive, so they may be sorted. `stringifyStyles` (pipeline cache) and `generateChunkCacheKey` (class allocation) both follow this rule.
 
 ---
 

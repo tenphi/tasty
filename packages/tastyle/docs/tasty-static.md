@@ -112,11 +112,11 @@ State maps work as in `tasty()`. Aliases such as `@mobile` and `@dark` come from
 const card = tastyStatic({
   recipe: 'card elevated',
   padding: {
-    '': '4x',
+    _: '4x',
     '@mobile': '2x',
   },
   display: {
-    '': 'flex',
+    _: 'flex',
     '@mobile': 'block',
   },
 });

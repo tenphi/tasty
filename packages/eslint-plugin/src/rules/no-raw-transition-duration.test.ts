@@ -340,7 +340,7 @@ tester.run('no-raw-transition-duration', rule, {
     },
     {
       // A state map inherits the outer property's parsing.
-      code: wrap(`transition: { '': 'fill 0.2s', hovered: 'fill 0.1s' }`),
+      code: wrap(`transition: { _: 'fill 0.2s', hovered: 'fill 0.1s' }`),
       errors: [
         {
           messageId: 'rawTransitionDuration',
@@ -349,12 +349,12 @@ tester.run('no-raw-transition-duration', rule, {
               messageId: 'useDurationToken',
               data: { duration: '0.2s', token: '$transition' },
               output: wrap(
-                `transition: { '': 'fill $transition', hovered: 'fill 0.1s' }`,
+                `transition: { _: 'fill $transition', hovered: 'fill 0.1s' }`,
               ),
             },
             {
               messageId: 'useDefaultDuration',
-              output: wrap(`transition: { '': 'fill', hovered: 'fill 0.1s' }`),
+              output: wrap(`transition: { _: 'fill', hovered: 'fill 0.1s' }`),
             },
           ],
         },
@@ -365,12 +365,12 @@ tester.run('no-raw-transition-duration', rule, {
               messageId: 'useDurationToken',
               data: { duration: '0.1s', token: '$transition' },
               output: wrap(
-                `transition: { '': 'fill 0.2s', hovered: 'fill $transition' }`,
+                `transition: { _: 'fill 0.2s', hovered: 'fill $transition' }`,
               ),
             },
             {
               messageId: 'useDefaultDuration',
-              output: wrap(`transition: { '': 'fill 0.2s', hovered: 'fill' }`),
+              output: wrap(`transition: { _: 'fill 0.2s', hovered: 'fill' }`),
             },
           ],
         },

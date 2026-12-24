@@ -35,7 +35,7 @@ tester.run('valid-sub-element', rule, {
   valid: [
     `import { tasty } from '@tastyle/react';
      tasty({ elements: { X: 'span', ControlGroup2: 'div', [dynamic]: 'i' },
-       styles: { ControlGroup2: { order: { '': 0, '@parent(Control-Group, >)': 1, ':has(> Control-Group)': 2 } } } });`,
+       styles: { ControlGroup2: { order: { _: 0, '@parent(Control-Group, >)': 1, ':has(> Control-Group)': 2 } } } });`,
     styles('> Control-Group'),
     styles('&Control-Group'),
     `import { tasty } from 'other'; tasty({ elements: { 'Control-Group': 'div' } });`,

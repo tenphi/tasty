@@ -68,8 +68,8 @@ const Row = tasty({
   styles: {
     display: 'block',
     padding: '1x',
-    color: { '': REST_COLOR, hovered: HOVER_COLOR },
-    fill: { '': REST_FILL, hovered: HOVER_FILL },
+    color: { _: REST_COLOR, hovered: HOVER_COLOR },
+    fill: { _: REST_FILL, hovered: HOVER_FILL },
   },
 });
 

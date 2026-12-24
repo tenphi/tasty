@@ -13,59 +13,66 @@ tester.run('valid-default-state-order', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { '': '#purple', hovered: '#danger' } } });
-      `,
-    },
-    {
-      code: `
-        import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { _: '#purple', hovered: '#danger' } } });
       `,
     },
     {
-      // Ideal order: '_' floor first, '' default right after it.
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { __: '#purple', hovered: '#danger' } } });
+      `,
+    },
+    {
+      // Ideal order: '__' floor first, '_' default right after it.
       code: `
         import { tasty } from '@tastyle/react';
         tasty({
           styles: {
-            fill: { _: '#purple', '': '#surface', hovered: '#danger' },
+            fill: { __: '#purple', _: '#surface', hovered: '#danger' },
           },
         });
+      `,
+    },
+    {
+      // Of Tasty 3: here `_` is the floor. valid-state-key reports the map.
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { hovered: '#danger', '': '#a', _: '#b' } } });
       `,
     },
   ],
   invalid: [
     {
-      // No '_': '' must be first.
+      // No '__': '_' must be first.
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { hovered: '#danger', '': '#purple' } } });
+        tasty({ styles: { fill: { hovered: '#danger', _: '#purple' } } });
       `,
       output: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { '': '#purple', hovered: '#danger' } } });
+        tasty({ styles: { fill: { _: '#purple', hovered: '#danger' } } });
       `,
       errors: [{ messageId: 'misplacedDefaultState' }],
     },
     {
-      // Both '_' and '' with no other states → '' is redundant.
+      // Both '__' and '_' with no other states → '_' is redundant.
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { _: '#purple', '': '#surface' } } });
+        tasty({ styles: { fill: { __: '#purple', _: '#surface' } } });
       `,
       output: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { _: '#purple' } } });
+        tasty({ styles: { fill: { __: '#purple' } } });
       `,
       errors: [{ messageId: 'redundantDefaultState' }],
     },
     {
-      // (a) '' before '_' with other states → move '_' to the top.
+      // (a) '_' before '__' with other states → move '__' to the top.
       code: `
         import { tasty } from '@tastyle/react';
         tasty({
           styles: {
-            fill: { '': '#surface', _: '#purple', hovered: '#danger' },
+            fill: { _: '#surface', __: '#purple', hovered: '#danger' },
           },
         });
       `,
@@ -73,20 +80,20 @@ tester.run('valid-default-state-order', rule, {
         import { tasty } from '@tastyle/react';
         tasty({
           styles: {
-            fill: { _: '#purple', '': '#surface', hovered: '#danger' },
+            fill: { __: '#purple', _: '#surface', hovered: '#danger' },
           },
         });
       `,
       errors: [{ messageId: 'misplacedFloorState' }],
     },
     {
-      // (b) both '_' and '' misplaced → move '_' to top (pass 1), then '' to
+      // (b) both '__' and '_' misplaced → move '__' to top (pass 1), then '_' to
       // index 1 (pass 2). Two fix passes → array form of `output`.
       code: `
         import { tasty } from '@tastyle/react';
         tasty({
           styles: {
-            fill: { hovered: '#danger', '': '#surface', _: '#purple' },
+            fill: { hovered: '#danger', _: '#surface', __: '#purple' },
           },
         });
       `,
@@ -95,7 +102,7 @@ tester.run('valid-default-state-order', rule, {
         import { tasty } from '@tastyle/react';
         tasty({
           styles: {
-            fill: { _: '#purple', hovered: '#danger', '': '#surface' },
+            fill: { __: '#purple', hovered: '#danger', _: '#surface' },
           },
         });
       `,
@@ -103,7 +110,7 @@ tester.run('valid-default-state-order', rule, {
         import { tasty } from '@tastyle/react';
         tasty({
           styles: {
-            fill: { _: '#purple', '': '#surface', hovered: '#danger' },
+            fill: { __: '#purple', _: '#surface', hovered: '#danger' },
           },
         });
       `,
@@ -111,14 +118,14 @@ tester.run('valid-default-state-order', rule, {
       errors: [{ messageId: 'misplacedFloorState' }],
     },
     {
-      // (d) '_'-only map, '_' not first → move '_' to the top.
+      // (d) '__'-only map, '__' not first → move '__' to the top.
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { hovered: '#danger', _: '#purple' } } });
+        tasty({ styles: { fill: { hovered: '#danger', __: '#purple' } } });
       `,
       output: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { _: '#purple', hovered: '#danger' } } });
+        tasty({ styles: { fill: { __: '#purple', hovered: '#danger' } } });
       `,
       errors: [{ messageId: 'misplacedFloorState' }],
     },

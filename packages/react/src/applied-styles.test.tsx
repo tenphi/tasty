@@ -506,7 +506,7 @@ describe('generated CSS applies in the browser', () => {
       qa: 'Box',
       styles: {
         display: 'block',
-        padding: { '': '1x', special: '3x' },
+        padding: { _: '1x', special: '3x' },
       },
     });
 
@@ -543,7 +543,7 @@ describe('generated CSS applies in the browser', () => {
         styles: {
           display: 'flex',
           gap: '1x',
-          columnGap: { '': 0, wide: '2x' },
+          columnGap: { _: 0, wide: '2x' },
         },
       });
       const { rerender, getByTestId } = render(<Row />);
@@ -580,14 +580,14 @@ describe('generated CSS applies in the browser', () => {
   // this exhaustively; these pin the two reported regressions at component level.
   describe('state maps resolve by key order', () => {
     it('lets a later key equal to the default outrank an earlier key', () => {
-      // `disabled` has the default's value; it used to be folded into `''`
+      // `disabled` has the default's value; it used to be folded into `_`
       // once the `&` key was present, losing its priority over `checked`.
       const Box = tasty({
         qa: 'Box',
         styles: {
           display: 'block',
           padding: {
-            '': '1x',
+            _: '1x',
             checked: '2x',
             'invalid & checked': '3x',
             disabled: '1x',
@@ -606,11 +606,11 @@ describe('generated CSS applies in the browser', () => {
       const Base = tasty({ styles: { display: 'block', padding: '1x' } });
       const CheckedWins = tasty(Base, {
         qa: 'CheckedWins',
-        styles: { padding: { '': '1x', disabled: '3x', checked: '2x' } },
+        styles: { padding: { _: '1x', disabled: '3x', checked: '2x' } },
       });
       const DisabledWins = tasty(Base, {
         qa: 'DisabledWins',
-        styles: { padding: { '': '1x', checked: '2x', disabled: '3x' } },
+        styles: { padding: { _: '1x', checked: '2x', disabled: '3x' } },
       });
 
       const mods = { checked: true, disabled: true };
@@ -629,7 +629,7 @@ describe('generated CSS applies in the browser', () => {
       // A one-letter key used to parse as a state that always applies.
       const Box = tasty({
         qa: 'Box',
-        styles: { display: 'block', padding: { '': '1x', x: '2x' } },
+        styles: { display: 'block', padding: { _: '1x', x: '2x' } },
       });
 
       const { getAllByTestId } = render(
@@ -695,7 +695,7 @@ describe('generated CSS applies in the browser', () => {
         qa: 'Child',
         styles: {
           display: 'block',
-          padding: { '': '4x', '@(w < 300px)': '1x' },
+          padding: { _: '4x', '@(w < 300px)': '1x' },
         },
       });
 
@@ -718,7 +718,7 @@ describe('generated CSS applies in the browser', () => {
         qa: 'Child',
         styles: {
           display: 'block',
-          padding: { '': '4x', '@(w < 300px)': '1x' },
+          padding: { _: '4x', '@(w < 300px)': '1x' },
         },
       });
 
@@ -745,7 +745,7 @@ describe('generated CSS applies in the browser', () => {
           qa: 'Child',
           styles: {
             display: 'block',
-            padding: { '': '4x', '@(aspect-ratio > 1)': '1x' },
+            padding: { _: '4x', '@(aspect-ratio > 1)': '1x' },
           },
         });
 
@@ -764,7 +764,7 @@ describe('generated CSS applies in the browser', () => {
         qa: 'Box',
         styles: {
           display: 'block',
-          padding: { '': '4x', '@media(w <= 500px)': '1x' },
+          padding: { _: '4x', '@media(w <= 500px)': '1x' },
         },
       });
 
@@ -783,7 +783,7 @@ describe('generated CSS applies in the browser', () => {
         styles: {
           display: 'block',
           padding: {
-            '': '4x',
+            _: '4x',
             '@media(w < 40em)': '2x',
             '@media(w < 600px)': '1x',
           },
@@ -816,7 +816,7 @@ describe('generated CSS applies in the browser', () => {
           qa: 'Box',
           styles: {
             display: 'block',
-            padding: { '': '4x', [stateKey]: '1x' },
+            padding: { _: '4x', [stateKey]: '1x' },
           },
         });
 

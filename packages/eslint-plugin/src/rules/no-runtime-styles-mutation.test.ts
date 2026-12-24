@@ -13,7 +13,7 @@ tester.run('no-runtime-styles-mutation', rule, {
   valid: [
     [
       "import { tasty } from '@tastyle/react';",
-      "tasty({ styles: { fill: { '': '#surface', active: '#primary' },",
+      "tasty({ styles: { fill: { _: '#surface', active: '#primary' },",
       "  padding: '2x', animation: `pulse $duration infinite` } });",
     ].join('\n'),
     // Spreads have a dedicated warning, so this rule does not report them.
@@ -56,11 +56,11 @@ tester.run('no-runtime-styles-mutation', rule, {
       export const A = tasty({
         styles: {
           shadow: RING,
-          color: { '': '#dark', special: THEMES.special.color, [KEY]: THEMES[KEY]?.color },
+          color: { _: '#dark', special: THEMES.special.color, [KEY]: THEMES[KEY]?.color },
           width: \`\${WIDTH}px\`,
           height: \`\${SIZES.XS}px\`,
           gap: GAP * 2,
-          zIndex: { '': undefined, hovered: Layer.Top },
+          zIndex: { _: undefined, hovered: Layer.Top },
           animation: \`\${placeholderAnimation} 1s infinite\`,
           opacity: WIDTH > 2 ? 1 : 0.5,
           Icon: mergeStyles(BASE, { gridArea: 'icon' }),
@@ -255,7 +255,7 @@ tester.run('no-runtime-styles-mutation', rule, {
       code: `
         import { tasty } from '@tastyle/react';
         export function make(selectedFill) {
-          return tasty({ styles: { fill: { '': '#surface', active: selectedFill } } });
+          return tasty({ styles: { fill: { _: '#surface', active: selectedFill } } });
         }
       `,
       errors: [

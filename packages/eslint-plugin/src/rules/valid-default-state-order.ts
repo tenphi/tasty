@@ -2,7 +2,11 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
 import { getKeyName } from '../utils.js';
-import { DEFAULT_STATE, FLOOR_STATE } from '../tasty-source.js';
+import {
+  DEFAULT_STATE,
+  FLOOR_STATE,
+  OLD_DEFAULT_STATE,
+} from '../tasty-source.js';
 import { removePropertyWithComma, movePropertyToIndex } from '../fix-utils.js';
 
 type MessageIds =
@@ -21,15 +25,15 @@ export default createRule<[], MessageIds>({
     fixable: 'code',
     docs: {
       description:
-        "Warn when the default ('') state or '_' fallback floor is misplaced or redundant",
+        "Warn when the default state ('_') or fallback floor ('__') is misplaced or redundant",
     },
     messages: {
       misplacedDefaultState:
-        "Default state ('') in '{{property}}' must be the first key in the state map (or right after the '_' floor when present). Move it before other states — otherwise it overrides them at runtime.",
+        "Default state ('_') in '{{property}}' must be the first key in the state map (or right after the '__' floor when present). Tasty moves it there itself, with a warning in development.",
       misplacedFloorState:
-        "Fallback floor ('_') in '{{property}}' must be the first key in the state map, above the '' default. Move it to the top — it is the lowest-priority cascade layer.",
+        "Fallback floor ('__') in '{{property}}' must be the first key in the state map, above the default state ('_'). Move it to the top — it is the lowest-priority cascade layer.",
       redundantDefaultState:
-        "Default state ('') in '{{property}}' is redundant when '_' is the only other state. Remove '' — '_' already provides the always-on fallback value.",
+        "Default state ('_') in '{{property}}' is redundant when the fallback floor ('__') is the only other state. Remove '_': the floor's value already applies.",
     },
     schema: [],
   },
@@ -53,6 +57,9 @@ export default createRule<[], MessageIds>({
         stateKeys.push({ key: stateKey, node: prop });
       }
 
+      // Beside the `''` of Tasty 3, `_` is the floor. valid-state-key reports it.
+      if (stateKeys.some((entry) => entry.key === OLD_DEFAULT_STATE)) return;
+
       const defaultIndex = stateKeys.findIndex(
         (entry) => entry.key === DEFAULT_STATE,
       );
@@ -60,7 +67,7 @@ export default createRule<[], MessageIds>({
         (entry) => entry.key === FLOOR_STATE,
       );
 
-      // 1. Both '' and '_' present with no other states → '' is redundant.
+      // 1. Both '_' and '__' present with no other states → '_' is redundant.
       if (defaultIndex !== -1 && floorIndex !== -1 && stateKeys.length === 2) {
         context.report({
           node: stateKeys[defaultIndex].node.key,
@@ -77,8 +84,8 @@ export default createRule<[], MessageIds>({
         return;
       }
 
-      // 2. '_' present but not first → move it to the top. Re-evaluated next
-      //    pass so a misplaced '' is handled afterwards.
+      // 2. '__' present but not first → move it to the top. Re-evaluated next
+      //    pass so a misplaced '_' is handled afterwards.
       if (floorIndex !== -1 && floorIndex !== 0) {
         context.report({
           node: stateKeys[floorIndex].node.key,
@@ -96,7 +103,7 @@ export default createRule<[], MessageIds>({
         return;
       }
 
-      // 3. '_' at top, '' present but not right after it → move '' to index 1.
+      // 3. '__' at top, '_' present but not right after it → move '_' to index 1.
       if (floorIndex === 0 && defaultIndex !== -1 && defaultIndex !== 1) {
         context.report({
           node: stateKeys[defaultIndex].node.key,
@@ -114,7 +121,7 @@ export default createRule<[], MessageIds>({
         return;
       }
 
-      // 4. No '_', '' not first → move '' to the top.
+      // 4. No '__', '_' not first → move '_' to the top.
       if (floorIndex === -1 && defaultIndex > 0) {
         context.report({
           node: stateKeys[defaultIndex].node.key,

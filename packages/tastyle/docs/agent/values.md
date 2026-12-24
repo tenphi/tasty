@@ -13,8 +13,8 @@ const Ticket = tasty({
     blockPadding: '1x',
     radius: '1r',
     border: '#accent',
-    fill: { '': '#clear', ':hover': '#accent.12' },
-    outline: { '': 'none', ':focus-visible': '1ow #accent / .5x' },
+    fill: { _: '#clear', ':hover': '#accent.12' },
+    outline: { _: 'none', ':focus-visible': '1ow #accent / .5x' },
   },
 });
 ```

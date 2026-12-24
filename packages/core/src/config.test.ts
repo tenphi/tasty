@@ -66,14 +66,14 @@ describe('configure() presets', () => {
         t2: {
           fontSize: '16px',
           lineHeight: '1.5',
-          fontWeight: { '': '400', '@dark': '300' },
+          fontWeight: { _: '400', '@dark': '300' },
         },
       },
     });
 
     const tokens = getGlobalConfigTokens();
     expect(tokens!['$t2-font-weight']).toEqual({
-      '': '400',
+      _: '400',
       '@dark': '300',
     });
   });

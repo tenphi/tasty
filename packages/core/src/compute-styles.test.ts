@@ -15,7 +15,7 @@ describe('computeStyles with a null display default', () => {
       const collector = path === 'ssr' ? new ServerStyleCollector() : null;
       const result = computeStylesWith(
         {
-          display: { '': null, flex: 'flex', grid: 'grid' },
+          display: { _: null, flex: 'flex', grid: 'grid' },
           flow: 'column',
           gap: '8px',
         },

@@ -51,6 +51,18 @@ Tasty 4 and `@tenphi/tasty` 3 can run on one page, so an app can move while a li
 
 In development, a page with two copies of `@tastyle/core` gets a warning: `configure()` reaches only one of them.
 
+The two reserved keys of a state map have new names. `_` is the default state, which applies when no other state does. It was `''`. `__` is the fallback floor, which always applies, under every other state. It was `_`.
+
+```js
+fill: { _: '#surface', hovered: '#surface-2' }, // was { '': … }
+inset: { __: 'auto', '@(scroll-state(stuck: top))': '0 auto auto' }, // was { _: … }
+```
+
+- `npx tastyle migrate` renames both in your code.
+- All of 4.x still reads a map with a `''` as Tasty 3 did, also the `_` next to it. In development, the page gets one warning, which shows the first such style. If the style comes from a package, update the package. Until then, override it with `mergeStyles()`, not with a spread: in `{ ...map, _: '#text' }`, a `''` in `map` makes the `_` a floor.
+- A `_` without a `''` next to it is a default now, with no warning: Tasty can't know that it was a floor. In `{ _: '20px', wide: null }`, nothing applies in the state `wide` anymore. An override such as `{ _: '1x' }` replaces the map below it. Before, it extended it.
+- When `mergeStyles()` merges a state map, the result has the new keys. Read `map._`, not `map['']`.
+
 `fill` is one color, and so is `backgroundColor`. Two colors, with a space or a comma between them, give no background, and a warning in development. `tasty/prefer-fill-mix` in the ESLint plugin finds them.
 
 - Instead of `'#surface #dark.04'`, write `'#surface+#dark.04'`.

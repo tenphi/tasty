@@ -143,8 +143,8 @@ describe('state-key-parser', () => {
       expect(parseStateKey('size*=med').errors).toHaveLength(0);
     });
 
-    it('accepts the standalone "_" fallback floor', () => {
-      const result = parseStateKey('_');
+    it.each(['_', '__'])('accepts the standalone "%s"', (key) => {
+      const result = parseStateKey(key);
       expect(result.errors).toHaveLength(0);
     });
   });
@@ -248,9 +248,9 @@ describe('state-key-parser', () => {
       ]);
     });
 
-    it('reports "_" combined with other state logic', () => {
-      expect(parseStateKey('_ & hovered').errors.length).toBeGreaterThan(0);
-      expect(parseStateKey('_ | hovered').errors.length).toBeGreaterThan(0);
+    it.each(['_', '__'])('reports "%s" combined with other states', (key) => {
+      expect(parseStateKey(`${key} & hovered`).errors).toHaveLength(1);
+      expect(parseStateKey(`${key} | hovered`).errors).toHaveLength(1);
       expect(parseStateKey('hovered | _').errors.length).toBeGreaterThan(0);
       expect(parseStateKey('(_) & focused').errors.length).toBeGreaterThan(0);
     });

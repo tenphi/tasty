@@ -273,7 +273,7 @@ describe('Advanced State Mapping', () => {
     it('should ignore non-string values', () => {
       const styles = {
         '@mobile': '@media(w < 920px)',
-        fill: { '': '#white', hovered: '#gray' },
+        fill: { _: '#white', hovered: '#gray' },
       };
 
       const localStates = extractLocalPredefinedStates(styles);

@@ -112,7 +112,7 @@ describe('resetConfig()', () => {
   // otherwise change the CSS of the next test.
   it('drops state aliases and units, and what was read with them', () => {
     const atRules = () =>
-      renderStyles({ width: { '': '1cols', '@narrow': '2cols' } }, '.a').map(
+      renderStyles({ width: { _: '1cols', '@narrow': '2cols' } }, '.a').map(
         (rule) => rule.atRules,
       );
 

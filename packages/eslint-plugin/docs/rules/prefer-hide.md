@@ -18,10 +18,10 @@ tasty({ styles: { display: 'none' } });
 tasty({ styles: { hide: true } });
 
 // ❌ Reported in a state map, without a fix
-tasty({ styles: { display: { '': 'flex', collapsed: 'none' } } });
+tasty({ styles: { display: { _: 'flex', collapsed: 'none' } } });
 
 // ✅ By hand
-tasty({ styles: { display: 'flex', hide: { '': false, collapsed: true } } });
+tasty({ styles: { display: 'flex', hide: { _: false, collapsed: true } } });
 ```
 
 A `'none'` inside a state map has no autofix, because moving it to `hide` changes the shape of both maps.

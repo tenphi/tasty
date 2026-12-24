@@ -71,11 +71,11 @@ describe('generateChunkCacheKey', () => {
   it('preserves the local-state prefix format', () => {
     const styles = {
       '@active': ':hover',
-      color: { '': '#text', '@active': '#primary' },
+      color: { _: '#text', '@active': '#primary' },
     } as unknown as Styles;
 
     expect(generateChunkCacheKey(styles, 'appearance', ['color'])).toBe(
-      '[states:@active=:hover]\0appearance\0color:{"":"#text","@active":"#primary"}',
+      '[states:@active=:hover]\0appearance\0color:{"_":"#text","@active":"#primary"}',
     );
   });
 
@@ -186,10 +186,10 @@ describe('generateChunkCacheKey', () => {
   // a key would hand the second one the first one's class and rules.
   it('distinguishes state maps whose keys differ only in order', () => {
     const checkedWins = {
-      shadow: { '': '#a', disabled: '#c', checked: '#b' },
+      shadow: { _: '#a', disabled: '#c', checked: '#b' },
     } as unknown as Styles;
     const disabledWins = {
-      shadow: { '': '#a', checked: '#b', disabled: '#c' },
+      shadow: { _: '#a', checked: '#b', disabled: '#c' },
     } as unknown as Styles;
 
     expect(
@@ -199,10 +199,10 @@ describe('generateChunkCacheKey', () => {
 
   it('distinguishes reordered state maps nested in a sub-element', () => {
     const checkedWins = {
-      Icon: { fill: { '': '#a', disabled: '#c', checked: '#b' } },
+      Icon: { fill: { _: '#a', disabled: '#c', checked: '#b' } },
     } as unknown as Styles;
     const disabledWins = {
-      Icon: { fill: { '': '#a', checked: '#b', disabled: '#c' } },
+      Icon: { fill: { _: '#a', checked: '#b', disabled: '#c' } },
     } as unknown as Styles;
 
     expect(
@@ -212,10 +212,10 @@ describe('generateChunkCacheKey', () => {
 
   it("ignores the order of a sub-element's style keys", () => {
     const a = {
-      Icon: { color: '#text', fill: { '': '#a', checked: '#b' } },
+      Icon: { color: '#text', fill: { _: '#a', checked: '#b' } },
     } as unknown as Styles;
     const b = {
-      Icon: { fill: { '': '#a', checked: '#b' }, color: '#text' },
+      Icon: { fill: { _: '#a', checked: '#b' }, color: '#text' },
     } as unknown as Styles;
 
     expect(generateChunkCacheKey(b, 'subcomponents', ['Icon'])).toBe(
@@ -271,15 +271,15 @@ describe('generateChunkCacheKey', () => {
 
   it('folds referenced local predefined states into the key', () => {
     const base = {
-      color: { '': '#text', '@active': '#primary' },
+      color: { _: '#text', '@active': '#primary' },
     } as unknown as Styles;
     const withState = {
       '@active': ':hover',
-      color: { '': '#text', '@active': '#primary' },
+      color: { _: '#text', '@active': '#primary' },
     } as unknown as Styles;
     const withOtherState = {
       '@active': ':focus-visible',
-      color: { '': '#text', '@active': '#primary' },
+      color: { _: '#text', '@active': '#primary' },
     } as unknown as Styles;
 
     const keyBase = generateChunkCacheKey(base, 'appearance', ['color']);
@@ -325,12 +325,12 @@ describe('generateChunkCacheKey', () => {
 
   it('invalidates when a top-level object value is replaced', () => {
     const styles = {
-      color: { '': '#text', ':hover': '#primary' },
+      color: { _: '#text', ':hover': '#primary' },
     } as unknown as Styles;
 
     const first = generateChunkCacheKey(styles, 'appearance', ['color']);
     (styles as Record<string, unknown>).color = {
-      '': '#text',
+      _: '#text',
       ':hover': '#danger',
     };
 
@@ -424,12 +424,12 @@ describe('generateChunkCacheKey (reusable: true)', () => {
 
   it('invalidates when a top-level object value is replaced', () => {
     const styles = {
-      color: { '': '#text', ':hover': '#primary' },
+      color: { _: '#text', ':hover': '#primary' },
     } as unknown as Styles;
 
     const first = memo(styles, 'appearance', ['color']);
     (styles as Record<string, unknown>).color = {
-      '': '#text',
+      _: '#text',
       ':hover': '#danger',
     };
 

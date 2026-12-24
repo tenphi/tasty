@@ -19,7 +19,7 @@ tester.run('no-nested-selector', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { '': '#white', ':hover': '#blue' } } });
+        tasty({ styles: { fill: { _: '#white', ':hover': '#blue' } } });
       `,
     },
   ],

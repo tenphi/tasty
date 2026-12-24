@@ -9,7 +9,7 @@ A preset is a named text style from the project's config. `tasty:config` lists t
 ```tsx
 const Option = tasty({
   styles: {
-    preset: { '': 't2', selected: 't2 / strong', 'size=small': 't3' },
+    preset: { _: 't2', selected: 't2 / strong', 'size=small': 't3' },
     Hint: { preset: 't3', color: '#text-secondary' },
   },
 });
@@ -47,7 +47,7 @@ configure({
       iconSize: '16px',
     },
     h1: {
-      fontSize: { '': '32px', '@media(w < 768px)': '24px' },
+      fontSize: { _: '32px', '@media(w < 768px)': '24px' },
       lineHeight: '1.2',
       fontWeight: '700',
     },

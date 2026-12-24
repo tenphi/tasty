@@ -34,7 +34,7 @@ function render(styles: Styles) {
 
 /** `fill` with a default and one state, so only the state key varies. */
 function fillFor(state: string, extra: Styles = {}): Styles {
-  return { ...extra, fill: { '': '#a', [state]: '#b' } };
+  return { ...extra, fill: { _: '#a', [state]: '#b' } };
 }
 
 describe('State aliases referencing other aliases', () => {
@@ -90,12 +90,12 @@ describe('State aliases referencing other aliases', () => {
         '@tiny': '@media(w < 300px)',
         Label: {
           '@label-tiny': '@tiny & hovered',
-          fill: { '': '#a', '@label-tiny': '#b' },
+          fill: { _: '#a', '@label-tiny': '#b' },
         },
       });
       const inline = render({
         Label: {
-          fill: { '': '#a', '@media(w < 300px) & hovered': '#b' },
+          fill: { _: '#a', '@media(w < 300px) & hovered': '#b' },
         },
       });
 

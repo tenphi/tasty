@@ -38,41 +38,41 @@ describe('generateTypographyTokens', () => {
         t2: {
           fontSize: '16px',
           lineHeight: '1.5',
-          fontWeight: { '': '400', '@dark': '300' },
+          fontWeight: { _: '400', '@dark': '300' },
         },
       }),
     ).toEqual({
       '$t2-font-size': '16px',
       '$t2-line-height': '1.5',
       '$t2-letter-spacing': 'normal',
-      '$t2-font-weight': { '': '400', '@dark': '300' },
+      '$t2-font-weight': { _: '400', '@dark': '300' },
     });
   });
 
   it('should pass through state maps for all optional fields', () => {
     const result = generateTypographyTokens({
       h1: {
-        fontSize: { '': '32px', '@mobile': '24px' },
-        lineHeight: { '': '1.2', '@mobile': '1.3' },
+        fontSize: { _: '32px', '@mobile': '24px' },
+        lineHeight: { _: '1.2', '@mobile': '1.3' },
         fontWeight: '700',
-        boldFontWeight: { '': '800', '@dark': '900' },
-        iconSize: { '': '24px', '@mobile': '20px' },
+        boldFontWeight: { _: '800', '@dark': '900' },
+        iconSize: { _: '24px', '@mobile': '20px' },
       },
     });
     expect(result['$h1-font-size']).toEqual({
-      '': '32px',
+      _: '32px',
       '@mobile': '24px',
     });
     expect(result['$h1-line-height']).toEqual({
-      '': '1.2',
+      _: '1.2',
       '@mobile': '1.3',
     });
     expect(result['$h1-bold-font-weight']).toEqual({
-      '': '800',
+      _: '800',
       '@dark': '900',
     });
     expect(result['$h1-icon-size']).toEqual({
-      '': '24px',
+      _: '24px',
       '@mobile': '20px',
     });
   });

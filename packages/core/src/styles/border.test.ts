@@ -308,7 +308,7 @@ describe('borderStyle', () => {
     it('applies over a border state map in every state', () => {
       const rules = renderStyles(
         {
-          border: { '': '1px solid #333', light: '1px solid #eee' },
+          border: { _: '1px solid #333', light: '1px solid #eee' },
           borderTop: '2px solid red',
         },
         '.t',
@@ -328,7 +328,7 @@ describe('borderStyle', () => {
 
     it('follows its own state map over a plain border', () => {
       const rules = renderStyles(
-        { border: '1px solid #333', borderTop: { '': false, open: '0' } },
+        { border: '1px solid #333', borderTop: { _: false, open: '0' } },
         '.t',
       );
 

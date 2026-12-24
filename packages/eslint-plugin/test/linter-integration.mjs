@@ -50,7 +50,7 @@ const valid =
   imports +
   `
 component('Card', { as: 'section', styles: { fill: '#surface' } });
-resolveComponentStyles('Card', { fill: { '': '#surface', hovered: '#active' } });
+resolveComponentStyles('Card', { fill: { _: '#surface', hovered: '#active' } });
 mergeStyles(base, { fill: { hovered: '#active' } });
 function render(component) {
   component('Card', { styles: { paddding: '1x', color: 'red !important' } });
@@ -94,8 +94,8 @@ component('Card', {
   variants: {
     Active: {
       '@active': ':hover',
-      fill: { '': '#clear', '@active': '#white' },
-      'Label': ({ fill: { '': '#clear', '@active': '#white', '@own(:focus)': '#black' } } as Styles),
+      fill: { _: '#clear', '@active': '#white' },
+      'Label': ({ fill: { _: '#clear', '@active': '#white', '@own(:focus)': '#black' } } as Styles),
     },
   },
 });
@@ -276,7 +276,7 @@ component('Content', { styles: {
           `
 component('Content', { styles: {
   Media: { $: ':is(img, :where(picture))', inlineSize: 'max 100%' },
-  Link: { $: 'a', color: { '': '#white', '@own(:hover)': '#black' } },
+  Link: { $: 'a', color: { _: '#white', '@own(:hover)': '#black' } },
   Before: { $: '&::before', content: '""' },
 } });
 `,

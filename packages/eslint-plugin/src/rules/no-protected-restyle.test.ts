@@ -55,13 +55,13 @@ import { Block, Text, CloseIcon } from '@my-org/ui';
     tsx(
       ui +
         `<Button width="100%" gridArea="actions" margin="1x" hide />;
-<Button styles={{ width: { '': '100%', '@mobile': 'auto' }, gridArea: 'actions' }} />;
+<Button styles={{ width: { _: '100%', '@mobile': 'auto' }, gridArea: 'actions' }} />;
 <Button styles={{}} />;`,
     ),
     // A `*Styles` prop within its allowedInnerStyleProps, on instances and wrappers.
     tsx(
       ui +
-        `<ComboBox popoverStyles={{ width: 'min 40x', height: { '': 'max 60x', '@mobile': 'auto' } }} footerStyles={{ padding: '1x', gap: '1x' }} />;
+        `<ComboBox popoverStyles={{ width: 'min 40x', height: { _: 'max 60x', '@mobile': 'auto' } }} footerStyles={{ padding: '1x', gap: '1x' }} />;
 <ComboBox popoverStyles={{}} />;
 const Wide = tasty(ComboBox, { popoverStyles: { width: 'min 40x' } });`,
     ),

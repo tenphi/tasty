@@ -66,7 +66,7 @@ tester.run('valid-boolean-property', rule, {
       // Including in a state map, where it is just as invisible.
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { '': '#surface', hovered: true } } });
+        tasty({ styles: { fill: { _: '#surface', hovered: true } } });
       `,
       errors: [{ messageId: 'invalidBooleanTrue' }],
     },

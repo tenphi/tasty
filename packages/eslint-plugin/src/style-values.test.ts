@@ -74,7 +74,7 @@ for (const [rule, property, value, messageId] of cases) {
         `const Box = tasty({ styleProps: ['${property}'] }); <Box ${property}={\`${value}\`} />;`,
       'JSX state map':
         factory +
-        `const Box = tasty({ styleProps: ['${property}'] }); <Box ${property}={{ '': '${value}' }} />;`,
+        `const Box = tasty({ styleProps: ['${property}'] }); <Box ${property}={{ _: '${value}' }} />;`,
       'JSX conditional':
         factory +
         `const Box = tasty({ styleProps: ['${property}'] }); <Box ${property}={active ? '${value}' : undefined} />;`,

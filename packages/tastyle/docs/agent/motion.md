@@ -8,10 +8,10 @@ import { tasty } from '@tastyle/react';
 const Notice = tasty({
   as: 'p',
   styles: {
-    opacity: { '': '1', '@starting': '0' },
-    translate: { '': '0', '@starting': '0 .5x' },
+    opacity: { _: '1', '@starting': '0' },
+    translate: { _: '0', '@starting': '0 .5x' },
     transition: {
-      '': 'opacity, translate',
+      _: 'opacity, translate',
       '@media(prefers-reduced-motion: reduce)': 'none',
     },
   },

@@ -2,198 +2,198 @@
 
 exports[`Advanced State Mapping - CSS Output > @container query states > should generate CSS with @container wrapper for unnamed queries 1`] = `
 "@container (not (width < 600px)) {
-  .t1xdz68i.t1xdz68i { padding: 32px; }
+  .tle520f.tle520f { padding: 32px; }
 }
 @container (width < 600px) {
-  .t1xdz68i.t1xdz68i { padding: 16px; }
+  .tle520f.tle520f { padding: 16px; }
 }
 .t16fpv6n.t16fpv6n { container-type: inline-size; }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @container query states > should generate CSS with named container queries 1`] = `
 "@container layout (not (width < 600px)) {
-  .t1mlns8s.t1mlns8s { padding: 32px; }
+  .t1lifo6p.t1lifo6p { padding: 32px; }
 }
 @container layout (width < 600px) {
-  .t1mlns8s.t1mlns8s { padding: 16px; }
+  .t1lifo6p.t1lifo6p { padding: 16px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @container query states > should handle style queries in container queries 1`] = `
 "@container layout (not style(--compact)) {
-  .t1b5isvo.t1b5isvo { background-color: var(--white-color); }
+  .tjzk8xn.tjzk8xn { background-color: var(--white-color); }
 }
 @container layout style(--compact) {
-  .t1b5isvo.t1b5isvo { background-color: var(--dark-02-color); }
+  .tjzk8xn.tjzk8xn { background-color: var(--dark-02-color); }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @container query states > should handle style queries with equality 1`] = `
 "@container layout (not style(--variant: danger)) {
-  .to7hy4e.to7hy4e { background-color: var(--white-color); }
+  .t1nmiznd.t1nmiznd { background-color: var(--white-color); }
 }
 @container layout style(--variant: danger) {
-  .to7hy4e.to7hy4e { background-color: var(--danger-color); }
+  .t1nmiznd.t1nmiznd { background-color: var(--danger-color); }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @media query states > should expand dimension shorthands in media queries 1`] = `
 "@media (not (height > 800px)) and (not (width < 600px)) {
-  .tr2xur5.tr2xur5 { padding: 32px; }
+  .tuu36dc.tuu36dc { padding: 32px; }
 }
 @media (not (height > 800px)) and (width < 600px) {
-  .tr2xur5.tr2xur5 { padding: 16px; }
+  .tuu36dc.tuu36dc { padding: 16px; }
 }
 @media (height > 800px) {
-  .tr2xur5.tr2xur5 { padding: 48px; }
+  .tuu36dc.tuu36dc { padding: 48px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @media query states > should expand tasty units in media queries 1`] = `
 "@media (not (width <= 320px)) {
-  .tjjkdip.tjjkdip { padding: 32px; }
+  .tqcvwz0.tqcvwz0 { padding: 32px; }
 }
 @media (width <= 320px) {
-  .tjjkdip.tjjkdip { padding: 16px; }
+  .tqcvwz0.tqcvwz0 { padding: 16px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @media query states > should generate CSS with @media wrapper for dimension queries 1`] = `
 "@media (not (width <= 920px)) {
-  .tx4ikx7.tx4ikx7 { padding: 32px; }
+  .tzsj1i6.tzsj1i6 { padding: 32px; }
 }
 @media (width <= 920px) {
-  .tx4ikx7.tx4ikx7 { padding: 16px; }
+  .tzsj1i6.tzsj1i6 { padding: 16px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @media query states > should generate exclusive CSS for multiple overlapping breakpoints 1`] = `
 "@media (width >= 768px) {
-  .ttwji1u.ttwji1u { padding: 32px; }
+  .t19n1deb.t19n1deb { padding: 32px; }
 }
 @media (480px <= width < 768px) {
-  .ttwji1u.ttwji1u { padding: 16px; }
+  .t19n1deb.t19n1deb { padding: 16px; }
 }
 @media (width < 480px) {
-  .ttwji1u.ttwji1u { padding: 8px; }
+  .t19n1deb.t19n1deb { padding: 8px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @media query states > should handle @media:type syntax 1`] = `
 "@media not print {
-  .t1nm61fz.t1nm61fz { display: block; }
+  .t11qeg5y.t11qeg5y { display: block; }
 }
 @media print {
-  .t1nm61fz.t1nm61fz { display: none; }
+  .t11qeg5y.t11qeg5y { display: none; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @media query states > should handle cascading media queries with overlapping ranges 1`] = `
 "@media (width > 1400px) {
-  .tmdttzo.tmdttzo { grid-template-columns: 1fr 1fr 1fr; }
+  .t1nu7bb1.t1nu7bb1 { grid-template-columns: 1fr 1fr 1fr; }
 }
 @media (920px < width <= 1400px) {
-  .tmdttzo.tmdttzo { grid-template-columns: 1fr 1fr; }
+  .t1nu7bb1.t1nu7bb1 { grid-template-columns: 1fr 1fr; }
 }
 @media (width <= 920px) {
-  .tmdttzo.tmdttzo { grid-template-columns: 1fr; }
+  .t1nu7bb1.t1nu7bb1 { grid-template-columns: 1fr; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @media query states > should handle media queries with range syntax 1`] = `
 "@media (not (600px <= width < 900px)) and (not (width >= 900px)) {
-  .tzplria.tzplria { grid-template-columns: minmax(1px, 1fr); }
+  .t1qb2lcd.t1qb2lcd { grid-template-columns: minmax(1px, 1fr); }
 }
 @media (600px <= width < 900px) {
-  .tzplria.tzplria { grid-template-columns: minmax(1px, 1fr) minmax(1px, 1fr); }
+  .t1qb2lcd.t1qb2lcd { grid-template-columns: minmax(1px, 1fr) minmax(1px, 1fr); }
 }
 @media (width >= 900px) {
-  .tzplria.tzplria { grid-template-columns: minmax(1px, 1fr) minmax(1px, 1fr) minmax(1px, 1fr); }
+  .t1qb2lcd.t1qb2lcd { grid-template-columns: minmax(1px, 1fr) minmax(1px, 1fr) minmax(1px, 1fr); }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @parent states > should generate CSS with :is() for parent states 1`] = `
-".t8s6dxe.t8s6dxe:where(:not([data-hovered] *)) { background-color: var(--white-color); }
-.t8s6dxe.t8s6dxe:where([data-hovered] *) { background-color: var(--gray-05-color); }"
+".t1yv0a33.t1yv0a33:where(:not([data-hovered] *)) { background-color: var(--white-color); }
+.t1yv0a33.t1yv0a33:where([data-hovered] *) { background-color: var(--gray-05-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @parent states > should handle OR inside single @parent() 1`] = `
-".tr3uxv0.tr3uxv0:where(:not([data-focused] *, [data-hovered] *)) { background-color: var(--white-color); }
-.tr3uxv0.tr3uxv0:where([data-focused] *, [data-hovered] *) { background-color: var(--blue-color); }"
+".td61pjn.td61pjn:where(:not([data-focused] *, [data-hovered] *)) { background-color: var(--white-color); }
+.td61pjn.td61pjn:where([data-focused] *, [data-hovered] *) { background-color: var(--blue-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @parent states > should handle attribute-based parent state 1`] = `
-".t1kesi5w.t1kesi5w:where(:not([aria-expanded="true"] *)) { background-color: var(--white-color); }
-.t1kesi5w.t1kesi5w:where([aria-expanded="true"] *) { background-color: var(--blue-color); }"
+".tx4j04h.tx4j04h:where(:not([aria-expanded="true"] *)) { background-color: var(--white-color); }
+.tx4j04h.tx4j04h:where([aria-expanded="true"] *) { background-color: var(--blue-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @parent states > should handle class-based parent state 1`] = `
-".t1ruta16.t1ruta16:where(:not(.active *)) { background-color: var(--white-color); }
-.t1ruta16.t1ruta16:where(.active *) { background-color: var(--blue-color); }"
+".t4kl021.t4kl021:where(:not(.active *)) { background-color: var(--white-color); }
+.t4kl021.t4kl021:where(.active *) { background-color: var(--blue-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @parent states > should handle direct parent syntax 1`] = `
-".t1sl20ic.t1sl20ic:where(:not([data-hovered] > *)) { background-color: var(--white-color); }
-.t1sl20ic.t1sl20ic:where([data-hovered] > *) { background-color: var(--gray-05-color); }"
+".tg8vplj.tg8vplj:where(:not([data-hovered] > *)) { background-color: var(--white-color); }
+.tg8vplj.tg8vplj:where([data-hovered] > *) { background-color: var(--gray-05-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @parent states > should handle multiple parent conditions (AND) 1`] = `
-".t1xfxpwv.t1xfxpwv:where(:not([data-focused] *)), .t1xfxpwv.t1xfxpwv:where(:not([data-hovered] *)):where([data-focused] *) { background-color: var(--white-color); }
-.t1xfxpwv.t1xfxpwv:where([data-focused] *):where([data-hovered] *) { background-color: var(--blue-color); }"
+".termvcq.termvcq:where(:not([data-focused] *)), .termvcq.termvcq:where(:not([data-hovered] *)):where([data-focused] *) { background-color: var(--white-color); }
+.termvcq.termvcq:where([data-focused] *):where([data-hovered] *) { background-color: var(--blue-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @parent states > should handle multiple parent conditions (OR) 1`] = `
-".t15sirah.t15sirah:where(:not([data-focused] *)):where(:not([data-hovered] *)) { background-color: var(--white-color); }
-.t15sirah.t15sirah:where([data-hovered] *), .t15sirah.t15sirah:where(:not([data-hovered] *)):where([data-focused] *) { background-color: var(--blue-color); }"
+".tf5871g.tf5871g:where(:not([data-focused] *)):where(:not([data-hovered] *)) { background-color: var(--white-color); }
+.tf5871g.tf5871g:where([data-hovered] *), .tf5871g.tf5871g:where(:not([data-hovered] *)):where([data-focused] *) { background-color: var(--blue-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @parent states > should handle parent combined with modifier 1`] = `
-".t1iz9031.t1iz9031:where(:not([data-disabled])):where(:not([data-hovered] *)) { background-color: var(--white-color); }
-.t1iz9031.t1iz9031:where([data-disabled]):where(:not([data-hovered] *)) { background-color: var(--gray-03-color); }
-.t1iz9031.t1iz9031:where(:not([data-disabled])):where([data-hovered] *) { background-color: var(--blue-color); }
-.t1iz9031.t1iz9031:where([data-disabled]):where([data-hovered] *) { background-color: var(--gray-05-color); }"
+".t1xyhb3k.t1xyhb3k:where(:not([data-disabled])):where(:not([data-hovered] *)) { background-color: var(--white-color); }
+.t1xyhb3k.t1xyhb3k:where([data-disabled]):where(:not([data-hovered] *)) { background-color: var(--gray-03-color); }
+.t1xyhb3k.t1xyhb3k:where(:not([data-disabled])):where([data-hovered] *) { background-color: var(--blue-color); }
+.t1xyhb3k.t1xyhb3k:where([data-disabled]):where([data-hovered] *) { background-color: var(--gray-05-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @parent states > should handle parent combined with root 1`] = `
-":where(:root:not([data-theme="dark"])) .tfvc8ep.tfvc8ep:where(:not([data-hovered] *)) { background-color: var(--white-color); }
-:where(:root[data-theme="dark"]) .tfvc8ep.tfvc8ep:where(:not([data-hovered] *)) { background-color: var(--dark-02-color); }
-.tfvc8ep.tfvc8ep:where([data-hovered] *) { background-color: var(--gray-05-color); }"
+":where(:root:not([data-theme="dark"])) .t1b09ztq.t1b09ztq:where(:not([data-hovered] *)) { background-color: var(--white-color); }
+:where(:root[data-theme="dark"]) .t1b09ztq.t1b09ztq:where(:not([data-hovered] *)) { background-color: var(--dark-02-color); }
+.t1b09ztq.t1b09ztq:where([data-hovered] *) { background-color: var(--gray-05-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @parent states > should handle parent on sub-element 1`] = `
 ".t1l486z0.t1l486z0 { background-color: var(--white-color); }
-.t1up6ndw.t1up6ndw:where(:not([data-hovered] *)) [data-element="Label"] { background-color: var(--gray-02-color); }
-.t1up6ndw.t1up6ndw:where([data-hovered] *) [data-element="Label"] { background-color: var(--blue-color); }"
+.t1f0pr6v.t1f0pr6v:where(:not([data-hovered] *)) [data-element="Label"] { background-color: var(--gray-02-color); }
+.t1f0pr6v.t1f0pr6v:where([data-hovered] *) [data-element="Label"] { background-color: var(--blue-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @parent states > should handle value modifier parent state 1`] = `
-".t125pnqb.t125pnqb:where(:not([data-theme="dark"] *)) { background-color: var(--white-color); }
-.t125pnqb.t125pnqb:where([data-theme="dark"] *) { background-color: var(--dark-02-color); }"
+".t1uus6co.t1uus6co:where(:not([data-theme="dark"] *)) { background-color: var(--white-color); }
+.t1uus6co.t1uus6co:where([data-theme="dark"] *) { background-color: var(--dark-02-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @root states > should generate CSS with :root prefix for root states 1`] = `
-":where(:root:not([data-theme="dark"])) .t1nuoxrf.t1nuoxrf { background-color: var(--white-color); }
-:where(:root[data-theme="dark"]) .t1nuoxrf.t1nuoxrf { background-color: var(--dark-02-color); }"
+":where(:root:not([data-theme="dark"])) .thld7ts.thld7ts { background-color: var(--white-color); }
+:where(:root[data-theme="dark"]) .thld7ts.thld7ts { background-color: var(--dark-02-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @root states > should handle OR inside single @root() 1`] = `
-":where(:root:not([data-mode="compact"], [data-theme="dark"])) .ttjkreu.ttjkreu { background-color: var(--white-color); }
-:where(:root:is([data-mode="compact"], [data-theme="dark"])) .ttjkreu.ttjkreu { background-color: var(--dark-02-color); }"
+":where(:root:not([data-mode="compact"], [data-theme="dark"])) .t175e4tf.t175e4tf { background-color: var(--white-color); }
+:where(:root:is([data-mode="compact"], [data-theme="dark"])) .t175e4tf.t175e4tf { background-color: var(--dark-02-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @root states > should handle attribute-based root states 1`] = `
-":where(:root:not([data-high-contrast])) .t1s4oq4h.t1s4oq4h { background-color: var(--white-color); }
-:where(:root[data-high-contrast]) .t1s4oq4h.t1s4oq4h { background-color: var(--black-color); }"
+":where(:root:not([data-high-contrast])) .t1582zku.t1582zku { background-color: var(--white-color); }
+:where(:root[data-high-contrast]) .t1582zku.t1582zku { background-color: var(--black-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @root states > should handle class-based root states 1`] = `
-":where(:root:not(.compact-mode)) .t1c88fzo.t1c88fzo { background-color: var(--white-color); }
-:where(:root.compact-mode) .t1c88fzo.t1c88fzo { background-color: var(--gray-05-color); }"
+":where(:root:not(.compact-mode)) .t1fxwu51.t1fxwu51 { background-color: var(--white-color); }
+:where(:root.compact-mode) .t1fxwu51.t1fxwu51 { background-color: var(--gray-05-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > @starting style states > should generate CSS with @starting-style wrapper 1`] = `
-".t1z0y2xr.t1z0y2xr { opacity: 1; }
-.t1z0y2xr.t1z0y2xr {
+".t1whzwys.t1whzwys { opacity: 1; }
+.t1whzwys.t1whzwys {
   @starting-style {
   opacity: 0;
 }
@@ -201,14 +201,14 @@ exports[`Advanced State Mapping - CSS Output > @starting style states > should g
 `;
 
 exports[`Advanced State Mapping - CSS Output > @starting style states > should handle multiple properties in starting style 1`] = `
-".t1z0y2xr.t1z0y2xr { opacity: 1; }
-.t1z0y2xr.t1z0y2xr {
+".t1whzwys.t1whzwys { opacity: 1; }
+.t1whzwys.t1whzwys {
   @starting-style {
   opacity: 0;
 }
 }
-.t1mdv807.t1mdv807 { scale: 1; }
-.t1mdv807.t1mdv807 {
+.t1lxzhdw.t1lxzhdw { scale: 1; }
+.t1lxzhdw.t1lxzhdw {
   @starting-style {
   scale: 0.9;
 }
@@ -217,254 +217,254 @@ exports[`Advanced State Mapping - CSS Output > @starting style states > should h
 
 exports[`Advanced State Mapping - CSS Output > combined advanced states with regular modifiers > should combine media queries with regular modifiers 1`] = `
 "@media (not (width < 600px)) {
-  .tnog1mq.tnog1mq:where(:not([data-hovered])) { padding: 32px; }
+  .t1uu8dnp.t1uu8dnp:where(:not([data-hovered])) { padding: 32px; }
 }
 @media (not (width < 600px)) {
-  .tnog1mq.tnog1mq:where([data-hovered]) { padding: 40px; }
+  .t1uu8dnp.t1uu8dnp:where([data-hovered]) { padding: 40px; }
 }
 @media (width < 600px) {
-  .tnog1mq.tnog1mq:where(:not([data-hovered])) { padding: 16px; }
+  .t1uu8dnp.t1uu8dnp:where(:not([data-hovered])) { padding: 16px; }
 }
 @media (width < 600px) {
-  .tnog1mq.tnog1mq:where([data-hovered]) { padding: 24px; }
+  .t1uu8dnp.t1uu8dnp:where([data-hovered]) { padding: 24px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > combined advanced states with regular modifiers > should handle root states with regular modifiers 1`] = `
-":where(:root:not([data-theme="dark"])) .ttkd5e.ttkd5e:where(:not([data-disabled])) { background-color: var(--white-color); }
-:where(:root:not([data-theme="dark"])) .ttkd5e.ttkd5e:where([data-disabled]) { background-color: var(--gray-03-color); }
-:where(:root[data-theme="dark"]) .ttkd5e.ttkd5e:where(:not([data-disabled])) { background-color: var(--dark-02-color); }
-:where(:root[data-theme="dark"]) .ttkd5e.ttkd5e:where([data-disabled]) { background-color: var(--dark-04-color); }"
+":where(:root:not([data-theme="dark"])) .tnoqb0t.tnoqb0t:where(:not([data-disabled])) { background-color: var(--white-color); }
+:where(:root:not([data-theme="dark"])) .tnoqb0t.tnoqb0t:where([data-disabled]) { background-color: var(--gray-03-color); }
+:where(:root[data-theme="dark"]) .tnoqb0t.tnoqb0t:where(:not([data-disabled])) { background-color: var(--dark-02-color); }
+:where(:root[data-theme="dark"]) .tnoqb0t.tnoqb0t:where([data-disabled]) { background-color: var(--dark-04-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should generate CSS with linked styles with a different set of states 1`] = `
 "@media (width >= 1200px) {
-  .t1ykg8v6.t1ykg8v6 { display: flex; }
+  .t7rixmq.t7rixmq { display: flex; }
 }
 @media (width < 600px) {
-  .t1ykg8v6.t1ykg8v6 { display: none; }
+  .t7rixmq.t7rixmq { display: none; }
 }
 @media (600px <= width < 1200px) {
-  .t1ykg8v6.t1ykg8v6 { display: grid; }
+  .t7rixmq.t7rixmq { display: grid; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should generate CSS with linked styles with the same set of states 1`] = `
 "@media (not (width < 600px)) {
-  .t890gcl.t890gcl { display: flex; }
+  .t16lql1.t16lql1 { display: flex; }
 }
 @media (width < 600px) {
-  .t890gcl.t890gcl { display: none; }
+  .t16lql1.t16lql1 { display: none; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should generate CSS with styles of different types in OR groups 1`] = `
 "@media (not (prefers-color-scheme: light)) and (not (prefers-color-scheme: no-preference)) {
-  :where(:root:not([data-prefers-schema="light"])) .t12h4nvx.t12h4nvx { color: var(--white-color); --current-color: var(--white-color); }
+  :where(:root:not([data-prefers-schema="light"])) .t1v3r32.t1v3r32 { color: var(--white-color); --current-color: var(--white-color); }
 }
 @media (not (prefers-color-scheme: light)) and (not (prefers-color-scheme: no-preference)) {
-  :where(:root:not([data-schema="system"])[data-prefers-schema="light"]) .t12h4nvx.t12h4nvx { color: var(--white-color); --current-color: var(--white-color); }
+  :where(:root:not([data-schema="system"])[data-prefers-schema="light"]) .t1v3r32.t1v3r32 { color: var(--white-color); --current-color: var(--white-color); }
 }
 @media (prefers-color-scheme: light) {
-  .t12h4nvx.t12h4nvx { color: var(--dark-color); --current-color: var(--dark-color); }
+  .t1v3r32.t1v3r32 { color: var(--dark-color); --current-color: var(--dark-color); }
 }
 @media (not (prefers-color-scheme: light)) and (prefers-color-scheme: no-preference) {
-  .t12h4nvx.t12h4nvx { color: var(--dark-color); --current-color: var(--dark-color); }
+  .t1v3r32.t1v3r32 { color: var(--dark-color); --current-color: var(--dark-color); }
 }
 @media (not (prefers-color-scheme: light)) and (not (prefers-color-scheme: no-preference)) {
-  :where(:root[data-prefers-schema="light"][data-schema="system"]) .t12h4nvx.t12h4nvx { color: var(--dark-color); --current-color: var(--dark-color); }
+  :where(:root[data-prefers-schema="light"][data-schema="system"]) .t1v3r32.t1v3r32 { color: var(--dark-color); --current-color: var(--dark-color); }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should generate CSS with styles of different types in OR groups in real world use case 1`] = `
 "@media (not (prefers-color-scheme: dark)) {
-  :where(:root:not([data-schema="dark"])) .t1m1aw1w.t1m1aw1w { color: var(--dark-color); --current-color: var(--dark-color); }
+  :where(:root:not([data-schema="dark"])) .tdhoykb.tdhoykb { color: var(--dark-color); --current-color: var(--dark-color); }
 }
 @media (prefers-color-scheme: dark) {
-  :where(:root:not([data-schema="dark"])[data-schema]) .t1m1aw1w.t1m1aw1w { color: var(--dark-color); --current-color: var(--dark-color); }
+  :where(:root:not([data-schema="dark"])[data-schema]) .tdhoykb.tdhoykb { color: var(--dark-color); --current-color: var(--dark-color); }
 }
-:where(:root[data-schema="dark"]) .t1m1aw1w.t1m1aw1w { color: var(--white-color); --current-color: var(--white-color); }
+:where(:root[data-schema="dark"]) .tdhoykb.tdhoykb { color: var(--white-color); --current-color: var(--white-color); }
 @media (prefers-color-scheme: dark) {
-  :where(:root:not([data-schema])) .t1m1aw1w.t1m1aw1w { color: var(--white-color); --current-color: var(--white-color); }
+  :where(:root:not([data-schema])) .tdhoykb.tdhoykb { color: var(--white-color); --current-color: var(--white-color); }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should generate CSS with styles of mixed media and root OR groups 1`] = `
 "@media (not (prefers-color-scheme: dark)) and (not (prefers-color-scheme: no-preference)) {
-  .t1mhxt8v.t1mhxt8v { color: var(--dark-color); --current-color: var(--dark-color); }
+  .t1qawzio.t1qawzio { color: var(--dark-color); --current-color: var(--dark-color); }
 }
 @media (not (prefers-color-scheme: dark)) and (prefers-color-scheme: no-preference) {
-  :where(:root:not([data-prefers-schema="dark"])) .t1mhxt8v.t1mhxt8v { color: var(--dark-color); --current-color: var(--dark-color); }
+  :where(:root:not([data-prefers-schema="dark"])) .t1qawzio.t1qawzio { color: var(--dark-color); --current-color: var(--dark-color); }
 }
 @media (not (prefers-color-scheme: no-preference)) and (prefers-color-scheme: dark) {
-  :where(:root:not([data-prefers-schema="system"])) .t1mhxt8v.t1mhxt8v { color: var(--dark-color); --current-color: var(--dark-color); }
+  :where(:root:not([data-prefers-schema="system"])) .t1qawzio.t1qawzio { color: var(--dark-color); --current-color: var(--dark-color); }
 }
 @media (prefers-color-scheme: dark) and (prefers-color-scheme: no-preference) {
-  :where(:root:not([data-prefers-schema="system"]):not([data-prefers-schema="dark"])) .t1mhxt8v.t1mhxt8v { color: var(--dark-color); --current-color: var(--dark-color); }
+  :where(:root:not([data-prefers-schema="system"]):not([data-prefers-schema="dark"])) .t1qawzio.t1qawzio { color: var(--dark-color); --current-color: var(--dark-color); }
 }
 @media (prefers-color-scheme: dark) {
-  :where(:root[data-prefers-schema="system"]) .t1mhxt8v.t1mhxt8v { color: var(--white-color); --current-color: var(--white-color); }
+  :where(:root[data-prefers-schema="system"]) .t1qawzio.t1qawzio { color: var(--white-color); --current-color: var(--white-color); }
 }
 @media (not (prefers-color-scheme: dark)) and (prefers-color-scheme: no-preference) {
-  :where(:root[data-prefers-schema="dark"]) .t1mhxt8v.t1mhxt8v { color: var(--white-color); --current-color: var(--white-color); }
+  :where(:root[data-prefers-schema="dark"]) .t1qawzio.t1qawzio { color: var(--white-color); --current-color: var(--white-color); }
 }
 @media (prefers-color-scheme: dark) and (prefers-color-scheme: no-preference) {
-  :where(:root[data-prefers-schema="dark"]) .t1mhxt8v.t1mhxt8v { color: var(--white-color); --current-color: var(--white-color); }
+  :where(:root[data-prefers-schema="dark"]) .t1qawzio.t1qawzio { color: var(--white-color); --current-color: var(--white-color); }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should handle advanced states with multiple modifiers 1`] = `
 "@media (not (width < 600px)) {
-  .tnog1mq.tnog1mq:where(:not([data-hovered])) { padding: 32px; }
+  .t1uu8dnp.t1uu8dnp:where(:not([data-hovered])) { padding: 32px; }
 }
 @media (not (width < 600px)) {
-  .tnog1mq.tnog1mq:where([data-hovered]) { padding: 40px; }
+  .t1uu8dnp.t1uu8dnp:where([data-hovered]) { padding: 40px; }
 }
 @media (width < 600px) {
-  .tnog1mq.tnog1mq:where(:not([data-hovered])) { padding: 16px; }
+  .t1uu8dnp.t1uu8dnp:where(:not([data-hovered])) { padding: 16px; }
 }
 @media (width < 600px) {
-  .tnog1mq.tnog1mq:where([data-hovered]) { padding: 24px; }
+  .t1uu8dnp.t1uu8dnp:where([data-hovered]) { padding: 24px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should handle cascading root states with specificity 1`] = `
-":where(:root:not([data-mode="compact"]):not([data-theme="dark"]):not([data-theme="light"])) .t2eayko.t2eayko { background-color: var(--white-color); }
-:where(:root:not([data-mode="compact"])[data-theme="dark"]) .t2eayko.t2eayko { background-color: var(--dark-02-color); }
-:where(:root:not([data-mode="compact"])[data-theme="light"]) .t2eayko.t2eayko { background-color: var(--light-01-color); }
-:where(:root[data-mode="compact"]) .t2eayko.t2eayko { background-color: var(--gray-02-color); }"
+":where(:root:not([data-mode="compact"]):not([data-theme="dark"]):not([data-theme="light"])) .tth8esn.tth8esn { background-color: var(--white-color); }
+:where(:root:not([data-mode="compact"])[data-theme="dark"]) .tth8esn.tth8esn { background-color: var(--dark-02-color); }
+:where(:root:not([data-mode="compact"])[data-theme="light"]) .tth8esn.tth8esn { background-color: var(--light-01-color); }
+:where(:root[data-mode="compact"]) .tth8esn.tth8esn { background-color: var(--gray-02-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should handle combined media and root states on same property 1`] = `
 "@media (600px <= width < 1200px) {
-  :where(:root:not([data-theme="dark"])) .t1xvaaqo.t1xvaaqo { padding: 32px; }
+  :where(:root:not([data-theme="dark"])) .t1xz7zh7.t1xz7zh7 { padding: 32px; }
 }
 @media (width < 600px) {
-  :where(:root:not([data-theme="dark"])) .t1xvaaqo.t1xvaaqo { padding: 16px; }
+  :where(:root:not([data-theme="dark"])) .t1xz7zh7.t1xz7zh7 { padding: 16px; }
 }
 @media (not (width >= 1200px)) {
-  :where(:root[data-theme="dark"]) .t1xvaaqo.t1xvaaqo { padding: 24px; }
+  :where(:root[data-theme="dark"]) .t1xz7zh7.t1xz7zh7 { padding: 24px; }
 }
 @media (width >= 1200px) {
-  .t1xvaaqo.t1xvaaqo { padding: 48px; }
+  .t1xz7zh7.t1xz7zh7 { padding: 48px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should handle container style queries 1`] = `
 "@container (not style(--theme: dark)) {
-  .t1g1pts0.t1g1pts0 { background-color: var(--white-color); }
+  .t19xd25j.t19xd25j { background-color: var(--white-color); }
 }
 @container style(--theme: dark) {
-  .t1g1pts0.t1g1pts0 { background-color: var(--dark-02-color); }
+  .t19xd25j.t19xd25j { background-color: var(--dark-02-color); }
 }
 .t16fpv6n.t16fpv6n { container-type: inline-size; }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should handle media queries on different dimensions 1`] = `
 "@media (not (height < 400px)) and (not (width < 600px)) {
-  .t10h0gcc.t10h0gcc { padding: 32px; }
+  .tvlg1sp.tvlg1sp { padding: 32px; }
 }
 @media (not (height < 400px)) and (width < 600px) {
-  .t10h0gcc.t10h0gcc { padding: 16px; }
+  .tvlg1sp.tvlg1sp { padding: 16px; }
 }
 @media (height < 400px) {
-  .t10h0gcc.t10h0gcc { padding: 8px; }
+  .tvlg1sp.tvlg1sp { padding: 8px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should handle multiple root states 1`] = `
-":where(:root:not([data-high-contrast]):not([data-theme="dark"])) .t1thqnya.t1thqnya { background-color: var(--white-color); }
-:where(:root:not([data-high-contrast])[data-theme="dark"]) .t1thqnya.t1thqnya { background-color: var(--dark-02-color); }
-:where(:root[data-high-contrast]) .t1thqnya.t1thqnya { background-color: var(--black-color); }"
+":where(:root:not([data-high-contrast]):not([data-theme="dark"])) .t1gz8fo7.t1gz8fo7 { background-color: var(--white-color); }
+:where(:root:not([data-high-contrast])[data-theme="dark"]) .t1gz8fo7.t1gz8fo7 { background-color: var(--dark-02-color); }
+:where(:root[data-high-contrast]) .t1gz8fo7.t1gz8fo7 { background-color: var(--black-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should handle nested container queries 1`] = `
 "@container card (width < 400px) {
-  .tm2w4rc.tm2w4rc { padding: 16px; }
+  .t1wtw29z.t1wtw29z { padding: 16px; }
 }
 @container card (width >= 400px) {
-  .tm2w4rc.tm2w4rc { padding: 24px; }
+  .t1wtw29z.t1wtw29z { padding: 24px; }
 }
 .tme6kyd.tme6kyd { container: card / inline-size; }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should handle predefined states with modifiers 1`] = `
-".tjyjy12.tjyjy12:where(:not([data-compact]):not([data-hovered])) { padding: 32px; }
-.tjyjy12.tjyjy12:where([data-compact]:not([data-hovered])) { padding: 16px; }
-.tjyjy12.tjyjy12:where([data-hovered]) { padding: 40px; }"
+".t1k7d0gh.t1k7d0gh:where(:not([data-compact]):not([data-hovered])) { padding: 32px; }
+.t1k7d0gh.t1k7d0gh:where([data-compact]:not([data-hovered])) { padding: 16px; }
+.t1k7d0gh.t1k7d0gh:where([data-hovered]) { padding: 40px; }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should handle root states with pseudo-class modifiers 1`] = `
-":where(:root:not([data-theme="dark"])) .t1pdhh9h.t1pdhh9h:where(:not([data-hovered])) { background-color: var(--white-color); }
-:where(:root[data-theme="dark"]) .t1pdhh9h.t1pdhh9h:where(:not([data-hovered])) { background-color: var(--dark-02-color); }
-.t1pdhh9h.t1pdhh9h:where([data-hovered]) { background-color: var(--gray-01-color); }"
+":where(:root:not([data-theme="dark"])) .tr33z2m.tr33z2m:where(:not([data-hovered])) { background-color: var(--white-color); }
+:where(:root[data-theme="dark"]) .tr33z2m.tr33z2m:where(:not([data-hovered])) { background-color: var(--dark-02-color); }
+.tr33z2m.tr33z2m:where([data-hovered]) { background-color: var(--gray-01-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should handle sub-elements with multiple advanced states 1`] = `
 ".t1rmqmsg.t1rmqmsg { padding: 32px; }
 @media (not (width < 600px)) {
-  :where(:root:not([data-theme="dark"])) .tdp8eim.tdp8eim [data-element="Header"] { padding: 16px; }
+  :where(:root:not([data-theme="dark"])) .t11yz02d.t11yz02d [data-element="Header"] { padding: 16px; }
 }
 @media (width < 600px) {
-  :where(:root:not([data-theme="dark"])) .tdp8eim.tdp8eim [data-element="Header"] { padding: 8px; }
+  :where(:root:not([data-theme="dark"])) .t11yz02d.t11yz02d [data-element="Header"] { padding: 8px; }
 }
-:where(:root[data-theme="dark"]) .tdp8eim.tdp8eim [data-element="Header"] { padding: 24px; }"
+:where(:root[data-theme="dark"]) .t11yz02d.t11yz02d [data-element="Header"] { padding: 24px; }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should handle three-way media query cascade 1`] = `
 "@media (width > 1200px) {
-  .tfd3szu.tfd3szu { grid-template-columns: minmax(1px, 1fr) minmax(1px, 1fr) minmax(1px, 1fr) minmax(1px, 1fr); }
+  .ttb3ihl.ttb3ihl { grid-template-columns: minmax(1px, 1fr) minmax(1px, 1fr) minmax(1px, 1fr) minmax(1px, 1fr); }
 }
 @media (800px < width <= 1200px) {
-  .tfd3szu.tfd3szu { grid-template-columns: minmax(1px, 1fr) minmax(1px, 1fr) minmax(1px, 1fr); }
+  .ttb3ihl.ttb3ihl { grid-template-columns: minmax(1px, 1fr) minmax(1px, 1fr) minmax(1px, 1fr); }
 }
 @media (400px < width <= 800px) {
-  .tfd3szu.tfd3szu { grid-template-columns: minmax(1px, 1fr) minmax(1px, 1fr); }
+  .ttb3ihl.ttb3ihl { grid-template-columns: minmax(1px, 1fr) minmax(1px, 1fr); }
 }
 @media (width <= 400px) {
-  .tfd3szu.tfd3szu { grid-template-columns: minmax(1px, 1fr); }
+  .ttb3ihl.ttb3ihl { grid-template-columns: minmax(1px, 1fr); }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should support complex predefined states 1`] = `
 "@media (not (prefers-color-scheme: dark)) and (not (prefers-color-scheme: no-preference)) {
-  .t1aqv1xm.t1aqv1xm { color: var(--dark-color); --current-color: var(--dark-color); }
+  .t1rt7qbj.t1rt7qbj { color: var(--dark-color); --current-color: var(--dark-color); }
 }
 @media (not (prefers-color-scheme: dark)) and (prefers-color-scheme: no-preference) {
-  :where(:root:not([data-prefers-schema="dark"])) .t1aqv1xm.t1aqv1xm { color: var(--dark-color); --current-color: var(--dark-color); }
+  :where(:root:not([data-prefers-schema="dark"])) .t1rt7qbj.t1rt7qbj { color: var(--dark-color); --current-color: var(--dark-color); }
 }
 @media (not (prefers-color-scheme: no-preference)) and (prefers-color-scheme: dark) {
-  :where(:root:not([data-prefers-schema="system"])) .t1aqv1xm.t1aqv1xm { color: var(--dark-color); --current-color: var(--dark-color); }
+  :where(:root:not([data-prefers-schema="system"])) .t1rt7qbj.t1rt7qbj { color: var(--dark-color); --current-color: var(--dark-color); }
 }
 @media (prefers-color-scheme: dark) and (prefers-color-scheme: no-preference) {
-  :where(:root:not([data-prefers-schema="system"]):not([data-prefers-schema="dark"])) .t1aqv1xm.t1aqv1xm { color: var(--dark-color); --current-color: var(--dark-color); }
+  :where(:root:not([data-prefers-schema="system"]):not([data-prefers-schema="dark"])) .t1rt7qbj.t1rt7qbj { color: var(--dark-color); --current-color: var(--dark-color); }
 }
 @media (prefers-color-scheme: dark) {
-  :where(:root[data-prefers-schema="system"]) .t1aqv1xm.t1aqv1xm { color: var(--white-color); --current-color: var(--white-color); }
+  :where(:root[data-prefers-schema="system"]) .t1rt7qbj.t1rt7qbj { color: var(--white-color); --current-color: var(--white-color); }
 }
 @media (not (prefers-color-scheme: dark)) and (prefers-color-scheme: no-preference) {
-  :where(:root[data-prefers-schema="dark"]) .t1aqv1xm.t1aqv1xm { color: var(--white-color); --current-color: var(--white-color); }
+  :where(:root[data-prefers-schema="dark"]) .t1rt7qbj.t1rt7qbj { color: var(--white-color); --current-color: var(--white-color); }
 }
 @media (prefers-color-scheme: dark) and (prefers-color-scheme: no-preference) {
-  :where(:root[data-prefers-schema="dark"]) .t1aqv1xm.t1aqv1xm { color: var(--white-color); --current-color: var(--white-color); }
+  :where(:root[data-prefers-schema="dark"]) .t1rt7qbj.t1rt7qbj { color: var(--white-color); --current-color: var(--white-color); }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > edge cases > should handle advanced states with complex style values 1`] = `
 "@media (not (width < 600px)) {
-  :where(:root:not([data-theme="dark"])) .t1wq9a2c.t1wq9a2c { border: 1px solid var(--border-color); }
+  :where(:root:not([data-theme="dark"])) .tqnbflp.tqnbflp { border: 1px solid var(--border-color); }
 }
 @media (not (width < 600px)) {
-  :where(:root[data-theme="dark"]) .t1wq9a2c.t1wq9a2c { border: 1px solid var(--dark-05-color); }
+  :where(:root[data-theme="dark"]) .tqnbflp.tqnbflp { border: 1px solid var(--dark-05-color); }
 }
 @media (width < 600px) {
-  .t1wq9a2c.t1wq9a2c { border: 1px none var(--border-color); }
+  .tqnbflp.tqnbflp { border: 1px none var(--border-color); }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > edge cases > should handle advanced states with fallback color syntax 1`] = `
-":where(:root:not([data-theme="dark"])) .tctj69y.tctj69y { background-color: var(--surface-color, var(--white-color)); }
-:where(:root[data-theme="dark"]) .tctj69y.tctj69y { background-color: var(--dark-surface-color, var(--dark-02-color)); }"
+":where(:root:not([data-theme="dark"])) .t1fo16mf.t1fo16mf { background-color: var(--surface-color, var(--white-color)); }
+:where(:root[data-theme="dark"]) .t1fo16mf.t1fo16mf { background-color: var(--dark-surface-color, var(--dark-02-color)); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > edge cases > should handle empty default with only advanced state 1`] = `
@@ -475,104 +475,104 @@ exports[`Advanced State Mapping - CSS Output > edge cases > should handle empty 
 
 exports[`Advanced State Mapping - CSS Output > predefined states (global) > should handle multiple global predefined states 1`] = `
 "@media (width < 768px) {
-  .tu7zsuy.tu7zsuy { padding: 8px; }
+  .tuqru1j.tuqru1j { padding: 8px; }
 }
 @media (768px <= width < 1024px) {
-  .tu7zsuy.tu7zsuy { padding: 24px; }
+  .tuqru1j.tuqru1j { padding: 24px; }
 }
 @media (width >= 1024px) {
-  .tu7zsuy.tu7zsuy { padding: 32px; }
+  .tuqru1j.tuqru1j { padding: 32px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > predefined states (global) > should prioritize local over global predefined states 1`] = `
 "@media (not (width < 480px)) {
-  .t1s9macd.t1s9macd { padding: 32px; }
+  .t1lk46io.t1lk46io { padding: 32px; }
 }
 @media (width < 480px) {
-  .t1s9macd.t1s9macd { padding: 16px; }
+  .t1lk46io.t1lk46io { padding: 16px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > predefined states (global) > should resolve global predefined states 1`] = `
 "@media (not (width < 768px)) {
-  .t4gqm6c.t4gqm6c { padding: 32px; }
+  .t1jc065r.t1jc065r { padding: 32px; }
 }
 @media (width < 768px) {
-  .t4gqm6c.t4gqm6c { padding: 16px; }
+  .t1jc065r.t1jc065r { padding: 16px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > predefined states (local) > should handle multiple local predefined states 1`] = `
 "@media (width < 400px) {
-  .to4xf6n.to4xf6n { padding: 8px; }
+  .td34el8.td34el8 { padding: 8px; }
 }
 @media (400px <= width < 800px) {
-  .to4xf6n.to4xf6n { padding: 24px; }
+  .td34el8.td34el8 { padding: 24px; }
 }
 @media (width >= 800px) {
-  .to4xf6n.to4xf6n { padding: 32px; }
+  .td34el8.td34el8 { padding: 32px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > predefined states (local) > should resolve local predefined states to their definitions 1`] = `
 "@media (not (width < 600px)) {
-  .t1wmjfz.t1wmjfz { padding: 32px; }
+  .t1upy9i2.t1upy9i2 { padding: 32px; }
 }
 @media (width < 600px) {
-  .t1wmjfz.t1wmjfz { padding: 16px; }
+  .t1upy9i2.t1upy9i2 { padding: 16px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > sub-element advanced states > should apply @own state to sub-element 1`] = `
 ".t1l486z0.t1l486z0 { background-color: var(--white-color); }
-.txcorhg.txcorhg [data-element="Label"]:where(:not([data-hovered])) { color: var(--dark-color); --current-color: var(--dark-color); }
-.txcorhg.txcorhg [data-element="Label"]:where([data-hovered]) { color: var(--purple-color); --current-color: var(--purple-color); }"
+.t1jgvi67.t1jgvi67 [data-element="Label"]:where(:not([data-hovered])) { color: var(--dark-color); --current-color: var(--dark-color); }
+.t1jgvi67.t1jgvi67 [data-element="Label"]:where([data-hovered]) { color: var(--purple-color); --current-color: var(--purple-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > sub-element advanced states > should apply media queries to sub-element styles 1`] = `
 ".t1rmqmsg.t1rmqmsg { padding: 32px; }
 @media (not (width < 600px)) {
-  .t11g103q.t11g103q [data-element="Header"] { padding: 16px; }
+  .t1lktm2v.t1lktm2v [data-element="Header"] { padding: 16px; }
 }
 @media (width < 600px) {
-  .t11g103q.t11g103q [data-element="Header"] { padding: 8px; }
+  .t1lktm2v.t1lktm2v [data-element="Header"] { padding: 8px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > sub-element advanced states > should apply root states to sub-element styles 1`] = `
 ".t1l486z0.t1l486z0 { background-color: var(--white-color); }
-:where(:root:not([data-theme="dark"])) .t3gzk50.t3gzk50 [data-element="Header"] { background-color: var(--gray-02-color); }
-:where(:root[data-theme="dark"]) .t3gzk50.t3gzk50 [data-element="Header"] { background-color: var(--dark-03-color); }"
+:where(:root:not([data-theme="dark"])) .t1vwm0ud.t1vwm0ud [data-element="Header"] { background-color: var(--gray-02-color); }
+:where(:root[data-theme="dark"]) .t1vwm0ud.t1vwm0ud [data-element="Header"] { background-color: var(--dark-03-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > sub-element advanced states > should combine @own state with media query 1`] = `
 "@media (not (width < 600px)) {
-  .ta44zuv.ta44zuv [data-element="Label"]:where(:not([data-hovered])) { font-size: 16px; }
+  .t1mo8wl6.t1mo8wl6 [data-element="Label"]:where(:not([data-hovered])) { font-size: 16px; }
 }
 @media (width < 600px) {
-  .ta44zuv.ta44zuv [data-element="Label"]:where([data-hovered]) { font-size: 16px; }
+  .t1mo8wl6.t1mo8wl6 [data-element="Label"]:where([data-hovered]) { font-size: 16px; }
 }
 @media (not (width < 600px)) {
-  .ta44zuv.ta44zuv [data-element="Label"]:where([data-hovered]) { font-size: 18px; }
+  .t1mo8wl6.t1mo8wl6 [data-element="Label"]:where([data-hovered]) { font-size: 18px; }
 }
 @media (width < 600px) {
-  .ta44zuv.ta44zuv [data-element="Label"]:where(:not([data-hovered])) { font-size: 14px; }
+  .t1mo8wl6.t1mo8wl6 [data-element="Label"]:where(:not([data-hovered])) { font-size: 14px; }
 }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > sub-element advanced states > should combine @own state with parent modifiers 1`] = `
-".t1pf2t5a.t1pf2t5a:where(:not([data-disabled])) [data-element="Icon"]:where(:not([data-hovered])) { color: var(--gray-color); --current-color: var(--gray-color); }
-.t1pf2t5a.t1pf2t5a:where([data-disabled]) [data-element="Icon"] { color: var(--light-gray-color); --current-color: var(--light-gray-color); }
-.t1pf2t5a.t1pf2t5a:where(:not([data-disabled])) [data-element="Icon"]:where([data-hovered]) { color: var(--purple-color); --current-color: var(--purple-color); }"
+".takg661.takg661:where(:not([data-disabled])) [data-element="Icon"]:where(:not([data-hovered])) { color: var(--gray-color); --current-color: var(--gray-color); }
+.takg661.takg661:where([data-disabled]) [data-element="Icon"] { color: var(--light-gray-color); --current-color: var(--light-gray-color); }
+.takg661.takg661:where(:not([data-disabled])) [data-element="Icon"]:where([data-hovered]) { color: var(--purple-color); --current-color: var(--purple-color); }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > sub-element advanced states > should handle negated @own state 1`] = `
-".ty1ed6v.ty1ed6v [data-element="Label"]:where([data-focused]) { opacity: 1; }
-.ty1ed6v.ty1ed6v [data-element="Label"]:where(:not([data-focused])) { opacity: 0.7; }"
+".t184it5e.t184it5e [data-element="Label"]:where([data-focused]) { opacity: 1; }
+.t184it5e.t184it5e [data-element="Label"]:where(:not([data-focused])) { opacity: 0.7; }"
 `;
 
 exports[`Advanced State Mapping - renderStyles direct tests > XOR (^) operator > should render a tasty() component with XOR state 1`] = `
-".tzdwika.tzdwika:where(:is(:not([data-focused]):not([data-hovered]), [data-focused][data-hovered])) { color: black; --current-color: black; }
-.tzdwika.tzdwika:where(:is([data-focused]:not([data-hovered]), [data-hovered]:not([data-focused]))) { color: red; --current-color: red; }"
+".txjm6q1.txjm6q1:where(:is(:not([data-focused]):not([data-hovered]), [data-focused][data-hovered])) { color: black; --current-color: black; }
+.txjm6q1.txjm6q1:where(:is([data-focused]:not([data-hovered]), [data-hovered]:not([data-focused]))) { color: red; --current-color: red; }"
 `;

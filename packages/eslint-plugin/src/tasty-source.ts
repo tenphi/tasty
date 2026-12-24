@@ -45,5 +45,9 @@ export {
   getNamedColorHex,
   isColorKeyword,
 } from '../../core/src/utils/color-math.js';
-export { DEFAULT_STATE, FLOOR_STATE } from '../../core/src/utils/state-map.js';
+export {
+  DEFAULT_STATE,
+  FLOOR_STATE,
+  OLD_DEFAULT_STATE,
+} from '../../core/src/utils/state-map.js';
 export { stripComments } from '../../core/src/utils/string.js';

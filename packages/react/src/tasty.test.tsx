@@ -28,11 +28,11 @@ const Space = tasty({
     display: 'flex',
     gap: true,
     flow: {
-      '': 'row',
+      _: 'row',
       vertical: 'column',
     },
     placeItems: {
-      '': 'center stretch',
+      _: 'center stretch',
       vertical: 'stretch',
     },
   },
@@ -128,7 +128,7 @@ describe('tasty() API', () => {
 
   it('should support modifiers', () => {
     const StyledBlock = tasty(Block, {
-      styles: { color: { '': '#dark', modified: '#purple' } },
+      styles: { color: { _: '#dark', modified: '#purple' } },
     });
     const { container } = render(<StyledBlock mods={{ modified: true }} />);
 
@@ -137,7 +137,7 @@ describe('tasty() API', () => {
 
   it('should support kebab-case modifiers', () => {
     const StyledBlock = tasty(Block, {
-      styles: { color: { '': '#dark', 'somehow-modified': '#purple' } },
+      styles: { color: { _: '#dark', 'somehow-modified': '#purple' } },
     });
     const { container } = render(
       <StyledBlock mods={{ 'somehow-modified': true }} />,
@@ -148,7 +148,7 @@ describe('tasty() API', () => {
 
   it('should support camelCase modifiers', () => {
     const StyledBlock = tasty(Block, {
-      styles: { color: { '': '#dark', somehowModified: '#purple' } },
+      styles: { color: { _: '#dark', somehowModified: '#purple' } },
     });
     const { container } = render(
       <StyledBlock mods={{ somehowModified: true }} />,
@@ -160,7 +160,7 @@ describe('tasty() API', () => {
   it('should merge styles', () => {
     const Block = tasty({
       styles: {
-        color: { '': '#dark', modified: '#purple' },
+        color: { _: '#dark', modified: '#purple' },
         fill: '#white',
       },
     });
@@ -181,7 +181,7 @@ describe('tasty() API', () => {
 
     const StyledOnceBlock = tasty(BlockWithInput, {
       inputStyles: {
-        color: { '': '#dark', modified: '#purple' },
+        color: { _: '#dark', modified: '#purple' },
         fill: '#white',
       },
     });
@@ -255,18 +255,18 @@ describe('tasty() API', () => {
       variants: {
         primary: {
           border: {
-            '': '#white.2',
+            _: '#white.2',
             pressed: '#primary-text',
             disabled: '#clear',
           },
           fill: {
-            '': '#primary',
+            _: '#primary',
             hovered: '#primary-text',
           },
         },
         secondary: {
           border: {
-            '': '#primary.15',
+            _: '#primary.15',
             pressed: '#primary.3',
           },
           fill: '#primary.10',
@@ -291,7 +291,7 @@ describe('tasty() API', () => {
 
   it('should create element styles', () => {
     const Block = tasty({
-      styles: { Element: { color: { '': '#dark', modified: '#purple' } } },
+      styles: { Element: { color: { _: '#dark', modified: '#purple' } } },
     });
     const { container } = render(<Block />);
 
@@ -302,7 +302,7 @@ describe('tasty() API', () => {
     const Block = tasty({
       styles: {
         Element: {
-          color: { '': '#dark', modified: '#purple' },
+          color: { _: '#dark', modified: '#purple' },
           fill: '#white',
         },
       },
@@ -358,7 +358,7 @@ describe('tasty() API', () => {
 
   it('should allow nested modifiers', () => {
     const StyledBlock = tasty(Block, {
-      styles: { color: { '': '#clear', ':not(:first-child)': '#black' } },
+      styles: { color: { _: '#clear', ':not(:first-child)': '#black' } },
     });
     const { container } = render(<StyledBlock />);
 
@@ -369,7 +369,7 @@ describe('tasty() API', () => {
     const StyledBlock = tasty(Block, {
       styles: {
         padding: {
-          '': '1x top',
+          _: '1x top',
           'size=medium': '2x top',
           'size=large': '3x top',
         },
@@ -382,7 +382,7 @@ describe('tasty() API', () => {
     const StyledBlock2 = tasty(Block, {
       styles: {
         padding: {
-          '': '1x top',
+          _: '1x top',
           'size=medium & selected': '2x top',
           'size=large': '3x top',
         },
@@ -395,7 +395,7 @@ describe('tasty() API', () => {
     const StyledBlock3 = tasty(Block, {
       styles: {
         padding: {
-          '': '1x top',
+          _: '1x top',
           'size=medium | selected': '2x top',
           'size=large & selected': '3x top',
         },
@@ -1010,11 +1010,11 @@ describe('style order consistency', () => {
       display: 'flex',
       gap: true,
       flow: {
-        '': 'row',
+        _: 'row',
         vertical: 'column',
       },
       placeItems: {
-        '': 'center stretch',
+        _: 'center stretch',
         vertical: 'stretch',
       },
     };
@@ -1197,7 +1197,7 @@ describe('tokens prop', () => {
     const Element = tasty({});
 
     render(
-      <Element tokens={{ $invalid: { '': '1x', hovered: '2x' } } as any} />,
+      <Element tokens={{ $invalid: { _: '1x', hovered: '2x' } } as any} />,
     );
 
     expect(consoleWarnSpy).toHaveBeenCalledWith(
@@ -1350,13 +1350,13 @@ describe('useGlobalStyles() hook', () => {
     function GlobalInteractiveStyles() {
       useGlobalStyles('.interactive-element', {
         fill: {
-          '': '#white',
+          _: '#white',
           ':hover': '#gray.05',
           ':focus': '#blue.05',
           '[id]': '#gray.20',
         },
         color: {
-          '': '#text',
+          _: '#text',
           ':hover': '#text-hover',
           '[id]': '#text-disabled',
         },
@@ -2043,7 +2043,7 @@ describe('modProps', () => {
     const Card = tasty({
       modProps: ['isLoading'] as const,
       styles: {
-        fill: { '': '#white', isLoading: '#grey' },
+        fill: { _: '#white', isLoading: '#grey' },
       },
     });
 
@@ -2060,7 +2060,7 @@ describe('modProps', () => {
         isSelected: Boolean,
       },
       styles: {
-        fill: { '': '#white', isLoading: '#grey' },
+        fill: { _: '#white', isLoading: '#grey' },
       },
     });
 
@@ -2131,7 +2131,7 @@ describe('modProps', () => {
     const Card = tasty({
       modProps: ['isActive'] as const,
       styles: {
-        fill: { '': '#white', isActive: '#purple' },
+        fill: { _: '#white', isActive: '#purple' },
       },
     });
 

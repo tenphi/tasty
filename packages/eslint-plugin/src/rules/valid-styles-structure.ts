@@ -93,7 +93,7 @@ export default createRule<[], MessageIds>({
     ];
 
     function looksLikeStateKey(key: string): boolean {
-      // '' default and '_' fallback floor are state-map keys, never top-level.
+      // '_' default and '__' fallback floor are state-map keys, never top-level.
       if (isUnconditionalState(key)) return true;
       return STATE_KEY_PATTERNS.some((p) => p.test(key));
     }

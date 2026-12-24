@@ -46,6 +46,8 @@ Only these parts of a text may differ: the name of the package, which includes t
 - **Say why** v4 differs, in a comment on each entry, and add the entry in the commit that makes the difference.
 - **Take a short piece of code that is found only where it should change.** The check stops when an entry no longer fits, and prints it.
 
+One difference is in the styles, not in the output: the default state is `_` in v4 and `''` in 3.27.1, and the fallback floor is `__` and `_`. The corpora and `scenarios.mjs` are written for 3.27.1. The current build gets the corpora with the keys of v4 (`stateKeys` in `sides.mjs`). It gets `scenarios.mjs` as it is, which proves that v4 still reads `''`. Class names are a hash of the styles, so `currentChanges` put the old keys back where the hash is made.
+
 ## What it does not prove
 
 - That the CSS is right: both sides can have the same bug.

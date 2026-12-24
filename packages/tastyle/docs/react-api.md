@@ -48,7 +48,7 @@ The extension form takes the same component options as `tasty({ … })`:
 
 ```jsx
 const ActionCard = tasty(Card, {
-  styles: { fill: { '': '#surface', isRaised: '#surface-raised' } },
+  styles: { fill: { _: '#surface', isRaised: '#surface-raised' } },
   styleProps: ['gap'] as const, // gap="2x" becomes a style
   modProps: ['isRaised'] as const, // isRaised becomes a mod (data-is-raised)
   tokenProps: ['accentColor'] as const, // accentColor sets the #accent token
@@ -80,7 +80,7 @@ import NextLink from 'next/link';
 const Link = tasty({
   as: NextLink,
   styles: {
-    color: { '': '#accent-text', ':hover': '#text' },
+    color: { _: '#accent-text', ':hover': '#text' },
     textDecoration: 'underline',
   },
   styleProps: ['padding'],
@@ -144,8 +144,8 @@ Style props accept state maps, so responsive values work through the same API:
 
 ```jsx
 <FlexibleBox
-  gap={{ '': '2x', '@tablet': '4x' }}
-  fill={{ '': '#surface', '@dark': '#surface-dark' }}
+  gap={{ _: '2x', '@tablet': '4x' }}
+  fill={{ _: '#surface', '@dark': '#surface-dark' }}
 >
 ```
 
@@ -234,8 +234,8 @@ const Button = tasty({
   as: 'button',
   modProps: ['isLoading', 'isSelected'] as const,
   styles: {
-    fill: { '': '#surface', isLoading: '#surface.5' },
-    border: { '': '1bw solid #outline', isSelected: '2bw solid #primary' },
+    fill: { _: '#surface', isLoading: '#surface.5' },
+    border: { _: '1bw solid #outline', isSelected: '2bw solid #primary' },
   },
 });
 
@@ -256,8 +256,8 @@ const Button = tasty({
     size: ['small', 'medium', 'large'] as const, // size?: 'small' | 'medium' | 'large'
   },
   styles: {
-    padding: { '': '2x 4x', 'size=small': '1x 2x', 'size=large': '3x 6x' },
-    fill: { '': '#surface', isLoading: '#surface.5' },
+    padding: { _: '2x 4x', 'size=small': '1x 2x', 'size=large': '3x 6x' },
+    fill: { _: '#surface', isLoading: '#surface.5' },
   },
 });
 
@@ -428,11 +428,11 @@ const Badge = tasty({
   },
   variants: {
     primary: {
-      border: { '': '#white.2', pressed: '#primary-text', disabled: '#clear' },
-      fill: { '': '#primary', hovered: '#primary-text' },
+      border: { _: '#white.2', pressed: '#primary-text', disabled: '#clear' },
+      fill: { _: '#primary', hovered: '#primary-text' },
     },
     secondary: {
-      border: { '': '#primary.15', pressed: '#primary.3' },
+      border: { _: '#primary.15', pressed: '#primary.3' },
       fill: '#primary.10',
     },
   },

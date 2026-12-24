@@ -436,7 +436,7 @@ export interface TastyConfig {
    *   tokens: {
    *     '$gap': '4px',
    *     '#primary': {
-   *       '': '#purple',
+   *       _: '#purple',
    *       '@dark': '#light-purple',
    *     },
    *   },
@@ -522,7 +522,7 @@ export interface TastyConfig {
    *   },
    *   tokens: {
    *     // Overrides the preset-generated $t2-font-weight
-   *     '$t2-font-weight': { '': '400', '@dark': '300' },
+   *     '$t2-font-weight': { _: '400', '@dark': '300' },
    *   },
    * });
    * ```

@@ -45,7 +45,7 @@ tester.run('valid-directional-modifier', rule, {
     wrap(`radius: '1r 2r leaf'`),
 
     // State maps are checked per branch.
-    wrap(`padding: { '': '2x top', ':hover': '4x right' }`),
+    wrap(`padding: { _: '2x top', ':hover': '4x right' }`),
 
     // Not style values: a `$` affix holds a selector, sub-elements recurse
     // separately, and at-rule blocks are descriptor maps.
@@ -62,9 +62,9 @@ tester.run('valid-directional-modifier', rule, {
     // directional vocabulary are skipped entirely.
     wrap(`verticalAlign: 'bottom'`),
     wrap(`textAlign: 'left'`),
-    wrap(`textAlign: { '': 'center', compact: 'left' }`),
+    wrap(`textAlign: { _: 'center', compact: 'left' }`),
     wrap(
-      `transformOrigin: { '': 'top center', '[data-placement="top"]': 'bottom center' }`,
+      `transformOrigin: { _: 'top center', '[data-placement="top"]': 'bottom center' }`,
     ),
     wrap(`transition: 'left 0.2s ease-in-out, top 0.2s ease-in-out'`),
     wrap(`backgroundPosition: 'top right'`),
@@ -132,7 +132,7 @@ tester.run('valid-directional-modifier', rule, {
 
     // Inside a state-map branch.
     {
-      code: wrap(`padding: { '': '2x top', ':hover': '2x 4x top right' }`),
+      code: wrap(`padding: { _: '2x top', ':hover': '2x 4x top right' }`),
       errors: [{ messageId: 'tooManyValues' }],
     },
   ],

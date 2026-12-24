@@ -28,7 +28,7 @@ describe('inspectConfig', () => {
       states: { '@mobile': '@media(w < 768px)' },
       units: { cols: 'calc(100% / 12)' },
       tokens: {
-        '#primary': { '': '#7a4cff', '@dark': '#a78bfa' },
+        '#primary': { _: '#7a4cff', '@dark': '#a78bfa' },
         '$sidebar-width': '280px',
       },
       replaceTokens: { '$card-padding': '4x' },
@@ -45,7 +45,7 @@ describe('inspectConfig', () => {
     const config = t.inspectConfig();
 
     expect(config.tokens).toMatchObject({
-      '#primary': { '': '#7a4cff', '@dark': '#a78bfa' },
+      '#primary': { _: '#7a4cff', '@dark': '#a78bfa' },
       '$sidebar-width': '280px',
       '#brand': '#ff0066',
       '$h1-font-size': '32px',
@@ -142,7 +142,7 @@ describe('inspectConfig', () => {
   it('copies nested records too', async () => {
     const t = await freshTasty();
     t.configure({
-      tokens: { '#primary': { '': '#7a4cff', '@dark': '#a78bfa' } },
+      tokens: { '#primary': { _: '#7a4cff', '@dark': '#a78bfa' } },
       recipes: { card: { padding: '4x', Title: { preset: 'h3' } } },
       properties: { $angle: { syntax: '<angle>', initialValue: '0deg' } },
     });
@@ -154,7 +154,7 @@ describe('inspectConfig', () => {
 
     const again = t.inspectConfig();
     expect(again.tokens['#primary']).toEqual({
-      '': '#7a4cff',
+      _: '#7a4cff',
       '@dark': '#a78bfa',
     });
     expect(again.recipes.card.Title).toEqual({ preset: 'h3' });

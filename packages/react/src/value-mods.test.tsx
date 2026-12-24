@@ -83,7 +83,7 @@ describe('Value Mods', () => {
         as: 'button',
         styles: {
           fill: {
-            '': '#surface',
+            _: '#surface',
             'theme=danger': '#red',
             'theme=warning': '#yellow',
           },
@@ -106,7 +106,7 @@ describe('Value Mods', () => {
         as: 'div',
         styles: {
           fill: {
-            '': '#surface',
+            _: '#surface',
             hovered: '#surface-hover',
             'theme=danger': '#red',
             'hovered & theme=danger': '#light-red',
@@ -128,7 +128,7 @@ describe('Value Mods', () => {
         as: 'div',
         styles: {
           color: {
-            '': '#text',
+            _: '#text',
             'variant="primary"': '#purple',
             "variant='secondary'": '#gray',
           },
@@ -150,7 +150,7 @@ describe('Value Mods', () => {
         as: 'div',
         styles: {
           color: {
-            '': '#text',
+            _: '#text',
             '[data-theme="danger"]': '#red',
           },
         },
@@ -425,7 +425,7 @@ describe('Value Mods', () => {
         as: 'div',
         styles: {
           padding: {
-            '': '1x',
+            _: '1x',
             ':has(Item)': '2x',
           },
         },
@@ -457,7 +457,7 @@ describe('Value Mods', () => {
         as: 'div',
         styles: {
           display: {
-            '': 'block',
+            _: 'block',
             ':has(Body > Row)': 'flex',
           },
         },
@@ -494,7 +494,7 @@ describe('Value Mods', () => {
         as: 'div',
         styles: {
           border: {
-            '': '1px solid #border',
+            _: '1px solid #border',
             ':has(.selected)': '2px solid #primary',
           },
         },
@@ -517,7 +517,7 @@ describe('Value Mods', () => {
         as: 'div',
         styles: {
           background: {
-            '': '#surface',
+            _: '#surface',
             ':has(.wrapper Item)': '#primary',
           },
         },

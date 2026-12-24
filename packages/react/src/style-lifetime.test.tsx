@@ -41,7 +41,7 @@ const RICH_STYLES = {
   display: 'flex',
   padding: '2x',
   fill: {
-    '': '#white',
+    _: '#white',
     hovered: '#purple.10',
   },
   color: '#dark',

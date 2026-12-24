@@ -9,16 +9,16 @@ import {
 
 const styles: Styles = {
   animation: {
-    '': 'fadeIn 300ms ease-in',
+    _: 'fadeIn 300ms ease-in',
     hovered: 'pulse 1s infinite, slide 2s ease-out',
   },
   animationName: {
-    '': 'spin',
+    _: 'spin',
     '@media(w < 800px)': 'fadeIn',
   },
   Label: {
     animation: {
-      '': 'labelIn 200ms both',
+      _: 'labelIn 200ms both',
       disabled: 'none',
     },
     Content: { animation: 'nested 1s steps(4) reverse' },

@@ -40,7 +40,7 @@ property state map. Preset names below assume corresponding configured presets.
 const Heading = tasty({
   styles: {
     preset: {
-      '': 'body',
+      _: 'body',
       ':is(h1)': 'h1',
       ':is(h2)': 'h2',
       ':is(h3)': 'h3',

@@ -594,7 +594,7 @@ import { tastyStatic } from '@tastyle/compiler/static';
 
 tastyStatic('.spinner', {
   animation: 'spin 1s linear infinite',
-  opacity: { '': 1, '@starting': 0 },
+  opacity: { _: 1, '@starting': 0 },
   '@keyframes': { spin: { to: { transform: 'rotate(360deg)' } } },
 });
 `,
@@ -701,7 +701,7 @@ tastyStatic('.b', { padding: '2u' });
       const code = `
 import { tastyStatic } from '@tastyle/compiler/static';
 
-tastyStatic('.card', { padding: { '': '2u', '@narrow': '1u' } });
+tastyStatic('.card', { padding: { _: '2u', '@narrow': '1u' } });
 `;
 
       fs.writeFileSync(

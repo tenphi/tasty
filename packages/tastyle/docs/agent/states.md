@@ -16,7 +16,7 @@ import { useToggleButton } from '@uniaria/react/toggle-button';
 
 const Pin = tasty({
   as: 'button',
-  styles: { fill: { '': '#clear', selected: '#accent.12' } },
+  styles: { fill: { _: '#clear', selected: '#accent.12' } },
 });
 
 export function PinOrder() {
@@ -35,7 +35,7 @@ import { ToggleButton } from 'react-aria-components';
 
 export const Pin = tasty({
   as: ToggleButton,
-  styles: { fill: { '': '#clear', selected: '#accent.12' } },
+  styles: { fill: { _: '#clear', selected: '#accent.12' } },
 });
 ```
 

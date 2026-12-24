@@ -162,14 +162,14 @@ tester.run('valid-value', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { '': '#white', ':hover': '#purple.1' } } });
+        tasty({ styles: { fill: { _: '#white', ':hover': '#purple.1' } } });
       `,
     },
     // @inherit merge directive is valid for any property
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { '': '#white', isPressed: '@inherit' } } });
+        tasty({ styles: { fill: { _: '#white', isPressed: '@inherit' } } });
       `,
     },
     // Sub-elements are skipped (uppercase keys)
@@ -304,7 +304,7 @@ tester.run('valid-value', rule, {
             blockBorder: '1bw GrayText start',
             shadow: 'inset 0 0 0 1bw AccentColor',
             caretColor: 'FieldText',
-            fill: { '': '#white', '@media(forced-colors: active)': 'Field' },
+            fill: { _: '#white', '@media(forced-colors: active)': 'Field' },
           },
         });
       `,
@@ -341,14 +341,14 @@ tester.run('valid-value', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { display: { '': 'grid', '@supports(display: grid-lanes)': 'grid-lanes' } } });
+        tasty({ styles: { display: { _: 'grid', '@supports(display: grid-lanes)': 'grid-lanes' } } });
       `,
     },
     // The legacy box keywords `-webkit-line-clamp` still needs.
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { display: { '': 'block', clamped: '-webkit-box' } } });
+        tasty({ styles: { display: { _: 'block', clamped: '-webkit-box' } } });
         tasty({ styles: { display: '-webkit-inline-box' } });
       `,
     },
@@ -538,7 +538,7 @@ tester.run('valid-value', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { '': '#white', ':hover': 'purle' } } });
+        tasty({ styles: { fill: { _: '#white', ':hover': 'purle' } } });
       `,
       errors: [{ messageId: 'invalidMod' }],
     },

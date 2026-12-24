@@ -48,7 +48,7 @@ tester.run('consistent-token-usage', rule, {
         tasty({
           styles: {
             width: 'max 520px',
-            height: { '': '28px', compact: '22px' },
+            height: { _: '28px', compact: '22px' },
             inset: '-2px 0 auto 3px',
             gap: 17,
             radius: '4px',
@@ -158,7 +158,7 @@ tester.run('consistent-token-usage', rule, {
       // parent property name is still used to scope the radius check.
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { Icon: { radius: { '': '6px' } } } });
+        tasty({ styles: { Icon: { radius: { _: '6px' } } } });
       `,
       errors: [
         {
@@ -168,7 +168,7 @@ tester.run('consistent-token-usage', rule, {
               messageId: 'replaceWithToken',
               output: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { Icon: { radius: { '': '1r' } } } });
+        tasty({ styles: { Icon: { radius: { _: '1r' } } } });
       `,
             },
           ],

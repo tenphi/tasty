@@ -10,14 +10,14 @@ const Order = tasty({
   elements: { Group: 'div', Total: 'span' },
   styles: {
     Group: { display: 'flex', gap: '1x' },
-    Total: { opacity: { '': '1', pending: '.6' } },
+    Total: { opacity: { _: '1', pending: '.6' } },
   },
 });
 
 const Edit = tasty({
   as: 'button',
   styles: {
-    inlineMargin: { '': '0', '@parent(Group, >)': 'auto start' },
+    inlineMargin: { _: '0', '@parent(Group, >)': 'auto start' },
   },
 });
 ```

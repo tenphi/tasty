@@ -10,7 +10,7 @@ const Action = tasty({
   styles: {
     '@engaged': ':hover | :focus-visible',
     fill: {
-      '': '#clear',
+      _: '#clear',
       '@engaged & !pending': '#current.08',
       disabled: '#current.04',
     },

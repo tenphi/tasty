@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { transformSync } from '@babel/core';
-import { splitCorpus } from '../corpus.mjs';
+import { splitCorpus, toSource } from '../corpus.mjs';
 import { createStaticModules, staticConfig } from '../scenarios.mjs';
 
 const MODES = ['file', 'inject'];
@@ -47,8 +47,8 @@ async function withCompiler({ entries }, options, run) {
  */
 function compileItems(compile, staticImport, items) {
   const code = items.map(
-    ({ source }, index) =>
-      `export const item${index} = tastyStatic(${source});`,
+    ({ styles }, index) =>
+      `export const item${index} = tastyStatic(${toSource(styles)});`,
   );
   return compile(
     'module.js',

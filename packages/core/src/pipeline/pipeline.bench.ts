@@ -32,16 +32,16 @@ function makeSimplePool(n: number): Styles[] {
 function makeComplexPool(n: number): Styles[] {
   return Array.from({ length: n }, (_, i) => ({
     padding: {
-      '': `${i}px`,
+      _: `${i}px`,
       '@media(width < 768px)': `${i + 1}px`,
     },
     fill: {
-      '': '#surface',
+      _: '#surface',
       ':hover': `#primary-${i}`,
       disabled: `#muted-${i}`,
     },
     color: {
-      '': '#text',
+      _: '#text',
       '@root(schema=dark)': `#text-dark-${i}`,
     },
     border: `${(i % 4) + 1}bw solid #border`,
@@ -52,12 +52,12 @@ function makeComplexPool(n: number): Styles[] {
 function makeMixedOrPool(n: number): Styles[] {
   return Array.from({ length: n }, (_, i) => ({
     display: {
-      '': 'block',
+      _: 'block',
       '@supports(display: grid) & hovered': 'grid',
       '@media(w < 700px) | focused': i % 2 ? 'flex' : 'inline-flex',
     },
     color: {
-      '': '#text',
+      _: '#text',
       '@supports(container-type: scroll-state) & @(scroll-state(scrolled: block-end))': `#text-${i}`,
     },
   }));
@@ -92,16 +92,16 @@ const mixedOrPool = makeMixedOrPool(POOL_SIZE);
 
 const cachedComplexStyles: Styles = {
   padding: {
-    '': '4x',
+    _: '4x',
     '@media(width < 768px)': '2x',
   },
   fill: {
-    '': '#surface',
+    _: '#surface',
     ':hover': '#primary',
     disabled: '#muted',
   },
   color: {
-    '': '#text',
+    _: '#text',
     '@root(schema=dark)': '#text-dark',
   },
   border: '1bw solid #border',

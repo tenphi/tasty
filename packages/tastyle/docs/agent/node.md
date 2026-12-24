@@ -29,7 +29,7 @@ const css = [
     padding: '4u',
     border: '#accent',
     radius: '1r',
-    opacity: { '': '1', pending: '.6' },
+    opacity: { _: '1', pending: '.6' },
   }).css,
 ].join('\n');
 

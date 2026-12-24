@@ -29,7 +29,7 @@ tester.run('prefer-longhand-property', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { flexGrow: { '': 1, 'has-height': 0 } } });
+        tasty({ styles: { flexGrow: { _: 1, 'has-height': 0 } } });
       `,
     },
     // Unrelated properties are untouched.
@@ -58,7 +58,7 @@ tester.run('prefer-longhand-property', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { flex: { '': '1', collapsed: '0' } } });
+        tasty({ styles: { flex: { _: '1', collapsed: '0' } } });
       `,
       errors: [{ messageId: 'preferLonghand' }],
     },

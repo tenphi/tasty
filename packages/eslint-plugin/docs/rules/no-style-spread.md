@@ -21,7 +21,7 @@ const mergedStyles: Styles = mergeStyles(outerStyles, styles);
 const Card = tasty({
   styles: {
     ...sharedStyles,
-    fill: { '': '#surface', active: '#primary' },
+    fill: { _: '#surface', active: '#primary' },
   },
 });
 ```

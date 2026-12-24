@@ -6,7 +6,7 @@ const tester = new RuleTester({
 });
 
 const styles = (key: string) =>
-  `import { tasty } from '@tastyle/react'; tasty({ styles: { fill: { '': '#white', ${key}: '#blue' } } });`;
+  `import { tasty } from '@tastyle/react'; tasty({ styles: { fill: { _: '#white', ${key}: '#blue' } } });`;
 
 tester.run('prefer-state-negation', rule, {
   valid: [
@@ -117,13 +117,13 @@ tester.run('prefer-state-negation', rule, {
       errors: [{ messageId: 'preferStateNegation' }],
     },
     {
-      code: `import { tastyStatic } from '@tastyle/compiler/static'; tastyStatic({ Icon: { fill: { '': '#white', ':not(:hover)': '#blue' } } });`,
-      output: `import { tastyStatic } from '@tastyle/compiler/static'; tastyStatic({ Icon: { fill: { '': '#white', '!:hover': '#blue' } } });`,
+      code: `import { tastyStatic } from '@tastyle/compiler/static'; tastyStatic({ Icon: { fill: { _: '#white', ':not(:hover)': '#blue' } } });`,
+      output: `import { tastyStatic } from '@tastyle/compiler/static'; tastyStatic({ Icon: { fill: { _: '#white', '!:hover': '#blue' } } });`,
       errors: [{ messageId: 'preferStateNegation' }],
     },
     {
-      code: `import { useStyles } from '@tastyle/react'; useStyles({ fill: { '': '#white', ':not(:hover)': '#blue' } });`,
-      output: `import { useStyles } from '@tastyle/react'; useStyles({ fill: { '': '#white', '!:hover': '#blue' } });`,
+      code: `import { useStyles } from '@tastyle/react'; useStyles({ fill: { _: '#white', ':not(:hover)': '#blue' } });`,
+      output: `import { useStyles } from '@tastyle/react'; useStyles({ fill: { _: '#white', '!:hover': '#blue' } });`,
       errors: [{ messageId: 'preferStateNegation' }],
     },
   ],

@@ -58,7 +58,7 @@ describe('system colors', () => {
 
     const { css } = extractStylesForSelector('.x', {
       '#sys-highlight': 'Highlight',
-      border: { '': '1bw #border', '@forced': '1bw #sys-highlight' },
+      border: { _: '1bw #border', '@forced': '1bw #sys-highlight' },
     });
 
     expect(css).toContain('--sys-highlight-color: Highlight;');
@@ -73,7 +73,7 @@ describe('keywords and false in state maps', () => {
     });
 
     const { css } = extractStylesForSelector('.x', {
-      transition: { '': 'opacity 80ms', '@reduced-motion': 'none' },
+      transition: { _: 'opacity 80ms', '@reduced-motion': 'none' },
     });
 
     expect(css).toContain('.x { transition: none; }');
@@ -84,9 +84,9 @@ describe('keywords and false in state maps', () => {
     configure({});
 
     const { css } = extractStylesForSelector('.x', {
-      padding: { '': false, hovered: '2x' },
-      margin: { '': false, hovered: '2x' },
-      fill: { '': false, hovered: '#red' },
+      padding: { _: false, hovered: '2x' },
+      margin: { _: false, hovered: '2x' },
+      fill: { _: false, hovered: '#red' },
     });
 
     expect(css).toBe(
@@ -104,7 +104,7 @@ describe('mergeStyles', () => {
   it('merges overrides into sub-elements and state maps', () => {
     const merged = mergeStyles(
       {
-        fill: { '': '#surface', hovered: '#hover' },
+        fill: { _: '#surface', hovered: '#hover' },
         Indicator: { radius: '1r', fill: '#primary' },
       },
       {
@@ -114,7 +114,7 @@ describe('mergeStyles', () => {
     );
 
     expect(merged).toEqual({
-      fill: { '': '#surface', pressed: '#pressed' },
+      fill: { _: '#surface', pressed: '#pressed' },
       Indicator: { radius: '0.5r', fill: '#primary' },
     });
   });

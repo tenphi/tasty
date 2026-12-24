@@ -188,7 +188,7 @@ tester.run('prefer-fill-mix', rule, {
         import { tasty } from '@tastyle/react';
         tasty({
           styles: {
-            fill: { '': '#surface #clear', hovered: '#surface #dark.04' },
+            fill: { _: '#surface #clear', hovered: '#surface #dark.04' },
           },
         });
       `,
@@ -196,7 +196,7 @@ tester.run('prefer-fill-mix', rule, {
         import { tasty } from '@tastyle/react';
         tasty({
           styles: {
-            fill: { '': '#surface', hovered: '#surface+#dark.04' },
+            fill: { _: '#surface', hovered: '#surface+#dark.04' },
           },
         });
       `,

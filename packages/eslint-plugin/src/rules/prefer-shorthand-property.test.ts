@@ -133,7 +133,7 @@ tester.run('prefer-shorthand-property', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { Body: { columnCount: { '': 1, wide: 3 }, columnGap: '2x' } } });
+        tasty({ styles: { Body: { columnCount: { _: 1, wide: 3 }, columnGap: '2x' } } });
       `,
     },
   ],
@@ -296,7 +296,7 @@ tester.run('prefer-shorthand-property', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { flow: 'column', gap: '1x', rowGap: { '': '1x', compact: '0' } } });
+        tasty({ styles: { flow: 'column', gap: '1x', rowGap: { _: '1x', compact: '0' } } });
       `,
       errors: [{ messageId: 'preferShorthand' }],
     },

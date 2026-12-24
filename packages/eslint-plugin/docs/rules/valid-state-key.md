@@ -12,36 +12,39 @@ Tasty skips the parts of a state key it cannot read, so the value applies in sta
 
 ```js
 // ✅ Valid
-fill: { '': '#white', hovered: '#gray.05' }
-fill: { '': '#white', ':hover': '#gray.05' }
-fill: { '': '#white', '@mobile': '#gray' }
+fill: { _: '#white', hovered: '#gray.05' }
+fill: { _: '#white', ':hover': '#gray.05' }
+fill: { _: '#white', '@mobile': '#gray' }
 
-// ✅ A standalone '_' fallback floor
-inset: { _: 'auto', '@(scroll-state(stuck: top))': '0 auto auto auto' }
+// ✅ A standalone '__' fallback floor
+inset: { __: 'auto', '@(scroll-state(stuck: top))': '0 auto auto auto' }
 
-// ✅ The '_' floor and the '' default together
-fill: { _: '#white', '': '#gray', hovered: '#blue' }
+// ✅ The '__' floor and the '_' default together
+fill: { __: '#white', _: '#gray', hovered: '#blue' }
 
 // ❌ Expected expression after '&' operator.
-fill: { '': '#white', 'hovered &': '#gray' }
+fill: { _: '#white', 'hovered &': '#gray' }
 
 // ❌ Expected '&', '|' or '^' before 'pressed'.
-fill: { '': '#white', 'hovered pressed': '#gray' }
+fill: { _: '#white', 'hovered pressed': '#gray' }
 
 // ❌ Missing closing ')' after ':is('.
-fill: { '': '#white', ':is(.active': '#gray' }
+fill: { _: '#white', ':is(.active': '#gray' }
 
 // ❌ Unknown pseudo-class ':HOVER'. Write it as ':hover'.
-fill: { '': '#white', ':HOVER': '#gray' }
+fill: { _: '#white', ':HOVER': '#gray' }
 
 // ❌ Unknown pseudo-class ':hovr'.
-fill: { '': '#white', ':hovr': '#gray' }
+fill: { _: '#white', ':hovr': '#gray' }
 
 // ❌ Unknown state alias '@mobil'. Configured aliases: @mobile.
-fill: { '': '#white', '@mobil': '#gray' }
+fill: { _: '#white', '@mobil': '#gray' }
 
-// ❌ The fallback floor "_" cannot be combined with other state logic.
-fill: { '': '#white', '_ & hovered': '#blue' }
+// ❌ "_" (the default state) and "__" (the fallback floor) cannot be combined with other states.
+fill: { _: '#white', '_ & hovered': '#blue' }
+
+// ❌ The state key '' is from Tasty 3. The default state is '_' now.
+fill: { '': '#white', hovered: '#blue' }
 ```
 
 ## Valid state keys
@@ -66,7 +69,7 @@ fill: { '': '#white', '_ & hovered': '#blue' }
 
 A standalone `_` key is a fallback for the whole map. Its value always applies, and states with higher priority layer over it through the cascade. It covers the case where a negated `@supports(...)` or container-query default would otherwise never apply, which leaves no rule active. `_` can sit next to `''`: one is the always-on floor, the other the negated default.
 
-Use it with a vendor pseudo-class that some browsers don't know. Such a browser drops every rule that names it, the negated `''` default too: with `{ '': '1x', ':-moz-focusring': '2x' }`, Chrome applies no value at all. With `_: '1x'` it applies `1x`.
+Use it with a vendor pseudo-class that some browsers don't know. Such a browser drops every rule that names it, the negated `''` default too: with `{ _: '1x', ':-moz-focusring': '2x' }`, Chrome applies no value at all. With `__: '1x'` it applies `1x`.
 
 ## Options
 

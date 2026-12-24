@@ -117,7 +117,7 @@ const Card = tasty({
 });
 
 // app/Dashboard.tsx — product engineer uses the component
-<Card padding={{ '': '4x', '@mobile': '2x' }}>
+<Card padding={{ _: '4x', '@mobile': '2x' }}>
   <Card.Title>Monthly Revenue</Card.Title>
   <Card.Body>$1.2M — up 12% from last month</Card.Body>
 </Card>;
@@ -221,7 +221,7 @@ const Button = tasty({
   as: 'button',
   styles: {
     fill: {
-      '': '#primary',
+      _: '#primary',
       ':hover': '#primary-hover',
       ':active': '#primary-pressed',
       // `disabled` is a data-attribute modifier → [data-disabled].
@@ -230,11 +230,11 @@ const Button = tasty({
       disabled: '#surface',
     },
     color: {
-      '': '#on-primary',
+      _: '#on-primary',
       disabled: '#text.40',
     },
     cursor: {
-      '': 'pointer',
+      _: 'pointer',
       disabled: 'not-allowed',
     },
     transition: 'theme',
@@ -276,14 +276,14 @@ When a DS is powered by Tasty, product engineers typically interact with **compo
 import { tasty } from '@tastyle/react';
 import { Button } from 'my-ds';
 
-// Replace mode: providing '' (default) key replaces the parent's fill entirely
+// Replace mode: providing '_' (default) key replaces the parent's fill entirely
 const DangerButton = tasty(Button, {
   styles: {
-    fill: { '': '#danger', ':hover': '#danger-hover' },
+    fill: { _: '#danger', ':hover': '#danger-hover' },
   },
 });
 
-// Extend mode: omitting '' key preserves parent states and adds/overrides
+// Extend mode: omitting '_' key preserves parent states and adds/overrides
 const LoadingButton = tasty(Button, {
   styles: {
     fill: {

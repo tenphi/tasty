@@ -11,24 +11,24 @@ Without `''` or `_`, the property has no value in the normal state: it applies o
 ## Examples
 
 ```js
-// ❌ State mapping for 'fill' has no default ('') or fallback floor ('_') value.
+// ❌ State mapping for 'fill' has no default state ('_') or fallback floor ('__').
 tasty({
   styles: {
     fill: { hovered: '#blue' },
   },
 });
 
-// ✅ A '' default
+// ✅ A '_' default
 tasty({
   styles: {
-    fill: { '': '#white', hovered: '#blue' },
+    fill: { _: '#white', hovered: '#blue' },
   },
 });
 
-// ✅ A '_' fallback floor gives a value in the normal state too
+// ✅ A '__' fallback floor gives a value in the normal state too
 tasty({
   styles: {
-    inset: { _: 'auto', '@(scroll-state(stuck: top))': '0 auto auto auto' },
+    inset: { __: 'auto', '@(scroll-state(stuck: top))': '0 auto auto auto' },
   },
 });
 

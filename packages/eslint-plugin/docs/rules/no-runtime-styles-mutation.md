@@ -20,7 +20,7 @@ function Tab({ isActive }) {
 const TabBox = tasty({
   styles: {
     fill: {
-      '': '#gray',
+      _: '#gray',
       active: '#blue',
     },
   },

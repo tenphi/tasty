@@ -5,6 +5,6 @@ export const Clean = tasty({
     fill: '#surface',
     color: '#text',
     preset: 't3',
-    padding: { '': '2x', hovered: '3x' },
+    padding: { _: '2x', hovered: '3x' },
   },
 });

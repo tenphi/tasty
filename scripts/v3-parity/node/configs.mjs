@@ -6,9 +6,7 @@ export async function renderCorpus({ entries }, corpus, add) {
     entries.ssr
   );
 
-  for (const [index, config] of corpus.configs.entries()) {
-    const name = `${corpus.name} config #${index} ${JSON.stringify(config)}`;
-
+  for (const { name, config } of corpus.configs) {
     await add('configuration', name, () => {
       resetConfig();
       configure(config);

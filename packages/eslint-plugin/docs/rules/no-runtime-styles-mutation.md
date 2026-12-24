@@ -47,6 +47,7 @@ Not covered here:
 
 - Spreads, which [`tasty/no-style-spread`](no-style-spread.md) reports, so each can be disabled on its own.
 - `tastyStatic()`, which [`tasty/static-no-dynamic-values`](static-no-dynamic-values.md) checks.
+- `configure()`, which reads its styles once.
 - At-rule definition objects (`@keyframes`, `@font-face`, …), which may be shared JavaScript data.
 
 ## Exceptions

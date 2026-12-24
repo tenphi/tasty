@@ -10,7 +10,7 @@ const tester = new RuleTester({
 
 tester.run('valid-value', rule, {
   valid: [
-    // `dock` is a valid inset modifier (tasty >= 2.10) and is what
+    // `dock` is a valid inset modifier and is what
     // prefer-directional-shorthand auto-fixes to, so it must not be reported.
     {
       code: `
@@ -280,7 +280,7 @@ tester.run('valid-value', rule, {
         tasty({ styles: { radius: '$group-radius longhand' } });
       `,
     },
-    // CSS system colors are colors wherever a color is (tasty >= 3.12),
+    // CSS system colors are colors wherever a color is,
     // matched case-insensitively — forced-colors styles are written in them.
     {
       code: `

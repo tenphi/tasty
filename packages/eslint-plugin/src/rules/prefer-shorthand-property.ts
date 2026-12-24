@@ -2,7 +2,7 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
 import type { StyleContext } from '../context.js';
-import { getKeyName, getStringValue } from '../utils.js';
+import { findProperty, getKeyName, getStringValue } from '../utils.js';
 import { SHORTHAND_MAPPING } from '../constants.js';
 
 type MessageIds = 'preferShorthand' | 'preferShorthandExtending';
@@ -198,6 +198,12 @@ export default createRule<[], MessageIds>({
               // radius). Directional / min/max / border-* renames change
               // semantics and stay report-only.
               if (!mapping.safeFix) return null;
+              // Which of two names for one style decides doesn't depend on their
+              // order. Of two equal keys the last one would decide.
+              if (findProperty(node, mapping.property)) return null;
+              // `background` leaves `backgroundColor`, but it wins over `fill`.
+              if (key === 'backgroundColor' && findProperty(node, 'background'))
+                return null;
               return fixer.replaceText(prop.key, mapping.property);
             },
           });

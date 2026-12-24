@@ -24,7 +24,15 @@ export function unwrapExpression(node: TSESTree.Node): TSESTree.Node {
   return current;
 }
 
-/** A whole-string pattern in which `*` matches any run of characters. */
+/** The inverse of `unwrapExpression()`: the node with its TypeScript wrappers. */
+export function outermostExpression(node: TSESTree.Node): TSESTree.Node {
+  let current = node;
+  while (current.parent && unwrapExpression(current.parent) === node) {
+    current = current.parent;
+  }
+  return current;
+}
+
 /**
  * A variable's one value definition. TypeScript declares a same-named type or
  * interface (`const Box = tasty(…); type Box = …`) on the same variable, so
@@ -37,6 +45,7 @@ export function valueDefinition(
   return defs.length === 1 ? defs[0] : null;
 }
 
+/** A whole-string pattern in which `*` matches any run of characters. */
 export function wildcardPattern(pattern: string): RegExp {
   const escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -237,6 +246,22 @@ export function findProperty(
     }
   }
   return undefined;
+}
+
+/** The entries of an object written in place, under the names they have. */
+export function objectEntries(
+  node: TSESTree.Node | undefined,
+): { name: string; key: TSESTree.Node; value: TSESTree.Node }[] {
+  const object = node && unwrapExpression(node);
+  if (object?.type !== 'ObjectExpression') return [];
+
+  return object.properties.flatMap((prop) => {
+    if (prop.type !== 'Property' || prop.computed) return [];
+    const name = getKeyName(prop.key);
+    return name === null
+      ? []
+      : [{ name, key: prop.key, value: unwrapExpression(prop.value) }];
+  });
 }
 
 /**

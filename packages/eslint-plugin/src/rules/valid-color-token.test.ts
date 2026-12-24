@@ -50,6 +50,16 @@ tester.run('valid-color-token', rule, {
     style('##white'),
     style('(#outline, #border)'),
     style('#surface.5', 'svgFill'),
+    {
+      code: `
+        import { configure } from '@tastyle/react';
+        configure({
+          tokens: { '#accent': '#white' },
+          globalStyles: { body: { fill: '#accent' } },
+        });
+      `,
+      filename,
+    },
     // An SVG paint server reference, not a color token.
     style('url(#gradient)', 'svgFill'),
   ],

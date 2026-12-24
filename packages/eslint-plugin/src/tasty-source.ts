@@ -3,17 +3,15 @@
  * plugin from Tasty's source, so lint reads them exactly as Tasty does.
  *
  * Import them only from here. They must come from the source and not from the
- * installed `@tastyle/core`, which can be missing or older than the plugin, and
- * they must not touch the DOM or React.
+ * installed `@tastyle/core`, which can be missing or of another version than
+ * the plugin, and they must not touch the DOM or React.
  */
 
 export {
   findConfigFiles,
-  findProjectRoot,
   mergeConfigs,
   parseConfigText,
   readConfigChain,
-  resolveTasty,
   runtimeConfigHint,
 } from '../../tastyle/bin/config-files.mjs';
 export {
@@ -29,7 +27,6 @@ export {
 export {
   MAX_XOR_OPERANDS,
   expandDimensionShorthands,
-  findTopLevelComma,
   isMisusedFallbackKey,
   isStateOperator,
   readContainerArgument,

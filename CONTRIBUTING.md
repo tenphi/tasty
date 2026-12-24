@@ -193,7 +193,8 @@ A few places name the packages by hand:
 | `nodeEntries` and `expectedChunks` in `scripts/check-built-entries.mjs` | An entry runs only on a server; two entries share a file | `pnpm check:build` |
 | `paths` in `tsconfig.json` | Another package imports a subpath | Nothing: the types and the tests then come from its last build, not from its source |
 | `.size-limit.js` | An entry ships to the browser | Nothing |
-| `DEFAULT_IMPORT_SOURCES` and `TASTY_MODULES` in `src/constants.ts` of the ESLint plugin, and `TASTY` in its `harness/dev.harnesspm/scripts/lint.mjs` | Apps import `tasty()`, a style function or the types of styles from it | Nothing |
+| `DEFAULT_IMPORT_SOURCES` in `src/constants.ts` of the ESLint plugin, and `TASTY` in its `harness/dev.harnesspm/scripts/lint.mjs` | Apps import `tasty()` or a style function from it | A test |
+| `TASTY_MODULES` in `src/constants.ts` of the ESLint plugin | Apps import the types of styles from it | Nothing |
 | `check:harness` in the root `package.json` | The package has a `harness/` | Nothing |
 | The tables of packages in `AGENTS.md`, `README.md` and this file | Always | Nothing |
 
@@ -255,7 +256,7 @@ PRs that touch the pipeline or SSR collectors will usually take an extra round o
 - **Checks:** lint, format, harness, dead code (`knip`), types, test-only code, built entries and size.
 - **Tests:** the `node` and `browser` projects, each with the comparison with 3.27.1 (until v4 is released).
 - **Packed packages:** with React, with Babel, and in small apps (`check:react-compat`, `check:babel-compat`, `check:apps-compat`).
-- **ESLint plugin:** its own checks against the Tasty of the same commit, on TypeScript 5.9, 5.6 and 6.0.
+- **ESLint plugin:** its own checks against the Tasty of the same commit, with TypeScript 5.9 and the newest ESLint. Its tests also run on TypeScript 5.6 and 6.0, and on ESLint 9.0.
 
 [`website.yml`](.github/workflows/website.yml) checks the website when a pull request touches it, the lockfile or the workspace file, and deploys it from `main`. [`website-bump.yml`](.github/workflows/website-bump.yml) moves it to new releases of `@tenphi/tasty` 3 and Glaze, every day or when started.
 

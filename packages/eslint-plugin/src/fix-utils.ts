@@ -1,5 +1,5 @@
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
-import { getStringValue } from './utils.js';
+import { getKeyName, getStringValue } from './utils.js';
 
 /**
  * Source range of a string literal's content, excluding the surrounding
@@ -63,6 +63,53 @@ export function replaceInStringValue(
       edit.replacement,
     ),
   );
+}
+
+function applyEdits(value: string, edits: StringEdit[]): string {
+  return edits.reduceRight(
+    (result, edit) =>
+      result.slice(0, edit.start) + edit.replacement + result.slice(edit.end),
+    value,
+  );
+}
+
+function stateKeyOf(prop: TSESTree.Property): string | null {
+  return prop.computed ? getStringValue(prop.key) : getKeyName(prop.key);
+}
+
+/**
+ * Rewrites a key of a state map with the edits a rule makes to such keys.
+ *
+ * No fix when the map has the new key too, or may have it in a spread or a
+ * computed key. An object keeps one entry of a name, at the place of the first,
+ * and the place of a state is its priority.
+ */
+export function replaceStateKey(
+  fixer: TSESLint.RuleFixer,
+  prop: TSESTree.Property,
+  getEdits: (stateKey: string) => StringEdit[],
+  sourceCode: TSESLint.SourceCode,
+): TSESLint.RuleFix[] | null {
+  const stateKey = stateKeyOf(prop);
+  if (stateKey === null || prop.parent.type !== 'ObjectExpression') return null;
+
+  const edits = getEdits(stateKey);
+  if (edits.length === 0) return null;
+
+  const rewritten = applyEdits(stateKey, edits);
+  for (const other of prop.parent.properties) {
+    if (other === prop) continue;
+    const otherKey = other.type === 'Property' ? stateKeyOf(other) : null;
+    // The other keys are rewritten in the same run.
+    if (
+      otherKey === null ||
+      applyEdits(otherKey, getEdits(otherKey)) === rewritten
+    ) {
+      return null;
+    }
+  }
+
+  return replaceInStringValue(fixer, prop.key, edits, sourceCode);
 }
 
 /**

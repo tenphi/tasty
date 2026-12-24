@@ -7,7 +7,6 @@
 import {
   MAX_XOR_OPERANDS,
   expandDimensionShorthands,
-  findTopLevelComma,
   isMisusedFallbackKey,
   isStateOperator,
   readContainerArgument,
@@ -324,8 +323,7 @@ export function getOwnUnwrapEdits(stateKey: string): StringEdit[] {
   for (const token of tokens) {
     if (!token.value.startsWith('@own(')) continue;
     const inner = stateArgument(token.value).trim();
-    // Keep comma lists intact for projects on older Tasty versions.
-    if (!inner || findTopLevelComma(inner) !== -1) return [];
+    if (!inner) return [];
 
     const innerTokens = tokenize(inner).tokens;
     const single =

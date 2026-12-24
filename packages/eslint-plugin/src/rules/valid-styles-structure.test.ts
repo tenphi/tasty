@@ -10,11 +10,19 @@ const wrap = (styles: string) => `
         tasty({ styles: { ${styles} } });
       `;
 
+const configure = (options: string) => `
+        import { configure } from '@tastyle/react';
+        configure({ ${options} });
+      `;
+
 tester.run('valid-styles-structure', rule, {
   valid: [
-    // v3 at-rule keys match the CSS at-rule names Tasty emits.
     wrap(`'@keyframes': { fade: { from: { opacity: 0 } } }`),
+    wrap(`'@keyframes': { fade: { from: FROM, to: { opacity: 1 } } }`),
     wrap(`'@property': { '$elevation': { syntax: '<number>' } }`),
+    wrap(`'@property': { '#_accent-2': { inherits: false }, [NAME]: {} }`),
+    configure(`keyframes: { fade: { from: { opacity: 0 } } }`),
+    configure(`properties: { '$angle': { syntax: '<angle>' } }`),
     wrap(`'@font-face': { Inter: { src: 'url(/inter.woff2)' } }`),
     wrap(`'@counter-style': { dashes: { system: 'cyclic', symbols: '"—"' } }`),
     wrap(
@@ -24,6 +32,10 @@ tester.run('valid-styles-structure', rule, {
     // `recipe` takes a string.
     wrap(`recipe: 'card elevated'`),
     wrap(`recipe: \`card\``),
+
+    // A state alias takes a string, and a variable may hold one.
+    wrap(`'@mobile': '@media(w < 600px)'`),
+    wrap(`'@mobile': MOBILE`),
 
     // Ordinary styles are untouched.
     wrap(`padding: '2x'`),
@@ -44,28 +56,51 @@ tester.run('valid-styles-structure', rule, {
       `,
   ],
   invalid: [
-    // The v2 camelCase spellings are reported and auto-fixed.
-    {
-      code: wrap(`'@properties': { '$x': { syntax: '<number>' } }`),
-      output: wrap(`'@property': { '$x': { syntax: '<number>' } }`),
-      errors: [{ messageId: 'renamedSpecialKey' }],
-    },
-    {
-      code: wrap(`'@fontFace': { Inter: { src: 'url(a.woff2)' } }`),
-      output: wrap(`'@font-face': { Inter: { src: 'url(a.woff2)' } }`),
-      errors: [{ messageId: 'renamedSpecialKey' }],
-    },
-    {
-      code: wrap(`'@counterStyle': { d: { system: 'cyclic' } }`),
-      output: wrap(`'@counter-style': { d: { system: 'cyclic' } }`),
-      errors: [{ messageId: 'renamedSpecialKey' }],
-    },
-    // A double-quoted key keeps its quote style.
-    {
-      code: wrap(`"@fontFace": { Inter: { src: 'url(a.woff2)' } }`),
-      output: wrap(`"@font-face": { Inter: { src: 'url(a.woff2)' } }`),
-      errors: [{ messageId: 'renamedSpecialKey' }],
-    },
+    // Tasty ignores an object at any other `@` key.
+    ...[
+      `'@fontFace': { Inter: { src: 'url(a.woff2)' } }`,
+      `'@keyframe': { fade: { from: { opacity: 0 } } }`,
+      `'@media(w < 600px)': { padding: '1x' }`,
+      `Icon: { '@properties': { '$x': { syntax: '<number>' } } }`,
+    ].map((styles) => ({
+      code: wrap(styles),
+      errors: [{ messageId: 'unknownSpecialKey' as const }],
+    })),
+    ...[
+      `'@fontFace': { Inter: { src: 'url(a.woff2)' } } as const`,
+      `'@media(w < 600px)': ({ padding: '1x' } satisfies Styles)`,
+    ].map((styles) => ({
+      code: wrap(styles),
+      filename: 'file.ts',
+      errors: [{ messageId: 'unknownSpecialKey' as const }],
+    })),
+
+    // A step is a styles object, not a CSS string.
+    ...[
+      wrap(`'@keyframes': { fade: { from: 'opacity: 0' } }`),
+      wrap(`'@keyframes': { fade: { from: \`opacity: ${'${FROM}'}\` } }`),
+      configure(`keyframes: { fade: { from: 'opacity: 0' } }`),
+      `
+        import { useKeyframes } from '@tastyle/react';
+        useKeyframes({ from: 'opacity: 0' });
+      `,
+    ].map((code) => ({
+      code,
+      errors: [
+        { messageId: 'stringKeyframesStep' as const, data: { step: 'from' } },
+      ],
+    })),
+
+    // `@property` names a token, with its sigil.
+    ...['--angle', 'angle', '$2x', '$$angle', '#a.5'].flatMap((name) =>
+      [
+        wrap(`'@property': { '${name}': { syntax: '<angle>' } }`),
+        configure(`properties: { '${name}': { syntax: '<angle>' } }`),
+      ].map((code) => ({
+        code,
+        errors: [{ messageId: 'invalidPropertyName' as const, data: { name } }],
+      })),
+    ),
 
     // Structure validation for each at-rule.
     {

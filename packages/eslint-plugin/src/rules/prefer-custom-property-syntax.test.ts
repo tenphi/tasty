@@ -74,7 +74,7 @@ tester.run('prefer-custom-property-syntax', rule, {
       `,
     },
     {
-      // fontStyle is a keyword handler in Tasty 3.14 and leaves #tokens literal.
+      // fontStyle is a keyword handler and leaves #tokens literal.
       // Rewriting a working custom property would drop the declaration.
       code: `
         import { tasty } from '@tastyle/react';
@@ -138,9 +138,8 @@ tester.run('prefer-custom-property-syntax', rule, {
     },
   ],
   invalid: [
-    // Every property expands `$name` as of tasty 3.0.2 (tasty#264), so the four
-    // cases below — a pass-through handler, two colour properties, and a state
-    // map under one — are rewrites the rule used to suppress and now offers.
+    // Every property expands `$name`: a pass-through handler, two colour
+    // properties, and a state map under one.
     {
       code: `
         import { tasty } from '@tastyle/react';

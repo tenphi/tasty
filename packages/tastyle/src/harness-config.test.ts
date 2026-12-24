@@ -229,7 +229,7 @@ describe('tasty:config queries', () => {
           tokens: ['#danger', '$Title'],
           recipes: ['card', 'elevated'],
           units: false,
-          funcs: ['double'],
+          functions: ['double'],
         };\n`,
       );
       write('other/package.json', {});

@@ -4,7 +4,7 @@ ESLint plugin for validating `tasty()`, `tastyStatic()`, `useStyles()`, `useGlob
 
 Catch typos, invalid syntax, and enforce best practices in your tasty style objects at lint time.
 
-**Targets Tasty 4**, the `@tastyle` packages. For Tasty 3 (`@tenphi/tasty`), use `@tenphi/eslint-plugin-tasty`.
+**Targets Tasty 4**, the `@tastyle` packages. For Tasty 3 (`@tenphi/tasty`), use `@tenphi/eslint-plugin-tasty`: this plugin does not check a file that imports from `@tenphi/tasty`, and says so once on stderr.
 
 ## Installation
 
@@ -14,7 +14,7 @@ pnpm add -D @tastyle/eslint-plugin
 
 ## Usage
 
-### ESLint Flat Config (ESLint 9+)
+### ESLint 9 or later
 
 ```js
 // eslint.config.js
@@ -116,9 +116,6 @@ on (see [Value validation in JSX](#value-validation-in-jsx)).
 A design system can also list the components consumers should customize through
 their props instead of restyling, in `protectedComponents`; consumers inherit the
 list through `extends`. See [`tasty/no-protected-restyle`](docs/rules/no-protected-restyle.md).
-
-> `functions` was called `funcs` before v1. The old spelling is still read as a
-> deprecated alias.
 
 ### Versioning a shared config
 
@@ -243,9 +240,9 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | [`tasty/valid-value`](docs/rules/valid-value.md) | error | Malformed style values (unbalanced parens, !important) |
 | [`tasty/valid-color-token`](docs/rules/valid-color-token.md) | error | Invalid color token syntax or unknown tokens |
 | [`tasty/valid-custom-unit`](docs/rules/valid-custom-unit.md) | error | Unknown custom units |
-| [`tasty/valid-boolean-property`](docs/rules/valid-boolean-property.md) | error | `true` on properties that don't support it, in a state map as well as on a direct value. Includes `fill`, which tasty documents as taking `true` but currently renders as `background-color: true` |
+| [`tasty/valid-boolean-property`](docs/rules/valid-boolean-property.md) | error | `true` on properties that don't support it, in a state map as well as on a direct value. Includes `fill`, which has no default color |
 | [`tasty/valid-state-key`](docs/rules/valid-state-key.md) | error | Invalid state key syntax in style mappings (including misuse of the `_` fallback floor) |
-| [`tasty/valid-styles-structure`](docs/rules/valid-styles-structure.md) | error | Invalid styles object structure, and the v2 at-rule key spellings (auto-fixable) |
+| [`tasty/valid-styles-structure`](docs/rules/valid-styles-structure.md) | error | Invalid styles object structure, such as a state or an unknown `@` key at the top level, a keyframes step written as a CSS string, or a `@property` name without `$` or `#` |
 | [`tasty/no-nested-state-map`](docs/rules/no-nested-state-map.md) | error | Nested state maps (not supported) |
 | [`tasty/no-important`](docs/rules/no-important.md) | error | `!important` usage (breaks tasty specificity) |
 | [`tasty/valid-sub-element`](docs/rules/valid-sub-element.md) | error | Invalid sub-element names, values or `$` selector targets |
@@ -254,13 +251,13 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | [`tasty/valid-preset`](docs/rules/valid-preset.md) | error | Unknown preset names |
 | [`tasty/valid-recipe`](docs/rules/valid-recipe.md) | error | Unknown recipe names |
 | [`tasty/valid-transition`](docs/rules/valid-transition.md) | warn | Unknown transition names, and camelCase CSS names that Tasty would emit as no property (`gridTemplateColumns` → `grid-template-columns`) |
-| [`tasty/no-nested-selector`](docs/rules/no-nested-selector.md) | warn | `&`-prefixed nested selectors (use sub-elements) |
+| [`tasty/no-nested-selector`](docs/rules/no-nested-selector.md) | error | `&`-prefixed nested selectors (use sub-elements) |
 | [`tasty/no-state-in-selector`](docs/rules/no-state-in-selector.md) | warn | Pseudo-class and attribute conditions in sub-element `$` selectors; put conditions in property state maps |
 | [`tasty/prefer-element-selector`](docs/rules/prefer-element-selector.md) | warn | Prefer element names such as `Primary > Search` over exact `data-element` attributes in sub-element `$` selectors (safely autofixable) |
 | [`tasty/static-no-dynamic-values`](docs/rules/static-no-dynamic-values.md) | error | Dynamic values in `tastyStatic()` |
 | [`tasty/static-valid-selector`](docs/rules/static-valid-selector.md) | error | Invalid selector in `tastyStatic(selector, ...)` |
 | [`tasty/require-default-state`](docs/rules/require-default-state.md) | error | Missing default (`''`) or fallback floor (`_`) key in state mappings (skipped for extending calls and maps that spread another) |
-| [`tasty/no-own-at-root`](docs/rules/no-own-at-root.md) | warn | `@own()` used at root level where it is redundant (not in shared style constants, which may be spread into a sub-element) |
+| [`tasty/no-own-at-root`](docs/rules/no-own-at-root.md) | warn | `@own()` used at root level where it is redundant (not in recipes and shared style constants, which may land in a sub-element) |
 | [`tasty/no-ignored-pseudo-element-state`](docs/rules/no-ignored-pseudo-element-state.md) | error | States Tasty ignores on a pseudo-element, such as `@own([open])` on `$: 'a::before'`: attributes, modifiers, classes, and tree-structural pseudo-classes |
 | [`tasty/valid-default-state-order`](docs/rules/valid-default-state-order.md) | warn | Misplaced default (`''`) or redundant `''` when only `_` is present |
 | [`tasty/prefer-shorthand-property`](docs/rules/prefer-shorthand-property.md) | warn | Use Tasty shorthand instead of native CSS properties (`backgroundColor` → `fill`, `paddingBlock` → `blockPadding`, etc.). Report-only warnings explain how to override one part through a token, with concrete min/max dimension examples. Extension warnings point at the base component and are skipped over bases you cannot edit (see `ownedSources`) |
@@ -278,7 +275,7 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | [`tasty/prefer-local-state-alias`](docs/rules/prefer-local-state-alias.md) | warn | A string constant used only in the state keys of one styles object (`[MOVING]: …`) instead of a local state alias (`'@moving': '…'` in the styles). Shared and exported constants are left alone |
 | [`tasty/prefer-custom-property-syntax`](docs/rules/prefer-custom-property-syntax.md) | warn | `var(--prop)` / `$x-color` / `transparent` / `currentColor` instead of `$prop` / `#color` / `#clear` / `#current` |
 | [`tasty/prefer-hide`](docs/rules/prefer-hide.md) | warn | `display: 'none'` instead of `hide: true` |
-| [`tasty/prefer-fill-mix`](docs/rules/prefer-fill-mix.md) | warn | Deprecated two-color `fill`, space-separated (`'#surface #dark.04'`) or comma-mixed (`'#dark 4%, #surface'`), instead of a compound color (`'#surface+#dark.04'`) or `color-mix()`, autofixed when the result is the same color; mix parts weighted by their opacity (`'#dark.04, #surface'`). |
+| [`tasty/prefer-fill-mix`](docs/rules/prefer-fill-mix.md) | error | A `fill` or `backgroundColor` of two colors, separated by a space (`'#surface #dark.04'`) or a comma (`'#dark 4%, #surface'`), instead of a compound color (`'#surface+#dark.04'`) or `color-mix()`. Tasty 4 paints neither color. Autofixed to the color that Tasty 3 painted |
 | [`tasty/prefer-directional-shorthand`](docs/rules/prefer-directional-shorthand.md) | warn | 4-value `margin`/`padding`/`inset`/`radius`/`fade`/`border` with placeholder positions instead of directional form |
 | [`tasty/prefer-longhand-property`](docs/rules/prefer-longhand-property.md) | error | Lossy `flex` shorthand instead of `flexGrow` / `flexShrink` / `flexBasis` |
 
@@ -629,7 +626,7 @@ source offsets differ from the decoded value.
 
 ## Logical styles
 
-Tasty 3.8 added one enhanced handler per logical axis/category pair, which the plugin
+Tasty has one enhanced style per logical axis/category pair, which the plugin
 validates alongside the physical properties:
 
 | Category | Block axis | Inline axis |
@@ -659,11 +656,10 @@ physical counterparts.
 
 ### Migrating off the native CSS spellings
 
-Tasty 3.8 stopped reading `paddingBlock`, `paddingInline`, `insetBlock`, `insetInline`,
-`marginBlock`, `marginInline` and the scroll variants in its physical handlers. They stay
-valid keys as ordinary CSS, so nothing breaks — but `prefer-shorthand-property` reports
-each one with an **auto-fix** onto the enhanced style, so `eslint --fix` migrates a
-codebase in one pass:
+`paddingBlock`, `paddingInline`, `insetBlock`, `insetInline`, `marginBlock`,
+`marginInline` and the scroll variants are ordinary CSS, without the defaults and
+modifiers of Tasty. `prefer-shorthand-property` reports each one with an **auto-fix**
+onto the enhanced style, so `eslint --fix` migrates a codebase in one pass:
 
 ```diff
 - paddingBlock: '1x 2x'
@@ -673,7 +669,7 @@ codebase in one pass:
 ```
 
 These are pure key renames: both keys emit the same declaration, which the test suite
-asserts against the installed tasty rather than by hand.
+asserts against Tasty rather than by hand.
 
 Three groups are reported **without** a fix, because the rewrite is not equivalent — apply
 them by hand:

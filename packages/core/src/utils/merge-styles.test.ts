@@ -108,10 +108,10 @@ describe('mergeStyles', () => {
   describe('extend mode — state map without default key', () => {
     const parentStyles: Styles = {
       fill: {
-        '': '#white #primary',
-        hovered: '#white #primary-text',
-        pressed: '#white #primary',
-        disabled: '#white #primary-disabled',
+        '': '#white+#primary',
+        hovered: '#white+#primary-text',
+        pressed: '#white+#primary',
+        disabled: '#white+#primary-disabled',
       },
     };
 
@@ -130,10 +130,10 @@ describe('mergeStyles', () => {
         'disabled',
         'custom-state',
       ]);
-      expect((result.fill as any)['']).toBe('#white #primary');
-      expect((result.fill as any).hovered).toBe('#white #primary-text');
-      expect((result.fill as any).pressed).toBe('#white #primary');
-      expect((result.fill as any).disabled).toBe('#white #primary-disabled');
+      expect((result.fill as any)['']).toBe('#white+#primary');
+      expect((result.fill as any).hovered).toBe('#white+#primary-text');
+      expect((result.fill as any).pressed).toBe('#white+#primary');
+      expect((result.fill as any).disabled).toBe('#white+#primary-disabled');
       expect((result.fill as any)['custom-state']).toBe('#custom');
     });
 
@@ -147,7 +147,7 @@ describe('mergeStyles', () => {
       const keys = Object.keys(result.fill as object);
       expect(keys).toEqual(['', 'hovered', 'pressed', 'disabled']);
       expect((result.fill as any).disabled).toBe('#gray.20');
-      expect((result.fill as any)['']).toBe('#white #primary');
+      expect((result.fill as any)['']).toBe('#white+#primary');
     });
 
     it('should preserve an explicitly undefined state override', () => {
@@ -180,7 +180,7 @@ describe('mergeStyles', () => {
       const result = mergeStyles(parentStyles, { fill: child } as Styles);
 
       expect(inherited).not.toHaveBeenCalled();
-      expect((result.fill as any).hovered).toBe('#white #primary-text');
+      expect((result.fill as any).hovered).toBe('#white+#primary-text');
       expect((result.fill as any).custom).toBe('#custom');
     });
 
@@ -211,6 +211,7 @@ describe('mergeStyles', () => {
 
     it('should handle boolean parent value', () => {
       const result = mergeStyles(
+        // eslint-disable-next-line tasty/valid-boolean-property -- any value merges the same way
         { fill: true } as Styles,
         {
           fill: {
@@ -273,10 +274,10 @@ describe('mergeStyles', () => {
   describe('replace mode — state map with default key', () => {
     const parentStyles: Styles = {
       fill: {
-        '': '#white #primary',
-        hovered: '#white #primary-text',
-        pressed: '#white #primary',
-        disabled: '#white #primary-disabled',
+        '': '#white+#primary',
+        hovered: '#white+#primary-text',
+        pressed: '#white+#primary',
+        disabled: '#white+#primary-disabled',
       },
     };
 
@@ -307,7 +308,7 @@ describe('mergeStyles', () => {
       expect(keys).toEqual(['', 'hovered', 'disabled']);
       expect((result.fill as any)['']).toBe('#red');
       expect((result.fill as any).hovered).toBe('#blue');
-      expect((result.fill as any).disabled).toBe('#white #primary-disabled');
+      expect((result.fill as any).disabled).toBe('#white+#primary-disabled');
     });
 
     it('should strip null entries', () => {
@@ -354,10 +355,10 @@ describe('mergeStyles', () => {
   describe('@inherit — state repositioning (extend mode)', () => {
     const parentStyles: Styles = {
       fill: {
-        '': '#white #primary',
-        hovered: '#white #primary-text',
-        pressed: '#white #primary',
-        disabled: '#white #primary-disabled',
+        '': '#white+#primary',
+        hovered: '#white+#primary-text',
+        pressed: '#white+#primary',
+        disabled: '#white+#primary-disabled',
       },
     };
 
@@ -377,7 +378,7 @@ describe('mergeStyles', () => {
         'custom-state',
         'disabled',
       ]);
-      expect((result.fill as any).disabled).toBe('#white #primary-disabled');
+      expect((result.fill as any).disabled).toBe('#white+#primary-disabled');
       expect((result.fill as any)['custom-state']).toBe('#custom');
     });
 

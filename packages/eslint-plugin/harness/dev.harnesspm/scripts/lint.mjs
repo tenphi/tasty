@@ -284,8 +284,7 @@ export const NO_ESLINT =
   'cannot find eslint. Install it in the project as a dev dependency: it is a peer dependency of @tastyle/eslint-plugin, and the tool runs the Tasty rules through ESLint even in a project that lints with Oxlint.';
 
 /**
- * ESLint as the project installs it, else the copy this package resolves: the
- * flat config class (ESLint 9 and later, or 8.57 through `loadESLint()`), and
+ * ESLint as the project installs it, else the copy this package resolves, and
  * espree, its JavaScript parser. Without ESLint, the error's `code` is
  * `NO_ESLINT`.
  */
@@ -293,15 +292,16 @@ export async function loadESLint(dirs, packageRoot) {
   for (const dir of [...dirs, packageRoot]) {
     const file = resolveFrom(dir, 'eslint');
     if (!file) continue;
-    const eslint = await importFile(file);
-    if (typeof eslint.loadESLint !== 'function') {
+    const { ESLint } = await importFile(file);
+    // The class of ESLint 8 reads no flat config.
+    if (Number.parseInt(ESLint.version, 10) < 9) {
       throw new Error(
-        `ESLint ${eslint.ESLint?.version ?? ''} at ${dirname(file)} is too old: the tool needs ESLint 8.57 or later.`,
+        `ESLint ${ESLint.version} at ${dirname(file)} is too old: the tool needs ESLint 9 or later.`,
       );
     }
     const espree = resolveFrom(dirname(file), 'espree');
     return {
-      ESLint: await eslint.loadESLint({ useFlatConfig: true }),
+      ESLint,
       espree: espree ? await importFile(espree) : undefined,
     };
   }

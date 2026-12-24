@@ -37,20 +37,22 @@ tasty({
 
 ## Autofix
 
-The fix unwraps every `@own(...)` term of the key and keeps a term with operators inside grouped:
+The fix unwraps every `@own(...)` term of the key and keeps a term with several states inside grouped:
 
 | Before | After |
 | --- | --- |
 | `'@parent(:hover) & !@own(:hover)'` | `'@parent(:hover) & !:hover'` |
 | `'@own(pin=start \| pin=end)'` | `'pin=start \| pin=end'` |
 | `'@own(hovered \| focused) & active'` | `'(hovered \| focused) & active'` |
+| `'@own(hovered, focused) & active'` | `'(hovered, focused) & active'` |
 
-A key with a comma inside `@own(...)` is reported without a fix.
+The rule reports without a fix when the new key already exists in the map, or when the map has a spread or a computed key that could hold it. The value would move to the place of the other key, and the place is the priority.
 
 ## Not reported
 
 - Sub-element styles, at any depth.
 - Shared style objects, such as a `const CELL_STYLES: Styles = { … }` that may be spread into a sub-element, where `@own(...)` matters.
+- Recipes in `configure({ recipes })`, which a sub-element can name.
 
 ## Options
 

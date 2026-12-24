@@ -67,7 +67,7 @@ function readEntries(config: ResolvedConfig): Entry[] {
   let entries = entriesByConfig.get(config);
   if (entries) return entries;
 
-  const list: unknown = config.protectedComponents ?? [];
+  const list: unknown = config.protectedComponents;
   if (!Array.isArray(list)) {
     throw new Error('tasty: protectedComponents must be an array.');
   }

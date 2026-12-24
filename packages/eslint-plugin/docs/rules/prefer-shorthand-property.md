@@ -7,9 +7,11 @@ Prefer Tasty's shorthand properties when defining a complete style, such as
 
 ## Why
 
-Tasty's shorthands carry its units, tokens, modifiers and defaults: `fill` takes
-color tokens and mixes, `padding: '2x top'` names its side, `blockPadding`
-emits native logical CSS. A native longhand bypasses that handler.
+Tasty's shorthands carry its units, tokens, modifiers and defaults: `padding:
+'2x top'` names its side, `radius: true` is the default radius, `blockPadding`
+emits native logical CSS. A native longhand is plain CSS: it takes tokens and
+units, and nothing else. Two names for one style also hide which one decides:
+next to `fill`, `backgroundColor` wins.
 
 ## Examples
 
@@ -51,8 +53,8 @@ tasty({ styles: { paddingTop: '2x' } });
 | `scrollbarWidth`, `scrollbarColor`, `scrollbarGutter` | `scrollbar` |
 | `lineClamp` | `textOverflow: 'ellipsis / {lines}'` |
 
-**Logical properties** (Tasty 3.8 and later). Tasty moved the enhanced behavior
-onto the `<axis><Category>` names and left the native spellings as plain CSS:
+**Logical properties.** The enhanced behavior is on the `<axis><Category>`
+names, and the native spellings are plain CSS:
 
 | Native CSS | Tasty |
 | --- | --- |
@@ -83,7 +85,10 @@ Logical corners (`borderStartStartRadius` and the like) are left out on purpose:
 Only renames that change nothing but the key are fixed, outside extension
 layers: `backgroundColor` to `fill`, `borderRadius` to `radius`, and the logical
 axis renames such as `paddingBlock: '1x 2x'` to `blockPadding: '1x 2x'`, which
-emit the same `padding-block: 1x 2x`.
+emit the same `padding-block: 1x 2x`. When the object has the shorthand too,
+there is no fix, because it would write the same key twice: keep one of them.
+There is none for `backgroundColor` next to `background` either: both render
+there, while `fill` gives way to `background`.
 
 The others stay report-only. An edge longhand needs a `start`, `end` or side
 modifier in the value, and the axis handler resets the edge you do not name. A

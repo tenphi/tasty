@@ -33,7 +33,7 @@ const DIRECTIONAL_MODS = ['top', 'right', 'bottom', 'left'];
 // the shorthand, so children can selectively inherit a single side/corner.
 const LONGHAND_MOD = 'longhand';
 // `inset` additionally accepts `dock`: pin one edge and span its full
-// length (tasty >= 2.10). Other directional properties do not.
+// length. Other directional properties do not.
 const INSET_MODS = [...DIRECTIONAL_MODS, 'dock', LONGHAND_MOD];
 const BOX_DIRECTIONAL_MODS = [...DIRECTIONAL_MODS, LONGHAND_MOD];
 const RADIUS_DIRECTIONAL_MODS = [
@@ -187,10 +187,10 @@ export const PROPERTY_EXPECTATIONS: Record<string, PropertyExpectation> = {
   scrollMargin: { acceptsColor: false, acceptsMods: BOX_DIRECTIONAL_MODS },
   scrollPadding: { acceptsColor: false, acceptsMods: BOX_DIRECTIONAL_MODS },
 
-  // Native logical CSS shorthands. Tasty v3.8 stopped reading these in its
-  // physical handlers, so they are ordinary CSS declarations now: one or two
-  // lengths through the normal value parser, no colours and no modifiers. The
-  // enhanced `blockPadding` / `inlinePadding` below are what take modifiers.
+  // Native logical CSS shorthands. No Tasty handler reads them, so they are
+  // ordinary CSS declarations: one or two lengths through the normal value
+  // parser, no colours and no modifiers. The enhanced `blockPadding` /
+  // `inlinePadding` below are what take modifiers.
   paddingInline: VALUE_ONLY,
   paddingBlock: VALUE_ONLY,
 

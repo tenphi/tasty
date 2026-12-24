@@ -101,6 +101,7 @@ describe('SSR/client parity for local keyframes', () => {
   it('leaves out a step that is a CSS string on both sides', () => {
     const styles = {
       animation: 'show 1s',
+      // eslint-disable-next-line tasty/valid-styles-structure -- the ignored step is the input under test
       '@keyframes': { show: { from: 'opacity: 0', to: { opacity: 1 } } },
     } as never;
 

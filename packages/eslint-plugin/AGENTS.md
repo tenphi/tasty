@@ -2,7 +2,7 @@
 
 ## Project overview
 
-`@tastyle/eslint-plugin` lints the style objects of Tasty, from the `@tastyle` packages: `tasty()`, `tastyStatic()`, `useStyles()`, `useGlobalStyles()`, `mergeStyles()`, style props in JSX, and a design system's own style functions. It runs in ESLint and in Oxlint (through its JavaScript plugins). Projects list their tokens, units, presets, recipes and states in a `tasty.config.*` file, which the rules read.
+`@tastyle/eslint-plugin` lints the style objects of Tasty, from the `@tastyle` packages: `tasty()`, `tastyStatic()`, `useStyles()`, `useGlobalStyles()`, `mergeStyles()`, the recipes and global styles of `configure()`, style props in JSX, and a design system's own style functions. It runs in ESLint and in Oxlint (through its JavaScript plugins). Projects list their tokens, units, presets, recipes and states in a `tasty.config.*` file, which the rules read.
 
 It is a package of the [Tasty repository](../../AGENTS.md), in `packages/eslint-plugin`. It releases on its own version, and its history before the move came along, so `git log` and `git blame` work.
 
@@ -73,5 +73,7 @@ The harness that projects get through [harnesspm](https://www.npmjs.com/package/
 - TypeScript in strict mode; `consistent-type-imports` is enforced.
 - Tests are `*.test.ts`, next to the code they test. Unused names start with `_`.
 - Every rule is created with `createRule()` and finds style objects through `TastyContext`.
+- The lists in `src/constants.ts` are written by hand, and `src/constants.round-trip.test.ts` compares them with Tasty. When Tasty gets a style, a unit, an at-rule key or an entry that takes styles, a test names what to add.
+- The plugin supports ESLint 9 and later, and TypeScript 5.6 and later. CI runs the tests on the oldest version of each.
 - Prettier: single quotes, semicolons, trailing commas, 80 columns.
 - Node 22 or later; pnpm.

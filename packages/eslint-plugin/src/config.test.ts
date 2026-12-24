@@ -135,7 +135,7 @@ describe('requires', () => {
     const path = join(root, 'tasty.config.json');
     writeConfig(path, { requires: '>=99.0.0' });
     expect(() => loadConfig(join(root, 'component.ts'))).toThrow(
-      `tasty: ${path} requires @tastyle/eslint-plugin >=99.0.0, but ${version} is installed. Upgrade the plugin.`,
+      `tasty: ${path} requires @tastyle/eslint-plugin >=99.0.0, but ${version} is installed. Install a version in that range, or change the range.`,
     );
   });
 
@@ -179,7 +179,7 @@ describe('config warnings', () => {
     expect(loadConfig(join(root, 'component.ts')).tokens).toEqual(['#brand']);
     expect(warn.mock.calls).toEqual([
       [
-        `[@tastyle/eslint-plugin] ${path}: ignoring unknown keys 'protectedComponent', 'futureKey'. Check the spelling, or upgrade @tastyle/eslint-plugin (${version} is installed) if the config was written for a newer version.`,
+        `[@tastyle/eslint-plugin] ${path}: ignoring unknown keys 'protectedComponent', 'futureKey'. The known keys are extends, requires, tokens, units, functions, states, presets, recipes, styles, baseStyleProps, importSources, ownedSources, styleFunctions, protectedComponents, presetDescriptions, stateDescriptions, setup. If the config was written for a newer version, upgrade @tastyle/eslint-plugin (${version} is installed).`,
       ],
     ]);
 

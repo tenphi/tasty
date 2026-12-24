@@ -28,6 +28,11 @@ for (const file of readdirSync(join(root, 'dist'), { recursive: true })) {
   const types = readFileSync(join(root, 'dist', file), 'utf8');
   assert.doesNotMatch(types, /\b(?:from|import)\s*\(?["'][^."']/, file);
 }
+// A CommonJS config can load the plugin, by its name.
+assert.equal(
+  require('@tastyle/eslint-plugin').default.meta.name,
+  '@tastyle/eslint-plugin',
+);
 const rules = Object.fromEntries(
   [
     'known-property',
@@ -661,6 +666,10 @@ tasty(Button, { variants: {} });
       join(dir, 'tasty.config.json'),
       JSON.stringify({ protectedComponent: [] }),
     );
+    writeFileSync(
+      join(dir, 'tasty-3.ts'),
+      `import { tasty } from '@tenphi/tasty'; tasty({ styles: { paddding: '1x' } });`,
+    );
     const unknown = spawnSync(
       process.execPath,
       [
@@ -670,6 +679,7 @@ tasty(Button, { variants: {} });
         '--format',
         'json',
         'valid.ts',
+        'tasty-3.ts',
       ],
       { cwd: dir, encoding: 'utf8', timeout: 30_000 },
     );
@@ -678,6 +688,11 @@ tasty(Button, { variants: {} });
       unknown.stderr + unknown.stdout,
       /ignoring unknown key 'protectedComponent'/,
       `${linter.name}: unknown keys are listed`,
+    );
+    assert.match(
+      unknown.stderr + unknown.stdout,
+      /'@tenphi\/tasty' is Tasty 3/,
+      `${linter.name}: files that import from Tasty 3 are not skipped quietly`,
     );
     console.log(
       `${linter.name}: custom calls, import boundaries, diagnostics, fixes, full presets, JSX value policies, component prop guidance, and the config contract passed`,

@@ -38,8 +38,11 @@ The plugin must detect style objects in the following locations:
 | `tastyStatic({ ... })` | First argument (when object) |
 | `tastyStatic(base, { ... })` | Second argument |
 | `tastyStatic('selector', { ... })` | Second argument (selector mode) |
-| `useStyles({ ... })` | First argument |
+| `useStyles({ ... })`, `computeStyles({ ... })`, `renderStyles({ ... })` | First argument |
 | `useGlobalStyles('selector', { ... })` | Second argument |
+| `configure({ globalStyles: { selector: { ... } } })` | Each value object |
+| `configure({ recipes: { name: { ... } } })` | Each value object, as a partial override: it is merged with other styles |
+| `useKeyframes({ step: { ... } })`, `keyframes({ step: { ... } })`, `configure({ keyframes: { name: { step: { ... } } } })` | Each step, for the value rules. `'@keyframes'` in a styles object too |
 | `mergeStyles({ ... }, { ... }, …)` | Every argument; the first is the base, later ones are partial overrides (state maps without `''` extend) |
 | `helper({ ... }, { ... }, …)` | Same as `mergeStyles`, for a helper named in the linter's `settings.tasty.mergeFunctions` |
 
@@ -47,7 +50,7 @@ The plugin must detect style objects in the following locations:
 
 ### Import-aware detection
 
-The plugin should verify that the call targets originate from `@tastyle/react`, `@tastyle/core` or `@tastyle/compiler/static` (or a configured alias). This avoids false positives from unrelated functions named `tasty`.
+The plugin should verify that the call targets originate from `@tastyle/react`, `@tastyle/core`, `@tastyle/compiler/static` or `@tastyle/compiler/zero` (or a configured alias). This avoids false positives from unrelated functions named `tasty`. A file that imports from `@tenphi/tasty`, which is Tasty 3, is not checked, and one warning on stderr says so.
 
 ### Prop detection
 
@@ -101,7 +104,7 @@ When the user enables typed linting (via `parserOptions.project` in their ESLint
 |---|---|
 | `const s: Styles = { ... }` | Variable with `Styles` type annotation, whatever its name |
 | `const m: Record<K, Styles> = { a: { ... } }` | Values of a map of styles (also `{ [k: string]: Styles }`); the map itself is not a style object |
-| `obj satisfies Styles` | `satisfies` expression |
+| `obj satisfies Styles`, `obj as Styles` | The object, wherever it stands |
 | `fn(styles: Styles)` | Function parameter typed as `Styles` |
 | `<Component fill="..." />` | JSX prop typed as `StyleValue` |
 | `tasty({ styles: { ... } })` | Call-site argument (works without types too) |
@@ -160,7 +163,7 @@ interface TastyValidationConfig {
   tokens?: false | string[];
 
   /**
-   * Valid custom unit names (in addition to built-in units: x, r, cr, bw, ow, fs, lh, sf).
+   * Valid custom unit names (in addition to built-in units: x, r, cr, bw, ow, sf).
    * Set to `false` to disable unit validation entirely.
    * @example ['vh', 'vw', 'cols']
    */
@@ -171,7 +174,7 @@ interface TastyValidationConfig {
    * Set to `false` to disable function validation entirely.
    * @example ['okhsl', 'double']
    */
-  funcs?: false | string[];
+  functions?: false | string[];
 
   /**
    * Valid predefined state alias names (must start with @).
@@ -209,7 +212,8 @@ interface TastyValidationConfig {
 
   /**
    * Import sources to recognize as tasty imports.
-   * Defaults to ['@tastyle/react', '@tastyle/core', '@tastyle/compiler/static'].
+   * Added to '@tastyle/react', '@tastyle/core', '@tastyle/compiler/static' and
+   * '@tastyle/compiler/zero'.
    * @example ['@cube-dev/ui-kit', '@my-org/design-system']
    */
   importSources?: string[];
@@ -260,18 +264,6 @@ interface ProtectedComponentConfig {
   allowedInnerStyleProps?: Record<string, string[]>;
 }
 ```
-
-### Changes from `TastyExtensionConfig`
-
-- Renamed to `TastyValidationConfig` (shared between ESLint plugin and future tooling).
-- Added `recipes` field — validates `recipe` property values.
-- Added `importSources` field — recognizes custom re-exports of tasty.
-- Added `ownedSources` field — marks which base components are this project's to edit.
-- Added `baseStyleProps` field — the style props `configure({ baseStyleProps })` promotes.
-- Added `protectedComponents` field — lists the design-system components consumers should not restyle.
-- Added `requires` field — the plugin versions a config needs.
-- Kept `extends` for config composition.
-- `presetDescriptions` and `stateDescriptions` are accepted but ignored — those are IDE tooltip features, not relevant for lint diagnostics.
 
 ### Config resolution
 
@@ -342,7 +334,7 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 | [`tasty/consistent-token-usage`](docs/rules/consistent-token-usage.md) | Raw pixel lengths |
 | [`tasty/prefer-auto-calc`](docs/rules/prefer-auto-calc.md) | `calc(...)` instead of auto-calc `(...)` |
 | [`tasty/prefer-custom-property-syntax`](docs/rules/prefer-custom-property-syntax.md) | `var()`, `$x-color`, `transparent` and `currentColor` instead of tokens |
-| [`tasty/prefer-fill-mix`](docs/rules/prefer-fill-mix.md) | Deprecated two-color fills |
+| [`tasty/prefer-fill-mix`](docs/rules/prefer-fill-mix.md) | A `fill` or `backgroundColor` of two colors instead of a compound color or `color-mix()` |
 | [`tasty/prefer-directional-shorthand`](docs/rules/prefer-directional-shorthand.md) | Four-value boxes that set one side |
 
 ### States
@@ -362,7 +354,7 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 
 | Rule | Checks |
 | --- | --- |
-| [`tasty/valid-styles-structure`](docs/rules/valid-styles-structure.md) | The shape of a styles object and its at-rule keys |
+| [`tasty/valid-styles-structure`](docs/rules/valid-styles-structure.md) | The shape of a styles object, its at-rule keys, keyframes steps and `@property` names |
 | [`tasty/valid-sub-element`](docs/rules/valid-sub-element.md) | Sub-element names, values and root-targeting `$` selectors |
 | [`tasty/no-nested-state-map`](docs/rules/no-nested-state-map.md) | State maps inside state maps |
 | [`tasty/no-state-in-selector`](docs/rules/no-state-in-selector.md) | Conditions in sub-element `$` selectors |
@@ -395,7 +387,7 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 ### Project Setup
 
 - **Package name:** `@tastyle/eslint-plugin`
-- **ESLint version:** ESLint 9+ (flat config), with backward compatibility for ESLint 8 (legacy `.eslintrc`).
+- **ESLint version:** ESLint 9 or later.
 - **Language:** TypeScript
 - **Test framework:** Vitest (consistent with tasty ecosystem)
 - **Parser:** Use `@typescript-eslint/parser` for TypeScript/JSX support. The plugin itself should work with both JS and TS files.
@@ -457,7 +449,7 @@ Token classification:
 6. `!important` → flagged for rejection
 7. Everything else → `unknown` token + error
 
-**Excluded properties:** The value parser skips `recipe` (validated by `valid-recipe`) and structural keys like `@keyframes` and `@properties`.
+**Excluded properties:** The value parser skips `recipe` (validated by `valid-recipe`) and structural keys like `@keyframes` and `@property`.
 
 #### State Key Parser (`src/parsers/state-key-parser.ts`)
 

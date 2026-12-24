@@ -52,7 +52,6 @@ const LIST_KEYS = {
   tokens: true,
   units: true,
   functions: true,
-  funcs: true,
   states: false,
   presets: false,
   recipes: false,

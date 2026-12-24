@@ -13,6 +13,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import semver from 'semver';
 import { RECHECK_MS } from './file-stamps.js';
 import plugin from './index.js';
 
@@ -111,15 +112,20 @@ describe.each([
     expect(rules(code, false)).toHaveLength(6);
   });
 
-  it('resolves relative Linter API filenames against the configured cwd', () => {
-    filename = 'consumer.tsx';
-    const code = `import { TabDropIndicator, Box } from './components';
+  // Before 9.15, ESLint looks for the config of a relative filename from the
+  // folder of the process, finds none and runs no rule.
+  it.skipIf(semver.lt(Linter.version, '9.15.0'))(
+    'resolves relative Linter API filenames against the configured cwd',
+    () => {
+      filename = 'consumer.tsx';
+      const code = `import { TabDropIndicator, Box } from './components';
       <TabDropIndicator position="after" />; <Box gap="17px" />;`;
-    expect(rules(code)).toEqual(['tasty/consistent-token-usage']);
-    expect(rules(code, { project: './tsconfig.json' })).toEqual([
-      'tasty/consistent-token-usage',
-    ]);
-  });
+      expect(rules(code)).toEqual(['tasty/consistent-token-usage']);
+      expect(rules(code, { project: './tsconfig.json' })).toEqual([
+        'tasty/consistent-token-usage',
+      ]);
+    },
+  );
 
   it('follows aliases, reexports, member tags, mapped props and indexed style aliases', () => {
     writeFileSync(

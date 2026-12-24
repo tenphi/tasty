@@ -6,7 +6,7 @@ import rule from './valid-directional-modifier.js';
  *
  * Regression coverage for a gap found by running the plugin over
  * @cube-dev/ui-kit: a Storybook story's `args.styles` was silently unchecked, so
- * `inset: '2x bottom 4x left'` — syntax v3 removed — passed lint. The
+ * `inset: '2x bottom 4x left'` — syntax Tasty does not read — passed lint. The
  * call-site and variable-name heuristics both miss it, since the object sits
  * under `args`, and the enclosing variable is named after the story.
  */

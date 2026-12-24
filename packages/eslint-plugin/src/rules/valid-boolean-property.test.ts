@@ -46,7 +46,7 @@ tester.run('valid-boolean-property', rule, {
       errors: [{ messageId: 'invalidBooleanTrue' }],
     },
     {
-      // `fill` has no default color. Tasty 3.14 ignores true, so reporting it
+      // `fill` has no default color. Tasty ignores true, so reporting it
       // still prevents a silently missing background.
       code: `
         import { tasty } from '@tastyle/react';

@@ -48,6 +48,13 @@ tester.run('require-default-state', rule, {
         }});
       `,
     },
+    // A recipe is merged with other styles, which may have the default
+    {
+      code: `
+        import { configure } from '@tastyle/react';
+        configure({ recipes: { active: { fill: { hovered: '#blue' } } } });
+      `,
+    },
     // Extending a component: omitting the default is intentional
     {
       code: `
@@ -75,6 +82,23 @@ tester.run('require-default-state', rule, {
         const view = <Card styles={{ fill: { 'hovered': '#blue' } }} />;
       `,
     },
+    // `hide` needs no default: the element is shown.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { display: 'grid', hide: { compact: true } } });
+      `,
+    },
+    // A base map extends the map of the variant.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({
+          styles: { border: { 'type=primary': '#clear' } },
+          variants: { primary: { border: { '': '#white.2' } } },
+        });
+      `,
+    },
     // A spread may carry the default.
     {
       code: `
@@ -93,6 +117,17 @@ tester.run('require-default-state', rule, {
     },
   ],
   invalid: [
+    // No variant sets this style.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({
+          styles: { border: { 'type=primary': '#clear' } },
+          variants: { primary: { fill: '#white' } },
+        });
+      `,
+      errors: [{ messageId: 'missingDefaultState' }],
+    },
     // State map with neither '' default nor '_' floor
     {
       code: `

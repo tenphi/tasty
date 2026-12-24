@@ -6,7 +6,7 @@ Reports a `radius` shape keyword Tasty does not know, such as `'circle'`.
 
 ## Why
 
-`radius` takes four shape keywords besides lengths. Any other word renders no radius.
+`radius` takes four shape keywords besides lengths. Tasty ignores any other word without a warning, so `'circle'` draws the default radius, `1r`.
 
 ## Examples
 

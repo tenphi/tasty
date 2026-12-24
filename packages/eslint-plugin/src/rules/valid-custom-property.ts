@@ -91,7 +91,7 @@ export default createRule<[], MessageIds>({
     }
 
     const listeners = stringStyleValueListeners(ctx, checkValue, {
-      onStyleObject: collectLocalProperties,
+      onDeclarations: collectLocalProperties,
       onProgramExit() {
         if (
           !Array.isArray(ctx.config.tokens) ||
@@ -138,7 +138,7 @@ export default createRule<[], MessageIds>({
         if (
           imp?.importedName === 'tasty' ||
           (imp &&
-            ctx.config.styleFunctions?.[imp.importedName]?.kind === 'options')
+            ctx.config.styleFunctions[imp.importedName]?.kind === 'options')
         ) {
           collectDeclaredTokens(value, '$');
         }

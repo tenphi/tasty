@@ -1,3 +1,4 @@
+/* eslint-disable tasty/known-property, tasty/no-nested-selector -- any key gets a chunk */
 import type { Styles } from '../styles/types';
 
 import { generateChunkCacheKey } from './cacheKey';

@@ -1,19 +1,18 @@
 // ---------------------------------------------------------------------------
 // Enhanced logical style families, mirroring `@tastyle/core`'s `logical-list.ts`.
 //
-// Tasty v3.8 gave each logical axis/category pair its own handler, named
+// Each logical axis/category pair has its own handler, named
 // `<axis><Category>` — `blockPadding`, `inlineBorder` — which emits native
 // logical CSS (`padding-block`, `border-inline`) rather than converting the
 // value to a physical edge. The browser resolves `start`/`end` from the
 // element's `writingMode` and `direction`.
 //
-// The native CSS spellings (`paddingBlock`, `insetInlineStart`, …) stay valid
-// keys, but they are now *ordinary* CSS properties: tasty stopped reading
-// `paddingBlock`/`paddingInline`/`insetBlock`/`insetInline` in its physical
-// handlers, so they no longer get category defaults or directional behaviour.
-// That is why they are absent from `KNOWN_TASTY_PROPERTIES` (they are still
-// recognised, via `KNOWN_CSS_PROPERTIES`) and why `SHORTHAND_MAPPING` points
-// them at the enhanced style instead.
+// The native CSS spellings (`paddingBlock`, `insetInlineStart`, …) are valid
+// keys, but *ordinary* CSS properties: no handler reads them, so they get no
+// category defaults or directional behaviour. That is why they are absent from
+// `KNOWN_TASTY_PROPERTIES` (they are still recognised, via
+// `KNOWN_CSS_PROPERTIES`) and why `SHORTHAND_MAPPING` points them at the
+// enhanced style instead.
 //
 // The groups are split by *vocabulary*, not for tidiness: each one is spread
 // into a different set below, and the splits are what keep `true` off the size
@@ -221,9 +220,8 @@ export const KNOWN_TASTY_PROPERTIES = new Set([
   'caretColor',
   'accentColor',
   'colorScheme',
-  // Physical scroll shorthands: tasty v3.8 gave `scrollPadding` its own
-  // directional handler alongside the `scrollMargin` one, so both take the
-  // padding vocabulary (modifiers, `true`, one value per directional group).
+  // Physical scroll shorthands take the padding vocabulary: modifiers, `true`,
+  // one value per directional group.
   'scrollMargin',
   'scrollPadding',
   ...LOGICAL_STYLES,
@@ -241,18 +239,6 @@ export const SPECIAL_STYLE_KEYS = new Set([
   '@counter-style',
   '@function',
 ]);
-
-/**
- * At-rule style keys renamed in Tasty v3, mapped old spelling -> new.
- *
- * The v2 spellings were camelCase; v3 uses the CSS at-rule names Tasty already
- * emitted. Reported (and auto-fixed) so upgrading is mechanical.
- */
-export const RENAMED_SPECIAL_STYLE_KEYS: Record<string, string> = {
-  '@properties': '@property',
-  '@fontFace': '@font-face',
-  '@counterStyle': '@counter-style',
-};
 
 /**
  * CSS property names, camelCase, derived from `known-css-properties` — the
@@ -1091,7 +1077,7 @@ export const KNOWN_CSS_PROPERTIES = new Set([
 /**
  * Built-in custom units recognized by the tasty parser.
  */
-export const BUILT_IN_UNITS = new Set(['x', 'r', 'cr', 'bw', 'ow', 'lh', 'sf']);
+export const BUILT_IN_UNITS = new Set(['x', 'r', 'cr', 'bw', 'ow', 'sf']);
 
 /**
  * Custom properties Tasty registers as default `@property` rules, so they are
@@ -1112,7 +1098,7 @@ export const BUILT_IN_CUSTOM_PROPERTIES = new Set([
 ]);
 
 /**
- * Standard CSS units (always valid). `lh` is one of Tasty's own.
+ * Standard CSS units (always valid).
  */
 export const CSS_UNITS = new Set([
   'px',
@@ -1123,6 +1109,7 @@ export const CSS_UNITS = new Set([
   'ex',
   'cap',
   'ic',
+  'lh',
   'rlh',
   'rch',
   'rex',
@@ -1158,9 +1145,8 @@ export const CSS_UNITS = new Set([
 /**
  * Properties that accept `true` as a value (means "use default").
  *
- * `fill` has no default color, so `fill: true` stays an error. Older Tasty
- * versions emitted invalid CSS; Tasty 3.14 ignores it instead. Neither gives
- * the element a background. The runtime guard in `constants.round-trip.test.ts`
+ * `fill` has no default color, so Tasty ignores `fill: true` and it stays an
+ * error. The runtime guard in `constants.round-trip.test.ts`
  * checks that accepted properties resolve their defaults and fill stays absent.
  */
 export const BOOLEAN_TRUE_PROPERTIES = new Set([
@@ -1235,10 +1221,9 @@ export const DIRECTIONAL_MODIFIERS: Record<string, Set<string>> = {
 /**
  * Properties where a group naming directions carries exactly **one** value.
  *
- * Tasty v3 dropped the positional multi-value form for these: values and
- * modifiers are bucketed separately per comma group, so `'2x 4x top right'` and
- * `'2x top 4x right'` were the same input and the pairing depended on modifier
- * order. Per-side values now come from comma groups.
+ * Values and modifiers are bucketed separately per comma group, so
+ * `'2x 4x top right'` and `'2x top 4x right'` are the same input, and nothing
+ * pairs a value with a side. Per-side values come from comma groups.
  *
  * Deliberately excludes `border` and `radius`. A `border` group legitimately
  * carries width + style + color, and a `radius` group can carry two values with
@@ -1417,8 +1402,8 @@ export const SHORTHAND_MAPPING: Record<
   letterSpacing: { property: 'preset', hint: "preset: '...'" },
   textTransform: { property: 'preset', hint: "preset: '...'" },
   flexGap: { property: 'gap', hint: "gap: '...'" },
-  // Tasty 3.25 reads both longhands in its `gap` handler, so next to `gap` one
-  // overrides its part, but `gap: '{row} {column}'` is the form to write. The
+  // The `gap` handler reads both longhands, so next to `gap` one overrides its
+  // part, but `gap: '{row} {column}'` is the form to write. The
   // rule skips `columnGap` in a multi-column layout: there `gap` would become
   // margins on the children.
   rowGap: { property: 'gap', hint: "gap: '{row} {column}'" },
@@ -1446,9 +1431,8 @@ export const SHORTHAND_MAPPING: Record<
 
   // --- Native logical CSS -> the enhanced Tasty logical style. ---
   //
-  // These mirror the physical rows above one for one. Tasty v3.8 moved the
-  // enhanced behaviour onto `<axis><Category>` names and stopped reading the
-  // native spellings in its handlers, so `paddingBlock` is now a plain CSS
+  // These mirror the physical rows above one for one. The enhanced behaviour is
+  // on the `<axis><Category>` names, and `paddingBlock` is a plain CSS
   // declaration with no category default: the rename is the same advice as
   // `paddingTop` -> `padding: '... top'`, not a new opinion.
   //
@@ -1671,12 +1655,13 @@ export const PRESET_MODIFIERS = new Set([
 ]);
 
 /**
- * Default import sources for tasty.
+ * The entries of Tasty's packages that export a function which takes styles.
  */
 export const DEFAULT_IMPORT_SOURCES = [
   '@tastyle/react',
   '@tastyle/core',
   '@tastyle/compiler/static',
+  '@tastyle/compiler/zero',
 ];
 
 /**
@@ -1880,38 +1865,16 @@ export const COLOR_BEARING_PROPERTIES = new Set<string>([
 ]);
 
 /**
- * Properties where tasty does NOT expand a `$name` custom-property reference.
- *
- * **Empty since tasty 3.0.2**, which taught the pass-through style handlers to
- * substitute `$name` refs too (tasty#264). Before that, `fontFamily:
- * '$font-sans'` emitted a literal `font-family: $font-sans` — an invalid
- * declaration the browser drops — so `prefer-custom-property-syntax` had to
- * suppress the rewrite for two dozen properties. It no longer does, which means
- * those rewrites are now offered where they were previously (and, since 3.0.2,
- * needlessly) held back.
- *
- * The set is kept rather than deleted: it is the seam the round-trip guard
- * writes to, so a future handler that regains pass-through behaviour surfaces
- * as a failing test instead of a silently broken autofix.
- *
- * Note that {@link PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION} is *not* empty:
- * `#token` expansion is still property-scoped (`fontSize: '#accent'` is
- * meaningless and passes through). The two sets are genuinely different.
- *
- * Derived from the runtime, not by hand — `constants.round-trip.test.ts` rebuilds
- * both sets against the installed `@tastyle/core` and fails if either drifts.
- */
-export const PROPERTIES_WITHOUT_CUSTOM_PROPERTY_EXPANSION = new Set<string>([]);
-
-/**
  * Properties where tasty does NOT expand a `#name` colour token.
  *
  * Mostly dimension and keyword properties: `fontSize: '#accent'` is meaningless,
  * so the handler leaves the value alone and the declaration is dropped. Suggesting
  * `#x` for a `var(--x-color)` inside one of these would break it.
  *
- * See {@link PROPERTIES_WITHOUT_CUSTOM_PROPERTY_EXPANSION} for why this is a
- * separate list rather than the same one.
+ * `$name` has no such list: every property expands it.
+ *
+ * Derived from the runtime, not by hand: `constants.round-trip.test.ts` rebuilds
+ * the set with Tasty and fails if it drifts.
  */
 export const PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION = new Set([
   'align',

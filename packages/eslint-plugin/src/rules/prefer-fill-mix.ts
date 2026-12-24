@@ -1,38 +1,33 @@
 import type { TSESTree } from '@typescript-eslint/utils';
-import semver from 'semver';
 import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
-import { getInstalledTastyVersion } from '../config.js';
 import { replaceStringValue } from '../fix-utils.js';
-import { parseValue } from '../parsers/index.js';
+import { flattenTokens, parseValue } from '../parsers/index.js';
 import type { ValueToken } from '../parsers/index.js';
 import { splitTopLevelCommas } from '../parsers/utils.js';
 import { stringStyleValueListeners } from '../style-values.js';
 import { COLOR_FUNCS, RE_COLOR_LAYER } from '../tasty-source.js';
 
 type MessageIds =
-  | 'twoColorFill'
-  | 'twoColorFillManual'
-  | 'translucentMixPart'
-  | 'useWeight'
-  | 'commaMix'
+  | 'twoColors'
+  | 'twoColorsManual'
   | 'commaMixManual'
   | 'translucentCommaMix'
-  | 'useCompound';
-
-/** The first Tasty release that mixes comma-separated fill colors. */
-const FILL_MIX_TASTY_VERSION = '3.15.0';
-
-/**
- * The first Tasty release with compound colors (`'#surface+#dark.04'`),
- * which replace both two-color fills.
- */
-const COMPOUND_COLOR_TASTY_VERSION = '3.16.0';
+  | 'useColor';
 
 const FILL_PROPERTIES = new Set(['fill', 'backgroundColor']);
 
 /** The color functions Tasty's plugins add. */
 const PLUGIN_COLOR_FUNCS = new Set(['okhsl', 'okhst']);
+
+/** The tokens that can hold a percentage. */
+const WEIGHT_TYPES = new Set<ValueToken['type']>([
+  'custom-prop',
+  'custom-unit',
+  'css-function',
+  'tasty-function',
+  'group-expr',
+]);
 
 /** The weight `#name.$prop` compiles to: `($prop * 100%)`. */
 const RE_PROP_WEIGHT = /^\(\s*(\$[a-z_][a-z0-9-_]*)\s*\*\s*100%\s*\)$/i;
@@ -43,26 +38,66 @@ function isColor(token: ValueToken): boolean {
     case 'color-token':
     case 'color-keyword':
       return true;
+    case 'keyword':
+      return /^(transparent|currentcolor)$/i.test(token.value);
     case 'custom-prop':
       // `$name` is a color only when the name ends with `-color`.
       return token.name.endsWith('-color');
     case 'css-function': {
       const name = token.name.toLowerCase();
+      if (name === 'var') return isColorReference(token.args);
       return COLOR_FUNCS.has(name) || PLUGIN_COLOR_FUNCS.has(name);
     }
     case 'group-expr':
       // A fallback chain such as `(#accent, #purple)`.
-      return token.inner.includes('#');
+      return token.inner.includes(',') && isColorReference(token.inner);
     default:
       return false;
   }
 }
 
-/** `#clear` and its fades compile to `transparent`. */
+/** Whether a name with an optional fallback, `--accent, #purple`, is a color. */
+function isColorReference(reference: string): boolean {
+  const [name, fallback] = splitTopLevelCommas(reference);
+  if (/^\s*(#|[$-].*-color\s*$)/.test(name)) return true;
+  // Any other name is what its fallback is.
+  const tokens = flattenTokens(parseValue(fallback ?? ''));
+  return tokens.length === 1 && isColor(tokens[0]);
+}
+
+/** `#clear`, its fades and `transparent` paint nothing. */
 function isClear(token: ValueToken): boolean {
+  return token.type === 'keyword'
+    ? token.value.toLowerCase() === 'transparent'
+    : token.type === 'color-token' && /^#clear(\.|$)/i.test(token.raw);
+}
+
+/** Whether a token is a color, or a reference that can hold one. */
+function canBeColor(token: ValueToken): boolean {
   return (
-    token.type === 'color-token' &&
-    (token.raw === '#clear' || token.raw.startsWith('#clear.'))
+    isColor(token) ||
+    token.type === 'custom-prop' ||
+    token.type === 'tasty-function' ||
+    (token.type === 'css-function' && token.name.toLowerCase() === 'var')
+  );
+}
+
+/** Whether `color-mix()` can take a token for a weight. */
+function canBeWeight(token: ValueToken): boolean {
+  if (isColor(token)) return false;
+  return token.type === 'css-unit'
+    ? token.unit === '%'
+    : WEIGHT_TYPES.has(token.type);
+}
+
+/** Whether a part of a comma mix is one color, with a weight or without. */
+function isMixPart(tokens: ValueToken[]): boolean {
+  if (tokens.length === 1) return canBeColor(tokens[0]);
+  const [first, second] = tokens;
+  return (
+    tokens.length === 2 &&
+    ((canBeColor(first) && canBeWeight(second)) ||
+      (canBeWeight(first) && canBeColor(second)))
   );
 }
 
@@ -106,7 +141,7 @@ function weightToOpacity(weight: ValueToken): string | null {
   if (weight.type !== 'css-unit' || weight.unit !== '%') return null;
   if (!(weight.value > 0 && weight.value < 100)) return null;
 
-  const [int, frac = ''] = weight.raw.slice(0, -1).split('.');
+  const [int, frac = ''] = weight.raw.replace(/^\+|%$/g, '').split('.');
   const digits = (int.padStart(2, '0').slice(-2) + frac).replace(/0+$/, '');
   return digits || null;
 }
@@ -126,10 +161,10 @@ function layerOver(
 }
 
 /**
- * The comma mix that paints what `'<base> <overlay>'` painted, or `null` when
- * the overlay's alpha is not written on it. Exact when the overlay token holds
- * an opaque color: drawing it at alpha `a` over the base is the base mixed with
- * it at weight `a` in sRGB, which is what Tasty compiles the mix to.
+ * The compound color that paints the overlay over the base, or `null` when the
+ * overlay's alpha is not written on it. Exact when the overlay token holds an
+ * opaque color: drawing it at alpha `a` over the base is the base mixed with it
+ * at weight `a` in sRGB, which is what Tasty compiles a compound to.
  */
 function rewriteOverlay(base: string, overlay: ValueToken): string | null {
   if (isClear(overlay)) return base;
@@ -138,25 +173,12 @@ function rewriteOverlay(base: string, overlay: ValueToken): string | null {
   if (!fade) return null;
   if (fade.weight === '0%') return base;
 
-  return `${fade.color} ${fade.weight}, ${base}`;
+  return layerOver(base, fade);
 }
 
-/**
- * The compound color that paints what `'<base> <overlay>'` painted, or `null`
- * when the overlay's alpha is not written on it. The same exact rewrite as
- * {@link rewriteOverlay}, a `+` where the space was.
- */
-function rewriteOverlayAsCompound(
-  base: string,
-  overlay: ValueToken,
-): string | null {
-  if (isClear(overlay)) return base;
-
-  const fade = splitFade(overlay);
-  if (!fade) return null;
-  if (fade.weight === '0%') return base;
-
-  return layerOver(base, fade);
+/** The color that Tasty 3 painted for the parts of a comma mix. */
+function colorMix(parts: string[]): string {
+  return `color-mix(in srgb, ${parts.join(', ')})`;
 }
 
 /**
@@ -193,7 +215,7 @@ function rewriteMix(parts: string[], groups: ValueToken[][]): string {
     if (opacity !== null) return `${base}+${color.raw}.${opacity}`;
   }
 
-  return `color-mix(in srgb, ${parts.join(', ')})`;
+  return colorMix(parts);
 }
 
 /** A token as written. */
@@ -209,110 +231,58 @@ export default createRule<[], MessageIds>({
     hasSuggestions: true,
     docs: {
       description:
-        "Replace deprecated two-color fills with a compound color ('#surface+#dark.04'), or with a comma mix before Tasty 3.16, and catch mix parts weighted by their opacity",
+        "Replace a fill of two colors with a compound color ('#surface+#dark.04') or color-mix(): fill takes one color",
     },
     messages: {
-      twoColorFill:
-        "Two space-separated colors in '{{property}}' are deprecated: the second is painted as a background-image layer that contrast checkers cannot read. Use '{{suggestion}}'.",
-      twoColorFillManual:
-        "Two space-separated colors in '{{property}}' are deprecated: the second is painted as a background-image layer that contrast checkers cannot read. {{advice}}",
-      translucentMixPart:
-        "'{{part}}' is translucent and has no percentage, so its alpha weighs it down on top of its share of the mix and the background comes out see-through. Give it a weight instead: '{{suggestion}}'.",
-      useWeight: "Use '{{suggestion}}'.",
-      commaMix:
-        "Mixing '{{property}}' colors with a comma is deprecated: a compound color or color-mix() is the same color, and works in every color slot. Use '{{suggestion}}'.",
+      // What a value without a rewrite should be is said in the words of the
+      // engine's own warning, in `styles/fill.ts`.
+      twoColors:
+        "'{{property}}' takes one color, so this value gives no background color. Use '{{suggestion}}'.",
+      twoColorsManual:
+        "'{{property}}' takes one color, so this value gives no background color. To paint the second color over the first, join them with a plus and give the second an opacity: '#surface+#dark.04'. An opaque second color covers the first, so use it alone.",
       commaMixManual:
-        "Mixing '{{property}}' colors with a comma is deprecated, and Tasty mixes only the first two. Layer the colors as a compound color ('#base+#overlay.04'), or write color-mix() itself.",
+        "'{{property}}' takes one color, so this value gives no background color. Write '#dark 4%, #surface' as '#surface+#dark.04', and any other mix as 'color-mix(in srgb, #dark $weight, #surface)'.",
       translucentCommaMix:
-        "Mixing '{{property}}' colors with a comma is deprecated, and '{{part}}' is translucent and has no percentage, so its alpha weighs it down on top of its share of the mix and the background comes out see-through. To paint it over the other color, use '{{suggestion}}'.",
-      useCompound: "Use '{{suggestion}}'.",
+        "'{{property}}' takes one color, so this value gives no background color. To paint '{{part}}' over the other color, use '{{suggestion}}'. For the see-through color that Tasty 3 painted, use '{{mix}}'.",
+      useColor: "Use '{{suggestion}}'.",
     },
     schema: [],
   },
   defaultOptions: [],
   create(context) {
-    // The comma mix and compound colors are new syntax: rewriting to them for
-    // an older Tasty would leave the fill showing only its first color.
-    const tastyVersion = getInstalledTastyVersion(context.filename);
-    if (
-      !tastyVersion ||
-      !semver.satisfies(tastyVersion, `>=${FILL_MIX_TASTY_VERSION}`)
-    ) {
-      return {};
-    }
-    const compound = semver.satisfies(
-      tastyVersion,
-      `>=${COMPOUND_COLOR_TASTY_VERSION}`,
-    );
-
     const ctx = new TastyContext(context);
 
-    function checkSpaceSeparated(
-      tokens: ValueToken[],
-      colorCount: number,
+    function report(
       node: TSESTree.Node,
       property: string,
+      suggestion: string | null,
+      manual: MessageIds,
     ): void {
-      const rewrite = compound ? rewriteOverlayAsCompound : rewriteOverlay;
-      const suggestion =
-        tokens.length === 2 && colorCount === 2
-          ? rewrite(tokenText(tokens[0]), tokens[1])
-          : null;
-
       if (suggestion === null) {
-        context.report({
-          node,
-          messageId: 'twoColorFillManual',
-          data: {
-            property,
-            advice: compound
-              ? "Layer an opaque overlay color with its opacity ('#base+#overlay.04'), or use an opaque overlay alone."
-              : "Mix an opaque overlay color in by weight ('#overlay 4%, #base'), or use an opaque overlay alone.",
-          },
-        });
+        context.report({ node, messageId: manual, data: { property } });
         return;
       }
 
       context.report({
         node,
-        messageId: 'twoColorFill',
+        messageId: 'twoColors',
         data: { property, suggestion },
         fix: (fixer) => replaceStringValue(fixer, node, suggestion),
       });
     }
 
     /**
-     * The fix for a mix part that is translucent and has no weight, or `null`
-     * when neither part is. Each part without a weight takes half the mix, so
-     * such a part is weighed down twice, and the result is see-through.
+     * The layer to write for a translucent part of a mix without weights, or
+     * `null` when both parts are opaque. `color-mix()` gives such a part half
+     * the mix on top of its own alpha, and the result is see-through.
      */
     function translucentPart(
       parts: string[],
       groups: ValueToken[][],
     ): { part: string; suggestion: string } | null {
       for (const [i, tokens] of groups.entries()) {
-        if (tokens.length !== 1) continue;
-
-        const [token] = tokens;
-        const other = parts[1 - i];
-
-        // A transparent color mixes in nothing.
-        if (isClear(token)) return { part: parts[i], suggestion: other };
-
-        const fade = splitFade(token);
-        if (!fade) continue;
-
-        let suggestion: string;
-        if (compound) {
-          if (fade.weight === '0%')
-            return { part: parts[i], suggestion: other };
-          suggestion = layerOver(other, fade);
-        } else {
-          const weighted = [...parts];
-          weighted[i] = `${fade.color} ${fade.weight}`;
-          suggestion = weighted.join(', ');
-        }
-        return { part: parts[i], suggestion };
+        const suggestion = rewriteOverlay(parts[1 - i], tokens[0]);
+        if (suggestion !== null) return { part: parts[i], suggestion };
       }
 
       return null;
@@ -324,6 +294,12 @@ export default createRule<[], MessageIds>({
       node: TSESTree.Node,
       property: string,
     ): void {
+      // `color-mix()` can't hold three colors, a `url()` or `!important`.
+      if (groups.length !== 2 || !groups.every(isMixPart)) {
+        report(node, property, null, 'commaMixManual');
+        return;
+      }
+
       const parts = splitTopLevelCommas(value).map((part) => part.trim());
 
       // Opposite a weighted part, a faded one is only the base of a layer.
@@ -331,32 +307,24 @@ export default createRule<[], MessageIds>({
         ? translucentPart(parts, groups)
         : null;
 
-      // A rewrite here changes what renders, so it is only suggested.
-      if (translucent) {
-        const { part, suggestion } = translucent;
-        context.report({
-          node,
-          messageId: compound ? 'translucentCommaMix' : 'translucentMixPart',
-          data: { property, part, suggestion },
-          suggest: [
-            {
-              messageId: compound ? 'useCompound' : 'useWeight',
-              data: { suggestion },
-              fix: (fixer) => replaceStringValue(fixer, node, suggestion),
-            },
-          ],
-        });
+      if (!translucent) {
+        report(node, property, rewriteMix(parts, groups), 'commaMixManual');
         return;
       }
 
-      if (!compound) return;
-
-      const suggestion = rewriteMix(parts, groups);
+      // The layer is another color than the mix the parts spell out, so both
+      // are only suggested.
+      const { part, suggestion } = translucent;
+      const mix = colorMix(parts);
       context.report({
         node,
-        messageId: 'commaMix',
-        data: { property, suggestion },
-        fix: (fixer) => replaceStringValue(fixer, node, suggestion),
+        messageId: 'translucentCommaMix',
+        data: { property, part, suggestion, mix },
+        suggest: [suggestion, mix].map((color) => ({
+          messageId: 'useColor' as const,
+          data: { suggestion: color },
+          fix: (fixer) => replaceStringValue(fixer, node, color),
+        })),
       });
     }
 
@@ -366,33 +334,25 @@ export default createRule<[], MessageIds>({
       property: string,
     ): void {
       const { groups } = parseValue(value);
+      // Colors on both sides of a slash are two colors as well.
+      const tokenGroups = groups.map((group) =>
+        group.parts.flatMap((part) => part.tokens),
+      );
+      const [tokens = []] = tokenGroups;
 
-      // Slash-separated parts mean nothing to `fill`; leave such values alone.
-      if (groups.some((group) => group.parts.length !== 1)) return;
-      const tokenGroups = groups.map((group) => group.parts[0].tokens);
-
-      if (tokenGroups.length === 1) {
-        const colorCount = tokenGroups[0].filter(isColor).length;
-        if (colorCount >= 2) {
-          checkSpaceSeparated(tokenGroups[0], colorCount, node, property);
-        }
-      } else if (tokenGroups.length === 2) {
+      if (tokenGroups.length > 1) {
         checkMix(value, tokenGroups, node, property);
-      } else if (compound && tokenGroups.length > 2) {
-        context.report({
-          node,
-          messageId: 'commaMixManual',
-          data: { property },
-        });
+      } else if (tokens.filter(isColor).length > 1) {
+        const suggestion =
+          tokens.length === 2 && groups[0].parts.length === 1
+            ? rewriteOverlay(tokenText(tokens[0]), tokens[1])
+            : null;
+        report(node, property, suggestion, 'twoColorsManual');
       }
     }
 
-    return stringStyleValueListeners(
-      ctx,
-      (value, node, property) => {
-        if (FILL_PROPERTIES.has(property)) checkValue(value, node, property);
-      },
-      { requireTastyJSX: true },
-    );
+    return stringStyleValueListeners(ctx, (value, node, property) => {
+      if (FILL_PROPERTIES.has(property)) checkValue(value, node, property);
+    });
   },
 });

@@ -26,6 +26,13 @@ tester.run('no-runtime-styles-mutation', rule, {
       import { tastyStatic } from '@tastyle/compiler/static';
       tastyStatic({ fill: dynamicFill });
     `,
+    // configure() reads its styles once.
+    `
+      import { configure } from '@tastyle/react';
+      export function setup(theme) {
+        configure({ globalStyles: { body: { fill: theme.surface } } });
+      }
+    `,
     `const ordinaryConfig = { fill: selectedFill };`,
     `const styles: CSSProperties = { color: selectedColor };`,
     // Local at-rule definitions can be reused as JavaScript objects.

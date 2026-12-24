@@ -84,9 +84,9 @@ export default tseslint.config(
   // Dogfood the Tasty ESLint plugin on the repo's own style objects, so the
   // rules stay exercised.
   //
-  // Scope note: the plugin recognizes bare `styles` objects and `styles={...}`
-  // JSX props. It does not see through `tasty({ styles: {...} })`, which is the
-  // shape most of this repo uses, so coverage here is partial by construction.
+  // Scope note: the plugin recognizes `styles` objects, objects typed as `Styles`
+  // and `styles={...}` JSX props. It knows `tasty()` by the package it comes from,
+  // and many tests here import it by a path, so coverage is partial.
   {
     files: ['**/*.{ts,tsx}'],
     ...tasty.configs.recommended,

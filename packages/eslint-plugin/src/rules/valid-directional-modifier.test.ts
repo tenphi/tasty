@@ -12,7 +12,7 @@ const wrap = (styles: string) => `
 
 tester.run('valid-directional-modifier', rule, {
   valid: [
-    // One value per directional group — the canonical v3 form.
+    // One value per directional group — the canonical form.
     wrap(`padding: '2x top'`),
     wrap(`padding: '1x left right'`),
     wrap(`padding: '2x top, 4x right'`),

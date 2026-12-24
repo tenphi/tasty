@@ -64,6 +64,17 @@ tester.run('valid-custom-property', rule, {
     declared(
       `tasty({ tokens: { $progress: '0%' }, styles: { fill: '#purple' } });`,
     ),
+    // `configure()` declares its tokens for the whole app, this file included.
+    ...['tokens', 'replaceTokens'].map((option) => ({
+      code: `
+        import { configure } from '@tastyle/react';
+        configure({
+          ${option}: { $progress: '4x' },
+          recipes: { card: { padding: '$progress' } },
+        });
+      `,
+      filename,
+    })),
     {
       code: `
         import type { Styles } from '@tastyle/react';
@@ -88,6 +99,17 @@ tester.run('valid-custom-property', rule, {
         },
       ],
     })),
+    {
+      code: `
+        import { configure } from '@tastyle/react';
+        configure({
+          units: { $progress: '4x' },
+          globalStyles: { body: { padding: '$progress' } },
+        });
+      `,
+      filename,
+      errors: [{ messageId: 'unknownProperty' }],
+    },
     {
       ...style('gap', '$gapp'),
       errors: [{ messageId: 'unknownProperty' }],

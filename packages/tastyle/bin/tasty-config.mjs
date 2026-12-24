@@ -28,9 +28,8 @@ const PLUGIN_PACKAGE = '@tastyle/eslint-plugin';
  * Returns `{ file, files, config, builtIn, warnings, setupWarnings }`:
  * - `file`: the nearest project config file;
  * - `files`: every project file read, in merge order (`extends` included);
- * - `config`: the merged config, `functions` holding `funcs` too, and `setup`
- *   from the nearest file that sets it, with `.` paths resolved, and
- *   `setupFile`, that file;
+ * - `config`: the merged config, with `setup` from the nearest file that sets
+ *   it, its `.` paths resolved, and `setupFile`, that file;
  * - `builtIn`: the names that @tastyle/core's own config lists;
  * - `warnings`: what the plugin would warn about and ignore;
  * - `setupWarnings`: a `setup` field the tools ignore.
@@ -80,14 +79,10 @@ export async function readLintConfig(dir) {
     return { file, error: messageOf(error), warnings, setupWarnings };
   }
 
-  const { funcs, ...rest } = config;
-  if (rest.functions === undefined && funcs !== undefined) {
-    rest.functions = funcs;
-  }
   return {
     file,
     files: [...new Set(files)],
-    config: rest,
+    config,
     builtIn,
     warnings,
     setupWarnings,

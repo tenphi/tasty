@@ -42,7 +42,9 @@ tasty(Button, {
 
 ## Not reported
 
-- Extension layers: `tasty(Base, { styles })`, a `styles` prop, a later `mergeStyles` argument and other partial overrides. There, a map without `''` extends the base's map.
+- `hide`: an element that no state hides is shown.
+- A style in the `styles` of a component whose `variants` set it too: the map extends the one of each variant.
+- Extension layers: `tasty(Base, { styles })`, a `styles` prop, a later `mergeStyles` argument, a recipe in `configure({ recipes })` and other partial overrides. There, a map without `''` extends the map it is merged with.
 - A state map that spreads another (`{ ...BASE_STYLES.fill, hovered: '#blue' }`): the spread may bring the default.
 
 ## Options

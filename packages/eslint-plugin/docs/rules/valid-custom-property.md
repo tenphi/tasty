@@ -27,6 +27,7 @@ padding: '$spacign'
    - listed in `tokens`;
    - a `$name` key in any style object of the same file, including `tastyStatic(':root', { … })`;
    - a `$name` key of a literal `tokens={{ … }}` JSX prop, or of the `tokens` option of `tasty()` or a configured options factory, in the same file;
+   - a `$name` key of the `tokens` or `replaceTokens` of a `configure()` call in the same file;
    - a `'--name'` key of a literal inline `style={{ … }}` object in the same file, which declares `$name`.
 
 `$$name` (the raw `--name`, for transitions) is checked the same way as `$name`. `tokens: false` turns the existence check off.

@@ -57,6 +57,15 @@ tester.run('no-own-at-root', rule, {
         });
       `,
     },
+    // So may a recipe, which a sub-element can name.
+    {
+      code: `
+        import { configure } from '@tastyle/react';
+        configure({
+          recipes: { row: { fill: { '': '#white', '@own(:hover)': '#blue' } } },
+        });
+      `,
+    },
     // Non-tasty code is ignored
     {
       code: `
@@ -124,6 +133,8 @@ tester.run('no-own-at-root', rule, {
       ['@own(pin=start | pin=end)', 'pin=start | pin=end'],
       ['@own(hovered | focused) & active', '(hovered | focused) & active'],
       ['!@own(hovered & focused) | active', '!(hovered & focused) | active'],
+      ['@own(hovered, focused)', 'hovered, focused'],
+      ['@own(hovered, focused) & active', '(hovered, focused) & active'],
     ].map(([before, after]) => ({
       code: `
         import { tasty } from '@tastyle/react';
@@ -135,14 +146,20 @@ tester.run('no-own-at-root', rule, {
       `,
       errors: [{ messageId: 'ownAtRoot' as const }],
     })),
-    {
-      // A comma inside @own() would not survive grouping: report, don't fix.
+    // No fix when the map has the bare key too, or may have it: JavaScript
+    // would move the value to the place of the first one, before `pressed`.
+    ...[
+      `'': '1x', hovered: '2x', pressed: '3x', '@own(hovered)': '4x'`,
+      `'': '1x', 'hovered, focused': '2x', pressed: '3x', '@own(hovered, focused)': '4x'`,
+      `...BASE, pressed: '3x', '@own(hovered)': '4x'`,
+      `[STATE]: '2x', pressed: '3x', '@own(hovered)': '4x'`,
+    ].map((map) => ({
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { '': '#white', '@own(hovered, focused) & active': '#blue' } } });
+        tasty({ styles: { padding: { ${map} } } });
       `,
       output: null,
-      errors: [{ messageId: 'ownAtRoot' }],
-    },
+      errors: [{ messageId: 'ownAtRoot' as const }],
+    })),
   ],
 });

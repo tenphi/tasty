@@ -2,10 +2,7 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
-import {
-  PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION,
-  PROPERTIES_WITHOUT_CUSTOM_PROPERTY_EXPANSION,
-} from '../constants.js';
+import { PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION } from '../constants.js';
 import { replaceInStringValue } from '../fix-utils.js';
 import { maskValueLiterals } from '../value-words.js';
 
@@ -95,16 +92,12 @@ export default createRule<[], MessageIds>({
      * Whether rewriting to `suggestion` actually round-trips for `property`.
      *
      * Every rewrite this rule offers has to render to the same CSS as what it
-     * replaces. Tasty expands `$name` and `#name` per property, not globally, so
-     * a suggestion that is correct on `gap` can silently delete the declaration on
-     * `fontFamily`. Suppress the report entirely rather than offer a broken fix —
-     * the rule is autofixable and runs unattended in pre-commit hooks.
+     * replaces. Tasty expands `#name` per property, not globally, so a suggestion
+     * that is correct on `fill` can silently delete the declaration on `fontSize`.
+     * Suppress the report entirely rather than offer a broken fix — the rule is
+     * autofixable and runs unattended in pre-commit hooks.
      */
     function roundTrips(property: string, suggestion: string): boolean {
-      if (suggestion.startsWith('$')) {
-        return !PROPERTIES_WITHOUT_CUSTOM_PROPERTY_EXPANSION.has(property);
-      }
-
       if (suggestion.startsWith('#')) {
         return !PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION.has(property);
       }

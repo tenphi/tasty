@@ -218,6 +218,22 @@ tester.run('prefer-shorthand-property', rule, {
       ],
     },
     {
+      // `backgroundColor` decides here. As two `fill` keys, the last one would.
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { backgroundColor: '#purple', fill: '#white' } });
+      `,
+      errors: [{ messageId: 'preferShorthand' }],
+    },
+    {
+      // Both render here, while `fill` gives way to `background`.
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { background: 'url(/a.png)', backgroundColor: '#purple' } });
+      `,
+      errors: [{ messageId: 'preferShorthand' }],
+    },
+    {
       code: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: { backgroundColor: '#purple' } });

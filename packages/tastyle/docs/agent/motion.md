@@ -18,7 +18,7 @@ const Notice = tasty({
 });
 ```
 
-- Use Tasty transition names (`fill` for background color). Omit durations to use theme timing. Check project motion aliases before repeating a media query.
+- Use Tasty transition names: `fill` for the background color, `image` for the background image. Omit durations to use theme timing. Check project motion aliases before repeating a media query.
 - `@starting` supplies the initial frame. To animate an exit, use a behavior that keeps the element mounted through the transition. [Overlay example](../motion.md#3-entering-and-leaving)
 - A keyframe animation is independent. Give `animation` its own reduced-motion branch with `'none'`. [Keyframes](keyframes.md)
 

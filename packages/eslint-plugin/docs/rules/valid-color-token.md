@@ -14,7 +14,7 @@ Tasty turns `#name` into `var(--name-color)`. A token that no one defines resolv
 // ❌ Invalid color token '#purple.-5': Opacity cannot be negative.
 fill: '#purple.-5'
 
-// ❌ Unknown color token '#pruple' (with tokens listed in tasty.config)
+// ❌ Unknown color token '#pruple'
 fill: '#pruple'
 
 // ✅ Valid
@@ -51,7 +51,7 @@ Raw hex colors such as `#ff0000` are not tokens. [`tasty/no-raw-color-values`](n
 
 ## Existence
 
-Checked only when `tokens` in `tasty.config.*` lists names. A token is known when it is:
+A token is known when it is:
 
 - one of Tasty's built-in color tokens: `#current`, `#clear`, `#white`, `#black`, `#border`, `#outline`, with or without an opacity;
 - listed in `tokens`;

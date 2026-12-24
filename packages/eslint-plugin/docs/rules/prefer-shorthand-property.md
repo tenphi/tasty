@@ -137,9 +137,9 @@ tasty(Card, { styles: { paddingTop: '2x' } });
 ## Changing one part with a token
 
 A shorthand can also reset values you did not intend to change. For example,
-replacing `minHeight: '20x'` with `height: 'min 20x'` resets `height` to `auto` and
-`max-height` to `initial`. In a component extension, it replaces the base's whole
-`height` definition, including its state map. The rule reports these changes
+`height: 'min 20x'` also sets `height` to `auto` and `max-height` to `initial`. In
+a component extension, it replaces the base's whole `height` definition,
+including its state map. The rule reports these changes
 without an autofix.
 
 For an independent override, expose the relevant part as a token in the original

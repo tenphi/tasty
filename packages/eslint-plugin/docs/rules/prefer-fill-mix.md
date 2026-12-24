@@ -6,7 +6,7 @@ Reports a `fill` or `backgroundColor` of two or more colors, and replaces it wit
 
 ## Why
 
-`fill` takes one color. Tasty 3 painted a second one: `'#surface #dark.04'` as a layer over the first, and `'#dark 4%, #surface'` as a mix of both. Tasty 4 ignores the whole value, so the element gets neither color, and warns about it only during development. The same is true of `backgroundColor`.
+`fill` takes one color. Tasty ignores a value with two, so the element gets neither color, and warns about it only during development. The same is true of `backgroundColor`. Tasty 3 painted both: `'#surface #dark.04'` as a layer over the first color, and `'#dark 4%, #surface'` as a mix.
 
 A compound color says the same as one color, in every color slot. `'#surface+#dark.04'` paints `#dark` at 4% over `#surface`: `color-mix(in srgb, var(--dark-color) 4%, var(--surface-color))`. Any other mix is `color-mix()` itself.
 

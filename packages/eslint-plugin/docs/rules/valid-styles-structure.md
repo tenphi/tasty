@@ -1,6 +1,6 @@
 # tasty/valid-styles-structure
 
-Reports a styles object with the wrong shape: state keys at the top level, at-rule keys whose value is not the object they need, keyframes steps and `@property` names that Tasty ignores, an object at an `@` key Tasty doesn't know, and a `recipe` that is not a string.
+Reports a styles object with the wrong shape: state keys at the top level, at-rule keys whose value is not the object they need, keyframes steps and `@property` names that Tasty ignores, an object at an `@` key Tasty doesn't know, and a `recipe` that is an array or an object.
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
@@ -51,13 +51,13 @@ tasty({
 
 ## Checks
 
-1. Top-level keys are properties, sub-elements or special keys, not state keys.
+1. Top-level keys are properties, sub-elements or special keys, not state keys: `_`, `__`, `:hover`, `.active`, `[open]`. A modifier such as `hovered: { … }` reads like a property name, so it is not reported.
 2. `@keyframes` is an object of `{ name: { step: styles } }`. A step is a styles object, not a CSS string.
 3. `@property` is an object of `{ '$name': { syntax, inherits, initialValue } }`. `$name` registers `--name`, and `#name` registers the color `--name-color`.
 4. `@font-face` is an object of `{ familyName: descriptors | descriptors[] }`.
 5. `@counter-style` is an object of `{ name: descriptors }`.
 6. `@function` is an object of `{ '$$name': { args, result } }`.
-7. `recipe` is a string.
+7. `recipe` is a string, not an array or an object.
 8. Any other `@` key has no object. It names a state for this component, and its value is a string: `'@mobile': '@media(w < 600px)'`.
 
 The steps and the names in `configure({ keyframes, properties })` are checked too, and the steps given to `useKeyframes()` and `keyframes()`.

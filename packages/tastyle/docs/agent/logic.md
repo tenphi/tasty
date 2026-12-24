@@ -1,6 +1,6 @@
 # Combine states and keep priorities
 
-Write one flat map per property. Use `&` for AND, `|` or comma for OR, `!` for NOT and `^` for exactly one of up to four operands. OR binds more tightly than AND. Parenthesize mixed expressions.
+Write one flat map per property. Use `&` for AND, `|` or comma for OR, `!` for NOT and `^` for exactly one of two. OR binds more tightly than AND, unlike in JavaScript. Parenthesize mixed expressions.
 
 ```tsx
 import { tasty } from '@tastyle/react';

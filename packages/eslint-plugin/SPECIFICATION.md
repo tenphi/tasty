@@ -78,7 +78,7 @@ The plugin should validate style values in these JSX attribute positions:
 For individual style props, the plugin can validate the value syntax (color tokens, units, etc.) but needs to know which props are actually tasty style props. Two detection modes:
 
 1. **Heuristic (implemented, no type info)** — validate JSX attributes on uppercase component/member tags whose names match a known Tasty/CSS style property or `config.styles`. Native HTML/SVG tags and singular React `style` props are excluded, as are tags whose root binding (following `const` aliases) is imported from a bare specifier outside `importSources` and `ownedSources` — `<FocusScope contain />` from `react-aria`. An entry in either list covers the paths below it (`@my/ds` covers `@my/ds/button`). Components declared in the file, `tasty()` wrappers, and relative or in-repo imports stay checked, except that a `tasty({ ... })` element declared in the file takes only its literal `styleProps`, Tasty's `BASE_STYLES`, `config.baseStyleProps` and `config.styles` as styles when it renders a DOM element (no `as`, or a tag name) or a component from such a package; its other props go to that element untouched and are skipped. Any other `as`, an `as` or spread on the JSX element, a wrapped component or options the plugin cannot read keep every matching prop checked. Matching non-style props on unrelated components can still need a rule suppression. With `settings.tasty.typeAwareJSX`, prop types decide, and the package check applies only to props the types leave unclassified.
-2. **Type-aware (implemented, opt-in with `settings.tasty.typeAwareJSX`)** — the plugin's own TypeScript program checks whether a prop's declaration originates from tasty's `Styles` interface; a prop the component declares with its own type is not a style prop. Unresolved types keep the heuristic. Detecting arbitrary `Styles`-typed variables and expressions this way remains a future enhancement (see [Type-aware detection](#type-aware-detection)).
+2. **Type-aware (implemented, opt-in with `settings.tasty.typeAwareJSX`)** — the plugin's own TypeScript program checks whether a prop's declaration originates from tasty's `Styles` interface; a prop the component declares with its own type is not a style prop. Unresolved types keep the heuristic.
 
 One rule reads native tags too: `tasty/no-raw-color-values` checks the literal color presentation attributes (`fill`, `stroke`, `color`, `stopColor`, `floodColor`, `lightingColor`, and their kebab-case spellings) of lowercase tags, outside `<clipPath>` and `<mask>`, with the same color checks as style values.
 
@@ -96,38 +96,26 @@ JSX gate: a local `const` factory result (`tasty` or a configured options factor
 or a component imported from a Tasty `importSources` module. Shadowed bindings
 are excluded.
 
-### Type-aware detection
+### Styles types and names
 
-When the user enables typed linting (via `parserOptions.project` in their ESLint config), the plugin gains access to `@typescript-eslint/utils`'s type services. This unlocks precise detection of tasty style objects in **any** position, not just known call sites:
+An object outside a Tasty call is a style object when the code next to it says so. The plugin reads this from the syntax tree, by the name `Styles`, without a type checker:
 
 | Pattern | Detection |
 |---|---|
-| `const s: Styles = { ... }` | Variable with `Styles` type annotation, whatever its name |
+| `const s: Styles = { ... }` | Variable with a `Styles` type annotation, whatever its name |
 | `const m: Record<K, Styles> = { a: { ... } }` | Values of a map of styles (also `{ [k: string]: Styles }`); the map itself is not a style object |
 | `obj satisfies Styles`, `obj as Styles` | The object, wherever it stands |
-| `fn(styles: Styles)` | Function parameter typed as `Styles` |
-| `<Component fill="..." />` | JSX prop typed as `StyleValue` |
-| `tasty({ styles: { ... } })` | Call-site argument (works without types too) |
+| `const styles = { ... }`, `const cardStyles = { ... }` | Variable without an annotation, named `styles` or `*Styles` |
 
-**Implementation approach:**
+An annotation wins over the name: `const styles: Record<string, CSSProperties>` is not a style object. An object that only a type checker could tell is styles is not found, such as an argument for a `styles: Styles` parameter, the return value of a function or an item of `Styles[]`.
 
-The `@typescript-eslint/utils` package provides `ESLintUtils.getParserServices(context)` which gives access to the TypeScript `checker`. For any AST node, you can resolve its type and check if it matches or extends `Styles` / `StyleValue` from `@tastyle/react`:
-
-```ts
-const services = ESLintUtils.getParserServices(context);
-const type = services.getTypeAtLocation(node);
-// Check if type is assignable to Styles
-```
-
-**Complexity:** Medium. The API is stable, well-documented, and used by many plugins (`@typescript-eslint` itself, `eslint-plugin-zod`, etc.). The main trade-off is performance — typed linting requires a full TypeScript program, making lint ~2-5x slower. This is standard for typed rules and most teams accept it.
-
-**Graceful degradation:** All rules should work without type info using the heuristic call-site detection. Type info just improves precision. Rules can check `context.parserServices?.hasFullTypeInformation` to decide which detection path to use.
+Only [type-aware JSX props](README.md#type-aware-jsx-props) use types. They come from the plugin's own TypeScript program, not from the parser services of ESLint, so they work in Oxlint too.
 
 ---
 
 ## Validation Config
 
-The plugin reads its configuration from a `tasty.config.ts` (or `.js`, `.json`) file at the project root, similar to how the Babel plugin reads its config.
+The plugin reads the names a project defines from its `tasty.config.*` files. The `tastyle` commands read the same files with the same code.
 
 ### Config type
 
@@ -165,7 +153,7 @@ interface TastyValidationConfig {
   /**
    * Valid custom unit names (in addition to built-in units: x, r, cr, bw, ow, sf).
    * Set to `false` to disable unit validation entirely.
-   * @example ['vh', 'vw', 'cols']
+   * @example ['cols']
    */
   units?: false | string[];
 
@@ -209,14 +197,19 @@ interface TastyValidationConfig {
    */
   baseStyleProps?: string[];
 
-
   /**
    * Import sources to recognize as tasty imports.
    * Added to '@tastyle/react', '@tastyle/core', '@tastyle/compiler/static' and
    * '@tastyle/compiler/zero'.
-   * @example ['@cube-dev/ui-kit', '@my-org/design-system']
+   * @example ['@my-org/design-system']
    */
   importSources?: string[];
+
+  /**
+   * Functions from `importSources` that take styles, keyed by exported name.
+   * @example { defineComponent: { argument: 1, kind: 'options' } }
+   */
+  styleFunctions?: Record<string, StyleFunctionConfig>;
 
   /**
    * Import sources whose components this project can edit. Rules that would send
@@ -238,6 +231,18 @@ interface TastyValidationConfig {
   /** Read by the Tasty VS Code extension, which shares the file; ignored here. */
   presetDescriptions?: Record<string, string>;
   stateDescriptions?: Record<string, string>;
+
+  /** The modules that call `configure()`. Read by the `tastyle` commands; ignored here. */
+  setup?: string | string[];
+}
+
+interface StyleFunctionConfig {
+  /** Zero-based argument index, or every argument. */
+  argument: number | 'all';
+  /** A style object, or options with `styles` and `variants`. */
+  kind: 'styles' | 'options';
+  /** The styles override existing ones. Defaults to false. */
+  partial?: boolean;
 }
 
 interface ProtectedComponentConfig {
@@ -267,12 +272,14 @@ interface ProtectedComponentConfig {
 
 ### Config resolution
 
-1. Look for `tasty.config.ts`, `tasty.config.js`, `tasty.config.mjs`, or `tasty.config.json` in the project root (nearest directory with `package.json`).
-2. If `extends` is set, resolve and load the parent config first, then merge:
+1. Take the `tasty.config.*` of every folder from the linted file's up to the nearest one with a `package.json`. In one folder, the first of `.ts`, `.js`, `.mjs` and `.json` counts.
+2. Under them, as a base, goes the `tasty.config.*` that `@tastyle/core` ships, with Tasty's built-in tokens.
+3. Each file merges the config it `extends` first, and that config the one it extends:
    - **Relative path** (starts with `.` or `/`): resolved relative to the current config file's directory.
    - **Package name** (anything else): the package is looked up in `node_modules` from the config's directory upward. A bare name uses the `tasty.config.*` at the package root; a subpath (`@my-org/ui/lint/tasty.config`) names a file inside the package, with or without its extension, or a directory holding a `tasty.config.*`.
-3. `extends` chains are followed recursively (a parent config can also extend another).
-4. Arrays are concatenated (deduped). `false` overrides parent arrays. Objects are shallow-merged.
+4. Merge from the base to the nearest file. Lists are joined, `false` replaces a list, and `styleFunctions` are merged by name.
+
+`units` and `functions` are always checked, against the built-in names and the listed ones. `tokens`, `states`, `presets` and `recipes` are checked only when their list has names, which `tokens` always has when Tasty is installed.
 
 ### Config contract
 
@@ -280,7 +287,7 @@ Problems in a config file are reported rather than dropped:
 
 - **`requires` not met** — the run fails with `tasty: <file> requires @tastyle/eslint-plugin <range>, but <version> is installed.` A `requires` that is not a valid semver range fails the same way.
 - **Unknown keys** — a warning on stderr, once per config file, lists the keys the plugin does not read, such as a typo or a key from a newer plugin. They are ignored.
-- **Known keys of the wrong shape** — a list key that is not a list of strings (or `false`, where that turns a check off), or a `styleFunctions` that is not an object, is a warning and ignored, rather than read character by character or as an empty list. When `tokens`, `states` or a similar key is an object keyed by name, the warnings say the file looks like Tasty's runtime config, which Tasty's SSR guide also names `tasty.config.ts`.
+- **Known keys of the wrong shape** — a list key that is not a list of strings (or `false`, where that turns a check off), or a `styleFunctions` that is not an object, is a warning and ignored, rather than read character by character or as an empty list. When `tokens`, `states` or a similar key is an object keyed by name, the warnings say the file looks like Tasty's runtime config.
 - **`extends` resolving to nothing** — a non-string value, a package that cannot be resolved, a package without a `tasty.config.*` at its root, or a package subpath that names no config is a warning, and the `extends` is ignored. So is a chain that leads back to a config already in it. A relative or absolute path that is not a file fails the run.
 - **A config that is not an object** — a warning, and the file is ignored.
 
@@ -288,13 +295,7 @@ Warnings go to `console.warn` with an `[@tastyle/eslint-plugin]` prefix, since n
 
 ### Config reloading
 
-The config must be re-read when the user edits it. ESLint does not natively watch config files, so this depends on the environment:
-
-- **CLI (`eslint .`)** — config is read once per run. No reloading needed; the user simply re-runs the command.
-- **IDE integration (VS Code, Cursor, etc.)** — ESLint server typically re-lints on file save. The plugin should **not** cache the resolved config across lint runs. Instead, load and resolve the config on each `Program` node visit (once per file), and cache it in-memory only for the duration of that file's lint pass. This ensures edits to `tasty.config.ts` take effect on the next save/lint cycle without restarting the ESLint server.
-- **Extended configs** — when `extends` is used, all referenced config files must be re-read, not just the root one.
-
-**Implementation:** The config loader should use a file-mtime check: read the config file's `mtime`, and only re-parse if it changed since the last read. This avoids re-parsing on every file while still picking up edits promptly.
+An edit of a config applies the next time a file is linted, also in an editor, without a restart. The plugin caches the merged config with the mtime of every file it read: the configs, the ones they extend and the files they import. It loads them again when one of these changes.
 
 ---
 
@@ -378,7 +379,7 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 | [`tasty/static-no-dynamic-values`](docs/rules/static-no-dynamic-values.md) | Dynamic values in `tastyStatic()` |
 | [`tasty/static-valid-selector`](docs/rules/static-valid-selector.md) | Invalid `tastyStatic()` selectors |
 
-`tasty/no-duplicate-state` was specified here but never built: ESLint's core `no-dupe-keys` reports duplicate keys in a state map.
+ESLint's `no-dupe-keys` reports duplicate keys in a state map.
 
 ---
 
@@ -398,29 +399,19 @@ The plugin exports two presets, `recommended` and `strict`, from [`src/configs.t
 
 ### AST Detection Strategy
 
-The core challenge is reliably detecting which object literals represent tasty style objects.
+`TastyContext` in [`src/context.ts`](src/context.ts) finds the style objects, so every rule sees the same ones:
 
-The plugin uses two detection modes, falling back gracefully:
+1. It tracks the imports from Tasty and from `importSources`.
+2. An argument of a tracked function that [Function calls](#function-calls) lists is a style object. So is an object that [its type or name](#styles-types-and-names) declares to be styles.
+3. Inside it, a capitalized key holds a sub-element, and an object under a style property is a state map.
+4. JSX style props are matched by name, or by type with `typeAwareJSX`.
 
-**Mode 1: Type-aware (when `parserOptions.project` is set)**
+Rules ask it:
 
-Use the TypeScript type checker to resolve types. Any object expression whose type is assignable to `Styles` (or whose individual properties match `StyleValue`) is treated as a style context. This catches all patterns: call sites, typed variables, `satisfies` expressions, function parameters, and JSX props.
-
-**Mode 2: Import tracking + call-site analysis (fallback)**
-
-1. Track imports from tasty sources (`@tastyle/react`, configured aliases).
-2. When a tracked function is called, mark the relevant argument as a "style context."
-3. Within a style context, apply property/value validation rules.
-4. Nested objects within a style context are either sub-elements (uppercase key) or state maps (inside a property value).
-5. For JSX props, use the heuristic name-matching approach (match against known style property names).
-
-**Shared utility:** Create a `TastyContext` helper that rules can query:
-- `isStyleObject(node)` — is this object literal a tasty style object?
-- `isStateMap(node)` — is this object a state mapping (value of a style property)?
-- `isSubElement(node)` — is this a sub-element style object?
-- `isStaticCall(node)` — is this inside a `tastyStatic()` call?
-- `isSelectorMode(node)` — is this a `tastyStatic(selector, styles)` call?
-- `hasTypeInfo()` — is the TypeScript type checker available?
+- `getStyleContext(node)`: the kind of style object, or `null`. It says if the call is `tastyStatic()` (`isStaticCall`), takes a selector (`isSelectorMode`) or extends a component (`isExtending`, `baseComponent`).
+- `isStyleObject(node)`, `isStateMap(node, property)`, `isInsideSubElement(node)`: what an object literal is.
+- `isTastyCall(node)`, `isMergeStylesCall(node)`: which function a call runs.
+- `isTastyJSXComponent(node, name)`, `checksJSXPropValue(attribute)`: if a JSX tag is a Tasty component, and if a prop of it is a style.
 
 ### Parsers
 

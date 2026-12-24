@@ -25,11 +25,11 @@ number, and is not reported. See
 
 A pixel length with an exact unit gets a suggestion that replaces it:
 
-| Pixels                      | Replacement     |
-| --------------------------- | --------------- |
-| `8px` to `64px`, step `8px` | `1x` to `8x`    |
-| `6px` in `radius`           | `1r`            |
-| `1px` in a border width     | `1bw`           |
+| Pixels                                             | Replacement  |
+| -------------------------------------------------- | ------------ |
+| `8px` to `64px`, step `8px`                        | `1x` to `8x` |
+| `6px` in `radius`                                  | `1r`         |
+| `1px` in `border`, `blockBorder` or `inlineBorder` | `1bw`        |
 
 These replacements assume Tasty's default scale. Review them against your
 design system. Any other pixel length, such as `17px` or `520px`, is reported

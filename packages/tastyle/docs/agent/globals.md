@@ -30,6 +30,6 @@ export function setPrintPreview(active: boolean) {
 }
 ```
 
-In v3 `useGlobalStyles` is a plain function. One `id` owns one slot per [root](roots.md). With no ID the selector owns it. Reuse the ID to replace the rule. Pass `{}` to clear it on close or unmount. Independent owners need distinct IDs.
+`useGlobalStyles` is a plain function, not a React hook: an event handler can call it too. One `id` owns one slot per [root](roots.md). With no ID the selector owns it. Reuse the ID to replace the rule. Pass `{}` to clear it on close or unmount. Independent owners need distinct IDs. On a server, calls without an ID never replace each other, and `{}` clears nothing.
 
 Toggle twice. Expect the headings to keep their margins, preview styles to disappear on close and other sections to stay unchanged. For prewritten CSS, [`useRawCSS`](../react-api.md#userawcss) without an ID keeps rules permanently.

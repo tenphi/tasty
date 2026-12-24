@@ -54,11 +54,11 @@ export default [
 ];
 ```
 
-### oxlint
+### Oxlint
 
-Use oxlint's [JavaScript plugins](https://oxc.rs/docs/guide/usage/linter/js-plugins)
+Use Oxlint's [JavaScript plugins](https://oxc.rs/docs/guide/usage/linter/js-plugins)
 to load the same plugin and rule maps. JavaScript plugin support is experimental;
-the integration tests run against the oxlint version in [`package.json`](package.json).
+the integration tests run against the Oxlint version in [`package.json`](package.json).
 
 ```ts
 // oxlint.config.ts
@@ -71,12 +71,15 @@ export default defineConfig({
 });
 ```
 
+Keep `name: 'tasty'`: it gives the rules their `tasty/` prefix, which a plugin
+listed as a plain string doesn't get.
+
 Run `oxlint --config oxlint.config.ts src`. Both linters read `tasty.config.*`
 relative to the file being linted, including custom function signatures below.
 
 ## Project Configuration
 
-Create a `tasty.config.ts` (or `.js`, `.json`) at your project root to configure validation:
+Create a `tasty.config.ts` (or `.js`, `.mjs`, `.json`) next to your `package.json`. It lists the names your project defines:
 
 ```ts
 // tasty.config.ts
@@ -94,19 +97,25 @@ export default {
 };
 ```
 
-Every list defaults to "don't check": omit `tokens` and token existence is not
-validated, set `tokens: false` to disable the check even though a parent config
-sets it. `importSources` matters when you re-export `tasty()` from your own
-module — the plugin only recognizes `tasty({ styles })` when the call comes from a
-tracked import, so a local barrel needs listing here.
+- `tokens`, `units` and `functions` are always checked: a name that is neither
+  built in nor listed is reported. Set one to `false` to turn its check off, also
+  when an extended config lists names.
+- `states`, `presets` and `recipes` are checked only when the list has names.
 
-`ownedSources` answers a different question: which base components you can edit.
-When a rule's advice is "change the component you are extending", it stays quiet
-over a base imported from someone else's package. Components declared in the same
-file and relative, absolute, `~`, `#` or `@/` imports count as yours already —
-list a scope here only for a design system you publish from your own monorepo
-(`*` matches any run of characters). An entry also covers its package's subpaths,
-so `@my-org/ui` owns `@my-org/ui/button`.
+A config in a subfolder adds to the ones above it, up to the nearest
+`package.json`. Below them all is the config that `@tastyle/core` ships, with
+Tasty's built-in tokens.
+
+List a module in `importSources` when it re-exports `tasty()`. The plugin checks a
+call only when `tasty` comes from a `@tastyle` package or from a listed module.
+
+`ownedSources` lists the packages whose components you can edit. When a rule's
+advice is "change the component you are extending", it stays quiet over a base
+imported from someone else's package. Components declared in the same file and
+relative, absolute, `~`, `#` or `@/` imports count as yours already — list a
+scope here only for a design system you publish from your own monorepo (`*`
+matches any run of characters). An entry also covers its package's subpaths, so
+`@my-org/ui` owns `@my-org/ui/button`.
 
 `baseStyleProps` repeats what your `configure({ baseStyleProps })` call promotes:
 style props every `tasty({ ... })` element takes without listing them in its
@@ -275,7 +284,7 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | [`tasty/prefer-local-state-alias`](docs/rules/prefer-local-state-alias.md) | warn | A string constant used only in the state keys of one styles object (`[MOVING]: …`) instead of a local state alias (`'@moving': '…'` in the styles). Shared and exported constants are left alone |
 | [`tasty/prefer-custom-property-syntax`](docs/rules/prefer-custom-property-syntax.md) | warn | `var(--prop)` / `$x-color` / `transparent` / `currentColor` instead of `$prop` / `#color` / `#clear` / `#current` |
 | [`tasty/prefer-hide`](docs/rules/prefer-hide.md) | warn | `display: 'none'` instead of `hide: true` |
-| [`tasty/prefer-fill-mix`](docs/rules/prefer-fill-mix.md) | error | A `fill` or `backgroundColor` of two colors, separated by a space (`'#surface #dark.04'`) or a comma (`'#dark 4%, #surface'`), instead of a compound color (`'#surface+#dark.04'`) or `color-mix()`. Tasty 4 paints neither color. Autofixed to the color that Tasty 3 painted |
+| [`tasty/prefer-fill-mix`](docs/rules/prefer-fill-mix.md) | error | A `fill` or `backgroundColor` of two colors, separated by a space (`'#surface #dark.04'`) or a comma (`'#dark 4%, #surface'`), instead of a compound color (`'#surface+#dark.04'`) or `color-mix()`. Tasty paints neither color. Autofixed for most mixes |
 | [`tasty/prefer-directional-shorthand`](docs/rules/prefer-directional-shorthand.md) | warn | 4-value `margin`/`padding`/`inset`/`radius`/`fade`/`border` with placeholder positions instead of directional form |
 | [`tasty/prefer-longhand-property`](docs/rules/prefer-longhand-property.md) | error | Lossy `flex` shorthand instead of `flexGrow` / `flexShrink` / `flexBasis` |
 
@@ -388,13 +397,12 @@ tokens are left alone. Lengths and widths remain covered by the separate
 
 ### Animation and transition shorthands
 
-Use Tasty's semantic `transition` value when defining a complete transition,
-and the native CSS `animation` shorthand when defining a complete animation.
-Tasty already supports both: `transition` uses semantic names and duration
-tokens, while `animation` accepts tokens and tracks local keyframes. No
-additional animation style handler is needed. Keep longhands such as
-`transitionDuration`, `animationDuration`, and `animationTimeline` when changing
-one part of an existing effect in a state or component extension.
+Use Tasty's semantic `transition` value when defining a complete transition, and
+the native CSS `animation` shorthand when defining a complete animation.
+`transition` uses semantic names and duration tokens, while `animation` accepts
+tokens and tracks local keyframes. Keep longhands such as `transitionDuration`,
+`animationDuration`, and `animationTimeline` when changing one part of an
+existing effect in a state or component extension.
 
 `prefer-shorthand-property` deliberately leaves these motion longhands alone.
 Replacing one with a shorthand can reset the other parts of the effect, including
@@ -561,7 +569,7 @@ The resolver uses JSX's contextual prop type and follows property declarations:
   If a union combines a style declaration and a semantic declaration, the style
   check takes precedence.
 
-For example, `<TabDropIndicator position="after" />` no longer needs an ignore
+For example, `<TabDropIndicator position="after" />` needs no ignore
 when its prop is declared as `'before' | 'after'`. `<Box position="after" />`
 still reports an error when `Box` inherits Tasty's positioning props. Style
 objects continue to be checked regardless of this setting.
@@ -593,17 +601,6 @@ timestamps at most once a second, and the linted file's on every lint.
 Changing the active unsaved buffer rebuilds the program while reusing unchanged
 parsed files. Opaque values such as bindings and calls do not trigger analysis.
 Both presets leave it off, so turn it on in your own config.
-
-Local validation against UI Kit's `TabButton.tsx` and `Item.stories.tsx` removed
-the two ordering-prop and eight content-prop collisions. Oxlint reported their
-ten ignore directives as unused while retaining the same eighteen other style
-diagnostics. A fresh process checking these two files with three value rules
-took about 0.82 seconds without analysis and 6.55 seconds with it on the test
-machine (TypeScript 5.9.3, Oxlint 1.83.0). Reusing parsed files reduced switching
-changed lint buffers from about 4.0 seconds to 0.35 seconds in a separate local
-test retaining the full 1,386-file compiler graph. Cold CLI startup still creates
-and binds that graph. These are local measurements, not a whole-project benchmark
-or a performance guarantee.
 
 Automatic `var()` / `calc()` rewrites and Tasty semantic transition advice need
 additional component evidence: a local `const` created by an imported `tasty()` or
@@ -668,8 +665,7 @@ onto the enhanced style, so `eslint --fix` migrates a codebase in one pass:
 + inlineInset: '0'
 ```
 
-These are pure key renames: both keys emit the same declaration, which the test suite
-asserts against Tasty rather than by hand.
+The fix only renames the key: both keys give the same CSS.
 
 Three groups are reported **without** a fix, because the rewrite is not equivalent — apply
 them by hand:
@@ -678,7 +674,7 @@ them by hand:
 |---|---|---|
 | `paddingBlockStart`, `insetInlineEnd`, … | `blockPadding: '... start'` | The axis handler resets the edge you do not name, so the rewrite zeroes the opposite edge |
 | `borderBlock`, `borderInlineColor`, … | `blockBorder` | Fills in the style and colour defaults `border-block` never had (`border-block: 1bw` renders nothing) |
-| `minBlockSize`, `maxInlineSize`, … | `blockSize: 'min ...'` | Also emits `block-size` and `max-block-size` |
+| `minBlockSize`, `maxInlineSize`, … | `blockSize: 'min ...'` | Replaces a `blockSize` next to it or in the base, with its whole state map |
 
 ## AI agents
 
@@ -689,7 +685,7 @@ The package ships an agent harness for [harnesspm](https://www.npmjs.com/package
 - `npx -y @harnesspm/cli run tasty-lint:check <files> [--strict] [--json]`, which runs only the `tasty/*` rules and prints each problem with its rule's page. It also notes a file named on the command line that imports nothing from the `@tastyle` packages or a configured `importSources` module, since the rules may have found no styles in it;
 - a Claude Code hook that lints each file the agent edits, when it imports Tasty or a configured `importSources` module, and hands the new problems back to the agent.
 
-The tool and the hook run only in projects that trust the package, in `harnesspm.json`:
+The tool and the hook run only in projects that trust the package. A person allows it with `npx -y @harnesspm/cli approve` in a terminal, or with this entry in `harnesspm.json`:
 
 ```json
 { "trust": { "@tastyle/eslint-plugin": true } }

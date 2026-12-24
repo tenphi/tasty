@@ -48,8 +48,8 @@ svgFill: 'url(#gradient) currentColor' // a url() fallback is plain CSS
 
 1. The value is split into groups (by commas) and parts (by spaced slashes), and each token is classified: color token, custom property, function, number with a unit, keyword, or unknown.
 2. The result is compared with what the property expects:
-   - A property without modifiers (`fill`, `color`, `opacity`, `width`, `height`, …) must have no modifier words.
-   - A property with modifiers (`border`, `padding`, `radius`, …) takes only modifiers from its own set.
+   - A property with modifiers (`border`, `padding`, `radius`, `width`, …) takes only modifiers from its own set.
+   - A property without modifiers (`opacity`, `gap`, `zIndex`, …) must have no other words than CSS keywords.
    - A property without colors (`padding`, `margin`, `gap`, `width`, …) must have no color tokens.
    - `svgFill` is the native SVG `fill`, so it also takes `context-fill` and `context-stroke`. It takes one paint: Tasty keeps one color and drops the rest. A `url()` may have one fallback, but Tasty passes that value through as plain CSS, so a `#name` fallback is reported: it is never expanded.
 

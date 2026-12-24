@@ -22,7 +22,7 @@ configure({ plugins: [receiptPlugin] });
 ```
 
 - Register before generating styles. Later plugins win on conflicts. Direct options in the same call take precedence. Share definitions with [build configuration](static.md) when applicable.
-- Handlers receive state-resolved, unparsed values. Parse DSL units before returning CSS. Use `reads` for dependencies owned by another handler. Replacing a built-in can displace an entire group: take over all of its names with `styleHandlers.<name>.handles`, and call `styleHandlers.<name>(props)` for the rest. [Handler rules](../plugins.md#custom-style-handlers)
+- Handlers receive state-resolved, unparsed values. Parse DSL units before returning CSS. Use `reads` for dependencies owned by another handler. A handler for a built-in style removes the built-in one from **all** of its names. To extend it, pass on its `handles` and `reads`, and call it for the rest. [Example](../plugins.md#replacing-a-built-in-handler)
 - For value syntax choose `functions`. A bare key defines a parser function. A `$$` key defines a CSS `@function`.
 - Register `stripe` in `styles` and `step` in `units` in the lint config. [Add types](types.md).
 

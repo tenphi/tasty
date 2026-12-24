@@ -134,6 +134,7 @@ export function replaceStringValue(
  * Remove an object property along with an adjacent comma so the result is
  * valid syntax. Prefers removing the comma/whitespace after the property;
  * for a trailing property, removes the comma/whitespace before it instead.
+ * Returns null when the object has a comment, which could be lost.
  */
 export function removePropertyWithComma(
   fixer: TSESLint.RuleFixer,
@@ -142,12 +143,11 @@ export function removePropertyWithComma(
 ): TSESLint.RuleFix | null {
   const objectNode = prop.parent;
   if (!objectNode || objectNode.type !== 'ObjectExpression') return null;
+  if (sourceCode.getCommentsInside(objectNode).length > 0) return null;
 
   const props = objectNode.properties;
   const idx = props.indexOf(prop);
   if (idx === -1) return null;
-
-  void sourceCode;
 
   if (idx < props.length - 1) {
     const nextStart = props[idx + 1].range[0];
@@ -160,11 +160,10 @@ export function removePropertyWithComma(
 }
 
 /**
- * Move a property to `targetIndex` within its parent object (indexed among
- * `Property` members only). Rebuilds the content between the braces with the
- * properties joined by `, ` — acceptable for state maps, which are simple and
- * rarely carry inline comments. Returns null when the property is already at
- * the target index.
+ * Move a property to `targetIndex` within its parent object. Rebuilds the
+ * content between the braces with the members joined by `, `. Returns null when
+ * the property is already at the target index, and when the object has a
+ * comment, which would be lost.
  */
 export function movePropertyToIndex(
   fixer: TSESLint.RuleFixer,
@@ -174,14 +173,12 @@ export function movePropertyToIndex(
 ): TSESLint.RuleFix | null {
   const objectNode = prop.parent;
   if (!objectNode || objectNode.type !== 'ObjectExpression') return null;
+  if (sourceCode.getCommentsInside(objectNode).length > 0) return null;
 
-  const props = objectNode.properties.filter(
-    (p): p is TSESTree.Property => p.type === 'Property',
-  );
-  const idx = props.indexOf(prop);
+  const idx = objectNode.properties.indexOf(prop);
   if (idx === -1 || idx === targetIndex) return null;
 
-  const reordered = [...props];
+  const reordered = [...objectNode.properties];
   const [moved] = reordered.splice(idx, 1);
   reordered.splice(targetIndex, 0, moved);
 

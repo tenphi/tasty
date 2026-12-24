@@ -40,6 +40,25 @@ tester.run('valid-default-state-order', rule, {
         tasty({ styles: { fill: { hovered: '#danger', '': '#a', _: '#b' } } });
       `,
     },
+    {
+      // BASE may have the key, which then stays where it is.
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { ...BASE, hovered: '#danger', _: '#a' } } });
+      `,
+    },
+    {
+      // Other states may follow, so the default isn't redundant.
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({
+          styles: {
+            fill: { __: '#a', _: '#b', ...BASE },
+            color: { __: '#a', _: '#b', [STATE]: '#c' },
+          },
+        });
+      `,
+    },
   ],
   invalid: [
     {
@@ -128,6 +147,41 @@ tester.run('valid-default-state-order', rule, {
         tasty({ styles: { fill: { __: '#purple', hovered: '#danger' } } });
       `,
       errors: [{ messageId: 'misplacedFloorState' }],
+    },
+    {
+      // What comes after a spread stays there.
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { hovered: '#a', _: '#b', ...BASE, x: '#c' } } });
+      `,
+      output: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { _: '#b', hovered: '#a', ...BASE, x: '#c' } } });
+      `,
+      errors: [{ messageId: 'misplacedDefaultState' }],
+    },
+    {
+      // The fix would lose the comment.
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({
+          styles: {
+            fill: {
+              hovered: '#danger', // On hover.
+              _: '#purple',
+            },
+            color: {
+              __: '#purple', // Always.
+              _: '#surface',
+            },
+          },
+        });
+      `,
+      output: null,
+      errors: [
+        { messageId: 'misplacedDefaultState' },
+        { messageId: 'redundantDefaultState' },
+      ],
     },
   ],
 });

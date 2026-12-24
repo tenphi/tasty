@@ -37,7 +37,9 @@ fill: { __: '#gray' }
 3. With `__` first, a `_` moves right after it.
 4. Without `__`, a `_` that is not first moves to the top.
 
-The fix applies one step at a time, so a map with both keys misplaced takes two `--fix` passes, which ESLint runs on its own.
+The fix applies one step at a time, so a map with both keys misplaced takes two `--fix` passes, which ESLint runs on its own. A map with a comment inside is reported without a fix.
+
+Keys after a spread are not checked: in `{ ...BASE, hovered: '#blue', _: '#white' }`, `_` keeps the place it has in `BASE`.
 
 ## Options
 

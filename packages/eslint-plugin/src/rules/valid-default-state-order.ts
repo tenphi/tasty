@@ -51,7 +51,10 @@ export default createRule<[], MessageIds>({
       }[] = [];
 
       for (const prop of stateMap.properties) {
-        if (prop.type !== 'Property' || prop.computed) continue;
+        // A spread can have a key that is written again after it, and that key
+        // then keeps the place it has in the spread.
+        if (prop.type === 'SpreadElement') break;
+        if (prop.computed) continue;
         const stateKey = getStateKeyName(prop.key);
         if (stateKey === null) continue;
         stateKeys.push({ key: stateKey, node: prop });
@@ -68,7 +71,11 @@ export default createRule<[], MessageIds>({
       );
 
       // 1. Both '_' and '__' present with no other states → '_' is redundant.
-      if (defaultIndex !== -1 && floorIndex !== -1 && stateKeys.length === 2) {
+      if (
+        defaultIndex !== -1 &&
+        floorIndex !== -1 &&
+        stateMap.properties.length === 2
+      ) {
         context.report({
           node: stateKeys[defaultIndex].node.key,
           messageId: 'redundantDefaultState',

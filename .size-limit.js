@@ -17,13 +17,13 @@ export default [
     name: 'react (import *)',
     path: 'packages/react/dist/index.js',
     import: '*',
-    limit: '60.7 kB',
+    limit: '60.9 kB',
   },
   {
     name: 'react (tasty)',
     path: 'packages/react/dist/index.js',
     import: '{ tasty }',
-    limit: '54.7 kB',
+    limit: '54.9 kB',
   },
   {
     name: 'react (parseColor)',
@@ -35,13 +35,13 @@ export default [
     name: 'react (useRawCSS)',
     path: 'packages/react/dist/index.js',
     import: '{ useRawCSS }',
-    limit: '32.6 kB',
+    limit: '32.7 kB',
   },
   {
     name: 'core (import *)',
     path: 'packages/core/dist/index.js',
     import: '*',
-    limit: '55.9 kB',
+    limit: '56.2 kB',
   },
   {
     name: 'static',
@@ -59,7 +59,7 @@ export default [
     name: 'babel-plugin',
     path: 'packages/compiler/dist/zero/babel.js',
     import: '*',
-    limit: '50 kB',
+    limit: '50.4 kB',
   },
   {
     name: 'astro client',
@@ -77,7 +77,7 @@ export default [
     name: 'Next.js config',
     path: 'packages/compiler/dist/ssr/next-config.js',
     import: '{ withTastyNext }',
-    limit: '41.9 kB',
+    limit: '42.8 kB',
   },
 ].map((check) => ({
   ...check,

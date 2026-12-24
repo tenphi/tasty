@@ -3,10 +3,7 @@
  * Eliminates CSS string parsing for better performance
  */
 
-import {
-  getEffectivePropertiesByName,
-  resolveProperty,
-} from '../config-resources';
+import { inferProperties, resolveProperty } from '../config-resources';
 import type { StyleResult } from '../pipeline';
 import { getEffectiveDefinition } from '../properties';
 import { hashString } from '../utils/hash';
@@ -219,29 +216,15 @@ export class StyleInjector {
 
     const doc = getDocument(root);
     const registry = this.sheetManager.getRegistry(doc);
-    const resolver = registry.propertyTypeResolver;
-    const defined = registry.injectedProperties;
 
-    for (const rule of rules) {
-      if (!rule.declarations) continue;
-      resolver.scanDeclarations(
-        rule.declarations,
-        (name) => defined.has(name),
-        (name, syntax, initialValue) => {
-          this.insertProperty(
-            doc,
-            name,
-            // The first style writes the configured ones to the page. Keyframes
-            // can come before it, and another document has none of them.
-            getEffectivePropertiesByName().get(name) ?? {
-              syntax,
-              inherits: true,
-              initialValue,
-            },
-          );
-        },
-      );
-    }
+    // Another document has none of the configured ones, and keyframes can come
+    // before the first style, which writes them.
+    inferProperties(
+      rules,
+      registry.propertyTypeResolver,
+      (name) => registry.injectedProperties.has(name),
+      (name, definition) => this.insertProperty(doc, name, definition),
+    );
   }
 
   /**

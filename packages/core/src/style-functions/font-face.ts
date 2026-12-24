@@ -42,7 +42,7 @@ export function emitFontFace(
     for (const desc of descriptors) {
       queueAtRule(
         target.cache,
-        `__ff:${fontFaceContentHash(family, desc)}`,
+        `__font-face:${fontFaceContentHash(family, desc)}`,
         () => formatFontFaceRule(family, desc),
       );
     }

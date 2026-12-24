@@ -3,21 +3,8 @@
  */
 
 import type { PropertyDefinition } from '../injector/types';
-import { getEffectiveDefinition } from '../properties';
 import type { StyleValue } from '../utils/styles';
 import { parseStyle } from '../utils/styles';
-
-/** The rule a property token registers, or an empty string for a wrong name. */
-export function formatPropertyCSS(
-  token: string,
-  definition: PropertyDefinition,
-): string {
-  const property = getEffectiveDefinition(token, definition);
-
-  return property
-    ? formatPropertyRule(property.cssName, property.definition)
-    : '';
-}
 
 /** The rule for a custom property, by its CSS name (`--name`). */
 export function formatPropertyRule(

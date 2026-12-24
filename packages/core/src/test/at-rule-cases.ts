@@ -1,0 +1,386 @@
+/**
+ * Renders that write at-rules, with the rules that the page gets. The browser,
+ * the collector and Server Components have to agree on them.
+ */
+import { computeStylesWith } from '../compute-styles';
+import type { TastyConfig } from '../config';
+import type { KeyframesSteps, PropertyDefinition } from '../injector/types';
+import type { RequestScope } from '../rsc-cache';
+import { emitCounterStyle } from '../style-functions/counter-style';
+import { emitFunction } from '../style-functions/function';
+import { emitGlobalStyles } from '../style-functions/global-styles';
+import { emitKeyframes } from '../style-functions/keyframes';
+import { emitProperty } from '../style-functions/property';
+import type { Styles } from '../styles/types';
+
+export type Render = (scope?: RequestScope) => unknown;
+
+export interface AtRuleCase {
+  title: string;
+  config?: Partial<TastyConfig>;
+  renders: Render[];
+  /** Without `@keyframes` and without the default properties of Tasty. */
+  rules: string[];
+  /**
+   * What a page of Server Components gets, where that differs. The collector
+   * can't know their styles, so its configured styles are always the first.
+   */
+  serverComponents?: string[];
+}
+
+export const angle = (initialValue: string): PropertyDefinition => ({
+  syntax: '<angle>',
+  inherits: false,
+  initialValue,
+});
+
+const element =
+  (styles: Styles): Render =>
+  (scope) =>
+    computeStylesWith(styles, undefined, scope);
+
+const globalStyles =
+  (styles: Styles, selector = '.page'): Render =>
+  (scope) =>
+    emitGlobalStyles(selector, styles, undefined, scope);
+
+const useProperty =
+  (token: string, definition: PropertyDefinition): Render =>
+  (scope) =>
+    emitProperty(token, definition, scope);
+
+const useKeyframes =
+  (steps: KeyframesSteps, name?: string): Render =>
+  (scope) =>
+    emitKeyframes(steps, name ? { name } : undefined, undefined, scope);
+
+/** Without at-rules. The first style also brings the configured ones. */
+const other = element({ order: 1 });
+
+const defined = (initialValue: string, name = '--rot') =>
+  `@property ${name} { syntax: "<angle>"; inherits: false; initial-value: ${initialValue}; }`;
+const typed = (syntax: string, initialValue: string, name = '--rot') =>
+  `@property ${name} { syntax: "${syntax}"; inherits: true; initial-value: ${initialValue}; }`;
+const angleType = typed('<angle>', '0deg');
+const lengthType = typed('<length-percentage>', '0px');
+
+const definition = { '@property': { $rot: angle('10deg') } };
+const spin = { from: { $rot: '0deg' }, to: { $rot: '1turn' } };
+const animated = { animation: 'spin 1s', '@keyframes': { spin } };
+
+const mark = (symbols: string) => ({ system: 'cyclic', symbols });
+const font = { src: 'url(/brand.woff2)' };
+const double = { args: ['$value'], result: 'calc(2 * $value)' };
+const atRules: Styles = {
+  '@font-face': { Brand: [font, { ...font, fontWeight: 700 }] },
+  '@counter-style': { mark: mark('"-"') },
+  '@function': { $$double: double },
+};
+const atRulesCSS = [
+  '@font-face { font-family: "Brand"; src: url(/brand.woff2); }',
+  '@font-face { font-family: "Brand"; src: url(/brand.woff2); font-weight: 700; }',
+  '@counter-style mark { system: cyclic; symbols: "-"; }',
+  '@function --double(--value) { result: calc(2 * var(--value)); }',
+];
+
+export const atRuleCases: AtRuleCase[] = [
+  // What styles define.
+  {
+    title: 'the at-rules of a style',
+    renders: [element({ ...definition, ...atRules, order: 1 })],
+    rules: [defined('10deg'), ...atRulesCSS],
+  },
+  {
+    title: 'the at-rules of useGlobalStyles()',
+    renders: [globalStyles({ ...definition, ...atRules, $rot: '30deg' })],
+    rules: [defined('10deg'), ...atRulesCSS],
+  },
+  {
+    title: 'useGlobalStyles() with at-rules only',
+    renders: [globalStyles({ ...definition, ...atRules }), other],
+    rules: [defined('10deg'), ...atRulesCSS],
+  },
+  {
+    title: 'the at-rules of configured global styles',
+    config: {
+      globalStyles: { '.page': { ...definition, ...atRules, $rot: '30deg' } },
+    },
+    renders: [other],
+    rules: [defined('10deg'), ...atRulesCSS],
+  },
+  {
+    title: 'configured global styles with at-rules only',
+    config: { globalStyles: { '.page': { ...definition, ...atRules } } },
+    renders: [other],
+    rules: [defined('10deg'), ...atRulesCSS],
+  },
+  {
+    title: 'other rules with the names of configured ones',
+    config: {
+      counterStyles: { mark: mark('"."') },
+      functions: { $$double: { ...double, result: '$value' } },
+      globalStyles: { '.page': { '@counter-style': { dash: mark('"."') } } },
+    },
+    renders: [
+      other,
+      globalStyles({ ...atRules, '@font-face': undefined }),
+      (scope) => emitCounterStyle(mark('"-"'), { name: 'dash' }, scope),
+    ],
+    rules: [
+      ...atRulesCSS.slice(2),
+      '@counter-style dash { system: cyclic; symbols: "-"; }',
+    ],
+    // The page has the configured ones too, and the later rule applies.
+    serverComponents: [
+      ...atRulesCSS.slice(2),
+      '@counter-style dash { system: cyclic; symbols: "-"; }',
+      '@counter-style mark { system: cyclic; symbols: "."; }',
+      '@counter-style dash { system: cyclic; symbols: "."; }',
+      '@function --double(--value) { result: var(--value); }',
+    ],
+  },
+
+  // The first definition of a property wins, after the configured one.
+  {
+    title: 'configured, and useGlobalStyles() defines it',
+    config: { properties: { $rot: angle('45deg') } },
+    renders: [globalStyles(definition), other],
+    rules: [defined('45deg')],
+  },
+  {
+    title: 'configured, and configured global styles define it',
+    config: {
+      properties: { $rot: angle('45deg') },
+      globalStyles: { '.page': definition },
+    },
+    renders: [other],
+    rules: [defined('45deg')],
+  },
+  {
+    title: 'defined by configured global styles, and by a later style',
+    config: { globalStyles: { '.page': definition } },
+    renders: [
+      other,
+      element({ '@property': { $rot: angle('20deg') }, order: 2 }),
+      useProperty('$rot', angle('20deg')),
+      element({ $rot: '30deg' }),
+    ],
+    rules: [defined('10deg')],
+  },
+  {
+    title: 'defined by useGlobalStyles(), and by a later style',
+    renders: [
+      globalStyles(definition),
+      element({ '@property': { $rot: angle('20deg') }, order: 1 }),
+    ],
+    rules: [defined('10deg')],
+  },
+  {
+    title: 'defined by useGlobalStyles() after a style that shows its type',
+    renders: [element({ $rot: '30deg' }), globalStyles(definition)],
+    rules: [angleType],
+  },
+  {
+    title: 'defined by configured global styles after a configured token',
+    config: {
+      tokens: { $rot: '30deg' },
+      globalStyles: { '.top': { $rot: '30deg' }, '.page': definition },
+    },
+    renders: [other],
+    rules: [defined('10deg')],
+  },
+  {
+    title: 'a configured token that the first style defines',
+    config: { tokens: { $rot: '30deg' } },
+    renders: [element({ ...definition, order: 1 })],
+    rules: [defined('10deg')],
+    serverComponents: [angleType],
+  },
+  {
+    title: 'a configured token that useProperty() defines before any style',
+    config: { tokens: { $rot: '30deg' } },
+    renders: [
+      (scope) => emitFunction('$$double', double, undefined, scope),
+      useProperty('$a', angle('10deg')),
+      useProperty('$rot', angle('10deg')),
+      other,
+    ],
+    rules: [atRulesCSS[3], defined('10deg'), defined('10deg', '--a')],
+    serverComponents: [atRulesCSS[3], angleType, defined('10deg', '--a')],
+  },
+  {
+    title: 'a configured token that a later style defines',
+    config: { tokens: { $rot: '30deg' } },
+    renders: [other, element({ ...definition, order: 1 })],
+    rules: [angleType],
+  },
+
+  // The types that values show.
+  {
+    title: 'the values of a style',
+    renders: [element({ $rot: '30deg', '#tint': 'red', $gap: '2px' })],
+    rules: [angleType, typed('<color>', 'transparent', '--tint-color')],
+  },
+  {
+    title: 'the values of configured tokens and global styles',
+    config: {
+      tokens: { $rot: '30deg', '#tint': 'red', $gap: '2px' },
+      globalStyles: { '.page': { $rot: '30px', $size: '30px' } },
+    },
+    renders: [other, element({ $rot: '30px', '#tint': 'blue' })],
+    rules: [
+      angleType,
+      typed('<color>', 'transparent', '--tint-color'),
+      typed('<length-percentage>', '0px', '--size'),
+    ],
+  },
+  {
+    title: 'the keyframes of a style',
+    renders: [element(animated)],
+    rules: [angleType],
+  },
+  {
+    title: 'keyframes that nothing animates',
+    config: { keyframes: { spin } },
+    renders: [
+      element({ '@keyframes': { spin }, order: 1 }),
+      globalStyles({ '@keyframes': { spin }, order: 1 }),
+    ],
+    rules: [],
+  },
+  {
+    title: 'configured keyframes that a style animates',
+    config: { keyframes: { spin } },
+    renders: [other, element({ animation: 'spin 1s' })],
+    rules: [angleType],
+  },
+  {
+    title: 'configured keyframes that configured global styles animate',
+    config: {
+      keyframes: { spin },
+      globalStyles: { '.page': { animation: 'spin 1s' } },
+    },
+    renders: [other],
+    rules: [angleType],
+  },
+  {
+    title: 'the keyframes of useGlobalStyles()',
+    renders: [globalStyles(animated)],
+    rules: [angleType],
+  },
+  {
+    title: 'configured keyframes that useGlobalStyles() animates',
+    config: { keyframes: { spin } },
+    renders: [globalStyles({ animation: 'spin 1s' })],
+    rules: [angleType],
+  },
+  {
+    title: 'useKeyframes()',
+    renders: [useKeyframes(spin), other],
+    rules: [angleType],
+  },
+  {
+    title: 'useKeyframes() with a name',
+    renders: [useKeyframes(spin, 'spin'), other],
+    rules: [angleType],
+  },
+  {
+    title: 'useKeyframes() with a configured property',
+    config: { properties: { $rot: angle('45deg') } },
+    renders: [useKeyframes(spin), other],
+    rules: [defined('45deg')],
+  },
+  {
+    title: 'useKeyframes() before a style that defines the property',
+    renders: [useKeyframes(spin), element({ ...definition, order: 1 })],
+    rules: [angleType],
+  },
+  {
+    title: 'a style that defines the property, its keyframes and a value',
+    renders: [element({ ...animated, ...definition, $rot: '30deg' })],
+    rules: [defined('10deg')],
+  },
+  {
+    title: 'keyframes and a value of another type in one style',
+    renders: [element({ ...animated, $rot: '30px' })],
+    rules: [angleType],
+  },
+  {
+    title: 'keyframes and a value of another type in useGlobalStyles()',
+    renders: [globalStyles({ ...animated, $rot: '30px' })],
+    rules: [angleType],
+  },
+  {
+    title: 'two styles with values of different types',
+    renders: [element({ $rot: '30px' }), element({ $rot: '30deg' })],
+    rules: [lengthType],
+  },
+  {
+    title: 'a value that refers to a property of a later style',
+    renders: [
+      element({ $a: '$b' }),
+      globalStyles({ $b: '$rot' }),
+      element(animated),
+    ],
+    rules: [
+      angleType,
+      typed('<angle>', '0deg', '--a'),
+      typed('<angle>', '0deg', '--b'),
+    ],
+  },
+  {
+    title: 'a configured token that refers to a property of a style',
+    config: { tokens: { $a: '$rot' } },
+    renders: [other, element({ $rot: '30deg' })],
+    rules: [angleType, typed('<angle>', '0deg', '--a')],
+  },
+  {
+    title: 'keyframes that refer to a configured token before any style',
+    config: { tokens: { $rot: '30deg' } },
+    renders: [useKeyframes({ to: { $a: '$rot' } }), other],
+    rules: [angleType, typed('<angle>', '0deg', '--a')],
+    serverComponents: [angleType],
+  },
+  {
+    title: 'a configured token that refers to a property defined before it',
+    config: { tokens: { $a: '$rot', $rot: '30deg' } },
+    renders: [useProperty('$rot', angle('10deg')), other],
+    rules: [defined('10deg')],
+    serverComponents: [angleType, typed('<angle>', '0deg', '--a')],
+  },
+
+  {
+    title: 'autoPropertyTypes: false',
+    config: {
+      autoPropertyTypes: false,
+      keyframes: { spin },
+      tokens: { $a: '30deg', '#tint': 'red' },
+      globalStyles: {
+        '.a': { $b: '30deg', animation: 'spin 1s' },
+        '.b': { '@property': { $c: angle('10deg') } },
+      },
+    },
+    renders: [
+      useKeyframes(spin),
+      useKeyframes(spin, 'spin'),
+      element({ $d: '30deg', animation: 'spin 1s' }),
+      globalStyles({ $e: '30deg', ...animated }),
+      element({ '@property': { $f: angle('10deg') }, order: 1 }),
+    ],
+    rules: [defined('10deg', '--c'), defined('10deg', '--f')],
+  },
+];
+
+const AT_RULE =
+  /@(?:property|font-face|counter-style|function)[^{}]*\{[^{}]*\}/g;
+
+/** The at-rules in a CSS text, the same ones as in `AtRuleCase`, sorted. */
+export function atRulesIn(css: string, defaults?: ReadonlySet<string>) {
+  return (css.match(AT_RULE) ?? [])
+    .filter((rule) => !defaults?.has(rule))
+    .map((rule) =>
+      // The browser writes the quotes of `@font-face` in its own way.
+      rule.startsWith('@font-face') ? rule.replaceAll('"', '') : rule,
+    )
+    .sort();
+}

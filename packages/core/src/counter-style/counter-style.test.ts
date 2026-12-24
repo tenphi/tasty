@@ -1,80 +1,8 @@
 import type { CounterStyleDescriptors } from '../injector/types';
-import type { Styles } from '../styles/types';
 
-import {
-  extractLocalCounterStyle,
-  formatCounterStyleRule,
-  hasLocalCounterStyle,
-} from './index';
+import { formatCounterStyleRule } from './index';
 
 describe('Counter Style Utilities', () => {
-  describe('hasLocalCounterStyle', () => {
-    it('should return false when no @counter-style defined', () => {
-      const styles: Styles = {
-        padding: '2x',
-        fill: '#purple',
-      };
-      expect(hasLocalCounterStyle(styles)).toBe(false);
-    });
-
-    it('should return true when @counter-style is defined', () => {
-      const styles: Styles = {
-        padding: '2x',
-        '@counter-style': {
-          thumbs: {
-            system: 'cyclic',
-            symbols: '"👍"',
-            suffix: '" "',
-          },
-        },
-      };
-      expect(hasLocalCounterStyle(styles)).toBe(true);
-    });
-  });
-
-  describe('extractLocalCounterStyle', () => {
-    it('should return null when no @counter-style defined', () => {
-      const styles: Styles = { padding: '2x' };
-      expect(extractLocalCounterStyle(styles)).toBeNull();
-    });
-
-    it('should extract @counter-style from styles', () => {
-      const counterStyle: Record<string, CounterStyleDescriptors> = {
-        thumbs: {
-          system: 'cyclic',
-          symbols: '"👍"',
-          suffix: '" "',
-        },
-      };
-      const styles: Styles = {
-        padding: '2x',
-        '@counter-style': counterStyle,
-      };
-      expect(extractLocalCounterStyle(styles)).toEqual(counterStyle);
-    });
-
-    it('should extract multiple counter styles', () => {
-      const counterStyle: Record<string, CounterStyleDescriptors> = {
-        thumbs: {
-          system: 'cyclic',
-          symbols: '"👍"',
-          suffix: '" "',
-        },
-        stars: {
-          system: 'cyclic',
-          symbols: '"★"',
-          suffix: '" "',
-        },
-      };
-      const styles: Styles = {
-        '@counter-style': counterStyle,
-      };
-      const result = extractLocalCounterStyle(styles);
-      expect(result).toEqual(counterStyle);
-      expect(Object.keys(result!)).toHaveLength(2);
-    });
-  });
-
   describe('formatCounterStyleRule', () => {
     it('should format a basic @counter-style rule', () => {
       const desc: CounterStyleDescriptors = {

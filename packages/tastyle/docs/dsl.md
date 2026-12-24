@@ -1062,16 +1062,15 @@ const AnimatedGradient = tasty({
 
 Here `$gradient-angle: '0deg'` is detected as `<angle>` and `#theme` as `<color>` (via the `#name` naming convention), so both transitions work without any manual `@property` declarations.
 
-| Detection                              | Inferred syntax |
-| -------------------------------------- | --------------- |
-| `1`, `0.5`, `-3` (bare numbers)        | `<number>`      |
-| `10px`, `2rem`, `100vw` (length units) | `<length>`      |
-| `50%`                                  | `<percentage>`  |
-| `45deg`, `0.5turn` (angle units)       | `<angle>`       |
-| `300ms`, `1s` (time units)             | `<time>`        |
-| `#name` tokens (by naming convention)  | `<color>`       |
+| Detection                                            | Inferred syntax       |
+| ---------------------------------------------------- | --------------------- |
+| `1`, `0.5`, `-3` (bare numbers)                      | `<number>`            |
+| `10px`, `2rem`, `50%` (length units and percentages) | `<length-percentage>` |
+| `45deg`, `0.5turn` (angle units)                     | `<angle>`             |
+| `300ms`, `1s` (time units)                           | `<time>`              |
+| `#name` tokens (by naming convention)                | `<color>`             |
 
-Inference works in every declaration context: component styles, `@keyframes`, global config, and build-time extraction with the Babel plugin. It also resolves `var()` chains — if `$a` references `var(--b)`, the type propagates once `--b` is resolved. Auto-inferred properties use `inherits: true` (the CSS default). To turn inference off, see [Auto Property Types](configuration.md#auto-property-types).
+Inference reads every value that Tasty writes: in component styles, global styles, the keyframes that they animate, `useKeyframes()`, and the tokens of `configure()`. The browser, the server and the Babel plugin infer the same types. It also resolves `var()` chains — if `$a` references `var(--b)`, the type propagates once `--b` is resolved. Auto-inferred properties use `inherits: true` (the CSS default). To turn inference off, see [Auto Property Types](configuration.md#auto-property-types).
 
 Use explicit `@property` when you need non-default settings like `inherits: false`:
 
@@ -1083,7 +1082,7 @@ Use explicit `@property` when you need non-default settings like `inherits: fals
 
 Keys are tokens: `$name` registers `--name`, and `#name` registers `--name-color`, with the `<color>` syntax and, unless you give one, a `transparent` initial value. To register a property for the whole app, use [`configure({ properties })`](configuration.md#auto-property-types), or from a component, [`useProperty()`](react-api.md#useproperty).
 
-A property has one definition for the whole page. The one in `configure({ properties })`, or in the [default properties](#default-properties) of Tasty, always wins. Without one, the first that renders wins, and an inferred type counts too.
+A property has one definition for the whole page. The one in `configure({ properties })`, or in the [default properties](#default-properties) of Tasty, always wins. Without one, the first that renders wins, and an inferred type counts too. With Server Components and the Babel plugin, the tokens and the global styles of `configure()` always count as the first. So define a property in `configure()` when its type or initial value matters to more than one component.
 
 ### Default properties
 

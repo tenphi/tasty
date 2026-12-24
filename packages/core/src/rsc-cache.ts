@@ -10,8 +10,22 @@
  */
 
 import { getNamePrefix } from './config';
+import {
+  hasAutoPropertyTypes,
+  inferProperties,
+  resolveProperty,
+} from './config-resources';
+import type { KeyframesSteps } from './injector/types';
+import type { StyleResult } from './pipeline';
+import type { PropertyTypeResolver } from './properties/property-type-resolver';
+import { getConfiguredStyles } from './ssr/collect-at-rules';
 import type { ServerStyleCollector } from './ssr/collector';
+import { formatAtRules } from './ssr/format-at-rules';
+import { formatKeyframesSteps } from './ssr/format-keyframes';
+import { formatPropertyRule } from './ssr/format-property';
+import { formatRules } from './ssr/format-rules';
 import { getRegisteredSSRCollector } from './ssr/ssr-collector-ref';
+import type { Styles } from './styles/types';
 import { hashString } from './utils/hash';
 import { makeClassName } from './utils/name-prefix';
 import { warnNameConflict, warnOnceDev } from './utils/warnings';
@@ -30,20 +44,27 @@ export interface InlineStyle {
    */
   href?: string;
   css: string;
+  /** The `@property` rules for the types that its values show. */
+  types?: readonly InlineStyle[];
 }
+
+/** One that stays in the cache of a request. */
+type CachedStyle = InlineStyle & { href: string };
 
 export interface RSCStyleCache {
   /** The styles with an `href`, by the cache key of a class or of an at-rule. */
-  styles: Map<string, Required<InlineStyle>>;
+  styles: Map<string, CachedStyle>;
   /** Those of them that {@link takeInlineCSS} returned. */
   taken: Set<InlineStyle>;
-  /** The at-rule under each name that its author chose, by kind and name. */
-  namedRules: Map<string, string>;
+  /** The last `@keyframes` rule under each name that its author chose. */
+  namedKeyframes: Map<string, string>;
   emittedKeys: Set<string>;
   /** What the next `computeStyles()` returns besides its own styles. */
   queue: InlineStyle[];
   /** Maps dedup key -> its slot in `queue`, so slot-keyed CSS can be replaced. */
   keyToIndex: Map<string, number>;
+  /** Set once values are read for the types of properties. */
+  propertyTypeResolver?: PropertyTypeResolver;
   /** Set once {@link checkRequestScope} has looked at this cache. */
   scopeChecked?: boolean;
 }
@@ -51,7 +72,7 @@ export interface RSCStyleCache {
 export const createRSCCache = (): RSCStyleCache => ({
   styles: new Map(),
   taken: new Set(),
-  namedRules: new Map(),
+  namedKeyframes: new Map(),
   emittedKeys: new Set(),
   queue: [],
   keyToIndex: new Map(),
@@ -128,19 +149,23 @@ export function checkRequestScope(scope?: RequestScope): void {
   );
 }
 
-/** The class of a chunk, with its CSS. */
+/** The class of a chunk, with its CSS and the types that its rules show. */
 export function rscClassStyle(
   rscCache: RSCStyleCache,
   cacheKey: string,
-  getCSS: (className: string) => string,
-): Required<InlineStyle> {
+  rules: StyleResult[],
+): CachedStyle {
   let style = rscCache.styles.get(cacheKey);
 
   if (!style) {
     // Content-hash ensures stable names across all environments (RSC, SSR, client),
     // enabling cross-environment dedup and preventing class collisions.
     const className = makeClassName(getNamePrefix(), hashString(cacheKey));
-    style = { href: className, css: getCSS(className) };
+    style = {
+      href: className,
+      css: formatRules(rules, className),
+      types: rscPropertyTypes(rscCache, rules),
+    };
     rscCache.styles.set(cacheKey, style);
   }
 
@@ -152,7 +177,7 @@ export function rscAtRuleStyle(
   rscCache: RSCStyleCache,
   key: string,
   getCSS: () => string,
-): Required<InlineStyle> {
+): CachedStyle {
   let style = rscCache.styles.get(key);
 
   if (!style) {
@@ -164,6 +189,71 @@ export function rscAtRuleStyle(
   return style;
 }
 
+/** A `@keyframes` rule under a name that its author chose. */
+export function rscKeyframes(
+  rscCache: RSCStyleCache,
+  name: string,
+  steps: KeyframesSteps,
+): InlineStyle {
+  const { css, declarations } = formatKeyframesSteps(steps);
+  return {
+    css: `@keyframes ${name} { ${css} }`,
+    types: rscPropertyTypes(rscCache, [{ declarations }]),
+  };
+}
+
+/** A `@keyframes` rule under a name that stands for its steps. */
+export function rscHashedKeyframes(
+  rscCache: RSCStyleCache,
+  name: string,
+  steps: KeyframesSteps,
+): CachedStyle {
+  const key = `__kf:${name}`;
+  let style = rscCache.styles.get(key);
+
+  if (!style) {
+    const { css, types } = rscKeyframes(rscCache, name, steps);
+    style = rscAtRuleStyle(rscCache, key, () => css);
+    style.types = types;
+  }
+
+  return style;
+}
+
+/**
+ * The `@property` rules for the types that the values in `rules` show. A
+ * property that has a rule comes with it: the element that brought it can be in
+ * a Suspense fallback, which React removes.
+ */
+export function rscPropertyTypes(
+  rscCache: RSCStyleCache,
+  rules: readonly { declarations?: string }[],
+): CachedStyle[] | undefined {
+  if (!rules.some(({ declarations }) => declarations?.includes('--'))) return;
+  if (!hasAutoPropertyTypes()) return;
+
+  const configured = getConfiguredStyles();
+  rscCache.propertyTypeResolver ??= configured.resolver.clone();
+
+  const types = new Set<CachedStyle>();
+  inferProperties(
+    rules,
+    rscCache.propertyTypeResolver,
+    (name) => {
+      const first = rscCache.styles.get(`__property:${name}`);
+      if (first) types.add(first);
+      return !!first || configured.properties.has(name);
+    },
+    (name, definition) => {
+      types.add(
+        rscProperty(rscCache, name, formatPropertyRule(name, definition)),
+      );
+    },
+  );
+
+  return types.size > 0 ? [...types] : undefined;
+}
+
 /**
  * The rule for a name that the author of a `@counter-style` or a `@function`
  * chose: the first one, as in the browser and in a collector.
@@ -172,15 +262,45 @@ export function rscNamedRule(
   rscCache: RSCStyleCache,
   key: string,
   css: string,
-): string {
-  const first = rscCache.namedRules.get(key);
-  if (first === undefined) {
-    rscCache.namedRules.set(key, css);
-    return css;
-  }
-
-  if (first !== css) warnNameConflict(css, 'first');
+): CachedStyle {
+  const first = rscAtRuleStyle(rscCache, key, () => css);
+  if (first.css !== css) warnNameConflict(css, 'first');
   return first;
+}
+
+/** The at-rules that styles define, `@keyframes` aside. */
+export function rscAtRules(
+  rscCache: RSCStyleCache,
+  styles: Styles,
+): CachedStyle[] {
+  const atRules: CachedStyle[] = [];
+  formatAtRules(styles, resolveProperty, (kind, name, css) => {
+    const key = `__${kind}:${name}`;
+    atRules.push(
+      kind === 'property'
+        ? rscProperty(rscCache, name, css)
+        : kind === 'font-face'
+          ? rscAtRuleStyle(rscCache, key, () => css)
+          : rscNamedRule(rscCache, key, css),
+    );
+  });
+  return atRules;
+}
+
+/**
+ * The `@property` rule for a CSS name: the first one of a request. The ones of
+ * the configuration are in the CSS of the collector and win over it.
+ */
+export function rscProperty(
+  rscCache: RSCStyleCache,
+  name: string,
+  css: string,
+): CachedStyle {
+  return rscAtRuleStyle(
+    rscCache,
+    `__property:${name}`,
+    () => getConfiguredStyles().properties.get(name) ?? css,
+  );
 }
 
 /** Returns what the style functions queued, and clears the queue. */
@@ -262,16 +382,14 @@ export function pushRSCCSS(
 }
 
 /**
- * Queue the `@property` rule of a style function, by its CSS name. The first
- * one with a name wins, also over the ones of later elements.
+ * Queue an at-rule that has to go with the page, like the global rules. The
+ * request gets it once.
  */
-export function pushRSCProperty(
+export function pushRSCAtRule(
   rscCache: RSCStyleCache,
-  cssName: string,
-  css: string,
+  { href, css }: CachedStyle,
 ): void {
-  const key = `__prop:${cssName}`;
-  pushRSCCSS(rscCache, key, rscAtRuleStyle(rscCache, key, () => css).css);
+  pushRSCCSS(rscCache, href, css);
 }
 
 /**

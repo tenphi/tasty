@@ -4,11 +4,10 @@ import { configure, getGlobalInjector, resetConfig } from '../config';
 import { inject } from '../injector';
 import { setWarningHandler } from '../pipeline/warnings';
 
-import { collectAutoInferredProperties } from './collect-auto-properties';
 import { ServerStyleCollector } from './collector';
 import { formatRules } from './format-rules';
 import { formatKeyframesCSS } from './format-keyframes';
-import { formatPropertyCSS } from './format-property';
+import { formatPropertyRule } from './format-property';
 import { hashString } from '../utils/hash';
 import { hydrateTastyClasses } from './hydrate';
 
@@ -170,34 +169,26 @@ describe('formatKeyframesCSS', () => {
 });
 
 // ============================================================================
-// formatPropertyCSS
+// formatPropertyRule
 // ============================================================================
 
-describe('formatPropertyCSS', () => {
-  it('formats a regular property', () => {
-    const css = formatPropertyCSS('$rotation', {
-      syntax: '<angle>',
-      inherits: false,
-      initialValue: '0deg',
-    });
-    expect(css).toContain('@property --rotation');
-    expect(css).toContain('syntax: "<angle>"');
-    expect(css).toContain('inherits: false');
-    expect(css).toContain('initial-value: 0deg');
+describe('formatPropertyRule', () => {
+  it('formats a rule by the CSS name', () => {
+    expect(
+      formatPropertyRule('--rotation', {
+        syntax: '<angle>',
+        inherits: false,
+        initialValue: '0deg',
+      }),
+    ).toBe(
+      '@property --rotation { syntax: "<angle>"; inherits: false; initial-value: 0deg; }',
+    );
   });
 
-  it('formats a color property as a single `<color>` rule', () => {
-    const css = formatPropertyCSS('#accent', {
-      initialValue: 'rgb(128 0 255)',
-    });
-    expect(css).toContain('@property --accent-color');
-    expect(css).toContain('syntax: "<color>"');
-    expect(css).not.toContain('--accent-color-oklch');
-  });
-
-  it('returns empty string for invalid token', () => {
-    const css = formatPropertyCSS('', {});
-    expect(css).toBe('');
+  it('writes `inherits`, which CSS requires', () => {
+    expect(formatPropertyRule('--any', { syntax: '"*"' })).toBe(
+      '@property --any { syntax: "*"; inherits: true; }',
+    );
   });
 });
 
@@ -866,20 +857,17 @@ describe('hydrateTastyClasses', () => {
 });
 
 // ============================================================================
-// collectAutoInferredProperties (SSR auto-property inference)
+// collectPropertyTypes (SSR auto-property inference)
 // ============================================================================
 
-describe('collectAutoInferredProperties', () => {
+describe('collectPropertyTypes', () => {
   it('infers <angle> from custom property values', () => {
     const collector = new ServerStyleCollector();
 
-    collectAutoInferredProperties(
-      [
-        { selector: '', declarations: '--angle: 0deg' },
-        { selector: ':hover', declarations: '--angle: 30deg' },
-      ],
-      collector,
-    );
+    collector.collectPropertyTypes([
+      { selector: '', declarations: '--angle: 0deg' },
+      { selector: ':hover', declarations: '--angle: 30deg' },
+    ]);
 
     const css = collector.getCSS();
     expect(css).toContain('@property --angle');
@@ -890,10 +878,9 @@ describe('collectAutoInferredProperties', () => {
   it('infers <length-percentage> from pixel values', () => {
     const collector = new ServerStyleCollector();
 
-    collectAutoInferredProperties(
-      [{ selector: '', declarations: '--offset: 10px' }],
-      collector,
-    );
+    collector.collectPropertyTypes([
+      { selector: '', declarations: '--offset: 10px' },
+    ]);
 
     const css = collector.getCSS();
     expect(css).toContain('@property --offset');
@@ -904,50 +891,39 @@ describe('collectAutoInferredProperties', () => {
   it('infers <color> from --*-color name pattern', () => {
     const collector = new ServerStyleCollector();
 
-    collectAutoInferredProperties(
-      [
-        {
-          selector: '',
-          declarations: '--accent-color: oklch(0.5 0.15 272)',
-        },
-      ],
-      collector,
-    );
+    collector.collectPropertyTypes([
+      {
+        selector: '',
+        declarations: '--accent-color: oklch(0.5 0.15 272)',
+      },
+    ]);
 
     const css = collector.getCSS();
     expect(css).toContain('@property --accent-color');
     expect(css).toContain('"<color>"');
   });
 
-  it('skips explicitly declared properties', () => {
+  it('leaves a property that has a rule alone', () => {
     const collector = new ServerStyleCollector();
+    const css = '@property --angle { syntax: "<angle>"; inherits: false; }';
 
-    collectAutoInferredProperties(
-      [{ selector: '', declarations: '--angle: 45deg' }],
-      collector,
-      {
-        '@property': {
-          $angle: { syntax: '<angle>', inherits: false, initialValue: '0deg' },
-        },
-      } as any,
-    );
+    collector.collectProperty('--angle', css);
+    collector.collectPropertyTypes([
+      { selector: '', declarations: '--angle: 45deg' },
+    ]);
 
-    const css = collector.getCSS();
-    expect(css).not.toContain('@property --angle');
+    expect(collector.getCSS()).toBe(css);
   });
 
   it('handles multiple properties in a single declaration block', () => {
     const collector = new ServerStyleCollector();
 
-    collectAutoInferredProperties(
-      [
-        {
-          selector: '',
-          declarations: '--x: 10px; --y: 20px; --rotation: 45deg',
-        },
-      ],
-      collector,
-    );
+    collector.collectPropertyTypes([
+      {
+        selector: '',
+        declarations: '--x: 10px; --y: 20px; --rotation: 45deg',
+      },
+    ]);
 
     const css = collector.getCSS();
     expect(css).toContain('@property --x');
@@ -958,14 +934,11 @@ describe('collectAutoInferredProperties', () => {
   it('deduplicates properties across multiple rules', () => {
     const collector = new ServerStyleCollector();
 
-    collectAutoInferredProperties(
-      [
-        { selector: '', declarations: '--angle: 0deg' },
-        { selector: ':hover', declarations: '--angle: 30deg' },
-        { selector: ':active', declarations: '--angle: 60deg' },
-      ],
-      collector,
-    );
+    collector.collectPropertyTypes([
+      { selector: '', declarations: '--angle: 0deg' },
+      { selector: ':hover', declarations: '--angle: 30deg' },
+      { selector: ':active', declarations: '--angle: 60deg' },
+    ]);
 
     const css = collector.getCSS();
     const matches = css.match(/@property --angle/g);
@@ -975,10 +948,7 @@ describe('collectAutoInferredProperties', () => {
   it('skips rules without declarations', () => {
     const collector = new ServerStyleCollector();
 
-    collectAutoInferredProperties(
-      [{ selector: '', declarations: '' }],
-      collector,
-    );
+    collector.collectPropertyTypes([{ selector: '', declarations: '' }]);
 
     expect(collector.getCSS()).toBe('');
   });
@@ -1009,7 +979,7 @@ describe('collectAutoInferredProperties', () => {
         const renderResult = renderStylesForChunk(styles, chunkName, styleKeys);
         if (renderResult.rules.length > 0) {
           collector.collectChunk(cacheKey, className, renderResult.rules);
-          collectAutoInferredProperties(renderResult.rules, collector, styles);
+          collector.collectPropertyTypes(renderResult.rules);
         }
       }
     }

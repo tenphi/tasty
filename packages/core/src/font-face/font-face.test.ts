@@ -1,76 +1,8 @@
-import type { FontFaceDescriptors, FontFaceInput } from '../injector/types';
-import type { Styles } from '../styles/types';
+import type { FontFaceDescriptors } from '../injector/types';
 
-import {
-  extractLocalFontFace,
-  fontFaceContentHash,
-  formatFontFaceRule,
-  hasLocalFontFace,
-} from './index';
+import { fontFaceContentHash, formatFontFaceRule } from './index';
 
 describe('Font Face Utilities', () => {
-  describe('hasLocalFontFace', () => {
-    it('should return false when no @font-face defined', () => {
-      const styles: Styles = {
-        padding: '2x',
-        fill: '#purple',
-      };
-      expect(hasLocalFontFace(styles)).toBe(false);
-    });
-
-    it('should return true when @font-face is defined', () => {
-      const styles: Styles = {
-        padding: '2x',
-        '@font-face': {
-          'Brand Sans': {
-            src: 'url("/fonts/brand.woff2") format("woff2")',
-          },
-        },
-      };
-      expect(hasLocalFontFace(styles)).toBe(true);
-    });
-  });
-
-  describe('extractLocalFontFace', () => {
-    it('should return null when no @font-face defined', () => {
-      const styles: Styles = { padding: '2x' };
-      expect(extractLocalFontFace(styles)).toBeNull();
-    });
-
-    it('should extract @font-face from styles', () => {
-      const fontFace: Record<string, FontFaceInput> = {
-        'Brand Sans': {
-          src: 'url("/fonts/brand.woff2") format("woff2")',
-          fontWeight: 400,
-          fontDisplay: 'swap',
-        },
-      };
-      const styles: Styles = {
-        padding: '2x',
-        '@font-face': fontFace,
-      };
-      expect(extractLocalFontFace(styles)).toEqual(fontFace);
-    });
-
-    it('should extract array form @font-face', () => {
-      const fontFace: Record<string, FontFaceInput> = {
-        'Brand Sans': [
-          {
-            src: 'url("/fonts/regular.woff2") format("woff2")',
-            fontWeight: 400,
-          },
-          { src: 'url("/fonts/bold.woff2") format("woff2")', fontWeight: 700 },
-        ],
-      };
-      const styles: Styles = {
-        '@font-face': fontFace,
-      };
-      const result = extractLocalFontFace(styles);
-      expect(result).toEqual(fontFace);
-      expect(Array.isArray(result!['Brand Sans'])).toBe(true);
-    });
-  });
-
   describe('formatFontFaceRule', () => {
     it('should format a basic @font-face rule', () => {
       const desc: FontFaceDescriptors = {

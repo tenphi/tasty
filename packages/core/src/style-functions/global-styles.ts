@@ -1,18 +1,22 @@
-import { getConfig, getGlobalInjector, markStylesGenerated } from '../config';
+import { getGlobalInjector, markStylesGenerated } from '../config';
 import { getGlobalKeyframes } from '../config-resources';
 import { injectGlobal } from '../injector';
+import { injectAtRules } from '../injector/at-rules';
 import type { KeyframesSteps } from '../injector/types';
 import { resolveSelectorKeyframes } from '../keyframes';
 import { renderStyles } from '../pipeline';
 import type { StyleResult } from '../pipeline';
-import { getStyleTarget, pushRSCCSS, queueAtRule } from '../rsc-cache';
-import type { RequestScope } from '../rsc-cache';
 import {
-  collectAutoInferredProperties,
-  collectAutoInferredPropertiesRSC,
-} from '../ssr/collect-auto-properties';
+  getStyleTarget,
+  pushRSCAtRule,
+  pushRSCCSS,
+  rscAtRules,
+  rscHashedKeyframes,
+  rscPropertyTypes,
+} from '../rsc-cache';
+import type { RequestScope } from '../rsc-cache';
+import { collectAtRules, collectUsedKeyframes } from '../ssr/collect-at-rules';
 import { formatGlobalRules } from '../ssr/format-global-rules';
-import { formatKeyframesCSS } from '../ssr/format-keyframes';
 import type { Styles } from '../styles/types';
 import { createClientState } from '../utils/client-state';
 import { hashString } from '../utils/hash';
@@ -84,6 +88,18 @@ export function emitGlobalStyles(
 
   const resolvedStyles = resolveRecipes(styles);
 
+  // First, as for a class. They also apply without a rule for the selector.
+  if (target.mode === 'ssr') {
+    collectAtRules(target.collector, resolvedStyles);
+    target.collector.collectInternals({ defer: true });
+  } else if (target.mode === 'rsc') {
+    for (const style of rscAtRules(target.cache, resolvedStyles)) {
+      pushRSCAtRule(target.cache, style);
+    }
+  } else {
+    injectAtRules(getGlobalInjector(), resolvedStyles, options);
+  }
+
   const rendered = renderStyles(resolvedStyles, selector) as StyleResult[];
 
   if (rendered.length === 0) {
@@ -107,14 +123,7 @@ export function emitGlobalStyles(
   if (target.mode === 'ssr') {
     target.collector.collectInternals();
 
-    if (keyframes) {
-      for (const [name, steps] of keyframes) {
-        target.collector.collectKeyframes(
-          name,
-          formatKeyframesCSS(name, steps),
-        );
-      }
-    }
+    collectUsedKeyframes(target.collector, keyframes);
 
     const css = formatGlobalRules(styleResults);
     if (css) {
@@ -126,23 +135,13 @@ export function emitGlobalStyles(
       target.collector.collectGlobalStyles(key, css, options?.id != null);
     }
 
-    if (getConfig().autoPropertyTypes !== false) {
-      collectAutoInferredProperties(
-        styleResults,
-        target.collector,
-        resolvedStyles,
-      );
-    }
+    target.collector.collectPropertyTypes(styleResults);
     return;
   }
 
   if (target.mode === 'rsc') {
-    if (keyframes) {
-      for (const [name, steps] of keyframes) {
-        queueAtRule(target.cache, `__kf:${name}`, () =>
-          formatKeyframesCSS(name, steps),
-        );
-      }
+    for (const [name, steps] of keyframes) {
+      target.cache.queue.push(rscHashedKeyframes(target.cache, name, steps));
     }
 
     const css = formatGlobalRules(styleResults);
@@ -153,12 +152,8 @@ export function emitGlobalStyles(
       pushRSCCSS(target.cache, key, css, options?.id != null);
     }
 
-    if (getConfig().autoPropertyTypes !== false) {
-      collectAutoInferredPropertiesRSC(
-        styleResults,
-        target.cache,
-        resolvedStyles,
-      );
+    for (const type of rscPropertyTypes(target.cache, styleResults) ?? []) {
+      pushRSCAtRule(target.cache, type);
     }
     return;
   }
@@ -188,10 +183,10 @@ export function emitGlobalStyles(
  * side deletes a rule the other still animates.
  */
 function holdKeyframes(
-  keyframes: Map<string, KeyframesSteps> | null,
+  keyframes: Map<string, KeyframesSteps>,
   root?: Document | ShadowRoot,
 ): () => void {
-  if (!keyframes) return noop;
+  if (keyframes.size === 0) return noop;
 
   const injector = getGlobalInjector();
   // The first type of a property wins, and keyframes can bring one.

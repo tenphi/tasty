@@ -4,10 +4,13 @@ import * as path from 'path';
 
 import { transformSync } from '@babel/core';
 
-import { resetConfig } from '@tastyle/core/src/config';
+import { computeStylesWith } from '@tastyle/core/src/compute-styles';
+import { configure, resetConfig } from '@tastyle/core/src/config';
 import { DEFAULT_PROPERTIES } from '@tastyle/core/src/properties/defaults';
+import { createServerStyleCollector } from '@tastyle/core/src/ssr/collector';
 
 import babelPlugin from './babel';
+import type { TastyZeroConfig } from './babel';
 import {
   configure as configureZeroApi,
   resetConfig as resetZeroApi,
@@ -848,6 +851,79 @@ tastyStatic('.legacy-card', { $angle: '20deg', rotate: '$angle', ${definition} }
       expect(propertyRule(css, '--angle')).toEqual([
         '@property --angle { syntax: "<angle>"; inherits: true; initial-value: 10deg; }',
       ]);
+    });
+
+    describe('from configured tokens, keyframes and global styles', () => {
+      const config: TastyZeroConfig = {
+        tokens: { $lean: '10deg', '#brand': 'purple', $copy: '$size' },
+        keyframes: {
+          spin: { to: { $turn: '1turn' } },
+          grow: { to: { $size: '30px' } },
+        },
+        globalStyles: {
+          '.page': {
+            '@property': { $lean: { syntax: '<angle>', inherits: false } },
+            '@counter-style': { dash: { system: 'cyclic', symbols: '"-"' } },
+            '@font-face': { Brand: { src: 'url(/brand.woff2)' } },
+            '@function': { $$half: { args: ['$value'], result: '$value / 2' } },
+            animation: 'spin 1s',
+          },
+        },
+      };
+      const animated = `
+import { tastyStatic } from '@tastyle/compiler/static';
+
+const card = tastyStatic({ animation: 'grow 1s', $size: '30deg', $lean: '1px' });
+`;
+      const atRules = (css: string) =>
+        css.match(
+          /@(?:property|counter-style|font-face|function) [^{]*\{[^}]*\}/g,
+        ) ?? [];
+
+      /** What a server render writes for the same configuration and style. */
+      function getServerRules(serverConfig: TastyZeroConfig) {
+        resetConfig();
+        configure(serverConfig);
+        const collector = createServerStyleCollector();
+        computeStylesWith(
+          { animation: 'grow 1s', $size: '30deg', $lean: '1px' },
+          undefined,
+          { getCollector: () => collector },
+        );
+        return atRules(collector.getCSS()).sort();
+      }
+
+      it.each(['file', 'inject'] as const)(
+        'writes the rules of a server render in %s mode',
+        (mode) => {
+          const result = transformCode(animated, {
+            output: outputPath,
+            mode,
+            config,
+          });
+          const css =
+            mode === 'file'
+              ? fs.readFileSync(outputPath, 'utf-8')
+              : result!.replaceAll('\\"', '"');
+
+          expect(atRules(css).sort()).toEqual(getServerRules(config));
+          expect(propertyRule(css, '--size')).toEqual([
+            '@property --size { syntax: "<length-percentage>"; inherits: true; initial-value: 0px; }',
+          ]);
+          // The token shows no type. It gets the one of the style.
+          expect(propertyRule(css, '--copy')).toHaveLength(1);
+        },
+      );
+
+      it('writes only the defined ones with autoPropertyTypes: false', () => {
+        const strict = { ...config, autoPropertyTypes: false };
+        transformCode(animated, { output: outputPath, config: strict });
+        const css = fs.readFileSync(outputPath, 'utf-8');
+
+        expect(atRules(css).sort()).toEqual(getServerRules(strict));
+        expect(propertyRule(css, '--lean')).toHaveLength(1);
+        expect(css).not.toMatch(/@property --(?:turn|size|copy|brand-color) /);
+      });
     });
 
     it('injects them once per file in inject mode', () => {

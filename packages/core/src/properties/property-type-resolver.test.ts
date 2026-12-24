@@ -1,3 +1,4 @@
+import type { PropertyDefinition } from '../injector/types';
 import { PropertyTypeResolver } from './property-type-resolver';
 
 describe('PropertyTypeResolver', () => {
@@ -7,10 +8,9 @@ describe('PropertyTypeResolver', () => {
   const isPropertyDefined = (name: string) => registered.has(name);
   const registerProperty = (
     name: string,
-    syntax: string,
-    initialValue: string,
+    { syntax = '', initialValue }: PropertyDefinition,
   ) => {
-    registered.set(name, { syntax, initialValue });
+    registered.set(name, { syntax, initialValue: String(initialValue) });
   };
 
   beforeEach(() => {

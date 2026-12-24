@@ -595,6 +595,135 @@ export { warnNameConflict, warnOnceDev as a,`,
     'collectProperty(name, css) {',
     'collectProperty(name, css) {\n\t\tname = css.split(" ", 2)[1];',
   ],
+
+  // The server and `tastyStatic()` write the `@property` rules that the browser
+  // writes: also for the types that configured tokens and global styles show,
+  // and in Server Components. The definitions of a style come before the types.
+  // tenphi/tasty#604.
+  [
+    '// src/properties/property-type-resolver.ts\n',
+    `export function inferProperties(resolver, rules, isDefined, define) {
+	for (const { declarations } of rules) if (declarations) resolver.scanDeclarations(declarations, isDefined, (name, syntax, initialValue) => define(name, \`@property \${name} { syntax: "\${syntax}"; inherits: true; initial-value: \${initialValue}; }\`));
+}
+export function renderConfiguredRules(renderStyles, tokens, globalStyles) {
+	return Object.entries({ ":root": tokens ?? {}, ...globalStyles }).flatMap(([selector, styles]) => renderStyles(styles, selector));
+}
+`,
+  ],
+  [
+    'import { warnNameConflict } from "./shared-utils-1IjbL3_W.js";\n',
+    `import { warnNameConflict } from "./shared-utils-1IjbL3_W.js";
+import { w as PropertyTypeResolver, inferProperties, renderConfiguredRules } from "./css-definitions-BMemXTAo.js";
+`,
+  ],
+  [
+    'const tokenStyles = getGlobalConfigTokens();',
+    'const tokenStyles = getGlobalConfigTokens();\n\t\tthis.collectTypes(renderConfiguredRules(renderStyles, tokenStyles, getGlobalStyles()));',
+  ],
+  [
+    'collectProperty(name, css) {',
+    `propertyTypeResolver = new PropertyTypeResolver();
+	collectTypes(rules) {
+		if (getRuntimeConfigState()?.autoPropertyTypes === false) return;
+		inferProperties(this.propertyTypeResolver, rules, (name) => this.propertyRules.has(name), (name, css) => this.collectProperty(name, css));
+	}
+	collectProperty(name, css) {`,
+  ],
+  [
+    'scanAndEmitAutoProperties(rules, styles, (name, css) => {\n\t\tcollector.collectProperty(`__auto:${name}`, css);\n\t});',
+    'collector.collectTypes(rules);',
+  ],
+  // In Server Components, a rule comes before the first class that needs it.
+  [
+    '// src/ssr/collect-auto-properties.ts\n',
+    `import { inferProperties, renderConfiguredRules } from "./css-definitions-BMemXTAo.js";
+function getTypesRSC(rscCache) {
+	if (!rscCache.types) {
+		const types = rscCache.types = { rules: new Map(), configured: new Set(getEffectivePropertiesByName().keys()), resolver: new PropertyTypeResolver() };
+		inferProperties(types.resolver, renderConfiguredRules(renderStyles, getGlobalConfigTokens(), getGlobalStyles()), (name) => types.configured.has(name), (name) => types.configured.add(name));
+	}
+	return rscCache.types;
+}
+function takePropertyRSC(rscCache, name) {
+	const key = \`__property:\${name}\`;
+	if (rscCache.emittedKeys.has(key)) return [];
+	rscCache.emittedKeys.add(key);
+	return [getTypesRSC(rscCache).rules.get(name)];
+}
+function takeTypesRSC(rscCache, rules) {
+	if (getConfig().autoPropertyTypes === false) return [];
+	const types = getTypesRSC(rscCache);
+	const names = new Set();
+	inferProperties(types.resolver, rules, (name) => {
+		if (types.rules.has(name)) names.add(name);
+		return types.rules.has(name) || types.configured.has(name);
+	}, (name, css) => {
+		types.rules.set(name, css);
+		names.add(name);
+	});
+	return [...names].flatMap((name) => takePropertyRSC(rscCache, name));
+}
+`,
+  ],
+  [
+    'const css = formatRules(rules, className);\n\t\t\tif (css) cssParts.push(css);',
+    'const css = formatRules(rules, className);\n\t\t\tcssParts.push(...takeTypesRSC(rscCache, rules));\n\t\t\tif (css) cssParts.push(css);',
+  ],
+  [
+    'rscCache.internalsEmitted = true;\n',
+    `for (const [token, definition] of Object.entries(extractLocalProperties(styles) ?? {})) {
+		const css = formatPropertyCSS(token, definition);
+		const name = css.split(" ", 2)[1];
+		const { rules } = getTypesRSC(rscCache);
+		if (css && !rules.has(name)) rules.set(name, css);
+	}
+`,
+  ],
+  [
+    'const key = `__prop:${token}`;\n\t\tif (!rscCache.emittedKeys.has(key)) {\n\t\t\trscCache.emittedKeys.add(key);\n\t\t\tconst css = formatPropertyCSS(token, definition);\n\t\t\tif (css) parts.push(css);\n\t\t}',
+    'const css = formatPropertyCSS(token, definition);\n\t\tif (css) parts.push(...takePropertyRSC(rscCache, css.split(" ", 2)[1]));',
+  ],
+  // `tastyStatic()` took no types from the tokens and the global styles, and
+  // from keyframes only the local ones, animated or not, after the values.
+  [
+    '// src/zero/extractor.ts\n',
+    'import { inferProperties, renderConfiguredRules } from "./css-definitions-BMemXTAo.js";\n',
+  ],
+  [
+    'extractConfigProperties(config.normalized.properties)',
+    'extractConfigProperties(config.normalized.properties, config)',
+  ],
+  [
+    '?.normalized.properties ?? {}) {',
+    '?.normalized.properties ?? {}, config) {',
+  ],
+  [
+    '\t\t\tname: cssName,\n\t\t\tcss\n\t\t});\n\t}\n\treturn results;',
+    `			name: cssName,
+			css
+		});
+	}
+	if (config && config.source.autoPropertyTypes !== false) {
+		const { tokens, globalStyles } = config.normalized;
+		inferProperties(new PropertyTypeResolver(), renderConfiguredRules(renderStyles, tokens, globalStyles), (name) => results.some((rule) => rule.name === name), (name, css) => results.push({ name, css }));
+	}
+	return results;`,
+  ],
+  [
+    'autoPropertyTypes: sourceConfig.autoPropertyTypes,',
+    'autoPropertyTypes: sourceConfig.autoPropertyTypes,\n\t\tkeyframes: config.normalized.keyframes,',
+  ],
+  [
+    'registered.has(name);\n\tconst chunkMap = ',
+    `registered.has(name);
+	const keyframes = { ...options?.keyframes, ...extractLocalKeyframes(styles) };
+	for (const name of extractAnimationNamesFromStyles(styles)) if (keyframes[name]) scanKeyframeSteps(keyframes[name], resolver, isPropertyDefined, registerProperty);
+	const chunkMap = `,
+  ],
+  [
+    'if (localKf) for (const steps of Object.values(localKf)) scanKeyframeSteps(steps, resolver, isPropertyDefined, registerProperty);',
+    '',
+  ],
 ];
 
 /** Takes from the current build what 3.27.1 can't have. */

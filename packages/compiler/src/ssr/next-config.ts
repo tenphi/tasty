@@ -9,30 +9,17 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
-import type { StyleResult, TastyConfig } from '@tastyle/core';
+import type { TastyConfig } from '@tastyle/core';
 import {
-  createServerStyleArtifact,
-  DEFAULT_PROPERTIES,
   findUnsafeCSSResource,
-  fontFaceContentHash,
-  formatCounterStyleRule,
-  formatFontFaceRule,
-  formatFunctionRule,
   formatGlobalRules,
   formatKeyframesCSS,
-  formatPropertyCSS,
-  parseFunctionName,
-  renderStyles,
-  resolveSelectorKeyframes,
 } from '@tastyle/core/internal/build';
-import type {
-  ServerStyleArtifact,
-  ServerStyleArtifactKind,
-} from '@tastyle/core/ssr';
+import type { ServerStyleArtifactKind } from '@tastyle/core/ssr';
 
 import {
+  configuredStyles,
   configureZero,
-  functionsForExtraction,
   resetZeroConfig,
 } from '../zero/config';
 import { loadConfigFile } from '../zero/config-file';
@@ -118,90 +105,39 @@ function loadConfig(
 function collectSharedCSS(config: TastyConfig): string {
   resetZeroConfig();
   try {
-    const resolved = configureZero(config);
-    const { normalized } = resolved;
-    const artifacts: ServerStyleArtifact[] = [];
+    const { properties, atRules, styles } = configuredStyles(
+      configureZero(config),
+    );
+
+    // The first rule with a name stays, as at run time.
+    const cssById = new Map<string, string>();
     const append = (
       kind: ServerStyleArtifactKind,
       key: string,
       css: string,
     ) => {
-      if (!css) return;
+      const id = `${kind} ${key}`;
+      if (!css || cssById.has(id)) return;
 
-      artifacts.push(
-        createServerStyleArtifact(kind, key, css, artifacts.length),
-      );
-    };
-
-    for (const [token, definition] of Object.entries({
-      ...DEFAULT_PROPERTIES,
-      ...normalized.properties,
-    })) {
-      append(
-        'property',
-        `__prop:${token}`,
-        formatPropertyCSS(token, definition),
-      );
-    }
-
-    for (const [family, input] of Object.entries(normalized.fontFaces)) {
-      const descriptors = Array.isArray(input) ? input : [input];
-      for (const descriptor of descriptors) {
-        append(
-          'font-face',
-          fontFaceContentHash(family, descriptor),
-          formatFontFaceRule(family, descriptor),
-        );
-      }
-    }
-
-    for (const [name, descriptors] of Object.entries(
-      normalized.counterStyles,
-    )) {
-      append('counter-style', name, formatCounterStyleRule(name, descriptors));
-    }
-
-    for (const [name, definition] of Object.entries(
-      functionsForExtraction(resolved) ?? {},
-    )) {
-      append(
-        'function',
-        parseFunctionName(name),
-        formatFunctionRule(name, definition),
-      );
-    }
-
-    if (Object.keys(normalized.tokens).length > 0) {
-      const rules = renderStyles(normalized.tokens, ':root') as StyleResult[];
-      append('global', '__global:tokens', formatGlobalRules(rules));
-    }
-
-    const keyframeNames = new Set<string>();
-    for (const [selector, styles] of Object.entries(normalized.globalStyles)) {
-      if (Object.keys(styles).length === 0) continue;
-      const { rules, keyframes } = resolveSelectorKeyframes(
-        styles,
-        renderStyles(styles, selector) as StyleResult[],
-        normalized.keyframes,
-      );
-      for (const [name, steps] of keyframes ?? []) {
-        if (keyframeNames.has(name)) continue;
-        keyframeNames.add(name);
-        append('keyframes', name, formatKeyframesCSS(name, steps));
-      }
-      append('global', `__global:styles:${selector}`, formatGlobalRules(rules));
-    }
-
-    for (const artifact of artifacts) {
-      const unsafe = findUnsafeCSSResource(artifact.css, false);
+      const unsafe = findUnsafeCSSResource(css, false);
       if (unsafe) {
         throw new Error(
-          `[Tasty] Next.js shared CSS extraction cannot preserve page-relative CSS URL "${unsafe.url}" in ${artifact.kind} artifact ${artifact.id}. Use an absolute URL, a data URL, or a root-relative URL such as url(/path/to/asset).`,
+          `[Tasty] Next.js shared CSS extraction cannot preserve page-relative CSS URL "${unsafe.url}" in ${id}. Use an absolute URL, a data URL, or a root-relative URL such as url(/path/to/asset).`,
         );
       }
+      cssById.set(id, css);
+    };
+
+    for (const [name, css] of properties) append('property', name, css);
+    for (const rule of atRules) append(...rule);
+    for (const { key, rules, keyframes } of styles) {
+      for (const [name, steps] of keyframes) {
+        append('keyframes', name, formatKeyframesCSS(name, steps));
+      }
+      append('global', key, formatGlobalRules(rules));
     }
 
-    return artifacts.map(({ css }) => css).join('\n');
+    return [...cssById.values()].join('\n');
   } finally {
     resetZeroConfig();
   }

@@ -18,11 +18,14 @@ import type {
 import type { EffectiveDefinition } from './properties';
 import { getEffectiveDefinition, indexPropertiesByName } from './properties';
 import { DEFAULT_PROPERTIES } from './properties/defaults';
+import type { PropertyTypeResolver } from './properties/property-type-resolver';
+import type { StyleConfiguration } from './ssr/configured-styles';
 import { formatPropertyDeclarations } from './ssr/format-property';
 import type { ConfigTokens, Styles } from './styles/types';
 import { checkInDevBuild, warnNameConflict } from './utils/warnings';
 
 interface RuntimeConfigState {
+  autoPropertyTypes?: boolean;
   namePrefix?: string;
   nonce?: string;
 }
@@ -43,6 +46,7 @@ const GTKEY_FUNCTION = '__tastyle_cfg_function__';
 const GTKEY_PROPERTIES = '__tastyle_cfg_properties__';
 const GTKEY_GLOBAL_STYLES = '__tastyle_cfg_global_styles__';
 const GTKEY_KEYFRAMES = '__tastyle_cfg_keyframes__';
+const GTKEY_RUNTIME = '__tastyle_cfg_runtime__';
 
 function setOnGlobalThis(key: string, value: unknown): void {
   (globalThis as Record<string, unknown>)[key] = value;
@@ -58,6 +62,21 @@ export function getRuntimeConfigState(): RuntimeConfigState | null {
 
 export function setRuntimeConfigState(config: RuntimeConfigState): void {
   runtimeConfig = config;
+  setOnGlobalThis(GTKEY_RUNTIME, {
+    // The defaults of another module graph don't replace the setting.
+    autoPropertyTypes:
+      config.autoPropertyTypes ?? getSharedConfig()?.autoPropertyTypes,
+  });
+}
+
+/** What all module graphs know. It is another object after `configure()`. */
+export function getSharedConfig(): RuntimeConfigState | undefined {
+  return getFromGlobalThis(GTKEY_RUNTIME);
+}
+
+/** Whether a value can give a property its type: `autoPropertyTypes`. */
+export function hasAutoPropertyTypes(): boolean {
+  return getSharedConfig()?.autoPropertyTypes !== false;
 }
 
 export function getEffectiveProperties(): Record<string, PropertyDefinition> {
@@ -124,6 +143,25 @@ export function resolveProperty(
   return { cssName: property.cssName, definition: configured };
 }
 
+/**
+ * Defines the properties whose types the values in `rules` show. A name that
+ * keyframes or a style set can have a configured definition, which wins over
+ * the type.
+ */
+export function inferProperties(
+  rules: readonly { declarations?: string }[],
+  resolver: PropertyTypeResolver,
+  isDefined: (cssName: string) => boolean,
+  define: (cssName: string, definition: PropertyDefinition) => void,
+): void {
+  for (const { declarations } of rules) {
+    if (!declarations) continue;
+    resolver.scanDeclarations(declarations, isDefined, (name, definition) =>
+      define(name, getEffectivePropertiesByName().get(name) ?? definition),
+    );
+  }
+}
+
 export function getGlobalFontFaces(): Record<string, FontFaceInput> | null {
   return (
     globalFontFace ??
@@ -154,6 +192,20 @@ export function getGlobalFunctions(): Record<
     getFromGlobalThis<Record<string, FunctionDefinition>>(GTKEY_FUNCTION) ??
     null
   );
+}
+
+/** The configuration that is written as rules, properties aside. */
+export function getStyleConfiguration(): StyleConfiguration {
+  return {
+    tokens: getGlobalConfigTokens() ?? {},
+    globalStyles: getGlobalStyles() ?? {},
+    keyframes: getGlobalKeyframes(),
+    atRules: {
+      '@font-face': getGlobalFontFaces() ?? undefined,
+      '@counter-style': getGlobalCounterStyles() ?? undefined,
+      '@function': getGlobalFunctions() ?? undefined,
+    },
+  };
 }
 
 export function getGlobalConfigTokens(): ConfigTokens | null {
@@ -261,4 +313,5 @@ export function resetConfigResources(): void {
   delete globalState[GTKEY_PROPERTIES];
   delete globalState[GTKEY_GLOBAL_STYLES];
   delete globalState[GTKEY_KEYFRAMES];
+  delete globalState[GTKEY_RUNTIME];
 }

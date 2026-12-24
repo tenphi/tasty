@@ -598,7 +598,8 @@ pseudo-element (`'.card::before'` with `:hover` gives
 Attribute and modifier states, which a pseudo-element can't have, are ignored
 with a warning. Local `@keyframes` are injected with the rules,
 under the same resolved names `tasty()` components use, and `@starting` states
-emit `@starting-style`.
+emit `@starting-style`. `@property`, `@font-face`, `@counter-style` and
+`@function` work as in a component.
 
 A slot — the `id`, or the selector when no `id` is given — holds exactly one
 injection **per `root`**. So:

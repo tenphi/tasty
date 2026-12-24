@@ -1,11 +1,9 @@
-import type { Styles } from '../styles/types';
 import { CUSTOM_UNITS } from '../utils/styles';
 import { resetStyleWarnings } from '../utils/warnings';
 
 import { DEFAULT_PROPERTIES } from './defaults';
 
 import {
-  extractLocalProperties,
   getEffectiveDefinition,
   inferSyntaxFromValue,
   parsePropertyToken,
@@ -15,39 +13,6 @@ describe('properties', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
-  });
-
-  describe('extractLocalProperties', () => {
-    it('should return null when no @property defined', () => {
-      const styles: Styles = { fill: '#red' };
-      expect(extractLocalProperties(styles)).toBeNull();
-    });
-
-    it('should extract @property from styles', () => {
-      const properties = {
-        $rotation: {
-          syntax: '<angle>',
-          inherits: false,
-          initialValue: '0deg',
-        },
-        '#theme': { initialValue: 'purple' },
-      };
-      const styles: Styles = {
-        fill: '#red',
-        '@property': properties,
-      };
-
-      expect(extractLocalProperties(styles)).toEqual(properties);
-    });
-
-    it('should return null for non-object @property value', () => {
-      const styles = {
-        // eslint-disable-next-line tasty/valid-styles-structure -- the invalid shape is the input under test
-        '@property': 'invalid',
-      } as unknown as Styles;
-
-      expect(extractLocalProperties(styles)).toBeNull();
-    });
   });
 
   describe('parsePropertyToken', () => {

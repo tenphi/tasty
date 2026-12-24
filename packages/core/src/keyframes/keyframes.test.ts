@@ -5,8 +5,7 @@ import type { Styles } from '../styles/types';
 import {
   extractAnimationNamesFromStyles,
   extractLocalKeyframes,
-  filterUsedKeyframes,
-  hasLocalKeyframes,
+  getUsedKeyframes,
   mergeKeyframes,
   replaceAnimationNames,
 } from './index';
@@ -19,26 +18,6 @@ function replaceNames(
 }
 
 describe('Keyframes Utilities', () => {
-  describe('hasLocalKeyframes', () => {
-    it('should return false when no @keyframes defined', () => {
-      const styles: Styles = {
-        padding: '2x',
-        fill: '#purple',
-      };
-      expect(hasLocalKeyframes(styles)).toBe(false);
-    });
-
-    it('should return true when @keyframes is defined', () => {
-      const styles: Styles = {
-        padding: '2x',
-        '@keyframes': {
-          fadeIn: { from: { opacity: '0' }, to: { opacity: '1' } },
-        },
-      };
-      expect(hasLocalKeyframes(styles)).toBe(true);
-    });
-  });
-
   describe('extractLocalKeyframes', () => {
     it('should return null when no @keyframes defined', () => {
       const styles: Styles = { padding: '2x' };
@@ -323,35 +302,41 @@ describe('Keyframes Utilities', () => {
     });
   });
 
-  describe('filterUsedKeyframes', () => {
-    it('should return null when keyframes is null', () => {
-      expect(filterUsedKeyframes(null, new Set(['fadeIn']))).toBeNull();
+  describe('getUsedKeyframes', () => {
+    const fadeIn = { from: { opacity: '0' }, to: { opacity: '1' } };
+    const pulse = { '0%, 100%': { transform: 'scale(1)' } };
+
+    it('returns null without keyframes', () => {
+      expect(getUsedKeyframes({ animation: 'fadeIn 1s' })).toBeNull();
     });
 
-    it('should return null when usedNames is empty', () => {
-      const keyframes = { fadeIn: { from: { opacity: '0' } } };
-      expect(filterUsedKeyframes(keyframes, new Set())).toBeNull();
+    it('returns null when the styles animate no known name', () => {
+      expect(getUsedKeyframes({ padding: '2x' }, { fadeIn })).toBeNull();
+      expect(
+        getUsedKeyframes({ animation: 'slideIn 1s' }, { fadeIn }),
+      ).toBeNull();
     });
 
-    it('should return null when no matching keyframes', () => {
-      const keyframes = { fadeIn: { from: { opacity: '0' } } };
-      expect(filterUsedKeyframes(keyframes, new Set(['slideIn']))).toBeNull();
-    });
-
-    it('should filter to only used keyframes', () => {
-      const keyframes = {
-        fadeIn: { from: { opacity: '0' }, to: { opacity: '1' } },
-        slideIn: { '0%': { transform: 'translateX(-100%)' } },
-        pulse: { '0%, 100%': { transform: 'scale(1)' } },
+    it('returns only the keyframes that the styles animate', () => {
+      const slideIn = { '0%': { transform: 'translateX(-100%)' } };
+      const styles: Styles = {
+        animation: 'fadeIn 1s, pulse 2s',
+        '@keyframes': { pulse, slideIn },
       };
-      const result = filterUsedKeyframes(
-        keyframes,
-        new Set(['fadeIn', 'pulse']),
-      );
-      expect(result).toEqual({
-        fadeIn: keyframes.fadeIn,
-        pulse: keyframes.pulse,
+
+      expect(getUsedKeyframes(styles, { fadeIn, slideIn })).toEqual({
+        fadeIn,
+        pulse,
       });
+    });
+
+    it('prefers the keyframes of the styles to the global ones', () => {
+      const styles: Styles = {
+        animation: 'fadeIn 1s',
+        '@keyframes': { fadeIn: pulse },
+      };
+
+      expect(getUsedKeyframes(styles, { fadeIn })).toEqual({ fadeIn: pulse });
     });
   });
 });

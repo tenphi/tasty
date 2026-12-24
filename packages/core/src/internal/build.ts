@@ -20,48 +20,22 @@ export {
   resetGlobalPolyfillsState,
   resetStylesGeneratedState,
 } from '../config-state';
-export {
-  extractLocalCounterStyle,
-  formatCounterStyleRule,
-  hasLocalCounterStyle,
-} from '../counter-style';
-export {
-  extractLocalFontFace,
-  fontFaceContentHash,
-  formatFontFaceRule,
-  hasLocalFontFace,
-} from '../font-face';
-export {
-  extractLocalFunctions,
-  formatFunctionRule,
-  hasLocalFunctions,
-  parseFunctionName,
-  registerFunctionPolyfill,
-  registerLocalFunctionPolyfills,
-  resetFunctionPolyfills,
-} from '../functions';
-export {
-  applyKeyframeNames,
-  extractAnimationNamesFromStyles,
-  extractLocalKeyframes,
-  filterUsedKeyframes,
-  hasLocalKeyframes,
-  mergeKeyframes,
-  resolveSelectorKeyframes,
-} from '../keyframes';
+export { resetFunctionPolyfills } from '../functions';
+export { applyKeyframeNames, getUsedKeyframes } from '../keyframes';
 export { clearPipelineCache, renderStyles } from '../pipeline';
 export { clearParseCache } from '../pipeline/parseStateKey';
 export { DEFAULT_PROPERTIES } from '../properties/defaults';
-export { extractLocalProperties, getEffectiveDefinition } from '../properties';
+export { getEffectiveDefinition, indexPropertiesByName } from '../properties';
 export { PropertyTypeResolver } from '../properties/property-type-resolver';
-export { createServerStyleArtifact } from '../ssr/artifacts';
+export { formatConfiguredStyles } from '../ssr/configured-styles';
 export { findUnsafeCSSResource } from '../ssr/css-resources';
+export { formatAtRules } from '../ssr/format-at-rules';
 export { formatGlobalRules } from '../ssr/format-global-rules';
 export {
   formatKeyframesCSS,
   formatKeyframesSteps,
 } from '../ssr/format-keyframes';
-export { formatPropertyCSS } from '../ssr/format-property';
+export { formatPropertyRule } from '../ssr/format-property';
 export { clearGlobalPredefinedStates } from '../states';
 export { resetHandlers } from '../styles/predefined';
 export { mergeStyles } from '../utils/merge-styles';

@@ -7,12 +7,14 @@
  */
 
 import type { CSSWriter } from './css-writer';
-import type { ResolvedZeroConfig } from './config';
+import type { configuredStyles, ResolvedZeroConfig } from './config';
 
 export interface WriterCacheEntry {
   writer: CSSWriter;
   configKey: string;
   config: ResolvedZeroConfig;
+  /** What the configuration writes. */
+  configured: ReturnType<typeof configuredStyles>;
 }
 
 export const writerCache = new Map<string, WriterCacheEntry>();

@@ -1,9 +1,9 @@
 import { getNamePrefix } from '../config';
 import { keyframes } from '../injector';
 import type { KeyframesSteps } from '../injector/types';
-import { getStyleTarget, queueAtRule } from '../rsc-cache';
+import { getStyleTarget, rscHashedKeyframes, rscKeyframes } from '../rsc-cache';
 import type { RequestScope, StyleTarget } from '../rsc-cache';
-import { formatKeyframesCSS } from '../ssr/format-keyframes';
+import { collectUsedKeyframes } from '../ssr/collect-at-rules';
 import { createClientState } from '../utils/client-state';
 import { hashString } from '../utils/hash';
 import { makeKeyframeName } from '../utils/name-prefix';
@@ -86,30 +86,24 @@ function writeKeyframes(
     providedName || makeKeyframeName(getNamePrefix(), hashString(content));
 
   if (target.mode === 'ssr') {
-    target.collector.collectKeyframes(
-      requestedName,
-      formatKeyframesCSS(requestedName, steps),
-    );
+    collectUsedKeyframes(target.collector, [[requestedName, steps]]);
     return requestedName;
   }
 
   if (target.mode === 'rsc') {
+    const { namedKeyframes, queue } = target.cache;
     if (providedName) {
-      const { namedRules, queue } = target.cache;
-      const key = `__kf:${providedName}`;
-      const css = formatKeyframesCSS(providedName, steps);
-      const last = namedRules.get(key);
+      const style = rscKeyframes(target.cache, providedName, steps);
+      const last = namedKeyframes.get(providedName);
 
       // The last one applies, as with a collector: it has to come last.
-      if (last !== css) {
-        if (last !== undefined) warnNameConflict(css, 'last');
-        namedRules.set(key, css);
-        queue.push({ css });
+      if (last !== style.css) {
+        if (last !== undefined) warnNameConflict(style.css, 'last');
+        namedKeyframes.set(providedName, style.css);
+        queue.push(style);
       }
     } else {
-      queueAtRule(target.cache, `__kf:${requestedName}`, () =>
-        formatKeyframesCSS(requestedName, steps),
-      );
+      queue.push(rscHashedKeyframes(target.cache, requestedName, steps));
     }
     return requestedName;
   }

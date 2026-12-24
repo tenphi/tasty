@@ -22,14 +22,6 @@ const KEYFRAMES_KEY = '@keyframes';
 // ============================================================================
 
 /**
- * Check if styles object has local @keyframes definition.
- * Fast path: single property lookup.
- */
-export function hasLocalKeyframes(styles: Styles): boolean {
-  return KEYFRAMES_KEY in styles;
-}
-
-/**
  * Extract local @keyframes from styles object.
  * Returns null if no local keyframes (fast path).
  */
@@ -282,19 +274,24 @@ function findWord(str: string, word: string, from = 0): number {
 }
 
 // ============================================================================
-// Filter Functions
+// Used Keyframes
 // ============================================================================
 
 /**
- * Filter keyframes to only those that are actually used.
- * Returns null if no keyframes are used (fast path).
+ * The keyframes that the styles animate, by their authored names. The ones that
+ * the styles define win over the global ones. Without any, nothing is scanned.
  */
-export function filterUsedKeyframes(
-  keyframes: Record<string, KeyframesSteps> | null,
-  usedNames: Set<string>,
+export function getUsedKeyframes(
+  styles: Styles,
+  globalKeyframes: Record<string, KeyframesSteps> | null = null,
 ): Record<string, KeyframesSteps> | null {
-  if (!keyframes || usedNames.size === 0) return null;
+  const local = extractLocalKeyframes(styles);
+  if (!local && !globalKeyframes) return null;
 
+  const usedNames = extractAnimationNamesFromStyles(styles);
+  if (usedNames.size === 0) return null;
+
+  const keyframes = mergeKeyframes(local, globalKeyframes)!;
   const used: Record<string, KeyframesSteps> = {};
   let hasAny = false;
 
@@ -313,12 +310,12 @@ export function filterUsedKeyframes(
 // ============================================================================
 
 /**
- * Keyframes used by selector-mode rules, under the names the rules now
- * reference. `null` when the rules animate nothing defined here.
+ * Selector-mode rules, and the keyframes that they animate, under the names
+ * that the rules now reference.
  */
 export interface SelectorKeyframes {
   rules: StyleResult[];
-  keyframes: Map<string, KeyframesSteps> | null;
+  keyframes: Map<string, KeyframesSteps>;
 }
 
 /**
@@ -334,25 +331,14 @@ export function resolveSelectorKeyframes(
   rules: StyleResult[],
   globalKeyframes: Record<string, KeyframesSteps> | null,
 ): SelectorKeyframes {
-  const usedNames = extractAnimationNamesFromStyles(styles);
-  if (usedNames.size === 0) return { rules, keyframes: null };
-
-  const local = hasLocalKeyframes(styles)
-    ? extractLocalKeyframes(styles)
-    : null;
-  const used = filterUsedKeyframes(
-    mergeKeyframes(local, globalKeyframes),
-    usedNames,
-  );
-  if (!used) return { rules, keyframes: null };
-
+  const used = getUsedKeyframes(styles, globalKeyframes) ?? {};
   const names = resolveKeyframesNames(used);
   const { animations, rules: renamed } = applyKeyframeNames(rules, names);
-  if (animations.length === 0) return { rules, keyframes: null };
 
-  const keyframes = new Map(
-    animations.map((authored) => [names.get(authored)!, used[authored]]),
-  );
-
-  return { rules: renamed, keyframes };
+  return {
+    rules: renamed,
+    keyframes: new Map(
+      animations.map((authored) => [names.get(authored)!, used[authored]]),
+    ),
+  };
 }

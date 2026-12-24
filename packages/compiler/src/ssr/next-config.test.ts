@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { configure, resetConfig } from '@tastyle/core/src/config';
+import { createServerStyleCollector } from '@tastyle/core/src/ssr/collector';
 import { withTastyNext } from './next-config';
 
 const tempDirs: string[] = [];
@@ -72,7 +73,7 @@ describe('withTastyNext', () => {
 
     // Pin the full CSS byte stream: rule ordering and formatting feed the
     // content-addressed filename and must remain collector-compatible.
-    expect(href).toBe('/docs/assets/tasty/tasty.shared.fc1d8bcbc559.css');
+    expect(href).toBe('/docs/assets/tasty/tasty.shared.e2fe571c59bf.css');
     expect(result.env?.EXISTING).toBe('yes');
     expect(result.webpack).toBe(existingWebpack);
     expect(await result.headers!()).toEqual([
@@ -181,6 +182,54 @@ describe('withTastyNext', () => {
     expect(names).toEqual([expect.stringMatching(/^fade-\w+$/)]);
     expect(css).toContain(`.toast { animation: ${names[0]} 1s; }`);
     expect(css).toContain(`.banner { animation: ${names[0]} 2s; }`);
+  });
+
+  it('writes what the collector writes for the configuration', async () => {
+    const outputDir = await makeTempDir();
+    const mark = (symbols: string) => ({ system: 'cyclic', symbols });
+    const angle = (initialValue: string) => ({
+      syntax: '<angle>',
+      inherits: false,
+      initialValue,
+    });
+    const config = {
+      properties: { $rot: angle('45deg') },
+      tokens: { $lean: '10deg', '#brand': 'purple', $size: '2px' },
+      keyframes: { spin: { to: { $turn: '1turn' } } },
+      counterStyles: { mark: mark('"."') },
+      functions: { $$double: { args: ['$value'], result: '($value * 2)' } },
+      fontFaces: { Brand: { src: 'url(/brand.woff2)' } },
+      globalStyles: {
+        '.page': {
+          '@property': { $rot: angle('10deg'), $lean: angle('10deg') },
+          '@font-face': {
+            Brand: { src: 'url(/brand.woff2)' },
+            Text: { src: 'url(/text.woff2)' },
+          },
+          '@counter-style': { mark: mark('"-"'), dash: mark('"-"') },
+          '@function': { $$half: { args: ['$value'], result: '$value / 2' } },
+          animation: 'spin 1s',
+          $size: '30deg',
+        },
+      },
+    };
+    const result = withTastyNext({
+      outputDir,
+      publicPath: '/_tasty',
+      config,
+    })({});
+    const filename =
+      result.env?.TASTYLE_NEXT_SHARED_CSS_HREF?.split('/').at(-1);
+    const css = await readFile(join(outputDir, filename!), 'utf8');
+
+    configure(config);
+    const collector = createServerStyleCollector();
+    collector.collectInternals();
+
+    expect(css.split('\n').sort()).toEqual(
+      collector.getCSS().split('\n').sort(),
+    );
+    expect(css).toMatch(/@property --turn [^}]*<angle>/);
   });
 
   it('loads a TypeScript config file', async () => {

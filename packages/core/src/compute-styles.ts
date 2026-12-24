@@ -16,66 +16,27 @@ import {
   generateChunkCacheKey,
   renderStylesForChunk,
 } from './chunks';
-import {
-  getConfig,
-  getGlobalKeyframes,
-  hasGlobalKeyframes,
-  isFunctionsPolyfillEnabled,
-} from './config';
-import { resolveProperty } from './config-resources';
-import {
-  counterStyle,
-  fontFace,
-  func,
-  inject,
-  holdKeyframes,
-  ownKeyframes,
-  property,
-  touch,
-} from './injector';
-import type { FontFaceDescriptors, KeyframesSteps } from './injector/types';
-import {
-  extractLocalCounterStyle,
-  formatCounterStyleRule,
-} from './counter-style';
-import {
-  extractLocalFunctions,
-  formatFunctionRule,
-  parseFunctionName,
-  registerLocalFunctionPolyfills,
-} from './functions';
-import {
-  extractLocalFontFace,
-  fontFaceContentHash,
-  formatFontFaceRule,
-} from './font-face';
+import { getGlobalInjector, getGlobalKeyframes } from './config';
+import { inject, holdKeyframes, ownKeyframes, touch } from './injector';
+import { injectAtRules } from './injector/at-rules';
+import type { KeyframesSteps } from './injector/types';
 import {
   applyKeyframeNames,
-  extractAnimationNamesFromStyles,
-  extractLocalKeyframes,
-  filterUsedKeyframes,
-  hasLocalKeyframes,
-  mergeKeyframes,
+  getUsedKeyframes,
   resolveKeyframesNames,
 } from './keyframes';
-import type { StyleResult } from './pipeline';
 import {
   flushQueue,
   getCollector,
   getInlineCache,
-  rscAtRuleStyle,
+  rscAtRules,
   rscClassStyle,
-  rscNamedRule,
+  rscHashedKeyframes,
   takeInlineCSS,
 } from './rsc-cache';
 import type { InlineStyle, RequestScope, RSCStyleCache } from './rsc-cache';
-import { extractLocalProperties } from './properties';
-import type { EffectiveDefinition } from './properties';
-import { collectAutoInferredProperties } from './ssr/collect-auto-properties';
+import { collectAtRules, collectUsedKeyframes } from './ssr/collect-at-rules';
 import type { ServerStyleCollector } from './ssr/collector';
-import { formatKeyframesCSS } from './ssr/format-keyframes';
-import { formatPropertyRule } from './ssr/format-property';
-import { formatRules } from './ssr/format-rules';
 import type { Styles } from './styles/types';
 import { hasKeys } from './utils/has-keys';
 import { resolveRecipes } from './utils/resolve-recipes';
@@ -111,98 +72,15 @@ interface FrameworkOptions extends ComputeStylesOptions {
 
 interface ProcessedChunk {
   className: string;
-  /** Rules retained only on the SSR path for automatic property inference. */
-  rules?: StyleResult[];
   /** Local animations this chunk runs, by their authored names. */
   animations?: string[];
 }
 
 const EMPTY_RESULT: InlineStylesResult = { className: '' };
 
-/** The properties under `'@property'`, or `null` when there are none. */
-function resolveLocalProperties(styles: Styles): EffectiveDefinition[] | null {
-  const localProperties = extractLocalProperties(styles);
-  return (
-    localProperties &&
-    Object.entries(localProperties).flatMap(
-      ([token, definition]) => resolveProperty(token, definition) ?? [],
-    )
-  );
-}
-
 // ---------------------------------------------------------------------------
 // RSC (React Server Components) inline style support
 // ---------------------------------------------------------------------------
-
-/**
- * The at-rules of an element (keyframes, @property, font-face, counter-style,
- * function) for RSC mode.
- */
-function ancillaryStylesRSC(
-  rscCache: RSCStyleCache,
-  styles: Styles,
-  usedKf: Record<string, KeyframesSteps> | null,
-  keyframeNames: Map<string, string> | null,
-): InlineStyle[] {
-  const inlineStyles: InlineStyle[] = [];
-  const add = (key: string, getCSS: () => string) => {
-    const style = rscAtRuleStyle(rscCache, key, getCSS);
-    if (style.css) inlineStyles.push(style);
-  };
-  const addNamed = (key: string, css: string) => {
-    const first = rscNamedRule(rscCache, key, css);
-    add(key, () => first);
-  };
-
-  if (usedKf && keyframeNames) {
-    for (const [authored, steps] of Object.entries(usedKf)) {
-      const name = keyframeNames.get(authored) as string;
-      add(`__kf:${name}`, () => formatKeyframesCSS(name, steps));
-    }
-  }
-
-  const localProperties = resolveLocalProperties(styles);
-  if (localProperties) {
-    for (const { cssName, definition } of localProperties) {
-      add(`__prop:${cssName}`, () => formatPropertyRule(cssName, definition));
-    }
-  }
-
-  const localFontFace = extractLocalFontFace(styles);
-  if (localFontFace) {
-    for (const [family, input] of Object.entries(localFontFace)) {
-      const descriptors: FontFaceDescriptors[] = Array.isArray(input)
-        ? input
-        : [input];
-      for (const desc of descriptors) {
-        add(`__ff:${fontFaceContentHash(family, desc)}`, () =>
-          formatFontFaceRule(family, desc),
-        );
-      }
-    }
-  }
-
-  const localCounterStyle = extractLocalCounterStyle(styles);
-  if (localCounterStyle) {
-    for (const [name, descriptors] of Object.entries(localCounterStyle)) {
-      addNamed(`__cs:${name}`, formatCounterStyleRule(name, descriptors));
-    }
-  }
-
-  if (!isFunctionsPolyfillEnabled()) {
-    const localFunctions = extractLocalFunctions(styles);
-    if (localFunctions) {
-      for (const [name, definition] of Object.entries(localFunctions)) {
-        addNamed(
-          `__func:${parseFunctionName(name)}`,
-          formatFunctionRule(name, definition),
-        );
-      }
-    }
-  }
-
-  return inlineStyles;
-}
 
 /**
  * Process all chunks in RSC mode: render CSS to strings, allocate classNames,
@@ -217,11 +95,18 @@ function computeStylesRSC(
   stableStyles: boolean,
 ): InlineStylesResult {
   const classNames: string[] = [];
-  const rscUsedKf = getUsedKeyframes(styles);
+  const rscUsedKf = getUsedKeyframes(styles, getGlobalKeyframes());
   const rscKeyframeNames = rscUsedKf ? resolveKeyframesNames(rscUsedKf) : null;
 
   // What the standalone style functions queued
   const inlineStyles = flushQueue(rscCache);
+
+  // Before the chunks, whose values can show the type of a property: the first
+  // definition wins. The keyframes come next, as in the browser.
+  const atRules = rscAtRules(rscCache, styles);
+  const keyframes = getNamedKeyframes(rscUsedKf, rscKeyframeNames).map(
+    ([name, steps]) => rscHashedKeyframes(rscCache, name, steps),
+  );
 
   for (const [chunkName, chunkStyleKeys] of chunkMap) {
     if (chunkStyleKeys.length === 0) continue;
@@ -248,43 +133,34 @@ function computeStylesRSC(
       baseKey,
     );
 
-    const style = rscClassStyle(rscCache, cacheKey, (className) =>
-      formatRules(rules, className),
-    );
+    const style = rscClassStyle(rscCache, cacheKey, rules);
     classNames.push(style.href);
     if (style.css) inlineStyles.push(style);
   }
 
-  inlineStyles.push(
-    ...ancillaryStylesRSC(rscCache, styles, rscUsedKf, rscKeyframeNames),
-  );
+  inlineStyles.push(...keyframes, ...atRules);
 
-  return {
-    className: classNames.join(' '),
-    // The style functions can queue one style many times.
-    inlineStyles: [...new Set(inlineStyles)],
-  };
+  // The style functions can queue one style many times.
+  const unique = new Set<InlineStyle>();
+  for (const style of inlineStyles) {
+    if (style.types) for (const type of style.types) unique.add(type);
+    unique.add(style);
+  }
+
+  return { className: classNames.join(' '), inlineStyles: [...unique] };
 }
 
-/**
- * Get keyframes that are actually used in styles.
- * Returns null if no keyframes are used (fast path for zero overhead).
- */
-function getUsedKeyframes(
-  styles: Styles,
-): Record<string, KeyframesSteps> | null {
-  const hasLocal = hasLocalKeyframes(styles);
-  const hasGlobal = hasGlobalKeyframes();
-  if (!hasLocal && !hasGlobal) return null;
+/** Used keyframes by the names of their rules, which stand for their steps. */
+function getNamedKeyframes(
+  usedKf: Record<string, KeyframesSteps> | null,
+  names: Map<string, string> | null,
+): [name: string, steps: KeyframesSteps][] {
+  if (!usedKf || !names) return [];
 
-  const usedNames = extractAnimationNamesFromStyles(styles);
-  if (usedNames.size === 0) return null;
-
-  const local = hasLocal ? extractLocalKeyframes(styles) : null;
-  const global = hasGlobal ? getGlobalKeyframes() : null;
-  const allKeyframes = mergeKeyframes(local, global);
-
-  return filterUsedKeyframes(allKeyframes, usedNames);
+  return Object.entries(usedKf).map(([authored, steps]) => [
+    names.get(authored)!,
+    steps,
+  ]);
 }
 
 /**
@@ -324,10 +200,10 @@ function processChunkSSR(
 
   if (isNewAllocation) {
     collector.collectChunk(cacheKey, className, rules);
-    return { className, rules };
+    collector.collectPropertyTypes(rules);
   }
 
-  return { className, rules: [] };
+  return { className };
 }
 
 /**
@@ -376,119 +252,6 @@ function processChunkSync(
     className,
     animations,
   };
-}
-
-/**
- * Inject all ancillary rules (properties, font-faces, counter-styles) synchronously.
- */
-function injectAncillarySync(
-  styles: Styles,
-  root?: Document | ShadowRoot,
-): void {
-  const localProperties = extractLocalProperties(styles);
-  if (localProperties) {
-    for (const [token, definition] of Object.entries(localProperties)) {
-      property(token, { ...definition, root });
-    }
-  }
-
-  const localFontFace = extractLocalFontFace(styles);
-  if (localFontFace) {
-    for (const [family, input] of Object.entries(localFontFace)) {
-      const descriptors: FontFaceDescriptors[] = Array.isArray(input)
-        ? input
-        : [input];
-      for (const desc of descriptors) {
-        fontFace(family, desc, { root });
-      }
-    }
-  }
-
-  const localCounterStyle = extractLocalCounterStyle(styles);
-  if (localCounterStyle) {
-    for (const [name, descriptors] of Object.entries(localCounterStyle)) {
-      counterStyle(name, descriptors, { root });
-    }
-  }
-
-  if (!isFunctionsPolyfillEnabled()) {
-    const localFunctions = extractLocalFunctions(styles);
-    if (localFunctions) {
-      for (const [name, definition] of Object.entries(localFunctions)) {
-        func(name, definition, { root });
-      }
-    }
-  }
-}
-
-/**
- * Collect all ancillary rules into the SSR collector.
- */
-function collectAncillarySSR(
-  collector: ServerStyleCollector,
-  styles: Styles,
-  chunks: ProcessedChunk[],
-  usedKf: Record<string, KeyframesSteps> | null,
-  keyframeNames: Map<string, string> | null,
-): void {
-  if (usedKf && keyframeNames) {
-    // Emitted under the resolved name, so two different `fade` definitions are
-    // two rules rather than one deduplicated by name — and so the client
-    // agrees about which one a class animates.
-    for (const [authored, steps] of Object.entries(usedKf)) {
-      const name = keyframeNames.get(authored) as string;
-      collector.collectKeyframes(name, formatKeyframesCSS(name, steps));
-    }
-  }
-
-  const localProperties = resolveLocalProperties(styles);
-  if (localProperties) {
-    for (const { cssName, definition } of localProperties) {
-      collector.collectProperty(
-        cssName,
-        formatPropertyRule(cssName, definition),
-      );
-    }
-  }
-
-  const localFontFace = extractLocalFontFace(styles);
-  if (localFontFace) {
-    for (const [family, input] of Object.entries(localFontFace)) {
-      const descriptors: FontFaceDescriptors[] = Array.isArray(input)
-        ? input
-        : [input];
-      for (const desc of descriptors) {
-        const hash = fontFaceContentHash(family, desc);
-        const css = formatFontFaceRule(family, desc);
-        collector.collectFontFace(hash, css);
-      }
-    }
-  }
-
-  const localCounterStyle = extractLocalCounterStyle(styles);
-  if (localCounterStyle) {
-    for (const [name, descriptors] of Object.entries(localCounterStyle)) {
-      const css = formatCounterStyleRule(name, descriptors);
-      collector.collectCounterStyle(name, css);
-    }
-  }
-
-  if (!isFunctionsPolyfillEnabled()) {
-    const localFunctions = extractLocalFunctions(styles);
-    if (localFunctions) {
-      for (const [name, definition] of Object.entries(localFunctions)) {
-        const css = formatFunctionRule(name, definition);
-        collector.collectFunction(parseFunctionName(name), css);
-      }
-    }
-  }
-
-  if (getConfig().autoPropertyTypes !== false) {
-    const allRules = chunks.flatMap((chunk) => chunk.rules ?? []);
-    if (allRules.length > 0) {
-      collectAutoInferredProperties(allRules, collector, styles);
-    }
-  }
 }
 
 /**
@@ -545,21 +308,20 @@ export function computeStylesWith(
   // memoizing on it would be pure overhead.
   const stableStyles = options?.stableStyles === true && resolved === styles;
 
-  // @function polyfill: register local definitions as inline closures BEFORE
-  // any chunk is rendered, so call sites in this component expand to plain CSS.
-  if (isFunctionsPolyfillEnabled()) {
-    registerLocalFunctionPolyfills(resolved);
-  }
-
   const chunkMap = categorizeStyleKeys(resolved as Record<string, unknown>);
 
   const chunks: ProcessedChunk[] = [];
 
+  // Every path starts with the at-rules. The first definition of a property
+  // wins, and a value in the configured styles, the keyframes or the rules can
+  // show a type. With the `@function` polyfill, the values need the functions.
   if (collector) {
+    collectAtRules(collector, resolved);
     collector.collectInternals();
 
-    const ssrKf = getUsedKeyframes(resolved);
+    const ssrKf = getUsedKeyframes(resolved, getGlobalKeyframes());
     const ssrKeyframeNames = ssrKf ? resolveKeyframesNames(ssrKf) : null;
+    collectUsedKeyframes(collector, getNamedKeyframes(ssrKf, ssrKeyframeNames));
 
     for (const [chunkName, chunkStyleKeys] of chunkMap) {
       const chunk = processChunkSSR(
@@ -572,8 +334,6 @@ export function computeStylesWith(
       );
       if (chunk) chunks.push(chunk);
     }
-
-    collectAncillarySSR(collector, resolved, chunks, ssrKf, ssrKeyframeNames);
   } else if (isInline) {
     // RSC path: return the styles, for the caller to put into <style> tags
     return computeStylesRSC(
@@ -585,9 +345,9 @@ export function computeStylesWith(
   } else {
     const root = options?.root;
 
-    injectAncillarySync(resolved, root);
+    injectAtRules(getGlobalInjector(), resolved, options);
 
-    const usedKf = getUsedKeyframes(resolved);
+    const usedKf = getUsedKeyframes(resolved, getGlobalKeyframes());
 
     // Names first, and resolved the same way on every path: the rules that
     // animate them carry the name, and a rule written before it is known

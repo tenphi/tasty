@@ -11,19 +11,13 @@ import type { PropertyDefinition } from '../injector/types';
 import { emitKeyframes } from '../style-functions/keyframes';
 import { emitProperty } from '../style-functions/property';
 import type { Styles } from '../styles/types';
+import { angle, atRuleCases, atRulesIn } from '../test/at-rule-cases';
+import type { Render } from '../test/at-rule-cases';
 import { disableDevWarnings, enableDevWarnings } from '../test/dev-env';
 import { resetStyleWarnings } from '../utils/warnings';
 
 import { ServerStyleCollector } from './collector';
 import { registerSSRCollectorGetterGlobal } from './ssr-collector-ref';
-
-type Render = () => void;
-
-const angle = (initialValue: string): PropertyDefinition => ({
-  syntax: '<angle>',
-  inherits: false,
-  initialValue,
-});
 
 const style =
   (styles: Styles): Render =>
@@ -214,6 +208,38 @@ describe.each(cases)(
 
       for (const render of renders) render();
       expect(valueOnPage(name)).toBe(value);
+    });
+  },
+);
+
+describe.each(atRuleCases)(
+  'the at-rules of the page: $title',
+  ({ config, renders, rules }) => {
+    const defaults = new Set<string>();
+    const expected = atRulesIn(rules.join('\n'));
+
+    beforeEach(() => {
+      const collector = new ServerStyleCollector();
+      collector.collectInternals();
+      for (const { css } of collector.getArtifacts()) defaults.add(css);
+
+      if (config) configure(config);
+    });
+
+    it('in the browser', () => {
+      for (const render of renders) render();
+
+      expect(atRulesIn(getCSSText(), defaults)).toEqual(expected);
+    });
+
+    it('on the server, and after hydration', () => {
+      const collector = new ServerStyleCollector();
+      const css = serverRender(renders, collector);
+      expect(atRulesIn(css, defaults)).toEqual(expected);
+
+      receive(css, collector);
+      for (const render of renders) render();
+      expect(getCSSText()).not.toContain('@property');
     });
   },
 );

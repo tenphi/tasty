@@ -2,6 +2,9 @@
 
 import type { FunctionDefinition } from '@tastyle/core';
 import {
+  DEFAULT_PROPERTIES,
+  formatConfiguredStyles,
+  indexPropertiesByName,
   resetStyleChunks,
   applyStyleConfig,
   normalizeConfig,
@@ -101,4 +104,24 @@ export function functionsForExtraction(
   config: ResolvedZeroConfig,
 ): Record<string, FunctionDefinition> | undefined {
   return isFunctionsPolyfillEnabled() ? undefined : config.functions;
+}
+
+/**
+ * The styles of a configuration and its at-rules, with the types that its tokens
+ * and global styles show, as the runtime writes them with the first style.
+ */
+export function configuredStyles(config: ResolvedZeroConfig) {
+  const { source, normalized } = config;
+  return formatConfiguredStyles(
+    {
+      ...normalized,
+      atRules: {
+        '@font-face': normalized.fontFaces,
+        '@counter-style': normalized.counterStyles,
+        '@function': functionsForExtraction(config),
+      },
+    },
+    indexPropertiesByName({ ...DEFAULT_PROPERTIES, ...normalized.properties }),
+    source.autoPropertyTypes !== false,
+  );
 }

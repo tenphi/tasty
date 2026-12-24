@@ -12,21 +12,12 @@
  */
 
 import {
-  getEffectivePropertiesByName,
-  getGlobalConfigTokens,
-  getGlobalCounterStyles,
-  getGlobalFontFaces,
-  getGlobalFunctions,
-  getGlobalKeyframes,
-  getGlobalStyles,
   getRuntimeConfigState,
+  hasAutoPropertyTypes,
+  inferProperties,
 } from '../config-resources';
-import { formatCounterStyleRule } from '../counter-style';
-import { fontFaceContentHash, formatFontFaceRule } from '../font-face';
-import { formatFunctionRule, parseFunctionName } from '../functions';
-import { resolveSelectorKeyframes } from '../keyframes';
-import { renderStyles } from '../pipeline';
 import type { StyleResult } from '../pipeline';
+import { PropertyTypeResolver } from '../properties/property-type-resolver';
 import { hashString } from '../utils/hash';
 import {
   DEFAULT_NAME_PREFIX,
@@ -36,9 +27,13 @@ import {
 import { warnNameConflict } from '../utils/warnings';
 import { createServerStyleArtifact } from './artifacts';
 import type { ServerStyleArtifact, ServerStyleArtifactKind } from './artifacts';
-import { formatPropertyRule } from './format-property';
+import {
+  collectAtRule,
+  collectUsedKeyframes,
+  getConfiguredStyles,
+} from './collect-at-rules';
 import { formatGlobalRules } from './format-global-rules';
-import { formatKeyframesCSS } from './format-keyframes';
+import { formatPropertyRule } from './format-property';
 import { formatRules } from './format-rules';
 
 export type { ServerStyleArtifact, ServerStyleArtifactKind } from './artifacts';
@@ -49,6 +44,7 @@ export class ServerStyleCollector {
   private flushedKeys = new Set<string>();
   private propertyRules = new Map<string, string>();
   private flushedPropertyKeys = new Set<string>();
+  private propertyTypeResolver = new PropertyTypeResolver();
   private keyframeRules = new Map<string, string>();
   private flushedKeyframeKeys = new Set<string>();
   private globalStyles = new Map<string, string>();
@@ -63,7 +59,7 @@ export class ServerStyleCollector {
   private flushedFunctionKeys = new Set<string>();
   /** The rules of `configure()` that a rule with the same name can replace. */
   private weakRules = new Set<string>();
-  private internalsCollected = false;
+  private internals: 'none' | 'deferred' | 'collected' = 'none';
   private namePrefix: string;
 
   /**
@@ -94,76 +90,26 @@ export class ServerStyleCollector {
    * Internals are always emitted here — the RSC path deliberately
    * defers to SSR so that tokens appear exactly once per page in
    * <style data-tastyle-ssr> (avoiding duplication of large token sets).
+   *
+   * @param options - Pass `defer` for a rule that is no style. In the browser
+   *   it comes before the internals, so they wait for the first style, or for
+   *   the moment when the CSS is read.
    */
-  collectInternals(): void {
-    if (this.internalsCollected) return;
-    this.internalsCollected = true;
+  collectInternals(options?: { defer?: boolean }): void {
+    if (this.internals === 'collected') return;
+    this.internals = options?.defer ? 'deferred' : 'collected';
+    if (options?.defer) return;
 
-    // First, so they win over the definitions of styles.
-    for (const [cssName, definition] of getEffectivePropertiesByName()) {
-      this.collectProperty(cssName, formatPropertyRule(cssName, definition));
-    }
+    const { atRules, styles } = getConfiguredStyles();
+    for (const rule of atRules) collectAtRule(this, rule, { weak: true });
 
-    const tokenStyles = getGlobalConfigTokens();
-    if (tokenStyles && Object.keys(tokenStyles).length > 0) {
-      const tokenRules = renderStyles(tokenStyles, ':root') as StyleResult[];
-      if (tokenRules.length > 0) {
-        const css = formatGlobalRules(tokenRules);
-        if (css) {
-          this.collectGlobalStyles('__global:tokens', css);
-        }
-      }
-    }
-
-    const globalFF = getGlobalFontFaces();
-    if (globalFF) {
-      for (const [family, input] of Object.entries(globalFF)) {
-        const descriptors = Array.isArray(input) ? input : [input];
-        for (const desc of descriptors) {
-          const hash = fontFaceContentHash(family, desc);
-          const css = formatFontFaceRule(family, desc);
-          this.collectFontFace(hash, css);
-        }
-      }
-    }
-
-    const globalCS = getGlobalCounterStyles();
-    if (globalCS) {
-      for (const [name, descriptors] of Object.entries(globalCS)) {
-        const css = formatCounterStyleRule(name, descriptors);
-        this.collectCounterStyle(name, css, { weak: true });
-      }
-    }
-
-    const globalFn = getGlobalFunctions();
-    if (globalFn) {
-      for (const [name, definition] of Object.entries(globalFn)) {
-        const css = formatFunctionRule(name, definition);
-        this.collectFunction(parseFunctionName(name), css, { weak: true });
-      }
-    }
-
-    const globalStyles = getGlobalStyles();
-    if (globalStyles) {
-      for (const [selector, styles] of Object.entries(globalStyles)) {
-        if (Object.keys(styles).length > 0) {
-          const rendered = renderStyles(styles, selector) as StyleResult[];
-          if (rendered.length > 0) {
-            const { rules, keyframes } = resolveSelectorKeyframes(
-              styles,
-              rendered,
-              getGlobalKeyframes(),
-            );
-            for (const [name, steps] of keyframes ?? []) {
-              this.collectKeyframes(name, formatKeyframesCSS(name, steps));
-            }
-            const css = formatGlobalRules(rules);
-            if (css) {
-              this.collectGlobalStyles(`__global:styles:${selector}`, css);
-            }
-          }
-        }
-      }
+    for (const { key, rules, keyframes } of styles) {
+      collectUsedKeyframes(this, keyframes);
+      const css = formatGlobalRules(rules);
+      if (css) this.collectGlobalStyles(key, css);
+      // Not the ones of `getConfiguredStyles()`: an earlier rule can have
+      // defined a property that others depend on.
+      this.collectPropertyTypes(rules);
     }
   }
 
@@ -210,6 +156,23 @@ export class ServerStyleCollector {
     if (!this.propertyRules.has(name)) {
       this.propertyRules.set(name, css);
     }
+  }
+
+  /**
+   * Record a @property rule for each custom property whose type a value in
+   * `rules` shows, as the browser does when it writes them. Nothing with
+   * `configure({ autoPropertyTypes: false })`.
+   */
+  collectPropertyTypes(rules: readonly { declarations?: string }[]): void {
+    if (!hasAutoPropertyTypes()) return;
+
+    inferProperties(
+      rules,
+      this.propertyTypeResolver,
+      (name) => this.propertyRules.has(name),
+      (name, definition) =>
+        this.collectProperty(name, formatPropertyRule(name, definition)),
+    );
   }
 
   /**
@@ -334,6 +297,8 @@ export class ServerStyleCollector {
    * change always produces a different ID.
    */
   getArtifacts(): ServerStyleArtifact[] {
+    if (this.internals === 'deferred') this.collectInternals();
+
     const artifacts: ServerStyleArtifact[] = [];
 
     const append = (
@@ -375,6 +340,8 @@ export class ServerStyleCollector {
    * Used for streaming SSR (renderToPipeableStream + useServerInsertedHTML).
    */
   flushCSS(): string {
+    if (this.internals === 'deferred') this.collectInternals();
+
     const parts: string[] = [];
 
     for (const [name, css] of this.propertyRules) {

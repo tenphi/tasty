@@ -5,6 +5,8 @@
  * Supports deferred resolution for var() reference chains of arbitrary depth.
  */
 
+import type { PropertyDefinition } from '../injector/types';
+
 import { inferSyntaxFromValue } from './index';
 
 /**
@@ -17,11 +19,25 @@ import { inferSyntaxFromValue } from './index';
 const CUSTOM_PROP_DECL = /^\s*(--[a-z0-9_-]+)\s*:\s*(\S|\S.*\S)\s*$/i;
 const SINGLE_VAR_REF = /^var\((--[a-z0-9_-]+)\)$/i;
 
+type RegisterProperty = (name: string, definition: PropertyDefinition) => void;
+
+const inferred = (
+  syntax: string,
+  initialValue: string,
+): PropertyDefinition => ({ syntax, inherits: true, initialValue });
+
 export class PropertyTypeResolver {
-  /** propName → the prop it depends on */
-  private pendingDeps = new Map<string, string>();
   /** propName → list of props waiting on it */
   private reverseDeps = new Map<string, string[]>();
+
+  /** Another resolver, with the props that wait in this one. */
+  clone(): PropertyTypeResolver {
+    const copy = new PropertyTypeResolver();
+    for (const [name, dependents] of this.reverseDeps) {
+      copy.reverseDeps.set(name, [...dependents]);
+    }
+    return copy;
+  }
 
   /**
    * Scan CSS declarations and auto-register @property for custom properties
@@ -30,11 +46,7 @@ export class PropertyTypeResolver {
   scanDeclarations(
     declarations: string,
     isPropertyDefined: (name: string) => boolean,
-    registerProperty: (
-      name: string,
-      syntax: string,
-      initialValue: string,
-    ) => void,
+    registerProperty: RegisterProperty,
   ): void {
     if (!declarations.includes('--')) return;
 
@@ -53,19 +65,22 @@ export class PropertyTypeResolver {
 
       // Name-based: --*-color properties are always <color> (from #name tokens)
       if (propName.endsWith('-color')) {
-        registerProperty(propName, '<color>', 'transparent');
+        registerProperty(propName, inferred('<color>', 'transparent'));
         continue;
       }
 
       // Name-based: --*-line-height accepts numbers, lengths, and percentages
       if (propName.endsWith('-line-height')) {
-        registerProperty(propName, '<number> | <length-percentage>', '0');
+        registerProperty(
+          propName,
+          inferred('<number> | <length-percentage>', '0'),
+        );
         continue;
       }
 
       // Name-based: --*-opacity accepts numbers and percentages
       if (propName.endsWith('-opacity')) {
-        registerProperty(propName, '<number> | <percentage>', '0');
+        registerProperty(propName, inferred('<number> | <percentage>', '0'));
         continue;
       }
 
@@ -80,13 +95,12 @@ export class PropertyTypeResolver {
       // Skip complex expressions (calc, multiple var, etc.)
       if (this.isComplexValue(value)) continue;
 
-      const inferred = inferSyntaxFromValue(value);
-      if (!inferred) continue;
+      const type = inferSyntaxFromValue(value);
+      if (!type) continue;
 
       this.resolve(
         propName,
-        inferred.syntax,
-        inferred.initialValue,
+        inferred(type.syntax, type.initialValue),
         isPropertyDefined,
         registerProperty,
       );
@@ -95,8 +109,6 @@ export class PropertyTypeResolver {
 
   private addDependency(propName: string, depName: string): void {
     if (propName === depName) return;
-
-    this.pendingDeps.set(propName, depName);
 
     let dependents = this.reverseDeps.get(depName);
     if (!dependents) {
@@ -110,14 +122,9 @@ export class PropertyTypeResolver {
 
   private resolve(
     propName: string,
-    syntax: string,
-    initialValue: string,
+    definition: PropertyDefinition,
     isPropertyDefined: (name: string) => boolean,
-    registerProperty: (
-      name: string,
-      syntax: string,
-      initialValue: string,
-    ) => void,
+    registerProperty: RegisterProperty,
     resolving?: Set<string>,
   ): void {
     if (!resolving) resolving = new Set();
@@ -125,7 +132,7 @@ export class PropertyTypeResolver {
     resolving.add(propName);
 
     if (!isPropertyDefined(propName)) {
-      registerProperty(propName, syntax, initialValue);
+      registerProperty(propName, definition);
     }
 
     const dependents = this.reverseDeps.get(propName);
@@ -133,14 +140,11 @@ export class PropertyTypeResolver {
       this.reverseDeps.delete(propName);
 
       for (const dependent of dependents) {
-        this.pendingDeps.delete(dependent);
-
         if (isPropertyDefined(dependent)) continue;
 
         this.resolve(
           dependent,
-          syntax,
-          initialValue,
+          definition,
           isPropertyDefined,
           registerProperty,
           resolving,

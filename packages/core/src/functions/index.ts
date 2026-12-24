@@ -15,15 +15,12 @@
 
 import type { FunctionDefinition, FunctionParameter } from '../injector/types';
 import type { StyleDetails } from '../parser/types';
-import type { Styles } from '../styles/types';
 import { normalizeDslName } from '../utils/string';
 import { customFunction, parseStyle } from '../utils/styles';
 
 // ============================================================================
 // Constants
 // ============================================================================
-
-const FUNCTION_KEY = '@function';
 
 /** Descriptor keys that are not local-variable declarations. */
 const RESERVED_KEYS = new Set(['args', 'returns', 'result']);
@@ -45,31 +42,6 @@ export type FunctionsConfig = Record<
   string,
   FunctionDefinition | ParseFunction
 >;
-
-// ============================================================================
-// Extraction Functions
-// ============================================================================
-
-/**
- * Check if styles object has a local @function definition.
- */
-export function hasLocalFunctions(styles: Styles): boolean {
-  return FUNCTION_KEY in styles;
-}
-
-/**
- * Extract local @function definitions from a styles object.
- * Returns null if none (fast path).
- */
-export function extractLocalFunctions(
-  styles: Styles,
-): Record<string, FunctionDefinition> | null {
-  const functions = styles[FUNCTION_KEY];
-  if (!functions || typeof functions !== 'object') {
-    return null;
-  }
-  return functions as Record<string, FunctionDefinition>;
-}
 
 // ============================================================================
 // Token Parsing
@@ -401,15 +373,6 @@ export function registerFunctionPolyfill(
   if (registeredFunctionDefs.get(cssName) === serialized) return;
   registeredFunctionDefs.set(cssName, serialized);
   customFunction(cssName, compileFunctionClosure(name, definition));
-}
-
-/** Register all local `@function` definitions from a styles object (polyfill). */
-export function registerLocalFunctionPolyfills(styles: Styles): void {
-  const local = extractLocalFunctions(styles);
-  if (!local) return;
-  for (const [name, definition] of Object.entries(local)) {
-    registerFunctionPolyfill(name, definition);
-  }
 }
 
 /** Clear polyfill registration bookkeeping (used by resetConfig in tests). */

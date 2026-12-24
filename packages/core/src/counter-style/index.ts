@@ -6,38 +6,6 @@
  */
 
 import type { CounterStyleDescriptors } from '../injector/types';
-import type { Styles } from '../styles/types';
-
-// ============================================================================
-// Constants
-// ============================================================================
-
-const COUNTER_STYLE_KEY = '@counter-style';
-
-// ============================================================================
-// Extraction Functions
-// ============================================================================
-
-/**
- * Check if styles object has local @counter-style definition.
- */
-export function hasLocalCounterStyle(styles: Styles): boolean {
-  return COUNTER_STYLE_KEY in styles;
-}
-
-/**
- * Extract local @counter-style from styles object.
- * Returns null if no local counter styles (fast path).
- */
-export function extractLocalCounterStyle(
-  styles: Styles,
-): Record<string, CounterStyleDescriptors> | null {
-  const counterStyle = styles[COUNTER_STYLE_KEY];
-  if (!counterStyle || typeof counterStyle !== 'object') {
-    return null;
-  }
-  return counterStyle as Record<string, CounterStyleDescriptors>;
-}
 
 // ============================================================================
 // CSS Formatting

@@ -15,12 +15,8 @@ import { resetFunctionPolyfills } from './functions';
 import { applyStyleConfig, normalizeConfig } from './config-normalize';
 import {
   getEffectivePropertiesByName,
-  getGlobalConfigTokens,
-  getGlobalCounterStyles,
-  getGlobalFontFaces,
-  getGlobalFunctions,
   getGlobalKeyframes,
-  getGlobalStyles,
+  getStyleConfiguration,
   mergeGlobalConfigTokens,
   mergeGlobalCounterStyles,
   mergeGlobalFontFaces,
@@ -41,11 +37,12 @@ import {
 import { resetStyleChunks } from './chunks/style-chunk-map';
 import type { PropHandlerDefinition } from './prop-handlers';
 import { registerPropHandler, resetPropHandlers } from './prop-handlers';
+import { injectAtRules } from './injector/at-rules';
 import { resetStyleBatch } from './injector/batch';
 import { StyleInjector } from './injector/injector';
-import { resolveSelectorKeyframes } from './keyframes';
-import { clearPipelineCache, renderStyles } from './pipeline';
+import { clearPipelineCache } from './pipeline';
 import { clearParseCache } from './pipeline/parseStateKey';
+import { renderConfiguredStyles } from './ssr/configured-styles';
 import { clearGlobalPredefinedStates } from './states';
 import { resetHandlers } from './styles/predefined';
 import {
@@ -77,7 +74,6 @@ import type {
   PropertyDefinition,
 } from './injector/types';
 import type { UnitHandler } from './parser/types';
-import type { StyleResult } from './pipeline';
 import type { TastyPlugin } from './plugins/types';
 import type { RecipeStyles, ConfigTokens } from './styles/types';
 import type { Styles } from './styles/types';
@@ -678,70 +674,26 @@ export function markStylesGenerated(): void {
     return;
   }
 
-  const globalFontFaces = getGlobalFontFaces();
-  const globalCounterStyles = getGlobalCounterStyles();
-  const globalFunctions = getGlobalFunctions();
-  const globalTokens = getGlobalConfigTokens();
-  const configuredGlobalStyles = getGlobalStyles();
+  const config = getStyleConfiguration();
 
   // Inject all properties (defaults merged with user-configured overrides)
   for (const [cssName, definition] of properties) {
     injector.insertProperty(document, cssName, definition);
   }
 
-  // Inject global @font-face rules (eagerly — fonts should be available before render)
-  if (globalFontFaces && Object.keys(globalFontFaces).length > 0) {
-    for (const [family, input] of Object.entries(globalFontFaces)) {
-      const descriptors = Array.isArray(input) ? input : [input];
-      for (const desc of descriptors) {
-        injector.fontFace(family, desc);
-      }
-    }
+  // The at-rules are weak: a component can have its own with the same name.
+  // What global styles define comes before a type that a value shows.
+  for (const styles of Object.values(config.globalStyles)) {
+    injectAtRules(injector, styles, { weak: true });
   }
+  injectAtRules(injector, config.atRules, { weak: true });
 
-  // Inject global @counter-style rules (eagerly, weakly — never override a
-  // component-local definition of the same name)
-  if (globalCounterStyles && Object.keys(globalCounterStyles).length > 0) {
-    for (const [name, descriptors] of Object.entries(globalCounterStyles)) {
-      injector.counterStyle(name, descriptors, { weak: true });
+  for (const { rules, keyframes } of renderConfiguredStyles(config)) {
+    // Held for good, like the global rules that animate them.
+    for (const [name, steps] of keyframes) {
+      injector.keyframes(steps, { name });
     }
-  }
-
-  // Inject global @function rules (eagerly, weakly — never override a
-  // component-local definition of the same name)
-  if (globalFunctions && Object.keys(globalFunctions).length > 0) {
-    for (const [name, definition] of Object.entries(globalFunctions)) {
-      injector.func(name, definition, { weak: true });
-    }
-  }
-
-  // Inject configured tokens as :root CSS custom properties
-  if (globalTokens && Object.keys(globalTokens).length > 0) {
-    const tokenRules = renderStyles(globalTokens, ':root') as StyleResult[];
-    if (tokenRules.length > 0) {
-      injector.injectGlobal(tokenRules);
-    }
-  }
-
-  // Inject configured global styles
-  if (configuredGlobalStyles) {
-    for (const [selector, styles] of Object.entries(configuredGlobalStyles)) {
-      if (Object.keys(styles).length > 0) {
-        const rendered = renderStyles(styles, selector) as StyleResult[];
-        if (rendered.length > 0) {
-          const { rules, keyframes } = resolveSelectorKeyframes(
-            styles,
-            rendered,
-            getGlobalKeyframes(),
-          );
-          // Held for good, like the global rules that animate them.
-          for (const [name, steps] of keyframes ?? []) {
-            injector.keyframes(steps, { name });
-          }
-          injector.injectGlobal(rules);
-        }
-      }
-    }
+    if (rules.length > 0) injector.injectGlobal(rules);
   }
 }
 

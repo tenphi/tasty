@@ -2,7 +2,6 @@ import { createHash } from 'crypto';
 
 import type {
   CounterStyleDescriptors,
-  FontFaceDescriptors,
   FontFaceInput,
   FunctionDefinition,
   KeyframesSteps,
@@ -15,33 +14,17 @@ import {
   categorizeStyleKeys,
   DEFAULT_PROPERTIES,
   DEFAULT_ZERO_NAME_PREFIX,
-  extractAnimationNamesFromStyles,
-  extractLocalCounterStyle,
-  extractLocalFontFace,
-  extractLocalFunctions,
-  extractLocalKeyframes,
-  extractLocalProperties,
-  filterUsedKeyframes,
-  formatCounterStyleRule,
-  formatFontFaceRule,
-  formatFunctionRule,
+  formatAtRules,
   formatKeyframesCSS,
   formatKeyframesSteps,
-  formatPropertyCSS,
+  formatPropertyRule,
   generateChunkCacheKey,
   getEffectiveDefinition,
-  hasLocalCounterStyle,
-  hasLocalFontFace,
-  hasLocalFunctions,
-  hasLocalKeyframes,
-  isFunctionsPolyfillEnabled,
+  getUsedKeyframes,
+  indexPropertiesByName,
   makeClassName,
   makeKeyframeName,
-  mergeKeyframes,
-  parseFunctionName,
   PropertyTypeResolver,
-  registerFunctionPolyfill,
-  registerLocalFunctionPolyfills,
   renderStyles,
   renderStylesForChunk,
   resolveRecipesWith,
@@ -358,18 +341,7 @@ export function extractKeyframesFromStyles(
     nameMap: new Map(),
   };
 
-  // Extract animation names from styles
-  const usedNames = extractAnimationNamesFromStyles(styles);
-  if (usedNames.size === 0) return emptyResult;
-
-  // Merge local and global keyframes
-  const local = hasLocalKeyframes(styles)
-    ? extractLocalKeyframes(styles)
-    : null;
-  const allKeyframes = mergeKeyframes(local, globalKeyframes ?? null);
-
-  // Filter to only used keyframes
-  const usedKeyframes = filterUsedKeyframes(allKeyframes, usedNames);
+  const usedKeyframes = getUsedKeyframes(styles, globalKeyframes);
   if (!usedKeyframes) return emptyResult;
 
   // Generate hash-based names and collect unique keyframes
@@ -406,6 +378,10 @@ export interface ExtractedProperty {
 export interface PropertyExtractionOptions {
   /** `false` turns automatic `@property` inference off. */
   autoPropertyTypes?: boolean;
+  /** The configured keyframes, which the styles can animate. */
+  keyframes?: Record<string, KeyframesSteps>;
+  /** Knows which configured properties wait for the type of another one. */
+  resolver?: PropertyTypeResolver;
   /**
    * CSS names (`--gap`, `--white-color`) already registered elsewhere, such as
    * by {@link extractConfigProperties}. Inference leaves them alone, so the
@@ -430,28 +406,18 @@ export function extractConfigProperties(
   properties: Record<string, PropertyDefinition> = getActiveZeroConfig()
     ?.normalized.properties ?? {},
 ): ExtractedProperty[] {
-  const results: ExtractedProperty[] = [];
+  const index = indexPropertiesByName({ ...DEFAULT_PROPERTIES, ...properties });
 
-  for (const [token, definition] of Object.entries({
-    ...DEFAULT_PROPERTIES,
-    ...properties,
-  })) {
-    const property = getEffectiveDefinition(token, definition);
-    if (property) {
-      results.push({
-        name: property.cssName,
-        css: formatPropertyCSS(token, definition),
-      });
-    }
-  }
-
-  return results;
+  return [...index].map(([name, definition]) => ({
+    name,
+    css: formatPropertyRule(name, definition),
+  }));
 }
 
 /**
  * Extract the `@property` rules of a styles object: those it defines under
- * `'@property'`, and those whose type can be inferred from a value in its
- * declarations and keyframes.
+ * `'@property'`, and those whose type can be inferred from a value in the
+ * keyframes that it animates and in its declarations.
  *
  * @param styles - The styles object
  * @param options - Whether inference is on, and which properties to leave alone
@@ -461,96 +427,67 @@ export function extractPropertiesFromStyles(
   styles: Styles,
   options?: PropertyExtractionOptions,
 ): ExtractedProperty[] {
-  const registered = new Set<string>(options?.defined);
-  const results: ExtractedProperty[] = [];
+  const rules = new Map<string, string>();
+  const isDefined = (name: string) =>
+    rules.has(name) || !!options?.defined?.has(name);
 
   // A definition comes before inference, and a configured one before both, as
   // at run time.
-  for (const [token, definition] of Object.entries(
-    extractLocalProperties(styles) ?? {},
-  )) {
-    const property = getEffectiveDefinition(token, definition);
-    if (!property || registered.has(property.cssName)) continue;
+  formatAtRules(
+    { '@property': styles['@property'] },
+    getEffectiveDefinition,
+    (_kind, name, css) => {
+      if (!isDefined(name)) rules.set(name, css);
+    },
+  );
 
-    registered.add(property.cssName);
-    results.push({
-      name: property.cssName,
-      css: formatPropertyCSS(token, definition),
-    });
-  }
+  if (options?.autoPropertyTypes !== false) {
+    const resolver = options?.resolver?.clone() ?? new PropertyTypeResolver();
+    const infer = (declarations: string) =>
+      resolver.scanDeclarations(declarations, isDefined, (name, definition) => {
+        rules.set(name, formatPropertyRule(name, definition));
+      });
 
-  if (options?.autoPropertyTypes === false) return results;
-
-  const resolver = new PropertyTypeResolver();
-
-  const registerProperty = (
-    name: string,
-    syntax: string,
-    initialValue: string,
-  ) => {
-    if (registered.has(name)) return;
-    registered.add(name);
-
-    const parts: string[] = [];
-    parts.push(`syntax: "${syntax}";`);
-    parts.push(`inherits: true;`);
-    parts.push(`initial-value: ${initialValue};`);
-
-    const css = `@property ${name} { ${parts.join(' ')} }`;
-    results.push({ name, css });
-  };
-
-  const isPropertyDefined = (name: string) => registered.has(name);
-
-  // Scan rendered style declarations
-  const chunkMap = categorizeStyleKeys(styles as Record<string, unknown>);
-  for (const [chunkName, chunkStyleKeys] of chunkMap) {
-    if (chunkStyleKeys.length === 0) continue;
-    const renderResult = renderStylesForChunk(
-      styles,
-      chunkName,
-      chunkStyleKeys,
-    );
-    for (const rule of renderResult.rules) {
-      if (!rule.declarations) continue;
-      resolver.scanDeclarations(
-        rule.declarations,
-        isPropertyDefined,
-        registerProperty,
-      );
+    // The keyframes come first, as at run time.
+    const keyframes = getUsedKeyframes(styles, options?.keyframes);
+    for (const steps of Object.values(keyframes ?? {})) {
+      infer(formatKeyframesSteps(steps).declarations);
     }
-  }
 
-  // Scan keyframe declarations
-  if (hasLocalKeyframes(styles)) {
-    const localKf = extractLocalKeyframes(styles);
-    if (localKf) {
-      for (const steps of Object.values(localKf)) {
-        scanKeyframeSteps(steps, resolver, isPropertyDefined, registerProperty);
+    for (const [name, keys] of categorizeStyleKeys(styles as never)) {
+      if (keys.length === 0) continue;
+      for (const { declarations } of renderStylesForChunk(styles, name, keys)
+        .rules) {
+        infer(declarations);
       }
     }
   }
 
-  return results;
+  return [...rules].map(([name, css]) => ({ name, css }));
 }
 
-function scanKeyframeSteps(
-  steps: KeyframesSteps,
-  resolver: PropertyTypeResolver,
-  isPropertyDefined: (name: string) => boolean,
-  registerProperty: (
-    name: string,
-    syntax: string,
-    initialValue: string,
-  ) => void,
-): void {
-  // The declarations the steps are emitted with, so `$name` and `#name` keys
-  // register the custom properties they actually set.
-  resolver.scanDeclarations(
-    formatKeyframesSteps(steps).declarations,
-    isPropertyDefined,
-    registerProperty,
-  );
+// ============================================================================
+// Rules with global ones
+// ============================================================================
+
+/**
+ * The global rules, then the ones that the styles define. With the same name,
+ * the last one replaces the first.
+ */
+function extractRules(
+  key: '@font-face' | '@counter-style' | '@function',
+  styles: Styles,
+  globalRules: object | null | undefined,
+): { name: string; css: string }[] {
+  const rules = new Map<string, { name: string; css: string }>();
+  for (const source of [globalRules, styles[key]]) {
+    formatAtRules(
+      { [key]: source } as Styles,
+      getEffectiveDefinition,
+      (_kind, name, css) => rules.set(name, { name, css }),
+    );
+  }
+  return [...rules.values()];
 }
 
 // ============================================================================
@@ -569,45 +506,9 @@ export function extractFontFaceFromStyles(
   styles: Styles,
   globalFontFace?: Record<string, FontFaceInput> | null,
 ): ExtractedFontFace[] {
-  const results: ExtractedFontFace[] = [];
-  const seenHashes = new Set<string>();
-
-  function addFontFace(family: string, input: FontFaceInput) {
-    const descriptors: FontFaceDescriptors[] = Array.isArray(input)
-      ? input
-      : [input];
-    for (const desc of descriptors) {
-      const hash = createHash('md5')
-        .update(JSON.stringify({ family, ...desc }))
-        .digest('hex')
-        .slice(0, 8);
-      if (!seenHashes.has(hash)) {
-        seenHashes.add(hash);
-        results.push({ css: formatFontFaceRule(family, desc) });
-      }
-    }
-  }
-
-  // Global font faces first
-  if (globalFontFace) {
-    for (const [family, input] of Object.entries(globalFontFace)) {
-      addFontFace(family, input);
-    }
-  }
-
-  // Local font faces. @font-face is keyed by content hash, not family name, so
-  // distinct definitions all emit and byte-identical ones collapse — there is
-  // no "winner" to pick between a global and a local definition.
-  if (hasLocalFontFace(styles)) {
-    const local = extractLocalFontFace(styles);
-    if (local) {
-      for (const [family, input] of Object.entries(local)) {
-        addFontFace(family, input);
-      }
-    }
-  }
-
-  return results;
+  return extractRules('@font-face', styles, globalFontFace).map(({ css }) => ({
+    css,
+  }));
 }
 
 // ============================================================================
@@ -628,29 +529,7 @@ export function extractCounterStyleFromStyles(
   styles: Styles,
   globalCounterStyle?: Record<string, CounterStyleDescriptors> | null,
 ): ExtractedCounterStyle[] {
-  const byName = new Map<string, ExtractedCounterStyle>();
-
-  function addCounterStyle(name: string, descriptors: CounterStyleDescriptors) {
-    byName.set(name, { name, css: formatCounterStyleRule(name, descriptors) });
-  }
-
-  // Global counter styles first, then local — local replaces global on conflict.
-  if (globalCounterStyle) {
-    for (const [name, descriptors] of Object.entries(globalCounterStyle)) {
-      addCounterStyle(name, descriptors);
-    }
-  }
-
-  if (hasLocalCounterStyle(styles)) {
-    const local = extractLocalCounterStyle(styles);
-    if (local) {
-      for (const [name, descriptors] of Object.entries(local)) {
-        addCounterStyle(name, descriptors);
-      }
-    }
-  }
-
-  return [...byName.values()];
+  return extractRules('@counter-style', styles, globalCounterStyle);
 }
 
 // ============================================================================
@@ -671,45 +550,7 @@ export function extractFunctionsFromStyles(
   styles: Styles,
   globalFunction?: Record<string, FunctionDefinition> | null,
 ): ExtractedFunction[] {
-  // @function polyfill: register definitions as inline closures so call sites
-  // are expanded to plain CSS during chunk rendering. No native @function rules
-  // are emitted. Global definitions are also registered here as a safety net in
-  // case configure() ran in a separate module scope.
-  if (isFunctionsPolyfillEnabled()) {
-    if (globalFunction) {
-      for (const [name, definition] of Object.entries(globalFunction)) {
-        registerFunctionPolyfill(name, definition);
-      }
-    }
-    registerLocalFunctionPolyfills(styles);
-    return [];
-  }
-
-  const byName = new Map<string, ExtractedFunction>();
-
-  function addFunction(name: string, definition: FunctionDefinition) {
-    const cssName = parseFunctionName(name);
-    byName.set(cssName, {
-      name: cssName,
-      css: formatFunctionRule(name, definition),
-    });
-  }
-
-  // Global functions first, then local — local replaces global on conflict.
-  if (globalFunction) {
-    for (const [name, definition] of Object.entries(globalFunction)) {
-      addFunction(name, definition);
-    }
-  }
-
-  if (hasLocalFunctions(styles)) {
-    const local = extractLocalFunctions(styles);
-    if (local) {
-      for (const [name, definition] of Object.entries(local)) {
-        addFunction(name, definition);
-      }
-    }
-  }
-
-  return [...byName.values()];
+  // With the polyfill, this registers the functions, also the global ones in
+  // case `configure()` ran in a separate module scope, and there are no rules.
+  return extractRules('@function', styles, globalFunction);
 }

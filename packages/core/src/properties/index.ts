@@ -11,15 +11,12 @@
 
 import type { PropertyDefinition } from '../injector/types';
 import { RE_NUMBER, RE_RAW_UNIT } from '../parser/const';
-import type { Styles } from '../styles/types';
 import { normalizeDslName } from '../utils/string';
 import { warnOnceInDevBuild } from '../utils/warnings';
 
 // ============================================================================
 // Constants
 // ============================================================================
-
-const PROPERTIES_KEY = '@property';
 
 /** `$name` or `#name`. A name starts with a letter or an underscore. */
 const PROPERTY_TOKEN_PATTERN = /^([$#])([a-z_][a-z0-9-_]*)$/i;
@@ -29,24 +26,6 @@ interface ParsedPropertyToken {
   cssName: string;
   /** Whether this is a color property */
   isColor: boolean;
-}
-
-// ============================================================================
-// Extraction Functions
-// ============================================================================
-
-/**
- * Extract local @property from styles object.
- * Returns null if no local properties (fast path).
- */
-export function extractLocalProperties(
-  styles: Styles,
-): Record<string, PropertyDefinition> | null {
-  const properties = styles[PROPERTIES_KEY];
-  if (!properties || typeof properties !== 'object') {
-    return null;
-  }
-  return properties as Record<string, PropertyDefinition>;
 }
 
 // ============================================================================

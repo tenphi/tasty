@@ -468,6 +468,23 @@ describe('extractPropertiesFromStyles', () => {
     expect(scaleRule).toBeDefined();
     expect(scaleRule!.css).toContain('syntax: "<number>"');
   });
+
+  it('reads the keyframes that the styles animate, before their values', () => {
+    const grow = { to: { $size: '30px' } };
+    const keyframes = { spin: { to: { $turn: '1turn' } }, unused: grow };
+
+    const properties = extractPropertiesFromStyles(
+      { animation: 'spin 1s', $turn: '30px', '@keyframes': { grow } },
+      { keyframes },
+    );
+
+    expect(properties).toEqual([
+      {
+        name: '--turn',
+        css: '@property --turn { syntax: "<angle>"; inherits: true; initial-value: 0deg; }',
+      },
+    ]);
+  });
 });
 
 describe('extractPropertiesFromStyles with keyframe tokens', () => {

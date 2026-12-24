@@ -1,47 +1,14 @@
 import type { FunctionDefinition } from '../injector/types';
-import type { Styles } from '../styles/types';
 
 import {
-  extractLocalFunctions,
   formatFunctionDeclarations,
   formatFunctionPrelude,
   formatFunctionRule,
-  hasLocalFunctions,
   parseFunctionName,
   parseParamName,
 } from './index';
 
 describe('Function Utilities', () => {
-  describe('hasLocalFunctions', () => {
-    it('returns false when no @function defined', () => {
-      const styles: Styles = { padding: '2x' };
-      expect(hasLocalFunctions(styles)).toBe(false);
-    });
-
-    it('returns true when @function is defined', () => {
-      const styles: Styles = {
-        '@function': {
-          $$negative: { args: ['$value'], result: '(-1 * $value)' },
-        },
-      };
-      expect(hasLocalFunctions(styles)).toBe(true);
-    });
-  });
-
-  describe('extractLocalFunctions', () => {
-    it('returns null when no @function defined', () => {
-      expect(extractLocalFunctions({ padding: '2x' })).toBeNull();
-    });
-
-    it('extracts the @function map', () => {
-      const fns: Record<string, FunctionDefinition> = {
-        $$negative: { args: ['$value'], result: '(-1 * $value)' },
-      };
-      const styles: Styles = { '@function': fns };
-      expect(extractLocalFunctions(styles)).toEqual(fns);
-    });
-  });
-
   describe('parseFunctionName', () => {
     it('handles $$name, $name, --name, and bare name', () => {
       expect(parseFunctionName('$$negative')).toBe('--negative');

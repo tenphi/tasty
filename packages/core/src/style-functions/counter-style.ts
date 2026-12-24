@@ -3,7 +3,7 @@ import { formatCounterStyleRule } from '../counter-style';
 import type { CounterStyleDescriptors } from '../injector/types';
 import {
   getStyleTarget,
-  pushRSCCSS,
+  pushRSCAtRule,
   queueAtRule,
   rscNamedRule,
 } from '../rsc-cache';
@@ -46,11 +46,11 @@ export function emitCounterStyle(
     );
   } else if (target.mode === 'rsc') {
     if (options?.name) {
-      const key = `__cs:${name}`;
+      const key = `__counter-style:${name}`;
       const css = formatCounterStyleRule(name, descriptors);
-      pushRSCCSS(target.cache, key, rscNamedRule(target.cache, key, css));
+      pushRSCAtRule(target.cache, rscNamedRule(target.cache, key, css));
     } else {
-      queueAtRule(target.cache, `__cs:${name}`, () =>
+      queueAtRule(target.cache, `__counter-style:${name}`, () =>
         formatCounterStyleRule(name, descriptors),
       );
     }

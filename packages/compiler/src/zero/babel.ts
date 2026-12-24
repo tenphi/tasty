@@ -38,6 +38,7 @@ import {
 } from '@tastyle/core/internal/build';
 
 import {
+  extractAtRules,
   extractCSSFromStyles,
   getBuild,
   getConfigDeps,
@@ -54,7 +55,6 @@ import type { StaticBaseContext } from './static-base';
 import { evaluateObjectExpression } from './static-eval';
 import type { Fail } from './static-eval';
 import {
-  extractConfigProperties,
   extractCounterStyleFromStyles,
   extractFontFaceFromStyles,
   extractFunctionsFromStyles,
@@ -241,15 +241,13 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
   // single configure() call across worker reuse.
   setExtractorNamePrefix(sourceConfig.namePrefix ?? DEFAULT_ZERO_NAME_PREFIX);
 
-  // Tasty's default properties (`#white`, `$gap`, …) and `config.properties`
-  // are registered once per output, as the runtime registers them, and
-  // inference leaves them alone so the explicit definitions apply.
-  const configProperties = extractConfigProperties(
-    config.normalized.properties,
-  );
+  // The properties of the configuration are registered once per output, as the
+  // runtime registers them. A `tastyStatic()` call leaves them alone.
   const propertyOptions: PropertyExtractionOptions = {
     autoPropertyTypes: sourceConfig.autoPropertyTypes,
-    defined: new Set(configProperties.map((prop) => prop.name)),
+    keyframes: config.normalized.keyframes,
+    resolver: entry.configured.resolver,
+    defined: new Set(entry.configured.properties.keys()),
   };
 
   // Precompute property, token and global styles CSS for inject mode
@@ -258,18 +256,17 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
   let globalStylesCSS: Map<string, string> | undefined;
   if (mode === 'inject') {
     propertyCSS =
-      configProperties.map((prop) => prop.css).join('\n') || undefined;
+      [...entry.configured.properties.values()].join('\n') || undefined;
     tokenCSS = extractCSSFromStyles(':root', config.normalized.tokens);
     const gs = config.normalized.globalStyles;
     if (Object.keys(gs).length > 0) {
       globalStylesCSS = new Map();
       for (const [selector, styles] of Object.entries(gs)) {
-        const css = extractCSSFromStyles(
-          selector,
-          styles,
-          config.normalized.keyframes,
-        );
-        if (css) globalStylesCSS.set(selector, css);
+        const css = [
+          ...extractAtRules(styles),
+          extractCSSFromStyles(selector, styles, config.normalized.keyframes),
+        ].filter(Boolean);
+        if (css.length > 0) globalStylesCSS.set(selector, css.join('\n\n'));
       }
       if (globalStylesCSS.size === 0) globalStylesCSS = undefined;
     }
@@ -584,6 +581,9 @@ function handleStylesMode(
   // Resolve recipes before extraction
   const styles = resolveRecipesWith(rawStyles, globalRecipes ?? null);
 
+  // Extract @function rules. With the polyfill, the values below need them.
+  const functions = extractFunctionsFromStyles(styles, globalFunction);
+
   // Extract keyframes (deduplicated by content)
   const { keyframes, nameMap } = extractKeyframesFromStyles(
     styles,
@@ -601,9 +601,6 @@ function handleStylesMode(
     styles,
     globalCounterStyle,
   );
-
-  // Extract @function rules
-  const functions = extractFunctionsFromStyles(styles, globalFunction);
 
   // Extract styles with chunking
   const chunks = extractChunks(styles, nameMap);
@@ -707,6 +704,9 @@ function handleExtensionMode(
     globalRecipes ?? null,
   );
 
+  // Extract @function rules. With the polyfill, the values below need them.
+  const functions = extractFunctionsFromStyles(mergedStyles, globalFunction);
+
   // Extract keyframes (deduplicated by content)
   const { keyframes, nameMap } = extractKeyframesFromStyles(
     mergedStyles,
@@ -724,9 +724,6 @@ function handleExtensionMode(
     mergedStyles,
     globalCounterStyle,
   );
-
-  // Extract @function rules
-  const functions = extractFunctionsFromStyles(mergedStyles, globalFunction);
 
   // Extract styles with chunking
   const chunks = extractChunks(mergedStyles, nameMap);
@@ -808,6 +805,9 @@ function handleSelectorMode(
   // Resolve recipes before extraction
   const styles = resolveRecipesWith(rawStyles, globalRecipes ?? null);
 
+  // Extract @function rules. With the polyfill, the values below need them.
+  const functions = extractFunctionsFromStyles(styles, globalFunction);
+
   // Extract keyframes (deduplicated by content)
   const { keyframes, nameMap } = extractKeyframesFromStyles(
     styles,
@@ -825,9 +825,6 @@ function handleSelectorMode(
     styles,
     globalCounterStyle,
   );
-
-  // Extract @function rules
-  const functions = extractFunctionsFromStyles(styles, globalFunction);
 
   // Extract styles for selector; the keyframes above are emitted separately
   const selectorCSS = renderSelectorCSS(selector, styles, nameMap);

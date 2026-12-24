@@ -5,39 +5,7 @@
  * Font-face rules are permanent once injected and do not need cleanup.
  */
 
-import type { FontFaceDescriptors, FontFaceInput } from '../injector/types';
-import type { Styles } from '../styles/types';
-
-// ============================================================================
-// Constants
-// ============================================================================
-
-const FONT_FACE_KEY = '@font-face';
-
-// ============================================================================
-// Extraction Functions
-// ============================================================================
-
-/**
- * Check if styles object has local @font-face definition.
- */
-export function hasLocalFontFace(styles: Styles): boolean {
-  return FONT_FACE_KEY in styles;
-}
-
-/**
- * Extract local @font-face from styles object.
- * Returns null if no local font faces (fast path).
- */
-export function extractLocalFontFace(
-  styles: Styles,
-): Record<string, FontFaceInput> | null {
-  const fontFace = styles[FONT_FACE_KEY];
-  if (!fontFace || typeof fontFace !== 'object') {
-    return null;
-  }
-  return fontFace as Record<string, FontFaceInput>;
-}
+import type { FontFaceDescriptors } from '../injector/types';
 
 // ============================================================================
 // CSS Formatting

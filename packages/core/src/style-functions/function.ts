@@ -5,7 +5,7 @@ import {
   registerFunctionPolyfill,
 } from '../functions';
 import type { FunctionDefinition } from '../injector/types';
-import { getStyleTarget, pushRSCCSS, rscNamedRule } from '../rsc-cache';
+import { getStyleTarget, pushRSCAtRule, rscNamedRule } from '../rsc-cache';
 import type { RequestScope } from '../rsc-cache';
 import { warnOnceInDevBuild } from '../utils/warnings';
 
@@ -44,20 +44,19 @@ export function emitFunction(
   const target = getStyleTarget(scope);
 
   if (target.mode === 'ssr') {
-    target.collector.collectInternals();
-
     const css = formatFunctionRule(name, definition);
     if (css) {
       target.collector.collectFunction(parseFunctionName(name), css);
     }
+    target.collector.collectInternals({ defer: true });
     return;
   }
 
   if (target.mode === 'rsc') {
     const css = formatFunctionRule(name, definition);
     if (css) {
-      const key = `__func:${parseFunctionName(name)}`;
-      pushRSCCSS(target.cache, key, rscNamedRule(target.cache, key, css));
+      const key = `__function:${parseFunctionName(name)}`;
+      pushRSCAtRule(target.cache, rscNamedRule(target.cache, key, css));
     }
     return;
   }

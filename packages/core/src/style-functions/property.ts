@@ -1,7 +1,7 @@
 import { getGlobalInjector } from '../config';
 import { resolveProperty } from '../config-resources';
 import type { PropertyOptions } from '../injector/types';
-import { getStyleTarget, pushRSCProperty } from '../rsc-cache';
+import { getStyleTarget, pushRSCAtRule, rscProperty } from '../rsc-cache';
 import type { RequestScope } from '../rsc-cache';
 import { formatPropertyRule } from '../ssr/format-property';
 
@@ -23,15 +23,17 @@ export function emitProperty(
     return;
   }
 
-  if (target.mode === 'ssr') target.collector.collectInternals();
-
   const property = resolveProperty(name, options ?? {});
   if (!property) return;
 
   const css = formatPropertyRule(property.cssName, property.definition);
   if (target.mode === 'ssr') {
     target.collector.collectProperty(property.cssName, css);
+    target.collector.collectInternals({ defer: true });
   } else {
-    pushRSCProperty(target.cache, property.cssName, css);
+    pushRSCAtRule(
+      target.cache,
+      rscProperty(target.cache, property.cssName, css),
+    );
   }
 }

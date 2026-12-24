@@ -116,6 +116,15 @@ describe('Keyframes Utilities', () => {
       );
     });
 
+    it('should take a keyword of the shorthand as a name in animationName', () => {
+      expect(
+        extractAnimationNamesFromStyles({
+          animation: '1s infinite',
+          animationName: { _: 'Reverse', hovered: 'none' },
+        }),
+      ).toEqual(new Set(['Reverse']));
+    });
+
     it('should extract multiple animation names', () => {
       const styles: Styles = { animation: 'fadeIn 1s, slideIn 2s ease-out' };
       expect(extractAnimationNamesFromStyles(styles)).toEqual(
@@ -246,6 +255,15 @@ describe('Keyframes Utilities', () => {
       const declarations = 'animation-name: pulse;';
       const nameMap = new Map([['pulse', 'k1']]);
       expect(replaceNames(declarations, nameMap)).toBe('animation-name: k1;');
+    });
+
+    it('should leave a keyword of the shorthand', () => {
+      const declarations =
+        'animation: spin 1s infinite; animation-name: infinite;';
+      const nameMap = new Map([['infinite', 'k0']]);
+      expect(replaceNames(declarations, nameMap)).toBe(
+        'animation: spin 1s infinite; animation-name: k0;',
+      );
     });
 
     it('should replace multiple animation names', () => {

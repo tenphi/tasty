@@ -441,6 +441,33 @@ function extractCSSWideKeyword(group) {`,
     'if (hasSeveralColors("fill", fill, groups)) return null;\n\t\tif (/^\\s*none\\s*$/i.test(fill)) return { "background-color": "transparent" };',
   ],
 
+  // `animationName: 'Reverse'` finds its keyframes. Only `animation` can't have
+  // a name that is a keyword of its own.
+  [
+    'const KEYFRAMES_KEY = "@keyframes";',
+    `const KEYFRAMES_KEY = "@keyframes";
+const isShorthandKeyword = (word) => /^(auto|normal|running|paused|(alternate-)?reverse|alternate|forwards|backwards|both|infinite|linear|ease(-in)?(-out)?|step-(start|end))$/i.test(word);`,
+  ],
+  [
+    'extractAnimationNamesFromStyleValue(styles.animationName, names);',
+    `{
+		extractAnimationNamesFromStyleValue(styles.animationName, names);
+		for (const word of JSON.stringify(styles.animationName).split(/[^\\w-]+/)) if (isShorthandKeyword(word)) names.add(word);
+	}`,
+  ],
+  [
+    'function replaceAnimationNames(declarations, nameMap, usedNames) {',
+    'function replaceAnimationNames(declarations, allNames, usedNames) {\n\tlet nameMap = allNames;',
+  ],
+  [
+    'const prefix = part.slice(0, colonIdx + 1);\n\t\t\tlet value',
+    'nameMap = new Map([...allNames].filter(([name]) => prop === "animation-name" || !isShorthandKeyword(name)));\n\t\t\tconst prefix = part.slice(0, colonIdx + 1);\n\t\t\tlet value',
+  ],
+  [
+    'for (const [original, replacement] of nameMap) {',
+    'for (const [original, replacement] of nameMap) {\n\t\t\tif (prop === "animation" && /^(reverse|infinite)$/i.test(original)) continue;',
+  ],
+
   // The class of `tastyStatic()` styles that animate a local or configured
   // `@keyframes` depends on its steps. Two animations shared a class before.
   [

@@ -7,7 +7,7 @@
 
 import type { KeyframesSteps } from '../injector/types';
 import type { StyleResult } from '../pipeline';
-import { scanAnimationNames } from '../styles/animation';
+import { isAnimationKeyword, scanAnimationNames } from '../styles/animation';
 import type { Styles } from '../styles/types';
 import { hashString } from '../utils/hash';
 
@@ -64,33 +64,27 @@ export function mergeKeyframes(
 // ============================================================================
 
 /**
- * Extract all animation names from an animation property value.
- * Handles multiple animations separated by commas.
+ * Extract animation names from the value of `animation` or `animation-name`
+ * (handles mappings and arrays).
  *
  * Example: "fadeIn 300ms, slideIn 500ms ease-out" → ["fadeIn", "slideIn"]
  */
-function collectAnimationNamesFromValue(value: string, names: Set<string>) {
-  for (const name of scanAnimationNames(value)) names.add(name);
-}
-
-/**
- * Extract animation names from a style value (handles mappings and arrays).
- */
 function extractAnimationNamesFromStyleValue(
+  property: string,
   value: unknown,
   names: Set<string>,
 ): void {
   if (typeof value === 'string') {
-    collectAnimationNamesFromValue(value, names);
+    for (const name of scanAnimationNames(property, value)) names.add(name);
   } else if (Array.isArray(value)) {
     // Responsive array
     for (const v of value) {
-      extractAnimationNamesFromStyleValue(v, names);
+      extractAnimationNamesFromStyleValue(property, v, names);
     }
   } else if (value && typeof value === 'object') {
     // State mapping
     for (const v of Object.values(value)) {
-      extractAnimationNamesFromStyleValue(v, names);
+      extractAnimationNamesFromStyleValue(property, v, names);
     }
   }
 }
@@ -100,11 +94,15 @@ function collectAnimationNamesFromStyles(
   names: Set<string>,
 ): void {
   if ('animation' in styles) {
-    extractAnimationNamesFromStyleValue(styles.animation, names);
+    extractAnimationNamesFromStyleValue('animation', styles.animation, names);
   }
 
   if ('animationName' in styles) {
-    extractAnimationNamesFromStyleValue(styles.animationName, names);
+    extractAnimationNamesFromStyleValue(
+      'animation-name',
+      styles.animationName,
+      names,
+    );
   }
 
   for (const [key, value] of Object.entries(styles)) {
@@ -175,7 +173,6 @@ export function replaceAnimationNames(
     return declarations;
 
   const parts = declarations.split(';');
-  let modified = false;
 
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i];
@@ -185,27 +182,25 @@ export function replaceAnimationNames(
     const prop = part.slice(0, colonIdx).trim().toLowerCase();
 
     if (prop === 'animation' || prop === 'animation-name') {
-      const prefix = part.slice(0, colonIdx + 1);
       let value = part.slice(colonIdx + 1);
 
+      const hasName = (name: string) =>
+        findWord(value, name) !== -1 && !isAnimationKeyword(prop, name);
+
+      // Before the first replacement, which can bring in another name.
       for (const original of nameMap.keys()) {
-        if (findWord(value, original) !== -1) usedNames.add(original);
+        if (hasName(original)) usedNames.add(original);
       }
 
       for (const [original, injected] of nameMap) {
-        if (original === injected) continue;
-        const next = replaceWord(value, original, injected);
-        if (next !== value) {
-          value = next;
-          modified = true;
-        }
+        if (hasName(original)) value = replaceWord(value, original, injected);
       }
 
-      parts[i] = prefix + value;
+      parts[i] = part.slice(0, colonIdx + 1) + value;
     }
   }
 
-  return modified ? parts.join(';') : declarations;
+  return parts.join(';');
 }
 
 /**

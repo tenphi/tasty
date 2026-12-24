@@ -15,41 +15,59 @@ function declarations(styles: Styles): string[] {
 describe('animation names', () => {
   describe('scanAnimationNames', () => {
     it('finds the name of each item', () => {
-      expect(scanAnimationNames('fadeIn 1s, 2s slideUp')).toEqual([
+      expect(scanAnimationNames('animation', 'fadeIn 1s, 2s slideUp')).toEqual([
         'fadeIn',
         'slideUp',
       ]);
     });
 
     it('takes only the first name of an item', () => {
-      expect(scanAnimationNames('fade 1s other, spin')).toEqual([
+      expect(scanAnimationNames('animation', 'fade 1s other, spin')).toEqual([
         'fade',
         'spin',
       ]);
     });
 
     it('skips an item without a name', () => {
-      expect(scanAnimationNames('none, 1s ease-in, spin')).toEqual(['spin']);
+      expect(scanAnimationNames('animation', 'none, 1s ease-in, spin')).toEqual(
+        ['spin'],
+      );
     });
 
     it('keeps commas inside functions in their item', () => {
-      expect(scanAnimationNames('1s steps(4, end) spin')).toEqual(['spin']);
+      expect(scanAnimationNames('animation', '1s steps(4, end) spin')).toEqual([
+        'spin',
+      ]);
       expect(
-        scanAnimationNames('1s cubic-bezier(0.1, 0.7, 1, 0.1) fade, x 1s'),
+        scanAnimationNames(
+          'animation',
+          '1s cubic-bezier(0.1, 0.7, 1, 0.1) fade, x 1s',
+        ),
       ).toEqual(['fade', 'x']);
     });
 
     it('skips numbers, keywords in any case, strings and custom properties', () => {
       expect(
-        scanAnimationNames('-1s .5s 2 INFINITE Alternate "quoted" $dur'),
+        scanAnimationNames(
+          'animation',
+          '-1s .5s 2 INFINITE Alternate "quoted" $dur',
+        ),
       ).toEqual([]);
     });
 
+    it('skips only `none` and the CSS-wide keywords in `animation-name`', () => {
+      expect(
+        scanAnimationNames(
+          'animation-name',
+          'Reverse, infinite, None, Inherit, ease-in, revert-layer',
+        ),
+      ).toEqual(['Reverse', 'infinite', 'ease-in']);
+    });
+
     it('accepts dashed and vendor-style identifiers', () => {
-      expect(scanAnimationNames('--brand-in 1s, -x-pulse 2s')).toEqual([
-        '--brand-in',
-        '-x-pulse',
-      ]);
+      expect(
+        scanAnimationNames('animation', '--brand-in 1s, -x-pulse 2s'),
+      ).toEqual(['--brand-in', '-x-pulse']);
     });
   });
 

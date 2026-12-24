@@ -91,6 +91,8 @@ Every style takes its keywords in any case. `outline: 'Inherit'`, `gap: 'Normal'
 
 `inherit`, `initial`, `unset`, `revert` and `revert-layer` work in every style. `textOverflow: 'inherit'` and a color token such as `'#accent': 'inherit'` gave no CSS. `font: 'inherit'`, `paddingTop: 'inherit'` and `margin: '1x, inherit top'` gave CSS that browsers reject. `border: 'inherit top'` changed all four sides.
 
+`animationName` finds `@keyframes` whose name is a keyword of the `animation` shorthand, such as `Reverse` or `Infinite`. In `animation` such a word stays a keyword.
+
 Options and forms that 3.x had deprecated are gone, and a few that had a better one beside them:
 
 - `configure({ colorSpace })`, which had no effect, and the `ColorSpace` type.

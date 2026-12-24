@@ -246,6 +246,18 @@ describe('extractKeyframesFromStyles', () => {
     expect(result.nameMap.get('fadeIn')).toBe(result.keyframes[0].name);
   });
 
+  it('should tell a name from the same keyword in the shorthand', () => {
+    const { css } = extractStylesForSelector('.t', {
+      animation: 'spin 1s infinite',
+      Icon: { animationName: 'infinite' },
+      '@keyframes': { infinite: { from: { opacity: 0 } } },
+    });
+    const [, name] = css.match(/@keyframes (\S+)/) ?? [];
+
+    expect(css).toContain('animation: spin 1s infinite;');
+    expect(css).toContain(`animation-name: ${name};`);
+  });
+
   it('should deduplicate keyframes with same content but different names', () => {
     const styles = {
       animation: 'fadeIn 1s, appear 2s',

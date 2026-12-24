@@ -827,9 +827,8 @@ describe('generated CSS applies in the browser', () => {
     );
   });
 
-  /* eslint-disable tasty/prefer-custom-property-syntax --
-     these read the published variable on purpose: `#current` is the keyword, so
-     it would not exercise `--current-color` at all. */
+  // These read the published variable on purpose: `#current` is the keyword, so
+  // it would not exercise `--current-color` at all.
   describe('`#current` and `--current-color`', () => {
     // `#current` compiles to the `currentcolor` keyword, and `colorStyle`
     // publishes `--current-color` beside it for readers that need the inherited
@@ -992,7 +991,6 @@ describe('generated CSS applies in the browser', () => {
       expect(computed(el, 'background-color')).toContain('/ 0.5');
     });
   });
-  /* eslint-enable tasty/prefer-custom-property-syntax */
 
   describe('shadow DOM', () => {
     it('applies styles adopted into a shadow root', () => {

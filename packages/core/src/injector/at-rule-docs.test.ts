@@ -51,10 +51,12 @@ describe('injector.md at-rule injection', () => {
     counterStyle('dashes', {
       system: 'cyclic',
       symbols: '"—"',
-      suffix: ' ',
+      suffix: '" "',
     });
 
-    expect(getCSSText()).toContain('@counter-style');
+    const css = getCSSText();
+    expect(css).toContain('@counter-style dashes');
+    expect(css).toContain('suffix: " "');
   });
 
   it('func() accepts a $$name token', () => {

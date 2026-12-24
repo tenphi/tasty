@@ -18,7 +18,7 @@ radius: 'ellipse'
 // ❌ Unknown radius shape 'circle'. Valid shapes: round, ellipse, leaf, backleaf.
 radius: 'circle'
 
-// ❌ Unknown radius shape 'roud'. Did you mean 'round'? Suggestion: 'round'
+// ❌ Unknown radius shape 'roud'. Valid shapes: round, ellipse, leaf, backleaf. Did you mean 'round'?
 radius: 'roud'
 ```
 

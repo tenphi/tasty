@@ -51,6 +51,11 @@ tester.run('valid-radius-shape', rule, {
       errors: [
         {
           messageId: 'unknownShape',
+          data: {
+            shape: 'rount',
+            valid: 'round, ellipse, leaf, backleaf',
+            hint: " Did you mean 'round'?",
+          },
           suggestions: [
             {
               messageId: 'replaceWithShape',

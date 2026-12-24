@@ -219,7 +219,7 @@ Reserve `style` for third-party library integration where you need to set CSS pr
 
 `tasty(Base, { styles })` is the primary extension mechanism. It creates a new component whose styles are merged with the base component's styles. The extension can also declare its own `styleProps`, `modProps`, `tokenProps`, `variants`, and `elements`, and it keeps the base's sub-elements — see [React API — Extend an existing component](react-api.md#extend-an-existing-component).
 
-A state map without a `''` key extends the base's map for that property (its states are kept, the child adds or overrides some); a map with `''` replaces it. See [Style DSL — Extending vs. Replacing State Maps](dsl.md#extending-vs-replacing-state-maps) for `@inherit`, `null`, and `false` tombstones.
+A state map without the default state `_` extends the base's map for that property (its states are kept, the child adds or overrides some); a map with `_` replaces it. See [Style DSL — Extending vs. Replacing State Maps](dsl.md#extending-vs-replacing-state-maps) for `@inherit`, `null`, and `false` tombstones.
 
 ### Make your component extendable
 

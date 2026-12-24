@@ -65,7 +65,7 @@ export default function App() {
 }
 ```
 
-`tasty()` returns a normal React component. The keys in each state map define priority: later branches win over earlier ones. Because `disabled` is last, a disabled button keeps its disabled styles even while the pointer is over it.
+`tasty()` returns a normal React component. The keys in each state map define priority: later branches win over earlier ones. `_` is the [default state](dsl.md#default-state-ordering), for when no other key matches. Because `disabled` is last, a disabled button keeps its disabled styles even while the pointer is over it.
 
 `disabled`, `checked`, and `hidden` are built-in automatic states. Tasty sets `data-disabled`, `data-checked`, and `data-hidden` from the matching native prop, so `disabled` in a state map is the concise form of `[disabled]` (it compiles to `[data-disabled]`).
 
@@ -205,7 +205,7 @@ The lists must match what `configure()` defines. `npx tastyle config-sync` compa
 | ------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
 | Property validation | `known-property`, `valid-boolean-property`, `valid-sub-element`                                        | Flags typos like `pading` or invalid boolean usage                       |
 | Value validation    | `valid-value`, `valid-color-token`, `valid-custom-unit`                                                | Catches `#nonexistent` tokens, bad unit syntax                           |
-| State validation    | `valid-state-key`, `no-nested-state-map`, `require-default-state`                                      | Validates state key syntax, ensures `''` default exists                  |
+| State validation    | `valid-state-key`, `no-nested-state-map`, `require-default-state`                                      | Validates state key syntax, finds maps without a default state `_`       |
 | Structure           | `valid-styles-structure`, `no-important`, `no-nested-selector`                                         | Prevents `!important`, invalid nesting                                   |
 | Static mode         | `static-no-dynamic-values`, `static-valid-selector`                                                    | Enforces build-time constraints in `tastyStatic()`                       |
 | Style properties    | `valid-preset`, `valid-recipe`, `valid-transition`, `valid-directional-modifier`, `valid-radius-shape` | Validates preset names, recipe references, transition syntax             |

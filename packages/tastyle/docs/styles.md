@@ -58,11 +58,11 @@ separate X and Y values, for example `overscrollBehavior: 'chain contain'`.
 
 `chain` allows scroll chaining to another scrollable area while suppressing
 boundary effects such as bounce. It requires browser support; use a feature
-query and a fallback floor when targeting browsers without it:
+query when targeting browsers without it:
 
 ```jsx
 overscrollBehaviorBlock: {
-  __: 'auto',
+  _: 'auto',
   '@supports(overscroll-behavior-block: chain)': 'chain',
 }
 ```

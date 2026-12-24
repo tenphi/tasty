@@ -598,7 +598,7 @@ export function parseStateKey(
   stateKey: string,
   options: ParseStateKeyOptions = {},
 ): ConditionNode {
-  // Handle empty/default state
+  // An empty key has no condition, so it always holds
   if (!stateKey) return trueCondition();
 
   const trimmed = stateKey.trim();

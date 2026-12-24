@@ -52,7 +52,7 @@ const Heading = tasty({
 });
 ```
 
-Choose the default or fallback preset according to the component's contract.
+Choose the preset of the default state `_` according to the component's contract.
 
 ## Select descendant headings with an affix
 

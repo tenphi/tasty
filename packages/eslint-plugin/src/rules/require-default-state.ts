@@ -35,7 +35,7 @@ export default createRule<[], MessageIds>({
     type: 'suggestion',
     docs: {
       description:
-        "Warn when a state mapping object doesn't have a default ('_') key",
+        "Warn when a state mapping has no default state ('_') or fallback floor ('__')",
     },
     messages: {
       missingDefaultState:
@@ -70,13 +70,13 @@ export default createRule<[], MessageIds>({
 
         if (prop.value.type !== 'ObjectExpression') continue;
 
-        // A spread may bring the default with it (`...BASE_STYLES.fill`), and
-        // its source is often a cast member expression that cannot be read.
+        // A spread may bring the default state with it (`...BASE_STYLES.fill`),
+        // and its source is often a cast member expression that cannot be read.
         if (prop.value.properties.some((p) => p.type === 'SpreadElement'))
           continue;
 
-        // A '_' default or a '__' fallback floor both provide a value in the
-        // normal state, so either one satisfies the requirement.
+        // The default state '_' and the fallback floor '__' both give a value in
+        // the normal state, so either one is enough.
         const hasDefault = prop.value.properties.some((p) => {
           if (p.type !== 'Property' || p.computed) return false;
           const stateKey = getKeyName(p.key);

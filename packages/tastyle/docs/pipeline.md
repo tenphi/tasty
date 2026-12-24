@@ -76,9 +76,9 @@ Output: CSSRule[]
 
 **Simplification** (`simplifyCondition` in `simplify.ts`) is not a separate numbered stage. It runs inside OR expansion, exclusive building, `expandExclusiveOrs` branch cleanup, combination ANDs, merge-by-value ORs, and materialization. Every call is cached by condition unique-id, so the repetition is cheap.
 
-**Post-pass:** After `processStyles` collects rules from every handler, `runPipeline` (`index.ts`) **stable-sorts rules by their cascade `order` hint (ascending source priority)** so lower-priority rules come first and higher-priority rules win, drops repeated rules, and finally emits every `@starting-style` rule **after** all normal rules. Of identical rules (same `selector|declarations|atRules|rootPrefix`) the last one is kept: it overrides every rule between it and the earlier ones, so dropping those changes nothing, while dropping the last would hand its states to a rule in between. Each Stage 4 snapshot takes the highest source priority among its entries as its `order` hint, and counts the `_` floors among them. Rules overlap only through floors, and of the rules that match in a state, the one that must win carries the fewest: a floor stands in only where its style has no state that holds. So a handler emits its rules with more floors first (`floorsFirst`). The sort keeps that: a rule with more floors never has a higher `order` than one it overlaps, since it has a floor, at priority 0, where the other has a state. Only the handler's own rules move, so a floor keeps its place among the rules of other handlers (a longhand's floor stays after a shorthand written before it). When Stage 6 merges same-output rules, the merged rule keeps the lowest `order` of its group, so a rule carrying the `_` floor's value keeps the floor's early position (threaded `ComputedRule → CSSRule`). A handler that combines several state maps merges only rules with the same number of floors and the same `order`: merged across them, a rule would move past one it must follow. This ordering is cascade-critical because Stage 7 equalizes specificity with `:where()`: once every state selector carries zero specificity, source order alone decides which of two overlapping rules wins — most importantly the `_` fallback floor (low order, emitted first) versus the states layered over it, and `@starting-style` versus its normal counterpart. Mutually-exclusive rules are unaffected by ordering (they never both match), so reordering them is safe.
+**Post-pass:** After `processStyles` collects rules from every handler, `runPipeline` (`index.ts`) **stable-sorts rules by their cascade `order` hint (ascending source priority)** so lower-priority rules come first and higher-priority rules win, drops repeated rules, and finally emits every `@starting-style` rule **after** all normal rules. Of identical rules (same `selector|declarations|atRules|rootPrefix`) the last one is kept: it overrides every rule between it and the earlier ones, so dropping those changes nothing, while dropping the last would hand its states to a rule in between. Each Stage 4 snapshot takes the highest source priority among its entries as its `order` hint, and counts the `__` floors among them. Rules overlap only through floors, and of the rules that match in a state, the one that must win carries the fewest: a floor stands in only where its style has no state that holds. So a handler emits its rules with more floors first (`floorsFirst`). The sort keeps that: a rule with more floors never has a higher `order` than one it overlaps, since it has a floor, at priority 0, where the other has a state. Only the handler's own rules move, so a floor keeps its place among the rules of other handlers (a longhand's floor stays after a shorthand written before it). When Stage 6 merges same-output rules, the merged rule keeps the lowest `order` of its group, so a rule carrying the `__` floor's value keeps the floor's early position (threaded `ComputedRule → CSSRule`). A handler that combines several state maps merges only rules with the same number of floors and the same `order`: merged across them, a rule would move past one it must follow. This ordering is cascade-critical because Stage 7 equalizes specificity with `:where()`: once every state selector carries zero specificity, source order alone decides which of two overlapping rules wins — most importantly the `__` fallback floor (low order, emitted first) versus the states layered over it, and `@starting-style` versus its normal counterpart. Mutually-exclusive rules are unaffected by ordering (they never both match), so reordering them is safe.
 
-**Layers:** Rules that share a selector and at-rules are later merged into one rule, at the first one's place (`mergeStyleResults` for a direct selector, `formatRules` for SSR, `SheetManager.insertRule` at runtime). That moves a rule in front of every rule between the two, which matters when one of those is a rule of the same handler that carries more `_` floors: the moved rule layers over it. `assignLayers` (`index.ts`) finds these after the sort: such a rule starts a new `layer` for its selector, and later rules with that selector join the new layer. The three mergers merge only within a layer (`StyleResult.layer`, unset for the first one), so the rule stays a rule of its own after the floor:
+**Layers:** Rules that share a selector and at-rules are later merged into one rule, at the first one's place (`mergeStyleResults` for a direct selector, `formatRules` for SSR, `SheetManager.insertRule` at runtime). That moves a rule in front of every rule between the two, which matters when one of those is a rule of the same handler that carries more `__` floors: the moved rule layers over it. `assignLayers` (`index.ts`) finds these after the sort: such a rule starts a new `layer` for its selector, and later rules with that selector join the new layer. The three mergers merge only within a layer (`StyleResult.layer`, unset for the first one), so the rule stays a rule of its own after the floor:
 
 ```typescript
 // { fill: { hovered: '#b' }, padding: { __: '1x', hovered: '2x' } }
@@ -100,14 +100,14 @@ Runs on each style's value map **before** any parsing, when the map has at least
 
 ### How It Works
 
-1. Split each key into its top-level `&` atoms. Keys containing `|`, `^`, or `,` at top level are a single opaque atom. The `_` floor (and a misused `_` key) is kept verbatim and left out of the analysis.
-2. Treat the map as the cascade it is: the last authored key whose atoms all hold wins, and `''` is always the lowest priority.
+1. Split each key into its top-level `&` atoms. Keys containing `|`, `^`, or `,` at top level are a single opaque atom. The `__` floor, and a key that misuses `_` or `__`, are kept verbatim and left out of the analysis.
+2. Treat the map as the cascade it is: the last authored key whose atoms all hold wins, and the default state `_` is always the lowest priority.
 3. An atom is a don't-care when, in every state, the cascade resolves to the same value with the atom present as with it absent. Only the states `(K₁ minus the atom) ∪ K₀`, for every key `K₁` that contains the atom and every key `K₀` that does not (or none), can tell the two apart, so the check is quadratic in the number of keys rather than exponential in atoms.
 4. Drop every key that contains a don't-care atom. With the atom forced absent those keys never match, and by definition the result is unchanged.
 
-The check is over the cascade, not over pairs of keys. In `{ _: A, checked: B, 'invalid & checked': C, disabled: A }`, `disabled` has the default's value, but it outranks `checked`: a checked, disabled element gets `A`, so `disabled` is not a don't-care. (An earlier pairwise rule — "every key with the atom has a same-value partner without it" — folded `disabled` into `''` here and lost that priority.)
+The check is over the cascade, not over pairs of keys. In `{ _: A, checked: B, 'invalid & checked': C, disabled: A }`, `disabled` has the value of the default state, but it outranks `checked`: a checked, disabled element gets `A`, so `disabled` is not a don't-care. (An earlier pairwise rule — "every key with the atom has a same-value partner without it" — folded `disabled` into `_` here and lost that priority.)
 
-Atoms are compared as strings and treated as independent. Real atoms can be related (`theme=dark` vs `theme=light`, nested media ranges); that only rules states out, so a don't-care over independent atoms is one for every real state too. Two guards keep the rewrite safe: a map with more than 32 distinct atoms is left unreduced, and a reduction that would leave the `_` floor alone with `''` (which means "use the floor", see Stage 1) is skipped.
+Atoms are compared as strings and treated as independent. Real atoms can be related (`theme=dark` vs `theme=light`, nested media ranges); that only rules states out, so a don't-care over independent atoms is one for every real state too. Two guards keep the rewrite safe: a map with more than 32 distinct atoms is left unreduced, and a reduction that would leave the `__` floor alone with `_` (which means "use the floor", see Stage 1) is skipped.
 
 ### Why
 
@@ -134,7 +134,7 @@ Removing don't-care dimensions before parsing prevents combinatorial blowup in l
 
 Converts each state key in a style value map (like `'hovered & !disabled'`, `'@media(w < 768px)'`) into `ConditionNode` trees. `parseStyleEntries` walks the object keys in source order and assigns priorities; `parseStateKey` parses a single key string.
 
-`parseStyleEntries` also handles the bare `''` default and the standalone `_` fallback floor before the priority order is finalized. The bare `''` default only behaves correctly as the lowest-priority state, so a misplaced one is moved to the front (`MISPLACED_DEFAULT_STATE` warning). The `_` key is pulled out as a separate floor entry (`floor: true`, `TrueCondition`) and always assigned the lowest priority. If a map defines only `_` and a bare `''` (no other states), the `''` default is redundant — it is dropped in favor of the `_` value (`REDUNDANT_DEFAULT_STATE` warning). A `_` combined with state logic (`_ & hovered`, `_ | x`) is ignored (`INVALID_FALLBACK_KEY` warning).
+`parseStyleEntries` also handles the default state `_` and the fallback floor `__` before the priority order is finalized. The default state only behaves correctly as the lowest-priority state, so a misplaced one is moved to the front (`MISPLACED_DEFAULT_STATE` warning). The `__` key is pulled out as a separate floor entry (`floor: true`, `TrueCondition`) and always assigned the lowest priority. If a map has only `__` and `_` (no other states), the default state is redundant — it is dropped in favor of the `__` value (`REDUNDANT_DEFAULT_STATE` warning). A `_` or `__` combined with state logic (`_ & hovered`, `__ | x`) is ignored (`INVALID_FALLBACK_KEY` warning).
 
 ### How It Works
 
@@ -197,7 +197,7 @@ The condition tree representation enables:
 
 ### What It Does
 
-Collapses parsed entries that share the same value when doing so provably preserves the authored cascade. Only **non-default** entries are merged — an entry with the default state (`''` → `TrueCondition`) is never merged with a non-default entry.
+Collapses parsed entries that share the same value when doing so provably preserves the authored cascade. Only **non-default** entries are merged — an entry with the default state (`_` → `TrueCondition`) is never merged with a non-default entry.
 
 ### How It Works
 
@@ -215,7 +215,7 @@ simplify(C_m & C_l & !C_h) = FALSE
 
 i.e. there is no scenario where the intermediate state could have matched, the lower same-value entry would also have matched, and the higher one would not. This is the only way the merge could leak through and shadow the intermediate state.
 
-An intermediate whose condition always holds (a tautological key, or same-value keys that already merged into one, like `beta | !beta`) is checked like any other. Only the `''` default and the `_` floor are exempt from the check, and they are always the lowest priorities, so they are never intermediates.
+An intermediate whose condition always holds (a tautological key, or same-value keys that already merged into one, like `beta | !beta`) is checked like any other. Only the default state `_` and the `__` floor are exempt from the check, and they are always the lowest priorities, so they are never intermediates.
 
 ### Why
 
@@ -319,33 +319,33 @@ C: C & !A & !B          (applies only when neither A nor B)
 
 Each exclusive condition is passed through `simplifyCondition`. Entries that simplify to `FALSE` (impossible) are filtered out.
 
-Every entry is added to the "prior" list, including one whose condition is `TRUE`. That can be a tautological key, or same-value keys that merged into one in Stage 1b (`alpha: X, '!alpha': X` → `TRUE`). Such an entry always applies at its priority, so negating it correctly makes every lower entry `FALSE`. The bare `''` default is `TRUE` too, but it is always the lowest priority, so no entry comes after it.
+Every entry is added to the "prior" list, including one whose condition is `TRUE`. That can be a tautological key, or same-value keys that merged into one in Stage 1b (`alpha: X, '!alpha': X` → `TRUE`). Such an entry always applies at its priority, so negating it correctly makes every lower entry `FALSE`. The default state `_` is `TRUE` too, but it is always the lowest priority, so no entry comes after it.
 
-### `_` fallback floor
+### `__` fallback floor
 
-An entry flagged `floor: true` (from the standalone `_` key) is the one
+An entry flagged `floor: true` (from the `__` key) is the one
 exception to the negation cascade above. `buildExclusiveConditions` **pulls the
 floor entries out** before the negation pass, builds the remaining entries with a
 plain unconditional negation loop, then re-appends each floor with its own
 (`TRUE`) condition as the exclusive condition. So the floor **always applies**,
 never receives `!prior`, and never negates lower-priority entries. Because its
 condition is `TRUE`, Stage 1 `mergeEntriesByValue` already leaves it untouched
-(same guard as the bare `''` default), so no floor-specific merge handling is
+(same guard as the default state), so no floor-specific merge handling is
 needed.
 
 This exists to fix the _unknown-query hole_: CSS three-valued logic makes
 `not(unknown) = unknown`, so a negated `@supports(...)` / container-query default
-branch silently never applies. A `_` floor sidesteps negation entirely and lets
+branch silently never applies. A `__` floor sidesteps negation entirely and lets
 the positive override layer on top via the cascade (see Stage 7's `:where()`
 equalization and the ascending-priority post-pass).
 
 Because the floor is **additive** (always emitted, never negated) rather than
-mutually exclusive, it differs observably from the `''` default in two ways
+mutually exclusive, it differs observably from the default state in two ways
 beyond the unknown-query fix: an "empty" higher-priority state (one that emits no
 declarations) cannot unset the property — the floor still applies — and when
 states emit different declaration sets, the floor's declarations bleed through
-wherever a winning state does not override the same property. The `''` default,
-being negated, swaps out cleanly. See the DSL guide's "`_` vs the `''` default".
+wherever a winning state does not override the same property. The default state,
+being negated, swaps out cleanly. See [`_` or `__`](dsl.md#_-or-__).
 
 ### Why
 
@@ -436,11 +436,11 @@ When every input is a direct value rather than a state map, the pipeline skips s
 
 ### Unset States
 
-The entries of a map without a `''` default (and without a `_` floor) do not cover every state. A product of such entries alone would call the handler only inside the map's states, and the handler's other styles would not render outside them: `{ display: 'grid', hide: { compact: true } }` would lose `display: grid` without `compact`.
+The entries of a map without the default state `_` (and without a `__` floor) do not cover every state. A product of such entries alone would call the handler only inside the map's states, and the handler's other styles would not render outside them: `{ display: 'grid', hide: { compact: true } }` would lose `display: grid` without `compact`.
 
 So when a handler has several styles set, `addUnsetRemainder` (`exclusive.ts`) gives such a map one more entry before Stage 2a: an implicit default marked `unset`, at priority 0. Stages 2b–3 turn it into the negation of the map's states, and drop it when those states already cover everything. In its combinations the style is absent from the snapshot, as when it is not set at all, and a combination where every style is unset is skipped.
 
-A state with no value (`null`) under a `_` floor that has a value is skipped the same way: `{ minWidth: { __: '20px', wide: null } }` leaves `wide` to the floor, whose own combination already covers it. Without the skip, the handler would get the style unset there and could write a reset over the floor.
+A state with no value (`null`) under a `__` floor that has a value is skipped the same way: `{ minWidth: { __: '20px', wide: null } }` leaves `wide` to the floor, whose own combination already covers it. Without the skip, the handler would get the style unset there and could write a reset over the floor.
 
 ```typescript
 // { display: 'grid', hide: { compact: true } }

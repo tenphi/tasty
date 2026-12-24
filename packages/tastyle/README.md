@@ -90,7 +90,7 @@ Render both flavors side by side.
 
 Hover each button. Pistachio picks up a 12% blue tint. Cherry stays red even on hover because `'sold-out'` comes last. The original `Flavor` keeps its own hover.
 
-The whole checkout edit is `fill: { ':hover': '#blue.12' }`. **Leave out `''` when you extend a map.** Supplying a new default would replace the map and lose the sold-out rule.
+The whole checkout edit is `fill: { ':hover': '#blue.12' }`. **Leave out the default state `_` when you extend a map.** A map with it replaces the inherited one, and the sold-out rule would be lost.
 
 [State maps](docs/dsl.md#extending-vs-replacing-state-maps) · [Design systems](docs/design-system.md)
 

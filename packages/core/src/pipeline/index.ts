@@ -494,8 +494,8 @@ function processHandlerQueue(
  * resolve each style's value map into a list of mutually-exclusive entries.
  * Simple non-mapping values produce a single TRUE-conditioned entry.
  *
- * When the handler has several styles set, a map without a `_` default also
- * gets an `unset` entry for the states it leaves out, so the other styles
+ * When the handler has several styles set, a map without the default state `_`
+ * also gets an `unset` entry for the states it leaves out, so the other styles
  * render there too (see `addUnsetRemainder`).
  */
 function buildExclusivesForHandler(

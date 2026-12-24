@@ -151,6 +151,6 @@ const DangerMenu = tasty(ActionMenu, {
 });
 ```
 
-- A state map without `''` merges into the part's states, so `itemStyles` changes only a pressed item's fill. [Extending](dsl.md#extending-vs-replacing-state-maps)
+- A state map without the default state `_` merges into the part's states, so `itemStyles` changes only a pressed item's fill. [Extending](dsl.md#extending-vs-replacing-state-maps)
 - Only the chunks a part's styles change are emitted again, under a new class.
 - A token is a custom property on the element, so `tokens` changes this instance and its popover only: the hovered trigger and the focused item.

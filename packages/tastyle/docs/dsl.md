@@ -53,6 +53,7 @@ styles: {
 
 | Syntax             | Example                  | Generated CSS                                                            |
 | ------------------ | ------------------------ | ------------------------------------------------------------------------ |
+| Default state      | `_`                      | The negation of every other state                                        |
 | Boolean modifier   | `hovered`                | `[data-hovered]`                                                         |
 | Value modifier     | `theme=danger`           | `[data-theme="danger"]`                                                  |
 | Pseudo-class       | `:hover`                 | `:hover`                                                                 |
@@ -94,19 +95,21 @@ Modifier and class names start with a letter and may be a single letter (`x` →
 
 #### Default State Ordering
 
-Key order sets priority — later keys win and turn off earlier ones via negation. The bare default (`''`) is the lowest-priority state, so it **must be the first key**. If it appears after other states, Tasty moves it to the front and emits a dev warning (`MISPLACED_DEFAULT_STATE`); otherwise it would override every state above it.
+Key order sets priority: later keys win and turn off earlier ones via negation. `_` is the **default state**. It applies when no other state does, so it **must be the first key**. Tasty moves a misplaced one to the front and gives a `MISPLACED_DEFAULT_STATE` warning in development.
 
 ```jsx
-// Correct — default first
+// Correct — default state first
 color: { _: '#text', hovered: '#accent' }
 
 // Auto-corrected with a warning — '_' moved to the front
 color: { hovered: '#accent', _: '#text' }
 ```
 
-The bare `''` default still **receives negation** (it is turned off when a higher-priority state matches). For a value that must always apply as a guaranteed floor — even where a query is _unknown_ — use the [`_` fallback floor](#_--fallback-floor) instead, or beside it.
+`__` is the **fallback floor**. It always applies, under the other states. Use it only for a value that must survive an unknown query or selector, such as a container query without a container: see [Fallback Floor](#__--fallback-floor).
 
-A map without `''` sets nothing outside its states, and leaves every other style as it is there:
+A map with a `''` key is read as Tasty 3 code, with a warning in development: there `''` is the default state and `_` is the floor. This includes a `_` that you add to such a map with a spread, so change a map from a package for Tasty 3 with `mergeStyles()`.
+
+A map with neither `_` nor `__` sets nothing outside its states, and leaves every other style as it is there:
 
 ```jsx
 // `display: grid` without `compact`, `display: none` with it
@@ -569,10 +572,10 @@ const Custom = tasty({
 
 ## Extending vs. Replacing State Maps
 
-When a style property uses a state map, the merge behavior depends on whether the child provides a `''` (default) key:
+When a style property uses a state map, the merge behavior depends on whether the child has the default state, `_`:
 
-- **No `''` key** — extend mode: parent states are preserved, child adds/overrides
-- **Has `''` key** — replace mode: child defines everything from scratch
+- **Without `_`** — extend mode: parent states are preserved, child adds/overrides
+- **With `_`** — replace mode: child defines everything from scratch
 
 ```jsx
 // Parent has: fill: { _: '#white', hovered: '#blue', disabled: '#gray' }
@@ -613,6 +616,8 @@ fill: {
   disabled: '@inherit',
 }
 ```
+
+To change only the default state, name every state you keep, as in the second map. A `__` doesn't do it: it extends the map, and the inherited `_` still covers it.
 
 Use `null` inside a state map to remove a state, or `false` to block it entirely (tombstone):
 
@@ -657,7 +662,7 @@ const SimpleButton = tasty(Button, {
 | `@parent`   | Parent/ancestor element states            | `@parent(hovered)`         |
 | `@own`      | Sub-element's own state                   | `@own(hovered)`            |
 | `@starting` | Entry animation                           | `@starting`                |
-| `_`         | Fallback floor (always-on, never negated) | `_`                        |
+| `__`        | Fallback floor, under every other state   | `__`                       |
 | `:is()`     | CSS `:is()` structural pseudo-class       | `:is(fieldset > label)`    |
 | `:has()`    | CSS `:has()` relational pseudo-class      | `:has(> Icon)`             |
 | `:not()`    | CSS `:not()` negation (prefer `!:is()`)   | `:not(:first-child)`       |
@@ -667,7 +672,7 @@ const SimpleButton = tasty(Button, {
 > `:is()`/`:not()` groups, and `@root` / `@parent` context) are wrapped in
 > `:where(...)` so they carry **zero specificity**. The only specificity anchors
 > are the doubled component class (`.t0.t0`) and sub-element `[data-element]`
-> attributes. This means overlapping rules (e.g. a `_` fallback floor and the
+> attributes. This means overlapping rules (e.g. a `__` fallback floor and the
 > states layered over it) resolve purely by **source order** — Tasty emits
 > lower-priority states first and higher-priority states last so the cascade
 > produces the intended winner.
@@ -771,35 +776,28 @@ other states use the same syntax as property queries:
 
 ```jsx
 color: {
-  __: 'red',
+  _: 'red',
   '@supports(at-rule(@scope)) & @supports(display: grid)': 'blue',
 }
 ```
 
-Use `_` to keep a base value when a browser cannot evaluate a query. A support
-query only detects a browser feature; it does not add an API for authoring the
-queried at-rule in a Tasty style object. For conditional stylesheet imports such
-as `@import url("scoped.css") supports(at-rule(@scope));`, use an ordinary CSS
+A support query is true or false in every browser, even about a feature the
+browser doesn't know, so `_` is enough beside it. It only detects a feature; it
+does not add an API for authoring the queried at-rule in a Tasty style object. For
+conditional stylesheet imports such as
+`@import url("scoped.css") supports(at-rule(@scope));`, use an ordinary CSS
 stylesheet or document-level `useRawCSS()`. Put imports before other rules in
 that stylesheet. Imports cannot be used in constructable stylesheets, including
 Tasty's adopted-sheet mode for Shadow DOM.
 
-### `_` — Fallback Floor
+### `__` — Fallback Floor
 
-By default Tasty makes states **mutually exclusive**: a higher-priority state
-turns the lower-priority ones off via negation, so exactly one branch applies.
-This relies on `A | !A` always being true. CSS feature/container queries break
-that assumption: `@supports(...)` and `@(...)` queries can be **unknown** (not
-just true/false), and `not(unknown)` is also unknown — so a negated default
-branch silently never applies. The classic case is `scroll-state`: a browser can
-support `container-type: scroll-state` while a specific `scroll-state(...)` query
-is unknown, leaving _no_ branch active. A vendor pseudo-class does the same in a
-browser that does not know it: Chrome drops every rule that names
-`:-moz-focusring`, and so also the default branch, `:not(:-moz-focusring)`.
+Tasty makes states **mutually exclusive**: a state turns off the ones below it by negation, so exactly one branch applies. This needs every condition to be true or false. In a browser, a condition can also be **unknown**, and then its negation is unknown too. Neither the state nor the default state applies, and the property has no value:
 
-The `_` fallback floor solves this. Use `_` as a **standalone key** and its value
-**always applies** as a guaranteed floor: it never receives negation, and
-higher-priority states simply layer over it via the cascade.
+- **A query.** A container query is unknown where there is no such container. A browser can also support `container-type: scroll-state` and not know a specific `scroll-state(...)` query.
+- **A selector.** A browser ignores a selector it doesn't know, also inside a negation. In Chrome the state `:-moz-focusring` never applies, and neither does the default state next to it, `:not(:-moz-focusring)`.
+
+The fallback floor `__` is for these cases. Its value **always applies**: no state turns it off, and the states layer over it.
 
 ```jsx
 inset: {
@@ -822,59 +820,29 @@ inset: {
 }
 ```
 
-The floor is emitted as a bare rule (no negated `@supports` / container branches),
-so it always applies. When the override matches it wins because it is emitted
-later and all state selectors share the same specificity (see the note on
-`:where()` above).
+The floor is a rule without conditions. A state wins over it because its rule comes later, with the same specificity (see the note on `:where()` above).
 
-Notes:
+- Write `__` first, and `_` right after it if you need both. The floor has the lowest priority wherever you write it.
+- With no other states, a `_` next to `__` is redundant. Tasty uses the floor and gives a `REDUNDANT_DEFAULT_STATE` warning.
+- Tasty ignores a key that combines `_` or `__` with other states, such as `__ & hovered`, and gives an `INVALID_FALLBACK_KEY` warning.
 
-- `_` is a **standalone key only** — it defines a single map-wide floor and
-  cannot be combined with state logic. Keys like `_ & hovered` or `_ | focused`
-  are ignored with an `INVALID_FALLBACK_KEY` dev warning.
-- `_` can coexist with the bare `''` default when other states exist: `''` is the
-  negated default, `_` is the always-on floor. Write `_` first and `''` right
-  after it, so the map reads from the floor up. With only `_` and `''` (no other
-  states) the `''` default is redundant — Tasty keeps the `_` value and drops
-  `''` with a `REDUNDANT_DEFAULT_STATE` warning.
-- `_` is position-independent: it is always placed at the lowest priority
-  regardless of where it appears in the map.
+#### `_` or `__`
 
-#### `_` vs the `''` default
+**Use `_`.** Take `__` only for a value that must survive an unknown query or selector. Where every condition is known, both look the same in most maps. But the floor stays under the other states, so it shows through a state that sets less:
 
-In simple maps where every other state is a plain modifier (always cleanly
-on/off), `_` and `''` produce the **same visible result** — the base value shows
-whenever no other state wins. They diverge in three situations, and the root
-cause is always the same: **`''` is mutually exclusive (turned off by negation),
-while `_` is always on (layered underneath).**
-
-- **Unknown / invalid branches.** If a higher-priority branch sits behind a query
-  that can be _unknown_ (`@supports`, container, `scroll-state`) or uses a
-  selector the browser drops, the negated `''` default disappears along with it
-  (`not(unknown) = unknown`), leaving the property with no rule. The `_` floor
-  survives because it is an unconditional bare rule. This is the case `_` exists
-  for.
-
-- **Empty / "unset" states.** A state can intentionally produce _no_ output (an
-  empty value) to leave a property unset while that state is active. With `''`
-  this works — the default is negated away and nothing replaces it, so the
-  property unsets. With `_` the floor can never be turned off, so its value keeps
-  applying and the "unset on this state" intent is lost.
+- **A state without a value** can't unset the property:
 
   ```jsx
-  // '_' : color unsets while loading.  '__' : color stays #text while loading.
-  color: { _: '#text', loading: '' }
+  // While loading, no color is set. With `__` in place of `_`, it stays #text.
+  color: { _: '#text', loading: false }
   ```
 
-- **States with different output shapes.** Because `_` layers additively, when
-  different states emit _different sets_ of declarations, the floor's
-  declarations bleed through wherever the winning state does not override the
-  same property — which can produce inconsistent combinations. A `''` default is
-  swapped out cleanly by its mutually-exclusive condition.
+- **A state that sets fewer CSS properties** gets the rest from the floor:
 
-Rule of thumb: **use `''` for the normal default** (clean mutual exclusivity,
-supports unsetting), and reach for `_` only when a value must survive an
-_unknown_ higher-priority branch.
+  ```jsx
+  // Focused, the outline keeps the offset of 2px. With `_`, it has none.
+  outline: { __: '1ow #text / 2px', focused: '1ow #focus' }
+  ```
 
 ### `@root(...)` — Root Element States
 

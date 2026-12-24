@@ -181,7 +181,7 @@ applyOverrides(base, { fill: { hovered: '#active' } });
 | `argument` | Zero-based argument index, or `'all'` to inspect every argument. |
 | `kind: 'styles'` | The argument itself is a Tasty style object. |
 | `kind: 'options'` | The argument contains `styles` and/or `variants`; each variant is a style object. Other options are ignored. |
-| `partial` | Defaults to `false`. Set to `true` for helpers that merge partial overrides into existing styles. Allows state maps without a default and disables shorthand fixes that could overwrite a base style. Variants remain independent definitions, like `tasty(Base, options)`. |
+| `partial` | Defaults to `false`. Set to `true` for helpers that merge partial overrides into existing styles. Allows state maps without a default state and disables shorthand fixes that could overwrite a base style. Variants remain independent definitions, like `tasty(Base, options)`. |
 
 Signatures are keyed by the **exported name**, so named import aliases work.
 Default imports, namespace calls, local functions, and imports from unlisted
@@ -241,7 +241,7 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | [`tasty/valid-color-token`](docs/rules/valid-color-token.md) | error | Invalid color token syntax or unknown tokens |
 | [`tasty/valid-custom-unit`](docs/rules/valid-custom-unit.md) | error | Unknown custom units |
 | [`tasty/valid-boolean-property`](docs/rules/valid-boolean-property.md) | error | `true` on properties that don't support it, in a state map as well as on a direct value. Includes `fill`, which has no default color |
-| [`tasty/valid-state-key`](docs/rules/valid-state-key.md) | error | Invalid state key syntax in style mappings (including misuse of the `_` fallback floor) |
+| [`tasty/valid-state-key`](docs/rules/valid-state-key.md) | error | Invalid state key syntax in style mappings (including a default state `_` or fallback floor `__` combined with other states) |
 | [`tasty/valid-styles-structure`](docs/rules/valid-styles-structure.md) | error | Invalid styles object structure, such as a state or an unknown `@` key at the top level, a keyframes step written as a CSS string, or a `@property` name without `$` or `#` |
 | [`tasty/no-nested-state-map`](docs/rules/no-nested-state-map.md) | error | Nested state maps (not supported) |
 | [`tasty/no-important`](docs/rules/no-important.md) | error | `!important` usage (breaks tasty specificity) |
@@ -256,10 +256,10 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | [`tasty/prefer-element-selector`](docs/rules/prefer-element-selector.md) | warn | Prefer element names such as `Primary > Search` over exact `data-element` attributes in sub-element `$` selectors (safely autofixable) |
 | [`tasty/static-no-dynamic-values`](docs/rules/static-no-dynamic-values.md) | error | Dynamic values in `tastyStatic()` |
 | [`tasty/static-valid-selector`](docs/rules/static-valid-selector.md) | error | Invalid selector in `tastyStatic(selector, ...)` |
-| [`tasty/require-default-state`](docs/rules/require-default-state.md) | error | Missing default (`''`) or fallback floor (`_`) key in state mappings (skipped for extending calls and maps that spread another) |
+| [`tasty/require-default-state`](docs/rules/require-default-state.md) | error | State mappings with neither a default state (`_`) nor a fallback floor (`__`) (skipped for extending calls and maps that spread another) |
 | [`tasty/no-own-at-root`](docs/rules/no-own-at-root.md) | warn | `@own()` used at root level where it is redundant (not in recipes and shared style constants, which may land in a sub-element) |
 | [`tasty/no-ignored-pseudo-element-state`](docs/rules/no-ignored-pseudo-element-state.md) | error | States Tasty ignores on a pseudo-element, such as `@own([open])` on `$: 'a::before'`: attributes, modifiers, classes, and tree-structural pseudo-classes |
-| [`tasty/valid-default-state-order`](docs/rules/valid-default-state-order.md) | warn | Misplaced default (`''`) or redundant `''` when only `_` is present |
+| [`tasty/valid-default-state-order`](docs/rules/valid-default-state-order.md) | warn | Misplaced default state (`_`) or fallback floor (`__`), and a redundant `_` when only `__` is present |
 | [`tasty/prefer-shorthand-property`](docs/rules/prefer-shorthand-property.md) | warn | Use Tasty shorthand instead of native CSS properties (`backgroundColor` → `fill`, `paddingBlock` → `blockPadding`, etc.). Report-only warnings explain how to override one part through a token, with concrete min/max dimension examples. Extension warnings point at the base component and are skipped over bases you cannot edit (see `ownedSources`) |
 | [`tasty/no-raw-color-values`](docs/rules/no-raw-color-values.md) | warn | Raw hex/rgb/`okhsl`/`okhst`/`oklch`/named colors instead of `#color` tokens, in styles and SVG `fill` / `stroke` attributes |
 | [`tasty/no-raw-transition-duration`](docs/rules/no-raw-transition-duration.md) | warn | Hardcoded `transition` duration (`fill 0.2s`) in Tasty styles or a local `tasty()` component's `transition` prop. Suggests a configured duration token or the implicit per-name timing; zero and delays are left alone |
@@ -354,8 +354,8 @@ const mergedStyles: Styles = mergeStyles(outerStyles, styles);
 
 For example, spreading `Label: { fill: '#accent' }` over
 `Label: { padding: '2x', fill: '#surface' }` loses `padding`; `mergeStyles`
-preserves it. Its object arguments are linted like any other style object. State maps without a default key extend inherited entries, while
-maps with a `''` default deliberately replace them. This is a behavioral choice,
+preserves it. Its object arguments are linted like any other style object. State maps without the default state `_` extend inherited entries, while
+maps with it deliberately replace them. This is a behavioral choice,
 so the rule provides no automatic rewrite. If shallow replacement is intentional,
 suppress the warning at the first spread with a reason. Single spreads and spreads
 inside state maps, sub-elements or arrays retain the ordinary spread warning.

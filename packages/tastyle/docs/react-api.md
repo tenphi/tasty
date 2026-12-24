@@ -416,7 +416,7 @@ const Button = tasty({
 
 ### Extending Variants with Base State Maps
 
-When base `styles` contain an extend-mode state map (an object **without** a `''` key), it is applied **after** the variant merge. This lets you add or override states across all variants without repeating yourself:
+When base `styles` contain an extend-mode state map (an object **without** the default state `_`), it is applied **after** the variant merge. This lets you add or override states across all variants without repeating yourself:
 
 ```jsx
 const Badge = tasty({
@@ -441,7 +441,7 @@ const Badge = tasty({
 // Both variants get 'type=primary': '#clear' appended to their border map
 ```
 
-Properties that are **not** extend-mode (simple values, state maps with `''`, `null`, `false`, selectors, sub-elements) merge with variants as before — the variant can fully replace them.
+Properties that are **not** extend-mode (simple values, state maps with `_`, `null`, `false`, selectors, sub-elements) merge with variants as before — the variant can fully replace them.
 
 ---
 

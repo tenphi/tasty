@@ -77,7 +77,7 @@ The message suggests an alias named after the constant (`CLEAR_TEXT_MOVING` or `
 - An exported constant, or one used anywhere else: as a value, a prop (`collapseState={COMPACT}`), in another constant, in a type.
 - A constant that several components use. Each would need its own copy of the alias; a state that is shared belongs in `states` of `configure()`, which is a design-system decision.
 - A constant used across a component's `styles` and its `variants`, or across several `mergeStyles` arguments. They merge into one object, but the rule leaves them alone.
-- A value that is not a plain string (a number, a call, a template with interpolation), `''` and `_`.
+- A value that is not a plain string (a number, a call, a template with interpolation), the default state `_` and the fallback floor `__`.
 - An interpolation that is neither the whole key nor in its own parentheses, even where the alias would fit. An alias is one unit, like an expression in parentheses, and Tasty's `|` binds tighter than `&`: with `X = 'a & b'`, `` `${X} | hovered` `` means `a & (b | hovered)`, while `'@x | hovered'` means `(a & b) | hovered`.
 - Objects the plugin does not read as styles, such as an unannotated `SCREAMING_CASE` constant or a loose state map passed as a style prop.
 

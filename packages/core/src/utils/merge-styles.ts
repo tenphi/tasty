@@ -39,7 +39,7 @@ function normalizeToStateMap(
 /**
  * Resolve a child state map against a parent value.
  *
- * Mode is determined by whether the child contains a `_` (default) key:
+ * Mode is determined by whether the child has the default state `_`:
  * - No `_` → extend mode: parent entries preserved, child adds/overrides/repositions
  * - Has `_` → replace mode: child defines everything, `@inherit` cherry-picks from parent
  *

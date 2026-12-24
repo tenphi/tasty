@@ -11,7 +11,7 @@ const Option = tasty({
     display: 'flex',
     gap: '1x',
     border: {
-      __: '#current',
+      _: '#current',
       '@supports($, :has(*)) & :has(:checked)': '#accent',
     },
   },
@@ -28,7 +28,7 @@ Use a project-defined `#accent`. The native checkbox carries selection. The labe
 
 ## Choose the base value
 
-- `''` is the Tasty 3 default. It applies when higher states fail. A browser can discard an unknown selector even inside a negation.
-- `_` is the always-on fallback. Here the base border must survive even if the entire conditional rule is discarded. Write `_` alone as a key, first. If you also need a distinct default, put `''` second. [Fallback rules](../dsl.md#_--fallback-floor)
+- `_` is the default state, the right key here too. `@supports` is true or false in every browser, so the base border stays where `:has()` is unknown.
+- `__` is the fallback floor, a value under all states. Use it only where a query or a selector can be unknown: a container query without a container, `scroll-state(...)`, or a selector with no `@supports` before it. Then neither the state nor `_` applies. Example: `padding: { __: '2x', '@(scroll-state(stuck: top))': '1x' }`. [Fallback floor](../dsl.md#__--fallback-floor)
 
-Inspect the CSS for an unconditional border. Toggle the checkbox by keyboard. Expect the accent only while checked in a supporting browser. Disable the enhancement rule and verify the base border and native checked state remain. [Feature queries](../dsl.md#supports--feature-queries)
+Inspect the CSS for a base border under `@supports (not …)`. Toggle the checkbox by keyboard. Expect the accent only while checked in a supporting browser. To test the fallback, change `:has(*)` to `:nope(*)`. The base border and native checked state must remain. [Feature queries](../dsl.md#supports--feature-queries)

@@ -19,7 +19,7 @@ Confirm the file is included with `pnpm exec eslint --print-config src/Receipt.t
 - `valid-color-token`, `valid-preset`, `valid-recipe` — Check spelling, local definitions and [runtime versus lint names](check.md#config-drift). `#accent.12` needs `#accent`. Adding a name to lint alone supplies no color.
 - `no-runtime-styles-mutation`, `no-style-spread` — Use literal styles, [state flags](logic.md) or [dynamic tokens](tokens.md).
 - `no-styles-prop` — Define a reusable extension. Check whether a forwarded part override is intended. [Component API](props.md)
-- `require-default-state`, `valid-default-state-order` — For an owned map put `''` first after any `_`. Before adding it, check for an [inherited edit](override.md). Adding a default there replaces the parent map.
+- `require-default-state`, `valid-default-state-order` — For an owned map put `_` first, or second after a `__`. Before adding `_`, check for an [inherited edit](override.md). There it replaces the parent map.
 - `valid-custom-unit`, `valid-directional-modifier` — Check configured units and [direction groups](values.md).
 
 Re-run the same lint command and verify the component in the failing state. Keep valid project names and state priority intact.

@@ -30,7 +30,7 @@ const OrderField = tasty(Field, {
 });
 ```
 
-The existing key keeps its position. Adding `''` would replace the whole inherited map, dropping focus, invalid and disabled. A **new** key appends and can outrank them. Decide its priority before adding it. [Reordering and removal](logic.md)
+The existing key keeps its position. Adding the default state `_` would replace the whole inherited map, dropping focus, invalid and disabled. To change only the default, name each state you keep: `{ _: '#sky', hovered: '@inherit', 'focus-within': '@inherit', … }`. Don't use `__` for this. The inherited `_` covers it. A **new** key appends and can outrank them. Decide its priority before adding it. [Reordering and removal](logic.md)
 
 ## Verify the merged result
 

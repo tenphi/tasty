@@ -14,7 +14,7 @@ State maps go inside property values. A state key at the top of a styles object,
 // ❌ State key '_' at top level is not valid. State maps belong inside property values.
 tastyStatic({
   _: { fill: '#white' },
-  __: { fill: '#white' }, // the '__' floor goes inside a property too
+  __: { fill: '#white' }, // the '__' fallback floor goes inside a property too
   ':hover': { fill: '#gray' },
 });
 

@@ -26,7 +26,7 @@ On a React Aria component, use React Aria's states, not the pseudo-classes. Its 
 
 ## 2. Order states by priority
 
-The last key that matches wins, and Tasty turns the earlier keys off, so no two values ever compete. Write the states from the least to the most important: the default, hover, press, focus, invalid, disabled.
+The last key that matches wins, and Tasty turns the earlier keys off, so no two values ever compete. Write the states from the least to the most important: the default state `_`, hover, press, focus, invalid, disabled.
 
 ```tsx
 import { Button as AriaButton } from 'react-aria-components';

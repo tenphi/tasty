@@ -38,9 +38,9 @@ interface ParsedStyleEntry {
    */
   floor?: boolean;
   /**
-   * When true, the entry stands for the states a map without a `_` default
-   * leaves unset (see `addUnsetRemainder`). It carries no value: the style is
-   * absent from the snapshots it contributes to.
+   * When true, the entry stands for the states that a map without the default
+   * state `_` leaves unset (see `addUnsetRemainder`). It carries no value: the
+   * style is absent from the snapshots it contributes to.
    */
   unset?: boolean;
 }
@@ -248,8 +248,8 @@ export function parseStyleEntries(
 }
 
 /**
- * Give a map with no `_` default (and no `__` floor) an entry for the states
- * it leaves unset.
+ * Give a map without the default state `_` (and without a `__` floor) an entry
+ * for the states it leaves unset.
  *
  * A handler runs once per combination of its styles' entries. Without this
  * entry, a map such as `hide: { hovered: true }` has nothing to combine with
@@ -267,7 +267,7 @@ export function addUnsetRemainder(
   entries: ParsedStyleEntry[],
   styleKey: string,
 ): ParsedStyleEntry[] {
-  // A `_` default, a `__` floor or a key that always holds covers every state.
+  // The default state, a floor or a key that always holds covers every state.
   for (const entry of entries) {
     if (entry.condition.kind === 'true') return entries;
   }
@@ -406,7 +406,7 @@ export function mergeEntriesByValue(
 
       // An intermediate that always holds (a tautological key, or keys that
       // already merged into one) is checked like any other: it blocks every
-      // entry below it. The `_` default and the `__` floor are always the
+      // entry below it. The default state and the `__` floor are always the
       // lowest priorities, so they are never intermediates.
       let safe = true;
       for (let k = j + 1; k < merged.length; k++) {
@@ -487,7 +487,7 @@ interface CascadeKey {
  * Eliminate don't-care state atoms from a value map.
  *
  * A value map is a priority cascade: the last authored key whose
- * condition holds wins, and the `_` default is always the lowest
+ * condition holds wins, and the default state `_` is always the lowest
  * priority. An atom is a **don't-care** when flipping it never changes
  * which value wins, for any combination of the other atoms. Every key
  * that mentions a don't-care atom is dropped: with the atom forced absent

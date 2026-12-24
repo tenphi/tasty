@@ -43,7 +43,7 @@ The plugin must detect style objects in the following locations:
 | `configure({ globalStyles: { selector: { ... } } })` | Each value object |
 | `configure({ recipes: { name: { ... } } })` | Each value object, as a partial override: it is merged with other styles |
 | `useKeyframes({ step: { ... } })`, `keyframes({ step: { ... } })`, `configure({ keyframes: { name: { step: { ... } } } })` | Each step, for the value rules. `'@keyframes'` in a styles object too |
-| `mergeStyles({ ... }, { ... }, …)` | Every argument; the first is the base, later ones are partial overrides (state maps without `''` extend) |
+| `mergeStyles({ ... }, { ... }, …)` | Every argument; the first is the base, later ones are partial overrides (state maps without `_` extend) |
 | `helper({ ... }, { ... }, …)` | Same as `mergeStyles`, for a helper named in the linter's `settings.tasty.mergeFunctions` |
 
 `settings.tasty.mergeFunctions` is a list of function names with `mergeStyles` semantics, for project helpers that wrap it. A call matches when its callee is an identifier bound to an import whose imported name is listed (from any module), to a default import, function or variable declared under a listed name, or to no declaration at all. A parameter of the same name shadows it; member calls are not matched. Anything but an array of strings is a configuration error. Every place that treats a `mergeStyles` call specially (style contexts, local state aliases, `no-runtime-styles-mutation`'s load-time values) treats a listed helper the same way.
@@ -341,11 +341,11 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 
 | Rule | Checks |
 | --- | --- |
-| [`tasty/valid-state-key`](docs/rules/valid-state-key.md) | State key syntax, the `_` floor and aliases |
+| [`tasty/valid-state-key`](docs/rules/valid-state-key.md) | State key syntax, misuse of `_` and `__`, and aliases |
 | [`tasty/no-unknown-state-alias`](docs/rules/no-unknown-state-alias.md) | Unknown `@name` aliases |
 | [`tasty/valid-state-definition`](docs/rules/valid-state-definition.md) | Invalid alias definitions in `configure({ states })` |
-| [`tasty/require-default-state`](docs/rules/require-default-state.md) | State maps without `''` or `_` |
-| [`tasty/valid-default-state-order`](docs/rules/valid-default-state-order.md) | Misplaced or redundant `''` and `_` |
+| [`tasty/require-default-state`](docs/rules/require-default-state.md) | State maps without the default state `_` or the fallback floor `__` |
+| [`tasty/valid-default-state-order`](docs/rules/valid-default-state-order.md) | Misplaced `_` or `__`, and a redundant `_` |
 | [`tasty/prefer-state-negation`](docs/rules/prefer-state-negation.md) | Top-level `:not()` instead of `!` |
 | [`tasty/prefer-local-state-alias`](docs/rules/prefer-local-state-alias.md) | A constant used only in the state keys of one styles object, instead of a local alias |
 | [`tasty/no-own-at-root`](docs/rules/no-own-at-root.md) | `@own()` in root styles |

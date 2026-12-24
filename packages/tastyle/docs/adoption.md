@@ -276,14 +276,14 @@ When a DS is powered by Tasty, product engineers typically interact with **compo
 import { tasty } from '@tastyle/react';
 import { Button } from 'my-ds';
 
-// Replace mode: providing '_' (default) key replaces the parent's fill entirely
+// Replace mode: a map with the default state '_' replaces the parent's fill entirely
 const DangerButton = tasty(Button, {
   styles: {
     fill: { _: '#danger', ':hover': '#danger-hover' },
   },
 });
 
-// Extend mode: omitting '_' key preserves parent states and adds/overrides
+// Extend mode: a map without '_' preserves parent states and adds/overrides
 const LoadingButton = tasty(Button, {
   styles: {
     fill: {

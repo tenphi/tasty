@@ -31,7 +31,7 @@ const Card = tasty({
 - **Two or more spreads at the root of a style object** get one `mergeStyles` warning, at the first spread. This includes typed and shared objects such as `const finalStyles: Styles = { ...outerStyles, ...styles }`, call-site styles, variants, JSX and Storybook styles, and configured helpers.
 - **Every other spread** in a runtime style object, including state maps and sub-elements, gets a plain warning.
 
-There is no autofix: `mergeStyles` changes override behavior. A state map without `''` extends the inherited entries, while a map with `''` replaces them.
+There is no autofix: `mergeStyles` changes override behavior. A state map without the default state `_` extends the inherited entries, while a map with `_` replaces them.
 
 `tastyStatic()` spreads stay errors under [`tasty/static-no-dynamic-values`](static-no-dynamic-values.md): the extractor rejects them, and a disable comment does not make them valid. To fail CI on warnings that nobody suppressed, run ESLint with `--max-warnings=0`.
 

@@ -220,6 +220,21 @@ tester.run('valid-sub-element', rule, {
       errors: [{ messageId: 'subElementNotObject' }],
     },
     {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { WebkitBackgroundClip: 'text' } });
+      `,
+      errors: [
+        {
+          messageId: 'vendorProperty',
+          data: {
+            name: 'WebkitBackgroundClip',
+            property: '-webkit-background-clip',
+          },
+        },
+      ],
+    },
+    {
       // A const binding is followed to the non-object it names.
       code: `
         import { tasty } from '@tastyle/react';

@@ -9,6 +9,8 @@ Declared names start with an uppercase letter and contain only letters and digit
 (`ControlGroup2`). Selectors can reference existing markup with other names.
 `false` and `null` remove earlier sub-element styles in `mergeStyles` or a `styles` prop.
 
+A CSS property with a vendor prefix is not a sub-element, so write it as in CSS: `'-webkit-background-clip': 'text'`, not `WebkitBackgroundClip: 'text'`.
+
 For a nested sub-element, `&` attaches to the containing sub-element's selector
 rather than the component root. A nested `Heading: { $: '&:is(h1)' }` inside
 `Outer` therefore styles `Outer` itself. Put that condition in `Outer`'s property

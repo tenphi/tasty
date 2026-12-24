@@ -383,6 +383,12 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
         const firstArg = args[0];
 
         if (t.isStringLiteral(firstArg)) {
+          if (!firstArg.value.trim()) {
+            throw path.buildCodeFrameError(
+              "tastyStatic() got an empty selector. Write one, such as '.card'",
+            );
+          }
+
           // Selector mode: tastyStatic(selector, styles)
           handleSelectorMode(
             path,

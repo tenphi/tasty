@@ -53,6 +53,16 @@ describe('babel plugin', () => {
     ).toThrow("Import tastyStatic from '@tastyle/compiler/static'.");
   });
 
+  it('fails on an empty selector', () => {
+    expect(() =>
+      transformCode(
+        `import { tastyStatic } from '@tastyle/compiler/static';
+tastyStatic(' ', { padding: '1x' });`,
+        { mode: 'inject' },
+      ),
+    ).toThrow('tastyStatic() got an empty selector');
+  });
+
   describe('inject mode', () => {
     let tempDir: string;
 

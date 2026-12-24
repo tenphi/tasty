@@ -85,7 +85,7 @@ function tokenOverrideHint(
         : `initial auto ${token}`;
     const override = usesTokensProp
       ? `set tokens={{ '${token}': '20x' }}`
-      : `set the '${token.replace('$', '--')}' CSS custom property on the target element to a CSS value (e.g. '160px')`;
+      : `set the '--${token.slice(1)}' CSS custom property on the target element to a CSS value (e.g. '160px')`;
 
     return `${warning} To override only '${key}', expose a token with a default in the ${original} '${property}' (e.g. ${property}: '${values}'), keep its other values, and ${override}.${defaultHint}`;
   }

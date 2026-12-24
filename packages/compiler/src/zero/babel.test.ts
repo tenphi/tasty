@@ -3,6 +3,8 @@ import * as os from 'os';
 import * as path from 'path';
 
 import { transformSync } from '@babel/core';
+import type { NodePath } from '@babel/core';
+import * as t from '@babel/types';
 
 import { computeStylesWith } from '@tastyle/core/src/compute-styles';
 import { configure, resetConfig } from '@tastyle/core/src/config';
@@ -234,6 +236,47 @@ const button = tastyStatic({
       });
 
       expect(result).not.toContain('":root"');
+    });
+
+    it('writes every call before a plugin for CommonJS renames the import', () => {
+      const code = `
+import { tastyStatic } from '@tastyle/compiler/static';
+
+export const button = tastyStatic({ display: 'block' });
+`;
+      // What such a plugin does with the references to an import
+      const commonjs = {
+        visitor: {
+          Program: {
+            exit(program: NodePath<t.Program>) {
+              program.traverse({
+                ReferencedIdentifier(path: NodePath) {
+                  if (path.isIdentifier({ name: '_$i' })) {
+                    path.replaceWith(t.identifier('_injectCSS'));
+                  }
+                },
+              } as object);
+            },
+          },
+        },
+      };
+
+      const result = transformSync(code, {
+        filename: 'test.js',
+        plugins: [
+          commonjs,
+          [
+            babelPlugin,
+            { mode: 'inject', config: { tokens: { $gap: '16px' } } },
+          ],
+        ],
+        babelrc: false,
+        configFile: false,
+      })!.code;
+
+      expect(result).toContain('_injectCSS("@property"');
+      expect(result).toContain('_injectCSS(":root"');
+      expect(result).not.toContain('_$i(');
     });
 
     it('should not write CSS file in inject mode', () => {

@@ -250,26 +250,41 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
     defined: new Set(entry.configured.properties.keys()),
   };
 
-  // Precompute property, token and global styles CSS for inject mode
-  let propertyCSS: string | undefined;
-  let tokenCSS: string | undefined;
-  let globalStylesCSS: Map<string, string> | undefined;
+  // The CSS of the configuration, by id. Each file of inject mode has it.
+  const configCSS: [id: string, css: string | undefined][] = [];
   if (mode === 'inject') {
-    propertyCSS =
-      [...entry.configured.properties.values()].join('\n') || undefined;
-    tokenCSS = extractCSSFromStyles(':root', config.normalized.tokens);
-    const gs = config.normalized.globalStyles;
-    if (Object.keys(gs).length > 0) {
-      globalStylesCSS = new Map();
-      for (const [selector, styles] of Object.entries(gs)) {
-        const css = [
-          ...extractAtRules(styles),
-          extractCSSFromStyles(selector, styles, config.normalized.keyframes),
-        ].filter(Boolean);
-        if (css.length > 0) globalStylesCSS.set(selector, css.join('\n\n'));
-      }
-      if (globalStylesCSS.size === 0) globalStylesCSS = undefined;
+    configCSS.push(
+      ['@property', [...entry.configured.properties.values()].join('\n')],
+      [':root', extractCSSFromStyles(':root', config.normalized.tokens)],
+    );
+    for (const [selector, styles] of Object.entries(
+      config.normalized.globalStyles,
+    )) {
+      const css = [
+        ...extractAtRules(styles),
+        extractCSSFromStyles(selector, styles, config.normalized.keyframes),
+      ].filter(Boolean);
+      configCSS.push([selector, css.join('\n\n')]);
     }
+  }
+
+  /**
+   * Adds what a file needs once, before its first call is compiled. At the end
+   * of the file, a plugin for CommonJS can have renamed `_$i` already.
+   */
+  function prepareFile(path: NodePath, state: PluginState): void {
+    if (state._fileAddedCSS) return;
+    state._fileAddedCSS = true;
+
+    const program = path.scope.getProgramParent().path as NodePath<t.Program>;
+    program
+      .get('body')
+      .findLast((statement) => statement.isImportDeclaration())
+      ?.insertAfter(
+        configCSS.flatMap(([id, css]) =>
+          css ? t.expressionStatement(createInjectCallAST(id, css)) : [],
+        ),
+      );
   }
 
   return {
@@ -370,7 +385,7 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
           return;
         }
 
-        state._fileAddedCSS = true;
+        prepareFile(path, state);
 
         const args = path.node.arguments;
 
@@ -443,57 +458,7 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
     },
 
     post(this: PluginState) {
-      if (mode === 'inject') {
-        // In inject mode, inject property/token/global CSS as top-level
-        // statements when this file had tastyStatic calls and config CSS exists.
-        if (
-          this._fileAddedCSS &&
-          (propertyCSS || tokenCSS || globalStylesCSS)
-        ) {
-          const program = this.file.ast.program;
-
-          // Find the position after the inject import
-          let insertIndex = 0;
-          for (let i = 0; i < program.body.length; i++) {
-            if (t.isImportDeclaration(program.body[i])) {
-              insertIndex = i + 1;
-            }
-          }
-
-          if (propertyCSS) {
-            const injectCall = createInjectCallAST('@property', propertyCSS);
-            program.body.splice(
-              insertIndex,
-              0,
-              t.expressionStatement(injectCall),
-            );
-            insertIndex++;
-          }
-
-          if (tokenCSS) {
-            const injectCall = createInjectCallAST(':root', tokenCSS);
-            program.body.splice(
-              insertIndex,
-              0,
-              t.expressionStatement(injectCall),
-            );
-            insertIndex++;
-          }
-
-          if (globalStylesCSS) {
-            for (const [selector, css] of globalStylesCSS) {
-              const injectCall = createInjectCallAST(selector, css);
-              program.body.splice(
-                insertIndex,
-                0,
-                t.expressionStatement(injectCall),
-              );
-              insertIndex++;
-            }
-          }
-        }
-        return;
-      }
+      if (mode === 'inject') return;
 
       // Only write when this file contributed CSS (had tastyStatic calls).
       if (!cssFile && this._fileAddedCSS && this.cssWriter.size > 0) {

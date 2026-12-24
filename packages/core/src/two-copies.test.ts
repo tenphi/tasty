@@ -10,6 +10,7 @@ async function loadCopy() {
 function stubPage() {
   vi.stubGlobal('window', globalThis);
   vi.stubGlobal('document', { querySelector: () => ({}) });
+  vi.stubGlobal('ShadowRoot', class {});
 }
 
 let warn: MockInstance<typeof console.warn>;

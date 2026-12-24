@@ -454,7 +454,7 @@ const fullHtml = `
   <html>
     <head>
       <style data-tastyle-ssr>${css}</style>
-      <script>(window.__TASTY__=window.__TASTY__||[]).push(${JSON.stringify(classNames)})</script>
+      <script>(window.__TASTY__=window.__TASTY__||[]).push(...${JSON.stringify(classNames)})</script>
     </head>
     <body>
       <div id="root">${html}</div>
@@ -495,7 +495,7 @@ body.on('end', () => {
 
   const classNames = collector.getRenderedClassNames();
   res.end(
-    `</div><script>(window.__TASTY__=window.__TASTY__||[]).push(${JSON.stringify(classNames)})</script></body></html>`,
+    `</div><script>(window.__TASTY__=window.__TASTY__||[]).push(...${JSON.stringify(classNames)})</script></body></html>`,
   );
 });
 
@@ -614,20 +614,7 @@ Class names are also derived from the _resolved_ styles, so the server and the c
 
 **Global CSS** (`:root` tokens, `@property`, `globalStyles`, `@font-face`, `@counter-style`, `@function`) configured via `configure()` is automatically deduplicated. When Tasty detects an inline or extracted `[data-tastyle-ssr]` stylesheet in the document, it skips client-side injection of globals that were already rendered by the SSR collector. This means `configure()` can be called with the full config on both server and client — no `typeof window === 'undefined'` guard is needed.
 
-**Component CSS**: SSR `<style data-tastyle-ssr>` tags remain in the DOM. The client injector creates separate `<style>` elements for any new styles. SSR styles are never modified or removed by the client. If this is a concern for very large apps, you can remove the SSR style tags and hydration scripts manually after hydration:
-
-```tsx
-import { hydrateTastyClasses } from '@tastyle/react/ssr/client';
-
-hydrateTastyClasses();
-hydrateRoot(root, <App />);
-
-// Optional: remove SSR style tags and class-list scripts after hydration
-document.querySelectorAll('style[data-tastyle-ssr]').forEach((el) => el.remove());
-document.querySelectorAll('script').forEach((el) => {
-  if (el.textContent?.includes('__TASTY__')) el.remove();
-});
-```
+**Component CSS**: the server's `<style data-tastyle-ssr>` tags stay in the document, and the client creates `<style>` elements only for new styles. Don't remove the server's tags after hydration: the client doesn't write the CSS they hold again, so the page would lose it. If the client does write every component rule again, check the script with the class names: `push(...classNames)` adds each name, and `push(classNames)` adds one list that matches no class.
 
 ### `AsyncLocalStorage` not available
 

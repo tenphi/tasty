@@ -1,3 +1,4 @@
+import { computeStyles } from '../compute-styles';
 import { configure, resetConfig } from '../config';
 import type { StyleResult } from '../pipeline';
 import {
@@ -324,6 +325,30 @@ describe('Global Style Injector API', () => {
       expect(allCssText).toContain('color: red');
 
       // Clean up the SSR style element
+      ssrStyle.remove();
+    });
+
+    it('keeps the properties that the server CSS defines', () => {
+      const ssrStyle = document.createElement('style');
+      ssrStyle.setAttribute('data-tastyle-ssr', '');
+      ssrStyle.textContent =
+        '@property --turn { syntax: "<angle>"; inherits: true; initial-value: 10deg; }';
+      document.head.appendChild(ssrStyle);
+      const element = document.createElement('div');
+      element.style.rotate = 'var(--turn)';
+      document.body.appendChild(element);
+
+      configure({
+        properties: { $turn: { syntax: '<angle>', initialValue: '10deg' } },
+      });
+      // A new style registers the properties it sets, unless they are defined.
+      computeStyles({ $turn: '20deg', '$other-turn': '20deg' });
+
+      expect(getCSSText()).toContain('@property --other-turn');
+      expect(getCSSText()).not.toContain('@property --turn');
+      expect(getComputedStyle(element).rotate).toBe('10deg');
+
+      element.remove();
       ssrStyle.remove();
     });
 

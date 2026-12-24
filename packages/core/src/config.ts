@@ -45,6 +45,7 @@ import { resetStyleBatch } from './injector/batch';
 import { StyleInjector } from './injector/injector';
 import { resolveSelectorKeyframes } from './keyframes';
 import { clearPipelineCache, renderStyles } from './pipeline';
+import { getEffectiveDefinition } from './properties';
 import { resetHandlers } from './styles/predefined';
 import {
   registerBaseStyleProps,
@@ -656,6 +657,21 @@ function warnAboutSecondCopy(): void {
 }
 
 /**
+ * Tells the injector which properties the server CSS defines. Without this, the
+ * first new style that sets one would register it again, with a guessed syntax
+ * and another initial value, and change the elements that use it.
+ */
+function markPropertiesDefined(): void {
+  const { injectedProperties } =
+    getGlobalInjector()._sheetManager.getRegistry(document);
+
+  for (const [token, definition] of Object.entries(getEffectiveProperties())) {
+    const property = getEffectiveDefinition(token, definition);
+    if (property) injectedProperties.add(property.cssName);
+  }
+}
+
+/**
  * Mark that styles have been generated (called by injector on first inject)
  * This locks the configuration - no further changes allowed.
  * Also injects internal and global properties.
@@ -672,6 +688,7 @@ export function markStylesGenerated(): void {
     typeof document !== 'undefined' &&
     document.querySelector('[data-tastyle-ssr]')
   ) {
+    markPropertiesDefined();
     return;
   }
 

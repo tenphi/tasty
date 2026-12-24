@@ -180,6 +180,7 @@ export interface CacheMetrics {
 }
 
 export interface RootRegistry {
+  root: WeakRef<Document | ShadowRoot>;
   sheets: SheetInfo[];
   /** className -> outstanding `inject()` references; 0 means nobody holds a handle */
   pinCounts: Map<string, number>;
@@ -302,7 +303,7 @@ export interface PropertyDefinition {
  * Extends {@link PropertyDefinition} with an optional injection root.
  */
 export interface PropertyOptions extends PropertyDefinition {
-  /** Shadow root or document to inject into */
+  /** Shadow root or document: the rule goes to its document. */
   root?: Document | ShadowRoot;
 }
 

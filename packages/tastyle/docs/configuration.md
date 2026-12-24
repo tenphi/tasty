@@ -2,7 +2,7 @@
 
 Tasty works without upfront configuration. Use `configure()` when your app or design system is ready to define shared tokens, state aliases, units, recipes, presets, or extension points.
 
-Call it **before any styles are generated** — at module scope in your entry file, or in a design-system module every component imports. Once any style has been generated, the configuration is locked: `configure()` warns and does nothing. `resetConfig()` reopens it, but it exists for tests.
+Call it **before any styles are generated** — at module scope in your entry file, or in a design-system module every component imports. Once any style has been generated, also a global one from `useGlobalStyles()` or `injectGlobal()`, the configuration is locked: `configure()` warns and does nothing. `resetConfig()` reopens it, but it exists for tests. `useRawCSS()`, `useKeyframes()` and the functions for other at-rules don't lock the configuration. Call them after `configure()` too: what they write before it stays on the page.
 
 Repeated `configure()` calls merge. Each call adds to what earlier calls registered, key by key, in every registry (`states`, `units`, `functions`, `handlers`, `propHandlers`, `baseStyleProps`, `tokens`, `replaceTokens`, `recipes`, `keyframes`, `properties`, `fontFaces`, `counterStyles`); `globalStyles` merges per selector. A later value for the same key wins.
 

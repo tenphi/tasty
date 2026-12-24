@@ -672,6 +672,8 @@ function markPropertiesDefined(): void {
  * Also injects internal and global properties.
  */
 export function markStylesGenerated(): void {
+  // Without configure(), this makes the configuration that the flag locks.
+  const injector = getGlobalInjector();
   if (!markStylesGeneratedState()) return;
   warnAboutSecondCopy();
 
@@ -687,7 +689,6 @@ export function markStylesGenerated(): void {
     return;
   }
 
-  const injector = getGlobalInjector();
   const globalFontFaces = getGlobalFontFaces();
   const globalCounterStyles = getGlobalCounterStyles();
   const globalFunctions = getGlobalFunctions();

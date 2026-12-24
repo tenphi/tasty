@@ -24,6 +24,8 @@ export function styleReceipt(root: ShadowRoot, label: HTMLElement) {
 Pass the root containing `label`. Run the returned cleanup when removing the widget. Apply rules again for each new root, even if the class string is identical.
 
 - A portal into the document needs styles there. Recheck inherited token values at its destination.
+- `@property` and `@font-face` go to the document, so a type and its initial value reach the whole page. In a page that is not yours, set `configure({ autoPropertyTypes: false })`. The other rules stay in the root.
+- `@root()` gives no value in a shadow root, not even the default. Use a token or a style query, such as `@($schema=dark)`.
 - Inspect `root.adoptedStyleSheets` as well as local `<style>` tags. Use `tastyDebug.inspect(label, { root, raw: true })` from `@tastyle/react` for [diagnostics](debug.md).
 
 Test two roots and a matching heading outside. Clear one root's heading rule. Only that heading should change. [Global slots](globals.md)

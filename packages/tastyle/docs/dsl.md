@@ -894,7 +894,7 @@ const Nav = tasty({
 | `@own(hovered)`                   | `[data-hovered]` on the sub-element selector      |
 | `@own(theme=dark)`                | `[data-theme="dark"]` on the sub-element selector |
 
-`@own()` is only valid inside sub-element styles. Using it on root styles emits a warning and is treated as a regular modifier.
+`@own()` is for sub-element styles. On root styles it changes nothing: `@own(:hover)` means `:hover`, and `tasty/no-own-at-root` reports it.
 
 When `$` ends in a pseudo-element, `@own()` is the pseudo-element's own state and goes after it:
 

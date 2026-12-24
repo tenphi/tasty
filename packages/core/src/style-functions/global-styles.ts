@@ -1,4 +1,4 @@
-import { getConfig, getGlobalInjector } from '../config';
+import { getConfig, getGlobalInjector, markStylesGenerated } from '../config';
 import { getGlobalKeyframes } from '../config-resources';
 import { injectGlobal } from '../injector';
 import type { KeyframesSteps } from '../injector/types';
@@ -194,6 +194,9 @@ function holdKeyframes(
   if (!keyframes) return noop;
 
   const injector = getGlobalInjector();
+  // The first type of a property wins, and keyframes can bring one.
+  markStylesGenerated();
+
   const disposers = [...keyframes].map(
     ([name, steps]) => injector.keyframes(steps, { name, root }).dispose,
   );

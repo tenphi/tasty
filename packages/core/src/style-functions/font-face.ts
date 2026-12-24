@@ -5,6 +5,7 @@ import { getStyleTarget, queueAtRule } from '../rsc-cache';
 import type { RequestScope } from '../rsc-cache';
 
 export interface FontFaceOptions {
+  /** Shadow root or document: the rule goes to its document. */
   root?: Document | ShadowRoot;
 }
 

@@ -671,7 +671,7 @@ and shared by content.
 
 ### useProperty
 
-Register a CSS `@property` rule so a custom property can animate smoothly. Permanent: a name is registered once per root, and later calls with it do nothing.
+Register a CSS `@property` rule so a custom property can animate smoothly. Permanent: a name is registered once per page, also from a shadow root, and later calls with it do nothing.
 
 ```tsx
 import { useProperty } from '@tastyle/react';

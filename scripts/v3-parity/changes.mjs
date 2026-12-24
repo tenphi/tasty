@@ -567,6 +567,21 @@ export { warnNameConflict, warnOnceDev as a,`,
 		const className = generateClassName(animations ? \`\${cacheKey}\\0kf:\${animations}\` : cacheKey);
 		const selector`,
   ],
+
+  // `@property` and `@font-face` go to the document: a browser reads neither from
+  // a shadow root.
+  [
+    'const root = options?.root || document;\n\t\tconst registry = this.sheetManager.getRegistry(root);\n\t\tconst userDefinition',
+    'const root = document;\n\t\tconst registry = this.sheetManager.getRegistry(root);\n\t\tconst userDefinition',
+  ],
+  [
+    'const root = options?.root || document;\n\t\tconst registry = this.sheetManager.getRegistry(root);\n\t\tconst hash',
+    'const root = document;\n\t\tconst registry = this.sheetManager.getRegistry(root);\n\t\tconst hash',
+  ],
+  [
+    'const resolver = registry.propertyTypeResolver;',
+    'registry = this.sheetManager.getRegistry(document);\n\t\tconst resolver = registry.propertyTypeResolver;',
+  ],
 ];
 
 /** Takes from the current build what 3.27.1 can't have. */

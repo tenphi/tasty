@@ -314,7 +314,7 @@ describe('computeStyles ancillary resources', () => {
     resetConfig();
   });
 
-  it('injects local resources once into the requested root', () => {
+  it('injects local resources once, where they work', () => {
     configure({ forceTextInjection: true });
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -325,17 +325,19 @@ describe('computeStyles ancillary resources', () => {
       computeStyles(styles, { root: shadowRoot });
       computeStyles(styles, { root: shadowRoot });
 
-      const css = getCSSText({ root: shadowRoot });
+      const rootCSS = getCSSText({ root: shadowRoot });
+      expect(rootCSS.match(/@keyframes compute-fade-[a-z0-9]+/g)) //
+        .toHaveLength(1);
+      expect(rootCSS.match(/@counter-style compute-dashes/g)).toHaveLength(1);
+      expect(rootCSS).not.toMatch(/@property|@font-face/);
+
+      // A browser reads these from the document only.
+      const css = getCSSText();
       expect(css.match(/@property --compute-progress/g)).toHaveLength(1);
       expect(css.match(/@font-face/g)).toHaveLength(2);
       expect(css).toContain('/compute-regular.woff2');
       expect(css).toContain('/compute-bold.woff2');
-      expect(css.match(/@counter-style compute-dashes/g)).toHaveLength(1);
-      expect(css.match(/@keyframes compute-fade-[a-z0-9]+/g)).toHaveLength(1);
-
-      const documentCSS = getCSSText();
-      expect(documentCSS).not.toContain('--compute-progress');
-      expect(documentCSS).not.toContain('compute-dashes');
+      expect(css).not.toContain('compute-dashes');
     } finally {
       destroy(shadowRoot);
       host.remove();

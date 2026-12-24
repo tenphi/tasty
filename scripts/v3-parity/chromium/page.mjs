@@ -40,6 +40,8 @@ export function start({ tasty, hydrateTastyClasses }) {
         return `${className}\n${css}`;
       });
     }
+    // `@property` and `@font-face` of all of them.
+    add(output, 'document', () => readCSS(document));
   }
 
   /** All items in one React tree, before and after an update. */

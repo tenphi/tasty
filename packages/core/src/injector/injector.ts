@@ -25,7 +25,7 @@ import {
   warnBatchProviderMissing,
 } from './batch';
 import type { QueuedWrite } from './batch';
-import { SheetManager } from './sheet-manager';
+import { getDocument, SheetManager } from './sheet-manager';
 import { fontFaceContentHash, formatFontFaceDeclarations } from '../font-face';
 import { formatCounterStyleDeclarations } from '../counter-style';
 import {
@@ -185,12 +185,13 @@ export class StyleInjector {
 
   /** Register inferable custom properties used by a set of declarations. */
   private inferProperties(
-    registry: RootRegistry,
     rules: readonly { declarations?: string }[],
     root: Document | ShadowRoot,
   ): void {
     if (this.config.autoPropertyTypes === false) return;
 
+    const doc = getDocument(root);
+    const registry = this.sheetManager.getRegistry(doc);
     const resolver = registry.propertyTypeResolver;
     const defined = registry.injectedProperties;
 
@@ -200,7 +201,7 @@ export class StyleInjector {
         rule.declarations,
         (name) => defined.has(name),
         (name, syntax, initialValue) => {
-          this.insertPropertyRule(registry, root, name, {
+          this.insertPropertyRule(registry, doc, name, {
             syntax,
             inherits: true,
             initialValue,
@@ -299,6 +300,9 @@ export class StyleInjector {
     cacheKey: string,
     className: string,
   ): boolean {
+    // The CSS of the server is in the page, where a shadow root doesn't see it.
+    if (registry !== this.sheetManager.getRegistry(document)) return false;
+
     syncServerClasses(registry, this.rscClassRegex);
     const rule = registry.rules.get(className);
     if (
@@ -510,7 +514,7 @@ export class StyleInjector {
     const applySheetWrite = (): RuleInfo | null => {
       // Auto-register @property for custom properties with inferable types.
       // Colors are detected by --*-color name pattern, numeric types by value.
-      this.inferProperties(registry, rulesToInsert, root);
+      this.inferProperties(rulesToInsert, root);
 
       // Insert rules using existing sheet manager
       const ruleInfo = this.sheetManager.insertRule(
@@ -647,7 +651,7 @@ export class StyleInjector {
     // output, and equal-specificity rules resolve by document order.
     const applyWrite = (): RuleInfo | null => {
       // Auto-register @property for custom properties in global rules
-      this.inferProperties(registry, rules, root);
+      this.inferProperties(rules, root);
 
       const inserted = this.sheetManager.insertGlobalRule(
         registry,
@@ -914,7 +918,7 @@ export class StyleInjector {
       root?: Document | ShadowRoot;
     },
   ): void {
-    const root = options?.root || document;
+    const root = getDocument(options?.root);
     const registry = this.sheetManager.getRegistry(root);
 
     const property = getEffectiveDefinition(name, {
@@ -972,7 +976,7 @@ export class StyleInjector {
     options?: { root?: Document | ShadowRoot },
   ): boolean {
     flushStyles();
-    const root = options?.root || document;
+    const root = getDocument(options?.root);
     const registry = this.sheetManager.getRegistry(root);
 
     const property = getEffectiveDefinition(name, {});
@@ -991,7 +995,7 @@ export class StyleInjector {
     descriptors: FontFaceDescriptors,
     options?: { root?: Document | ShadowRoot },
   ): void {
-    const root = options?.root || document;
+    const root = getDocument(options?.root);
     const registry = this.sheetManager.getRegistry(root);
 
     const hash = fontFaceContentHash(family, descriptors);
@@ -1166,7 +1170,7 @@ export class StyleInjector {
 
       const { info, declarations } = result;
 
-      this.inferProperties(registry, [{ declarations }], root);
+      this.inferProperties([{ declarations }], root);
 
       const entry = registry.keyframesCache.get(cacheKey);
       if (entry) {
@@ -1298,7 +1302,6 @@ export class StyleInjector {
 
     const runGC = () => {
       this.cancelPendingGC = null;
-      this.sheetManager.pruneDisconnectedRoots();
       for (const root of this.sheetManager.getActiveRoots()) {
         this.gc({ root });
       }

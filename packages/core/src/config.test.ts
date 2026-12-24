@@ -1,5 +1,9 @@
+import { computeStyles } from './compute-styles';
 import { configure, resetConfig, getNamePrefix } from './config';
 import { getGlobalConfigTokens, getGlobalStyles } from './config-resources';
+import { destroy, getCSSText } from './injector';
+import { emitGlobalStyles } from './style-functions/global-styles';
+import type { Styles } from './styles/types';
 
 describe('configure() presets', () => {
   beforeEach(() => {
@@ -208,6 +212,47 @@ describe('configure() globalStyles', () => {
     expect(styles).toBeDefined();
     expect(styles!.body.preset).toBe('t2');
     expect(styles!.body.margin).toBe(0);
+  });
+});
+
+describe.each([
+  ['a component', (styles: Styles) => computeStyles(styles)],
+  ['a global style', (styles: Styles) => emitGlobalStyles('.turn', styles)],
+])('the first style is %s with keyframes', (_, write) => {
+  const styles = {
+    animation: 'turn 1s',
+    '@keyframes': { turn: { to: { '$first-turn': '360deg' } } },
+  };
+
+  beforeEach(() => {
+    resetConfig();
+  });
+
+  afterEach(() => {
+    destroy();
+    resetConfig();
+  });
+
+  it('writes the types of configure({ properties }) first', () => {
+    configure({
+      properties: {
+        '$first-turn': {
+          syntax: '<angle>',
+          inherits: false,
+          initialValue: '45deg',
+        },
+      },
+    });
+    write(styles);
+
+    const root = getComputedStyle(document.documentElement);
+    expect(root.getPropertyValue('--first-turn')).toBe('45deg');
+  });
+
+  it('needs no configure()', () => {
+    write(styles);
+
+    expect(getCSSText()).toContain('@keyframes turn');
   });
 });
 

@@ -292,7 +292,7 @@ Beyond ordinary rules, the injector has a dedicated entry point per at-rule. All
 | `counterStyle(name, descriptors, options?)` | `@counter-style` | |
 | `func(name, definition, options?)` | `@function` | `name` accepts `$$name`, `$name`, or `--name`. Abbreviated because `function` is a reserved word. |
 
-Every one of these takes an optional `root` (a `Document` or `ShadowRoot`).
+Every one of these takes an optional `root` (a `Document` or `ShadowRoot`). `property()` and `fontFace()` write to the document of that root, because not every browser reads `@property` and `@font-face` in a shadow root.
 
 `counterStyle()` and `func()` also accept `weak: true`, which registers the rule **without** overriding an existing one of the same name. `configure()` uses it for global `@counter-style` and `@function` definitions so a component-local definition always wins over the global default, regardless of which is injected first.
 
@@ -434,7 +434,19 @@ const shadowAnimation = keyframes({
   from: { opacity: 0 },
   to: { opacity: 1 }
 }, { root: shadowRoot, name: 'shadowFade' });
+
+// The host. `[disabled]` is a state of the host, as in `:host([disabled])`
+injectGlobal(
+  renderStyles({ opacity: { _: 1, '[disabled]': 0.5 } }, ':host'),
+  { root: shadowRoot },
+);
 ```
+
+- The type that Tasty registers for a custom property, and its initial value, are for the whole page, also when only a shadow root uses the property. So are the fonts of `@font-face`. They can change a page that uses the same name: `var(--icon, 40px)` no longer takes its fallback. In a page that is not yours, set `configure({ autoPropertyTypes: false })`.
+- `@root()` in a shadow root and `@parent()` on the host give no value, not even the default: a selector doesn't see what is outside the root. Use a token, or a style query such as `@($schema=dark)`.
+- `:has()` on the host looks into the shadow tree. It needs `:host:has()`, which Chrome 131 and Safari 27 have, and Firefox not yet. Give such a style a [`__` value](dsl.md#__--fallback-floor), which applies in every browser.
+- A root keeps its styles while its host is out of the page. They go away together with the root.
+- Which style sheets Tasty makes in a root is not part of the API.
 
 ---
 

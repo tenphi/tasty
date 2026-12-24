@@ -295,6 +295,8 @@ tastyDebug.inspect('.shadow-component', { root: shadowRoot });
 tastyDebug.summary({ root: shadowRoot });
 ```
 
+The `@property` and `@font-face` rules of a shadow root are in the document. To see them, leave out `root`.
+
 ---
 
 ## Common Workflows

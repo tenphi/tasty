@@ -8,7 +8,8 @@ import { requestScope } from '../request-scope';
  * This enables advanced features like animating custom properties.
  *
  * Note: @property rules are global and persistent once defined.
- * The function ensures the property is only registered once per root.
+ * The function ensures the property is only registered once per page, also from
+ * a shadow root.
  *
  * The name is a token:
  * - `$name` → defines `--name`

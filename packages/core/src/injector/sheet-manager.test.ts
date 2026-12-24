@@ -637,27 +637,18 @@ describe('SheetManager', () => {
       expect(newRegistry).not.toBe(registry);
     });
 
-    it('prunes every disconnected shadow root in one pass', () => {
+    it('keeps the styles of a shadow root whose host is out of the page', () => {
       const manager = new SheetManager(config);
-      const hosts = [
-        document.createElement('div'),
-        document.createElement('div'),
-      ];
-      const roots = hosts.map((host) => {
-        document.body.appendChild(host);
-        const root = host.attachShadow({ mode: 'open' });
-        const registry = manager.getRegistry(root);
-        manager.createSheet(registry, root);
-        return root;
-      });
+      const root = document.createElement('div').attachShadow({ mode: 'open' });
+      manager.createSheet(manager.getRegistry(root), root);
 
-      hosts.forEach((host) => host.remove());
-      manager.pruneDisconnectedRoots();
+      expect([...manager.getActiveRoots()]).toEqual([root]);
+      expect(root.adoptedStyleSheets).toHaveLength(1);
+
+      manager.cleanup(root);
 
       expect([...manager.getActiveRoots()]).toEqual([]);
-      expect(roots.every((root) => root.adoptedStyleSheets.length === 0)).toBe(
-        true,
-      );
+      expect(root.adoptedStyleSheets).toHaveLength(0);
     });
   });
 });

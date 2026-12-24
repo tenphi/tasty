@@ -49,6 +49,22 @@ function rawBlocksToCSS(blocks: Map<string, RawCSSInfo>): string {
     .join('\n');
 }
 
+/**
+ * Where the rules go that a browser reads only from the document: in a shadow
+ * root, `@property` and `@font-face` have no effect.
+ */
+export function getDocument(root?: Document | ShadowRoot): Document {
+  return root ? (root.ownerDocument ?? (root as Document)) : document;
+}
+
+/**
+ * A sheet that `root` can adopt. It has to come from the window of the root,
+ * which can be the one of an iframe.
+ */
+function createAdoptedSheet(root: ShadowRoot): CSSStyleSheet {
+  return new root.ownerDocument.defaultView!.CSSStyleSheet();
+}
+
 function createMetrics(): CacheMetrics {
   return {
     hits: 0,
@@ -64,8 +80,12 @@ function createMetrics(): CacheMetrics {
 
 export class SheetManager {
   private rootRegistries = new WeakMap<Document | ShadowRoot, RootRegistry>();
-  /** Strong set of active roots so background GC can iterate them all */
-  private activeRoots = new Set<Document | ShadowRoot>();
+  /**
+   * The roots with a registry, so that background GC can iterate them all. The
+   * references are weak: a shadow root goes away with its host, and one whose
+   * host is out of the page for a while keeps its styles.
+   */
+  private activeRoots = new Set<WeakRef<Document | ShadowRoot>>();
   private config: StyleInjectorConfig;
   /** Dedicated style elements for raw CSS per root */
   private rawStyleElements = new WeakMap<
@@ -148,8 +168,12 @@ export class SheetManager {
    * ShadowRoot uses adopted stylesheets when supported; Document uses <style> elements.
    */
   private detectInjectionMode(root: Document | ShadowRoot): InjectionMode {
+    const doc = getDocument(root);
+
     if (
-      root instanceof ShadowRoot &&
+      root !== doc &&
+      // A document without a window has no sheets to adopt.
+      doc.defaultView &&
       supportsConstructableSheets &&
       !this.config.forceTextInjection
     ) {
@@ -166,6 +190,7 @@ export class SheetManager {
 
     if (!registry) {
       registry = {
+        root: new WeakRef(root),
         sheets: [],
         pinCounts: new Map(),
         rules: new Map(),
@@ -187,29 +212,24 @@ export class SheetManager {
       };
 
       this.rootRegistries.set(root, registry);
-      this.activeRoots.add(root);
+      this.activeRoots.add(registry.root);
     }
 
     return registry;
   }
 
   /** Return all roots with active registries (for background GC sweep). */
-  getActiveRoots(): Iterable<Document | ShadowRoot> {
-    return this.activeRoots;
+  *getActiveRoots(): Iterable<Document | ShadowRoot> {
+    for (const ref of this.activeRoots) {
+      const root = ref.deref();
+      if (root) yield root;
+      else this.activeRoots.delete(ref);
+    }
   }
 
   /** Check whether any roots have active registries. */
   hasActiveRoots(): boolean {
     return this.activeRoots.size > 0;
-  }
-
-  /** Remove registries for ShadowRoots whose host has been detached from the DOM. */
-  pruneDisconnectedRoots(): void {
-    for (const root of this.activeRoots) {
-      if (root !== document && !(root as ShadowRoot).host?.isConnected) {
-        this.cleanup(root);
-      }
-    }
   }
 
   /**
@@ -219,7 +239,7 @@ export class SheetManager {
    */
   createSheet(registry: RootRegistry, root: Document | ShadowRoot): SheetInfo {
     if (registry.injectionMode === 'adopted') {
-      const constructableSheet = new CSSStyleSheet();
+      const constructableSheet = createAdoptedSheet(root as ShadowRoot);
 
       // Append after any existing raw CSS sheet
       (root as ShadowRoot).adoptedStyleSheets = [
@@ -962,7 +982,7 @@ export class SheetManager {
 
     // Clear registry
     this.rootRegistries.delete(root);
-    this.activeRoots.delete(root);
+    this.activeRoots.delete(registry.root);
     this.rawCSSBlocks.delete(root);
   }
 
@@ -983,7 +1003,7 @@ export class SheetManager {
     let sheet = this.rawConstructableSheets.get(root);
 
     if (!sheet) {
-      sheet = new CSSStyleSheet();
+      sheet = createAdoptedSheet(root);
       // Prepend raw sheet before any tasty-managed sheets for cascade ordering
       root.adoptedStyleSheets = [sheet, ...root.adoptedStyleSheets];
       this.rawConstructableSheets.set(root, sheet);

@@ -44,6 +44,9 @@ export function injectGlobal(
   rules: StyleResult[],
   options?: { root?: Document | ShadowRoot },
 ): GlobalInjectResult {
+  // The tokens of the configuration come first, as in the CSS of a server.
+  markStylesGenerated();
+
   return getGlobalInjector().injectGlobal(rules, options);
 }
 
@@ -237,6 +240,9 @@ export function holdKeyframes(
   names: Map<string, string>,
   options?: { root?: Document | ShadowRoot },
 ): Map<string, string> {
+  // The first type of a property wins, and keyframes can bring one.
+  markStylesGenerated();
+
   return getGlobalInjector().holdKeyframes(steps, names, options);
 }
 

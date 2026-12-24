@@ -38,6 +38,7 @@ import {
   ELEMENT_REFERENCE,
   pseudoElementIndex,
   rootStateIndex,
+  skipSelectorLiteral,
   splitSelectorsSafely,
 } from '../utils/selector-transform';
 import { DEFAULT_STATE, FLOOR_STATE } from '../utils/state-map';
@@ -1439,6 +1440,64 @@ function mergeByValue(
   return merged;
 }
 
+/** The simple selectors of a compound one: `[a]:not(b)` gives two. */
+function splitCompound(compound: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+
+  for (let i = 0; i < compound.length; i++) {
+    const char = compound[i];
+    if (!depth && i > start && /[\s:[.#]/.test(char)) {
+      parts.push(compound.slice(start, i));
+      start = i;
+    }
+    if (char === '(' || char === '[') depth++;
+    if (char === ')' || char === ']') depth--;
+    i = skipSelectorLiteral(compound, i);
+  }
+
+  return [...parts, compound.slice(start)];
+}
+
+/** What matches only next to `:host`, not inside of `:host()`. */
+const NEXT_TO_HOST = /:(has\(|host)/;
+
+/**
+ * States of a host, each with a `:host` of its own. `:has()` works only next to
+ * `:host`, where it looks into the shadow tree, and the rest only inside of it.
+ */
+function hostStates(compound: string): string {
+  return splitCompound(compound)
+    .map((part) => {
+      if (part.startsWith(':host')) return part;
+      if (part.startsWith(':has(')) return `:host${part}`;
+      const group = /^:(?:is|not|where)\(/.exec(part)?.[0];
+      if (!group || !NEXT_TO_HOST.test(part)) return `:host(${part})`;
+
+      const args = splitSelectorsSafely(part.slice(group.length, -1));
+      return `${group}${args.map(hostStates).join(', ')})`;
+    })
+    .join('');
+}
+
+/**
+ * `:host` or `:host([a])` with the states at the start of `part`. A host
+ * matches only as `:host([disabled])`, never as `:host[disabled]`.
+ */
+function joinHost(base: string, part: string): string {
+  const parts = splitCompound(part);
+  let states = '';
+  while (parts[0]?.startsWith(':where(')) states += parts.shift();
+
+  if (NEXT_TO_HOST.test(states)) {
+    base += `:where(${hostStates(states)})`;
+  } else if (states) {
+    base = `${base.endsWith(')') ? base.slice(0, -1) : `${base}(`}${states})`;
+  }
+  return base + parts.join('');
+}
+
 /**
  * Build selector fragment from a variant (without className prefix).
  *
@@ -1723,6 +1782,9 @@ export function renderStyles(
           head: base.slice(0, at),
           pseudoElement: base.slice(at),
           rootAt: rootStateIndex(base),
+          isHost:
+            base.startsWith(':host') &&
+            splitCompound(base).every((item) => /^:host(\(.*\))?$/.test(item)),
         };
       },
     );
@@ -1741,7 +1803,7 @@ export function renderStyles(
 
         const finalSelector = selectorParts
           .flatMap((part, index) =>
-            group.map(({ head, pseudoElement, rootAt }) => {
+            group.map(({ head, pseudoElement, rootAt, isHost }) => {
               // A selector that is itself the root takes root states directly:
               // as an ancestor prefix they would ask for a root inside the root.
               const joinsRoot = rule.rootState !== undefined && rootAt !== -1;
@@ -1753,7 +1815,9 @@ export function renderStyles(
               const at = rule.pseudoElementAt?.[index] ?? 0;
               let sel = pseudoElement
                 ? `${base}${part.slice(0, at)}${pseudoElement}${part.slice(at)}`
-                : `${base}${part}`;
+                : isHost
+                  ? joinHost(base, part)
+                  : `${base}${part}`;
 
               // Double class selector for increased specificity if requested
               // This is used when the caller explicitly wants higher specificity

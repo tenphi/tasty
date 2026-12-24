@@ -97,6 +97,15 @@ Every style takes its keywords in any case. `outline: 'Inherit'`, `gap: 'Normal'
 
 `animationName` finds `@keyframes` whose name is a keyword of the `animation` shorthand, such as `Reverse` or `Infinite`. In `animation` such a word stays a keyword.
 
+Styles in a shadow root (the `root` option) have these fixes:
+
+- `renderStyles(styles, ':host')` writes the states of the host as `:host([disabled])`. It wrote `:host[disabled]`, which never matches. `:host([size=large])` takes states too. `:has(Icon)` looks into the shadow tree, in browsers with `:host:has()`: Chrome 131 and Safari 27, but not Firefox yet.
+- `@property` and `@font-face` go to the document, because not every browser reads them in a shadow root. So a custom property from a shadow root can transition, and its type and initial value are for the whole page. They can change a page that uses the same name: `var(--icon, 40px)` no longer takes its fallback. In a page that is not yours, set `configure({ autoPropertyTypes: false })`.
+- A root keeps its styles while its host is out of the page, and an iframe keeps them too. Before, the cleanup of unused styles removed them. A root that is gone no longer stays in memory.
+- A class that the server wrote for the page is written in a shadow root too.
+
+`useGlobalStyles()` and `injectGlobal()` write the tokens and global styles of `configure()` first, as a server does, so your rules win over them. The types of `configure({ properties })` now also win when the first style of the page has local `@keyframes` that set the property. After such a call, `configure()` does nothing and gives a warning in development, as after any other style.
+
 Options and forms that 3.x had deprecated are gone, and a few that had a better one beside them:
 
 - `configure({ colorSpace })`, which had no effect, and the `ColorSpace` type.

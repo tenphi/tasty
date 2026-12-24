@@ -2,32 +2,32 @@
 
 Tasty works without upfront configuration. Use `configure()` when your app or design system is ready to define shared tokens, state aliases, units, recipes, presets, or extension points.
 
-Call it **before any styles are generated** — at module scope in your entry file, or in a design-system module every component imports. Once any style has been generated, also a global one from `useGlobalStyles()` or `injectGlobal()`, the configuration is locked: `configure()` warns and does nothing. `resetConfig()` reopens it, but it exists for tests. `useRawCSS()`, `useKeyframes()` and the functions for other at-rules don't lock the configuration. Call them after `configure()` too: what they write before it stays on the page.
+Call it **before any styles are generated**: at module scope in your entry file, or in a design-system module that every component imports. Once the page has a generated style, also a global one from `useGlobalStyles()` or `injectGlobal()`, the configuration is locked: `configure()` does nothing, and warns in development. `resetConfig()` reopens it, but only for tests. `useRawCSS()`, `useKeyframes()` and the functions for other at-rules don't lock the configuration. Call them after `configure()` too: what they write before it stays on the page.
 
 Repeated `configure()` calls merge. Each call adds to what earlier calls registered, key by key, in every registry (`states`, `units`, `functions`, `handlers`, `propHandlers`, `baseStyleProps`, `tokens`, `replaceTokens`, `recipes`, `keyframes`, `properties`, `fontFaces`, `counterStyles`); `globalStyles` merges per selector. A later value for the same key wins.
 
 `configure()` reaches only the copy of `@tastyle/core` it comes from. When a page loads two, a warning in development says so: check that every package that uses Tasty resolves `@tastyle/core` to the same files, for example with `npm ls @tastyle/core`.
 
-For a guided setup, see [Getting Started](getting-started.md). To package configuration as a plugin, see [Plugins](plugins.md). For the higher-level docs map, see the [Docs Hub](README.md).
+For a guided setup, see [Getting Started](getting-started.md). To package configuration as a plugin, see [Plugins](plugins.md).
 
 ```jsx
 import { configure } from '@tastyle/react';
 
 configure({
-  // CSP nonce for style elements
-  nonce: 'abc123',
+  // Design tokens: `$name` for values, `#name` for colors
+  tokens: {
+    '$card-padding': '4x',
+    '#surface': 'rgb(255 255 255)',
+  },
 
-  // Global state aliases
+  // State aliases
   states: {
     '@mobile': '@media(w < 768px)',
     '@tablet': '@media(768px <= w < 1024px)',
     '@dark': '@root(schema=dark)',
   },
 
-  // Parser configuration
-  parserCacheSize: 2000, // LRU cache size (default: 1000)
-
-  // Custom units (merged with built-in units)
+  // Custom units, on top of the built-in ones
   units: {
     gu: '4px', // `2gu` → `8px`
     cols: (n) => `calc(${n} * var(--col-width))`, // function-based unit
@@ -39,51 +39,40 @@ configure({
 
 ## Options
 
-| Option               | Type                                             | Default                                                                              | Description                                                                                                                                                                                                                                                                                                                             |
-| -------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `nonce`              | `string`                                         | -                                                                                    | CSP nonce for style elements                                                                                                                                                                                                                                                                                                            |
-| `maxRulesPerSheet`   | `number`                                         | `8192`                                                                               | Maximum rules per injected stylesheet                                                                                                                                                                                                                                                                                                   |
-| `forceTextInjection` | `boolean`                                        | `false` (`true` in test environments only while `configure()` has never been called) | Force text-node CSS injection instead of constructable stylesheets. Set it explicitly in test setup                                                                                                                                                                                                                                     |
-| `devMode`            | `boolean`                                        | auto                                                                                 | Enable development-mode features: performance metrics and debug info. Does not turn on dev warnings; those follow `NODE_ENV`. In a browser, `localStorage.TASTY_DEBUG = 'true'` turns them on too, but a production build has only some of them                                                                                         |
-| `states`             | `Record<string, string>`                         | -                                                                                    | Global state aliases for advanced state mapping. See [Style Mapping](dsl.md#style-mapping)                                                                                                                                                                                                                                              |
-| `parserCacheSize`    | `number`                                         | `1000`                                                                               | Parser LRU cache size                                                                                                                                                                                                                                                                                                                   |
-| `units`              | `Record<string, string \| UnitHandler>`          | Built-in                                                                             | Custom units (merged with built-in). See [built-in units](dsl.md#built-in-units)                                                                                                                                                                                                                                                        |
-| `functions`          | `Record<string, FunctionDefinition \| Function>` | -                                                                                    | Custom functions (merged). Bare keys → parse functions; `$$name` keys → declarative CSS `@function` definitions                                                                                                                                                                                                                         |
-| `handlers`           | `Record<string, StyleHandlerDefinition>`         | Built-in                                                                             | Custom style handlers (replace built-in). See [Plugins → Custom style handlers](plugins.md#custom-style-handlers)                                                                                                                                                                                                                       |
-| `propHandlers`       | `Record<string, PropHandlerDefinition>`          | -                                                                                    | Props middleware for every component — props in, props out. See [Plugins → Props middleware](plugins.md#props-middleware)                                                                                                                                                                                                               |
-| `baseStyleProps`     | `readonly string[]`                              | -                                                                                    | Style names exposed as props on **every** component. See [Plugins → Base style props](plugins.md#base-style-props)                                                                                                                                                                                                                      |
-| `tokens`             | `Record<string, value \| stateMap>`              | -                                                                                    | Design tokens injected as `:root` CSS custom properties                                                                                                                                                                                                                                                                                 |
-| `replaceTokens`      | `Record<string, string \| number \| boolean>`    | `{ '#clear': 'transparent' }`                                                        | Parse-time token substitution (inline replacement). `boolean` is allowed for `#` color tokens                                                                                                                                                                                                                                           |
-| `keyframes`          | `Record<string, KeyframesSteps>`                 | -                                                                                    | Global keyframes for animations. See [Keyframes](dsl.md#keyframes)                                                                                                                                                                                                                                                                      |
-| `properties`         | `Record<string, PropertyDefinition>`             | -                                                                                    | Global CSS @property definitions. See [Auto Property Types](#auto-property-types)                                                                                                                                                                                                                                                       |
-| `fontFaces`          | `Record<string, FontFaceInput>`                  | -                                                                                    | Global @font-face definitions                                                                                                                                                                                                                                                                                                           |
-| `counterStyles`      | `Record<string, CounterStyleDescriptors>`        | -                                                                                    | Global @counter-style definitions                                                                                                                                                                                                                                                                                                       |
-| `polyfills`          | `{ functions?: boolean }`                        | `{}`                                                                                 | Opt-in polyfills for not-yet-baseline features. `functions: true` inlines `@function` calls into plain CSS at parse time                                                                                                                                                                                                                |
-| `autoPropertyTypes`  | `boolean`                                        | `true`                                                                               | Auto-infer and register `@property` types from values                                                                                                                                                                                                                                                                                   |
-| `recipes`            | `Record<string, RecipeStyles>`                   | -                                                                                    | Predefined style recipes (named style bundles)                                                                                                                                                                                                                                                                                          |
-| `presets`            | `Record<string, TypographyPreset>`               | -                                                                                    | Typography presets — shorthand for `generateTypographyTokens()`                                                                                                                                                                                                                                                                         |
-| `globalStyles`       | `Record<string, Styles>`                         | -                                                                                    | Global Tasty styles keyed by CSS selector                                                                                                                                                                                                                                                                                               |
-| `plugins`            | `TastyPlugin[]`                                  | -                                                                                    | Plugins that bundle `functions`, `units`, `states`, `handlers`, `propHandlers`, `baseStyleProps`, `tokens`, `replaceTokens`, `recipes`, `presets`, `globalStyles`, `properties`, `keyframes`, `fontFaces`, and `counterStyles` (processed in order; later override earlier, and direct config wins over all). See [Plugins](plugins.md) |
-| `gc`                 | `GCConfig`                                       | -                                                                                    | Turns on automatic collection of unused styles: `{ touchInterval?, capacity?, grace? }` (defaults `1000`, `1000`, `10000` ms). Without it nothing is collected automatically; call `gc()` yourself                                                                                                                                      |
-| `batchInjection`     | `boolean \| 'always'`                            | `false`                                                                              | Defer stylesheet writes and apply them in one batch. See [Batched injection](#batched-injection)                                                                                                                                                                                                                                        |
-| `namePrefix`         | `string`                                         | `'t'` (`tasty`) / `'ts'` (build-time)                                                | Prefix prepended to every generated identifier (class, keyframe, counter-style names). Must match `^[a-zA-Z_][a-zA-Z0-9_-]{0,31}$`. See [Name prefix](#name-prefix).                                                                                                                                                                    |
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `nonce` | `string` | - | CSP nonce for the `<style>` elements Tasty creates. On a server, see [Server-Side Rendering](ssr.md#csp-nonce) |
+| `maxRulesPerSheet` | `number` | `8192` | Maximum rules per injected stylesheet |
+| `forceTextInjection` | `boolean` | `false` | Write rules as the text of a `<style>` element, not with `insertRule()`. Set it in the setup of tests that run in jsdom, which rejects many modern at-rules |
+| `devMode` | `boolean` | auto | Performance metrics and debug information, on by default outside production and tests. It does not turn on development warnings: those follow `NODE_ENV`. In a browser, `localStorage.TASTY_DEBUG = 'true'` turns them on too, but a production build has only some of them |
+| `states` | `Record<string, string>` | - | Global state aliases for advanced state mapping. See [Style Mapping](dsl.md#style-mapping) |
+| `parserCacheSize` | `number` | `1000` | Parser LRU cache size |
+| `units` | `Record<string, string \| UnitHandler>` | Built-in | Custom units (merged with built-in). See [built-in units](dsl.md#built-in-units) |
+| `functions` | `Record<string, FunctionDefinition \| Function>` | - | Custom functions (merged). Bare keys → parse functions; `$$name` keys → declarative CSS `@function` definitions |
+| `handlers` | `Record<string, StyleHandlerDefinition>` | Built-in | Custom style handlers (replace built-in). See [Plugins → Custom style handlers](plugins.md#custom-style-handlers) |
+| `propHandlers` | `Record<string, PropHandlerDefinition>` | - | Props middleware for every component — props in, props out. See [Plugins → Props middleware](plugins.md#props-middleware) |
+| `baseStyleProps` | `readonly string[]` | - | Style names exposed as props on **every** component. See [Plugins → Base style props](plugins.md#base-style-props) |
+| `tokens` | `Record<string, value \| stateMap>` | - | Design tokens injected as `:root` CSS custom properties |
+| `replaceTokens` | `Record<string, string \| number \| boolean>` | `{ '#clear': 'transparent' }` | Parse-time token substitution (inline replacement). `boolean` is allowed for `#` color tokens |
+| `keyframes` | `Record<string, KeyframesSteps>` | - | Global keyframes for animations. See [Keyframes](dsl.md#keyframes) |
+| `properties` | `Record<string, PropertyDefinition>` | - | `@property` definitions for the whole app. They win over definitions in styles. See [Auto Property Types](#auto-property-types) |
+| `fontFaces` | `Record<string, FontFaceInput>` | - | Global @font-face definitions |
+| `counterStyles` | `Record<string, CounterStyleDescriptors>` | - | Global @counter-style definitions |
+| `polyfills` | `{ functions?: boolean }` | `{}` | Opt-in polyfills for not-yet-baseline features. `functions: true` inlines `@function` calls into plain CSS at parse time |
+| `autoPropertyTypes` | `boolean` | `true` | Auto-infer and register `@property` types from values |
+| `recipes` | `Record<string, RecipeStyles>` | - | Predefined style recipes (named style bundles) |
+| `presets` | `Record<string, TypographyPreset>` | - | Typography presets — shorthand for `generateTypographyTokens()` |
+| `globalStyles` | `Record<string, Styles>` | - | Global Tasty styles keyed by CSS selector |
+| `plugins` | `TastyPlugin[]` | - | Plugins that bundle `functions`, `units`, `states`, `handlers`, `propHandlers`, `baseStyleProps`, `tokens`, `replaceTokens`, `recipes`, `presets`, `globalStyles`, `properties`, `keyframes`, `fontFaces`, and `counterStyles` (processed in order; later override earlier, and direct config wins over all). See [Plugins](plugins.md) |
+| `gc` | `GCConfig` | - | Turns on automatic collection of unused styles: `{ touchInterval?, capacity?, grace? }` (defaults `1000`, `1000`, `10000` ms). Without it nothing is collected automatically; call `gc()` yourself |
+| `batchInjection` | `boolean \| 'always'` | `false` | Defer stylesheet writes and apply them in one batch. See [Batched injection](#batched-injection) |
+| `namePrefix` | `string` | `'t'` (`tasty`) / `'ts'` (build-time) | Prefix prepended to every generated identifier (class, keyframe, counter-style names). Must match `^[a-zA-Z_][a-zA-Z0-9_-]{0,31}$`. See [Name prefix](#name-prefix). |
 
 ---
 
 ## Batched Injection
 
-Every `insertRule()` on a live stylesheet invalidates style for that sheet's
-scope. Components inject during React's render phase, and if anything else reads
-layout in the same pass, the two interleave:
-
-```
-inject -> read (forced style recalc) -> inject -> read (forced recalc) -> ...
-```
-
-A UI kit that measures during render — popovers, autosizing inputs, virtualized
-lists — can turn one mount into a dozen full-tree recalculations. `batchInjection`
-queues the writes instead and applies them together, so the tree is invalidated
-once per flush.
+By default, each component writes its rules with `insertRule()` while React renders. When other components read the layout in the same pass, such as popovers, autosizing inputs and virtualized lists, the browser recalculates styles after every write. `batchInjection` queues the writes and applies them together, so it recalculates once.
 
 ```tsx
 import { configure, TastyBatchProvider } from '@tastyle/react';
@@ -99,13 +88,7 @@ createRoot(el).render(
 
 ### Why the provider is required
 
-Deferring a write past React's layout phase would let a `useLayoutEffect`
-measure an element whose rules are not in the sheet yet and read its _unstyled_
-box — a wrong number, not a stale one, so it never self-corrects.
-
-`TastyBatchProvider` closes that hole. It opens a _batch window_ during its
-render and closes it — flushing — in `useInsertionEffect`, which React runs in
-the mutation phase, before any layout effect:
+`TastyBatchProvider` opens a _batch window_ when it renders, and writes the queue in `useInsertionEffect`, which React runs before every layout effect. So a `useLayoutEffect` always measures styled elements:
 
 ```
 provider renders          -> window OPEN
@@ -114,73 +97,30 @@ provider insertionEffect  -> FLUSH, window CLOSED
 layout effects run        -> rules are in the sheet
 ```
 
-With `batchInjection: true` a write is only ever queued inside such a window, so
-turning the flag on can make injection cheaper but can never make a measurement
-wrong. Injections outside a window are written straight through, exactly as with
-batching off:
-
-- a deep update that did not re-render the provider
-- an injection from a layout effect, an event handler or an async callback
-- SSR and RSC, where there is no live sheet at all
-
-Mount the provider as high in the tree as you can: batching applies to the
-commits it takes part in.
+With `batchInjection: true`, rules are queued only inside such a window. Everywhere else they are written at once, as without batching: in an update that doesn't render the provider again, in a layout effect, in an event handler and in an async callback. So mount the provider as high in the tree as you can.
 
 ### Modes
 
-| Value             | Behaviour                                                                                                                                                                                                                                               |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `false` (default) | One `insertRule()` per component, synchronously.                                                                                                                                                                                                        |
-| `true`            | Batch inside a provider window only. Cannot affect measurement. Without the provider nothing is batched, and dev mode says so once.                                                                                                                     |
-| `'always'`        | Batch every injection, flushing on a microtask when no window is open. Covers more commits; a `useLayoutEffect` measuring a freshly mounted element can read its unstyled box. Paint is unaffected — microtasks always drain before the browser paints. |
+| Value | Behavior |
+| --- | --- |
+| `false` (default) | Each component writes its rules at once. |
+| `true` | Batches inside a provider's window only. Without a provider nothing is batched, and a warning in development says so. |
+| `'always'` | Batches every injection. Outside a window, the queue is written in a microtask, before the browser paints. Drawback: a `useLayoutEffect` that measures a new element can read its unstyled size. |
 
 ### Ordering
 
-All writes share one FIFO queue — component rules, global rules, raw CSS,
-`@property`, `@keyframes`, `@font-face`, `@counter-style` and `@function`.
-Draining it in insertion order keeps the sheet byte-identical to unbatched
-output, which matters because equal-specificity rules resolve by document order.
+Component rules, global rules, raw CSS and at-rules share one queue, which is written in order. So the CSS is the same with and without batching.
 
 ### Client rendering, server rendering, and build-time extraction
 
-**Server render — nothing to batch, safe to leave enabled.** SSR and RSC collect
-CSS as text through `ServerStyleCollector`; the runtime injector never runs
-there, so `batchInjection` changes nothing either way. `<TastyBatchProvider>`
-renders its children and does nothing else: the window it opens is a no-op
-without a `document`, and the `useInsertionEffect` that would close it never
-fires on the server. Configure the flag once in shared code — no environment
-branching needed.
-
-**Hydration — the better your SSR coverage, the less there is to batch.**
-`hydrateTastyClasses()` (wired up for you by `@tastyle/react/ssr/next` and the
-Astro integration) pre-populates the injector from `window.__TASTY__`, so
-hydrating a server-rendered class is a cache hit that produces no sheet write at
-all. Batching pays off on what SSR could not cover: client-only routes, styles
-that first appear after hydration (a `styles` prop that changes on interaction, a
-modal or popover mounting), and dynamic tokens.
-
-**Astro islands — one provider per island, or `'always'`.** Every island is its
-own React root, so a provider inside one island does not open a window for
-another. With `batchInjection: true`, wrap each island root that renders enough
-tasty components to be worth it. `'always'` needs no provider and covers every
-island, at the cost of the measurement hazard above. Either way, an island that
-only re-hydrates server-rendered classes has nothing to batch.
-
-**Build-time extraction (`tastyStatic`) — unaffected.** The Babel plugin never
-touches the injector: the babel plugin emits either a CSS file import or an
-`injectCSS()` call from `@tastyle/compiler/static/inject`, which appends text to a
-single `<style data-tasty-static>` element. `batchInjection` only defers CSSOM
-writes made by the browser injector, so extracted styles are unchanged. In an app
-that mixes both, it still applies to the `tasty()` half.
+- **Server rendering:** `batchInjection` and the provider change nothing on a server, so shared code can set them without a check of the environment.
+- **Hydration:** a class that the server rendered writes nothing in the browser. Batching helps with what the server did not render: client-only routes, popovers and modals that open later, and styles that change.
+- **Astro islands:** every island is its own React root, so each needs its own provider. `'always'` needs none, with the drawback above.
+- **`tastyStatic()`:** its CSS doesn't go through the injector, so batching doesn't change it.
 
 ### `flushStyles()`
 
-Applies every pending write immediately. Every injector read API calls it for
-you — `getCSSText`, `getCSSTextForClasses`, `getCSSTextForNode`,
-`getRawCSSText`, `isPropertyDefined`, `getMetrics`, `cleanup`, `gc` and
-`destroy` — so a read never observes a partial sheet.
-Call it directly before measuring in code that runs outside a batch window under
-`'always'`:
+Applies every pending write at once. `getCSSText()`, `getCSSTextForNode()`, `getRawCSSText()`, `isPropertyDefined()`, `cleanup()`, `gc()` and `destroy()` call it for you. With `'always'`, call it yourself before you measure:
 
 ```tsx
 import { flushStyles } from '@tastyle/react';
@@ -198,7 +138,7 @@ useLayoutEffect(() => {
 
 ## Name Prefix
 
-Every identifier Tasty generates — class names, keyframe names, counter-style names — starts with a configurable prefix. The `tasty()` client, SSR, and RSC paths default to `'t'`; the build-time extraction path (`tastyStatic` via the Babel plugin) defaults to `'ts'` so extracted classes can never collide with `tasty()` classes when both are loaded on the same page.
+Every name that Tasty generates, for a class, keyframes or a counter style, starts with a prefix. The default is `'t'` in the browser and on a server, and `'ts'` in the CSS that `tastyStatic()` extracts, so their classes never collide on one page.
 
 ```jsx
 configure({
@@ -215,33 +155,28 @@ The prefix is prepended verbatim to the hash, so include any separator inside th
 | `'mb'`                      | `mb1a2b3`     | `mbkf1a2b3`     | `mbcs1a2b3`     |
 | `'myapp-'`                  | `myapp-1a2b3` | `myapp-kf1a2b3` | `myapp-cs1a2b3` |
 
-The discriminators (`kf` for keyframes, `cs` for counter-styles) keep the three kinds visually distinct in devtools — they are not required for correctness because CSS keeps these in separate namespaces.
-
 ### Rules
 
 - Must match `^[a-zA-Z_][a-zA-Z0-9_-]{0,31}$`. Examples that pass: `'t'`, `'ts'`, `'app'`, `'myapp-'`, `'_foo'`. Examples that fail: `''`, `'1foo'`, `'my app'`.
-- Validated at `configure()` time; an invalid prefix throws synchronously rather than silently producing broken hydration.
-- Locked once styles have been generated, like all other config.
+- `configure()` throws when the prefix is invalid.
 
 ### Coexistence with build-time extraction
 
-The `tasty()` and `tastyStatic()` paths **must use different prefixes** when both are loaded on the same page. Defaults already guarantee this; if you customize one, customize the other accordingly:
+When a page uses both `tasty()` and `tastyStatic()`, their prefixes **must differ**. The defaults do. If you change one, change the other:
 
 ```jsx
-// app config (client / SSR / RSC)
+// The app's setup
 configure({ namePrefix: 'mb' });
 
-// tasty-zero.config.ts (Babel plugin)
+// tasty-zero.config.ts, for the Babel plugin
 export default { namePrefix: 'mbs' };
 ```
-
-If you only use one of the two builds, you only need to set `namePrefix` on that path.
 
 ---
 
 ## Design Tokens
 
-Design tokens define CSS custom properties on `:root`. They are injected automatically when the first style is rendered. Values are parsed through the Tasty DSL, so you can use units, color syntax, and other DSL features.
+Design tokens define CSS custom properties on `:root`. They are injected when the first style is rendered. Values can use the whole style language, such as units and colors.
 
 Tokens support state maps for responsive or theme-aware values:
 
@@ -281,7 +216,7 @@ configure({
 });
 ```
 
-The default is `{ '#clear': 'transparent' }`. It is available without calling `configure()`, it survives `resetConfig()`, and an explicit `replaceTokens['#clear']` entry overrides it.
+`#clear` is built in, as `transparent`. An entry of your own for `#clear` replaces it.
 
 How substitution works and how opacity suffixes apply: [Replace Tokens](dsl.md#replace-tokens) and [`#clear` is transparent](dsl.md#clear-is-transparent) in the Style DSL reference.
 
@@ -289,7 +224,7 @@ How substitution works and how opacity suffixes apply: [Replace Tokens](dsl.md#r
 
 ## Font Face
 
-`fontFaces` registers fonts for the whole app, so every component can reference them by family name. Keys are family names; values are descriptor objects, or arrays of them for several weights or styles. The rules are injected eagerly when styles are first generated.
+`fontFaces` registers fonts for the whole app, so every component can reference them by family name. Keys are family names; values are descriptor objects, or arrays of them for several weights or styles. The rules are injected with the first style.
 
 ```ts
 configure({
@@ -302,7 +237,7 @@ configure({
 });
 ```
 
-Now any component can use `font: '"Brand Sans", sans-serif'` and the browser will already have the `@font-face` rules in the stylesheet.
+Then any component can use `font: '"Brand Sans", sans-serif'`.
 
 See [Font Face (`@font-face`)](dsl.md#font-face-font-face) for arrays of weights, inline usage inside component styles, and the supported descriptors.
 
@@ -310,7 +245,7 @@ See [Font Face (`@font-face`)](dsl.md#font-face-font-face) for arrays of weights
 
 ## Counter Style
 
-`counterStyles` defines custom list-marker algorithms for the whole app. Keys are counter-style names; values are descriptor objects. The rules are injected eagerly when styles are first generated.
+`counterStyles` defines custom list-marker algorithms for the whole app. Keys are counter-style names; values are descriptor objects. The rules are injected with the first style.
 
 ```ts
 configure({
@@ -328,10 +263,10 @@ See [Counter Style (`@counter-style`)](dsl.md#counter-style-counter-style) for i
 
 ## Functions
 
-The single `functions` map holds both kinds of custom functions, discriminated by the value type:
+`functions` holds two kinds of functions:
 
-- **Parse functions** — a **bare key** with a **function value** `(groups) => string`. Runs at parse time and is called as `name(...)`. Use these for computed/derived CSS that JavaScript produces (e.g. color-space conversions).
-- **CSS `@function` definitions** — a **`$$name` key** with an **object value** (a [`FunctionDefinition`](https://developer.mozilla.org/en-US/docs/Web/CSS/@function)). Injected eagerly as a native `@function` rule and called as `$$name(...)` (→ `--name(...)`).
+- **Parse functions:** a **bare key** with a **function** `(groups) => string`. JavaScript computes the CSS while Tasty parses the value, for example to convert a color. Call it as `name(...)`.
+- **CSS functions:** a **`$$name` key** with an **object**, the definition of a native [`@function`](https://developer.mozilla.org/en-US/docs/Web/CSS/@function) rule. Call it as `$$name(...)`.
 
 ```ts
 configure({
@@ -345,24 +280,22 @@ configure({
 });
 ```
 
-Components then invoke parse functions as `double(...)` and CSS functions with the `$$name(...)` sugar, e.g. `margin: '$$negative(10px) top'`.
+Then styles can use them: `padding: 'double(2x)'`, `margin: '$$negative(10px) top'`.
 
-> A key whose prefix doesn't match its value type (an object under a bare key, or a function under a `$$` key) is **ignored with a dev-mode warning**.
+An object under a bare key and a function under a `$$` key are ignored, with a warning in development.
 
 See [Functions (`@function`)](dsl.md#functions-function) for the descriptor shape (typed parameters, return type, local variables), token conventions, inline usage inside component styles, and browser support; see [Polyfills](#polyfills) to inline the calls for browsers without `@function`.
 
 ### Custom color functions
 
-A parse function whose output is an already-supported color (`rgb`, `hsl`, `#…`, `oklch`, …) is treated as a **color function**: it works everywhere a color is accepted — style values, `parseColor`, and the `#token.alpha` opacity suffix, which calls the function with a `/ alpha` part appended (read `groups[0].parts[1]`, as below) — with no extra registration. This is the same mechanism the built-in `okhsl`/`okhst` plugins use; they are ordinary plugins registered by default.
+A parse function that returns a color (`rgb`, `hsl`, `#…`, `oklch`, …) works everywhere a color does: in styles, in `parseColor()` and with the opacity suffix of a token (`#brand.5`), which calls the function with a `/ alpha` part. The built-in `okhsl` and `okhst` are such functions.
 
 ```ts
-import { configure, createColorFunc } from '@tastyle/react';
+import { configure, type TastyPluginFactory } from '@tastyle/react';
 
-// A custom color space is just a `functions` entry.
-const myColorPlugin = () => ({
+const myColorPlugin: TastyPluginFactory = () => ({
   name: 'mycolor',
   functions: {
-    // Hand-written parse function:
     mycolor: (groups) => {
       // `mycolor(255 0 0 / .5)` and `#brand.5` both arrive as two parts
       const [main, alpha] = groups[0].parts;
@@ -376,18 +309,18 @@ const myColorPlugin = () => ({
 
 configure({ plugins: [myColorPlugin()] });
 
-// Now `mycolor(...)` is a color in every context:
+// `mycolor(...)` is a color in every context:
 //   fill: 'mycolor(255 0 0)'
 //   fill: '#brand.5'   (with replaceTokens: { '#brand': 'mycolor(255 0 0)' })
 ```
 
-For HSL-style color spaces (a hue angle plus two percentages), the exported `createColorFunc(name, convert, label?)` helper handles angle/percentage parsing, clamping, alpha, and caching. `convert` returns sRGB `[r, g, b]` in 0-1; `label` is an optional string used only in dev warnings (e.g. `'H S L'`) and has no effect on output. This is exactly how `okhslPlugin`/`okhstPlugin` are implemented.
+For a color space with a hue and two percentages, such as HSL, `createColorFunc(name, convert, label?)` creates the function: it parses the values and the opacity, clamps them and caches the result. `convert` returns sRGB `[r, g, b]` from 0 to 1. `label`, such as `'H S L'`, names the values in warnings.
 
 ---
 
 ## Polyfills
 
-`@function` only ships natively in Chromium 139+. To use CSS functions in browsers that don't support the at-rule yet (Firefox, Safari), enable the **functions polyfill**, which expands every `$$name(...)` call into plain CSS (`calc()`/`var()`/`color-mix()`) at parse time instead of emitting the native `@function` rule:
+Chromium supports `@function` since version 139. For browsers without it, turn on the **functions polyfill**: it replaces every `$$name(...)` call with plain CSS and writes no `@function` rule:
 
 ```ts
 configure({
@@ -399,19 +332,14 @@ configure({
   },
 });
 
-// Now `margin: '$$negative(10px) top'` renders `margin: calc(-1 * 10px) 0 0 0`
-// — no native @function rule is emitted.
+// `margin: '$$negative(10px) top'` renders `margin: calc(-1 * 10px) 0 0 0`
 ```
 
-This works across all rendering modes (client, SSR/RSC, and `tastyStatic`) because expansion happens in the parser. Note `polyfills.functions` (the feature toggle) is distinct from the top-level `functions` (the definitions map).
+It works in the browser, on a server and in `tastyStatic()`. Its limits:
 
-**Decided limitations when the polyfill is on:**
-
-- **No native fallback** — functions are always inlined; we do exactly what is configured.
-- **Conditional results** (`@media`/`@supports`/`if()` inside `result`) are inlined verbatim; the conditional nuance is not resolved per-element.
-- **Typed params / `returns`** are dropped (inlining is purely lexical substitution).
-- **Param name collisions** are avoided by fully inlining argument values (no function-internal custom properties are emitted) and by namespacing the function's own variables.
-- **Recursion** — self/mutually-recursive functions are not expanded; the cycle guard bails and leaves the call untouched.
+- Calls are always replaced, also in browsers that support `@function`.
+- Types of parameters and `returns` have no effect.
+- A function that calls itself, also through another one, is not replaced.
 
 ---
 
@@ -437,7 +365,7 @@ configure({
 
 Recipe values are flat tasty styles (no sub-element keys). They may contain base styles, tokens, local states, `@keyframes`, and `@property`.
 
-**Recipes cannot reference other recipes.** A `recipe` key inside a recipe definition is not expanded, so one definition can't inherit another, and Tasty warns in development. Compose the names where you apply the styles instead: `styles: { recipe: 'card elevated', padding: '6x' }`, not an `elevatedCard` recipe whose value holds `recipe: 'card elevated'`.
+**A recipe can't use another recipe.** A `recipe` key inside a recipe is ignored, with a warning in development. Combine the names where you apply them: `styles: { recipe: 'card elevated', padding: '6x' }`.
 
 For how to apply, compose, and override recipes in components, see [Recipes](dsl.md#recipes) in the Style DSL reference.
 
@@ -445,7 +373,7 @@ For how to apply, compose, and override recipes in components, see [Recipes](dsl
 
 ## Typography Presets
 
-Typography presets are a shorthand for `generateTypographyTokens()`. Instead of calling the function manually and spreading the result into `tokens`, pass the presets directly:
+`presets` defines the typography presets that the `preset` style uses:
 
 ```jsx
 configure({
@@ -458,7 +386,7 @@ configure({
 
 Each preset generates `$name-font-size`, `$name-line-height`, `$name-letter-spacing`, `$name-font-weight`, and optional `$name-bold-font-weight`, `$name-icon-size`, `$name-text-transform`, `$name-font-family`, `$name-font-style` tokens. Preset values can be state maps.
 
-The generated tokens are merged **under** explicit `tokens` — if both `presets` and `tokens` define `$t2-font-weight`, the `tokens` value wins. Plugins can also provide `presets`; plugin presets are merged first, then config presets, then explicit tokens on top.
+An explicit token wins: with `$t2-font-weight` also in `tokens`, that value applies. `generateTypographyTokens(presets)` returns the same tokens as an object, for code that needs them outside `configure()`.
 
 Which fields a preset needs, the `default` preset the others fall back to, and the names a preset can't take: [Typography → Define presets](typography.md#2-define-presets).
 
@@ -466,7 +394,7 @@ Which fields a preset needs, the `default` preset the others fall back to, and t
 
 ## Global Styles
 
-Apply Tasty styles to any selector via configuration, without needing `useGlobalStyles(selector, ...)` at runtime:
+`globalStyles` applies Tasty styles to any CSS selector:
 
 ```jsx
 configure({
@@ -485,9 +413,9 @@ configure({
 });
 ```
 
-Each key is a CSS selector (a list such as `'.uni-checkbox, uni-checkbox'` styles every item), and each value is a Tasty `Styles` object supporting the full style syntax including style properties, tokens, state maps, `@keyframes`, `@property` and the other at-rules, and selector-based sub-styling (e.g. `$: '> .app'` for elements outside React scope). Global styles are injected alongside `:root` tokens when the first style is rendered.
+A key can be a selector list, such as `'.card, my-card'`. A value takes everything that `styles` does: tokens, state maps, `@keyframes`, `@property` and the other at-rules, and nested selectors, such as `App: { $: '> .app', fill: '#surface' }`. Global styles are injected with the `:root` tokens, in the browser, on a server and by the Babel plugin.
 
-Global styles are automatically emitted in all delivery modes: client rendering, server rendering, and build-time extraction with the Babel plugin. Plugins can also provide `globalStyles`; they are merged per selector with config global styles (config wins on conflict).
+`useGlobalStyles(selector, styles)` does the same from a component: [React API](react-api.md#useglobalstyles).
 
 ---
 
@@ -549,7 +477,7 @@ import { inspectConfig } from '@tastyle/react';
 const { tokens, presets, recipes, states, customUnits } = inspectConfig();
 ```
 
-It returns copies, has no side effects, and does not lock the configuration, so `configure()` still works after it. The `TastyConfigInspection` it returns has `tokens` (with the ones presets generate), `presets` (names), `replaceTokens`, `recipes`, `states`, `units` (built-in ones included) and `customUnits`, `functions` (parse-function names), `cssFunctions` (CSS `@function` definitions), `keyframes`, `properties` (built-in ones included), `fontFaces`, `counterStyles`, `globalStyles`, `baseStyleProps`, and `namePrefix`. Style handlers and prop handlers are not in it.
+It returns copies and does not lock the configuration. The `TastyConfigInspection` it returns has `tokens` (with the ones presets generate), `presets` (names), `replaceTokens`, `recipes`, `states`, `units` (built-in ones included) and `customUnits`, `functions` (parse-function names), `cssFunctions` (CSS `@function` definitions), `keyframes`, `properties` (built-in ones included), `fontFaces`, `counterStyles`, `globalStyles`, `baseStyleProps`, and `namePrefix`. Style handlers and prop handlers are not in it.
 
 ## TypeScript
 
@@ -557,15 +485,15 @@ Component props are typed from the `tasty()` definition with no setup. Module au
 
 ### Component props
 
-| In `tasty({ … })`                                                     | Adds the props                                                                                                                                                        |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `styleProps: ['gap', 'padding'] as const`                             | `gap`, `padding`, each typed like the style: a value or a state map                                                                                                   |
-| `modProps: { isLoading: Boolean, size: ['sm', 'md', 'lg'] as const }` | `isLoading?: boolean`, `size?: 'sm' \| 'md' \| 'lg'` (`String` gives `string`, `Number` gives `number`)                                                               |
-| `modProps: ['isLoading'] as const`                                    | `isLoading?: ModValue`                                                                                                                                                |
-| `tokenProps: ['progress', 'accentColor'] as const`                    | `progress?: TokenValue`, `accentColor?: TokenValue`                                                                                                                   |
-| `variants: { default: {…}, danger: {…} }`                             | `variant?: 'default' \| 'danger'`                                                                                                                                     |
-| `elements: { Title: 'h3' }`                                           | `Card.Title`, with the `h3` props plus `qa`, `qaVal`, `mods`, `tokens`, `isDisabled`, `isHidden`, `isChecked`, and a `ref` typed as `HTMLHeadingElement`; no `styles` |
-| `as: SomeComponent`                                                   | `SomeComponent`'s own props, required ones still required                                                                                                             |
+| In `tasty({ … })` | Adds the props |
+| --- | --- |
+| `styleProps: ['gap', 'padding'] as const` | `gap`, `padding`, each typed like the style: a value or a state map |
+| `modProps: { isLoading: Boolean, size: ['sm', 'md', 'lg'] as const }` | `isLoading?: boolean`, `size?: 'sm' \| 'md' \| 'lg'` (`String` gives `string`, `Number` gives `number`) |
+| `modProps: ['isLoading'] as const` | `isLoading?: ModValue` |
+| `tokenProps: ['progress', 'accentColor'] as const` | `progress?: TokenValue`, `accentColor?: TokenValue` |
+| `variants: { default: {…}, danger: {…} }` | `variant?: 'default' \| 'danger'` |
+| `elements: { Title: 'h3' }` | `Card.Title`, with the `h3` props plus `qa`, `qaVal`, `mods`, `tokens`, `theme`, `isDisabled`, `isHidden`, `isChecked`, and a `ref` typed as `HTMLHeadingElement`; no `styles` |
+| `as: SomeComponent` | `SomeComponent`'s own props, required ones still required |
 
 Write the array forms with `as const`. Without it, `modProps: ['isLoading']` widens to `string[]` and every prop on the component is typed `ModValue`, so an `onClick` handler no longer type-checks. A `modProps` value list without `as const` widens to `string`.
 
@@ -622,7 +550,7 @@ declare module '@tastyle/react' {
 
 ### `tasty.config.ts`
 
-TypeScript augmentation does not reach the linter or the editor. [`@tastyle/eslint-plugin`](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme) and the Tasty VS Code extension read a `tasty.config.ts` (or `.js`, `.json`) at the project root instead. It only lists names: it is not passed to `configure()`, and it is unrelated to the Babel plugin's `configFile` (such as `tasty-zero.config.ts`).
+TypeScript augmentation does not reach the linter or the editor. [`@tastyle/eslint-plugin`](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme) and the Tasty VS Code extension read a `tasty.config.ts` (or `.js`, `.json`) next to your `package.json` instead. It only lists names: it is not passed to `configure()`, and it is unrelated to the Babel plugin's `configFile` (such as `tasty-zero.config.ts`).
 
 ```ts
 // tasty.config.ts
@@ -641,7 +569,7 @@ export default {
 } satisfies TastyExtensionConfig & TastyValidationConfig;
 ```
 
-`TastyExtensionConfig` from `@tastyle/react` types the fields the VS Code extension reads: `extends`, `tokens`, `units`, `functions`, `states`, `presets`, `styles`, `presetDescriptions`, and `stateDescriptions`, plus `setup` (below). It has no `recipes`, `importSources`, `ownedSources`, or `styleFunctions`, so annotating the file with it alone rejects those ESLint fields; intersect it with the plugin's `TastyValidationConfig`, as above. An omitted list is not checked; `tokens: false`, `units: false`, or `functions: false` turns a check off even when an `extends` parent sets it.
+`TastyExtensionConfig` from `@tastyle/react` types the fields the VS Code extension reads: `extends`, `tokens`, `units`, `functions`, `states`, `presets`, `styles`, `presetDescriptions`, and `stateDescriptions`, plus `setup` (below). It has no `recipes`, `importSources`, `ownedSources`, or `styleFunctions`, so annotating the file with it alone rejects those ESLint fields; intersect it with the plugin's `TastyValidationConfig`, as above. [Project Configuration](https://github.com/tenphi/tasty/blob/main/packages/eslint-plugin/README.md#project-configuration) in the plugin's README says which lists are checked when they are empty, and how to turn a check off.
 
 Keep it in step with `configure()`: token names with their `#` or `$`, custom units, parse-function names, state aliases, presets, recipes, and custom style names.
 
@@ -663,7 +591,7 @@ export default {
 - The tools need no React. Where it is not installed, as with `@tastyle/compiler` alone, install `@tastyle/core` and import `configure()` from it: `@tastyle/react` loads React.
 - The tools load it the way they load `tasty.config.ts`: with `jiti` when the project has it (`@tastyle/eslint-plugin` depends on it), so it can import local files without extensions, as bundlers allow. Path aliases from `tsconfig.json` or the bundler config are not resolved. Without `jiti`, Node's own `import()` loads it: relative imports then need full extensions, and a TypeScript module needs Node 22.18 or later.
 
-`tastyle config-sync` checks that the lists lint reads match what `configure()` defines. It reads the files the ESLint plugin reads: every `tasty.config.*` from the folder up to the package root, following `extends`, over the one `@tastyle/core` ships with its built-in names. Like lint, it checks `units` and `functions` even when the files leave them out, and skips the other lists when they are empty. It exits with 1 when `configure()` defines a name the files do not list, which lint would flag in valid styles, or when they list a name nothing defines, so CI can run it, and with 2 when it cannot compare:
+`tastyle config-sync` checks that the lists lint reads match what `configure()` defines. It reads the files the ESLint plugin reads: every `tasty.config.*` from the folder up to the package root, following `extends`, over the one `@tastyle/core` ships with its built-in names. Like lint, it checks `tokens`, `units` and `functions` even when the files leave them out, and skips `states`, `presets` and `recipes` when they are empty. It exits with 1 when `configure()` defines a name the files do not list, which lint would flag in valid styles, or when they list a name nothing defines, so CI can run it, and with 2 when it cannot compare:
 
 ```bash
 npx tastyle config-sync

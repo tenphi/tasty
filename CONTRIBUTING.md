@@ -15,9 +15,8 @@ For security vulnerabilities, do **not** open a public issue — see [SECURITY.m
 
 ## Prerequisites
 
-- Node.js **22.19+** on the 22.x line or **24.11+** on the 24.x line for repository tooling
-  (the published packages support Node.js **22+**)
-- pnpm **11+** (the project uses `packageManager: pnpm@11.x` in `package.json`)
+- Node.js **22.19+**, **24.11+** or **26+** for the tools of this repository. The published packages support Node.js 22 and later.
+- pnpm **11**, in the version that `packageManager` in `package.json` names
 - Git
 
 ## Local Setup
@@ -31,24 +30,22 @@ pnpm build
 pnpm test
 ```
 
-`pnpm test:setup` downloads the headless Chromium binary that part of the test
-suite runs against. It is a one-time step per checkout — see
-[Testing](#testing).
+`pnpm test:setup` downloads the headless Chromium that the browser tests run in. You need it once: see [Testing](#testing).
 
 ## Project Layout
 
 ```
 packages/
   core/              The style engine: parser, pipeline, injector, server collector
-  react/             tasty() and the style functions; type-tests/ holds what `pnpm typecheck` checks
+  react/             tasty() and the style functions for React
   compiler/          tastyStatic, the Babel plugin and the build-time API
   astro/             The Astro integration
   tastyle/           tastyle: the command line, public documentation and agent harness
   eslint-plugin/     @tastyle/eslint-plugin, a package with its own version
 apps/
   website/           tasty.style: the landing page, playground and docs
-tests/               The snapshot of every public export
-scripts/             Repo automation (CI helpers)
+tests/               The snapshot of every public export, and `tastyle migrate` against Tasty 3
+scripts/             Checks, benchmarks and CI helpers
 .changeset/          Pending changelog entries
 ```
 
@@ -57,8 +54,8 @@ scripts/             Repo automation (CI helpers)
 ## Common Scripts
 
 | Script | Purpose |
-|--------|---------|
-| `pnpm build` | Build all entry points with `tsdown` |
+| --- | --- |
+| `pnpm build` | Build every package with `tsdown` |
 | `pnpm test` | Run the test suite once (both projects) |
 | `pnpm test:node` | Run only the Node project (pure logic, no DOM) |
 | `pnpm test:browser` | Run only the browser project (headless Chromium) |
@@ -67,56 +64,45 @@ scripts/             Repo automation (CI helpers)
 | `pnpm typecheck` | Type-check the source and the type tests with TypeScript 7 |
 | `pnpm lint` / `pnpm lint:fix` | Lint with ESLint |
 | `pnpm format` / `pnpm format:check` | Prettier formatting |
-| `pnpm hygiene` | Lint + format check + typecheck (CI mirror) |
+| `pnpm hygiene` | Lint + format check + typecheck |
 | `pnpm hygiene:fix` | Auto-fix lint + format, then typecheck |
 | `pnpm size` | Run size-limit checks against the built bundles |
-| `pnpm bench:compare` | Compare the benchmarks of the branch's base and the working tree ([Comparing a Change](packages/tastyle/docs/runtime-benchmarks.md#comparing-a-change)) |
-| `pnpm bench` | Run pipeline benchmarks (Node project) |
-| `pnpm bench:browser` | Run component-render benchmarks (headless Chromium) |
-| `pnpm bench:overhead` / `bench:injection` / `bench:interaction` / `bench:tree` | Production-React browser benchmarks (see [Runtime Benchmarks](packages/tastyle/docs/runtime-benchmarks.md)) |
+| `pnpm bench:compare` | Compare the speed of the branch's base and the working tree ([Comparing a Change](packages/tastyle/docs/runtime-benchmarks.md#comparing-a-change)) |
+| `pnpm bench` | Run the benchmarks in Node: parsing and generation |
+| `pnpm bench:browser` | Run the benchmarks of components, with the development build of React (headless Chromium) |
+| `pnpm bench:overhead` / `bench:injection` / `bench:interaction` / `bench:tree` | Browser benchmarks with the production build of React (see [Runtime Benchmarks](packages/tastyle/docs/runtime-benchmarks.md)) |
 | `pnpm bench:cold-start` | Page-load cold-start benchmark (run `pnpm build` first) |
 | `pnpm knip` | Dead-code check |
-| `pnpm check:harness` | Check of the agent harness in `packages/tastyle/harness/` and `packages/react/harness/` |
-| `pnpm check:build` / `check:react-compat` / `check:babel-compat` / `check:apps-compat` / `check:test-only` | Checks of the built entries, of the packed packages with React, with Babel and in small apps, and of test-only code (run after `pnpm build`) |
+| `pnpm check:harness` | Check the agent harness in `packages/tastyle/harness/` and `packages/react/harness/` |
+| `pnpm check:build` / `check:react-compat` / `check:babel-compat` / `check:apps-compat` / `check:test-only` | Check the built entries, the packed packages with React, with Babel and in small apps, and that no test-only code is published (run after `pnpm build`) |
+| `pnpm check:v3-parity` | Compare the output with 3.27.1 (after `pnpm build`), until v4 is released: [`scripts/v3-parity/`](scripts/v3-parity/README.md) |
 | `pnpm plugin <script>` | Run a script of the ESLint plugin: `build`, `test`, `test:linters`, `typecheck`, `lint`, `format`, `check:harness` |
 | `pnpm website <script>` | Run a script of the website: `dev`, `validate`, `hygiene`, `check:harness` |
 
-Run `pnpm hygiene` before pushing — CI runs the same checks.
+Run `pnpm hygiene` and the tests before you push. CI runs them too, and [more](#ci).
 
-`pnpm build` builds every package. The other scripts above cover all of them except the ESLint plugin. It has its own, and its tests run against the Tasty build in the workspace, so run `pnpm build` before `pnpm plugin test`. If a change to Tasty breaks a plugin test, fix both in one PR.
+`pnpm build` builds every package. The other scripts cover all of them except the ESLint plugin, which has its own. Its tests use the Tasty build in the workspace, so run `pnpm build` before `pnpm plugin test`. If a change to Tasty breaks a plugin test, fix both in one PR.
 
 The [website](apps/website/README.md) runs published versions, so your change to Tasty or its docs reaches it with a release of the major version it uses.
 
 ## Testing
 
-The suite is split into two Vitest projects, configured in
-[`vitest.config.ts`](vitest.config.ts):
+The tests use [Vitest](https://vitest.dev/) and are in two projects, which [`vitest.config.ts`](vitest.config.ts) sets up:
 
-| Project | Environment | Covers |
-|---------|-------------|--------|
-| `node` | plain Node, no DOM | Parser, style handlers, pipeline, SSR string output, Babel extractor — pure logic |
-| `browser` | headless Chromium (Playwright) | Anything that touches `document`, renders React, or asserts on CSS the engine actually parsed |
+| Project   | Environment                    | Covers                                                                              |
+| --------- | ------------------------------ | ----------------------------------------------------------------------------------- |
+| `node`    | Node, without a DOM            | The parser, the pipeline, server output, the compiler                               |
+| `browser` | Headless Chromium (Playwright) | What touches `document`, renders React, or asserts on CSS that a browser has parsed |
 
-Tasty compiles to CSS, and only a real CSS engine can tell you whether that CSS
-is valid. jsdom and happy-dom reject `@container`, `@starting-style`,
-`@property`, `@function`, and CSS nesting, which silently hollowed out the
-assertions that depended on them. Running those suites in Chromium means an
-invalid declaration shows up as a property the browser dropped.
+The second one exists because only a CSS engine can tell if CSS is valid. jsdom and happy-dom drop `@container`, `@starting-style`, `@property`, `@function` and nesting, so a test there can pass with CSS that does nothing.
 
-**Adding a test.** Put it next to the source it exercises. If it touches
-`document`, renders React, or asserts on injected CSS, add it to the
-`BROWSER_TESTS` list in `vitest.config.ts` — every `*.test.tsx` file is already
-matched. Everything else runs in the `node` project automatically, and a DOM
-test that ends up there fails immediately with `document is not defined`.
+**Adding a test.** Put it next to the code that it covers. If it touches `document` or asserts on injected CSS, add it to the `BROWSER_TESTS` list in `vitest.config.ts`. That list has every `*.test.tsx` already. All other tests run in `node`, where a test that needs a DOM fails with `document is not defined`.
 
-**Writing browser assertions.** The engine reserializes the CSS it accepts, so
-prefer tolerant matchers over exact strings — `oklch(var(--x)/.1)` reads back as
-`oklch(var(--x) / .1)`. When the point is to pin Tasty's own output verbatim,
-configure `forceTextInjection: true` and read it back with `getCSSText()`.
+**Writing browser assertions.** The browser writes the CSS that it accepts in its own way: `oklch(var(--x)/.1)` reads back as `oklch(var(--x) / .1)`. So don't compare exact strings. To test the exact text that Tasty writes, configure `forceTextInjection: true` and read it with `getCSSText()`.
 
-**Testing types.** `type-tests/` in a package holds code that only has to
-compile, or to fail under a `@ts-expect-error`: `pnpm typecheck` is its test.
-Don't write a Vitest test that starts a compiler.
+**Testing types.** `type-tests/` in a package has code that must compile, or fail under a `@ts-expect-error`. `pnpm typecheck` is its test. Don't write a Vitest test that starts a compiler.
+
+**Testing the pipeline.** Test what `renderStyles()` returns, so that all stages take part. For which state wins, see [Testing Priority](packages/tastyle/docs/pipeline.md#testing-priority).
 
 ## Development Workflow
 
@@ -125,7 +111,7 @@ Don't write a Vitest test that starts a compiler.
    git checkout -b fix/short-description
    ```
 2. **Make your change.** Keep PRs focused — one logical change per PR is much easier to review and ship.
-3. **Add or update tests.** Bug fixes should include a regression test; features should include coverage for the new behavior. Tests use [Vitest](https://vitest.dev/) and live next to the source they exercise — see [Testing](#testing) for which of the two projects yours belongs in.
+3. **Add or update tests.** Bug fixes should include a regression test; features should include coverage for the new behavior. See [Testing](#testing) for where they go.
 4. **Update the docs.** Public-API changes need a corresponding update under `packages/tastyle/docs/` (and usually the relevant section of `packages/tastyle/README.md`).
 5. **Add a changeset** (see below) describing the user-facing change.
 6. **Run hygiene + tests:**
@@ -133,15 +119,14 @@ Don't write a Vitest test that starts a compiler.
    pnpm hygiene
    pnpm test
    ```
-7. **Commit and push.** Use clear, present-tense commit messages (`fix: …`, `feat: …`, `docs: …`). Conventional Commits aren't enforced, but they help.
+7. **Commit and push.** Write [Conventional Commits](https://www.conventionalcommits.org/) in the present tense: `fix: …`, `feat: …`, `docs: …`.
 8. **Open a pull request** against `main`. Describe the motivation, the change, and any trade-offs. Link the related issue if there is one.
 
 ## Dependency upgrades
 
 Choose the newest **compatible, stable, non-deprecated** release that has been
 published for at least **14 full days**. This applies to npm packages, the pinned
-pnpm version, and GitHub Actions, except first-party `@tenphi/*` and
-`@harnesspm/*` packages (see below). Verify npm's `time` metadata (for example,
+pnpm version, and GitHub Actions, except first-party packages (see below). Verify npm's `time` metadata (for example,
 `pnpm view <package> time --json`) or the action's GitHub release publication date;
 do not infer age from a dependency PR's creation date or use an unreviewed
 `@latest` update.
@@ -162,8 +147,8 @@ against older supported React types as well as checking runtime compatibility.
 `pnpm-workspace.yaml` enforces 14 days (`minimumReleaseAge: 20160`) for direct and
 transitive npm dependencies, fails when no eligible version exists, and requires
 publication timestamps. Keep these checks enabled when refreshing the lockfile.
-First-party `@tenphi/*` and `@harnesspm/*` packages (such as
-`@tenphi/glaze` and `@harnesspm/cli`) come from the same maintainer, so they are excluded through `minimumReleaseAgeExclude` and
+The packages of `@tenphi/*`, `@harnesspm/*` and `@uniaria/*` come from the same
+maintainer, so they are excluded through `minimumReleaseAgeExclude` and
 Dependabot's `cooldown.exclude`, and a fix in one of them can be adopted the day
 it ships. Dependabot uses the same 14-day cooldown for version updates and groups coupled
 packages and other minor/patch updates to reduce PR noise. Dependabot security
@@ -219,10 +204,11 @@ The CLI walks you through selecting the package, the bump type (`patch`, `minor`
 ## Coding Guidelines
 
 - **TypeScript first.** Keep the public API fully typed; prefer narrow, descriptive types over `any`.
-- **No hooks in the core.** `tasty()`, the style functions and the SSR helpers are intentionally hook-free, so they work in React Server Components and can be called in a condition or a loop. They read the context of `TastyRegistry` with `use()`, which allows that. Don't introduce React-only runtime dependencies outside `packages/react`.
+- **No hooks in `tasty()` and the style functions.** So they work in React Server Components, in a condition and in a loop. They read the context of `TastyRegistry` with `use()`, which allows that.
+- **React only in `packages/react`.** The other packages work without it, types included.
 - **Determinism.** The selector model relies on mutually exclusive conditions. When touching the pipeline, add tests that exercise selector exclusivity, not just snapshot output.
-- **Performance.** The pipeline has multi-level caches (parser, state-key, simplify, condition). When changing hot paths, run `pnpm bench` before and after and include the numbers in the PR.
-- **Bundle size.** `pnpm size` enforces per-entry-point limits. If a change increases bundle size, justify it in the PR.
+- **Performance.** After a change to the pipeline or to what a component does in a render, run `pnpm bench:compare` and put the result in the PR.
+- **Bundle size.** `pnpm size` has a limit for each entry. If a change needs a higher one, say why in the PR.
 - **Prettier + ESLint.** No style debates — let the tools format the code.
 
 ## Documentation Style
@@ -230,12 +216,6 @@ The CLI walks you through selecting the package, the bump type (`patch`, `minor`
 - Audience-first headings (the docs hub at `packages/tastyle/docs/README.md` is organized by role and task).
 - Short, real-world code examples over exhaustive enumerations.
 - Link to the relevant source files when describing internals.
-
-## Testing Tips
-
-- Unit-style tests live alongside the code they cover (`*.test.ts(x)`).
-- Pipeline behavior is best tested at the `renderStyles` boundary so you catch interactions across stages.
-- For SSR/RSC behavior, the integration tests under `src/ssr/` of `packages/core` and `packages/react` are the source of truth.
 
 ## Reviewing Pull Requests
 
@@ -264,11 +244,11 @@ PRs that touch the pipeline or SSR collectors will usually take an extra round o
 
 Releases are automated via the [release workflow](.github/workflows/release.yml):
 
-- Merging changesets to `main` opens a **Version Packages** PR that bumps versions and rewrites `CHANGELOG.md`.
+- Merging changesets to `main` opens a PR, **chore: version packages**, that sets the versions and adds the changesets to the `CHANGELOG.md` of each package.
 - Merging that PR publishes each changed package to npm via OIDC trusted publishing. Then it creates the GitHub Releases: one `v<version>` for the packages that always share a version (`fixed` in `.changeset/config.json`: all except the ESLint plugin), and `<package>@<version>` for each other package. If the job fails, run it again: it does only what is missing.
 - To try a PR before its release, a maintainer gives it the `snapshot` label. The current commit and every later push then publish snapshots of all packages under the `pr_<number>` dist-tag. PRs from forks can't publish one.
 
-Maintainers are responsible for merging the Version Packages PR — contributors don't need to do anything beyond adding changesets.
+Maintainers merge that PR. Contributors only add changesets.
 
 ## Getting Help
 

@@ -1,10 +1,8 @@
 # React API
 
-Use `tasty()` to turn state-aware style definitions into normal React components, extend existing Tasty components, and expose typed styling APIs to consumers.
+`tasty()` creates a React component from styles, or extends one. It is a function component, and works in React Server Components without a `'use client'` directive, as `computeStyles()` and the [style functions](#style-functions) do.
 
-`tasty()` components, `computeStyles()`, and the [style functions](#style-functions) work in React Server Components with no `'use client'` directive. This page is the how; for when to use each API, see [Methodology](methodology.md). For state maps, tokens, units, and extension semantics, see [Style DSL](dsl.md). For global configuration, see [Configuration](configuration.md).
-
-> **Note:** This file was previously named `runtime.md`, where "runtime" meant style computation during rendering, on the server or the client.
+This page says how to use each API. For when to use it, see [Methodology](methodology.md). For state maps, tokens and units, see [Style DSL](dsl.md). For global settings, see [Configuration](configuration.md).
 
 ---
 
@@ -42,7 +40,7 @@ const PrimaryButton = tasty(Button, {
 });
 ```
 
-Style maps merge intelligently — see [Style DSL — Extending vs. Replacing State Maps](dsl.md#extending-vs-replacing-state-maps) for extend mode, replace mode, `@inherit`, `null`, and `false` tombstones.
+How the styles of the two merge, with state maps, `@inherit`, `null` and `false`: [Style DSL — Extending vs. Replacing State Maps](dsl.md#extending-vs-replacing-state-maps).
 
 The extension form takes the same component options as `tasty({ … })`:
 
@@ -66,7 +64,10 @@ const ActionCard = tasty(Card, {
 </ActionCard>;
 ```
 
-The extension turns its own `styleProps`, `modProps`, and `tokenProps` into the `styles`, `mods`, and `tokens` it passes to the base, which renders them as usual: mods as `data-*` attributes, tokens as inline custom properties. Its `styles`, `mods`, and `tokens` options merge under the instance's, key by key, as in `tasty({...})`. Its `variants` merge over its `styles`, and the `variant` prop is still forwarded, so it selects the base's own variants too and accepts either set's names. Both sets share that one prop, so a name only one of them defines leaves the other at its fallback: if `Card` had an `accent` variant, `variant="accent"` would apply it together with `framed`, and `variant="plain"` would leave `Card` on its default. For two independent choices, give one of them its own prop, such as a `modProps` value list. `elements` adds sub-components, and the base's are kept: `ActionCard.Title` is `Card.Title`, and the extension's `Title` styles apply to it, since they target `[data-element="Title"]`. The returned component is typed with all of these props and sub-components.
+- **`styles`, `mods` and `tokens`** merge over the base's and under the instance's, key by key.
+- **`variants`** merge over the extension's `styles`. The `variant` prop selects from both sets, the extension's and the base's, and accepts the names of either. A name that only one set has leaves the other at its fallback: if `Card` had an `accent` variant, `variant="accent"` would apply it together with `framed`. For two independent choices, give one of them its own prop, such as a `modProps` value list.
+- **`elements`** adds sub-components, and the base's stay: `ActionCard.Title` is `Card.Title`. A `Title` key in the extension's styles applies to it.
+- The component is typed with the props and sub-components of both.
 
 `tasty(Component, ...)` always wraps `Component` and forwards every prop to it, styles included as the `styles` prop. So `Component` must take `styles`: a `tasty()` component, or your own component that passes `styles` (and `mods`, `tokens`, `qa`) to its root `tasty()` element, as [Methodology — Make your component extendable](methodology.md#make-your-component-extendable) shows. Otherwise the styles never reach the DOM, and the wrapper can't fall back to a class name ([why](methodology.md#why-there-is-no-classname-fallback)). For any other component, use the form below.
 
@@ -96,9 +97,27 @@ const Span = tasty({
 </Link>;
 ```
 
-The wrapped component only needs to forward `className` (and ideally `style`/`ref`) to its DOM node. Tasty's own props (`styles`, `mods`, `tokens`, `qa`, `qaVal`, `theme`, `element`) and the props you declared with `styleProps`, `modProps`, or `tokenProps` are consumed by Tasty; mods, `qa`, `qaVal`, `theme`, and `element` reach the DOM only as `data-*` attributes, and tokens only as inline custom properties. The `is*` props set `disabled`, `hidden`, and `checked` and their `data-*` attributes; a component also gets them under their own names, since React Aria components read `isDisabled`.
+The component in `as` has to pass `className` to its DOM node, and `style` when you use tokens. What it gets:
 
-Props forwarded to the `as` component keep their declared types and requiredness. For example, a component with `position: 'top-right' | 'bottom-left'` accepts those values through `tasty({ as: Component })`; CSS positioning can still be set through `styles.position`. A prop explicitly listed in `styleProps` is consumed as a style value instead. The always-available base style props below are also consumed by Tasty, so keep component-specific prop names separate from those reserved names.
+- **Not Tasty's own props:** `styles`, `mods`, `tokens`, `qa`, `qaVal`, `theme`, `element`, and the props you list in `styleProps`, `modProps` and `tokenProps`. Mods, `qa`, `qaVal`, `theme` and `element` become `data-*` attributes, and tokens become inline custom properties.
+- **Not the [always-available style props](#always-available-style-props)** either, such as `display` and `hide`. A prop of your component with one of these names never reaches it.
+- **The `is*` props:** `isDisabled`, `isHidden` and `isChecked` set `disabled`, `hidden` and `checked`, and their `data-*` attributes. A component also gets them under their own names, because React Aria's components read `isDisabled`.
+- **Every other prop**, with its own type. A component with `position: 'top-right' | 'bottom-left'` gets that `position`, and `styles.position` still sets the CSS.
+
+### The `ref` prop
+
+`ref` is a prop like any other. It goes to the DOM node, or to the component in `as`, also through an extension and on a sub-component:
+
+```jsx
+const cardRef = useRef(null);
+const titleRef = useRef(null);
+
+<Card ref={cardRef}>
+  <Card.Title ref={titleRef}>Title</Card.Title>
+</Card>;
+```
+
+A `ref` in the options of `tasty()` does nothing.
 
 ### The `theme`, `className`, and `style` options
 
@@ -109,7 +128,7 @@ Both forms take them, and the instance's values go on top:
 
 ### Other options are default props
 
-Any option without a merge of its own is a default prop, in both forms: `tasty({ as: 'button', type: 'submit' })` renders `type="submit"` until an instance passes its own `type`. An instance value left `undefined` keeps the option, as React's `defaultProps` did, so a wrapper can forward its props unchanged; `null` clears it. In `tasty({ … })`, `qa`, `qaVal`, and `element` fall back to the option on any empty value, `null` included:
+Any option without a merge of its own is a default prop, in both forms: `tasty({ as: 'button', type: 'submit' })` renders `type="submit"` until an instance passes its own `type`. An instance value left `undefined` keeps the option, so a wrapper can forward its props unchanged; `null` clears it. In `tasty({ … })`, `qa`, `qaVal`, and `element` fall back to the option on any empty value, `null` included:
 
 ```jsx
 const Submit = tasty({ as: 'button', type: 'submit' });
@@ -146,7 +165,7 @@ Style props accept state maps, so responsive values work through the same API:
 <FlexibleBox
   gap={{ _: '2x', '@tablet': '4x' }}
   fill={{ _: '#surface', '@dark': '#surface-dark' }}
->
+/>
 ```
 
 Which props a component should expose: [Methodology — Choosing what to expose](methodology.md#choosing-what-to-expose).
@@ -191,13 +210,13 @@ interface PanelProps extends OuterStyleProps {
 
 ### Always-available style props
 
-A small set of style properties — `display`, `font`, `preset`, `hide`, `whiteSpace`, `opacity`, and `transition` (`BASE_STYLES`) — are always harvested as style props on every `tasty()` component, even when `styleProps` is omitted. This means you can pass `<Card display="grid" />` or `<Text preset="h1" />` without declaring them. When you do declare `styleProps`, these base props are unioned with your list (not replaced). [`configure({ baseStyleProps })`](configuration.md#base-style-props) adds names to this set app-wide.
+Every `tasty()` component takes `display`, `font`, `preset`, `hide`, `whiteSpace`, `opacity` and `transition` (`BASE_STYLES`) as style props, also without `styleProps`: `<Card display="grid" />`. A `styleProps` list adds to them. [`configure({ baseStyleProps })`](configuration.md#base-style-props) adds more for the whole app.
 
 ---
 
 ## `Element`
 
-`Element` is the unstyled base component exported from the main entry — equivalent to `tasty({})` (a `div` with no default styles). It accepts the props every Tasty component has (`as`, `styles`, `mods`, `tokens`, `qa`, `theme`, the `is*` props) plus the [always-available style props](#always-available-style-props), and is useful as a generic box or as a building block for layout primitives. Other style names, such as `padding`, are not props on it: create a component with `styleProps` for those, or pass them through `styles`.
+`Element` is a component without styles, the same as `tasty({})`: a `div`. It takes the props of every Tasty component: `as`, `styles`, `mods`, `tokens`, `qa`, `theme`, the `is*` props and the [always-available style props](#always-available-style-props). Other style names, such as `padding`, are not props on it: pass them in `styles`.
 
 ```jsx
 import { Element } from '@tastyle/react';
@@ -207,19 +226,16 @@ import { Element } from '@tastyle/react';
 </Element>;
 ```
 
-> Note: `Element` shadows the global DOM `Element` type when imported from `@tastyle/react`. In files that need the DOM type, alias the import: `import { Element as TastyElement } from '@tastyle/react'`.
+In a file that also needs the DOM type `Element`, import it under another name: `import { Element as TastyElement } from '@tastyle/react'`.
 
 ---
 
 ## Mod Props
 
-Use `modProps` to expose modifier keys as direct component props instead of requiring the `mods` object:
+`modProps` exposes modifiers as props of the component. These two render the same:
 
 ```jsx
-// Before: mods object
 <Button mods={{ isLoading: true, size: 'large' }}>Submit</Button>
-
-// After: mod props
 <Button isLoading size="large">Submit</Button>
 ```
 
@@ -278,7 +294,7 @@ Available type descriptors:
 
 ### Merge with `mods`
 
-Mod props and the `mods` object can be used together. Mod props take precedence over `mods`, which takes precedence over default `mods` in `tasty({...})`, key by key. An `undefined` value keeps the key from the layer below, so a wrapper can forward its props unchanged; `null` or `false` clears it:
+Mod props win over the `mods` prop, and the `mods` prop wins over the `mods` option, key by key. An `undefined` value keeps the one below, so a wrapper can forward its props unchanged; `null` or `false` clears it:
 
 ```jsx
 const Button = tasty({
@@ -286,7 +302,7 @@ const Button = tasty({
   mods: { primary: true },  // default
 });
 
-<Button mods={{ isLoading: false, extra: true }} isLoading>
+<Button mods={{ isLoading: false, extra: true }} isLoading />;
 // isLoading=true wins (from mod prop), extra=true preserved from mods,
 // primary=true kept from the default
 ```
@@ -297,7 +313,7 @@ const Button = tasty({
 
 ### The `tokens` prop
 
-Every Tasty component takes a `tokens` prop and renders it as inline CSS custom properties: a `$name` key sets `--name`, and a `#name` key sets `--name-color`. Styles read them as `$name` and `#name`, so the value can change per instance and per render without generating new CSS:
+Every Tasty component takes a `tokens` prop and renders it as inline CSS custom properties: a `$name` key sets `--name`, and a `#name` key sets `--name-color`. Styles read them as `$name` and `#name`, so a value can change in every render without new CSS:
 
 ```tsx
 const ProgressBar = tasty({
@@ -319,13 +335,10 @@ When to use the `tokens` prop, `tokenProps`, or a configured token: [Methodology
 
 ### `tokenProps`
 
-Use `tokenProps` to expose token keys as direct component props instead of requiring the `tokens` object:
+`tokenProps` exposes tokens as props of the component. These two render the same:
 
 ```jsx
-// Before: tokens object
 <ProgressBar tokens={{ $progress: '75%', '#accent': '#purple' }} />
-
-// After: token props
 <ProgressBar progress="75%" accentColor="#purple" />
 ```
 
@@ -362,7 +375,7 @@ const Card = tasty({
 
 #### Merge with `tokens`
 
-Token props and the `tokens` prop can be used together. Token props take precedence over `tokens`, which takes precedence over default `tokens` in `tasty({...})`, key by key. An `undefined` value keeps the key from the layer below; `null` or `false` clears it:
+Token props win over the `tokens` prop, and the `tokens` prop wins over the `tokens` option, key by key. An `undefined` value keeps the one below; `null` or `false` clears it:
 
 ```jsx
 const Bar = tasty({
@@ -378,7 +391,7 @@ const Bar = tasty({
 
 ## Variants
 
-Define named style variations. Only CSS for variants actually used at runtime is injected:
+`variants` defines named sets of styles. Only the CSS of the variants that render is injected:
 
 ```jsx
 const Button = tasty({
@@ -416,7 +429,7 @@ const Button = tasty({
 
 ### Extending Variants with Base State Maps
 
-When base `styles` contain an extend-mode state map (an object **without** the default state `_`), it is applied **after** the variant merge. This lets you add or override states across all variants without repeating yourself:
+A state map in `styles` **without** the default state `_` is applied **after** the variant. So it adds states to every variant:
 
 ```jsx
 const Badge = tasty({
@@ -438,18 +451,16 @@ const Badge = tasty({
   },
 });
 
-// Both variants get 'type=primary': '#clear' appended to their border map
+// Both variants get `'type=primary': '#clear'` in their border map
 ```
 
-Properties that are **not** extend-mode (simple values, state maps with `_`, `null`, `false`, selectors, sub-elements) merge with variants as before — the variant can fully replace them.
+A variant replaces any other value in `styles`: a plain value or a state map with `_`.
 
 ---
 
 ## Sub-element Styling
 
-Sub-elements are inner parts of a compound component, styled via capitalized keys in `styles` and identified by `data-element` attributes in the DOM.
-
-> Use the `elements` prop to declare sub-element components. This gives you typed, reusable sub-components (`Card.Title`, `Card.Content`) instead of manually writing `data-element` attributes.
+Sub-elements are the inner parts of a component. A capitalized key in `styles` styles the parts with that `data-element` attribute. The `elements` option creates components for them, such as `Card.Title`:
 
 ```jsx
 const Card = tasty({
@@ -479,21 +490,21 @@ elements: {
 }
 ```
 
-The sub-components produced by `elements` support `mods`, `tokens`, `theme`, `isDisabled`, `isHidden`, and `isChecked` props — the same modifier interface as the root component. As on the root, `theme` renders as `data-theme`, and an explicit `data-theme` wins over it.
+A sub-component takes the props of its tag, `ref`, and `qa`, `qaVal`, `mods`, `tokens`, `theme`, `isDisabled`, `isHidden` and `isChecked`. It has no `styles` prop and no style props: its styles are in the component.
 
-If you don't need sub-components (e.g., the inner elements are already rendered by a third-party library), you can still style them by key alone — just omit `elements` and apply `data-element` manually: `<div data-element="Title">` gets the `Title` styles.
+Without `elements`, set the attribute yourself: `<div data-element="Title">` gets the `Title` styles.
 
 ### Selector Affix (`$`)
 
-The `$` property inside a sub-element's styles controls how its selector attaches to the root selector — combinators, HTML tags, pseudo-elements, the `@` placeholder, and more. For the full reference table and injection rules, see [DSL — Selector Affix](dsl.md#selector-affix-).
+The `$` key in a sub-element's styles changes its selector, for example to a direct child or a tag: [DSL — Selector Affix](dsl.md#selector-affix-).
 
-For the mental model behind sub-elements — how they share root state context and how this differs from BEM — see [Methodology — Component architecture](methodology.md#component-architecture-root--sub-elements).
+How sub-elements react to the states of the root: [Methodology — Component architecture](methodology.md#component-architecture-root--sub-elements).
 
 ---
 
 ## computeStyles
 
-Hook-free, synchronous style computation. Can be used anywhere — including React Server Components, plain functions, and non-React code:
+`computeStyles()` returns the class names for a styles object. It is not a hook, so it works anywhere: in components, in Server Components and in code without React:
 
 ```tsx
 import { computeStyles } from '@tastyle/react';
@@ -505,7 +516,13 @@ const { className } = computeStyles({
 });
 ```
 
-On the client, CSS is injected synchronously into the DOM (idempotent via the injector cache). On the server with an SSR collector (from `runWithCollector()` or `TastyRegistry`), the CSS goes to the collector. With neither a collector nor a `document` — a React Server Component — nothing is injected: the CSS comes back as `css`, and you render it in a `style` tag yourself. A request gets each rule once this way, so keep that tag in the page: in a `<Suspense>` fallback it goes away with the fallback. A `tasty()` element [does this for you](ssr.md#using-tasty-in-server-components).
+Where the CSS goes:
+
+- **In the browser:** to the page, at once.
+- **On a server with a collector**, from `TastyRegistry` or `runWithCollector()`: to the collector.
+- **In a React Server Component:** it comes back as `css`, and you render it in a `<style>` tag. Always do that: `css` also has the rules of the [style functions](#style-functions) that you called before. A request gets each rule once this way, so keep that tag in the page: in a `<Suspense>` fallback it goes away with the fallback. A `tasty()` element [does this for you](ssr.md#using-tasty-in-server-components).
+
+`computeStyles(styles, { root })` writes to a shadow root.
 
 ---
 
@@ -513,12 +530,12 @@ On the client, CSS is injected synchronously into the DOM (idempotent via the in
 
 Functions that `tasty()` is made of, for a component that you write yourself:
 
-| Function                                            | What it returns                                                                                                                                                                                                                                                                            |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `filterBaseProps(props, { propNames, eventProps })` | The props to pass on to the Tasty element inside your component: `id`, `aria-*`, `data-*`, and the ones that every Tasty component takes, such as `className`, `mods` and `qa`, but not `styles`. `propNames` is a `Set` of more names. `eventProps: true` adds handlers such as `onClick` |
-| `modAttrs(mods)`                                    | The attributes for `mods`, on an element that is not a Tasty component: `{ isLoading: true, size: 'large' }` gives `data-is-loading=""` and `data-size="large"`                                                                                                                            |
-| `resolveRecipes(styles)`                            | The same styles, with each `recipe` replaced by its styles                                                                                                                                                                                                                                 |
-| `isSelector(key)`                                   | Whether a key of a styles object holds nested styles, such as `Title` or `'&:hover'`, and not the value of a style                                                                                                                                                                         |
+| Function | What it returns |
+| --- | --- |
+| `filterBaseProps(props, { propNames, eventProps })` | The props to pass on to the Tasty element inside your component: `id`, `aria-*`, `data-*`, and the ones that every Tasty component takes, such as `className`, `mods` and `qa`, but not `styles` and `ref`. `propNames` is a `Set` of more names. `eventProps: true` adds handlers such as `onClick` |
+| `modAttrs(mods)` | The attributes for `mods`, on an element that is not a Tasty component: `{ isLoading: true, size: 'large' }` gives `data-is-loading=""` and `data-size="large"` |
+| `resolveRecipes(styles)` | The same styles, with each `recipe` replaced by its styles |
+| `isSelector(key)` | Whether a key of a styles object holds nested styles, such as `Title` or `'&:hover'`, and not the value of a style |
 
 ```tsx
 import {
@@ -531,8 +548,8 @@ import {
 const PanelElement = tasty({ as: 'section', styles: { padding: '2x' } });
 
 // Leaves out what only Panel uses, such as an `onSelect` prop.
-function Panel({ styles, ...props }) {
-  return <PanelElement styles={styles} {...filterBaseProps(props)} />;
+function Panel({ ref, styles, ...props }) {
+  return <PanelElement ref={ref} styles={styles} {...filterBaseProps(props)} />;
 }
 
 // A plain element, for a table with thousands of cells.
@@ -551,11 +568,11 @@ function Cell({ styles, isSelected, children }) {
 
 ## Style Functions
 
-All style functions below work in client components, SSR with a `ServerStyleCollector`, and React Server Components, with no `'use client'` directive. They are plain functions, not React hooks, so the rules of hooks do not apply; they keep the `use` prefix for backward compatibility. On the server, call them while a component renders: that is how they find the `TastyRegistry` of the request. A server-only tree that uses them ships no Tasty styling runtime: see [Choosing a rendering mode](getting-started.md#choosing-a-rendering-mode).
+The style functions work in client components, in a server render with a collector, and in React Server Components, with no `'use client'` directive. They are plain functions, not React hooks, so the rules of hooks don't apply, in spite of the `use` prefix. On the server, call them while a component renders: that is how they find the `TastyRegistry` of the request. A server-only tree that uses them ships no Tasty styling runtime: see [Choosing a rendering mode](getting-started.md#choosing-a-rendering-mode).
 
 ### useStyles
 
-Generate a className from a style object. It is `computeStyles()`, except in a Server Component: like the other style functions there, it cannot emit CSS itself, so the next `tasty()` element in the tree emits it.
+Returns the class names for a styles object. It is `computeStyles()`, except in a Server Component: there the CSS goes to the next `tasty()` element, as for the other style functions.
 
 ```tsx
 import { useStyles } from '@tastyle/react';
@@ -573,7 +590,7 @@ function MyComponent() {
 
 ### useGlobalStyles
 
-Inject global styles for a CSS selector. Accepts an optional third argument with an `id` for update tracking — when the styles change, the previous injection is disposed and the new one is injected:
+Styles a CSS selector. When the styles change, the new ones replace the old ones:
 
 ```tsx
 import { useGlobalStyles } from '@tastyle/react';
@@ -589,30 +606,19 @@ function ThemeStyles() {
 }
 ```
 
-The selector can be a list (`'.uni-checkbox, uni-checkbox'`) — every item gets
-the states and sub-elements, with no `:is()` wrapping needed. Root states
-(`@root(...)`) on a selector that is the root itself (`:root`, `html`) apply to
-that element. A selector that ends in a pseudo-element takes its states on the
-pseudo-element (`'.card::before'` with `:hover` gives
-`.card::before:where(:hover)`) and `@parent()` on the element before it.
-Attribute and modifier states, which a pseudo-element can't have, are ignored
-with a warning. Local `@keyframes` are injected with the rules,
-under the same resolved names `tasty()` components use, and `@starting` states
-emit `@starting-style`. `@property`, `@font-face`, `@counter-style` and
-`@function` work as in a component.
+The styles take everything that a component's do: states, sub-elements, `@starting`, `@keyframes`, `@property` and the other at-rules. The selector:
 
-A slot — the `id`, or the selector when no `id` is given — holds exactly one
-injection **per `root`**. So:
+- It can be a list, such as `'.card, my-card'`. Every item gets the states and sub-elements.
+- On `:root` or `html`, `@root(...)` states apply to that element.
+- On a selector that ends in a pseudo-element, a state such as `:hover` applies to the pseudo-element (`.card::before:where(:hover)`), and `@parent()` to the element before it. A pseudo-element can't have modifiers or attributes, so those states are ignored, with a warning.
 
-- Changing the styles replaces the previous CSS rather than adding to it.
-- Passing styles that produce no CSS (for example `{}`) clears the slot.
-- The same selector used in two shadow roots keeps a separate injection in each.
-- Two independent call sites that share a selector share a slot, and the last
-  render wins. Give them distinct `id`s if they should coexist.
+In the browser, two calls with one selector share one place, and the last render wins. Give each its own `id` to keep both: `useGlobalStyles('.card', styles, { id: 'theme' })`. Styles without CSS, such as `{}`, remove what is there. With `{ root }`, each shadow root has its own.
+
+On a server, only calls with the same `id` replace each other, and `{}` removes nothing. So on a page that a server renders, use one call for each selector.
 
 ### useRawCSS
 
-Inject raw CSS strings. Accepts an optional `id` in the options for update tracking — when the CSS changes for the same id, the previous injection is replaced:
+Injects CSS as you write it:
 
 ```tsx
 import { useRawCSS } from '@tastyle/react';
@@ -626,14 +632,11 @@ function GlobalReset() {
 }
 ```
 
-An `id` slot holds one injection per `root`. Without an `id` the CSS is deduped
-by content and permanent — there is nothing to replace it with later.
-
-It also accepts a factory and deps — `useRawCSS(() => css, [deps], { id })` — and skips the factory while the deps for that `id` are unchanged.
+Without an `id` the CSS is permanent, and the same text is injected once. With an `id`, as in `useRawCSS(css, { id: 'theme' })`, new CSS replaces the old. `useRawCSS(() => css, [deps], { id })` calls the function only when the deps change.
 
 ### useKeyframes
 
-Inject a `@keyframes` rule and return the generated animation name:
+Injects a `@keyframes` rule and returns the name of the animation:
 
 ```tsx
 import { useKeyframes } from '@tastyle/react';
@@ -651,7 +654,12 @@ function Spinner() {
 }
 ```
 
-The steps take the shape of the [`@keyframes` style key](dsl.md#keyframes). `useKeyframes()` also takes a factory and deps, `useKeyframes(() => steps, [deps], { name })`. Without a `name` the factory runs on every invocation and deduplication is handled internally by content hash; with a `name`, matching deps skip the factory entirely:
+The steps are those of the [`@keyframes` style key](dsl.md#keyframes).
+
+- **With a `name`**, new steps replace the old ones and the name stays. Each name belongs to one call, per `root`.
+- **Without a `name`**, the name comes from the steps. The rule is permanent, and calls with the same steps share it.
+
+With a `name`, a function and deps skip the work while the deps are the same:
 
 ```tsx
 const pulse = useKeyframes(
@@ -664,15 +672,9 @@ const pulse = useKeyframes(
 );
 ```
 
-Passing `name` claims a slot owned by that one call site, per `root` — much like
-`id` in `useGlobalStyles()` and `useRawCSS()`. When the steps change the previous
-`@keyframes` rule is disposed and the name is reused, so the rules don't
-accumulate and the returned name stays stable. Anonymous keyframes are permanent
-and shared by content.
-
 ### useProperty
 
-Register a CSS `@property` rule so a custom property can animate smoothly. Permanent: a name is registered once per page, also from a shadow root, and later calls with it do nothing. For a property that [`configure({ properties })`](configuration.md#auto-property-types) or Tasty itself defines, no call changes the definition.
+Registers a CSS `@property` rule, so that a custom property can animate. Permanent: a name is registered once per page, also from a shadow root, and later calls with it do nothing. For a property that [`configure({ properties })`](configuration.md#auto-property-types) or Tasty itself defines, no call changes the definition.
 
 ```tsx
 import { useProperty } from '@tastyle/react';
@@ -697,7 +699,7 @@ Tasty already registers `@property` for the custom properties your styles assign
 
 ### useFontFace
 
-Inject `@font-face` rules for custom fonts. Permanent — no cleanup on unmount. Deduplicates by content.
+Injects `@font-face` rules. They are permanent, and the same descriptors are injected once.
 
 ```tsx
 import { useFontFace } from '@tastyle/react';
@@ -727,7 +729,7 @@ function useFontFace(
 
 ### useCounterStyle
 
-Inject a `@counter-style` rule and get back the counter style name. Permanent — no cleanup on unmount. The first one with a `name` stays, and a different one gives a development warning. The descriptors are those of the [`@counter-style` style key](dsl.md#counter-style-counter-style).
+Injects a `@counter-style` rule and returns its name. The rule is permanent. The first one with a `name` stays, and a different one gives a development warning. The descriptors are those of the [`@counter-style` style key](dsl.md#counter-style-counter-style).
 
 ```tsx
 import { useCounterStyle } from '@tastyle/react';
@@ -762,7 +764,7 @@ function useCounterStyle(
 
 ### useFunction
 
-Register a CSS `@function` (custom function). Permanent — no cleanup on unmount. The first one with a name stays, and a different one gives a development warning. The function name accepts `$$name` (matching the call site `$$name(...)`), `$name`, or `--name`.
+Registers a CSS `@function`. The rule is permanent. The first one with a name stays, and a different one gives a development warning. The function name accepts `$$name` (matching the call site `$$name(...)`), `$name`, or `--name`.
 
 ```tsx
 import { tasty, useFunction } from '@tastyle/react';
@@ -775,7 +777,7 @@ function Layout() {
 }
 ```
 
-Call the function through the Tasty DSL rather than a raw `style` prop. An inline `style` value reaches the browser unparsed, so the `$$name(...)` sugar is never expanded — and under `configure({ polyfills: { functions: true } })` it silently does nothing, because the polyfill rewrites calls at parse time.
+Call the function in `styles` or `tokens`, not in the `style` prop: Tasty doesn't parse that, so `$$name(...)` stays as it is and the polyfill can't replace the call.
 
 Signature:
 

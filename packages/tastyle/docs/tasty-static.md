@@ -2,18 +2,15 @@
 
 `tastyStatic()` turns styles into CSS during the build. The Babel plugin replaces each call with its class names and writes the CSS to a file, so no styling runtime reaches the browser. This page is about writing those styles. To install and configure the plugin (Babel, Vite, Next.js, the build config, inject mode, the programmatic API), see [Setting Up Build-Time Extraction](tasty-static-setup.md).
 
-Server-only `tasty()` also ships no styling runtime, and keeps the full React component API; [Choosing a rendering mode](getting-started.md#choosing-a-rendering-mode) compares the two.
-
 ---
 
 ## When to Use
 
-- **CSS that must exist before anything renders**: static sites, landing pages, and HTML served from a CDN get one stylesheet generated at build time
-- **No React at runtime**: `tastyStatic` returns class names, so plain DOM code or any templating that sets `class` can use them; the [programmatic API](tasty-static-setup.md#programmatic-api) covers frameworks Babel does not process
-- **Class-name objects instead of components**: extend them with `tastyStatic(base, styles)` and pass them wherever a `className` goes
-- **Self-contained packages**: [inject mode](tasty-static-setup.md#inject-mode) embeds the CSS in the JavaScript, so consumers have no stylesheet to wire up
+- **A stylesheet must exist before anything renders**: a static site, a landing page, HTML from a CDN.
+- **There is no React**: `tastyStatic()` returns class names, which plain DOM code or any template can use. For files that Babel doesn't process, there is the [programmatic API](tasty-static-setup.md#programmatic-api).
+- **A package should bring its own CSS**: [inject mode](tasty-static-setup.md#inject-mode) puts it in the JavaScript, so the apps that install the package have no stylesheet to import.
 
-If the styles depend on props, keep `tasty()`: rendered only on the server, it also ships no styling runtime (see [Server-Side Rendering](ssr.md)).
+If the styles depend on props, keep `tasty()`. Rendered only on the server, it can [leave the browser without Tasty](ssr.md#pages-without-tasty-in-the-browser) too. [Choosing a rendering mode](getting-started.md#choosing-a-rendering-mode) compares them.
 
 ---
 
@@ -78,9 +75,13 @@ The base can come from another file: import it and extend it like one defined in
 
 ```tsx
 // components/button.ts
+import { tastyStatic } from '@tastyle/compiler/static';
+
 export const button = tastyStatic({ padding: '2x 4x', fill: '#gray.20' });
 
 // pages/checkout.ts
+import { tastyStatic } from '@tastyle/compiler/static';
+
 import { button as baseButton } from '../components/button';
 
 const payButton = tastyStatic(baseButton, { fill: '#purple' });
@@ -100,7 +101,7 @@ tastyStatic('body', {
 });
 ```
 
-The selector is a string literal and valid CSS (`static-valid-selector` checks it). It can be a list (`'.uni-checkbox, uni-checkbox'`): every item gets the states and sub-elements.
+The selector is a string literal with valid CSS. It can be a list (`'.uni-checkbox, uni-checkbox'`): every item gets the states and sub-elements. The lint rule [`tasty/static-valid-selector`](https://github.com/tenphi/tasty/blob/main/packages/eslint-plugin/docs/rules/static-valid-selector.md) finds an empty selector and unbalanced brackets.
 
 ---
 
@@ -128,9 +129,10 @@ For hover, focus and the other interactive states, see [Interactive States](inte
 
 ## Limitations
 
-1. **Static values only**: all style values must be known at build time: strings, numbers, booleans, `null`, and objects and arrays of those. No variables, function calls, spreads, or template literals with `${}`
-2. **No props**: there are no `styleProps`, `mods` or `styles` props. Set a state from outside with a class or attribute the styles select, or switch the component to `tasty()`
-3. **The Babel plugin must process the file**: a call it never sees has no CSS
+1. **Literals only**: write strings, numbers, booleans, `null`, and objects and arrays of those. The build fails for a variable, a function call, a spread, a template literal with `${}`, `as const` or `satisfies`.
+2. **No props**: there are no `styleProps`, `mods` or `styles` props. Set a state from outside with a class or attribute the styles select, or switch the component to `tasty()`.
+3. **The Babel plugin must process the file**: otherwise the call has no CSS, returns the class `__TASTY_STATIC_NOT_TRANSFORMED__` and warns in development.
+4. **Import it as `tastyStatic`**: the plugin finds the calls by this name. After `import { tastyStatic as css }` or `import * as tasty`, the build removes the import and leaves the call, which then throws.
 
 For a value known only at runtime, read a custom property and set it with `style`:
 

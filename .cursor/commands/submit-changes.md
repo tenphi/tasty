@@ -29,17 +29,21 @@ Run `pnpm typecheck`. **Stop and report the error if it fails** — do not proce
 
 Run `pnpm lint`. **Stop and report the error if it fails** — do not proceed to formatting or committing.
 
-For a change in `packages/eslint-plugin`, run the plugin's checks instead of steps 2–5: they are in its [`AGENTS.md`](../../packages/eslint-plugin/AGENTS.md).
+For a change in `packages/eslint-plugin`, run the plugin's checks instead of steps 2–6: they are in its [`AGENTS.md`](../../packages/eslint-plugin/AGENTS.md).
 
-## 4. Format code
+## 4. Test
+
+Run `pnpm build && pnpm test`. **Stop and report the error if it fails** — do not proceed to formatting or committing.
+
+## 5. Format code
 
 Run `pnpm format` to format code before committing.
 
-## 5. Build and check bundle size
+## 6. Check bundle size
 
-Run `pnpm build && pnpm size`. **If `size-limit` fails** (a bundle exceeds its limit), increase the failing limit(s) in `.size-limit.js` by **1 kB** above the reported size, then re-run `pnpm size` to confirm it passes. Include that change in the commit.
+Run `pnpm size`. **If `size-limit` fails** (a bundle exceeds its limit), increase the failing limit(s) in `.size-limit.js` by **1 kB** above the reported size, then re-run `pnpm size` to confirm it passes. Include that change in the commit.
 
-## 6. Commit
+## 7. Commit
 
 Use **Conventional Commits** format:
 
@@ -53,7 +57,7 @@ type(scope): short description
 - Include the changeset file in the same commit.
 - Do not include markdown files that are not in the repo yet and wasn't staged manually by the user.
 
-## 7. Push
+## 8. Push
 
 - **Never push to `main`**. Verify the current branch first.
 - If on `main`, stop and warn the user.

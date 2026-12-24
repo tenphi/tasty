@@ -1,8 +1,8 @@
 # Tasty Style Rendering Pipeline
 
-This document describes the style rendering pipeline that transforms style objects into CSS rules. The pipeline ensures that each style value is applied to exactly one condition through exclusive condition building, boolean simplification, and intelligent CSS generation.
+The pipeline turns a styles object into CSS rules. For each style, exactly one value applies in each state, because the rule of a value also excludes the states of all values with a higher priority. This page is for people who change the pipeline. To write styles, read the [Style DSL](dsl.md).
 
-**Implementation:** [`packages/core/src/pipeline/`](https://github.com/tenphi/tasty/tree/main/packages/core/src/pipeline) — TypeScript file names below are relative to that directory.
+The code is in [`packages/core/src/pipeline/`](https://github.com/tenphi/tasty/tree/main/packages/core/src/pipeline). File names below are relative to that folder.
 
 ## Overview
 
@@ -105,7 +105,7 @@ Runs on each style's value map **before** any parsing, when the map has at least
 3. An atom is a don't-care when, in every state, the cascade resolves to the same value with the atom present as with it absent. Only the states `(K₁ minus the atom) ∪ K₀`, for every key `K₁` that contains the atom and every key `K₀` that does not (or none), can tell the two apart, so the check is quadratic in the number of keys rather than exponential in atoms.
 4. Drop every key that contains a don't-care atom. With the atom forced absent those keys never match, and by definition the result is unchanged.
 
-The check is over the cascade, not over pairs of keys. In `{ _: A, checked: B, 'invalid & checked': C, disabled: A }`, `disabled` has the value of the default state, but it outranks `checked`: a checked, disabled element gets `A`, so `disabled` is not a don't-care. (An earlier pairwise rule — "every key with the atom has a same-value partner without it" — folded `disabled` into `_` here and lost that priority.)
+The check is over the cascade, not over pairs of keys. In `{ _: A, checked: B, 'invalid & checked': C, disabled: A }`, `disabled` has the value of the default state, but it outranks `checked`: a checked, disabled element gets `A`, so `disabled` is not a don't-care.
 
 Atoms are compared as strings and treated as independent. Real atoms can be related (`theme=dark` vs `theme=light`, nested media ranges); that only rules states out, so a don't-care over independent atoms is one for every real state too. Two guards keep the rewrite safe: a map with more than 32 distinct atoms is left unreduced, and a reduction that would leave the `__` floor alone with `_` (which means "use the floor", see Stage 1) is skipped.
 
@@ -138,12 +138,12 @@ Converts each state key in a style value map (like `'hovered & !disabled'`, `'@m
 
 ### How It Works
 
-1. **Tokenization**: The state key is split into tokens using a regex pattern that recognizes:
-   - Operators: `&` (AND), `|` (OR), `!` (NOT), `^` (XOR)
+1. **Tokenization** (`tokenizeStateKey`): The state key is split into tokens:
+   - Operators: `&` (AND), `|` or `,` (OR), `!` (NOT), `^` (XOR)
    - Parentheses for grouping
-   - State tokens: `@media(...)`, `@root(...)`, `@parent(...)`, `@own(...)`, `@supports(...)`, `@(...)`, `@starting`, predefined states, modifiers, pseudo-classes
+   - State tokens: `@media(...)`, `@root(...)`, `@parent(...)`, `@own(...)`, `@supports(...)`, `@(...)`, `@starting`, predefined states, modifiers, pseudo-classes, classes (`.name`), attribute selectors (`[disabled]`)
 
-2. **Recursive Descent Parsing**: Tokens are parsed with operator precedence:
+2. **Parsing** (`readStateExpression`): The operators bind in this order, the tightest first:
 
    ```
    ! (NOT) > ^ (XOR) > | (OR) > & (AND)
@@ -162,7 +162,7 @@ Converts each state key in a style value map (like `'hovered & !disabled'`, `'@m
    - `@(w < 600px)` → `ContainerCondition` (dimension, style, or raw subtypes)
    - `@mobile` → Resolved via predefined states, then parsed recursively. A local alias resolves against local, then global aliases; a global alias resolves against global aliases only. A stack of the aliases being resolved stops a cycle: the repeated alias becomes `FALSE` and emits `CIRCULAR_STATE_ALIAS`
 
-Pipeline warnings for invalid inputs (e.g. bad `$` selector affix) are emitted from `warnings.ts`.
+`warnings.ts` has the codes of the warnings, and a way for a test to catch them.
 
 ### Why
 
@@ -226,20 +226,14 @@ Without this pass a value map like `{ '@dark': 'red', '@dark & @hc': 'red' }` wo
 ### Example — Safe merge (still collapses)
 
 ```typescript
-// { '@dark & @hc': 'red', '@dark': 'red' }
-// Input entries (highest priority first), no intermediate different-value entry
-[
-  { stateKey: '@dark & @hc', value: 'red', condition: dark & hc, priority: 1 },
-  { stateKey: '@dark', value: 'red', condition: dark, priority: 0 },
-][
-  // Safe: no intermediates. Output: one merged entry
-  {
-    stateKey: '@dark & @hc | @dark',
-    value: 'red',
-    condition: (simplify((dark & hc) | dark) = dark),
-    priority: 1,
-  }
-];
+// { '@dark': 'red', '@dark & @hc': 'red' }
+//
+// Entries, the highest priority first:
+//   priority 1: 'red' when dark & hc
+//   priority 0: 'red' when dark
+//
+// No entry between them has another value, so they merge into one:
+//   priority 1: 'red' when (dark & hc) | dark, which simplifies to dark
 ```
 
 The compound dark/HC dedup pattern `{ _: light, '@dark': dark, '@hc': hc, '@dark & @hc': dark }` also collapses cleanly because `@hc & @dark & !(@dark & @hc)` simplifies to FALSE — the intermediate `@hc` is structurally blocked by the contradiction.
@@ -269,7 +263,7 @@ The compound dark/HC dedup pattern `{ _: light, '@dark': dark, '@hc': hc, '@dark
 
 ### What It Does
 
-Runs **before** `buildExclusiveConditions`. Splits any user-authored OR in a parsed entry's condition into multiple sibling entries, each made exclusive against the OR branches that come before it.
+Runs **before** `buildExclusiveConditions`. Splits an OR that the author wrote into sibling entries, each made exclusive against the OR branches that come before it. An OR whose branches all fit in one selector (`hovered | focused`) is left as it is: Stage 7 writes it as `:is()`.
 
 ### How It Works
 
@@ -283,11 +277,11 @@ C & !A & !B  (third branch exclusive from first two)
 
 Each expanded branch gets a `stateKey` suffix like `[0]`, `[1]`, `[2]`. Branches that simplify to `FALSE` are dropped. Branches inherit the original entry's priority.
 
-This pass does **not** sort branches — user ORs are authored in the natural order they appear and aren't the product of De Morgan negation, so at-rule-aware sorting isn't required here (that's Stage 3's job).
+This pass doesn't sort the branches: only an OR that comes from a negation needs that (Stage 3).
 
 ### Why
 
-Running this before exclusive building means the Stage 2b negation cascade sees one branch per entry and never has to reason about nested ORs while computing `!prior`. It also avoids emitting overlapping CSS rules: `{ 'compact | @media(dark)': 'red' }` becomes two mutually exclusive entries rather than one rule whose two branches could both match simultaneously.
+Running this before exclusive building means the Stage 2b negation cascade sees one branch per entry and never has to reason about nested ORs while computing `!prior`. It also avoids emitting overlapping CSS rules: `{ 'compact | @media(w < 768px)': 'red' }` becomes two mutually exclusive entries rather than one rule whose two branches could both match simultaneously.
 
 ---
 
@@ -329,7 +323,7 @@ floor entries out** before the negation pass, builds the remaining entries with 
 plain unconditional negation loop, then re-appends each floor with its own
 (`TRUE`) condition as the exclusive condition. So the floor **always applies**,
 never receives `!prior`, and never negates lower-priority entries. Because its
-condition is `TRUE`, Stage 1 `mergeEntriesByValue` already leaves it untouched
+condition is `TRUE`, Stage 1b `mergeEntriesByValue` already leaves it untouched
 (same guard as the default state), so no floor-specific merge handling is
 needed.
 
@@ -349,11 +343,7 @@ being negated, swaps out cleanly. See [`_` or `__`](dsl.md#_-or-__).
 
 ### Why
 
-This eliminates CSS specificity wars. Instead of relying on cascade order, each CSS rule matches in exactly one scenario. Benefits:
-
-- Predictable styling regardless of rule order
-- No conflicts from overlapping conditions
-- Easier debugging (each rule is mutually exclusive)
+The rules of one style never overlap, so neither specificity nor the order of the rules decides which value applies.
 
 ### Example
 
@@ -453,20 +443,20 @@ A state with no value (`null`) under a `__` floor that has a value is skipped th
 
 ### Why
 
-Style handlers often depend on multiple style properties (e.g., `padding` might look at both `padding` and `gap`). By computing all valid combinations, we can call the handler once per unique state and get the correct CSS output.
+A handler can take several styles: the one of `display` also takes `hide`, `textOverflow` and others. With all the valid combinations, it runs once for each state and always gets the values that apply together.
 
 ### Example
 
 ```typescript
-// Handler looks up: ['padding', 'size']
-// padding has entries: [{ value: '2x', condition: A }, { value: '1x', condition: B }]
-// size has entries: [{ value: 'large', condition: C }, { value: 'small', condition: D }]
+// The handler takes: ['minWidth', 'maxWidth']
+// minWidth has entries: [{ value: '20x', condition: A }, { value: '10x', condition: B }]
+// maxWidth has entries: [{ value: '80x', condition: C }, { value: '40x', condition: D }]
 
 // Combinations:
-// { padding: '2x', size: 'large', condition: A & C }
-// { padding: '2x', size: 'small', condition: A & D }
-// { padding: '1x', size: 'large', condition: B & C }
-// { padding: '1x', size: 'small', condition: B & D }
+// { minWidth: '20x', maxWidth: '80x', condition: A & C }
+// { minWidth: '20x', maxWidth: '40x', condition: A & D }
+// { minWidth: '10x', maxWidth: '80x', condition: B & C }
+// { minWidth: '10x', maxWidth: '40x', condition: B & D }
 ```
 
 ---
@@ -489,7 +479,7 @@ Invokes style handlers with computed value snapshots to produce CSS declarations
 
 ### Why
 
-Style handlers encapsulate the logic for translating design tokens (like `'2x'`) to actual CSS values (like `'16px'`). They can also handle complex multi-property styles (e.g., `padding` → `padding-top`, `padding-right`, etc.).
+A handler knows the value notation of its styles and the CSS properties that they need.
 
 ---
 
@@ -560,7 +550,7 @@ Converts condition trees into actual CSS selectors and at-rules.
    - `@parent` ancestors (`parentGroupsToCSS`) become `:where(... *)` / `:where(:not(... *))`;
    - the `@root` context prefix (`rootStateToPrefix`) becomes `:where(:root...)` (zeroing the `:root` pseudo too). When a direct selector can only match the root itself (`:root`, `html`, `:where(:root)`), the state segment joins it instead — `:root:where([data-schema="dark"])` — since an ancestor prefix would ask for a `:root` inside the root.
 
-   The only specificity anchors that remain are the doubled component class (`.tXX.tXX`, added by the injector) and sub-element `[data-element]` attributes. Because Stage 2b already makes ordinary rules mutually exclusive, zeroing specificity never changes _which_ rule matches — it only makes additive layering (`_` fallback floor, `@starting-style`) resolve deterministically by source order (see the post-pass). Canonical sorting/dedup/subsumption still run first; `:where()` is only the final wrapper, and both output paths (injector and direct-selector / SSR) consume the same wrapped fragments.
+   The only specificity anchors that remain are the doubled component class (`.tXX.tXX`, added by the injector) and sub-element `[data-element]` attributes. Because Stage 2b already makes ordinary rules mutually exclusive, zeroing specificity never changes _which_ rule matches — it only makes additive layering (`__` fallback floor, `@starting-style`) resolve deterministically by source order (see the post-pass). Canonical sorting/dedup/subsumption still run first; `:where()` is only the final wrapper, and both output paths (injector and direct-selector / SSR) consume the same wrapped fragments.
 
 ### Why
 
@@ -583,8 +573,13 @@ interface CSSRule {
   atRules?: string[]; // Wrapping at-rules
   rootPrefix?: string; // Root state prefix
   rootState?: string; // Root-state segment without its :root anchor; lets a root selector take states directly
+  pseudoElementAt?: number[]; // Per selector fragment, where a direct selector's pseudo-element goes
   startingStyle?: boolean; // Wrap declarations in @starting-style
-  order?: number; // Internal cascade order hint (ascending source priority); stripped before injection
+  layer?: number; // Rules with this selector merge only within a layer
+  // Internal, for the post-pass:
+  order?: number; // Cascade order hint (ascending source priority)
+  floors?: number; // How many `__` floors the rule carries
+  source?: number; // Which handler emitted it
 }
 ```
 
@@ -665,19 +660,19 @@ Applies boolean algebra rules to reduce condition complexity and detect impossib
 
 10. **Complementary factoring** (OR context): `(A & B) | (A & !B) = A`. Also works on **compound complements** — if two AND-clauses differ only by a child that is a compound negation of the other (e.g. `X` vs `!X` where X is itself `(P & Q)`), the clauses factor correctly.
 
-11. **Consensus / resolution** (AND context, dual of #10): `(A | B) & (A | !B) = A`. Added in commit f9038bd to eliminate overlapping CSS selectors from compound-state OR branches.
+11. **Consensus / resolution** (AND context, dual of #10): `(A | B) & (A | !B) = A`. It removes overlapping selectors that come from the OR branches of compound states.
 
 12. **Cross-level pruning** (AND context, `pruneContradictedOrBranches`): `A & (!A & X | Y) = A & Y`. Each branch of an OR is tested against the OR's siblings, but only the related ones: terms linked by a chain of shared relation keys (`relationKeys`: a modifier's attribute, what a `@root` or `@own` state wraps, the type of a media or container state, the state itself otherwise). Unrelated terms can't contradict a branch, and testing against them would re-simplify their ORs once per branch, which is exponential in the number of ORs. For related terms, `MAX_PRUNE_DEPTH` bounds how deep the tests nest. A check that compares two kinds of state must make them share a key.
 
 ### Why
 
-Simplification reduces CSS output size and catches impossible combinations early, preventing invalid CSS rules from being generated. Every `simplifyCondition` call is memoized by the condition's unique id, so the cost of running it many times across stages is negligible after the first hit.
+It makes the CSS shorter, and finds impossible combinations before they become rules.
 
 ---
 
 ## Caching Strategy
 
-LRU and small auxiliary caches:
+The caches with a size are LRU:
 
 | Cache             | Size | Key                                                                                                                                           | Purpose                                                    |
 | ----------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -769,29 +764,19 @@ Using `renderStyles(styles, '.t1', { doubleSelector: true })`. The injector doub
 
 ### 1. Exclusive Conditions Over CSS Specificity
 
-Rather than relying on CSS cascade rules, we generate mutually exclusive selectors. This makes styling predictable and debuggable.
+The pipeline writes rules that never overlap, rather than rely on the cascade. The exceptions are the `__` floor and `@starting-style`, which other rules layer over.
 
 ### 2. OR Handling in Three Layers
 
-Boolean OR appears in three different shapes during the pipeline, and each is handled where it's cheapest to get right:
+An OR is handled where that is the simplest:
 
-1. **User-authored ORs in state keys** (Stage 2a, `expandOrConditions`): A user-authored condition like `'compact | @media(w < 768px)'` is split into multiple exclusive entries **before** exclusive building so the negation cascade doesn't have to reason about nested ORs.
+1. **An OR in a state key, with branches in different contexts** (Stage 2a, `expandOrConditions`): `'compact | @media(w < 768px)'` is split into exclusive entries **before** exclusive building, so the negations don't have nested ORs.
+2. **An OR from a negation** (Stage 3, `expandExclusiveOrs`): `!(A & B)` is `!A | !B`. Branches with at-rules are split, with `sortOrBranchesForExpansion`, so that each keeps its at-rules.
+3. **An OR of selectors only** (Stage 7): it stays whole until `conditionToCSS`, which writes `:is()` and `:not()` groups or a selector list.
 
-2. **De Morgan ORs from negation** (Stage 3, `expandExclusiveOrs`): When `buildExclusiveConditions` negates a higher-priority compound like `A & B`, the result is `!A | !B`. If branches involve at-rules, they're split with `sortOrBranchesForExpansion` so at-rule context is preserved per branch.
+### 3. Cache Keys Keep the Order of States
 
-3. **Pure selector ORs** (materialization): ORs that only mention modifiers/pseudos are kept intact until the `conditionToCSS` layer, where they're merged into `:is()` / `:not()` groups or emitted as comma-separated selectors. There's no gain from expanding these earlier — CSS already has compact syntax for selector-only disjunction.
-
-Ultimately every emitted CSS rule corresponds to one conjunctive clause (DNF), produced by whichever of the three paths handled the OR.
-
-### 3. Early Contradiction Detection
-
-Impossible combinations are detected at multiple levels (simplification, variant merging) to avoid generating invalid CSS.
-
-### 4. Aggressive Caching
-
-Parse, simplify, condition-to-CSS, and full-pipeline results are cached independently, enabling fast re-rendering when only parts of the style object change.
-
-Cache keys must respect key order where it carries meaning. A state map resolves by key order, so `{ _: A, checked: B, disabled: C }` and `{ _: A, disabled: C, checked: B }` are different styles and must get different keys (and classes). Only the style keys of a styles object, including a sub-element's, are order-insensitive, so they may be sorted. `stringifyStyles` (pipeline cache) and `generateChunkCacheKey` (class allocation) both follow this rule.
+A state map resolves by key order, so `{ _: A, checked: B, disabled: C }` and `{ _: A, disabled: C, checked: B }` are different styles and must get different keys (and classes). Only the style keys of a styles object, including a sub-element's, are order-insensitive, so they may be sorted. `stringifyStyles` (pipeline cache) and `generateChunkCacheKey` (class allocation) both follow this rule.
 
 ---
 

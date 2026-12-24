@@ -1,39 +1,28 @@
 # Tasty Debug Utilities
 
-Runtime CSS inspection and diagnostics for the Tasty styling system. Inspect injected styles, measure cache performance, analyze style chunks, and troubleshoot CSS issues — all from the browser console.
+`tastyDebug` shows the CSS that Tasty wrote to a page: for an element, for a class, or all of it, with sizes and cache metrics. Use it in the browser console during development.
 
----
-
-## Overview
-
-`tastyDebug` is a diagnostic object that exposes Tasty's runtime CSS state. It is designed for development use and can be installed on `window` explicitly when needed.
-
-All methods **log to the console by default**. Pass `{ raw: true }` to suppress logging and only return data.
-
-> **Note (2.0.0+):** Class names use a content-addressed base36 hash format (e.g. `t3a5f`) instead of the previous sequential `t{number}` format. Cross-environment hydration reads the rendered class list from `window.__TASTY__` (the legacy `window.__TASTY_SSR_CACHE__` global was removed in 2.0.0).
+Every method logs its result and returns it. With `{ raw: true }` it only returns it.
 
 ---
 
 ## Quick Start
 
+Add this to your entry file, for development only:
+
 ```typescript
 import { tastyDebug } from '@tastyle/react';
-tastyDebug.install();
 
-// Print a quick-start guide
-tastyDebug.help();
+tastyDebug.install(); // sets `window.tastyDebug`
+```
 
-// Get a comprehensive overview (logged automatically)
-tastyDebug.summary();
+Then, in the console:
 
-// See all active CSS
-tastyDebug.css('active');
-
-// Inspect a specific element
-tastyDebug.inspect('.my-button');
-
-// Silent mode — return data only, no console output
-const data = tastyDebug.summary({ raw: true });
+```typescript
+tastyDebug.help(); // the list of commands
+tastyDebug.inspect('.my-button'); // one element: classes and CSS
+tastyDebug.css('active'); // the CSS of all classes in the page
+tastyDebug.summary(); // an overview
 ```
 
 ---
@@ -49,20 +38,13 @@ interface DebugOptions {
 }
 ```
 
-When `raw` is `false` (the default), results are logged to the console **and** returned. When `raw` is `true`, results are returned silently.
+### Without a DOM
 
-### Environments Without a DOM
+On a server, every method returns an empty result, with one warning unless `raw` is on. Read the `ServerStyleCollector` there: `collector.getCSS()` and `collector.getRenderedClassNames()`. See [SSR](./ssr.md).
 
-`tastyDebug` reads the document, so on a server — SSR, a Node REPL, a test
-runner in the `node` environment — there is nothing for it to read. Every
-method returns its empty result (`''`, an empty `InspectResult`, a summary of
-zeroes, `metrics: null`) instead of throwing, and explains itself once with a
-console warning. `{ raw: true }` suppresses that warning along with the rest of
-the logging.
+### Server-rendered pages
 
-To see the styles a server render produced, read the `ServerStyleCollector`
-instead — `collector.getCSS()` and `collector.getRenderedClassNames()`. See
-[SSR](./ssr.md).
+`tastyDebug` reads the rules that Tasty wrote in the browser. For a class that came with the HTML, `inspect()` and `css()` give its name but no CSS. Use `css('page')`, or look at the `<style data-tastyle-ssr>` and `<style data-precedence="tasty">` elements.
 
 ---
 
@@ -70,7 +52,7 @@ instead — `collector.getCSS()` and `collector.getRenderedClassNames()`. See
 
 ### `css(target, opts?): string`
 
-Retrieves CSS text for a given target. Logs the result with rule count and size.
+Returns the CSS of a target, and logs it with its number of rules and its size.
 
 **Targets:**
 
@@ -79,7 +61,7 @@ Retrieves CSS text for a given target. Logs the result with rule count and size.
 | `'all'` | All tasty CSS (component + global + raw) |
 | `'active'` | CSS for classes currently in the DOM |
 | `'unused'` | CSS for classes `gc({ force: true })` would delete now — not rendered, not pinned, past the `gc.grace` window |
-| `'global'` | Only global CSS (from `injectGlobal`) |
+| `'global'` | Only the CSS of `globalStyles`, `useGlobalStyles()` and `injectGlobal()`. It is returned, not logged |
 | `'page'` | All CSS on the page (including non-tasty) |
 | `'t3a5f'` | CSS for a specific tasty class (class names are `t` + base36 hash) |
 | `['t3a5f', 't9k2']` | CSS for multiple tasty classes |
@@ -102,21 +84,21 @@ tastyDebug.css('active');
 // Specific class, silent
 const css = tastyDebug.css('t3a5f', { raw: true });
 
-// Compare original vs browser-parsed CSS (dev mode only)
-tastyDebug.css('t3a5f');                    // live CSSOM
-tastyDebug.css('t3a5f', { source: true }); // original output
+// As the browser reads it, and as Tasty wrote it
+tastyDebug.css('t3a5f');
+tastyDebug.css('t3a5f', { source: true });
 
 // Shadow DOM
 tastyDebug.css('all', { root: shadowRoot });
 ```
 
-The `source` option reads the CSS as Tasty wrote it, which is only kept when `devMode` is active (development environment or `localStorage.TASTY_DEBUG = 'true'`). In production without debug mode, it falls back to the live CSSOM with a warning.
+`source` works for a class or a list of classes. Tasty keeps that text only with [`devMode`](configuration.md#options), which is on in development, and on any page that loads with `localStorage.TASTY_DEBUG = 'true'`. Without it, you get the CSS of the browser, with a warning.
 
 ---
 
 ### `inspect(target, opts?): InspectResult`
 
-Inspects a DOM element and returns detailed information about its tasty styles, including chunk assignments.
+Returns the Tasty classes of an element and their CSS. Tasty splits the styles of an element into chunks, one class for each, so the result also names the chunk of each class.
 
 ```typescript
 interface InspectResult {
@@ -149,7 +131,7 @@ console.log(result.rules);    // 5
 
 ### `summary(opts?): Summary`
 
-One-shot overview of the entire Tasty CSS state. Logs a compact report.
+Returns an overview of all the CSS that Tasty wrote.
 
 ```typescript
 interface Summary {
@@ -182,25 +164,26 @@ interface Summary {
 ```
 
 ```typescript
-// Logged automatically
 tastyDebug.summary();
 // Output:
 //   Active:   42 classes, 186 rules, 12.4KB
 //   Unused:   3 classes, 8 rules, 0.5KB
 //   Global:   12 rules, 1.1KB
-//   Total:    45 classes, 206 rules, 14.0KB
+//   @property: 14 rules, 1.4KB
+//   Total:    45 classes, 220 rules, 15.4KB
 //   Cache:    94.2% hit rate (312 lookups)
+// and, when there are any: held classes, raw CSS, keyframes and chunks
 
 // Silent
 const s = tastyDebug.summary({ raw: true });
-console.log(s.totalRuleCount); // 206
+console.log(s.totalRuleCount); // 220
 ```
 
 ---
 
 ### `chunks(opts?): ChunkBreakdown`
 
-Breakdown of styles by chunk type.
+Returns the number of classes, rules and characters of each chunk.
 
 ```typescript
 interface ChunkBreakdown {
@@ -228,7 +211,7 @@ Chunk types: `combined`, `appearance`, `font`, `dimension`, `display`, `layout`,
 
 ### `cache(opts?): CacheStatus`
 
-Cache state and performance metrics.
+Returns the classes and the [metrics](injector.md#metrics) of the injector. `metrics` is `null` without `devMode`.
 
 ```typescript
 interface CacheStatus {
@@ -252,9 +235,7 @@ tastyDebug.cache();
 
 ### `cleanup(opts?): void`
 
-Removes every injected style that is neither carried by an element nor pinned by
-an outstanding `inject()` handle — the same set `summary()` reports as unused.
-Equivalent to `gc({ force: true })`.
+Deletes the unused styles, the ones that `summary()` reports as unused. It is the same as [`gc({ force: true })`](injector.md#unused-styles).
 
 ```typescript
 tastyDebug.cleanup();
@@ -265,7 +246,7 @@ tastyDebug.cleanup({ root: shadowRoot });
 
 ### `help(): void`
 
-Prints a quick-start guide to the console.
+Prints the list of commands.
 
 ```typescript
 tastyDebug.help();
@@ -275,18 +256,13 @@ tastyDebug.help();
 
 ### `install(): void`
 
-Attaches `tastyDebug` to `window.tastyDebug`.
-
-```typescript
-import { tastyDebug } from '@tastyle/react';
-tastyDebug.install();
-```
+Sets `window.tastyDebug`.
 
 ---
 
 ## Shadow DOM Support
 
-All methods accept a `root` option to target a Shadow DOM:
+Pass the shadow root as `root`:
 
 ```typescript
 const shadowRoot = host.shadowRoot;

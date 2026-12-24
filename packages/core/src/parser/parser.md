@@ -38,11 +38,13 @@ into a color space; the opacity suffix works on any of them by reference, see §
 
 ```ts
 type StyleDetails = {
+  input:  string;   // the group as written
   output: string;   // processed subgroup string
   mods:   string[]; // recognized modifiers
   values: string[]; // recognized numeric / functional / keyword values
   colors: string[]; // recognized colors
   all:    string[]; // colors ∪ values ∪ mods, in source order
+  parts:  StyleDetailsPart[]; // the same, except `input`, for each part between spaced slashes (`a / b`)
 };
 
 type ProcessedStyle = {
@@ -113,6 +115,7 @@ Each `StyleParser` instance maintains its own LRU cache.
    - At depth 0 & outside quotes/url:
      - `,` → flush current token & end group.
      - Whitespace → flush token, collapse spaces.
+     - `/` with whitespace around it → end part. Any other slash stays in its token.
 3. **Token flush** → classify (see §5) → append to current `StyleDetails`.
 4. **Post-group** → build `StyleDetails.output` (join processed tokens with single spaces).
 5. **Post-file** → join group outputs with `, ` → build `ProcessedStyle.output`.
@@ -133,8 +136,8 @@ Each `StyleParser` instance maintains its own LRU cache.
 | 6     | Color fallback – `(#name, fallback)` → `var(--name-color, <processed fallback>)`. Supports unlimited nesting. Fallback can be another color token, nested color fallback, hex literal, or CSS color function. | color    |
 | 7     | Custom property fallback – `($ident, fallback)` → `var(--ident, <processed fallback>)`. If the ident ends with `-color` it is filed under **both** buckets (see §5 note), otherwise value. | color+value/value |
 | 8     | Auto-calc group – parentheses not preceded by identifier. See §6.                          | value    |
-| 9     | Numeric + custom unit – regex `^[+-]?(\d*.\d+ \d+)([a-z][a-z0-9]*)$` and unit key exists.  |          |
-| 10    | Literal value keyword – exactly `auto`, `max-content`, `min-content`, `fit-content`, `stretch`. | value    |
+| 9     | Number, with or without a unit – `^[+-]?(\d*\.\d+\|\d+)([a-z][a-z0-9]*)?$`. A custom unit is replaced (see §6), any other is kept. | value    |
+| 10    | Value keyword – name in list §12.1.                                                        | value    |
 | 10b   | Color keyword – `transparent`, `currentcolor`, a CSS named color (`rebeccapurple`), or a non-deprecated system color (`canvas`, `highlight`, …). | color    |
 | 11    | Fallback                                                                                   | modifier |
 
@@ -157,7 +160,7 @@ group (`border`, `outline`) must place such a reference once, not in both slots.
 
 | Situation                | Replacement                                                                                  |
 |--------------------------|---------------------------------------------------------------------------------------------|
-| Custom unit (`2x`, `.75r`, `-3cr`) | `units[unit]`: • string → `calc(n * replacement)` • function → `calc(handler(numeric))`<br> `0u` stays `calc(0 * …)` (unit info preserved). |
+| Custom unit (`2x`, `.75r`, `-3cr`) | `units[unit]`: • a length such as `8px` → the product (`2x` → `16px`) • another string → the replacement for `1x`, and `calc(n * replacement)` for any other number, `0x` included • a function → what it returns for the number. |
 | Auto-calc parentheses    | Applies anywhere, nesting allowed.<br>Trigger = `(` whose previous non-space char is not `[a-z0-9_-]` and not `l` in `url(`.<br>Algorithm:<br>1. Strip outer parens.<br>2. Recursively parse inner text (so `2r`, `#fff`, nested auto-calc, etc., all expand).<br>3. Wrap in `calc( … )`. |
 | Color fallback           | `(#name, fallback)` → `var(--name-color, <processed fallback>)`<br>Fallback is recursively processed, supporting unlimited nesting: `(#a, (#b, #c))` → `var(--a-color, var(--b-color, var(--c-color)))`. |
 | Custom property          | `$ident` → `var(--ident)` \| `($ident,fallback)` → `var(--ident, <processed fallback>)`<br>If ident ends with `-color`, filed under both the color and value buckets. |
@@ -192,7 +195,7 @@ group (`border`, `outline`) must place such a reference once, not in both slots.
 - Parser never throws.
 - On unmatched `)` / premature EOF → treat remainder as raw modifier token.
 - Invalid unit number → leave token untouched, classify as modifier.
-- Multiple `$` in one token → first valid custom-property processed, rest ignored.
+- Multiple `$` in one token, such as `$a$b` → leave token untouched, classify as modifier.
 
 ---
 
@@ -231,7 +234,8 @@ group (`border`, `outline`) must place such a reference once, not in both slots.
 ### 12.1 Value-keyword list
 
 ```
-none auto max-content min-content fit-content
+auto max-content min-content fit-content stretch
+initial inherit unset revert revert-layer
 ```
 
 ### 12.2 Recognized color functions
@@ -266,14 +270,16 @@ it is filed as a color only when its arguments hold one — `light-dark(#dark,
 
 ## 13. Edge-Case Playbook
 
+With `x: 'var(--gap)'` in `units`:
+
 | Case                           | Expected outcome                                                                 |
 |--------------------------------|----------------------------------------------------------------------------------|
 | `url("img,with,comma.png")`    | Single value token; comma doesn't split.                                         |
-| `sum(min(1x,2x),(1px+5%))`     | Inner `(1px+5%)` → `calc(1px + 5%)`.                                            |
+| `sum(min(1x,2x),(1px + 5%))`   | Inner `(1px + 5%)` → `calc(1px + 5%)`. Spaces around `+` are the author's.       |
 | `.75x`                         | `calc(0.75 * var(--gap))` value.                                                |
 | `1bw top #purple, 1ow right #dark-05` | Two groups; colors processed; positions as modifiers.                  |
 | Comments `/*…*/2x`             | `calc(2 * var(--gap))`.                                                         |
-| `#+not-hash`                   | Modifier (fails hex test).                                                      |
+| `#+not-hash`                   | Dropped, with a dev warning: a `+` token that is not a compound color.          |
 | `($custom-gap, 1x)`           | `var(--custom-gap, var(--gap))` (custom property fallback syntax).             |
 | `($placeholder-color, $dark-04-color)` | `var(--placeholder-color, var(--dark-04-color))` (color bucket).      |
 | `(#placeholder, #dark-04)`    | `var(--placeholder-color, var(--dark-04-color))` (color fallback syntax).      |
@@ -291,7 +297,7 @@ it is filed as a color only when its arguments hold one — `light-dark(#dark,
 | `#a+#b`                       | `var(--b-color)`, with a dev warning: an opaque layer covers what is below it. |
 | `($123invalid, fallback)`     | `calc($123invalid, fallback)` (invalid name → auto-calc).                      |
 | Excess spaces/newlines         | Collapsed in output.                                                            |
-| `+2r, 1e3x`                    | Invalid → modifiers.                                                            |
+| `1e3x`                         | Invalid number → modifier.                                                      |
 | Unicode identifiers            | Modifiers (parser supports only kebab-case ASCII idents).                       |
 
 ---

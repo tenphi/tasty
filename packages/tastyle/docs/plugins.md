@@ -16,7 +16,7 @@ How to extend Tasty: new value syntax, new units, new states, new style properti
 
 ## What a plugin is
 
-A plugin is a plain object with a `name` and any subset of the `configure()` options it is allowed to supply. There is no lifecycle and no init hook — a plugin is just pre-packaged configuration.
+A plugin is an object with a `name` and some of the `configure()` options. It has no lifecycle and no hooks.
 
 ```ts
 import { configure } from '@tastyle/react';
@@ -33,16 +33,18 @@ configure({ plugins: [spacingPlugin()] });
 
 `TastyPluginFactory<TOptions>` types a factory that takes options; with no type argument it types a zero-argument factory.
 
-**Ordering.** Plugins are applied in array order and merged key by key, so a later plugin overrides an earlier one for the same key. Options passed directly to `configure()` are applied last and win over every plugin.
+**Order.** Plugins apply in the order of the list and merge key by key: a later plugin wins over an earlier one, and the options of `configure()` itself win over every plugin.
 
-A plugin follows the rules of [`configure()`](configuration.md) itself: it must be registered before the first render, after which the configuration is locked, and what it registers merges key by key with every other call.
+The rules of [`configure()`](configuration.md) apply to plugins too: register them before the first render.
+
+The options a plugin can have: `functions`, `units`, `states`, `handlers`, `propHandlers`, `baseStyleProps`, `tokens`, `replaceTokens`, `recipes`, `presets`, `globalStyles`, `properties`, `keyframes`, `fontFaces` and `counterStyles`.
 
 ---
 
 ## Choosing an extension point
 
-| You want to add                             | Use                        | Runs                         | Build-time extraction   |
-| ------------------------------------------- | -------------------------- | ---------------------------- | ----------------------- |
+| You want to add                             | Use                        | Runs                         | Build-time extraction  |
+| ------------------------------------------- | -------------------------- | ---------------------------- | ---------------------- |
 | New value syntax — `okhsl(…)`, `double(2x)` | `functions` (bare key)     | parse time, per value        | ✅                      |
 | A reusable CSS `@function`                  | `functions` (`$$name` key) | injected once, globally      | ✅                      |
 | A new unit — `2gu`                          | `units`                    | parse time, per value        | ✅                      |
@@ -55,18 +57,18 @@ A plugin follows the rules of [`configure()`](configuration.md) itself: it must 
 | `:root` variables                           | `tokens`, `replaceTokens`  | inject time                  | ✅                      |
 | Global selector styles                      | `globalStyles`             | inject time                  | ✅                      |
 
-Two distinctions do most of the work:
+How to choose between similar ones:
 
-- **`handlers` vs `propHandlers`.** A handler turns a _style property_ into CSS declarations and knows nothing about components. A prop handler turns a _component prop_ into other props — including `styles`, which then flow through the normal handlers. Reach for `propHandlers` when the input isn't a style value (an options object, a domain concept) or when it should affect more than styles.
+- **`handlers` vs `propHandlers`.** A handler turns a _style property_ into CSS declarations. A prop handler turns a _component prop_ into other props, such as `styles`. Use `propHandlers` when the value isn't a style value, such as an object with options, or when it changes more than styles.
 - **`recipes` vs `propHandlers`.** A recipe is a static named bundle. A prop handler computes its styles from a value.
 
 ---
 
 ## Custom style handlers
 
-`configure({ handlers })` adds a style property, or replaces a built-in one. A handler receives the style properties it declared and returns CSS declarations. Handlers must be pure and synchronous: they are called once per state combination and the results are cached.
+`configure({ handlers })` adds a style property, or replaces a built-in one. A handler receives the style properties it declared and returns CSS declarations. Handlers must be pure and synchronous: Tasty calls them once for each combination of states and caches the results.
 
-Values arrive **state-resolved but unparsed** — the raw authored DSL string (`'2x'`, `'#purple.5'`, `true`, `4`). Call the exported `parseStyle()` / `parseColor()` yourself; nothing parses them for you. In a parsed group, `mods`, `values` and `colors` hold keywords in lower case, to compare with. `all` and `output` hold them as written, so take a name from there.
+A handler gets the value of the current state, **as written**: `'2x'`, `'#purple.5'`, `true`, `4`. Parse it with `parseStyle()` or `parseColor()`. In a parsed group, `mods`, `values` and `colors` hold keywords in lower case, to compare with. `all` and `output` hold them as written, so take a name from there.
 
 A handler definition takes one of two forms:
 
@@ -77,7 +79,7 @@ A handler definition takes one of two forms:
 
 A handler **handles** the styles it lists: each style name has one handler that handles it, so registering one replaces the handler that handled that name before (see [Replacing a built-in handler](#replacing-a-built-in-handler)). A handler **reads** a style when its output depends on a style another handler handles, the way the built-in `gap` reads `display` to choose between `gap` and child margins. List those in `reads`: the handler receives them and runs when they change, and the handler of that style keeps it. A read style that no handler handles, such as a plain CSS property like `opacity`, keeps rendering as that CSS property.
 
-Use `defineHandler` for a handler with more than one name: the types of both lists are inferred, so a typo in the destructure is a type error instead of a silent `undefined`. It returns the handler itself, with its names on it as `handles` and `reads`. Built-in handlers, exported as `styleHandlers`, have the same two lists.
+`defineHandler` types the props from both lists, so a typo in a name is a type error. The handler it returns has the lists as `handles` and `reads`, as the built-in ones in `styleHandlers` do.
 
 ```jsx
 import {
@@ -162,20 +164,32 @@ Most built-in handlers handle several style names. Registering a handler for one
 
 The shared groups worth knowing:
 
-| Registering a handler for | Also replaces the built-in for                                                                              |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `display`                 | `hide`, `whiteSpace`, `textOverflow`                                                                        |
-| `preset`                  | `font`, `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `lineHeight`, `letterSpacing`, `textTransform` |
-| `padding` / `margin`      | their `Top`/`Right`/`Bottom`/`Left` longhands (`paddingTop`, `marginLeft`, …)                               |
-| `inset`                   | `top`, `right`, `bottom`, `left`                                                                            |
-| `gap`                     | `rowGap`, `columnGap`                                                                                       |
-| `width` / `height`        | `minWidth`/`maxWidth`, `minHeight`/`maxHeight`                                                              |
+| Registering a handler for | Also replaces the built-in for |
+| --- | --- |
+| `display` | `hide`, `whiteSpace`, `textOverflow` |
+| `preset` | `font`, `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `lineHeight`, `letterSpacing`, `textTransform` |
+| `padding` / `margin` | their `Top`/`Right`/`Bottom`/`Left` longhands (`paddingTop`, `marginLeft`, …) |
+| `inset` | `top`, `right`, `bottom`, `left` |
+| `gap` | `rowGap`, `columnGap` |
+| `width` / `height` | `minWidth`/`maxWidth`, `minHeight`/`maxHeight` |
+| `border` | `borderTop`, `borderRight`, `borderBottom`, `borderLeft` |
+| `outline` | `outlineOffset` |
+| `align`, `justify`, `place` | each other, and `alignItems`, `alignContent`, `justifyItems`, `justifyContent`, `placeItems`, `placeContent` |
 
-Handlers that only read a style keep running when it is replaced: `flow` and `gap` read `display`, `gap` also reads `flow`, `overflow` reads `textOverflow` (truncation sets `overflow: hidden`) and `scrollbar` (`always` sets `overflow: scroll`), and `scrollbar` reads `overflow` and `textOverflow` to decide on the gutter. So a replacement of `textOverflow` should not write `overflow` itself: the `overflow` handler still writes it. A replacement of `overflow` takes over all of that and reads `textOverflow` and `scrollbar` itself if it should keep it.
+A handler that only reads a style keeps running when you replace the handler of that style:
 
-Registering several handlers in one `configure()` call settles them together: a handler later in the call can handle a name an earlier one left without a handler, and the warning names only what is left.
+| Handler     | Reads                                                                                               |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| `flow`      | `display`                                                                                           |
+| `gap`       | `display`, `flow`                                                                                   |
+| `overflow`  | `textOverflow` (truncation sets `overflow: hidden`), `scrollbar` (`always` sets `overflow: scroll`) |
+| `scrollbar` | `overflow`, `textOverflow`                                                                          |
+| `fill`      | `backgroundColor`, `background`                                                                     |
+| `image`     | `backgroundImage`, `background`                                                                     |
 
-Either take over the whole group and delegate the rest to the built-in handler, or pick a name that isn't shared:
+So a replacement of `textOverflow` should not write `overflow`: the `overflow` handler still does. A replacement of `overflow` has to read `textOverflow` and `scrollbar` itself to keep what they do.
+
+To change a built-in handler, handle and read the same styles as it does, and call it for the rest. Or choose a name of your own:
 
 ```jsx
 import { configure, defineHandler, styleHandlers } from '@tastyle/react';
@@ -205,13 +219,13 @@ Without the `reads`, this `fill` would no longer give way to a `backgroundColor`
 
 ### Chunk membership
 
-Tasty renders and caches CSS in independent chunks, and a chunk's cache key covers only its own style values. All of a handler's dependencies must therefore live in one chunk. Custom style names are pulled into their handler's chunk automatically at registration; a handler whose dependencies span two _built-in_ chunks (say `fill` and `padding`) warns, because it would be invoked once per chunk with a subset of its inputs.
+Tasty renders and caches the CSS of an element in chunks, one class for each, so all the styles that a handler handles and reads must be in one chunk. Your own style names join the chunk of the built-in ones next to them. A handler for built-in styles of two chunks, such as `fill` and `padding`, gives a warning in development: it would run once for each chunk, with only a part of its styles.
 
 ---
 
 ## Props middleware
 
-`propHandlers` are middleware over a component's props: props in, props out. They run at the very top of every tasty component's render, before any prop is destructured, so a handler can read and rewrite `styles`, `mods`, `tokens`, `variant`, `as`, `element`, and `qa`, and can strip its own props so they never reach the DOM.
+A prop handler gets the props of a `tasty()` component and returns them, changed or not. It runs first in every render. So it can change any prop, such as `styles`, `mods`, `tokens`, `variant`, `as`, `element` and `qa`, and leave out its own, so that they never reach the DOM.
 
 ```ts
 import { configure, mergeStyles } from '@tastyle/react';
@@ -233,7 +247,7 @@ configure({
 });
 ```
 
-**The key is the trigger.** By default a handler runs only when a prop matching its key is present, so an absent prop costs one property check rather than a call. Override that with a tuple:
+**The key is the trigger.** A handler runs only when the element has a prop with the name of its key. A tuple changes that:
 
 | Definition                | Runs when                             |
 | ------------------------- | ------------------------------------- |
@@ -242,28 +256,28 @@ configure({
 | `[['glaze', 'tint'], fn]` | either is present                     |
 | `['*', fn]`               | always                                |
 
-**Chaining.** Handlers run in registration order — plugins first, then direct `configure()` — and each receives the previous one's output. Registering the same key twice replaces the handler in place, keeping its position.
+**Order.** Handlers run in the order they were registered, plugins first, and each gets the props that the one before returned. A handler with the same key replaces the earlier one, in its place.
 
-**Returning nothing means unchanged**, with a development-mode warning, because that is almost always a forgotten `return props`. A non-object return is ignored with a warning.
+**A handler has to return the props.** When it returns nothing, or something that is not an object, the props stay as they were, with a warning in development.
 
 ### Rules
 
-- **Be pure. Never mutate the input.** Style values are cached by object identity, so mutating a value object in place yields a stale class name _and_ stale CSS. Return fresh objects.
-- **Memoize the styles you build, per input value.** A reference-stable (ideally frozen) styles object lets the cache key reuse its serialization instead of recomputing it on every render. This is the single highest-leverage thing you can do for performance.
-- **Precedence is fixed** and not adjustable from a handler. Styles are merged as `factory defaults → styles → harvested style props`, and injected styles occupy the `styles` slot: they beat a component's own default styles and lose to a style prop passed at the call site. This matches how `recipe` already behaves.
-- **`ref` is one of the props**, when the element has one. A handler can return another `ref`. Leaving it out does not remove it.
-- **Prefer returning `styles` over bare style props.** Returning `{ fill: '#red' }` only works if `fill` is harvestable on _that_ component (in its `styleProps`, or promoted via `baseStyleProps`); otherwise it leaks to the DOM.
+- **Be pure, and never change the input.** Tasty caches styles by object, so a changed object keeps its old class and CSS. Return new objects.
+- **Return the same styles object for the same value.** Then the component finds its class names in its cache and doesn't compute them in each render.
+- **The styles you return are the `styles` prop.** They win over the component's own styles, and a style prop of the element wins over them.
+- **`ref` is one of the props**, when the element has one. A handler can return another `ref`. Leaving it out keeps the element's; `ref: undefined` removes it.
+- **Return `styles`, not style props.** `{ fill: '#red' }` works only on a component that takes `fill` as a style prop. On any other one it goes to the DOM.
 
 ### What it cannot do
 
-- **Sub-elements** (`Card.Title`) — they have no `styles` prop and no style-prop harvest, so middleware does not run on them.
-- **Build-time extraction** — see [Rendering modes](#rendering-modes-and-caveats).
+- **Sub-elements** (`Card.Title`): prop handlers don't run on them.
+- **`tastyStatic()`**: it has no props. See [Rendering modes](#rendering-modes-and-caveats).
 
 ---
 
 ## Base style props
 
-A small set of style properties — `display`, `font`, `preset`, `hide`, `whiteSpace`, `opacity`, `transition` — are harvested as props on every `tasty()` component. `baseStyleProps` adds to that set globally:
+Every `tasty()` component takes `display`, `font`, `preset`, `hide`, `whiteSpace`, `opacity` and `transition` as props. `baseStyleProps` adds more:
 
 ```ts
 configure({ baseStyleProps: ['radius', 'shadow'] });
@@ -271,11 +285,10 @@ configure({ baseStyleProps: ['radius', 'shadow'] });
 <Card radius="1r" shadow />
 ```
 
-Names must start with a lowercase letter and contain only letters and digits, and must not collide with a prop `tasty()` consumes itself (`as`, `styles`, `variant`, `mods`, `tokens`, …); invalid entries are dropped with a development warning. Names are not checked against the style registry, so a misspelled name is still harvested as a style prop.
-
-`configure()` may run _after_ your components are defined — each factory resolves its prop list lazily and refreshes when the registry changes.
-
-**Costs and caveats.** Each name adds one property check per render of every component, forever, so keep the list short. The effect is app-global and cannot be scoped to a subtree — use a factory's own `styleProps` for that. Be wary of names that collide with real DOM or component props (`width`, `size`, `color`): promoting one means every component swallows it as a style, including when rendering `as={SomeThirdPartyComponent}`.
+- A name starts with a lowercase letter and has only letters and digits. It can't be a prop that `tasty()` uses itself, such as `as`, `styles` or `mods`. An invalid name is ignored, with a warning in development. A misspelled one is not reported.
+- Keep the list short: every component checks for each name in every render. For one component, use its `styleProps`.
+- Avoid the names of DOM attributes and of props of other components, such as `width`, `size` and `color`. Every component then takes them as styles, also one with `as={SomeThirdPartyComponent}`, which then doesn't get the prop.
+- `configure()` can run after your components are created, but before the first render.
 
 ---
 
@@ -289,7 +302,7 @@ Every extension point has a matching augmentation interface: `StylesInterface` f
 
 ## Worked example: a `glaze` plugin
 
-A `glaze` prop on every component that takes a configuration object and expands into color token declarations. This is the case `propHandlers` exists for: the value is an options object, not a style value, so it cannot be a style property.
+A `glaze` prop for every component, which takes an object with options and sets the colors. The value is not a style value, so this is a prop handler.
 
 ```ts
 // glaze-plugin.ts
@@ -304,7 +317,7 @@ export interface GlazeConfig {
 
 type GlazeValue = string | GlazeConfig;
 
-// Memoized per value so the styles object is reference-stable across renders.
+// The same value gives the same object, so a component can cache its classes.
 const cache = new Map<string, Styles>();
 
 function glazeStyles(value: GlazeValue): Styles {
@@ -334,12 +347,14 @@ export const glazePlugin: TastyPluginFactory = () => ({
       const { glaze, ...rest } = props;
       if (!glaze) return rest;
 
+      const styles = glazeStyles(glaze as GlazeValue);
+
       return {
         ...rest,
-        styles: mergeStyles(
-          glazeStyles(glaze as GlazeValue),
-          rest.styles as Styles,
-        ),
+        // mergeStyles() returns a new object, so call it only when needed.
+        styles: rest.styles
+          ? mergeStyles(styles, rest.styles as Styles)
+          : styles,
       };
     },
   },
@@ -380,7 +395,7 @@ declare module '@tastyle/react' {
 }
 ```
 
-The object value is unambiguous here precisely because `glaze` is a **prop**. A style _value_ of the same shape would be indistinguishable from a state map (`{ tone: … }` looks exactly like `{ hovered: … }`), which is why this belongs in `propHandlers` rather than `handlers`.
+A style property can't take such an object: in `styles`, `{ tone: … }` is a state map, like `{ hovered: … }`.
 
 ---
 
@@ -388,13 +403,13 @@ The object value is unambiguous here precisely because `glaze` is a **prop**. A 
 
 | Mode                       | `functions` / `units` / `states` / `handlers` / `recipes` / `tokens` | `propHandlers` |
 | -------------------------- | -------------------------------------------------------------------- | -------------- |
-| Client                     | ✅                                                                   | ✅             |
-| SSR / RSC                  | ✅                                                                   | ✅             |
-| Build-time (`tastyStatic`) | ✅ at build time                                                     | not applicable |
+| Client                     | ✅                                                                    | ✅              |
+| SSR / RSC                  | ✅                                                                    | ✅              |
+| Build-time (`tastyStatic`) | ✅ at build time                                                      | not applicable |
 
-**Build-time extraction.** The Babel plugin transforms `tastyStatic()` calls, which take styles objects — there are no props in that pipeline, so there is nothing for props middleware to run on. Components rendered through `tasty()` are untouched by the plugin; `propHandlers` work whether those components render on the server or in the browser. Everything in the `tastyStatic()` path runs at build time, which is why handlers, functions, and units must be pure functions of their input.
+**Build-time extraction.** `tastyStatic()` takes a styles object and has no props, so prop handlers don't apply. The handlers, functions and units run at build time, with the config of the Babel plugin.
 
-**Server and client must configure identically.** Class names are derived from resolved styles, so a handler or promoted prop registered on one side and not the other produces a hydration mismatch. This is the same requirement as `namePrefix` — see [SSR → Hydration mismatch warnings](ssr.md#hydration-mismatch-warnings).
+**Use the same configuration on the server and in the browser.** Class names come from the styles, so a handler or a base style prop that only one side has gives a hydration mismatch: [SSR → Hydration mismatch warnings](ssr.md#hydration-mismatch-warnings).
 
 ---
 
@@ -420,10 +435,7 @@ describe('glaze plugin', () => {
 });
 ```
 
-Two things to know:
-
-- **Create components inside each test.** `resetConfig()` does not clear a component's own class-name cache, which `tasty()` keeps in DOM environments, so a module-scope component can keep returning a class whose CSS the reset removed.
-- **Development warnings are off under `NODE_ENV=test`.** To test one, call `vi.stubEnv('NODE_ENV', 'development')`. Each warning is given once until `resetConfig()`.
+**Development warnings are off under `NODE_ENV=test`.** To test one, call `vi.stubEnv('NODE_ENV', 'development')`, or in a browser set `localStorage.TASTY_DEBUG = 'true'`. Each warning is given once until `resetConfig()`.
 
 ---
 

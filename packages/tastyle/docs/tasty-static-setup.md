@@ -1,22 +1,24 @@
 # Setting Up Build-Time Extraction
 
-The Babel plugin compiles [`tastyStatic()` calls](tasty-static.md) into CSS during the build. This page installs it, configures it for Babel, Vite and Next.js, and covers its build config, inject mode, and the programmatic API that extracts CSS without Babel.
+The Babel plugin compiles [`tastyStatic()` calls](tasty-static.md) into CSS during the build. Choose the section for your setup:
+
+- [Vite](#vite)
+- [Next.js](#nextjs)
+- [Another build with Babel](#babel-plugin)
+- [A library that brings its own CSS](#inject-mode)
+- [A build script without Babel](#programmatic-api)
 
 ---
 
 ## Requirements
 
-Build-time extraction is in `@tastyle/compiler`. The peer dependencies it needs depend on your setup:
+Install `@tastyle/compiler` and the peer dependencies that your setup needs:
 
-| Dependency                   | Version                | Required for                                         |
-| ---------------------------- | ---------------------- | ---------------------------------------------------- |
-| `@babel/core`                | 7.24+ or 8             | Babel plugin (`@tastyle/compiler/babel-plugin`)          |
-| `@babel/helper-plugin-utils` | 7.24+ or 8             | Babel plugin                                         |
-| `@babel/types`               | 7.24+ or 8             | Babel plugin                                         |
-| `jiti`                       | >= 2.6                 | `configFile` only (Babel plugin and Next.js wrapper) |
-| `babel-loader`               | any (10+ with Babel 8) | Next.js wrapper (`@tastyle/compiler/zero/next`)          |
-
-Install the three Babel packages from the same major. Babel 8 itself needs Node 22.18+ or 24.11+, and `babel-loader` accepts it from version 10. `jiti` is loaded only to read a `configFile`; without it, `configFile` fails with an error that says to install it.
+| Dependency | Version | For |
+| --- | --- | --- |
+| `@babel/core`, `@babel/helper-plugin-utils`, `@babel/types` | 7.24 or newer, or 8 | The Babel plugin and the Next.js wrapper. All three from the same major version |
+| `babel-loader` | Any. 10 or newer with Babel 8 | The Next.js wrapper |
+| `jiti` | 2, from 2.6.1 | The `configFile` option |
 
 ```bash
 # Any Babel-based setup (Vite, custom Babel config, etc.)
@@ -61,15 +63,15 @@ module.exports = {
 
 ### Plugin Options
 
-| Option         | Type                                       | Default       | Description                                                                                                                                                          |
-| -------------- | ------------------------------------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `output`       | `string`                                   | `'tasty.css'` | Path for the generated CSS file                                                                                                                                      |
-| `mode`         | `'file' \| 'inject'`                       | `'file'`      | `'file'` writes CSS to disk; `'inject'` embeds it in the JavaScript (see [Inject Mode](#inject-mode))                                                                |
-| `config`       | `TastyZeroConfig \| () => TastyZeroConfig` | `{}`          | The [build config](#the-build-config), or a function that returns it. Takes precedence over `configFile`                                                             |
-| `configFile`   | `string`                                   | —             | Absolute path to a TS/JS module that default-exports the build config. A JSON-serializable alternative to `config`, required for Turbopack. Loaded with `jiti`       |
-| `configDeps`   | `string[]`                                 | `[]`          | Absolute paths of files the config depends on, for cache invalidation                                                                                                |
-| `injectImport` | `boolean`                                  | `true`        | Replace `@tastyle/compiler/static` imports with an import of the generated CSS file. Set to `false` to import the CSS yourself                                           |
-| `resolve`      | `(source, importer) => string \| null`     | —             | Maps an import of a base from another file to its path, for aliases the plugin can't follow (see [Bases from other files](#bases-from-other-files))                  |
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `output` | `string` | `'tasty.css'` | The path of the CSS file |
+| `mode` | `'file' \| 'inject'` | `'file'` | `'file'` writes the CSS to a file. `'inject'` puts it in the JavaScript: see [Inject Mode](#inject-mode) |
+| `config` | `TastyZeroConfig \| () => TastyZeroConfig` | `{}` | The [build config](#the-build-config), or a function that returns it. It wins over `configFile` |
+| `configFile` | `string` | - | The absolute path of a module that exports the build config as its default export. Needs `jiti` |
+| `configDeps` | `string[]` | `[]` | The absolute paths of other files that the config depends on. A change in one of them compiles the styles again |
+| `injectImport` | `boolean` | `true` | Replaces the import of `@tastyle/compiler/static` with an import of the CSS file. With `false`, import the CSS yourself |
+| `resolve` | `(source, importer) => string \| null` | - | Finds the file of an import that the plugin can't follow: see [Bases from other files](#bases-from-other-files) |
 
 ### The Build Config
 
@@ -78,9 +80,9 @@ module.exports = {
 - `nonce`, `maxRulesPerSheet`, `forceTextInjection` and `gc` are not accepted: only the browser's injector uses them.
 - `devMode` adds a comment with the source file to each rule. Default `false`.
 - `namePrefix` defaults to `'ts'`, so build-time classes never collide with `tasty()` classes (`'t'`) on the same page. If you change one prefix, change the other ([Name Prefix](configuration.md#coexistence-with-build-time-extraction)).
-- `propHandlers` and `batchInjection` have no effect: `tastyStatic()` takes styles, not props, and nothing is injected at runtime.
+- `propHandlers`, `baseStyleProps` and `batchInjection` have no effect: `tastyStatic()` takes styles, not props, and nothing is injected at runtime.
 
-A config file keeps it JSON-serializable, which Turbopack needs:
+Put it in a file of its own when it imports other modules, or for Turbopack, which can't pass a function to the plugin:
 
 ```ts
 // app/tasty-zero.config.ts
@@ -108,7 +110,7 @@ If you add custom style properties, use module augmentation so `tastyStatic` rec
 
 ## Vite
 
-`@vitejs/plugin-react` 6 no longer runs Babel; add it with `@rolldown/plugin-babel` (`pnpm add -D @rolldown/plugin-babel`):
+`@vitejs/plugin-react` 6 doesn't run Babel. Add `@rolldown/plugin-babel` for it (`pnpm add -D @rolldown/plugin-babel`):
 
 ```typescript
 // vite.config.ts
@@ -136,7 +138,7 @@ export default defineConfig({
 });
 ```
 
-With `@vitejs/plugin-react` 5 or older, pass the same `plugins` array to `react({ babel: { plugins } })` instead.
+With `@vitejs/plugin-react` 5 or older, pass the same `plugins` to `react({ babel: { plugins } })`.
 
 Keep `output` outside `public/`: the plugin replaces each `@tastyle/compiler/static` import with an import of the generated file, and Vite does not let JavaScript import files from `public/`. Vite then bundles the CSS like any other stylesheet.
 
@@ -162,13 +164,13 @@ export default withTastyZero({
 | ------------ | -------------------- | -------- | ---------------------------------------------------------------------------------- |
 | `mode`       | `'file' \| 'inject'` | `'file'` | `'file'` gives the CSS to Next.js; `'inject'` embeds it in the JavaScript          |
 | `enabled`    | `boolean`            | `true`   | Enable or disable the plugin                                                       |
-| `configFile` | `string`             | —        | Path to a module that default-exports the build config. Recommended, for Turbopack |
-| `config`     | `TastyZeroConfig`    | —        | Inline build config, for a config that doesn't change during dev                   |
-| `configDeps` | `string[]`           | `[]`     | Extra files the config depends on, for cache invalidation                          |
+| `configFile` | `string`             | -        | The path, from the project root, of a module that exports the build config         |
+| `config`     | `TastyZeroConfig`    | -        | The build config itself, if it doesn't change during development                   |
+| `configDeps` | `string[]`           | `[]`     | Other files that the config depends on, from the project root                      |
 
-**Turbopack**, the default bundler since Next.js 16, needs Next.js 15.3 or later here. It gets `turbopack.rules` with `babel-loader` and JSON-serializable options. That is why it needs `configFile` (a path, loaded with `jiti`) rather than a `config` function, and `babel-loader` installed in your project.
+**Turbopack**, the default bundler of Next.js 16, needs Next.js 15.3 or newer here. It passes options to `babel-loader` as JSON, so use `configFile` when the config has a function or a plugin.
 
-**CSS injection:** every file that imports from `@tastyle/compiler/static` gets that import replaced with an import of its CSS, so you import no CSS yourself. Next.js bundles it like any other CSS that a file imports:
+**The CSS:** every file with `tastyStatic()` imports its own CSS, so you import none yourself. Next.js bundles it like any other CSS that a file imports:
 
 - A page loads the CSS of the files it uses. So put rules for every page, such as `tastyStatic('.heading', …)`, in a file that the root layout imports.
 - The `@property` rules, tokens and global styles of the config come first, once. Next.js orders the rest as it orders imported CSS files: the rules of a file mostly come after those of the files it imports, but [Next.js can merge them in another order](https://nextjs.org/docs/app/api-reference/config/next-config-js/cssChunking). When a file has to override another one, use `tastyStatic(base, styles)` or a more specific selector.
@@ -275,13 +277,13 @@ The `@tastyle/compiler/static` import becomes an import of the generated file (r
 }
 ```
 
-The file starts with Tasty's [default `@property` rules](dsl.md#default-properties) and your `config.properties`, written once. Styles are split into chunks (here appearance and spacing), each with its own class. Color tokens compile to custom properties: `#purple` becomes `var(--purple-color)`. Define it in `config.tokens` and the plugin writes it to `:root` in the same file. Units are literal (`2x` is `16px`). Selector-mode rules use the selector as written, without the doubled specificity of class rules.
+The file starts with Tasty's [default `@property` rules](dsl.md#default-properties) and your `config.properties`, written once. Styles are split into chunks, each with its own class: here `fill` with `color`, and `padding`. Color tokens compile to custom properties: `#purple` becomes `var(--purple-color)`. Define it in `config.tokens` and the plugin writes it to `:root` in the same file. Units are literal (`2x` is `16px`). Selector-mode rules use the selector as written, without the doubled specificity of class rules.
 
 ---
 
 ## Inject Mode
 
-**Inject mode** (`mode: 'inject'`) embeds the CSS in your JavaScript and injects it at runtime with a tiny injector. No CSS file is produced, so it suits **reusable components**, **extensions** and **libraries** whose consumers shouldn't manage a stylesheet.
+With `mode: 'inject'`, the CSS is in your JavaScript, and a small function writes it to the page. There is no CSS file. Use it for a library or an extension whose users shouldn't have to import a stylesheet.
 
 ```javascript
 // babel.config.js
@@ -328,22 +330,22 @@ const button =
 _$i('.heading', '.heading { font-size: var(--h1-font-size, …); … }');
 ```
 
-Each file that calls `tastyStatic()` starts by injecting Tasty's default `@property` rules and your `config.properties` under the `@property` id. `injectCSS()` skips an id it has already injected, so the page gets them once.
+Each file that calls `tastyStatic()` starts with Tasty's default `@property` rules, and with the `properties`, tokens and global styles of your config. `injectCSS()` skips an id that it has written already, so the page gets them once.
 
 **Publishing a library:** list `@tastyle/compiler` in its `dependencies`. The built code imports `@tastyle/compiler/static/inject`, so the apps that install the library need it.
 
-**Dev mode and HMR:** class names are content hashes (`ts` + MD5). When styles change, a new hash produces a new `_$i` call that injects fresh CSS; unchanged styles are skipped. Old CSS stays in the DOM, harmless since no element uses its classes.
+**Hot reload:** changed styles get a new class name, so their CSS is added. The old CSS stays in the page, and no element uses it.
 
 **Limits:**
 
-- **Client-side only**: styles are injected into the DOM, so server-rendered HTML has none. For server-rendered apps, use `mode: 'file'` or `tasty()`.
-- **Larger JavaScript bundle**: the CSS ships inside it. Best suited to components and extensions, not a whole app's styles.
+- **Only in the browser**: server-rendered HTML has none of this CSS. For an app that renders on a server, use `mode: 'file'` or `tasty()`.
+- **Larger JavaScript**: the CSS is part of it, so don't use it for all the styles of an app.
 
 ---
 
 ## Programmatic API
 
-`@tastyle/compiler/zero` turns styles into CSS in Node without Babel or React, for build scripts or CSS shipped to other frameworks:
+`@tastyle/compiler/zero` turns styles into CSS in Node, without Babel or React. Use it in a build script, for example to write the CSS of a library for another framework:
 
 ```ts
 import {
@@ -403,7 +405,7 @@ for (const chunk of extractStylesWithChunks({ display: 'flex', gap: '1u' })) {
   writer.add(chunk.className, chunk.css, 'src/card.ts'); // source is a devMode comment
 }
 
-writer.write(); // also: has(key), getCSS(), clear(), getOutputPath()
+writer.write(); // also: has(key), size, getCSS(), clear(), getOutputPath()
 ```
 
 ---
@@ -412,7 +414,8 @@ writer.write(); // also: has(key), getCSS(), clear(), getOutputPath()
 
 - **Rules are missing from the CSS file**: the Babel plugin writes the CSS of the files that its own process transformed. Don't split the files between processes (`thread-loader`), and don't keep transforms between builds (`cacheDirectory` of `babel-loader`, the filesystem cache of webpack). `withTastyZero()` has no such limit.
 - **No CSS file is generated**: make sure the Babel plugin runs for the files that import `@tastyle/compiler/static`, and that the `output` path is writable.
-- **Turbopack behaves inconsistently**: use `configFile` instead of an inline `config`, so the options stay JSON-serializable.
+- **"tastyStatic() was called at runtime"**: the Babel plugin did not process that file. Check that the plugin runs for it, and that it isn't in `node_modules`.
+- **Turbopack ignores or refuses a part of the config**: it takes only JSON in `config`. Use `configFile`.
 - **A file that extends a base keeps old styles**: its transform is cached; see [Bases from other files](#bases-from-other-files).
 
 ---
@@ -422,4 +425,4 @@ writer.write(); // also: has(key), getCSS(), clear(), getOutputPath()
 - [Build-Time Extraction (`tastyStatic`)](tasty-static.md): writing static styles
 - [Configuration](configuration.md): every `configure()` option the build config takes
 - [Plugins & Extension Points](plugins.md): which extension points work at build time
-- [Server-Side Rendering](ssr.md): zero runtime with `tasty()` components
+- [Server-Side Rendering](ssr.md): `tasty()` components that render on a server

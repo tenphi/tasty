@@ -28,7 +28,9 @@ src/
     module-resolver.ts  Finds the file of an import, as the bundler would
     extractor.ts        From styles to CSS and class names
     css-writer.ts       Orders the CSS and writes the file
+    writer-cache.ts     The writers of the plugin, one for each CSS file
     config.ts           The configuration of a build, without the injector
+    configure.ts        configure() and resetConfig() of `/zero`
     config-file.ts      Loads `configFile` with jiti
     next.ts             withTastyZero()
     next-css.ts         The CSS that a compiled module of a Next.js app imports

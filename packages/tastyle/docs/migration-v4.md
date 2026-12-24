@@ -14,7 +14,7 @@ Tasty 4 has new package names, clearer state keys and fewer old forms. A command
 | An app that gets Tasty only from a UI library                                                     | Nothing until the library has a version for Tasty 4. **Before you install it**, read [A UI library and its apps](#a-ui-library-and-its-apps). |
 | A project with server rendering, `tastyStatic()`, custom handlers, or tools that read Tasty's CSS | The steps, and the matching parts of [Special cases](#special-cases).                                                                         |
 
-**What gets better:** state keys are easier to read, URLs and names keep their capitals, Server Components in Next.js keep their styles in a Suspense fallback and after a navigation, and `@starting` works in `tastyStatic()`. Most of the generated CSS is the same as before, so do not expect a faster or a smaller app. Both versions can run on one page, so a large project can move in parts.
+**What gets better:** state keys are easier to read, URLs and names keep their capitals, Server Components in Next.js keep their styles in a Suspense fallback and after a navigation, and `@starting` works in `tastyStatic()`. Most of the generated CSS is the same as before, so do not expect a faster or a smaller app. Only pages in Next.js that use Tasty in Server Components alone [load much less JavaScript](ssr.md#pages-without-tasty-in-the-browser). Both versions can run on one page, so a large project can move in parts.
 
 ## The steps
 
@@ -197,7 +197,7 @@ Sorted keys get another order: `''` comes before `'@dark'`, and `'_'` comes afte
 
 **4. Finish the files that the command reads only in part**, such as MDX, Astro, Vue and JSON files. The report lists lines with old keys under "Not read". If a line is part of a state map, rename `_` to `__` first, then `''` to `_`. Change only these lines: the rest of the file can have the new keys already.
 
-- **Find it:** the report, the type error "The default state is `_`, not an empty string", and the lint rule `tasty/valid-state-key`. For the third kind, the first two searches. Also read your helpers that work with state maps.
+- **Find it:** the report, the type error "The default state is `_`, not an empty string" (not in a `Record<string, string>`), and the lint rule `tasty/valid-state-key`. For the third kind, the first two searches. Also read your helpers that work with state maps.
 - **If you miss it:** an old `''` still works in Tasty 4. In development, a warning names the first one. An old `_` in a map without `''` is dangerous, because the types, the linter and the console say nothing. Tasty 4 reads it as the default, so a state with an empty value has no value at all. In an extended component, the map also [replaces the inherited one](dsl.md#extending-vs-replacing-state-maps). So never use search and replace on whole files.
 
 ### `fill` takes one color
@@ -254,7 +254,7 @@ An element, `icon={<StarIcon />}`, works only if the other branch returns `icon`
 + type Props = { icon: ComponentType<IconProps> };
 ```
 
-The type of the component itself is `TastyFunctionComponent<Props>`. `Button.render` does not exist anymore: render the component instead.
+The type of the component itself is `TastyFunctionComponent<Props>`. In React DevTools, `tasty({ as: Link })` is `TastyComponent(Link)` now. `Button.render` does not exist anymore: render the component instead.
 
 - **Find it:** TypeScript reports the types. It misses the second pattern, and the first one when the state has a type, such as `useState<ComponentType>(StarIcon)`. Use the searches.
 - **If you miss it:** the page fails with `Cannot destructure property 'as'`, or a component gets the wrong props.
@@ -364,6 +364,8 @@ Name a property the way you use it in styles. The CSS name stays the same: `$box
 
 The same is true for `property()`, `isPropertyDefined()`, the `'@property'` style and `configure({ properties })`.
 
+If `configure({ properties })` and a style define the same property, the one in `configure()` wins now, also on the server. A warning in development names it.
+
 - **Find it:** the report, also for names without a prefix, such as `'box-size'`. A name in a variable is only in the warning in development. TypeScript reports nothing.
 - **If you miss it:** the property is not registered, and its `initialValue` is gone. A style that reads it can have no value, and a transition of it can jump.
 
@@ -371,10 +373,16 @@ The same is true for `property()`, `isPropertyDefined()`, the `'@property'` styl
 
 The report and TypeScript name every [export and option that is gone](#removed-exports-and-options). One change gives no message: `gc.touchInterval` counts renders now. If you set it, use a lower number to clean up as often as before.
 
+`configure()` does nothing after `useGlobalStyles()` or `injectGlobal()`, as after any other style. Call it first. A warning in development tells you.
+
 Browsers ignored some values that work now, so a style that did nothing can change the page:
 
 - A number is in pixels in every style that needs a length, such as `border: 1`, `outline: 2` and `flexBasis: 200`, and also `fontSize: 16` in a preset.
 - `transition` takes names in camelCase, and a zero without a unit: `maxHeight 200ms`, `fill 0`.
+- `inherit`, `initial`, `unset`, `revert` and `revert-layer` work in every style, such as `paddingTop: 'inherit'`. For one side, `border: 'inherit top'` changes only that side. It changed all four.
+- `fill: 'none'` is a transparent background.
+- Keywords can have capitals in every style, such as `gap: 'Normal'`. So can your own functions and units, such as `toRem(24)`.
+- An attribute state can have a quote in its value: `[title='a"b']`.
 
 ## What the command does for you
 
@@ -411,6 +419,8 @@ Read only the sections that are about your project.
 
 If you have code that removes the server style tags after hydration, delete that code. The page needs these tags.
 
+**More `@property` rules.** The server writes all the rules that the browser writes. So its CSS has one more short rule for each color token of `configure()`, and for each token with a value such as `10px`.
+
 **Next.js.** Take the newest patch of your version, because 15.1.0 has a known vulnerability. Call style functions such as `useGlobalStyles()` only while a component renders. After an `await`, in an event handler or at the top of a module they do nothing on the server. If a component calls `renderToString()` itself, [give that call its own collector](ssr.md#generic-framework-integration).
 
 **Values from data in Server Components.** Pass them in `tokens`, not in `styles`. Each new value in `styles` adds a style tag that stays, so a page that refreshes often gets slower:
@@ -439,6 +449,7 @@ Details are in [Using Tasty in Server Components](ssr.md#using-tasty-in-server-c
 - If you wrote a workaround for `@starting` in `tastyStatic()`, remove it.
 - In `tastyStatic()`, the build stops when a key is a variable, such as `{ [size]: '2x' }`. Tasty 3 used the name of the variable, `size`, as the key. Write the key itself.
 - In Vite, Rollup and webpack with the Babel plugin, the build warns when it can lose rules. Tasty 3 lost them without a message. [Choose one of the two setups that keep all rules](tasty-static-setup.md#the-css-file-in-a-bundler).
+- If two calls have the same selector, such as `tastyStatic('body', …)`, the rules of both apply. Before, only one call stayed.
 - An Astro project needs `@tastyle/astro` and `@tastyle/react`.
 
 **Next.js with `withTastyZero()`** gives the CSS to Next.js now, and writes no `public/tasty.css`:
@@ -446,7 +457,6 @@ Details are in [Using Tasty in Server Components](ssr.md#using-tasty-in-server-c
 - Remove the option `output`. Delete `public/tasty.css`, its line in `.gitignore`, and each link to it or import of it. A file that stays has old rules.
 - A page gets only the rules of the files that it uses. Import a file with rules for every page, such as `tastyStatic('.heading', …)`, in the root layout. If a page has no `tastyStatic()` and needs your tokens and global styles, add `import '@tastyle/compiler/static'` to the root layout.
 - Start a path in `url()` from the root: `url(/hero.png)`. A relative path stops the build.
-- If two files have a rule for the same selector, both apply. Before, only one stayed.
 
 ### Custom handlers and plugins
 
@@ -476,10 +486,16 @@ If your handler made CSS for `image`, register a second one for `image`. The `ba
 
 **Prop handlers** get `ref` with the other props. If you leave it out of the result, the original ref stays.
 
+### Shadow DOM
+
+- States of the host work: `renderStyles(styles, ':host')` writes `:host([disabled])`. Remove your workarounds, and look at the styles that apply now.
+- `@property` and `@font-face` go to the document, because not every browser reads them in a shadow root. They can [change the page around it](injector.md#shadow-dom).
+
 ### Tests
 
 - Class names and generated names of keyframes are different. Look through the diff of the snapshots, and update them if only names changed. In snapshots of Server Components, and of server rendering without a collector, the style tags changed too.
 - A test that looks for `data-tasty` in the HTML of `renderToString()` or `renderToStaticMarkup()` can fail: [the attributes of the style tags changed](#tools-that-read-tastys-css-or-attributes).
+- In snapshots of CSS, a keyword can keep its capitals, such as `currentColor`.
 - A class name can have no digit now, such as `tzpaoq`. Change patterns such as `/^t\d+/`.
 - Tasty gives no warnings when `NODE_ENV` is `test`. If a test expects one, call `vi.stubEnv('NODE_ENV', 'development')` before the code runs. Each warning comes once, until you call `resetConfig()`.
 - `resetConfig()` also drops your state aliases and units, and styles that `batchInjection` has not written yet. Call `configure()` again after it. If the test needs the styles, call `flushStyles()` first.

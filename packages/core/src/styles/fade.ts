@@ -3,7 +3,7 @@ import type { StyleDetails } from '../parser/types';
 import { DIRECTIONS, parseStyle } from '../utils/styles';
 
 import { createHandler } from './create-handler';
-import { resolveDefaultValue, warnExtraGroupValues } from './shared';
+import { resolveDefaultValue, warnExtraGroupValues, withUnit } from './shared';
 
 // Positional counterparts to DIRECTIONS: top, right, bottom, left.
 const GRADIENT_DIRECTIONS = ['to bottom', 'to left', 'to top', 'to right'];
@@ -64,7 +64,7 @@ function processGroup(
 function handleFade({ fade }: { fade?: string }) {
   if (!fade) return null;
 
-  const { groups, output } = parseStyle(fade);
+  const { groups, output } = parseStyle(withUnit('fade', fade));
 
   if (CSS_WIDE_KEYWORDS.has(output)) {
     return { mask: output, 'mask-composite': output };

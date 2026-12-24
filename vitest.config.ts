@@ -37,6 +37,7 @@ const BROWSER_TESTS = [
   'packages/core/src/keyframes/keyframes.test.ts',
   // Engine-observed style output.
   'packages/core/src/parser/case-browser.test.ts',
+  'packages/core/src/styles/numbers-browser.test.ts',
   'packages/core/src/chunks/chunk-predefined-states.test.ts',
   'packages/core/src/pipeline/state-priority*.test.ts',
   'packages/core/src/compute-styles.test.ts',

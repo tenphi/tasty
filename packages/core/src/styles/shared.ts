@@ -43,6 +43,24 @@ export function needsLonghands(sides: string[]): boolean {
 }
 
 /**
+ * The CSS properties that take a number. All the others that a number makes
+ * sense for take a length. `numbers-browser.test.ts` compares this with what
+ * the browser accepts. A custom property is here because it can hold anything.
+ */
+const RE_TAKES_NUMBER =
+  /^(--|stroke)|(^|webkit-)columns|(^|-)order|adjust|aspect|count|depth|flex$|grid-(area|column|row)(?!-gap)|group|grow|image|initial-letter|limit|line-(clamp|height)|mask-border|opacity|orphans|scale|shrink|tab-size|weight|widows|z-index|zoom/;
+
+/**
+ * Gives a number the unit that the CSS property needs, as `style` does in
+ * React: `8` is `8px` for `padding-inline`, and stays `8` for `z-index`.
+ */
+export function withUnit<T>(cssName: string, value: T): T | string {
+  return typeof value === 'number' && value && !RE_TAKES_NUMBER.test(cssName)
+    ? `${value}px`
+    : value;
+}
+
+/**
  * `false` sets nothing, exactly as `null` does: it is how a state map says a
  * state writes no declaration. Only `true` stands for a value.
  */

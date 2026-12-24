@@ -351,6 +351,10 @@ The same is true for `property()`, `isPropertyDefined()`, the `'@property'` styl
 
 The report and TypeScript name every [export and option that is gone](#removed-exports-and-options). One change gives no message: `gc.touchInterval` counts renders now. If you set it, use a lower number to clean up as often as before.
 
+Browsers ignored some values that work now, so a style that did nothing can change the page:
+
+- A number is in pixels in every style that needs a length, such as `border: 1`, `outline: 2` and `flexBasis: 200`, and also `fontSize: 16` in a preset.
+
 ## What the command does for you
 
 | What                                                   | Tasty 3                       | Tasty 4                                                    |

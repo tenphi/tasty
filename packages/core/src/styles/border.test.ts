@@ -277,7 +277,9 @@ describe('borderStyle', () => {
       expect(borderStyle({ borderTop: '2px solid #red' })).toEqual({
         'border-top': '2px solid var(--red-color)',
       });
-      expect(borderStyle({ borderLeft: 2 })).toEqual({ 'border-left': '2' });
+      expect(borderStyle({ borderLeft: 2 })).toEqual({
+        'border-left': '2px',
+      });
       expect(borderStyle({ borderTop: true })).toBeNull();
       expect(borderStyle({ borderTop: false })).toBeNull();
     });

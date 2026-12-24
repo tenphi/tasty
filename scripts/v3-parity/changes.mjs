@@ -243,6 +243,15 @@ function resetConfig() {
   ],
   // A number in `lineHeight` is a ratio, as in CSS.
   ['toCSS(lineHeight, true)', 'toCSS(lineHeight, false)'],
+  // A number has the unit that the property needs.
+  [
+    'const processed = parseStyle(styleValue);',
+    'const processed = parseStyle(typeof styleValue === "number" && styleValue && !/^--|^flex$|-clamp|count|grow|shrink|order$|opacity|index|weight|grid/.test(finalCssStyle) ? styleValue + "px" : styleValue);',
+  ],
+  [
+    'parseStyle(value).output;',
+    'parseStyle(typeof value === "number" && value ? value + "px" : value).output;',
+  ],
   // What looks like a comment in a string or a URL is none.
   [
     'let out = "";\n\tlet from = 0;\n\tfor (;;) {\n\t\tconst open = src.indexOf("/*", from);',

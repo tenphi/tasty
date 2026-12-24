@@ -5,6 +5,7 @@ import {
   assignLineSlots,
   extractCSSWideKeyword,
   resolveDefaultValue,
+  withUnit,
 } from './shared';
 
 interface OutlineStyleProps {
@@ -34,9 +35,9 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
   if (outline != null && outline !== false) {
     let outlineValue: string | boolean | number = outline;
     if (outline === true) outlineValue = '1ow';
-    if (outline === 0) outlineValue = '0';
 
-    const group = parseStyle(String(outlineValue)).groups[0];
+    const group = parseStyle(String(withUnit('outline', outlineValue)))
+      .groups[0];
 
     if (group) {
       const { parts } = group;

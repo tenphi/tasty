@@ -5,6 +5,7 @@ import {
   assignLineSlots,
   extractCSSWideKeyword,
   resolveDefaultValue,
+  withUnit,
 } from './shared';
 
 type Direction = (typeof DIRECTIONS)[number];
@@ -142,7 +143,7 @@ function handleBorder(styles: {
     const value = styles[SIDE_STYLES[i]];
     if (value == null || value === false) continue;
 
-    const output = parseStyle(value).output;
+    const output = parseStyle(withUnit('border', value)).output;
     if (!output) continue;
 
     sides ??= {};
@@ -168,7 +169,7 @@ function mainBorderStyle(
 
   if (border === true) border = '1bw';
 
-  const processed = parseStyle(String(border));
+  const processed = parseStyle(String(withUnit('border', border)));
   const groups = processed.groups;
 
   if (!groups.length) return null;

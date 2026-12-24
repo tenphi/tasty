@@ -13,6 +13,7 @@ import type {
 } from '../utils/styles';
 
 import { createHandler } from './create-handler';
+import { withUnit } from './shared';
 
 const CACHE: Record<string, StyleHandler> = {};
 
@@ -63,7 +64,9 @@ export function createStyle(
         }
       }
 
-      const processed = parseStyle(styleValue as StyleValue);
+      const processed = parseStyle(
+        withUnit(finalCssStyle, styleValue as StyleValue),
+      );
 
       if (
         typeof styleValue === 'string' &&

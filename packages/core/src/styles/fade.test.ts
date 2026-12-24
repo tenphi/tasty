@@ -32,6 +32,10 @@ describe('fadeStyle', () => {
     expect(result['mask-composite']).toBe('intersect');
   });
 
+  it('takes a number as pixels', () => {
+    expect(fadeStyle({ fade: 16 })).toEqual(fadeStyle({ fade: '16px' }));
+  });
+
   it('applies fade to specific direction', () => {
     const result = fadeStyle({ fade: 'top' });
     expect(result.mask).toBe(

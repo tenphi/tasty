@@ -4,7 +4,7 @@ Every CSS property works in Tasty. Write its name in camelCase. Its value can ha
 
 The properties on this page have a syntax of their own. **Prefer them** to the CSS properties they replace: they are shorter, and one property is easier to override in an extension than several. The others, such as `opacity`, `transform`, `cursor`, `position` and `zIndex`, are plain CSS.
 
-A number is in pixels in the styles for size, position, spacing, `radius` and text: `width: 200` is `200px`. In `lineHeight` it is a ratio, as in CSS: `lineHeight: 1.5`. In other styles, write the unit: `border: '1px'`, `flexBasis: '200px'`.
+A number is in pixels where CSS needs a length, and stays a number where CSS takes one, as in the `style` of React: `width: 200` is `200px`, and `lineHeight: 1.5` is `1.5`. In a custom property, a number stays as it is.
 
 [`@tastyle/eslint-plugin`](getting-started.md#eslint-plugin) reports raw CSS properties that have a handler here (`prefer-shorthand-property`) and modifiers a property does not accept (`valid-directional-modifier`, `valid-radius-shape`).
 

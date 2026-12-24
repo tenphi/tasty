@@ -19,6 +19,12 @@ const sourceOfAnotherPackage = {
     'Only tests and benchmarks can import the source of another package.',
 };
 
+// The root has Vue for the tests of core, so an import of it works anywhere.
+const vue = {
+  regex: '^vue(/|$)',
+  message: 'Only the tests of core import Vue. Nothing published does.',
+};
+
 export default tseslint.config(
   eslint.configs.recommended,
   tseslint.configs.recommended,
@@ -45,7 +51,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [sourceOfAnotherPackage] },
+        { patterns: [sourceOfAnotherPackage, vue] },
       ],
     },
   },
@@ -63,6 +69,7 @@ export default tseslint.config(
         {
           patterns: [
             sourceOfAnotherPackage,
+            vue,
             {
               // A `group` of `react` would also match `@tastyle/react`.
               regex: '^react(-dom)?(/|$)',

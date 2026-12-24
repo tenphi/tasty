@@ -42,6 +42,7 @@ const BROWSER_TESTS = [
   'packages/core/src/compute-styles.test.ts',
   'packages/core/src/config.test.ts',
   'packages/core/src/rsc-cache.test.ts',
+  'packages/core/src/test/vue/browser.test.ts',
   'packages/compiler/src/static/inject.test.ts',
   // SSR hydration reads styles back out of the document.
   'packages/core/src/ssr/ssr.test.ts',

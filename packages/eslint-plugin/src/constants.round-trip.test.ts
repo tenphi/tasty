@@ -282,9 +282,13 @@ describe('the names the engine takes', () => {
 
   it('the built-in custom properties are the same', () => {
     expect([...BUILT_IN_CUSTOM_PROPERTIES].sort()).toEqual(
-      Object.keys(DEFAULT_PROPERTIES)
-        .filter((name) => name.startsWith('$'))
-        .sort(),
+      [
+        ...Object.keys(DEFAULT_PROPERTIES).filter((name) =>
+          name.startsWith('$'),
+        ),
+        // Registered as `#current`, a name that styles read as the keyword.
+        '$current-color',
+      ].sort(),
     );
   });
 

@@ -1095,6 +1095,8 @@ export const BUILT_IN_CUSTOM_PROPERTIES = new Set([
   '$bold-font-weight',
   '$font-sans-fallback',
   '$font-mono-fallback',
+  // The color that `color` publishes. `#current` is the keyword instead.
+  '$current-color',
 ]);
 
 /**

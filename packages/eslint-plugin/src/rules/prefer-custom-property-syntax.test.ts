@@ -66,6 +66,13 @@ tester.run('prefer-custom-property-syntax', rule, {
       `,
     },
     {
+      // `#current` is the keyword, so `$current-color` has no `#` form.
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: '$current-color', border: '1bw $current-color' } });
+      `,
+    },
+    {
       // `#token` expansion is still property-scoped: a dimension property passes
       // `#accent` through verbatim, so the `#` rewrite stays suppressed here.
       code: `
@@ -356,6 +363,29 @@ tester.run('prefer-custom-property-syntax', rule, {
         tasty({ styles: { fill: '(#surface, #clear)' } });
       `,
       errors: [{ messageId: 'preferClearToken' }],
+    },
+    {
+      // Another token whose name ends the same way.
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: '$not-current-color' } });
+      `,
+      output: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: '#not-current' } });
+      `,
+      errors: [{ messageId: 'preferColorToken' }],
+    },
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: 'var(--current-color)' } });
+      `,
+      output: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: '$current-color' } });
+      `,
+      errors: [{ messageId: 'preferCustomPropertySyntax' }],
     },
     {
       // Multiple issues in one value: $text-color + currentColor.

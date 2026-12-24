@@ -24,3 +24,4 @@ The plugin is `@tastyle/eslint-plugin` now, `@tenphi/eslint-plugin-tasty` before
 - A `/* … */` in a string or a URL is not reported as a comment, because Tasty 4 keeps it.
 - `tasty/valid-custom-unit` no longer reports a preset that starts with a digit, such as `preset: '2XL'`. Tasty 4 finds it.
 - `tasty/valid-preset` and `tasty/valid-transition` take keywords in any case, as Tasty does.
+- `prefer-custom-property-syntax` leaves `$current-color` alone, and `valid-custom-property` knows it. The fix made it `#current`, which is the `currentcolor` keyword: another color in an element with a style such as `color: '#current.4'`.

@@ -69,16 +69,13 @@ describe('the plain CSS names', () => {
     ).toEqual([' background: url(a); background-size: cover;']);
   });
 
-  it('follow the order of the names, whatever came before', () => {
+  it('win over `background` in either order', () => {
     const size = { backgroundSize: 'cover' };
     const background = { background: 'url(b)' };
+    const css = [' background: url(b); background-size: cover;'];
 
-    expect(cssOf({ ...background, ...size })).toEqual([
-      ' background: url(b); background-size: cover;',
-    ]);
-    expect(cssOf({ ...size, ...background })).toEqual([
-      ' background-size: cover; background: url(b);',
-    ]);
+    expect(cssOf({ ...background, ...size })).toEqual(css);
+    expect(cssOf({ ...size, ...background })).toEqual(css);
   });
 
   it('are not colors that `fill` reads', () => {

@@ -36,6 +36,10 @@ Use these instead of their raw CSS counterparts:
 
 The `flex` row goes the other way, longhands over the shorthand, because `flex` resets the parts you leave out to values that are not their initial ones: `flex: '0'` sets `flex-basis: 0%`, and `flex` cannot say `flexShrink: 0` alone. The longhands also take separate state maps.
 
+A style whose name starts with the name of another style on the element wins over it, in every state and in any order: `overflowX` over `overflow`, `borderTopColor` over `borderTop` and `border`, `backgroundSize` over `background`. So an extension that sets only `overflow` keeps the `overflowX` of its base. `overflowX: null` drops it. Every style wins over `all`. A vendor prefix doesn't count: `-webkit-background-clip` wins over `background` too.
+
+The names don't show every pair that sets the same thing, such as `borderColor` and `borderTopColor`, or `gap` and `gridRowGap`. There, the winner can change with the states, so write one style for both: `borderColor: '#accent #border #border'`. The same goes for a Tasty style and the CSS property it replaces, such as `radius` and `borderRadius`: write only one of them.
+
 Some properties take one kind of value:
 
 - **Value only, no color and no modifier:** `gap`, `columnGap`, `rowGap`, `opacity`, `zIndex`, `order`, `flexGrow`, `flexShrink`, `flexBasis`, `aspectRatio`, `lineClamp` and `tabSize`.
@@ -328,7 +332,7 @@ A fill is one color, and so is `backgroundColor`. An image, which goes in [`imag
 
 There is no default fill color, so `fill: true` is ignored with a development warning. Use `false` for no fill.
 
-**Plain CSS:** `backgroundColor` and `background` work as in CSS. An element that has one of them gets no CSS from `fill`, in every state where it has a value. `backgroundColor: false` counts as a value: no color. `background` also resets `backgroundSize` and the other longhands: write it before them, and for a background that changes with states, use `fill` and `image`.
+**Plain CSS:** `backgroundColor` and `background` work as in CSS. An element that has one of them gets no CSS from `fill`, in every state where it has a value. `backgroundColor: false` counts as a value: no color. `backgroundSize` and the other longhands win over `background`.
 
 ### `image`
 
@@ -634,8 +638,8 @@ transition: 'none', // no transition at all, e.g. under @media(prefers-reduced-m
 
 Use `animationDuration`, `animationTimeline`, `animationRange`, and other CSS
 longhands when changing just one part of an existing animation in a state or
-component extension. Setting `animation` resets omitted parts, including its
-timeline and range. The same principle applies to `transitionDuration` and
+component extension. `animation` resets every part that has no longhand in the
+styles, including the timeline and the range. The same principle applies to `transitionDuration` and
 other transition longhands when a base `transition` is already defined.
 `transitionBehavior` remains a separate CSS longhand; Tasty's semantic
 `transition` syntax covers name, timing, easing, and delay.

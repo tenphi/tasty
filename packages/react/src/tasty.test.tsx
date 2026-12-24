@@ -956,37 +956,24 @@ describe('style order consistency', () => {
     expect(className1).toBeTruthy();
   });
 
-  it('should generate same class for two Space components with styles prop for sub-element Test in different order', () => {
-    const styles1 = {
-      display: 'block',
-      Test: {
-        color: '#red',
-        padding: '1x',
-        fill: '#yellow',
-        margin: '0.5x',
-        border: '1bw solid #gray',
-      },
-    };
-
-    const styles2 = {
-      display: 'block',
-      Test: {
-        border: '1bw solid #gray',
-        margin: '0.5x',
-        fill: '#yellow',
-        padding: '1x',
-        color: '#red',
-      },
-    };
-
-    const { container: container1 } = render(<Space styles={styles1} />);
-    const { container: container2 } = render(<Space styles={styles2} />);
+  it('should generate different classes for a sub-element whose styles are in another order', () => {
+    // The last one of these two wins there, so the styles are different.
+    const { container: container1 } = render(
+      <Space
+        styles={{ Test: { borderColor: 'red', borderTopColor: 'blue' } }}
+      />,
+    );
+    const { container: container2 } = render(
+      <Space
+        styles={{ Test: { borderTopColor: 'blue', borderColor: 'red' } }}
+      />,
+    );
 
     const className1 = getClassName(container1);
     const className2 = getClassName(container2);
 
-    expect(className1).toBe(className2);
     expect(className1).toBeTruthy();
+    expect(className1).not.toBe(className2);
   });
 
   it('should generate same class for two Space components with different order of style props radius and padding', () => {
@@ -1050,32 +1037,23 @@ describe('style order consistency', () => {
       padding: '2x',
     };
 
-    // Sub-element styles in different orders
-    const subElementStyles1 = {
+    // In a sub-element, another order is another style
+    const subElementStyles = {
       Content: {
         preset: 'h3',
         color: '#white',
         padding: '1x',
         fill: '#black',
-      },
-    };
-
-    const subElementStyles2 = {
-      Content: {
-        fill: '#black',
-        padding: '1x',
-        color: '#white',
-        preset: 'h3',
       },
     };
 
     // Test 1: tasty() with different style order
     const TastyComponent1 = tasty({
-      styles: { ...spaceStyles, ...commonStyles1, ...subElementStyles1 },
+      styles: { ...spaceStyles, ...commonStyles1, ...subElementStyles },
     });
 
     const TastyComponent2 = tasty({
-      styles: { ...spaceStyles, ...commonStyles2, ...subElementStyles2 },
+      styles: { ...spaceStyles, ...commonStyles2, ...subElementStyles },
     });
 
     const { container: tastyContainer1 } = render(<TastyComponent1 />);
@@ -1085,11 +1063,11 @@ describe('style order consistency', () => {
 
     // Test 2: Extended Space with different style order
     const ExtendedSpace1 = tasty(Space, {
-      styles: { ...commonStyles1, ...subElementStyles1 },
+      styles: { ...commonStyles1, ...subElementStyles },
     });
 
     const ExtendedSpace2 = tasty(Space, {
-      styles: { ...commonStyles2, ...subElementStyles2 },
+      styles: { ...commonStyles2, ...subElementStyles },
     });
 
     const { container: extendedContainer1 } = render(<ExtendedSpace1 />);
@@ -1101,10 +1079,10 @@ describe('style order consistency', () => {
 
     // Test 3: Space with styles prop in different order
     const { container: spaceContainer1 } = render(
-      <Space styles={{ ...commonStyles1, ...subElementStyles1 }} />,
+      <Space styles={{ ...commonStyles1, ...subElementStyles }} />,
     );
     const { container: spaceContainer2 } = render(
-      <Space styles={{ ...commonStyles2, ...subElementStyles2 }} />,
+      <Space styles={{ ...commonStyles2, ...subElementStyles }} />,
     );
 
     expect(getClassName(spaceContainer1)).toBe(getClassName(spaceContainer2));

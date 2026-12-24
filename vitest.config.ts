@@ -39,6 +39,8 @@ const BROWSER_TESTS = [
   'packages/core/src/parser/case-browser.test.ts',
   'packages/core/src/styles/numbers-browser.test.ts',
   'packages/core/src/chunks/chunk-predefined-states.test.ts',
+  // Asks the browser which properties a shorthand sets.
+  'packages/core/src/chunks/longhands.test.ts',
   'packages/core/src/pipeline/state-priority*.test.ts',
   'packages/core/src/compute-styles.test.ts',
   'packages/core/src/config.test.ts',

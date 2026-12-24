@@ -7,6 +7,7 @@
  * `resetConfig()` does not clear the caches that a component keeps, components
  * must be created inside `it()`.
  */
+import { categorizeStyleKeys } from '../chunks/definitions';
 import { CHUNK_NAMES, STYLE_TO_CHUNK } from '../chunks/style-chunk-map';
 import { configure, resetConfig } from '../config';
 import { renderStyles } from '../pipeline';
@@ -95,6 +96,61 @@ describe('custom handler registration', () => {
 
       expect(warnSpy).toHaveBeenCalledWith(
         expect.stringContaining('depends on styles from different chunks'),
+      );
+    });
+
+    it('joins the chunk of a longhand in no list', () => {
+      // `borderColor` is in the chunk of `border`, which resets it.
+      configure({
+        handlers: {
+          glaze: defineHandler(['borderColor', 'glaze'], () => ({
+            'border-color': 'red',
+          })),
+        },
+      });
+
+      expect([
+        ...categorizeStyleKeys({ border: true, borderColor: '#a', glaze: 1 }),
+      ]).toEqual([
+        [CHUNK_NAMES.APPEARANCE, ['border', 'borderColor', 'glaze']],
+      ]);
+    });
+
+    it('keeps a custom name that looks like a longhand with its handler', () => {
+      vi.stubEnv('NODE_ENV', 'development');
+
+      configure({
+        handlers: {
+          borderGlow: defineHandler(['borderGlow', 'gap'], () => ({
+            gap: '1px',
+          })),
+        },
+      });
+
+      expect([...categorizeStyleKeys({ borderGlow: '1x', gap: '1x' })]).toEqual(
+        [[CHUNK_NAMES.DISPLAY, ['borderGlow', 'gap']]],
+      );
+      expect(warnSpy).not.toHaveBeenCalledWith(
+        expect.stringContaining('different chunks'),
+      );
+    });
+
+    it('keeps custom names together that look like longhands of two chunks', () => {
+      vi.stubEnv('NODE_ENV', 'development');
+
+      configure({
+        handlers: {
+          glow: defineHandler(['borderGlow', 'gapGlow'], () => ({
+            color: 'red',
+          })),
+        },
+      });
+
+      expect([
+        ...categorizeStyleKeys({ borderGlow: '1x', gapGlow: '1x' }),
+      ]).toEqual([[CHUNK_NAMES.MISC, ['borderGlow', 'gapGlow']]]);
+      expect(warnSpy).not.toHaveBeenCalledWith(
+        expect.stringContaining('different chunks'),
       );
     });
 

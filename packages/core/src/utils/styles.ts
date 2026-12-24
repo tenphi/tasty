@@ -494,8 +494,8 @@ const stringified = new WeakMap<object, string>();
 
 /**
  * A string that identifies a styles object: the key of its rules in the cache
- * of `renderStyles()`. It keeps the order of the names, because a shorthand
- * resets the longhands before it: `background` and `backgroundSize`.
+ * of `renderStyles()`. It keeps the order of the names, because the rules follow
+ * it: after `borderTopColor`, a `borderColor` sets the same thing again.
  *
  * `undefined` is written as `null`, which gives the same CSS. A state with it
  * still turns off the states below it, so it can't be missing.

@@ -736,6 +736,134 @@ function takeTypesRSC(rscCache, rules) {
     'if (localKf) for (const steps of Object.values(localKf)) scanKeyframeSteps(steps, resolver, isPropertyDefined, registerProperty);',
     '',
   ],
+  // A style that can reset another one is in its chunk, and next to `all` or
+  // `grid` everything is in one. In two chunks, the first class on the page lost.
+  // The class of a sub-element depends on the order of its styles, as its CSS.
+  // tenphi/tasty#601.
+  [
+    '\t"shadow",\n\t"fade"\n];',
+    '\t"shadow",\n\t"boxShadow",\n\t"fade",\n\t"mask"\n];',
+  ],
+  ['\t"wordBreak",\n\t"wordWrap",\n', '\t"wordBreak",\n'],
+  [
+    '\t...LOGICAL_SIZE_HANDLER_STYLES,\n\t"flexBasis",',
+    '\t...LOGICAL_SIZE_HANDLER_STYLES,\n\t"logical",\n\t"minLogical",\n\t"maxLogical",\n\t"flexBasis",',
+  ],
+  [
+    '\t"textOverflow",\n\t"overflow",\n\t"whiteSpace",\n\t"flow",\n\t"gap",\n\t"rowGap",\n\t"columnGap",\n',
+    '\t"textOverflow",\n\t"lineClamp",\n\t"boxOrient",\n\t"overflow",\n\t"wordWrap",\n\t"whiteSpace",\n\t"textWrap",\n\t"flow",\n\t"flexDirection",\n\t"flexFlow",\n\t"flexWrap",\n\t"gridAutoFlow",\n\t"gap",\n\t"rowGap",\n\t"columnGap",\n\t"gridGap",\n\t"gridRowGap",\n\t"gridColumnGap",\n',
+  ],
+  ['\t"gridAreas",\n\t"gridAutoFlow",\n', '\t"gridAreas",\n'],
+  [
+    '\t"left",\n\t...LOGICAL_SCROLL_MARGIN_STYLES,',
+    '\t"left",\n\t"scrollMargin",\n\t"scrollPadding",\n\t...LOGICAL_SCROLL_MARGIN_STYLES,',
+  ],
+  [
+    'function assignStyleChunk(styleName, chunk) {',
+    String.raw`function dropVendorPrefix(name) {
+	return name.replace(/^-\w+-/, "").replace(/-(\w)/g, (_, letter) => letter.toUpperCase());
+}
+function dropLastWord(name) {
+	return name.replace(/[A-Z]?[^A-Z]*$/, "");
+}
+function getStyleChunk(name) {
+	let chunk = STYLE_TO_CHUNK.get(name);
+	let start = dropVendorPrefix(name);
+	while (!chunk && start) {
+		chunk = STYLE_TO_CHUNK.get(start);
+		start = dropLastWord(start);
+	}
+	STYLE_TO_CHUNK.set(name, chunk ??= CHUNK_NAMES.MISC);
+	return chunk;
+}
+function assignStyleChunk(styleName, chunk) {`,
+  ],
+  [
+    'STYLE_TO_CHUNK.get(key) ?? CHUNK_NAMES.MISC;',
+    'styles.all || styles.grid ? CHUNK_NAMES.MISC : getStyleChunk(key);',
+  ],
+  [
+    'for (const key of Object.keys(obj).sort()) if (obj[key] !== void 0) {',
+    'for (const key of Object.keys(obj)) if (obj[key] !== void 0) {',
+  ],
+  // In a chunk, a style wins over the one that its name starts with, in every
+  // state: its rules come later, and don't merge into one before the others.
+  [
+    '\treturn queue;\n}',
+    `	for (const queued of queue) Object.assign(queued, { level: 0, rules: [] });
+	const sorted = [];
+	const visit = (queued) => {
+		if (queued.shorthands) return;
+		queued.shorthands = [];
+		for (let name of queued.handler.handles) {
+			if (styles[name] === void 0 || /^[$#]/.test(name)) continue;
+			name = dropVendorPrefix(name);
+			while (name !== "all") {
+				name = dropLastWord(name) || "all";
+				const shorthand = styles[name] !== void 0 && queue.find(({ handler }) => handler.handles.includes(name));
+				if (!shorthand || shorthand === queued) continue;
+				visit(shorthand);
+				queued.shorthands.push(shorthand.rules);
+				shorthand.level ||= 1;
+				queued.level = Math.max(queued.level, shorthand.level + 1);
+			}
+		}
+		sorted.push(queued);
+	};
+	queue.forEach(visit);
+	return sorted;
+}`,
+  ],
+  [
+    '\tfor (const { handler, inputs, styleMap, stateMaps } of handlerQueue) {\n',
+    '\tconst family = -1 - allRules.length;\n\tfor (const { handler, inputs, styleMap, stateMaps, level, rules } of handlerQueue) {\n',
+  ],
+  [
+    '\t\tconst source = allRules.length;\n',
+    '\t\tconst source = level ? family : allRules.length;\n',
+  ],
+  [
+    `			if (hasFloors) for (const cssRule of cssRules) {
+				cssRule.floors = rule.floors;
+				cssRule.source = source;
+			}
+			allRules.push(...cssRules);
+		}
+	}
+`,
+    `			if (level || hasFloors) for (const cssRule of cssRules) {
+				cssRule.floors = rule.floors - (level * 2 + (cssRule.startingStyle ? 1 : 0)) * 1e3;
+				cssRule.source = source;
+				rules.push([rule.condition, cssRule]);
+			}
+			allRules.push(...cssRules);
+		}
+	}
+	for (const { shorthands, rules } of handlerQueue) {
+		const outerRules = shorthands.flat();
+		if (!outerRules.some(([outer, { order }]) => rules.some(([inner, rule]) => order > rule.order && simplifyCondition(and(outer, inner)).kind !== "false"))) continue;
+		const after = Math.max(...outerRules.map(([, { order }]) => order));
+		for (const [, rule] of rules) rule.order += after;
+	}
+`,
+  ],
+  [
+    '\t\t\torder: rule.order\n\t\t};',
+    '\t\t\torder: rule.order + (group.startingStyle ? 1e6 : 0)\n\t\t};',
+  ],
+  [
+    'const normal = [];\n\tconst starting = [];\n\tfor (const rule of allRules) (rule.startingStyle ? starting : normal).push(rule);\n\tconst rules = assignLayers(dropRepeatedRules(stableSortByOrder(normal))).concat(assignLayers(dropRepeatedRules(stableSortByOrder(starting))));',
+    'const rules = assignLayers(dropRepeatedRules(stableSortByOrder(allRules)));',
+  ],
+  [
+    'join("|||") : rule.selector}|${rule.rootPrefix || ""}`;',
+    'join("|||") : rule.selector}|${rule.rootPrefix || ""}|${rule.startingStyle || ""}`;',
+  ],
+  [
+    '|${rule.declarations}|${rule.atRules?.join("|") ?? ""}|${rule.rootPrefix || ""}`;',
+    '|${rule.declarations}|${rule.atRules?.join("|") ?? ""}|${rule.rootPrefix || ""}|${rule.startingStyle || ""}`;',
+  ],
+  ['if (floors && rule.source !== void 0) {', 'if (rule.source !== void 0) {'],
 ];
 
 /** Takes from the current build what 3.27.1 can't have. */

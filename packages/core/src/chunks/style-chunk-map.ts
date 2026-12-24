@@ -7,6 +7,7 @@ import {
   LOGICAL_SCROLL_PADDING_STYLES,
   LOGICAL_SIZE_HANDLER_STYLES,
 } from '../styles/logical-list';
+import { dropVendorPrefix, getShorterNames } from '../utils/string';
 
 /**
  * Chunk names, the built-in chunk style lists, and the style→chunk lookup.
@@ -80,8 +81,10 @@ export const APPEARANCE_CHUNK_STYLES = [
   'radius', // radiusStyle (independent)
   'outline', // outlineStyle: outline ↔ outlineOffset
   'outlineOffset', // outlineStyle: outline ↔ outlineOffset
-  'shadow', // shadowStyle (independent)
-  'fade', // fadeStyle (independent)
+  'shadow', // shadowStyle, which writes `boxShadow`
+  'boxShadow',
+  'fade', // fadeStyle, which writes `mask`
+  'mask',
 ] as const;
 
 /**
@@ -107,7 +110,6 @@ export const FONT_CHUNK_STYLES = [
   'textAlign',
   'textDecoration',
   'wordBreak',
-  'wordWrap',
   'boldFontWeight',
 ] as const;
 
@@ -147,6 +149,10 @@ export const DIMENSION_CHUNK_STYLES = [
   'minHeight',
   'maxHeight',
   ...LOGICAL_SIZE_HANDLER_STYLES,
+  // The start of `-webkit-logical-width`, `-webkit-min-logical-width` and so on
+  'logical',
+  'minLogical',
+  'maxLogical',
   'flexBasis',
   'flexGrow',
   'flexShrink',
@@ -169,14 +175,26 @@ export const DISPLAY_CHUNK_STYLES = [
   'display',
   'hide',
   'textOverflow', // also read by overflowStyle and scrollbarStyle
+  // `textOverflow` writes them, with a prefix
+  'lineClamp',
+  'boxOrient',
   'overflow', // overflowStyle handler (reads textOverflow, scrollbar)
+  'wordWrap', // the old name of `overflowWrap`, which starts with `overflow`
   'whiteSpace',
-  // flowStyle handler (reads display)
+  'textWrap', // a part of `whiteSpace`
+  // flowStyle handler (reads display), and the properties it writes
   'flow',
-  // gapStyle handler (reads display, flow)
+  'flexDirection',
+  'flexFlow',
+  'flexWrap',
+  'gridAutoFlow',
+  // gapStyle handler (reads display, flow), and the old names of the gaps
   'gap',
   'rowGap',
   'columnGap',
+  'gridGap',
+  'gridRowGap',
+  'gridColumnGap',
   // scrollbarStyle handler (reads overflow, textOverflow)
   'scrollbar',
 ] as const;
@@ -204,7 +222,6 @@ export const LAYOUT_CHUNK_STYLES = [
   'gridRows',
   'gridTemplate',
   'gridAreas',
-  'gridAutoFlow',
   'gridAutoColumns',
   'gridAutoRows',
 ] as const;
@@ -225,7 +242,9 @@ export const POSITION_CHUNK_STYLES = [
   'right',
   'bottom',
   'left',
-  // Logical scroll offsets stay separate from the physical handlers
+  // Physical and logical scroll offset handlers
+  'scrollMargin',
+  'scrollPadding',
   ...LOGICAL_SCROLL_MARGIN_STYLES,
   ...LOGICAL_SCROLL_PADDING_STYLES,
   'zIndex',
@@ -280,6 +299,27 @@ function populateStyleToChunkMap(): void {
 // resetStyleChunks() restores.
 populateStyleToChunkMap();
 builtinSnapshot = new Map(STYLE_TO_CHUNK);
+
+/**
+ * The chunk of a style. A name in no list goes with the listed style that it
+ * starts with, because that one can reset it: `textDecorationColor` with
+ * `textDecoration`, `-webkit-mask-image` with `mask`. The class that came to
+ * the page last would decide between two chunks.
+ */
+export function getStyleChunk(name: string): ChunkName {
+  let chunk = STYLE_TO_CHUNK.get(name);
+
+  if (!chunk) {
+    for (const start of [dropVendorPrefix(name), ...getShorterNames(name)]) {
+      chunk ??= STYLE_TO_CHUNK.get(start);
+    }
+
+    // Kept, so that each name is looked for once.
+    STYLE_TO_CHUNK.set(name, (chunk ??= CHUNK_NAMES.MISC));
+  }
+
+  return chunk;
+}
 
 /**
  * Assign a style name to a chunk.

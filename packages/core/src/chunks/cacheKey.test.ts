@@ -234,24 +234,25 @@ describe('generateChunkCacheKey', () => {
     ).not.toBe(generateChunkCacheKey(disabledWins, 'subcomponents', ['Icon']));
   });
 
-  it("ignores the order of a sub-element's style keys", () => {
-    const a = {
-      Icon: { color: '#text', fill: { _: '#a', checked: '#b' } },
+  it("keeps the order of a sub-element's style keys", () => {
+    // The rules follow it, so these two are different styles.
+    const blue = {
+      Icon: { borderTopColor: 'red', borderColor: 'blue' },
     } as unknown as Styles;
-    const b = {
-      Icon: { fill: { _: '#a', checked: '#b' }, color: '#text' },
+    const red = {
+      Icon: { borderColor: 'blue', borderTopColor: 'red' },
     } as unknown as Styles;
 
-    expect(generateChunkCacheKey(b, 'subcomponents', ['Icon'])).toBe(
-      generateChunkCacheKey(a, 'subcomponents', ['Icon']),
+    expect(generateChunkCacheKey(red, 'subcomponents', ['Icon'])).not.toBe(
+      generateChunkCacheKey(blue, 'subcomponents', ['Icon']),
     );
   });
 
   it('keeps one object apart as a state map and as sub-element styles', () => {
-    // The same object serializes differently in the two positions (order
-    // kept vs. keys sorted), so a cached serialization must not leak across.
-    const shared = { disabled: '#c', checked: '#b' };
-    const reordered = { checked: '#b', disabled: '#c' };
+    // The same object serializes differently in the two positions: only a map
+    // keeps an `undefined`. A cached serialization must not leak across.
+    const shared = { disabled: undefined, checked: '#b' };
+    const defined = { checked: '#b' };
 
     const asMap = generateChunkCacheKey(
       { fill: shared } as unknown as Styles,
@@ -279,14 +280,14 @@ describe('generateChunkCacheKey', () => {
       ),
     ).toBe(
       generateChunkCacheKey(
-        { Icon: reordered } as unknown as Styles,
+        { Icon: defined } as unknown as Styles,
         'subcomponents',
         ['Icon'],
       ),
     );
     expect(asMap).not.toBe(
       generateChunkCacheKey(
-        { fill: reordered } as unknown as Styles,
+        { fill: defined } as unknown as Styles,
         'appearance',
         ['fill'],
       ),

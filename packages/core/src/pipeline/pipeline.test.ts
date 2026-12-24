@@ -2450,6 +2450,19 @@ describe('rule finalization', () => {
       },
     ]);
   });
+
+  it('puts a start value last that merged with the value of a state', () => {
+    const rules = renderStyles(
+      { opacity: { hovered: '0.5', pressed: '0.8', '@starting': '0.5' } },
+      '.t',
+    );
+
+    expect(rules.map((rule) => [rule.selector, rule.startingStyle])).toEqual([
+      ['.t:where([data-hovered]:not([data-pressed]))', undefined],
+      ['.t:where([data-pressed])', undefined],
+      ['.t', true],
+    ]);
+  });
 });
 
 describe('renderStyles integration', () => {

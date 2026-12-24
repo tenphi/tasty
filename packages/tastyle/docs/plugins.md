@@ -221,6 +221,10 @@ Without the `reads`, this `fill` would no longer give way to a `backgroundColor`
 
 Tasty renders and caches the CSS of an element in chunks, one class for each, so all the styles that a handler handles and reads must be in one chunk. Your own style names join the chunk of the built-in ones next to them. A handler for built-in styles of two chunks, such as `fill` and `padding`, gives a warning in development: it would run once for each chunk, with only a part of its styles.
 
+Built-in styles that set the same CSS property are in one chunk. Tasty doesn't know what your handler writes: if a handler for `glow` writes `box-shadow`, handle or read `shadow` too. Otherwise the winner between `glow` and `shadow` depends on what the page rendered first.
+
+In a chunk, [a style wins over the one that its name starts with](styles.md#recommended-props). That includes your names: `glowColor` wins over `glow`.
+
 ---
 
 ## Props middleware

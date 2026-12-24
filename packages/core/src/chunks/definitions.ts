@@ -3,7 +3,10 @@
  *
  * Styles are grouped into chunks based on:
  * 1. Handler dependencies - styles that share a handler MUST be in the same chunk
- * 2. Logical grouping - related styles grouped for better cache reuse
+ * 2. CSS properties - styles that set the same thing, such as a shorthand and
+ *    its longhand, MUST be in the same chunk: the order of two classes on the
+ *    page depends on what was rendered first
+ * 3. Logical grouping - related styles grouped for better cache reuse
  *
  * See STYLE_CHUNKING_SPEC.md for detailed rationale.
  *
@@ -37,6 +40,7 @@
  * Before adding/moving styles, verify:
  * 1. Find all handlers that use this style (grep for its name in `createHandler()` calls)
  * 2. Ensure ALL names each of them handles or reads are in the same chunk
+ * 3. Run `longhands.test.ts`, which asks the browser what each property sets
  *
  * For **custom** handlers registered through `configure({ handlers })` this is no
  * longer only a convention: `alignHandlerChunks()` in `styles/predefined.ts` pulls
@@ -49,7 +53,7 @@
 
 import { isSelector } from '../utils/is-selector';
 
-import { CHUNK_NAMES, STYLE_TO_CHUNK } from './style-chunk-map';
+import { CHUNK_NAMES, getStyleChunk } from './style-chunk-map';
 
 // ============================================================================
 // Chunk Priority Order
@@ -89,6 +93,9 @@ export function categorizeStyleKeys(
   // First pass: collect keys into chunks (unordered)
   const chunkData: Record<string, string[]> = {};
 
+  // They reset styles of several chunks, so all of them go in one.
+  const isSingle = styles.all || styles.grid;
+
   for (const key of Object.keys(styles)) {
     // Skip the $ helper key (used for selector combinators)
     // Skip @keyframes and @property (processed separately in useStyles)
@@ -105,10 +112,12 @@ export function categorizeStyleKeys(
       continue;
     }
 
-    // All selectors share their own chunk; unknown styles fall back to misc.
+    // All selectors share their own chunk.
     const chunkName = isSelector(key)
       ? CHUNK_NAMES.SUBCOMPONENTS
-      : (STYLE_TO_CHUNK.get(key) ?? CHUNK_NAMES.MISC);
+      : isSingle
+        ? CHUNK_NAMES.MISC
+        : getStyleChunk(key);
     (chunkData[chunkName] ??= []).push(key);
   }
 

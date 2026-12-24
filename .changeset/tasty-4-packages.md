@@ -97,8 +97,16 @@ inset: { __: 'auto', '@(scroll-state(stuck: top))': '0 auto auto' }, // was { _:
 
 `background`, `backgroundColor`, `backgroundImage` and the other `background*` styles are plain CSS:
 
-- `background` no longer removes the other `background*` styles of the element. It still wins over `fill` and `image`. In global styles and in the styles of a sub-element, write it before them, as in CSS.
+- `background` no longer removes the other `background*` styles of the element. It still wins over `fill` and `image`.
 - A custom handler for `fill`, `image` or a `background*` style replaces only the styles it lists. One that extends the built-in `fill` handles `styleHandlers.fill.handles` and needs `{ reads: styleHandlers.fill.reads }` too, or `fill` no longer gives way to `backgroundColor` and `background`. One that lists the `background*` styles itself has to write their CSS: `styleHandlers.fill()` gives none for them.
+
+A style whose name starts with the name of another style on the element wins over it, in every state and in any order: `overflowX` over `overflow`, `borderTopColor` over `borderTop` and `border`, `textDecorationThickness` over `textDecoration`. Before, the winner could depend on which component the page rendered first, and a shorthand that changes in a state could reset the longhand there.
+
+- An extension that sets only the shorthand keeps the longhands of its base. To drop one, set it to `null`: `{ overflow: 'hidden', overflowX: null }`.
+- That is also so in global styles and in the styles of a sub-element, where the last one won.
+- The names don't show every pair that sets the same thing, such as `borderColor` and `borderTopColor`, or `radius` and `borderRadius`. These give the same result on every page too, but the winner can change with the states. Write one style for both.
+- Two sub-elements with the same styles in another order now have different classes.
+- Elements with such a longhand get other class names. An element with `all` or `grid` gets one class for all its styles.
 
 `transition: 'fill'` is `background-color` alone. For the image, add `image`. Next to `theme`, `fill` now keeps its own timing.
 

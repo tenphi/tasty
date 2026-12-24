@@ -1,6 +1,7 @@
 import {
   assignStyleChunk,
   CHUNK_NAMES,
+  getStyleChunk,
   STYLE_TO_CHUNK,
 } from '../chunks/style-chunk-map';
 import type { ChunkName } from '../chunks/style-chunk-map';
@@ -325,9 +326,15 @@ function alignHandlerChunks(
 
   if (unknown.length === 0) return;
 
-  // Exactly one known chunk → custom names join it. No known chunk → pin them
-  // together in `misc`, where they would land anyway, so they stay together even
-  // if one of them later becomes known.
+  // A longhand in no list, such as `borderColor`, has the chunk of its shorthand.
+  // It counts only here, because a custom name can look like one: `borderGlow`.
+  if (!known.size) {
+    for (const styleName of unknown) known.add(getStyleChunk(styleName));
+    known.delete(CHUNK_NAMES.MISC);
+  }
+
+  // Exactly one chunk → all names join it. Otherwise → pin them together in
+  // `misc`, so that the handler gets all of them in one call.
   const target = known.size === 1 ? [...known][0] : CHUNK_NAMES.MISC;
 
   for (const styleName of unknown) {

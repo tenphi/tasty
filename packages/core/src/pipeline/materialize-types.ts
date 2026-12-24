@@ -211,22 +211,24 @@ export interface CSSRule {
    * Cascade order hint propagated from the source style entry priority.
    * Higher = later in the stylesheet (wins the cascade). Used by the
    * pipeline post-pass to emit `__` fallback floor rules before the
-   * higher-priority rules that layer over them. Internal; stripped before
+   * higher-priority rules that layer over them, a shorthand before its
+   * longhands, and `@starting-style` rules last. Internal; stripped before
    * injection.
    */
-  order?: number;
+  order: number;
   /**
-   * How many `__` floors the rule carries, and which handler emitted it. Set
-   * on every rule of a handler that has a floor; the post-pass reads them to
-   * assign `layer`. Internal.
+   * Of two rules with the same `source`, the one with the higher `level` has to
+   * win. A `source` is a handler with `__` floors, where a rule that carries
+   * fewer has the higher level, or the shorthands and longhands of a selector.
+   * The post-pass reads them to assign `layer`. Internal.
    */
-  floors?: number;
+  level?: number;
   source?: number;
   /**
    * Which of the rules that share this rule's selector and at-rules it may
    * merge with. Rules with the same selector merge into one, at the first
    * one's place, only within a layer: a rule in a later layer must stay
-   * after a `__` floor that it layers over. Unset for the first layer.
+   * after a rule of a lower `level`. Unset for the first layer.
    */
   layer?: number;
 }

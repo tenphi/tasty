@@ -18,8 +18,8 @@
  *
  * Simplification (`simplifyCondition`) runs inside most stages; calls are
  * memoized by condition unique-id. The post-pass in `runPipeline` dedupes
- * identical rules and emits all `@starting-style` rules last so they win
- * the cascade over their equal-specificity normal counterparts.
+ * identical rules and puts each rule after the ones it has to win over, such as
+ * a `@starting-style` rule after the normal ones.
  */
 
 import { Lru } from '../parser/lru';
@@ -42,7 +42,7 @@ import {
   splitSelectorsSafely,
 } from '../utils/selector-transform';
 import { DEFAULT_STATE, FLOOR_STATE } from '../utils/state-map';
-import { toSnakeCase } from '../utils/string';
+import { getShorterNames, toSnakeCase } from '../utils/string';
 import type {
   AnyStyleHandler,
   StyleMap,
@@ -85,6 +85,12 @@ import { emitWarning } from './warnings';
 
 /** Any uppercase letter — a CSS property name should never contain one. */
 const RE_UPPER_CASE = /[A-Z]/;
+
+/** Added to the `order` of `@starting-style` rules: more than any state has. */
+const STARTING_ORDER = 1e6;
+
+/** Makes all `__` floors of a rule count less than one step of its `level`. */
+const FLOORS_LIMIT = 1e3;
 
 // ============================================================================
 // Types
@@ -193,25 +199,16 @@ function runPipeline(
   // Process styles recursively (including nested selectors)
   processStyles(styles, '', parserContext, allRules, pseudoElementRoot);
 
-  // @starting-style rules must come after normal rules for the same selector
-  // because source order decides the cascade between their equal-specificity
-  // selectors.
-  const normal: CSSRule[] = [];
-  const starting: CSSRule[] = [];
-
-  for (const rule of allRules) {
-    (rule.startingStyle ? starting : normal).push(rule);
-  }
-
   // Order rules by their cascade order hint (ascending source priority) so
   // higher-priority rules come later and win. This is load-bearing once
   // selector specificity is equalized via `:where()`: `__` fallback floor
   // rules (low order) must precede the higher-priority rules that layer over
-  // them. The sort is stable, so equal-order rules keep their emission
+  // them, `@starting-style` rules must follow the normal ones, and a longhand
+  // its shorthand. The sort is stable, so equal-order rules keep their emission
   // order. Mutually-exclusive rules are unaffected by ordering.
   const rules = assignLayers(
-    dropRepeatedRules(stableSortByOrder(normal)),
-  ).concat(assignLayers(dropRepeatedRules(stableSortByOrder(starting))));
+    dropRepeatedRules(allRules.sort((a, b) => a.order - b.order)),
+  );
 
   if (rules.some((rule) => rule.layer)) layeredRules.add(rules);
 
@@ -230,47 +227,40 @@ const layeredRules = new WeakSet<CSSRule[]>();
  *
  * Rules that share a selector and at-rules are merged into one, at the first
  * one's place (`mergeStyleResults`, `formatRules`, `SheetManager`). That moves
- * a rule in front of every rule between the two. It matters for one kind of
- * rule: a rule of the same handler that carries more `__` floors, which the
- * moved rule layers over. Such a rule starts a new layer for its selector,
- * and later rules with that selector join the new layer.
+ * a rule in front of every rule between the two. It matters when one of those
+ * has a lower `level` in the same `source`: a rule of the same handler that
+ * carries more `__` floors, or a rule of a shorthand. The moved rule has to win
+ * over it, so it starts a new layer for its selector, and later rules with that
+ * selector join the new layer.
  */
 function assignLayers(rules: CSSRule[]): CSSRule[] {
-  if (!rules.some((rule) => rule.floors)) return rules;
+  if (!rules.some((rule) => rule.level)) return rules;
 
   // Per selector, its latest layer and where that layer's merged rule sits.
   const layers = new Map<string, { layer: number; at: number }>();
-  // Per handler and floor count, the latest place of a rule with that count.
-  const floorsAt = new Map<number, Map<number, number>>();
+  // Where the merged rule of each rule so far sits.
+  const places: number[] = [];
 
   for (let i = 0; i < rules.length; i++) {
     const rule = rules[i];
-    const floors = rule.floors ?? 0;
-    const placed =
-      rule.source === undefined ? undefined : floorsAt.get(rule.source);
-    const key = `${rule.atRules?.join('|') ?? ''}|${Array.isArray(rule.selector) ? rule.selector.join('|||') : rule.selector}|${rule.rootPrefix || ''}`;
+    const key = `${rule.atRules?.join('|') ?? ''}|${Array.isArray(rule.selector) ? rule.selector.join('|||') : rule.selector}|${rule.rootPrefix || ''}|${rule.startingStyle}`;
     let slot = layers.get(key);
 
-    if (!slot) {
-      slot = { layer: 0, at: i };
+    if (
+      !slot ||
+      rules.some(
+        ({ level, source }, j) =>
+          source === rule.source &&
+          level! < rule.level! &&
+          places[j] > slot!.at,
+      )
+    ) {
+      slot = { layer: slot ? slot.layer + 1 : 0, at: i };
       layers.set(key, slot);
-    } else if (placed) {
-      for (const [count, at] of placed) {
-        if (count > floors && at > slot.at) {
-          slot = { layer: slot.layer + 1, at: i };
-          layers.set(key, slot);
-          break;
-        }
-      }
     }
 
     if (slot.layer) rule.layer = slot.layer;
-
-    if (floors && rule.source !== undefined) {
-      let own = placed;
-      if (!own) floorsAt.set(rule.source, (own = new Map()));
-      own.set(floors, Math.max(own.get(floors) ?? -1, slot.at));
-    }
+    places.push(slot.at);
   }
 
   return rules;
@@ -289,24 +279,13 @@ function dropRepeatedRules(rules: CSSRule[]): CSSRule[] {
 
   for (let i = rules.length - 1; i >= 0; i--) {
     const rule = rules[i];
-    const key = `${rule.selector}|${rule.declarations}|${rule.atRules?.join('|') ?? ''}|${rule.rootPrefix || ''}`;
+    const key = `${rule.selector}|${rule.declarations}|${rule.atRules?.join('|') ?? ''}|${rule.rootPrefix || ''}|${rule.startingStyle}`;
     if (seen.has(key)) continue;
     seen.add(key);
     kept.push(rule);
   }
 
   return kept.length === rules.length ? rules : kept.reverse();
-}
-
-/**
- * Stable sort CSS rules by their `order` hint ascending. Rules without an
- * `order` are treated as 0. `Array.prototype.sort` is stable (ES2019+,
- * Node >= 20), so equal-order rules keep their emission order — the `__`
- * fallback floor (low order) stays before the overrides that layer over it.
- */
-function stableSortByOrder(rules: CSSRule[]): CSSRule[] {
-  if (rules.length <= 1) return rules;
-  return [...rules].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 
 /**
@@ -430,7 +409,7 @@ function processNestedSelectors(
  * the resulting CSS rules to `allRules`.
  */
 function processHandlerQueue(
-  handlerQueue: ReturnType<typeof buildHandlerQueue>,
+  handlerQueue: QueuedHandler[],
   selectorSuffix: string,
   parserContext: StateParserContext,
   allRules: CSSRule[],
@@ -443,7 +422,18 @@ function processHandlerQueue(
     root: pseudoElementRoot,
   };
 
-  for (const { handler, inputs, styleMap, stateMaps } of handlerQueue) {
+  // The shorthands and longhands of a selector share one source.
+  const family = -1 - allRules.length;
+
+  for (const {
+    handler,
+    inputs,
+    styleMap,
+    stateMaps,
+    level,
+    rules,
+    shorthands,
+  } of handlerQueue) {
     // State-free handlers have exactly one unconditional snapshot. Avoid the
     // exclusive-condition and Cartesian-product pipeline in this common case.
     const stateSnapshots = stateMaps
@@ -471,22 +461,47 @@ function processHandlerQueue(
     const mergedRules = floorsFirst(mergeByValue(computedRules, stateMaps > 1));
 
     // Stage 7: Materialize to CSS
-    const hasFloors = mergedRules.some((rule) => rule.floors > 0);
-    const source = allRules.length;
+    const isRanked = rules || mergedRules.some((rule) => rule.floors > 0);
+    const source = rules ? family : allRules.length;
 
     for (const rule of mergedRules) {
       const cssRules = materializeComputedRule(rule, pseudoElementRoot);
 
-      // What `assignLayers` needs to keep a rule after the floors under it.
-      if (hasFloors) {
+      // What `assignLayers` needs to keep a rule after those it wins over.
+      if (isRanked) {
         for (const cssRule of cssRules) {
-          cssRule.floors = rule.floors;
+          cssRule.level =
+            level +
+            (cssRule.startingStyle ? 0.5 : 0) -
+            rule.floors / FLOORS_LIMIT;
           cssRule.source = source;
+          rules?.push([rule.condition, cssRule]);
         }
       }
 
       allRules.push(...cssRules);
     }
+
+    if (level) raiseLonghand(rules!, shorthands!.flat());
+  }
+}
+
+/**
+ * Put all rules of a longhand after those of its shorthands, when a state of
+ * one of them would reset it.
+ */
+function raiseLonghand(rules: OrderedRule[], outerRules: OrderedRule[]): void {
+  const isReset = outerRules.some(([outer, { order }]) =>
+    rules.some(
+      ([inner, rule]) =>
+        order > rule.order &&
+        simplifyCondition(and(outer, inner)).kind !== 'false',
+    ),
+  );
+
+  if (isReset) {
+    const after = Math.max(...outerRules.map(([, { order }]) => order));
+    for (const [, rule] of rules) rule.order += after;
   }
 }
 
@@ -1216,29 +1231,38 @@ function normalizeSelectorSuffix(suffix: string): string {
   return suffix.startsWith('&') ? suffix.slice(1) : suffix;
 }
 
-/**
- * Build handler queue from style keys
- */
+/** A rule with its condition, to compare it with the rules of another handler. */
+type OrderedRule = [ConditionNode, CSSRule];
+
+/** A handler that has styles to handle on a selector. */
+interface QueuedHandler {
+  handler: AnyStyleHandler;
+  /** Every style name the handler receives. */
+  inputs: readonly string[];
+  styleMap: StyleMap;
+  /** How many of the handler's styles are state maps. */
+  stateMaps: number;
+  /** More than the level of its shorthands, or 0 without one. */
+  level: number;
+  /** Its rules, when it is the shorthand or the longhand of another handler. */
+  rules?: OrderedRule[];
+  /** The rules of the handlers whose styles its names start with. */
+  shorthands?: OrderedRule[][];
+}
+
+/** Build handler queue from style keys */
 function buildHandlerQueue(
   styleKeys: string[],
   styles: Styles,
-): {
-  handler: AnyStyleHandler;
-  inputs: readonly string[];
-  styleMap: StyleMap;
-  stateMaps: number;
-}[] {
-  const queue: {
-    handler: AnyStyleHandler;
-    /** Every style name the handler receives. */
-    inputs: readonly string[];
-    styleMap: StyleMap;
-    /** How many of the handler's styles are state maps. */
-    stateMaps: number;
-  }[] = [];
+): QueuedHandler[] {
+  const queue: QueuedHandler[] = [];
   const seenHandlers = new Set<AnyStyleHandler>();
+  const isSet = (name: string) => styles[name] !== undefined;
+  let hasPair = false;
 
   for (const styleName of styleKeys) {
+    hasPair ||= getShorterNames(styleName).some(isSet);
+
     for (const handler of getStyleHandlers(styleName)) {
       if (seenHandlers.has(handler)) continue;
       seenHandlers.add(handler);
@@ -1257,11 +1281,47 @@ function buildHandlerQueue(
         }
       }
 
-      queue.push({ handler, inputs, styleMap, stateMaps });
+      queue.push({ handler, inputs, styleMap, stateMaps, level: 0 });
     }
   }
 
-  return queue;
+  return hasPair ? sortLonghands(queue, isSet) : queue;
+}
+
+/**
+ * Put each shorthand before its longhands, and note which rules a longhand has
+ * to win over. The other handlers keep their order.
+ */
+function sortLonghands(
+  queue: QueuedHandler[],
+  isSet: (name: string) => boolean,
+): QueuedHandler[] {
+  const sorted: QueuedHandler[] = [];
+
+  const visit = (queued: QueuedHandler): void => {
+    if (queued.shorthands) return;
+    queued.shorthands = [];
+
+    for (const name of queued.handler.handles.filter(isSet)) {
+      for (const shorterName of getShorterNames(name).filter(isSet)) {
+        const shorthand = queue.find(({ handler }) =>
+          handler.handles.includes(shorterName),
+        );
+
+        if (shorthand && shorthand !== queued) {
+          visit(shorthand);
+          queued.rules ??= [];
+          queued.shorthands.push((shorthand.rules ??= []));
+          queued.level = Math.max(queued.level, shorthand.level + 1);
+        }
+      }
+    }
+
+    sorted.push(queued);
+  };
+  queue.forEach(visit);
+
+  return sorted;
 }
 
 /**
@@ -1635,7 +1695,7 @@ function materializeComputedRule(
     const cssRule: CSSRule = {
       selector,
       declarations,
-      order: rule.order,
+      order: rule.order + (group.startingStyle ? STARTING_ORDER : 0),
     };
 
     if (pseudoElementRoot) {

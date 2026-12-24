@@ -16,8 +16,8 @@ import {
 import type { Styles } from '../styles/types';
 import { isSelector } from '../utils/is-selector';
 
-// One cache per serialization: the same object serializes differently as a
-// style value (order kept) and as a sub-element's styles (keys sorted).
+// One cache per serialization: a style value and the styles of a sub-element
+// differ in how they write `undefined`.
 const _valueStringifyCache = new WeakMap<object, string>();
 const _stylesStringifyCache = new WeakMap<object, string>();
 
@@ -80,10 +80,7 @@ function isEntryFresh(
  * Key order is significant in a style value: a state map resolves by it
  * (later keys win), so `{ _: A, checked: B, disabled: C }` and
  * `{ _: A, disabled: C, checked: B }` style a checked, disabled element
- * differently and must not share a key. Only a sub-element's styles object
- * (the value of a selector key) is order-insensitive, since its keys are
- * style names; it is serialized with sorted keys so equal styles authored
- * in a different order still share one class.
+ * differently and must not share a key.
  */
 function stringifyStyle(key: string, value: unknown): string {
   return isSelector(key) && isPlainObject(value)
@@ -126,16 +123,16 @@ function stringifyValue(value: unknown): string {
 }
 
 /**
- * Serialize a sub-element's styles object with its style keys sorted, so
- * `{ a: 1, b: 2 }` and `{ b: 2, a: 1 }` produce the same string. Each value
- * goes through `stringifyStyle`, so a state map inside keeps its order.
+ * Serialize a sub-element's styles object, without the styles that are
+ * `undefined`. It keeps the order of the names, because the rules follow it:
+ * after `borderTopColor`, a `borderColor` sets the same thing again.
  */
 function stringifyStylesObject(obj: Record<string, unknown>): string {
   const cached = _stylesStringifyCache.get(obj);
   if (cached !== undefined) return cached;
 
   let result = '{';
-  for (const key of Object.keys(obj).sort()) {
+  for (const key of Object.keys(obj)) {
     if (obj[key] !== undefined) {
       if (result.length > 1) result += ',';
       result += `${JSON.stringify(key)}:${stringifyStyle(key, obj[key])}`;

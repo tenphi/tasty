@@ -4,6 +4,34 @@ export function toSnakeCase(str: string): string {
   return str.replace(/[A-Z]/g, (s) => `-${s.toLowerCase()}`);
 }
 
+/** A style name without a vendor prefix: `maskSize` for `-webkit-mask-size`. */
+export function dropVendorPrefix(name: string): string {
+  return name
+    .replace(/^-\w+-/, '')
+    .replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
+}
+
+const shorterNames = new Map<string, string[]>();
+
+/**
+ * The style names that a name starts with, and `all`, which every other style
+ * wins over: `borderTop`, `border` and `all` for `borderTopColor`. A token has
+ * none, because each one sets a CSS property of its own.
+ */
+export function getShorterNames(name: string): string[] {
+  let names = shorterNames.get(name);
+
+  if (!names) {
+    const words = /^[$#]/.test(name)
+      ? []
+      : dropVendorPrefix(name).split(/(?=[A-Z])/);
+    names = words.map((_, i) => words.slice(0, -1 - i).join('') || 'all');
+    shorterNames.set(name, names);
+  }
+
+  return names;
+}
+
 /**
  * What a value holds as text: a string, up to the end of the value when nothing
  * closes it, or a `url(` and its address without quotes, which is the one group.

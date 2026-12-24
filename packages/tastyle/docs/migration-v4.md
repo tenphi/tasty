@@ -263,14 +263,12 @@ The type of the component itself is `TastyFunctionComponent<Props>`. `Button.ren
 
 `background`, `backgroundColor`, `backgroundSize` and the other `background*` styles are plain CSS now.
 
-**Styles next to `background` work now.** Before, `background` removed them. Delete the ones that had no effect:
+**Styles next to `background` work now**, in every state. Before, `background` removed them. Delete the ones that you don't want:
 
 ```diff
 - { background: 'url(a.png)', backgroundSize: 'cover' }
 + { background: 'url(a.png)' }
 ```
-
-If you want to keep one, write `image` and `fill` in place of `background`. In a state, `background` resets the others, as in CSS.
 
 **`transition: 'fill'` is only the background color.** If the image changes too, add it:
 
@@ -283,6 +281,26 @@ In a list such as `'fill 0.2s, theme 0.5s'`, `fill` keeps its own time now. Befo
 
 - **Find it:** the report lists `background` next to other `background*` styles in one object. For styles that come together from props, a spread or an extended component, and for transitions, use the searches.
 - **If you miss it:** a background has another size or color, or an image changes without a transition. No message tells you.
+
+### A longhand wins over its shorthand
+
+`overflowX` wins over `overflow` now, in every state and in any order. This is so for every style whose name starts with the name of another style on the element, such as `borderTopColor` next to `borderTop` or `border`. Before, the winner could depend on which component the page rendered first.
+
+**An extension that sets only the shorthand keeps the longhand of its base.** To drop the longhand, set it to `null`:
+
+```diff
+  const Panel = tasty(Card, {
+-   styles: { overflow: 'hidden' },
++   styles: { overflow: 'hidden', overflowX: null },
+  });
+```
+
+**In a sub-element and in global styles, the order no longer matters.** Before, the last style won. If you wrote a shorthand after its longhand to reset it, delete the longhand.
+
+**Some pairs have names that don't show it**, such as `borderColor` and `borderTopColor`, or `radius` and `borderRadius`. Their winner can be another one than before. Write one style for both, such as `borderColor: '#accent #border #border'`.
+
+- **Find it:** compare screenshots. No tool reports it. It is rare, because most elements have only one style of such a pair.
+- **If you miss it:** an element has the overflow, border or animation of the longhand where the shorthand won before. Tasty gives no message.
 
 ### Names keep their case
 

@@ -319,6 +319,21 @@ describe('tastyDebug', () => {
       expect(css).toContain('\n  color: red;\n}');
     });
 
+    it('logs the global CSS, and leaves it as it is without prettify', () => {
+      injectGlobal([
+        { selector: '.format-global', declarations: 'color: red' },
+      ]);
+      const group = vi.spyOn(console, 'group').mockReturnValue(undefined);
+      const log = vi.spyOn(console, 'log').mockReturnValue(undefined);
+
+      const css = tastyDebug.css('global', { prettify: false });
+
+      expect(css).toBe('.format-global { color: red; }');
+      expect(group).toHaveBeenCalledWith('CSS for global (1 rules, 30B)');
+      expect(log).toHaveBeenCalledWith(css);
+      vi.restoreAllMocks();
+    });
+
     it('indents nested rules', () => {
       injectRawCSS('@media (width > 0) { .format-nested { color: red; } }');
 

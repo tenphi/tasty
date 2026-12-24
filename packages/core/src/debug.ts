@@ -345,7 +345,6 @@ const GLOBAL_RULE_PREFIXES = {
 function getGlobalTypeCSS(
   type: keyof typeof GLOBAL_RULE_PREFIXES | 'raw' | 'keyframes',
   root: DebugRoot = defaultRoot(),
-  includeCSS = true,
 ): { css: string; ruleCount: number; size: number } {
   const registry = getRegistry(root);
   if (!root || !registry) return { css: '', ruleCount: 0, size: 0 };
@@ -361,7 +360,7 @@ function getGlobalTypeCSS(
     const css = getGlobalInjector().getRawCSSText({ root });
 
     return {
-      css: includeCSS ? prettifyCSS(css) : '',
+      css,
       ruleCount: sheetManager?.getRawRuleCount(root) ?? 0,
       size: css.length,
     };
@@ -413,12 +412,8 @@ function getGlobalTypeCSS(
     }
   }
 
-  const raw = chunks.join('\n');
-  return {
-    css: includeCSS ? prettifyCSS(raw) : '',
-    ruleCount: rc,
-    size: raw.length,
-  };
+  const css = chunks.join('\n');
+  return { css, ruleCount: rc, size: css.length };
 }
 
 // ---------------------------------------------------------------------------
@@ -545,7 +540,6 @@ export const tastyDebug = {
         css = getAllCSS(root);
       } else if (target === 'global') {
         css = getGlobalTypeCSS('global', root).css;
-        return css; // already prettified
       } else if (target === 'active') {
         const active = findDomTastyClasses(root);
         css = cssTextForClasses(active, root);
@@ -675,10 +669,10 @@ export const tastyDebug = {
     const activeRuleCount = countRules(activeCSS);
     const unusedRuleCount = countRules(unusedCSS);
 
-    const globalData = getGlobalTypeCSS('global', root, false);
-    const rawData = getGlobalTypeCSS('raw', root, false);
-    const kfData = getGlobalTypeCSS('keyframes', root, false);
-    const propData = getGlobalTypeCSS('property', root, false);
+    const globalData = getGlobalTypeCSS('global', root);
+    const rawData = getGlobalTypeCSS('raw', root);
+    const kfData = getGlobalTypeCSS('keyframes', root);
+    const propData = getGlobalTypeCSS('property', root);
     // Folded into the global line rather than given their own: they are all
     // at-rules injected once and kept forever, and leaving them out of the
     // total is what made it not a total.
@@ -686,7 +680,7 @@ export const tastyDebug = {
       ['fontFace', 'counterStyle', 'function'] as const
     ).reduce(
       (total, type) => {
-        const data = getGlobalTypeCSS(type, root, false);
+        const data = getGlobalTypeCSS(type, root);
         total.ruleCount += data.ruleCount;
         total.size += data.size;
         return total;

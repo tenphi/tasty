@@ -61,7 +61,7 @@ Returns the CSS of a target, and logs it with its number of rules and its size.
 | `'all'` | All tasty CSS (component + global + raw) |
 | `'active'` | CSS for classes currently in the DOM |
 | `'unused'` | CSS for classes `gc({ force: true })` would delete now — not rendered, not pinned, past the `gc.grace` window |
-| `'global'` | Only the CSS of `globalStyles`, `useGlobalStyles()` and `injectGlobal()`. It is returned, not logged |
+| `'global'` | Only the CSS of `globalStyles`, `useGlobalStyles()` and `injectGlobal()` |
 | `'page'` | All CSS on the page (including non-tasty) |
 | `'t3a5f'` | CSS for a specific tasty class (class names are `t` + base36 hash) |
 | `['t3a5f', 't9k2']` | CSS for multiple tasty classes |

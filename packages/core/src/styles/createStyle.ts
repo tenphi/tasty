@@ -1,3 +1,4 @@
+import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { normalizeDslName, toSnakeCase } from '../utils/string';
 import {
   normalizeColorTokenValue,
@@ -62,10 +63,13 @@ export function createStyle(
         }
       }
 
+      const processed = parseStyle(styleValue as StyleValue);
+
       if (
         typeof styleValue === 'string' &&
         finalCssStyle.startsWith('--') &&
-        finalCssStyle.endsWith('-color')
+        finalCssStyle.endsWith('-color') &&
+        !CSS_WIDE_KEYWORDS.has(processed.output)
       ) {
         styleValue = styleValue.trim();
 
@@ -80,7 +84,6 @@ export function createStyle(
         };
       }
 
-      const processed = parseStyle(styleValue as StyleValue);
       return { [finalCssStyle]: processed.output };
     };
 

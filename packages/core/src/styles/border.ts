@@ -26,6 +26,8 @@ interface GroupData {
 }
 
 interface BorderValue {
+  /** A CSS-wide keyword, which takes the place of the rest. */
+  keyword: string | null;
   width: string;
   style: string;
   color: string;
@@ -64,14 +66,20 @@ function processGroup(group: GroupData): ProcessedBorderGroup {
   const style = slots.style || 'solid';
   const color = slots.color || 'var(--border-color)';
 
-  return { modFlags, width, style, color };
+  return {
+    modFlags,
+    keyword: extractCSSWideKeyword(group),
+    width,
+    style,
+    color,
+  };
 }
 
 /**
  * Format a border value to CSS string.
  */
 function formatBorderValue(value: BorderValue): string {
-  return `${value.width} ${value.style} ${value.color}`;
+  return value.keyword ?? `${value.width} ${value.style} ${value.color}`;
 }
 
 function expandBorder(value: string): Record<string, string> {
@@ -98,9 +106,6 @@ export function parseBorderValue(
 
   const group = parseStyle(stringValue).groups[0];
   if (!group) return null;
-
-  const keyword = extractCSSWideKeyword(group);
-  if (keyword) return keyword;
 
   return formatBorderValue(processGroup(group));
 }
@@ -170,18 +175,7 @@ function mainBorderStyle(
 
   // One group can use the `border` shorthand.
   if (groups.length === 1) {
-    const group = groups[0];
-    const keyword = extractCSSWideKeyword(group);
-
-    if (keyword) {
-      if (group.mods.includes('longhand')) {
-        return expandBorder(keyword);
-      }
-
-      return { border: keyword };
-    }
-
-    const borderValue = processGroup(group);
+    const borderValue = processGroup(groups[0]);
     const { modFlags } = borderValue;
     const directionFlags = modFlags & 15;
     const useLonghand = modFlags & 16;

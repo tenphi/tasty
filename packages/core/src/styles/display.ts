@@ -1,3 +1,4 @@
+import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { parseStyle, resolveCustomProperties } from '../utils/styles';
 
 import { createHandler } from './create-handler';
@@ -44,7 +45,7 @@ export function textOverflowTruncates(textOverflow: unknown): boolean {
  * - `ellipsis / 3` — multi-line clamping (3 lines) with ellipsis
  * - `clip` — single-line truncation with clip
  * - `clip / 2` — multi-line clip (2 lines)
- * - `true` or `initial` — reset to initial
+ * - a CSS-wide keyword, such as `inherit` — as it is, and `true` is `initial`
  *
  * The `overflow: hidden` truncation needs comes from the overflow handler.
  */
@@ -56,12 +57,10 @@ function applyTextOverflow(
   const truncation = textOverflowMode(textOverflow);
 
   if (!truncation) {
-    if (
-      textOverflow === true ||
-      parseStyle(textOverflow).output === 'initial'
-    ) {
-      result['text-overflow'] = 'initial';
-    }
+    const keyword =
+      textOverflow === true ? 'initial' : parseStyle(textOverflow).output;
+
+    if (CSS_WIDE_KEYWORDS.has(keyword)) result['text-overflow'] = keyword;
 
     return;
   }

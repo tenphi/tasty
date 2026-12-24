@@ -1,8 +1,11 @@
-import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { parseStyle, resolveCustomProperties } from '../utils/styles';
 import { BORDER_STYLES } from './const';
 import { createHandler } from './create-handler';
-import { assignLineSlots, resolveDefaultValue } from './shared';
+import {
+  assignLineSlots,
+  extractCSSWideKeyword,
+  resolveDefaultValue,
+} from './shared';
 
 interface OutlineStyleProps {
   outline?: string | boolean | number;
@@ -33,42 +36,38 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
     if (outline === true) outlineValue = '1ow';
     if (outline === 0) outlineValue = '0';
 
-    const processed = parseStyle(String(outlineValue));
+    const group = parseStyle(String(outlineValue)).groups[0];
 
-    if (CSS_WIDE_KEYWORDS.has(processed.output)) {
-      result.outline = processed.output;
-    } else {
-      const group = processed.groups[0];
+    if (group) {
+      const { parts } = group;
+      const outlinePart = parts[0] ?? { values: [], mods: [], colors: [] };
+      const offsetPart = parts[1];
+      let lineStyle: string | undefined;
 
-      if (group) {
-        const { parts } = group;
-        const outlinePart = parts[0] ?? { values: [], mods: [], colors: [] };
-        const offsetPart = parts[1];
-        let lineStyle: string | undefined;
-
-        for (const mod of outlinePart.mods) {
-          if ((BORDER_STYLES as readonly string[]).includes(mod)) {
-            lineStyle = mod;
-            break;
-          }
+      for (const mod of outlinePart.mods) {
+        if ((BORDER_STYLES as readonly string[]).includes(mod)) {
+          lineStyle = mod;
+          break;
         }
+      }
 
-        const slots = assignLineSlots(
-          outlinePart.values,
-          lineStyle,
-          outlinePart.colors[0],
-        );
+      const slots = assignLineSlots(
+        outlinePart.values,
+        lineStyle,
+        outlinePart.colors[0],
+      );
 
-        // The same `1ow` as `outline: true`, so `'dotted'` follows the unit.
-        const value = outlinePart.values[0] || resolveDefaultValue('1ow');
-        const type = slots.style || 'solid';
-        const outlineColor = slots.color || 'var(--outline-color)';
+      // The same `1ow` as `outline: true`, so `'dotted'` follows the unit.
+      const value = outlinePart.values[0] || resolveDefaultValue('1ow');
+      const type = slots.style || 'solid';
+      const outlineColor = slots.color || 'var(--outline-color)';
 
-        result.outline = `${value} ${type} ${outlineColor}`;
+      result.outline =
+        extractCSSWideKeyword(outlinePart) ??
+        `${value} ${type} ${outlineColor}`;
 
-        if (offsetPart?.values[0]) {
-          result['outline-offset'] = offsetPart.values[0];
-        }
+      if (offsetPart?.values[0]) {
+        result['outline-offset'] = offsetPart.values[0];
       }
     }
   }

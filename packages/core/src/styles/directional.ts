@@ -3,6 +3,7 @@ import { parseStyle } from '../utils/styles';
 import {
   extractCSSWideKeyword,
   isUnset,
+  needsLonghands,
   resolveDefaultValue,
   warnExtraGroupValues,
 } from './shared';
@@ -290,7 +291,10 @@ export function processDirectionalStyle(
     if (val) dirs.left = val;
   }
 
-  if (useLonghand) {
+  if (
+    useLonghand ||
+    needsLonghands([dirs.top, dirs.right, dirs.bottom, dirs.left])
+  ) {
     return {
       [dirProp('top')]: dirs.top,
       [dirProp('right')]: dirs.right,

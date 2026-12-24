@@ -2,18 +2,10 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
 import type { StyleContext } from '../context.js';
-import { findProperty, getKeyName, getStringValue } from '../utils.js';
+import { findProperty, getKeyName } from '../utils.js';
 import { SHORTHAND_MAPPING } from '../constants.js';
 
 type MessageIds = 'preferShorthand' | 'preferShorthandExtending';
-
-const CSS_WIDE_KEYWORDS = new Set([
-  'inherit',
-  'initial',
-  'unset',
-  'revert',
-  'revert-layer',
-]);
 
 /** The keys that make a style object a multi-column layout. */
 const MULTI_COLUMN_KEYS = new Set(['columnCount', 'columnWidth', 'columns']);
@@ -34,26 +26,9 @@ function isMultiColumn(prop: TSESTree.Property): boolean {
   });
 }
 
-/**
- * `font` resolves to `<value>, var(--font-sans, var(--font-sans-fallback))`,
- * so it cannot express a CSS-wide keyword — `font: 'inherit'` emits
- * `font-family: inherit, …`, which is invalid and drops the inherit.
- *
- * `preset` is the property that handles these: a CSS-wide keyword used as the
- * preset name short-circuits token lookup and is emitted verbatim across the
- * whole typography group, so `preset: 'inherit'` yields a real
- * `font-family: inherit`. Point at that instead of `font`.
- */
 function shorthandMapping(key: string, prop: TSESTree.Property) {
-  const mapping = SHORTHAND_MAPPING[key];
-  if (!mapping) return null;
   if (key === 'columnGap' && isMultiColumn(prop)) return null;
-  if (key !== 'fontFamily') return mapping;
-
-  const value = getStringValue(prop.value)?.trim().toLowerCase();
-  return value && CSS_WIDE_KEYWORDS.has(value)
-    ? { ...mapping, property: 'preset', hint: `preset: '${value}'` }
-    : mapping;
+  return SHORTHAND_MAPPING[key];
 }
 
 function tokenOverrideHint(

@@ -23,9 +23,23 @@ export function resolveDefaultValue(value: string): string {
  * Direction mods (top/right/bottom/left) may coexist with the keyword
  * for directional application like `padding="inherit top"`.
  */
-export function extractCSSWideKeyword(group: StyleDetails): string | null {
+export function extractCSSWideKeyword(
+  group: Pick<StyleDetails, 'values' | 'colors'>,
+): string | null {
   if (group.values.length !== 1 || group.colors.length > 0) return null;
   return CSS_WIDE_KEYWORDS.has(group.values[0]) ? group.values[0] : null;
+}
+
+/**
+ * Whether the sides of a box can't share a shorthand: they differ, and one of
+ * them is a CSS-wide keyword, which is valid only as the whole value of a
+ * declaration.
+ */
+export function needsLonghands(sides: string[]): boolean {
+  return sides.some(
+    (side) =>
+      CSS_WIDE_KEYWORDS.has(side) && sides.some((other) => other !== side),
+  );
 }
 
 /**

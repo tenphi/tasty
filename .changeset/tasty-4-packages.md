@@ -84,6 +84,8 @@ A state with the value `undefined`, such as `hovered: isWide ? '2x' : undefined`
 
 Every style takes its keywords in any case. `outline: 'Inherit'`, `gap: 'Normal'` and a `gap` next to `display: 'Grid'` now give the CSS they give in lower case. A keyword also works when it has a comment next to it or comes from `replaceTokens`.
 
+`inherit`, `initial`, `unset`, `revert` and `revert-layer` work in every style. `textOverflow: 'inherit'` and a color token such as `'#accent': 'inherit'` gave no CSS. `font: 'inherit'`, `paddingTop: 'inherit'` and `margin: '1x, inherit top'` gave CSS that browsers reject. `border: 'inherit top'` changed all four sides.
+
 Options and forms that 3.x had deprecated are gone, and a few that had a better one beside them:
 
 - `configure({ colorSpace })`, which had no effect, and the `ColorSpace` type.

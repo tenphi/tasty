@@ -72,8 +72,12 @@ describe('paddingStyle', () => {
         padding: 'inherit',
         paddingTop: '2x',
       });
+      // `padding: 16px inherit inherit inherit` is not valid CSS.
       expect(result).toEqual({
-        padding: '16px inherit inherit inherit', // raw unit: 2 * 8px
+        'padding-top': '16px', // raw unit: 2 * 8px
+        'padding-right': 'inherit',
+        'padding-bottom': 'inherit',
+        'padding-left': 'inherit',
       });
     });
   });

@@ -138,9 +138,7 @@ tester.run('prefer-shorthand-property', rule, {
     },
   ],
   invalid: [
-    // A CSS-wide keyword is pointed at `preset`, not `font`: `font` appends a
-    // fallback stack (`inherit, var(--font-sans, …)`), while a keyword used as
-    // the preset name is emitted verbatim across the typography group.
+    // `font` takes a CSS-wide keyword without its fallback fonts.
     {
       code: `
         import { tasty } from '@tastyle/react';
@@ -151,24 +149,8 @@ tester.run('prefer-shorthand-property', rule, {
           messageId: 'preferShorthand',
           data: {
             native: 'fontFamily',
-            alternative: "preset: 'inherit'",
-            overrideHint: PRESET_OVERRIDE_HINT,
-          },
-        },
-      ],
-    },
-    {
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { fontFamily: 'UNSET' } });
-      `,
-      errors: [
-        {
-          messageId: 'preferShorthand',
-          data: {
-            native: 'fontFamily',
-            alternative: "preset: 'unset'",
-            overrideHint: PRESET_OVERRIDE_HINT,
+            alternative: "font: '...'",
+            overrideHint: FONT_OVERRIDE_HINT,
           },
         },
       ],

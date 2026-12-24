@@ -89,7 +89,7 @@ Text truncation with optional multi-line clamping.
 | `"ellipsis / 3"` | Multi-line clamp (3 lines) with ellipsis, sets `overflow: hidden` and `white-space: initial` |
 | `"clip"`         | Single-line truncation without ellipsis, sets `overflow: hidden` and `white-space: nowrap`   |
 | `"clip / 2"`     | Multi-line clip (2 lines), sets `overflow: hidden` and `white-space: initial`                |
-| `"initial"`      | Reset text-overflow to initial                                                               |
+| `"initial"`      | Reset text-overflow. The other CSS-wide keywords, such as `"inherit"`, work too              |
 
 Explicit `whiteSpace` overrides the default white-space set by `textOverflow`. The `overflow: hidden` comes from the `overflow` handler, which reads `textOverflow`, and wins over `overflow` and `scrollbar: 'always'`.
 
@@ -555,6 +555,7 @@ Font family with design-system fallback. Preferred over `fontFamily`.
 | `"monospace"`  | Monospace stack from `$font-mono`, falling back to the built-in `$font-mono-fallback` |
 | `true`         | Default sans stack from `$font-sans`, falling back to `$font-sans-fallback`           |
 | `"CustomFont"` | Custom font followed by the `$font-sans` stack                                        |
+| `"inherit"`    | The font of the parent. The other CSS-wide keywords work too                          |
 
 `fontFamily` is supported as a direct pass-through without fallback logic.
 

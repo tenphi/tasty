@@ -86,6 +86,7 @@ interface PresetStyleProps {
  *
  * - `font="monospace"` → var(--font-mono, var(--font-mono-fallback))
  * - `font={true}` → var(--font-sans, var(--font-sans-fallback))
+ * - `font="inherit"`, or another CSS-wide keyword → inherit
  * - `font="CustomFont"` → CustomFont, var(--font-sans, …)
  * - `fontFamily="Arial"` → Arial (direct, no fallback)
  */
@@ -109,6 +110,9 @@ function resolveFontFamily(
   if (String(font).toLowerCase() === 'monospace') {
     return MONO_FONT;
   }
+
+  const { output } = parseStyle(font);
+  if (CSS_WIDE_KEYWORDS.has(output)) return output;
 
   return `${resolveCustomProperties(font)}, ${SANS_FONT}`;
 }

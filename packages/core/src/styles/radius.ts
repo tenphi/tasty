@@ -1,7 +1,11 @@
 import { makeEmptyDetails } from '../parser/types';
 import { DIRECTIONS, parseStyle } from '../utils/styles';
 import { createHandler } from './create-handler';
-import { extractCSSWideKeyword, resolveDefaultValue } from './shared';
+import {
+  extractCSSWideKeyword,
+  needsLonghands,
+  resolveDefaultValue,
+} from './shared';
 
 /** Radius for a group that names no value; the same `1r` as `radius: true`. */
 const DEFAULT_RADIUS = '1r';
@@ -64,76 +68,46 @@ function handleRadius({ radius }: { radius?: string | number | boolean }) {
   let { values } = group;
 
   const keyword = extractCSSWideKeyword(group);
+  const corners = mods.length ? cornerIndices(mods) : [];
 
-  const useLonghand = mods.includes('longhand');
-
-  if (keyword) {
-    const corners = cornerIndices(mods);
-
-    if (!corners.length) {
-      if (useLonghand) {
-        return Object.fromEntries(
-          RADIUS_LONGHANDS.map((prop) => [prop, keyword]),
-        );
-      }
-
-      return { 'border-radius': keyword };
-    }
-
-    const result: Record<string, string> = {};
-
-    for (const i of corners) {
-      result[RADIUS_LONGHANDS[i]] = keyword;
-    }
-
-    return result;
+  if (keyword && corners.length) {
+    return Object.fromEntries(
+      corners.map((i) => [RADIUS_LONGHANDS[i], keyword]),
+    );
   }
-
-  const defaultRadius = resolveDefaultValue(DEFAULT_RADIUS);
 
   if (mods.includes('round')) {
     values = ['9999rem'];
   } else if (mods.includes('ellipse')) {
     values = ['50%'];
   } else if (!values.length) {
-    values = [defaultRadius];
+    values = [resolveDefaultValue(DEFAULT_RADIUS)];
   }
+
+  const [round, sharp = SHARP] = values;
 
   if (mods.includes('leaf')) {
-    values = [
-      values[1] || SHARP,
-      values[0] || defaultRadius,
-      values[1] || SHARP,
-      values[0] || defaultRadius,
-    ];
+    values = [sharp, round, sharp, round];
   } else if (mods.includes('backleaf')) {
-    values = [
-      values[0] || defaultRadius,
-      values[1] || SHARP,
-      values[0] || defaultRadius,
-      values[1] || SHARP,
-    ];
-  } else if (mods.length) {
-    const corners = cornerIndices(mods);
-
-    if (corners.length) {
-      const arr = ['0', '0', '0', '0'];
-
-      for (const i of corners) {
-        arr[i] = values[0] || defaultRadius;
-      }
-
-      values = arr;
-    }
+    values = [round, sharp, round, sharp];
+  } else if (corners.length) {
+    values = RADIUS_LONGHANDS.map((_, i) =>
+      corners.includes(i) ? round : '0',
+    );
   }
 
-  if (useLonghand) {
-    return {
-      [RADIUS_LONGHANDS[0]]: values[0],
-      [RADIUS_LONGHANDS[1]]: values[1] || values[0],
-      [RADIUS_LONGHANDS[2]]: values[2] || values[0],
-      [RADIUS_LONGHANDS[3]]: values[3] || values[1] || values[0],
-    };
+  const [
+    topLeft,
+    topRight = topLeft,
+    bottomRight = topLeft,
+    bottomLeft = topRight,
+  ] = values;
+  const all = [topLeft, topRight, bottomRight, bottomLeft];
+
+  if (mods.includes('longhand') || needsLonghands(all)) {
+    return Object.fromEntries(
+      RADIUS_LONGHANDS.map((prop, i) => [prop, all[i]]),
+    );
   }
 
   return {

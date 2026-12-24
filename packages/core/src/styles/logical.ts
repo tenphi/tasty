@@ -13,6 +13,7 @@ import {
 } from './logical-list';
 import {
   extractCSSWideKeyword,
+  needsLonghands,
   resolveDefaultValue,
   warnExtraGroupValues,
 } from './shared';
@@ -110,7 +111,7 @@ function logicalAxisStyle<const Name extends string>({
       }
     }
 
-    if (useLonghand) {
+    if (useLonghand || needsLonghands([edges.start, edges.end])) {
       return {
         [`${cssProperty}-start`]: edges.start,
         [`${cssProperty}-end`]: edges.end,

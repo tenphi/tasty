@@ -48,7 +48,7 @@ tasty({ styles: { paddingTop: '2x' } });
 | `marginTop`, `marginRight`, `marginBottom`, `marginLeft` | `margin: '... top'` and the other sides |
 | `fontSize`, `letterSpacing`, `textTransform` | `preset` |
 | `fontWeight`, `fontStyle` | `preset: 'name / strong'`, `'name / italic'` |
-| `fontFamily` | `font` (`preset` for a CSS-wide keyword such as `inherit`) |
+| `fontFamily` | `font` |
 | `boxShadow` | `shadow` |
 | `scrollbarWidth`, `scrollbarColor`, `scrollbarGutter` | `scrollbar` |
 | `lineClamp` | `textOverflow: 'ellipsis / {lines}'` |

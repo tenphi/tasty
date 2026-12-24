@@ -372,6 +372,59 @@ function extractCSSWideKeyword(group) {`,
     'A bare default ("") must be the first key, otherwise it overrides the states above it. It has been moved to the first position. Define default states first.',
     'Write it first. Tasty has moved it to the front, because it applies only when no other state does.',
   ],
+
+  // A CSS-wide keyword, such as `inherit`, works in every style. It was dropped,
+  // or put into a shorthand next to other values, which browsers reject, and
+  // `border: 'inherit top'` changed all four sides.
+  [
+    'function extractCSSWideKeyword(group) {',
+    `const needsLonghands = (sides) => sides.some((side) => side !== sides[0]) && sides.some((side) => CSS_WIDE_KEYWORDS.has(side));
+function extractCSSWideKeyword(group) {`,
+  ],
+  [
+    'textOverflow.toLowerCase() === "initial") {\n\t\tresult["text-overflow"] = "initial";',
+    'CSS_WIDE_KEYWORDS.has(foldKeyword(textOverflow))) {\n\t\tresult["text-overflow"] = textOverflow === true ? "initial" : foldKeyword(textOverflow);',
+  ],
+  [
+    'return `${resolveCustomProperties(font)}, ${SANS_FONT}`;',
+    'return CSS_WIDE_KEYWORDS.has(foldKeyword(font)) ? foldKeyword(font) : `${resolveCustomProperties(font)}, ${SANS_FONT}`;',
+  ],
+  [
+    '{ [finalCssStyle]: parseColor(styleValue).color ?? "" }',
+    '{ [finalCssStyle]: CSS_WIDE_KEYWORDS.has(foldKeyword(styleValue)) ? foldKeyword(styleValue) : parseColor(styleValue).color ?? "" }',
+  ],
+  [
+    'if (useLonghand) return {\n\t\t[dirProp("top")]',
+    'if (useLonghand || needsLonghands(Object.values(dirs))) return {\n\t\t[dirProp("top")]',
+  ],
+  [
+    'if (useLonghand) return {\n\t\t\t[`${cssProperty}-start`]: edges.start',
+    'if (useLonghand || needsLonghands([edges.start, edges.end])) return {\n\t\t\t[`${cssProperty}-start`]: edges.start',
+  ],
+  [
+    'if (keyword) {\n\t\tconst corners = cornerIndices(mods);',
+    'if (keyword && cornerIndices(mods).length) {\n\t\tconst corners = cornerIndices(mods);',
+  ],
+  [
+    'if (useLonghand) return {\n\t\t[RADIUS_LONGHANDS[0]]',
+    'if (useLonghand || needsLonghands([0, 1, 2, 3].map((i) => values[i] || values[i % 2] || values[0]))) return {\n\t\t[RADIUS_LONGHANDS[0]]',
+  ],
+  [
+    'return {\n\t\tmodFlags,\n\t\twidth,',
+    'return {\n\t\tkeyword: extractCSSWideKeyword(group),\n\t\tmodFlags,\n\t\twidth,',
+  ],
+  [
+    'return `${value.width} ${value.style} ${value.color}`;',
+    'return value.keyword ?? `${value.width} ${value.style} ${value.color}`;',
+  ],
+  [
+    'extractCSSWideKeyword(group);\n\t\tif (keyword) {',
+    'null;\n\t\tif (keyword) {',
+  ],
+  [
+    'result.outline = `${outlinePart',
+    'result.outline = extractCSSWideKeyword(outlinePart) ?? `${outlinePart',
+  ],
 ];
 
 /** Takes from the current build what 3.27.1 can't have. */

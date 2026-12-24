@@ -73,17 +73,20 @@ describe('prefer-shorthand-property token guidance', () => {
   );
 
   it.each(['inherit', 'initial', 'unset', 'revert', 'revert-layer'])(
-    'keeps the property advice consistent for fontFamily: %s',
+    'names `font` for fontFamily: %s, which gives the same CSS',
     (keyword) => {
       for (const args of ['', 'Base, ']) {
         const code = `import { tasty } from '@tastyle/react'; tasty(${args}{ styles: { fontFamily: '${keyword}' } });`;
         const messages = linter.verify(code, ruleConfig);
 
         expect(messages).toHaveLength(1);
-        expect(messages[0].message).toContain(`preset: '${keyword}'`);
-        expect(messages[0].message).toContain("'preset'");
-        expect(messages[0].message).not.toContain("'font'");
+        expect(messages[0].message).toContain("'font'");
+        expect(messages[0].message).not.toContain("'preset'");
       }
+
+      expect(renderStyles({ font: keyword }).rules[0].declarations).toBe(
+        renderStyles({ fontFamily: keyword }).rules[0].declarations,
+      );
     },
   );
 

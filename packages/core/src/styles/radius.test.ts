@@ -111,6 +111,21 @@ describe('radiusStyle', () => {
       expect(result).toHaveProperty('border-top-left-radius', 'inherit');
       expect(result).toHaveProperty('border-bottom-left-radius', 'inherit');
     });
+
+    it('writes longhands for a keyword next to another value', () => {
+      expect(radiusStyle({ radius: 'inherit 1r' })).toEqual({
+        'border-top-left-radius': 'inherit',
+        'border-top-right-radius': '6px',
+        'border-bottom-right-radius': 'inherit',
+        'border-bottom-left-radius': '6px',
+      });
+      expect(radiusStyle({ radius: 'inherit 1r left' })).toEqual({
+        'border-top-left-radius': 'inherit',
+        'border-top-right-radius': '0',
+        'border-bottom-right-radius': '0',
+        'border-bottom-left-radius': 'inherit',
+      });
+    });
   });
   describe('single-corner modifiers', () => {
     it('rounds only the named corner, defaulting to 1r', () => {

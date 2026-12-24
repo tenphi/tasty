@@ -6,9 +6,10 @@
  *
  * The apps are in `apps-compat/`: `tools` (the command line, lint and Babel),
  * `next`, `astro` and `types`. The last two get their component from the linked
- * package `ui`, and don't list Tasty for React. `astro` also uses `kit`, which
- * is installed from a tarball, as from npm. `next` is also built with the oldest
- * Next.js and React that Tasty supports.
+ * package `ui`, and don't list Tasty for React. `ui` also publishes the types
+ * of the documented functions, and its build stops at a type that has no public
+ * name. `astro` also uses `kit`, which is installed from a tarball, as from npm.
+ * `next` is also built with the oldest Next.js and React that Tasty supports.
  */
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';

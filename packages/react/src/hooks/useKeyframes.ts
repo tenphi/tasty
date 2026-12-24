@@ -1,6 +1,5 @@
-import type { KeyframesSteps } from '@tastyle/core';
+import type { KeyframesOptions, KeyframesSteps } from '@tastyle/core';
 import { emitKeyframes } from '@tastyle/core/internal/runtime';
-import type { KeyframesOptions } from '@tastyle/core/internal/runtime';
 
 import { requestScope } from '../request-scope';
 

@@ -1,7 +1,11 @@
 import { cleanup as unmountAll, render } from '@testing-library/react';
 
 import { computeStyles } from '@tastyle/core/src/compute-styles';
-import { configure, resetConfig } from '@tastyle/core/src/config';
+import {
+  configure,
+  getGlobalInjector,
+  resetConfig,
+} from '@tastyle/core/src/config';
 import { tastyDebug } from '@tastyle/core/src/debug';
 import {
   cleanup,
@@ -9,7 +13,6 @@ import {
   gc,
   getCSSText,
   inject,
-  injector,
 } from '@tastyle/core/src/injector';
 import { HYDRATED_RULE_INDEX } from '@tastyle/core/src/injector/types';
 import type { RootRegistry, StyleRule } from '@tastyle/core/src/injector/types';
@@ -55,7 +58,7 @@ function Box(props: { color: string }) {
 }
 
 function getRegistry(root: Document | ShadowRoot = document): RootRegistry {
-  return injector.instance._sheetManager.getRegistry(root);
+  return getGlobalInjector()._sheetManager.getRegistry(root);
 }
 
 /** Class names the injector holds CSS for in `root`. */
@@ -179,7 +182,7 @@ describe('style lifetime', () => {
 
     // Not merely undeleted — a pinned class must not be *counted* as unused
     // either, or it eats into the GC capacity and shows up in debug output.
-    expect(injector.instance.getUnusedClasses()).not.toContain(className);
+    expect(getGlobalInjector().getUnusedClasses()).not.toContain(className);
     expect(tastyDebug.summary({ raw: true }).unusedClasses).not.toContain(
       className,
     );
@@ -207,7 +210,7 @@ describe('style lifetime', () => {
     expect(registry.rules.has('t-hydrated')).toBe(true);
     // And not merely undeleted: the CSS lives in the server's <style> tag, so
     // this injector must not claim it as unused either.
-    expect(injector.instance.getUnusedClasses()).not.toContain('t-hydrated');
+    expect(getGlobalInjector().getUnusedClasses()).not.toContain('t-hydrated');
   });
 
   it('leaves a class alone while it was in use recently', async () => {
@@ -375,7 +378,7 @@ describe('local keyframes', () => {
     // server and the client agree on it without coordinating.
     expect(emitted).toMatch(/^fade-[a-z0-9]+$/);
     expect(
-      injector.instance.getCSSTextForClasses(domClasses(container)),
+      getGlobalInjector().getCSSTextForClasses(domClasses(container)),
     ).toContain(emitted);
   });
 
@@ -405,8 +408,8 @@ describe('local keyframes', () => {
     expect(new Set(emitted).size).toBe(2);
 
     // Each class animates its own definition.
-    const firstCSS = injector.instance.getCSSTextForClasses(firstClasses);
-    const secondCSS = injector.instance.getCSSTextForClasses(secondClasses);
+    const firstCSS = getGlobalInjector().getCSSTextForClasses(firstClasses);
+    const secondCSS = getGlobalInjector().getCSSTextForClasses(secondClasses);
     const firstName = emitted.find((name) => firstCSS.includes(name))!;
     const secondName = emitted.find((name) => secondCSS.includes(name))!;
 
@@ -437,7 +440,7 @@ describe('local keyframes', () => {
     expect(emitted).toHaveLength(2);
 
     // Whatever the rules name, a rule of that name has to exist.
-    const classCSS = injector.instance.getCSSTextForClasses(
+    const classCSS = getGlobalInjector().getCSSTextForClasses(
       domClasses(container),
     );
     for (const name of emitted) {
@@ -578,7 +581,7 @@ describe('every reporter agrees on what is unused', () => {
     renderThenDetachSome();
 
     const debugUnused = tastyDebug.summary({ raw: true }).unusedClasses;
-    const injectorUnused = injector.instance.getUnusedClasses();
+    const injectorUnused = getGlobalInjector().getUnusedClasses();
 
     expect(debugUnused.length).toBeGreaterThan(0);
     expect([...debugUnused].sort()).toEqual([...injectorUnused].sort());

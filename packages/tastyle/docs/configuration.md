@@ -547,7 +547,7 @@ import { inspectConfig } from '@tastyle/react';
 const { tokens, presets, recipes, states, customUnits } = inspectConfig();
 ```
 
-It returns copies, has no side effects, and does not lock the configuration, so `configure()` still works after it. The `TastyConfigInspection` it returns has `tokens` (with the ones presets generate), `presets` (names), `replaceTokens`, `recipes`, `states`, `units` (built-in ones included) and `customUnits`, `functions` (parse-function names), `cssFunctions`, `keyframes`, `properties` (built-in ones included), `fontFaces`, `counterStyles`, `globalStyles`, `baseStyleProps`, and `namePrefix`. Style handlers and prop handlers are not in it.
+It returns copies, has no side effects, and does not lock the configuration, so `configure()` still works after it. The `TastyConfigInspection` it returns has `tokens` (with the ones presets generate), `presets` (names), `replaceTokens`, `recipes`, `states`, `units` (built-in ones included) and `customUnits`, `functions` (parse-function names), `cssFunctions` (CSS `@function` definitions), `keyframes`, `properties` (built-in ones included), `fontFaces`, `counterStyles`, `globalStyles`, `baseStyleProps`, and `namePrefix`. Style handlers and prop handlers are not in it.
 
 ## TypeScript
 

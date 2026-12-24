@@ -44,7 +44,7 @@ export const requestScope: RequestScope = {
  * it in a `<style>` tag. A request gets each rule once.
  *
  * @param styles - Tasty styles object (or undefined for no styles)
- * @param options - The collector, the root to write to
+ * @param options - The root to write to
  */
 export function computeStyles(
   styles: Styles | undefined,

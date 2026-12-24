@@ -45,7 +45,9 @@ import { resetStyleBatch } from './injector/batch';
 import { StyleInjector } from './injector/injector';
 import { resolveSelectorKeyframes } from './keyframes';
 import { clearPipelineCache, renderStyles } from './pipeline';
+import { clearParseCache } from './pipeline/parseStateKey';
 import { getEffectiveDefinition } from './properties';
+import { clearGlobalPredefinedStates } from './states';
 import { resetHandlers } from './styles/predefined';
 import {
   registerBaseStyleProps,
@@ -60,6 +62,8 @@ import {
   warnOnceInDevBuild,
 } from './utils/warnings';
 import {
+  CUSTOM_UNITS,
+  getGlobalParser,
   resetGlobalParseFunctions,
   resetGlobalPredefinedTokens,
 } from './utils/styles';
@@ -80,15 +84,6 @@ import type { RecipeStyles, ConfigTokens } from './styles/types';
 import type { Styles } from './styles/types';
 import type { StyleHandlerDefinition } from './utils/styles';
 import type { TypographyPreset } from './utils/typography';
-
-export {
-  getEffectiveProperties,
-  getGlobalConfigTokens,
-  getGlobalCounterStyles,
-  getGlobalFontFaces,
-  getGlobalFunctions,
-  getGlobalStyles,
-};
 
 /**
  * Configuration options for the Tasty style system
@@ -760,11 +755,6 @@ export function markStylesGenerated(): void {
   }
 }
 
-/**
- * Check if styles have been generated (configuration is locked)
- */
-export { hasStylesGenerated } from './config-state';
-
 // ============================================================================
 // Global Keyframes Management
 // ============================================================================
@@ -792,14 +782,6 @@ export { isFunctionsPolyfillEnabled } from './config-state';
 // ============================================================================
 // Global Recipes Management
 // ============================================================================
-
-/**
- * Check if any global recipes are configured.
- * Fast path: returns false if no recipes were ever set.
- */
-export function hasGlobalRecipes(): boolean {
-  return globalRecipes !== null && Object.keys(globalRecipes).length > 0;
-}
 
 /**
  * Get global recipes configuration.
@@ -849,13 +831,6 @@ function setGlobalRecipes(recipes: Record<string, RecipeStyles>): void {
   }
 
   globalRecipes = { ...(globalRecipes ?? {}), ...recipes };
-}
-
-/**
- * Check if configuration is locked (styles have been generated)
- */
-export function isConfigLocked(): boolean {
-  return hasStylesGenerated();
 }
 
 // ============================================================================
@@ -1061,6 +1036,11 @@ export function resetConfig(): void {
   resetConfigResources();
   resetGlobalPredefinedTokens();
   resetGlobalParseFunctions();
+  // `configure()` adds to the state aliases and the units, so they stay until
+  // they are cleared. A parsed state key is cached with its aliases resolved.
+  clearGlobalPredefinedStates();
+  clearParseCache();
+  getGlobalParser().setUnits(CUSTOM_UNITS);
   resetFunctionPolyfills();
   resetHandlers();
   resetStyleChunks();

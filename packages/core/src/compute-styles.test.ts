@@ -1,5 +1,5 @@
 import { configure, resetConfig } from './config';
-import { computeStyles } from './compute-styles';
+import { computeStyles, computeStylesWith } from './compute-styles';
 import { destroy, getCSSText } from './injector';
 import { ServerStyleCollector } from './ssr/collector';
 import type { Styles } from './styles/types';
@@ -13,13 +13,14 @@ describe('computeStyles with a null display default', () => {
     'preserves flow and gap across layout state changes through %s',
     (path) => {
       const collector = path === 'ssr' ? new ServerStyleCollector() : null;
-      const result = computeStyles(
+      const result = computeStylesWith(
         {
           display: { '': null, flex: 'flex', grid: 'grid' },
           flow: 'column',
           gap: '8px',
         },
-        collector ? { ssrCollector: collector } : undefined,
+        undefined,
+        { getCollector: () => collector },
       );
       const sheet = document.createElement('style');
       if (collector) sheet.textContent = collector.getCSS();
@@ -111,7 +112,7 @@ describe('computeStyles animation names', () => {
     'animates camelCase keyframes after a stepped timing function through %s',
     (path) => {
       const collector = path === 'ssr' ? new ServerStyleCollector() : null;
-      const result = computeStyles(
+      const result = computeStylesWith(
         {
           animation: 'fadeIn 1s steps(4, end), 2s steps(2, start) slideUp',
           '@keyframes': {
@@ -119,7 +120,8 @@ describe('computeStyles animation names', () => {
             slideUp: { from: { opacity: 0.5 }, to: { opacity: 1 } },
           },
         } as Styles,
-        collector ? { ssrCollector: collector } : undefined,
+        undefined,
+        { getCollector: () => collector },
       );
       const sheet = document.createElement('style');
       if (collector) sheet.textContent = collector.getCSS();
@@ -240,14 +242,15 @@ describe('computeStyles @function handling', () => {
   it('emits a component-local @function and its invocation', () => {
     const collector = new ServerStyleCollector();
 
-    const result = computeStyles(
+    const result = computeStylesWith(
       {
         '@function': {
           $$negative: { args: ['$value'], result: '(-1 * $value)' },
         },
         marginTop: '$$negative(10px)',
       },
-      { ssrCollector: collector },
+      undefined,
+      { getCollector: () => collector },
     );
 
     expect(result.className).toMatch(/^t[a-z0-9]+/);
@@ -268,10 +271,9 @@ describe('computeStyles @function handling', () => {
     });
 
     const collector = new ServerStyleCollector();
-    computeStyles(
-      { marginTop: '$$negative(10px)' },
-      { ssrCollector: collector },
-    );
+    computeStylesWith({ marginTop: '$$negative(10px)' }, undefined, {
+      getCollector: () => collector,
+    });
 
     expect(collector.getCSS()).toContain('@function --negative(--value)');
   });
@@ -284,14 +286,15 @@ describe('computeStyles @function handling', () => {
     });
 
     const collector = new ServerStyleCollector();
-    computeStyles(
+    computeStylesWith(
       {
         '@function': {
           $$shared: { args: ['$x'], result: '(2 * $x)' },
         },
         marginTop: '$$shared(10px)',
       },
-      { ssrCollector: collector },
+      undefined,
+      { getCollector: () => collector },
     );
 
     const css = collector.getCSS();
@@ -343,8 +346,8 @@ describe('computeStyles ancillary resources', () => {
     const collector = new ServerStyleCollector();
     const styles = createAncillaryStyles();
 
-    computeStyles(styles, { ssrCollector: collector });
-    computeStyles(styles, { ssrCollector: collector });
+    computeStylesWith(styles, undefined, { getCollector: () => collector });
+    computeStylesWith(styles, undefined, { getCollector: () => collector });
 
     const css = collector.getCSS();
     expect(css.match(/@property --compute-progress/g)).toHaveLength(1);
@@ -372,10 +375,9 @@ describe('computeStyles @function polyfill (inlining)', () => {
     });
 
     const collector = new ServerStyleCollector();
-    computeStyles(
-      { marginTop: '$$negative(10px)' },
-      { ssrCollector: collector },
-    );
+    computeStylesWith({ marginTop: '$$negative(10px)' }, undefined, {
+      getCollector: () => collector,
+    });
 
     const css = collector.getCSS();
     expect(css).not.toContain('@function');
@@ -387,14 +389,15 @@ describe('computeStyles @function polyfill (inlining)', () => {
     configure({ polyfills: { functions: true } });
 
     const collector = new ServerStyleCollector();
-    computeStyles(
+    computeStylesWith(
       {
         '@function': {
           $$negative: { args: ['$value'], result: '(-1 * $value)' },
         },
         marginTop: '$$negative(10px)',
       },
-      { ssrCollector: collector },
+      undefined,
+      { getCollector: () => collector },
     );
 
     const css = collector.getCSS();

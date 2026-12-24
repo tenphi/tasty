@@ -6,8 +6,6 @@ import { normalizeDslName } from './string';
 import { normalizeColorTokenValue, parseStyle } from './styles';
 import { warnOnceInDevBuild } from './warnings';
 
-export { hslToRgbValues } from './color-math';
-
 /**
  * Check if a value is a valid token value (string, number, or boolean - not object).
  * Returns false for `false` values (they mean "skip this token").

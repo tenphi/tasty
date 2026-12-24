@@ -18,6 +18,6 @@
 export type { TastyPlugin, TastyPluginFactory } from './types';
 
 // Plugins
-export { okhslPlugin, okhslFunction } from './okhsl-plugin';
-export { okhstPlugin, okhstFunction } from './okhst-plugin';
+export { okhslPlugin } from './okhsl-plugin';
+export { okhstPlugin } from './okhst-plugin';
 export { createColorFunc } from './color-func';

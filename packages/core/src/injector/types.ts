@@ -18,8 +18,6 @@ export interface GlobalInjectResult {
   dispose: () => void;
 }
 
-export type DisposeFunction = () => void;
-
 export interface StyleInjectorConfig {
   nonce?: string;
   maxRulesPerSheet?: number; // default: infinite (no cap)
@@ -159,7 +157,7 @@ export interface SheetInfo {
   textRules?: string[];
 }
 
-interface CleanupStats {
+export interface CleanupStats {
   timestamp: number;
   classesDeleted: number;
   cssSize: number;

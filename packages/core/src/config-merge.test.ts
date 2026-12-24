@@ -9,15 +9,19 @@
  */
 import {
   configure,
+  getGlobalRecipes,
+  isFunctionsPolyfillEnabled,
+  resetConfig,
+} from './config';
+import {
   getEffectiveProperties,
   getGlobalCounterStyles,
   getGlobalFontFaces,
   getGlobalFunctions,
   getGlobalKeyframes,
-  getGlobalRecipes,
-  isFunctionsPolyfillEnabled,
-  resetConfig,
-} from './config';
+} from './config-resources';
+import { inspectConfig } from './config-inspect';
+import { renderStyles } from './pipeline';
 
 describe('repeated configure() merges', () => {
   beforeEach(() => resetConfig());
@@ -97,5 +101,32 @@ describe('repeated configure() merges', () => {
     configure({ recipes: { card: { padding: '8x' } } });
 
     expect(getGlobalRecipes()?.card).toEqual({ padding: '8x' });
+  });
+});
+
+describe('resetConfig()', () => {
+  beforeEach(() => resetConfig());
+  afterEach(() => resetConfig());
+
+  // `configure()` only ever adds to both, so a test that sets one would
+  // otherwise change the CSS of the next test.
+  it('drops state aliases and units, and what was read with them', () => {
+    const atRules = () =>
+      renderStyles({ width: { '': '1cols', '@narrow': '2cols' } }, '.a').map(
+        (rule) => rule.atRules,
+      );
+
+    configure({
+      states: { '@narrow': '@media(w < 768px)' },
+      units: { cols: '10px' },
+    });
+    expect(atRules()).toContainEqual(['@media (width < 768px)']);
+
+    resetConfig();
+    expect(inspectConfig().states).toEqual({});
+    expect(inspectConfig().customUnits).toEqual([]);
+
+    configure({ states: { '@narrow': '@media(w < 100px)' } });
+    expect(atRules()).toContainEqual(['@media (width < 100px)']);
   });
 });

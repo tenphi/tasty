@@ -9,7 +9,7 @@ export default definePackage(import.meta.dirname, {
     /[\\/](?:config-normalize|utils[\\/](?:resolve-recipes-core|typography))\.ts$/,
   'shared-utils':
     /[\\/]utils[\\/](?:is-dev-env|is-selector|merge-styles|warnings)\.ts$/,
-  dsl: /[\\/](?:parser[\\/].+|plugins[\\/].+|utils[\\/](?:color-math|color-space|colors|function-color|selector-transform|string|styles)\.ts)$/,
+  dsl: /[\\/](?:parser[\\/].+|plugins[\\/].+|utils[\\/](?:color-math|color-space|selector-transform|string|styles)\.ts)$/,
   'css-definitions':
     /[\\/](?:(?:functions|keyframes|properties|font-face|counter-style)[\\/].+|ssr[\\/](?:artifacts|format-global-rules|format-keyframes|format-property|format-rules)\.ts|utils[\\/](?:hash|name-prefix)\.ts)$/,
   'style-engine':

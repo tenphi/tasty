@@ -91,9 +91,12 @@ export interface InlineStylesResult {
 }
 
 export interface ComputeStylesOptions {
-  ssrCollector?: ServerStyleCollector | null;
   /** Target root for style injection (client only). Defaults to `document`. */
   root?: Document | ShadowRoot;
+}
+
+/** What a framework can say about the styles, on top of the public options. */
+interface FrameworkOptions extends ComputeStylesOptions {
   /**
    * Set when `styles` outlives this call and will be passed in again — a
    * `tasty()` factory's own styles object rather than a per-render merge.
@@ -532,13 +535,13 @@ function collectAncillarySSR(
  * allocates class names, and injects / collects / returns the CSS.
  *
  * Three code paths:
- * 1. SSR collector — discovered via ALS or passed explicitly; CSS collected
+ * 1. SSR collector — bound by `runWithCollector()`; CSS collected
  * 2. RSC inline — no collector and no `document`; CSS returned as `result.css`
  *    for the caller to emit as an inline `<style>` tag
  * 3. Client inject — CSS injected synchronously into the DOM (idempotent)
  *
  * @param styles - Tasty styles object (or undefined for no styles)
- * @param options - Optional SSR collector override
+ * @param options - The root to write to
  */
 export function computeStyles(
   styles: Styles | undefined,
@@ -559,13 +562,10 @@ export function computeStyles(
  */
 export function computeStylesWith(
   styles: Styles | undefined,
-  options?: ComputeStylesOptions,
+  options?: FrameworkOptions,
   scope?: RequestScope,
 ): InlineStylesResult {
-  const collector =
-    options?.ssrCollector !== undefined
-      ? options.ssrCollector
-      : getCollector(scope);
+  const collector = getCollector(scope);
   const isInline = !collector && typeof document === 'undefined';
 
   // Inline, an element without styles still renders what the style functions

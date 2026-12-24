@@ -1,6 +1,8 @@
-import type { CounterStyleDescriptors } from '@tastyle/core';
+import type {
+  CounterStyleDescriptors,
+  CounterStyleOptions,
+} from '@tastyle/core';
 import { emitCounterStyle } from '@tastyle/core/internal/runtime';
-import type { CounterStyleOptions } from '@tastyle/core/internal/runtime';
 
 import { requestScope } from '../request-scope';
 

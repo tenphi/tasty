@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { configure, resetConfig } from '../config';
-import { inject, injector } from '../injector';
+import { configure, getGlobalInjector, resetConfig } from '../config';
+import { inject } from '../injector';
 import { setWarningHandler } from '../pipeline/warnings';
 
 import { collectAutoInferredProperties } from './collect-auto-properties';
@@ -722,10 +722,10 @@ describe('hydrateTastyClasses', () => {
     hydrateTastyClasses([className]);
 
     expect((window as any).__tastyle_injector__).toBeUndefined();
-    expect(injector.instance.allocateClassName(cacheKey).isNewAllocation).toBe(
-      false,
-    );
-    const registry = injector.instance._sheetManager.getRegistry(document);
+    expect(
+      getGlobalInjector().allocateClassName(cacheKey).isNewAllocation,
+    ).toBe(false);
+    const registry = getGlobalInjector()._sheetManager.getRegistry(document);
     expect(registry.rules.has(className)).toBe(true);
     expect(registry.rules.get(className)!.ruleIndex).toBe(-2);
   });
@@ -737,15 +737,15 @@ describe('hydrateTastyClasses', () => {
 
     hydrateTastyClasses();
 
-    expect(injector.instance.allocateClassName(cacheKey).isNewAllocation).toBe(
-      false,
-    );
-    const registry = injector.instance._sheetManager.getRegistry(document);
+    expect(
+      getGlobalInjector().allocateClassName(cacheKey).isNewAllocation,
+    ).toBe(false);
+    const registry = getGlobalInjector()._sheetManager.getRegistry(document);
     expect(registry.rules.has(className)).toBe(true);
   });
 
   it('registers immediately when the global injector already exists', () => {
-    const instance = injector.instance;
+    const instance = getGlobalInjector();
 
     hydrateTastyClasses(['t-ready']);
 
@@ -781,7 +781,7 @@ describe('hydrateTastyClasses', () => {
     hydrateTastyClasses([expectedClassName]);
 
     // allocateClassName finds the SSR entry via hash match
-    const alloc = injector.instance.allocateClassName(cacheKey);
+    const alloc = getGlobalInjector().allocateClassName(cacheKey);
     expect(alloc.className).toBe(expectedClassName);
     expect(alloc.isNewAllocation).toBe(false);
 
@@ -800,7 +800,7 @@ describe('hydrateTastyClasses', () => {
     expect(typeof result.dispose).toBe('function');
 
     // New className allocations produce a hash-based class
-    const newAlloc = injector.instance.allocateClassName('NEW:chunk');
+    const newAlloc = getGlobalInjector().allocateClassName('NEW:chunk');
     expect(newAlloc.isNewAllocation).toBe(true);
     expect(newAlloc.className).toMatch(/^t[a-z0-9]+$/);
   });
@@ -816,7 +816,7 @@ describe('hydrateTastyClasses', () => {
     hydrateTastyClasses([serverAlloc.className]);
 
     // Client allocates for the same cache key — should match
-    const clientAlloc = injector.instance.allocateClassName(cacheKey);
+    const clientAlloc = getGlobalInjector().allocateClassName(cacheKey);
     expect(clientAlloc.className).toBe(serverAlloc.className);
     expect(clientAlloc.isNewAllocation).toBe(false);
 
@@ -1025,7 +1025,7 @@ describe('ServerStyleCollector namePrefix', () => {
     const collector = new ServerStyleCollector();
     const cacheKey = 'shared:cache:key';
     const serverAlloc = collector.allocateClassName(cacheKey);
-    const clientAlloc = injector.instance.allocateClassName(cacheKey);
+    const clientAlloc = getGlobalInjector().allocateClassName(cacheKey);
     expect(serverAlloc.className).toBe(clientAlloc.className);
   });
 });

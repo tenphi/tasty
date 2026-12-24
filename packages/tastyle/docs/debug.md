@@ -110,7 +110,7 @@ tastyDebug.css('t3a5f', { source: true }); // original output
 tastyDebug.css('all', { root: shadowRoot });
 ```
 
-The `source` option reads from `RuleInfo.cssText`, which is only populated when `devMode` is active (development environment or `localStorage.TASTY_DEBUG = 'true'`). In production without debug mode, it falls back to the live CSSOM with a warning.
+The `source` option reads the CSS as Tasty wrote it, which is only kept when `devMode` is active (development environment or `localStorage.TASTY_DEBUG = 'true'`). In production without debug mode, it falls back to the live CSSOM with a warning.
 
 ---
 

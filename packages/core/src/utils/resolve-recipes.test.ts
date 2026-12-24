@@ -1,12 +1,7 @@
 /**
  * Tests for recipe resolution utility.
  */
-import {
-  configure,
-  getGlobalRecipes,
-  hasGlobalRecipes,
-  resetConfig,
-} from '../config';
+import { configure, getGlobalRecipes, resetConfig } from '../config';
 import type { Styles } from '../styles/types';
 
 import { resolveRecipes } from './resolve-recipes';
@@ -555,7 +550,6 @@ describe('recipes config', () => {
   });
 
   it('stores and retrieves recipes', () => {
-    expect(hasGlobalRecipes()).toBe(false);
     expect(getGlobalRecipes()).toBeNull();
 
     configure({
@@ -564,7 +558,6 @@ describe('recipes config', () => {
       },
     });
 
-    expect(hasGlobalRecipes()).toBe(true);
     expect(getGlobalRecipes()).toEqual({
       card: { padding: '4x' },
     });
@@ -598,11 +591,10 @@ describe('recipes config', () => {
       recipes: { card: { padding: '4x' } },
     });
 
-    expect(hasGlobalRecipes()).toBe(true);
+    expect(getGlobalRecipes()).not.toBeNull();
 
     resetConfig();
 
-    expect(hasGlobalRecipes()).toBe(false);
     expect(getGlobalRecipes()).toBeNull();
   });
 

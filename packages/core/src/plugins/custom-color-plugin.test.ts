@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { configure, resetConfig } from '../config';
-import { resolveFunctionColor } from '../utils/function-color';
 import { parseColor, parseStyle } from '../utils/styles';
 
 import { createColorFunc } from './color-func';
@@ -61,13 +60,7 @@ describe('custom color function plugin (no core special-casing)', () => {
     configure({ plugins: [mycolorPlugin()] });
 
     expect(parseStyle('mycolor(255 0 0)').output).toBe('rgb(255 0 0)');
-  });
-
-  it('resolves a custom color function through resolveFunctionColor', () => {
-    configure({ plugins: [mycolorPlugin()] });
-
-    expect(resolveFunctionColor('mycolor(255 0 0)')).toBe('rgb(255 0 0)');
-    expect(resolveFunctionColor('mycolor(255 0 0 / 0.5)')).toBe(
+    expect(parseStyle('mycolor(255 0 0 / 0.5)').output).toBe(
       'rgb(255 0 0 / 0.5)',
     );
   });

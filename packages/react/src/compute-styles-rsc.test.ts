@@ -44,7 +44,7 @@ describe('computeStyles RSC ancillary resources', () => {
     const rscCache = createRSCCache();
     const scope = { getInlineCache: () => rscCache };
     const compute = () => {
-      const result = computeStylesWith(styles, { ssrCollector: null }, scope);
+      const result = computeStylesWith(styles, undefined, scope);
       const inlineStyles = result.inlineStyles!;
       return {
         ...result,

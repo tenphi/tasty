@@ -177,6 +177,18 @@ const Space = tasty({
 | `OUTER_STYLES`     | `POSITION_STYLES` + `DIMENSION_STYLES` + `BLOCK_OUTER_STYLES`                                                                                                                         |
 | `INNER_STYLES`     | `BASE_STYLES` + `COLOR_STYLES` + `BLOCK_INNER_STYLES` + `FLOW_STYLES`                                                                                                                 |
 
+Most lists have a type with the same props, for the interface of your component: `FlowStyleProps`, `PositionStyleProps`, `DimensionStyleProps`, `ColorStyleProps`, `BlockStyleProps`, `TextStyleProps`, `BaseStyleProps`, `ContainerStyleProps` and `OuterStyleProps`. `ShortGridStyles` has `template`, `columns`, `rows` and `areas`, the short names for the props of a grid component. For another list, pick its names from `Styles`:
+
+```tsx
+import type { INNER_STYLES, OuterStyleProps, Styles } from '@tastyle/react';
+
+type InnerStyleProps = Pick<Styles, (typeof INNER_STYLES)[number]>;
+
+interface PanelProps extends OuterStyleProps {
+  contentProps?: InnerStyleProps;
+}
+```
+
 ### Always-available style props
 
 A small set of style properties — `display`, `font`, `preset`, `hide`, `whiteSpace`, `opacity`, and `transition` (`BASE_STYLES`) — are always harvested as style props on every `tasty()` component, even when `styleProps` is omitted. This means you can pass `<Card display="grid" />` or `<Text preset="h1" />` without declaring them. When you do declare `styleProps`, these base props are unioned with your list (not replaced). [`configure({ baseStyleProps })`](configuration.md#base-style-props) adds names to this set app-wide.
@@ -494,6 +506,46 @@ const { className } = computeStyles({
 ```
 
 On the client, CSS is injected synchronously into the DOM (idempotent via the injector cache). On the server with an SSR collector (from `runWithCollector()` or `TastyRegistry`), the CSS goes to the collector. With neither a collector nor a `document` — a React Server Component — nothing is injected: the CSS comes back as `css`, and you render it in a `style` tag yourself. A request gets each rule once this way, so keep that tag in the page: in a `<Suspense>` fallback it goes away with the fallback. A `tasty()` element [does this for you](ssr.md#using-tasty-in-server-components).
+
+---
+
+## Helpers for Component Libraries
+
+Functions that `tasty()` is made of, for a component that you write yourself:
+
+| Function                                            | What it returns                                                                                                                                                                                                                                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `filterBaseProps(props, { propNames, eventProps })` | The props to pass on to the Tasty element inside your component: `id`, `aria-*`, `data-*`, and the ones that every Tasty component takes, such as `className`, `mods` and `qa`, but not `styles`. `propNames` is a `Set` of more names. `eventProps: true` adds handlers such as `onClick` |
+| `modAttrs(mods)`                                    | The attributes for `mods`, on an element that is not a Tasty component: `{ isLoading: true, size: 'large' }` gives `data-is-loading=""` and `data-size="large"`                                                                                                                            |
+| `resolveRecipes(styles)`                            | The same styles, with each `recipe` replaced by its styles                                                                                                                                                                                                                                 |
+| `isSelector(key)`                                   | Whether a key of a styles object holds nested styles, such as `Title` or `'&:hover'`, and not the value of a style                                                                                                                                                                         |
+
+```tsx
+import {
+  computeStyles,
+  filterBaseProps,
+  modAttrs,
+  tasty,
+} from '@tastyle/react';
+
+const PanelElement = tasty({ as: 'section', styles: { padding: '2x' } });
+
+// Leaves out what only Panel uses, such as an `onSelect` prop.
+function Panel({ styles, ...props }) {
+  return <PanelElement styles={styles} {...filterBaseProps(props)} />;
+}
+
+// A plain element, for a table with thousands of cells.
+function Cell({ styles, isSelected, children }) {
+  const { className } = computeStyles(styles);
+
+  return (
+    <td className={className} {...modAttrs({ isSelected })}>
+      {children}
+    </td>
+  );
+}
+```
 
 ---
 

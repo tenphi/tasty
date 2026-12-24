@@ -2,7 +2,9 @@
 
 export async function renderCorpus({ entries }, corpus, add) {
   const { computeStyles, configure, resetConfig } = await import(entries.react);
-  const { createServerStyleCollector } = await import(entries.ssr);
+  const { createServerStyleCollector, runWithCollector } = await import(
+    entries.ssr
+  );
 
   for (const [index, config] of corpus.configs.entries()) {
     const name = `${corpus.name} config #${index} ${JSON.stringify(config)}`;
@@ -23,7 +25,9 @@ export async function renderCorpus({ entries }, corpus, add) {
       };
 
       const collector = createServerStyleCollector();
-      const { className } = computeStyles(styles, { ssrCollector: collector });
+      const { className } = runWithCollector(collector, () =>
+        computeStyles(styles),
+      );
       return `${className}\n${collector.getCSS()}`;
     });
   }

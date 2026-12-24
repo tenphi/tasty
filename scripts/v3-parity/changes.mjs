@@ -121,6 +121,18 @@ const imageStyle = createHandler(["image"], (props) => handleFill(props), ["back
 
   // The `colorSpace` option is gone. It had no effect but a warning.
   ['if (config.colorSpace)', 'if (false)'],
+  // `resetConfig()` drops the state aliases and the units too, as the reset of
+  // the compiler did. In 3.27.1 a configuration got those of the one before.
+  [
+    'function resetConfig() {\n\tresetStylesGeneratedState();',
+    `import { H as clearGlobalPredefinedStates, S as clearParseCache } from "./style-engine-DfCtzJUU.js";
+import { g as CUSTOM_UNITS, x as getGlobalParser } from "./dsl-DK7Yy3Gm.js";
+function resetConfig() {
+	clearGlobalPredefinedStates();
+	clearParseCache();
+	getGlobalParser().setUnits(CUSTOM_UNITS);
+	resetStylesGeneratedState();`,
+  ],
   // A keyframes step is a styles object. A CSS string is ignored.
   [
     'const FUNCTION_KEY = "@function";',

@@ -12,7 +12,6 @@ import { renderStyles } from '../pipeline';
 import { parsePropertyToken } from '../properties';
 import { styleHandlers } from '../styles';
 import type { Styles } from '../styles/types';
-import { resolveFunctionColor } from '../utils/function-color';
 import { processTokens } from '../utils/process-tokens';
 import { foldDslCase, normalizeDslName } from '../utils/string';
 import { parseColor, parseStyle } from '../utils/styles';
@@ -443,7 +442,9 @@ describe('DSL name case', () => {
         'rgb(1 2 3)',
         'rgb(1 2 3 / .5)',
       ]);
-      expect(resolveFunctionColor('myTone(1 2 3)')).toBe('rgb(1 2 3)');
+      expect(parseStyle('myTone(1 2 3)').groups[0].colors).toEqual([
+        'rgb(1 2 3)',
+      ]);
       // Lint compares the names with the ones the project lists.
       expect(inspectConfig().functions).toContain('toRem');
     });

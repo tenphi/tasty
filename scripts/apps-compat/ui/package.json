@@ -10,7 +10,6 @@
     }
   },
   "dependencies": {
-    "@tastyle/core": "*",
     "@tastyle/react": "*"
   },
   "peerDependencies": {

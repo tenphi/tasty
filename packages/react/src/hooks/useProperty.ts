@@ -4,12 +4,6 @@ import { emitProperty } from '@tastyle/core/internal/runtime';
 import { requestScope } from '../request-scope';
 
 /**
- * Options for {@link useProperty}. Extends the shared {@link PropertyOptions}
- * (which is `PropertyDefinition` plus an optional injection `root`).
- */
-export type UsePropertyOptions = PropertyOptions;
-
-/**
  * Register a CSS @property custom property.
  * This enables advanced features like animating custom properties.
  *
@@ -50,6 +44,6 @@ export type UsePropertyOptions = PropertyOptions;
  * }
  * ```
  */
-export function useProperty(name: string, options?: UsePropertyOptions): void {
+export function useProperty(name: string, options?: PropertyOptions): void {
   emitProperty(name, options, requestScope);
 }

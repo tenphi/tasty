@@ -9,17 +9,9 @@ import type {
   RefAttributes,
 } from 'react';
 import { createElement } from 'react';
-import {
-  BASE_STYLES,
-  isSelector,
-  mergeStyles,
-  modAttrs,
-  processTokens,
-  touch,
-} from '@tastyle/core';
+import { BASE_STYLES, isSelector, mergeStyles, modAttrs } from '@tastyle/core';
 import type {
   BaseStyleProps,
-  ComputeStylesOptions,
   ExtraBaseStyleProps,
   Mods,
   ModValue,
@@ -39,7 +31,9 @@ import {
   getGlobalInjector,
   hasKeys,
   isDevEnv,
+  processTokens,
   propHandlerRegistry,
+  touch,
 } from '@tastyle/core/internal/runtime';
 import type { InlineStyle } from '@tastyle/core/internal/runtime';
 
@@ -1295,7 +1289,7 @@ function tastyElement<
   // answers every render after the first, so memoizing chunk keys during that
   // first render would write entries nothing ever reads back. Hoisted so the
   // hot path does not allocate it.
-  const STABLE_STYLES: ComputeStylesOptions = { stableStyles: true };
+  const STABLE_STYLES = { stableStyles: true };
 
   function TastyComponent(incomingProps: PropHandlerProps) {
     // Global props middleware (`configure({ propHandlers })`). Runs before any

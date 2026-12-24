@@ -1,37 +1,21 @@
-// Configuration API
-export {
-  configure,
-  getConfig,
-  getNamePrefix,
-  isConfigLocked,
-  hasStylesGenerated,
-  resetConfig,
-  isTestEnvironment,
-  hasGlobalKeyframes,
-  getGlobalKeyframes,
-  getGlobalFontFaces,
-  getGlobalCounterStyles,
-  getGlobalFunctions,
-  hasGlobalRecipes,
-  getGlobalRecipes,
-} from './config';
+/**
+ * The public API of the engine, for apps, UI libraries and plugins.
+ * `@tastyle/react` exports all of it, so this is the only list of these names.
+ *
+ * A name is here when the documentation describes it, or when it is a type in
+ * the signature of such a name: without it, a library can't publish its own
+ * types. What only another Tasty package needs is in `internal/`.
+ */
+
+// Configuration API. `getConfig()` is the one name that no guide describes: the
+// command line compares its result to tell which copy of Tasty a setup changed.
+export { configure, getConfig, resetConfig } from './config';
 export type { TastyConfig } from './config';
 export { inspectConfig } from './config-inspect';
 export type { TastyConfigInspection } from './config-inspect';
-export {
-  DEFAULT_NAME_PREFIX,
-  DEFAULT_ZERO_NAME_PREFIX,
-} from './utils/name-prefix';
 
 // Plugins
-export {
-  okhslPlugin,
-  okhslFunction,
-  okhstPlugin,
-  okhstFunction,
-  createColorFunc,
-} from './plugins';
-export { resolveFunctionColor } from './utils/function-color';
+export { okhslPlugin, okhstPlugin, createColorFunc } from './plugins';
 // Types of the public `functions` config/plugin field.
 export type { FunctionsConfig, ParseFunction } from './functions';
 export type { TastyPlugin, TastyPluginFactory } from './plugins';
@@ -41,40 +25,37 @@ export type {
   PropHandlerProps,
 } from './prop-handlers';
 
-// Chunk utilities
-export {
-  APPEARANCE_CHUNK_STYLES,
-  FONT_CHUNK_STYLES,
-  DIMENSION_CHUNK_STYLES,
-  DISPLAY_CHUNK_STYLES,
-  LAYOUT_CHUNK_STYLES,
-  POSITION_CHUNK_STYLES,
-  CHUNK_NAMES,
-  STYLE_TO_CHUNK,
-  categorizeStyleKeys,
-} from './chunks';
-export type { ChunkName, ChunkInfo } from './chunks';
-
-// State mapping utilities
-export { getGlobalPredefinedStates, createStateParserContext } from './states';
-export type { StateParserContext } from './states';
-
 // Style handlers & definitions
 export { defineHandler, styleHandlers } from './styles';
-export * from './styles/list';
+export {
+  BASE_STYLES,
+  BLOCK_INNER_STYLES,
+  BLOCK_OUTER_STYLES,
+  BLOCK_STYLES,
+  COLOR_STYLES,
+  CONTAINER_STYLES,
+  DIMENSION_STYLES,
+  FLOW_STYLES,
+  INNER_STYLES,
+  OUTER_STYLES,
+  POSITION_STYLES,
+  TEXT_STYLES,
+} from './styles/list';
 
 // Pipeline
-export { renderStyles, isSelector, parseStateKey } from './pipeline';
-export type { StyleResult, RenderResult, ConditionNode } from './pipeline';
-export type { ParseStateKeyOptions } from './pipeline/parseStateKey';
+export { renderStyles, isSelector } from './pipeline';
+export type {
+  StyleResult,
+  RenderResult,
+  RenderStylesOptions,
+} from './pipeline';
 
 // Parser
-export { StyleParser } from './parser/parser';
+export { parseColor, parseStyle } from './utils/styles';
 export type {
   StyleDetails,
   StyleDetailsPart,
   ProcessedStyle,
-  ParserOptions,
   UnitHandler,
 } from './parser/types';
 
@@ -86,28 +67,60 @@ export type {
 } from './compute-styles';
 
 // Injector
-export * from './injector';
+export {
+  cleanup,
+  counterStyle,
+  createInjector,
+  destroy,
+  flushStyles,
+  fontFace,
+  func,
+  gc,
+  getCSSText,
+  getCSSTextForNode,
+  getRawCSSText,
+  hasPendingStyleWrites,
+  inject,
+  injectGlobal,
+  injectRawCSS,
+  isPropertyDefined,
+  keyframes,
+  property,
+  StyleInjector,
+} from './injector';
+export type {
+  CacheMetrics,
+  CleanupStats,
+  CounterStyleDescriptors,
+  FontFaceDescriptors,
+  FontFaceInput,
+  FunctionDefinition,
+  FunctionParameter,
+  GCConfig,
+  GCOptions,
+  GlobalInjectResult,
+  InjectOptions,
+  InjectResult,
+  KeyframesResult,
+  KeyframesSteps,
+  PropertyDefinition,
+  PropertyOptions,
+  RawCSSResult,
+  StyleInjectorConfig,
+} from './injector';
+
+// Options of the style functions, such as `useKeyframes()`
+export type { CounterStyleOptions } from './style-functions/counter-style';
+export type { FontFaceOptions } from './style-functions/font-face';
+export type { FunctionOptions } from './style-functions/function';
+export type { GlobalStylesOptions } from './style-functions/global-styles';
+export type { KeyframesOptions } from './style-functions/keyframes';
+export type { RawCSSOptions } from './style-functions/raw-css';
 
 // Utilities
-export * from './utils/filter-base-props';
-export * from './utils/colors';
-export {
-  CUSTOM_UNITS,
-  DIRECTIONS,
-  filterMods,
-  getGlobalParser,
-  getGlobalPredefinedTokens,
-  getNamedColorHex,
-  getRgbValuesFromRgbaString,
-  hexToRgb,
-  normalizeColorTokenValue,
-  parseColor,
-  parseStyle,
-  stringifyStyles,
-  strToRgb,
-} from './utils/styles';
+export { filterBaseProps } from './utils/filter-base-props';
+export type { PropsFilterOptions } from './utils/filter-base-props';
 export type {
-  AnyStyleHandler,
   CSSMap,
   ParsedColor,
   RawStyleHandler,
@@ -117,22 +130,33 @@ export type {
   StyleHandlerNames,
   StyleHandlerProps,
   StyleHandlerResult,
-  StyleMap,
   StylePropValue,
   StyleValue,
   StyleValueStateMap,
 } from './utils/styles';
-export * from './utils/mod-attrs';
-export * from './utils/merge-styles';
+export { modAttrs } from './utils/mod-attrs';
+export { mergeStyles } from './utils/merge-styles';
 export { resolveRecipes } from './utils/resolve-recipes';
-export * from './utils/process-tokens';
-export * from './utils/typography';
+export { generateTypographyTokens } from './utils/typography';
+export type {
+  TypographyPreset,
+  TypographyTokenValue,
+} from './utils/typography';
 
 // CSS type utilities
 export type { CSSProperties } from './utils/css-types';
 
 // Debug
-export * from './debug';
+export { tastyDebug } from './debug';
+export type {
+  CacheStatus,
+  ChunkBreakdown,
+  CSSOptions,
+  DebugChunkInfo,
+  DebugOptions,
+  InspectResult,
+  Summary,
+} from './debug';
 
 // Framework-agnostic types
 export type {
@@ -143,11 +167,8 @@ export type {
   PositionStyleProps,
   TextStyleProps,
   BlockStyleProps,
-  BlockInnerStyleProps,
-  BlockOuterStyleProps,
   ContainerStyleProps,
   FlowStyleProps,
-  InnerStyleProps,
   ShortGridStyles,
   TagName,
   Mods,
@@ -169,10 +190,6 @@ export type {
   RecipeStyles,
   ConfigTokens,
   ConfigTokenValue,
-  NoType,
-  Selector,
-  SuffixForSelector,
-  NotSelector,
   TastyNamedColors,
   TastyPresetNames,
 } from './styles/types';

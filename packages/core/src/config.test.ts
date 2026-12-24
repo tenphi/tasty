@@ -1,10 +1,5 @@
-import {
-  configure,
-  resetConfig,
-  getGlobalConfigTokens,
-  getGlobalStyles,
-  getNamePrefix,
-} from './config';
+import { configure, resetConfig, getNamePrefix } from './config';
+import { getGlobalConfigTokens, getGlobalStyles } from './config-resources';
 
 describe('configure() presets', () => {
   beforeEach(() => {

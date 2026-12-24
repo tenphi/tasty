@@ -1,4 +1,4 @@
-import { computeStyles } from '../compute-styles';
+import { computeStylesWith } from '../compute-styles';
 import { destroy } from '../injector';
 import { ServerStyleCollector } from '../ssr/collector';
 import { formatRules } from '../ssr/format-rules';
@@ -21,10 +21,9 @@ describe('selector list scoping in the browser', () => {
       const result =
         path === 'pipeline'
           ? null
-          : computeStyles(
-              styles,
-              collector ? { ssrCollector: collector } : undefined,
-            );
+          : computeStylesWith(styles, undefined, {
+              getCollector: () => collector,
+            });
       const sheet = document.createElement('style');
       sheet.textContent =
         path === 'pipeline'

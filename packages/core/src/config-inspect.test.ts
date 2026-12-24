@@ -8,6 +8,10 @@ describe('inspectConfig', () => {
     expect(config.tokens).toEqual({});
     expect(config.presets).toEqual([]);
     expect(config.recipes).toEqual({});
+    expect(config.keyframes).toEqual({});
+    expect(config.fontFaces).toEqual({});
+    expect(config.counterStyles).toEqual({});
+    expect(config.cssFunctions).toEqual({});
     expect(config.states).toEqual({});
     expect(config.customUnits).toEqual([]);
     expect(config.units).toMatchObject({ x: '8px', r: '6px' });
@@ -85,7 +89,54 @@ describe('inspectConfig', () => {
 
     expect(Object.keys(t.inspectConfig().recipes)).toEqual(['card']);
     expect(t.inspectConfig().tokens).toEqual({});
-    expect(t.isConfigLocked()).toBe(false);
+  });
+
+  // Reading a configuration in a setup file must not end it. The first read
+  // also creates the parser, which has to take units and functions later.
+  it('leaves the configuration open, and no styles generated', async () => {
+    const t = await freshTasty();
+    const { hasStylesGenerated } = await import('./config-state');
+
+    t.inspectConfig();
+    t.configure({
+      namePrefix: 'ds',
+      states: { '@mobile': '@media(w < 768px)' },
+      units: { cols: 'calc(100% / 12)' },
+      functions: { double: (groups) => `calc(2 * ${groups[0].output})` },
+    });
+
+    expect(t.inspectConfig()).toMatchObject({
+      namePrefix: 'ds',
+      states: { '@mobile': '@media(w < 768px)' },
+      customUnits: ['cols'],
+      functions: expect.arrayContaining(['double']),
+    });
+    expect(t.parseStyle('double(1cols)').output).toBe(
+      'calc(2 * calc(100% / 12))',
+    );
+    expect(hasStylesGenerated()).toBe(false);
+  });
+
+  // Nothing else public reads these records.
+  it('gives the full definitions, before anything renders', async () => {
+    const t = await freshTasty();
+    const definitions = {
+      recipes: { card: { padding: '4x' } },
+      states: { '@mobile': '@media(w < 768px)' },
+      replaceTokens: { '$card-padding': '4x' },
+      keyframes: { spin: { to: { rotate: '360deg' } } },
+      fontFaces: { Brand: { src: 'url("/brand.woff2")', fontWeight: 400 } },
+      counterStyles: { dash: { system: 'cyclic', symbols: '"-"' } },
+    };
+    const $$twice = { args: ['$value'], result: '(2 * $value)' };
+    t.configure({ ...definitions, functions: { $$twice } });
+
+    expect(t.inspectConfig()).toMatchObject({
+      ...definitions,
+      cssFunctions: { $$twice },
+    });
+    const { hasStylesGenerated } = await import('./config-state');
+    expect(hasStylesGenerated()).toBe(false);
   });
 
   it('copies nested records too', async () => {

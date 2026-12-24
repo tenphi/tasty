@@ -12,7 +12,7 @@
  */
 import { render } from '@testing-library/react';
 
-import { computeStyles } from '@tastyle/core/src/compute-styles';
+import { computeStylesWith } from '@tastyle/core/src/compute-styles';
 import { resetConfig } from '@tastyle/core/src/config';
 import { destroy } from '@tastyle/core/src/injector';
 import { createServerStyleCollector } from '@tastyle/core/src/ssr/collector';
@@ -60,8 +60,8 @@ function mount(styles: Styles, path: RenderPath): HTMLElement {
 
     if (path === 'ssr') {
       const collector = createServerStyleCollector();
-      element.className = computeStyles(styles, {
-        ssrCollector: collector,
+      element.className = computeStylesWith(styles, undefined, {
+        getCollector: () => collector,
       }).className;
       style.textContent = collector.getCSS();
     } else {

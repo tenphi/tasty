@@ -39,7 +39,7 @@ import { loadConfigFile } from '../zero/config-file';
 
 const ENV_KEY = 'TASTYLE_NEXT_SHARED_CSS_HREF';
 
-interface NextConfig {
+export interface NextConfig {
   basePath?: string;
   env?: Record<string, string | undefined>;
   headers?: () => Promise<NextHeader[]>;

@@ -1,4 +1,4 @@
-import { alphaToPercentage, mixColorAlpha, parseAlphaMix } from './color-space';
+import { mixColorAlpha, parseAlphaMix } from './color-space';
 
 describe('mixColorAlpha', () => {
   it('mixes the color against transparent in oklab', () => {
@@ -89,26 +89,5 @@ describe('parseAlphaMix', () => {
       parseAlphaMix('color-mix(in oklab, var(--a-color) 50%, var(--b-color))'),
     ).toBeNull();
     expect(parseAlphaMix('oklch(from var(--a-color) l c h / .5)')).toBeNull();
-  });
-});
-
-describe('alphaToPercentage', () => {
-  it.each([
-    [0.5, '50%'],
-    [0.07, '7%'],
-    [0.075, '7.5%'],
-    [0, '0%'],
-    [1, '100%'],
-  ])('%s → %s', (alpha, expected) => {
-    expect(alphaToPercentage(alpha)).toBe(expected);
-  });
-
-  it.each([
-    [1.5, '100%'],
-    [-0.1, '0%'],
-    [NaN, '100%'],
-  ])('clamps %s to %s', (alpha, expected) => {
-    // A mix percentage outside 0%–100% is a parse error, not a clamp.
-    expect(alphaToPercentage(alpha)).toBe(expected);
   });
 });

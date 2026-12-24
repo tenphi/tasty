@@ -10,7 +10,7 @@
  */
 import { cleanup, render } from '@testing-library/react';
 
-import { computeStyles } from '@tastyle/core/src/compute-styles';
+import { computeStylesWith } from '@tastyle/core/src/compute-styles';
 import { useGlobalStyles } from '../hooks/useGlobalStyles';
 import { destroy } from '@tastyle/core/src/injector';
 import { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
@@ -159,10 +159,9 @@ describe('states on a sub-element that ends in a pseudo-element', () => {
       const result =
         path === 'pipeline'
           ? null
-          : computeStyles(
-              styles,
-              collector ? { ssrCollector: collector } : undefined,
-            );
+          : computeStylesWith(styles, undefined, {
+              getCollector: () => collector,
+            });
       const sheet = document.createElement('style');
       sheet.textContent =
         path === 'pipeline'

@@ -15,17 +15,10 @@ export {
   useCounterStyle,
   useFunction,
 } from './hooks';
-export type {
-  UseStylesResult,
-  UsePropertyOptions,
-  UseFunctionOptions,
-} from './hooks';
+export type { UseStylesResult } from './hooks';
 
 export { TastyBatchProvider } from './batch-provider';
 export type { TastyBatchProviderProps } from './batch-provider';
-
-// React-specific utilities
-export * from './utils/get-display-name';
 
 // React-specific types
 export type {

@@ -36,7 +36,7 @@ const ignoredEventPropNames = [
 
 const ignoredEventProps = new Set<string>(ignoredEventPropNames);
 
-interface PropsFilterOptions {
+export interface PropsFilterOptions {
   propNames?: ReadonlySet<string>;
   eventProps?: boolean;
 }

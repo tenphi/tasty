@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 
-import { computeStyles } from '../compute-styles';
+import { computeStylesWith } from '../compute-styles';
 import type { Styles } from '../styles/types';
 
 import { ServerStyleCollector } from './collector';
@@ -33,10 +33,10 @@ registerSSRCollectorGetterGlobal(() => collector);
 
 // The first render of a request allocates the class names; every render after
 // it is a repeat, which is what a page full of one component looks like.
-computeStyles(factoryStyles, { stableStyles: true });
+computeStylesWith(factoryStyles, { stableStyles: true });
 
 test('SSR repeat render of one factory', async ({ bench }) => {
   await bench('computeStyles (stable factory styles)', () => {
-    computeStyles(factoryStyles, { stableStyles: true });
+    computeStylesWith(factoryStyles, { stableStyles: true });
   }).run();
 });

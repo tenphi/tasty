@@ -8,11 +8,13 @@ Read the [root `AGENTS.md`](../../AGENTS.md) first: its commands, package rules 
 
 | Entry | What it has | Runs in |
 | --- | --- | --- |
-| `@tastyle/core` | The engine: `configure()`, `computeStyles()`, the parser, the injector, the style handlers. `@tastyle/react` exports all of it | Browser, Node |
+| `@tastyle/core` | What apps, UI libraries and plugins use: `configure()`, `computeStyles()`, the injector, the style handlers. `@tastyle/react` exports all of it | Browser, Node |
 | `/ssr` | The server collector and `runWithCollector()`. It imports `node:async_hooks` | Node |
 | `/ssr/client` | `hydrateTastyClasses()`, with no side effects on import | Browser |
 | `/internal/*` | What the other Tasty packages need beyond that | See below |
 | `/tasty.config` | The names Tasty itself defines, for the linter and the editor | Build |
+
+[`src/index.ts`](src/index.ts) is the one list of public names. A name is there because a guide documents it, or because it is a type in the signature of one that is. Without that type, a UI library can't publish its own types. What UI libraries build on, such as `filterBaseProps()`, is documented too: [Helpers for Component Libraries](../tastyle/docs/react-api.md#helpers-for-component-libraries). Everything else stays out: a name can be added in a minor release, but removed only in a major one.
 
 ### Internal entries
 
@@ -69,8 +71,8 @@ Core decides which CSS an element needs and where it goes. A framework package d
 - **An element.** Call `computeStylesWith(styles, options, scope)` and put `className` on the element. The CSS goes to the first of three places that exists: the collector, `inlineStyles` in the result when there is no `document`, or the page. The caller must output `inlineStyles` itself: a style with an `href` can stay in the page for good, and one without has to leave with the element. It is `[]`, not `undefined`, for an element without styles: the next request can give it some. React does it in [`inline-styles.ts`](../react/src/inline-styles.ts).
 - **A style function**, such as `useGlobalStyles()`. Core has each one without a framework, in [`style-functions/`](src/style-functions): `emitGlobalStyles()` and the others write to the same three places. Wrap them in functions with the names that the framework's users expect, and pass the scope as the last argument.
 - **The output of a server render.** `collector.flushCSS()` gives the CSS since the last call, for each part of a stream. Send `collector.getRenderedClassNames()` in a script that adds them to `window.__TASTY__`. In the browser, call `hydrateTastyClasses()` before the first render, so that nothing is injected twice. [The generic integration](../tastyle/docs/ssr.md#generic-framework-integration) shows all of it.
-- **Props.** Run `propHandlerRegistry.apply`, if it is not `null`, before you read any prop. Treat each name in `baseStylePropsRegistry.list` as a style prop. Read both during render, because `configure()` can run after a component is created. `baseStylePropsRegistry.version` says if the list changed.
-- **Speed.** In the browser, a component can keep the class name of a styles object, and call `touch()` instead of `computeStyles()`: that still counts the render, which garbage collection needs. Drop the name when `getGlobalInjector()` returns another injector, or when its `evictions` changes. On the server, always call `computeStyles()`: each request needs its CSS.
+- **Props.** Run `propHandlerRegistry.apply`, if it is not `null`, before you read any prop. Treat each name in `baseStylePropsRegistry.list` as a style prop. Read both during render, because `configure()` can run after a component is created. `baseStylePropsRegistry.version` says if the list changed. `processTokens()` gives the CSS properties of a `tokens` prop.
+- **Speed.** In the browser, a component can keep the class name of a styles object, and call `touch()` instead of `computeStyles()`: that still counts the render, which garbage collection needs. Drop the name when `getGlobalInjector()` returns another injector, or when its `evictions` changes. On the server, always call `computeStyles()`: each request needs its CSS. There, pass `stableStyles: true` to `computeStylesWith()` when the next render brings the same styles object, so that its cache keys are kept.
 - **Batched writes** (`configure({ batchInjection: true })`). Call `openBatchWindow()` before the children render, and `closeBatchWindow()` after them, before any code can measure the page.
 
 Only `@tastyle/react` imports React, types included. ESLint reports it in the source of the other packages, and `pnpm check:build` in their built entries. What core needs from a framework comes as an optional argument. Don't let a framework register it on import instead: a bundler can drop a module that is there only for its side effects. What only one framework needs goes in its package.

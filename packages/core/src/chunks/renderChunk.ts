@@ -10,7 +10,7 @@ import { hasPipelineCacheEntry, renderStyles } from '../pipeline';
 import { extractLocalPredefinedStates } from '../states';
 import type { Styles } from '../styles/types';
 
-import { CHUNK_NAMES } from './definitions';
+import { CHUNK_NAMES } from './style-chunk-map';
 
 /**
  * Build a filtered styles object for a regular chunk.

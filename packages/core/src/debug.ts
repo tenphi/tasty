@@ -1,7 +1,7 @@
 /* eslint-disable no-console */
-import { CHUNK_NAMES } from './chunks/definitions';
-import { getNamePrefix } from './config';
-import { flushStyles, getCSSTextForNode, injector } from './injector';
+import { CHUNK_NAMES } from './chunks/style-chunk-map';
+import { getGlobalInjector, getNamePrefix } from './config';
+import { flushStyles, getCSSTextForNode } from './injector';
 import type { CacheMetrics, RootRegistry } from './injector/types';
 import { tastyClassRegex } from './utils/name-prefix';
 
@@ -152,7 +152,7 @@ function getRegistry(
   if (!root) return undefined;
   flushStyles();
 
-  return injector.instance._sheetManager?.getRegistry(root);
+  return getGlobalInjector()._sheetManager?.getRegistry(root);
 }
 
 function findDomTastyClasses(root: DebugRoot = defaultRoot()): string[] {
@@ -177,7 +177,7 @@ function findDomTastyClasses(root: DebugRoot = defaultRoot()): string[] {
  */
 function getAllCSS(root: DebugRoot = defaultRoot()): string {
   const registry = getRegistry(root);
-  const sheetManager = injector.instance._sheetManager;
+  const sheetManager = getGlobalInjector()._sheetManager;
   // `getRegistry` already returns nothing for a null root; the `!root` is what
   // narrows the type for the call below.
   if (!root || !registry || !sheetManager) return '';
@@ -192,13 +192,13 @@ function getAllCSS(root: DebugRoot = defaultRoot()): string {
 function cssTextForClasses(classNames: string[], root: DebugRoot): string {
   if (!root) return '';
 
-  return injector.instance.getCSSTextForClasses(classNames, { root });
+  return getGlobalInjector().getCSSTextForClasses(classNames, { root });
 }
 
 function getInjectorMetrics(root: DebugRoot): CacheMetrics | null {
   if (!root) return null;
 
-  return injector.instance.getMetrics({ root });
+  return getGlobalInjector().getMetrics({ root });
 }
 
 /**
@@ -212,7 +212,7 @@ function getInjectorMetrics(root: DebugRoot): CacheMetrics | null {
 function getUnusedClasses(root: DebugRoot = defaultRoot()): string[] {
   if (!root) return [];
 
-  return sortTastyClasses(injector.instance.getUnusedClasses({ root }));
+  return sortTastyClasses(getGlobalInjector().getUnusedClasses({ root }));
 }
 
 /** Every class this injector holds CSS for in `root`. */
@@ -351,14 +351,14 @@ function getGlobalTypeCSS(
   if (!root || !registry) return { css: '', ruleCount: 0, size: 0 };
 
   const chunks: string[] = [];
-  const sheetManager = injector.instance._sheetManager;
+  const sheetManager = getGlobalInjector()._sheetManager;
   let rc = 0;
 
   if (type === 'raw') {
     // Raw blocks are kept by the sheet manager, not in `globalRules`, so the
     // prefix scan below never sees them — and their rules are counted from the
     // parsed sheet, since one raw block is one string but any number of rules.
-    const css = injector.instance.getRawCSSText({ root });
+    const css = getGlobalInjector().getRawCSSText({ root });
 
     return {
       css: includeCSS ? prettifyCSS(css) : '',
@@ -846,7 +846,7 @@ export const tastyDebug = {
   cleanup(opts?: { root?: Document | ShadowRoot }): void {
     const root = opts?.root ?? defaultRoot();
     if (!root) return;
-    injector.instance.cleanup(root);
+    getGlobalInjector().cleanup(root);
   },
 
   help(): void {

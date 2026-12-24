@@ -1,6 +1,5 @@
-import type { FontFaceInput } from '@tastyle/core';
+import type { FontFaceInput, FontFaceOptions } from '@tastyle/core';
 import { emitFontFace } from '@tastyle/core/internal/runtime';
-import type { FontFaceOptions } from '@tastyle/core/internal/runtime';
 
 import { requestScope } from '../request-scope';
 

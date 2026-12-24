@@ -40,7 +40,7 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
   const fingerprints = () =>
     new Map([...copies.values()].map((c) => [c.root, configFingerprint(c.t)]));
 
-  /** Loads a copy of Tasty once; undefined when it has no usable build. */
+  /** Loads a copy of Tasty once; undefined when it has no build. */
   async function copyAt(root) {
     if (copies.has(root)) return copies.get(root);
     const build = join(root, 'dist/index.js');
@@ -49,7 +49,6 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
       readFileSync(join(root, 'package.json'), 'utf8'),
     ).version;
     const core = await import(pathToFileURL(build).href);
-    if (typeof core.computeStyles !== 'function') return undefined;
     const copy = {
       root,
       version,

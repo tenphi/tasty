@@ -454,25 +454,16 @@ const { container } = render(<MyComponent />);
 const componentCSS = getCSSTextForNode(container); // only the CSS this subtree uses
 ```
 
-### Test Environment Detection
+### Configuration in Tests
 
 ```typescript
-// Automatically detected test environments:
-// - NODE_ENV === 'test'
-// - Jest globals (jest, describe, it, expect)
-// - jsdom / HappyDOM user agent
-// - Vitest globals (vitest)
-// - Mocha globals (mocha)
-
-import { configure, isTestEnvironment, resetConfig } from '@tastyle/react';
-
-const isTest = isTestEnvironment();
+import { configure, resetConfig } from '@tastyle/react';
 
 // Reset config between tests to allow reconfiguration
 beforeEach(() => {
   resetConfig();
   configure({
-    forceTextInjection: isTest,  // More reliable in test environments
+    forceTextInjection: true,    // More reliable in test environments
     devMode: true,               // Always enable dev features in tests
   });
 });
@@ -501,14 +492,14 @@ afterAll(() => {
 When `devMode` is enabled, the injector tracks comprehensive metrics:
 
 ```typescript
-import { configure, injector } from '@tastyle/react';
+import { configure, tastyDebug } from '@tastyle/react';
 
 configure({ devMode: true });
 
-// Access metrics through the global injector
-const metrics = injector.instance.getMetrics();
+// `null` without a DOM or without `devMode`
+const { metrics } = tastyDebug.cache({ raw: true });
 
-console.log({
+console.log(metrics && {
   cacheHits: metrics.hits,           // Successful cache hits  
   cacheMisses: metrics.misses,       // New styles injected
   unusedHits: metrics.unusedHits,    // Styles currently eligible for eviction (scans the DOM)
@@ -536,9 +527,9 @@ See [Debug Utilities](./debug.md).
 
 ```typescript
 // Track cleanup operations over time
-const metrics = injector.instance.getMetrics();
+const { metrics } = tastyDebug.cache({ raw: true });
 
-metrics.cleanupHistory.forEach(cleanup => {
+metrics?.cleanupHistory.forEach(cleanup => {
   console.log({
     timestamp: new Date(cleanup.timestamp),
     classesDeleted: cleanup.classesDeleted,

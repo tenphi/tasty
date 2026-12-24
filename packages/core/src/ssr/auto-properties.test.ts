@@ -1,4 +1,4 @@
-import { computeStyles } from '../compute-styles';
+import { computeStylesWith } from '../compute-styles';
 import { configure, resetConfig } from '../config';
 import type { Styles } from '../styles/types';
 
@@ -7,7 +7,7 @@ import { createServerStyleCollector } from './collector';
 /** Every `@property` rule the collector emits for `name`. */
 function propertyRules(styles: Styles, name: string): string[] {
   const collector = createServerStyleCollector();
-  computeStyles(styles, { ssrCollector: collector });
+  computeStylesWith(styles, undefined, { getCollector: () => collector });
 
   return (
     collector

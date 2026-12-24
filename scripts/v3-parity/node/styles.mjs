@@ -23,14 +23,14 @@ export async function renderCorpus({ entries }, corpus, add) {
     );
 
     await add('inline CSS', name, () => {
-      const { className, css } = computeStyles(styles, { ssrCollector: null });
+      const { className, css } = computeStyles(styles);
       return `${className}\n${css}`;
     });
 
     await add('collected CSS', name, () => {
-      const { className } = computeStyles(styles, {
-        ssrCollector: styleCollector,
-      });
+      const { className } = runWithCollector(styleCollector, () =>
+        computeStyles(styles),
+      );
       return `${className}\n${styleCollector.flushCSS()}`;
     });
 

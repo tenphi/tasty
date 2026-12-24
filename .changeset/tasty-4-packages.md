@@ -75,10 +75,23 @@ Options and forms that 3.x had deprecated are gone, and a few that had a better 
 - `funcs` in `tasty.config`, the old name of `functions`. Rename the list.
 - A property is named by its token: `$name` for `--name`, `#name` for the color `--name-color`. This is for `useProperty()`, `property()`, `isPropertyDefined()`, the `@property` style and `configure({ properties })`. Another name, such as `--name` or `name`, registers nothing and gives a warning in development.
 - A custom handler is a function, or `defineHandler(names, function)`. A list, such as `[['gap', 'padding'], fn]`, is an error. `propHandlers` still take lists.
-- `touch()` takes no class name, only `{ root }`. `gc.touchInterval` counts renders now, as its documentation says, and not each class of a render.
+- `gc.touchInterval` counts renders now, as its documentation says, and not each class of a render.
 - `setGlobalPredefinedStates()`. Use `configure({ states })`.
 - The `labelable` option of `filterBaseProps()`, which had no effect.
 - A keyframes step is a styles object. Instead of the CSS string `{ from: 'opacity: 0' }`, write `{ from: { opacity: 0 } }`. A string is ignored, with a warning in development.
 - The types `StyleUsage`, `ParsedAdvancedState` and `AtRuleContext`, which nothing used, and the `states` option of `createInjector()`, which had no effect.
 
-`resetConfig()` also drops the writes that `batchInjection` has queued.
+`@tastyle/react` and `@tastyle/core` export what apps, UI libraries and plugins need. The other exports of `@tenphi/tasty` are gone. Most were internal, such as `SheetManager` and `CHUNK_NAMES`, and have no replacement. For the rest:
+
+- **The configuration:** `inspectConfig()` has what `getGlobalPredefinedStates()`, `getGlobalPredefinedTokens()`, `getGlobalRecipes()`, `getGlobalKeyframes()`, `getGlobalFontFaces()`, `getGlobalCounterStyles()`, `getGlobalFunctions()`, `getNamePrefix()` and `CUSTOM_UNITS` gave: `states`, `replaceTokens`, `recipes`, `keyframes`, `fontFaces`, `counterStyles`, `cssFunctions`, `namePrefix` and `units`. A part that nothing defines is empty, not `null`. `cssFunctions` has the definitions by name. It was a list of names.
+- **Values:** `parseStyle(value)` replaces `StyleParser` and `getGlobalParser()`. `parseColor('#name.5').color` replaces `color('name', 0.5)`, and `parseColor(value).color` replaces `resolveFunctionColor(value)`: it gives other colors as they are, not `null`. `hexToRgb()`, `strToRgb()` and the other color converters have no replacement.
+- **Color functions:** `okhslPlugin()` and `okhstPlugin()` replace `okhslFunction` and `okhstFunction`.
+- **The injector:** `tastyDebug.cache({ raw: true }).metrics` replaces `injector.instance.getMetrics()`. Functions such as `inject()` and `cleanup()` replace most of its other methods. For `getUnusedClasses()`, read `tastyDebug.cache({ raw: true }).classes.unused`, and for `getCSSTextForClasses()`, call `tastyDebug.css(classNames, { raw: true })`.
+- **Your own components:** the `tokens` prop replaces `processTokens()`. Call `computeStyles()` in every render, in place of `touch()`.
+- **Tests:** `resetConfig()` replaces `resetStyleBatch()`. It also drops the writes that `batchInjection` has queued, and now the state aliases and the units too, which reached the next test before. Set `forceTextInjection` yourself, in place of `isTestEnvironment()`.
+- **A server collector:** `runWithCollector(collector, () => computeStyles(styles))` replaces the `ssrCollector` option of `computeStyles()`.
+- **`computeStyles(styles, { stableStyles })`:** leave the option out. It only saved time on the server, and `tasty()` still does the same by itself.
+- **Types:** `FunctionOptions` and `PropertyOptions` replace `UseFunctionOptions` and `UsePropertyOptions`. For `InnerStyleProps`, `BlockInnerStyleProps` and `BlockOuterStyleProps`, write `Pick<Styles, (typeof INNER_STYLES)[number]>` with the list you need.
+- **`tastyStatic()`:** `@tastyle/compiler/static` exports only this function and its types. The Babel plugin removes the import, so compiled code that called `mergeStyles()` from there failed. Extend a style with `tastyStatic(base, styles)`.
+
+A UI library can publish types that come from any documented function. TypeScript stopped with TS2742 or TS4023 when a library exported something made of `useKeyframes()`, `useGlobalStyles()`, `injectGlobal()` or `withTastyZero()`, because the types of their options and results had no public name. Each one is exported now, such as `KeyframesOptions` and `GlobalInjectResult`.

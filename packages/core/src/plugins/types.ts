@@ -120,9 +120,9 @@ export interface TastyPlugin {
  * @example
  * ```ts
  * // Plugin without options
- * const okhslPlugin: TastyPluginFactory = () => ({
- *   name: 'okhsl',
- *   functions: { okhsl: okhslFunction },
+ * const mathPlugin: TastyPluginFactory = () => ({
+ *   name: 'math',
+ *   functions: { double: (groups) => `calc(2 * ${groups[0].output})` },
  * });
  *
  * // Plugin with options

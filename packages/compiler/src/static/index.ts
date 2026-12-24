@@ -33,10 +33,8 @@
  * ```
  */
 
+// The Babel plugin removes the import of this entry, so nothing else that runs
+// can come from here.
 export { tastyStatic } from './tastyStatic';
-export { createStaticStyle, isStaticStyle } from './types';
 export type { StaticStyle } from './types';
 export type { Styles } from '@tastyle/core';
-
-// Re-export mergeStyles for advanced use cases
-export { mergeStyles } from '@tastyle/core/internal/utils';

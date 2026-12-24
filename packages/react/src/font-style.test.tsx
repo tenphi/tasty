@@ -1,6 +1,6 @@
 import { cleanup, render } from '@testing-library/react';
 
-import { computeStyles } from '@tastyle/core/src/compute-styles';
+import { computeStylesWith } from '@tastyle/core/src/compute-styles';
 import { destroy } from '@tastyle/core/src/injector';
 import { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
 import { tasty } from './tasty';
@@ -95,9 +95,10 @@ describe('fontStyle', () => {
 
   it('renders normal from collected SSR styles over an italic preset', () => {
     const collector = new ServerStyleCollector();
-    const { className } = computeStyles(
+    const { className } = computeStylesWith(
       { preset: 't3 / italic', fontStyle: 'normal' },
-      { ssrCollector: collector },
+      undefined,
+      { getCollector: () => collector },
     );
     const sheet = document.createElement('style');
     sheet.textContent = collector.getCSS();

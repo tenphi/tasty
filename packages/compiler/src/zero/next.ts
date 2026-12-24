@@ -61,7 +61,7 @@ interface TurbopackConfig {
   [key: string]: unknown;
 }
 
-interface NextConfig {
+export interface NextConfig {
   webpack?: (config: any, context: WebpackConfigContext) => any;
   turbopack?: TurbopackConfig;
   [key: string]: unknown;

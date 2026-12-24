@@ -1633,7 +1633,7 @@ function mergeStyleResults(results: StyleResult[]): StyleResult[] {
 /**
  * Options for renderStyles when using direct selector mode.
  */
-interface RenderStylesOptions {
+export interface RenderStylesOptions {
   /**
    * Whether to double the class selector for increased specificity.
    * When true, `.myClass` becomes `.myClass.myClass` for higher specificity.
@@ -1817,6 +1817,3 @@ export function renderStyles(
 
   return { rules: results };
 }
-
-export type { ConditionNode } from './conditions';
-export { parseStateKey } from './parseStateKey';

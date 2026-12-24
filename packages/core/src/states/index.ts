@@ -106,8 +106,8 @@ export function getGlobalPredefinedStates(): Record<string, string> {
 }
 
 /**
- * Clear global predefined states. Used by tests and by the build-time
- * configuration reset, which replaces aliases instead of merging into them.
+ * Clear global predefined states. Both configuration resets need it, because
+ * `configure()` merges aliases and never removes one.
  */
 export function clearGlobalPredefinedStates(): void {
   globalPredefinedStates = {};

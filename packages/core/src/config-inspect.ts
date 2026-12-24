@@ -18,6 +18,7 @@ import {
 import type {
   CounterStyleDescriptors,
   FontFaceInput,
+  FunctionDefinition,
   KeyframesSteps,
   PropertyDefinition,
 } from './injector/types';
@@ -57,7 +58,7 @@ export interface TastyConfigInspection {
   /** Parse functions, called as `name(…)` in style values. */
   functions: string[];
   /** CSS `@function` definitions, by name (`$$name` in `configure()`). */
-  cssFunctions: string[];
+  cssFunctions: Record<string, FunctionDefinition>;
   keyframes: Record<string, KeyframesSteps>;
   /**
    * Registered `@property` definitions, the built-in ones (`#white`, `$gap`,
@@ -120,7 +121,7 @@ export function inspectConfig(): TastyConfigInspection {
     units,
     customUnits: Object.keys(units).filter((name) => !BUILT_IN_UNITS.has(name)),
     functions: Object.keys(getGlobalParseFunctions()),
-    cssFunctions: Object.keys(getGlobalFunctions() ?? {}),
+    cssFunctions: copy(getGlobalFunctions() ?? {}),
     keyframes: copy(getGlobalKeyframes() ?? {}),
     properties: copy(getEffectiveProperties()),
     fontFaces: copy(getGlobalFontFaces() ?? {}),

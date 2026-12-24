@@ -663,7 +663,7 @@ export function parseStateKey(
 
 /**
  * Clear the parse cache. Needed whenever global state aliases change, since
- * cached results do not key on them (tests, build-time configuration reset).
+ * cached results do not key on them (tests, both configuration resets).
  */
 export function clearParseCache(): void {
   parseCache.clear();

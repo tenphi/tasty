@@ -21,7 +21,7 @@
  * The suites are split by kind (`src/pipeline/state-priority*.test.ts`), so
  * that Vitest runs them in parallel. This module holds what they share.
  */
-import { computeStyles } from '../compute-styles';
+import { computeStyles, computeStylesWith } from '../compute-styles';
 import { destroy } from '../injector';
 import { clearPipelineCache, renderStyles } from '../pipeline';
 import { setWarningHandler } from '../pipeline/warnings';
@@ -171,10 +171,9 @@ export function checkPriority(
       target.css = formatRules(renderStyles(styles).rules, className);
       target.root.className = className;
     } else {
-      target.root.className = computeStyles(
-        styles,
-        collector ? { ssrCollector: collector } : undefined,
-      ).className;
+      target.root.className = computeStylesWith(styles, undefined, {
+        getCollector: () => collector,
+      }).className;
     }
 
     return target;

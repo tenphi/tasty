@@ -1,6 +1,5 @@
-import type { Styles } from '@tastyle/core';
+import type { GlobalStylesOptions, Styles } from '@tastyle/core';
 import { emitGlobalStyles } from '@tastyle/core/internal/runtime';
-import type { GlobalStylesOptions } from '@tastyle/core/internal/runtime';
 
 import { requestScope } from '../request-scope';
 

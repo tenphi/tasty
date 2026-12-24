@@ -54,11 +54,9 @@ function presetOf(name, presets) {
 /** Every `#color` and `$token` a style can use, with where it comes from. */
 export function tokenEntries(ctx) {
   const config = ctx.t.inspectConfig();
-  const defaults = ctx.defaults ?? {};
-  const builtInProperties = new Set(Object.keys(defaults.properties ?? {}));
-  const builtInReplacements = new Set(
-    Object.keys(defaults.replaceTokens ?? {}),
-  );
+  const { properties, replaceTokens } = ctx.defaults;
+  const builtInProperties = new Set(Object.keys(properties));
+  const builtInReplacements = new Set(Object.keys(replaceTokens));
   const entries = new Map();
   const add = (name, entry) => {
     if (/^[#$]/.test(name) && !entries.has(name)) entries.set(name, entry);
@@ -120,7 +118,7 @@ function unknownName(kind, name, known) {
 /** Every name the app's config defines, by kind. */
 export function overview(ctx) {
   const config = ctx.t.inspectConfig();
-  const builtInFunctions = ctx.defaults?.functions ?? [];
+  const builtInFunctions = ctx.defaults.functions;
   const entries = tokenEntries(ctx);
   const own = entries.filter(isProjectToken).map((entry) => entry.name);
   return {
@@ -133,7 +131,7 @@ export function overview(ctx) {
     functions: config.functions.filter(
       (name) => !builtInFunctions.includes(name),
     ),
-    cssFunctions: config.cssFunctions,
+    cssFunctions: Object.keys(config.cssFunctions),
     keyframes: Object.keys(config.keyframes),
     fontFaces: Object.keys(config.fontFaces),
     counterStyles: Object.keys(config.counterStyles),
@@ -197,7 +195,7 @@ export function states(ctx) {
     customUnits: config.customUnits,
     presets: config.presets,
     functions: config.functions,
-    cssFunctions: config.cssFunctions,
+    cssFunctions: Object.keys(config.cssFunctions),
   };
 }
 
@@ -240,7 +238,7 @@ export function sync(ctx) {
   }
 
   const config = ctx.t.inspectConfig();
-  const builtInFunctions = ctx.defaults?.functions ?? [];
+  const builtInFunctions = ctx.defaults.functions;
   const entries = tokenEntries(ctx);
   // Tasty lowercases replace tokens, so `$Title` in tasty.config is `$title`.
   const replaced = new Set(

@@ -7,13 +7,6 @@ import { isColorKeyword } from './color-math';
 import { parseAlphaMix } from './color-space';
 import { warnOnceInDevBuild } from './warnings';
 
-export {
-  getNamedColorHex,
-  getRgbValuesFromRgbaString,
-  hexToRgb,
-  strToRgb,
-} from './color-math';
-
 export type StyleValue<T = string> = T | boolean | number | null | undefined;
 
 /**
@@ -473,19 +466,6 @@ export function parseColor(val: string, ignoreError = false): ParsedColor {
     name: nameMatch ? nameMatch[1] : undefined,
     opacity,
   };
-}
-
-export function filterMods(
-  mods: string[],
-  allowedMods: readonly string[],
-): string[] {
-  const filtered: string[] = [];
-
-  for (const mod of mods) {
-    if (allowedMods.includes(mod)) filtered.push(mod);
-  }
-
-  return filtered;
 }
 
 // ============================================================================

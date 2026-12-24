@@ -281,15 +281,6 @@ export function gc(options?: GCOptions): number {
 }
 
 /**
- * Get the global injector instance for debugging
- */
-export const injector = {
-  get instance() {
-    return getGlobalInjector();
-  },
-};
-
-/**
  * Destroy all resources and clean up
  */
 export function destroy(root?: Document | ShadowRoot): void {
@@ -317,19 +308,13 @@ export function createInjector(
 // Re-export types
 export type {
   StyleInjectorConfig,
-  InjectionMode,
   InjectOptions,
   InjectResult,
-  DisposeFunction,
-  RuleInfo,
-  SheetInfo,
-  RootRegistry,
-  StyleRule,
-  KeyframesInfo,
+  GlobalInjectResult,
   KeyframesResult,
   KeyframesSteps,
-  KeyframesCacheEntry,
   CacheMetrics,
+  CleanupStats,
   RawCSSResult,
   PropertyDefinition,
   PropertyOptions,
@@ -343,7 +328,4 @@ export type {
 } from './types';
 
 export { flushStyles, hasPendingStyleWrites, resetStyleBatch } from './batch';
-export type { QueuedWrite } from './batch';
 export { StyleInjector } from './injector';
-export { SheetManager } from './sheet-manager';
-export { ChunkSheetRegistry, chunkSheetRegistry } from './chunk-sheet-registry';

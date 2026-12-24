@@ -17,19 +17,13 @@ export default [
     name: 'react (import *)',
     path: 'packages/react/dist/index.js',
     import: '*',
-    limit: '61.9 kB',
+    limit: '60.4 kB',
   },
   {
     name: 'react (tasty)',
     path: 'packages/react/dist/index.js',
     import: '{ tasty }',
     limit: '54.8 kB',
-  },
-  {
-    name: 'react (StyleParser)',
-    path: 'packages/react/dist/index.js',
-    import: '{ StyleParser }',
-    limit: '8 kB',
   },
   {
     name: 'react (parseColor)',
@@ -47,7 +41,7 @@ export default [
     name: 'core (import *)',
     path: 'packages/core/dist/index.js',
     import: '*',
-    limit: '57.3 kB',
+    limit: '55.7 kB',
   },
   {
     name: 'static',

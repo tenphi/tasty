@@ -38,8 +38,7 @@ export interface StaticStyle {
 }
 
 /**
- * Create a StaticStyle object.
- * Used internally by the Babel plugin to generate output.
+ * Create a StaticStyle object, like the one the Babel plugin writes.
  */
 export function createStaticStyle(
   className: string,

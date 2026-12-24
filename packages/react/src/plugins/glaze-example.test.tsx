@@ -8,7 +8,7 @@
 import { render } from '@testing-library/react';
 
 import { configure, resetConfig } from '@tastyle/core/src/config';
-import { computeStyles } from '@tastyle/core/src/compute-styles';
+import { computeStylesWith } from '@tastyle/core/src/compute-styles';
 import { getCSSText, isPropertyDefined } from '@tastyle/core/src/injector';
 import { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
 import { Element } from '../tasty';
@@ -130,9 +130,10 @@ describe('plugins.md glaze example', () => {
 
     // Same styles through the SSR collector path.
     const collector = new ServerStyleCollector();
-    const server = computeStyles(
+    const server = computeStylesWith(
       mergeStyles(glazeStyles('purple'), undefined as never),
-      { ssrCollector: collector },
+      undefined,
+      { getCollector: () => collector },
     );
 
     expect(server.className).toBe(clientClassName);

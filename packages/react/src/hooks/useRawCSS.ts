@@ -1,5 +1,5 @@
+import type { RawCSSOptions } from '@tastyle/core';
 import { emitRawCSS } from '@tastyle/core/internal/runtime';
-import type { RawCSSOptions } from '@tastyle/core/internal/runtime';
 
 import { requestScope } from '../request-scope';
 

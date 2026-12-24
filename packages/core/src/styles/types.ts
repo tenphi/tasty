@@ -669,38 +669,6 @@ export interface StylesInterface extends Omit<
   recipe?: string;
 }
 
-export type SuffixForSelector =
-  | '&'
-  | '.'
-  | 'A'
-  | 'B'
-  | 'C'
-  | 'D'
-  | 'E'
-  | 'F'
-  | 'G'
-  | 'H'
-  | 'I'
-  | 'J'
-  | 'K'
-  | 'L'
-  | 'M'
-  | 'N'
-  | 'O'
-  | 'P'
-  | 'Q'
-  | 'R'
-  | 'S'
-  | 'T'
-  | 'U'
-  | 'V'
-  | 'W'
-  | 'X'
-  | 'Y'
-  | 'Z';
-export type Selector = `${SuffixForSelector}${string}`;
-export type NotSelector = Exclude<string, Selector | keyof StylesInterface>;
-
 /** Special style keys that should not be wrapped in StyleValue/StyleValueStateMap */
 type SpecialStyleKeys =
   | '@keyframes'

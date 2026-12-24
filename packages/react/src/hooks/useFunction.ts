@@ -1,10 +1,7 @@
-import type { FunctionDefinition } from '@tastyle/core';
+import type { FunctionDefinition, FunctionOptions } from '@tastyle/core';
 import { emitFunction } from '@tastyle/core/internal/runtime';
-import type { FunctionOptions } from '@tastyle/core/internal/runtime';
 
 import { requestScope } from '../request-scope';
-
-export type UseFunctionOptions = FunctionOptions;
 
 /**
  * Register a CSS @function (custom function).
@@ -38,7 +35,7 @@ export type UseFunctionOptions = FunctionOptions;
 export function useFunction(
   name: string,
   definition: FunctionDefinition,
-  options?: UseFunctionOptions,
+  options?: FunctionOptions,
 ): void {
   emitFunction(name, definition, options, requestScope);
 }

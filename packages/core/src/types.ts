@@ -1,13 +1,10 @@
 import type {
   BASE_STYLES,
-  BLOCK_INNER_STYLES,
-  BLOCK_OUTER_STYLES,
   BLOCK_STYLES,
   COLOR_STYLES,
   CONTAINER_STYLES,
   DIMENSION_STYLES,
   FLOW_STYLES,
-  INNER_STYLES,
   OUTER_STYLES,
   POSITION_STYLES,
   TEXT_STYLES,
@@ -111,14 +108,6 @@ export type Tokens = Record<`$${string}` | `#${string}`, TokenValue>;
 export type BaseStyleProps = Pick<Styles, (typeof BASE_STYLES)[number]>;
 export type PositionStyleProps = Pick<Styles, (typeof POSITION_STYLES)[number]>;
 export type BlockStyleProps = Pick<Styles, (typeof BLOCK_STYLES)[number]>;
-export type BlockInnerStyleProps = Pick<
-  Styles,
-  (typeof BLOCK_INNER_STYLES)[number]
->;
-export type BlockOuterStyleProps = Pick<
-  Styles,
-  (typeof BLOCK_OUTER_STYLES)[number]
->;
 export type ColorStyleProps = Pick<Styles, (typeof COLOR_STYLES)[number]>;
 export type TextStyleProps = Pick<Styles, (typeof TEXT_STYLES)[number]>;
 export type DimensionStyleProps = Pick<
@@ -131,7 +120,6 @@ export type ContainerStyleProps = Pick<
   (typeof CONTAINER_STYLES)[number]
 >;
 export type OuterStyleProps = Pick<Styles, (typeof OUTER_STYLES)[number]>;
-export type InnerStyleProps = Pick<Styles, (typeof INNER_STYLES)[number]>;
 
 export interface ShortGridStyles {
   template?: Styles['gridTemplate'];

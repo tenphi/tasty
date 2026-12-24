@@ -40,34 +40,16 @@
  *
  * For **custom** handlers registered through `configure({ handlers })` this is no
  * longer only a convention: `alignHandlerChunks()` in `styles/predefined.ts` pulls
- * any style name the lists below don't know into its handler's existing chunk, and
- * warns when a handler bridges two chunks defined here. The lists below are still
- * hand-maintained, so the constraint must be checked by hand when editing them.
+ * any style name the lists in `style-chunk-map.ts` don't know into its handler's
+ * existing chunk, and warns when a handler bridges two chunks defined there. The
+ * lists are still hand-maintained, so the constraint must be checked by hand when
+ * editing them.
  * ============================================================================
  */
 
 import { isSelector } from '../utils/is-selector';
 
 import { CHUNK_NAMES, STYLE_TO_CHUNK } from './style-chunk-map';
-import type { ChunkName } from './style-chunk-map';
-
-// ============================================================================
-// Chunk Style Lists
-// ============================================================================
-
-// The chunk style lists and the style→chunk map live in `style-chunk-map.ts` so
-// that the map is populated by importing *that* module, independent of whether
-// this one has been loaded. Re-exported here for the original import paths.
-export {
-  APPEARANCE_CHUNK_STYLES,
-  DIMENSION_CHUNK_STYLES,
-  DISPLAY_CHUNK_STYLES,
-  FONT_CHUNK_STYLES,
-  LAYOUT_CHUNK_STYLES,
-  POSITION_CHUNK_STYLES,
-} from './style-chunk-map';
-export { CHUNK_NAMES, STYLE_TO_CHUNK } from './style-chunk-map';
-export type { ChunkName } from './style-chunk-map';
 
 // ============================================================================
 // Chunk Priority Order
@@ -87,17 +69,6 @@ const CHUNK_ORDER: readonly string[] = [
   CHUNK_NAMES.MISC,
   CHUNK_NAMES.SUBCOMPONENTS,
 ] as const;
-
-// ============================================================================
-// Chunk Info Interface
-// ============================================================================
-
-export interface ChunkInfo {
-  /** Name of the chunk */
-  name: ChunkName | string;
-  /** Style keys belonging to this chunk */
-  styleKeys: string[];
-}
 
 // ============================================================================
 // Style Categorization

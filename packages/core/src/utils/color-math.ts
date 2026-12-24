@@ -2,8 +2,7 @@
  * Consolidated color conversion math.
  *
  * Single source of truth for all color space conversions used across the
- * library: sRGB gamma, HSL, OKLab, OKLCH, OKHSL, hex parsing, named
- * colors, and CSS string converters.
+ * library: sRGB gamma, OKLab, OKHSL and OKHST, and for the named colors.
  *
  * This module has zero internal imports — it is a leaf dependency.
  *
@@ -473,26 +472,6 @@ const oklabToOkhsl = (lab: Vec3): Vec3 => {
 // ============================================================================
 
 /**
- * HSL to RGB.
- * Algorithm from CSS Color 4 spec.
- *
- * @param h - Hue in degrees (0-360)
- * @param s - Saturation (0-1)
- * @param l - Lightness (0-1)
- * @returns RGB values in 0-255 range (may have fractional values)
- */
-export function hslToRgbValues(h: number, s: number, l: number): Vec3 {
-  const a = s * Math.min(l, 1 - l);
-
-  const f = (n: number): number => {
-    const k = (n + h / 30) % 12;
-    return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-  };
-
-  return [f(0) * 255, f(8) * 255, f(4) * 255];
-}
-
-/**
  * OKHSL to sRGB (0-1 range).
  * @param h - Hue in degrees (0-360)
  * @param s - Saturation (0-1)
@@ -519,26 +498,6 @@ export function okhslToSrgb(h: number, s: number, l: number): Vec3 {
  */
 export function okhstToSrgb(h: number, s: number, t: number): Vec3 {
   return okhslToSrgb(h, clamp(s, 0, 1), clamp(fromTone(t * 100), 0, 1));
-}
-
-/**
- * OKLCH to sRGB (0-255 range).
- * @param L - Lightness (0-1)
- * @param C - Chroma (typically 0-0.4)
- * @param H - Hue in degrees (0-360)
- * @returns RGB values in 0-255 range, clamped to gamut
- */
-export function oklchToRgbValues(L: number, C: number, H: number): Vec3 {
-  const hRad = (H * Math.PI) / 180;
-  const a = C * Math.cos(hRad);
-  const b = C * Math.sin(hRad);
-  const linear = oklabToLinearSrgb([L, a, b]);
-
-  return [
-    clamp(srgbLinearToGamma(linear[0]), 0, 1) * 255,
-    clamp(srgbLinearToGamma(linear[1]), 0, 1) * 255,
-    clamp(srgbLinearToGamma(linear[2]), 0, 1) * 255,
-  ];
 }
 
 /**
@@ -619,171 +578,4 @@ export function isColorKeyword(name: string): boolean {
 /** {@link isColorKeyword} for a name that is in lower case already. */
 export function isLowerColorKeyword(name: string): boolean {
   return getNamedColorHex().has(name) || SYSTEM_COLORS.has(name);
-}
-
-// ============================================================================
-// String Converters
-// ============================================================================
-
-/**
- * Convert hex color string to `rgb()` CSS string.
- * Supports 3, 4, 6, and 8 character hex values (with or without `#`).
- */
-export function hexToRgb(hex: string): string | null {
-  const matched = hex
-    .replace(
-      /^#?([a-f\d])([a-f\d])([a-f\d])$/i,
-      (_m: string, r: string, g: string, b: string) =>
-        '#' + r + r + g + g + b + b,
-    )
-    .substring(1)
-    .match(/.{2}/g);
-
-  if (!matched) return null;
-
-  const rgba = matched.map(
-    (x: string, i: number) => parseInt(x, 16) * (i === 3 ? 1 / 255 : 1),
-  );
-
-  if (rgba.some((v) => Number.isNaN(v))) {
-    return null;
-  }
-
-  if (rgba.length >= 3) {
-    return `rgb(${rgba.slice(0, 3).join(' ')}${rgba.length > 3 ? ` / ${rgba[3]}` : ''})`;
-  }
-
-  return null;
-}
-
-/**
- * Extract RGB values from an `rgb()`/`rgba()` string.
- * Supports comma-separated, space-separated, fractional, percentage,
- * and slash alpha notation.
- *
- * @returns Array of RGB values (0-255 range), converting percentages as needed.
- */
-export function getRgbValuesFromRgbaString(str: string): number[] {
-  const match = str.match(/rgba?\(([^()]+)\)/i);
-  if (!match) return [];
-
-  const inner = match[1].trim();
-  const [colorPart] = inner.split('/');
-  const parts = colorPart
-    .trim()
-    .split(/[,\s]+/)
-    .filter(Boolean);
-
-  return parts.slice(0, 3).map((part) => {
-    part = part.trim();
-    if (part.endsWith('%')) {
-      return (parseFloat(part) / 100) * 255;
-    }
-    return parseFloat(part);
-  });
-}
-
-/**
- * Convert any recognized color string to an `rgb()` CSS string.
- * Handles hex, `okhsl()`, `okhst()`, `hsl()`/`hsla()`, named CSS colors,
- * and `rgb()`/`rgba()` pass-through.
- */
-export function strToRgb(
-  color: string,
-  _ignoreAlpha = false,
-): string | null | undefined {
-  if (!color) return undefined;
-
-  if (color.startsWith('rgb')) return color;
-  if (color.startsWith('#')) return hexToRgb(color);
-  if (color.startsWith('oklch(')) return oklchStringToRgb(color);
-  if (color.startsWith('hsl')) return hslStringToRgb(color);
-
-  const namedHex = getNamedColorHex().get(color.toLowerCase());
-  if (namedHex) return hexToRgb(namedHex);
-
-  return null;
-}
-
-/**
- * Convert an HSL/HSLA color string to an `rgb()`/`rgba()` CSS string.
- * Supports modern space-separated and legacy comma-separated syntax,
- * deg/turn/rad hue units, and slash alpha notation.
- */
-export function hslStringToRgb(hslStr: string): string | null {
-  const match = hslStr.match(/hsla?\(([^()]+)\)/i);
-  if (!match) return null;
-
-  const inner = match[1].trim();
-  const [colorPart, slashAlpha] = inner.split('/');
-  const parts = colorPart
-    .trim()
-    .split(/[,\s]+/)
-    .filter(Boolean);
-
-  if (parts.length < 3) return null;
-
-  const alphaPart = slashAlpha?.trim() || (parts.length >= 4 ? parts[3] : null);
-
-  let h = parseFloat(parts[0]);
-  const hueStr = parts[0].toLowerCase();
-  if (hueStr.endsWith('turn')) h = parseFloat(hueStr) * 360;
-  else if (hueStr.endsWith('rad')) h = (parseFloat(hueStr) * 180) / Math.PI;
-  h = ((h % 360) + 360) % 360;
-
-  const parsePercent = (val: string): number => {
-    const num = parseFloat(val);
-    return val.includes('%') ? num / 100 : num;
-  };
-  const s = Math.max(0, Math.min(1, parsePercent(parts[1])));
-  const l = Math.max(0, Math.min(1, parsePercent(parts[2])));
-
-  const [r, g, b] = hslToRgbValues(h, s, l);
-
-  if (alphaPart) {
-    const alpha = parseFloat(alphaPart.trim());
-    return `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${alpha})`;
-  }
-
-  return `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})`;
-}
-
-/**
- * Convert an `oklch()` color string to an `rgb()`/`rgba()` CSS string.
- * Supports deg/turn/rad hue units and percentage lightness.
- */
-export function oklchStringToRgb(oklchStr: string): string | null {
-  const match = oklchStr.match(/oklch\(([^()]+)\)/i);
-  if (!match) return null;
-
-  const inner = match[1].trim();
-  const [colorPart, alphaPart] = inner.split('/');
-  const parts = colorPart
-    .trim()
-    .split(/[,\s]+/)
-    .filter(Boolean);
-
-  if (parts.length < 3) return null;
-
-  const parsePercent = (val: string): number => {
-    const num = parseFloat(val);
-    return val.includes('%') ? num / 100 : num;
-  };
-  const L = Math.max(0, Math.min(1, parsePercent(parts[0])));
-  const C = Math.max(0, parseFloat(parts[1]));
-
-  let H = parseFloat(parts[2]);
-  const hueStr = parts[2].toLowerCase();
-  if (hueStr.endsWith('turn')) H = parseFloat(hueStr) * 360;
-  else if (hueStr.endsWith('rad')) H = (parseFloat(hueStr) * 180) / Math.PI;
-  else if (hueStr.endsWith('deg')) H = parseFloat(hueStr);
-
-  const [r, g, b] = oklchToRgbValues(L, C, H);
-
-  if (alphaPart) {
-    const alpha = parseFloat(alphaPart.trim());
-    return `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${alpha})`;
-  }
-
-  return `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})`;
 }

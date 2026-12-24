@@ -5,7 +5,7 @@
  */
 import { findEntries, isTasty, TOOL, V3_TOOL } from './entries.mjs';
 import { createLegacyVisitor } from './legacy.mjs';
-import { createLintConfigVisitor, isLintConfig } from './lint-config.mjs';
+import { createLintConfigVisitor } from './lint-config.mjs';
 import { readNames } from './names.mjs';
 import { REMOVED_NAME } from './removed-exports.mjs';
 import { createStateKeyVisitor } from './state-keys.mjs';
@@ -30,6 +30,7 @@ const QUOTED_KEY =
  * @param {object} project
  * @param {boolean} project.inTasty Whether the package of the file uses Tasty.
  * @param {Set<string>} project.libraries Packages that are built on Tasty.
+ * @param {Set<string>} project.lintConfigs See `findLintConfigs()`.
  * @returns The new text, and what the report needs, with offsets into the old
  *   text:
  *   - `entries`: the entries of Tasty 4 that its code imports, without the
@@ -44,7 +45,8 @@ const QUOTED_KEY =
  *   - `unread`: state keys in code that is not read, such as that of Vue
  *   - `error`: why that code can't be read, when it has an error
  */
-export function migrateSource(text, path, { inTasty, libraries }) {
+export function migrateSource(text, path, project) {
+  const { inTasty, libraries, lintConfigs } = project;
   const out = {
     edits: [],
     keys: [],
@@ -52,7 +54,7 @@ export function migrateSource(text, path, { inTasty, libraries }) {
     keyNames: new Set(),
     constants: [],
   };
-  const isConfig = isLintConfig(text, path);
+  const isConfig = lintConfigs.has(path);
   const hasWork = HAS_WORK.test(text) || text.search(REMOVED_NAME) !== -1;
   const code =
     isConfig || (hasCode(path) && hasWork) ? [...readTrees(text, path)] : [];

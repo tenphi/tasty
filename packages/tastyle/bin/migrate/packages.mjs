@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { resolvePackageDir } from '../config-files.mjs';
 import { V3_PACKAGE } from './entries.mjs';
+import { findLintConfigs } from './lint-config.mjs';
 import { readVersions } from './manifest.mjs';
 import { readText } from './project.mjs';
 import { migrateSource } from './source.mjs';
@@ -177,6 +178,14 @@ export function readGroups(texts, packages) {
   }
   // With --force. Then any package can have a library that is built on Tasty.
   const isUninstalled = packages.isUninstalled();
+  const lintConfigs = findLintConfigs(
+    texts,
+    new Map(
+      [...packages.manifests].flatMap(([folder, { json }]) =>
+        json?.name ? [[json.name, folder]] : [],
+      ),
+    ),
+  );
 
   const groups = [...byFolder].map(([folder, paths]) => {
     const around = packages.around(join(folder, 'package.json'));
@@ -198,7 +207,11 @@ export function readGroups(texts, packages) {
     const files = new Map(
       paths.map((path) => [
         path,
-        migrateSource(texts.get(path), path, { inTasty, libraries: names }),
+        migrateSource(texts.get(path), path, {
+          inTasty,
+          libraries: names,
+          lintConfigs,
+        }),
       ]),
     );
     // Code can belong to a package that leaves Tasty to the one above it.

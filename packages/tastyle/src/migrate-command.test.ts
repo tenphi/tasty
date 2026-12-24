@@ -121,6 +121,34 @@ ${GUIDE}`,
     });
   });
 
+  it('changes the files that tasty.config extends, and no others', () => {
+    const base = { requires: '^1.20.0', funcs: ['a'] };
+    project({
+      'package.json': { name: 'root' },
+      'app/package.json': manifest({ '@tenphi/tasty': '^3.27.1' }),
+      'app/src/Card.tsx': APP,
+      'app/tasty.config.ts': `export default { extends: './config/lint.json' };`,
+      'app/config/lint.json': { ...base, extends: '@acme/lint/base' },
+      'lint/package.json': { name: '@acme/lint' },
+      'lint/base.json': base,
+      'lint/tasty.config.json': base,
+      // Next to the folder of a config that extends nothing
+      'lint.json': base,
+    });
+    expect(migrate()).toMatchObject({ status: 0 });
+    const moved = { requires: '>=4.0.0', functions: ['a'] };
+    expect(JSON.parse(read('app/config/lint.json'))).toEqual({
+      ...moved,
+      extends: '@acme/lint/base',
+    });
+    expect(JSON.parse(read('lint/base.json'))).toEqual(moved);
+    expect(JSON.parse(read('lint/tasty.config.json'))).toEqual(moved);
+    expect(JSON.parse(read('lint.json'))).toEqual(base);
+
+    commit();
+    expect(migrate()).toMatchObject({ status: 2 });
+  });
+
   it('refuses a second run, with every reason', () => {
     project({
       'package.json': manifest({ '@tenphi/tasty': '^3.27.1' }),

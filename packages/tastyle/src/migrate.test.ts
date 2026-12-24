@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { findLintConfigs } from '../bin/migrate/lint-config.mjs';
 import { migrateSource } from '../bin/migrate/source.mjs';
 
 const CORPUS = join(__dirname, '../../../scripts/v3-parity/corpus');
@@ -20,6 +21,7 @@ function migrate(text: string, options: Options = {}) {
   const result = migrateSource(text, path, {
     inTasty,
     libraries: new Set(['@acme/ui']),
+    lintConfigs: findLintConfigs(new Map([[path, text]]), new Map()),
   });
   const line = (start: number) => text.slice(0, start).split('\n').length;
   return {

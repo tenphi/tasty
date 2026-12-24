@@ -470,7 +470,6 @@ If your handler made CSS for `image`, register a second one for `image`. The `ba
 
 - The new plugin does not check a file that still imports from `@tenphi/tasty`.
 - Rules are still called `tasty/<rule>`, so your settings and disable comments stay. Oxlint has one exception: if its config lists the plugin as a plain string, the prefix of the rules is the package name, `@tastyle/<rule>` now. The command changes the config. Change the disable comments by hand: the report lists them.
-- If `extends` in `tasty.config` names another JSON file, change `requires` and `funcs` in that file by hand. An old range such as `'^1.20.0'` stops the linter.
 - You can get new errors. The plugin also checks `configure({ recipes, globalStyles })`, `computeStyles()`, `renderStyles()`, the steps of keyframes and objects marked `as Styles` now. It also reports styles that Tasty always ignored:
 
   ```diff
@@ -503,7 +502,7 @@ Look for these in browser tests, CSP tools and scripts. The report lists only `d
 | `[Tasty] Invalid handler definition`                                                                                         | Use [`defineHandler()`](#custom-handlers-and-plugins).                                                                 |
 | `Invalid typography preset name "normal"`                                                                                    | Rename the preset. `preset: 'normal'` has always been the modifier.                                                    |
 | `Cannot destructure property 'as'`                                                                                           | [Wrap the component](#components-are-functions) in a function.                                                         |
-| `requires @tastyle/eslint-plugin ^1.20.0, but 4.0.0 is installed`                                                            | Write `requires: '>=4.0.0'` in the [config that it names](#the-eslint-plugin).                                         |
+| `requires @tastyle/eslint-plugin ^1.20.0, but 4.0.0 is installed`                                                            | Write `requires: '>=4.0.0'` in the config that it names.                                                               |
 | Two harnesses with the name `tasty` in harnesspm                                                                             | A package still brings Tasty 3. Add `"exclude": ["@tenphi/eslint-plugin-tasty", "@tenphi/tasty"]` to `harnesspm.json`. |
 
 ## Reference

@@ -1,8 +1,8 @@
 /**
- * Updates `tasty.config`, which the ESLint plugin reads, and the files of code
- * that it extends. An old `requires` stops the linter, so it is changed or
- * reported. In a JSON file that `tasty.config` extends, it is neither.
+ * Updates `tasty.config`, which the ESLint plugin reads, and the files that it
+ * extends. An old `requires` stops the linter, so it is changed or reported.
  */
+import { posix } from 'node:path';
 import { hasCode, keyOf, textOf, unwrap } from './syntax.mjs';
 
 export const LINT_CONFIG_NOTES = {
@@ -11,12 +11,40 @@ export const LINT_CONFIG_NOTES = {
   funcs: 'funcs in tasty.config is functions now, and there are both here.',
 };
 
-/** Whether the file is a `tasty.config`, or one that its `extends` can name. */
-export function isLintConfig(text, path) {
-  return (
-    /(^|\/)tasty\.config\.([cm]?[jt]s|json)$/.test(path) ||
-    (hasCode(path) && /\bTastyValidationConfig\b/.test(text))
+/** `extends` with a path: `./base.json`, or `@acme/lint/base.json`. */
+const EXTENDS = /\bextends['"]?\s*:\s*(['"])(.+?)\1/;
+
+/**
+ * The paths of the configs: each `tasty.config`, the files that it extends, and
+ * code that has the type of a config.
+ *
+ * @param {Map<string, string>} texts Path → text.
+ * @param {Map<string, string>} folders The name of a package → its folder.
+ */
+export function findLintConfigs(texts, folders) {
+  const configs = new Set(
+    [...texts.keys()].filter(
+      (path) =>
+        /(^|\/)tasty\.config\.([cm]?[jt]s|json)$/.test(path) ||
+        (hasCode(path) && /\bTastyValidationConfig\b/.test(texts.get(path))),
+    ),
   );
+  // It grows while it is read, because a base can extend another one.
+  for (const path of configs) {
+    const target = EXTENDS.exec(texts.get(path))?.[2];
+    if (!target) continue;
+    const name = [...folders.keys()].find((name) =>
+      target.startsWith(`${name}/`),
+    );
+    const file = name
+      ? posix.join(folders.get(name), target.slice(name.length))
+      : posix.join(posix.dirname(path), target);
+    const base = ['', '.ts', '.js', '.mjs', '.json']
+      .map((extension) => file + extension)
+      .find((candidate) => texts.has(candidate));
+    if (base) configs.add(base);
+  }
+  return configs;
 }
 
 /** A range without an upper end, such as `*` or `>=1.20.0`. */

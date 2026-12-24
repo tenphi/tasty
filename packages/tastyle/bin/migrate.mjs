@@ -66,6 +66,11 @@ if (!options.force) refuse();
 const active = groups.filter(
   ({ inTasty, reasons }) => inTasty && (options.force || reasons.length === 0),
 );
+// A package that does not know Tasty can have a map for it too, or the lint
+// config that another package extends.
+const others = groups.flatMap(({ inTasty, files }) =>
+  active.length > 0 && !inTasty ? [...files] : [],
+);
 const changed = rewrite();
 if (!options['dry-run']) write();
 console.log(formatReport(collect()));
@@ -180,6 +185,9 @@ function rewrite() {
       if (newText !== text) changed.set(path, newText);
     }
   }
+  for (const [path, { text }] of others) {
+    if (text !== texts.get(path)) changed.set(path, text);
+  }
 
   // The catalogs come last: an entry stays when a package.json still needs it.
   const manifests = [...texts.keys()]
@@ -226,10 +234,6 @@ function write() {
 /** What the report says. */
 function collect() {
   const files = active.flatMap((group) => [...group.files]);
-  // A map for Tasty can also be in a package that does not know Tasty.
-  const others = groups.flatMap(({ inTasty, files }) =>
-    active.length > 0 && !inTasty ? [...files] : [],
-  );
   const placesOf = (files, list, test = () => true) =>
     files.flatMap(([path, file]) =>
       file[list].filter(test).map((item) => placeOf(path, item)),

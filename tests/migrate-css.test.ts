@@ -99,6 +99,7 @@ function migrate(code: string): string {
   const { text, notes } = migrateSource(code, 'app.tsx', {
     inTasty: true,
     libraries: new Set<string>(),
+    lintConfigs: new Set<string>(),
   });
   expect(notes).toEqual([]);
   return text;

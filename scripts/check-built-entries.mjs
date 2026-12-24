@@ -97,7 +97,13 @@ const expectedChunks = {
     'style-engine-',
   ],
   '@tastyle/react': ['context-', 'styled-element.js'],
-  '@tastyle/compiler': ['build-config-', 'config-file-', 'zero-engine-'],
+  '@tastyle/compiler': [
+    'build-config-',
+    'build-css-',
+    'config-file-',
+    'zero-engine-',
+    'next-css.js',
+  ],
 };
 
 function walk(dir, extension, out = []) {
@@ -272,6 +278,19 @@ const styledElement = join(
 );
 assert.match(readFileSync(styledElement, 'utf8'), /^["']use client["'];/);
 assert.deepEqual(readImports(styledElement), ['react']);
+
+// `withTastyZero()` gives Next.js the paths of these two files.
+const compilerDir = packages.find(
+  ({ name }) => name === '@tastyle/compiler',
+).dir;
+assert(existsSync(join(compilerDir, 'tastyle-static.css')));
+assert.match(
+  await require(join(compilerDir, 'tastyle-static-loader.cjs')).call({
+    resourceQuery: '',
+    getOptions: () => ({}),
+  }),
+  /^@property/,
+);
 
 // Source tests cannot catch NODE_ENV being folded to "development" while the
 // package is built. Load the emitted runtime in fresh consumer processes.

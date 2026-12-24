@@ -24,7 +24,6 @@ import { declare } from '@babel/helper-plugin-utils';
 import * as t from '@babel/types';
 
 import type {
-  ConfigTokens,
   CounterStyleDescriptors,
   FontFaceInput,
   FunctionDefinition,
@@ -38,22 +37,22 @@ import {
   resolveRecipesWith,
 } from '@tastyle/core/internal/build';
 
-import { loadConfigFile } from './config-file';
+import {
+  extractCSSFromStyles,
+  getBuild,
+  getConfigDeps,
+  getConfigKey,
+} from './build-css';
+import type { BuildOptions } from './build-css';
 import { CSSWriter } from './css-writer';
 import type { TastyZeroConfig } from './babel-types';
 export type { TastyZeroConfig } from './babel-types';
-import {
-  configureZero,
-  functionsForExtraction,
-  reapplyZeroConfig,
-  resetZeroConfig,
-} from './config';
+import { functionsForExtraction, reapplyZeroConfig } from './config';
 import type { ResolveImportOption } from './module-resolver';
 import { StaticBaseError, resolveBaseStyles } from './static-base';
 import type { StaticBaseContext } from './static-base';
 import { evaluateObjectExpression } from './static-eval';
 import type { Fail } from './static-eval';
-import { writerCache } from './writer-cache';
 import {
   extractConfigProperties,
   extractCounterStyleFromStyles,
@@ -62,7 +61,6 @@ import {
   extractKeyframesFromStyles,
   extractPropertiesFromStyles,
   extractChunks,
-  extractSelectorCSS,
   renderSelectorCSS,
   setExtractorNamePrefix,
 } from './extractor';
@@ -167,6 +165,8 @@ interface PluginState extends PluginPass {
   sourceFile?: string;
   /** Whether this file added CSS blocks to the writer (via tastyStatic calls) */
   _fileAddedCSS?: boolean;
+  /** Collects the CSS of the build, or of this file alone with `cssFile` */
+  cssWriter: CSSWriter;
 }
 
 /**
@@ -181,41 +181,7 @@ type TastyZeroBabelPlugin = (
   dirname: string,
 ) => object;
 
-function mtime(filePath: string): number | null {
-  try {
-    return fs.statSync(filePath).mtimeMs;
-  } catch {
-    return null;
-  }
-}
-
-function clearRequireCacheTree(filePath: string): void {
-  let resolved: string;
-
-  try {
-    resolved = require.resolve(filePath);
-  } catch {
-    return;
-  }
-
-  const mod = require.cache[resolved];
-
-  if (!mod) return;
-
-  const dir = resolved.substring(0, resolved.lastIndexOf('/'));
-
-  if (mod.children) {
-    for (const child of mod.children) {
-      if (child.id.startsWith(dir) && !child.id.includes('node_modules')) {
-        clearRequireCacheTree(child.id);
-      }
-    }
-  }
-
-  delete require.cache[resolved];
-}
-
-const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
+const plugin = declare<PluginState, BuildOptions>((api, options) => {
   // `^7.0.0-0` is what `assertVersion(7)` checks; Babel 8 rejects that number.
   api.assertVersion('^7.0.0-0 || ^8.0.0-0');
 
@@ -223,8 +189,9 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
   const outputPath = options.output || 'tasty.css';
   const resolvedOutputPath = path.resolve(outputPath);
   const injectImport = options.injectImport ?? true;
+  const cssFile = mode === 'file' ? options.cssFile : undefined;
 
-  if (mode === 'file' && injectImport) {
+  if (mode === 'file' && injectImport && !cssFile) {
     const dir = path.dirname(resolvedOutputPath);
 
     if (!fs.existsSync(dir)) {
@@ -239,15 +206,8 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
     }
   }
 
-  const configDeps = [
-    ...(options.configFile ? [options.configFile] : []),
-    ...(options.configDeps || []),
-  ];
-
-  // Fingerprint for config deps — used to detect config changes
-  // and invalidate the shared CSSWriter cache.
-  const configKey =
-    configDeps.length > 0 ? configDeps.map(mtime).join(',') : '';
+  const configDeps = getConfigDeps(options);
+  const configKey = getConfigKey(configDeps);
 
   // Register external dependencies for babel-loader cache invalidation.
   // When any configDeps file changes, babel-loader discards the cached
@@ -268,86 +228,10 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
     api.cache.forever();
   }
 
-  // When configDeps are set, clear the require cache so we get fresh values.
-  if (configDeps.length > 0) {
-    for (const dep of configDeps) {
-      clearRequireCacheTree(dep);
-    }
-  }
-
-  // Look up or create the shared CSSWriter for this output path.
-  // When config deps change (different configKey), discard the old writer
-  // and reset pipeline state so configure() can run again.
-  const cached = writerCache.get(resolvedOutputPath);
-  const configChanged = !cached || cached.configKey !== configKey;
-
-  if (configChanged) {
-    const configOption = options.config;
-    let resolvedConfig: TastyZeroConfig;
-
-    if (configOption) {
-      resolvedConfig =
-        typeof configOption === 'function' ? configOption() : configOption;
-    } else if (options.configFile) {
-      resolvedConfig = loadConfigFile<TastyZeroConfig>(options.configFile);
-    } else {
-      resolvedConfig = {};
-    }
-
-    const devMode = resolvedConfig.devMode ?? false;
-
-    resetZeroConfig();
-
-    // Default to the zero-runtime prefix ('ts') unless the user opts out.
-    // Using the same `namePrefix` config entry as the runtime keeps the
-    // API uniform; the different default prevents collisions when both
-    // runtime and zero-runtime classes appear on the same page.
-    const finalConfig: TastyZeroConfig = {
-      namePrefix: DEFAULT_ZERO_NAME_PREFIX,
-      ...resolvedConfig,
-    };
-
-    const config = configureZero(finalConfig);
-    setExtractorNamePrefix(finalConfig.namePrefix ?? DEFAULT_ZERO_NAME_PREFIX);
-
-    const newWriter = new CSSWriter(outputPath, { devMode });
-
-    // Emit registered properties, configured tokens and global styles (file
-    // mode only; inject mode handles injection per-file in the post hook).
-    if (mode !== 'inject') {
-      for (const prop of extractConfigProperties(
-        config.normalized.properties,
-      )) {
-        newWriter.add(`@property:${prop.name}`, prop.css);
-      }
-
-      const tokenCSS = extractCSSFromStyles(':root', config.normalized.tokens);
-      if (tokenCSS) newWriter.add(':root:tokens', tokenCSS);
-
-      for (const [selector, styles] of Object.entries(
-        config.normalized.globalStyles,
-      )) {
-        writeGlobalStyles(
-          newWriter,
-          selector,
-          styles,
-          config.normalized.keyframes,
-        );
-      }
-    }
-
-    writerCache.set(resolvedOutputPath, {
-      writer: newWriter,
-      configKey,
-      config,
-    });
-  }
-
-  const entry = writerCache.get(resolvedOutputPath)!;
+  const entry = getBuild(options, configKey);
   // The engine state is process-wide: another output's build, `withTastyNext()`
   // or `/zero` `configure()` may have replaced this one's since it was cached.
   entry.config = reapplyZeroConfig(entry.config);
-  const cssWriter = entry.writer;
   const config = entry.config;
   const sourceConfig = config.source;
   const devMode = sourceConfig.devMode ?? false;
@@ -414,6 +298,9 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
         ),
       };
       this._fileAddedCSS = false;
+      this.cssWriter = cssFile
+        ? new CSSWriter(cssFile, { devMode })
+        : entry.writer;
       // Extract source filename for devMode comments
       if (devMode && this.filename) {
         // Get relative path or just filename
@@ -422,6 +309,20 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
     },
 
     visitor: {
+      Program: {
+        exit(program: NodePath<t.Program>, state: PluginState) {
+          if (!cssFile || state.cssWriter.size === 0) return;
+
+          // After the other imports, so the bundler puts the rules of a module
+          // after those of the modules it imports.
+          const css = Buffer.from(state.cssWriter.getCSS());
+          program.pushContainer(
+            'body',
+            createCSSImport(`${cssFile}?${css.toString('base64url')}`, state),
+          );
+        },
+      },
+
       ImportDeclaration(
         nodePath: NodePath<t.ImportDeclaration>,
         state: PluginState,
@@ -454,19 +355,8 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
               ),
             );
           } else if (injectImport) {
-            let importPath = resolvedOutputPath;
-
-            if (state.filename) {
-              const sourceDir = path.dirname(state.filename);
-              importPath = path.relative(sourceDir, resolvedOutputPath);
-
-              if (!importPath.startsWith('.')) {
-                importPath = './' + importPath;
-              }
-            }
-
             nodePath.replaceWith(
-              t.importDeclaration([], t.stringLiteral(importPath)),
+              createCSSImport(cssFile ?? resolvedOutputPath, state),
             );
           } else {
             nodePath.remove();
@@ -500,7 +390,7 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
           handleSelectorMode(
             path,
             args,
-            cssWriter,
+            state.cssWriter,
             mode,
             state.sourceFile,
             config.normalized.keyframes,
@@ -515,7 +405,7 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
           handleStylesMode(
             path,
             args,
-            cssWriter,
+            state.cssWriter,
             state,
             mode,
             config.normalized.keyframes,
@@ -530,7 +420,7 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
           handleExtensionMode(
             path,
             args,
-            cssWriter,
+            state.cssWriter,
             state,
             mode,
             config.normalized.keyframes,
@@ -603,11 +493,8 @@ const plugin = declare<PluginState, TastyZeroBabelOptions>((api, options) => {
       }
 
       // Only write when this file contributed CSS (had tastyStatic calls).
-      // In Turbopack, separate workers each have their own CSSWriter with
-      // only token CSS. Letting those workers write would overwrite the
-      // complete CSS produced by the worker that processed tastyStatic files.
-      if (this._fileAddedCSS && cssWriter.size > 0) {
-        cssWriter.write();
+      if (!cssFile && this._fileAddedCSS && this.cssWriter.size > 0) {
+        this.cssWriter.write();
       }
     },
   };
@@ -1044,40 +931,25 @@ function writeCSSToWriter(
 }
 
 /**
- * Extract CSS for a selector from a styles/tokens object, with the keyframes
- * it animates. Returns undefined when there are no styles or no CSS output.
+ * Create the import of a CSS file, relative to the module that is compiled.
  */
-function extractCSSFromStyles(
-  selector: string,
-  styles: Styles | ConfigTokens | null,
-  globalKeyframes?: Record<string, KeyframesSteps>,
-): string | undefined {
-  if (!styles || Object.keys(styles).length === 0) return undefined;
-  return (
-    extractSelectorCSS(selector, styles as Styles, globalKeyframes) || undefined
-  );
-}
+function createCSSImport(
+  cssPath: string,
+  state: PluginState,
+): t.ImportDeclaration {
+  let importPath = cssPath;
 
-/**
- * Write a configured global selector's CSS, with the keyframes it animates
- * keyed by their CSS so selectors sharing one emit it once.
- */
-function writeGlobalStyles(
-  cssWriter: CSSWriter,
-  selector: string,
-  styles: Styles,
-  globalKeyframes: Record<string, KeyframesSteps>,
-): void {
-  const { keyframes, nameMap } = extractKeyframesFromStyles(
-    styles,
-    globalKeyframes,
-  );
-  for (const kf of keyframes) {
-    cssWriter.add(kf.css, kf.css);
+  if (state.filename) {
+    importPath = path
+      .relative(path.dirname(state.filename), cssPath)
+      .replaceAll(path.sep, '/');
+
+    if (!importPath.startsWith('.')) {
+      importPath = './' + importPath;
+    }
   }
 
-  const css = renderSelectorCSS(selector, styles, nameMap);
-  if (css) cssWriter.add(`global:${selector}`, css);
+  return t.importDeclaration([], t.stringLiteral(importPath));
 }
 
 /**

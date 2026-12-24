@@ -10,6 +10,7 @@
  * of the documented functions, and its build stops at a type that has no public
  * name. `astro` also uses `kit`, which is installed from a tarball, as from npm.
  * `next` is also built with the oldest Next.js and React that Tasty supports.
+ * The oldest one uses webpack, and the other one Turbopack.
  */
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -66,8 +67,22 @@ const oldest = {
   'next-oldest>react-dom': '19.0.0',
 };
 
+/** How many modules with `tastyStatic()` a page of `next` imports. */
+const staticModules = 12;
+
 function install() {
   cpSync(new URL('./apps-compat/', import.meta.url), temp, { recursive: true });
+
+  // Each one imports the next one. So the bundler has the CSS of the first
+  // before it finds the last.
+  for (let index = 0; index < staticModules; index++) {
+    write(
+      `next/app/static/part-${index}.js`,
+      `import { tastyStatic } from '@tastyle/compiler/static';
+       ${index + 1 < staticModules ? `import './part-${index + 1}';` : ''}
+       tastyStatic('.part-${index}', { order: ${index} });`,
+    );
+  }
 
   cpSync(join(temp, 'next'), join(temp, 'next-oldest'), { recursive: true });
   write(
@@ -199,6 +214,22 @@ async function checkNext(app) {
     html,
     /<button class="[^"]+">Open<\/button>/,
     'A client component gives children to a server component',
+  );
+
+  const links = read(`${app}/.next/server/app/static.html`).matchAll(
+    /<link rel="stylesheet" href="\/_next\/([^"?]+)/g,
+  );
+  const css = Array.from(links, ([, path]) => read(`${app}/.next/${path}`));
+  assert.deepEqual(
+    css.join('').match(/--from-config:|\.part-\d+/g),
+    [
+      '--from-config:',
+      ...Array.from(
+        { length: staticModules },
+        (_, index) => `.part-${index}`,
+      ).reverse(),
+    ],
+    'The CSS of the configuration and of each module with `tastyStatic()`',
   );
 
   // Pages that render at the same time have only their own rules.

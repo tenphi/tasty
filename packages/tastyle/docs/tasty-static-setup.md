@@ -151,7 +151,6 @@ The `withTastyZero` wrapper configures both **webpack** and **Turbopack**, which
 import { withTastyZero } from '@tastyle/compiler/zero/next';
 
 export default withTastyZero({
-  output: 'public/tasty.css',
   configFile: './app/tasty-zero.config.ts',
   configDeps: ['./app/theme.ts'],
 })({
@@ -159,22 +158,23 @@ export default withTastyZero({
 });
 ```
 
-| Option       | Type                 | Default              | Description                                                                         |
-| ------------ | -------------------- | -------------------- | ----------------------------------------------------------------------------------- |
-| `output`     | `string`             | `'public/tasty.css'` | Output path for the CSS, relative to the project root                               |
-| `mode`       | `'file' \| 'inject'` | `'file'`             | `'file'` writes CSS to disk; `'inject'` embeds it in the JavaScript                 |
-| `enabled`    | `boolean`            | `true`               | Enable or disable the plugin                                                        |
-| `configFile` | `string`             | —                    | Path to a module that default-exports the build config. Recommended, for Turbopack |
-| `config`     | `TastyZeroConfig`    | —                    | Inline build config, for a config that doesn't change during dev                    |
-| `configDeps` | `string[]`           | `[]`                 | Extra files the config depends on, for cache invalidation                           |
+| Option       | Type                 | Default  | Description                                                                        |
+| ------------ | -------------------- | -------- | ---------------------------------------------------------------------------------- |
+| `mode`       | `'file' \| 'inject'` | `'file'` | `'file'` gives the CSS to Next.js; `'inject'` embeds it in the JavaScript          |
+| `enabled`    | `boolean`            | `true`   | Enable or disable the plugin                                                       |
+| `configFile` | `string`             | —        | Path to a module that default-exports the build config. Recommended, for Turbopack |
+| `config`     | `TastyZeroConfig`    | —        | Inline build config, for a config that doesn't change during dev                   |
+| `configDeps` | `string[]`           | `[]`     | Extra files the config depends on, for cache invalidation                          |
 
 **Turbopack**, the default bundler since Next.js 16, needs Next.js 15.3 or later here. It gets `turbopack.rules` with `babel-loader` and JSON-serializable options. That is why it needs `configFile` (a path, loaded with `jiti`) rather than a `config` function, and `babel-loader` installed in your project.
 
-**CSS injection:** every file that imports from `@tastyle/compiler/static` gets that import replaced with an import of the output file, so you import no CSS yourself. The file is created as an empty stub before the first build, so fresh clones and CI builds work. Add it to `.gitignore`:
+**CSS injection:** every file that imports from `@tastyle/compiler/static` gets that import replaced with an import of its CSS, so you import no CSS yourself. Next.js bundles it like any other CSS that a file imports:
 
-```gitignore
-public/tasty.css
-```
+- A page loads the CSS of the files it uses. So put rules for every page, such as `tastyStatic('.heading', …)`, in a file that the root layout imports.
+- The `@property` rules, tokens and global styles of the config come first, once. Next.js orders the rest as it orders imported CSS files: the rules of a file mostly come after those of the files it imports, but [Next.js can merge them in another order](https://nextjs.org/docs/app/api-reference/config/next-config-js/cssChunking). When a file has to override another one, use `tastyStatic(base, styles)` or a more specific selector.
+- For the tokens and global styles on a page that uses no `tastyStatic()`, add `import '@tastyle/compiler/static'` to the root layout.
+- Nothing is written to your project, and a build with a restored `.next/cache` has all the CSS.
+- In `url()`, use a path from the root, such as `url(/hero.png)` for `public/hero.png`.
 
 Imports of a base from another file follow the `paths` in your `tsconfig.json` or `jsconfig.json`, the aliases Next.js itself reads, so `@/` imports need no extra setup.
 
@@ -300,7 +300,7 @@ module.exports = {
 };
 ```
 
-With Next.js, pass `mode: 'inject'` to `withTastyZero()`. The `output` and `injectImport` options are ignored in this mode.
+With Next.js, pass `mode: 'inject'` to `withTastyZero()`. The plugin ignores its `output` and `injectImport` options in this mode.
 
 The `@tastyle/compiler/static` import is rewritten to `@tastyle/compiler/static/inject`, and each `tastyStatic()` call becomes an expression that injects its CSS and evaluates to a `StaticStyle`:
 
@@ -410,6 +410,7 @@ writer.write(); // also: has(key), getCSS(), clear(), getOutputPath()
 
 ## Common Issues
 
+- **Rules are missing from the CSS file**: the Babel plugin writes the CSS of the files that its own process transformed. Don't split the files between processes (`thread-loader`), and don't keep transforms between builds (`cacheDirectory` of `babel-loader`, the filesystem cache of webpack). `withTastyZero()` has no such limit.
 - **No CSS file is generated**: make sure the Babel plugin runs for the files that import `@tastyle/compiler/static`, and that the `output` path is writable.
 - **Turbopack behaves inconsistently**: use `configFile` instead of an inline `config`, so the options stay JSON-serializable.
 - **A file that extends a base keeps old styles**: its transform is cached; see [Bases from other files](#bases-from-other-files).

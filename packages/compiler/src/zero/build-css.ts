@@ -1,0 +1,171 @@
+/**
+ * The configuration of a build, and the CSS that comes from it: properties,
+ * tokens and global styles. The Babel plugin and the loader of
+ * `withTastyZero()` share it.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+
+import type { ConfigTokens, KeyframesSteps, Styles } from '@tastyle/core';
+import { DEFAULT_ZERO_NAME_PREFIX } from '@tastyle/core/internal/build';
+
+import type { TastyZeroBabelOptions } from './babel';
+import type { TastyZeroConfig } from './babel-types';
+import { configureZero, resetZeroConfig } from './config';
+import { clearRequireCacheTree, loadConfigFile } from './config-file';
+import { CSSWriter } from './css-writer';
+import {
+  extractConfigProperties,
+  extractKeyframesFromStyles,
+  extractSelectorCSS,
+  renderSelectorCSS,
+  setExtractorNamePrefix,
+} from './extractor';
+import { writerCache } from './writer-cache';
+import type { WriterCacheEntry } from './writer-cache';
+
+/**
+ * The options of the Babel plugin, with what `withTastyZero()` adds. Its
+ * bundlers transform files in several processes and keep the results between
+ * builds. No process knows the CSS of all modules, so each module imports its
+ * own.
+ */
+export interface BuildOptions extends TastyZeroBabelOptions {
+  /**
+   * Path of the CSS file to import, as it is for the CSS of the configuration,
+   * and with the CSS of the module in the query. Its loader is `next-css.ts`.
+   * The plugin then writes no file, and `output` only names the build.
+   */
+  cssFile?: string;
+}
+
+/** The files that the configuration of a build depends on. */
+export function getConfigDeps(options: BuildOptions): string[] {
+  return [
+    ...(options.configFile ? [options.configFile] : []),
+    ...(options.configDeps || []),
+  ];
+}
+
+function mtime(filePath: string): number | null {
+  try {
+    return fs.statSync(filePath).mtimeMs;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Fingerprint for config deps — used to detect config changes
+ * and invalidate the shared CSSWriter cache.
+ */
+export function getConfigKey(configDeps: string[]): string {
+  return configDeps.length > 0 ? configDeps.map(mtime).join(',') : '';
+}
+
+/**
+ * Look up or create the shared CSSWriter for the output path.
+ * When config deps change (different configKey), discard the old writer
+ * and reset pipeline state so configure() can run again.
+ */
+export function getBuild(
+  options: BuildOptions,
+  configKey: string,
+): WriterCacheEntry {
+  const outputPath = options.output || 'tasty.css';
+  const resolvedOutputPath = path.resolve(outputPath);
+  const cached = writerCache.get(resolvedOutputPath);
+
+  if (cached && cached.configKey === configKey) return cached;
+
+  for (const dep of getConfigDeps(options)) clearRequireCacheTree(dep);
+
+  const configOption = options.config;
+  let resolvedConfig: TastyZeroConfig;
+
+  if (configOption) {
+    resolvedConfig =
+      typeof configOption === 'function' ? configOption() : configOption;
+  } else if (options.configFile) {
+    resolvedConfig = loadConfigFile<TastyZeroConfig>(options.configFile);
+  } else {
+    resolvedConfig = {};
+  }
+
+  const devMode = resolvedConfig.devMode ?? false;
+
+  resetZeroConfig();
+
+  // Default to the zero-runtime prefix ('ts') unless the user opts out.
+  // Using the same `namePrefix` config entry as the runtime keeps the
+  // API uniform; the different default prevents collisions when both
+  // runtime and zero-runtime classes appear on the same page.
+  const finalConfig: TastyZeroConfig = {
+    namePrefix: DEFAULT_ZERO_NAME_PREFIX,
+    ...resolvedConfig,
+  };
+
+  const config = configureZero(finalConfig);
+  setExtractorNamePrefix(finalConfig.namePrefix ?? DEFAULT_ZERO_NAME_PREFIX);
+
+  const writer = new CSSWriter(outputPath, { devMode });
+
+  // Emit registered properties, configured tokens and global styles (file
+  // mode only; inject mode handles injection per-file in the post hook).
+  if (options.mode !== 'inject') {
+    for (const prop of extractConfigProperties(config.normalized.properties)) {
+      writer.add(`@property:${prop.name}`, prop.css);
+    }
+
+    const tokenCSS = extractCSSFromStyles(':root', config.normalized.tokens);
+    if (tokenCSS) writer.add(':root:tokens', tokenCSS);
+
+    for (const [selector, styles] of Object.entries(
+      config.normalized.globalStyles,
+    )) {
+      writeGlobalStyles(writer, selector, styles, config.normalized.keyframes);
+    }
+  }
+
+  const entry = { writer, configKey, config };
+  writerCache.set(resolvedOutputPath, entry);
+  return entry;
+}
+
+/**
+ * Extract CSS for a selector from a styles/tokens object, with the keyframes
+ * it animates. Returns undefined when there are no styles or no CSS output.
+ */
+export function extractCSSFromStyles(
+  selector: string,
+  styles: Styles | ConfigTokens | null,
+  globalKeyframes?: Record<string, KeyframesSteps>,
+): string | undefined {
+  if (!styles || Object.keys(styles).length === 0) return undefined;
+  return (
+    extractSelectorCSS(selector, styles as Styles, globalKeyframes) || undefined
+  );
+}
+
+/**
+ * Write a configured global selector's CSS, with the keyframes it animates
+ * keyed by their CSS so selectors sharing one emit it once.
+ */
+function writeGlobalStyles(
+  cssWriter: CSSWriter,
+  selector: string,
+  styles: Styles,
+  globalKeyframes: Record<string, KeyframesSteps>,
+): void {
+  const { keyframes, nameMap } = extractKeyframesFromStyles(
+    styles,
+    globalKeyframes,
+  );
+  for (const kf of keyframes) {
+    cssWriter.add(kf.css, kf.css);
+  }
+
+  const css = renderSelectorCSS(selector, styles, nameMap);
+  if (css) cssWriter.add(`global:${selector}`, css);
+}

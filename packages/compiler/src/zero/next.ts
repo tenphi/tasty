@@ -8,9 +8,11 @@
  *   JSON-serializable options (`configFile` path instead of a function).
  *   The Babel plugin loads the config internally via jiti.
  *
- * The generated CSS is injected automatically — `@tastyle/compiler/static`
- * imports are replaced with an import of the output CSS file at build time.
- * No manual CSS import in layout files is needed.
+ * Each module imports its own CSS: the plugin writes it into the query of an
+ * import of `tastyle-static.css`, and the loader of that file reads it from
+ * there. So the CSS is right whatever process transforms a module, and when the
+ * bundler takes the module from its cache. One file for all modules can't do
+ * that: the bundler reads it before the last module is transformed.
  *
  * @example
  * ```javascript
@@ -18,7 +20,6 @@
  * const { withTastyZero } = require('@tastyle/compiler/zero/next');
  *
  * module.exports = withTastyZero({
- *   output: 'public/tasty.css',
  *   configFile: './app/tasty-zero.config.ts',
  * })({
  *   // your Next.js config
@@ -30,11 +31,15 @@ import { createRequire } from 'module';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 
-import type { TastyZeroBabelOptions, TastyZeroConfig } from './babel';
+import type { TastyZeroConfig } from './babel';
+import type { BuildOptions } from './build-css';
 import { loadConfigFile } from './config-file';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+/** The CSS file of this package that the compiled modules import. */
+const CSS_FILE = 'tastyle-static.css';
 
 // Next.js types (inline to avoid requiring next as a dependency)
 interface WebpackConfigContext {
@@ -68,12 +73,6 @@ export interface NextConfig {
 }
 
 export interface TastyZeroNextOptions {
-  /**
-   * Output path for CSS relative to project root.
-   * @default 'public/tasty.css'
-   */
-  output?: string;
-
   /**
    * Whether to enable the plugin.
    * @default true
@@ -113,11 +112,10 @@ export interface TastyZeroNextOptions {
   /**
    * Output mode for extracted CSS.
    *
-   * - `'file'` (default): CSS is written to a single output file.
+   * - `'file'` (default): CSS goes to the CSS files of the app, like the CSS
+   *   that a module imports.
    * - `'inject'`: CSS is embedded inline in JS and injected at runtime.
-   *   No CSS file is written. Best for reusable components and extensions.
-   *
-   * When `mode` is `'inject'`, `output` is ignored.
+   *   Best for reusable components and extensions.
    *
    * @default 'file'
    */
@@ -130,7 +128,6 @@ export interface TastyZeroNextOptions {
  */
 export function withTastyZero(options: TastyZeroNextOptions = {}) {
   const {
-    output = 'public/tasty.css',
     enabled = true,
     config: tastyConfig,
     configFile,
@@ -144,8 +141,10 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
     }
 
     const projectDir = process.cwd();
-    const absoluteOutput = path.resolve(projectDir, output);
     const babelPluginPath = path.resolve(__dirname, 'babel.js');
+    const packageDir = path.resolve(__dirname, '../..');
+    const cssFile = path.join(packageDir, CSS_FILE);
+    const cssLoaderPath = path.join(packageDir, 'tastyle-static-loader.cjs');
 
     const absoluteConfigFile = configFile
       ? path.resolve(projectDir, configFile)
@@ -159,28 +158,24 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
     // --- Turbopack configuration ---
     // Turbopack loader options must be JSON-serializable (no functions).
     // The Babel plugin loads config internally via `configFile` path + jiti.
+    const turbopackPluginOptions = {
+      cssFile,
+      output: path.join(projectDir, CSS_FILE),
+      ...(mode ? { mode } : {}),
+      ...(absoluteConfigFile
+        ? { configFile: absoluteConfigFile }
+        : tastyConfig
+          ? { config: tastyConfig }
+          : {}),
+      ...(allDeps.length > 0 ? { configDeps: allDeps } : {}),
+    };
     const turbopackBabelOptions: Record<string, unknown> = {
       babelrc: false,
       configFile: false,
       parserOpts: {
         plugins: ['typescript', 'jsx', 'decorators-legacy'],
       },
-      plugins: [
-        [
-          babelPluginPath,
-          {
-            output: absoluteOutput,
-            injectImport: true,
-            ...(mode ? { mode } : {}),
-            ...(absoluteConfigFile
-              ? { configFile: absoluteConfigFile }
-              : tastyConfig
-                ? { config: tastyConfig }
-                : {}),
-            ...(allDeps.length > 0 ? { configDeps: allDeps } : {}),
-          },
-        ],
-      ],
+      plugins: [[babelPluginPath, turbopackPluginOptions]],
     };
 
     const existingTurbopack = nextConfig.turbopack || {};
@@ -210,6 +205,11 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
               },
             ],
           },
+          [CSS_FILE]: {
+            loaders: [
+              { loader: cssLoaderPath, options: turbopackPluginOptions },
+            ],
+          },
         },
       },
 
@@ -217,7 +217,6 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
         const { dir } = context;
 
         const wpProjectDir = dir || projectDir;
-        const wpAbsoluteOutput = path.resolve(wpProjectDir, output);
         const projectRequire = createRequire(
           path.resolve(wpProjectDir, 'package.json'),
         );
@@ -231,9 +230,9 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
           ...configDeps.map((dep) => path.resolve(wpProjectDir, dep)),
         ];
 
-        const babelPluginOptions: TastyZeroBabelOptions = {
-          output: wpAbsoluteOutput,
-          injectImport: true,
+        const babelPluginOptions: BuildOptions = {
+          cssFile,
+          output: path.join(wpProjectDir, CSS_FILE),
           ...(mode ? { mode } : {}),
         };
 
@@ -246,6 +245,26 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
 
         if (wpAllDeps.length > 0) {
           babelPluginOptions.configDeps = wpAllDeps;
+        }
+
+        if (context.dev && !context.isServer) {
+          // The dev server puts the CSS of a layout or a page in one file. That
+          // of the configuration gets its own, or a page repeats it after the
+          // rules of its layout and overrides them.
+          config.optimization.splitChunks = {
+            cacheGroups: {
+              default: false,
+              defaultVendors: false,
+              tastyleStatic: {
+                name: 'tastyle-static',
+                test: (module: any) =>
+                  module.type === 'css/mini-extract' &&
+                  module.identifier().includes(`${CSS_FILE}|`),
+                chunks: 'all',
+                enforce: true,
+              },
+            },
+          };
         }
 
         const babelPluginConfig = [babelPluginPath, babelPluginOptions];
@@ -286,6 +305,11 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
             ],
           });
         }
+
+        config.module.rules.push({
+          test: cssFile,
+          use: [{ loader: cssLoaderPath, options: babelPluginOptions }],
+        });
 
         if (typeof nextConfig.webpack === 'function') {
           return nextConfig.webpack(config, context);

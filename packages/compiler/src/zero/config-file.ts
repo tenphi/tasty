@@ -42,6 +42,35 @@ function loadJiti(): typeof createJitiType {
 }
 
 /**
+ * Makes Node read a file again, and the files it requires. `jiti` leaves
+ * CommonJS and JSON files to Node, which keeps them.
+ */
+export function clearRequireCacheTree(filePath: string): void {
+  let resolved: string;
+
+  try {
+    resolved = packageRequire.resolve(filePath);
+  } catch {
+    return;
+  }
+
+  const mod = packageRequire.cache[resolved];
+
+  if (!mod) return;
+
+  // Before the children, because one of them can require this file.
+  delete packageRequire.cache[resolved];
+
+  const dir = path.dirname(resolved);
+
+  for (const child of mod.children) {
+    if (child.id.startsWith(dir) && !child.id.includes('node_modules')) {
+      clearRequireCacheTree(child.id);
+    }
+  }
+}
+
+/**
  * Load `file` fresh (no module cache) and return its default export, or the
  * module itself when it has none. Relative imports inside the file resolve
  * from `baseDir`, which defaults to the file's own directory.

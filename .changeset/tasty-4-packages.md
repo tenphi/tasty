@@ -47,6 +47,17 @@ Two `tastyStatic()` styles with the same `animation` and other steps in `@keyfra
 
 A property that both `configure({ properties })` and a style or `useProperty()` define has the configured definition everywhere, and so have the built-in ones, such as `$gap`. Before, the server used the other one, and so did the browser when a style or keyframes with it came first. Only `tastyStatic()` always had the configured one. A warning in development names the property. Without a configured definition, the first one stays, on the server too, where a type that Tasty inferred could change it.
 
+In a Next.js app, `withTastyZero()` no longer loses rules of `tastyStatic()`. All compiled files shared `public/tasty.css`. Turbopack compiles files in several processes, and each one wrote only the rules that it knew. Next.js could read the file before the last rules were in it, also with webpack. A build with a kept `.next/cache` had old rules, or failed when the file was gone. Now each compiled file imports its own CSS, and nothing is written to your project:
+
+- Remove `output` from the options of `withTastyZero()`. Delete `public/tasty.css` and its line in `.gitignore`.
+- A page gets the rules of the files it uses, not of the whole app. Import a file with rules for every page in the root layout.
+- Next.js orders the rules as it orders the CSS files that your files import. Before, the order was the one in which the files were compiled, so it could change with each build. When two files have a rule for the same selector, both apply. Before, only one of them stayed.
+- In `url()`, write a path from the root: `url(/hero.png)`. A relative path started in `public/`, and now stops the build.
+
+In the Pages Router, any file can now call `tastyStatic()`. Before, Next.js stopped with "Global CSS cannot be imported from files other than your Custom `<App>`".
+
+A change to a `.json` or CommonJS file in `configDeps` now reaches the CSS. Before, you had to restart the dev server.
+
 After hydration, a style that only the client renders no longer registers a property of the server's CSS again with another type or initial value, which changed the elements that use it. If your server writes the page itself, check two things that the documentation of server rendering had wrong: the script with the class names adds each name, `push(...classNames)`, and the server's `<style>` tags stay in the page.
 
 Development warnings now show in a Vite app, and with any other bundler that puts `NODE_ENV` into the code but gives the page no `process`. Each one is given once. None is given with `NODE_ENV=test`: a test that expects one sets another `NODE_ENV`, or `localStorage.TASTY_DEBUG` to `'true'`.

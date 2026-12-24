@@ -22,6 +22,7 @@ src/
   static/               tastyStatic() and the helper of inject mode
   zero/
     babel.ts            The Babel plugin
+    build-css.ts        Loads the configuration of a build and writes its CSS
     static-eval.ts      Reads the literals in a call of tastyStatic()
     static-base.ts      Finds the styles of the base that a call extends, also in another file
     module-resolver.ts  Finds the file of an import, as the bundler would
@@ -30,7 +31,9 @@ src/
     config.ts           The configuration of a build, without the injector
     config-file.ts      Loads `configFile` with jiti
     next.ts             withTastyZero()
+    next-css.ts         The CSS that a compiled module of a Next.js app imports
   ssr/next-config.ts    withTastyNext()
+tastyle-static.css      The file that those modules import, and its loader
 ```
 
 ## Rules
@@ -38,8 +41,9 @@ src/
 - **No runtime of Tasty.** The compiler must not load the injector, the state of the runtime or `computeStyles()`. Take types from `@tastyle/core`, and values from `@tastyle/core/internal/build`. `static/` ships to pages, so it takes the few helpers it needs from `@tastyle/core/internal/utils`. `pnpm check:build` checks both.
 - **The same CSS as `tasty()`.** The styles go through the pipeline of core, so change what they give there, not here. Only the class names differ: they start with `ts`, not `t`, so extracted and injected styles can be on one page.
 - **One process, many builds.** The engine keeps its configuration for the whole process, and Babel uses one plugin for many files. So `zero/config.ts` applies the configuration of a build again before each file.
+- **In Next.js, one process never has all the CSS.** Turbopack compiles files in several processes, both bundlers keep results between builds, and both read a CSS file before the last file is compiled. So `withTastyZero()` writes no file. Each module imports `tastyle-static.css` as it is, for the CSS of the configuration, and with its own CSS in the query. After a change here, also edit a style in `next dev`, with Turbopack and with `--webpack`: each one finds changed CSS in its own way.
 - **Peers are optional.** An app installs Babel, `jiti` or `next` only for the entry that needs it. Load `jiti` when a `configFile` is set, not on import.
-- **`zero/next.ts` finds the plugin as `babel.js` next to itself**, so both stay entries of the same folder.
+- **`zero/next.ts` finds the plugin as `babel.js` next to itself**, so both stay entries of the same folder. It finds `tastyle-static.css` and its loader in the folder of the package. `sideEffects` in `package.json` lists the CSS file, or webpack drops its imports.
 
 ## Tests
 

@@ -34,6 +34,6 @@ Preserve existing providers. The registry streams client-component CSS and globa
 
 ## Static extraction
 
-For `tastyStatic` use [`withTastyZero`](../tasty-static-setup.md#nextjs) from `@tastyle/compiler/zero/next`. Install `@tastyle/compiler` in `dependencies`: `next start` loads `next.config` too. Check Babel peers and `babel-loader`. For Turbopack use serializable options and a file-based config with `jiti` when needed.
+For `tastyStatic` use [`withTastyZero`](../tasty-static-setup.md#nextjs) from `@tastyle/compiler/zero/next`. It writes no CSS file: Next.js bundles the CSS with each page, so add no import for it. Install `@tastyle/compiler` in `dependencies`: `next start` loads `next.config` too. Check Babel peers and `babel-loader`. For Turbopack use serializable options and a file-based config with `jiti` when needed.
 
 Run a production build. Check a server component and a client component before JavaScript, then hydrate, navigate and trigger a new style. [Hydration checks](hydrate.md) · [CSP](csp.md)

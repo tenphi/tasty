@@ -3,7 +3,12 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@babel/core": "*",
+    "@babel/helper-plugin-utils": "*",
+    "@babel/types": "*",
+    "@tastyle/compiler": "*",
     "@tastyle/react": "*",
+    "babel-loader": "10.0.0",
     "next": "*",
     "react": "*",
     "react-dom": "*"

@@ -46,6 +46,10 @@ export default tseslint.config(
     },
   },
   {
+    files: ['**/*.cjs'],
+    languageOptions: { sourceType: 'commonjs' },
+  },
+  {
     files: ['packages/*/src/**/*.{ts,tsx}'],
     ignores: ['**/*.{test,bench}.{ts,tsx}', 'packages/*/src/test/**'],
     rules: {

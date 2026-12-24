@@ -36,9 +36,13 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "tastyle-static-loader.cjs",
+    "tastyle-static.css"
   ],
-  "sideEffects": false,
+  "sideEffects": [
+    "./tastyle-static.css"
+  ],
   "publishConfig": {
     "access": "public",
     "provenance": true

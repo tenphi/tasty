@@ -1,0 +1,249 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { fileURLToPath } from 'url';
+
+import { transformSync } from '@babel/core';
+
+import { resetConfig } from '@tastyle/core/src/config';
+
+import babelPlugin from './babel';
+import { withTastyZero } from './next';
+import type { TastyZeroNextOptions } from './next';
+import { loadCSS } from './next-css';
+import { clearWriterCache } from './writer-cache';
+
+const packageDir = fileURLToPath(new URL('../..', import.meta.url));
+const cssFile = path.join(packageDir, 'tastyle-static.css');
+const cssLoader = path.join(packageDir, 'tastyle-static-loader.cjs');
+
+/** The folder of the app. */
+let appDir: string;
+
+beforeEach(() => {
+  appDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tasty-next-test-'));
+  // The wrapper only looks for its path.
+  const babelLoader = path.join(appDir, 'node_modules/babel-loader');
+  fs.mkdirSync(babelLoader, { recursive: true });
+  fs.writeFileSync(path.join(babelLoader, 'index.js'), '');
+});
+
+afterEach(() => {
+  clearWriterCache();
+  resetConfig();
+  fs.rmSync(appDir, { recursive: true, force: true });
+});
+
+/** What each bundler gets: the options of the plugin and of the CSS loader. */
+function bundlerOptions(options: TastyZeroNextOptions) {
+  const config = withTastyZero(options)() as any;
+  const webpack = { module: { rules: [] as any[] } };
+  config.webpack(webpack, { dir: appDir });
+  const [code, css] = webpack.module.rules;
+
+  return {
+    turbopack: {
+      plugin:
+        config.turbopack.rules['*.{ts,tsx,js,jsx}'].loaders[0].options
+          .plugins[0],
+      css: config.turbopack.rules['tastyle-static.css'].loaders[0],
+      only: 'tastyle-static.css',
+    },
+    webpack: {
+      plugin: code.use[0].options.plugins[0],
+      css: css.use[0],
+      only: css.test,
+    },
+  };
+}
+
+/** Compiles a module of an app, in a process that knows no other module. */
+function compile(file: string, code: string, options: object): string {
+  clearWriterCache();
+  return transformSync(code, {
+    filename: path.join(appDir, file),
+    plugins: [[babelPlugin, options]],
+    babelrc: false,
+    configFile: false,
+  })!.code!;
+}
+
+/** The CSS of a page: its CSS imports in order, each file once. */
+function pageCSS(modules: string[], options: object) {
+  const requests = modules.flatMap((code) =>
+    Array.from(
+      code.matchAll(/import "([^"?]*tastyle-static\.css)(\?[^"]*)?";/g),
+      ([, file, query = '']) => {
+        expect(path.join(appDir, file)).toBe(cssFile);
+        return query;
+      },
+    ),
+  );
+  const dependencies: string[] = [];
+  const css = [...new Set(requests)].map((resourceQuery) =>
+    loadCSS({
+      resourceQuery,
+      getOptions: () => options,
+      addDependency: (file) => dependencies.push(file),
+      cacheable: vi.fn(),
+    }),
+  );
+  return { css, dependencies };
+}
+
+const part = (name: string, margin: string) => `
+import { tastyStatic } from '@tastyle/compiler/static';
+tastyStatic('.${name}', { margin: '${margin}', color: '#brand' });
+`;
+
+describe.each(['turbopack', 'webpack'] as const)(
+  'withTastyZero with %s',
+  (bundler) => {
+    it('gives a page the CSS of its modules, whatever process compiled them', () => {
+      const files = () => [process.cwd(), appDir].map((d) => fs.readdirSync(d));
+      const filesBefore = files();
+      const config = {
+        tokens: { '#brand': 'rgb(1 2 3)' },
+        globalStyles: { body: { margin: '0' } },
+      };
+      const { plugin, css, only } = bundlerOptions({ config })[bundler];
+      expect(plugin[0]).toBe(path.join(import.meta.dirname, 'babel.js'));
+      expect(css.loader).toBe(cssLoader);
+      expect(fs.existsSync(cssLoader)).toBe(true);
+      expect(cssFile.endsWith(only)).toBe(true);
+
+      const second = compile('b.js', part('b', '2px'), plugin[1]);
+      const first = compile('a.js', part('a', '1px'), plugin[1]);
+      const page = pageCSS([first, second], css.options);
+
+      expect(page.css).toHaveLength(3);
+      expect(page.css[0]).toContain('@property --gap');
+      expect(page.css[0]).toContain('--brand-color: rgb(1 2 3)');
+      expect(page.css[0]).toMatch(/body\s*\{\s*margin: 0/);
+      expect(page.css[1]).toMatch(/^\.a\s*\{[^}]*margin: 1px[^}]*\}\s*$/);
+      expect(page.css[2]).toMatch(/^\.b\s*\{[^}]*margin: 2px[^}]*\}\s*$/);
+      expect(files()).toEqual(filesBefore);
+    });
+
+    it.each(['theme.ts', 'theme.cjs', 'theme.json'])(
+      'reads the config again when %s changes',
+      (theme) => {
+        const configFile = path.join(appDir, 'config.ts');
+        fs.writeFileSync(
+          configFile,
+          `import tokens from './${theme}'; export default { tokens };`,
+        );
+        const themeFile = path.join(appDir, theme);
+        const write = (color: string, time: number) => {
+          const start = { '.ts': 'export default', '.cjs': 'module.exports =' };
+          fs.writeFileSync(
+            themeFile,
+            `${start[path.extname(theme) as '.ts'] ?? ''} { "#brand": "${color}" }`,
+          );
+          fs.utimesSync(themeFile, time, time);
+        };
+        write('red', 1000);
+        const { plugin, css } = bundlerOptions({
+          configFile,
+          configDeps: [themeFile],
+        })[bundler];
+        const page = () =>
+          pageCSS([compile('a.js', part('a', '1px'), plugin[1])], css.options);
+        const { css: before, dependencies } = page();
+        expect(before[0]).toContain('--brand-color: red');
+        expect(new Set(dependencies)).toEqual(new Set([configFile, themeFile]));
+
+        write('blue', 2000);
+        expect(page().css[0]).toContain('--brand-color: blue');
+      },
+    );
+
+    it('puts the CSS of a module after its imports', () => {
+      const { plugin } = bundlerOptions({})[bundler];
+      const imports = Array.from(
+        compile(
+          'a.js',
+          `'use client';
+           import './before.css';
+           /* kept */
+           import { tastyStatic } from '@tastyle/compiler/static';
+           import './after.css';
+           export const card = tastyStatic({ padding: '1px' });`,
+          plugin[1],
+        ).matchAll(/'use client'|\/\* kept \*\/|import ['"]([^'"?]+)/g),
+        ([all, file]) => (file ? path.basename(file) : all),
+      );
+      expect(imports).toEqual([
+        "'use client'",
+        'before.css',
+        '/* kept */',
+        'tastyle-static.css',
+        'after.css',
+        'tastyle-static.css',
+      ]);
+    });
+
+    it('imports the CSS of the configuration alone without a call', () => {
+      const { plugin, css } = bundlerOptions({})[bundler];
+      const page = pageCSS(
+        [compile('a.js', `import '@tastyle/compiler/static';`, plugin[1])],
+        css.options,
+      );
+      expect(page.css).toHaveLength(1);
+      expect(page.css[0]).toContain('@property --gap');
+      expect(compile('b.js', 'export const b = 1;', plugin[1])).not.toContain(
+        'import',
+      );
+    });
+
+    it('imports no CSS in inject mode', () => {
+      const { plugin } = bundlerOptions({ mode: 'inject' })[bundler];
+      const code = compile('a.js', part('a', '1px'), plugin[1]);
+      expect(code).not.toContain('.css');
+      expect(code).toContain('margin: 1px');
+    });
+  },
+);
+
+describe('withTastyZero in the dev server of webpack', () => {
+  it('gives the CSS of the configuration new content in each build', () => {
+    const cacheable = vi.fn();
+    const load = (resourceQuery: string, hot: boolean) =>
+      loadCSS({
+        resourceQuery,
+        hot,
+        getOptions: () => ({}),
+        addDependency: vi.fn(),
+        cacheable,
+      });
+    const now = vi.spyOn(Date, 'now');
+    const css = load('', false);
+    expect(cacheable).not.toHaveBeenCalled();
+
+    expect(load('', true).startsWith(css)).toBe(true);
+    expect(cacheable).toHaveBeenCalledExactlyOnceWith(false);
+    now.mockReturnValueOnce(1).mockReturnValueOnce(2);
+    expect(load('', true)).not.toBe(load('', true));
+  });
+
+  it('gives the CSS of the configuration a file of its own', () => {
+    const webpack = (isServer: boolean) => {
+      const config = { module: { rules: [] }, optimization: {} as any };
+      const context = { dir: appDir, dev: true, isServer, buildId: '' };
+      withTastyZero()().webpack!(config, context);
+      return config.optimization.splitChunks?.cacheGroups.tastyleStatic;
+    };
+    expect(webpack(true)).toBeUndefined();
+
+    // The modules of the plugin of Next.js that extracts the CSS.
+    const isInFile = (request: string, type = 'css/mini-extract') =>
+      webpack(false).test({
+        type,
+        identifier: () => `css|css-loader.js!${request}|0`,
+      });
+    expect(isInFile(cssFile)).toBe(true);
+    expect(isInFile(`${cssFile}?LmEge30`)).toBe(false);
+    expect(isInFile(path.join(appDir, 'app.css'))).toBe(false);
+    expect(isInFile(cssFile, 'javascript/auto')).toBe(false);
+  });
+});

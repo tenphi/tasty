@@ -56,6 +56,15 @@ function isDefinitelyNotAnObject(value: TSESTree.Node): boolean {
   );
 }
 
+/** The same for a value that must be a string: a variable can hold one. */
+function isDefinitelyNotAString(value: TSESTree.Node): boolean {
+  return (
+    value.type === 'ObjectExpression' ||
+    value.type === 'ArrayExpression' ||
+    (value.type === 'Literal' && typeof value.value === 'number')
+  );
+}
+
 export default createRule<[], MessageIds>({
   name: 'valid-styles-structure',
   meta: {
@@ -165,21 +174,8 @@ export default createRule<[], MessageIds>({
           continue;
         }
 
-        // Validate recipe is a string
-        if (key === 'recipe') {
-          const str = getStringValue(prop.value);
-          if (str === null && prop.value.type !== 'Literal') {
-            // Allow string literals, template literals without expressions
-            if (
-              prop.value.type !== 'TemplateLiteral' ||
-              prop.value.expressions.length > 0
-            ) {
-              context.report({
-                node: prop.value,
-                messageId: 'recipeNotString',
-              });
-            }
-          }
+        if (key === 'recipe' && isDefinitelyNotAString(value)) {
+          context.report({ node: prop.value, messageId: 'recipeNotString' });
         }
       }
     }

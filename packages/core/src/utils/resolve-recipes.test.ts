@@ -306,6 +306,7 @@ describe('resolveRecipes', () => {
     });
 
     it('handles non-string recipe value gracefully', () => {
+      // eslint-disable-next-line tasty/valid-styles-structure -- the wrong value is the input under test
       const styles = { recipe: 123, padding: '2x' } as unknown as Styles;
       const result = resolveRecipes(styles);
 

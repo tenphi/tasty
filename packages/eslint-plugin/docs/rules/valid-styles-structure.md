@@ -1,6 +1,6 @@
 # tasty/valid-styles-structure
 
-Reports a styles object with the wrong shape: state keys at the top level, at-rule keys whose value is not the object they need, keyframes steps and `@property` names that Tasty ignores, an object at an `@` key Tasty doesn't know, and a `recipe` that is an array or an object.
+Reports a styles object with the wrong shape: state keys at the top level, at-rule keys whose value is not the object they need, keyframes steps and `@property` names that Tasty ignores, an object at an `@` key Tasty doesn't know, and a `recipe` that is a number, an array or an object.
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
@@ -59,7 +59,7 @@ tasty({
 4. `@font-face` is an object of `{ familyName: descriptors | descriptors[] }`.
 5. `@counter-style` is an object of `{ name: descriptors }`.
 6. `@function` is an object of `{ '$$name': { args, result } }`.
-7. `recipe` is a string, not an array or an object.
+7. `recipe` is a string, not a number, an array or an object. A variable may hold the string and is left alone.
 8. Any other `@` key has no object. It names a state for this component, and its value is a string: `'@mobile': '@media(w < 600px)'`.
 
 The steps and the names in `configure({ keyframes, properties })` are checked too, and the steps given to `useKeyframes()` and `keyframes()`.

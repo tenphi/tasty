@@ -32,6 +32,9 @@ tester.run('valid-styles-structure', rule, {
     // `recipe` takes a string.
     wrap(`recipe: 'card elevated'`),
     wrap(`recipe: \`card\``),
+    wrap(`recipe: \`card ${'${SIZE}'}\``),
+    wrap(`recipe: CARD_RECIPE`),
+    wrap(`recipe: isCard ? 'card' : 'panel'`),
 
     // A state alias takes a string, and a variable may hold one.
     wrap(`'@mobile': '@media(w < 600px)'`),
@@ -165,10 +168,10 @@ tester.run('valid-styles-structure', rule, {
       code: wrap(`'@function': 'nope'`),
       errors: [{ messageId: 'invalidFunctionStructure' }],
     },
-    {
-      code: wrap(`recipe: { card: true }`),
-      errors: [{ messageId: 'recipeNotString' }],
-    },
+    ...[`{ card: true }`, `['card']`, `5`].map((recipe) => ({
+      code: wrap(`recipe: ${recipe}`),
+      errors: [{ messageId: 'recipeNotString' as const }],
+    })),
     // An array is conclusively not a descriptor object.
     {
       code: wrap(`'@font-face': ['nope']`),

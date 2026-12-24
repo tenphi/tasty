@@ -1317,9 +1317,8 @@ export const DOCK_PROPERTIES = new Set(['inset']);
 export const RADIUS_SHAPES = new Set(['round', 'ellipse', 'leaf', 'backleaf']);
 
 /**
- * Known semantic transition names — the keys of Tasty's transition map, plus
- * `zIndex`, which Tasty compiles to `z-index`. Any other name is emitted
- * verbatim as a CSS property.
+ * Known semantic transition names — the keys of Tasty's transition map. Any
+ * other name is a CSS property.
  */
 export const SEMANTIC_TRANSITIONS = new Set([
   'fade',
@@ -1343,7 +1342,6 @@ export const SEMANTIC_TRANSITIONS = new Set([
   'background',
   'width',
   'height',
-  'zIndex',
 ]);
 
 /**

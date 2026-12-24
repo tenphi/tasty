@@ -339,6 +339,30 @@ tester.run('no-raw-transition-duration', rule, {
       ],
     },
     {
+      // Tasty reads the token of the CSS name.
+      code: wrap(`transition: 'maxHeight 0.3s'`),
+      errors: [
+        {
+          messageId: 'rawTransitionDuration',
+          data: {
+            duration: '0.3s',
+            available: ' ($transition)',
+            fallback: '$max-height-transition (falling back to $transition)',
+          },
+          suggestions: [
+            {
+              messageId: 'useDurationToken',
+              output: wrap(`transition: 'maxHeight $transition'`),
+            },
+            {
+              messageId: 'useDefaultDuration',
+              output: wrap(`transition: 'maxHeight'`),
+            },
+          ],
+        },
+      ],
+    },
+    {
       // A state map inherits the outer property's parsing.
       code: wrap(`transition: { _: 'fill 0.2s', hovered: 'fill 0.1s' }`),
       errors: [

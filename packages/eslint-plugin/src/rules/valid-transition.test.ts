@@ -52,8 +52,7 @@ tester.run('valid-transition', rule, {
         tasty({ styles: { transition: '$$rotation 0.2s ease-out, ##accent 0.3s' } });
       `,
     },
-    // Kebab-case CSS property names — the spelling a CSS `transition` uses.
-    // Tasty emits an unmapped name verbatim, so these are correct.
+    // CSS property names, as in CSS and in camelCase.
     {
       code: `
         import { tasty } from '@tastyle/react';
@@ -73,7 +72,6 @@ tester.run('valid-transition', rule, {
         tasty({ styles: { transition: '--gradient-angle 0.3s' } });
       `,
     },
-    // Tasty compiles `zIndex` to `z-index`.
     {
       code: `
         import { tasty } from '@tastyle/react';
@@ -83,7 +81,7 @@ tester.run('valid-transition', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { transition: 'z-index 0.2s, mask-size 0.3s' } });
+        tasty({ styles: { transition: 'z-index 0.2s, mask-size 0.3s, maxHeight, gridTemplateColumns 0.3s' } });
       `,
     },
     // No Tasty transition name covers these, so the CSS name is the answer:
@@ -129,7 +127,7 @@ tester.run('valid-transition', rule, {
         { messageId: 'unknownTransition', data: { name: 'dimension', known } },
       ],
     },
-    // A Tasty style, but not a transition name: it comes out as `svgfill`.
+    // A Tasty style, but not a transition name: it comes out as `svg-fill`.
     {
       code: `
         import { tasty } from '@tastyle/react';
@@ -193,71 +191,7 @@ tester.run('valid-transition', rule, {
         },
       ],
     },
-    // Tasty lowercases a camelCase CSS name into no property at all
-    // (`gridtemplatecolumns`), so the kebab-case CSS name is suggested.
-    {
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { transition: 'gridTemplateColumns 0.3s' } });
-      `,
-      errors: [
-        {
-          messageId: 'camelCaseTransition',
-          data: {
-            name: 'gridTemplateColumns',
-            lowered: 'gridtemplatecolumns',
-            kebab: 'grid-template-columns',
-          },
-          suggestions: [
-            {
-              messageId: 'useKebabCase',
-              data: {
-                name: 'gridTemplateColumns',
-                lowered: 'gridtemplatecolumns',
-                kebab: 'grid-template-columns',
-              },
-              output: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { transition: 'grid-template-columns 0.3s' } });
-      `,
-            },
-          ],
-        },
-      ],
-    },
-    {
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { transition: 'opacity 0.2s, flexDirection, maskSize 0.3s ease-in' } });
-      `,
-      errors: [
-        {
-          messageId: 'camelCaseTransition',
-          suggestions: [
-            {
-              messageId: 'useKebabCase',
-              output: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { transition: 'opacity 0.2s, flex-direction, maskSize 0.3s ease-in' } });
-      `,
-            },
-          ],
-        },
-        {
-          messageId: 'camelCaseTransition',
-          suggestions: [
-            {
-              messageId: 'useKebabCase',
-              output: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { transition: 'opacity 0.2s, flexDirection, mask-size 0.3s ease-in' } });
-      `,
-            },
-          ],
-        },
-      ],
-    },
-    // A camelCase name with a semantic equivalent keeps that suggestion.
+    // A camelCase name with a semantic equivalent gets the same suggestion.
     {
       code: `
         import { tasty } from '@tastyle/react';

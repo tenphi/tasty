@@ -184,20 +184,52 @@ describe('transitionStyle', () => {
     });
   });
 
-  describe('zIndex', () => {
-    // The parser lowercases tokens, so the style name arrives as `zindex`.
-    it('transitions z-index, timing token included', () => {
+  describe('names in camelCase', () => {
+    it('gives the CSS name, timing token included', () => {
       expect(transitionStyle({ transition: 'zIndex' })).toEqual({
         transition: 'z-index var(--z-index-transition, var(--transition))',
       });
     });
 
-    it('matches the CSS name exactly', () => {
+    it.each([
+      ['zIndex', 'z-index'],
+      ['maxHeight', 'max-height'],
+      ['gridTemplateColumns', 'grid-template-columns'],
+      ['WebkitTextFillColor', '-webkit-text-fill-color'],
+    ])('reads %s as %s', (name, cssName) => {
       for (const value of [' 0.2s ease-in', '', ' 1s, opacity 2s']) {
-        expect(transitionStyle({ transition: `zIndex${value}` })).toEqual(
-          transitionStyle({ transition: `z-index${value}` }),
+        expect(transitionStyle({ transition: name + value })).toEqual(
+          transitionStyle({ transition: cssName + value }),
         );
       }
+    });
+
+    it('reads other capitals as CSS does', () => {
+      expect(
+        transitionStyle({ transition: 'Max-Height 1S Ease-In, OPACITY 1s' }),
+      ).toEqual({ transition: 'max-height 1s ease-in, opacity 1s' });
+    });
+
+    it('keeps the name of a custom property', () => {
+      expect(
+        transitionStyle({ transition: '$$myProp 1s, ##myColor 1s' }),
+      ).toEqual({ transition: '--myProp 1s, --myColor-color 1s' });
+    });
+  });
+
+  describe('a time of zero', () => {
+    it('has a unit, which CSS needs', () => {
+      expect(
+        transitionStyle({ transition: 'fill 0, opacity 1s ease 0, color 0ms' }),
+      ).toEqual({
+        transition: 'background-color 0s, opacity 1s ease 0s, color 0ms',
+      });
+    });
+
+    it('leaves the zeros of an easing alone', () => {
+      expect(
+        transitionStyle({ transition: 'opacity 0 cubic-bezier(0, 0, 1, 1)' }),
+      ).toEqual({ transition: 'opacity 0s cubic-bezier(0, 0, 1, 1)' });
     });
   });
 

@@ -50,4 +50,4 @@ export {
   FLOOR_STATE,
   OLD_DEFAULT_STATE,
 } from '../../core/src/utils/state-map.js';
-export { stripComments } from '../../core/src/utils/string.js';
+export { stripComments, toSnakeCase } from '../../core/src/utils/string.js';

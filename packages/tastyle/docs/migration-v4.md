@@ -354,6 +354,7 @@ The report and TypeScript name every [export and option that is gone](#removed-e
 Browsers ignored some values that work now, so a style that did nothing can change the page:
 
 - A number is in pixels in every style that needs a length, such as `border: 1`, `outline: 2` and `flexBasis: 200`, and also `fontSize: 16` in a preset.
+- `transition` takes names in camelCase, and a zero without a unit: `maxHeight 200ms`, `fill 0`.
 
 ## What the command does for you
 

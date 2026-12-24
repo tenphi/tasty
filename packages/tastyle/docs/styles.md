@@ -602,14 +602,13 @@ Semantic transition names that expand to groups of CSS properties.
 | `width`      | `width`, `min-width`, `max-width`                                                                              |
 | `height`     | `height`, `min-height`, `max-height`                                                                           |
 | `gap`        | `gap`, `margin`                                                                                                |
-| `zIndex`     | `z-index` (same as writing `z-index`)                                                                          |
 | `inset`      | `inset`, `top`, `right`, `bottom`, `left`                                                                      |
 
-Any other name is a CSS property, spelled as in CSS: `max-height`, not `maxHeight`. A name is never a `$name`: Tasty ignores a custom property there and warns. To transition a custom property, name it with `$$name` (`--name`) or `##name` (`--name-color`).
+Any other name is a CSS property: `max-height` or `maxHeight`. A name is never a `$name`: Tasty ignores a custom property there and warns. To transition a custom property, name it with `$$name` (`--name`) or `##name` (`--name-color`).
 
 When two entries cover the same property, an entry that names that one property wins over a group such as `theme`, in either order: `opacity 120ms ease-in-out, theme` keeps the opacity timing. Otherwise the later entry wins, as in CSS.
 
-An entry without a duration takes it from a token: `$<name>-transition`, such as `$fill-transition`, if you define it, else `$transition`, which is `80ms` until you define it. A zero needs a unit, as in CSS: `0s`. For duration tokens and reduced motion, see [Motion](motion.md).
+An entry without a duration takes it from a token: `$<name>-transition`, such as `$fill-transition` or `$max-height-transition`, if you define it, else `$transition`, which is `80ms` until you define it. In a token, a zero needs its unit: `0s`. For duration tokens and reduced motion, see [Motion](motion.md).
 
 ```jsx
 transition: 'theme',

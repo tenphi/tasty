@@ -1,4 +1,5 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
+import { toSnakeCase } from '../utils/string';
 import { parseStyle } from '../utils/styles';
 import { createHandler } from './create-handler';
 import { isTokenNameReference } from './shared';
@@ -65,15 +66,6 @@ const MAP: Record<string, string[]> = {
   inset: ['inset', 'top', 'right', 'bottom', 'left'],
 };
 
-/**
- * Style names, in lower case, that are not the CSS property they stand for:
- * `zIndex` means `z-index`, timing token included, exactly as if the CSS name
- * had been written.
- */
-const NAME_ALIASES: Record<string, string> = {
-  zindex: 'z-index',
-};
-
 const DEFAULT_EASING = 'linear';
 
 const EASING_KEYWORDS = new Set(
@@ -119,33 +111,27 @@ function handleTransition({ transition }: { transition?: string }) {
   const named = new Set<string>();
 
   for (const group of processed.groups) {
-    // CSS reads properties and easings in any case, and they are looked up in
-    // lower case. Only a custom property has a name with a case of its own.
-    const tokens =
-      processed.output === lowercase
-        ? group.all
-        : group.all.map((token) =>
-            token.includes('--') ? token : token.toLowerCase(),
-          );
-    let name = tokens[0];
+    const [name, ...tokens] = group.all.map((token, index) => {
+      // Only a custom property has a name with a case of its own.
+      if (token.includes('--')) return token;
+      // `maxHeight` is `max-height`, as the name of a style is.
+      if (!index && /[a-z][A-Z]/.test(token)) return toSnakeCase(token);
+      // CSS ignores a time without a unit, also a zero.
+      return token === '0' ? '0s' : token.toLowerCase();
+    });
 
     // The name doubles as the property to transition and as the timing token, so
     // a reference cannot stand in for it.
     if (!name || isTokenNameReference('transition', name)) continue;
 
-    name = NAME_ALIASES[name] ?? name;
-
     let timing: string | undefined;
     let easing: string | undefined;
     let delay: string | undefined;
 
-    if (tokens[1] && isEasing(tokens[1])) {
-      easing = tokens[1];
-      delay = tokens[2];
+    if (tokens[0] && isEasing(tokens[0])) {
+      [easing, delay] = tokens;
     } else {
-      timing = tokens[1];
-      easing = tokens[2];
-      delay = tokens[3];
+      [timing, easing, delay] = tokens;
     }
 
     let value = timing || getTiming(name);

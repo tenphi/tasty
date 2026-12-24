@@ -347,11 +347,9 @@ describe('the words the style handlers take', () => {
 
   it('the names of transitions are the same', () => {
     const [, map] = source('transition').split(/const MAP\b.*|\n};/);
-    expect(
-      // An alias of the CSS name, and not a group of properties.
-      [...SEMANTIC_TRANSITIONS].filter((name) => name !== 'zIndex').sort(),
-    ).toEqual(words(map, /^ {2}(\w+): \[/gm));
-    expect(render('transition', 'zIndex')).toMatch(/^transition: z-index /);
+    expect([...SEMANTIC_TRANSITIONS].sort()).toEqual(
+      words(map, /^ {2}(\w+): \[/gm),
+    );
   });
 
   it.each(Object.entries(TRANSITION_SEMANTIC_MAPPING))(

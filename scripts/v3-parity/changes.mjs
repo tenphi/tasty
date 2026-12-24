@@ -226,7 +226,8 @@ function resetConfig() {
   ],
   ['pushToken(bucket, processed);', 'pushToken(bucket, processed, written);'],
   // `preset` and `transition` look for keywords in what is as written now. The
-  // name of a preset follows the rule of `$name`.
+  // name of a preset follows the rule of `$name`. In a transition, `maxHeight`
+  // is `max-height`, and a zero has a unit.
   ['PRESET_MODIFIERS.has(t)', 'PRESET_MODIFIERS.has(t.toLowerCase())'],
   ['nameMods.includes(token)', 'nameMods.includes(token.toLowerCase())'],
   [
@@ -239,7 +240,7 @@ function resetConfig() {
   ],
   [
     'const tokens = group.all;\n\t\tlet name = tokens[0];',
-    'const tokens = group.all.map((token) => token.includes("--") ? token : token.toLowerCase());\n\t\tlet name = tokens[0];',
+    'const tokens = group.all.map((token, index) => token.includes("--") ? token : !index && /[a-z][A-Z]/.test(token) ? toSnakeCase(token) : token === "0" ? "0s" : token.toLowerCase());\n\t\tlet name = tokens[0];',
   ],
   // A number in `lineHeight` is a ratio, as in CSS.
   ['toCSS(lineHeight, true)', 'toCSS(lineHeight, false)'],

@@ -11,25 +11,15 @@ import { replaceInStringValue } from '../fix-utils.js';
 import { splitTopLevelCommas } from '../parsers/utils.js';
 
 type MessageIds =
-  | 'unknownTransition'
-  | 'preferSemanticTransition'
-  | 'useSemantic'
-  | 'camelCaseTransition'
-  | 'useKebabCase';
+  'unknownTransition' | 'preferSemanticTransition' | 'useSemantic';
 
 /**
  * `KNOWN_CSS_PROPERTIES` is keyed by camelCase style keys, but a `transition`
- * value names *CSS* properties, which are kebab-case (`text-decoration-color`).
- * Tasty emits an unmapped name verbatim into the CSS `transition`, so the
- * kebab form is the correct spelling — normalize before the lookup.
+ * value can also have the CSS name (`text-decoration-color`): normalize it
+ * before the lookup.
  */
 function kebabToCamel(name: string): string {
   return name.replace(/-([a-z])/g, (_, char: string) => char.toUpperCase());
-}
-
-/** `gridTemplateColumns` -> `grid-template-columns`. */
-function camelToKebab(name: string): string {
-  return name.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`);
 }
 
 /**
@@ -55,9 +45,6 @@ export default createRule<[], MessageIds>({
       preferSemanticTransition:
         "Transition '{{native}}' has a Tasty semantic equivalent — use '{{semantic}}' instead.",
       useSemantic: "Use '{{semantic}}' instead of '{{native}}'",
-      camelCaseTransition:
-        "Transition '{{name}}' compiles to '{{lowered}}', which is not a CSS property. Use the CSS name '{{kebab}}'.",
-      useKebabCase: "Use '{{kebab}}' instead of '{{name}}'",
     },
     schema: [],
   },
@@ -108,39 +95,6 @@ export default createRule<[], MessageIds>({
                     fixer,
                     node,
                     [{ start, end, replacement: semantic }],
-                    context.sourceCode,
-                  );
-                },
-              },
-            ],
-          });
-          offset += group.length + 1;
-          continue;
-        }
-
-        // Tasty lowercases the name and emits it verbatim, so a camelCase CSS
-        // property comes out as `gridtemplatecolumns`, which is no property.
-        // Only the semantic names (`zIndex` -> `z-index`) are translated.
-        if (
-          /[A-Z]/.test(name) &&
-          !SEMANTIC_TRANSITIONS.has(name) &&
-          KNOWN_CSS_PROPERTIES.has(name)
-        ) {
-          const kebab = camelToKebab(name);
-          const data = { name, lowered: name.toLowerCase(), kebab };
-          context.report({
-            node,
-            messageId: 'camelCaseTransition',
-            data,
-            suggest: [
-              {
-                messageId: 'useKebabCase',
-                data,
-                fix(fixer) {
-                  return replaceInStringValue(
-                    fixer,
-                    node,
-                    [{ start, end, replacement: kebab }],
                     context.sourceCode,
                   );
                 },

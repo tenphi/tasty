@@ -259,7 +259,7 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | [`tasty/valid-radius-shape`](docs/rules/valid-radius-shape.md) | error | Unknown radius shape keywords |
 | [`tasty/valid-preset`](docs/rules/valid-preset.md) | error | Unknown preset names |
 | [`tasty/valid-recipe`](docs/rules/valid-recipe.md) | error | Unknown recipe names |
-| [`tasty/valid-transition`](docs/rules/valid-transition.md) | warn | Unknown transition names, and camelCase CSS names that Tasty would emit as no property (`gridTemplateColumns` → `grid-template-columns`) |
+| [`tasty/valid-transition`](docs/rules/valid-transition.md) | warn | Unknown transition names, and CSS names that have a semantic equivalent |
 | [`tasty/no-nested-selector`](docs/rules/no-nested-selector.md) | error | `&`-prefixed nested selectors (use sub-elements) |
 | [`tasty/no-state-in-selector`](docs/rules/no-state-in-selector.md) | warn | Pseudo-class and attribute conditions in sub-element `$` selectors; put conditions in property state maps |
 | [`tasty/prefer-element-selector`](docs/rules/prefer-element-selector.md) | warn | Prefer element names such as `Primary > Search` over exact `data-element` attributes in sub-element `$` selectors (safely autofixable) |

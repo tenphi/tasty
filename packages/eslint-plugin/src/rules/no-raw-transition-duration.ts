@@ -3,6 +3,7 @@ import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
 import { replaceInStringValue } from '../fix-utils.js';
+import { toSnakeCase } from '../tasty-source.js';
 import { scanTokens, type ScannedToken } from '../parsers/utils.js';
 import {
   getDurationTokens,
@@ -43,7 +44,10 @@ function defaultTimingHint(name: string): string {
       ? `${name.slice(2)}-color`
       : name.startsWith('--')
         ? name.slice(2)
-        : name;
+        : // `maxHeight` is `max-height`, and so is the name of its token.
+          /[a-z][A-Z]/.test(name)
+          ? toSnakeCase(name)
+          : name.toLowerCase();
   return `$${property}-transition (falling back to $transition)`;
 }
 

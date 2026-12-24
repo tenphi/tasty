@@ -209,6 +209,51 @@ export function replaceAnimationNames(
 }
 
 /**
+ * Point a chunk's rules at the resolved keyframe names, and fold those names
+ * into its cache key.
+ *
+ * Both halves matter, and both have to happen before the rules are written
+ * anywhere: the declarations have to name the animation that will exist, and
+ * the key has to distinguish two components that authored the same shorthand
+ * over different definitions. Shared by the client, the server and the compiler
+ * so they cannot disagree about either.
+ */
+export function applyKeyframeNames(
+  ruleset: StyleResult[],
+  keyframeNames: Map<string, string> | null | undefined,
+  baseKey = '',
+): { animations: string[]; rules: StyleResult[]; cacheKey: string } {
+  if (!keyframeNames || keyframeNames.size === 0) {
+    return { animations: [], rules: ruleset, cacheKey: baseKey };
+  }
+
+  const usedNames = new Set<string>();
+  const rules = ruleset.map((rule) => ({
+    ...rule,
+    declarations: replaceAnimationNames(
+      rule.declarations,
+      keyframeNames,
+      usedNames,
+    ),
+  }));
+
+  // Keep definition order for ownership bookkeeping. The cache fragment below
+  // is sorted independently so class names stay order-insensitive.
+  const animations = [...keyframeNames.keys()].filter((authored) =>
+    usedNames.has(authored),
+  );
+  const names = animations
+    .map((authored) => `${authored}=${keyframeNames.get(authored)}`)
+    .sort();
+
+  return {
+    animations,
+    rules,
+    cacheKey: names.length ? `${baseKey}\u0000kf:${names.join(',')}` : baseKey,
+  };
+}
+
+/**
  * Replace a word in a string (word boundary aware, no regex).
  */
 function replaceWord(str: string, word: string, replacement: string): string {
@@ -307,26 +352,12 @@ export function resolveSelectorKeyframes(
   if (!used) return { rules, keyframes: null };
 
   const names = resolveKeyframesNames(used);
-  const referenced = new Set<string>();
-  const renamed = rules.map((rule) => {
-    const declarations = replaceAnimationNames(
-      rule.declarations,
-      names,
-      referenced,
-    );
-    return declarations === rule.declarations
-      ? rule
-      : { ...rule, declarations };
-  });
+  const { animations, rules: renamed } = applyKeyframeNames(rules, names);
+  if (animations.length === 0) return { rules, keyframes: null };
 
-  if (referenced.size === 0) return { rules, keyframes: null };
-
-  const keyframes = new Map<string, KeyframesSteps>();
-  for (const [authored, steps] of Object.entries(used)) {
-    if (referenced.has(authored)) {
-      keyframes.set(names.get(authored)!, steps);
-    }
-  }
+  const keyframes = new Map(
+    animations.map((authored) => [names.get(authored)!, used[authored]]),
+  );
 
   return { rules: renamed, keyframes };
 }

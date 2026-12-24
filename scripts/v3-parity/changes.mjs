@@ -440,6 +440,27 @@ function extractCSSWideKeyword(group) {`,
     'if (hasSeveralColors("fill", fill, groups)) return null;',
     'if (hasSeveralColors("fill", fill, groups)) return null;\n\t\tif (/^\\s*none\\s*$/i.test(fill)) return { "background-color": "transparent" };',
   ],
+
+  // The class of `tastyStatic()` styles that animate a local or configured
+  // `@keyframes` depends on its steps. Two animations shared a class before.
+  [
+    'extractAnimationNamesFromStyles, u as hasLocalKeyframes, v as',
+    'extractAnimationNamesFromStyles, f as replaceAnimationNames, u as hasLocalKeyframes, v as',
+  ],
+  [
+    'function extractChunks(styles) {',
+    'function extractChunks(styles, nameMap = new Map()) {',
+  ],
+  ['= extractChunks(styles);', '= extractChunks(styles, nameMap);'],
+  ['= extractChunks(mergedStyles);', '= extractChunks(mergedStyles, nameMap);'],
+  [
+    'const className = generateClassName(cacheKey);\n\t\tconst selector',
+    `const usedNames = new Set();
+		for (const rule of renderResult.rules) replaceAnimationNames(rule.declarations, nameMap, usedNames);
+		const animations = Array.from(usedNames, (name) => \`\${name}=\${nameMap.get(name)}\`).sort().join(",");
+		const className = generateClassName(animations ? \`\${cacheKey}\\0kf:\${animations}\` : cacheKey);
+		const selector`,
+  ],
 ];
 
 /** Takes from the current build what 3.27.1 can't have. */

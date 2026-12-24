@@ -41,6 +41,7 @@ export {
   resetFunctionPolyfills,
 } from '../functions';
 export {
+  applyKeyframeNames,
   extractAnimationNamesFromStyles,
   extractLocalKeyframes,
   filterUsedKeyframes,

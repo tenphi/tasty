@@ -49,13 +49,13 @@ import {
   formatFontFaceRule,
 } from './font-face';
 import {
+  applyKeyframeNames,
   extractAnimationNamesFromStyles,
   extractLocalKeyframes,
   filterUsedKeyframes,
   hasLocalKeyframes,
   mergeKeyframes,
   resolveKeyframesNames,
-  replaceAnimationNames,
 } from './keyframes';
 import type { StyleResult } from './pipeline';
 import {
@@ -227,8 +227,8 @@ function computeStylesRSC(
 
     const { rules, cacheKey } = applyKeyframeNames(
       renderResult.rules,
-      baseKey,
       rscKeyframeNames,
+      baseKey,
     );
 
     const style = rscClassStyle(rscCache, cacheKey, (className) =>
@@ -299,8 +299,8 @@ function processChunkSSR(
 
   const { rules, cacheKey } = applyKeyframeNames(
     renderResult.rules,
-    baseKey,
     keyframeNames,
+    baseKey,
   );
 
   const { className, isNewAllocation } = collector.allocateClassName(cacheKey);
@@ -311,60 +311,6 @@ function processChunkSSR(
   }
 
   return { className, rules: [] };
-}
-
-/**
- * Point a chunk's rules at the resolved keyframe names, and fold those names
- * into its cache key.
- *
- * Both halves matter, and both have to happen before the rules are written
- * anywhere: the declarations have to name the animation that will exist, and
- * the key has to distinguish two components that authored the same shorthand
- * over different definitions. Shared by the client and the server so they
- * cannot disagree about either.
- */
-function applyKeyframeNames(
-  ruleset: StyleResult[],
-  baseKey: string,
-  keyframeNames?: Map<string, string> | null,
-): { animations: string[]; rules: StyleResult[]; cacheKey: string } {
-  if (!keyframeNames || keyframeNames.size === 0) {
-    return { animations: [], rules: ruleset, cacheKey: baseKey };
-  }
-
-  const usedNames = new Set<string>();
-  let rules: StyleResult[] | undefined;
-
-  for (let i = 0; i < ruleset.length; i++) {
-    const rule = ruleset[i];
-    const declarations = replaceAnimationNames(
-      rule.declarations,
-      keyframeNames,
-      usedNames,
-    );
-
-    if (declarations !== rule.declarations) {
-      rules ??= ruleset.slice();
-      rules[i] = { ...rule, declarations };
-    }
-  }
-
-  // Keep definition order for ownership bookkeeping. The cache fragment below
-  // is sorted independently so class names stay order-insensitive.
-  const animations = [...keyframeNames.keys()].filter((authored) =>
-    usedNames.has(authored),
-  );
-
-  if (animations.length === 0) {
-    return { animations, rules: ruleset, cacheKey: baseKey };
-  }
-
-  const cacheKey = `${baseKey}\u0000kf:${animations
-    .map((authored) => `${authored}=${keyframeNames.get(authored)}`)
-    .sort()
-    .join(',')}`;
-
-  return { animations, rules: rules ?? ruleset, cacheKey };
 }
 
 /**
@@ -399,7 +345,7 @@ function processChunkSync(
     animations,
     rules,
     cacheKey: injectKey,
-  } = applyKeyframeNames(renderResult.rules, cacheKey, keyframeNames);
+  } = applyKeyframeNames(renderResult.rules, keyframeNames, cacheKey);
 
   // `pin: false` — the render path keeps no dispose handle; the DOM is the
   // record of use, and `gc()` reclaims the class once no element carries it.

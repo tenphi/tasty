@@ -398,6 +398,7 @@ value      touch
 
 ## @tastyle/core/internal/build
 
+value      applyKeyframeNames
 value      applyStyleConfig
 value      categorizeStyleKeys
 value      clearGlobalPredefinedStates

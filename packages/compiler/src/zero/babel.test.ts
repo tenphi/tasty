@@ -322,6 +322,47 @@ const card = tastyStatic({
       );
     });
 
+    it('should give another class to other keyframes with the same name', () => {
+      const outputPath = path.join(tempDir, 'output.css');
+
+      const code = `
+import { tastyStatic } from '@tastyle/compiler/static';
+
+const base = tastyStatic({
+  color: 'red',
+  animation: 'fade 1s',
+  '@keyframes': { fade: { from: { opacity: 0.1 } } },
+});
+const other = tastyStatic({
+  color: 'red',
+  animation: 'fade 1s',
+  '@keyframes': { fade: { from: { opacity: 0.2 } } },
+});
+const extended = tastyStatic(base, {
+  '@keyframes': { fade: { from: { opacity: 0.3 } } },
+});
+`;
+
+      const result = transformCode(code, { output: outputPath });
+      const css = fs.readFileSync(outputPath, 'utf-8');
+
+      const elements = [...result!.matchAll(/className: "(\S+) (\S+)"/g)];
+      const keyframes = elements.map(([, , animated]) => {
+        const name = css.match(
+          new RegExp(`\\.${animated} \\{ animation: (\\S+) 1s;`),
+        )?.[1];
+        return css.match(new RegExp(`@keyframes ${name} (.*)`))?.[1];
+      });
+
+      expect(keyframes).toEqual([
+        '{ from { opacity: 0.1 } }',
+        '{ from { opacity: 0.2 } }',
+        '{ from { opacity: 0.3 } }',
+      ]);
+      // The class of the other styles is the same.
+      expect(new Set(elements.map(([, color]) => color)).size).toBe(1);
+    });
+
     it('should prefer config over configFile when both are set', () => {
       const configPath = path.join(tempDir, 'tasty-zero.config.ts');
       const outputPath = path.join(tempDir, 'output.css');

@@ -11,6 +11,7 @@ import type {
   Styles,
 } from '@tastyle/core';
 import {
+  applyKeyframeNames,
   categorizeStyleKeys,
   DEFAULT_PROPERTIES,
   DEFAULT_ZERO_NAME_PREFIX,
@@ -145,8 +146,13 @@ export function extractStylesWithChunks(styles: Styles): ExtractedChunk[] {
 
 /**
  * Chunked class extraction against whatever configuration is applied.
+ *
+ * @param nameMap - The emitted name of each keyframes that the styles animate
  */
-export function extractChunks(styles: Styles): ExtractedChunk[] {
+export function extractChunks(
+  styles: Styles,
+  nameMap?: Map<string, string>,
+): ExtractedChunk[] {
   const chunks: ExtractedChunk[] = [];
 
   // Categorize style keys into chunks
@@ -156,7 +162,7 @@ export function extractChunks(styles: Styles): ExtractedChunk[] {
     if (chunkStyleKeys.length === 0) continue;
 
     // Generate cache key for this chunk (used for className hash)
-    const cacheKey = generateChunkCacheKey(styles, chunkName, chunkStyleKeys);
+    const baseKey = generateChunkCacheKey(styles, chunkName, chunkStyleKeys);
 
     // Render styles for this chunk
     const renderResult = renderStylesForChunk(
@@ -167,12 +173,18 @@ export function extractChunks(styles: Styles): ExtractedChunk[] {
 
     if (renderResult.rules.length === 0) continue;
 
-    // Generate deterministic className from content hash
+    // The keyframes are not in the styles of a chunk, but the class depends on
+    // their emitted names, which stand for the steps.
+    const { rules, cacheKey } = applyKeyframeNames(
+      renderResult.rules,
+      nameMap,
+      baseKey,
+    );
     const className = generateClassName(cacheKey);
     const selector = `.${className}.${className}`;
 
     // Format CSS
-    const css = formatRulesToCSS(renderResult.rules, selector);
+    const css = formatRulesToCSS(rules, selector);
 
     chunks.push({ className, css });
   }
@@ -207,65 +219,29 @@ export function extractSelectorCSS(
   styles: Styles,
   globalKeyframes?: Record<string, KeyframesSteps> | null,
 ): string {
-  const css = renderSelectorCSS(selector, styles);
   const { keyframes, nameMap } = extractKeyframesFromStyles(
     styles,
     globalKeyframes,
   );
-  if (keyframes.length === 0) return css;
 
   return [
     ...keyframes.map((kf) => kf.css),
-    replaceAnimationNamesInCSS(css, nameMap),
+    renderSelectorCSS(selector, styles, nameMap),
   ].join('\n\n');
 }
 
 /**
  * Selector-mode rules alone, for callers that emit the keyframes themselves.
  */
-export function renderSelectorCSS(selector: string, styles: Styles): string {
+export function renderSelectorCSS(
+  selector: string,
+  styles: Styles,
+  nameMap: Map<string, string>,
+): string {
   // renderStyles with selector returns StyleResult[] with selectors already applied
   const rules = renderStyles(styles, selector);
   // Format without re-prefixing - rules already have the full selector
-  return formatRulesDirectly(rules);
-}
-
-/**
- * Replace animation names in formatted CSS (whole rules, not declarations).
- */
-export function replaceAnimationNamesInCSS(
-  css: string,
-  nameMap: Map<string, string>,
-): string {
-  if (nameMap.size === 0) return css;
-
-  // The CSS contains full rules like ".class { animation: name 1s; }".
-  // Only a declaration start (after `{` or `;`) counts, so neither a selector
-  // such as `.animation:hover` nor a custom property such as
-  // `--my-animation` is rewritten.
-  return css.replace(
-    /(?<=[{;]\s*)(animation(?:-name)?)\s*:\s*([^;}]+)/gi,
-    (match, prop, value) => {
-      let newValue = value;
-      for (const [original, replacement] of nameMap) {
-        // Identifier boundary: `-` continues a name, so `spin` stays out of
-        // `spin-fast`.
-        const pattern = new RegExp(
-          `(?<![\\w-])${escapeRegex(original)}(?![\\w-])`,
-          'g',
-        );
-        newValue = newValue.replace(pattern, replacement);
-      }
-      return `${prop}: ${newValue}`;
-    },
-  );
-}
-
-/**
- * Escape special regex characters.
- */
-function escapeRegex(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return formatRulesDirectly(applyKeyframeNames(rules, nameMap).rules);
 }
 
 /**

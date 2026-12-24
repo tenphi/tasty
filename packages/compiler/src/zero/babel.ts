@@ -64,7 +64,6 @@ import {
   extractChunks,
   extractSelectorCSS,
   renderSelectorCSS,
-  replaceAnimationNamesInCSS,
   setExtractorNamePrefix,
 } from './extractor';
 import type {
@@ -720,7 +719,7 @@ function handleStylesMode(
   const functions = extractFunctionsFromStyles(styles, globalFunction);
 
   // Extract styles with chunking
-  const chunks = extractChunks(styles);
+  const chunks = extractChunks(styles, nameMap);
 
   const className =
     chunks.length > 0 ? chunks.map((c) => c.className).join(' ') : '';
@@ -734,7 +733,6 @@ function handleStylesMode(
       counterStyles,
       functions,
       chunks,
-      nameMap,
     );
     const injectCall = createInjectCallAST(className, allCSS);
 
@@ -748,7 +746,6 @@ function handleStylesMode(
       counterStyles,
       functions,
       chunks,
-      nameMap,
       state.sourceFile,
     );
     path.replaceWith(staticStyleObject);
@@ -845,7 +842,7 @@ function handleExtensionMode(
   const functions = extractFunctionsFromStyles(mergedStyles, globalFunction);
 
   // Extract styles with chunking
-  const chunks = extractChunks(mergedStyles);
+  const chunks = extractChunks(mergedStyles, nameMap);
 
   const className =
     chunks.length > 0 ? chunks.map((c) => c.className).join(' ') : '';
@@ -859,7 +856,6 @@ function handleExtensionMode(
       counterStyles,
       functions,
       chunks,
-      nameMap,
     );
     const injectCall = createInjectCallAST(className, allCSS);
 
@@ -873,7 +869,6 @@ function handleExtensionMode(
       counterStyles,
       functions,
       chunks,
-      nameMap,
       state.sourceFile,
     );
     path.replaceWith(staticStyleObject);
@@ -948,10 +943,7 @@ function handleSelectorMode(
   const functions = extractFunctionsFromStyles(styles, globalFunction);
 
   // Extract styles for selector; the keyframes above are emitted separately
-  const css = renderSelectorCSS(selector, styles);
-
-  const selectorCSS =
-    nameMap.size > 0 ? replaceAnimationNamesInCSS(css, nameMap) : css;
+  const selectorCSS = renderSelectorCSS(selector, styles, nameMap);
 
   if (mode === 'inject') {
     const cssParts: string[] = [];
@@ -980,7 +972,6 @@ function handleSelectorMode(
       counterStyles,
       functions,
       [],
-      nameMap,
       sourceFile,
     );
     cssWriter.add(selector, selectorCSS, sourceFile);
@@ -1004,7 +995,6 @@ function collectAllCSS(
   counterStyles: ExtractedCounterStyle[],
   functions: ExtractedFunction[],
   chunks: ExtractedChunk[],
-  nameMap: Map<string, string>,
 ): string {
   const parts: string[] = [];
 
@@ -1014,13 +1004,7 @@ function collectAllCSS(
   for (const cs of counterStyles) parts.push(cs.css);
   for (const fn of functions) parts.push(fn.css);
 
-  for (const chunk of chunks) {
-    parts.push(
-      nameMap.size > 0
-        ? replaceAnimationNamesInCSS(chunk.css, nameMap)
-        : chunk.css,
-    );
-  }
+  for (const chunk of chunks) parts.push(chunk.css);
 
   return parts.join('\n');
 }
@@ -1036,7 +1020,6 @@ function writeCSSToWriter(
   counterStyles: ExtractedCounterStyle[],
   functions: ExtractedFunction[],
   chunks: ExtractedChunk[],
-  nameMap: Map<string, string>,
   sourceFile?: string,
 ): void {
   for (const kf of keyframes) {
@@ -1056,11 +1039,7 @@ function writeCSSToWriter(
   }
 
   for (const chunk of chunks) {
-    const css =
-      nameMap.size > 0
-        ? replaceAnimationNamesInCSS(chunk.css, nameMap)
-        : chunk.css;
-    cssWriter.add(chunk.className, css, sourceFile);
+    cssWriter.add(chunk.className, chunk.css, sourceFile);
   }
 }
 
@@ -1097,10 +1076,7 @@ function writeGlobalStyles(
     cssWriter.add(kf.css, kf.css);
   }
 
-  const css = replaceAnimationNamesInCSS(
-    renderSelectorCSS(selector, styles),
-    nameMap,
-  );
+  const css = renderSelectorCSS(selector, styles, nameMap);
   if (css) cssWriter.add(`global:${selector}`, css);
 }
 

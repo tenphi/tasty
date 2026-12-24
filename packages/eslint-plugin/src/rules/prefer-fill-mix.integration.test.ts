@@ -166,9 +166,7 @@ describe('what the rule reports', () => {
       warn.mockRestore();
       vi.unstubAllEnvs();
 
-      const [, advice] = String(warning).split(
-        'a background is one color. ',
-      );
+      const [, advice] = String(warning).split('a background is one color. ');
       expect(messages(fill)[0]).toContain(advice.replaceAll('"', "'"));
     },
   );

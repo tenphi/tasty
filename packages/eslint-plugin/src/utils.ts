@@ -215,24 +215,6 @@ export function isKnownStateAlias(
 }
 
 /**
- * Checks if a CSS selector string is basically valid.
- */
-export function isValidSelector(selector: string): string | null {
-  if (selector.length === 0) return 'Selector cannot be empty';
-
-  // Check balanced brackets
-  let depth = 0;
-  for (const char of selector) {
-    if (char === '(' || char === '[') depth++;
-    if (char === ')' || char === ']') depth--;
-    if (depth < 0) return 'Unbalanced brackets in selector';
-  }
-  if (depth !== 0) return 'Unbalanced brackets in selector';
-
-  return null;
-}
-
-/**
  * Finds a property by key name in an object expression.
  */
 export function findProperty(

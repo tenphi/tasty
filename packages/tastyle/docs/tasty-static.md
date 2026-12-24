@@ -101,7 +101,7 @@ tastyStatic('body', {
 });
 ```
 
-The selector is a string literal with valid CSS. It can be a list (`'.uni-checkbox, uni-checkbox'`): every item gets the states and sub-elements. The lint rule [`tasty/static-valid-selector`](https://github.com/tenphi/tasty/blob/main/packages/eslint-plugin/docs/rules/static-valid-selector.md) finds an empty selector and unbalanced brackets.
+The selector is a string literal with valid CSS. It can be a list (`'.uni-checkbox, uni-checkbox'`): every item gets the states and sub-elements. The lint rule [`tasty/static-valid-selector`](https://github.com/tenphi/tasty/blob/main/packages/eslint-plugin/docs/rules/static-valid-selector.md) finds a selector that browsers would drop, such as `'.card{'`.
 
 ---
 

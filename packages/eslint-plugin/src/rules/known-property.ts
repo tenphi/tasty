@@ -74,17 +74,6 @@ export default createRule<[], MessageIds>({
         // Custom styles from config
         if (ctx.config.styles.includes(key)) continue;
 
-        // Check if the parent is a state map — state keys are not properties
-        if (
-          prop.value.type === 'ObjectExpression' &&
-          node.parent?.type === 'Property'
-        ) {
-          const parentProp = node.parent as TSESTree.Property;
-          if (!parentProp.computed && ctx.isStateMap(node, parentProp)) {
-            continue;
-          }
-        }
-
         context.report({
           node: prop.key,
           messageId: 'unknownProperty',

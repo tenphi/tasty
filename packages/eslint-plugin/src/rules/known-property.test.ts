@@ -175,6 +175,20 @@ tester.run('known-property', rule, {
       `,
       errors: [{ messageId: 'unknownProperty', data: { name: 'boarder' } }],
     },
+    // A state map for a value hides no typo, wherever the styles are.
+    ...[
+      `tasty({ styles: { colour: { _: '#purple', hovered: '#blue' } } });`,
+      `tasty({ variants: { danger: { colour: { _: '#purple' } } } });`,
+      `configure({ recipes: { card: { colour: { _: '#purple' } } } });`,
+    ].map((call) => ({
+      code: `
+        import { configure, tasty } from '@tastyle/react';
+        ${call}
+      `,
+      errors: [
+        { messageId: 'unknownProperty' as const, data: { name: 'colour' } },
+      ],
+    })),
     // A near-miss of a modern property is still a typo — widening the list to cover
     // `maskSize` must not turn the rule into a pass-through for anything camelCase.
     {

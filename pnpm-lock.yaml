@@ -10,8 +10,8 @@ catalogs:
       specifier: ^10.0.1
       version: 10.0.1
     '@harnesspm/cli':
-      specifier: ^0.24.0
-      version: 0.24.0
+      specifier: ^0.25.2
+      version: 0.25.2
     '@types/node':
       specifier: ^24.19.1
       version: 24.19.1
@@ -89,7 +89,7 @@ importers:
         version: 10.0.1(eslint@10.15.0(jiti@2.7.0))
       '@harnesspm/cli':
         specifier: 'catalog:'
-        version: 0.24.0
+        version: 0.25.2
       '@size-limit/esbuild':
         specifier: ^14.1.0
         version: 14.1.0(size-limit@14.1.0)
@@ -252,7 +252,7 @@ importers:
         version: 10.0.1(eslint@10.15.0(jiti@2.7.0))
       '@harnesspm/cli':
         specifier: 'catalog:'
-        version: 0.24.0
+        version: 0.25.2
       '@next/eslint-plugin-next':
         specifier: ^16.1.6
         version: 16.5.1(eslint@10.15.0(jiti@2.7.0))
@@ -351,7 +351,7 @@ importers:
         version: 10.0.1(eslint@10.15.0(jiti@2.7.0))
       '@harnesspm/cli':
         specifier: 'catalog:'
-        version: 0.24.0
+        version: 0.25.2
       '@tastyle/core':
         specifier: workspace:*
         version: link:../core
@@ -1173,8 +1173,8 @@ packages:
     resolution: {integrity: sha512-GmzA9ckNokPypTg10pgpeHNQe7ph+iIKKmhKu3Ob9ANkswreCx7R3cKmY781K8QK3AqVL3xVh9A42JvIAbkkSA==}
     engines: {node: ^20.17.0 || >=22.9.0}
 
-  '@harnesspm/cli@0.24.0':
-    resolution: {integrity: sha512-9ZbOKkTsXekCzg+ADBU2SbcYh394PU881sJ0QTVlKZ9MW915mQVhrp/NJL1M71wX54nrVJcCBRf8IejvCADzEg==}
+  '@harnesspm/cli@0.25.2':
+    resolution: {integrity: sha512-eTKFNJKWFBTaMyRa8guM7vc3VmhWi67CsY9XdqACEMq6juhyXMOtbWpo4CIwTw5JQf3VB9EwD6nato76yuXNPA==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -6453,7 +6453,7 @@ snapshots:
 
   '@gar/promise-retry@1.0.3': {}
 
-  '@harnesspm/cli@0.24.0':
+  '@harnesspm/cli@0.25.2':
     dependencies:
       yaml: 2.9.1
 

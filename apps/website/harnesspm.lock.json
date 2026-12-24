@@ -2,7 +2,7 @@
   "lockfileVersion": 1,
   "packages": {
     "@harnesspm/cli": {
-      "version": "0.24.0",
+      "version": "0.25.2",
       "plugin": "harnesspm"
     },
     "@tenphi/cookbook": {
@@ -73,7 +73,7 @@
     },
     "harnesspm:docs": {
       "kind": "docs",
-      "hash": "a959dd7a19528c0c"
+      "hash": "1b9e695333fde1c7"
     },
     "harnesspm:rules/generated-files": {
       "kind": "rules",
@@ -85,7 +85,7 @@
     },
     "harnesspm:skills/harnesspm-export": {
       "kind": "skills",
-      "hash": "1ae8e35300e45e8d"
+      "hash": "eb89f2cc928fd2c8"
     },
     "harnesspm:skills/harnesspm-import": {
       "kind": "skills",

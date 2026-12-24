@@ -95,6 +95,9 @@ export function TastyRegistry({
   useServerInsertedHTML(() => {
     if (!collector) return null;
 
+    // The styles of Server Components never get here, but they need the tokens
+    // and the other globals of `configure()`. A page can have no other styles.
+    collector.collectInternals();
     const css = collector.flushCSS();
     const classNames = collector.getRenderedClassNames();
 

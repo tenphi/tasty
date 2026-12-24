@@ -144,6 +144,27 @@ describe('TastyRegistry shared stylesheet', () => {
     expect(output).toContain('body');
     expect(output).toContain('display: block');
   });
+
+  it('writes the configured globals for a page of Server Components', () => {
+    configure({
+      tokens: { '$server-gap': '7px' },
+      globalStyles: { body: { margin: '0' } },
+    });
+
+    // The registry gets their HTML, and none of their styles.
+    renderToString(
+      createElement(
+        TastyRegistry,
+        { sharedStylesheet: false },
+        createElement('div', { className: 't1abc' }),
+      ),
+    );
+
+    const output = flushInsertedHTML();
+    expect(output).toContain('--server-gap: 7px');
+    expect(output).toContain('body');
+    expect(flushInsertedHTML()).toBe('');
+  });
 });
 
 describe('TastyRegistry collector lookup', () => {

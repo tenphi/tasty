@@ -191,7 +191,7 @@ The file has the built-in and configured `@property` rules, tokens and presets, 
 - **A style function has no element**, so the next `tasty()` element in the tree renders its CSS. That is true of `useStyles()` too. Render one after the call. If a `computeStyles()` call comes first, its `css` has these rules: render it.
 - **Global rules stay before that element**, in a `<style data-tasty-rsc>`, so the rules of a page leave with it. These are the rules of `useGlobalStyles()`, `useRawCSS()`, `useProperty()` and `useFunction()`, and of `useKeyframes()` and `useCounterStyle()` with a `name`. In the parent, `:first-child` and `+` see that tag. With `cacheComponents`, Next.js keeps the last pages in the document, hidden, and their global rules still apply: begin the selector with a class that only that page has.
 - **Call the functions with global rules outside a `<Suspense>` boundary.** A rule is in the page once, where it was first. If that is a fallback, the rule goes away with it, also when the content calls the function again.
-- **Configured globals** (tokens, `@property`, `globalStyles`) are not in these tags. They come from `TastyRegistry` or from the `withTastyNext()` shared stylesheet.
+- **Configured globals** (tokens, `@property`, `globalStyles`) are not in these tags. They come from `TastyRegistry`, also on a page without client components, or from the `withTastyNext()` shared stylesheet.
 
 ### CSP nonce
 

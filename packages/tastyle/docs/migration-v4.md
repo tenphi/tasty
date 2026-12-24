@@ -385,6 +385,7 @@ If you have code that removes the server style tags after hydration, delete that
 
 - Styles are in the `<head>` now, except with a `nonce`. So a rule of yours with two classes, such as `.box.box`, can win over them: put its value in `styles` instead. And `:first-child`, `:nth-child()` and `+` do not count their tags anymore, so such a rule can match another element.
 - An element can get a style that was missing before. In Tasty 3 it had none if `computeStyles()` had returned the same style first, and nothing rendered that `css`.
+- A page that has styles only in Server Components gets the tokens and the global styles of `configure()`. In Tasty 3 they were missing until a client component rendered a style.
 - A `@property`, `@counter-style` or `@function` has one definition for the whole app. Give another definition another name.
 - A client component can't clone an element that is `as` a Server Component, such as `Link` of Next.js, for an `asChild` prop. Render it in a client component of your own, and pass that one.
 - Import `computeStyles()` from `@tastyle/react`, not from `@tastyle/core`.

@@ -52,7 +52,7 @@ import type {
 import { stringifyStyles } from '../utils/styles';
 
 import type { ConditionNode } from './conditions';
-import { and, or, trueCondition } from './conditions';
+import { and, getConditionUniqueId, or, trueCondition } from './conditions';
 import type { ExclusiveStyleEntry } from './exclusive';
 import {
   addUnsetRemainder,
@@ -1462,8 +1462,14 @@ function mergeByValue(
   // it, and the post-pass sorts by `order`. Merged with a rule of another
   // floor count or order, a rule would move past one it must follow. With one
   // state map the rules are a floor and its mutually exclusive states, and
-  // nothing sits between.
-  const tiered = severalStateMaps && rules.some((rule) => rule.floors > 0);
+  // nothing sits between. Only a `@starting` value would get lost in the floor,
+  // because the floor always applies.
+  const tiered =
+    rules.some((rule) => rule.floors > 0) &&
+    (severalStateMaps ||
+      rules.some((rule) =>
+        getConditionUniqueId(rule.condition).includes('starting'),
+      ));
 
   for (const rule of rules) {
     const key = `${tiered ? `${rule.floors}:${rule.order}` : ''}|${rule.selectorSuffix}|${stringifyDeclarations(rule.declarations)}`;

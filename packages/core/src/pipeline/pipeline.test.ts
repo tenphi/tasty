@@ -2463,6 +2463,25 @@ describe('rule finalization', () => {
       ['.t', true],
     ]);
   });
+
+  it('keeps a start value that is the same as the `__` floor', () => {
+    const rules = renderStyles(
+      { opacity: { __: '0', shown: '1', '@starting': '0' } },
+      '.t',
+    );
+
+    expect(
+      rules.map((rule) => [
+        rule.selector,
+        rule.declarations,
+        rule.startingStyle,
+      ]),
+    ).toEqual([
+      ['.t', 'opacity: 0;', undefined],
+      ['.t:where([data-shown])', 'opacity: 1;', undefined],
+      ['.t', 'opacity: 0;', true],
+    ]);
+  });
 });
 
 describe('renderStyles integration', () => {

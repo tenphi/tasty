@@ -133,7 +133,7 @@ export function ActionMenu({
 - **A generic component**, such as React Aria's `MenuItem`, loses its type parameter in `as`. Give it one: `as: AriaMenuItem<Action>`.
 - **React Aria** sets `data-hovered`, `data-pressed`, `data-focused`, `data-selected`, `data-disabled` and more on its components, and Tasty's state keys `hovered`, `pressed`, `focused` read them. [Interactive states](interactive-states.md)
 - **Each part that is a component** gets its own `<part>Styles` prop, passed to it as `styles`. `tasty/no-styles-prop` allows that.
-- **Tasty owns `className` and `style`** on its components. When the root's props extend a React Aria component's, leave those two out (`Omit<…, 'className' | 'style'>`). `MenuTrigger` renders no element of its own, so it has neither.
+- **Leave out `className` and `style`** when the root's props extend a React Aria component's (`Omit<…, 'className' | 'style'>`), so that `styles` is the one way to restyle it. `MenuTrigger` renders no element of its own, so it has neither.
 - **A part that is a component no longer sees the root's states.** Pass it the ones it needs as `mods`, such as `mods={{ size }}`.
 
 ## 3. Portals

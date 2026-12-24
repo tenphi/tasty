@@ -1,18 +1,18 @@
 # Building a Design System
 
-This guide shows how to build shared React components whose styles stay predictable as states, variants, themes, and responsive rules accumulate. You will define tokens, state aliases, recipes, primitive APIs, and compound components with sub-elements.
+This guide builds a design system in the order you need its parts: tokens, state aliases, recipes, simple components, compound components, and the rules for changing them.
 
-It assumes you have already decided to adopt Tasty. The goal is not only to centralize values, but to give your design system one state model and a governed component-facing styling API. For evaluation criteria and incremental rollout, see the [Adoption Guide](adoption.md). For the recommended component architecture, see [Methodology](methodology.md).
+To introduce Tasty into existing components step by step, see the [Adoption Guide](adoption.md). For the reasons behind the component patterns, see [Methodology](methodology.md).
 
 ---
 
 ## Designing your token vocabulary
 
-Tokens are the foundation of a design system. In Tasty, tokens are defined via `configure({ tokens })` and referenced in styles with `#name` (colors) or `$name` (values). See [Configuration — Design Tokens](configuration.md#design-tokens) for the API.
+Define tokens with `configure({ tokens })`, and use them in styles as `#name` (colors) or `$name` (other values). See [Configuration — Design Tokens](configuration.md#design-tokens) for the API.
 
 ### Color tokens
 
-Adopt a semantic naming convention that maps intent, not visual appearance. Define tokens via `configure({ tokens })`:
+Name a token by its purpose, not by its look:
 
 ```tsx
 import { configure } from '@tastyle/react';
@@ -59,17 +59,17 @@ configure({
 });
 ```
 
-Leave out the `units` block to keep the [built-in fixed scale](dsl.md#built-in-units), or set fixed values there instead (`units: { x: '8px', r: '4px' }`). Define the token a unit points at; until you do, `--gap`, `--radius`, `--border-width`, and `--outline-width` start at the built-in unit values. Boolean shorthands follow the same scale: `radius: true` is `1r`, `border: true` is `1bw`, and `outline: true` is `1ow`.
+Leave out the `units` block to keep the [built-in fixed scale](dsl.md#built-in-units), or set fixed values there instead (`units: { x: '8px', r: '4px' }`). The boolean shorthands follow the scale: `radius: true` is `1r`, `border: true` is `1bw`, and `outline: true` is `1ow`.
 
-A token's value can be a state map, so theme switching belongs in tokens (`'#surface': { _: '#fff', '@dark': '#1c1c1e' }`) rather than in component state maps: components stay theme-agnostic.
+Switch themes in the tokens, not in the components. A token's value can be a state map: `'#surface': { _: '#fff', '@dark': '#1c1c1e' }`.
 
-The `#on-*` convention names the text color that sits on top of a fill — `#on-primary` is the text color on a `#primary` background. This makes state maps self-documenting: `fill: '#primary'` and `color: '#on-primary'` clearly belong together.
+An `#on-*` token is the text color on a fill of that name: `color: '#on-primary'` goes with `fill: '#primary'`.
 
 To generate the whole palette instead of hand-picking values, with dark and high-contrast variants and solved contrast, use [Glaze](https://github.com/tenphi/glaze) and pass its tokens to `configure({ tokens: theme.tasty() })`.
 
 ### Replace tokens for value aliases
 
-For value aliases that should be inlined during style generation rather than read from a custom property, such as `'$card-padding': '4x'`, use `configure({ replaceTokens })`: [Replace Tokens](configuration.md#replace-tokens-parse-time-substitution).
+To put a value such as `'$card-padding': '4x'` into the CSS itself, without a custom property, define it in `configure({ replaceTokens })`: [Replace Tokens](configuration.md#replace-tokens-parse-time-substitution).
 
 ### Typography presets
 
@@ -146,7 +146,7 @@ configure({
 });
 ```
 
-Components reference recipes by name. This keeps component definitions lean while ensuring consistency:
+Components use recipes by name:
 
 ```tsx
 const ProfileCard = tasty({
@@ -165,7 +165,7 @@ Recipes after a `/` are applied _after_ local styles (post-merge), so their stat
 
 ## Building primitive components
 
-Primitives are the layout and utility components that product engineers compose. They expose a controlled set of style props and have minimal opinions about appearance.
+Primitives are the layout components that an app is composed of. They have few styles of their own and take some as props.
 
 ### Layout primitives
 
@@ -200,7 +200,7 @@ const Grid = tasty({
 });
 ```
 
-Product engineers use these to compose layouts without writing CSS:
+In the app:
 
 ```tsx
 <Space flow="row" gap="2x" placeItems="center">
@@ -219,7 +219,7 @@ Which lists fit which component, and why to expose few: [Methodology — Choosin
 
 ### Interactive components with variants
 
-Variants are named looks that replace each other; `modProps` carry states that stack, such as size or loading ([when to use which](methodology.md#variants-vs-modprops)):
+Variants are named looks that replace each other. `modProps` are for states that combine, such as size or loading ([when to use which](methodology.md#variants-vs-modprops)):
 
 ```tsx
 const Button = tasty({
@@ -257,9 +257,7 @@ How `variant` falls back and which variants emit CSS: [React API — Variants](r
 
 ## Building compound components
 
-Compound components have inner parts — a card has a title, content, and footer; a dialog has a header, body, and actions. Tasty models these as sub-elements.
-
-That fits simple parts. A part with its own interactive states and many styles, such as an input box or a button, or one that renders in a portal, such as a popover, is its own component with a `<part>Styles` prop: see [Methodology — Sub-element or its own component](methodology.md#sub-element-or-its-own-component).
+A compound component has inner parts: a card has a title, content, and a footer. Make simple parts sub-elements. A part with its own interactive states and many styles, such as an input box or a button, or one that renders in a portal, such as a popover, is its own component with a `<part>Styles` prop: see [Methodology — Sub-element or its own component](methodology.md#sub-element-or-its-own-component).
 
 ```tsx
 const Card = tasty({
@@ -305,20 +303,20 @@ Usage:
 </Card>
 ```
 
-Sub-elements share the root component's state context by default: a `disabled` modifier on `<Card>` affects `Title`, `Content`, and `Footer` styles, with no prop drilling ([Methodology — Component architecture](methodology.md#component-architecture-root--sub-elements)). For the `elements` config and the selector affix `$`, see [React API — Sub-element Styling](react-api.md#sub-element-styling).
+Sub-elements follow the root's states: with `mods={{ disabled: true }}` on `<Card>`, a `disabled` key in the styles of `Title` matches ([Methodology — Component architecture](methodology.md#component-architecture-root--sub-elements)). For the `elements` config and the selector affix `$`, see [React API — Sub-element Styling](react-api.md#sub-element-styling).
 
 ---
 
 ## Defining the override contract
 
-A design system works best when the rules for customization are explicit. Tasty gives product engineers four sanctioned ways to customize a component, and a few to discourage:
+Tell the people who use your components how to change them.
 
-### What product engineers can do
+### What to use
 
-1. **Use styleProps** — adjust layout, spacing, positioning through the props the component exposes: `<Space flow="row" gap="3x">`.
-2. **Use modProps** — control component states through typed props instead of `mods`: `<Button isLoading size="large">`.
-3. **Pass tokens** — inject runtime values through the `tokens` prop (or `tokenProps`) for per-instance customization: `<ProgressBar tokens={{ $progress: '75%' }} />`.
-4. **Create styled wrappers** — extend a component's styles with `tasty(Base, { styles })`:
+1. **Style props** for layout and spacing: `<Space flow="row" gap="3x">`.
+2. **`modProps` and variants** for the states and looks that the component has: `<Button variant="danger" size="lg">`.
+3. **Tokens** for a value of one instance: `<ProgressBar tokens={{ $progress: '75%' }} />`.
+4. **Styled wrappers** for other styles, with `tasty(Base, { styles })`:
 
 ```tsx
 const DangerButton = tasty(Button, {
@@ -326,7 +324,6 @@ const DangerButton = tasty(Button, {
     fill: {
       _: '#danger',
       ':hover': '#danger-hover',
-      ':active': '#danger-pressed',
       disabled: '@inherit', // a map with '_' replaces the parent's; keep its disabled branch
     },
     color: '#on-danger',
@@ -336,17 +333,17 @@ const DangerButton = tasty(Button, {
 
 ### What to discourage
 
-- **Direct `styles` prop** — bypasses the component's intended API; prefer styled wrappers
-- **`style` prop** — React inline styles that bypass Tasty entirely; reserve for third-party integration only
-- **Overriding internal sub-elements** — if product engineers need to restyle sub-elements, the DS component should expose that through its own API (additional props or variants), not through raw `styles` overrides
+- **The `styles` prop** on an instance: create a styled wrapper instead.
+- **The `style` prop:** it has no tokens, units or states. Keep it for libraries that need inline styles.
+- **Restyling sub-elements from outside:** give the component a prop or a variant for that change.
 
-See [Methodology — styles prop vs style prop](methodology.md#styles-prop-vs-style-prop) and [Methodology — Wrapping and extension](methodology.md#wrapping-and-extension) for the rationale.
+The reasons are in [Methodology — styles prop vs style prop](methodology.md#styles-prop-vs-style-prop) and [Wrapping and extension](methodology.md#wrapping-and-extension).
 
 ---
 
 ## Guardrails: linting and types
 
-A vocabulary only holds if mistakes surface early. Register the same names you pass to `configure()` in two places:
+Register the names you pass to `configure()` in two more places, so that a wrong name is found early:
 
 - **`tasty.config.ts`** lists the tokens, states, presets, and recipes for [`@tastyle/eslint-plugin`](getting-started.md#eslint-plugin), with `importSources` naming the module product code imports `tasty()` from. Unknown colors, presets, and recipes then fail lint (`valid-color-token`, `valid-preset`, `valid-recipe`), and `strict` adds checks for unknown `$` tokens and state aliases (`valid-custom-property`, `no-unknown-state-alias`). `npx tastyle config-sync` checks that the lists match `configure()`, so CI can run it.
 - **`tasty.d.ts`** registers the color and preset names (`TastyNamedColors`, `TastyPresetNames`), so they autocomplete in editors: [Registering your names](configuration.md#registering-your-names-and-extensions).
@@ -383,7 +380,7 @@ ds/
   index.ts                # Public API: re-exports components + configure
 ```
 
-The key principle: `config.ts` imports tokens and recipes, calls `configure()`, and is imported at the app entry point before any component renders. Components import only from `@tastyle/react` — they reference tokens and recipes by name, not by import.
+`config.ts` imports the tokens and recipes and calls `configure()`. Import it at the app's entry point, before any component renders. Components use tokens and recipes by name, so they import neither.
 
 ---
 

@@ -1,8 +1,8 @@
 # Style DSL Reference
 
-This is the language behind Tasty’s predictable state resolution. Every property can use a state map; later branches declare higher priority, and Tasty compiles them so only one generated selector can match.
+This page describes the language that styles are written in. Each property can have a state map, and the last state that matches wins: Tasty compiles the map to selectors that never overlap.
 
-The same value syntax, state maps, tokens, units, extension semantics, and special declarations apply to React `tasty()`—whether rendered on the client or server—and build-time `tastyStatic()`.
+The language is the same in the browser, on the server, and at build time with `tastyStatic()`. In the generated CSS below, `.t0` stands for the generated class.
 
 For the React API (`tasty()`, style functions, component props), see [React API](react-api.md). For all enhanced style properties, see [Style Properties](styles.md). For global configuration, see [Configuration](configuration.md).
 
@@ -47,7 +47,7 @@ styles: {
 
 - A local alias sees the component's aliases first, then the global ones. Aliases declared inside a sub-element also see the root-level ones.
 - A global alias sees only global aliases. It means the same thing in every component: if a component redefines `@mobile` locally, the global `@collapsed` keeps using the global `@mobile`.
-- A circular alias (`'@a': '@b'` with `'@b': '@a'`, or `'@a': '@a & hovered'`) never matches, and a `CIRCULAR_STATE_ALIAS` warning names the loop.
+- A circular alias (`'@a': '@b'` with `'@b': '@a'`, or `'@a': '@a & hovered'`) never matches, and a warning in development names the loop.
 
 #### State Key Types
 
@@ -66,7 +66,7 @@ styles: {
 
 #### Automatic Native States
 
-`disabled`, `checked`, and `hidden` are built-in automatic states. A Tasty component sets `data-disabled`, `data-checked`, and `data-hidden` from the native `disabled`, `checked`, and `hidden` props (or `isDisabled`, `isChecked`, `isHidden`), so each pair below expresses the same component state:
+`disabled`, `checked`, and `hidden` are built-in automatic states. A Tasty component sets `data-disabled`, `data-checked`, and `data-hidden` from the native `disabled`, `checked`, and `hidden` props (or `isDisabled`, `isChecked`, `isHidden`), so in its styles each pair below means the same:
 
 | Concise Tasty state | Compiles to       | Explicit attribute selector |
 | ------------------- | ----------------- | --------------------------- |
@@ -74,13 +74,15 @@ styles: {
 | `checked`           | `[data-checked]`  | `[checked]`                 |
 | `hidden`            | `[data-hidden]`   | `[hidden]`                  |
 
-Prefer the concise form when authoring Tasty component styles. Explicit attribute selectors remain valid and can be useful when targeting arbitrary attributes or when CSS-shaped syntax makes an introductory example easier to recognize.
+Write the short form in the styles of a component. An element that you render yourself, with `useStyles()` or `tastyStatic()`, has no `data-disabled`: write `[disabled]` there.
+
+#### Combining States
 
 Operator precedence (highest to lowest): `!` (NOT) > `^` (XOR) > `|` (OR) > `&` (AND). Use parentheses to override: `hovered & (pressed ^ focused)`.
 
 A comma between states means OR (`hovered, focused` = `hovered | focused`). Quoted values stay literal.
 
-`^` (XOR) means "exactly one of" — `A ^ B` expands to `(A & !B) | (!A & B)`. This is useful for mutually exclusive states where exactly one should be active:
+With two operands, `^` (XOR) means exactly one of them: `A ^ B` expands to `(A & !B) | (!A & B)`. With more, it holds when an odd number of them does.
 
 ```jsx
 fill: {
@@ -91,11 +93,11 @@ fill: {
 
 Keep an XOR chain to 4 operands or fewer. A chain of _n_ operands expands to 2<sup>_n_-1</sup> branches, and Tasty warns above 4.
 
-Modifier and class names start with a letter and may be a single letter (`x` → `[data-x]`, `.x`). Tasty emits an `INVALID_STATE_KEY` warning for a key it cannot fully read and skips the unreadable parts. That covers characters outside the notation (`1st`, or `@media (w < 600px)` with a space before the parenthesis), an operator missing a state (`hovered &`), and two states with no operator between them (`hovered focused`). A partly read key can apply in states you did not mean, so fix the key rather than rely on what it produces.
+Names of modifiers and classes start with a letter. Tasty warns in development about a key that it cannot fully read, and skips the parts it cannot read, so the key can apply in states you did not mean. Examples are `1st`, `@media (w < 600px)` with a space before the parenthesis, `hovered &` with a missing state, and `hovered focused` with no operator.
 
 #### Default State Ordering
 
-Key order sets priority: later keys win and turn off earlier ones via negation. `_` is the **default state**. It applies when no other state does, so it **must be the first key**. Tasty moves a misplaced one to the front and gives a `MISPLACED_DEFAULT_STATE` warning in development.
+Key order sets priority: later keys win and turn off earlier ones via negation. `_` is the **default state**. It applies when no other state does, so write it as the **first key**. Tasty moves a misplaced one to the front, with a warning in development.
 
 ```jsx
 // Correct — default state first
@@ -107,7 +109,7 @@ color: { hovered: '#accent', _: '#text' }
 
 `__` is the **fallback floor**. It always applies, under the other states. Use it only for a value that must survive an unknown query or selector, such as a container query without a container: see [Fallback Floor](#__--fallback-floor).
 
-A map with a `''` key is read as Tasty 3 code, with a warning in development: there `''` is the default state and `_` is the floor. This includes a `_` that you add to such a map with a spread, so change a map from a package for Tasty 3 with `mergeStyles()`.
+A map with a `''` key is Tasty 3 code, where the keys mean something else. Tasty still reads it, with a warning in development: see [State keys](migration-v4.md#state-keys).
 
 A map with neither `_` nor `__` sets nothing outside its states, and leaves every other style as it is there:
 
@@ -145,6 +147,7 @@ Examples below assume the sub-element key is **Cell** (i.e. `[data-element="Cell
 | `h1 >`      | `h1 > [data-element="Cell"]`                      | Key is direct child of tag                                                                                                                       |
 | `h1 *`      | `h1 *`                                            | Any descendant of tag                                                                                                                            |
 | `*`         | `*`                                               | All descendants                                                                                                                                  |
+| `h1, h2`    | `h1`, `h2`                                        | A list: one rule for each selector                                                                                                               |
 | `&::before` | `::before`                                        | Root pseudo (no key); `&` is required                                                                                                            |
 | `@::before` | `[data-element="Cell"]::before`                   | Pseudo on the sub-element                                                                                                                        |
 | `>@.active` | `> [data-element="Cell"].active`                  | Class on the sub-element                                                                                                                         |
@@ -168,7 +171,7 @@ const List = tasty({
     },
   },
 });
-// → .tqih70l.tqih70l > [data-element="Item"]::after { content: ""; }
+// → .t0.t0 > [data-element="Item"]::after { content: ""; }
 ```
 
 Keep conditions such as `:last-child` out of `$` and write them as `@own(:last-child)` in a state map; `tasty/no-state-in-selector` warns otherwise. When `$` ends in a pseudo-element, `@own()` describes the pseudo-element instead (see [`@own(...)`](#own--sub-elements-own-state)), so a condition on the element it belongs to stays in `$`, before the pseudo-element: `$: 'a[rel="next"]::before'`.
@@ -243,24 +246,13 @@ The suffix digits are a decimal fraction: `.5` and `.50` are 50%, `.05` is 5%, a
 
 A name that is also a hex color is read as a token with the literal as its fallback, in every color style: `color: '#ddd'` emits `var(--ddd-color, #ddd)`, and `#ddd.5` emits `color-mix(in oklab, var(--ddd-color, #ddd) 50%, transparent)`. A `#ddd` token, if you define one, wins over the literal.
 
-The suffix fades the token's color by mixing it with `transparent`:
+The suffix mixes the token's color with `transparent`, so it works on every color:
 
-```jsx
-fill: '#purple.5';
-// → color-mix(in oklab, var(--purple-color) 50%, transparent)
-```
+- a token that holds a `color-mix()`, a `light-dark()`, or a `color()`
+- `#current`, the color the element inherits
+- a `--name-color` variable from your own CSS, with no Tasty token behind it
 
-The mix asks nothing of the color beyond _being_ a color. That means the suffix
-works on every one of these:
-
-- a token holding a `color-mix()`, a `light-dark()`, or a `color()` in a space
-  Tasty cannot convert — none of which have channels to decompose
-- `#current`, which resolves to the color the element inherits
-- a `--name-color` variable declared in your own CSS, with no Tasty token
-  definition behind it
-
-`color-mix()` is Baseline widely available (Chrome 111, Firefox 113, Safari
-16.2). Two properties follow from mixing rather than writing an alpha channel:
+`color-mix()` needs Chrome 111, Firefox 113, or Safari 16.2. Two things to know:
 
 - **Alpha composes.** The mix is premultiplied, so a color that is already
   translucent is faded further: a token holding `rgb(255 0 0 / .8)` faded to
@@ -392,7 +384,7 @@ color: 'light-dark(#dark, #light)',
 color: 'contrast-color(#primary)',
 fill: 'color(display-p3 1 .5 0)',
 border: '1bw solid oklch(from #primary l c h / 50%)',  // relative color syntax
-shadow: '0 0 1x color-mix(in oklab, #dark 20%, transparent)',
+shadow: '0 0 1x color-mix(in oklab, #dark 20%, #clear)',
 ```
 
 Tasty also ships `okhsl()` and `okhst()`, which compile to `rgb()` at parse
@@ -729,6 +721,7 @@ Container queries use the syntax `@(name, condition)` for named containers or `@
 ```jsx
 const Panel = tasty({
   styles: {
+    display: 'flex',
     flow: {
       _: 'column',
       '@(layout, w >= 600px)': 'row',
@@ -823,8 +816,8 @@ inset: {
 The floor is a rule without conditions. A state wins over it because its rule comes later, with the same specificity (see the note on `:where()` above).
 
 - Write `__` first, and `_` right after it if you need both. The floor has the lowest priority wherever you write it.
-- With no other states, a `_` next to `__` is redundant. Tasty uses the floor and gives a `REDUNDANT_DEFAULT_STATE` warning.
-- Tasty ignores a key that combines `_` or `__` with other states, such as `__ & hovered`, and gives an `INVALID_FALLBACK_KEY` warning.
+- With no other states, a `_` next to `__` is redundant: Tasty uses the floor, with a warning in development.
+- `_` and `__` stand alone. Tasty ignores a key that combines them with other states, such as `__ & hovered`, with a warning in development.
 
 #### `_` or `__`
 
@@ -919,7 +912,7 @@ const FadeIn = tasty({
   styles: {
     opacity: { _: '1', '@starting': '0' },
     transform: { _: 'scale(1)', '@starting': 'scale(0.95)' },
-    transition: 'opacity, translate',
+    transition: 'opacity, transform',
   },
 });
 ```
@@ -952,9 +945,9 @@ const Highlight = tasty({
 | `!@parent(hovered)`                   | `:where(:not([data-hovered] *))`                                           |
 | `@parent(hovered, >)`                 | `:where([data-hovered] > *)` (direct parent)                               |
 | `@parent(.active)`                    | `:where(.active *)`                                                        |
-| `@parent(hovered & focused)`          | `:where([data-hovered][data-focused] *)` (same ancestor)                   |
-| `@parent(hovered) & @parent(focused)` | `:where([data-hovered] *):where([data-focused] *)` (independent ancestors) |
-| `@parent(hovered \| focused)`         | `:where([data-hovered] *, [data-focused] *)` (OR inside single wrapper)    |
+| `@parent(hovered & focused)`          | `:where([data-focused][data-hovered] *)` (same ancestor)                   |
+| `@parent(hovered) & @parent(focused)` | `:where([data-focused] *):where([data-hovered] *)` (independent ancestors) |
+| `@parent(hovered \| focused)`         | `:where([data-focused] *, [data-hovered] *)` (OR inside single wrapper)    |
 
 For sub-elements, the parent check applies to the root element's ancestors:
 
@@ -978,20 +971,15 @@ Capitalized element names become `[data-element="…"]`. Lowercase tags, classes
 
 `:where()` and `:not()` are also supported but rarely needed — use `:is()` and `!` negation instead.
 
-> **Performance warning:** CSS structural pseudo-classes — especially `:has()` — can be costly for the browser to evaluate because they require inspecting the DOM tree beyond the matched element. Tasty already provides a rich, purpose-built state system (`@parent()`, `@own()`, modifiers, boolean logic) that covers the vast majority of use cases without the performance trade-off. **Prefer Tasty's built-in mechanisms and treat `:has()` / `:is()` as a last resort** for conditions that cannot be expressed any other way.
+> **Performance:** `:has()` can be slow, because the browser has to look at other elements than the matched one. Use a modifier, `@parent()` or `@own()` where one of them can express the condition.
 
 ```jsx
 const Card = tasty({
   styles: {
     display: {
       _: 'block',
-      ':has(> Icon)': 'grid', // has Icon as direct child
-      ':has(+ Icon)': 'grid', // immediately followed by an Icon sibling
-      ':has(~ Icon)': 'grid', // has an Icon sibling somewhere after
-      ':has(Icon +)': 'grid', // immediately preceded by an Icon sibling (auto-completes to `Icon + *`)
-      ':has(Icon ~)': 'grid', // has an Icon sibling somewhere before (auto-completes to `Icon ~ *`)
-      ':is(fieldset > label)': 'inline', // is a label inside a fieldset (HTML tags)
-      '!:has(> Icon)': 'flex', // negation: no Icon child
+      ':has(> Icon)': 'grid', // has an Icon as a direct child
+      ':is(fieldset > label)': 'inline', // is a label in a fieldset
     },
   },
 });
@@ -1039,9 +1027,11 @@ const Pulse = tasty({
 });
 ```
 
+Each step is a styles object, so tokens and units work in it. A step has no states: write plain values.
+
 Keyframes names are case-sensitive: `animation: 'fadeIn 1s'` matches `fadeIn`, and not `fadein`, defined here, in `configure({ keyframes })`, or in plain CSS.
 
-Tasty emits each keyframes block under its name plus a hash of its steps (`pulse` becomes `pulse-12fwaqf`) and rewrites `animation` and `animationName` to match, so a local name works only in the styles object that declares it. Keyframes for the whole app go in [`configure({ keyframes })`](configuration.md#options); a local definition with the same name wins over the global one. Only the keyframes an `animation` or `animationName` references are injected. Names that match neither, such as `@keyframes` from plain CSS, pass through unchanged. To inject keyframes outside a styles object, [`useKeyframes()`](react-api.md#usekeyframes) returns the name it generates.
+Tasty emits each keyframes block under its name plus a hash of its steps (`pulse` becomes `pulse-zx5e87`) and rewrites `animation` and `animationName` to match, so a local name works only in the styles object that declares it. Keyframes for the whole app go in [`configure({ keyframes })`](configuration.md#options); a local definition with the same name wins over the global one. Only the keyframes an `animation` or `animationName` references are injected. Names that match neither, such as `@keyframes` from plain CSS, pass through unchanged. To inject keyframes outside a styles object, [`useKeyframes()`](react-api.md#usekeyframes) returns the name it generates.
 
 ---
 
@@ -1062,15 +1052,18 @@ const AnimatedGradient = tasty({
 
 Here `$gradient-angle: '0deg'` is detected as `<angle>` and `#theme` as `<color>` (via the `#name` naming convention), so both transitions work without any manual `@property` declarations.
 
-| Detection                                            | Inferred syntax       |
-| ---------------------------------------------------- | --------------------- |
-| `1`, `0.5`, `-3` (bare numbers)                      | `<number>`            |
-| `10px`, `2rem`, `50%` (length units and percentages) | `<length-percentage>` |
-| `45deg`, `0.5turn` (angle units)                     | `<angle>`             |
-| `300ms`, `1s` (time units)                           | `<time>`              |
-| `#name` tokens (by naming convention)                | `<color>`             |
+| Value                                          | Inferred syntax       |
+| ---------------------------------------------- | --------------------- |
+| `1`, `0.5`, `-3` (numbers without a unit)      | `<number>`            |
+| `10px`, `2rem`, `50%` (lengths, percentages)   | `<length-percentage>` |
+| `45deg`, `0.5turn` (angles)                    | `<angle>`             |
+| `300ms`, `1s` (times)                          | `<time>`              |
+| Any value of a `#name` token                   | `<color>`             |
+| `0`, `calc(…)`, words, several values          | none                  |
 
-Inference reads every value that Tasty writes: in component styles, global styles, the keyframes that they animate, `useKeyframes()`, and the tokens of `configure()`. The browser, the server and the Babel plugin infer the same types. It also resolves `var()` chains — if `$a` references `var(--b)`, the type propagates once `--b` is resolved. Auto-inferred properties use `inherits: true` (the CSS default). To turn inference off, see [Auto Property Types](configuration.md#auto-property-types).
+A bare `0` could be of any type, so write it with a unit: `'$offset': '0px'`. A token that refers to another one (`$a: '$b'`) does not always get its type, so define it with `@property` if it has to animate.
+
+Inference reads component styles, global styles, the keyframes that they animate, `useKeyframes()`, and the tokens of `configure()`. The browser, the server and the Babel plugin infer the same types. The `tokens` prop writes inline styles, which Tasty doesn't scan: give the token a default in `styles` too. An inferred property inherits, as any custom property does. To turn inference off, see [Auto Property Types](configuration.md#auto-property-types).
 
 Use explicit `@property` when you need non-default settings like `inherits: false`:
 
@@ -1119,7 +1112,7 @@ const Heading = tasty({
         fontDisplay: 'swap',
       },
     },
-    font: '"Brand Sans", sans-serif',
+    font: '"Brand Sans"',
   },
 });
 ```
@@ -1243,7 +1236,7 @@ Generated CSS:
   --offset: 2px;
   result: var(--offset) var(--offset) var(--shadow-color, black);
 }
-.t0 {
+.t0.t0 {
   margin: --negative(10px) 0 0 0;
   box-shadow: --shadow(var(--accent-color));
 }

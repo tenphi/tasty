@@ -16,8 +16,8 @@ const Button = tasty({
 });
 ```
 
-- **Names:** `fill`, `color`, `border`, `radius`, `shadow`, `outline`, `opacity`, `translate`, `rotate`, `scale`, `width`, `height`, `inset`, `preset`, and `theme` for every color, border and shadow at once. Write ❌ `'background-color'`, ✅ `'fill'`. [All names](styles.md#transition)
-- **Timing:** leave the duration out. Each name then uses its own token, `$fill-transition`, and falls back to `$transition` (80ms until the project's tokens set it). Give a duration only as a token: `'opacity $slow-transition'`.
+- **Names:** `fill` for the background color, `image` for a background image, `color`, `border`, `radius`, `shadow`, `outline`, `opacity`, `translate`, `rotate`, `scale`, `width`, `height`, `inset`, `preset`, and `theme` for every color, border and shadow at once. Write `'fill'`, not `'background-color'`. [All names](styles.md#transition)
+- **Timing:** leave the duration out. Each name then uses its own token, such as `$fill-transition`, or else `$transition`, which is `80ms` until the project's tokens set it. Give a duration only as a token: `'opacity $slow-transition'`.
 - **Easing and delay** follow the name: `'fill ease-out'`, `'opacity $transition ease-in 50ms'`.
 - **The linter** reports a CSS property name that has a semantic one (`tasty/valid-transition`) and a raw duration such as `0.2s` (`tasty/no-raw-transition-duration`).
 
@@ -36,7 +36,7 @@ const Spinner = tasty({
 });
 ```
 
-- Tasty renames local keyframes (`spin` becomes `spin-12fwaqf`), so the name works only in the styles object that declares it. Keyframes for the whole app go in the config. [Keyframes](dsl.md#keyframes)
+- Tasty renames local keyframes (`spin` becomes `spin-6kq49h`), so the name works only in the styles object that declares it. Keyframes for the whole app go in the config. [Keyframes](dsl.md#keyframes)
 - Take the duration from a token. `tasty/no-raw-motion-duration` reports a raw one, when the project turns that rule on.
 - To change one part of an animation in a state, set its longhand (`animationDuration`, `animationPlayState`): the shorthand resets the parts it leaves out. [`animation`](styles.md#animation)
 

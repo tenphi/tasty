@@ -1,43 +1,38 @@
 # Adoption Guide
 
-Tasty is most useful where reusable component styling has become a state-resolution problem: hover intersects with disabled, variants intersect with themes, and every extension makes selector behavior harder to predict.
+This guide is for the people who maintain a design system and want to bring Tasty into its existing components. Start with one component that has many states, keep its props as they are, and move only its styles. No rewrite is needed.
 
-It normally sits underneath a design system’s existing components. You can preserve their public React APIs while moving their style logic into state maps that produce one declared winner. Adoption should start with a small, state-heavy component—not an all-at-once rewrite.
-
-This guide is for design-system maintainers and platform engineers evaluating Tasty or introducing it into an existing codebase. Use it for rollout strategy and adoption sequencing; use the [Comparison guide](comparison.md) when the open question is whether Tasty is the right tool.
+Not sure yet that Tasty is the right tool? Read the [Comparison](comparison.md) first.
 
 ---
 
 ## Where Tasty sits in the stack
 
-Tasty is not the surface your product engineers interact with directly. It sits one layer below:
+Apps use your components, and your components use Tasty:
 
 ```
 Product code
   └─ DS components (Button, Card, Layout, ...)
-       └─ Tasty engine (tasty(), configure(), style functions)
-            └─ CSS (mutually exclusive selectors, tokens, custom properties)
+       └─ Tasty (tasty(), configure(), style functions)
+            └─ CSS (selectors that never overlap, custom properties)
 ```
 
 **What Tasty owns:**
 
-- The DSL and value parser (tokens, custom units, auto-calc, color opacity)
-- State compilation (mutually exclusive selectors from state maps)
-- Style injection and deduplication (runtime or build-time)
-- The `tasty()` component factory and style functions (`useStyles`, `useGlobalStyles`, …)
-- The lint rules and TypeScript extension interfaces that check usage against your vocabulary
+- The style language: state maps, tokens, units, math, color opacity
+- The CSS: its selectors, and writing it once, at build time, on the server or in the browser
+- `tasty()` and the style functions (`useStyles`, `useGlobalStyles`, …)
+- The lint rules and the types that check your names
 
 **What the DS team owns:**
 
 - Token names and values (colors, spacing, typography)
-- Custom units and their semantics
+- Units
 - State aliases (`@mobile`, `@dark`, `@compact`)
 - Recipes (reusable style bundles)
 - Which style props each component exposes
 - Sub-element structure for compound components
-- The override and extension rules product teams follow
-
-Two teams using Tasty can end up with very different authoring models. That is by design.
+- The rules for changing a component from outside
 
 ---
 
@@ -45,54 +40,39 @@ Two teams using Tasty can end up with very different authoring models. That is b
 
 **Strong fit:**
 
-- A design-system or platform team that owns shared component APIs
-- Components with complex, intersecting states (hover + disabled + theme + breakpoint)
-- Teams that need deterministic style resolution without cascade/specificity bugs
-- Organizations that want tokens, states, and extension rules to stay consistent across products
+- A team that owns the components of several apps
+- Components with states that meet: hover, disabled, theme and breakpoint
+- Bugs that come from the cascade or from specificity
 
 **Not the right fit:**
 
-- Solo developers building a one-off app with minimal UI structure
-- Teams that want a shared utility vocabulary and direct markup authoring (Tailwind is better here)
-- Projects where low ceremony matters more than central governance
-- Codebases where intersecting state complexity is low
-
-For a detailed comparison with Tailwind, Panda CSS, vanilla-extract, StyleX, Stitches, and Emotion, see the [Comparison guide](comparison.md).
+- A small app without shared components
+- A team that wants to style in the markup with ready utilities: Tailwind is better there
+- Components with few states
 
 ---
 
 ## What you are expected to define
 
-Tasty provides the engine. The DS team defines the language that runs on it. Here is what that typically involves:
+The DS team defines these parts, all of them optional:
 
-| Layer              | What you define                                                                     | Where                                               |
-| ------------------ | ----------------------------------------------------------------------------------- | --------------------------------------------------- |
-| **Tokens**         | Color names and named values (`#surface`, `$sidebar-width`)                         | `configure({ tokens })`                             |
-| **Units**          | Spacing step, radius, border and outline widths (`x`, `r`, `bw`, `ow`, or your own) | `configure({ units })`                              |
-| **State aliases**  | Responsive breakpoints, theme modes, feature flags                                  | `configure({ states })`                             |
-| **Recipes**        | Reusable style bundles (card, elevated, input-reset)                                | `configure({ recipes })`                            |
-| **Typography**     | Preset definitions (h1-h6, t1-t4, etc.)                                             | `configure({ presets: { ... } })`                   |
-| **Style props**    | Which CSS properties each component exposes as React props                          | `styleProps` in each component                      |
-| **Sub-elements**   | Inner parts of compound components (Title, Icon, Content)                           | `elements` + capitalized keys in `styles`           |
-| **Component API**  | Typed props for states, values, and looks                                           | `modProps`, `tokenProps`, `variants`                |
-| **Override rules** | How product engineers extend or constrain components                                | Styled wrappers via `tasty(Base, { ... })`          |
+| Layer              | What you define                                                                     | Where                                                |
+| ------------------ | ----------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| **Tokens**         | Color names and named values (`#surface`, `$sidebar-width`)                         | `configure({ tokens })`                              |
+| **Units**          | Spacing step, radius, border and outline widths (`x`, `r`, `bw`, `ow`, or your own) | `configure({ units })`                               |
+| **State aliases**  | Responsive breakpoints, theme modes, feature flags                                  | `configure({ states })`                              |
+| **Recipes**        | Reusable style bundles (card, elevated, input-reset)                                | `configure({ recipes })`                             |
+| **Typography**     | Preset definitions (h1-h6, t1-t4, etc.)                                             | `configure({ presets: { ... } })`                    |
+| **Style props**    | Which CSS properties each component exposes as React props                          | `styleProps` in each component                       |
+| **Sub-elements**   | Inner parts of compound components (Title, Icon, Content)                           | `elements` + capitalized keys in `styles`            |
+| **Component API**  | Typed props for states, values, and looks                                           | `modProps`, `tokenProps`, `variants`                 |
+| **Override rules** | How product engineers extend or constrain components                                | Styled wrappers via `tasty(Base, { ... })`           |
 | **Guardrails**     | The names the linter and TypeScript check against                                   | `tasty.config.ts`, `declare module '@tastyle/react'` |
 
-The same engine can power a minimal design system with a handful of tokens:
+Here is how the parts work together:
 
 ```tsx
-configure({
-  tokens: { '#bg': '#white', '#text': '#111' },
-  states: { '@dark': '@root(schema=dark)' },
-});
-```
-
-...or an enterprise-scale system with dozens of tokens, multiple state aliases, typography presets, recipes, and custom units. The scope is yours to decide.
-
-Here is how the layers connect end-to-end. The DS team configures the engine, defines components, and product engineers consume them:
-
-```tsx
-// ds/config.ts — DS team defines the language
+// ds/config.ts: the DS team defines the names
 configure({
   tokens: {
     '#primary': 'oklch(55% 0.25 265)',
@@ -105,7 +85,7 @@ configure({
   },
 });
 
-// ds/components/Card.tsx — DS team builds components on top
+// ds/components/Card.tsx: the DS team builds components with them
 const Card = tasty({
   styles: {
     recipe: 'card',
@@ -116,7 +96,7 @@ const Card = tasty({
   styleProps: ['padding', 'fill'],
 });
 
-// app/Dashboard.tsx — product engineer uses the component
+// app/Dashboard.tsx: an app uses the component
 <Card padding={{ _: '4x', '@mobile': '2x' }}>
   <Card.Title>Monthly Revenue</Card.Title>
   <Card.Body>$1.2M — up 12% from last month</Card.Body>
@@ -129,25 +109,19 @@ See [Configuration](configuration.md) for the full `configure()` API.
 
 ## Incremental adoption
 
-You do not need to adopt everything at once. Tasty is designed to be introduced layer by layer.
+### Phase 1 -- Try one component with many states
 
-A practical first slice is one component that already suffers from intersecting state and variant logic: a button, input, menu item, disclosure, or interactive card. Keep its public API unchanged, move one or two properties into Tasty state maps, and verify that the declared priority matches the behavior your team expects.
+Choose a component where states meet, such as hover and disabled, focus and error, or variant and theme: a button, an input, a menu item. Keep its props and its look, and move one or two properties into state maps. Then ask:
 
-This proves the differentiator before you invest in a complete token vocabulary or migrate an entire component library.
+1. Is the state map easier to review than the selectors or class names it replaces?
+2. Do the states keep their order when you extend the component?
+3. Could your tokens and props stay, so that no app had to change?
 
-### Phase 1 -- Pilot one state-heavy component
-
-Choose a component with a known hover/disabled, focus/error, or variant/theme interaction. Preserve its external props and visual behavior. The pilot should answer three questions:
-
-1. Is the state map easier to review than the existing selectors or conditional class logic?
-2. Does extending the component keep the intended state priority?
-3. Can your current tokens and component API move over without product-code churn?
-
-If the answer is yes, establish the shared design-system vocabulary around the successful slice.
+If so, go on to the names that all components share.
 
 ### Phase 2 -- Tokens and units
 
-Start by defining your design tokens and custom units. This is the lowest-risk step: it only configures the parser and does not require rewriting any components.
+Define your tokens and units. No component changes in this step.
 
 ```tsx
 import { configure } from '@tastyle/react';
@@ -162,9 +136,8 @@ configure({
     $radius: '6px',
     '$border-width': '1px',
   },
-  // Built-in units (x, r, cr, bw, ow) compile to fixed values by default.
-  // A DS often points them at the custom properties above, so the scale
-  // is controlled by CSS at runtime rather than fixed at build time:
+  // The built-in units (x, r, cr, bw, ow) compile to fixed values.
+  // Point them at the tokens above to change the scale at runtime:
   units: {
     x: 'var(--gap)', // 2x → calc(2 * var(--gap))
     r: 'var(--radius)',
@@ -173,11 +146,11 @@ configure({
 });
 ```
 
-Turn on the guardrails in the same step. Add [`@tastyle/eslint-plugin`](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme) with `tasty.configs.recommended` and a `tasty.config.ts` that lists the tokens, units, states, presets, and recipes as you define them, and register the same color and preset names for TypeScript autocomplete (`TastyNamedColors`, `TastyPresetNames`). Every component you migrate from here on is checked against the vocabulary. See [Getting Started — ESLint plugin](getting-started.md#eslint-plugin).
+Turn on the lint rules in the same step. Add [`@tastyle/eslint-plugin`](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme) with `tasty.configs.recommended` and a `tasty.config.ts` that lists the tokens, units, states, presets, and recipes as you define them, and register the same color and preset names for TypeScript autocomplete (`TastyNamedColors`, `TastyPresetNames`). See [Getting Started — ESLint plugin](getting-started.md#eslint-plugin).
 
 ### Phase 3 -- State aliases and recipes
 
-Define the state vocabulary your components will share. This is where you start encoding your team's conventions.
+Define the states and the style bundles that your components share.
 
 ```tsx
 configure({
@@ -196,7 +169,7 @@ configure({
 
 ### Phase 4 -- Migrate a few primitives
 
-Pick 2-3 widely used primitives (Box, Text, Button) and rewrite them with `tasty()`. Keep the public API identical so product code does not need to change.
+Pick 2-3 widely used primitives (Box, Text, Button) and rewrite them with `tasty()`. Keep their props, so that apps don't change.
 
 ```tsx
 const Box = tasty({
@@ -210,11 +183,9 @@ const Box = tasty({
 });
 ```
 
-At this point you can validate the DSL, token workflow, and component authoring experience before expanding the rollout.
+### Phase 5 -- Move the components with the most states
 
-### Phase 5 -- Expand state resolution
-
-Move the components with the most painful intersecting states (buttons with hover + disabled + theme variants, inputs with focus + error + readonly) to Tasty's state map syntax. This is where mutually exclusive selectors start paying off.
+These are the buttons with hover, disabled and theme variants, and the inputs with focus, error and read-only.
 
 ```tsx
 const Button = tasty({
@@ -224,10 +195,7 @@ const Button = tasty({
       _: '#primary',
       ':hover': '#primary-hover',
       ':active': '#primary-pressed',
-      // `disabled` is a data-attribute modifier → [data-disabled].
-      // Tasty auto-applies it from the native `disabled` attribute.
-      // `[disabled]` (attribute selector) also works here.
-      disabled: '#surface',
+      disabled: '#surface', // from the `disabled` prop
     },
     color: {
       _: '#on-primary',
@@ -244,7 +212,7 @@ const Button = tasty({
 
 ### Phase 6 -- Standardize style props and sub-elements
 
-Define which style props each component category exposes. Layout components get flow/gap/padding. Interactive components get positioning. Compound components declare sub-elements.
+Decide which style props each kind of component takes. Layout components get flow, gap and padding, interactive components get positioning, and compound components declare sub-elements. See [Choosing what to expose](methodology.md#choosing-what-to-expose).
 
 ```tsx
 const Card = tasty({
@@ -260,41 +228,39 @@ const Card = tasty({
 
 ### Phase 7 -- Expand to full DS coverage
 
-Migrate the remaining components, switch the [ESLint plugin](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme) to `tasty.configs.strict` to also catch unknown `$` tokens and state aliases, and choose between [server-only `tasty()`](ssr.md) and [`tastyStatic()` build-time extraction](tasty-static.md) when a page should ship no Tasty styling runtime.
+Move the remaining components, and switch the ESLint plugin to `tasty.configs.strict`, which also reports unknown `$` tokens and state aliases. For pages that should ship no Tasty code to the browser, see [Choosing a rendering mode](getting-started.md#choosing-a-rendering-mode).
 
 ---
 
 ## What changes for product engineers
 
-When a DS is powered by Tasty, product engineers typically interact with **components, not Tasty itself**. Here is what changes from their perspective:
+They use your components, with their props and style props, and seldom write styles.
 
-**They do not write CSS directly.** Styling decisions are embedded in the components the DS provides. Product code consumes components, tokens, and style props.
-
-**Overrides use styled wrappers.** Instead of passing one-off `className` or `style` props, product engineers extend components:
+**To change a component, they extend it** instead of passing `className` or `style`:
 
 ```tsx
 import { tasty } from '@tastyle/react';
 import { Button } from 'my-ds';
 
-// Replace mode: a map with the default state '_' replaces the parent's fill entirely
+// A map with the default state '_' replaces the fill of Button, its other states too
 const DangerButton = tasty(Button, {
   styles: {
     fill: { _: '#danger', ':hover': '#danger-hover' },
   },
 });
 
-// Extend mode: a map without '_' preserves parent states and adds/overrides
+// A map without '_' keeps the states of Button, and adds or changes some
 const LoadingButton = tasty(Button, {
   styles: {
     fill: {
-      loading: '#yellow', // new state appended
-      disabled: '#gray.20', // existing state overridden in place
+      loading: '#yellow', // a new state, with the highest priority
+      disabled: '#gray.20', // a state of Button, in its old place
     },
   },
 });
 ```
 
-**Style props replace raw CSS.** Layout, spacing, and positioning are controlled through typed props on the components that expose them:
+**Layout and spacing are typed props** of the components that have them:
 
 ```tsx
 <Space flow="row" gap="2x" placeItems="center">
@@ -303,29 +269,29 @@ const LoadingButton = tasty(Button, {
 </Space>
 ```
 
-**Components are server components by default.** All `tasty()` components and style functions are hook-free, so they work as React Server Components without `'use client'`. In server-only contexts they ship no Tasty styling runtime. Astro without `client:*` directives ships no client JavaScript; server-only Next.js RSC follows the same Tasty architecture, while final output depends on the application deployment. Product engineers only add `'use client'` when their component needs actual React interactivity (state, effects, event handlers), never because of styling.
+**Styles need no `'use client'`.** `tasty()` components and style functions work in React Server Components. A component needs `'use client'` only for its own state, effects or event handlers.
 
-**No cascade/specificity concerns.** Tasty's mutually exclusive selectors mean extending a component cannot accidentally break another. Import order, class name collisions, and specificity arithmetic are non-issues.
+**The order of imports doesn't matter.** An extension has its own class, so it can't change another component.
 
 ---
 
 ## Migration and Interop Notes
 
-- **From Tailwind**: keep utility-authored product surfaces as-is at first, and use Tasty to build or replace the design-system primitives underneath them instead of forcing an all-at-once markup rewrite.
-- **From CSS-in-JS libraries**: start with shared primitives such as `Box`, `Text`, and `Button`, preserve the external component API, and move state logic into Tasty state maps so behavior changes without product-code churn.
-- **From CSS Modules or plain CSS**: migrate token definitions and repeated patterns first, then wrap existing DOM structure with `tasty()` components gradually rather than converting every stylesheet at once.
+- **From Tailwind**: keep the utilities in the markup of your apps at first, and replace the shared components below them.
+- **From a CSS-in-JS library**: start with shared components such as `Box`, `Text`, and `Button`, and keep their props.
+- **From CSS Modules or plain CSS**: move the tokens and the repeated patterns first, then one component at a time.
 
 ---
 
 ## Learn more
 
-- [README](../README.md) -- overview, quick start, and feature highlights
+- [README](../README.md) -- overview and quick start
 - [Getting Started](getting-started.md) -- installation, first component, tooling setup
-- [Methodology](methodology.md) -- the recommended patterns for structuring Tasty components
-- [Building a Design System](design-system.md) -- practical guide to building a DS layer with Tasty
+- [Methodology](methodology.md) -- how to structure Tasty components
+- [Building a Design System](design-system.md) -- tokens, recipes, simple and compound components
 - [Style DSL](dsl.md) -- state maps, tokens, units, extending semantics, keyframes, @property
 - [React API](react-api.md) -- `tasty()` factory, component props, variants, sub-elements, style functions
 - [Configuration](configuration.md) -- tokens, recipes, custom units, style handlers, and TypeScript extensions
-- [Style Properties](styles.md) -- complete reference for all enhanced style properties
-- [Comparison](comparison.md) -- positioning and trade-offs vs. other styling systems
+- [Style Properties](styles.md) -- the style properties that Tasty adds to CSS
+- [Comparison](comparison.md) -- Tasty next to other styling tools
 - [Build-Time Extraction (`tastyStatic`)](tasty-static.md) -- static styling with the Babel plugin

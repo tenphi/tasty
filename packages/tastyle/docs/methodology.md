@@ -1,18 +1,14 @@
 # Methodology
 
-State maps keep a property’s branches from fighting. This guide applies the same goal to component architecture: keep state ownership explicit, expose intentional public APIs, and make extension predictable as a component system grows.
-
-The patterns are recommended rather than required. Tasty works without them, but they help design-system teams carry its state-resolution guarantees across roots, sub-elements, typed props, tokens, and styled wrappers. This page is the why and the when; the API and its syntax are in [React API](react-api.md).
+This page says how to structure a set of Tasty components: which element owns a state, what a component lets others change, and how to extend one. The patterns are recommendations, and Tasty works without them. The API and its syntax are in [React API](react-api.md).
 
 ---
 
 ## Component architecture: root + sub-elements
 
-This model matters most for design-system authors and platform teams building reusable, stateful components. It turns Tasty's selector guarantees into a component architecture that stays predictable as states, variants, and compound parts accumulate.
-
 ### The model
 
-Every Tasty component has a **root element** and zero or more **sub-elements**. The root owns the state context. Sub-elements participate in the same context by default.
+A Tasty component has a **root element** and any number of **sub-elements**. The root owns the states, and the sub-elements follow them.
 
 ```tsx
 const Alert = tasty({
@@ -36,11 +32,11 @@ const Alert = tasty({
 });
 ```
 
-When `<Alert mods={{ type: 'danger' }}>` is rendered, the root gets `data-type="danger"` and **all** sub-elements react to it through their state maps. The `Icon` turns `#danger`, the border changes — from a single modifier on the root.
+`<Alert mods={{ type: 'danger' }}>` puts `data-type="danger"` on the root. The state maps of the root and of all sub-elements read it, so the border and the `Icon` both turn `#danger`.
 
 ### How this differs from BEM
 
-BEM organizes CSS around blocks, elements, and modifiers. Each element applies its own modifier classes independently:
+In BEM, each element has its own modifier classes:
 
 ```html
 <!-- BEM: each element carries its own modifier -->
@@ -50,9 +46,7 @@ BEM organizes CSS around blocks, elements, and modifiers. Each element applies i
 </div>
 ```
 
-In BEM, `alert__icon--danger` is a separate class that must be applied to the icon element explicitly. The block modifier `alert--danger` does not automatically propagate to elements — each element needs its own modifier class, and the CSS for each element+modifier combination is written separately.
-
-In Tasty, sub-elements inherit the root's state context automatically:
+In Tasty, one modifier on the root is enough:
 
 ```tsx
 <Alert mods={{ type: 'danger' }}>
@@ -61,13 +55,11 @@ In Tasty, sub-elements inherit the root's state context automatically:
 </Alert>
 ```
 
-One `mods` prop on the root. No modifier classes on sub-elements. The CSS for `type=danger` is declared once per property, and every sub-element that references that state key reacts to it.
-
-This is the fundamental design choice: **state flows from root to sub-elements**, not from each element independently.
+**State flows from the root to the sub-elements.**
 
 ### When sub-elements need their own state
 
-The default (root state context) is the right choice most of the time. Use [`@own(...)`](dsl.md#own--sub-elements-own-state) only when a sub-element has interactive states that are independent of the root: in a nav, `'@own(:hover)'` belongs to the one `NavItem` being hovered, while `selected` stays a root-level modifier, since a parent component controls which item is selected.
+Use [`@own(...)`](dsl.md#own--sub-elements-own-state) only when a sub-element has a state that is independent of the root. In a nav, `'@own(:hover)'` matches the one `NavItem` under the pointer, and `'@own(selected)'` the one with `mods={{ selected: true }}`. A plain `selected` reads the root, so it would match all items at once.
 
 ### Sub-element or its own component
 
@@ -78,7 +70,7 @@ A sub-element is for a simple part that follows the root's states: a label, an i
 
 This keeps customization cheap. All sub-elements of a component share one style chunk, so an extension that changes one sub-element emits the rules of every sub-element again, under a new class. A component's own styles are split into chunks by property group, so an extension emits only the chunks it changes.
 
-Sub-elements share one chunk by design. Each chunk is one more class on the root, with its own cache key, cache lookup and injection on every render. A chunk per sub-element would emit only the sub-element that changed, but the root would carry a class per styled sub-element, and every render would pay for them. In a prototype, rendering styles that were already cached got 18–30% slower with 4 to 8 sub-elements; only the first render of a new variant got faster. Components render the same styles far more often than they meet new ones, so the split is left to you: a part that gets customized on its own becomes its own component, with its own chunks.
+Tasty doesn't give each sub-element a chunk of its own, because each chunk is one more class on the root and one more lookup in every render. In a prototype, that made the render of cached styles 18–30% slower with 4 to 8 sub-elements. So you choose the split: make a part that gets customized on its own a component.
 
 How to build one, with a `<part>Styles` prop, `mods` for the root's states, and portals: [Components with Parts](component-parts.md).
 
@@ -86,7 +78,7 @@ How to build one, with a `<part>Styles` prop, `mods` for the root's states, and 
 
 ## styleProps as the public API
 
-`styleProps` define which CSS properties a component exposes as typed React props. They are the primary mechanism for product engineers to customize a component without breaking its design constraints. They take state maps too, so responsive values go through the same API ([Style Props](react-api.md#style-props)).
+`styleProps` lists the styles that a component takes as typed props. They take state maps too, so responsive values need no other API ([Style Props](react-api.md#style-props)).
 
 ```tsx
 const Space = tasty({
@@ -95,8 +87,8 @@ const Space = tasty({
   styleProps: ['flow', 'gap', 'padding', 'fill', 'placeItems', 'placeContent'],
 });
 
-// Product engineer uses it:
-<Space flow="row" gap="2x" placeItems="center">
+// In the app:
+<Space flow="row" gap="2x" placeItems="center" />;
 ```
 
 ### Choosing what to expose
@@ -115,13 +107,13 @@ Match the props to the component's role, using the [predefined style prop lists]
 
 ### The governance trade-off
 
-Exposing every CSS property as a prop defeats the purpose of a design system. The more props a component exposes, the more ways product engineers can deviate from the intended design. A good rule of thumb: expose props that product engineers _need_ to adjust for layout and composition, and keep visual identity (colors, borders, typography) controlled through the component definition, variants, or styled wrappers.
+Expose the props that an app needs for layout and composition. Keep the look (colors, borders, typography) in the component, its variants, or styled wrappers: each prop you expose is one more way to leave the design.
 
 ---
 
 ## modProps and mods
 
-`modProps` expose modifier keys as top-level component props — the modifier equivalent of `styleProps`. Use them when a component has a fixed set of known state modifiers. Syntax: [React API — Mod Props](react-api.md#mod-props).
+`modProps` turns modifiers into typed props of the component. Syntax: [React API — Mod Props](react-api.md#mod-props).
 
 ### When to use which
 
@@ -173,17 +165,15 @@ A value that changes per instance at render time, such as a progress percentage 
 
 ## styles prop vs style prop
 
-Tasty components accept both `styles` and `style`, but they serve very different purposes.
-
 ### styles — Tasty extension mechanism
 
-The `styles` prop is processed through the full Tasty pipeline. Tokens, custom units, state maps, sub-element keys — everything works:
+The `styles` prop takes all that a component's own styles take: tokens, units, state maps, and sub-element keys.
 
 ```tsx
 <Card styles={{ padding: '6x', Title: { color: '#danger' } }} />
 ```
 
-However, **using `styles` directly is discouraged in design-system code.** The recommended pattern is to create a styled wrapper instead:
+In a design system, **create a styled wrapper instead**:
 
 ```tsx
 // Preferred: create a styled wrapper
@@ -194,30 +184,30 @@ const LargeCard = tasty(Card, {
 <LargeCard />;
 ```
 
-Why? Styled wrappers are:
+Such a wrapper is:
 
-- **Stable** — the style object is defined once at module level, so Tasty merges and computes it once instead of on every render
-- **Composable** — another engineer can extend `LargeCard` further
+- **Fast** — the styles object is defined once at module level, so Tasty merges and computes it once instead of on every render
+- **Extendable** — another wrapper can extend `LargeCard`
 - **Inspectable** — give it a `qa` (`tasty(Card, { qa: 'LargeCard', styles })`) and it appears as `data-qa="LargeCard"` in the DOM; React DevTools shows it as `TastyWrappedComponent(…)` around the base's name, and it is searchable in code
 - **Lint-friendly** — the ESLint plugin's `no-styles-prop` rule flags direct usage
 
-The `styles` prop exists as an escape hatch — for prototyping, one-off overrides during development, or cases where wrapping is impractical. It should not be the default way product engineers customize components.
+Keep the `styles` prop for prototypes and for the rare case where a wrapper is impractical.
 
 ### style — React inline styles (escape hatch)
 
-The `style` prop is standard React `CSSProperties`. It bypasses Tasty entirely — no tokens, no units, no state maps:
+The `style` prop is React's inline style, without tokens, units, or state maps:
 
 ```tsx
 <Card style={{ marginTop: 16 }} />
 ```
 
-Reserve `style` for third-party library integration where you need to set CSS properties that Tasty does not control (e.g. a library that reads inline `style` for positioning). Never use `style` as a styling mechanism for your own components; `tasty/no-style-prop` flags it on Tasty components.
+Use it only for a library that gives you inline styles, such as one that positions a popover. `tasty/no-style-prop` flags it on Tasty components.
 
 ---
 
 ## Wrapping and extension
 
-`tasty(Base, { styles })` is the primary extension mechanism. It creates a new component whose styles are merged with the base component's styles. The extension can also declare its own `styleProps`, `modProps`, `tokenProps`, `variants`, and `elements`, and it keeps the base's sub-elements — see [React API — Extend an existing component](react-api.md#extend-an-existing-component).
+`tasty(Base, { styles })` creates a component that has the styles of `Base` with yours merged in. The extension can also declare its own `styleProps`, `modProps`, `tokenProps`, `variants`, and `elements`, and it keeps the base's sub-elements — see [React API — Extend an existing component](react-api.md#extend-an-existing-component).
 
 A state map without the default state `_` extends the base's map for that property (its states are kept, the child adds or overrides some); a map with `_` replaces it. See [Style DSL — Extending vs. Replacing State Maps](dsl.md#extending-vs-replacing-state-maps) for `@inherit`, `null`, and `false` tombstones.
 
@@ -272,14 +262,13 @@ A component that renders Tasty's classes, `data-*` attributes and custom propert
 
 ### When to use styleProps vs wrapping
 
-If the component exposes the properties you need as `styleProps`, use them directly — that is what they are for:
+If the component has the styles you need as `styleProps`, use them:
 
 ```tsx
-// Card exposes padding and gap as styleProps — just use them
-<Card padding="2x" gap="1x">
+<Card padding="2x" gap="1x" />
 ```
 
-Wrapping is for changes that go beyond what `styleProps` expose — overriding colors, adding state mappings, restyling sub-elements:
+Wrap it for anything else, such as other colors, states, or styles of sub-elements:
 
 ```tsx
 const DangerCard = tasty(Card, {
@@ -290,17 +279,15 @@ const DangerCard = tasty(Card, {
 });
 ```
 
-This is preferred over `<Card styles={{ border: '1bw solid #danger' }}>` for the reasons in [styles — Tasty extension mechanism](#styles--tasty-extension-mechanism).
-
 ---
 
 ## How configuration simplifies components
 
-Tasty's `configure()` is not just setup — it directly reduces the complexity of every component in the system, by moving what each one would repeat into one definition:
+`configure()` moves what every component would repeat into one definition:
 
-- **State aliases eliminate repetition.** Components write `padding: { _: '4x', '@mobile': '2x' }` instead of inlining `'@media(w < 768px)'` in every map. If the breakpoint changes from `768px` to `640px`, you update one line in `configure()` and every component adjusts. [Defining state aliases](design-system.md#defining-state-aliases)
-- **Recipes extract repeated patterns.** `recipe: 'card'` replaces the padding, fill, radius and border every card-like component would repeat. Change `card`'s radius from `1r` to `2r` and every component using it updates. [Creating recipes](design-system.md#creating-recipes)
-- **Design tokens enforce consistency.** Components use `$card-padding` instead of hardcoding `4x`, so the token is the single source of truth, and a token with a state map is theme-aware. [Designing your token vocabulary](design-system.md#designing-your-token-vocabulary)
+- **State aliases.** Components write `padding: { _: '4x', '@mobile': '2x' }` instead of `'@media(w < 768px)'` in every map, so a breakpoint changes in one place. [Defining state aliases](design-system.md#defining-state-aliases)
+- **Recipes.** `recipe: 'card'` replaces the padding, fill, radius and border that every card-like component would repeat. [Creating recipes](design-system.md#creating-recipes)
+- **Design tokens.** Components use `$card-padding` instead of `4x`. A token can have a state map, so it can follow the theme. [Designing your token vocabulary](design-system.md#designing-your-token-vocabulary)
 
 ---
 
@@ -317,8 +304,8 @@ Tasty's `configure()` is not just setup — it directly reduces the complexity o
 
 ### Avoid
 
-- **Raw CSS values when tokens exist**: `fill: 'oklch(55% 0.25 265)'` instead of `fill: '#primary'`. Tokens make theme changes a one-line update; `tasty/no-raw-color-values` and `tasty/consistent-token-usage` flag raw values.
-- **CSS property names when Tasty alternatives exist**: `backgroundColor`, `borderRadius`, `flexDirection` instead of `fill`, `radius`, `flow`. Tasty's properties are more concise and simpler to override ([recommended props](styles.md#recommended-props)); `tasty/prefer-shorthand-property` flags the native spellings.
+- **Raw CSS values when tokens exist**: `fill: 'oklch(55% 0.25 265)'` instead of `fill: '#primary'`. `tasty/no-raw-color-values` and `tasty/consistent-token-usage` flag raw values.
+- **CSS property names when Tasty alternatives exist**: `backgroundColor`, `borderRadius`, `flexDirection` instead of `fill`, `radius`, `flow`. Tasty's properties are shorter and simpler to override ([recommended props](styles.md#recommended-props)); `tasty/prefer-shorthand-property` flags the native ones.
 - **The `style` prop** for your own styling: it bypasses tokens, units, and state maps. Create a styled wrapper instead.
 - **Manual `data-element` attributes** on a compound component's parts, where `elements` would give typed sub-components (`<Card.Title>`) with `mods` support ([Sub-element Styling](react-api.md#sub-element-styling)).
 - **Changing the `styles` prop at runtime**, below.

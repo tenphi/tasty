@@ -1,14 +1,10 @@
 # Style Properties Reference
 
-All standard CSS properties are supported in Tasty and benefit from its syntax sugar: design tokens (`$name`, `#name`), custom units (`2x`, `1r`, `1bw`), color opacity (`#purple.5`), auto-calc (`(100% - 2x)`, with balanced parentheses: Tasty skips an unbalanced value with a warning), and [custom functions](dsl.md#functions-function) (`$$negative(10px)`). Values are parsed through the Tasty engine automatically.
+Every CSS property works in Tasty. Write its name in camelCase. Its value can have design tokens (`$name`, `#name`), units (`2x`, `1r`, `1bw`), color opacity (`#purple.5`), math in parentheses (`(100% - 2x)`), and [custom functions](dsl.md#functions-function) (`$$negative(10px)`).
 
-The properties documented below have **custom handlers** with enhanced syntax. They should be **preferred** over their raw CSS equivalents because they:
+The properties on this page have a syntax of their own. **Prefer them** to the CSS properties they replace: they are shorter, and one property is easier to override in an extension than several. The others, such as `opacity`, `transform`, `cursor`, `position` and `zIndex`, are plain CSS.
 
-- Provide concise, declarative syntax for common patterns
-- Simplify overrides when extending components
-- Keep style definitions predictable and composable
-
-Other CSS properties (e.g. `opacity`, `transform`, `cursor`, `position`, `zIndex`) are passed through with standard Tasty value parsing but no special handler logic.
+A number is in pixels in the styles for size, position, spacing, `radius` and text: `width: 200` is `200px`. This includes `lineHeight`: write a ratio as a string, `lineHeight: '1.5'`. In other styles, write the unit: `border: '1px'`, `flexBasis: '200px'`.
 
 [`@tastyle/eslint-plugin`](getting-started.md#eslint-plugin) reports raw CSS properties that have a handler here (`prefer-shorthand-property`) and modifiers a property does not accept (`valid-directional-modifier`, `valid-radius-shape`).
 
@@ -48,24 +44,6 @@ Some properties take one kind of value:
 ---
 
 ## Layout
-
-### `overscrollBehavior`
-
-The native `overscrollBehavior` shorthand and its `overscrollBehaviorBlock`,
-`overscrollBehaviorInline`, `overscrollBehaviorX`, and `overscrollBehaviorY`
-longhands support `auto`, `contain`, `none`, and `chain`. The shorthand can set
-separate X and Y values, for example `overscrollBehavior: 'chain contain'`.
-
-`chain` allows scroll chaining to another scrollable area while suppressing
-boundary effects such as bounce. It requires browser support; use a feature
-query when targeting browsers without it:
-
-```jsx
-overscrollBehaviorBlock: {
-  _: 'auto',
-  '@supports(overscroll-behavior-block: chain)': 'chain',
-}
-```
 
 ### `display`
 
@@ -108,9 +86,9 @@ Unified direction control for flex and grid layouts.
 | Block  | No CSS output (used by `gap` for direction) |
 
 ```jsx
-flow = 'row wrap'; // flex: row wrap
-flow = 'column dense'; // grid: column dense
-flow = 'column'; // flex: column; or grid: column
+flow: 'row wrap', // flex: row wrap
+flow: 'column dense', // grid: column dense
+flow: 'column', // flex: column; or grid: column
 ```
 
 ### `gap`
@@ -138,9 +116,9 @@ Element padding with directional modifiers and multi-group support. Use **comma-
 
 **Output modifier:** `longhand` — forces output as individual CSS longhand properties (`padding-top`, `padding-right`, `padding-bottom`, `padding-left`) instead of the `padding` shorthand. Useful when children need to selectively inherit individual directions.
 
-**One value per directional group.** A group that names direction modifiers takes **exactly one** value, applied to every direction it names. For different values per side, use comma-separated groups: `padding: '2x top, 4x right'`. Writing `padding: '2x 4x top right'` ignores `4x` and warns in development — the parser keeps values and modifiers in separate buckets, so their interleaving in the source is not recoverable and `'2x 4x top right'`, `'2x top 4x right'` and `'top 2x right 4x'` are all the same input.
+**One value per directional group.** A group that names direction modifiers takes **exactly one** value, applied to every direction it names. For different values per side, use comma-separated groups: `padding: '2x top, 4x right'`. In `padding: '2x 4x top right'`, Tasty ignores `4x` and warns in development.
 
-A group that names _no_ direction keeps plain CSS shorthand order, which is unambiguous and unchanged.
+A group that names _no_ direction has the order of the CSS shorthand.
 
 | Value                 | Effect                                                        |
 | --------------------- | ------------------------------------------------------------- |
@@ -271,7 +249,7 @@ Individual physical props `top`, `right`, `bottom`, and `left` are supported. Wh
 
 ### Logical properties
 
-Tasty provides one enhanced handler for each logical axis/category pair. Each handler emits native logical CSS instead of converting values to `top`, `right`, `bottom`, `left`, `width`, or `height`. The browser therefore resolves `block`, `inline`, `start`, and `end` from the element's `writingMode` and `direction`.
+Each category below has one style for the block axis and one for the inline axis. They give logical CSS, so the browser finds `start` and `end` from the element's `writingMode` and `direction`.
 
 ```jsx
 styles: {
@@ -282,7 +260,7 @@ styles: {
 }
 ```
 
-An axis handler accepts one value for both edges or two values in logical **start/end** order. Use `start` and `end` modifiers, with comma-separated groups for different edge values. Unspecified padding, margin, and scroll edges reset to `0`; unspecified inset edges reset to `auto`. The `longhand` modifier emits the two native start/end declarations.
+An axis style takes one value for both edges or two values in logical **start/end** order. Use `start` and `end` modifiers, with comma-separated groups for different edge values. Unspecified padding, margin, and scroll edges reset to `0`; unspecified inset edges reset to `auto`. The `longhand` modifier emits the two native start/end declarations.
 
 | Category       | Block axis           | Inline axis           |
 | -------------- | -------------------- | --------------------- |
@@ -359,8 +337,8 @@ Background image. Preferred over `backgroundImage`, which is plain CSS. `image` 
 **Syntax:** Any CSS background-image value (parsed for token support).
 
 ```jsx
-image = 'url(/path/to/image.png)';
-image = 'linear-gradient(to right, #purple, #danger)';
+image: 'url(/path/to/image.png)',
+image: 'linear-gradient(to right, #purple, #danger)',
 ```
 
 Other background props (`backgroundPosition`, `backgroundSize`, `backgroundRepeat`, `backgroundAttachment`, `backgroundOrigin`, `backgroundClip`) are supported as separate props with standard Tasty value parsing.
@@ -382,22 +360,15 @@ Text color with design token support.
 | `"#ddd"`                      | Hex literal, read as the `#ddd` token with the literal as fallback: `var(--ddd-color, #ddd)`, as in every color style |
 | `true`                        | `currentColor`                                                                                                        |
 
-Also sets `$current-color` to the same color, for anything that needs the
-inherited color as a color rather than as the `currentcolor` keyword. Every color
-publishes it, not just a named token, so a reader below always takes the nearest
-`color` rather than the nearest _token_ color. A value that already reads the
-inherited color — `#current` itself, a `#current` fade, a bare `currentColor` —
-is not republished: resolving it a second time one level down would fade it
-twice, and the variable into itself is a self-reference. `#current` does not go
-through it; it is the keyword.
+`color` also sets `$current-color` to the same color, for code that needs the inherited color as a color and not as the `currentcolor` keyword. A value that reads the inherited color itself, such as `#current`, `#current.5` or `currentColor`, doesn't set it.
 
 ### `svgFill`
 
 SVG fill color. Same color token syntax as `fill` and `color`. Outputs the native CSS `fill` property.
 
 ```jsx
-svgFill = '#purple.10';
-svgFill = '#current';
+svgFill: '#purple.10',
+svgFill: '#current',
 ```
 
 ---
@@ -536,13 +507,13 @@ Use `/` to separate the preset name from one or more space-separated modifiers. 
 | `normal`             | Sets `line-height: normal`                                                                     |
 
 ```jsx
-preset = 'h1'; // heading 1
-preset = 'h2 / strong'; // bold heading 2
-preset = 'h2 / strong italic'; // bold + italic heading 2
-preset = 't3 / italic'; // italic text 3
-preset = 't2 / strong tight'; // bold text 2 with tight line-height
-preset = 'bold'; // inherit preset with bold (shorthand)
-preset = 'bold italic'; // inherit preset with bold + italic (shorthand)
+preset: 'h1', // heading 1
+preset: 'h2 / strong', // bold heading 2
+preset: 'h2 / strong italic', // bold + italic heading 2
+preset: 't3 / italic', // italic text 3
+preset: 't2 / strong tight', // bold text 2 with tight line-height
+preset: 'bold', // inherit preset with bold (shorthand)
+preset: 'bold italic', // inherit preset with bold + italic (shorthand)
 ```
 
 Individual typography props (`fontSize`, `lineHeight`, `letterSpacing`, `fontWeight`, `fontStyle`, `textTransform`) can be used alongside `preset` to override specific values, but using `preset` alone is recommended.
@@ -551,12 +522,12 @@ Individual typography props (`fontSize`, `lineHeight`, `letterSpacing`, `fontWei
 
 Font family with design-system fallback. Preferred over `fontFamily`.
 
-| Value          | Effect                                                                                |
-| -------------- | ------------------------------------------------------------------------------------- |
-| `"monospace"`  | Monospace stack from `$font-mono`, falling back to the built-in `$font-mono-fallback` |
-| `true`         | Default sans stack from `$font-sans`, falling back to `$font-sans-fallback`           |
-| `"CustomFont"` | Custom font followed by the `$font-sans` stack                                        |
-| `"inherit"`    | The font of the parent. The other CSS-wide keywords work too                          |
+| Value          | Effect                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------- |
+| `"monospace"`  | Monospace stack from `$font-mono`, falling back to the built-in `$font-mono-fallback`   |
+| `true`         | Default sans stack from `$font-sans`, falling back to `$font-sans-fallback`             |
+| `"CustomFont"` | Custom font followed by the `$font-sans` stack. Quote a name with spaces: `'"My Font"'` |
+| `"inherit"`    | The font of the parent. The other CSS-wide keywords work too                            |
 
 `fontFamily` is supported as a direct pass-through without fallback logic.
 
@@ -571,9 +542,9 @@ Use the individual CSS properties (`alignItems`, `alignContent`, `justifyItems`,
 Shorthand that sets both `align-items` and `align-content` to the same value.
 
 ```jsx
-align = 'center';
-align = 'flex-start';
-align = 'space-between';
+align: 'center',
+align: 'flex-start',
+align: 'space-between',
 ```
 
 ### `justify`
@@ -581,9 +552,9 @@ align = 'space-between';
 Shorthand that sets both `justify-items` and `justify-content` to the same value.
 
 ```jsx
-justify = 'center';
-justify = 'space-between';
-justify = 'flex-end';
+justify: 'center',
+justify: 'space-between',
+justify: 'flex-end',
 ```
 
 ### `place`
@@ -591,8 +562,8 @@ justify = 'flex-end';
 Shorthand that sets both `place-items` and `place-content` to the same value.
 
 ```jsx
-place = 'center';
-place = 'stretch';
+place: 'center',
+place: 'stretch',
 ```
 
 Individual props `placeContent` and `placeItems` are also available for separate control.
@@ -607,65 +578,60 @@ Semantic transition names that expand to groups of CSS properties.
 
 **Syntax:** `[name] [timing] [easing] [delay]` or `[name] [easing] [delay]` — comma-separated for multiple transitions.
 
-When easing is provided without a duration, the default timing variable is used automatically.
-
 **Semantic names:**
 
-| Name                   | CSS properties                                                                                                 |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `fill`                 | `background-color`                                                                                             |
-| `color`                | `color`                                                                                                        |
-| `theme`                | `color`, `background-color`, `background-image`, `box-shadow`, `border`, `border-radius`, `outline`, `opacity` |
-| `border`               | `border`, `border-top`, `border-right`, `border-bottom`, `border-left`                                         |
-| `radius`               | `border-radius`                                                                                                |
-| `shadow`               | `box-shadow`                                                                                                   |
-| `outline`              | `outline`, `outline-offset`                                                                                    |
-| `preset`               | `font-size`, `line-height`, `letter-spacing`, `font-weight`, `font-style`                                      |
-| `text`                 | `font-weight`, `text-decoration-color`                                                                         |
-| `fade`                 | `mask`, `mask-composite`                                                                                       |
-| `opacity`              | `opacity`                                                                                                      |
-| `translate`            | `transform`, `translate`                                                                                       |
-| `rotate`               | `transform`, `rotate`                                                                                          |
-| `scale`                | `transform`, `scale`                                                                                           |
-| `filter`               | `filter`, `backdrop-filter`                                                                                    |
-| `image` / `background` | All background-related properties                                                                              |
-| `width`                | `width`, `min-width`, `max-width`                                                                              |
-| `height`               | `height`, `min-height`, `max-height`                                                                           |
-| `gap`                  | `gap`, `margin`                                                                                                |
-| `zIndex`               | `z-index` (same as writing `z-index`)                                                                          |
-| `inset`                | `inset`, `top`, `right`, `bottom`, `left`                                                                      |
+| Name         | CSS properties                                                                                                 |
+| ------------ | -------------------------------------------------------------------------------------------------------------- |
+| `fill`       | `background-color`                                                                                             |
+| `color`      | `color`                                                                                                        |
+| `theme`      | `color`, `background-color`, `background-image`, `box-shadow`, `border`, `border-radius`, `outline`, `opacity` |
+| `border`     | `border`, `border-top`, `border-right`, `border-bottom`, `border-left`                                         |
+| `radius`     | `border-radius`                                                                                                |
+| `shadow`     | `box-shadow`                                                                                                   |
+| `outline`    | `outline`, `outline-offset`                                                                                    |
+| `preset`     | `font-size`, `line-height`, `letter-spacing`, `font-weight`, `font-style`                                      |
+| `text`       | `font-weight`, `text-decoration-color`                                                                         |
+| `fade`       | `mask`, `mask-composite`                                                                                       |
+| `opacity`    | `opacity`                                                                                                      |
+| `translate`  | `transform`, `translate`                                                                                       |
+| `rotate`     | `transform`, `rotate`                                                                                          |
+| `scale`      | `transform`, `scale`                                                                                           |
+| `filter`     | `filter`, `backdrop-filter`                                                                                    |
+| `image`      | `background-image`, `background-position`, `background-size` and the others, without `background-color`        |
+| `background` | The same as `image`, and `background-color`                                                                    |
+| `width`      | `width`, `min-width`, `max-width`                                                                              |
+| `height`     | `height`, `min-height`, `max-height`                                                                           |
+| `gap`        | `gap`, `margin`                                                                                                |
+| `zIndex`     | `z-index` (same as writing `z-index`)                                                                          |
+| `inset`      | `inset`, `top`, `right`, `bottom`, `left`                                                                      |
 
-Any other name passes through as a CSS property. A name is never a `$name`: Tasty ignores a custom property there and warns. To transition a custom property, name it with `$$name` (`--name`) or `##name` (`--name-color`).
+Any other name is a CSS property, spelled as in CSS: `max-height`, not `maxHeight`. A name is never a `$name`: Tasty ignores a custom property there and warns. To transition a custom property, name it with `$$name` (`--name`) or `##name` (`--name-color`).
 
 When two entries cover the same property, an entry that names that one property wins over a group such as `theme`, in either order: `opacity 120ms ease-in-out, theme` keeps the opacity timing. Otherwise the later entry wins, as in CSS.
 
-Default timing: `$transition` (or `${name}-transition` with `$transition` fallback per semantic name). `$transition` is `80ms` until your tokens define it. Explicit zero can disable motion. For duration tokens and reduced motion, see [Motion](motion.md).
+An entry without a duration takes it from a token: `$<name>-transition`, such as `$fill-transition`, if you define it, else `$transition`, which is `80ms` until you define it. A zero needs a unit, as in CSS: `0s`. For duration tokens and reduced motion, see [Motion](motion.md).
 
 ```jsx
-transition = 'theme';
-transition = 'fill, radius';
-transition = 'fade $transition ease-in';
-transition = 'fill ease-in'; // easing without duration (uses default timing)
-transition = 'radius ease-in-out'; // easing keyword only
-transition = '$$custom-prop'; // custom property transition
-transition = 'none'; // no transition at all, e.g. under @media(prefers-reduced-motion: reduce)
+transition: 'theme',
+transition: 'fill, radius',
+transition: 'fade $transition ease-in',
+transition: 'fill ease-in', // easing without duration (uses default timing)
+transition: 'radius ease-in-out', // easing keyword only
+transition: '$$custom-prop', // custom property transition
+transition: 'none', // no transition at all, e.g. under @media(prefers-reduced-motion: reduce)
 ```
 
 `none` and the CSS-wide keywords (`inherit`, `initial`, `unset`, `revert`, `revert-layer`) are the whole value, not a name to transition.
 
 **Recognized easing keywords:** `ease`, `ease-in`, `ease-out`, `ease-in-out`, `linear`, `step-start`, `step-end`. CSS easing functions (`cubic-bezier(...)`, `steps(...)`, `linear(...)`) are also recognized.
 
-If the name is not a semantic name, it is used as a literal CSS property name.
-
 ---
 
 ### `animation`
 
-`animation` is the native CSS shorthand. Tasty parses tokens in its value and
-tracks local `@keyframes` names referenced by it, so it needs no custom style
-handler. Define a complete animation with the shorthand, using a configured
-duration token where appropriate (for example,
-`animation: 'pulse $animation-duration ease-in infinite'`).
+`animation` is the CSS shorthand. Its value can have tokens, and it finds the
+[`@keyframes`](dsl.md#keyframes) of the same styles object by name, for example
+`animation: 'pulse $animation-duration ease-in infinite'`.
 
 Use `animationDuration`, `animationTimeline`, `animationRange`, and other CSS
 longhands when changing just one part of an existing animation in a state or
@@ -705,7 +671,7 @@ Scrollbar styling using CSS standard properties (`scrollbar-width`, `scrollbar-c
 
 **Colors:** Up to 2 color values for thumb and track (optional), applied via `scrollbar-color`.
 
-**Defaults:** When no colors are specified, the thumb color comes from `var(--scrollbar-thumb-color)` and the track color from `var(--scrollbar-track-color, transparent)`. These are not built-in — your design system should define `#scrollbar-thumb` and `#scrollbar-track` tokens (e.g. `'#text.5'` and `'#dark-bg'`). If neither token is defined, the track falls back to `transparent` via a CSS fallback, while the thumb has no CSS-level fallback — the browser treats the entire `scrollbar-color` declaration as invalid and reverts to the platform-default scrollbar appearance.
+**Default colors:** the thumb is `#scrollbar-thumb` and the track is `#scrollbar-track`, or `transparent`. Tasty doesn't define these tokens. Define them, for example as `'#text.5'` and `'#surface-2'`: without `#scrollbar-thumb`, the browser shows a scrollbar in its own colors.
 
 **Note:** `none` takes precedence over all other modifiers and colors. Combining `none` with other tokens (e.g., `"none always #red"`) produces a warning, and only `scrollbar-width: none` is applied.
 
@@ -717,6 +683,19 @@ Scrollbar styling using CSS standard properties (`scrollbar-width`, `scrollbar-c
 | `"auto #red #blue"`              | Browser-default width with custom colors       |
 | `"always #primary.50 #white.02"` | Always visible with custom colors              |
 | `"thin stable #red #blue"`       | Thin, gutter reserved, custom colors           |
+
+### `overscrollBehavior`
+
+`overscrollBehavior` and its longhands `overscrollBehaviorBlock`, `overscrollBehaviorInline`, `overscrollBehaviorX` and `overscrollBehaviorY` take `auto`, `contain`, `none` and `chain`. The shorthand can have separate X and Y values: `overscrollBehavior: 'chain contain'`.
+
+`chain` lets another scroll area scroll on, without boundary effects such as a bounce. Not every browser has it, so use a feature query:
+
+```jsx
+overscrollBehaviorBlock: {
+  _: 'auto',
+  '@supports(overscroll-behavior-block: chain)': 'chain',
+}
+```
 
 ### `fade`
 

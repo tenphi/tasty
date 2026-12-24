@@ -336,67 +336,6 @@ describe('generated CSS applies in the browser', () => {
     actual.forEach((channel, i) => expect(channel).toBeCloseTo(expected[i], 3));
   }
 
-  describe('a comma-mixed fill', () => {
-    it('paints what the overlay layer painted, as one background color', () => {
-      const Box = tasty({ qa: 'Box', styles: { display: 'block' } });
-      const el = render(
-        <Box styles={{ ...MIX_TOKENS, fill: '#dark 4%, #surface' }} />,
-      ).getByTestId('Box');
-
-      // `'#surface #dark.04'` drew `#dark` at 4% over `#surface`.
-      expectColor(
-        srgb(computed(el, 'background-color')),
-        over(DARK, 0.04, SURFACE),
-      );
-      expect(computed(el, 'background-image')).toBe('none');
-    });
-
-    it('takes the weight from a token', () => {
-      const Box = tasty({ qa: 'Box', styles: { display: 'block' } });
-      const el = render(
-        <Box
-          styles={{
-            ...MIX_TOKENS,
-            '$overlay-weight': '12%',
-            fill: '#dark $overlay-weight, #surface',
-          }}
-        />,
-      ).getByTestId('Box');
-
-      expectColor(
-        srgb(computed(el, 'background-color')),
-        over(DARK, 0.12, SURFACE),
-      );
-    });
-
-    // The rewrites the docs give for the deprecated comma mix.
-    it.each([
-      ['#dark 4%, #surface', '#surface+#dark.04'],
-      ['#surface, #dark 4%', '#surface+#dark.04'],
-      ['#dark 4.5%, #surface.5', '#surface.5+#dark.045'],
-      ['#accent 10%, #surface+#dark.04', '#surface+#dark.04+#accent.1'],
-      ['#dark, #surface', 'color-mix(in srgb, #dark, #surface)'],
-      [
-        '#dark $overlay-weight, #surface',
-        'color-mix(in srgb, #dark $overlay-weight, #surface)',
-      ],
-    ])('paints %s as %s does', (mix, rewrite) => {
-      const Box = tasty({ styles: { display: 'block' } });
-      const tokens = { ...MIX_TOKENS, '$overlay-weight': '12%' };
-      const { getByTestId } = render(
-        <>
-          <Box qa="Mix" styles={{ ...tokens, fill: mix }} />
-          <Box qa="Rewrite" styles={{ ...tokens, fill: rewrite }} />
-        </>,
-      );
-      const [mixed, rewritten] = ['Mix', 'Rewrite'].map((qa) =>
-        srgba(computed(getByTestId(qa), 'background-color')),
-      );
-
-      expectColor(rewritten, mixed);
-    });
-  });
-
   describe('a compound color', () => {
     it('paints each layer over the base, as one background color', () => {
       const Box = tasty({ qa: 'Box', styles: { display: 'block' } });
@@ -409,6 +348,25 @@ describe('generated CSS applies in the browser', () => {
         over(DARK, 0.04, over(ACCENT, 0.1, SURFACE)),
       );
       expect(computed(el, 'background-image')).toBe('none');
+    });
+
+    it('is what `color-mix()` with a weight paints', () => {
+      const Box = tasty({ qa: 'Box', styles: { display: 'block' } });
+      const el = render(
+        <Box
+          styles={{
+            ...MIX_TOKENS,
+            '$overlay-weight': '4%',
+            fill: 'color-mix(in srgb, #dark $overlay-weight, #surface)',
+            color: '#surface+#dark.04',
+          }}
+        />,
+      ).getByTestId('Box');
+
+      expectColor(
+        srgb(computed(el, 'background-color')),
+        srgb(computed(el, 'color')),
+      );
     });
 
     it('is a color in any color slot', () => {

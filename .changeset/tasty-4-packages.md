@@ -30,3 +30,15 @@ Tasty 4 and `@tenphi/tasty` 3 can run on one page, so an app can move while a li
 - The attribute on server-rendered styles is `data-tastyle-ssr`, not `data-tasty-ssr`. A server template that you write yourself needs it too, or the client writes the global CSS again. The other attributes, such as `data-tasty` and `data-element`, stay.
 
 In development, a page with two copies of `@tastyle/core` gets a warning: `configure()` reaches only one of them.
+
+`fill` is one color, and so is `backgroundColor`. Two colors, with a space or a comma between them, give no background, and a warning in development. `tasty/prefer-fill-mix` in the ESLint plugin finds them.
+
+- Instead of `'#surface #dark.04'`, write `'#surface+#dark.04'`.
+- Instead of `'#dark 4%, #surface'`, write `'#surface+#dark.04'` too. For any other mix, write `color-mix()`, such as `'color-mix(in srgb, #dark $weight, #surface)'`.
+
+`background`, `backgroundColor`, `backgroundImage` and the other `background*` styles are plain CSS:
+
+- `background` no longer removes the other `background*` styles of the element. It still wins over `fill` and `image`. In global styles and in the styles of a sub-element, write it before them, as in CSS.
+- A custom handler for `fill`, `image` or a `background*` style replaces only the styles it lists. One that extends the built-in `fill` handles `styleHandlers.fill.handles` and needs `{ reads: styleHandlers.fill.reads }` too, or `fill` no longer gives way to `backgroundColor` and `background`. One that lists the `background*` styles itself has to write their CSS: `styleHandlers.fill()` gives none for them.
+
+`transition: 'fill'` is `background-color` alone. For the image, add `image`. Next to `theme`, `fill` now keeps its own timing.

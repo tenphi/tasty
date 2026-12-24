@@ -132,6 +132,9 @@ const DIMENSION_VALUES = ['1x', '1x 2x', '0', 'auto', '10px', '50%', 'inherit'];
  */
 const COLOR_VALUES = ['#purple', 'red'];
 
+/** `fill` is a color and nothing else: `'1x'` is garbage in it. */
+const FILL_VALUES = [...COLOR_VALUES, '$my-color', 'inherit'];
+
 describe('auto-fixable shorthand renames', () => {
   const safeFixRenames = Object.entries(SHORTHAND_MAPPING).filter(
     ([, mapping]) => mapping.safeFix,
@@ -143,9 +146,12 @@ describe('auto-fixable shorthand renames', () => {
   });
 
   it.each(safeFixRenames)('%s emits identical CSS', (native, mapping) => {
-    const values = COLOR_BEARING_PROPERTIES.has(mapping.property)
-      ? [...DIMENSION_VALUES, ...COLOR_VALUES]
-      : DIMENSION_VALUES;
+    const values =
+      mapping.property === 'fill'
+        ? FILL_VALUES
+        : COLOR_BEARING_PROPERTIES.has(mapping.property)
+          ? [...DIMENSION_VALUES, ...COLOR_VALUES]
+          : DIMENSION_VALUES;
 
     for (const value of values) {
       expect(render(mapping.property, value), `${native}: '${value}'`).toBe(

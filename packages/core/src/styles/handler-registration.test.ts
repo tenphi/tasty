@@ -14,6 +14,7 @@ import { setWarningHandler } from '../pipeline/warnings';
 import { STYLE_HANDLER_MAP, styleHandlers } from '../styles';
 
 import { defineHandler } from './define-handler';
+import type { Styles } from './types';
 
 describe('custom handler registration', () => {
   let warnSpy: ReturnType<typeof vi.spyOn>;
@@ -180,25 +181,27 @@ describe('custom handler registration', () => {
       expect(replacementWarnings()).toEqual([]);
     });
 
-    it('warns that overriding `fill` leaves the background-* family unhandled', () => {
+    it('says nothing when `fill` is overridden, which leaves the others alone', () => {
       vi.stubEnv('NODE_ENV', 'development');
 
       // Worth pinning: `fill` is the handler most likely to be overridden (it is
-      // the worked example in packages/tastyle/docs/plugins.md), and fillStyle
-      // also handles `image` and the whole background-* family.
+      // the worked example in packages/tastyle/docs/plugins.md).
       configure({
         handlers: {
           fill: ({ fill }) =>
-            fill ? { 'background-color': String(fill) } : undefined,
+            fill ? { 'background-color': `light-dark(${fill}, #000)` } : null,
         },
       });
 
-      const [message] = replacementWarnings();
-
-      expect(message).toBeDefined();
-      for (const unhandled of ['image', 'backgroundColor', 'backgroundImage']) {
-        expect(message).toContain(unhandled);
-      }
+      expect(replacementWarnings()).toEqual([]);
+      expect(
+        renderStyles(
+          { fill: 'red', image: 'url(a)', backgroundSize: 'cover' },
+          '.t',
+        ).map((rule) => rule.declarations),
+      ).toEqual([
+        'background-color: light-dark(red, #000); background-image: url(a); background-size: cover;',
+      ]);
     });
 
     it('warns once per handler, after the whole configure() call', () => {
@@ -523,34 +526,40 @@ describe('custom handler registration', () => {
   });
 
   describe('documented fill override', () => {
-    it('keeps image working when it takes over every name of the built-in', () => {
+    it('extends `fill` and still gives way to the plain CSS names', () => {
       vi.stubEnv('NODE_ENV', 'development');
 
-      // Pins the worked example in packages/tastyle/docs/plugins.md. Taking over
-      // the whole group and delegating to styleHandlers.fill is what keeps
-      // `image` alive.
+      // Pins the worked example in packages/tastyle/docs/plugins.md.
       configure({
         handlers: {
-          fill: defineHandler(styleHandlers.fill.handles, (props) => {
-            if (
-              typeof props.fill === 'string' &&
-              props.fill.startsWith('gradient:')
-            ) {
-              return { background: props.fill.slice(9) };
-            }
-            return styleHandlers.fill(props);
-          }),
+          fill: defineHandler(
+            styleHandlers.fill.handles,
+            (props) => {
+              if (
+                typeof props.fill === 'string' &&
+                props.fill.startsWith('gradient:')
+              ) {
+                return { 'background-image': props.fill.slice(9) };
+              }
+              return styleHandlers.fill(props);
+            },
+            { reads: styleHandlers.fill.reads },
+          ),
         },
       });
 
-      expect(
-        renderStyles({ fill: 'gradient:red' }, '.doc-a')[0].declarations,
-      ).toContain('background: red');
+      const declarationsOf = (styles: Styles) =>
+        renderStyles(styles, '.doc').map((rule) => rule.declarations);
 
-      // The delegated path still handles the rest of the group.
-      expect(
-        renderStyles({ image: 'url(a.png)' }, '.doc-b')[0].declarations,
-      ).toContain('url(a.png)');
+      expect(declarationsOf({ fill: 'gradient:red' })).toEqual([
+        'background-image: red;',
+      ]);
+      expect(declarationsOf({ fill: '#a', backgroundColor: '#b' })).toEqual([
+        'background-color: var(--b-color);',
+      ]);
+      expect(declarationsOf({ fill: '#a', background: '#b' })).toEqual([
+        'background: var(--b-color);',
+      ]);
       expect(warnSpy).not.toHaveBeenCalled();
     });
   });

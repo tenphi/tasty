@@ -7,8 +7,9 @@ import { recommended } from '../configs.js';
 /**
  * This repo installs a Tasty with compound colors, so `prefer-fill-mix` fixes
  * two-color fills to compounds and `color-mix()`. Each fix has to render the
- * color the comma mix did, and survive the rest of the recommended set. The
- * colors are tokens the installed Tasty's own config declares.
+ * color the comma mix was, which is `color-mix(in srgb, <the same parts>)`, and
+ * survive the rest of the recommended set. The colors are tokens the installed
+ * Tasty's own config declares.
  */
 const linter = new Linter();
 const config = [
@@ -52,7 +53,7 @@ describe('prefer-fill-mix fixes with compound colors', () => {
 
     expect(fixed).toBe(expected);
     expect(messages).toEqual([]);
-    expect(render(expected)).toBe(render(mix));
+    expect(render(expected)).toBe(render(`color-mix(in srgb, ${mix})`));
   });
 
   it.each([

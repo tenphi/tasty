@@ -37,6 +37,7 @@ const FAULTS = [
     // These use one entry of the package, so one copy.
     outOfReach: [
       'rules',
+      'inline CSS',
       'Server Components',
       'tastyStatic, file mode',
       'tastyStatic, inject mode',
@@ -47,9 +48,11 @@ const FAULTS = [
 /** The smallest part of the corpora that still fills every output. */
 function readSmallCorpora() {
   const corpora = readCorpora();
-  const docs = corpora.find(({ name }) => name === 'docs');
-  const { configs } = corpora.find(({ name }) => name === 'tests');
-  return [{ ...docs, configs }];
+  const find = (wanted) => corpora.find(({ name }) => name === wanted);
+  // Its tokens have states, which a second copy of core doesn't know.
+  const { configure } = find('playground');
+  const { configs } = find('tests');
+  return [{ ...find('docs'), configure, configs }];
 }
 
 /** Resolves with `false` when a half misses a fault. */

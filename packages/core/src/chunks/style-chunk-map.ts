@@ -48,15 +48,15 @@ export type ChunkName = (typeof CHUNK_NAMES)[keyof typeof CHUNK_NAMES];
  * Appearance chunk - visual styling
  *
  * Handler dependencies (all styles in each handler MUST stay in this chunk):
- * ⚠️ fillStyle: fill, backgroundColor, image, backgroundImage,
- *    backgroundPosition/Size/Repeat/Attachment/Origin/Clip, background
+ * ⚠️ fillStyle: fill, backgroundColor, background
+ * ⚠️ imageStyle: image, backgroundImage, background
  * ⚠️ borderStyle: border, borderTop/Right/Bottom/Left
  *
  * @public
  */
 export const APPEARANCE_CHUNK_STYLES = [
-  // fillStyle handler - MUST stay together: a two-color `fill` layers its
-  // overlay under `image` in one `background-image`
+  // fillStyle and imageStyle handlers - MUST stay together, and with the plain
+  // CSS properties that the `background` shorthand resets
   'fill',
   'backgroundColor',
   'image',

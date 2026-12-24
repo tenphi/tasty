@@ -70,11 +70,14 @@ export function buildHandler(
  *
  * The result is the handler itself, with its names on it as `handles` and
  * `reads`. Built-in handlers have them too, so a handler that replaces one can
- * take over all of its names:
+ * take over all of them:
  *
  * ```ts
- * fill: defineHandler(styleHandlers.fill.handles, (props) =>
- *   isGlass(props.fill) ? glass(props) : styleHandlers.fill(props),
+ * fill: defineHandler(
+ *   styleHandlers.fill.handles,
+ *   (props) =>
+ *     isGlass(props.fill) ? glass(props) : styleHandlers.fill(props),
+ *   { reads: styleHandlers.fill.reads },
  * ),
  * ```
  *

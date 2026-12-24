@@ -13,11 +13,6 @@ import type { PropertyDefinition } from '../injector/types';
  * Babel plugin, and `extractConfigProperties()` for the programmatic zero API.
  */
 export const DEFAULT_PROPERTIES: Record<string, PropertyDefinition> = {
-  // Used by dual-fill feature to enable CSS transitions on the second fill color
-  '#tasty-second-fill': {
-    inherits: false,
-    initialValue: 'transparent',
-  },
   // The inherited color, published by the `color` handler for anything that
   // wants it as a color rather than as the `currentcolor` keyword. (`#current`
   // itself compiles to the keyword.) `initial-value: currentcolor` makes it a

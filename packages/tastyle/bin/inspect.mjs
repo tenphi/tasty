@@ -82,7 +82,6 @@ export function tokenEntries(ctx) {
     });
   }
   for (const [name, definition] of Object.entries(config.properties)) {
-    if (name === '#tasty-second-fill') continue; // internal
     add(name, {
       name,
       cssVar: cssVarOf(name),

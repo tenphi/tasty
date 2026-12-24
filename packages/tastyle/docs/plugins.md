@@ -165,15 +165,14 @@ Most built-in handlers handle several style names. Registering a handler for one
 
 The shared groups worth knowing:
 
-| Registering a handler for | Also replaces the built-in for                                                                                                                                                        |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fill`                    | `backgroundColor`, `image`, `backgroundImage`, `backgroundPosition`, `backgroundSize`, `backgroundRepeat`, `backgroundAttachment`, `backgroundOrigin`, `backgroundClip`, `background` |
-| `display`                 | `hide`, `whiteSpace`, `textOverflow`                                                                                                                                                  |
-| `preset`                  | `font`, `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `lineHeight`, `letterSpacing`, `textTransform`                                                                           |
-| `padding` / `margin`      | their `Top`/`Right`/`Bottom`/`Left` longhands (`paddingTop`, `marginLeft`, …)                                                                                                         |
-| `inset`                   | `top`, `right`, `bottom`, `left`                                                                                                                                                      |
-| `gap`                     | `rowGap`, `columnGap`                                                                                                                                                                 |
-| `width` / `height`        | `minWidth`/`maxWidth`, `minHeight`/`maxHeight`                                                                                                                                        |
+| Registering a handler for | Also replaces the built-in for                                                                              |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `display`                 | `hide`, `whiteSpace`, `textOverflow`                                                                        |
+| `preset`                  | `font`, `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `lineHeight`, `letterSpacing`, `textTransform` |
+| `padding` / `margin`      | their `Top`/`Right`/`Bottom`/`Left` longhands (`paddingTop`, `marginLeft`, …)                               |
+| `inset`                   | `top`, `right`, `bottom`, `left`                                                                            |
+| `gap`                     | `rowGap`, `columnGap`                                                                                       |
+| `width` / `height`        | `minWidth`/`maxWidth`, `minHeight`/`maxHeight`                                                              |
 
 Handlers that only read a style keep running when it is replaced: `flow` and `gap` read `display`, `gap` also reads `flow`, `overflow` reads `textOverflow` (truncation sets `overflow: hidden`) and `scrollbar` (`always` sets `overflow: scroll`), and `scrollbar` reads `overflow` and `textOverflow` to decide on the gutter. So a replacement of `textOverflow` should not write `overflow` itself: the `overflow` handler still writes it. A replacement of `overflow` takes over all of that and reads `textOverflow` and `scrollbar` itself if it should keep it.
 
@@ -186,22 +185,26 @@ import { configure, defineHandler, styleHandlers } from '@tastyle/react';
 
 configure({
   handlers: {
-    // `handles` lists every style the built-in handles. Pass them all
-    // through, or the ones you leave out stop working.
-    fill: defineHandler(styleHandlers.fill.handles, (props) => {
-      if (
-        typeof props.fill === 'string' &&
-        props.fill.startsWith('gradient:')
-      ) {
-        return { background: props.fill.slice(9) };
-      }
-      return styleHandlers.fill(props);
-    }),
+    // `handles` and `reads` list every style the built-in works with. Pass
+    // them all through, or the ones you leave out stop working.
+    fill: defineHandler(
+      styleHandlers.fill.handles,
+      (props) => {
+        if (
+          typeof props.fill === 'string' &&
+          props.fill.startsWith('gradient:')
+        ) {
+          return { 'background-image': props.fill.slice(9) };
+        }
+        return styleHandlers.fill(props);
+      },
+      { reads: styleHandlers.fill.reads },
+    ),
   },
 });
 ```
 
-If the built-in handler also reads styles, pass those on too: `{ reads: styleHandlers.gap.reads }`.
+Without the `reads`, this `fill` would no longer give way to a `backgroundColor` or `background` on the same element.
 
 ### Chunk membership
 

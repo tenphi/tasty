@@ -260,8 +260,8 @@ describe('tasty() API', () => {
             disabled: '#clear',
           },
           fill: {
-            '': '#white #primary',
-            hovered: '#white #primary-text',
+            '': '#primary',
+            hovered: '#primary-text',
           },
         },
         secondary: {

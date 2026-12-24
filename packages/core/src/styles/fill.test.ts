@@ -1,96 +1,27 @@
 import { renderStyles } from '../pipeline';
-import {
-  resetGlobalPredefinedTokens,
-  setGlobalPredefinedTokens,
-} from '../utils/styles';
+import type { Styles } from '../styles/types';
 import { resetStyleWarnings } from '../utils/warnings';
 
 import { colorStyle } from './color';
-import { fillStyle, svgFillStyle } from './fill';
+import {
+  backgroundColorStyle,
+  fillStyle,
+  imageStyle,
+  svgFillStyle,
+} from './fill';
 
-const LAYER =
-  'linear-gradient(var(--tasty-second-fill-color), var(--tasty-second-fill-color))';
-
-describe('a comma mixes two fill colors (deprecated)', () => {
-  it('compiles to one `color-mix()` in sRGB', () => {
-    expect(fillStyle({ fill: '#dark 4%, #surface' })).toEqual({
-      'background-color':
-        'color-mix(in srgb, var(--dark-color) 4%, var(--surface-color))',
-    });
-  });
-
-  it('keeps the colors and weights as written', () => {
-    expect(fillStyle({ fill: '#surface, #dark 4%' })).toEqual({
-      'background-color':
-        'color-mix(in srgb, var(--surface-color), var(--dark-color) 4%)',
-    });
-    expect(fillStyle({ fill: '#dark, #surface' })).toEqual({
-      'background-color':
-        'color-mix(in srgb, var(--dark-color), var(--surface-color))',
-    });
-  });
-
-  it('takes a weight from a custom property', () => {
-    expect(
-      fillStyle({ fill: '#row-overlay $overlay-weight, #row-base' }),
-    ).toEqual({
-      'background-color':
-        'color-mix(in srgb, var(--row-overlay-color) var(--overlay-weight), var(--row-base-color))',
-    });
-    expect(fillStyle({ fill: '#dark ($hover * 100%), #surface' })).toEqual({
-      'background-color':
-        'color-mix(in srgb, var(--dark-color) calc(var(--hover) * 100%), var(--surface-color))',
-    });
-  });
-
-  it('applies to `backgroundColor` too', () => {
-    expect(fillStyle({ backgroundColor: '#dark 4%, #surface' })).toEqual({
-      'background-color':
-        'color-mix(in srgb, var(--dark-color) 4%, var(--surface-color))',
-    });
-  });
-
-  it('leaves the image as the only background layer', () => {
-    expect(
-      fillStyle({ fill: '#dark 4%, #surface', image: 'url(/image.png)' }),
-    ).toEqual({
-      'background-color':
-        'color-mix(in srgb, var(--dark-color) 4%, var(--surface-color))',
-      'background-image': 'url(/image.png)',
-    });
-  });
-
-  it('keeps one shape across a state map', () => {
-    const rules = renderStyles(
-      { fill: { '': '#surface', hovered: '#dark 4%, #surface' } },
-      '.t',
-    );
-
-    expect(rules.map((rule) => [rule.selector, rule.declarations])).toEqual([
-      [
-        '.t:where(:not([data-hovered]))',
-        'background-color: var(--surface-color);',
-      ],
-      [
-        '.t:where([data-hovered])',
-        'background-color: color-mix(in srgb, var(--dark-color) 4%, var(--surface-color));',
-      ],
-    ]);
-  });
-});
+/** The CSS of a styles object: declarations by selector, without the class. */
+function cssOf(styles: Styles) {
+  return renderStyles(styles, '.t').map(
+    (rule) => `${rule.selector.replace('.t', '')} ${rule.declarations}`,
+  );
+}
 
 describe('a compound color', () => {
   it('fills one background color', () => {
     expect(fillStyle({ fill: '#surface+#dark.04' })).toEqual({
       'background-color':
         'color-mix(in srgb, var(--dark-color) 4%, var(--surface-color))',
-    });
-  });
-
-  it('can be one side of a comma mix', () => {
-    expect(fillStyle({ fill: '#surface+#dark.04, #accent 10%' })).toEqual({
-      'background-color':
-        'color-mix(in srgb, color-mix(in srgb, var(--dark-color) 4%, var(--surface-color)), var(--accent-color) 10%)',
     });
   });
 });
@@ -103,12 +34,90 @@ describe('a malformed compound', () => {
   });
 });
 
-describe('fill diagnostics', () => {
+describe('the plain CSS names', () => {
+  it('win over `fill` and `image`', () => {
+    expect(cssOf({ fill: '#a', backgroundColor: '#b' })).toEqual([
+      ' background-color: var(--b-color);',
+    ]);
+    expect(cssOf({ image: 'url(a)', backgroundImage: 'url(b)' })).toEqual([
+      ' background-image: url(b);',
+    ]);
+    expect(cssOf({ fill: '#a', image: 'url(a)', background: '#b' })).toEqual([
+      ' background: var(--b-color);',
+    ]);
+  });
+
+  it('win only in the states where they have a value', () => {
+    expect(cssOf({ fill: '#a', backgroundColor: { hovered: '#b' } })).toEqual([
+      ':where(:not([data-hovered])) background-color: var(--a-color);',
+      ':where([data-hovered]) background-color: var(--b-color);',
+    ]);
+  });
+
+  it('keep the longhands next to `background`', () => {
+    expect(
+      cssOf({ background: 'url(a)', backgroundSize: 'cover', fill: '#a' }),
+    ).toEqual([' background: url(a); background-size: cover;']);
+  });
+
+  it('follow the order of the names, whatever came before', () => {
+    const size = { backgroundSize: 'cover' };
+    const background = { background: 'url(b)' };
+
+    expect(cssOf({ ...background, ...size })).toEqual([
+      ' background: url(b); background-size: cover;',
+    ]);
+    expect(cssOf({ ...size, ...background })).toEqual([
+      ' background-size: cover; background: url(b);',
+    ]);
+  });
+
+  it('are not colors that `fill` reads', () => {
+    expect(
+      cssOf({ backgroundColor: '$base', backgroundClip: '$clip' }),
+    ).toEqual([
+      ' background-color: var(--base); background-clip: var(--clip);',
+    ]);
+  });
+
+  it('take the color away with `false`', () => {
+    expect(cssOf({ fill: '#a', backgroundColor: false })).toEqual([]);
+    expect(cssOf({ image: 'url(a)', backgroundImage: false })).toEqual([]);
+    expect(
+      cssOf({ fill: '#a', backgroundColor: { '': '#b', hovered: false } }),
+    ).toEqual([
+      ':where(:not([data-hovered])) background-color: var(--b-color);',
+    ]);
+  });
+
+  it('keep their floor where a state is `false`', () => {
+    expect(
+      cssOf({ fill: '#a', backgroundColor: { _: '#b', hovered: false } }),
+    ).toEqual([' background-color: var(--b-color);']);
+  });
+});
+
+describe('`image`', () => {
+  it('is a layer over the fill', () => {
+    expect(cssOf({ fill: '#surface', image: 'url(a)' })).toEqual([
+      ' background-color: var(--surface-color); background-image: url(a);',
+    ]);
+  });
+
+  it('resolves tokens', () => {
+    expect(imageStyle({ image: 'linear-gradient(#a, $b)' })).toEqual({
+      'background-image': 'linear-gradient(var(--a-color), var(--b))',
+    });
+  });
+});
+
+describe('two colors', () => {
   let warn: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     // A warning is given once, so each test starts from a clean slate.
     resetStyleWarnings();
+    vi.stubEnv('NODE_ENV', 'development');
     warn = vi.spyOn(console, 'warn').mockImplementation(() => {
       /* noop */
     });
@@ -119,138 +128,72 @@ describe('fill diagnostics', () => {
     vi.unstubAllEnvs();
   });
 
-  describe('in development', () => {
-    beforeEach(() => {
-      vi.stubEnv('NODE_ENV', 'development');
-    });
-
-    it('deprecates two colors separated by a space, keeping the layer', () => {
-      expect(fillStyle({ fill: '#surface #dark.04' })).toEqual({
-        'background-color': 'var(--surface-color)',
-        '--tasty-second-fill-color':
-          'color-mix(in oklab, var(--dark-color) 4%, transparent)',
-        'background-image': LAYER,
-      });
-
-      expect(warn).toHaveBeenCalledOnce();
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining(
-          'fill="#surface #dark.04": two colors separated by a space are deprecated',
-        ),
+  it.each(['#surface #dark.04', '#surface #clear', 'red rgb(0 0 0 / .1)'])(
+    'give no CSS with a space between them, and a warning: %s',
+    (fill) => {
+      expect(fillStyle({ fill })).toBeNull();
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        `[Tasty] fill="${fill}" is ignored: a background is one color. To ` +
+          'paint the second color over the first, join them with a plus and ' +
+          'give the second an opacity: "#surface+#dark.04".',
       );
-      // The same two tokens joined with a plus paint the same thing.
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining(
-          'Join them with a plus instead: "#surface+#dark.04"',
-        ),
-      );
-    });
+    },
+  );
 
-    it('suggests the overlay alone when it has no opacity', () => {
-      // `#surface+#accent` would only warn again; the overlay alone is the fix.
-      fillStyle({ fill: '#surface #accent' });
-
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('so use it alone: "#accent"'),
-      );
-      expect(warn).not.toHaveBeenCalledWith(
-        expect.stringContaining('Join them with a plus'),
-      );
-    });
-
-    it('suggests the base alone when the overlay is transparent', () => {
-      fillStyle({ fill: '#surface #clear' });
-
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('so use the first color alone: "#surface"'),
-      );
-    });
-
-    it('suggests the base alone for an overlay faded to nothing', () => {
-      fillStyle({ fill: '#surface #dark.0' });
-
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('so use the first color alone: "#surface"'),
-      );
-    });
-
-    it('tells a translucent overlay token to become opaque', () => {
-      setGlobalPredefinedTokens({ '#overlay': '#dark.04' });
-
-      try {
-        fillStyle({ fill: '#surface #overlay' });
-      } finally {
-        resetGlobalPredefinedTokens();
-      }
-
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining(
-          '"#overlay" is translucent, which would leave a compound see-through',
-        ),
-      );
-    });
-
-    it('stays quiet for a compound color', () => {
-      fillStyle({ fill: '#surface+#dark.04' });
-
-      expect(warn).not.toHaveBeenCalled();
-    });
-
-    it('names `backgroundColor` when that is where the colors are', () => {
-      fillStyle({ backgroundColor: '#surface #dark.04' });
-
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('backgroundColor="#surface #dark.04"'),
-      );
-    });
-
-    it.each([
-      '#dark 4%, #surface',
-      '#surface, #dark 4%',
-      '#dark.04, #surface',
-      '#dark $hover-weight, #surface',
-      'rgb(0 0 0) 4%, #surface',
-    ])('deprecates %s, naming a compound and `color-mix()`', (fill) => {
-      fillStyle({ fill });
-
-      expect(warn).toHaveBeenCalledOnce();
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining(
-          `fill="${fill}": mixing colors with a comma is deprecated. Layer ` +
-            `the colors as a compound color instead: "#dark 4%, #surface" is ` +
-            `"#surface+#dark.04". For any other mix, write color-mix() itself`,
-        ),
-      );
-    });
-
-    it('names `backgroundColor` when it is the one mixing', () => {
-      fillStyle({ backgroundColor: '#dark 4%, #surface' });
-
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining(
-          'backgroundColor="#dark 4%, #surface": mixing colors with a comma',
-        ),
-      );
-    });
-
-    it('mixes the first two colors of three and warns', () => {
-      expect(fillStyle({ fill: '#a 10%, #b, #c' })).toEqual({
-        'background-color':
-          'color-mix(in srgb, var(--a-color) 10%, var(--b-color))',
-      });
-      expect(warn).toHaveBeenCalledOnce();
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining(
-          'A mix takes two colors; the rest are ignored.',
-        ),
-      );
-    });
+  it.each([
+    '#dark 4%, #surface',
+    '#dark $hover-weight, #surface',
+    '#surface+#dark.04, #accent 10%',
+    '#a, #b, #c',
+  ])('give no CSS with a comma between them, and a warning: %s', (fill) => {
+    expect(fillStyle({ fill })).toBeNull();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `[Tasty] fill="${fill}" is ignored: a background is one color. Write ` +
+        '"#dark 4%, #surface" as "#surface+#dark.04", and any other mix as ' +
+        '"color-mix(in srgb, #dark $weight, #surface)".',
+    );
   });
 
-  it('is silent outside development', () => {
+  it.each(['#surface #dark.04', '#dark 4%, #surface'])(
+    'give no CSS in `backgroundColor` either, and a warning: %s',
+    (backgroundColor) => {
+      expect(backgroundColorStyle({ backgroundColor })).toBeNull();
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining(
+          `backgroundColor="${backgroundColor}" is ignored: a background is one color.`,
+        ),
+      );
+    },
+  );
+
+  it('leave the other states and the image', () => {
+    expect(
+      cssOf({
+        fill: { '': '#surface', hovered: '#surface #dark.04' },
+        image: 'url(a)',
+      }),
+    ).toEqual([
+      ':where(:not([data-hovered])) background-color: var(--surface-color);',
+      ' background-image: url(a);',
+    ]);
+  });
+
+  it('are fine as one compound color or in `color-mix()`', () => {
+    for (const color of [
+      '#surface+#dark.04',
+      'color-mix(in srgb, #dark $weight, #surface)',
+    ]) {
+      expect(fillStyle({ fill: color })).not.toBeNull();
+      expect(backgroundColorStyle({ backgroundColor: color })).not.toBeNull();
+    }
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('give no warning outside development', () => {
+    vi.stubEnv('NODE_ENV', 'production');
     fillStyle({ fill: '#surface #dark.04' });
-    fillStyle({ fill: '#dark.04, #surface' });
-    fillStyle({ fill: '#a, #b, #c' });
+    fillStyle({ fill: '#dark 4%, #surface' });
 
     expect(warn).not.toHaveBeenCalled();
   });

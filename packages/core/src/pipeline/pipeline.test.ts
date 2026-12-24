@@ -1594,10 +1594,10 @@ describe('mergeEntriesByValue with default + same-value state', () => {
   it('should preserve pressed state when its value matches default', () => {
     const styles = {
       fill: {
-        '': '#white #primary',
-        hovered: '#white #primary-text',
-        pressed: '#white #primary',
-        disabled: '#white #primary-disabled',
+        '': '#primary',
+        hovered: '#primary-text',
+        pressed: '#primary',
+        disabled: '#primary-disabled',
       },
     };
 

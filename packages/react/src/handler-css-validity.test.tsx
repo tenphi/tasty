@@ -218,17 +218,18 @@ describe.each<RenderPath>(['runtime', 'ssr'])(
     });
 
     describe('fill with image', () => {
-      it('layers the image over the second fill color in one declaration', () => {
+      it('paints the image over the fill', () => {
         const element = mount(
-          { fill: '#white #black.10', image: DATA_GIF },
+          { fill: '#white+#black.10', image: DATA_GIF },
           path,
         );
 
-        // `fill` and `image` used to render in separate chunks, each writing
-        // its own `background-image`, so one of them was lost to rule order.
-        const image = computed(element, 'background-image');
-        expect(image).toMatch(/^url\("data:image\/gif/);
-        expect(image).toContain('linear-gradient(');
+        expect(computed(element, 'background-image')).toMatch(
+          /^url\("data:image\/gif/,
+        );
+        expect(computed(element, 'background-color')).toMatch(
+          /^color\(srgb 0\.9 0\.9 0\.9\)/,
+        );
       });
 
       it('lets `backgroundColor` take priority over `fill`', () => {
@@ -240,6 +241,28 @@ describe.each<RenderPath>(['runtime', 'ssr'])(
         expect(computed(element, 'background-color')).toBe(
           'rgb(255, 255, 255)',
         );
+      });
+
+      it('keeps the floor of `backgroundColor` in a state without a color', () => {
+        const element = mount(
+          { fill: '#black', backgroundColor: { _: '#white', hovered: false } },
+          path,
+        );
+        element.setAttribute('data-hovered', '');
+
+        expect(computed(element, 'background-color')).toBe(
+          'rgb(255, 255, 255)',
+        );
+      });
+
+      it('applies the longhands next to `background`', () => {
+        const element = mount(
+          { background: `${DATA_GIF} no-repeat`, backgroundSize: '1x 2x' },
+          path,
+        );
+
+        expect(computed(element, 'background-size')).toBe('8px 16px');
+        expect(computed(element, 'background-repeat')).toBe('no-repeat');
       });
     });
 

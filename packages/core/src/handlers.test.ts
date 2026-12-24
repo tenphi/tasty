@@ -155,17 +155,9 @@ describe('Style Handlers Configuration', () => {
 
   describe('styleHandlers export', () => {
     it('should export the built-in handlers with their names', () => {
-      expect(styleHandlers.fill.handles).toEqual([
-        'fill',
+      expect(styleHandlers.fill.handles).toEqual(['fill']);
+      expect(styleHandlers.fill.reads).toEqual([
         'backgroundColor',
-        'image',
-        'backgroundImage',
-        'backgroundPosition',
-        'backgroundSize',
-        'backgroundRepeat',
-        'backgroundAttachment',
-        'backgroundOrigin',
-        'backgroundClip',
         'background',
       ]);
       expect(styleHandlers.gap.handles).toEqual(['gap', 'rowGap', 'columnGap']);
@@ -264,19 +256,7 @@ describe('Style Handlers Configuration', () => {
 
       // Verify original handler is restored
       expect(STYLE_HANDLER_MAP['fill'][0]).not.toBe(customFill);
-      expect(STYLE_HANDLER_MAP['fill'][0].handles).toEqual([
-        'fill',
-        'backgroundColor',
-        'image',
-        'backgroundImage',
-        'backgroundPosition',
-        'backgroundSize',
-        'backgroundRepeat',
-        'backgroundAttachment',
-        'backgroundOrigin',
-        'backgroundClip',
-        'background',
-      ]);
+      expect(STYLE_HANDLER_MAP['fill']).toEqual([styleHandlers.fill]);
     });
 
     it('should remove custom handlers for new style names', () => {

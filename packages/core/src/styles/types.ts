@@ -126,13 +126,12 @@ export interface StylesInterface extends Omit<
    * - `fill="okhsl(200 100% 50%)"` // perceptually uniform OKHSL color
    * - `fill="oklch(0.7 0.15 200)"` // OKLCH color
    * - `fill="#surface+#dark.04"` // `#dark` at 4% opacity over `#surface`, as one color
-   * - `fill="#dark 4%, #surface"` // deprecated: two colors mixed with a comma, the same color as `#surface+#dark.04`
-   * - `fill="#surface #dark.04"` // deprecated: the second color as an overlay layer
    *
-   * `fill={false}` sets no fill. `fill={true}` names no color and is ignored.
+   * `fill={false}` sets no fill. `fill={true}` names no color and is ignored, and so are two colors with a space or a comma between them.
    */
   fill?: ColorValue | boolean;
   /**
+   * Plain CSS `background-color`, of one color like `fill`. It wins over `fill`, and `false` is no color.
    * @deprecated Use `fill` instead.
    */
   backgroundColor?: CSSProperties['backgroundColor'];
@@ -145,12 +144,13 @@ export interface StylesInterface extends Omit<
    */
   image?: CSSProperties['backgroundImage'];
   /**
+   * Plain CSS `background-image`. It wins over `image`.
    * @deprecated Use `image` instead.
    */
   backgroundImage?: CSSProperties['backgroundImage'];
   /**
+   * Plain CSS `background`. It wins over `fill` and `image`.
    * @deprecated Use separate background styles (`fill`, `image`, `backgroundSize`, etc.) instead.
-   * When set, overrides all other background-related styles.
    */
   background?: CSSProperties['background'];
   /**

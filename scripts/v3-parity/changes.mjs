@@ -21,6 +21,73 @@ export const publishedChanges = [
   ['return `${prefix}k${suffix}`;', 'return `${prefix}kf${suffix}`;'],
   ['return `${prefix}c${suffix}`;', 'return `${prefix}cs${suffix}`;'],
 
+  // A fill is one color, so nothing paints or transitions a second one.
+  [
+    '\t"#tasty-second-fill": {\n\t\tinherits: false,\n\t\tinitialValue: "transparent"\n\t},\n',
+    '',
+  ],
+  [
+    '\tfill: [\n\t\t"background-color",\n\t\t"background-image",\n\t\tSECOND_FILL_COLOR_PROPERTY\n\t],\n',
+    '\tfill: ["background-color"],\n',
+  ],
+  [',\n\t\tSECOND_FILL_COLOR_PROPERTY', ''],
+  [
+    '\t\tconst { groups } = parseStyle(colorValue);\n',
+    `\t\tconst { groups } = parseStyle(colorValue);
+		if (hasSeveralColors("fill", fill, groups)) return null;
+`,
+  ],
+  // `backgroundColor`, `backgroundImage`, `background` and the longhands are
+  // plain CSS. `fill` and `image` are two handlers, which give way to them.
+  [
+    '\tif (background) return { background: parseStyle(background).output || background };\n',
+    '\tif (background || backgroundColor != null || backgroundImage != null) return null;\n',
+  ],
+  [
+    `const fillStyle = createHandler([
+	"fill",
+	"backgroundColor",
+	"image",
+	"backgroundImage",
+	"backgroundPosition",
+	"backgroundSize",
+	"backgroundRepeat",
+	"backgroundAttachment",
+	"backgroundOrigin",
+	"backgroundClip",
+	"background"
+], handleFill);
+`,
+    `function hasSeveralColors(name, value, groups) {
+	const isMix = groups.length > 1;
+	if (!isMix && !(groups[0]?.colors.length > 1)) return false;
+	warnOnceDev(\`colors:\${name}:\${value}\`, \`\${name}="\${value}" is ignored: a background is one color. \` + (isMix ? 'Write "#dark 4%, #surface" as "#surface+#dark.04", and any other mix as "color-mix(in srgb, #dark $weight, #surface)".' : 'To paint the second color over the first, join them with a plus and give the second an opacity: "#surface+#dark.04".'));
+	return true;
+}
+const backgroundColorStyle = createHandler(["backgroundColor"], (props) => hasSeveralColors("backgroundColor", props.backgroundColor, parseStyle(props.backgroundColor).groups) ? null : createStyle("backgroundColor")(props));
+const fillStyle = createHandler(["fill"], (props) => handleFill(props), ["backgroundColor", "background"]);
+const imageStyle = createHandler(["image"], (props) => handleFill(props), ["backgroundImage", "background"]);
+`,
+  ],
+  [
+    '\t\tfillStyle,\n',
+    '\t\tbackgroundColorStyle,\n\t\tfillStyle,\n\t\timageStyle,\n',
+  ],
+  [
+    '\tdefineStyleAlias("gridAreas", "grid-template-areas");\n',
+    `	defineStyleAlias("gridAreas", "grid-template-areas");
+	defineStyleAlias("background");
+	defineStyleAlias("backgroundImage");
+`,
+  ],
+  // The order of the names is in the cache key of `renderStyles()`: `background`
+  // resets the longhands before it, and the CSS can't depend on who came first.
+  [
+    'const keys = Object.keys(obj).sort();\n\tconst parts = [];',
+    'const keys = Object.keys(obj);\n\tconst parts = [];',
+  ],
+  ['Object.keys(innerObj).sort()', 'Object.keys(innerObj)'],
+
   // Classes of `tastyStatic()` keep `@starting-style`: without it, the start of
   // a transition overrides the style itself. tenphi/tasty#596.
   [

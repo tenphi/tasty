@@ -5303,7 +5303,14 @@
 {"order":{"":"3","@media(w > 150em) & (@supports(display: frobnicate) | !alpha)":null}},
 {"order":{"":"2","@parent(open) & beta & (@media(w > 150em) & (@supports(display: frobnicate) | gamma))":"1","theme=dark":"1","!(d)":"2","@supports(display: frobnicate)":"3","((@media(w < 99999px) | alpha) | (!@media(w > 200px) & @media(w > 1px)))":null}},
 {"order":{"_":"1","":"1","alpha":"1","@media(w > 99999px)":"1","@supports(display: grid)":"3"}},
-{"order":{"((alpha & theme=dark) | !(@supports(display: frobnicate)))":null}}
+{"order":{"((alpha & theme=dark) | !(@supports(display: frobnicate)))":null}},
+{"fill":"#surface","backgroundColor":{"_":"red","hovered":false}},
+{"fill":{"":"#surface","hovered":"#dark"},"backgroundColor":{"_":"red","hovered":false}},
+{"fill":"#surface","backgroundColor":{"":"red","hovered":false}},
+{"fill":"#surface","backgroundColor":false},
+{"fill":"#surface","background":{"_":"red","hovered":false}},
+{"image":"url(a.png)","backgroundImage":{"_":"url(b.png)","hovered":false}},
+{"background":"url(a.png)","backgroundSize":"cover","backgroundRepeat":"$repeat"}
 ],
 "configs": [
 {"polyfills":{"functions":true}},

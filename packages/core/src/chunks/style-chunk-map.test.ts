@@ -44,10 +44,10 @@ describe('built-in chunk assignment', () => {
   });
 
   it('renders `fill` and `image` in one chunk', () => {
-    // Both write `background-image`: a two-color fill layers its overlay under
-    // the image, which only works when one handler call sees both.
+    // Both read `background`, and its declaration resets theirs, so the order
+    // of the rules matters.
     const chunks = categorizeStyleKeys({
-      fill: '#a #b.10',
+      fill: '#a',
       image: 'url(x.png)',
       backgroundColor: '#c',
       background: 'none',

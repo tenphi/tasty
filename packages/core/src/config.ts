@@ -361,17 +361,22 @@ export interface TastyConfig {
    * Handlers replace built-in handlers for the same style name.
    * @example
    * ```ts
-   * import { styleHandlers } from '@tastyle/react';
+   * import { defineHandler, styleHandlers } from '@tastyle/react';
    *
    * configure({
    *   handlers: {
-   *     // Override fill with custom behavior
-   *     fill: ({ fill }) => {
-   *       if (fill?.startsWith('gradient:')) {
-   *         return { background: fill.slice(9) };
-   *       }
-   *       return styleHandlers.fill({ fill });
-   *     },
+   *     // Extend `fill`: handle and read the styles that the built-in does
+   *     fill: defineHandler(
+   *       styleHandlers.fill.handles,
+   *       (props) => {
+   *         const fill = String(props.fill ?? '');
+   *         if (fill.startsWith('gradient:')) {
+   *           return { 'background-image': fill.slice(9) };
+   *         }
+   *         return styleHandlers.fill(props);
+   *       },
+   *       { reads: styleHandlers.fill.reads },
+   *     ),
    *     // Add new custom style
    *     elevation: ({ elevation }) => {
    *       const level = parseInt(elevation) || 1;

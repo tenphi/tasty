@@ -516,51 +516,20 @@ export function filterMods(
 // Style Stringification
 // ============================================================================
 
-const _innerCache = new WeakMap();
-const _topLevelCache = new WeakMap<object, string>();
+const stringified = new WeakMap<object, string>();
 
+/**
+ * A string that identifies a styles object: the key of its rules in the cache
+ * of `renderStyles()`. It keeps the order of the names, because a shorthand
+ * resets the longhands before it: `background` and `backgroundSize`.
+ */
 export function stringifyStyles(styles: unknown): string {
   if (styles == null || typeof styles !== 'object') return '';
 
-  const cached = _topLevelCache.get(styles as object);
-  if (cached !== undefined) return cached;
-
-  const obj = styles as Record<string, unknown>;
-  const keys = Object.keys(obj).sort();
-  const parts: string[] = [];
-  for (const k of keys) {
-    const v = obj[k];
-    if (v === undefined || typeof v === 'function' || typeof v === 'symbol')
-      continue;
-
-    const c0 = k.charCodeAt(0);
-    const needsInnerSort =
-      ((c0 >= 65 && c0 <= 90) || c0 === 38) &&
-      v &&
-      typeof v === 'object' &&
-      !Array.isArray(v);
-
-    let sv: string;
-    if (needsInnerSort) {
-      sv = _innerCache.get(v);
-      if (sv === undefined) {
-        const innerObj = v as Record<string, unknown>;
-        const innerKeys = Object.keys(innerObj).sort();
-        const innerParts: string[] = [];
-        for (const ik of innerKeys) {
-          const ivs = JSON.stringify(innerObj[ik]);
-          if (ivs !== undefined)
-            innerParts.push(JSON.stringify(ik) + ':' + ivs);
-        }
-        sv = '{' + innerParts.join(',') + '}';
-        _innerCache.set(v, sv);
-      }
-    } else {
-      sv = JSON.stringify(v);
-    }
-    parts.push(JSON.stringify(k) + ':' + sv);
+  let result = stringified.get(styles);
+  if (result === undefined) {
+    result = JSON.stringify(styles);
+    stringified.set(styles, result);
   }
-  const result = '{' + parts.join(',') + '}';
-  _topLevelCache.set(styles as object, result);
   return result;
 }

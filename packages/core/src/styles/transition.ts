@@ -3,14 +3,12 @@ import { parseStyle } from '../utils/styles';
 import { createHandler } from './create-handler';
 import { isTokenNameReference } from './shared';
 
-const SECOND_FILL_COLOR_PROPERTY = '--tasty-second-fill-color';
-
 const MAP: Record<string, string[]> = {
   fade: ['mask', 'mask-composite'],
   translate: ['transform', 'translate'],
   rotate: ['transform', 'rotate'],
   scale: ['transform', 'scale'],
-  fill: ['background-color', 'background-image', SECOND_FILL_COLOR_PROPERTY],
+  fill: ['background-color'],
   image: [
     'background-image',
     'background-position',
@@ -19,7 +17,6 @@ const MAP: Record<string, string[]> = {
     'background-attachment',
     'background-origin',
     'background-clip',
-    SECOND_FILL_COLOR_PROPERTY,
   ],
   background: [
     'background-color',
@@ -30,7 +27,6 @@ const MAP: Record<string, string[]> = {
     'background-attachment',
     'background-origin',
     'background-clip',
-    SECOND_FILL_COLOR_PROPERTY,
   ],
   border: [
     'border',
@@ -62,7 +58,6 @@ const MAP: Record<string, string[]> = {
     'border-radius',
     'outline',
     'opacity',
-    SECOND_FILL_COLOR_PROPERTY,
   ],
   width: ['max-width', 'min-width', 'width'],
   height: ['max-height', 'min-height', 'height'],

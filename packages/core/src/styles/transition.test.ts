@@ -11,11 +11,7 @@ describe('transitionStyle', () => {
     it('handles semantic name with duration', () => {
       const result = transitionStyle({ transition: 'fill 0.2s' });
       expect(result).toEqual({
-        transition: [
-          'background-color 0.2s',
-          'background-image 0.2s',
-          '--tasty-second-fill-color 0.2s',
-        ].join(', '),
+        transition: 'background-color 0.2s',
       });
     });
 
@@ -33,11 +29,7 @@ describe('transitionStyle', () => {
         transition: 'fill 0.2s ease-out 0.1s',
       });
       expect(result).toEqual({
-        transition: [
-          'background-color 0.2s ease-out 0.1s',
-          'background-image 0.2s ease-out 0.1s',
-          '--tasty-second-fill-color 0.2s ease-out 0.1s',
-        ].join(', '),
+        transition: 'background-color 0.2s ease-out 0.1s',
       });
     });
   });
@@ -61,11 +53,8 @@ describe('transitionStyle', () => {
     it('handles easing keyword without duration (uses default timing)', () => {
       const result = transitionStyle({ transition: 'fill ease-in' });
       expect(result).toEqual({
-        transition: [
+        transition:
           'background-color var(--fill-transition, var(--transition)) ease-in',
-          'background-image var(--fill-transition, var(--transition)) ease-in',
-          '--tasty-second-fill-color var(--fill-transition, var(--transition)) ease-in',
-        ].join(', '),
       });
     });
 
@@ -97,11 +86,8 @@ describe('transitionStyle', () => {
         transition: 'fill ease-in 0.1s',
       });
       expect(result).toEqual({
-        transition: [
+        transition:
           'background-color var(--fill-transition, var(--transition)) ease-in 0.1s',
-          'background-image var(--fill-transition, var(--transition)) ease-in 0.1s',
-          '--tasty-second-fill-color var(--fill-transition, var(--transition)) ease-in 0.1s',
-        ].join(', '),
       });
     });
 
@@ -128,12 +114,7 @@ describe('transitionStyle', () => {
         transition: 'fill 0.2s, radius 0.3s',
       });
       expect(result).toEqual({
-        transition: [
-          'background-color 0.2s',
-          'background-image 0.2s',
-          '--tasty-second-fill-color 0.2s',
-          'border-radius 0.3s',
-        ].join(', '),
+        transition: ['background-color 0.2s', 'border-radius 0.3s'].join(', '),
       });
     });
 
@@ -144,8 +125,6 @@ describe('transitionStyle', () => {
       expect(result).toEqual({
         transition: [
           'background-color var(--fill-transition, var(--transition)) ease-in',
-          'background-image var(--fill-transition, var(--transition)) ease-in',
-          '--tasty-second-fill-color var(--fill-transition, var(--transition)) ease-in',
           'border-radius 0.3s ease-out',
         ].join(', '),
       });
@@ -276,11 +255,7 @@ describe('transitionStyle', () => {
         transition: 'fill 0.2s, fill 0.5s ease-out',
       });
       expect(result).toEqual({
-        transition: [
-          'background-color 0.5s ease-out',
-          'background-image 0.5s ease-out',
-          '--tasty-second-fill-color 0.5s ease-out',
-        ].join(', '),
+        transition: 'background-color 0.5s ease-out',
       });
     });
 
@@ -297,7 +272,6 @@ describe('transitionStyle', () => {
           'border var(--theme-transition, var(--transition))',
           'border-radius var(--theme-transition, var(--transition))',
           'outline var(--theme-transition, var(--transition))',
-          '--tasty-second-fill-color var(--theme-transition, var(--transition))',
         ].join(', '),
       });
     });
@@ -325,18 +299,34 @@ describe('transitionStyle', () => {
       ).toEqual({ transition: 'opacity 2s linear' });
     });
 
-    it('preserves first insertion order when a later semantic overlaps', () => {
+    it('keeps the timing of `fill` before `theme`', () => {
       expect(transitionStyle({ transition: 'fill 0.2s, theme 0.5s' })).toEqual({
         transition: [
-          'background-color 0.5s',
-          'background-image 0.5s',
-          '--tasty-second-fill-color 0.5s',
+          'background-color 0.2s',
           'color 0.5s',
+          'background-image 0.5s',
           'box-shadow 0.5s',
           'border 0.5s',
           'border-radius 0.5s',
           'outline 0.5s',
           'opacity 0.5s',
+        ].join(', '),
+      });
+    });
+
+    it('preserves first insertion order when a later semantic overlaps', () => {
+      expect(
+        transitionStyle({ transition: 'image 0.2s, background 0.5s' }),
+      ).toEqual({
+        transition: [
+          'background-image 0.5s',
+          'background-position 0.5s',
+          'background-size 0.5s',
+          'background-repeat 0.5s',
+          'background-attachment 0.5s',
+          'background-origin 0.5s',
+          'background-clip 0.5s',
+          'background-color 0.5s',
         ].join(', '),
       });
     });

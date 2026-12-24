@@ -167,15 +167,6 @@ describe('Tasty style tests', () => {
       expect(fillStyle({ fill: true })).toBeNull();
     });
 
-    it('keeps the rest of the fill handler', () => {
-      expect(fillStyle({ fill: true, image: 'url(/image.png)' })).toEqual({
-        'background-image': 'url(/image.png)',
-      });
-      expect(fillStyle({ fill: true, backgroundColor: '#purple' })).toEqual({
-        'background-color': 'var(--purple-color)',
-      });
-    });
-
     it('warns in development', () => {
       resetStyleWarnings();
       vi.stubEnv('NODE_ENV', 'development');
@@ -188,53 +179,6 @@ describe('Tasty style tests', () => {
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining('fill: true has no default color'),
       );
-    });
-  });
-
-  it('should handle dual-color fill styles', () => {
-    // Two color tokens - second becomes background-image gradient via custom property
-    expect(fillStyle({ fill: '#primary #secondary' })).toEqual({
-      'background-color': 'var(--primary-color)',
-      '--tasty-second-fill-color': 'var(--secondary-color)',
-      'background-image':
-        'linear-gradient(var(--tasty-second-fill-color), var(--tasty-second-fill-color))',
-    });
-
-    // Two colors with explicit backgroundImage - image on top, gradient below
-    expect(
-      fillStyle({
-        fill: '#primary #secondary',
-        backgroundImage: 'url(/image.png)',
-      }),
-    ).toEqual({
-      'background-color': 'var(--primary-color)',
-      '--tasty-second-fill-color': 'var(--secondary-color)',
-      'background-image':
-        'url(/image.png), linear-gradient(var(--tasty-second-fill-color), var(--tasty-second-fill-color))',
-    });
-
-    // Two colors with explicit image - image on top, gradient below
-    expect(
-      fillStyle({
-        fill: '#primary #secondary',
-        image: 'url(/image.png)',
-      }),
-    ).toEqual({
-      'background-color': 'var(--primary-color)',
-      '--tasty-second-fill-color': 'var(--secondary-color)',
-      'background-image':
-        'url(/image.png), linear-gradient(var(--tasty-second-fill-color), var(--tasty-second-fill-color))',
-    });
-
-    // Two colors with explicit background - background overrides everything
-    expect(
-      fillStyle({
-        fill: '#primary #secondary',
-        background: 'linear-gradient(to right, #red, #blue)',
-      }),
-    ).toEqual({
-      background:
-        'linear-gradient(to right, var(--red-color), var(--blue-color))',
     });
   });
 

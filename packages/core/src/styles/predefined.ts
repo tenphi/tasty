@@ -16,7 +16,12 @@ import { createStyle } from './createStyle';
 import { buildHandler } from './define-handler';
 import { displayStyle } from './display';
 import { fadeStyle } from './fade';
-import { fillStyle, svgFillStyle } from './fill';
+import {
+  backgroundColorStyle,
+  fillStyle,
+  imageStyle,
+  svgFillStyle,
+} from './fill';
 import { flowStyle } from './flow';
 import { gapStyle } from './gap';
 import { heightStyle } from './height';
@@ -195,7 +200,10 @@ export function predefine(): StyleHandlerMap {
         .join('/');
     },
   );
-  // Note: outlineOffset is now handled by outlineStyle
+  // Plain CSS properties that `fill` and `image` read. A name some handler
+  // reads gets no alias by itself. `backgroundColor` has a handler.
+  defineStyleAlias('background');
+  defineStyleAlias('backgroundImage');
 
   [
     displayStyle,
@@ -203,7 +211,9 @@ export function predefine(): StyleHandlerMap {
     transitionStyle,
     animationStyle,
     animationNameStyle,
+    backgroundColorStyle,
     fillStyle,
+    imageStyle,
     svgFillStyle,
     widthStyle,
     marginStyle,
@@ -491,12 +501,19 @@ function warnAboutUnhandledStyles(
  *
  * configure({
  *   handlers: {
- *     // Takes over every name the built-in handles, and passes the rest on.
- *     fill: defineHandler(styleHandlers.fill.handles, (props) => {
- *       const fill = String(props.fill ?? '');
- *       if (fill.startsWith('gradient:')) return { background: fill.slice(9) };
- *       return styleHandlers.fill(props);
- *     }),
+ *     // Handles and reads the same styles as the built-in, and passes the
+ *     // rest on.
+ *     fill: defineHandler(
+ *       styleHandlers.fill.handles,
+ *       (props) => {
+ *         const fill = String(props.fill ?? '');
+ *         if (fill.startsWith('gradient:')) {
+ *           return { 'background-image': fill.slice(9) };
+ *         }
+ *         return styleHandlers.fill(props);
+ *       },
+ *       { reads: styleHandlers.fill.reads },
+ *     ),
  *   },
  * });
  * ```
@@ -509,6 +526,7 @@ export const styleHandlers = {
   overflow: overflowStyle,
   fade: fadeStyle,
   fill: fillStyle,
+  image: imageStyle,
   svgFill: svgFillStyle,
   flow: flowStyle,
   gap: gapStyle,

@@ -144,11 +144,8 @@ describe.each<RenderPath>(['runtime', 'ssr', 'zero'])(
     describe('transition', () => {
       it.each<[string, string, string]>([
         ['opacity', 'opacity', '0.08s'],
-        [
-          'fill',
-          'background-color, background-image, --tasty-second-fill-color',
-          '0.08s, 0.08s, 0.08s',
-        ],
+        ['fill', 'background-color', '0.08s'],
+        ['image', 'background-image, background-position', '0.08s, 0.08s'],
         ['opacity, fill', 'opacity, background-color', '0.08s, 0.08s'],
       ])(
         'times `transition: %s` with the `$transition` default',

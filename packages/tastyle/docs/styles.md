@@ -335,44 +335,25 @@ fill: { '': '#surface', hovered: '#surface+#dark.04', pressed: '#surface+#dark.0
 
 The result is one `background-color`, so contrast checkers can read it, it transitions like any other color, and an `image` on the same element stays the only `background-image` layer.
 
-#### Two colors separated by a space (deprecated)
+If an overlay has to stay a translucent token, draw the layer yourself with `fill: '#base', image: 'linear-gradient(#overlay, #overlay)'`. Contrast checkers can't read that.
 
-`fill: '#surface #dark.04'` paints the first color as `background-color` and the second as a `linear-gradient()` layer over it, through the `--tasty-second-fill-color` custom property. It still works, with a development warning, and is going away in the next major version: contrast checkers can't see through a `background-image`, so axe-core reports every text node over the layer as _incomplete_.
+#### One color
 
-Put a `+` where the space is:
+A fill is one color, and so is `backgroundColor`. Two colors are ignored with a development warning, whether a space or a comma separates them:
 
-| Before                                                   | After                                                                                                  |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `'#surface #dark.04'`                                    | `'#surface+#dark.04'`                                                                                  |
-| `'#surface #clear'`                                      | `'#surface'`                                                                                           |
-| `'#surface #accent'` (an opaque overlay)                 | `'#accent'`                                                                                            |
-| `'#base #overlay'` (a token holding a translucent color) | `'#base+#overlay.$overlay-alpha'`, with `#overlay` opaque and `$overlay-alpha` its opacity as a number |
-
-The rewrites are exact when the overlay token is opaque. A state map no longer needs the same two-color shape in every state to transition smoothly: every state is now a plain background color.
-
-If an overlay has to stay a translucent token, draw the layer yourself with `fill: '#base', image: 'linear-gradient(#overlay, #overlay)'`. Contrast checkers can't read that either.
-
-#### Two colors mixed with a comma (deprecated)
-
-`fill: '#dark 4%, #surface'` mixes the two colors in sRGB, as the arguments of `color-mix()`: `color-mix(in srgb, var(--dark-color) 4%, var(--surface-color))`. It still works, with a development warning, and is going away in the next major version. A compound color is the same mix, in every color slot, and `color-mix()` itself covers what a compound can't write. `tasty/prefer-fill-mix` in [`@tastyle/eslint-plugin`](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme) rewrites each mix to the same color.
-
-| Before                                                              | After                                                                                                                                   |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `'#dark 4%, #surface'`, `'#surface, #dark 4%'`                      | `'#surface+#dark.04'`                                                                                                                   |
-| `'#accent 10%, #surface+#dark.04'`                                  | `'#surface+#dark.04+#accent.1'`                                                                                                         |
-| `'#dark $hover-weight, #surface'` (a percentage)                    | `'#surface+#dark.$hover-alpha'`, with `$hover-alpha` the opacity as a number — or `'color-mix(in srgb, #dark $hover-weight, #surface)'` |
-| `'#dark, #surface'`, `'rgb(0 0 0) 4%, #surface'`, and any other mix | `'color-mix(in srgb, #dark, #surface)'` — the same parts, in `color-mix()`                                                              |
-| `'#dark.04, #surface'` (a translucent part without a percentage)    | `'#surface+#dark.04'`                                                                                                                   |
-
-Every rewrite but the last row's is the same color. `'#dark.04, #surface'` mixed a translucent color in by half and came out 52% opaque, so its rewrite paints what it was most likely meant to: `#dark` at 4% over `#surface`.
+| Instead of              | Write                                                                                                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `'#surface #dark.04'`   | `'#surface+#dark.04'`                                                                                |
+| `'#dark 4%, #surface'`  | `'#surface+#dark.04'`                                                                                |
+| Any other mix of colors | [`color-mix()`](dsl.md#css-color-functions), such as `'color-mix(in srgb, #dark $weight, #surface)'` |
 
 There is no default fill color, so `fill: true` is ignored with a development warning. Use `false` for no fill.
 
-**Related deprecated props:** `backgroundColor` (use `fill`), `background` (overrides all background props when set — avoid).
+**Plain CSS:** `backgroundColor` and `background` work as in CSS. An element that has one of them gets no CSS from `fill`, in every state where it has a value. `backgroundColor: false` counts as a value: no color. `background` also resets `backgroundSize` and the other longhands: write it before them, and for a background that changes with states, use `fill` and `image`.
 
 ### `image`
 
-Background image. Preferred over `backgroundImage`.
+Background image. Preferred over `backgroundImage`, which is plain CSS. `image` gives no CSS where the element has `backgroundImage` or `background`.
 
 **Syntax:** Any CSS background-image value (parsed for token support).
 
@@ -628,29 +609,29 @@ When easing is provided without a duration, the default timing variable is used 
 
 **Semantic names:**
 
-| Name                   | CSS properties                                                                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fill`                 | `background-color`, `background-image`, `--tasty-second-fill-color`                                                                         |
-| `color`                | `color`                                                                                                                                     |
-| `theme`                | `color`, `background-color`, `background-image`, `box-shadow`, `border`, `border-radius`, `outline`, `opacity`, `--tasty-second-fill-color` |
-| `border`               | `border`, `border-top`, `border-right`, `border-bottom`, `border-left`                                                                      |
-| `radius`               | `border-radius`                                                                                                                             |
-| `shadow`               | `box-shadow`                                                                                                                                |
-| `outline`              | `outline`, `outline-offset`                                                                                                                 |
-| `preset`               | `font-size`, `line-height`, `letter-spacing`, `font-weight`, `font-style`                                                                   |
-| `text`                 | `font-weight`, `text-decoration-color`                                                                                                      |
-| `fade`                 | `mask`, `mask-composite`                                                                                                                    |
-| `opacity`              | `opacity`                                                                                                                                   |
-| `translate`            | `transform`, `translate`                                                                                                                    |
-| `rotate`               | `transform`, `rotate`                                                                                                                       |
-| `scale`                | `transform`, `scale`                                                                                                                        |
-| `filter`               | `filter`, `backdrop-filter`                                                                                                                 |
-| `image` / `background` | All background-related properties                                                                                                           |
-| `width`                | `width`, `min-width`, `max-width`                                                                                                           |
-| `height`               | `height`, `min-height`, `max-height`                                                                                                        |
-| `gap`                  | `gap`, `margin`                                                                                                                             |
-| `zIndex`               | `z-index` (same as writing `z-index`)                                                                                                       |
-| `inset`                | `inset`, `top`, `right`, `bottom`, `left`                                                                                                   |
+| Name                   | CSS properties                                                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `fill`                 | `background-color`                                                                                             |
+| `color`                | `color`                                                                                                        |
+| `theme`                | `color`, `background-color`, `background-image`, `box-shadow`, `border`, `border-radius`, `outline`, `opacity` |
+| `border`               | `border`, `border-top`, `border-right`, `border-bottom`, `border-left`                                         |
+| `radius`               | `border-radius`                                                                                                |
+| `shadow`               | `box-shadow`                                                                                                   |
+| `outline`              | `outline`, `outline-offset`                                                                                    |
+| `preset`               | `font-size`, `line-height`, `letter-spacing`, `font-weight`, `font-style`                                      |
+| `text`                 | `font-weight`, `text-decoration-color`                                                                         |
+| `fade`                 | `mask`, `mask-composite`                                                                                       |
+| `opacity`              | `opacity`                                                                                                      |
+| `translate`            | `transform`, `translate`                                                                                       |
+| `rotate`               | `transform`, `rotate`                                                                                          |
+| `scale`                | `transform`, `scale`                                                                                           |
+| `filter`               | `filter`, `backdrop-filter`                                                                                    |
+| `image` / `background` | All background-related properties                                                                              |
+| `width`                | `width`, `min-width`, `max-width`                                                                              |
+| `height`               | `height`, `min-height`, `max-height`                                                                           |
+| `gap`                  | `gap`, `margin`                                                                                                |
+| `zIndex`               | `z-index` (same as writing `z-index`)                                                                          |
+| `inset`                | `inset`, `top`, `right`, `bottom`, `left`                                                                      |
 
 Any other name passes through as a CSS property. A name is never a `$name`: Tasty ignores a custom property there and warns. To transition a custom property, name it with `$$name` (`--name`) or `##name` (`--name-color`).
 

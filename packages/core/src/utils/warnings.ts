@@ -47,7 +47,7 @@ export function warnOnceInDevBuild(
  * the CSS of a rule, or its start up to the name.
  */
 export function warnNameConflict(css: string, kept: 'first' | 'last'): void {
-  const rule = css.split(/\s*[({]/, 1)[0];
+  const rule = css.split(/[({]/, 1)[0].trimEnd();
   warnOnceInDevBuild(
     `name-conflict:${rule}`,
     `There are two different "${rule}" rules, and the ${kept} one applies to ` +

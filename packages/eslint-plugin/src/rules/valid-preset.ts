@@ -3,13 +3,21 @@ import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
 import { PRESET_MODIFIERS } from '../constants.js';
+import { replaceStringValue } from '../fix-utils.js';
 
-type MessageIds = 'unknownPreset' | 'unknownModifier';
+type MessageIds =
+  'unknownPreset' | 'unknownModifier' | 'unreadWords' | 'useSlash';
+
+/** All that Tasty reads: a name, and the modifiers after one spaced slash. */
+const RE_PRESET = /^[^\s/]+(?:\s+\/(?:\s+[^/]+)?)?$/;
+
+const isModifier = (word: string) => PRESET_MODIFIERS.has(word.toLowerCase());
 
 export default createRule<[], MessageIds>({
   name: 'valid-preset',
   meta: {
     type: 'problem',
+    hasSuggestions: true,
     docs: {
       description: 'Validate preset property values against config',
     },
@@ -18,6 +26,9 @@ export default createRule<[], MessageIds>({
         "Unknown preset '{{name}}'. Add it to 'presets' in your tasty config, or use a configured preset.",
       unknownModifier:
         "Unknown preset modifier '{{modifier}}'. Valid modifiers: {{valid}}.",
+      unreadWords:
+        "Tasty does not read all of the preset '{{value}}'. Write one name, and the modifiers after a slash with spaces around it, such as 'h1 / strong'.",
+      useSlash: "Write '{{fixed}}'",
     },
     schema: [],
   },
@@ -41,21 +52,20 @@ export default createRule<[], MessageIds>({
       const modSegment = segments[1]?.trim();
 
       if (!nameSegment) return;
-      if (CSS_GLOBAL_KEYWORDS.has(nameSegment.toLowerCase())) return;
 
       const nameTokens = nameSegment.split(/\s+/).filter(Boolean);
       // Mod-only shorthand: every token in the name segment is a recognized
       // modifier (e.g. preset="bold", preset="bold italic").
       const isModOnlyShorthand =
-        nameTokens.length > 0 &&
-        nameTokens.every((t) => PRESET_MODIFIERS.has(t.toLowerCase()));
+        nameTokens.length > 0 && nameTokens.every(isModifier);
 
       if (!isModOnlyShorthand) {
         const presetName = nameTokens[0];
         if (
           presetName &&
           ctx.config.presets.length > 0 &&
-          !ctx.config.presets.includes(presetName)
+          !ctx.config.presets.includes(presetName) &&
+          !CSS_GLOBAL_KEYWORDS.has(presetName.toLowerCase())
         ) {
           context.report({
             node,
@@ -63,11 +73,12 @@ export default createRule<[], MessageIds>({
             data: { name: presetName },
           });
         }
+        checkShape(value.trim(), node);
       }
 
       if (modSegment) {
         for (const mod of modSegment.split(/\s+/).filter(Boolean)) {
-          if (!PRESET_MODIFIERS.has(mod.toLowerCase())) {
+          if (!isModifier(mod)) {
             context.report({
               node,
               messageId: 'unknownModifier',
@@ -79,6 +90,33 @@ export default createRule<[], MessageIds>({
           }
         }
       }
+    }
+
+    /** The change is a suggestion, because it makes the text look different. */
+    function checkShape(value: string, node: TSESTree.Node): void {
+      if (RE_PRESET.test(value)) return;
+      const [name, ...modifiers] = value.split(/[\s/]+/).filter(Boolean);
+
+      // A component can have a `preset` prop of its own, with any words.
+      if (!modifiers.some(isModifier) && !ctx.config.presets.includes(name))
+        return;
+
+      const fixed = `${name} / ${modifiers.join(' ')}`;
+      const canFix = /^[\w-]+$/.test(name) && modifiers.every(isModifier);
+      context.report({
+        node,
+        messageId: 'unreadWords',
+        data: { value },
+        suggest: canFix
+          ? [
+              {
+                messageId: 'useSlash',
+                data: { fixed },
+                fix: (fixer) => replaceStringValue(fixer, node, fixed),
+              },
+            ]
+          : [],
+      });
     }
 
     return stringStyleValueListeners(ctx, (value, node, property) => {

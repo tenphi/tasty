@@ -322,7 +322,7 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 | [`tasty/valid-color-token`](docs/rules/valid-color-token.md) | Color token syntax and existence |
 | [`tasty/valid-custom-unit`](docs/rules/valid-custom-unit.md) | Unknown units |
 | [`tasty/valid-custom-property`](docs/rules/valid-custom-property.md) | `$name` syntax and existence |
-| [`tasty/valid-preset`](docs/rules/valid-preset.md) | Unknown preset names and modifiers |
+| [`tasty/valid-preset`](docs/rules/valid-preset.md) | Unknown preset names and modifiers, and modifiers without a slash |
 | [`tasty/valid-recipe`](docs/rules/valid-recipe.md) | Unknown recipe names |
 | [`tasty/valid-transition`](docs/rules/valid-transition.md) | Unknown transition names |
 | [`tasty/valid-boolean-property`](docs/rules/valid-boolean-property.md) | `true` on properties without a default |

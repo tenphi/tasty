@@ -475,6 +475,9 @@ If your handler made CSS for `image`, register a second one for `image`. The `ba
   ```diff
   - '@media(w < 600px)': { padding: '1x' },
   + padding: { _: '2x', '@media(w < 600px)': '1x' },
+
+  - preset: 'h1 strong',
+  + preset: 'h1 / strong',
   ```
 
 ### Tools that read Tasty's CSS or attributes

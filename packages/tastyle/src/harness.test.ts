@@ -146,7 +146,7 @@ describe('tasty:styles issues', () => {
   it('checks preset names only when the config defines presets', async () => {
     const t = await freshTasty();
     const styles = {
-      preset: { _: 't3', hovered: 'h9 strong' },
+      preset: { _: 't3', hovered: 'h9 / strong' },
       Label: { preset: 'h3' },
     };
     expect(findIssues(t, styles, renderCss(t, styles).css)).toEqual([]);

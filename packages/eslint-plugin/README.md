@@ -257,7 +257,7 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | [`tasty/valid-sub-element`](docs/rules/valid-sub-element.md) | error | Invalid sub-element names, values or `$` selector targets |
 | [`tasty/valid-directional-modifier`](docs/rules/valid-directional-modifier.md) | error | Directional modifiers on wrong properties, and more than one value in a group that names directions. Physical properties take `top`/`right`/`bottom`/`left`, logical ones `start`/`end`, and mixing the two is reported in either direction |
 | [`tasty/valid-radius-shape`](docs/rules/valid-radius-shape.md) | error | Unknown radius shape keywords |
-| [`tasty/valid-preset`](docs/rules/valid-preset.md) | error | Unknown preset names |
+| [`tasty/valid-preset`](docs/rules/valid-preset.md) | error | Unknown preset names and modifiers, and modifiers without a slash: `'h1 strong'` → `'h1 / strong'` |
 | [`tasty/valid-recipe`](docs/rules/valid-recipe.md) | error | Unknown recipe names |
 | [`tasty/valid-transition`](docs/rules/valid-transition.md) | warn | Unknown transition names, and CSS names that have a semantic equivalent |
 | [`tasty/no-nested-selector`](docs/rules/no-nested-selector.md) | error | `&`-prefixed nested selectors (use sub-elements) |

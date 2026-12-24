@@ -29,3 +29,4 @@ export { baseStylePropsRegistry } from '../styles/base-props';
 export { hasKeys } from '../utils/has-keys';
 export { isDevEnv } from '../utils/is-dev-env';
 export { processTokens } from '../utils/process-tokens';
+export { hasDefaultState } from '../utils/state-map';

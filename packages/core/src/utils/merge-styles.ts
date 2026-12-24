@@ -1,6 +1,7 @@
 import type { Styles, StylesWithoutSelectors } from '../styles/types';
 
 import { isSelector } from './is-selector';
+import { DEFAULT_STATE, hasDefaultState } from './state-map';
 import { warnOnceDev } from './warnings';
 
 const INHERIT_VALUE = '@inherit';
@@ -27,7 +28,7 @@ function isStateMap(value: unknown): value is Record<string, unknown> {
  */
 function normalizeToStateMap(value: unknown): Record<string, unknown> | null {
   if (isStateMap(value)) return value as Record<string, unknown>;
-  if (value != null && value !== false) return { '': value };
+  if (value != null && value !== false) return { [DEFAULT_STATE]: value };
   return null;
 }
 
@@ -47,7 +48,6 @@ function resolveStateMap(
   parentValue: unknown,
   childMap: Record<string, unknown>,
 ): Record<string, unknown> {
-  const isExtend = !('' in childMap);
   const parentMap = normalizeToStateMap(parentValue);
 
   if (!parentMap) {
@@ -61,11 +61,9 @@ function resolveStateMap(
     return result;
   }
 
-  if (isExtend) {
-    return resolveExtendMode(parentMap, childMap);
-  }
-
-  return resolveReplaceMode(parentMap, childMap);
+  return hasDefaultState(childMap)
+    ? resolveReplaceMode(parentMap, childMap)
+    : resolveExtendMode(parentMap, childMap);
 }
 
 /**

@@ -27,7 +27,7 @@ export {
 export {
   MAX_XOR_OPERANDS,
   expandDimensionShorthands,
-  isMisusedFallbackKey,
+  isMisusedReservedState,
   isStateOperator,
   readContainerArgument,
   readParentArgument,
@@ -45,4 +45,5 @@ export {
   getNamedColorHex,
   isColorKeyword,
 } from '../../core/src/utils/color-math.js';
+export { DEFAULT_STATE, FLOOR_STATE } from '../../core/src/utils/state-map.js';
 export { stripComments } from '../../core/src/utils/string.js';

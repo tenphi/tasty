@@ -2,6 +2,7 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
 import { getKeyName } from '../utils.js';
+import { DEFAULT_STATE, FLOOR_STATE } from '../tasty-source.js';
 import { removePropertyWithComma, movePropertyToIndex } from '../fix-utils.js';
 
 type MessageIds =
@@ -52,8 +53,12 @@ export default createRule<[], MessageIds>({
         stateKeys.push({ key: stateKey, node: prop });
       }
 
-      const defaultIndex = stateKeys.findIndex((entry) => entry.key === '');
-      const floorIndex = stateKeys.findIndex((entry) => entry.key === '_');
+      const defaultIndex = stateKeys.findIndex(
+        (entry) => entry.key === DEFAULT_STATE,
+      );
+      const floorIndex = stateKeys.findIndex(
+        (entry) => entry.key === FLOOR_STATE,
+      );
 
       // 1. Both '' and '_' present with no other states → '' is redundant.
       if (defaultIndex !== -1 && floorIndex !== -1 && stateKeys.length === 2) {

@@ -29,6 +29,7 @@ import {
   baseStylePropsRegistry,
   computeStylesWith,
   getGlobalInjector,
+  hasDefaultState,
   hasKeys,
   isDevEnv,
   processTokens,
@@ -276,7 +277,7 @@ function buildVariantStylesMap(
         typeof value === 'object' &&
         value !== null &&
         !Array.isArray(value) &&
-        !('' in value)
+        !hasDefaultState(value)
       ) {
         if (!extensionStyles) {
           baseStyles = { ...defaultStyles } as Styles;

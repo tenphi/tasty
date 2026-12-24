@@ -8,6 +8,7 @@
  */
 
 import { skipSelectorLiteral } from '../utils/selector-transform';
+import { DEFAULT_STATE, FLOOR_STATE } from '../utils/state-map';
 
 // ============================================================================
 // Tokens
@@ -318,7 +319,9 @@ export function expandDimensionShorthands(condition: string): string {
  * `_ & hovered`. It must be on its own. A `_` inside a longer name, such as
  * `_private`, is not a fallback.
  */
-export function isMisusedFallbackKey(key: string): boolean {
-  if (key === '_' || !key.includes('_')) return false;
+export function isMisusedReservedState(key: string): boolean {
+  if (key === DEFAULT_STATE || key === FLOOR_STATE || !key.includes('_')) {
+    return false;
+  }
   return /(?:^|[\s&|^,(])_(?:[\s&|^,)]|$)/.test(key);
 }

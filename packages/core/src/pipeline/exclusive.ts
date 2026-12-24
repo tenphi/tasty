@@ -6,7 +6,8 @@
  * ensuring exactly one condition matches at any given time.
  */
 
-import { isMisusedFallbackKey } from '../parser/state-key';
+import { isMisusedReservedState } from '../parser/state-key';
+import { DEFAULT_STATE, FLOOR_STATE } from '../utils/state-map';
 import type { StyleValue } from '../utils/styles';
 
 import type { ConditionNode } from './conditions';
@@ -180,7 +181,7 @@ export function parseStyleEntries(
     // The standalone `_` key is the map-wide fallback floor. It must be used
     // on its own — it cannot be combined with state logic (`_ & hovered`,
     // `_ | x`). A misused `_` is warned about and ignored.
-    if (stateKey === '_') {
+    if (stateKey === FLOOR_STATE) {
       floorEntry = {
         styleKey,
         stateKey,
@@ -192,7 +193,7 @@ export function parseStyleEntries(
       return;
     }
 
-    if (isMisusedFallbackKey(stateKey)) {
+    if (isMisusedReservedState(stateKey)) {
       emitWarning(
         'INVALID_FALLBACK_KEY',
         `Style key "${stateKey}" (in "${styleKey}") combines the fallback "_" with ` +
@@ -203,7 +204,7 @@ export function parseStyleEntries(
     }
 
     const condition =
-      stateKey === '' ? trueCondition() : parseCondition(stateKey);
+      stateKey === DEFAULT_STATE ? trueCondition() : parseCondition(stateKey);
 
     entries.push({
       styleKey,
@@ -279,7 +280,7 @@ export function addUnsetRemainder(
     ...entries,
     {
       styleKey,
-      stateKey: '',
+      stateKey: DEFAULT_STATE,
       value: undefined,
       condition: trueCondition(),
       priority: 0,
@@ -538,8 +539,8 @@ export function extractCompoundStates(
     // The `_` fallback floor is not part of the cascade (it always applies
     // underneath it), and a misused `_` key is ignored by parseStyleEntries.
     // Both are kept verbatim and never looked into.
-    if (key === '_' || isMisusedFallbackKey(key)) {
-      hasFloor ||= key === '_';
+    if (key === FLOOR_STATE || isMisusedReservedState(key)) {
+      hasFloor ||= key === FLOOR_STATE;
       continue;
     }
 
@@ -558,7 +559,7 @@ export function extractCompoundStates(
     const entry = { mask, value: serializeValue(valueMap[key]) };
     // A misplaced `''` is moved to the lowest priority by
     // normalizeDefaultStates, so that is where it resolves.
-    if (key === '') cascade.unshift(entry);
+    if (key === DEFAULT_STATE) cascade.unshift(entry);
     else cascade.push(entry);
   }
 
@@ -575,13 +576,13 @@ export function extractCompoundStates(
     const mask = masks.get(key);
     if (mask !== undefined && mask & dropMask) continue;
     newMap[key] = valueMap[key];
-    keptStates ||= mask !== undefined && key !== '';
+    keptStates ||= mask !== undefined && key !== DEFAULT_STATE;
   }
 
   // `{ _: F, '': A }` means "use the floor" (see parseStyleEntries), so a
   // reduction must not leave a floor alone with the default: that would
   // replace `A` with `F`. Keep the original states instead.
-  if (hasFloor && !keptStates && '' in newMap) return valueMap;
+  if (hasFloor && !keptStates && DEFAULT_STATE in newMap) return valueMap;
 
   return newMap;
 }
@@ -647,7 +648,7 @@ function isDontCare(cascade: CascadeKey[], bit: number): boolean {
  * Returns `[]` for the empty string (default key).
  */
 function splitTopLevelAnd(key: string): string[] | null {
-  if (key === '') return [];
+  if (key === DEFAULT_STATE) return [];
 
   const parts: string[] = [];
   let depth = 0;

@@ -384,6 +384,7 @@ value      emitKeyframes
 value      emitProperty
 value      emitRawCSS
 value      getGlobalInjector
+value      hasDefaultState
 value      hasKeys
 type       InlineStyle
 value      isDevEnv

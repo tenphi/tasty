@@ -7,6 +7,7 @@ import {
   objectEntries,
   outermostExpression,
 } from '../utils.js';
+import { isUnconditionalState } from '../parsers/state-key-parser.js';
 
 type MessageIds = 'missingDefaultState';
 
@@ -79,7 +80,7 @@ export default createRule<[], MessageIds>({
         const hasDefault = prop.value.properties.some((p) => {
           if (p.type !== 'Property' || p.computed) return false;
           const stateKey = getKeyName(p.key);
-          return stateKey === '' || stateKey === '_';
+          return stateKey !== null && isUnconditionalState(stateKey);
         });
 
         if (!hasDefault) {

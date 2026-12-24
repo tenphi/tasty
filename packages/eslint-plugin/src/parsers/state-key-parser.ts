@@ -5,9 +5,11 @@
  */
 
 import {
+  DEFAULT_STATE,
+  FLOOR_STATE,
   MAX_XOR_OPERANDS,
   expandDimensionShorthands,
-  isMisusedFallbackKey,
+  isMisusedReservedState,
   isStateOperator,
   readContainerArgument,
   readParentArgument,
@@ -366,15 +368,19 @@ export function getStateAtoms(stateKey: string): StateAtom[] {
   return atoms;
 }
 
+/** Whether a key is the default state or the fallback floor. They test nothing. */
+export function isUnconditionalState(key: string): boolean {
+  return key === DEFAULT_STATE || key === FLOOR_STATE;
+}
+
 /** Check a state key, or the state expression that a state alias stands for. */
 export function parseStateKey(stateKey: string): StateKeyResult {
   const checker = new StateKeyChecker();
   const key = stateKey.trim();
 
-  // On its own, `_` is the fallback of the whole map. It has no states to check.
-  if (key === '' || key === '_') return checker;
+  if (isUnconditionalState(key)) return checker;
 
-  if (isMisusedFallbackKey(key)) {
+  if (isMisusedReservedState(key)) {
     checker.errors.push({
       message:
         'The fallback floor "_" cannot be combined with other state ' +

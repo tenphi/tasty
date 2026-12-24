@@ -23,7 +23,7 @@
  */
 
 import { Lru } from '../parser/lru';
-import { isMisusedFallbackKey } from '../parser/state-key';
+import { isMisusedReservedState } from '../parser/state-key';
 import type { StateParserContext } from '../states';
 import {
   createStateParserContext,
@@ -39,6 +39,7 @@ import {
   rootStateIndex,
   splitSelectorsSafely,
 } from '../utils/selector-transform';
+import { DEFAULT_STATE, FLOOR_STATE } from '../utils/state-map';
 import { toSnakeCase } from '../utils/string';
 import type {
   AnyStyleHandler,
@@ -565,7 +566,7 @@ function buildExclusivesForHandler(
       exclusiveByStyle.set(styleName, [
         {
           styleKey: styleName,
-          stateKey: '',
+          stateKey: DEFAULT_STATE,
           value,
           condition: trueCondition(),
           priority: 0,
@@ -592,8 +593,13 @@ function dropPseudoElementMismatches(
   let kept: Record<string, StyleValue> | undefined;
 
   for (const stateKey of Object.keys(valueMap)) {
-    if (stateKey === '' || stateKey === '_' || isMisusedFallbackKey(stateKey))
+    if (
+      stateKey === DEFAULT_STATE ||
+      stateKey === FLOOR_STATE ||
+      isMisusedReservedState(stateKey)
+    ) {
       continue;
+    }
 
     const mismatch = pseudoElementMismatch(
       parseStateKey(stateKey, { context: parserContext }),

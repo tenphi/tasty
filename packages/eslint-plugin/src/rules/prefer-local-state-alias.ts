@@ -2,6 +2,7 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { BUILT_IN_STATE_PREFIXES } from '../constants.js';
+import { isUnconditionalState } from '../parsers/state-key-parser.js';
 import { getKeyName, getStringValue, unwrapExpression } from '../utils.js';
 
 type MessageIds = 'preferLocalStateAlias';
@@ -198,7 +199,7 @@ export default createRule<[], MessageIds>({
           return;
         }
         const value = getStringValue(unwrapExpression(node.init));
-        if (value === null || ['', '_'].includes(value.trim())) return;
+        if (value === null || isUnconditionalState(value.trim())) return;
         candidates.push(node.id);
       },
       // Style objects are recognized by their imports, so check once all of

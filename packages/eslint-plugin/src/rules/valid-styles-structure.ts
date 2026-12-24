@@ -8,6 +8,7 @@ import {
   objectEntries,
   unwrapExpression,
 } from '../utils.js';
+import { isUnconditionalState } from '../parsers/state-key-parser.js';
 import { RE_NAME } from '../tasty-source.js';
 
 type MessageIds =
@@ -93,7 +94,7 @@ export default createRule<[], MessageIds>({
 
     function looksLikeStateKey(key: string): boolean {
       // '' default and '_' fallback floor are state-map keys, never top-level.
-      if (key === '' || key === '_') return true;
+      if (isUnconditionalState(key)) return true;
       return STATE_KEY_PATTERNS.some((p) => p.test(key));
     }
 

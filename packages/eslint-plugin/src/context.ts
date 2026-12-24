@@ -28,6 +28,7 @@ import {
 } from './type-aware-jsx.js';
 import { isModuleTastyComponent } from './module-components.js';
 import { gateJSXAttribute } from './jsx-report-gate.js';
+import { isUnconditionalState } from './parsers/state-key-parser.js';
 
 /**
  * Every object is considered, then TastyContext gates it by its actual context.
@@ -185,7 +186,7 @@ function assertedStylesShape(node: TSESTree.Node): 'styles' | 'map' | null {
  * `#`), and the default-state key.
  */
 function isPlausibleStyleKey(key: string): boolean {
-  if (key === '' || key === '_') return true;
+  if (isUnconditionalState(key)) return true;
   if (/^[A-Z]/.test(key)) return true;
   if (/^[@&$#]/.test(key)) return true;
   if (SPECIAL_STYLE_KEYS.has(key)) return true;
@@ -1533,11 +1534,9 @@ export class TastyContext {
     if (SPECIAL_STYLE_KEYS.has(keyName)) return false;
 
     // If the object has keys that look like state expressions, it's a state map.
-    // A lone `_` (the fallback floor) or `''` (the default) is enough — both are
-    // already covered by the string-literal / identifier branches below.
+    // The default state or the fallback floor alone is enough.
     return node.properties.some((prop) => {
       if (prop.type !== 'Property') return false;
-      if (prop.key.type === 'Literal' && prop.key.value === '') return true;
       if (prop.key.type === 'Identifier') return true;
       if (prop.key.type === 'Literal' && typeof prop.key.value === 'string') {
         return true;

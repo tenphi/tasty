@@ -4,6 +4,7 @@ import { TastyContext, styleObjectListeners } from '../context.js';
 import { getKeyName, getStringValue } from '../utils.js';
 import {
   getOwnUnwrapEdits,
+  isUnconditionalState,
   parseStateKey,
 } from '../parsers/state-key-parser.js';
 import { replaceStateKey } from '../fix-utils.js';
@@ -53,8 +54,7 @@ export default createRule<[], MessageIds>({
           const stateKey = !stateProp.computed
             ? getKeyName(stateProp.key)
             : getStringValue(stateProp.key);
-          if (stateKey === null || stateKey === '' || stateKey === '_')
-            continue;
+          if (stateKey === null || isUnconditionalState(stateKey)) continue;
 
           const result = parseStateKey(stateKey);
 

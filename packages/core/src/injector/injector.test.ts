@@ -100,6 +100,24 @@ describe('StyleInjector', () => {
       expect(registry.pinCounts.get(className)).toBe(1);
     });
 
+    it('gives rules that differ only in a condition their own class', () => {
+      const rule = {
+        selector: '',
+        declarations: 'color: red;',
+        needsClassName: true,
+      };
+      const classNames = [
+        rule,
+        { ...rule, atRules: ['@media (min-width: 1px)'] },
+        { ...rule, atRules: ['@media (min-width: 2px)'] },
+        { ...rule, rootPrefix: ':root[data-schema="dark"]' },
+        { ...rule, startingStyle: true },
+      ].map((item) => injector.inject([item]).className);
+
+      expect(new Set(classNames).size).toBe(5);
+      expect(injector.getCSSText().match(/color: red/g)).toHaveLength(5);
+    });
+
     it('should generate different classNames for different CSS', () => {
       const css1 = '&{ color: red; }';
       const css2 = '&{ color: blue; }';

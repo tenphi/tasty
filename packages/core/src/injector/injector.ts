@@ -479,9 +479,9 @@ export class StyleInjector {
         };
       }
     } else {
-      // No cache key — generate from rules content
-      const parts = rules.map((r) => `${r.selector}\0${r.declarations}`);
-      className = makeClassName(this.namePrefix, hashString(parts.join('\n')));
+      // No cache key — generate from the whole rules. Two of them can differ
+      // only in the condition: `atRules`, `rootPrefix` or `startingStyle`.
+      className = this.generateClassName(JSON.stringify(rules));
 
       // The same rules name the same class, so this is a repeat: reuse it,
       // as a cache key hit does, rather than write every rule a second time

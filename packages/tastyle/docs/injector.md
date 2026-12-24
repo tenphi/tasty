@@ -37,7 +37,7 @@ The class name is a prefix and a hash, `t1a2b3c`, so the same styles get the sam
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `cacheKey` | - | What the class name is made of. Without it, the selectors and declarations of the rules. Give a key to rules with `atRules`, because their conditions are not in that name |
+| `cacheKey` | - | What the class name is made of. Without it, the rules themselves |
 | `root` | `document` | The document or shadow root to write to |
 | `pin` | `true` | Keeps the class until `dispose()`. With `false`, only the page counts: the class can be deleted when no element has it, and `dispose()` does nothing |
 

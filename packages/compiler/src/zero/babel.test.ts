@@ -65,6 +65,17 @@ tastyStatic(' ', { padding: '1x' });`,
     ).toThrow('tastyStatic() got an empty selector');
   });
 
+  it('fails on a computed key, and does not take its name for the key', () => {
+    expect(() =>
+      transformCode(
+        `import { tastyStatic } from '@tastyle/compiler/static';
+const name = 'padding';
+tastyStatic({ [name]: '1x' });`,
+        { mode: 'inject' },
+      ),
+    ).toThrow('Dynamic property keys are not supported in tastyStatic()');
+  });
+
   describe('finding the calls', () => {
     const ENTRY = '@tastyle/compiler/static';
     const COMPILED = 'className: "tsadbd8e6c"';

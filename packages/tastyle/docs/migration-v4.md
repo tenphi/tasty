@@ -419,6 +419,7 @@ Details are in [Using Tasty in Server Components](ssr.md#using-tasty-in-server-c
 
 - Build the CSS again, and release it together with the app. All class names are new.
 - If you wrote a workaround for `@starting` in `tastyStatic()`, remove it.
+- In `tastyStatic()`, the build stops when a key is a variable, such as `{ [size]: '2x' }`. Tasty 3 used the name of the variable, `size`, as the key. Write the key itself.
 - An Astro project needs `@tastyle/astro` and `@tastyle/react`.
 
 **Next.js with `withTastyZero()`** gives the CSS to Next.js now, and writes no `public/tasty.css`:

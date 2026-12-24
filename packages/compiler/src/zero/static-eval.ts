@@ -52,7 +52,7 @@ export function evaluateObjectExpression(
 
     // Get key
     let key: string;
-    if (t.isIdentifier(prop.key)) {
+    if (t.isIdentifier(prop.key) && !prop.computed) {
       key = prop.key.name;
     } else if (t.isStringLiteral(prop.key)) {
       key = prop.key.value;

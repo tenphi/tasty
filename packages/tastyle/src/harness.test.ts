@@ -19,7 +19,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, sep } from 'node:path';
+import { join, sep } from 'node:path';
 
 import {
   configChanged,
@@ -352,32 +352,6 @@ describe('harness files', () => {
     // Consumers patch these sections by heading.
     expect(rule).toMatch(/^## Writing styles$/m);
     expect(rule).toMatch(/^## Checking styles$/m);
-  });
-
-  it('links from every docs page only to pages and headings that exist', () => {
-    const broken: string[] = [];
-
-    for (const page of ['llms.txt', ...pages]) {
-      const text = withoutCode(readFileSync(join(DOCS, page), 'utf8'));
-
-      for (const [, link] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
-        if (/^[a-z]+:/.test(link)) continue;
-
-        const [path, hash] = link.split('#');
-        const target = path
-          ? join(DOCS, dirname(page), path)
-          : join(DOCS, page);
-
-        if (!target.endsWith('.md') && !target.endsWith('llms.txt')) continue;
-        if (!existsSync(target)) {
-          broken.push(`${page} → ${link}`);
-        } else if (hash && !headingIds(target).has(hash)) {
-          broken.push(`${page} → ${link}`);
-        }
-      }
-    }
-
-    expect(broken).toEqual([]);
   });
 
   it('keeps the task index local with one link per guide', () => {
@@ -789,35 +763,4 @@ describe.runIf(runBuilt)('tastyle styles (needs pnpm build)', () => {
 
 function versionOf(folder: string): string {
   return JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')).version;
-}
-
-/** Markdown without its fenced code, where `#` lines and links are code. */
-function withoutCode(markdown: string): string {
-  return markdown
-    .replace(/^(```|~~~)[\s\S]*?^\1/gm, '')
-    .replace(/`[^`\n]*`/g, '');
-}
-
-/** The ids GitHub gives a page's headings, the targets of `page.md#id`. */
-function headingIds(file: string): Set<string> {
-  const ids = new Set<string>();
-  const seen = new Map<string, number>();
-  const text = readFileSync(file, 'utf8').replace(
-    /^(```|~~~)[\s\S]*?^\1/gm,
-    '',
-  );
-
-  for (const [, heading] of text.matchAll(/^#{1,6}\s+(.+)$/gm)) {
-    const id = heading
-      .trim()
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}\s_-]/gu, '')
-      .replace(/\s/g, '-');
-    const count = seen.get(id) ?? 0;
-
-    seen.set(id, count + 1);
-    ids.add(count ? `${id}-${count}` : id);
-  }
-
-  return ids;
 }

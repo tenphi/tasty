@@ -1,3 +1,5 @@
+> **`tastyle` is the command line, the documentation and the agent harness of Tasty.** To style a React app, install [`@tastyle/react`](https://www.npmjs.com/package/@tastyle/react), which brings this package with it.
+
 <p align="center">
   <img src="https://tasty.style/tasty.svg" width="128" height="128" alt="Tasty logo" />
 </p>
@@ -41,7 +43,7 @@ Each property can have a **state map**. The last matching state wins. Edit one e
 
 Use Node 22+. For a build-only package, run `npm install -D @tastyle/compiler`. The [standalone build](https://tasty.style/docs/node) works without React or Babel.
 
-[Compare approaches](docs/comparison.md) · [Adopt one component](docs/adoption.md) · [Migrate from v2](docs/migration-v3.md)
+[Compare approaches](docs/comparison.md) · [Adopt one component](docs/adoption.md) · [Migrate from v3](docs/migration-v4.md) or [from v2](docs/migration-v3.md)
 
 ## Quick start
 

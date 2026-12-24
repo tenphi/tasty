@@ -1,4 +1,4 @@
-# Tasty 3 reference
+# Tasty 4 reference
 
 Return to the [task index](../llms.txt) for short instructions. For an edge case, find a heading or literal key and read just that section. List headings from the installed `docs` directory with `rg -n '^#{2,4} ' dsl.md`.
 
@@ -26,4 +26,5 @@ Return to the [task index](../llms.txt) for short instructions. For an edge case
 - [Babel, Vite, Next.js and extraction API](../tasty-static-setup.md)
 - [Server rendering, hydration and streaming](../ssr.md)
 - [Browser inspection and caches](../debug.md)
-- [Migration from v2](../migration-v3.md)
+- [Migration from v3](../migration-v4.md)
+- [Migration from v2 to v3](../migration-v3.md)

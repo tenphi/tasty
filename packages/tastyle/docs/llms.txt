@@ -36,7 +36,7 @@ For components read [style rules](agent/style.md). Choose one task. Follow links
 - [Next.js](agent/next.md)
 - [Astro](agent/astro.md)
 - [Vite](agent/vite.md)
-- [Migrate from v2](agent/upgrade.md)
+- [Migrate from v3](agent/upgrade.md)
 
 ## Diagnose
 

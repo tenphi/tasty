@@ -1,6 +1,8 @@
 # Migration Guide: v2 → v3
 
-Everything that changes when you upgrade from `@tenphi/tasty` 2.x to 3.0, in the order you will hit it.
+Everything that changes when you upgrade from `@tenphi/tasty` 2.x to 3.0, in the order you will hit it. After it, [go on to Tasty 4](migration-v4.md).
+
+The other pages here describe Tasty 4. The docs of Tasty 3 are in [`docs/` at the tag `v3.27.1`](https://github.com/tenphi/tasty/tree/v3.27.1/docs).
 
 Most of the work is mechanical renames — see the [search-and-replace cheat sheet](#search-and-replace-cheat-sheet) at the end. The parts that need real attention are the [directional shorthand](#2-directional-shorthand) rule and the [behavior changes](#8-behavior-changes-that-are-not-renames).
 

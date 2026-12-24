@@ -26,9 +26,6 @@ export function createSubElementResolver(
       qaVal,
       mods,
       tokens,
-      isDisabled,
-      isHidden,
-      isChecked,
       theme,
       className,
       style,
@@ -51,17 +48,21 @@ export function createSubElementResolver(
       ...otherProps,
       className,
       style: inlineStyle,
-      isDisabled: isDisabled ?? otherProps.disabled,
-      isHidden: isHidden ?? otherProps.hidden,
-      isChecked: isChecked ?? otherProps.checked,
     };
     if (ref) elementProps.ref = ref;
 
     handleIsProperties(elementProps, typeof type !== 'string');
 
-    // Clean up undefined data attributes
-    for (const attribute of ['data-qa', 'data-qaval', 'data-theme']) {
-      if (elementProps[attribute] === undefined) delete elementProps[attribute];
+    // Leave out what nobody set: the payload of Server Components has a word for
+    // each undefined prop.
+    for (const prop of [
+      'data-qa',
+      'data-qaval',
+      'data-theme',
+      'className',
+      'style',
+    ]) {
+      if (elementProps[prop] === undefined) delete elementProps[prop];
     }
 
     return { type, props: elementProps };

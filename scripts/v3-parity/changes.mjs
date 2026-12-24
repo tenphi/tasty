@@ -172,6 +172,11 @@ function resetConfig() {
     'const el = createElement(type, elementProps);',
     'if (typeof document === "undefined") for (const key in elementProps) if (elementProps[key] === undefined) delete elementProps[key]; const el = createElement(type, elementProps);',
   ],
+  // A sub-element leaves out its class and its style too.
+  [
+    'if (elementProps["data-theme"] === void 0) delete elementProps["data-theme"];',
+    'for (const key of ["data-theme", "className", "style"]) if (elementProps[key] === void 0) delete elementProps[key];',
+  ],
   // React keeps one tag for each class, and useStyles() is in the list.
   [
     'Each tasty() element inlines all of its CSS, and configured globals (tokens, @property defaults such as --gap, globalStyles, @font-face) and the CSS of useGlobalStyles(), useRawCSS(), useKeyframes() and the other style functions are not emitted.',

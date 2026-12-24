@@ -404,6 +404,25 @@ export const componentCases: ComponentCase[] = [
     },
   },
   {
+    name: 'the is* props of a sub-element, and their attributes',
+    options: [{ elements: { Action: 'button' } }],
+    part: 'Action',
+    props: {
+      isDisabled: undefined,
+      disabled: true,
+      isHidden: false,
+      hidden: true,
+    },
+    out: {
+      tag: 'button',
+      attributes: {
+        'data-element': 'Action',
+        disabled: '',
+        'data-disabled': '',
+      },
+    },
+  },
+  {
     name: 'a sub-element without a tag, and attributes over its mods',
     options: [{ elements: { Icon: { as: null, qaVal: 1 } } }],
     part: 'Icon',

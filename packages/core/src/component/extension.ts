@@ -21,7 +21,6 @@ const MERGED_OPTIONS = new Set([
   'styles',
   'mods',
   'tokens',
-  'theme',
   'className',
   'style',
 ]);
@@ -128,9 +127,7 @@ export function createExtensionResolver(
         propTokens,
       );
     }
-    // An instance `theme` left undefined keeps the option's, as a mod does. A
-    // `className` option joins the instance's, a `style` option goes under it.
-    if (ownProps.theme === undefined) baseProps.theme = defaultProps.theme;
+    // A `className` option joins the instance's, a `style` option goes under it.
     baseProps.className = joinClassName(
       defaultProps.className,
       ownProps.className,

@@ -226,6 +226,7 @@ describe('the request cache in Server Components', () => {
             as: registerClientReference(() => {}, 'link', 'Link'),
             styles,
           }),
+          part: tasty({ elements: { Part: 'b' } }).Part,
         };
 
         export function renderKinds() {
@@ -304,7 +305,12 @@ describe('the request cache in Server Components', () => {
       'void',
       'unstyled',
       'client',
+      'part',
     ]);
+  });
+
+  it('sends no word for a prop that nobody set', async () => {
+    expect(await page.renderKinds()).not.toContain('$undefined');
   });
 
   it('refers to CSS that is in the payload already in a few characters', async () => {

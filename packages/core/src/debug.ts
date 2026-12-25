@@ -104,7 +104,7 @@ function fmtSize(bytes: number): string {
 }
 
 function countRules(css: string): number {
-  return (css.match(/\{[^}]*\}/g) || []).length;
+  return (css.match(/\{[^{}]*\}/g) || []).length;
 }
 
 function sortTastyClasses(classes: Iterable<string>): string[] {

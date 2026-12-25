@@ -287,7 +287,7 @@ export function gc(options?: GCOptions): number {
 }
 
 /**
- * Destroy all resources and clean up
+ * Destroy all resources and clean up. The next render writes its styles again.
  */
 export function destroy(root?: Document | ShadowRoot): void {
   return getGlobalInjector().destroy(root);

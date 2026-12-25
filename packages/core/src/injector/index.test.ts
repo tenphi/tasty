@@ -1,6 +1,9 @@
 import { computeStyles } from '../compute-styles';
 import { configure, resetConfig } from '../config';
 import type { StyleResult } from '../pipeline';
+import { emitGlobalStyles } from '../style-functions/global-styles';
+import { emitKeyframes } from '../style-functions/keyframes';
+import { emitRawCSS } from '../style-functions/raw-css';
 import {
   getGlobalPredefinedTokens,
   resetGlobalPredefinedTokens,
@@ -567,6 +570,56 @@ describe('Global Style Injector API', () => {
       destroy();
 
       expect(document.head.querySelectorAll('[data-tasty]').length).toBe(0);
+    });
+
+    it('should let the next render write everything again', () => {
+      resetConfig();
+      configure({
+        forceTextInjection: true,
+        tokens: { '#accent': 'rebeccapurple' },
+        globalStyles: { body: { padding: '7px' } },
+      });
+
+      const steps = { from: { opacity: 0 }, to: { opacity: 1 } };
+      const write = () => {
+        inject(cssToStyleResults('&{ color: red; }'));
+        emitGlobalStyles('main', { padding: '9px' });
+        emitRawCSS('i { color: red; }');
+        emitRawCSS('b { color: red; }', { id: 'bold' });
+        emitKeyframes(steps, { name: 'appear' });
+        emitKeyframes(() => steps, ['deps'], { name: 'with-deps' });
+        return [getCSSText(), getRawCSSText()];
+      };
+
+      const written = write();
+      expect(written[0]).toContain('--accent-color: rebeccapurple');
+      expect(written[0]).toContain('body { padding: 7px; }');
+      expect(written[0]).toContain('main { padding: 9px; }');
+      expect(written[0]).toContain('@keyframes appear');
+      expect(written[0]).toContain('@keyframes with-deps');
+      expect(written[1]).toContain('i { color: red; }');
+      expect(written[1]).toContain('b { color: red; }');
+
+      destroy();
+      expect([getCSSText(), getRawCSSText()]).toEqual(['', '']);
+      expect(write()).toEqual(written);
+    });
+
+    it('should keep the styles of the document with a shadow root', () => {
+      inject(cssToStyleResults('&{ color: red; }'));
+      emitGlobalStyles('main', { padding: '9px' });
+      const written = getCSSText();
+
+      const root = document.createElement('div').attachShadow({ mode: 'open' });
+      const write = () => {
+        emitGlobalStyles('main', { padding: '9px' }, { root });
+        return getCSSText({ root });
+      };
+      expect(write()).toContain('main { padding: 9px; }');
+
+      destroy(root);
+      expect(write()).toContain('main { padding: 9px; }');
+      expect(getCSSText()).toBe(written);
     });
 
     it('should auto-configure if not configured', () => {

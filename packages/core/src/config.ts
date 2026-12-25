@@ -646,6 +646,9 @@ function warnAboutSecondCopy(): void {
   }
 }
 
+/** The page that has the configured styles of this copy of the module. */
+let configuredPage: object | undefined;
+
 /**
  * Mark that styles have been generated (called by injector on first inject)
  * This locks the configuration - no further changes allowed.
@@ -654,8 +657,9 @@ function warnAboutSecondCopy(): void {
 export function markStylesGenerated(): void {
   // Without configure(), this makes the configuration that the flag locks.
   const injector = getGlobalInjector();
-  if (!markStylesGeneratedState()) return;
-  warnAboutSecondCopy();
+  if (configuredPage === injector.page) return;
+  configuredPage = injector.page;
+  if (markStylesGeneratedState()) warnAboutSecondCopy();
 
   const properties = getEffectivePropertiesByName();
 

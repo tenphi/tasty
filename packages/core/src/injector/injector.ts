@@ -212,6 +212,12 @@ export class StyleInjector {
    */
   evictions = 0;
 
+  /**
+   * Stands for what is on the page now. `destroy()` replaces it, so the next
+   * style writes the configured ones again.
+   */
+  page = {};
+
   /** @internal — exposed for debug utilities only */
   get _sheetManager(): SheetManager {
     return this.sheetManager;
@@ -1492,6 +1498,7 @@ export class StyleInjector {
     const targetRoot = root || document;
     this.sheetManager.cleanup(targetRoot);
     this.evictions++;
+    if (targetRoot === document) this.page = {};
 
     // Clear pending GC when no active roots remain
     if (this.cancelPendingGC && !this.sheetManager.hasActiveRoots()) {

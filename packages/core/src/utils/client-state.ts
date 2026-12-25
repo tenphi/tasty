@@ -1,36 +1,30 @@
 import { getGlobalInjector } from '../config';
 
 /**
- * Build a per-(injector, root) client state cache for the standalone style
- * functions (`useGlobalStyles`, `useRawCSS`, `useKeyframes`).
+ * Build a client state cache for the standalone style functions
+ * (`useGlobalStyles`, `useRawCSS`, `useKeyframes`).
  *
- * Two levels, both weak:
+ * Each registry of the injector has its own state. A registry belongs to one
+ * injector and one root, and holds what the injector wrote there:
  *
- * - **injector** — `configure()` replaces the global injector, and every dispose
- *   handle and generated name we cache belongs to the one that produced it.
- *   Keying by injector makes stale state fall away with it, instead of letting
- *   change-detection keys suppress re-injection into the new sheets.
- * - **root** — the same selector or slot name can be used in several shadow
- *   roots, and each holds its own injection.
+ * - The same selector or slot name can be used in several shadow roots, and
+ *   each holds its own injection.
+ * - `configure()` replaces the injector, and `destroy()` drops the registry.
+ *   The handles and names we cache go away with them, so the next call writes
+ *   its rules again.
  */
 export function createClientState<T extends object>(
   create: () => T,
 ): (root: Document | ShadowRoot) => T {
-  const byInjector = new WeakMap<object, WeakMap<Document | ShadowRoot, T>>();
+  const states = new WeakMap<object, T>();
 
   return (root: Document | ShadowRoot): T => {
-    const injector = getGlobalInjector() as unknown as object;
+    const registry = getGlobalInjector()._sheetManager.getRegistry(root);
 
-    let byRoot = byInjector.get(injector);
-    if (!byRoot) {
-      byRoot = new WeakMap();
-      byInjector.set(injector, byRoot);
-    }
-
-    let state = byRoot.get(root);
+    let state = states.get(registry);
     if (!state) {
       state = create();
-      byRoot.set(root, state);
+      states.set(registry, state);
     }
 
     return state;

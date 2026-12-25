@@ -21,7 +21,7 @@ import {
 } from '@tastyle/core/internal/ssr';
 
 import { createExtractionMetadata, extractAstroCSS } from './astro-extraction';
-import { createClassListScript } from './class-list';
+import { CLASS_LIST } from './class-list';
 import { findTastyDependents, TASTY_PACKAGE } from './tasty-dependents';
 
 // Wire up ALS-based collector discovery so computeStyles() can find
@@ -153,7 +153,10 @@ export function tastyMiddleware(options?: TastyMiddlewareOptions) {
     if (transferCache) {
       const classNames = collector.getRenderedClassNames();
       if (classNames.length > 0) {
-        cacheTag = createClassListScript(classNames, nonceAttr);
+        const list = classNames.map((name) => `"${name}"`).join(',');
+        // The router of Astro runs a script again only with the attribute, and
+        // the last page can have the same classes.
+        cacheTag = `<script data-astro-rerun${nonceAttr}>${CLASS_LIST}.push(${list})</script>`;
       }
     }
 

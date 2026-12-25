@@ -2,7 +2,7 @@ import './astro-client';
 
 import { computeStyles, configure, destroy, resetConfig } from '@tastyle/core';
 
-import { createClassListScript } from './class-list';
+import { CLASS_LIST } from './class-list';
 
 /** What `<ClientRouter />` does before it runs the scripts of the new page. */
 function navigate(): void {
@@ -12,10 +12,9 @@ function navigate(): void {
 
 /** Runs the script of a page with server CSS for these classes. */
 function runPageScript(...classNames: string[]): void {
-  const template = document.createElement('template');
-  template.innerHTML = createClassListScript(classNames, '');
+  const list = classNames.map((name) => `"${name}"`).join(',');
   const script = document.createElement('script');
-  script.textContent = template.content.textContent;
+  script.textContent = `${CLASS_LIST}.push(${list})`;
   document.head.append(script);
   script.remove();
 }

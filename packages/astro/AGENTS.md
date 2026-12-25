@@ -9,7 +9,7 @@ Read the [root `AGENTS.md`](../../AGENTS.md) first: its commands, package rules 
 | Entry | What it has | Runs in |
 | --- | --- | --- |
 | `@tastyle/astro` | `tastyIntegration()`, and `tastyMiddleware()` for an app that composes its own | Node |
-| `/client` | Hydrates the class names on import. The integration adds it to pages with islands | Browser |
+| `/client` | Hydrates the class names on import, and starts again after a navigation of `<ClientRouter />`. The integration adds it to pages with islands | Browser |
 | `/middleware`, `/middleware-static`, `/middleware-extract`, `/middleware-extract-static` | One middleware for each combination of options. The integration gives Astro the name, and Astro imports it, so they are entries. No one else needs them | Node |
 
 ## Structure

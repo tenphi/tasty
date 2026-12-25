@@ -285,6 +285,8 @@ The import in a page runs only on the server. Without the one in the island, its
 
 The integration adds a middleware, which collects the CSS of all components of a page into one `<style data-tastyle-ssr>` before `</head>`. All style functions work. For [islands](https://docs.astro.build/en/concepts/islands/), it also sends the class names and adds a script that reads them before hydration.
 
+After a navigation with [`<ClientRouter />`](https://docs.astro.build/en/guides/view-transitions/), the islands of the new page write their styles again. An island with `transition:persist` does so in its next render. Until then, it has only the styles that the server rendered for the new page.
+
 `tastyIntegration()` options:
 
 | Option | Default | Description |

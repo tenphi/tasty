@@ -77,6 +77,26 @@ tastyStatic({ [name]: '1x' });`,
     ).toThrow('Dynamic property keys are not supported in tastyStatic()');
   });
 
+  it.each([
+    ['a variable', 'gap: GAP,'],
+    ['a spread', '...BASE,'],
+    ['a call', 'gap: gap(2),'],
+    ['a template', 'gap: `${GAP}x`,'],
+    ['a computed key', '[GAP]: 0,'],
+  ])('points at %s that is not static, not at the call', (_, line) => {
+    const code = `import { tastyStatic } from '@tastyle/compiler/static';
+export const card = tastyStatic({
+  padding: '2x',
+  Title: {
+    preset: 'h1',
+    ${line}
+  },
+});`;
+    expect(() => transformCode(code, { mode: 'inject' })).toThrow(
+      `> 6 |     ${line}\n`,
+    );
+  });
+
   describe('finding the calls', () => {
     const ENTRY = '@tastyle/compiler/static';
     const COMPILED = 'className: "tsadbd8e6c"';

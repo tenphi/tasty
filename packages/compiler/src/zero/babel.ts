@@ -601,9 +601,13 @@ function checkUses(
   }
 }
 
-/** Reports an evaluation error at the `tastyStatic()` call. */
-function failAtCall(path: NodePath): Fail {
-  return (_node, message) => path.buildCodeFrameError(message);
+/** Reports an evaluation error at the value that has it. */
+function failAtValue(path: NodePath): Fail {
+  return (node, message) =>
+    // What another plugin made has no place in the file.
+    node.loc
+      ? path.hub.buildError(node, message, SyntaxError)
+      : path.buildCodeFrameError(message);
 }
 
 /**
@@ -633,7 +637,7 @@ function handleStylesMode(
   // Evaluate styles object at build time
   const rawStyles = evaluateObjectExpression(
     stylesArg,
-    failAtCall(path),
+    failAtValue(path),
   ) as Styles;
 
   // Resolve recipes before extraction
@@ -753,7 +757,7 @@ function handleExtensionMode(
   // Evaluate override styles
   const overrideStyles = evaluateObjectExpression(
     stylesArg,
-    failAtCall(path),
+    failAtValue(path),
   ) as Styles;
 
   // Merge styles using mergeStyles, then resolve recipes
@@ -856,7 +860,7 @@ function handleSelectorMode(
   const selector = selectorArg.value;
   const rawStyles = evaluateObjectExpression(
     stylesArg,
-    failAtCall(path),
+    failAtValue(path),
   ) as Styles;
 
   // Resolve recipes before extraction

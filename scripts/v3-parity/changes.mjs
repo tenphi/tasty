@@ -119,6 +119,12 @@ const imageStyle = createHandler(["image"], (props) => handleFill(props), ["back
     '\t\t\tif (registered.has(cssName)) continue;\n\t\t\tregistered.add(cssName);\n\t\t\tresults.push({ name: cssName, css: formatPropertyCSS(token, localProps[token]) });\n\t\t}\n\t}\n\tconst resolver',
   ],
 
+  // An error in the styles of `tastyStatic()` points at the value, not the call.
+  [
+    'return (_node, message) => path.buildCodeFrameError(message);',
+    'return (node, message) => node.loc ? path.hub.buildError(node, message, SyntaxError) : path.buildCodeFrameError(message);',
+  ],
+
   // The `colorSpace` option is gone. It had no effect but a warning.
   ['if (config.colorSpace)', 'if (false)'],
   // `resetConfig()` drops the state aliases and the units too, as the reset of

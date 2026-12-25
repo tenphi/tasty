@@ -904,4 +904,7 @@ export const currentChanges = [
   ],
   // The scenarios keep the keys of Tasty 3 on both sides, which gives a warning.
   ['warnOnceInDevBuild("old-default-state"', 'void ("old-default-state"'],
+  // The scenarios compile several files into one CSS file, without a bundler that
+  // could lose rules. 3.27.1 has no warning about it.
+  ['if (injectImport) warnAboutEarlyRead(this, entry);', ''],
 ];

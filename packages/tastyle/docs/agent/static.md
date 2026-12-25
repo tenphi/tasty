@@ -30,7 +30,7 @@ export const stamp = tastyStatic({
 
 Use `className={stamp.className}` in JSX. Toggle `data-pending` by presence. Only literal styles are extractable. To extend a static base use `tastyStatic(stamp, { padding: '2x' })`.
 
-- Provide build tokens, aliases and recipes through plugin `config` or an absolute `configFile` with `jiti`. List imported files in `configDeps`. The lint config and runtime imports do not configure extraction.
-- File mode normally inserts a relative CSS import. With `injectImport: false` include the CSS yourself. [Inject mode](../tasty-static-setup.md#inject-mode) embeds it in JS, and a library that publishes that JS needs `@tastyle/compiler` in `dependencies`.
+- Provide build tokens, aliases and recipes through plugin `config` or a `configFile` with `jiti`. List imported files in `configDeps`. The lint config and runtime imports do not configure extraction.
+- File mode inserts an import of one shared CSS file. A bundler can read that file before the last module is compiled and lose rules without an error. So with a bundler use `mode: 'inject'`, or `injectImport: false` and a `<link>` to the file. [Inject mode](../tasty-static-setup.md#inject-mode) embeds it in JS, and a library that publishes that JS needs `@tastyle/compiler` in `dependencies`.
 
 Run a clean production build. Check transformed JS has the class list and no live call, the stylesheet loads once, and only the pending element dims. For stale cross-file overrides check [base resolution and caching](../tasty-static-setup.md#bases-from-other-files).

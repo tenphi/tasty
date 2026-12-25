@@ -33,9 +33,11 @@ function transformCode(
   code: string,
   pluginOptions: Record<string, unknown> = {},
   filename = 'test.tsx',
+  caller?: string,
 ): string | null | undefined {
   const result = transformSync(code, {
     filename,
+    caller: caller ? { name: caller } : undefined,
     plugins: [[babelPlugin, pluginOptions]],
     parserOpts: {
       plugins: ['typescript', 'jsx'],
@@ -856,6 +858,48 @@ tastyStatic('html', { margin: 0 });
       expect(css2).toContain('--gap');
     });
   });
+  describe('one CSS file for all modules', () => {
+    const CARD = `import { tastyStatic } from '@tastyle/compiler/static';
+const card = tastyStatic({ padding: '1x' });`;
+    let output: string;
+
+    beforeEach(() => {
+      output = path.join(createTempDir(), 'out.css');
+      vi.spyOn(console, 'warn').mockReturnValue();
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      clearWriterCache();
+      fs.rmSync(path.dirname(output), { recursive: true, force: true });
+    });
+
+    it.each([undefined, 'babel-loader'])(
+      'warns once that a bundler reads it too early, with the caller %s',
+      (caller) => {
+        transformCode(CARD, { output }, 'a.tsx', caller);
+        transformCode(CARD, { output }, 'a.tsx', caller);
+        expect(console.warn).not.toHaveBeenCalled();
+
+        transformCode(CARD, { output }, 'b.tsx', caller);
+        transformCode(CARD, { output }, 'c.tsx', caller);
+        expect(console.warn).toHaveBeenCalledExactlyOnceWith(
+          expect.stringContaining("Set `mode: 'inject'`"),
+        );
+      },
+    );
+
+    it.each([
+      ['no import', { injectImport: false }, undefined],
+      ['inject mode', { mode: 'inject' }, undefined],
+      ['a tool that does not bundle', {}, '@babel/cli'],
+    ])('says nothing with %s', (_, options, caller) => {
+      for (const file of ['a.tsx', 'b.tsx'])
+        transformCode(CARD, { output, ...options }, file, caller);
+      expect(console.warn).not.toHaveBeenCalled();
+    });
+  });
+
   describe('an inline config', () => {
     const CARD = `import { tastyStatic } from '@tastyle/compiler/static';
 const card = tastyStatic({ width: '1u' });`;

@@ -160,7 +160,7 @@ export function getBuild(
     }
   }
 
-  const entry = {
+  const entry: WriterCacheEntry = {
     writer,
     configKey,
     fingerprint,

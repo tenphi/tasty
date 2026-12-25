@@ -50,6 +50,7 @@ import type { TastyZeroConfig } from './babel-types';
 export type { TastyZeroConfig } from './babel-types';
 import { functionsForExtraction, reapplyZeroConfig } from './config';
 import type { ResolveImportOption } from './module-resolver';
+import type { WriterCacheEntry } from './writer-cache';
 import {
   StaticBaseError,
   exportName,
@@ -122,8 +123,9 @@ export interface TastyZeroBabelOptions {
   configDeps?: string[];
   /**
    * Automatically replace `@tastyle/compiler/static` imports with an import
-   * of the generated CSS file. This eliminates the need for users to
-   * manually import the CSS in their app entry point.
+   * of the generated CSS file. A bundler can read that file before the last
+   * module is compiled, and then the build misses rules. Set `false` and load
+   * the file with a `<link>`, or use `mode: 'inject'`.
    *
    * @default true
    */
@@ -501,12 +503,35 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
       // Only write when this file contributed CSS (had tastyStatic calls).
       if (!cssFile && this._fileAddedCSS && this.cssWriter.size > 0) {
         this.cssWriter.write();
+        if (injectImport) warnAboutEarlyRead(this, entry);
       }
     },
   };
 });
 
 export default plugin as TastyZeroBabelPlugin;
+
+/** Babel tools that don't bundle. The CSS file is complete when they end. */
+const NO_BUNDLER = /^(@babel\/|babel-jest$)/;
+
+/**
+ * Warns when a second file adds rules to a CSS file that the first one imports
+ * already. A bundler reads that file only once, and mostly before the last file
+ * is compiled, so the build has a part of the rules and no error.
+ */
+function warnAboutEarlyRead(state: PluginState, entry: WriterCacheEntry): void {
+  entry.firstFile ??= state.sourcePath;
+  if (entry.firstFile === state.sourcePath || entry.isEarlyReadReported) return;
+
+  const { caller } = state.file.opts as { caller?: { name?: string } };
+  if (NO_BUNDLER.test(caller?.name ?? '')) return;
+
+  entry.isEarlyReadReported = true;
+  console.warn(
+    `[Tasty] The build can lose rules of tastyStatic(). A bundler can read ${entry.writer.getOutputPath()} before the last file is compiled. ` +
+      "Set `mode: 'inject'` in the Babel plugin. Or set `injectImport: false`, and load the CSS file with a <link>.",
+  );
+}
 
 /** Syntax plugins chosen by each file's extension, not taken from another's */
 const SYNTAX_PARSER_PLUGINS = new Set(['typescript', 'jsx', 'flow']);

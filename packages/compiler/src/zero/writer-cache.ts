@@ -17,6 +17,9 @@ export interface WriterCacheEntry {
   /** The `config` options known to have that content. */
   configOptions: WeakSet<object>;
   config: ResolvedZeroConfig;
+  /** The first compiled file with styles. */
+  firstFile?: string;
+  isEarlyReadReported?: boolean;
   /** What the configuration writes. */
   configured: ReturnType<typeof configuredStyles>;
 }

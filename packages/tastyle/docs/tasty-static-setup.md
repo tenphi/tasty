@@ -70,10 +70,19 @@ module.exports = {
 | `config` | `TastyZeroConfig \| () => TastyZeroConfig` | `{}` | The [build config](#the-build-config), or a function that returns it. It wins over `configFile` |
 | `configFile` | `string` | - | The path of a module that exports the build config as its default export. Needs `jiti` |
 | `configDeps` | `string[]` | `[]` | The paths of other files that the config depends on. A change in one of them compiles the styles again |
-| `injectImport` | `boolean` | `true` | Replaces the import of `@tastyle/compiler/static` with an import of the CSS file. With `false`, import the CSS yourself |
+| `injectImport` | `boolean` | `true` | Replaces the import of `@tastyle/compiler/static` with an import of the CSS file. With `false`, load the CSS yourself: see [The CSS File in a Bundler](#the-css-file-in-a-bundler) |
 | `resolve` | `(source, importer) => string \| null` | - | Finds the file of an import that the plugin can't follow: see [Bases from other files](#bases-from-other-files) |
 
 A relative path in `output`, `configFile` and `configDeps` starts at the working directory of the build.
+
+### The CSS File in a Bundler
+
+With `mode: 'file'`, all modules share one CSS file, and each of them imports it. Vite, Rollup and webpack read that file once, often before the last module is compiled. Then the build has only a part of the rules, and ends without an error. The plugin warns about it when a second file has styles. Use one of these instead:
+
+- **`mode: 'inject'`** puts the CSS in the JavaScript. It works in development and in a build. See [its limits](#inject-mode).
+- **`injectImport: false`** and a `<link>` to the file. The file is complete when the build ends. In development, a page can show old styles until you reload it.
+
+A tool that compiles each file by itself, such as `@babel/cli`, has no such problem. Neither has [`withTastyZero()`](#nextjs).
 
 ### The Build Config
 
@@ -128,7 +137,7 @@ export default defineConfig({
         [
           '@tastyle/compiler/babel-plugin',
           {
-            output: 'src/tasty.css',
+            mode: 'inject',
             config: {
               states: { '@mobile': '@media(w < 768px)' },
             },
@@ -142,7 +151,24 @@ export default defineConfig({
 
 With `@vitejs/plugin-react` 5 or older, pass the same `plugins` to `react({ babel: { plugins } })`.
 
-Keep `output` outside `public/`: the plugin replaces each `@tastyle/compiler/static` import with an import of the generated file, and Vite does not let JavaScript import files from `public/`. Vite then bundles the CSS like any other stylesheet.
+[Inject mode](#inject-mode) puts the CSS in the JavaScript, and an edit shows without a reload. If the modules import one CSS file instead, a build [can lose rules](#the-css-file-in-a-bundler).
+
+If [the build config](#the-build-config) is in a file of its own, import it in `vite.config.ts` and pass it as `config`. Then the dev server restarts by itself after you edit it. With `configFile`, restart the server yourself.
+
+**For a CSS file**, write it to `public/`. Choose this for a page that is rendered on a server, or when the CSS makes [the JavaScript too large](#inject-mode). Replace `mode: 'inject'` with these options:
+
+```ts
+output: 'public/tasty.css',
+injectImport: false,
+```
+
+And load it in `index.html`:
+
+```html
+<link rel="stylesheet" href="/tasty.css" />
+```
+
+Vite copies `public/` after it has compiled all modules, so the file has all the rules. In development, reload the page to see an edit.
 
 ---
 
@@ -205,7 +231,7 @@ Imports of a base from another file follow the `paths` in your `tsconfig.json` o
 import path from 'node:path';
 
 const tastyOptions = {
-  output: 'src/tasty.css',
+  mode: 'inject',
   resolve: (source: string) =>
     source.startsWith('~/')
       ? path.resolve('src', source.slice(2))
@@ -337,7 +363,7 @@ Each file that calls `tastyStatic()` starts with Tasty's default `@property` rul
 **Limits:**
 
 - **Only in the browser**: server-rendered HTML has none of this CSS. For an app that renders on a server, use `mode: 'file'` or `tasty()`.
-- **Larger JavaScript**: the CSS is part of it, so don't use it for all the styles of an app.
+- **Larger JavaScript**: the CSS is part of it, and each file that calls `tastyStatic()` has the tokens and global styles of your config again. An app with many such files or tokens can load [a CSS file with a `<link>`](#the-css-file-in-a-bundler) instead.
 
 ---
 
@@ -410,6 +436,7 @@ writer.write(); // also: has(key), size, getCSS(), clear(), getOutputPath()
 
 ## Common Issues
 
+- **Rules are missing from the build, but the CSS file has them**: the bundler read the file too early. See [The CSS File in a Bundler](#the-css-file-in-a-bundler).
 - **Rules are missing from the CSS file**: the Babel plugin writes the CSS of the files that its own process transformed. Don't split the files between processes (`thread-loader`), and don't keep transforms between builds (`cacheDirectory` of `babel-loader`, the filesystem cache of webpack). `withTastyZero()` has no such limit.
 - **No CSS file is generated**: make sure the Babel plugin runs for the files that import `@tastyle/compiler/static`, and that the `output` path is writable.
 - **"tastyStatic() was called at runtime"**: the Babel plugin did not process that file. Check that the plugin runs for it, and that it isn't in `node_modules`.

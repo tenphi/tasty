@@ -60,7 +60,7 @@ export default [
     name: 'babel-plugin',
     path: 'packages/compiler/dist/zero/babel.js',
     import: '*',
-    limit: '51.5 kB',
+    limit: '51.75 kB',
   },
   {
     name: 'astro client',

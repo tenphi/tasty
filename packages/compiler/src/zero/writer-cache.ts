@@ -12,6 +12,10 @@ import type { configuredStyles, ResolvedZeroConfig } from './config';
 export interface WriterCacheEntry {
   writer: CSSWriter;
   configKey: string;
+  /** The content of the configuration. */
+  fingerprint: string | undefined;
+  /** The `config` options known to have that content. */
+  configOptions: WeakSet<object>;
   config: ResolvedZeroConfig;
   /** What the configuration writes. */
   configured: ReturnType<typeof configuredStyles>;

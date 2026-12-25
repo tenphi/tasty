@@ -836,6 +836,87 @@ tastyStatic('html', { margin: 0 });
       expect(css2).toContain('--gap');
     });
   });
+  describe('an inline config', () => {
+    const CARD = `import { tastyStatic } from '@tastyle/compiler/static';
+const card = tastyStatic({ width: '1u' });`;
+    const BUTTON = `import { tastyStatic } from '@tastyle/compiler/static';
+const button = tastyStatic({ padding: '1u' });`;
+    let output: string;
+
+    beforeEach(() => {
+      output = path.join(createTempDir(), 'out.css');
+    });
+
+    afterEach(() => {
+      clearWriterCache();
+      fs.rmSync(path.dirname(output), { recursive: true, force: true });
+    });
+
+    const compile = (code: string, options: Record<string, unknown>) => {
+      const result = transformCode(
+        code,
+        { output, ...options },
+        `${code.length}.tsx`,
+      );
+      return options.mode === 'inject'
+        ? result!
+        : fs.readFileSync(output, 'utf8');
+    };
+
+    it.each(['file', 'inject'])(
+      'is read again when it changes, in %s mode',
+      (mode) => {
+        const make = (size: string, token: string) => ({
+          mode,
+          config: { units: { u: size }, tokens: { [token]: 'red' } },
+        });
+        expect(compile(CARD, make('10px', '#one'))).toContain('width: 10px');
+
+        const css = compile(CARD, make('77px', '#two'));
+        expect(css).toContain('width: 77px');
+        expect(css).toContain('--two-color: red');
+        expect(css).not.toContain('--one-color');
+      },
+    );
+
+    it('is read again when a function returns another one', () => {
+      let size = '10px';
+      const make = () => ({ config: () => ({ units: { u: size } }) });
+      compile(CARD, make());
+      size = '77px';
+      expect(compile(CARD, make())).toContain('width: 77px');
+    });
+
+    // A bundler can make the options again for each file, or read its own
+    // configuration twice.
+    it('keeps the CSS of the other files when it is equal', () => {
+      const make = () => ({
+        config: {
+          units: { u: '10px' },
+          handlers: {
+            size: ({ size }: { size?: string }) => ({ width: size }),
+          },
+        },
+      });
+
+      compile(CARD, make());
+      const css = compile(BUTTON, make());
+      expect(css).toContain('width: 10px');
+      expect(css).toContain('padding: 10px');
+
+      const config = vi.fn(() => make().config);
+      compile(CARD, { config });
+      compile(BUTTON, { config });
+      expect(config).toHaveBeenCalledOnce();
+    });
+
+    it('does not share the output file with inject mode', () => {
+      const config = { tokens: { '#one': 'red' } };
+      compile(CARD, { mode: 'inject', config });
+      expect(compile(CARD, { config })).toContain('--one-color: red');
+    });
+  });
+
   describe('selector mode', () => {
     let tempDir: string;
     let outputPath: string;

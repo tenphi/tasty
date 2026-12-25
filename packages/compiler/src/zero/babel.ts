@@ -91,8 +91,9 @@ export interface TastyZeroBabelOptions {
   /**
    * Tasty configuration for build-time processing.
    * Can be a static object or a factory function that returns fresh config.
-   * A factory is called on each plugin invocation, enabling hot reload
-   * of config values that depend on external files (e.g. theme tokens).
+   * A factory is called again when a file in `configDeps` changes, enabling
+   * hot reload of config values that depend on external files (e.g. theme
+   * tokens).
    */
   config?: TastyZeroConfig | (() => TastyZeroConfig);
   /**

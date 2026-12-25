@@ -66,38 +66,62 @@ function mtime(filePath: string): number | null {
  * and invalidate the shared CSSWriter cache.
  */
 export function getConfigKey(configDeps: string[]): string {
-  return configDeps.length > 0 ? configDeps.map(mtime).join(',') : '';
+  return configDeps.map((file) => `${file}:${mtime(file)}`).join();
+}
+
+/** Stands for the `config` of options that have none. */
+const NO_CONFIG = {};
+
+function loadConfig({ config, configFile }: BuildOptions): TastyZeroConfig {
+  if (config) return typeof config === 'function' ? config() : config;
+
+  return configFile
+    ? loadConfigFile<TastyZeroConfig>(path.resolve(configFile))
+    : {};
 }
 
 /**
- * Look up or create the shared CSSWriter for the output path.
- * When config deps change (different configKey), discard the old writer
- * and reset pipeline state so configure() can run again.
+ * The content of a configuration. Bundlers can make equal options again, for
+ * each file or for a second compiler, and all of them share one CSS file. So a
+ * function counts by its source and the names it has, not by its identity.
+ */
+function getFingerprint(config: TastyZeroConfig): string | undefined {
+  try {
+    return JSON.stringify(config, (_key, value: unknown) =>
+      typeof value === 'function' ? [String(value), { ...value }] : value,
+    );
+  } catch {
+    // It refers to itself. Then only `configFile` and `configDeps` show changes.
+    return undefined;
+  }
+}
+
+/**
+ * Look up or create the shared CSSWriter for the output path. When the
+ * configuration changes, in a file (another configKey) or in the options,
+ * discard the old writer and reset pipeline state so configure() can run again.
  */
 export function getBuild(
   options: BuildOptions,
   configKey: string,
 ): WriterCacheEntry {
   const outputPath = options.output || 'tasty.css';
-  const resolvedOutputPath = path.resolve(outputPath);
-  const cached = writerCache.get(resolvedOutputPath);
+  // Inject mode writes no file, so its entry is not that of an output.
+  const cacheKey = options.mode === 'inject' ? '' : path.resolve(outputPath);
+  const configOption = options.config || NO_CONFIG;
+  const cached = writerCache.get(cacheKey);
+  const isCurrent = cached?.configKey === configKey;
 
-  if (cached && cached.configKey === configKey) return cached;
+  if (isCurrent && cached.configOptions.has(configOption)) return cached;
 
   for (const dep of getConfigDeps(options)) clearRequireCacheTree(dep);
 
-  const configOption = options.config;
-  let resolvedConfig: TastyZeroConfig;
+  const resolvedConfig = loadConfig(options);
+  const fingerprint = getFingerprint(resolvedConfig);
 
-  if (configOption) {
-    resolvedConfig =
-      typeof configOption === 'function' ? configOption() : configOption;
-  } else if (options.configFile) {
-    resolvedConfig = loadConfigFile<TastyZeroConfig>(
-      path.resolve(options.configFile),
-    );
-  } else {
-    resolvedConfig = {};
+  if (isCurrent && cached.fingerprint === fingerprint) {
+    cached.configOptions.add(configOption);
+    return cached;
   }
 
   const devMode = resolvedConfig.devMode ?? false;
@@ -136,8 +160,15 @@ export function getBuild(
     }
   }
 
-  const entry = { writer, configKey, config, configured };
-  writerCache.set(resolvedOutputPath, entry);
+  const entry = {
+    writer,
+    configKey,
+    fingerprint,
+    configOptions: new WeakSet([configOption]),
+    config,
+    configured,
+  };
+  writerCache.set(cacheKey, entry);
   return entry;
 }
 

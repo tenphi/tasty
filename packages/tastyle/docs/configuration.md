@@ -339,6 +339,7 @@ It works in the browser, on a server and in `tastyStatic()`. Its limits:
 
 - Calls are always replaced, also in browsers that support `@function`.
 - Types of parameters and `returns` have no effect.
+- A component uses the functions of its own `'@function'`. With `useFunction()`, give every function its own name: it isn't defined which of two definitions applies.
 - A function that calls itself, also through another one, is not replaced.
 
 ---

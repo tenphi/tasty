@@ -1,4 +1,6 @@
+import { computeStyles } from '../compute-styles';
 import { configure, resetConfig } from '../config';
+import { destroy, getCSSText } from '../injector';
 import { parseStyle } from '../utils/styles';
 
 import { registerFunctionPolyfill, splitFunctions } from './index';
@@ -173,6 +175,33 @@ describe('functions unification + @function polyfill', () => {
         result: '(3 * $v)',
       });
       expect(parseStyle('$$triple(2px)').output).toBe('calc(3 * 2px)');
+    });
+
+    it('gives each component the functions that it defines', () => {
+      configure({ polyfills: { functions: true }, forceTextInjection: true });
+      const withFactor = (factor: number) =>
+        computeStyles({
+          padding: '$$grow(10px)',
+          color: 'red',
+          '@function': {
+            $$grow: { args: ['$v'], result: `(${factor} * $v)` },
+          },
+        }).className.split(' ');
+
+      const [doubleColor, double] = withFactor(2);
+      const [tripleColor, triple] = withFactor(3);
+
+      expect(getCSSText()).toContain(
+        `.${double}.${double} { padding: calc(2 * 10px); }`,
+      );
+      expect(getCSSText()).toContain(
+        `.${triple}.${triple} { padding: calc(3 * 10px); }`,
+      );
+      expect(withFactor(2)).toEqual([doubleColor, double]);
+      // It calls no function, so they share it.
+      expect(tripleColor).toBe(doubleColor);
+
+      destroy();
     });
   });
 });

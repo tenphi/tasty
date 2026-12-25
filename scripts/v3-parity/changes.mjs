@@ -591,6 +591,16 @@ export { warnNameConflict, warnOnceDev as a,`,
 		const selector`,
   ],
 
+  // With the polyfill, a class that calls a function depends on its definition.
+  // Two components shared a class before.
+  [
+    '\tif (reusable) {\n\t\tif (perStyles === void 0) {',
+    `	const functions = styles["@function"];
+	if (functions && isFunctionsPolyfillEnabled() && /\\$\\$|--/.test(chunkStylesStr)) key += \`\\0fn:\${JSON.stringify(functions)}\`;
+	if (reusable) {
+		if (perStyles === void 0) {`,
+  ],
+
   // `@property` and `@font-face` go to the document: a browser reads neither from
   // a shadow root.
   [

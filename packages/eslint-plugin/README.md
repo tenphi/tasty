@@ -475,8 +475,9 @@ A design system can go further and protect its components from restyling: see
 
 ## Value validation in JSX
 
-Value rules also check consumer style props such as `<Box fill="red" gap="17px" />`.
-This covers color and custom-property tokens, units, value syntax, booleans,
+Value rules also check consumer style props such as `<Box fill="red" gap="17px" />`,
+and `tasty/valid-state-key` checks the keys of their state maps.
+The value rules cover color and custom-property tokens, units, value syntax, booleans,
 directional modifiers, radius shapes, presets, recipes, and motion durations.
 Checks read string attributes, expression literals, static templates, state maps,
 and visible branches of conditionals and logical expressions. They also traverse

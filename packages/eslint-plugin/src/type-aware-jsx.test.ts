@@ -112,6 +112,24 @@ describe.each([
     expect(rules(code, false)).toHaveLength(6);
   });
 
+  it('checks the state keys of a style prop, not of a prop with the same name', () => {
+    writeFileSync(
+      join(dir, 'columns.tsx'),
+      `export const Table = (props: { columns?: Record<string, string> }) => null;`,
+    );
+    const map = `{ _: '1x', 'hovered pressed': '2x' }`;
+    const code = `import { Box } from './components';
+      import { Table } from './columns';
+      <Table columns={${map}} />;
+      <Box gap={${map}} />;`;
+    const lines = (typeAwareJSX: boolean) =>
+      lint(code, typeAwareJSX, { 'tasty/valid-state-key': 'error' }).map(
+        ({ line }) => line,
+      );
+    expect(lines(true)).toEqual([4]);
+    expect(lines(false)).toEqual([3, 4]);
+  });
+
   // Before 9.15, ESLint looks for the config of a relative filename from the
   // folder of the process, finds none and runs no rule.
   it.skipIf(semver.lt(Linter.version, '9.15.0'))(

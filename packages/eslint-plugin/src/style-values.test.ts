@@ -600,3 +600,46 @@ it('does not mistake a reference before an expression for a function call', () =
     ),
   ).toHaveLength(1);
 });
+
+describe('valid-state-key in style props', () => {
+  const Box =
+    factory + `const Box = tasty({ styles: {}, styleProps: ['padding'] });`;
+
+  it.each([
+    ['the default of Tasty 3', `{ '': '1x', hovered: '2x' }`, "key ''"],
+    ['a missing operator', `{ _: '1x', 'hovered pressed': '2x' }`, "'pressed'"],
+    ['no default state', `{ 'hovered pressed': '2x' }`, "'pressed'"],
+    ['wrapped values', `({ _: '1x', ':hovr': '2x' } as const)`, "':hovr'"],
+  ])('reports %s', (_, map, text) => {
+    expect(
+      lint(`${Box} <Box padding={${map}} />;`, 'valid-state-key'),
+    ).toMatchObject([{ message: expect.stringContaining(text) }]);
+  });
+
+  it('reads a component from another file when the map has a default', () => {
+    const load = `import { Box } from './box'; import { Other } from 'other';`;
+    const map = `{ _: '1x', 'hovered pressed': '2x' }`;
+    expect(
+      lint(
+        `${load}
+        <Box padding={${map}} />;
+        <Other padding={${map}} />;
+        <Box columns={{ 'First name': 1 }} />;
+        <Box unrelated={${map}} style={${map}} />;
+        <div padding={${map}} />;`,
+        'valid-state-key',
+      ).map(({ line }) => line),
+    ).toEqual([2]);
+  });
+
+  it('leaves a prop that the element passes on, and valid maps', () => {
+    expect(
+      lint(
+        `${Box}
+        <Box margin={{ 'First name': 1 }} />;
+        <Box padding={{ _: '1x', __: '2x', 'hovered & !disabled': '3x' }} />;`,
+        'valid-state-key',
+      ),
+    ).toEqual([]);
+  });
+});

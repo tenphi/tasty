@@ -1,8 +1,12 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
-import { getKeyName, getStringValue } from '../utils.js';
-import { parseStateKey } from '../parsers/state-key-parser.js';
+import { getKeyName, getStringValue, unwrapExpression } from '../utils.js';
+import {
+  isUnconditionalState,
+  parseStateKey,
+} from '../parsers/state-key-parser.js';
+import { readStyleProp } from '../style-values.js';
 import { OLD_DEFAULT_STATE } from '../tasty-source.js';
 
 type MessageIds = 'invalidStateKey' | 'oldDefaultState' | 'unknownAlias';
@@ -68,6 +72,16 @@ export default createRule<[], MessageIds>({
       }
     }
 
+    function stateKeysOf(map: TSESTree.ObjectExpression) {
+      return map.properties.flatMap((prop) => {
+        if (prop.type !== 'Property') return [];
+        const key = !prop.computed
+          ? getKeyName(prop.key)
+          : getStringValue(prop.key);
+        return key === null ? [] : [{ key, node: prop.key }];
+      });
+    }
+
     function handleStyleObject(node: TSESTree.ObjectExpression) {
       if (!ctx.isStyleObject(node)) return;
 
@@ -85,17 +99,25 @@ export default createRule<[], MessageIds>({
         if (prop.value.type !== 'ObjectExpression') continue;
         if (ctx.isStateBlock(prop)) continue;
 
-        for (const stateProp of prop.value.properties) {
-          if (stateProp.type !== 'Property') continue;
-
-          const stateKey = !stateProp.computed
-            ? getKeyName(stateProp.key)
-            : getStringValue(stateProp.key);
-          if (stateKey === null) continue;
-
-          checkStateKey(stateKey, stateProp.key, localAliases);
-        }
+        for (const state of stateKeysOf(prop.value))
+          checkStateKey(state.key, state.node, localAliases);
       }
+    }
+
+    function handleStyleProp(node: TSESTree.JSXAttribute) {
+      const prop = readStyleProp(ctx, node);
+      const map = prop?.value && unwrapExpression(prop.value);
+      if (map?.type !== 'ObjectExpression') return;
+
+      const states = stateKeysOf(map);
+      // `<Table columns={{ 'First name': 1 }} />`: a prop with the name of a
+      // style can hold another object. The default state shows a state map.
+      const isStateMap =
+        states.some(({ key }) => isUnconditionalState(key)) ||
+        ctx.isTastyJSXComponent(node, prop!.tag);
+      if (!isStateMap || !ctx.checksJSXPropValue(node)) return;
+
+      for (const state of states) checkStateKey(state.key, state.node, []);
     }
 
     return {
@@ -104,6 +126,10 @@ export default createRule<[], MessageIds>({
       },
 
       ...styleObjectListeners(handleStyleObject),
+      JSXAttribute: handleStyleProp,
+      'Program:exit'() {
+        ctx.finishJSXAnalysis();
+      },
     };
   },
 });

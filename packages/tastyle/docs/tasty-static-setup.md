@@ -165,10 +165,10 @@ injectImport: false,
 And load it in `index.html`:
 
 ```html
-<link rel="stylesheet" href="/tasty.css" />
+<link rel="stylesheet" href="%BASE_URL%tasty.css" />
 ```
 
-Vite copies `public/` after it has compiled all modules, so the file has all the rules. In development, reload the page to see an edit.
+Vite puts [your `base`](https://vite.dev/config/shared-options.html#base) in the place of `%BASE_URL%`. A build can say that the file doesn't exist at build time. That is fine: Vite copies `public/` after it has compiled all modules, so the file is in the build and has all the rules. In development, reload the page to see an edit, and once after the first start.
 
 ---
 

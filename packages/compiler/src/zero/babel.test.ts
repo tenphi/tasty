@@ -10,6 +10,12 @@ import { computeStylesWith } from '@tastyle/core/src/compute-styles';
 import { configure, resetConfig } from '@tastyle/core/src/config';
 import { DEFAULT_PROPERTIES } from '@tastyle/core/src/properties/defaults';
 import { createServerStyleCollector } from '@tastyle/core/src/ssr/collector';
+import {
+  factorsIn,
+  functionCalls,
+  functionConfig,
+  growing,
+} from '@tastyle/core/src/test/function-cases';
 
 import babelPlugin from './babel';
 import type { TastyZeroConfig } from './babel';
@@ -98,6 +104,25 @@ export const card = tastyStatic({
       `> 6 |     ${line}\n`,
     );
   });
+
+  it.each(functionCalls)(
+    'gives each call the function that it defines, for %s',
+    (_, value) => {
+      const [double, triple] = [2, 3].map((factor) => {
+        const code = transformCode(
+          `import { tastyStatic } from '@tastyle/compiler/static';
+export const box = tastyStatic(${JSON.stringify(growing(value, factor))});`,
+          { mode: 'inject', config: functionConfig },
+        )!;
+        const className = /className: "([^"]+)"/.exec(code)![1];
+        return { className, factors: factorsIn(code, className) };
+      });
+
+      expect(double.factors).toEqual(['2', '2']);
+      expect(triple.factors).toEqual(['3', '3']);
+      expect(triple.className).not.toBe(double.className);
+    },
+  );
 
   describe('finding the calls', () => {
     const ENTRY = '@tastyle/compiler/static';

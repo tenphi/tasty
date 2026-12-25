@@ -9,7 +9,7 @@
  * - Local predefined states only affect cache keys if referenced in the chunk
  */
 
-import { isFunctionsPolyfillEnabled } from '../config-state';
+import { getFunctionsKey } from '../functions';
 import {
   extractLocalPredefinedStates,
   extractPredefinedStateRefs,
@@ -240,16 +240,7 @@ export function generateChunkCacheKey(
     }
   }
 
-  // The polyfill replaces a call with what the function returns, so the CSS
-  // depends on the definition.
-  const functions = styles['@function'];
-  if (
-    functions &&
-    isFunctionsPolyfillEnabled() &&
-    /\$\$|--/.test(chunkStylesStr)
-  ) {
-    key += `\0fn:${stringifyValue(functions)}`;
-  }
+  key += getFunctionsKey(styles);
 
   if (reusable) {
     if (perStyles === undefined) {

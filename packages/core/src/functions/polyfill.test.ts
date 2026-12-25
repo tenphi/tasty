@@ -1,6 +1,14 @@
-import { computeStyles } from '../compute-styles';
+import { computeStylesWith } from '../compute-styles';
 import { configure, resetConfig } from '../config';
 import { destroy, getCSSText } from '../injector';
+import type { RequestScope } from '../rsc-cache';
+import { createServerStyleCollector } from '../ssr/collector';
+import {
+  factorsIn,
+  functionCalls,
+  functionConfig,
+  growing,
+} from '../test/function-cases';
 import { parseStyle } from '../utils/styles';
 
 import { registerFunctionPolyfill, splitFunctions } from './index';
@@ -177,31 +185,32 @@ describe('functions unification + @function polyfill', () => {
       expect(parseStyle('$$triple(2px)').output).toBe('calc(3 * 2px)');
     });
 
-    it('gives each component the functions that it defines', () => {
-      configure({ polyfills: { functions: true }, forceTextInjection: true });
-      const withFactor = (factor: number) =>
-        computeStyles({
-          padding: '$$grow(10px)',
-          color: 'red',
-          '@function': {
-            $$grow: { args: ['$v'], result: `(${factor} * $v)` },
-          },
-        }).className.split(' ');
+    it.each(functionCalls)(
+      'gives each component the function that it defines, for %s',
+      (_, value) => {
+        configure({ ...functionConfig, forceTextInjection: true });
+        const collector = createServerStyleCollector();
+        const scopes: RequestScope[] = [{ getCollector: () => collector }, {}];
 
-      const [doubleColor, double] = withFactor(2);
-      const [tripleColor, triple] = withFactor(3);
+        const [server, page] = scopes.map((scope) =>
+          [2, 3, 2].map(
+            (factor) =>
+              computeStylesWith(growing(value, factor), undefined, scope)
+                .className,
+          ),
+        );
 
-      expect(getCSSText()).toContain(
-        `.${double}.${double} { padding: calc(2 * 10px); }`,
-      );
-      expect(getCSSText()).toContain(
-        `.${triple}.${triple} { padding: calc(3 * 10px); }`,
-      );
-      expect(withFactor(2)).toEqual([doubleColor, double]);
-      // It calls no function, so they share it.
-      expect(tripleColor).toBe(doubleColor);
+        expect(page).toEqual(server);
+        for (const css of [collector.getCSS(), getCSSText()]) {
+          expect(page.map((className) => factorsIn(css, className))).toEqual([
+            ['2', '2'],
+            ['3', '3'],
+            ['2', '2'],
+          ]);
+        }
 
-      destroy();
-    });
+        destroy();
+      },
+    );
   });
 });

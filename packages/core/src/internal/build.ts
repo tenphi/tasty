@@ -20,7 +20,7 @@ export {
   resetGlobalPolyfillsState,
   resetStylesGeneratedState,
 } from '../config-state';
-export { resetFunctionPolyfills } from '../functions';
+export { getFunctionsKey, resetFunctionPolyfills } from '../functions';
 export { applyKeyframeNames, getUsedKeyframes } from '../keyframes';
 export { clearPipelineCache, renderStyles } from '../pipeline';
 export { clearParseCache } from '../pipeline/parseStateKey';

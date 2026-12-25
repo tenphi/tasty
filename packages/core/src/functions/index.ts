@@ -13,10 +13,12 @@
  *   Tasty DSL parser, so units, color tokens, auto-calc, and fallbacks all work.
  */
 
+import { isFunctionsPolyfillEnabled } from '../config-state';
 import type { FunctionDefinition, FunctionParameter } from '../injector/types';
 import type { StyleDetails } from '../parser/types';
+import type { Styles } from '../styles/types';
 import { normalizeDslName } from '../utils/string';
-import { customFunction, parseStyle } from '../utils/styles';
+import { customFunction, parseStyle, stringifyStyles } from '../utils/styles';
 
 // ============================================================================
 // Constants
@@ -283,21 +285,6 @@ export function compileFunctionClosure(
   // Function-scoped, collision-resistant prefix for this function's variables.
   const prefixOf = (bare: string): string => `tf-${cssName.slice(2)}-${bare}`;
 
-  const params: { prefixed: string; default?: string }[] = [];
-  if (Array.isArray(def.args)) {
-    for (const token of def.args) {
-      params.push({ prefixed: prefixOf(paramBareName(token)) });
-    }
-  } else if (def.args) {
-    for (const [token, param] of Object.entries(def.args)) {
-      let dflt: string | undefined;
-      if (param && typeof param === 'object' && param.default !== undefined) {
-        dflt = parseStyle(param.default).output;
-      }
-      params.push({ prefixed: prefixOf(paramBareName(token)), default: dflt });
-    }
-  }
-
   const localKeys = Object.keys(def).filter(
     (key) => !RESERVED_KEYS.has(key) && key.startsWith('$'),
   );
@@ -311,14 +298,33 @@ export function compileFunctionClosure(
     ...localKeys.map(paramBareName),
   ];
 
-  // Built lazily on first call so that nested function calls referenced by the
-  // result are resolved against the fully-populated registry.
-  let built = false;
+  // The definition can call other functions. So it is built when it is called,
+  // and again after one of them got another definition.
+  let builtVersion = -1;
   let resultTemplate = '';
-  const localTemplates: { prefixed: string; value: string }[] = [];
+  let params: { prefixed: string; default?: string }[] = [];
+  let localTemplates: { prefixed: string; value: string }[] = [];
 
   const build = () => {
-    built = true;
+    builtVersion = registryVersion;
+    params = [];
+    localTemplates = [];
+    if (Array.isArray(def.args)) {
+      for (const token of def.args) {
+        params.push({ prefixed: prefixOf(paramBareName(token)) });
+      }
+    } else if (def.args) {
+      for (const [token, param] of Object.entries(def.args)) {
+        let dflt: string | undefined;
+        if (param && typeof param === 'object' && param.default !== undefined) {
+          dflt = parseStyle(param.default).output;
+        }
+        params.push({
+          prefixed: prefixOf(paramBareName(token)),
+          default: dflt,
+        });
+      }
+    }
     resultTemplate = prefixDeclaredVars(
       parseStyle(def.result).output,
       declared,
@@ -338,7 +344,7 @@ export function compileFunctionClosure(
     if (inProgress.has(cssName)) return '';
     inProgress.add(cssName);
     try {
-      if (!built) build();
+      if (builtVersion !== registryVersion) build();
 
       const valueMap = new Map<string, string>();
       params.forEach((param, index) => {
@@ -359,6 +365,9 @@ export function compileFunctionClosure(
 /** CSS function name -> serialized definition, to dedupe polyfill registration. */
 const registeredFunctionDefs = new Map<string, string>();
 
+/** Changes with each registration. */
+let registryVersion = 0;
+
 /**
  * Register a declarative `@function` as a parse-function closure so the parser
  * inlines its call sites. Deduplicated by name + definition; a later, different
@@ -372,7 +381,21 @@ export function registerFunctionPolyfill(
   const serialized = JSON.stringify(definition);
   if (registeredFunctionDefs.get(cssName) === serialized) return;
   registeredFunctionDefs.set(cssName, serialized);
+  registryVersion++;
   customFunction(cssName, compileFunctionClosure(name, definition));
+}
+
+/**
+ * A part of each key and name that is made from the values of `styles`. With
+ * the polyfill, a call becomes what the function returns, so the CSS depends on
+ * the definitions too. They count also when no value has a call, because a
+ * token, a unit or a handler can bring one.
+ */
+export function getFunctionsKey(styles: Styles): string {
+  const functions = styles['@function'];
+  return functions && isFunctionsPolyfillEnabled()
+    ? `\0fn:${stringifyStyles(functions)}`
+    : '';
 }
 
 /** Clear polyfill registration bookkeeping (used by resetConfig in tests). */

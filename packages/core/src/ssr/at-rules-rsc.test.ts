@@ -3,13 +3,19 @@
  * in `property-parity.test.ts`. Here there is no `document`, so the styles come
  * back inline.
  */
-import { computeStylesWith } from '../compute-styles';
+import { computeStyles, computeStylesWith } from '../compute-styles';
 import { configure, resetConfig } from '../config';
 import { createRSCCache } from '../rsc-cache';
 import type { InlineStyle } from '../rsc-cache';
 import { emitGlobalStyles } from '../style-functions/global-styles';
 import { atRuleCases, atRulesIn } from '../test/at-rule-cases';
 import type { Render } from '../test/at-rule-cases';
+import {
+  factorsIn,
+  functionCalls,
+  functionConfig,
+  growing,
+} from '../test/function-cases';
 
 import { createServerStyleCollector } from './collector';
 
@@ -93,6 +99,18 @@ describe('the @property rules of Server Components', () => {
     expect(css).not.toContain('@property');
   });
 });
+
+it.each(functionCalls)(
+  'each component gets the function that it defines, for %s',
+  (_, value) => {
+    configure(functionConfig);
+
+    for (const factor of [2, 3]) {
+      const { className, css } = computeStyles(growing(value, factor));
+      expect(factorsIn(css!, className)).toEqual([`${factor}`, `${factor}`]);
+    }
+  },
+);
 
 it('autoPropertyTypes: false holds in another copy of the modules', async () => {
   configure({ autoPropertyTypes: false, tokens: { $lean: '10deg' } });

@@ -10,6 +10,7 @@ import { hasPipelineCacheEntry, renderStyles } from '../pipeline';
 import { extractLocalPredefinedStates } from '../states';
 import type { Styles } from '../styles/types';
 
+import { generateChunkCacheKey } from './cacheKey';
 import { CHUNK_NAMES } from './style-chunk-map';
 
 /**
@@ -75,20 +76,21 @@ function buildSubcomponentFilteredStyles(
  * @param styles - The full styles object
  * @param chunkName - Name of the chunk being rendered
  * @param styleKeys - Keys of styles belonging to this chunk
+ * @param pipelineCacheKey - The key of the chunk, for a caller that has it
  * @returns RenderResult with rules for this chunk
  */
 export function renderStylesForChunk(
   styles: Styles,
   chunkName: string,
   styleKeys: string[],
-  pipelineCacheKey?: string,
+  pipelineCacheKey = generateChunkCacheKey(styles, chunkName, styleKeys),
 ): RenderResult {
   if (styleKeys.length === 0) {
     return { rules: [] };
   }
 
   // Fast path: skip building filteredStyles when pipeline has a cached result
-  if (pipelineCacheKey && hasPipelineCacheEntry(pipelineCacheKey)) {
+  if (hasPipelineCacheEntry(pipelineCacheKey)) {
     return renderStyles(undefined, undefined, undefined, pipelineCacheKey);
   }
 

@@ -96,7 +96,9 @@ function computeStylesRSC(
 ): InlineStylesResult {
   const classNames: string[] = [];
   const rscUsedKf = getUsedKeyframes(styles, getGlobalKeyframes());
-  const rscKeyframeNames = rscUsedKf ? resolveKeyframesNames(rscUsedKf) : null;
+  const rscKeyframeNames = rscUsedKf
+    ? resolveKeyframesNames(rscUsedKf, styles)
+    : null;
 
   // What the standalone style functions queued
   const inlineStyles = flushQueue(rscCache);
@@ -124,6 +126,7 @@ function computeStylesRSC(
       styles,
       chunkName,
       chunkStyleKeys,
+      baseKey,
     );
     if (renderResult.rules.length === 0) continue;
 
@@ -187,7 +190,12 @@ function processChunkSSR(
   // keyframes these rules animate, or two components authoring the same
   // shorthand over different definitions would share a class here and
   // disagree with the client, which does carry it.
-  const renderResult = renderStylesForChunk(styles, chunkName, styleKeys);
+  const renderResult = renderStylesForChunk(
+    styles,
+    chunkName,
+    styleKeys,
+    baseKey,
+  );
   if (renderResult.rules.length === 0) return null;
 
   const { rules, cacheKey } = applyKeyframeNames(
@@ -320,7 +328,9 @@ export function computeStylesWith(
     collector.collectInternals();
 
     const ssrKf = getUsedKeyframes(resolved, getGlobalKeyframes());
-    const ssrKeyframeNames = ssrKf ? resolveKeyframesNames(ssrKf) : null;
+    const ssrKeyframeNames = ssrKf
+      ? resolveKeyframesNames(ssrKf, resolved)
+      : null;
     collectUsedKeyframes(collector, getNamedKeyframes(ssrKf, ssrKeyframeNames));
 
     for (const [chunkName, chunkStyleKeys] of chunkMap) {
@@ -352,7 +362,9 @@ export function computeStylesWith(
     // Names first, and resolved the same way on every path: the rules that
     // animate them carry the name, and a rule written before it is known
     // cannot be corrected afterwards.
-    const keyframeNames = usedKf ? resolveKeyframesNames(usedKf) : null;
+    const keyframeNames = usedKf
+      ? resolveKeyframesNames(usedKf, resolved)
+      : null;
     const keyframeKeys =
       usedKf && keyframeNames
         ? holdKeyframes(usedKf, keyframeNames, { root })

@@ -414,6 +414,7 @@ value      formatKeyframesSteps
 value      formatPropertyRule
 value      generateChunkCacheKey
 value      getEffectiveDefinition
+value      getFunctionsKey
 value      getGlobalParser
 value      getUsedKeyframes
 value      indexPropertiesByName

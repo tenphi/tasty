@@ -5,6 +5,7 @@
  * Designed for zero overhead when no keyframes are used.
  */
 
+import { getFunctionsKey } from '../functions';
 import type { KeyframesSteps } from '../injector/types';
 import type { StyleResult } from '../pipeline';
 import { isAnimationKeyword, scanAnimationNames } from '../styles/animation';
@@ -131,24 +132,28 @@ export function extractAnimationNamesFromStyles(styles: Styles): Set<string> {
  * depends on run order, so the two would disagree on both the animation name
  * and the class that references it.
  */
-export function resolveKeyframesName(
+function resolveKeyframesName(
   authored: string,
   steps: KeyframesSteps,
+  styles: Styles,
 ): string {
-  return `${authored}-${hashString(JSON.stringify(steps))}`;
+  const content = JSON.stringify(steps) + getFunctionsKey(styles);
+  return `${authored}-${hashString(content)}`;
 }
 
 /**
- * The emitted name for every local `@keyframes` in `styles`, by authored name.
- * Pure — the server, the RSC pass and the client all reach the same answer.
+ * The emitted name for each `@keyframes` that `styles` animate, by authored
+ * name. Pure — the server, the RSC pass and the client all reach the same
+ * answer.
  */
 export function resolveKeyframesNames(
   used: Record<string, KeyframesSteps>,
+  styles: Styles,
 ): Map<string, string> {
   const names = new Map<string, string>();
 
   for (const [authored, steps] of Object.entries(used)) {
-    names.set(authored, resolveKeyframesName(authored, steps));
+    names.set(authored, resolveKeyframesName(authored, steps, styles));
   }
 
   return names;
@@ -332,7 +337,7 @@ export function resolveSelectorKeyframes(
   globalKeyframes: Record<string, KeyframesSteps> | null,
 ): SelectorKeyframes {
   const used = getUsedKeyframes(styles, globalKeyframes) ?? {};
-  const names = resolveKeyframesNames(used);
+  const names = resolveKeyframesNames(used, styles);
   const { animations, rules: renamed } = applyKeyframeNames(rules, names);
 
   return {

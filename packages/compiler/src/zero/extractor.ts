@@ -20,6 +20,7 @@ import {
   formatPropertyRule,
   generateChunkCacheKey,
   getEffectiveDefinition,
+  getFunctionsKey,
   getUsedKeyframes,
   indexPropertiesByName,
   makeClassName,
@@ -152,6 +153,7 @@ export function extractChunks(
       styles,
       chunkName,
       chunkStyleKeys,
+      baseKey,
     );
 
     if (renderResult.rules.length === 0) continue;
@@ -316,10 +318,10 @@ function formatRulesDirectly(rules: StyleResult[]): string {
  * Uses the configured prefix with a `kf` discriminator so keyframe names
  * stay visually distinct from class names sharing the same prefix.
  */
-function generateKeyframesName(steps: KeyframesSteps): string {
+function generateKeyframesName(steps: KeyframesSteps, styles: Styles): string {
   return makeKeyframeName(
     currentNamePrefix,
-    hashContent(JSON.stringify(steps)),
+    hashContent(JSON.stringify(steps) + getFunctionsKey(styles)),
   );
 }
 
@@ -350,7 +352,7 @@ export function extractKeyframesFromStyles(
   const keyframesToEmit: ExtractedKeyframes[] = [];
 
   for (const [originalName, steps] of Object.entries(usedKeyframes)) {
-    const hashedName = generateKeyframesName(steps);
+    const hashedName = generateKeyframesName(steps, styles);
 
     // Always map original name to hashed name (for CSS replacement)
     nameMap.set(originalName, hashedName);

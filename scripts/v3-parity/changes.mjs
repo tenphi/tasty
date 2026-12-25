@@ -591,15 +591,41 @@ export { warnNameConflict, warnOnceDev as a,`,
 		const selector`,
   ],
 
-  // With the polyfill, a class that calls a function depends on its definition.
-  // Two components shared a class before.
+  // With the polyfill, a class and the name of keyframes depend on the functions
+  // of the styles. Two components shared them before.
   [
     '\tif (reusable) {\n\t\tif (perStyles === void 0) {',
     `	const functions = styles["@function"];
-	if (functions && isFunctionsPolyfillEnabled() && /\\$\\$|--/.test(chunkStylesStr)) key += \`\\0fn:\${JSON.stringify(functions)}\`;
+	if (functions && isFunctionsPolyfillEnabled()) key += \`\\0fn:\${JSON.stringify(functions)}\`;
 	if (reusable) {
 		if (perStyles === void 0) {`,
   ],
+  [
+    'import { M as handlerInputs, T as getStyleHandlers, j as scanAnimationNames } from',
+    'import { M as handlerInputs, T as getStyleHandlers, j as scanAnimationNames, q as isFunctionsPolyfillEnabled } from',
+  ],
+  [
+    'function resolveKeyframesName(authored, steps) {\n\treturn `${authored}-${hashString(JSON.stringify(steps))}`;',
+    `function resolveKeyframesName(authored, steps, styles) {
+	const functions = styles["@function"];
+	const key = functions && isFunctionsPolyfillEnabled() ? \`\\0fn:\${JSON.stringify(functions)}\` : "";
+	return \`\${authored}-\${hashString(JSON.stringify(steps) + key)}\`;`,
+  ],
+  [
+    'function resolveKeyframesNames(used) {',
+    'function resolveKeyframesNames(used, styles) {',
+  ],
+  [
+    'resolveKeyframesName(authored, steps));',
+    'resolveKeyframesName(authored, steps, styles));',
+  ],
+  ['= resolveKeyframesNames(used);', '= resolveKeyframesNames(used, styles);'],
+  [
+    'resolveKeyframesNames(rscUsedKf)',
+    'resolveKeyframesNames(rscUsedKf, styles)',
+  ],
+  ['resolveKeyframesNames(ssrKf)', 'resolveKeyframesNames(ssrKf, resolved)'],
+  ['resolveKeyframesNames(usedKf)', 'resolveKeyframesNames(usedKf, resolved)'],
 
   // `@property` and `@font-face` go to the document: a browser reads neither from
   // a shadow root.

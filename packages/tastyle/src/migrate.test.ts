@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import { findLintConfigs } from '../bin/migrate/lint-config.mjs';
 import { migrateSource } from '../bin/migrate/source.mjs';
 
-const CORPUS = join(__dirname, '../../../scripts/v3-parity/corpus');
+const CORPUS = join(__dirname, '../../../tests/migrate-corpus');
+const corpora = readdirSync(CORPUS).filter((name) => name.endsWith('.json'));
 
 interface Options {
   path?: string;
@@ -741,7 +742,7 @@ describe('recorded styles', () => {
   }
 
   // Thousands of styles in one file: more than 5 seconds on a busy computer.
-  it.each(readdirSync(CORPUS))('%s', { timeout: 30_000 }, (name) => {
+  it.each(corpora)('%s', { timeout: 30_000 }, (name) => {
     const { styles } = JSON.parse(readFileSync(join(CORPUS, name), 'utf8'));
     const wrong: unknown[] = [];
     for (const item of styles) {

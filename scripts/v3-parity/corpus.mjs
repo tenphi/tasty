@@ -1,12 +1,14 @@
 /**
  * Reads the corpora: style objects and configurations written by real code, as
- * JSON. The README describes the format.
+ * JSON. The README in their folder describes the format.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const FOLDER = fileURLToPath(new URL('corpus/', import.meta.url));
+const FOLDER = fileURLToPath(
+  new URL('../../tests/migrate-corpus/', import.meta.url),
+);
 
 /** How the corpora write the values that JSON does not have. */
 const SPECIAL_VALUES = new Map([
@@ -89,7 +91,9 @@ export function readCorpus(file) {
 }
 
 export function readCorpora(extraFiles = []) {
-  const files = readdirSync(FOLDER).map((file) => FOLDER + file);
+  const files = readdirSync(FOLDER)
+    .filter((file) => file.endsWith('.json'))
+    .map((file) => FOLDER + file);
   return [...files, ...extraFiles].map(readCorpus);
 }
 

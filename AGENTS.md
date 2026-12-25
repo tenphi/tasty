@@ -14,7 +14,7 @@ Repository: <https://github.com/tenphi/tasty>, a pnpm workspace with a private r
 | [`packages/eslint-plugin`](packages/eslint-plugin/AGENTS.md) | `@tastyle/eslint-plugin`, with its own version and its own commands |
 | [`apps/website`](apps/website/AGENTS.md) | [tasty.style](https://tasty.style). It runs **published** versions, so your change appears there after a release, not before |
 | `docs` | Only old addresses, so that the links of Tasty 3 still work. The documentation is in `packages/tastyle/docs` |
-| `tests`, `scripts` | The snapshot of every public export, and the tests of `tastyle migrate` against Tasty 3; checks, benchmarks and CI helpers |
+| `tests`, `scripts` | The snapshot of every public export, and the tests of `tastyle migrate` against Tasty 3, with their styles; checks, benchmarks and CI helpers |
 
 ## Commands
 

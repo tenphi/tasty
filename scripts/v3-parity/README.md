@@ -16,7 +16,7 @@ pnpm check:v3-parity --corpus ../styles.json
 
 The Chromium half needs the browser that `pnpm test:setup` downloads.
 
-A difference is printed with its output, its item in the corpus, and the text of both sides around the first character that differs. `docs #12` is the entry at index 12 of `styles` in `corpus/docs.json`. Any difference makes the command fail.
+A difference is printed with its output, its item in the corpus, and the text of both sides around the first character that differs. `docs #12` is the entry at index 12 of `styles` in `docs.json`. Any difference makes the command fail.
 
 ## What it compares
 
@@ -33,7 +33,7 @@ A difference is printed with its output, its item in the corpus, and the text of
 | `Chromium, tasty()`, `hydrated`         | HTML and CSS of all components in one tree, mounted and updated, on an empty page and on one that already has the classes of 3.27.1 |
 | `warnings`, `Chromium, warnings`        | Everything written to the console                                                                                                   |
 
-The styles come from the corpora below, and from `scenarios.mjs`: a page with the style functions, component options and configurations with functions in them, and `tastyStatic()` with a base in another file.
+The styles come from the [corpora](#corpora), and from `scenarios.mjs`: a page with the style functions, component options and configurations with functions in them, which the corpora don't have, and `tastyStatic()` with a base in another file.
 
 Only these parts of a text may differ: the name of the package, which includes the specifier of the inject module, and the temporary folder in the errors of the Babel plugin. No output has generated ids in it.
 
@@ -62,33 +62,10 @@ The order of rules can depend on the calls before: one that finds a warm cache c
 
 ## Corpora
 
-Every `.json` file in `corpus/` is one corpus. `--corpus` takes a file in the same format, for styles that can't be in this repository.
-
-```json
-{
-  "configure": [{ "units": { "bw": "var(--border-width)" } }],
-  "styles": [{ "padding": "2x" }, [".card::before", { "content": "''" }]],
-  "configs": [{ "namePrefix": "app-" }]
-}
-```
-
-- `styles`: styles objects, each alone or in a pair with the selector to render it for.
-- `configure`: the `configure()` calls to make before the styles. Optional.
-- `configs`: configurations to try one by one, each with the same few styles. Optional.
-- `"<undefined>"`, `"<NaN>"` and `"<Infinity>"` stand for the values that JSON does not have.
-
-All but one were recorded once, from the code of 3.27.1:
-
-- `tests.json`: the arguments of `renderStyles()`, `computeStyles()` and `configure()` in a run of the Node and browser tests, logged by a Vite plugin. The tests of the harness and of the public API were left out.
-- `website.json` and `playground.json`: the options of every `tasty()` call and the configuration of the website and of the playground's examples, logged by a stand-in for `@tenphi/tasty` while their modules loaded.
-- `docs.json` and `plugin.json`: the literal styles objects in the code blocks of the documentation, and in the code that the ESLint plugin's tests lint, found with Babel.
-
-Duplicates are gone, and so is everything with a function in it: `scenarios.mjs` has those.
-
-`case.json` is written by hand: URLs, strings, names and keywords with capitals, which are rare in the others.
+The styles are in [`tests/migrate-corpus`](../../tests/migrate-corpus/README.md), because the tests of `tastyle migrate` use them too. `--corpus` takes a file in the same format, for styles that can't be in this repository.
 
 ## Removing it
 
-Delete this folder, the `check:v3-parity` script and the `react-server-dom-webpack` dependency in `package.json`, its settings in `pnpm-workspace.yaml`, the steps in `.github/workflows/ci.yml`, and the lines about it in `AGENTS.md` and `CONTRIBUTING.md`.
+Delete this folder, the `check:v3-parity` script in `package.json`, and the two steps in `.github/workflows/ci.yml`. In `AGENTS.md` and `CONTRIBUTING.md`, delete what they say about it: search for `v3-parity` and for `3.27.1`.
 
-The tests of `tastyle migrate` stay for all of 4.x and need two things from here: keep the `tasty-v3` dependency, and move `corpus/` next to `packages/tastyle/src/migrate.test.ts`, which reads it.
+Everything else stays. The tests of `tastyle migrate` need the corpora and the `tasty-v3` dependency for all of 4.x, and the tests of Server Components need `react-server-dom-webpack`.

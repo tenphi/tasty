@@ -72,3 +72,24 @@ it.each(pages.map((page) => [relative(ROOT, page), page]))(
     expect(linksOf(page).filter((link) => isBroken(page, link))).toEqual([]);
   },
 );
+
+// npm shows the README of Tasty 3 with links to `docs/` on the default branch,
+// and nobody can change a published README. Its documentation is installed for
+// the tests of `tastyle migrate`.
+const TASTY_3_DOCS = join(ROOT, 'node_modules/tasty-v3/docs');
+
+it.each(readdirSync(TASTY_3_DOCS).filter((name) => /\.(md|txt)$/.test(name)))(
+  'the old address docs/%s leads to the page of each version',
+  (name) => {
+    const page = join(ROOT, 'docs', name);
+
+    expect(existsSync(page)).toBe(true);
+    expect(readFileSync(page, 'utf8')).toContain(
+      `](https://github.com/tenphi/tasty/blob/v3.27.1/docs/${name})`,
+    );
+    expect(linksOf(page).map((link) => resolve(dirname(page), link))).toEqual([
+      join(ROOT, 'packages/tastyle/docs', name),
+    ]);
+    expect(linksOf(page).filter((link) => isBroken(page, link))).toEqual([]);
+  },
+);

@@ -467,19 +467,40 @@ describe('two styles that set the same property', () => {
     expect([...new Set(names)]).toEqual([]);
   });
 
+  it('have a winner when only one of them is logical, among those of Tasty', () => {
+    const isLogical = (name: string) =>
+      /^(block|inline)|(Block|Inline)Size/.test(name);
+    const pairs = PAIRS.map((pair) => pair.map(({ name }) => name))
+      .filter((names) =>
+        names.every((name) =>
+          [...HANDLERS].some(({ handles }) => handles.includes(name)),
+        ),
+      )
+      .filter(([one, two]) => isLogical(one) !== isLogical(two))
+      .map(([one, two]) => (isLogical(one) ? [two, one] : [one, two]));
+
+    expect(
+      pairs.filter(([outer, inner]) => !getWeakerNames(inner).includes(outer)),
+    ).toEqual([]);
+    expect(pairs.length).toBeGreaterThan(80);
+  });
+
   it('have a winner when only one of them is plain CSS', () => {
     // `fill` and `image` give way to them, so they need no order.
     const isPlain = ({ name }: Style) =>
       name.startsWith('background') ||
       ![...HANDLERS].some(({ handles }) => handles.includes(name));
-    // Old names of properties that have a style, and `grid`, which sets most of
-    // a layout.
-    const isOther = ({ name }: Style) =>
-      /^-webkit-|^grid((Row|Column)?Gap)?$/.test(name);
+    // Old names of properties that have a style, unless it writes them, and
+    // `grid`, which sets most of a layout.
+    const isOther = ({ name }: Style, other: Style) =>
+      /^grid((Row|Column)?Gap)?$/.test(name) ||
+      (name.startsWith('-webkit-') && !propertiesOf(other.name).has(name));
 
     const open = PAIRS.filter(
       ([one, two]) =>
-        isPlain(one) !== isPlain(two) && !isOther(one) && !isOther(two),
+        isPlain(one) !== isPlain(two) &&
+        !isOther(one, two) &&
+        !isOther(two, one),
     )
       .map((pair) => pair.map(({ name }) => name))
       .filter(

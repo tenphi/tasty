@@ -2,12 +2,20 @@ import { dropVendorPrefix, getShorterNames } from '../utils/string';
 
 const OVERFLOWS = ['overflowX', 'overflowY', 'overflowBlock', 'overflowInline'];
 
-/** The styles of Tasty that write plain CSS properties with other names. */
+/**
+ * The styles of Tasty that write plain CSS properties with other names. The
+ * names here have no vendor prefix.
+ */
 const WRITES: Record<string, string[]> = {
   shadow: ['boxShadow'],
   fade: ['mask'],
   whiteSpace: ['textWrap'],
-  textOverflow: ['textWrap', 'whiteSpaceCollapse', ...OVERFLOWS],
+  textOverflow: [
+    ...['textWrap', 'whiteSpaceCollapse', 'lineClamp', 'boxOrient'],
+    ...OVERFLOWS,
+  ],
+  // `-webkit-user-select`
+  userSelect: ['userSelect'],
   scrollbar: OVERFLOWS,
   flow: ['flexFlow', 'flexDirection', 'flexWrap', 'gridAutoFlow'],
   gridArea: ['gridColumn', 'gridRow'],
@@ -23,10 +31,19 @@ const PART_OF_SIDES =
 /** `inlineMargin`: a style of Tasty for two sides. */
 const AXIS = /^(?:block|inline)([A-Z])(.+)/;
 
+/** `inlineSize` and its limits. In vertical text, it is the height. */
+const LOGICAL_SIZE = /^(min|max)?(block|inline)Size$/i;
+const SIZES = [
+  ...['width', 'minWidth', 'maxWidth'],
+  ...['height', 'minHeight', 'maxHeight'],
+];
+
 const cache = new Map<string, readonly string[]>();
 
 /** The styles that write what `name` sets, by the names that it starts with. */
-function getWriters(name: string, starts: string[]): string[] {
+function getWriters(name: string, starts: string[]): readonly string[] {
+  if (LOGICAL_SIZE.test(name)) return SIZES;
+
   const writers: string[] = [];
   const axis = AXIS.exec(name);
   const base = axis
@@ -61,7 +78,7 @@ function getWriters(name: string, starts: string[]): string[] {
  *   `borderRadius`, and `marginTop`, which writes all of `margin`, for
  *   `marginInline`.
  * - For a logical style of Tasty, the physical ones: `margin` and `marginTop`
- *   for `inlineMargin`.
+ *   for `inlineMargin`, `width` and `height` for `inlineSize`.
  *
  * A token has none.
  */

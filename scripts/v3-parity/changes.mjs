@@ -879,7 +879,8 @@ function assignStyleChunk(styleName, chunk) {`,
 			const names = [];
 			while (name !== "all") names.push(name = dropLastWord(name) || "all");
 			const axis = /^(block|inline)([A-Z].*)/.exec(own);
-			if (axis) {
+			if (/^(min|max)?(block|inline)Size$/i.test(own)) names.push("width", "minWidth", "maxWidth", "height", "minHeight", "maxHeight");
+			else if (axis) {
 				const base = axis[2][0].toLowerCase() + axis[2].slice(1);
 				names.push(base, ...["Top", "Right", "Bottom", "Left"].map((side) => base === "inset" ? side.toLowerCase() : base + side));
 			}

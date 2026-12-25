@@ -4,6 +4,7 @@
   "presets": ["body"],
   "recipes": ["card"],
   "styles": ["glaze"],
+  "states": ["@dark"],
   "importSources": ["@my/ds"],
   "styleFunctions": { "component": { "argument": 0, "kind": "options" } }
 }

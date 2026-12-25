@@ -610,6 +610,8 @@ describe('valid-state-key in style props', () => {
     ['a missing operator', `{ _: '1x', 'hovered pressed': '2x' }`, "'pressed'"],
     ['no default state', `{ 'hovered pressed': '2x' }`, "'pressed'"],
     ['wrapped values', `({ _: '1x', ':hovr': '2x' } as const)`, "':hovr'"],
+    ['a branch', `wide ? '1x' : { _: '1x', ':hovr': '2x' }`, "':hovr'"],
+    ['a fallback', `wide || (tall && { ':hovr': '2x' })`, "':hovr'"],
   ])('reports %s', (_, map, text) => {
     expect(
       lint(`${Box} <Box padding={${map}} />;`, 'valid-state-key'),
@@ -630,6 +632,43 @@ describe('valid-state-key in style props', () => {
         'valid-state-key',
       ).map(({ line }) => line),
     ).toEqual([2]);
+  });
+
+  it('leaves the props of a component that Tasty wraps', () => {
+    expect(
+      lint(
+        `import { Table } from './table';
+        ${factory}
+        const Plain = (props) => null;
+        const One = tasty(Table, { styles: {} });
+        const Two = tasty({ as: Plain, styles: {} });
+        <One columns={{ 'First name': 1 }} />;
+        <Two columns={{ 'First name': 1 }} />;`,
+        'valid-state-key',
+      ),
+    ).toEqual([]);
+  });
+
+  it('leaves an alias, which the styles of the component can define', () => {
+    const map = `{ _: '3x', '@narrow': '1x' }`;
+    // The config has other states.
+    expect(
+      lint(
+        `${factory} tasty({ styles: { fill: ${map} } });`,
+        'valid-state-key',
+      ),
+    ).toHaveLength(1);
+    expect(
+      lint(
+        `${factory}
+        const Box = tasty({
+          styles: { '@narrow': '@media(w < 600px)', padding: ${map} },
+          styleProps: ['padding'],
+        });
+        <Box padding={${map}} />;`,
+        'valid-state-key',
+      ),
+    ).toEqual([]);
   });
 
   it('leaves a prop that the element passes on, and valid maps', () => {

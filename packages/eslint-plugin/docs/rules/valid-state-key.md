@@ -63,10 +63,10 @@ fill: { '': '#white', hovered: '#blue' }
 
 ## Checks
 
-The rule reads the state maps in styles objects and in JSX style props, such as `<Box fill={{ _: '#white', hovered: '#gray' }} />`. [Value validation in JSX](../../README.md#value-validation-in-jsx) says which props count as styles. When the plugin can't tell that a component is made with Tasty, the rule reads only maps with a default state or a fallback floor, because the prop can hold another object.
+The rule reads the state maps in styles objects and in JSX style props, such as `<Box fill={{ _: '#white', hovered: '#gray' }} />`. [Value validation in JSX](../../README.md#value-validation-in-jsx) says which props count as styles. A prop with the name of a style can hold another object. So the rule reads a map without a default state or a fallback floor only when it knows the styles that the component takes: a `tasty({ ... })` element of the same file.
 
 1. **Syntax.** Operators, balanced parentheses, known pseudo-classes, and the feature of a range inside `@media(...)` and `@(...)`: `600px <= w < 900px`, `1/1 < aspect-ratio < 2/1`.
-2. **Aliases.** When `states` in `tasty.config.*` lists aliases, every `@name` must be one of them or a local alias. [`tasty/no-unknown-state-alias`](no-unknown-state-alias.md) does the same with more context, in the strict preset.
+2. **Aliases.** When `states` in `tasty.config.*` lists aliases, every `@name` in a styles object must be one of them or a local alias. In a JSX style prop, the rule doesn't check it, because the component can define an alias of its own. [`tasty/no-unknown-state-alias`](no-unknown-state-alias.md) does the same with more context, in the strict preset.
 3. **Default state and fallback floor.** `_` and `__` stand alone. Tasty ignores a key that combines one of them with other states, such as `_ & hovered` or `__ | loading`.
 4. **Keys of Tasty 3.** There the default state was `''`, and the fallback floor `_`. `npx tastyle migrate` renames both in all your styles. The rule has no fix, because renaming a `''` changes the meaning of a `_` next to it.
 

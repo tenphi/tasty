@@ -31,10 +31,11 @@ export default createRule<[], MessageIds>({
   create(context) {
     const ctx = new TastyContext(context);
 
+    /** `localAliases` is null where the styles that define them are unknown. */
     function checkStateKey(
       key: string,
       keyNode: TSESTree.Node,
-      localAliases: string[],
+      localAliases: string[] | null,
     ): void {
       // No fix: with `''` renamed, a `_` next to it changes its meaning, and a
       // later run can't tell which maps are done.
@@ -53,6 +54,8 @@ export default createRule<[], MessageIds>({
           data: { reason: error.message },
         });
       }
+
+      if (!localAliases) return;
 
       // Check aliases against config and local definitions
       const allKnown = [...ctx.config.states, ...localAliases];
@@ -82,6 +85,17 @@ export default createRule<[], MessageIds>({
       });
     }
 
+    /** The state maps that a value can be: `wide ? { … } : '1x'`. */
+    function stateMapsOf(value: TSESTree.Node): TSESTree.ObjectExpression[] {
+      const node = unwrapExpression(value);
+      if (node.type === 'ObjectExpression') return [node];
+      if (node.type === 'ConditionalExpression')
+        return [node.consequent, node.alternate].flatMap(stateMapsOf);
+      if (node.type === 'LogicalExpression')
+        return [node.left, node.right].flatMap(stateMapsOf);
+      return [];
+    }
+
     function handleStyleObject(node: TSESTree.ObjectExpression) {
       if (!ctx.isStyleObject(node)) return;
 
@@ -105,19 +119,21 @@ export default createRule<[], MessageIds>({
     }
 
     function handleStyleProp(node: TSESTree.JSXAttribute) {
-      const prop = readStyleProp(ctx, node);
-      const map = prop?.value && unwrapExpression(prop.value);
-      if (map?.type !== 'ObjectExpression') return;
+      const value = readStyleProp(ctx, node)?.value;
 
-      const states = stateKeysOf(map);
-      // `<Table columns={{ 'First name': 1 }} />`: a prop with the name of a
-      // style can hold another object. The default state shows a state map.
-      const isStateMap =
-        states.some(({ key }) => isUnconditionalState(key)) ||
-        ctx.isTastyJSXComponent(node, prop!.tag);
-      if (!isStateMap || !ctx.checksJSXPropValue(node)) return;
+      for (const map of value ? stateMapsOf(value) : []) {
+        const states = stateKeysOf(map);
+        // `<Table columns={{ 'First name': 1 }} />`: a prop with the name of a
+        // style can hold another object, also when Tasty wraps the component.
+        // The default state shows a state map.
+        const isStateMap =
+          states.some(({ key }) => isUnconditionalState(key)) ||
+          ctx.tastyElementStyleProps(node.parent as TSESTree.JSXOpeningElement);
+        if (!isStateMap || !ctx.checksJSXPropValue(node)) continue;
 
-      for (const state of states) checkStateKey(state.key, state.node, []);
+        // The styles of the component can define aliases of their own.
+        for (const state of states) checkStateKey(state.key, state.node, null);
+      }
     }
 
     return {

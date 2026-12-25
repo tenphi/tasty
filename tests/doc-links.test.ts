@@ -73,6 +73,17 @@ it.each(pages.map((page) => [relative(ROOT, page), page]))(
   },
 );
 
+it('the old address CHANGELOG.md leads to the one of each version', () => {
+  const page = join(ROOT, 'CHANGELOG.md');
+
+  expect(readFileSync(page, 'utf8')).toContain(
+    '](https://github.com/tenphi/tasty/blob/v3.27.1/CHANGELOG.md)',
+  );
+  expect(linksOf(page).map((link) => resolve(ROOT, link))).toEqual([
+    join(ROOT, 'packages/react/CHANGELOG.md'),
+  ]);
+});
+
 // npm shows the README of Tasty 3 with links to `docs/` on the default branch,
 // and nobody can change a published README. Its documentation is installed for
 // the tests of `tastyle migrate`.

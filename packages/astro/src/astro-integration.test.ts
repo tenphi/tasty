@@ -199,7 +199,8 @@ describe('astro middleware entrypoints', () => {
     const html = await render(onRequest);
 
     expect(html).toContain('<style data-tastyle-ssr>');
-    expect(html).toContain('window.__TASTY__');
+    // The router of Astro runs an equal script again only with the attribute.
+    expect(html).toContain('<script data-astro-rerun>(window.__TASTY__');
   });
 
   it('emits no client JS in the static variant', async () => {

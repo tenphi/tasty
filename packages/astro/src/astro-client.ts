@@ -15,7 +15,6 @@
 import { hydrateTastyClasses } from '@tastyle/core/ssr/client';
 
 interface PageStorage {
-  __TASTY__?: string[];
   /** The injector of the page. An import would load the whole style engine. */
   __tastyle_injector__?: { destroy(): void };
 }
@@ -23,12 +22,9 @@ interface PageStorage {
 if (typeof window !== 'undefined') {
   hydrateTastyClasses();
 
-  // `<ClientRouter />` replaces the head, so the CSS of the last page is gone,
-  // also what the browser wrote. The scripts of the new page run after this and
-  // fill the list with its classes.
+  // `<ClientRouter />` replaces the head, so what the browser wrote there is
+  // gone. The script with the class names starts a new list by itself.
   document.addEventListener('astro:after-swap', () => {
-    const storage = window as PageStorage;
-    storage.__TASTY__ = [];
-    storage.__tastyle_injector__?.destroy();
+    (window as PageStorage).__tastyle_injector__?.destroy();
   });
 }

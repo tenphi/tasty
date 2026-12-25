@@ -2,10 +2,22 @@ import './astro-client';
 
 import { computeStyles, configure, destroy, resetConfig } from '@tastyle/core';
 
+import { createClassListScript } from './class-list';
+
 /** What `<ClientRouter />` does before it runs the scripts of the new page. */
 function navigate(): void {
   for (const style of document.head.querySelectorAll('style')) style.remove();
   document.dispatchEvent(new Event('astro:after-swap'));
+}
+
+/** Runs the script of a page with server CSS for these classes. */
+function runPageScript(...classNames: string[]): void {
+  const template = document.createElement('template');
+  template.innerHTML = createClassListScript(classNames, '');
+  const script = document.createElement('script');
+  script.textContent = template.content.textContent;
+  document.head.append(script);
+  script.remove();
 }
 
 function getPageCSS(): string {
@@ -45,9 +57,10 @@ describe('@tastyle/astro/client after a navigation of <ClientRouter />', () => {
       (padding) => computeStyles({ padding }).className,
     );
     navigate();
-    window.__TASTY__ = [last];
+    runPageScript(last);
     navigate();
-    window.__TASTY__!.push(next);
+    expect(window.__TASTY__).toEqual([]);
+    runPageScript(next);
 
     computeStyles({ padding: '9px' });
     computeStyles({ padding: '10px' });

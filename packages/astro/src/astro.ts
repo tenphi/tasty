@@ -21,6 +21,7 @@ import {
 } from '@tastyle/core/internal/ssr';
 
 import { createExtractionMetadata, extractAstroCSS } from './astro-extraction';
+import { createClassListScript } from './class-list';
 import { findTastyDependents, TASTY_PACKAGE } from './tasty-dependents';
 
 // Wire up ALS-based collector discovery so computeStyles() can find
@@ -152,8 +153,7 @@ export function tastyMiddleware(options?: TastyMiddlewareOptions) {
     if (transferCache) {
       const classNames = collector.getRenderedClassNames();
       if (classNames.length > 0) {
-        const classListJSON = classNames.map((n) => `"${n}"`).join(',');
-        cacheTag = `<script${nonceAttr}>(window.__TASTY__=window.__TASTY__||[]).push(${classListJSON})</script>`;
+        cacheTag = createClassListScript(classNames, nonceAttr);
       }
     }
 

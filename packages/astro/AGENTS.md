@@ -18,6 +18,7 @@ Read the [root `AGENTS.md`](../../AGENTS.md) first: its commands, package rules 
 src/
   astro.ts               tastyIntegration() and tastyMiddleware()
   astro-client.ts        /client
+  class-list.ts          The script with the class names of a page
   astro-middleware*.ts   The middleware entries
   astro-extraction.ts    css: { mode: 'extract' }: shared and page CSS files after the build
   tasty-dependents.ts    Finds the packages of an app that import Tasty

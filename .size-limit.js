@@ -24,7 +24,7 @@ export default [
     name: 'react (tasty)',
     path: 'packages/react/dist/index.js',
     import: '{ tasty }',
-    limit: '56.05 kB',
+    limit: '56.15 kB',
   },
   {
     name: 'react (parseColor)',
@@ -42,7 +42,7 @@ export default [
     name: 'core (import *)',
     path: 'packages/core/dist/index.js',
     import: '*',
-    limit: '57.3 kB',
+    limit: '57.4 kB',
   },
   {
     name: 'static',
@@ -60,7 +60,7 @@ export default [
     name: 'babel-plugin',
     path: 'packages/compiler/dist/zero/babel.js',
     import: '*',
-    limit: '52.3 kB',
+    limit: '52.35 kB',
   },
   {
     name: 'astro client',

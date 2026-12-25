@@ -34,6 +34,7 @@ describe('optional jiti peer', { timeout: 30_000 }, () => {
   afterEach(async () => {
     const { clearWriterCache } = await import('./writer-cache');
     clearWriterCache();
+    vi.restoreAllMocks();
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
@@ -76,5 +77,45 @@ describe('optional jiti peer', { timeout: 30_000 }, () => {
     });
 
     expect(fs.readFileSync(output, 'utf8')).toContain('--card-gap: 12px');
+  });
+
+  it('finds a relative configFile and its deps from the working directory', async () => {
+    const { default: babelPlugin } = await import('./babel');
+    const output = path.join(tempDir, 'out.css');
+    fs.writeFileSync(
+      path.join(tempDir, 'tasty.config.cjs'),
+      `module.exports = { tokens: { $gap: require('./theme.json').gap } };`,
+    );
+    vi.spyOn(process, 'cwd').mockReturnValue(tempDir);
+
+    const compile = (gap: string) => {
+      fs.writeFileSync(
+        path.join(tempDir, 'theme.json'),
+        JSON.stringify({ gap }),
+      );
+      const result = transformSync(SOURCE, {
+        filename: path.join(tempDir, 'card.tsx'),
+        plugins: [
+          [
+            babelPlugin,
+            {
+              output,
+              configFile: './tasty.config.cjs',
+              configDeps: ['theme.json'],
+            },
+          ],
+        ],
+        babelrc: false,
+        configFile: false,
+      });
+      expect([...result!.externalDependencies]).toEqual([
+        path.join(tempDir, 'tasty.config.cjs'),
+        path.join(tempDir, 'theme.json'),
+      ]);
+      return fs.readFileSync(output, 'utf8');
+    };
+
+    expect(compile('12px')).toContain('--gap: 12px');
+    expect(compile('2.25rem')).toContain('--gap: 2.25rem');
   });
 });

@@ -96,9 +96,10 @@ export interface TastyZeroBabelOptions {
    */
   config?: TastyZeroConfig | (() => TastyZeroConfig);
   /**
-   * Absolute path to a TypeScript/JavaScript module that default-exports
-   * a `TastyZeroConfig` object. The module is loaded via jiti on each
-   * plugin invocation, enabling hot reload when the file changes.
+   * Path of a TypeScript/JavaScript module that default-exports a
+   * `TastyZeroConfig` object: absolute, or from the working directory. The
+   * module is loaded via jiti on each plugin invocation, enabling hot reload
+   * when the file changes.
    *
    * This option is JSON-serializable and is the primary way Turbopack
    * passes config to the Babel plugin (since Turbopack loader options
@@ -106,16 +107,16 @@ export interface TastyZeroBabelOptions {
    *
    * When both `config` and `configFile` are set, `config` takes precedence.
    *
-   * @example '/absolute/path/to/tasty-zero.config.ts'
+   * @example './src/tasty-zero.config.ts'
    */
   configFile?: string;
   /**
-   * Absolute file paths whose content affects the generated CSS.
+   * Paths of files whose content affects the generated CSS: absolute, or from
+   * the working directory.
    * When any of these files change, babel-loader invalidates its cache
    * and re-runs the plugin with fresh config values.
    *
    * Typically includes theme files that define Glaze palettes or token values.
-   * Paths must be absolute (resolved by the Next.js wrapper).
    */
   configDeps?: string[];
   /**

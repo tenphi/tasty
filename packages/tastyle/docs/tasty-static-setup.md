@@ -68,10 +68,12 @@ module.exports = {
 | `output` | `string` | `'tasty.css'` | The path of the CSS file |
 | `mode` | `'file' \| 'inject'` | `'file'` | `'file'` writes the CSS to a file. `'inject'` puts it in the JavaScript: see [Inject Mode](#inject-mode) |
 | `config` | `TastyZeroConfig \| () => TastyZeroConfig` | `{}` | The [build config](#the-build-config), or a function that returns it. It wins over `configFile` |
-| `configFile` | `string` | - | The absolute path of a module that exports the build config as its default export. Needs `jiti` |
-| `configDeps` | `string[]` | `[]` | The absolute paths of other files that the config depends on. A change in one of them compiles the styles again |
+| `configFile` | `string` | - | The path of a module that exports the build config as its default export. Needs `jiti` |
+| `configDeps` | `string[]` | `[]` | The paths of other files that the config depends on. A change in one of them compiles the styles again |
 | `injectImport` | `boolean` | `true` | Replaces the import of `@tastyle/compiler/static` with an import of the CSS file. With `false`, import the CSS yourself |
 | `resolve` | `(source, importer) => string \| null` | - | Finds the file of an import that the plugin can't follow: see [Bases from other files](#bases-from-other-files) |
+
+A relative path in `output`, `configFile` and `configDeps` starts at the working directory of the build.
 
 ### The Build Config
 

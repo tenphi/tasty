@@ -42,12 +42,15 @@ export interface BuildOptions extends TastyZeroBabelOptions {
   cssFile?: string;
 }
 
-/** The files that the configuration of a build depends on. */
+/**
+ * The files that the configuration of a build depends on. Like `output`, a
+ * relative path starts at the working directory.
+ */
 export function getConfigDeps(options: BuildOptions): string[] {
   return [
     ...(options.configFile ? [options.configFile] : []),
     ...(options.configDeps || []),
-  ];
+  ].map((file) => path.resolve(file));
 }
 
 function mtime(filePath: string): number | null {
@@ -90,7 +93,9 @@ export function getBuild(
     resolvedConfig =
       typeof configOption === 'function' ? configOption() : configOption;
   } else if (options.configFile) {
-    resolvedConfig = loadConfigFile<TastyZeroConfig>(options.configFile);
+    resolvedConfig = loadConfigFile<TastyZeroConfig>(
+      path.resolve(options.configFile),
+    );
   } else {
     resolvedConfig = {};
   }

@@ -6,6 +6,8 @@ exclusive.
 
 **Presets:** warning in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/no-state-in-selector.md) instead.
+
 ## Reported
 
 ```js

@@ -4,6 +4,8 @@ Reports a string constant that is used only in the state keys of one styles obje
 
 **Presets:** warning in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/prefer-local-state-alias.md) instead.
+
 ## Why
 
 Tasty declares a state for one component in its styles: an `'@name': '<state expression>'` key, used as `'@name'` in any state key of those styles and their sub-elements. A JavaScript constant spliced into computed keys does the same job outside the styles, in JavaScript rather than in Tasty's syntax. The alias keeps the state with the only styles that use it, under a name.

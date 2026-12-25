@@ -4,6 +4,8 @@ Reports a value in a `tastyStatic()` call that is not a literal: variables, temp
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/static-no-dynamic-values.md) instead.
+
 ## Why
 
 The Babel plugin turns `tastyStatic()` into CSS at build time. It cannot evaluate JavaScript, so a dynamic value fails the build. This is a stricter, build-time version of [`tasty/no-runtime-styles-mutation`](no-runtime-styles-mutation.md).

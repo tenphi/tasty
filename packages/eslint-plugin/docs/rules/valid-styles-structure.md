@@ -4,6 +4,8 @@ Reports a styles object with the wrong shape: state keys at the top level, at-ru
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/valid-styles-structure.md) instead.
+
 ## Why
 
 State maps go inside property values. A state key at the top of a styles object, such as `':hover': { fill: '#gray' }`, is read as a property name and renders nothing. Tasty ignores a misspelled at-rule key such as `'@fontFace'` without a warning, so the font never loads. It warns about a keyframes step written as a CSS string, and about a `@property` name without `$` or `#`, only during development.

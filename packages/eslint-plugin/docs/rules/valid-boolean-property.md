@@ -4,6 +4,8 @@ Reports `true` on a property that has no default to apply, such as `textAlign: t
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/valid-boolean-property.md) instead.
+
 ## Why
 
 On a property with a design-system default, `true` means "use the default": `padding: true` is `1x`, `border: true` is `1bw`. Any other property has no default to use, and `textAlign: true` renders nothing.

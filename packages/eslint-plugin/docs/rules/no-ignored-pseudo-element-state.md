@@ -5,6 +5,8 @@ something it cannot have. The reported state never applies.
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/no-ignored-pseudo-element-state.md) instead.
+
 When a sub-element's `$` ends in a pseudo-element, Tasty applies `@own(...)` to
 the pseudo-element itself: `$: '@::part(label)'` with `@own(:focus)` becomes
 `::part(label):where(:focus)`. A pseudo-element has no attributes, classes, IDs,

@@ -4,6 +4,8 @@ Reports an `@name` state alias that is not in your config, not defined locally a
 
 **Presets:** warning in strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/no-unknown-state-alias.md) instead.
+
 ## Why
 
 Tasty cannot expand an alias it does not know, so the state never applies. A typo such as `@drak` fails silently.

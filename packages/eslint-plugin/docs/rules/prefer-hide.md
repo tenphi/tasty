@@ -4,6 +4,8 @@ Reports `display: 'none'`. Use `hide: true` instead.
 
 **Presets:** warning in recommended and strict. **Fix:** autofix for a plain value; a value in a state map is reported only.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/prefer-hide.md) instead.
+
 ## Why
 
 Tasty resolves `display` together with `hide`, `textOverflow`, `overflow` and `whiteSpace`, and `hide` has the highest priority. `hide: true` hides the element whatever `display` a state, a recipe or an extension sets. `display: 'none'` is one more `display` value that another one can override.

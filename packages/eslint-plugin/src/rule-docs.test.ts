@@ -78,6 +78,17 @@ describe('rule pages', () => {
     if (!meta.fixable && !meta.hasSuggestions) expect(fix).toBe('none.');
   });
 
+  it('links to the page for Tasty 3 where an example has a key of Tasty 4', () => {
+    // The rules of that plugin link to the pages on `main`.
+    const old = pages.filter((page) => /[{,\s]__?: /.test(read(page)));
+    for (const page of old) {
+      expect(read(page), page).toContain(
+        `](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/${page}.md)`,
+      );
+    }
+    expect(old.length).toBeGreaterThan(20);
+  });
+
   it('links between pages only to files that exist', () => {
     for (const page of pages) {
       const links = [...read(page).matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)]

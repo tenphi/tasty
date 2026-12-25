@@ -4,6 +4,8 @@ Reports object and array spreads inside runtime Tasty style objects, and recomme
 
 **Presets:** warning in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/no-style-spread.md) instead.
+
 ## Why
 
 A spread hides which properties a style object defines and makes overrides hard to review. Object spread is also shallow: spreading `Label: { fill: '#accent' }` over `Label: { padding: '2x', fill: '#surface' }` loses `padding`. `mergeStyles` merges sub-elements and state maps the way Tasty does.

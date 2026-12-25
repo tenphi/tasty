@@ -4,6 +4,8 @@ Reports `@own(...)` in a state key of the root styles, where it is redundant.
 
 **Presets:** warning in recommended and strict. **Fix:** autofix.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/no-own-at-root.md) instead.
+
 ## Why
 
 `@own(...)` says "this state belongs to the sub-element itself, not to the root". At the root, the element is the root, so `@own(:hover)` means the same as `:hover`. Writing it there suggests a difference that does not exist.

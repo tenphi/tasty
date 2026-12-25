@@ -4,6 +4,8 @@ Reports a top-level `:not(...)` in a state key. Tasty's `!` prefix says the same
 
 **Presets:** warning in recommended and strict. **Fix:** autofix.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/prefer-state-negation.md) instead.
+
 ## Why
 
 `!` is Tasty's negation operator. It works on every kind of state: modifiers, attributes, pseudo-classes and aliases. One spelling for negation keeps state maps easy to read.

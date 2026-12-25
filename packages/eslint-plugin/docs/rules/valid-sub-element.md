@@ -5,6 +5,8 @@ objects, `false` or `null`. A `$` selector must target a descendant or pseudo-el
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/valid-sub-element.md) instead.
+
 Declared names start with an uppercase letter and contain only letters and digits
 (`ControlGroup2`). Selectors can reference existing markup with other names.
 `false` and `null` remove earlier sub-element styles in `mergeStyles` or a `styles` prop.

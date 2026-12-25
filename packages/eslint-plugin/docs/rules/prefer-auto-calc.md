@@ -4,6 +4,8 @@ Reports `calc(...)` in a style value. Tasty adds `calc()` to a parenthesized exp
 
 **Presets:** warning in recommended and strict. **Fix:** autofix.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/prefer-auto-calc.md) instead.
+
 ## Why
 
 In Tasty, a parenthesized expression such as `(100% - 2x)` is auto-calc: Tasty renders it as `calc()`. Writing `calc(...)` yourself is longer and mixes two spellings for one thing.

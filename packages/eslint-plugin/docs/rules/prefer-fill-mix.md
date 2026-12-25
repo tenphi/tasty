@@ -4,6 +4,8 @@ Reports a `fill` or `backgroundColor` of two or more colors, and replaces it wit
 
 **Presets:** error in recommended and strict. **Fix:** autofix and editor suggestions.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/prefer-fill-mix.md) instead.
+
 ## Why
 
 `fill` takes one color. Tasty ignores a value with two, so the element gets neither color, and warns about it only during development. The same is true of `backgroundColor`. Tasty 3 painted both: `'#surface #dark.04'` as a layer over the first color, and `'#dark 4%, #surface'` as a mix.

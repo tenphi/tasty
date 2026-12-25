@@ -75,7 +75,6 @@ scripts/             Checks, benchmarks and CI helpers
 | `pnpm knip` | Dead-code check |
 | `pnpm check:harness` | Check the agent harness in `packages/tastyle/harness/` and `packages/react/harness/` |
 | `pnpm check:build` / `check:react-compat` / `check:babel-compat` / `check:apps-compat` / `check:test-only` | Check the built entries, the packed packages with React, with Babel and in small apps, and that no test-only code is published (run after `pnpm build`) |
-| `pnpm check:v3-parity` | Compare the output with 3.27.1 (after `pnpm build`), until v4 is released: [`scripts/v3-parity/`](scripts/v3-parity/README.md) |
 | `pnpm plugin <script>` | Run a script of the ESLint plugin: `build`, `test`, `test:linters`, `typecheck`, `lint`, `format`, `check:harness` |
 | `pnpm website <script>` | Run a script of the website: `dev`, `validate`, `hygiene`, `check:harness` |
 
@@ -234,7 +233,7 @@ PRs that touch the pipeline or SSR collectors will usually take an extra round o
 [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and on `main`, in parallel jobs. A new push to a pull request cancels its previous run. A job that needs `dist/` builds it.
 
 - **Checks:** lint, format, harness, dead code (`knip`), types, test-only code, built entries and size.
-- **Tests:** the `node` and `browser` projects, each with the comparison with 3.27.1 (until v4 is released).
+- **Tests:** the `node` and `browser` projects.
 - **Packed packages:** with React, with Babel, and in small apps (`check:react-compat`, `check:babel-compat`, `check:apps-compat`).
 - **ESLint plugin:** its own checks against the Tasty of the same commit, with TypeScript 5.9 and the newest ESLint. Its tests also run on TypeScript 5.6 and 6.0, and on ESLint 9.0.
 

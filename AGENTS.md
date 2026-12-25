@@ -28,7 +28,6 @@ Repository: <https://github.com/tenphi/tasty>, a pnpm workspace with a private r
 | `pnpm size`, `pnpm check:build` | Check the size of the bundles, and what each built entry loads (after `pnpm build`) |
 | `pnpm bench:compare` | Compare the speed of the branch's base and the working tree |
 | `pnpm check:harness` | Check the agent harness of `tastyle` and `@tastyle/react` |
-| `pnpm check:v3-parity` | Compare the output with the published 3.27.1, until v4 is released (after `pnpm build`): [`scripts/v3-parity/`](scripts/v3-parity/README.md) |
 | `pnpm plugin <script>` | Run a script of the ESLint plugin, such as `pnpm plugin test` (after `pnpm build`). The commands above don't cover that package, except the build |
 | `pnpm website <script>` | Run a script of the website |
 

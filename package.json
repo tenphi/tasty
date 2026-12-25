@@ -38,7 +38,6 @@
     "check:babel-compat": "node scripts/check-babel-compat.mjs",
     "check:apps-compat": "node scripts/check-apps-compat.mjs",
     "check:test-only": "node scripts/check-test-only-code.mjs",
-    "check:v3-parity": "node scripts/v3-parity/index.mjs",
     "hygiene": "pnpm lint && pnpm format:check && pnpm typecheck",
     "hygiene:fix": "pnpm lint:fix && pnpm format && pnpm typecheck"
   },

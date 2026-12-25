@@ -316,7 +316,7 @@ This is about grid areas and lines, containers, counters, view transitions, and 
 
 **A URL must match the file exactly.** With `url(/img/Hero.PNG)`, the browser loaded `hero.png` before. Now it loads `Hero.PNG`. The same is true for the `id` in `url(#mask)`.
 
-`preset: 'myHeading'` reads `--myHeading-font-size` now. If a preset name starts with a digit, its properties are in lower case: your own CSS must read `--2xl-font-size`, not `--2XL-font-size`. Text in `content` shows its capitals.
+`preset: 'myHeading'` reads `--myHeading-font-size` now. If the name of a preset or a token starts with a digit, its properties are in lower case: your own CSS must read `--2xl-font-size`, not `--2XL-font-size`. Text in `content` shows its capitals, and a `/* … */` in it stays.
 
 - **Find it:** the report lists each `url()` with capitals in your styles. For the rest, use the searches. They miss the values in style queries, and in a state map with several lines.
 - **If you miss it:** an image does not load, an element is in the wrong grid area, or a container query does not match. Tasty gives no message.
@@ -373,13 +373,13 @@ If `configure({ properties })` and a style define the same property, the one in 
 
 The report and TypeScript name every [export and option that is gone](#removed-exports-and-options). One change gives no message: `gc.touchInterval` counts renders now. If you set it, use a lower number to clean up as often as before.
 
-`configure()` does nothing after `useGlobalStyles()` or `injectGlobal()`, as after any other style. Call it first. A warning in development tells you.
+`configure()` does nothing after `useGlobalStyles()` or `injectGlobal()`, as after any other style. Call it first. A warning in development tells you. The rules of these two functions now come after the `globalStyles` of `configure()`, so they win. Before, they lost if they were the first styles of the page.
 
 Browsers ignored some values that work now, so a style that did nothing can change the page:
 
 - A number is in pixels in every style that needs a length, such as `border: 1`, `outline: 2` and `flexBasis: 200`, and also `fontSize: 16` in a preset.
 - `transition` takes names in camelCase, and a zero without a unit: `maxHeight 200ms`, `fill 0`.
-- `inherit`, `initial`, `unset`, `revert` and `revert-layer` work in every style, such as `paddingTop: 'inherit'`. For one side, `border: 'inherit top'` changes only that side. It changed all four.
+- `inherit`, `initial`, `unset`, `revert` and `revert-layer` work in every style, such as `paddingTop: 'inherit'`. In `border: 'inherit top'`, only the top inherits. Before, all four sides did.
 - `fill: 'none'` is a transparent background.
 - Keywords can have capitals in every style, such as `gap: 'Normal'`. So can your own functions and units, such as `toRem(24)`.
 - An attribute state can have a quote in its value: `[title='a"b']`.
@@ -490,12 +490,14 @@ If your handler made CSS for `image`, register a second one for `image`. The `ba
 
 - States of the host work: `renderStyles(styles, ':host')` writes `:host([disabled])`. Remove your workarounds, and look at the styles that apply now.
 - `@property` and `@font-face` go to the document, because not every browser reads them in a shadow root. They can [change the page around it](injector.md#shadow-dom).
+- An element in a shadow root has its styles also when the server wrote the same styles for the page. Before, it had none.
 
 ### Tests
 
 - Class names and generated names of keyframes are different. Look through the diff of the snapshots, and update them if only names changed. In snapshots of Server Components, and of server rendering without a collector, the style tags changed too.
 - A test that looks for `data-tasty` in the HTML of `renderToString()` or `renderToStaticMarkup()` can fail: [the attributes of the style tags changed](#tools-that-read-tastys-css-or-attributes).
 - In snapshots of CSS, a keyword can keep its capitals, such as `currentColor`.
+- A component in `as` gets no `ref` prop when none is set. It was `null`, which a test of its props can see.
 - A class name can have no digit now, such as `tzpaoq`. Change patterns such as `/^t\d+/`.
 - Tasty gives no warnings when `NODE_ENV` is `test`. If a test expects one, call `vi.stubEnv('NODE_ENV', 'development')` before the code runs. Each warning comes once, until you call `resetConfig()`.
 - `resetConfig()` also drops your state aliases and units, and styles that `batchInjection` has not written yet. Call `configure()` again after it. If the test needs the styles, call `flushStyles()` first.
@@ -573,13 +575,13 @@ Look for these in browser tests, CSP tools and scripts. The report lists only `d
 | `getGlobalPredefinedStates()`                                                                                                | `inspectConfig().states`                                                                                                       |
 | `getGlobalPredefinedTokens()`                                                                                                | `inspectConfig().replaceTokens`                                                                                                |
 | `getGlobalRecipes()`, `getGlobalKeyframes()`, `getGlobalFontFaces()`, `getGlobalCounterStyles()`                             | `inspectConfig().recipes`, `.keyframes`, `.fontFaces`, `.counterStyles`. They are `{}` where the old function returned `null`. |
-| `getGlobalFunctions()`                                                                                                       | `inspectConfig().cssFunctions`, also `{}` and not `null`                                                                       |
+| `getGlobalFunctions()`                                                                                                       | `inspectConfig().cssFunctions`, also `{}` and not `null`. In Tasty 3, `cssFunctions` was a list of names.                      |
 | `hasGlobalRecipes()`, `hasGlobalKeyframes()`                                                                                 | `Object.keys(inspectConfig().recipes).length > 0`, and the same with `.keyframes`                                              |
 | `CUSTOM_UNITS`                                                                                                               | `inspectConfig().units`                                                                                                        |
 | `getNamePrefix()`                                                                                                            | `inspectConfig().namePrefix`                                                                                                   |
 | `DEFAULT_NAME_PREFIX`                                                                                                        | `'t'`                                                                                                                          |
 | `StyleParser`, `getGlobalParser()`                                                                                           | `parseStyle()`, with the units and functions in `configure()`                                                                  |
-| `color('name', 0.5)`, `resolveFunctionColor(value)`                                                                          | `parseColor('#name.5').color`, `parseColor(value).color`                                                                       |
+| `color('name', 0.5)`, `resolveFunctionColor(value)`                                                                          | `parseColor('#name.5').color`, `parseColor(value).color`. For a color such as `'red'` it gives `'red'`, not `null`.            |
 | `processTokens()`                                                                                                            | The `tokens` prop                                                                                                              |
 | `okhslFunction`, `okhstFunction`                                                                                             | `configure({ plugins: [okhslPlugin()] })`, or `okhstPlugin()`                                                                  |
 | `injector`                                                                                                                   | Functions such as `inject()` and `cleanup()`. To look at styles, [`tastyDebug`](debug.md).                                     |

@@ -52,6 +52,8 @@ export class ServerStyleCollector {
   private keyframeRules = new Map<string, string>();
   private flushedKeyframeKeys = new Set<string>();
   private globalStyles = new Map<string, string>();
+  /** The selectors of global styles without an `id`, in a development build. */
+  private globalSelectors = new Set<string>();
   private flushedGlobalKeys = new Set<string>();
   private rawCSS = new Map<string, string>();
   private flushedRawKeys = new Set<string>();
@@ -303,13 +305,10 @@ export class ServerStyleCollector {
    * @param key - `global:<selector>:<hash of the CSS>`
    */
   private warnAboutSharedSelector(key: string): void {
-    const getSelector = (name: string) =>
-      /^global:(.*):[^:]*$/s.exec(name)?.[1];
-    const selector = getSelector(key);
+    const selector = /^global:(.*):[^:]*$/s.exec(key)?.[1];
+    if (selector === undefined) return;
 
-    for (const other of this.globalStyles.keys()) {
-      if (selector === undefined || getSelector(other) !== selector) continue;
-
+    if (this.globalSelectors.has(selector)) {
       warnOnceDev(
         `shared-selector:${selector}`,
         `Two calls of useGlobalStyles("${selector}") have different styles. ` +
@@ -317,6 +316,7 @@ export class ServerStyleCollector {
           'Give each call its own `id`.',
       );
     }
+    this.globalSelectors.add(selector);
   }
 
   /**

@@ -63,6 +63,7 @@ it('emitGlobalStyles() warns about two calls that share a place in the browser',
     runWithCollector(createServerStyleCollector(), () => {
       emitGlobalStyles('.card:hover', { color: 'red' });
       emitGlobalStyles('.card', { color: 'red' }, { id: 'red' });
+      emitGlobalStyles('.card', { color: 'red' }, { id: '.card:theme' });
       for (const style of styles) emitGlobalStyles('.card', style);
     });
 

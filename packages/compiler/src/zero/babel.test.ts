@@ -988,6 +988,34 @@ const button = tastyStatic({ padding: '1u' });`;
       },
     );
 
+    it.each(['file', 'inject'])(
+      'is read again when only a value that its function uses changes, in %s mode',
+      (mode) => {
+        const make = (base: number) => ({
+          mode,
+          config: { units: { u: (n: number) => `${n * base}px` } },
+        });
+        expect(compile(CARD, make(8))).toContain('width: 8px');
+
+        const css = compile(CARD, make(4));
+        expect(css).toContain('width: 4px');
+        expect(css).not.toContain('width: 8px');
+      },
+    );
+
+    it('is not that of another package, with equal functions in inject mode', () => {
+      const [one, two] = [8, 4].map((base) => ({
+        mode: 'inject',
+        config: { units: { u: (n: number) => `${n * base}px` } },
+      }));
+      const compiled = [one, two, one].map((options) => compile(CARD, options));
+      expect(compiled.map((code) => /width: \w+/.exec(code)![0])).toEqual([
+        'width: 8px',
+        'width: 4px',
+        'width: 8px',
+      ]);
+    });
+
     it('is read again when a function returns another one', () => {
       let size = '10px';
       const make = () => ({ config: () => ({ units: { u: size } }) });

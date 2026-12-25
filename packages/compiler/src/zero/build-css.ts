@@ -84,15 +84,25 @@ function loadConfig({ config, configFile }: BuildOptions): TastyZeroConfig {
  * The content of a configuration. Bundlers can make equal options again, for
  * each file or for a second compiler, and all of them share one CSS file. So a
  * function counts by its source and the names it has, not by its identity.
+ *
+ * `isExact` is `false` when an equal configuration can still give other CSS:
+ * nothing shows the values that a function uses from outside.
  */
-function getFingerprint(config: TastyZeroConfig): string | undefined {
+function getFingerprint(config: TastyZeroConfig): {
+  fingerprint: string | undefined;
+  isExact: boolean;
+} {
+  let isExact = true;
   try {
-    return JSON.stringify(config, (_key, value: unknown) =>
-      typeof value === 'function' ? [String(value), { ...value }] : value,
-    );
+    const fingerprint = JSON.stringify(config, (_key, value: unknown) => {
+      if (typeof value !== 'function') return value;
+      isExact = false;
+      return [String(value), { ...value }];
+    });
+    return { fingerprint, isExact };
   } catch {
-    // It refers to itself. Then only `configFile` and `configDeps` show changes.
-    return undefined;
+    // It refers to itself.
+    return { fingerprint: undefined, isExact: false };
   }
 }
 
@@ -100,14 +110,17 @@ function getFingerprint(config: TastyZeroConfig): string | undefined {
  * Look up or create the shared CSSWriter for the output path. When the
  * configuration changes, in a file (another configKey) or in the options,
  * discard the old writer and reset pipeline state so configure() can run again.
+ * A configuration that is equal, but has functions, is applied again and keeps
+ * the writer.
  */
 export function getBuild(
   options: BuildOptions,
   configKey: string,
 ): WriterCacheEntry {
   const outputPath = options.output || 'tasty.css';
+  const isInject = options.mode === 'inject';
   // Inject mode writes no file, so its entry is not that of an output.
-  const cacheKey = options.mode === 'inject' ? '' : path.resolve(outputPath);
+  const cacheKey = isInject ? '' : path.resolve(outputPath);
   const configOption = options.config || NO_CONFIG;
   const cached = writerCache.get(cacheKey);
   const isCurrent = cached?.configKey === configKey;
@@ -117,9 +130,10 @@ export function getBuild(
   for (const dep of getConfigDeps(options)) clearRequireCacheTree(dep);
 
   const resolvedConfig = loadConfig(options);
-  const fingerprint = getFingerprint(resolvedConfig);
+  const { fingerprint, isExact } = getFingerprint(resolvedConfig);
+  const isEqual = isCurrent && cached.fingerprint === fingerprint;
 
-  if (isCurrent && cached.fingerprint === fingerprint) {
+  if (isEqual && isExact) {
     cached.configOptions.add(configOption);
     return cached;
   }
@@ -140,12 +154,15 @@ export function getBuild(
   const config = configureZero(finalConfig);
   setExtractorNamePrefix(finalConfig.namePrefix ?? DEFAULT_ZERO_NAME_PREFIX);
 
-  const writer = new CSSWriter(outputPath, { devMode });
+  // If the functions are the same too, the file still needs the rules of the
+  // other modules. If not, each module that is compiled again replaces its own.
+  const shared = isEqual && !isInject ? cached : undefined;
+  const writer = shared?.writer ?? new CSSWriter(outputPath, { devMode });
   const configured = configuredStyles(config);
 
   // Emit registered properties, configured tokens and global styles (file
   // mode only; inject mode handles injection per-file in the post hook).
-  if (options.mode !== 'inject') {
+  if (!isInject) {
     for (const [name, css] of configured.properties) {
       writer.add(`@property:${name}`, css);
     }
@@ -161,10 +178,12 @@ export function getBuild(
   }
 
   const entry: WriterCacheEntry = {
+    ...shared,
     writer,
     configKey,
     fingerprint,
-    configOptions: new WeakSet([configOption]),
+    configOptions:
+      shared?.configOptions.add(configOption) ?? new WeakSet([configOption]),
     config,
     configured,
   };

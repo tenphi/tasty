@@ -100,6 +100,8 @@ import App from './App';
 createRoot(document.getElementById('root')!).render(<App />);
 ```
 
+Next.js and Astro have no such file. See where to import it in [Next.js](ssr.md#nextjs-app-router) and in [Astro](ssr.md#astro).
+
 ### Define shared tokens and units
 
 A color token such as `#primary` is the custom property `--primary-color`, and `$sidebar-width` is `--sidebar-width`. Define them in `tokens`:

@@ -17,4 +17,6 @@ export default defineConfig({
 });
 ```
 
+If you call `configure()`, import the module that calls it in each page and in each island.
+
 [Astro in the documentation](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/ssr.md#astro)

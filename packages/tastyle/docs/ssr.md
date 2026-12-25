@@ -273,6 +273,16 @@ import Interactive from '../components/Interactive.tsx';
 </html>
 ```
 
+If you call `configure()`, import the module that calls it first in each page or layout, and first in the file of each island:
+
+```tsx
+// src/components/Interactive.tsx
+import '../tasty-config';
+import { tasty } from '@tastyle/react';
+```
+
+The import in a page runs only on the server. Without the one in the island, its first render looks right, but styles that it adds later in the browser have none of your states, recipes and units.
+
 The integration adds a middleware, which collects the CSS of all components of a page into one `<style data-tastyle-ssr>` before `</head>`. All style functions work. For [islands](https://docs.astro.build/en/concepts/islands/), it also sends the class names and adds a script that reads them before hydration.
 
 `tastyIntegration()` options:

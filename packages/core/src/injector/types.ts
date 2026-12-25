@@ -193,8 +193,11 @@ export interface RootRegistry {
   keyframesCache: Map<string, KeyframesCacheEntry>;
   /** Keyframes name -> its key in `keyframesCache`, for collision detection */
   keyframesNameToContent: Map<string, string>;
-  /** The custom properties that already have an `@property` rule */
-  injectedProperties: Set<string>;
+  /**
+   * The custom properties that already have an `@property` rule, with whether
+   * its type is only inferred. Such a rule gives way to a definition.
+   */
+  injectedProperties: Map<string, boolean>;
   /** Content hashes of injected @font-face rules for deduplication */
   injectedFontFaces: Set<string>;
   /**

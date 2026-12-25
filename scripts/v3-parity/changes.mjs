@@ -643,7 +643,7 @@ import { w as PropertyTypeResolver, inferProperties, renderConfiguredRules } fro
     `propertyTypeResolver = new PropertyTypeResolver();
 	collectTypes(rules) {
 		if (getRuntimeConfigState()?.autoPropertyTypes === false) return;
-		inferProperties(this.propertyTypeResolver, rules, (name) => this.propertyRules.has(name), (name, css) => this.collectProperty(name, css));
+		inferProperties(this.propertyTypeResolver, rules, (name) => this.propertyRules.has(name), (name, css) => this.collectProperty(name, css, true));
 	}
 	collectProperty(name, css) {`,
   ],
@@ -657,7 +657,7 @@ import { w as PropertyTypeResolver, inferProperties, renderConfiguredRules } fro
     `import { inferProperties, renderConfiguredRules } from "./css-definitions-BMemXTAo.js";
 function getTypesRSC(rscCache) {
 	if (!rscCache.types) {
-		const types = rscCache.types = { rules: new Map(), configured: new Set(getEffectivePropertiesByName().keys()), resolver: new PropertyTypeResolver() };
+		const types = rscCache.types = { rules: new Map(), inferred: new Set(), configured: new Set(getEffectivePropertiesByName().keys()), resolver: new PropertyTypeResolver() };
 		inferProperties(types.resolver, renderConfiguredRules(renderStyles, getGlobalConfigTokens(), getGlobalStyles()), (name) => types.configured.has(name), (name) => types.configured.add(name));
 	}
 	return rscCache.types;
@@ -677,6 +677,7 @@ function takeTypesRSC(rscCache, rules) {
 		return types.rules.has(name) || types.configured.has(name);
 	}, (name, css) => {
 		types.rules.set(name, css);
+		types.inferred.add(name);
 		names.add(name);
 	});
 	return [...names].flatMap((name) => takePropertyRSC(rscCache, name));
@@ -692,7 +693,8 @@ function takeTypesRSC(rscCache, rules) {
     `for (const [token, definition] of Object.entries(extractLocalProperties(styles) ?? {})) {
 		const css = formatPropertyCSS(token, definition);
 		const name = css.split(" ", 2)[1];
-		const { rules } = getTypesRSC(rscCache);
+		const { rules, inferred } = getTypesRSC(rscCache);
+		if (css && inferred.delete(name)) rscCache.emittedKeys.delete(\`__property:\${name}\`), rules.delete(name);
 		if (css && !rules.has(name)) rules.set(name, css);
 	}
 `,
@@ -700,6 +702,35 @@ function takeTypesRSC(rscCache, rules) {
   [
     'const key = `__prop:${token}`;\n\t\tif (!rscCache.emittedKeys.has(key)) {\n\t\t\trscCache.emittedKeys.add(key);\n\t\t\tconst css = formatPropertyCSS(token, definition);\n\t\t\tif (css) parts.push(css);\n\t\t}',
     'const css = formatPropertyCSS(token, definition);\n\t\tif (css) parts.push(...takePropertyRSC(rscCache, css.split(" ", 2)[1]));',
+  ],
+  // A definition wins over a type that a value showed before it.
+  [
+    'collectProperty(name, css) {\n\t\tname = css.split(" ", 2)[1];',
+    `collectProperty(name, css, isInferred) {
+		name = css.split(" ", 2)[1];
+		const inferred = this.inferredProperties ??= new Set();
+		if (isInferred && !this.propertyRules.has(name)) inferred.add(name);
+		else if (!isInferred && inferred.delete(name)) {
+			this.propertyRules.set(name, css);
+			this.flushedPropertyKeys.delete(name);
+		}`,
+  ],
+  [
+    'syntax,\n\t\t\t\t\tinherits: true,\n\t\t\t\t\tinitialValue,\n\t\t\t\t\troot',
+    'syntax,\n\t\t\t\t\tinherits: true,\n\t\t\t\t\tinitialValue,\n\t\t\t\t\troot,\n\t\t\t\t\tisInferred: true',
+  ],
+  [
+    'this.insertPropertyRule(registry, root, cssName, definition, name);',
+    'this.insertPropertyRule(registry, root, cssName, definition, name, options?.isInferred);',
+  ],
+  [
+    'insertPropertyRule(registry, root, cssName, definition, cacheKey) {\n\t\tif (registry.injectedProperties.has(cssName)) return;',
+    `insertPropertyRule(registry, root, cssName, definition, cacheKey, isInferred) {
+		const inferred = registry.inferredProperties ??= new Map();
+		if (registry.injectedProperties.has(cssName) && (isInferred || !inferred.has(cssName))) return;
+		if (inferred.has(cssName)) this.sheetManager.deleteGlobalRule(registry, inferred.get(cssName));
+		inferred.delete(cssName);
+		if (isInferred) inferred.set(cssName, \`property:\${cacheKey}\`);`,
   ],
   // `tastyStatic()` took no types from the tokens and the global styles, and
   // from keyframes only the local ones, animated or not, after the values.

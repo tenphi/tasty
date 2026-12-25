@@ -670,7 +670,9 @@ export function markStylesGenerated(): void {
     // The server CSS defines them. The injector can't look there when it comes
     // from another origin.
     const { injectedProperties } = injector._sheetManager.getRegistry(document);
-    for (const cssName of properties.keys()) injectedProperties.add(cssName);
+    for (const cssName of properties.keys()) {
+      injectedProperties.set(cssName, false);
+    }
     return;
   }
 

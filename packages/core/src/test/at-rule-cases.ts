@@ -23,7 +23,8 @@ export interface AtRuleCase {
   rules: string[];
   /**
    * What a page of Server Components gets, where that differs. The collector
-   * can't know their styles, so its configured styles are always the first.
+   * can't know their styles, so its configured styles are always the first. A
+   * rule that is on the page stays, and a later one wins over it.
    */
   serverComponents?: string[];
 }
@@ -140,7 +141,8 @@ export const atRuleCases: AtRuleCase[] = [
     ],
   },
 
-  // The first definition of a property wins, after the configured one.
+  // The first definition of a property wins, after the configured one. A type
+  // that a value shows is no definition.
   {
     title: 'configured, and useGlobalStyles() defines it',
     config: { properties: { $rot: angle('45deg') } },
@@ -178,7 +180,8 @@ export const atRuleCases: AtRuleCase[] = [
   {
     title: 'defined by useGlobalStyles() after a style that shows its type',
     renders: [element({ $rot: '30deg' }), globalStyles(definition)],
-    rules: [angleType],
+    rules: [defined('10deg')],
+    serverComponents: [angleType, defined('10deg')],
   },
   {
     title: 'defined by configured global styles after a configured token',
@@ -212,7 +215,8 @@ export const atRuleCases: AtRuleCase[] = [
     title: 'a configured token that a later style defines',
     config: { tokens: { $rot: '30deg' } },
     renders: [other, element({ ...definition, order: 1 })],
-    rules: [angleType],
+    rules: [defined('10deg')],
+    serverComponents: [angleType],
   },
 
   // The types that values show.
@@ -293,7 +297,8 @@ export const atRuleCases: AtRuleCase[] = [
   {
     title: 'useKeyframes() before a style that defines the property',
     renders: [useKeyframes(spin), element({ ...definition, order: 1 })],
-    rules: [angleType],
+    rules: [defined('10deg')],
+    serverComponents: [angleType, defined('10deg')],
   },
   {
     title: 'a style that defines the property, its keyframes and a value',

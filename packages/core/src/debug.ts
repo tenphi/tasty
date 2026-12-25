@@ -445,7 +445,7 @@ function getSourceCssForClasses(
 
 function getDefs(root: DebugRoot = defaultRoot()) {
   const registry = getRegistry(root);
-  const properties = [...(registry?.injectedProperties ?? [])].sort();
+  const properties = [...(registry?.injectedProperties.keys() ?? [])].sort();
 
   const keyframes: { name: string; refCount: number }[] = [];
   if (registry) {

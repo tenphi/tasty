@@ -146,19 +146,24 @@ export function resolveProperty(
 /**
  * Defines the properties whose types the values in `rules` show. A name that
  * keyframes or a style set can have a configured definition, which wins over
- * the type.
+ * the type. A type that is only inferred gives way to a definition.
  */
 export function inferProperties(
   rules: readonly { declarations?: string }[],
   resolver: PropertyTypeResolver,
   isDefined: (cssName: string) => boolean,
-  define: (cssName: string, definition: PropertyDefinition) => void,
+  define: (
+    cssName: string,
+    definition: PropertyDefinition,
+    isInferred: boolean,
+  ) => void,
 ): void {
   for (const { declarations } of rules) {
     if (!declarations) continue;
-    resolver.scanDeclarations(declarations, isDefined, (name, definition) =>
-      define(name, getEffectivePropertiesByName().get(name) ?? definition),
-    );
+    resolver.scanDeclarations(declarations, isDefined, (name, definition) => {
+      const configured = getEffectivePropertiesByName().get(name);
+      define(name, configured ?? definition, !configured);
+    });
   }
 }
 

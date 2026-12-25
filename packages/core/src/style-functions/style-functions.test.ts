@@ -332,12 +332,39 @@ describe('two rules with one name in Server Components', () => {
     it.each<[string, string, Call[]]>([
       ['a style', '10deg', [inStyles('10deg'), inFunction('20deg'), inferred]],
       ['useProperty()', '10deg', [inFunction('10deg'), inStyles('20deg')]],
-      ['a type that Tasty inferred', '0deg', [inferred, inStyles('10deg')]],
     ])('the first one, from %s', (_, value, calls) => {
       const { rules } = renderTurn(calls);
 
       expect(rules).toEqual([
         `@property --turn { syntax: "<angle>"; inherits: true; initial-value: ${value}; }`,
+      ]);
+    });
+
+    it.each([inStyles, inFunction])(
+      'a definition after a type that Tasty inferred (%#)',
+      (define) => {
+        const { rules } = renderTurn([
+          inferred,
+          define('10deg'),
+          define('20deg'),
+          inferred,
+        ]);
+
+        // The page keeps the first tag, and its last rule applies.
+        expect(rules).toEqual([
+          expect.stringContaining('initial-value: 0deg'),
+          expect.stringContaining('initial-value: 10deg'),
+        ]);
+      },
+    );
+
+    it('the type of a configured token, with a warning', () => {
+      configure({ tokens: { $turn: '30deg' } });
+      const { rules, warnings } = renderTurn([inStyles('10deg')]);
+
+      expect(rules).toEqual([expect.stringContaining('initial-value: 0deg')]);
+      expect(warnings).toEqual([
+        expect.stringContaining('"@property --turn" rules, and the configured'),
       ]);
     });
   });

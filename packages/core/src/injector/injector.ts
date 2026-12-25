@@ -155,11 +155,16 @@ function registerHydratedClass(
 }
 
 /**
- * Whether the CSS of the server defines a property. The browser can't know it
+ * The rule for a property in the CSS of the server. The browser can't know it
  * otherwise: it doesn't read the styles of a hydrated class, and a part of the
- * page can have no component in the browser.
+ * page can have no component in the browser. The last one applies.
  */
-function isInServerCSS(root: Document, cssName: string): boolean {
+function findServerProperty(
+  root: Document,
+  cssName: string,
+): CSSPropertyRule | undefined {
+  let found: CSSPropertyRule | undefined;
+
   for (const sheet of root.styleSheets) {
     const owner = sheet.ownerNode as Element | null;
     if (!owner?.hasAttribute?.('data-tastyle-ssr')) continue;
@@ -168,14 +173,20 @@ function isInServerCSS(root: Document, cssName: string): boolean {
       for (const rule of sheet.cssRules) {
         // The collector writes them before the other rules.
         if (!('inherits' in rule)) break;
-        if ((rule as CSSPropertyRule).name === cssName) return true;
+        if ((rule as CSSPropertyRule).name === cssName) {
+          found = rule as CSSPropertyRule;
+        }
       }
     } catch {
       // The sheet comes from another origin.
     }
   }
-  return false;
+  return found;
 }
+
+/** Whether a rule of the server looks like one for an inferred type. */
+const isInferredRule = ({ inherits, initialValue }: CSSPropertyRule) =>
+  inherits && /^(0(px|deg|s)?|transparent)$/.test(initialValue ?? '');
 
 /** A class name reserved by `allocateClassName()` whose CSS was never injected. */
 function isPreAllocated(ruleInfo: RuleInfo): boolean {
@@ -223,7 +234,8 @@ export class StyleInjector {
       rules,
       registry.propertyTypeResolver,
       (name) => registry.injectedProperties.has(name),
-      (name, definition) => this.insertProperty(doc, name, definition),
+      (name, definition, isInferred) =>
+        this.insertProperty(doc, name, definition, isInferred),
     );
   }
 
@@ -927,6 +939,7 @@ export class StyleInjector {
    *
    * It has no dispose: the property is global. The definition of `configure()`
    * or of Tasty itself wins, and without one the first. Another one is ignored.
+   * A type that Tasty inferred from a value gives way to a definition.
    */
   property(
     name: string,
@@ -945,7 +958,8 @@ export class StyleInjector {
   }
 
   /**
-   * Write the `@property` rule for a CSS name, unless the document has one.
+   * Write the `@property` rule for a CSS name, unless the document has one. A
+   * definition replaces the rule for an inferred type.
    *
    * @internal
    */
@@ -953,11 +967,11 @@ export class StyleInjector {
     root: Document,
     cssName: string,
     definition: PropertyDefinition,
+    isInferred = false,
   ): void {
     const registry = this.sheetManager.getRegistry(root);
-    if (registry.injectedProperties.has(cssName)) {
-      return;
-    }
+    const isWeak = registry.injectedProperties.get(cssName);
+    if (isWeak === false || (isWeak && isInferred)) return;
 
     const rule = {
       selector: `@property ${cssName}`,
@@ -969,12 +983,19 @@ export class StyleInjector {
     // don't support @property reject every @property rule unconditionally).
     // Without this, every render's auto-property scan would re-attempt the
     // same rejected rules and flood the console with warnings.
-    registry.injectedProperties.add(cssName);
+    registry.injectedProperties.set(cssName, isInferred);
 
     // A second rule would win on the page.
-    if (isInServerCSS(root, cssName)) return;
+    const serverRule = findServerProperty(root, cssName);
+    if (serverRule && (isInferred || !isInferredRule(serverRule))) return;
 
-    this.writeGlobalRule(registry, [rule], `property:${cssName}`, root);
+    const key = `property:${cssName}`;
+    if (isWeak) {
+      this.writeSheet(() => {
+        this.sheetManager.deleteGlobalRule(registry, key);
+      });
+    }
+    this.writeGlobalRule(registry, [rule], key, root);
   }
 
   /**

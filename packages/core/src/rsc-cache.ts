@@ -49,7 +49,11 @@ export interface InlineStyle {
 }
 
 /** One that stays in the cache of a request. */
-type CachedStyle = InlineStyle & { href: string };
+type CachedStyle = InlineStyle & {
+  href: string;
+  /** An `@property` rule for an inferred type gives way to a definition. */
+  isInferred?: boolean;
+};
 
 export interface RSCStyleCache {
   /** The styles with an `href`, by the cache key of a class or of an at-rule. */
@@ -244,10 +248,9 @@ export function rscPropertyTypes(
       if (first) types.add(first);
       return !!first || configured.properties.has(name);
     },
-    (name, definition) => {
-      types.add(
-        rscProperty(rscCache, name, formatPropertyRule(name, definition)),
-      );
+    (name, definition, isInferred) => {
+      const css = formatPropertyRule(name, definition);
+      types.add(rscProperty(rscCache, name, css, isInferred));
     },
   );
 
@@ -288,19 +291,29 @@ export function rscAtRules(
 }
 
 /**
- * The `@property` rule for a CSS name: the first one of a request. The ones of
- * the configuration are in the CSS of the collector and win over it.
+ * The `@property` rule for a CSS name: the first one of a request that is not
+ * only inferred. The ones of the configuration are in the CSS of the collector
+ * and win over it, also when a token shows the type.
  */
 export function rscProperty(
   rscCache: RSCStyleCache,
   name: string,
   css: string,
+  isInferred = false,
 ): CachedStyle {
-  return rscAtRuleStyle(
-    rscCache,
-    `__property:${name}`,
-    () => getConfiguredStyles().properties.get(name) ?? css,
-  );
+  const key = `__property:${name}`;
+  const configured = getConfiguredStyles().properties.get(name);
+
+  if (configured) {
+    if (configured !== css) warnNameConflict(css, 'configured');
+  } else if (!isInferred && rscCache.styles.get(key)?.isInferred) {
+    // The tag of the inferred one stays. The later rule wins on the page.
+    rscCache.styles.delete(key);
+  }
+
+  const style = rscAtRuleStyle(rscCache, key, () => configured ?? css);
+  if (isInferred) style.isInferred = true;
+  return style;
 }
 
 /** Returns what the style functions queued, and clears the queue. */

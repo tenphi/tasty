@@ -1075,7 +1075,7 @@ Use explicit `@property` when you need non-default settings like `inherits: fals
 
 Keys are tokens: `$name` registers `--name`, and `#name` registers `--name-color`, with the `<color>` syntax and, unless you give one, a `transparent` initial value. To register a property for the whole app, use [`configure({ properties })`](configuration.md#auto-property-types), or from a component, [`useProperty()`](react-api.md#useproperty).
 
-A property has one definition for the whole page. The one in `configure({ properties })`, or in the [default properties](#default-properties) of Tasty, always wins. Without one, the first that renders wins, and an inferred type counts too. With Server Components and the Babel plugin, the tokens and the global styles of `configure()` always count as the first. So define a property in `configure()` when its type or initial value matters to more than one component.
+A property has one definition for the whole page. The one in `configure({ properties })`, or in the [default properties](#default-properties) of Tasty, always wins. Without one, the first that renders wins. An inferred type gives way to all of them, except to one case: with Server Components and the Babel plugin, a type that a token or a global style of `configure()` shows wins over `'@property'` in a style. So define a property in `configure()` when you set it in `tokens`, or when its type or initial value matters to more than one component.
 
 ### Default properties
 

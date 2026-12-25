@@ -57,7 +57,7 @@ export class ServerStyleCollector {
   private flushedCounterStyleKeys = new Set<string>();
   private functionRules = new Map<string, string>();
   private flushedFunctionKeys = new Set<string>();
-  /** The rules of `configure()` that a rule with the same name can replace. */
+  /** The rules that another one with the same name can replace. */
   private weakRules = new Set<string>();
   private internals: 'none' | 'deferred' | 'collected' = 'none';
   private namePrefix: string;
@@ -150,12 +150,25 @@ export class ServerStyleCollector {
 
   /**
    * Record a @property rule, by its CSS name (`--name`). The first one with a
-   * name stays, as in the browser.
+   * name stays, as in the browser. Pass `weak: true` for an inferred type,
+   * which gives way to another rule.
    */
-  collectProperty(name: string, css: string): void {
-    if (!this.propertyRules.has(name)) {
-      this.propertyRules.set(name, css);
+  collectProperty(
+    name: string,
+    css: string,
+    options?: { weak?: boolean },
+  ): void {
+    const existing = this.propertyRules.get(name);
+
+    if (existing !== undefined) {
+      if (options?.weak || !this.weakRules.delete(existing)) return;
+      // Streaming can have sent the weak one. The later rule wins on the page.
+      if (existing !== css) this.flushedPropertyKeys.delete(name);
+    } else if (options?.weak) {
+      this.weakRules.add(css);
     }
+
+    this.propertyRules.set(name, css);
   }
 
   /**
@@ -170,8 +183,10 @@ export class ServerStyleCollector {
       rules,
       this.propertyTypeResolver,
       (name) => this.propertyRules.has(name),
-      (name, definition) =>
-        this.collectProperty(name, formatPropertyRule(name, definition)),
+      (name, definition, weak) =>
+        this.collectProperty(name, formatPropertyRule(name, definition), {
+          weak,
+        }),
     );
   }
 

@@ -1,7 +1,7 @@
 /**
  * A page has one definition of a custom property, whichever side writes it:
  * the one of `configure()` or of Tasty itself, and without one the first that
- * renders. The browser applies the last `@property` rule with a name, so these
+ * renders. A type that a value shows gives way to both. The browser applies the last `@property` rule with a name, so these
  * tests read the initial value that the page ends up with.
  */
 import { computeStyles } from '../compute-styles';
@@ -174,7 +174,17 @@ const cases: Case[] = [
     title: 'inferred by a style, and a later one defines it',
     renders: [style({ $rot: '30deg' }), define('$rot', angle('10deg'))],
     name: '--rot',
-    value: '0deg',
+    value: '10deg',
+  },
+  {
+    title: 'inferred by a style, and two later ones define it',
+    renders: [
+      style({ $rot: '30deg' }),
+      define('$rot', angle('10deg')),
+      define('$rot', angle('20deg')),
+    ],
+    name: '--rot',
+    value: '10deg',
   },
   {
     title: 'defined by a style, and a later one infers it',
@@ -261,7 +271,7 @@ it('property() does not lock the configuration', () => {
   expect(valueOnPage('--rot')).toBe('45deg');
 });
 
-it('hydration keeps the first definition of a page that streams', () => {
+it('hydration keeps the definition of a page that streams', () => {
   const collector = new ServerStyleCollector();
   const late = [style({ $rot: '30deg' }), define('$rot', angle('10deg'))];
 
@@ -270,7 +280,42 @@ it('hydration keeps the first definition of a page that streams', () => {
   receive(serverRender(late, collector), collector);
   for (const render of late) render();
 
-  expect(valueOnPage('--rot')).toBe('0deg');
+  expect(valueOnPage('--rot')).toBe('10deg');
+});
+
+it('a definition replaces an inferred type that streaming has sent', () => {
+  const collector = new ServerStyleCollector();
+  const renders = [style({ $rot: '30deg' }), define('$rot', angle('10deg'))];
+
+  for (const render of renders) {
+    receive(serverRender([render], collector), collector);
+  }
+  expect(valueOnPage('--rot')).toBe('10deg');
+
+  for (const render of renders) render();
+  expect(valueOnPage('--rot')).toBe('10deg');
+});
+
+it('a definition that only the browser renders replaces an inferred type', () => {
+  configure({ tokens: { $rot: '30deg' } });
+  const collector = new ServerStyleCollector();
+  receive(serverRender([other], collector), collector);
+  other();
+  define('$rot', angle('10deg'))();
+  define('$rot', angle('20deg'))();
+
+  expect(valuesIn(getCSSText(), '--rot')).toEqual(['10deg']);
+  // The definition says that it doesn't inherit the token of the root.
+  const { body } = document;
+  expect(getComputedStyle(body).getPropertyValue('--rot')).toBe('10deg');
+});
+
+it('hydration keeps the first of two definitions', () => {
+  const collector = new ServerStyleCollector();
+  receive(serverRender([define('$rot', angle('10deg'))], collector), collector);
+  define('$rot', angle('20deg'))();
+
+  expect(valueOnPage('--rot')).toBe('10deg');
 });
 
 it('hydration keeps a definition that only the server rendered', () => {
@@ -282,7 +327,7 @@ it('hydration keeps a definition that only the server rendered', () => {
   expect(valueOnPage('--rot')).toBe('10deg');
 });
 
-it('hydration keeps the first definition of an extracted stylesheet', async () => {
+it('hydration keeps the definition of an extracted stylesheet', async () => {
   const renders = [style({ $rot: '30deg' }), define('$rot', angle('10deg'))];
   const collector = new ServerStyleCollector();
   const css = serverRender(renders, collector);
@@ -299,7 +344,7 @@ it('hydration keeps the first definition of an extracted stylesheet', async () =
   });
   for (const render of renders) render();
 
-  expect(valueOnPage('--rot')).toBe('0deg');
+  expect(valueOnPage('--rot')).toBe('10deg');
   URL.revokeObjectURL(href);
 });
 

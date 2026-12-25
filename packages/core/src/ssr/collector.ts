@@ -24,7 +24,11 @@ import {
   makeClassName,
   validateNamePrefix,
 } from '../utils/name-prefix';
-import { warnNameConflict } from '../utils/warnings';
+import {
+  checkInDevBuild,
+  warnNameConflict,
+  warnOnceDev,
+} from '../utils/warnings';
 import { createServerStyleArtifact } from './artifacts';
 import type { ServerStyleArtifact, ServerStyleArtifactKind } from './artifacts';
 import {
@@ -287,7 +291,31 @@ export class ServerStyleCollector {
    */
   collectGlobalStyles(key: string, css: string, replace?: boolean): void {
     if (replace || !this.globalStyles.has(key)) {
+      if (!replace) checkInDevBuild(() => this.warnAboutSharedSelector(key));
       this.globalStyles.set(key, css);
+    }
+  }
+
+  /**
+   * Without an `id`, the browser has one place for each selector, and the last
+   * call replaces the others. It can't tell two calls from an update.
+   *
+   * @param key - `global:<selector>:<hash of the CSS>`
+   */
+  private warnAboutSharedSelector(key: string): void {
+    const getSelector = (name: string) =>
+      /^global:(.*):[^:]*$/s.exec(name)?.[1];
+    const selector = getSelector(key);
+
+    for (const other of this.globalStyles.keys()) {
+      if (selector === undefined || getSelector(other) !== selector) continue;
+
+      warnOnceDev(
+        `shared-selector:${selector}`,
+        `Two calls of useGlobalStyles("${selector}") have different styles. ` +
+          'The server keeps both, but the browser keeps only the last one. ' +
+          'Give each call its own `id`.',
+      );
     }
   }
 

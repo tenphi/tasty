@@ -614,7 +614,7 @@ The styles take everything that a component's do: states, sub-elements, `@starti
 
 In the browser, two calls with one selector share one place, and the last render wins. Give each its own `id` to keep both: `useGlobalStyles('.card', styles, { id: 'theme' })`. Styles without CSS, such as `{}`, remove what is there. With `{ root }`, each shadow root has its own.
 
-On a server, only calls with the same `id` replace each other, and `{}` removes nothing. So on a page that a server renders, use one call for each selector.
+On a server, only calls with the same `id` replace each other, and `{}` removes nothing. So on a page that a server renders, use one call for each selector, or give each call its own `id`. In development, the server warns about two calls that have neither.
 
 ### useRawCSS
 

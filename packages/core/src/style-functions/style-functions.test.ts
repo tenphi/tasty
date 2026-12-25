@@ -56,6 +56,29 @@ describe('style functions without a request cache', () => {
   });
 });
 
+it('emitGlobalStyles() warns about two calls that share a place in the browser', () => {
+  vi.stubEnv('NODE_ENV', 'development');
+  const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined);
+  const request = (...styles: Styles[]) =>
+    runWithCollector(createServerStyleCollector(), () => {
+      emitGlobalStyles('.card:hover', { color: 'red' });
+      emitGlobalStyles('.card', { color: 'red' }, { id: 'red' });
+      for (const style of styles) emitGlobalStyles('.card', style);
+    });
+
+  request({ margin: '1x' }, { margin: '1x' });
+  request({ padding: '1x' });
+  expect(warn).not.toHaveBeenCalled();
+
+  request({ margin: '1x' }, { padding: '1x' });
+  expect(warn.mock.calls).toEqual([
+    [expect.stringContaining('Two calls of useGlobalStyles(".card")')],
+  ]);
+
+  warn.mockRestore();
+  vi.unstubAllEnvs();
+});
+
 it('style functions and computeStylesWith() collect for the framework', () => {
   const nearest = createServerStyleCollector();
   const bound = createServerStyleCollector();

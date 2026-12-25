@@ -1167,12 +1167,13 @@ describe('StyleInjector namePrefix', () => {
   });
 
   it.each([
-    ['data-tasty-rsc', ''],
     // What React makes of a <style href precedence>
-    ['data-precedence', 'tasty'],
+    { attribute: 'data-precedence', value: 'tasty', isHydrated: true },
+    // This one leaves with its element.
+    { attribute: 'data-tasty-rsc', value: '', isHydrated: false },
   ])(
-    'extracts hydrated class names from <style %s="%s"> using the prefix',
-    (attribute, value) => {
+    'extracts class names from <style $attribute="$value">: $isHydrated',
+    ({ attribute, value, isHydrated }) => {
       const rscInjector = new StyleInjector({
         forceTextInjection: true,
         namePrefix: 'mb',
@@ -1193,7 +1194,7 @@ describe('StyleInjector namePrefix', () => {
         });
 
         const registry = rscInjector['sheetManager'].getRegistry(document);
-        expect(registry.rules.has('mbabc123')).toBe(true);
+        expect(registry.rules.has('mbabc123')).toBe(isHydrated);
         // Keyframe name must not be picked up as a hydrated class
         expect(registry.rules.has('mbkf0')).toBe(false);
       } finally {

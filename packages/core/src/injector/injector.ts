@@ -83,15 +83,14 @@ const EMPTY_KEYFRAMES_INFO = {
 } as unknown as KeyframesInfo;
 
 /**
- * Extract class names from the inline `<style>` tags of Server Components: the
- * ones that React moved to the head, and the ones next to an element.
+ * Extract class names from the `<style>` tags of Server Components that React
+ * moved to the head, where they stay. The ones next to an element, which a page
+ * with a nonce has, leave with it, so a class there can lose its rules.
  * The doubled-specificity pattern `.tXXX.tXXX` makes extraction reliable.
  */
 function extractRSCClassNames(rscClassRegex: RegExp): string[] {
   if (typeof document === 'undefined') return [];
-  const styles = document.querySelectorAll(
-    'style[data-tasty-rsc], style[data-precedence="tasty"]',
-  );
+  const styles = document.querySelectorAll('style[data-precedence="tasty"]');
   if (styles.length === 0) return [];
 
   const classSet = new Set<string>();
@@ -112,7 +111,7 @@ function extractRSCClassNames(rscClassRegex: RegExp): string[] {
  *
  * Sources:
  * 1. `window.__TASTY__` — pushed by SSR/RSC streaming scripts
- * 2. The inline `<style>` tags of Server Components
+ * 2. The `<style>` tags of Server Components in the head
  *
  * Called inside `inject()` / `allocateClassName()` to pick up
  * class names rendered on the server (including during SPA navigation).
@@ -132,7 +131,7 @@ function syncServerClasses(
     registry.serverClassSyncIndex = classes.length;
   }
 
-  // Source 2: the inline <style> tags of Server Components
+  // Source 2: the <style> tags of Server Components
   if (!registry.rscStylesScanned) {
     registry.rscStylesScanned = true;
     for (const cls of extractRSCClassNames(rscClassRegex)) {

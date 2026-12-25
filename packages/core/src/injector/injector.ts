@@ -183,7 +183,11 @@ function findServerProperty(
   return found;
 }
 
-/** Whether a rule of the server looks like one for an inferred type. */
+/**
+ * Whether a rule of the server looks like one for an inferred type. Nothing
+ * marks it in the CSS, so this is also true for a definition with the same
+ * content. Another definition of that property then wins over it.
+ */
 const isInferredRule = ({ inherits, initialValue }: CSSPropertyRule) =>
   inherits && /^(0(px|deg|s)?|transparent)$/.test(initialValue ?? '');
 

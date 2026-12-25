@@ -456,7 +456,7 @@ Details are in [Using Tasty in Server Components](ssr.md#using-tasty-in-server-c
 - If you wrote a workaround for `@starting` in `tastyStatic()`, remove it.
 - In `tastyStatic()`, the build stops when a key is a variable, such as `{ [size]: '2x' }`. Tasty 3 used the name of the variable, `size`, as the key. Write the key itself.
 - In Vite, Rollup and webpack with the Babel plugin, the build warns when it can lose rules. Tasty 3 lost them without a message. [Choose one of the two setups that keep all rules](tasty-static-setup.md#the-css-file-in-a-bundler).
-- If two calls have the same selector, such as `tastyStatic('body', …)`, the rules of both apply. Before, only one call stayed.
+- If two calls have the same selector, such as `tastyStatic('body', …)`, the rules of both apply. Before, only the last call stayed in the CSS file. In inject mode, both applied.
 - An Astro project needs `@tastyle/astro` and `@tastyle/react`.
 
 **Next.js with `withTastyZero()`** gives the CSS to Next.js now, and writes no `public/tasty.css`:

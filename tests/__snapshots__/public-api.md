@@ -135,7 +135,7 @@ type       StyleHandlerNames
 type       StyleHandlerProps
 type       StyleHandlerResult
 value      styleHandlers
-value+type StyleInjector
+type       StyleInjector
 type       StyleInjectorConfig
 type       StylePropValue
 type       StyleResult
@@ -325,7 +325,7 @@ type       StyleHandlerNames
 type       StyleHandlerProps
 type       StyleHandlerResult
 value      styleHandlers
-value+type StyleInjector
+type       StyleInjector
 type       StyleInjectorConfig
 type       StylePropValue
 type       StyleResult

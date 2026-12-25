@@ -86,9 +86,10 @@ export {
   isPropertyDefined,
   keyframes,
   property,
-  StyleInjector,
 } from './injector';
 export type {
+  // Only the type: `createInjector()` makes one.
+  StyleInjector,
   CacheMetrics,
   CleanupStats,
   CounterStyleDescriptors,

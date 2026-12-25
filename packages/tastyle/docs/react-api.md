@@ -522,6 +522,22 @@ Where the CSS goes:
 - **On a server with a collector**, from `TastyRegistry` or `runWithCollector()`: to the collector.
 - **In a React Server Component:** it comes back as `css`, and you render it in a `<style>` tag. Always do that: `css` also has the rules of the [style functions](#style-functions) that you called before. A request gets each rule once this way, so keep that tag in the page: in a `<Suspense>` fallback it goes away with the fallback. A `tasty()` element [does this for you](ssr.md#using-tasty-in-server-components).
 
+```tsx
+// A Server Component
+export function Card({ children }) {
+  const { className, css } = computeStyles({ padding: '2x', fill: '#surface' });
+
+  return (
+    <div className={className}>
+      {css && <style dangerouslySetInnerHTML={{ __html: css }} />}
+      {children}
+    </div>
+  );
+}
+```
+
+With a Content Security Policy, add the `nonce` to the tag.
+
 `computeStyles(styles, { root })` writes to a shadow root.
 
 ---

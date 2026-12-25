@@ -89,11 +89,26 @@ interface ExportEntry {
   kind: ExportKind;
 }
 
+/** Whether an `export type` or `import type` on the way leaves only the type. */
+function isTypeOnly(
+  symbol: ts.Symbol | undefined,
+  checker: ts.TypeChecker,
+): boolean {
+  if (!symbol || !(symbol.flags & ts.SymbolFlags.Alias)) return false;
+
+  return (
+    !!symbol.declarations?.some(ts.isTypeOnlyImportOrExportDeclaration) ||
+    isTypeOnly(checker.getImmediateAliasedSymbol(symbol), checker)
+  );
+}
+
 /**
  * Classify a symbol as value / type / both, following alias chains so
  * `export { x } from './y'` is classified by what `x` actually is.
  */
 function classify(symbol: ts.Symbol, checker: ts.TypeChecker): ExportKind {
+  if (isTypeOnly(symbol, checker)) return 'type';
+
   let resolved = symbol;
 
   if (symbol.flags & ts.SymbolFlags.Alias) {
@@ -217,9 +232,8 @@ describe('public API surface', () => {
     },
   );
 
-  // Cross-check the two entry points that are safe to evaluate. The compiler
-  // pass above cannot tell a value that was accidentally turned into a
-  // type-only export from one that still exists at runtime.
+  // Cross-check the two entry points that are safe to evaluate: the compiler
+  // pass above reads only types.
   //
   // The generous timeout is for the dynamic import: it transforms the whole
   // entry point, which overruns the 5s default whenever the browser project is

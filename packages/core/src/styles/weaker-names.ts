@@ -1,0 +1,72 @@
+import { dropVendorPrefix, getShorterNames } from '../utils/string';
+
+const OVERFLOWS = ['overflowX', 'overflowY', 'overflowBlock', 'overflowInline'];
+
+/** The styles of Tasty that write plain CSS properties with other names. */
+const WRITES: Record<string, string[]> = {
+  shadow: ['boxShadow'],
+  fade: ['mask'],
+  whiteSpace: ['textWrap'],
+  textOverflow: ['textWrap', 'whiteSpaceCollapse', ...OVERFLOWS],
+  scrollbar: OVERFLOWS,
+  flow: ['flexFlow', 'flexDirection', 'flexWrap', 'gridAutoFlow'],
+  gridArea: ['gridColumn', 'gridRow'],
+  gridColumns: ['gridTemplateColumns'],
+  gridRows: ['gridTemplateRows'],
+  gridAreas: ['gridTemplateAreas'],
+};
+
+/** `borderColor` or `marginInline`, but not `marginTop`: Tasty handles sides. */
+const PART_OF_SIDES =
+  /^(border|margin|padding|inset|scroll(?:Margin|Padding))(?=[A-Z])(?!.*(?:Top|Right|Bottom|Left|Radius)$)/;
+
+const cache = new Map<string, readonly string[]>();
+
+/** The styles that write what `name` sets, by the names that it starts with. */
+function getWriters(name: string, starts: string[]): string[] {
+  const writers: string[] = [];
+  const base = PART_OF_SIDES.exec(name)?.[1];
+
+  if (base) {
+    const part = base[0].toUpperCase() + base.slice(1);
+    writers.push(`block${part}`, `inline${part}`);
+    for (const side of ['Top', 'Right', 'Bottom', 'Left']) {
+      writers.push(base === 'inset' ? side.toLowerCase() : base + side);
+    }
+  }
+
+  // The name of a corner doesn't start with the one of its shorthand.
+  if (name.endsWith('Radius')) writers.push('borderRadius', 'radius');
+
+  for (const style in WRITES) {
+    if ([name, ...starts].some((start) => WRITES[style].includes(start))) {
+      writers.push(style);
+    }
+  }
+
+  return writers;
+}
+
+/**
+ * The names of the styles that a style wins over when both are on an element:
+ *
+ * - The names that its name starts with, and `all`: `overflow` for `overflowX`.
+ * - For a plain CSS property, the styles of Tasty that write it: `radius` for
+ *   `borderRadius`, and `marginTop`, which writes all of `margin`, for
+ *   `marginInline`.
+ *
+ * A token has none.
+ */
+export function getWeakerNames(name: string): readonly string[] {
+  let names = cache.get(name);
+
+  if (!names) {
+    const starts = getShorterNames(name);
+    names = starts.length
+      ? [...starts, ...getWriters(dropVendorPrefix(name), starts)]
+      : starts;
+    cache.set(name, names);
+  }
+
+  return names;
+}

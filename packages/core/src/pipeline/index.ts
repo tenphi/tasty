@@ -32,6 +32,7 @@ import {
 import { getStyleHandlers } from '../styles';
 import { handlerInputs } from '../styles/create-handler';
 import type { Styles } from '../styles/types';
+import { getWeakerNames } from '../styles/weaker-names';
 import { isSelector } from '../utils/is-selector';
 import { readStateMap } from '../utils/read-state-map';
 import {
@@ -42,7 +43,7 @@ import {
   splitSelectorsSafely,
 } from '../utils/selector-transform';
 import { DEFAULT_STATE, FLOOR_STATE } from '../utils/state-map';
-import { getShorterNames, toSnakeCase } from '../utils/string';
+import { toSnakeCase } from '../utils/string';
 import type {
   AnyStyleHandler,
   StyleMap,
@@ -482,7 +483,7 @@ function processHandlerQueue(
       allRules.push(...cssRules);
     }
 
-    if (level) raiseLonghand(rules!, shorthands!.flat());
+    if (level) raiseLonghand(rules!, [...shorthands!].flat());
   }
 }
 
@@ -1246,8 +1247,8 @@ interface QueuedHandler {
   level: number;
   /** Its rules, when it is the shorthand or the longhand of another handler. */
   rules?: OrderedRule[];
-  /** The rules of the handlers whose styles its names start with. */
-  shorthands?: OrderedRule[][];
+  /** The rules of the handlers whose styles it wins over. */
+  shorthands?: Set<OrderedRule[]>;
 }
 
 /** Build handler queue from style keys */
@@ -1257,61 +1258,64 @@ function buildHandlerQueue(
 ): QueuedHandler[] {
   const queue: QueuedHandler[] = [];
   const seenHandlers = new Set<AnyStyleHandler>();
-  const isSet = (name: string) => styles[name] !== undefined;
-  let hasPair = false;
+  const queueByInput = new Map<string, QueuedHandler[]>();
 
   for (const styleName of styleKeys) {
-    hasPair ||= getShorterNames(styleName).some(isSet);
-
     for (const handler of getStyleHandlers(styleName)) {
       if (seenHandlers.has(handler)) continue;
       seenHandlers.add(handler);
 
       const inputs = handlerInputs(handler);
       const styleMap: StyleMap = {};
-      let stateMaps = 0;
+      const queued = { handler, inputs, styleMap, stateMaps: 0, level: 0 };
+      queue.push(queued);
 
       for (const name of inputs) {
         const val = styles[name];
         if (val !== undefined) {
+          const others = queueByInput.get(name);
+          if (others) others.push(queued);
+          else queueByInput.set(name, [queued]);
+
           styleMap[name] = val as StyleValue | StyleValueStateMap;
           if (isValueMapping(val as StyleValue | Record<string, StyleValue>)) {
-            stateMaps++;
+            queued.stateMaps++;
           }
         }
       }
-
-      queue.push({ handler, inputs, styleMap, stateMaps, level: 0 });
     }
   }
 
-  return hasPair ? sortLonghands(queue, isSet) : queue;
+  return queue.length > 1 ? sortLonghands(queue, queueByInput) : queue;
 }
 
 /**
  * Put each shorthand before its longhands, and note which rules a longhand has
- * to win over. The other handlers keep their order.
+ * to win over: see `getWeakerNames()`. The other handlers keep their order.
+ *
+ * `queueByInput` counts a style that a handler only reads, because the handler
+ * can write its property too: `overflow` is `hidden` for a `textOverflow`.
  */
 function sortLonghands(
   queue: QueuedHandler[],
-  isSet: (name: string) => boolean,
+  queueByInput: Map<string, QueuedHandler[]>,
 ): QueuedHandler[] {
   const sorted: QueuedHandler[] = [];
 
   const visit = (queued: QueuedHandler): void => {
     if (queued.shorthands) return;
-    queued.shorthands = [];
+    queued.shorthands = new Set();
 
-    for (const name of queued.handler.handles.filter(isSet)) {
-      for (const shorterName of getShorterNames(name).filter(isSet)) {
-        const shorthand = queue.find(({ handler }) =>
-          handler.handles.includes(shorterName),
-        );
+    for (const name of queued.handler.handles) {
+      if (queued.styleMap[name] === undefined) continue;
 
-        if (shorthand && shorthand !== queued) {
+      for (const weakerName of getWeakerNames(name)) {
+        for (const shorthand of queueByInput.get(weakerName) ?? []) {
+          if (shorthand === queued) continue;
+
           visit(shorthand);
           queued.rules ??= [];
-          queued.shorthands.push((shorthand.rules ??= []));
+          queued.shorthands.add((shorthand.rules ??= []));
           queued.level = Math.max(queued.level, shorthand.level + 1);
         }
       }

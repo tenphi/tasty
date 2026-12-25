@@ -46,6 +46,24 @@ describe('extractStylesWithChunks', () => {
     }
   });
 
+  it.each([
+    [{ marginInline: 'auto', marginTop: '2x' }, 'margin-inline: auto;'],
+    [
+      { borderTopLeftRadius: '0', radius: { _: '1r', hovered: '2r' } },
+      'border-top-left-radius: 0;',
+    ],
+  ])('writes a plain property last in both modes: %o', (styles, last) => {
+    const outputs = [
+      extractStylesForSelector('.probe', styles).css,
+      ...extractStylesWithChunks(styles).map((chunk) => chunk.css),
+    ];
+
+    expect(outputs).toHaveLength(2);
+    for (const css of outputs) {
+      expect(css.trimEnd().endsWith(`${last} }`)).toBe(true);
+    }
+  });
+
   it('preserves nested at-rule support functions in selector and chunk output', () => {
     const styles = {
       order: {

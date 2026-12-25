@@ -297,7 +297,9 @@ In a list such as `'fill 0.2s, theme 0.5s'`, `fill` keeps its own time now. Befo
 
 **In a sub-element and in global styles, the order no longer matters.** Before, the last style won. If you wrote a shorthand after its longhand to reset it, delete the longhand.
 
-**Some pairs have names that don't show it**, such as `borderColor` and `borderTopColor`, or `radius` and `borderRadius`. Their winner can be another one than before. Write one style for both, such as `borderColor: '#accent #border #border'`.
+**A plain CSS property wins over a style of Tasty that writes it too**, in every state: `borderRadius` over `radius`, `borderColor` over `borderTop`, `marginInline` over `marginTop`. On most pages it won before too.
+
+**Some pairs have no fixed winner**, because their names don't show that they set the same thing. `borderColor` and `borderTopColor` are one, `gap` and `gridRowGap` another. Write one style for both, such as `borderColor: '#accent #border #border'`.
 
 - **Find it:** compare screenshots. No tool reports it. It is rare, because most elements have only one style of such a pair.
 - **If you miss it:** an element has the overflow, border or animation of the longhand where the shorthand won before. Tasty gives no message.

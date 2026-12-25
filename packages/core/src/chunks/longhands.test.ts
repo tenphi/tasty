@@ -4,17 +4,17 @@
  *
  * Two classes have the same specificity, so the one whose rules came to the
  * page last wins. Such styles therefore have to be in one chunk. In a chunk, a
- * style wins over the one that its name starts with. The pairs are asked from
- * the browser, so a property that is new there fails here until it has its
- * place.
+ * style wins over the one that its name starts with, and a plain CSS property
+ * over a style of Tasty that writes it. The pairs are asked from the browser, so
+ * a property that is new there fails here until it has its place.
  */
 import { computeStylesWith } from '../compute-styles';
 import { renderStyles } from '../pipeline';
 import { ServerStyleCollector } from '../ssr/collector';
 import { predefine } from '../styles/predefined';
 import type { Styles } from '../styles/types';
+import { getWeakerNames } from '../styles/weaker-names';
 import { createRandom } from '../test/state-oracle';
-import { getShorterNames } from '../utils/string';
 
 import { categorizeStyleKeys } from './definitions';
 
@@ -314,12 +314,10 @@ const VALUED = PAIRS.filter((pair) =>
 const isOneHandler = (...names: string[]) =>
   [...HANDLERS].some(({ handles }) => names.every((x) => handles.includes(x)));
 
-/** The other pairs that the names show, with a writing mode where they meet. */
-const NAMED = VALUED.flatMap((pair) =>
+/** The other pairs with a winner, and a writing mode where they meet. */
+const RANKED = VALUED.flatMap((pair) =>
   [pair, [...pair].reverse()]
-    .filter(([outer, inner]) =>
-      getShorterNames(inner.name).includes(outer.name),
-    )
+    .filter(([outer, inner]) => getWeakerNames(inner.name).includes(outer.name))
     .filter(([outer, inner]) => !isOneHandler(outer.name, inner.name))
     .map(([outer, inner]) => ({
       outer: outer.name,
@@ -469,10 +467,36 @@ describe('two styles that set the same property', () => {
     expect([...new Set(names)]).toEqual([]);
   });
 
-  it('let the one win whose name starts with the other, in every state', () => {
+  it('have a winner when only one of them is plain CSS', () => {
+    // `fill` and `image` give way to them, so they need no order.
+    const isPlain = ({ name }: Style) =>
+      name.startsWith('background') ||
+      ![...HANDLERS].some(({ handles }) => handles.includes(name));
+    // Old names of properties that have a style, and `grid`, which sets most of
+    // a layout.
+    const isOther = ({ name }: Style) =>
+      /^-webkit-|^grid((Row|Column)?Gap)?$/.test(name);
+
+    const open = PAIRS.filter(
+      ([one, two]) =>
+        isPlain(one) !== isPlain(two) && !isOther(one) && !isOther(two),
+    )
+      .map((pair) => pair.map(({ name }) => name))
+      .filter(
+        ([one, two]) =>
+          !['fill', 'image'].some((name) => name === one || name === two) &&
+          !getWeakerNames(one).includes(two) &&
+          !getWeakerNames(two).includes(one),
+      );
+
+    // A new pair needs a line in `styles/weaker-names.ts`.
+    expect(open).toEqual([]);
+  });
+
+  it('let the stronger one win, in every state', () => {
     const wrong = new Set<string>();
 
-    for (const { outer, inner, mode, context } of NAMED) {
+    for (const { outer, inner, mode, context } of RANKED) {
       for (const toMaps of MAPS) {
         const [one, two] = toMaps(VALUES.get(outer)!, VALUES.get(inner)!);
         // Its rules are first, and rules with the same selector merge there.
@@ -500,7 +524,7 @@ describe('two styles that set the same property', () => {
     }
 
     expect([...wrong]).toEqual([]);
-    expect(NAMED.length).toBeGreaterThan(300);
+    expect(RANKED.length).toBeGreaterThan(300);
   }, 60_000);
 
   it('give a component the same result on every page', () => {

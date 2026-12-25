@@ -1,6 +1,7 @@
 /**
- * The rules of a style come after those of the style that its name starts with.
- * `chunks/longhands.test.ts` checks in a browser what an element gets.
+ * The rules of a style come after those of the styles that it wins over: see
+ * `styles/weaker-names.ts`. `chunks/longhands.test.ts` checks in a browser what
+ * an element gets.
  */
 import { defineHandler, registerHandlers, resetHandlers } from '../styles';
 import type { Styles } from '../styles/types';
@@ -213,6 +214,103 @@ describe('a style whose name starts with the name of another style', () => {
       '& [data-element="Title"] { overflow: hidden; overflow-x: auto; }',
       '& [data-element="Text"] { border-top-color: red; border-color: blue; }',
       '& [data-element="Icon"] { border-color: blue; border-top-color: red; }',
+    ]);
+  });
+});
+
+describe('a plain CSS property next to a style of Tasty that writes it', () => {
+  it.each<[Styles, string]>([
+    // One side writes all of them.
+    [
+      { marginTop: '16px', marginInline: 'auto' },
+      '& { margin: 16px 0 0 0; margin-inline: auto; }',
+    ],
+    [
+      { paddingLeft: '1px', paddingBlockEnd: '2px' },
+      '& { padding: 0 0 0 1px; padding-block-end: 2px; }',
+    ],
+    [
+      { borderTop: '1px solid', borderColor: 'red' },
+      '& { border-top: 1px solid; border-color: red; }',
+    ],
+    [
+      { inlineBorder: '1px solid blue', borderColor: 'red' },
+      '& { border-inline: 1px solid blue; border-color: red; }',
+    ],
+    // The style has another name.
+    [
+      { radius: '6px', borderTopLeftRadius: '0' },
+      '& { border-radius: 6px; border-top-left-radius: 0; }',
+    ],
+    [
+      { radius: '6px', borderRadius: '2px' },
+      '& { border-radius: 6px; border-radius: 2px; }',
+    ],
+    [
+      { whiteSpace: 'pre-line', textWrap: 'nowrap' },
+      '& { white-space: pre-line; text-wrap: nowrap; }',
+    ],
+    [
+      { textOverflow: 'clip', overflowX: 'auto' },
+      '& { text-overflow: clip; white-space: nowrap; overflow: hidden; overflow-x: auto; }',
+    ],
+  ])('comes after it, in any order: %o', (styles, css) => {
+    expect(cssOf(styles)).toEqual([css]);
+    expect(cssOf(reversed(styles))).toEqual([css]);
+  });
+
+  it('is not a token with a similar name', () => {
+    const styles: Styles = { '$my-radius': '1px', radius: '$my-radius' };
+
+    expect(cssOf(styles)).toEqual([
+      '& { --my-radius: 1px; border-radius: var(--my-radius); }',
+    ]);
+  });
+
+  it('comes after every state of it', () => {
+    expect(
+      cssOf({
+        marginInline: 'auto',
+        marginTop: { _: '0', hovered: '1px' },
+      }),
+    ).toEqual([
+      '&:where(:not([data-hovered])) { margin: 0; }',
+      '&:where([data-hovered]) { margin: 1px 0 0 0; }',
+      '& { margin-inline: auto; }',
+    ]);
+    // Its own states need no more rules.
+    expect(
+      cssOf({
+        marginInline: { _: 'auto', hovered: '2px' },
+        marginTop: '1px',
+      }),
+    ).toEqual([
+      '& { margin: 1px 0 0 0; }',
+      '&:where(:not([data-hovered])) { margin-inline: auto; }',
+      '&:where([data-hovered]) { margin-inline: 2px; }',
+    ]);
+  });
+
+  it('stays after it where rules with the same selector merge', () => {
+    // `content` comes first, and has the selector of `margin-inline`.
+    const rules = renderStyles(
+      {
+        '&::before': {
+          content: '"x"',
+          marginTop: { _: '0', '@root(dark)': '1px' },
+          marginInline: '2px',
+        },
+      },
+      '.t',
+    );
+
+    expect(
+      rules.map(({ declarations, layer }) => [declarations, layer]),
+    ).toEqual([
+      ['content: "x";', undefined],
+      ['margin: 0;', undefined],
+      ['margin: 1px 0 0 0;', undefined],
+      ['margin-inline: 2px;', 1],
     ]);
   });
 });

@@ -1075,7 +1075,15 @@ Use explicit `@property` when you need non-default settings like `inherits: fals
 
 Keys are tokens: `$name` registers `--name`, and `#name` registers `--name-color`, with the `<color>` syntax and, unless you give one, a `transparent` initial value. To register a property for the whole app, use [`configure({ properties })`](configuration.md#auto-property-types), or from a component, [`useProperty()`](react-api.md#useproperty).
 
-A property has one definition for the whole page. The one in `configure({ properties })`, or in the [default properties](#default-properties) of Tasty, always wins. Without one, the first that renders wins. An inferred type gives way to all of them, except to one case: with Server Components and the Babel plugin, a type that a token or a global style of `configure()` shows wins over `'@property'` in a style. So define a property in `configure()` when you set it in `tokens`, or when its type or initial value matters to more than one component.
+A property has one definition for the whole page. The one in `configure({ properties })`, or in the [default properties](#default-properties) of Tasty, always wins. Without one, the first that renders wins. An inferred type gives way to all of them.
+
+This holds in the browser and in a server render with a collector, where one place knows all rules. Elsewhere, the rule that comes last on the page applies, also when its type is an inferred one. Rules don't know each other:
+
+- when one is from a Server Component, and the other from a client component or from a page that you navigate to
+- when one is from `tastyStatic()`. Only the CSS file of the `output` option has every definition after the inferred types
+- when one is a type that a token or a global style of `configure()` shows, with Server Components or the Babel plugin
+
+So define a property in `configure()` when you set it in `tokens`, or when its type or initial value matters to more than one component.
 
 ### Default properties
 

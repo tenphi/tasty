@@ -1004,8 +1004,11 @@ function writeCSSToWriter(
   for (const kf of keyframes) {
     cssWriter.add(kf.css, kf.css, sourceFile);
   }
-  for (const prop of properties) {
-    cssWriter.add(prop.css, prop.css, sourceFile);
+  for (const { css, isInferred } of properties) {
+    // The last rule of a property applies, so a definition comes after the
+    // types that other calls show.
+    if (isInferred) cssWriter.add(css, css, sourceFile);
+    else cssWriter.add(`@property:${css}`, css, sourceFile, true);
   }
   for (const ff of fontFaces) {
     cssWriter.add(ff.css, ff.css, sourceFile);

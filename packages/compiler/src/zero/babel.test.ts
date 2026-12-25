@@ -1326,6 +1326,33 @@ tastyStatic('.legacy-card', { $angle: '20deg', rotate: '$angle', ${definition} }
       ]);
     });
 
+    it('writes a definition after the types that other calls show', () => {
+      const calls = [
+        `tastyStatic({ width: '$bar', '@property': { $bar: { syntax: '<length>', inherits: false, initialValue: '40px' } } })`,
+        `tastyStatic({ $bar: '200px', padding: '1px' })`,
+        `tastyStatic({ $bar: '30deg' })`,
+      ];
+
+      for (const order of [calls, [...calls].reverse()]) {
+        clearWriterCache();
+        for (const call of order) {
+          transformCode(
+            `import { tastyStatic } from '@tastyle/compiler/static';
+export const style = ${call};`,
+            { output: outputPath },
+          );
+        }
+
+        // The last one applies.
+        const rules = propertyRule(
+          fs.readFileSync(outputPath, 'utf-8'),
+          '--bar',
+        );
+        expect(rules.at(-1)).toContain('initial-value: 40px');
+        expect(rules).toHaveLength(3);
+      }
+    });
+
     describe('from configured tokens, keyframes and global styles', () => {
       const config: TastyZeroConfig = {
         tokens: { $lean: '10deg', '#brand': 'purple', $copy: '$size' },

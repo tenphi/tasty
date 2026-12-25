@@ -51,7 +51,7 @@ Tasty 4 has new package names and clearer state keys. Most of the generated CSS 
 - **Class names:** two different styles no longer get one class, as `width: '2rem'` and `width: '40em'` did.
 - **`tastyStatic()`** keeps `@starting` values, `'@property'` rules and every call with the same selector. It takes `as const` and `satisfies Styles`, and you can import it under another name.
 - **Builds with `tastyStatic()`** warn when Vite, Rollup or webpack can lose rules. The docs have a setup for Vite that keeps all of them. An error points at the value that is not static, and in `next dev --webpack` an edit of the config shows without a restart.
-- **`'@property'`** in a style and `useProperty()` win over a type that Tasty guessed from a value.
+- **`'@property'`** in a style and `useProperty()` win over a type that Tasty guessed from a value. Server Components and `tastyStatic()` have exceptions, which the docs list.
 - **Astro:** islands keep their styles after a navigation with `<ClientRouter />`.
 - **Shadow DOM:** states of the host work, custom properties can transition, and a root keeps its styles while its host is out of the page.
 - **React Aria:** a function as `className` works together with `styles`.

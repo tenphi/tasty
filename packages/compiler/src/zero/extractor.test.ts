@@ -500,6 +500,7 @@ describe('extractPropertiesFromStyles', () => {
       {
         name: '--turn',
         css: '@property --turn { syntax: "<angle>"; inherits: true; initial-value: 0deg; }',
+        isInferred: true,
       },
     ]);
   });

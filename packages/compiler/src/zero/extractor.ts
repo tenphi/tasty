@@ -375,6 +375,8 @@ export function extractKeyframesFromStyles(
 export interface ExtractedProperty {
   name: string;
   css: string;
+  /** The type comes from a value, not from a definition. */
+  isInferred?: boolean;
 }
 
 export interface PropertyExtractionOptions {
@@ -429,7 +431,7 @@ export function extractPropertiesFromStyles(
   styles: Styles,
   options?: PropertyExtractionOptions,
 ): ExtractedProperty[] {
-  const rules = new Map<string, string>();
+  const rules = new Map<string, ExtractedProperty>();
   const isDefined = (name: string) =>
     rules.has(name) || !!options?.defined?.has(name);
 
@@ -439,7 +441,7 @@ export function extractPropertiesFromStyles(
     { '@property': styles['@property'] },
     getEffectiveDefinition,
     (_kind, name, css) => {
-      if (!isDefined(name)) rules.set(name, css);
+      if (!isDefined(name)) rules.set(name, { name, css });
     },
   );
 
@@ -447,7 +449,8 @@ export function extractPropertiesFromStyles(
     const resolver = options?.resolver?.clone() ?? new PropertyTypeResolver();
     const infer = (declarations: string) =>
       resolver.scanDeclarations(declarations, isDefined, (name, definition) => {
-        rules.set(name, formatPropertyRule(name, definition));
+        const css = formatPropertyRule(name, definition);
+        rules.set(name, { name, css, isInferred: true });
       });
 
     // The keyframes come first, as at run time.
@@ -465,7 +468,7 @@ export function extractPropertiesFromStyles(
     }
   }
 
-  return [...rules].map(([name, css]) => ({ name, css }));
+  return [...rules.values()];
 }
 
 // ============================================================================

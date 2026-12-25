@@ -116,7 +116,19 @@ const imageStyle = createHandler(["image"], (props) => handleFill(props), ["back
   // the definition only kept the property from being registered by its value.
   [
     '\t\t\tregistered.add(cssName);\n\t\t}\n\t}\n\tconst resolver',
-    '\t\t\tif (registered.has(cssName)) continue;\n\t\t\tregistered.add(cssName);\n\t\t\tresults.push({ name: cssName, css: formatPropertyCSS(token, localProps[token]) });\n\t\t}\n\t}\n\tconst resolver',
+    '\t\t\tif (registered.has(cssName)) continue;\n\t\t\tregistered.add(cssName);\n\t\t\tresults.push({ name: cssName, css: formatPropertyCSS(token, localProps[token]), isDefined: true });\n\t\t}\n\t}\n\tconst resolver',
+  ],
+  // In a CSS file it comes after the types that other calls show: the last rule
+  // of a property applies.
+  [
+    'for (const prop of properties) cssWriter.add(prop.css, prop.css, sourceFile);',
+    'for (const prop of properties) cssWriter.add((prop.isDefined ? "@property:" : "") + prop.css, prop.css, sourceFile, prop.isDefined);',
+  ],
+  ['add(key, css, source) {', 'add(key, css, source, isLast = false) {'],
+  ['\t\t\tcss,\n\t\t\tsource\n', '\t\t\tcss,\n\t\t\tsource,\n\t\t\tisLast\n'],
+  [
+    'of this.cssBlocks.values()) if',
+    'of [...this.cssBlocks.values()].sort((a, b) => a.isLast - b.isLast)) if',
   ],
 
   // An error in the styles of `tastyStatic()` points at the value, not the call.

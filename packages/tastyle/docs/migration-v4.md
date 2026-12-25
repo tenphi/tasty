@@ -389,7 +389,7 @@ Browsers ignored some values that work now, so a style that did nothing can chan
 - `fill: 'none'` is a transparent background.
 - Keywords can have capitals in every style, such as `gap: 'Normal'`. So can your own functions and units, such as `toRem(24)`.
 - An attribute state can have a quote in its value: `[title='a"b']`.
-- `'@property'` in a style and `useProperty()` win over the type that Tasty guesses from a value, also when the value came to the page first. So `inherits: false` or another `initialValue` can start to work.
+- `'@property'` in a style and `useProperty()` win over the type that Tasty guesses from a value, also when the value came to the page first. So `inherits: false` or another `initialValue` can start to work. With Server Components and `tastyStatic()` there are [exceptions](dsl.md#properties-property).
 
 ## What the command does for you
 

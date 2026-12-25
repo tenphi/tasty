@@ -53,7 +53,7 @@ See also [what the command does for you](#what-the-command-does-for-you).
 ### 3. Install
 
 1. If the report has the heading "Upgrade these in the same change", update what it lists. Glaze has to be 3.6 or later: an older version writes the old state keys.
-2. Install the packages. The command has already put the new names in `package.json`. If pnpm refuses because the release is too new, add `'@tastyle/*'` and `tastyle` to `minimumReleaseAgeExclude`.
+2. Install the packages. The command has already put the new names in `package.json`. pnpm and Yarn can refuse a release that is only hours old. Then add `'@tastyle/*'` and `tastyle` to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, or to `npmPreapprovedPackages` in `.yarnrc.yml`.
 3. Run your formatter, and commit. The new names have another length, so some lines break in another place.
 
 ### 4. Fix the rest

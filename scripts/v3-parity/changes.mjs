@@ -796,7 +796,9 @@ function assignStyleChunk(styleName, chunk) {`,
     'for (const key of Object.keys(obj)) if (obj[key] !== void 0) {',
   ],
   // In a chunk, a style wins over the one that its name starts with, in every
-  // state: its rules come later, and don't merge into one before the others.
+  // state: its rules come later, and don't merge into one before the others. So
+  // does a logical style over the physical ones. A plain CSS property also wins
+  // over a style of Tasty that writes it, which no corpus has.
   [
     '\treturn queue;\n}',
     `	for (const queued of queue) Object.assign(queued, { level: 0, rules: [] });
@@ -804,11 +806,17 @@ function assignStyleChunk(styleName, chunk) {`,
 	const visit = (queued) => {
 		if (queued.shorthands) return;
 		queued.shorthands = [];
-		for (let name of queued.handler.handles) {
-			if (styles[name] === void 0 || /^[$#]/.test(name)) continue;
-			name = dropVendorPrefix(name);
-			while (name !== "all") {
-				name = dropLastWord(name) || "all";
+		for (const own of queued.handler.handles) {
+			if (styles[own] === void 0 || /^[$#]/.test(own)) continue;
+			let name = dropVendorPrefix(own);
+			const names = [];
+			while (name !== "all") names.push(name = dropLastWord(name) || "all");
+			const axis = /^(block|inline)([A-Z].*)/.exec(own);
+			if (axis) {
+				const base = axis[2][0].toLowerCase() + axis[2].slice(1);
+				names.push(base, ...["Top", "Right", "Bottom", "Left"].map((side) => base === "inset" ? side.toLowerCase() : base + side));
+			}
+			for (const name of names) {
 				const shorthand = styles[name] !== void 0 && queue.find(({ handler }) => handler.handles.includes(name));
 				if (!shorthand || shorthand === queued) continue;
 				visit(shorthand);

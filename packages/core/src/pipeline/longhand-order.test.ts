@@ -315,6 +315,32 @@ describe('a plain CSS property next to a style of Tasty that writes it', () => {
   });
 });
 
+describe('a logical style of Tasty next to a physical one', () => {
+  it.each<[Styles, string]>([
+    [
+      { margin: '16px top', inlineMargin: 'auto' },
+      '& { margin: 16px 0 0 0; margin-inline: auto; }',
+    ],
+    [
+      { paddingTop: '1px', padding: '2px', blockPadding: '3px' },
+      '& { padding: 1px 2px 2px 2px; padding-block: 3px; }',
+    ],
+    [{ top: '1px', inlineInset: '2px' }, '& { top: 1px; inset-inline: 2px; }'],
+    [
+      { border: '1px solid red', blockBorder: '2px solid red' },
+      '& { border: 1px solid red; border-block: 2px solid red; }',
+    ],
+    // A plain property is still after both.
+    [
+      { marginInlineEnd: '1px', inlineMargin: 'auto', margin: '2px' },
+      '& { margin: 2px; margin-inline: auto; margin-inline-end: 1px; }',
+    ],
+  ])('comes after it, in any order: %o', (styles, css) => {
+    expect(cssOf(styles)).toEqual([css]);
+    expect(cssOf(reversed(styles))).toEqual([css]);
+  });
+});
+
 describe('names of custom handlers', () => {
   afterEach(resetHandlers);
 

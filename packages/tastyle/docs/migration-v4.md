@@ -299,6 +299,8 @@ In a list such as `'fill 0.2s, theme 0.5s'`, `fill` keeps its own time now. Befo
 
 **A plain CSS property wins over a style of Tasty that writes it too**, in every state: `borderRadius` over `radius`, `borderColor` over `borderTop`, `marginInline` over `marginTop`. On most pages it won before too.
 
+**A logical style of Tasty wins over the physical ones**: `inlineMargin` over `margin` and `marginTop`, `blockPadding` over `padding`. Before, `margin` and `padding` won on the element itself, and the logical style did nothing. So an extension that sets only `padding` keeps the `inlinePadding` of its base. Set `inlinePadding: null` to drop it.
+
 **Some pairs have no fixed winner**, because their names don't show that they set the same thing. `borderColor` and `borderTopColor` are one, `gap` and `gridRowGap` another. Write one style for both, such as `borderColor: '#accent #border #border'`.
 
 - **Find it:** compare screenshots. No tool reports it. It is rare, because most elements have only one style of such a pair.

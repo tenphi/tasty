@@ -20,16 +20,22 @@ const WRITES: Record<string, string[]> = {
 const PART_OF_SIDES =
   /^(border|margin|padding|inset|scroll(?:Margin|Padding))(?=[A-Z])(?!.*(?:Top|Right|Bottom|Left|Radius)$)/;
 
+/** `inlineMargin`: a style of Tasty for two sides. */
+const AXIS = /^(?:block|inline)([A-Z])(.+)/;
+
 const cache = new Map<string, readonly string[]>();
 
 /** The styles that write what `name` sets, by the names that it starts with. */
 function getWriters(name: string, starts: string[]): string[] {
   const writers: string[] = [];
-  const base = PART_OF_SIDES.exec(name)?.[1];
+  const axis = AXIS.exec(name);
+  const base = axis
+    ? axis[1].toLowerCase() + axis[2]
+    : PART_OF_SIDES.exec(name)?.[1];
 
   if (base) {
     const part = base[0].toUpperCase() + base.slice(1);
-    writers.push(`block${part}`, `inline${part}`);
+    writers.push(...(axis ? [base] : [`block${part}`, `inline${part}`]));
     for (const side of ['Top', 'Right', 'Bottom', 'Left']) {
       writers.push(base === 'inset' ? side.toLowerCase() : base + side);
     }
@@ -54,6 +60,8 @@ function getWriters(name: string, starts: string[]): string[] {
  * - For a plain CSS property, the styles of Tasty that write it: `radius` for
  *   `borderRadius`, and `marginTop`, which writes all of `margin`, for
  *   `marginInline`.
+ * - For a logical style of Tasty, the physical ones: `margin` and `marginTop`
+ *   for `inlineMargin`.
  *
  * A token has none.
  */

@@ -288,7 +288,7 @@ The physical `scrollMargin` and `scrollPadding` shorthands support the same valu
 
 `writingMode`, `direction`, and `textOrientation` are standard CSS control properties. They use Tasty's normal value parser and need no special handler.
 
-A logical style wins over a physical one for the same edge, in every state: `{ padding: '2x', inlinePadding: '1x' }` is `1x` on the inline edges. Which edges these are depends on writing mode and direction. In the same way, `inlineSize` and `blockSize` win over `width` and `height`. They set the limits too, as `width` does, so use `minInlineSize` with `inlineSize`, not `minWidth`.
+A logical style wins over a physical one for the same edge, in every state: `{ padding: '2x', inlinePadding: '1x' }` is `1x` on the inline edges. Which edges these are depends on writing mode and direction. Sizes are the exception: `width` and `height` win over `inlineSize` and `blockSize`. So a component with an `inlineSize` of its own takes the `width` that you give it. Each of them sets the limits too, so use `minInlineSize` with `inlineSize`, not `minWidth`.
 
 ---
 

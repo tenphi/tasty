@@ -876,7 +876,8 @@ function assignStyleChunk(styleName, chunk) {`,
   ],
   // In a chunk, a style wins over the one that its name starts with, in every
   // state: its rules come later, and don't merge into one before the others. So
-  // does a logical style over the physical ones. A plain CSS property also wins
+  // does a logical style over the physical ones, except for sizes: `width` wins
+  // over `inlineSize`, also in a sub-element. A plain CSS property also wins
   // over a style of Tasty that writes it, which no corpus has.
   [
     '\treturn queue;\n}',
@@ -891,7 +892,7 @@ function assignStyleChunk(styleName, chunk) {`,
 			const names = [];
 			while (name !== "all") names.push(name = dropLastWord(name) || "all");
 			const axis = /^(block|inline)([A-Z].*)/.exec(own);
-			if (/^(min|max)?(block|inline)Size$/i.test(own)) names.push("width", "minWidth", "maxWidth", "height", "minHeight", "maxHeight");
+			if (/^(min|max)?(width|height)$/i.test(own)) names.push("inlineSize", "minInlineSize", "maxInlineSize", "blockSize", "minBlockSize", "maxBlockSize");
 			else if (axis) {
 				const base = axis[2][0].toLowerCase() + axis[2].slice(1);
 				names.push(base, ...["Top", "Right", "Bottom", "Left"].map((side) => base === "inset" ? side.toLowerCase() : base + side));

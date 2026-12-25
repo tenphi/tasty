@@ -1,5 +1,7 @@
 import { dropVendorPrefix, getShorterNames } from '../utils/string';
 
+import { LOGICAL_SIZE_HANDLER_STYLES } from './logical-list';
+
 const OVERFLOWS = ['overflowX', 'overflowY', 'overflowBlock', 'overflowInline'];
 
 /**
@@ -31,18 +33,17 @@ const PART_OF_SIDES =
 /** `inlineMargin`: a style of Tasty for two sides. */
 const AXIS = /^(?:block|inline)([A-Z])(.+)/;
 
-/** `inlineSize` and its limits. In vertical text, it is the height. */
-const LOGICAL_SIZE = /^(min|max)?(block|inline)Size$/i;
-const SIZES = [
-  ...['width', 'minWidth', 'maxWidth'],
-  ...['height', 'minHeight', 'maxHeight'],
-];
+/**
+ * `inlineMargin` is a part of `margin`, but `inlineSize` is no part of `width`:
+ * both set one size. So the one that people give to a component wins.
+ */
+const SIZE = /^(min|max)?(width|height)$/i;
 
 const cache = new Map<string, readonly string[]>();
 
 /** The styles that write what `name` sets, by the names that it starts with. */
 function getWriters(name: string, starts: string[]): readonly string[] {
-  if (LOGICAL_SIZE.test(name)) return SIZES;
+  if (SIZE.test(name)) return LOGICAL_SIZE_HANDLER_STYLES;
 
   const writers: string[] = [];
   const axis = AXIS.exec(name);
@@ -78,7 +79,7 @@ function getWriters(name: string, starts: string[]): readonly string[] {
  *   `borderRadius`, and `marginTop`, which writes all of `margin`, for
  *   `marginInline`.
  * - For a logical style of Tasty, the physical ones: `margin` and `marginTop`
- *   for `inlineMargin`, `width` and `height` for `inlineSize`.
+ *   for `inlineMargin`. For `width` and `height`, `inlineSize` and `blockSize`.
  *
  * A token has none.
  */

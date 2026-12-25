@@ -477,7 +477,14 @@ describe('two styles that set the same property', () => {
         ),
       )
       .filter(([one, two]) => isLogical(one) !== isLogical(two))
-      .map(([one, two]) => (isLogical(one) ? [two, one] : [one, two]));
+      .map(([one, two]) => (isLogical(one) ? [two, one] : [one, two]))
+      // An app that gives a component a `width` doesn't know that the component
+      // has an `inlineSize`.
+      .map(([physical, logical]) =>
+        /^(min|max)?(width|height)$/i.test(physical)
+          ? [logical, physical]
+          : [physical, logical],
+      );
 
     expect(
       pairs.filter(([outer, inner]) => !getWeakerNames(inner).includes(outer)),

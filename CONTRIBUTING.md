@@ -147,8 +147,8 @@ against older supported React types as well as checking runtime compatibility.
 `pnpm-workspace.yaml` enforces 14 days (`minimumReleaseAge: 20160`) for direct and
 transitive npm dependencies, fails when no eligible version exists, and requires
 publication timestamps. Keep these checks enabled when refreshing the lockfile.
-The packages of `@tenphi/*`, `@harnesspm/*` and `@uniaria/*` come from the same
-maintainer, so they are excluded through `minimumReleaseAgeExclude` and
+The packages of `@tastyle/*`, `@tenphi/*`, `@harnesspm/*` and `@uniaria/*`, and
+`tastyle`, come from the same maintainer, so they are excluded through `minimumReleaseAgeExclude` and
 Dependabot's `cooldown.exclude`, and a fix in one of them can be adopted the day
 it ships. Dependabot uses the same 14-day cooldown for version updates and groups coupled
 packages and other minor/patch updates to reduce PR noise. Dependabot security

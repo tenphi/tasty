@@ -8,6 +8,8 @@ updates:
       default-days: 14
       # First-party packages skip the cooldown, matching pnpm-workspace.yaml.
       exclude:
+        - '@tastyle/*'
+        - tastyle
         - '@tenphi/*'
         - '@harnesspm/*'
         - '@uniaria/*'

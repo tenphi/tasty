@@ -41,6 +41,8 @@ minimumReleaseAgeStrict: true
 minimumReleaseAgeIgnoreMissingTime: false
 # First-party packages, published by the same maintainer, install immediately.
 minimumReleaseAgeExclude:
+  - '@tastyle/*'
+  - tastyle
   - '@tenphi/*'
   - '@harnesspm/*'
   - '@uniaria/*'

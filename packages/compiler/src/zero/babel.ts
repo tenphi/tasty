@@ -227,7 +227,8 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
   // When any configDeps file changes, babel-loader discards the cached
   // transform result and re-runs the plugin, picking up fresh config.
   if (configDeps.length > 0) {
-    api.cache.using(() => configKey);
+    // Babel calls this again before it reuses the plugin for another file.
+    api.cache.using(() => getConfigKey(configDeps));
 
     for (const dep of configDeps) {
       try {

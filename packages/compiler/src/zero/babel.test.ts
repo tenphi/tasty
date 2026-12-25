@@ -720,6 +720,26 @@ const button = tastyStatic({
       expect(result2).toContain('className');
     });
 
+    it('should read a changed config file with the same options object', () => {
+      const configFile = path.join(tempDir, 'tasty-zero.config.ts');
+      const output = path.join(tempDir, 'output.css');
+      const code = `import { tastyStatic } from '@tastyle/compiler/static';
+const card = tastyStatic({ width: '1u' });`;
+      // Loaders pass one object for all files, and Babel keeps the plugin by it.
+      const options = { output, configFile };
+      const compile = (size: string) => {
+        fs.writeFileSync(
+          configFile,
+          `export default { units: { u: '${size}' } };`,
+        );
+        transformCode(code, options);
+        return fs.readFileSync(output, 'utf8');
+      };
+
+      expect(compile('10px')).toContain('width: 10px');
+      expect(compile('7.5px')).toContain('width: 7.5px');
+    });
+
     it('should work without configFile (fallback to empty config)', () => {
       const outputPath = path.join(tempDir, 'output.css');
 

@@ -8,6 +8,7 @@ import { join } from 'node:path';
 
 import plugin from './index';
 import { recommended, strict } from './configs';
+import { rulePage } from './create-rule';
 
 const ROOT = join(__dirname, '..');
 const DOCS = join(ROOT, 'docs/rules');
@@ -41,12 +42,20 @@ describe('rule pages', () => {
     for (const page of pages) expect(rules, page).toContain(page);
   });
 
-  it('links each rule to its page', () => {
+  it('links each rule to its page in the installed version', () => {
+    const { name: packageName, version } = plugin.meta;
     for (const [name, rule] of Object.entries(plugin.rules)) {
+      // The tag that `scripts/ci/create-releases.mjs` gives a release.
       expect(rule.meta.docs?.url).toBe(
-        `https://github.com/tenphi/tasty/blob/main/packages/eslint-plugin/docs/rules/${name}.md`,
+        `https://github.com/tenphi/tasty/blob/${packageName}@${version}/packages/eslint-plugin/docs/rules/${name}.md`,
       );
     }
+  });
+
+  it('links a snapshot, which has no tag, to its commit', () => {
+    expect(rulePage('valid-value', '0.0.0-snapshot.1234abc')).toBe(
+      'https://github.com/tenphi/tasty/blob/1234abc/packages/eslint-plugin/docs/rules/valid-value.md',
+    );
   });
 
   it.each(rules)('%s: titles the page with the rule ID', (name) => {

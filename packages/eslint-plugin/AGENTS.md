@@ -34,7 +34,7 @@ Run these in this folder, or from the root as `pnpm plugin <script>`. The tests 
 src/
   index.ts          Plugin entry: the rule map, the recommended and strict presets
   configs.ts        The presets
-  create-rule.ts    createRule(): every rule's meta.docs.url points at docs/rules/<rule>.md
+  create-rule.ts    createRule(): every rule's meta.docs.url is docs/rules/<rule>.md at the tag of the release
   context.ts        TastyContext: import tracking and style object detection
   config.ts         Loads tasty.config.* with Tasty's loader (requires, mtime cache)
   tasty-source.ts   The code of Tasty the plugin is built with. Import Tasty's source only here

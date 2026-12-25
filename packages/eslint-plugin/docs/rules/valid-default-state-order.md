@@ -4,6 +4,8 @@ Reports a default state `_` that comes after other states, a fallback floor `__`
 
 **Presets:** warning in recommended and strict. **Fix:** autofix.
 
+**On Tasty 3**, the default state is `''` and the fallback floor is `_`. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/valid-default-state-order.md) instead.
+
 ## Why
 
 The order of a state map is its priority: the last key whose condition holds wins. The default state applies when no other state does, so it goes before them. Tasty moves a misplaced one to the front, with a warning in development. The floor is under every other state, so it goes first, above `_`.

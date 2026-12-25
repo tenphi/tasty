@@ -4,6 +4,8 @@ Reports a state key that Tasty cannot read in full, such as `'hovered &'` or `'h
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, the default state is `''` and the fallback floor is `_`. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/valid-state-key.md) instead.
+
 ## Why
 
 Tasty skips the parts of a state key it cannot read, so the value applies in states you did not ask for: `'hovered pressed'` applies on every hover. Tasty warns about it only in development, and only when the component renders.

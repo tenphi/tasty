@@ -4,6 +4,8 @@ Reports a state map with neither the default state `_` nor the fallback floor `_
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, the default state is `''` and the fallback floor is `_`. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/require-default-state.md) instead.
+
 ## Why
 
 Without them, the property has no value in the normal state: it applies only while one of the listed states holds. That is rarely intended in a component's own styles.

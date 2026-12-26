@@ -79,12 +79,19 @@ export function reapplyZeroConfig(
 ): ResolvedZeroConfig {
   if (appliedConfig === config) return config;
 
-  resetZeroConfig();
+  resetEngine();
   return configureZero(config.source);
 }
 
 /** Reset only state that the build-time configuration path can mutate. */
 export function resetZeroConfig(): void {
+  resetEngine();
+  // A new configuration can have the mistakes of the old one. One that is only
+  // applied again, as for each file in Vite, has given its warnings.
+  resetStyleWarnings();
+}
+
+function resetEngine(): void {
   resetStylesGeneratedState();
   resetGlobalPolyfillsState();
   resetGlobalPredefinedTokens();
@@ -99,7 +106,6 @@ export function resetZeroConfig(): void {
   resetHandlers();
   resetStyleChunks();
   clearPipelineCache();
-  resetStyleWarnings();
   appliedConfig = null;
 }
 
@@ -113,7 +119,7 @@ export function keepRuntimeConfig<T>(compile: () => T): T {
   try {
     return compile();
   } finally {
-    resetZeroConfig();
+    resetEngine();
     for (const config of runtimeConfigs) {
       applyStyleConfig(config, normalizeConfig(config));
     }

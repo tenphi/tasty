@@ -348,6 +348,28 @@ describe('tastyVite in a dev server', () => {
     expect(padding()).toBe(before);
   });
 
+  it('does not repeat a warning about a configuration for each file', async () => {
+    // A build in an earlier test has changed it.
+    vi.stubEnv('NODE_ENV', 'development');
+    const warn = vi.spyOn(console, 'warn').mockReturnValue();
+    // A server that renders `tasty()` runs an edited configuration again.
+    configure({ states: { '@app': '@media(w > 7px)' } });
+    configure({ states: { '@app': '@media(w > 8px)' } });
+    await start({
+      configFile: undefined,
+      config: { tokens: { $twice: '1px' }, replaceTokens: { $twice: '1px' } },
+    });
+
+    await markPage('/second.ts');
+    expect(warn.mock.calls.join()).toMatch(/state '@app'.*Token "\$twice"/);
+    warn.mockClear();
+    await markPage();
+    expect(warn).not.toHaveBeenCalled();
+
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+  });
+
   // As in Astro: the server compiles the page, and its HTML asks for the CSS.
   it('gives the browser new CSS when only the server compiled the file', async () => {
     await start();

@@ -187,9 +187,13 @@ describe('tastyVite in a dev server', () => {
       ]),
     );
 
-  async function start(options?: TastyViteOptions): Promise<void> {
+  async function start(
+    options?: TastyViteOptions,
+    config?: InlineConfig,
+  ): Promise<void> {
     server = await createServer({
       ...viteConfig(options),
+      ...config,
       // The tests tell which file has changed.
       server: { host: 'localhost', port: 0, watch: null },
       optimizeDeps: { noDiscovery: true },
@@ -236,6 +240,34 @@ describe('tastyVite in a dev server', () => {
       'second.ts': 'margin: 20px',
     });
     expect(await markPage()).toEqual({ ...PAGE, 'second.ts': 'margin: 20px' });
+  });
+
+  it('gives new CSS when the old one is still processed', async () => {
+    const Once = vi.fn<() => Promise<void> | void>();
+    await start(
+      {},
+      { css: { postcss: { plugins: [{ postcssPlugin: 'slow', Once }] } } },
+    );
+    await markPage();
+
+    let finish!: () => void;
+    Once.mockClear();
+    Once.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const first = edit('second.ts', '2px', '20px');
+    await vi.waitFor(() => expect(Once).toHaveBeenCalled());
+
+    const css = server!.environments.client.moduleGraph.getModuleById(
+      path.join(appDir, 'second.ts.tastyle-static.css'),
+    )!;
+    const { lastHMRTimestamp } = css;
+    const second = edit('second.ts', '20px', '30px');
+    await vi.waitFor(() =>
+      expect(css.lastHMRTimestamp).not.toBe(lastHMRTimestamp),
+    );
+    finish();
+
+    await first;
+    expect(await second).toMatchObject({ 'second.ts': 'margin: 30px' });
   });
 
   it('compiles a file again when its base changes in another one', async () => {

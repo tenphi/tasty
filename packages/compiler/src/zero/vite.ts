@@ -67,6 +67,8 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
       for (const module of moduleGraph.getModulesByFile(id) ?? []) {
         module.transformResult = null;
         module.lastHMRTimestamp = Date.now();
+        // Vite can still be processing the old CSS. This drops its result.
+        module.lastInvalidationTimestamp = module.lastHMRTimestamp;
       }
     }
   }

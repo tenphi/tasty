@@ -3,6 +3,8 @@ export {
   parseValue,
   extractTokensByType,
   flattenTokens,
+  isColor,
+  isColorFunction,
 } from './value-parser.js';
 export type {
   ValueToken,

@@ -5,6 +5,7 @@ import {
   CSS_UNITS,
   BUILT_IN_STATE_PREFIXES,
 } from './constants.js';
+import { RE_COLOR_LAYER, RE_COLOR_NAME } from './tasty-source.js';
 import type { ResolvedConfig } from './types.js';
 
 /** Strip TypeScript wrappers that do not change an expression's runtime value. */
@@ -119,33 +120,24 @@ export function validateColorTokenSyntax(token: string): string | null {
     return 'Color token must start with #';
   }
 
+  // Tasty reads the digits of an opacity as a decimal fraction (`.5` and `.50`
+  // are 50%, `.150` is 15%), so any digit string is in range.
+  if (RE_COLOR_LAYER.test(`#${name}`)) return null;
+
   if (name.length === 0) return 'Empty color token name';
 
-  // Check for opacity suffix
-  const dotIndex = name.indexOf('.');
-  if (dotIndex !== -1) {
-    const tokenName = name.slice(0, dotIndex);
-    const opacitySuffix = name.slice(dotIndex + 1);
-
-    if (tokenName.length === 0) return 'Empty color token name before opacity';
-
-    if (opacitySuffix.startsWith('$')) {
-      // Dynamic opacity from CSS custom property — always valid
-      return null;
-    }
-
-    if (opacitySuffix.length === 0) return 'Trailing dot with no opacity value';
-
-    // Tasty reads the digits as a decimal fraction (`.5` and `.50` are 50%,
-    // `.150` is 15%), so any digit string is in range.
-    if (!/^\d+$/.test(opacitySuffix)) {
-      return /^-\d+$/.test(opacitySuffix)
-        ? 'Opacity cannot be negative'
-        : `Invalid opacity value '${opacitySuffix}'`;
-    }
+  const [base] = name.split('.', 1);
+  if (base.length === 0) return 'Empty color token name before opacity';
+  if (!RE_COLOR_NAME.test(`#${base}`)) {
+    return `'${base}' is not a color name. Write an opacity as '#dark.04', and join colors as '#surface+#dark.04'`;
   }
 
-  return null;
+  const opacity = name.slice(base.length + 1);
+  if (opacity.length === 0) return 'Trailing dot with no opacity value';
+
+  return /^-\d+$/.test(opacity)
+    ? 'Opacity cannot be negative'
+    : `Invalid opacity value '${opacity}'`;
 }
 
 /**

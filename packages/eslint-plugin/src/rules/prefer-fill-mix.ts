@@ -2,11 +2,11 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { replaceStringValue } from '../fix-utils.js';
-import { flattenTokens, parseValue } from '../parsers/index.js';
+import { isColor, parseValue } from '../parsers/index.js';
 import type { ValueToken } from '../parsers/index.js';
 import { splitTopLevelCommas } from '../parsers/utils.js';
 import { stringStyleValueListeners } from '../style-values.js';
-import { COLOR_FUNCS, RE_COLOR_LAYER } from '../tasty-source.js';
+import { RE_COLOR_LAYER } from '../tasty-source.js';
 
 type MessageIds =
   | 'twoColors'
@@ -16,9 +16,6 @@ type MessageIds =
   | 'useColor';
 
 const FILL_PROPERTIES = new Set(['fill', 'backgroundColor']);
-
-/** The color functions Tasty's plugins add. */
-const PLUGIN_COLOR_FUNCS = new Set(['okhsl', 'okhst']);
 
 /** The tokens that can hold a percentage. */
 const WEIGHT_TYPES = new Set<ValueToken['type']>([
@@ -31,39 +28,6 @@ const WEIGHT_TYPES = new Set<ValueToken['type']>([
 
 /** The weight `#name.$prop` compiles to: `($prop * 100%)`. */
 const RE_PROP_WEIGHT = /^\(\s*(\$[a-z_][a-z0-9-_]*)\s*\*\s*100%\s*\)$/i;
-
-/** Whether Tasty's parser takes this token for a color. */
-function isColor(token: ValueToken): boolean {
-  switch (token.type) {
-    case 'color-token':
-    case 'color-keyword':
-      return true;
-    case 'keyword':
-      return /^(transparent|currentcolor)$/i.test(token.value);
-    case 'custom-prop':
-      // `$name` is a color only when the name ends with `-color`.
-      return token.name.endsWith('-color');
-    case 'css-function': {
-      const name = token.name.toLowerCase();
-      if (name === 'var') return isColorReference(token.args);
-      return COLOR_FUNCS.has(name) || PLUGIN_COLOR_FUNCS.has(name);
-    }
-    case 'group-expr':
-      // A fallback chain such as `(#accent, #purple)`.
-      return token.inner.includes(',') && isColorReference(token.inner);
-    default:
-      return false;
-  }
-}
-
-/** Whether a name with an optional fallback, `--accent, #purple`, is a color. */
-function isColorReference(reference: string): boolean {
-  const [name, fallback] = splitTopLevelCommas(reference);
-  if (/^\s*(#|[$-].*-color\s*$)/.test(name)) return true;
-  // Any other name is what its fallback is.
-  const tokens = flattenTokens(parseValue(fallback ?? ''));
-  return tokens.length === 1 && isColor(tokens[0]);
-}
 
 /** `#clear`, its fades and `transparent` paint nothing. */
 function isClear(token: ValueToken): boolean {

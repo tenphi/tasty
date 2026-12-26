@@ -86,7 +86,7 @@ Create a `tasty.config.ts` (or `.js`, `.mjs`, `.json`) next to your `package.jso
 export default {
   tokens: ['#primary', '#danger', '#surface', '$spacing', '$gap'],
   units: ['cols'],
-  functions: ['double', 'okhsl'],
+  functions: ['double'],
   states: ['@mobile', '@tablet', '@dark'],
   presets: ['h1', 'h2', 'h3', 't1', 't2', 't3'],
   recipes: ['card', 'elevated', 'reset'],

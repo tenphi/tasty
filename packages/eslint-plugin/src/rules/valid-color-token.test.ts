@@ -50,6 +50,8 @@ tester.run('valid-color-token', rule, {
     style('##white'),
     style('(#outline, #border)'),
     style('#surface.5', 'svgFill'),
+    // A name can have every character that CSS takes.
+    style("#имя.5', '#имя': '#white"),
     {
       code: `
         import { configure } from '@tastyle/react';

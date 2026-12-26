@@ -18,10 +18,13 @@ export {
   COLOR_FUNCS,
   POLYMORPHIC_COLOR_FUNC,
   RE_COLOR_LAYER,
+  RE_COLOR_NAME,
+  RE_FALLBACK,
   RE_NAME,
   RE_NUMBER,
   RE_RAW_UNIT,
   RE_UNIT_NUM,
+  isCompound,
   readNameToken,
 } from '../../core/src/parser/const.js';
 export {

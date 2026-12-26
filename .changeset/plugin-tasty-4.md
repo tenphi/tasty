@@ -18,6 +18,7 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 
 - The state key `''` of Tasty 3. The command renames it, not the linter.
 - Two colors in `fill`, as an error. The linter fixes most of them.
+- A second color in `color`, and wrong values of color tokens, such as `'#overlay': '#dark/50'`. Colors that Tasty 4 leaves out, such as `white+#dark.04`, are reported in every style.
 - Styles in more places: `configure({ recipes, globalStyles })`, `computeStyles()`, `renderStyles()`, keyframes steps, and objects with `satisfies Styles` or `as Styles`.
 - What Tasty ignores: an object at a key such as `'@media(…)'` or `'@fontFace'`, a keyframes step as a CSS string, a property name such as `--size`, and a preset modifier without a slash, such as `'h1 strong'`.
 - An unknown property with a state map, and more invalid selectors in `tastyStatic()`.
@@ -27,7 +28,7 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 **What gets better**
 
 - Fixes no longer delete the spreads and comments of a state map, write a key twice, or turn `$current-color` into `#current`, which is another color.
-- No more false reports for a map without a default in `hide` or in a style that `variants` set too, `preset: '2XL'`, a variable as `recipe`, `maxHeight` in `transition`, keywords with capitals, tokens in `light-dark()`, tokens that only keyframes or `'@property'` define, and `/* … */` in a string or a URL.
+- No more false reports for a map without a default in `hide` or in a style that `variants` set too, `preset: '2XL'`, a variable as `recipe`, `okhsl()` and `okhst()`, `maxHeight` in `transition`, keywords with capitals, tokens in `light-dark()`, tokens that only keyframes or `'@property'` define, and `/* … */` in a string or a URL.
 - For a state at the top level of styles, the message says where to put it. For `WebkitMask`, it says to write `-webkit-mask`.
 - The link of a rule opens the page for your version of the plugin.
 - Linting is faster. The search for `tasty.config` runs once for each file, not once for each rule.

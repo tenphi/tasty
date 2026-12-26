@@ -14,7 +14,7 @@ function scan(value: string): { words: ValueWord[]; opaque: Span[] } {
   const opaque: Span[] = [];
   // A whole identifier must win over a color name or number inside it.
   const pattern =
-    /(?:[#$]{1,2}[\w-]*(?:\.[\w$.-]*)?|[+-]?(?:\d*\.\d+|\d+\.?\d*)(?:e[+-]?\d+)?(?:[a-z][a-z0-9]*|%)?|[a-z_][\w-]*|--[\w-]+)/iy;
+    /(?:[#$]{1,2}[\w\u0080-\uffff-]*(?:\.[\w$.-]*)?|[+-]?(?:\d*\.\d+|\d+\.?\d*)(?:e[+-]?\d+)?(?:[a-z][a-z0-9]*|%)?|[a-z_][\w-]*|--[\w-]+)/iy;
   let i = 0;
   const skipQuote = () => {
     const quote = value[i++];

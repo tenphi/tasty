@@ -10,6 +10,30 @@ const tester = new RuleTester({
 
 tester.run('valid-value', rule, {
   valid: [
+    // One value of a color token, in any form.
+    ...[
+      '#red.5',
+      '#surface+#dark.04',
+      '(#brand, #surface+#dark.04)',
+      '$x-color',
+      'light-dark(#dark, #light)',
+      'okhsl(280 80% 50%)',
+      'color-mix(in oklab, #dark 4%, white)',
+      'transparent',
+      'inherit',
+    ].map((value) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { '#brand': '${value}', color: '${value}' } });
+      `,
+    })),
+    // `$name` can hold anything.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { '$stops': '#red 4%, #blue 10%' } });
+      `,
+    },
     // `dock` is a valid inset modifier and is what
     // prefer-directional-shorthand auto-fixes to, so it must not be reported.
     {
@@ -421,15 +445,21 @@ tester.run('valid-value', rule, {
       `,
       errors: [{ messageId: 'invalidMod' as const }],
     })),
-    // Tasty keeps one color of an svgFill and drops the rest.
-    ...[
-      'none #red',
-      '#red #blue',
-      '#red, #blue',
-      '#purple 2x',
-      'url(#gradient) none red',
-      'url(#gradient), red',
-    ].map((value) => ({
+    // A style for one color keeps the first one and drops the rest.
+    ...['svgFill', 'color', '#brand'].flatMap((property) =>
+      ['none #red', '#red #blue.5', '#red, #blue', '#purple 4%'].map(
+        (value) => ({
+          code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { '${property}': '${value}' } });
+      `,
+          errors: [
+            { messageId: 'multipleColors' as const, data: { property, value } },
+          ],
+        }),
+      ),
+    ),
+    ...['url(#gradient) none red', 'url(#gradient), red'].map((value) => ({
       code: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: { svgFill: '${value}' } });
@@ -441,6 +471,24 @@ tester.run('valid-value', rule, {
         },
       ],
     })),
+    // The syntax of a color is checked in the value of a color token too.
+    ...['fill', '#brand'].flatMap((property) =>
+      ['white+#dark.04', '(#a.5, #b)', '#dark/50'].map((value) => ({
+        code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { '${property}': { _: '#red', hovered: '${value}' } } });
+      `,
+        errors: [{ messageId: 'parseError' as const }],
+      })),
+    ),
+    // Tasty's own color functions are colors.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { padding: 'okhsl(280 80% 50%)' } });
+      `,
+      errors: [{ messageId: 'unexpectedColor' }],
+    },
     // ...and passes a url() paint through unexpanded, so a token fallback is
     // invalid CSS.
     {

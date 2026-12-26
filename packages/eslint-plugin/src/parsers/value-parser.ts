@@ -6,17 +6,23 @@
 
 import {
   COLOR_FUNCS,
+  RE_FALLBACK,
   RE_NAME,
   RE_NUMBER,
   RE_RAW_UNIT,
   RE_UNIT_NUM,
   isColorKeyword,
+  isCompound,
   readNameToken,
   stripComments,
 } from '../tasty-source.js';
 import { BUILT_IN_UNITS, CSS_UNITS } from '../constants.js';
 import { findUsualCase, validateColorTokenSyntax } from '../utils.js';
-import { scanTokens, checkBracketBalance } from './utils.js';
+import {
+  checkBracketBalance,
+  scanTokens,
+  splitTopLevelCommas,
+} from './utils.js';
 
 // ============================================================================
 // Types
@@ -82,6 +88,9 @@ const RE_UNIT_NUM_ANY_CASE = new RegExp(RE_UNIT_NUM, 'i');
 
 /** An unspaced `<ratio>`, such as `16/10`. */
 const RE_RATIO = /^(?:\d*\.\d+|\d+)\/(?:\d*\.\d+|\d+)$/;
+
+/** The color functions that Tasty adds to those of CSS. */
+const TASTY_COLOR_FUNCS = new Set(['okhsl', 'okhst']);
 
 /** CSS functions other than color functions. */
 const CSS_FUNCS = new Set([
@@ -427,6 +436,9 @@ function classifyToken(
     return { type: 'important', raw: token };
   }
 
+  // Compound color: #name+#name.N
+  if (isCompound(token)) return classifyCompoundColor(token, errors);
+
   // `$$name(…)` calls a Tasty `@function`. The bare `$$name` and `##name` are
   // the property references that `transition` uses.
   if (token.startsWith('$$') || token.startsWith('##')) {
@@ -460,16 +472,23 @@ function classifyToken(
       : invalid(token, `Invalid custom property syntax '${token}'.`, errors);
   }
 
-  // Color token: #name, #name.N, #name.$prop, or a compound of them
-  if (token.startsWith('#')) {
-    return token.includes('+')
-      ? classifyCompoundColor(token, errors)
-      : classifyColorToken(token, errors);
-  }
+  // Color token: #name, #name.N, #name.$prop
+  if (token.startsWith('#')) return classifyColorToken(token, errors);
 
   // Parenthesized expression: (expr) — fallback, auto-calc, etc.
-  if (token.startsWith('(') && token.endsWith(')')) {
-    return { type: 'group-expr', inner: token.slice(1, -1), raw: token };
+  if (token.startsWith('(')) {
+    const end = token.lastIndexOf(')');
+    const isWhole = end === token.length - 1;
+    const inner = token.slice(1, end);
+
+    if (!(isWhole && RE_FALLBACK.test(inner.trim())) && holdsColor(inner)) {
+      return invalid(
+        token,
+        `'${token}' is ignored: parentheses around a color are only for a fallback, such as '(#name, #other.5)', which starts with a token without an opacity. For anything else, define a token first.`,
+        errors,
+      );
+    }
+    if (isWhole) return { type: 'group-expr', inner, raw: token };
   }
 
   // Function call: name(...)
@@ -480,11 +499,17 @@ function classifyToken(
 
     if (
       !opts.skipFuncValidation &&
-      !COLOR_FUNCS.has(name) &&
+      !isColorFunction(name) &&
       !CSS_FUNCS.has(name) &&
       !knownFuncs.has(name)
     ) {
-      const usual = findUsualCase(name, COLOR_FUNCS, CSS_FUNCS, knownFuncs);
+      const usual = findUsualCase(
+        name,
+        COLOR_FUNCS,
+        TASTY_COLOR_FUNCS,
+        CSS_FUNCS,
+        knownFuncs,
+      );
       errors.push({
         message: `Unknown function '${name}()'.${usual ? ` Write it as '${usual}()'.` : ''}`,
         raw: token,
@@ -577,9 +602,6 @@ function classifyColorToken(token: string, errors: ValueError[]): ValueToken {
       };
 }
 
-/** One layer of a compound color: a `#name`, before any opacity suffix. */
-const RE_COMPOUND_LAYER = /^#[a-z0-9-]+(?:\.|$)/i;
-
 /**
  * Classify a compound color, `#surface+#dark.04`: color tokens joined by `+`,
  * each with its own opacity, painted left to right. Tasty drops the whole value
@@ -591,10 +613,10 @@ function classifyCompoundColor(
   errors: ValueError[],
 ): ValueToken {
   for (const layer of token.split('+')) {
-    if (!RE_COMPOUND_LAYER.test(layer)) {
+    if (!/^#[^#]/.test(layer)) {
       return invalid(
         token,
-        `'${token}' is not a compound color: every part joined by '+' must be a color token, such as '#surface+#dark.04'.`,
+        `'${token}' is not a compound color: every part joined by '+' must be a color token, such as '#surface+#dark.04'. Write any other mix as 'color-mix(in srgb, #dark 4%, white)'.`,
         errors,
       );
     }
@@ -604,6 +626,56 @@ function classifyCompoundColor(
   }
 
   return { type: 'color-token', name: token.slice(1), raw: token };
+}
+
+/** Whether a function gives a color, by its name in lower case. */
+export function isColorFunction(name: string): boolean {
+  return COLOR_FUNCS.has(name) || TASTY_COLOR_FUNCS.has(name);
+}
+
+/** Whether Tasty's parser takes this token for a color. */
+export function isColor(token: ValueToken): boolean {
+  switch (token.type) {
+    case 'color-token':
+    case 'color-keyword':
+      return true;
+    case 'keyword':
+      return /^(transparent|currentcolor)$/i.test(token.value);
+    case 'custom-prop':
+      // `$name` is a color only when the name ends with `-color`.
+      return token.name.endsWith('-color');
+    case 'css-function': {
+      const name = token.name.toLowerCase();
+      if (name === 'var') return isColorReference(token.args);
+      return isColorFunction(name);
+    }
+    case 'group-expr':
+      // A fallback chain such as `(#accent, #purple)`.
+      return token.inner.includes(',') && isColorReference(token.inner);
+    default:
+      return false;
+  }
+}
+
+/** Whether a name with an optional fallback, `--accent, #purple`, is a color. */
+function isColorReference(reference: string): boolean {
+  const [name, fallback] = splitTopLevelCommas(reference);
+  if (/^\s*(#|[$-].*-color\s*$)/.test(name)) return true;
+  // Any other name is what its fallback is.
+  const tokens = flattenTokens(parseValue(fallback ?? ''));
+  return tokens.length === 1 && isColor(tokens[0]);
+}
+
+/**
+ * Whether the inside of parentheses holds what can only be a color. A
+ * `$name-color` and `light-dark()` can also be a number, which `calc()` takes.
+ */
+function holdsColor(inner: string): boolean {
+  return flattenTokens(parseValue(inner)).some(
+    (token) =>
+      isColor(token) &&
+      !('raw' in token && /^(\(?\s*\$|light-dark\()/i.test(token.raw)),
+  );
 }
 
 // ============================================================================

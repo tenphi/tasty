@@ -21,8 +21,8 @@ export interface PropertyExpectation {
   /** Whether an unspaced `<ratio>` token (`16/10`) is a value here. */
   acceptsRatio?: boolean;
   /**
-   * An SVG `<paint>`, which Tasty reads as one value: it keeps the first color
-   * and drops the rest, and passes a value led by `url()` through as plain CSS.
+   * One color, or an SVG `<paint>`: Tasty keeps the first color and drops the
+   * rest. It passes a value led by `url()` through as plain CSS.
    */
   paint?: boolean;
 }
@@ -96,6 +96,9 @@ const PASSTHROUGH: PropertyExpectation = {
   acceptsMods: true,
 };
 
+/** The value of a `#name` key. */
+const COLOR_TOKEN: PropertyExpectation = { ...PASSTHROUGH, paint: true };
+
 /**
  * Every `display` keyword, one word at a time: values are checked word by
  * word, so the two-value syntax (`block flex`, `inline flow-root`,
@@ -155,7 +158,11 @@ export const PROPERTY_EXPECTATIONS: Record<string, PropertyExpectation> = {
     acceptsMods: ['none', 'transparent', 'context-fill', 'context-stroke'],
     paint: true,
   },
-  color: { acceptsColor: true, acceptsMods: ['none', 'transparent'] },
+  color: {
+    acceptsColor: true,
+    acceptsMods: ['none', 'transparent'],
+    paint: true,
+  },
   caretColor: COLOR_ONLY,
   accentColor: COLOR_ONLY,
   shadow: { acceptsColor: true, acceptsMods: ['inset'] },
@@ -246,5 +253,7 @@ export const PROPERTY_EXPECTATIONS: Record<string, PropertyExpectation> = {
  * are treated as passthrough (accept everything).
  */
 export function getExpectation(property: string): PropertyExpectation {
+  if (property[0] === '#') return COLOR_TOKEN;
+
   return PROPERTY_EXPECTATIONS[property] ?? PASSTHROUGH;
 }

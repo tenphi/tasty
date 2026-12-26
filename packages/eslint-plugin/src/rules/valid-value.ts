@@ -2,13 +2,13 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
-import { parseValue } from '../parsers/value-parser.js';
+import { isColorFunction, parseValue } from '../parsers/value-parser.js';
 import type {
   ValueParseResult,
   ValueParserOptions,
 } from '../parsers/value-parser.js';
 import { getExpectation } from '../property-expectations.js';
-import { COLOR_FUNCS, POLYMORPHIC_COLOR_FUNC } from '../tasty-source.js';
+import { POLYMORPHIC_COLOR_FUNC } from '../tasty-source.js';
 import { isRawHexColor } from '../utils.js';
 
 const SKIP_PROPERTIES = new Set([
@@ -46,6 +46,7 @@ type MessageIds =
   | 'unexpectedColor'
   | 'invalidMod'
   | 'unknownToken'
+  | 'multipleColors'
   | 'multiplePaints'
   | 'unexpandedPaintToken'
   | 'parseError';
@@ -70,8 +71,10 @@ export default createRule<[], MessageIds>({
         "Modifier '{{mod}}' is not valid for '{{property}}'. Accepted: {{accepted}}.",
       unknownToken:
         "Unknown token '{{token}}' in '{{property}}' value. Check for a typo.",
+      multipleColors:
+        "'{{property}}' takes one color, but '{{value}}' has more than one value. Tasty keeps the first color and drops the rest. Join colors with a plus: '#surface+#dark.04'.",
       multiplePaints:
-        "'{{property}}' takes a single paint, but '{{value}}' has more than one value. Tasty keeps one color and drops the rest.",
+        "'{{property}}' takes one paint, but '{{value}}' has more than one value. A url() can have one color after it, without a comma: 'url(#gradient) red'.",
       unexpandedPaintToken:
         "'{{token}}' is not expanded after url(): Tasty passes a url() paint through as plain CSS. Use a CSS color or a $custom-property for the fallback.",
       parseError: '{{message}}',
@@ -106,14 +109,16 @@ export default createRule<[], MessageIds>({
 
       const result = parseValue(value, getParserOpts());
 
+      // Only a value with unbalanced parentheses is not split into groups.
+      if (result.groups.length === 0) {
+        context.report({ node, messageId: 'unbalancedParens' });
+        return;
+      }
+
       const erroredRaws = new Set<string>();
 
-      // Report parser-level errors (bracket balance, unknown units/functions)
+      // Report parser-level errors (colors, unknown units/functions)
       for (const error of result.errors) {
-        if (error.message.includes('parenthes')) {
-          context.report({ node, messageId: 'unbalancedParens' });
-          return;
-        }
         context.report({
           node,
           messageId: 'parseError',
@@ -159,11 +164,13 @@ export default createRule<[], MessageIds>({
               continue;
             }
 
-            // Check color functions in non-color properties
+            // Check color functions in non-color properties. `light-dark()`
+            // can also hold plain values, so it may fit any property.
             if (
               !expectation.acceptsColor &&
               token.type === 'css-function' &&
-              isColorFunction(token.name)
+              isColorFunction(token.name) &&
+              token.name !== POLYMORPHIC_COLOR_FUNC
             ) {
               context.report({
                 node,
@@ -234,7 +241,7 @@ export default createRule<[], MessageIds>({
       if (result.groups.length > 1 || tokens.length > (url ? 2 : 1)) {
         context.report({
           node,
-          messageId: 'multiplePaints',
+          messageId: url ? 'multiplePaints' : 'multipleColors',
           data: { property, value },
         });
       }
@@ -257,12 +264,8 @@ export default createRule<[], MessageIds>({
     }
 
     return stringStyleValueListeners(ctx, (value, node, property) => {
-      if (!/^[#$]/.test(property)) checkValue(value, property, node);
+      // A `$name` can hold anything.
+      if (property[0] !== '$') checkValue(value, property, node);
     });
   },
 });
-
-/** `light-dark()` can also hold plain values, so it may fit any property. */
-function isColorFunction(name: string): boolean {
-  return COLOR_FUNCS.has(name) && name !== POLYMORPHIC_COLOR_FUNC;
-}

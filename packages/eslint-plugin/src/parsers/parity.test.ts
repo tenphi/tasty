@@ -6,8 +6,7 @@ import {
   parseStateKey as compileStateKey,
 } from '../../../core/src/pipeline/parseStateKey.js';
 import { setWarningHandler } from '../../../core/src/pipeline/warnings.js';
-import { COLOR_FUNCS } from '../tasty-source.js';
-import { parseStateKey, parseValue } from './index.js';
+import { isColor, parseStateKey, parseValue } from './index.js';
 
 /**
  * Lint and Tasty split styles with the same code, but each decides on its own
@@ -114,12 +113,8 @@ describe('values', () => {
     const { groups, errors } = parseValue(value);
     if (errors.length > 0) return 'error';
     const [token] = groups[0].parts[0].tokens;
+    if (isColor(token)) return 'color';
     switch (token.type) {
-      case 'color-token':
-      case 'color-keyword':
-        return 'color';
-      case 'css-function':
-        return COLOR_FUNCS.has(token.name) ? 'color' : 'value';
       case 'unknown':
       case 'keyword':
         return 'mod';
@@ -132,7 +127,14 @@ describe('values', () => {
     ['#purple', 'color'],
     ['#purple.5', 'color'],
     ['#purple.$fade', 'color'],
+    ['#my_x.5', 'color'],
+    ['#имя.5', 'color'],
+    ['#a\\/b.5', 'color'],
     ['#surface+#dark.04', 'color'],
+    ['#a_b+#c_d.04', 'color'],
+    ['(#a_b, #surface+#dark.04)', 'color'],
+    ['( #a ,\n#b.5 )', 'color'],
+    ['($gap, #a.5)', 'color'],
     ['rebeccapurple', 'color'],
     ['Canvas', 'color'],
     ['contrast-color(#purple)', 'color'],
@@ -148,14 +150,44 @@ describe('values', () => {
     ['10svmin', 'value'],
     ['1.5', 'value'],
     ['calc(1x + 2px)', 'value'],
+    ['(100% - 2x)', 'value'],
+    ['($x-color * 2)', 'value'],
+    ['(light-dark(1x, 2x) + 1x)', 'value'],
     ['"a, b"', 'value'],
     ['"/* note */"', 'value'],
     ['url(/a/*b*/c.png)', 'value'],
+    ['url(a+#b.png)', 'value'],
     ['ellipsis', 'mod'],
   ])('both read %s as a %s', (value, kind) => {
     expect({ tasty: compiled(value), lint: linted(value) }).toEqual({
       tasty: kind,
       lint: kind,
+    });
+  });
+
+  it.each([
+    'rgb(255 255 255)+#b.04',
+    'white+#b.04',
+    '$x-color+#b.04',
+    '(#a, #c)+#b.04',
+    '+#b.04',
+    '#a+1x',
+    '#a/50+#b.04',
+    '(#a.5, #c)',
+    '(#a+#b.04, #c)',
+    '(#a)',
+    '(#a, #b).5',
+    '(rgb(1 2 3))',
+    '#a#b.25',
+    '#a/50',
+    '#a*#b.04',
+    '#b.4%',
+    '#b.1.5',
+    '#b.$',
+  ])('Tasty drops %s, and lint reports it', (value) => {
+    expect({ tasty: compiled(value), lint: linted(value) }).toEqual({
+      tasty: 'nothing',
+      lint: 'error',
     });
   });
 

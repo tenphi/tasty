@@ -24,4 +24,5 @@ const Ticket = tasty({
 - Prefer logical sides for writing direction. Use `inlinePadding: '2x start'` for one edge. For distinct physical edges use `padding: '1x top, 2x right'`.
 - `border: '#accent'` uses the default width. The outline uses one outline width and a half-step offset. Check keyboard focus while hovering.
 - `#accent.12` means 12% opacity, `.5` means 50%, `.05` means 5%.
-- `fill` takes one color. `'#surface+#dark.04'` paints 4% of `#dark` over `#surface`. Two colors with a space or a comma paint nothing. Write a gradient or another image in `image`. [Mix colors](../dsl.md#compound-colors)
+- `'#surface+#dark.04'` paints 4% of `#dark` over `#surface`, in any style that takes a color. Join only tokens, and only solid ones after the first. `#dark.$alpha` needs a number such as `.04`. For an `rgb()` base, a percentage or another space, write `color-mix(in srgb, #dark 4%, #surface)`. [Mix colors](../dsl.md#compound-colors)
+- `fill` takes one color. Two colors with a space or a comma paint nothing. A gradient, another image or a translucent token over the fill goes in `image`: `'linear-gradient(#overlay, #overlay)'`.

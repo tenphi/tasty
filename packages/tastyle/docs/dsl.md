@@ -338,21 +338,24 @@ Read it left to right, bottom layer first: `#surface+#accent.1+#dark.04` paints
 `#accent` at 10% over `#surface`, then `#dark` at 4% over that. Every operand is
 an ordinary token — `#current`, `#clear`, a hex color, a replace token — and
 takes its opacity suffix as it does anywhere: `#surface+#dark.$hover` reads the
-opacity from `$hover`, and a faded base such as `#surface.5+#dark.04` is layered
-as it is.
+opacity from `$hover`, a number such as `.04`.
 
-The layers mix in sRGB, the space browsers composite in, so the color is exactly
-what stacking them as layers would show — but it is one color, which contrast
-checkers can read and transitions interpolate. A faded base is exact too:
-`#surface.5+#dark.04` is as translucent as the two layers would be.
+The layers mix in sRGB, the space browsers composite in, so the color is what
+stacking them as layers would show — but it is one color, which contrast
+checkers can read and transitions interpolate. Only a color outside sRGB, such as
+`color(display-p3 1 0 0)`, can come out stronger than the layers would. The base
+can be faded: `#surface.5+#dark.04` is as translucent as the two layers would be.
 
-Every layer's token has to be opaque. The mix counts a layer's own alpha as well
-as its opacity suffix, and lowers the alpha of the whole color, so a layer token
-that holds a translucent color, or turns transparent in some state, leaves the
-result see-through: with `'#overlay': { _: '#clear', hovered: '#dark' }`,
-`'#surface+#overlay.04'` is 96% opaque at rest. Vary the opacity instead
-(`'#surface+#dark.$hover'`), or give each state its own color
-(`fill: { _: '#surface', hovered: '#surface+#dark.04' }`).
+Every layer's token has to be opaque. If it holds a translucent color, or turns
+transparent in some state, the page shows through the result, as in
+`'#surface+#overlay.04'` with `'#overlay': { _: '#clear', hovered: '#dark' }`.
+Vary the opacity instead (`'#surface+#dark.$hover'`), or give each state its own
+color (`fill: { _: '#surface', hovered: '#surface+#dark.04' }`).
+
+To paint a translucent token over a color, put it in `image`, next to
+`fill: '#surface'`: `image: 'linear-gradient(#overlay, #overlay)'`. The color
+that a compound gives for a translucent layer is not part of the language. A
+later version can change it.
 
 - Write it as one word: `#surface + #dark.04` is three separate values, and
   Tasty warns in development.
@@ -362,14 +365,17 @@ result see-through: with `'#overlay': { _: '#clear', hovered: '#dark' }`,
   a zero alpha — is left out: `#surface+#clear` is `#surface`.
 - Over a transparent base, a layer is just its fade: `#clear+#dark.04` compiles
   to `#dark.04`.
-- A `+` joining anything but color tokens (`#surface+1x`) is not a compound: the
-  token is dropped, with a development warning, and the style renders as if
-  that color were not there.
+- A `+` joining anything but color tokens (`#surface+1x`, `white+#dark.04`) is
+  not a compound: the token is dropped, with a development warning, and the
+  style renders as if that color were not there.
+- A compound can be the fallback of a token, `(#brand, #surface+#dark.04)`, but
+  not the first color in the parentheses.
 
 A `+` joins tokens only. To fade a whole compound, give it a token
 (`'#hover-surface': '#surface+#dark.04'`) and fade that (`#hover-surface.5`). For
-a mix that is not a layer over another color, such as an even blend in OKLCH,
-write `color-mix()` itself.
+any other mix, such as an even blend in OKLCH, write `color-mix()` itself. It
+also takes a property that holds a percentage:
+`color-mix(in srgb, #dark $weight, #surface)`.
 
 ---
 
@@ -422,6 +428,9 @@ configure({
 fill: '#solid.5'; // → hsl(220 90% 50% / .5)
 fill: '#adaptive.5'; // → color-mix(in oklab, light-dark(…) 50%, transparent)
 ```
+
+If the function has an alpha already, the suffix replaces it: with
+`'#glass': 'rgb(0 0 0 / .5)'`, `#glass.2` is `rgb(0 0 0 / .2)`.
 
 ### Color keywords
 

@@ -220,6 +220,8 @@ Two colors in `fill` give no background now. Write one color:
 | `'#surface #overlay'`, where `#overlay` is partly transparent | `'#surface'`, with `image: 'linear-gradient(#overlay, #overlay)'` next to `fill`. Or `'#surface+#overlay.$overlay-alpha'`, if you can make `#overlay` solid everywhere and put its opacity in `$overlay-alpha`, as a number. |
 | `'#dark.04, #surface'`                                        | `'#surface+#dark.04'` if you wanted a light layer. This is another color than before. To keep the old one, write `'color-mix(in srgb, #dark.04, #surface)'`.                                                                 |
 
+An overlay with an opacity suffix is right only if its token is solid. The linter can't see that: it changes `'#surface #overlay.5'` to `'#surface+#overlay.5'`, and if `#overlay` is partly transparent, the page shows through now. Write `fill: '#surface'` with `image: 'linear-gradient(#overlay.5, #overlay.5)'` instead.
+
 `backgroundColor` with two colors has the same problem. Use `fill` with one color.
 
 - **Find it:** the report, and the lint rule `tasty/prefer-fill-mix`, which fixes most of them. Neither sees colors in a constant: use the searches. In development, the console says `[Tasty] fill="…" is ignored: a background is one color.`

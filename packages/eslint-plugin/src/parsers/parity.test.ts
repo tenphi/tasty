@@ -159,6 +159,8 @@ describe('values', () => {
     ['"/* note */"', 'value'],
     ['url(/a/*b*/c.png)', 'value'],
     ['url(a+#b.png)', 'value'],
+    ['light-dark(#a+#b.04, #c)', 'color'],
+    ['rgb(from #a r g b / 50%)', 'color'],
     ['counter(n)"+#b"', 'mod'],
     ['ellipsis', 'mod'],
   ])('both read %s as a %s', (value, kind) => {
@@ -194,6 +196,17 @@ describe('values', () => {
       tasty: 'nothing',
       lint: 'error',
     });
+  });
+
+  // The browser then drops the declaration, or the fallback.
+  it.each([
+    ['light-dark(#a/50, #b)', 'light-dark(,var(--b-color))'],
+    ['light-dark(#b, white+#a.04)', 'light-dark(var(--b-color))'],
+    ['light-dark((#a), #b)', 'light-dark(,var(--b-color))'],
+    ['(#a, #b/50)', 'var(--a-color, )'],
+  ])('Tasty drops a color in %s, and lint reports it', (value, output) => {
+    expect(parser.process(value).output).toBe(output);
+    expect(parseValue(value).errors).toHaveLength(1);
   });
 
   // They work, but lint asks for the usual letter case, and for no comments.

@@ -119,6 +119,12 @@ export default createRule<[], MessageIds>({
 
       // Report parser-level errors (colors, unknown units/functions)
       for (const error of result.errors) {
+        // One color token: `valid-color-token` reports it.
+        if (error.raw && /^#[^#+/]*$/.test(error.raw)) {
+          erroredRaws.add(error.raw);
+          continue;
+        }
+
         context.report({
           node,
           messageId: 'parseError',
@@ -197,6 +203,9 @@ export default createRule<[], MessageIds>({
               (token.type === 'ratio' && !expectation.acceptsRatio)
             ) {
               const raw = token.raw;
+
+              // `checkPaint()` has reported a second color.
+              if (raw === '+' && expectation.paint) continue;
 
               if (expectation.acceptsMods === true) {
                 // Passthrough: accept any unknown token

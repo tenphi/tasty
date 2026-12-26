@@ -62,6 +62,13 @@ tester.run('valid-value', rule, {
         tasty({ styles: { fill: '#purple.5' } });
       `,
     },
+    // `valid-color-token` reports the wrong opacity of a token.
+    ...['fill', '#brand', 'padding'].map((property) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { '${property}': '#purple.5.5' } });
+      `,
+    })),
     // svgFill takes colors like fill, plus the SVG paint values
     ...[
       '#purple.10',
@@ -447,17 +454,21 @@ tester.run('valid-value', rule, {
     })),
     // A style for one color keeps the first one and drops the rest.
     ...['svgFill', 'color', '#brand'].flatMap((property) =>
-      ['none #red', '#red #blue.5', '#red, #blue', '#purple 4%'].map(
-        (value) => ({
-          code: `
+      [
+        'none #red',
+        '#red #blue.5',
+        '#red + #blue.5',
+        '#red, #blue',
+        '#purple 4%',
+      ].map((value) => ({
+        code: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: { '${property}': '${value}' } });
       `,
-          errors: [
-            { messageId: 'multipleColors' as const, data: { property, value } },
-          ],
-        }),
-      ),
+        errors: [
+          { messageId: 'multipleColors' as const, data: { property, value } },
+        ],
+      })),
     ),
     ...['url(#gradient) none red', 'url(#gradient), red'].map((value) => ({
       code: `
@@ -473,7 +484,12 @@ tester.run('valid-value', rule, {
     })),
     // The syntax of a color is checked in the value of a color token too.
     ...['fill', '#brand'].flatMap((property) =>
-      ['white+#dark.04', '(#a.5, #b)', '#dark/50'].map((value) => ({
+      [
+        'white+#dark.04',
+        '(#a.5, #b)',
+        '#dark/50',
+        'light-dark(#dark/50, #b)',
+      ].map((value) => ({
         code: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: { '${property}': { _: '#red', hovered: '${value}' } } });

@@ -418,6 +418,18 @@ function invalid(
   return { type: 'unknown', raw };
 }
 
+/**
+ * Reports the colors that Tasty leaves out inside a function or a fallback. A
+ * wrong opacity is not one of them: `valid-color-token` reports it.
+ */
+function reportInnerColors(inner: string, errors: ValueError[]): void {
+  const found = parseValue(inner, {
+    skipUnitValidation: true,
+    skipFuncValidation: true,
+  }).errors;
+  errors.push(...found.filter(({ raw }) => raw && /^\(|#.*[+/]|\+#/.test(raw)));
+}
+
 function classifyToken(
   token: string,
   errors: ValueError[],
@@ -488,7 +500,10 @@ function classifyToken(
         errors,
       );
     }
-    if (isWhole) return { type: 'group-expr', inner, raw: token };
+    if (isWhole) {
+      reportInnerColors(inner, errors);
+      return { type: 'group-expr', inner, raw: token };
+    }
   }
 
   // Function call: name(...)
@@ -516,12 +531,10 @@ function classifyToken(
       });
     }
 
-    return {
-      type: 'css-function',
-      name,
-      args: token.slice(openIdx + 1, -1),
-      raw: token,
-    };
+    const args = token.slice(openIdx + 1, -1);
+    if (name.toLowerCase() !== 'url') reportInnerColors(args, errors);
+
+    return { type: 'css-function', name, args, raw: token };
   }
 
   // Unit number: 2x, 1.5r, 10px, 1fr

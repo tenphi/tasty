@@ -53,6 +53,18 @@ tester.run('no-raw-color-values', rule, {
       `,
     },
     {
+      // These functions only combine colors, so what is inside counts.
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({
+          styles: {
+            color: 'light-dark(#primary+#black.2, #primary)',
+            fill: 'color-mix(in oklab, #primary 40%, #surface)',
+          },
+        });
+      `,
+    },
+    {
       // Token definitions (tastyStatic(':root', …)) are skipped.
       code: `
         import { tastyStatic } from '@tastyle/compiler/static';
@@ -81,6 +93,16 @@ tester.run('no-raw-color-values', rule, {
         tasty({ styles: { color: 'rgb(0 0 0)' } });
       `,
       errors: [{ messageId: 'rawColorFunction', data: { func: 'rgb' } }],
+    },
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { color: 'light-dark(#fff, rgb(0 0 0))' } });
+      `,
+      errors: [
+        { messageId: 'rawHexColor', data: { value: '#fff' } },
+        { messageId: 'rawColorFunction', data: { func: 'rgb' } },
+      ],
     },
     {
       code: `

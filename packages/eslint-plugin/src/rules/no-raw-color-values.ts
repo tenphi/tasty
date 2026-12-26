@@ -77,7 +77,6 @@ const COLOR_FUNCTIONS = new Set([
   'okhst',
   'color',
   'device-cmyk',
-  'light-dark',
 ]);
 
 export default createRule<[], MessageIds>({

@@ -36,6 +36,7 @@ export const wide = tastyStatic(base, { width: '100%' });`,
   'card.tsx': `/** @jsxRuntime classic @jsx h */
 ${IMPORT}const h = (...args: unknown[]) => args;
 interface Props { title: string }
+export class Store { accessor count = 0 }
 const card = tastyStatic({ fill: '#brand' } as const);
 export const Card = ({ title }: Props) => <p className={card.className}>{title}</p>;`,
   'lazy.js': `${IMPORT}tastyStatic('.lazy', { margin: '3px' });`,
@@ -332,8 +333,11 @@ describe('tastyVite in a dev server', () => {
     await start();
     const file = '/second.ts.tastyle-static.css';
     const styles = () => markPage(file);
+    const inline = async () =>
+      (await server!.ssrLoadModule(`${appDir}${file}?inline`)).default;
     await server!.ssrLoadModule('/second.ts');
     expect(await styles()).toEqual({ 'second.ts': 'margin: 2px' });
+    expect(await inline()).toContain('margin: 2px');
 
     const second = path.join(appDir, 'second.ts');
     fs.writeFileSync(second, APP['second.ts'].replace('2px', '20px'));
@@ -342,7 +346,6 @@ describe('tastyVite in a dev server', () => {
       await server!.ssrLoadModule('/second.ts');
       expect(await styles()).toEqual({ 'second.ts': 'margin: 20px' });
     });
-    const inline = await server!.ssrLoadModule(`${appDir}${file}?inline`);
-    expect(inline.default).toContain('margin: 20px');
+    expect(await inline()).toContain('margin: 20px');
   });
 });

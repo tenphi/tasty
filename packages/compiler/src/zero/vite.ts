@@ -118,6 +118,7 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
           parserOpts: {
             plugins: [
               'decorators-legacy',
+              'decoratorAutoAccessors',
               ...(/\.[cm]?tsx?(?:\?|$)/.test(id)
                 ? ['typescript' as const]
                 : []),

@@ -1,4 +1,5 @@
 import {
+  CSS_SIZE_STYLES,
   LOGICAL_BORDER_STYLES,
   LOGICAL_INSET_STYLES,
   LOGICAL_MARGIN_STYLES,
@@ -149,6 +150,7 @@ export const DIMENSION_CHUNK_STYLES = [
   'minHeight',
   'maxHeight',
   ...LOGICAL_SIZE_HANDLER_STYLES,
+  ...CSS_SIZE_STYLES,
   // The start of `-webkit-logical-width`, `-webkit-min-logical-width` and so on
   'logical',
   'minLogical',

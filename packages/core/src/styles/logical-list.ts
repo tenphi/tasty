@@ -21,6 +21,9 @@ export const LOGICAL_SIZE_HANDLER_STYLES = [
   ...INLINE_SIZE_STYLES,
 ] as const;
 
+/** The CSS shorthands for both sizes, which Safari 27 has. */
+export const CSS_SIZE_STYLES = ['size', 'minSize', 'maxSize'] as const;
+
 export const LOGICAL_PADDING_STYLES = [
   'blockPadding',
   'inlinePadding',

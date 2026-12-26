@@ -1,6 +1,6 @@
 import { dropVendorPrefix, getShorterNames } from '../utils/string';
 
-import { LOGICAL_SIZE_HANDLER_STYLES } from './logical-list';
+import { CSS_SIZE_STYLES, LOGICAL_SIZE_HANDLER_STYLES } from './logical-list';
 
 const OVERFLOWS = ['overflowX', 'overflowY', 'overflowBlock', 'overflowInline'];
 
@@ -13,7 +13,8 @@ const WRITES: Record<string, string[]> = {
   fade: ['mask'],
   whiteSpace: ['textWrap'],
   textOverflow: [
-    ...['textWrap', 'whiteSpaceCollapse', 'lineClamp', 'boxOrient'],
+    ...['textWrap', 'whiteSpaceCollapse', 'whiteSpaceTrim'],
+    ...['lineClamp', 'boxOrient'],
     ...OVERFLOWS,
   ],
   // `-webkit-user-select`
@@ -38,12 +39,15 @@ const AXIS = /^(?:block|inline)([A-Z])(.+)/;
  * both set one size. So the one that people give to a component wins.
  */
 const SIZE = /^(min|max)?(width|height)$/i;
+const LOGICAL_SIZE = /^(min|max)?(block|inline)Size$/i;
+const SIZES = [...LOGICAL_SIZE_HANDLER_STYLES, ...CSS_SIZE_STYLES];
 
 const cache = new Map<string, readonly string[]>();
 
 /** The styles that write what `name` sets, by the names that it starts with. */
 function getWriters(name: string, starts: string[]): readonly string[] {
-  if (SIZE.test(name)) return LOGICAL_SIZE_HANDLER_STYLES;
+  if (SIZE.test(name)) return SIZES;
+  if (LOGICAL_SIZE.test(name)) return CSS_SIZE_STYLES;
 
   const writers: string[] = [];
   const axis = AXIS.exec(name);
@@ -80,6 +84,7 @@ function getWriters(name: string, starts: string[]): readonly string[] {
  *   `marginInline`.
  * - For a logical style of Tasty, the physical ones: `margin` and `marginTop`
  *   for `inlineMargin`. For `width` and `height`, `inlineSize` and `blockSize`.
+ * - For each of these sizes, the CSS shorthand `size`, and `minSize`.
  *
  * A token has none.
  */

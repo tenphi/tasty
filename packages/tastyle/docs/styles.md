@@ -208,7 +208,7 @@ Separate `minWidth` and `maxWidth` props are supported and override values from 
 
 ### `height`
 
-Element height. Same syntax, modifiers, keywords, and positional patterns as `width`, including `stretch`.
+Element height. Same syntax, modifiers, keywords, and positional patterns as `width`, including `stretch`. Firefox does not support `stretch` for a height yet, so give it another height there.
 
 Separate `minHeight` and `maxHeight` props are supported and override values from the `height` syntax.
 

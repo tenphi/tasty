@@ -43,6 +43,10 @@ const MORE_LONGHANDS: Record<string, string[]> = {
     (part) => [`mask-border-${part}`, `-webkit-mask-box-image-${part}`],
   ),
   'text-decoration': ['text-decoration-inset'],
+  'white-space': ['white-space-trim'],
+  size: ['width', 'height'],
+  'min-size': ['min-width', 'min-height'],
+  'max-size': ['max-width', 'max-height'],
 };
 MORE_LONGHANDS['-webkit-mask'] = MORE_LONGHANDS.mask;
 MORE_LONGHANDS['mask-border'] = MORE_LONGHANDS.mask;

@@ -2,7 +2,7 @@
  * Most styles have a place for one color. A second one, and a color that the
  * parser drops, must not end in CSS that the browser rejects without a word.
  */
-import { resetConfig } from '../config';
+import { configure, resetConfig } from '../config';
 import { renderStyles } from '../pipeline';
 import { resetStyleWarnings } from '../utils/warnings';
 
@@ -96,5 +96,23 @@ describe('`shadow`', () => {
     expect(declarationsOf({ shadow: `0 0 1x ${color}` })).toBe(
       `box-shadow:  0 0 8px ${expected};`,
     );
+  });
+});
+
+describe('a replace token that holds a reference of any name', () => {
+  beforeEach(() => {
+    configure({ replaceTokens: { '#brand': 'var(--brand)' } });
+  });
+
+  it.each<[Styles, string]>([
+    [{ fill: '#brand' }, 'background-color: var(--brand);'],
+    [{ border: '1bw #brand' }, 'border: 1px solid var(--brand);'],
+    [
+      { outline: '1ow #brand.5' },
+      'outline: 3px solid color-mix(in oklab, var(--brand) 50%, transparent);',
+    ],
+  ])('is a color: %o', (styles, expected) => {
+    expect(declarationsOf(styles)).toBe(expected);
+    expect(warn).not.toHaveBeenCalled();
   });
 });

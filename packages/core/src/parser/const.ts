@@ -108,14 +108,19 @@ export const RE_COLOR_LAYER = new RegExp(
 
 /**
  * Whether a token joins colors with `+`, rightly or not: a `#token` with a `+`,
- * or any other one with a `+#` outside parentheses, which nothing else has.
+ * or any other one with a `+#` outside parentheses. Only a string or an escape
+ * can have that too: `counter(n)"+#"`, `url(a\)+#b.png)`.
  */
 export function isCompound(token: string): boolean {
   if (!token.includes('+')) return false;
   if (token[0] === '#') return true;
 
   const plus = token.lastIndexOf('+#');
-  return plus !== -1 && countOpenParens(token.slice(0, plus)) === 0;
+  return (
+    plus !== -1 &&
+    !/["'\\]/.test(token) &&
+    countOpenParens(token.slice(0, plus)) === 0
+  );
 }
 
 /**

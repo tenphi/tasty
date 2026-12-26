@@ -132,12 +132,16 @@ function hasColorArgs(parsed: ProcessedStyle): boolean {
 }
 
 /**
- * Whether a value holds what can only be a color. A `$name-color` can also be a
- * number, so it is in `values` too.
+ * Whether a value holds what can only be a color. A `$name-color`, which is in
+ * `values` too, and a `var()` with no `#name` in it can also be a number.
  */
 function holdsColor(parsed: ProcessedStyle): boolean {
-  return parsed.groups.some(({ colors, values }) =>
-    colors.some((color) => !values.includes(color)),
+  return parsed.groups.some(({ colors, values, input }) =>
+    colors.some(
+      (color) =>
+        !values.includes(color) &&
+        (!color.startsWith('var(') || input.includes('#')),
+    ),
   );
 }
 
@@ -152,6 +156,26 @@ function holdsColor(parsed: ProcessedStyle): boolean {
  */
 function isSingleColor(group: StyleDetails | undefined): boolean {
   return !!group && group.all.length === 1 && group.colors.length === 1;
+}
+
+/**
+ * Classify the value of a replace token. An untyped reference in a `#name`, such
+ * as `var(--brand)`, is meant as a color, so it can be read as one too.
+ */
+function classifyReplacement(
+  name: string,
+  value: string,
+  opts: ParserOptions,
+  recurse: (str: string) => ProcessedStyle,
+): ClassifiedToken {
+  // Fold the token value the same way the parser folds its input.
+  const result = classify(foldDslCase(value), opts, recurse);
+
+  return name[0] === '#' &&
+    result.bucket === Bucket.Value &&
+    /^(var|light-dark)\(/.test(result.processed)
+    ? { ...result, bucket: Bucket.ColorValue }
+    : result;
 }
 
 /**
@@ -292,9 +316,12 @@ export function classify(
       // case-insensitively even though the name they *emit* keeps its case.
       const lookupKey = token.toLowerCase();
       if (lookupKey in predefinedTokens) {
-        const tokenValue = predefinedTokens[lookupKey];
-        // Fold the token value the same way the parser folds its input.
-        return classify(foldDslCase(tokenValue), opts, recurse);
+        return classifyReplacement(
+          token,
+          predefinedTokens[lookupKey],
+          opts,
+          recurse,
+        );
       }
       // Check for color token with alpha suffix: #token.alpha or #token.$prop
       if (token[0] === '#') {
@@ -316,8 +343,9 @@ export function classify(
 
             // A value with no alpha channel to write into is faded as a whole.
             const fadeWhole = (): ClassifiedToken => {
-              const { bucket, processed } = classify(
-                foldDslCase(resolvedValue),
+              const { bucket, processed } = classifyReplacement(
+                baseToken,
+                resolvedValue,
                 opts,
                 recurse,
               );

@@ -2036,8 +2036,15 @@ describe('broken color values', () => {
     ['($a * -1)', 'calc(var(--a) * -1)'],
     // A name that ends with `-color` can also hold a number.
     ['($a-color * 2)', 'calc(var(--a-color) * 2)'],
+    ['(var(--a-color) * 2)', 'calc(var(--a-color) * 2)'],
+    [
+      '(var(--a-color, $b-color) * 2)',
+      'calc(var(--a-color, var(--b-color)) * 2)',
+    ],
     ['url(a+#b.png)', 'url(a+#b.png)'],
+    [String.raw`url(a\)+#b.png)`, String.raw`url(a\)+#b.png)`],
     ['"+#b (#a.5)"', '"+#b (#a.5)"'],
+    ['counter(n)"+#b"', 'counter(n)"+#b"'],
     ['+1x', '+1x'],
     ['--fn(#a)', '--fn(var(--a-color))'],
     ['##name', '--name-color'],
@@ -2126,6 +2133,24 @@ describe('an opacity on a replace token', () => {
     expect(parseWith(held, '#o.5+#c.25')).toBe(
       `color-mix(in srgb, var(--c-color) 25%, ${fade(color)})`,
     );
+  });
+
+  // The name says that it is a color, which `var(--brand)` alone doesn't.
+  test.each([
+    ['var(--brand)', 'var(--brand)'],
+    ['light-dark(var(--a), var(--b))', 'light-dark(var(--a),var(--b))'],
+  ])('takes a reference of any name for a color: %s', (held, color) => {
+    setGlobalPredefinedTokens({ '#o': held });
+    const parse = (value: string) => new StyleParser().process(value).groups[0];
+
+    expect(parse('#o').colors).toEqual([color]);
+    expect(parse('#o.5').colors).toEqual([fade(color)]);
+    expect(parse('#a+#o.5').colors).toEqual([
+      `color-mix(in srgb, ${color} 50%, var(--a-color))`,
+    ]);
+    // It can still hold a length, as in `padding: '#o'`.
+    expect(parse('#o').values).toEqual([color]);
+    expect(parse('(#o * 2)').values).toEqual([`calc(${color} * 2)`]);
   });
 
   test('goes to the token that it is another name of', () => {

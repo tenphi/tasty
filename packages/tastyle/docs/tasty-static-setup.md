@@ -145,9 +145,10 @@ The options are those of [the Babel plugin](#plugin-options), without `output` a
 **The CSS:** every file with `tastyStatic()` imports its own CSS, so you import none yourself. Vite bundles it like any other CSS that a file imports:
 
 - A build has all the rules. A chunk that loads later brings its own CSS.
-- The `@property` rules, tokens and global styles of the config come first, once. The rules of a file come after those of the files it imports. The CSS of a lazy chunk comes when it loads, so to override a rule from another file, use `tastyStatic(base, styles)` or a more specific selector.
+- The `@property` rules, tokens and global styles of the config come first, once. The rules of a file come after those of the files it imports.
+- Don't use this order to override a rule from another file. When two files have the same style, both have its rule, and the last one wins. A lazy chunk also brings its CSS later. Use `tastyStatic(base, styles)` or a more specific selector.
 - For the tokens and global styles on a page that uses no `tastyStatic()`, add `import '@tastyle/compiler/static'` to a file of the page.
-- In `url()`, a relative path starts at the folder of the file with the style, and `/hero.png` is `public/hero.png`.
+- In `url()`, `/hero.png` is `public/hero.png`. A relative path starts at the folder of the file that calls `tastyStatic()`. So don't use one in a base that a file in another folder extends.
 
 **In development**, an edit of a style shows without a reload, and you never restart the server yourself. If [the config](#the-build-config) is in a file of its own, you have two ways to pass it:
 

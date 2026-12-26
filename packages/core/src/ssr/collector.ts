@@ -17,6 +17,7 @@ import {
   inferProperties,
 } from '../config-resources';
 import type { StyleResult } from '../pipeline';
+import type { InferenceRule } from '../properties/infer-types';
 import { hashString } from '../utils/hash';
 import {
   DEFAULT_NAME_PREFIX,
@@ -181,7 +182,7 @@ export class ServerStyleCollector {
    * `rules` shows, as the browser does when it writes them. Nothing with
    * `configure({ autoPropertyTypes: false })`.
    */
-  collectPropertyTypes(rules: readonly { declarations?: string }[]): void {
+  collectPropertyTypes(rules: readonly InferenceRule[]): void {
     if (!hasAutoPropertyTypes()) return;
 
     inferProperties(

@@ -5,6 +5,7 @@
 
 import type { KeyframesSteps } from '../injector/types';
 import { emitWarning } from '../pipeline/warnings';
+import type { InferenceRule } from '../properties/infer-types';
 import { getStyleHandlers } from '../styles';
 import { handlerInputs } from '../styles/create-handler';
 import type { CSSMap, StyleHandler, StyleValueStateMap } from '../utils/styles';
@@ -104,7 +105,7 @@ export function formatKeyframesSteps(steps: KeyframesSteps): {
   return { css: rules.join(' '), declarations: allDeclarations.join('; ') };
 }
 
-type Rules = readonly { declarations?: string }[];
+type Rules = readonly InferenceRule[];
 
 const setsToken = (steps: KeyframesSteps): boolean =>
   Object.values(steps).some((step) =>

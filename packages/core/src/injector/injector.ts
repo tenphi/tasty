@@ -6,6 +6,7 @@
 import { inferProperties, resolveProperty } from '../config-resources';
 import type { StyleResult } from '../pipeline';
 import { getEffectiveDefinition } from '../properties';
+import type { InferenceRule } from '../properties/infer-types';
 import { hashString } from '../utils/hash';
 import { isDevEnv } from '../utils/is-dev-env';
 import { warnNameConflict, warnOnceDev } from '../utils/warnings';
@@ -229,7 +230,7 @@ export class StyleInjector {
    * batch, it waits for the earlier writes: the first type of a property stays.
    */
   inferProperties(
-    rules: readonly { declarations?: string }[],
+    rules: readonly InferenceRule[],
     options?: { root?: Document | ShadowRoot },
   ): void {
     if (this.config.autoPropertyTypes === false) return;

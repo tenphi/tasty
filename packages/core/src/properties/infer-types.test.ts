@@ -103,6 +103,55 @@ describe('inferPropertyTypes', () => {
       },
     );
 
+    describe('in a component with sub-elements', () => {
+      const root = '.t.t';
+      const title = '.t.t [data-element="Title"]';
+      const icon = '.t.t > [data-element="Row"] [data-element="Icon"]:hover';
+      const typeOfA = (...rules: [selector: string | null, css: string][]) =>
+        inferPropertyTypes(
+          rules.map(([selector, declarations]) => ({
+            ...(selector && { selector }),
+            declarations,
+          })),
+        ).get('--a')?.syntax;
+
+      it('gets the type from the same element', () => {
+        expect(typeOfA([icon, '--a: var(--b)'], [icon, '--b: 2s'])).toBe(
+          '<time>',
+        );
+      });
+
+      // It would lose the fallback in `($a, 4x)`, although nothing sets `--b`
+      // for this element.
+      it('gets no type from another element', () => {
+        expect(typeOfA([icon, '--a: var(--b)'], [title, '--b: 2s'])).toBe(
+          undefined,
+        );
+        expect(typeOfA([icon, '--a: var(--b)'], [root, '--b: 2s'])).toBe(
+          undefined,
+        );
+      });
+
+      it('gets the type from the keyframes, which any element can use', () => {
+        expect(
+          typeOfA(
+            [null, '--b: 2s'],
+            [title, '--c: 1'],
+            [icon, '--a: var(--b)'],
+          ),
+        ).toBe('<time>');
+        expect(typeOfA([null, '--a: var(--b)'], [title, '--b: 2s'])).toBe(
+          '<time>',
+        );
+      });
+    });
+
+    it('works with a name outside ASCII', () => {
+      expect(
+        syntaxes('--größe-color: red; --тень: var(--größe-color)'),
+      ).toEqual({ '--größe-color': '<color>', '--тень': '<color>' });
+    });
+
     // Two references can have two types. The value that comes first decides, not
     // a name.
     it('has the same type under any name', () => {

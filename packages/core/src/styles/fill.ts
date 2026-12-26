@@ -124,7 +124,10 @@ function handleImage({
   // The plain CSS names win over `image`, as they do over `fill`.
   if (!image || backgroundImage != null || background) return null;
 
-  return { 'background-image': parseStyle(image).output || image };
+  const { output } = parseStyle(image);
+  if (!output && isDroppedValue(image)) return null;
+
+  return { 'background-image': output || image };
 }
 
 export const imageStyle = createHandler(['image'], handleImage, [

@@ -19,7 +19,8 @@ import { warnOnceInDevBuild } from '../utils/warnings';
 // ============================================================================
 
 /** `$name` or `#name`. A name starts with a letter or an underscore. */
-const PROPERTY_TOKEN_PATTERN = /^([$#])([a-z_][a-z0-9-_]*)$/i;
+const PROPERTY_TOKEN_PATTERN =
+  /^([$#])([a-z_\u0080-\uffff][\w\u0080-\uffff-]*)$/i;
 
 interface ParsedPropertyToken {
   /** The CSS custom property name (e.g., '--my-prop') */

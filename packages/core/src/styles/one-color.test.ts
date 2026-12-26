@@ -53,6 +53,17 @@ describe('a second color', () => {
     );
   });
 
+  it.each<[Styles, string]>([
+    [{ color: '#a + #b.04' }, '#a+#b.04'],
+    [{ '#t': '#a + #b.04' }, '#a+#b.04'],
+    [{ border: '1bw #a + #b.04' }, '1bw #a+#b.04'],
+  ])('gets the right form when only spaces are wrong: %o', (styles, right) => {
+    declarationsOf(styles);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(`Write "${right}"`),
+    );
+  });
+
   it.each<Styles>([
     { border: '1bw #a, 2bw #b top' },
     { border: '1bw $x-color' },
@@ -74,6 +85,7 @@ describe('a color that the parser drops', () => {
     [{ color: '(#a.5, #b)' }, ''],
     [{ svgFill: '#a/50' }, ''],
     [{ stroke: '#a#b.25' }, ''],
+    [{ image: '#a/50' }, ''],
     [{ '#t': 'white+#b.04' }, ''],
     [{ border: '2bw #b.4%' }, 'border: 2px solid var(--border-color);'],
     [{ shadow: '0 1x 2x (#a)' }, 'box-shadow:  0 8px 16px ;'],

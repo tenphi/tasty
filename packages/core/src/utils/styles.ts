@@ -5,7 +5,7 @@ import type { ProcessedStyle, StyleDetails } from '../parser/types';
 
 import { isColorKeyword } from './color-math';
 import { parseAlphaMix } from './color-space';
-import { warnOnceInDevBuild } from './warnings';
+import { checkInDevBuild, warnOnceInDevBuild } from './warnings';
 
 export type StyleValue<T = string> = T | boolean | number | null | undefined;
 
@@ -419,11 +419,16 @@ export function isDroppedValue(value: string): boolean {
 }
 
 function warnFirstColorOnly(value: string): void {
-  warnOnceInDevBuild(
-    `first-color-only:${value}`,
-    `"${value}": only the first color is used here. To paint a color over ` +
-      `another one, join them with a plus: "#surface+#dark.04".`,
-  );
+  checkInDevBuild(() => {
+    // The parser warns about a "+" with spaces, and shows the right form.
+    if (/\s\+\s*#|\+\s+#/.test(value)) return;
+
+    warnOnceInDevBuild(
+      `first-color-only:${value}`,
+      `"${value}": only the first color is used here. To paint a color over ` +
+        `another one, join them with a plus: "#surface+#dark.04".`,
+    );
+  });
 }
 
 /** Warns when a group has more than the one color that its style can use. */

@@ -447,7 +447,7 @@ export function extractPropertiesFromStyles(
   );
 
   if (options?.autoPropertyTypes !== false) {
-    const infer = (sources: readonly { declarations?: string }[]) => {
+    const infer = (sources: Parameters<typeof inferPropertyTypes>[0]) => {
       for (const [name, type] of inferPropertyTypes(sources)) {
         if (rules.has(name) || properties?.has(name) || types?.has(name)) {
           continue;

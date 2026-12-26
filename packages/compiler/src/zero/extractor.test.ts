@@ -518,16 +518,23 @@ describe('extractPropertiesFromStyles', () => {
     ).toEqual([]);
   });
 
-  it('reads all the styles of a selector together, as global styles', () => {
-    const styles = { $turn: '1turn', Icon: { $lean: '$turn' } };
-    const names = (selector?: string) =>
-      extractPropertiesFromStyles(styles, undefined, selector).map(
-        ({ name }) => name,
-      );
+  it.each([undefined, '.page'])(
+    'reads a sub-element as another element, with the selector %s',
+    (selector) => {
+      const styles = {
+        $turn: '1turn',
+        Icon: { $lean: '$turn' },
+        Label: { $tilt: '$lift', $lift: '2px' },
+      };
+      const names = extractPropertiesFromStyles(styles, undefined, selector);
 
-    expect(names('.page')).toEqual(['--turn', '--lean']);
-    expect(names()).toEqual(['--turn']);
-  });
+      expect(names.map(({ name }) => name).sort()).toEqual([
+        '--lift',
+        '--tilt',
+        '--turn',
+      ]);
+    },
+  );
 
   it('reads the keyframes that the styles animate, before their values', () => {
     const grow = { to: { $size: '30px' } };

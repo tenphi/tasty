@@ -17,6 +17,7 @@ import {
 } from './config-resources';
 import type { KeyframesSteps } from './injector/types';
 import type { StyleResult } from './pipeline';
+import type { InferenceRule } from './properties/infer-types';
 import { getConfiguredStyles } from './ssr/collect-at-rules';
 import type { ServerStyleCollector } from './ssr/collector';
 import { formatAtRules } from './ssr/format-at-rules';
@@ -224,7 +225,7 @@ export function rscHashedKeyframes(
  */
 export function rscPropertyTypes(
   rscCache: RSCStyleCache,
-  rules: readonly { declarations?: string }[],
+  rules: readonly InferenceRule[],
 ): CachedStyle[] | undefined {
   if (!rules.some(({ declarations }) => declarations?.includes('--'))) return;
   if (!hasAutoPropertyTypes()) return;

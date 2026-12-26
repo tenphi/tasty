@@ -19,6 +19,7 @@ import type { EffectiveDefinition } from './properties';
 import { getEffectiveDefinition, indexPropertiesByName } from './properties';
 import { DEFAULT_PROPERTIES } from './properties/defaults';
 import { inferPropertyTypes } from './properties/infer-types';
+import type { InferenceRule } from './properties/infer-types';
 import type { StyleConfiguration } from './ssr/configured-styles';
 import { formatPropertyDeclarations } from './ssr/format-property';
 import type { ConfigTokens, Styles } from './styles/types';
@@ -149,7 +150,7 @@ export function resolveProperty(
  * which wins over the type.
  */
 export function inferProperties(
-  rules: readonly { declarations?: string }[],
+  rules: readonly InferenceRule[],
   isDefined: (cssName: string) => boolean,
   define: (
     cssName: string,

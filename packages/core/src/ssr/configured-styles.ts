@@ -10,6 +10,7 @@ import { renderStyles } from '../pipeline';
 import type { StyleResult } from '../pipeline';
 import { getEffectiveDefinition } from '../properties';
 import { inferPropertyTypes } from '../properties/infer-types';
+import type { InferenceRule } from '../properties/infer-types';
 import type { ConfigTokens, Styles } from '../styles/types';
 
 import { formatAtRules } from './format-at-rules';
@@ -97,7 +98,7 @@ export function formatConfiguredStyles(
   }
 
   const styles = renderConfiguredStyles(config);
-  const infer = (rules: readonly { declarations?: string }[]) => {
+  const infer = (rules: readonly InferenceRule[]) => {
     for (const [name, type] of inferPropertyTypes(rules)) {
       if (!propertyRules.has(name) && !types.has(name)) {
         types.set(name, formatPropertyRule(name, type));

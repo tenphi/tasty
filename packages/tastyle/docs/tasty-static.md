@@ -133,6 +133,7 @@ For hover, focus and the other interactive states, see [Interactive States](inte
 2. **No props**: there are no `styleProps`, `mods` or `styles` props. Set a state from outside with a class or attribute the styles select, or switch the component to `tasty()`.
 3. **The Babel plugin must process the file**: otherwise the call has no CSS, returns the class `__TASTY_STATIC_NOT_TRANSFORMED__` and warns in development.
 4. **Only calls**: the plugin replaces the calls of `tastyStatic` and removes its import, so the build fails when you store the function in a variable or pass it on. You can give it another name, `import { tastyStatic as css }`, and import it from a module of yours that has `export { tastyStatic } from '@tastyle/compiler/static'`.
+5. **No order with `tasty()`**: an element can have a class of `tastyStatic()` and be a `tasty()` component. If both set the same style, the one that loads last wins, and in a lazy file that can be either. So set each style in one of them.
 
 For a value known only at runtime, read a custom property and set it with `style`:
 

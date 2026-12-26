@@ -382,6 +382,8 @@ interface FileFacts {
   config: ResolvedConfig;
   /** The answers of `isRelativeTastyImport()`. */
   relativeComponents: Map<string, boolean>;
+  /** The answers of `getStyleContext()`, for the imports tracked so far. */
+  styleContexts: Map<TSESTree.Node, StyleContext | null>;
   /** The modules on the disk that components can come from. */
   moduleVersions: ModuleVersions;
   /** The rules that have asked for the facts. */
@@ -406,6 +408,7 @@ function fileFacts(context: RuleContext<string, unknown[]>): FileFacts {
     facts = {
       config: loadConfig(context.filename),
       relativeComponents: new Map(),
+      styleContexts: new Map(),
       moduleVersions: new Map(),
       rules: new Set(),
     };
@@ -447,6 +450,7 @@ export class TastyContext {
 
   trackImport(node: TSESTree.ImportDeclaration): void {
     const source = node.source.value;
+    this.facts.styleContexts.clear();
 
     // Every import is recorded, tasty or not. Where a *base component* comes
     // from is what tells a rule whether the file it would send the author to
@@ -1029,6 +1033,18 @@ export class TastyContext {
    * them as styles all the same.
    */
   getStyleContext(node: TSESTree.Node): StyleContext | null {
+    // While another node is resolved, the answer can depend on that one.
+    if (this.resolving.size > 0) return this.resolveStyleContext(node);
+
+    let result = this.facts.styleContexts.get(node);
+    if (result === undefined) {
+      result = this.resolveStyleContext(node);
+      this.facts.styleContexts.set(node, result);
+    }
+    return result;
+  }
+
+  private resolveStyleContext(node: TSESTree.Node): StyleContext | null {
     // A binding can lead back into the object being resolved (`a = { X: a }`).
     if (this.resolving.has(node)) return null;
     this.resolving.add(node);

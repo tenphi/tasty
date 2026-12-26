@@ -77,6 +77,14 @@ tester.run('valid-custom-property', rule, {
       `,
       filename,
     },
+    {
+      code: `
+        import { useProperty, useStyles } from '@tastyle/react';
+        useProperty('$size', { syntax: '<length>', initialValue: '1px' });
+        useStyles({ width: '$size' });
+      `,
+      filename,
+    },
     // `configure()` declares its tokens for the whole app, this file included.
     ...['tokens', 'replaceTokens'].map((option) => ({
       code: `

@@ -7,7 +7,8 @@ interface ValueListenerOptions {
   /**
    * Gets each key that can declare a token, for the rules that check that a
    * token exists: the keys of every style object, of keyframe steps and of
-   * property definitions, and those of `tokens` in `configure()`.
+   * property definitions, those of `tokens` in `configure()`, and the name in
+   * `useProperty()`.
    */
   onDeclaration?: (name: string) => void;
   /** Rewrites that depend on Tasty semantics need evidence beyond the prop name. */
@@ -111,7 +112,12 @@ export function styleValueListeners(
     },
     CallExpression(node: TSESTree.CallExpression) {
       ctx.getKeyframesSteps(node).forEach(visitSteps);
-      if (ctx.isTastyCall(node)?.importedName !== 'configure') return;
+      const callee = ctx.isTastyCall(node)?.importedName;
+      if (callee === 'useProperty') {
+        const name = node.arguments[0] && getStringValue(node.arguments[0]);
+        if (name) options.onDeclaration?.(name);
+      }
+      if (callee !== 'configure') return;
       for (const { name, value } of objectEntries(node.arguments[0])) {
         if (/^(?:tokens|replaceTokens|properties)$/.test(name))
           declareKeys(value);

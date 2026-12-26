@@ -26,7 +26,7 @@ padding: '$spacign'
    - one of Tasty's built-in custom properties: `$gap`, `$radius`, `$border-width`, `$outline-width`, `$transition`, `$sharp-radius`, `$bold-font-weight`, `$icon-size`, `$font-sans-fallback`, `$font-mono-fallback`, `$current-color`;
    - listed in `tokens`;
    - a `$name` key in any style object of the same file, including `tastyStatic(':root', { … })` and the steps of keyframes;
-   - defined with `'@property'` in a style object of the same file;
+   - defined with `'@property'` in a style object or with `useProperty()` in the same file;
    - a `$name` key of a literal `tokens={{ … }}` JSX prop, or of the `tokens` option of `tasty()` or a configured options factory, in the same file;
    - a `$name` key of the `tokens`, `replaceTokens` or `properties` of a `configure()` call in the same file;
    - a `'--name'` key of a literal inline `style={{ … }}` object in the same file, which declares `$name`.

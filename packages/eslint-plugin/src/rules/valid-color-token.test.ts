@@ -66,9 +66,10 @@ tester.run('valid-color-token', rule, {
       `tasty({ styles: { '@property': { '#glow': { inherits: false } } } });`,
       `useKeyframes({ to: { '#glow': 'red' } });`,
       `configure({ properties: { '#glow': { inherits: false } } });`,
+      `useProperty('#glow', { inherits: false });`,
     ].map((declaration) => ({
       code: `
-        import { configure, tasty, useKeyframes } from '@tastyle/react';
+        import { configure, tasty, useKeyframes, useProperty } from '@tastyle/react';
         tasty({ styles: { fill: '#glow' } });
         ${declaration}
       `,

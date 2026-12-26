@@ -371,6 +371,7 @@ export const TASTY_FUNCTION_NAMES = new Set([
   'useGlobalStyles',
   'mergeStyles',
   'configure',
+  'useProperty',
   ...KEYFRAMES_FUNCTIONS,
 ]);
 

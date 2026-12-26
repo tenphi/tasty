@@ -1,7 +1,7 @@
 import { parseValue } from './value-parser.js';
 
 /**
- * `$$name(...)` is a Tasty `@function` call, added in v3; bare `$$name` is the
+ * `$$name(...)` is a Tasty `@function` call; bare `$$name` is the
  * custom-property reference `transition` has always used. The two share a prefix,
  * so the call form has to be recognized before the bare-name validation runs —
  * otherwise `$$negative(10px)` is rejected as an invalid property name.

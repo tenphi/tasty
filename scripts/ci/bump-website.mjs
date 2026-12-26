@@ -23,21 +23,17 @@ const REGISTRY_RETRY_MS = 60_000;
 /** The parts of a workspace file around a version in the `website` catalog. */
 function splitAtVersion(yaml, name) {
   const catalog = /^ {2}website:\n(?: {4}.*\n)+/m.exec(yaml);
-  const entry =
-    catalog &&
-    new RegExp(`^ {4}'${name}': (\\d+\\.\\d+\\.\\d+)$`, 'm').exec(catalog[0]);
-  if (!entry) {
+  const key = `\n    '${name}': `;
+  const at = catalog ? catalog[0].indexOf(key) : -1;
+  const start = at < 0 ? -1 : catalog.index + at + key.length;
+  const end = yaml.indexOf('\n', start);
+  const version = start < 0 ? '' : yaml.slice(start, end);
+  if (!STABLE.test(version)) {
     throw new Error(
       `${name} has no exact version in the website catalog of ${WORKSPACE}.`,
     );
   }
-  const end = catalog.index + entry.index + entry[0].length;
-  const version = entry[1];
-  return {
-    before: yaml.slice(0, end - version.length),
-    version,
-    after: yaml.slice(end),
-  };
+  return { before: yaml.slice(0, start), version, after: yaml.slice(end) };
 }
 
 export function catalogVersion(yaml, name) {
@@ -60,7 +56,7 @@ const major = (version) => Number(version.split('.')[0]);
 /**
  * The newest stable release on the installed major version, or the installed
  * one when npm shows nothing newer: a stale answer must not cause a downgrade.
- * Every pull request publishes a `0.0.0-snapshot.<sha>`, which is not stable.
+ * A snapshot, `0.0.0-snapshot.<sha>`, is not stable.
  */
 export function targetVersion(installed, published) {
   return published

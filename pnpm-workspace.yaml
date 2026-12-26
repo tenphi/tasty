@@ -1,12 +1,11 @@
 packages:
-  - .
   - packages/*
   - apps/*
 
 # The tools the packages share, so that their versions can't drift apart.
 catalog:
   '@eslint/js': ^10.0.1
-  '@harnesspm/cli': ^0.24.0
+  '@harnesspm/cli': ^0.25.2
   '@types/node': ^24.19.1
   eslint: ^10.12.0
   eslint-config-prettier: ^10.1.8
@@ -42,6 +41,8 @@ minimumReleaseAgeStrict: true
 minimumReleaseAgeIgnoreMissingTime: false
 # First-party packages, published by the same maintainer, install immediately.
 minimumReleaseAgeExclude:
+  - '@tastyle/*'
+  - tastyle
   - '@tenphi/*'
   - '@harnesspm/*'
   - '@uniaria/*'
@@ -93,9 +94,21 @@ minimumReleaseAgeExclude:
 
 # The website's lint brings Babel 7, and Tasty's optional Babel peers then get
 # their helpers in version 8. The website uses no Babel plugin.
+#
+# The tests render Server Components with 19.3.1, because 19.3.0 has a security
+# hole. It works with the React 19.3.0 installed here.
 peerDependencyRules:
   allowedVersions:
     '@babel/helper-plugin-utils>@babel/core': '7 || 8'
+    'react-server-dom-webpack>react': '19.3'
+    'react-server-dom-webpack>react-dom': '19.3'
+
+# The tests use only the entries of this package for Node, which need no webpack.
+packageExtensions:
+  react-server-dom-webpack:
+    peerDependenciesMeta:
+      webpack:
+        optional: true
 
 allowBuilds:
   esbuild: false

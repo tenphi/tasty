@@ -13,6 +13,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import semver from 'semver';
 import { RECHECK_MS } from './file-stamps.js';
 import plugin from './index.js';
 
@@ -111,15 +112,38 @@ describe.each([
     expect(rules(code, false)).toHaveLength(6);
   });
 
-  it('resolves relative Linter API filenames against the configured cwd', () => {
-    filename = 'consumer.tsx';
-    const code = `import { TabDropIndicator, Box } from './components';
-      <TabDropIndicator position="after" />; <Box gap="17px" />;`;
-    expect(rules(code)).toEqual(['tasty/consistent-token-usage']);
-    expect(rules(code, { project: './tsconfig.json' })).toEqual([
-      'tasty/consistent-token-usage',
-    ]);
+  it('checks the state keys of a style prop, not of a prop with the same name', () => {
+    writeFileSync(
+      join(dir, 'columns.tsx'),
+      `export const Table = (props: { columns?: Record<string, string> }) => null;`,
+    );
+    const map = `{ _: '1x', 'hovered pressed': '2x' }`;
+    const code = `import { Box } from './components';
+      import { Table } from './columns';
+      <Table columns={${map}} />;
+      <Box gap={${map}} />;`;
+    const lines = (typeAwareJSX: boolean) =>
+      lint(code, typeAwareJSX, { 'tasty/valid-state-key': 'error' }).map(
+        ({ line }) => line,
+      );
+    expect(lines(true)).toEqual([4]);
+    expect(lines(false)).toEqual([3, 4]);
   });
+
+  // Before 9.15, ESLint looks for the config of a relative filename from the
+  // folder of the process, finds none and runs no rule.
+  it.skipIf(semver.lt(Linter.version, '9.15.0'))(
+    'resolves relative Linter API filenames against the configured cwd',
+    () => {
+      filename = 'consumer.tsx';
+      const code = `import { TabDropIndicator, Box } from './components';
+      <TabDropIndicator position="after" />; <Box gap="17px" />;`;
+      expect(rules(code)).toEqual(['tasty/consistent-token-usage']);
+      expect(rules(code, { project: './tsconfig.json' })).toEqual([
+        'tasty/consistent-token-usage',
+      ]);
+    },
+  );
 
   it('follows aliases, reexports, member tags, mapped props and indexed style aliases', () => {
     writeFileSync(
@@ -181,7 +205,7 @@ describe.each([
         styleProps?: readonly string[];
       }): (props: P & BaseStyleProps) => null;`,
     );
-    const code = `import { tasty } from '@tenphi/tasty';
+    const code = `import { tasty } from '@tastyle/react';
       import { Popover as AriaPopover } from 'react-aria-components';
       const PopoverElement = tasty({ as: AriaPopover, styles: { fill: '#popover' } });
       const SizedPopover = tasty({ as: AriaPopover, styleProps: ['maxHeight'] });
@@ -274,7 +298,7 @@ describe.each([
     symlinkSync(resolve('node_modules'), join(dir, 'node_modules'), 'dir');
     writeFileSync(
       join(dir, 'components.tsx'),
-      `import type { Styles, StyleValue } from '@tenphi/tasty';
+      `import type { Styles, StyleValue } from '@tastyle/react';
       export const NonNullableBox = (props: { gap?: NonNullable<Styles['gap']> }) => null;
       export const ExtractBox = (props: { gap?: Extract<StyleValue<'17px' | '1x'>, string> }) => null;`,
     );
@@ -474,7 +498,7 @@ describe.each([
   });
 
   it('preserves style checks when a dependency uses a separate Tasty copy', () => {
-    const nested = join(dir, 'node_modules/other/node_modules/@tenphi/tasty');
+    const nested = join(dir, 'node_modules/other/node_modules/@tastyle/core');
     mkdirSync(nested, { recursive: true });
     writeFileSync(
       join(nested, 'index.d.ts'),
@@ -485,7 +509,7 @@ describe.each([
     );
     writeFileSync(
       join(dir, 'nested.tsx'),
-      `import type { BaseStyleProps } from './node_modules/other/node_modules/@tenphi/tasty';
+      `import type { BaseStyleProps } from './node_modules/other/node_modules/@tastyle/core';
       export const NestedBox = (props: BaseStyleProps) => null;`,
     );
     expect(

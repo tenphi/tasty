@@ -27,9 +27,6 @@ const KINDS: Record<Elements, ReadonlySet<JSXElementKind>> = {
   all: new Set(['tasty', 'component', 'element']),
 };
 
-/** `lh` is a Tasty unit and a CSS one, so inline CSS reads it correctly. */
-const INLINE_CSS_UNITS = new Set([...CSS_UNITS, 'lh']);
-
 /** A word inline CSS cannot read: a Tasty unit, color token or `$` token. */
 function tastySyntaxWord(value: string, config: ResolvedConfig): string | null {
   for (const { value: word } of scanValueWords(value)) {
@@ -38,7 +35,7 @@ function tastySyntaxWord(value: string, config: ResolvedConfig): string | null {
     const unit = extractCustomUnit(word);
     if (
       unit !== null &&
-      !INLINE_CSS_UNITS.has(unit) &&
+      !CSS_UNITS.has(unit) &&
       (BUILT_IN_UNITS.has(unit) ||
         (Array.isArray(config.units) && config.units.includes(unit)))
     ) {

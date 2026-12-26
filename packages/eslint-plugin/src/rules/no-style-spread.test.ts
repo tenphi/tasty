@@ -13,7 +13,7 @@ const tester = new RuleTester({
 tester.run('no-style-spread', rule, {
   valid: [
     `
-      import { tasty } from '@tenphi/tasty';
+      import { tasty } from '@tastyle/react';
       tasty({ styles: { fill: '#surface', padding: '2x' } });
     `,
     `const ordinaryConfig = { ...defaults };`,
@@ -23,15 +23,15 @@ tester.run('no-style-spread', rule, {
     `const finalStyles: CSSProperties = ({ ...outerStyles, ...styles } as CSSProperties)!;`,
     `const config = { ...outerStyles, ...styles };`,
     `import { tasty } from 'unrelated'; tasty({ styles: { ...outerStyles, ...styles } });`,
-    `import { tasty } from '@tenphi/tasty'; tasty({ props: { ...outerStyles, ...styles } });`,
-    `import { tasty } from '@tenphi/tasty'; function render(tasty) { tasty({ styles: { ...outerStyles, ...styles } }); }`,
-    `import { mergeStyles, type Styles } from '@tenphi/tasty'; const finalStyles: Styles = mergeStyles(outerStyles, styles);`,
+    `import { tasty } from '@tastyle/react'; tasty({ props: { ...outerStyles, ...styles } });`,
+    `import { tasty } from '@tastyle/react'; function render(tasty) { tasty({ styles: { ...outerStyles, ...styles } }); }`,
+    `import { mergeStyles, type Styles } from '@tastyle/react'; const finalStyles: Styles = mergeStyles(outerStyles, styles);`,
     // tastyStatic rejects spreads at build time through its own error rule.
     `
-      import { tastyStatic } from '@tenphi/tasty/static';
+      import { tastyStatic } from '@tastyle/compiler/static';
       tastyStatic({ ...baseStyles });
     `,
-    `import { tastyStatic } from '@tenphi/tasty/static'; tastyStatic({ ...outerStyles, ...styles });`,
+    `import { tastyStatic } from '@tastyle/compiler/static'; tastyStatic({ ...outerStyles, ...styles });`,
     {
       code: `const finalStyles: Styles = {
         // eslint-disable-next-line @rule-tester/no-style-spread -- intentionally replace complete state maps
@@ -41,7 +41,7 @@ tester.run('no-style-spread', rule, {
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           // eslint-disable-next-line @rule-tester/no-style-spread -- shared static defaults
           ...baseStyles,
@@ -55,7 +55,7 @@ tester.run('no-style-spread', rule, {
         // eslint-disable-next-line @rule-tester/no-style-spread -- intentionally replace complete state maps
         ...outerStyles,
         ...overrides,
-        fill: { '': '#surface', ...states },
+        fill: { _: '#surface', ...states },
       };`,
       output: null,
       errors: [{ messageId: 'styleSpread' }],
@@ -68,11 +68,11 @@ tester.run('no-style-spread', rule, {
       `const finalStyles = { ...outerStyles, ...styles } satisfies Styles;`,
       `const finalStyles = ({ ...outerStyles, ...styles } as Styles) satisfies Styles;`,
       `const finalStyles: Styles | undefined = { ...outerStyles, ...styles };`,
-      `import { tasty } from '@tenphi/tasty'; tasty({ styles: { ...outerStyles, ...styles } });`,
-      `import { tasty as component } from '@tenphi/tasty'; component(Base, { styles: { ...outerStyles, ...styles } });`,
-      `import { tasty } from '@tenphi/tasty'; tasty({ variants: { compact: { ...outerStyles, ...styles } } });`,
-      `import { useStyles } from '@tenphi/tasty'; useStyles({ ...outerStyles, ...styles });`,
-      `import { useGlobalStyles } from '@tenphi/tasty'; useGlobalStyles('main', { ...outerStyles, ...styles });`,
+      `import { tasty } from '@tastyle/react'; tasty({ styles: { ...outerStyles, ...styles } });`,
+      `import { tasty as component } from '@tastyle/react'; component(Base, { styles: { ...outerStyles, ...styles } });`,
+      `import { tasty } from '@tastyle/react'; tasty({ variants: { compact: { ...outerStyles, ...styles } } });`,
+      `import { useStyles } from '@tastyle/react'; useStyles({ ...outerStyles, ...styles });`,
+      `import { useGlobalStyles } from '@tastyle/react'; useGlobalStyles('main', { ...outerStyles, ...styles });`,
       `const view = <Box styles={{ ...outerStyles, ...styles }} />;`,
       `const story = { args: { styles: { ...outerStyles, ...styles } } };`,
       `const styles: Styles = { ...first, ...second, ...third, padding: '2x' };`,
@@ -95,7 +95,7 @@ tester.run('no-style-spread', rule, {
     {
       code: `const styles: Styles = {
         ...outerStyles, ...overrides,
-        fill: { '': '#surface', ...firstStates, ...secondStates },
+        fill: { _: '#surface', ...firstStates, ...secondStates },
         Label: { ...firstLabel, ...secondLabel },
         animation: ['pulse 1s', ...extraAnimations],
       };`,
@@ -109,16 +109,16 @@ tester.run('no-style-spread', rule, {
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { ...baseStyles } });
       `,
       errors: [{ messageId: 'styleSpread' }],
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
-          fill: { '': '#surface', ...activeStyles },
+          fill: { _: '#surface', ...activeStyles },
           Label: { ...labelStyles },
         } });
       `,
@@ -126,14 +126,14 @@ tester.run('no-style-spread', rule, {
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { animation: ['pulse 1s', ...extraAnimations] } });
       `,
       errors: [{ messageId: 'styleSpread' }],
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ variants: { compact: { ...compactStyles } } });
       `,
       errors: [{ messageId: 'styleSpread' }],

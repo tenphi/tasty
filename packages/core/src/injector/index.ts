@@ -1,0 +1,337 @@
+import {
+  getConfig,
+  getGlobalInjector,
+  getNamePrefix,
+  isTestEnvironment,
+  markStylesGenerated,
+} from '../config';
+import type { StyleResult } from '../pipeline';
+import { tastyClassRegex } from '../utils/name-prefix';
+
+import { StyleInjector } from './injector';
+import type {
+  CounterStyleDescriptors,
+  FontFaceDescriptors,
+  FunctionDefinition,
+  GCOptions,
+  GlobalInjectResult,
+  InjectOptions,
+  InjectResult,
+  KeyframesResult,
+  KeyframesSteps,
+  PropertyOptions,
+  StyleInjectorConfig,
+} from './types';
+
+/**
+ * Inject styles and return className with dispose function
+ */
+export function inject(
+  rules: StyleResult[],
+  options?: InjectOptions,
+): InjectResult {
+  const injector = getGlobalInjector();
+
+  markStylesGenerated();
+
+  return injector.inject(rules, options);
+}
+
+/**
+ * Inject global rules that should not reserve tasty class names
+ */
+export function injectGlobal(
+  rules: StyleResult[],
+  options?: { root?: Document | ShadowRoot },
+): GlobalInjectResult {
+  // The tokens of the configuration come first, as in the CSS of a server.
+  markStylesGenerated();
+
+  return getGlobalInjector().injectGlobal(rules, options);
+}
+
+/**
+ * Inject raw CSS text directly without parsing
+ * This is a low-overhead method for injecting raw CSS that doesn't need tasty processing.
+ * The CSS is inserted into a separate style element to avoid conflicts with tasty's chunking.
+ *
+ * @example
+ * ```tsx
+ * // Inject raw CSS
+ * const { dispose } = injectRawCSS(`
+ *   body { margin: 0; padding: 0; }
+ *   .my-class { color: red; }
+ * `);
+ *
+ * // Later, remove the injected CSS
+ * dispose();
+ * ```
+ */
+export function injectRawCSS(
+  css: string,
+  options?: { root?: Document | ShadowRoot },
+): { dispose: () => void } {
+  return getGlobalInjector().injectRawCSS(css, options);
+}
+
+/**
+ * Get raw CSS text for SSR
+ */
+export function getRawCSSText(options?: {
+  root?: Document | ShadowRoot;
+}): string {
+  return getGlobalInjector().getRawCSSText(options);
+}
+
+/**
+ * Inject keyframes and return object with toString() and dispose()
+ */
+export function keyframes(
+  steps: KeyframesSteps,
+  nameOrOptions?: string | { root?: Document | ShadowRoot; name?: string },
+): KeyframesResult {
+  return getGlobalInjector().keyframes(steps, nameOrOptions);
+}
+
+/**
+ * Define a CSS @property custom property.
+ * This enables advanced features like animating custom properties.
+ *
+ * Note: @property rules are global and persistent once defined. The definition
+ * of `configure()` or of Tasty itself wins, and without one the first. Another
+ * one is ignored.
+ *
+ * @param name - The token: `$name` for `--name`, `#name` for the color `--name-color`
+ * @param options - Property configuration
+ *
+ * @example
+ * ```ts
+ * // Define a color property that can be animated
+ * property('#accent', {
+ *   initialValue: 'red',
+ * });
+ *
+ * // Define an angle property
+ * property('$rotation', {
+ *   syntax: '<angle>',
+ *   inherits: false,
+ *   initialValue: '0deg',
+ * });
+ * ```
+ */
+export function property(name: string, options?: PropertyOptions): void {
+  return getGlobalInjector().property(name, options);
+}
+
+/**
+ * Check if a CSS @property has already been defined
+ *
+ * @param name - The token of the property: `$name` or `#name`
+ * @param options - Options including root
+ */
+export function isPropertyDefined(
+  name: string,
+  options?: { root?: Document | ShadowRoot },
+): boolean {
+  return getGlobalInjector().isPropertyDefined(name, options);
+}
+
+/**
+ * Inject a CSS @font-face rule.
+ *
+ * Permanent and global — no dispose or ref-counting.
+ * Deduplicates by content hash (family + descriptors).
+ */
+export function fontFace(
+  family: string,
+  descriptors: FontFaceDescriptors,
+  options?: { root?: Document | ShadowRoot },
+): void {
+  return getGlobalInjector().fontFace(family, descriptors, options);
+}
+
+/**
+ * Inject a CSS @counter-style rule.
+ *
+ * Permanent and global — no dispose or ref-counting. The first definition of a
+ * name stays, and another one warns in development. Pass `weak: true` for a
+ * default, as `configure()` does: it gives way to any other definition.
+ */
+export function counterStyle(
+  name: string,
+  descriptors: CounterStyleDescriptors,
+  options?: { root?: Document | ShadowRoot; weak?: boolean },
+): void {
+  return getGlobalInjector().counterStyle(name, descriptors, options);
+}
+
+/**
+ * Inject a CSS @function rule (custom function).
+ *
+ * Permanent and global — no dispose or ref-counting. The first definition of a
+ * name stays, and `weak` works as in `counterStyle()`.
+ *
+ * @param name - The function name (`$$name`, `$name`, or `--name`)
+ * @param definition - Function definition (args, returns, result, local vars)
+ *
+ * @example
+ * ```ts
+ * func('$$negative', { args: ['$value'], result: '(-1 * $value)' });
+ * ```
+ */
+export function func(
+  name: string,
+  definition: FunctionDefinition,
+  options?: { root?: Document | ShadowRoot; weak?: boolean },
+): void {
+  return getGlobalInjector().func(name, definition, options);
+}
+
+/**
+ * Get the CSS text of every sheet the injector holds. Reads the live
+ * stylesheets, so it needs a DOM: on the server, collect CSS with
+ * `ServerStyleCollector` from `@tastyle/react/ssr` instead.
+ */
+export function getCSSText(options?: { root?: Document | ShadowRoot }): string {
+  return getGlobalInjector().getCSSText(options);
+}
+
+/**
+ * Collect only CSS used by a rendered subtree (like jest-styled-components).
+ * Pass the container returned by render(...).
+ */
+export function getCSSTextForNode(
+  node: ParentNode | Element | DocumentFragment,
+  options?: { root?: Document | ShadowRoot },
+): string {
+  // Collect tasty-generated class names from the subtree using the
+  // configured namePrefix (default `'t'`).
+  const classRegex = tastyClassRegex(getNamePrefix());
+  const classSet = new Set<string>();
+
+  const readClasses = (el: Element) => {
+    const cls = el.getAttribute('class');
+    if (!cls) return;
+    for (const token of cls.split(/\s+/)) {
+      if (classRegex.test(token)) classSet.add(token);
+    }
+  };
+
+  // Include node itself if it's an Element
+  if ((node as Element).getAttribute) {
+    readClasses(node as Element);
+  }
+  // Walk descendants
+  const elements = (node as ParentNode).querySelectorAll
+    ? (node as ParentNode).querySelectorAll('[class]')
+    : ([] as unknown as NodeListOf<Element>);
+  if (elements) elements.forEach(readClasses);
+
+  return getGlobalInjector().getCSSTextForClasses(classSet, options);
+}
+
+/**
+ * Take a reference on local `@keyframes` under the deterministic names the
+ * caller resolved, and report which entry holds each. Pair with
+ * `ownKeyframes()` once the rules exist to inspect.
+ */
+export function holdKeyframes(
+  steps: Record<string, KeyframesSteps>,
+  names: Map<string, string>,
+  options?: { root?: Document | ShadowRoot },
+): Map<string, string> {
+  // The first type of a property wins, and keyframes can bring one.
+  markStylesGenerated();
+
+  return getGlobalInjector().holdKeyframes(steps, names, options);
+}
+
+/**
+ * Record that a class animates these keyframes, so the reference is released
+ * when the last such class is collected.
+ */
+export function ownKeyframes(
+  key: string,
+  className: string,
+  options?: { root?: Document | ShadowRoot },
+): void {
+  getGlobalInjector().ownKeyframes(key, className, options);
+}
+
+/**
+ * Remove every injected rule that is neither in the DOM nor held by an
+ * outstanding `inject()` handle. Equivalent to `gc({ force: true })`.
+ */
+export function cleanup(root?: Document | ShadowRoot): void {
+  return getGlobalInjector().cleanup(root);
+}
+
+/**
+ * Count a render, so that a collection pass is scheduled every
+ * `gc.touchInterval` of them. Used internally by computeStyles and tasty().
+ */
+export function touch(options?: { root?: Document | ShadowRoot }): void {
+  if (!getConfig().gc) return;
+  getGlobalInjector().touch(options);
+}
+
+/**
+ * Synchronous garbage collection of unused styles — those no element carries
+ * and no `inject()` handle references. Evicts the oldest ones once they exceed
+ * capacity. With `{ force: true }`, removes all of them regardless of capacity.
+ *
+ * @returns Number of styles evicted.
+ */
+export function gc(options?: GCOptions): number {
+  return getGlobalInjector().gc(options);
+}
+
+/**
+ * Destroy all resources and clean up. The next render writes its styles again.
+ */
+export function destroy(root?: Document | ShadowRoot): void {
+  return getGlobalInjector().destroy(root);
+}
+
+/**
+ * Create a new isolated injector instance
+ */
+export function createInjector(
+  config: Partial<StyleInjectorConfig> = {},
+): StyleInjector {
+  const defaultConfig = getConfig();
+
+  const fullConfig: StyleInjectorConfig = {
+    ...defaultConfig,
+    // Auto-enable forceTextInjection in test environments
+    forceTextInjection: config.forceTextInjection ?? isTestEnvironment(),
+    ...config,
+  };
+
+  return new StyleInjector(fullConfig);
+}
+
+// Re-export types
+export type {
+  StyleInjectorConfig,
+  InjectOptions,
+  InjectResult,
+  GlobalInjectResult,
+  KeyframesResult,
+  KeyframesSteps,
+  CacheMetrics,
+  CleanupStats,
+  RawCSSResult,
+  PropertyDefinition,
+  PropertyOptions,
+  FontFaceDescriptors,
+  FontFaceInput,
+  CounterStyleDescriptors,
+  FunctionDefinition,
+  FunctionParameter,
+  GCConfig,
+  GCOptions,
+} from './types';
+
+export { flushStyles, hasPendingStyleWrites, resetStyleBatch } from './batch';
+export { StyleInjector } from './injector';

@@ -1,0 +1,7 @@
+{
+  "name": "astro-extraction",
+  "private": true,
+  "dependencies": {
+    "@astrojs/react": "*"
+  }
+}

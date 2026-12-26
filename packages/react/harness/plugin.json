@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tasty-react",
+  "description": "Tasty for React: brings the rule, the docs and the tools of tastyle",
+  "homepage": "https://tasty.style",
+  "repository": "https://github.com/tenphi/tasty",
+  "keywords": ["tasty", "css-in-js", "styles", "design-system", "react"],
+  "extensions": {
+    "dev.harnesspm": {
+      "extends": ["tastyle"]
+    }
+  }
+}

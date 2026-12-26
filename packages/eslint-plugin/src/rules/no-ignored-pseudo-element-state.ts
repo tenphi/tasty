@@ -2,7 +2,11 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import selectorParser from 'postcss-selector-parser';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
-import { getStateAtoms, parseStateKey } from '../parsers/state-key-parser.js';
+import {
+  getStateAtoms,
+  isUnconditionalState,
+  parseStateKey,
+} from '../parsers/state-key-parser.js';
 import {
   pseudoElementItems,
   pseudoElementMismatch,
@@ -95,7 +99,7 @@ export default createRule<[], 'ignoredState'>({
         const state = prop.computed
           ? getStringValue(unwrapExpression(prop.key))
           : getKeyName(prop.key);
-        if (state === null || state.trim() === '' || state.trim() === '_') {
+        if (state === null || isUnconditionalState(state.trim())) {
           continue;
         }
         // Malformed keys are valid-state-key's to report.

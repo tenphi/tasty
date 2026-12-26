@@ -5,7 +5,7 @@ import plugin from '../index.js';
 
 const linter = new Linter();
 const filename = resolve('test/fixtures/style-values/exceptions.tsx');
-const imports = `import { tasty } from '@tenphi/tasty';\nconst Base = tasty({});\n`;
+const imports = `import { tasty } from '@tastyle/react';\nconst Base = tasty({});\n`;
 const cases = [
   ['no-raw-color-values', "fill: '#ff0000'"],
   ['no-raw-color-values', "fill: 'rgb(1, 2, 3)'"],

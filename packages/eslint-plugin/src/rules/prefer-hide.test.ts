@@ -12,7 +12,7 @@ tester.run('prefer-hide', rule, {
   valid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { hide: true, display: 'flex' } });
       `,
     },
@@ -20,11 +20,11 @@ tester.run('prefer-hide', rule, {
   invalid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { display: 'none' } });
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { hide: true } });
       `,
       errors: [{ messageId: 'preferHide' }],
@@ -32,10 +32,10 @@ tester.run('prefer-hide', rule, {
     {
       // State-map case: report-only (no safe fix — parent key can't change).
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
-            display: { '': 'flex', hovered: 'none' },
+            display: { _: 'flex', hovered: 'none' },
           },
         });
       `,

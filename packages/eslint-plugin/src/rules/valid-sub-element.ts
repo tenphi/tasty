@@ -5,7 +5,10 @@ import { TastyContext, styleObjectListeners } from '../context.js';
 import { getKeyName, getStringValue, unwrapExpression } from '../utils.js';
 
 type MessageIds =
-  'invalidName' | 'subElementNotObject' | 'subElementTargetsRoot';
+  | 'invalidName'
+  | 'subElementNotObject'
+  | 'subElementTargetsRoot'
+  | 'vendorProperty';
 
 function staticKey(prop: TSESTree.Property): string | null {
   return prop.computed
@@ -107,6 +110,8 @@ export default createRule<[], MessageIds>({
         "Sub-element '{{name}}' must start with an uppercase letter and contain only letters and digits.",
       subElementNotObject:
         "Sub-element '{{name}}' value must be a style object, not {{type}}.",
+      vendorProperty:
+        "'{{name}}' starts with an uppercase letter, so Tasty reads it as a sub-element. For the CSS property, write '{{property}}'.",
       subElementTargetsRoot:
         "Sub-element '{{name}}' selector '{{selector}}' styles the containing element instead of a sub-element. Use property state maps in that containing scope, or a descendant '$' selector such as 'h1'. Pseudo-elements such as '&::before' are allowed.",
     },
@@ -225,6 +230,18 @@ export default createRule<[], MessageIds>({
         } else {
           const valueType = nonObjectType(value, new Set());
           if (valueType === null) continue;
+
+          if (/^(Webkit|Moz)[A-Z]/.test(key)) {
+            context.report({
+              node: prop.key,
+              messageId: 'vendorProperty',
+              data: {
+                name: key,
+                property: key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`),
+              },
+            });
+            continue;
+          }
 
           context.report({
             node: prop.value,

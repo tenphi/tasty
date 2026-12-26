@@ -16,7 +16,7 @@ import {
 import { getExpectation } from './property-expectations.js';
 
 /**
- * Cross-rule coverage for tasty v3.8's enhanced logical styles.
+ * Cross-rule coverage for the enhanced logical styles.
  *
  * The feature is one style family that every property-keyed rule reads through
  * a different constant, so a per-rule test file would spread eighteen property
@@ -24,7 +24,7 @@ import { getExpectation } from './property-expectations.js';
  * constants agree with each other? — untested. This file asks that directly,
  * then pins the behaviour each rule owes the family.
  *
- * Mirrors `@tenphi/tasty`'s `src/styles/logical.test.ts` and `logical-list.ts`.
+ * Mirrors `@tastyle/core`'s `src/styles/logical.test.ts` and `logical-list.ts`.
  */
 
 const tester = new RuleTester({
@@ -32,7 +32,7 @@ const tester = new RuleTester({
 });
 
 const wrap = (styles: string) => `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { ${styles} } });
       `;
 
@@ -43,7 +43,7 @@ describe('logical style catalogue', () => {
     }
   });
 
-  it('covers the eighteen names tasty v3.8 added', () => {
+  it('covers the eighteen enhanced logical styles', () => {
     // Spelled out rather than derived, so a name dropped from the groups above
     // fails here instead of quietly narrowing every rule that reads them.
     expect([...LOGICAL_STYLES].sort()).toEqual(
@@ -90,9 +90,8 @@ describe('logical style catalogue', () => {
   });
 
   it('leaves the native CSS spellings to the CSS property list', () => {
-    // Tasty 3.8 stopped reading these in its physical handlers, so they are
-    // ordinary CSS declarations now and `prefer-shorthand-property` points them
-    // at the enhanced style.
+    // No Tasty handler reads these, so they are ordinary CSS declarations, and
+    // `prefer-shorthand-property` points them at the enhanced style.
     for (const native of [
       'paddingBlock',
       'paddingInline',
@@ -224,8 +223,7 @@ tester.run(
         errors: [{ messageId: 'tooManyValues' }],
       },
       {
-        // `scrollPadding` gained a directional handler in 3.8 and now answers
-        // to the same arity rule as `scrollMargin`.
+        // `scrollPadding` answers to the same arity rule as `scrollMargin`.
         code: wrap(`scrollPadding: '1x 2x top'`),
         errors: [{ messageId: 'tooManyValues' }],
       },

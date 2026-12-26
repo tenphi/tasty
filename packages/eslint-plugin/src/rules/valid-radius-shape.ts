@@ -20,7 +20,7 @@ export default createRule<[], MessageIds>({
     },
     messages: {
       unknownShape:
-        "Unknown radius shape '{{shape}}'. Valid shapes: {{valid}}.",
+        "Unknown radius shape '{{shape}}'. Valid shapes: {{valid}}.{{hint}}",
       replaceWithShape: "Replace '{{shape}}' with '{{suggestion}}'",
     },
     schema: [],
@@ -55,7 +55,6 @@ export default createRule<[], MessageIds>({
 
       // It looks like they tried to use a shape keyword
       const suggestion = findClosestShape(trimmed);
-      const validList = [...RADIUS_SHAPES].join(', ');
 
       const suggest = suggestion
         ? [
@@ -74,8 +73,8 @@ export default createRule<[], MessageIds>({
         messageId: 'unknownShape',
         data: {
           shape: trimmed,
-          valid:
-            validList + (suggestion ? `. Did you mean '${suggestion}'?` : ''),
+          valid: [...RADIUS_SHAPES].join(', '),
+          hint: suggestion ? ` Did you mean '${suggestion}'?` : '',
         },
         suggest,
       });

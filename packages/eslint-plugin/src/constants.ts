@@ -1,19 +1,18 @@
 // ---------------------------------------------------------------------------
-// Enhanced logical style families, mirroring `@tenphi/tasty`'s `logical-list.ts`.
+// Enhanced logical style families, mirroring `@tastyle/core`'s `logical-list.ts`.
 //
-// Tasty v3.8 gave each logical axis/category pair its own handler, named
+// Each logical axis/category pair has its own handler, named
 // `<axis><Category>` — `blockPadding`, `inlineBorder` — which emits native
 // logical CSS (`padding-block`, `border-inline`) rather than converting the
 // value to a physical edge. The browser resolves `start`/`end` from the
 // element's `writingMode` and `direction`.
 //
-// The native CSS spellings (`paddingBlock`, `insetInlineStart`, …) stay valid
-// keys, but they are now *ordinary* CSS properties: tasty stopped reading
-// `paddingBlock`/`paddingInline`/`insetBlock`/`insetInline` in its physical
-// handlers, so they no longer get category defaults or directional behaviour.
-// That is why they are absent from `KNOWN_TASTY_PROPERTIES` (they are still
-// recognised, via `KNOWN_CSS_PROPERTIES`) and why `SHORTHAND_MAPPING` points
-// them at the enhanced style instead.
+// The native CSS spellings (`paddingBlock`, `insetInlineStart`, …) are valid
+// keys, but *ordinary* CSS properties: no handler reads them, so they get no
+// category defaults or directional behaviour. That is why they are absent from
+// `KNOWN_TASTY_PROPERTIES` (they are still recognised, via
+// `KNOWN_CSS_PROPERTIES`) and why `SHORTHAND_MAPPING` points them at the
+// enhanced style instead.
 //
 // The groups are split by *vocabulary*, not for tidiness: each one is spread
 // into a different set below, and the splits are what keep `true` off the size
@@ -221,9 +220,8 @@ export const KNOWN_TASTY_PROPERTIES = new Set([
   'caretColor',
   'accentColor',
   'colorScheme',
-  // Physical scroll shorthands: tasty v3.8 gave `scrollPadding` its own
-  // directional handler alongside the `scrollMargin` one, so both take the
-  // padding vocabulary (modifiers, `true`, one value per directional group).
+  // Physical scroll shorthands take the padding vocabulary: modifiers, `true`,
+  // one value per directional group.
   'scrollMargin',
   'scrollPadding',
   ...LOGICAL_STYLES,
@@ -241,18 +239,6 @@ export const SPECIAL_STYLE_KEYS = new Set([
   '@counter-style',
   '@function',
 ]);
-
-/**
- * At-rule style keys renamed in Tasty v3, mapped old spelling -> new.
- *
- * The v2 spellings were camelCase; v3 uses the CSS at-rule names Tasty already
- * emitted. Reported (and auto-fixed) so upgrading is mechanical.
- */
-export const RENAMED_SPECIAL_STYLE_KEYS: Record<string, string> = {
-  '@properties': '@property',
-  '@fontFace': '@font-face',
-  '@counterStyle': '@counter-style',
-};
 
 /**
  * CSS property names, camelCase, derived from `known-css-properties` — the
@@ -1091,7 +1077,7 @@ export const KNOWN_CSS_PROPERTIES = new Set([
 /**
  * Built-in custom units recognized by the tasty parser.
  */
-export const BUILT_IN_UNITS = new Set(['x', 'r', 'cr', 'bw', 'ow', 'lh', 'sf']);
+export const BUILT_IN_UNITS = new Set(['x', 'r', 'cr', 'bw', 'ow', 'sf']);
 
 /**
  * Custom properties Tasty registers as default `@property` rules, so they are
@@ -1109,10 +1095,12 @@ export const BUILT_IN_CUSTOM_PROPERTIES = new Set([
   '$bold-font-weight',
   '$font-sans-fallback',
   '$font-mono-fallback',
+  // The color that `color` publishes. `#current` is the keyword instead.
+  '$current-color',
 ]);
 
 /**
- * Standard CSS units (always valid). `lh` is one of Tasty's own.
+ * Standard CSS units (always valid).
  */
 export const CSS_UNITS = new Set([
   'px',
@@ -1123,6 +1111,7 @@ export const CSS_UNITS = new Set([
   'ex',
   'cap',
   'ic',
+  'lh',
   'rlh',
   'rch',
   'rex',
@@ -1158,9 +1147,8 @@ export const CSS_UNITS = new Set([
 /**
  * Properties that accept `true` as a value (means "use default").
  *
- * `fill` has no default color, so `fill: true` stays an error. Older Tasty
- * versions emitted invalid CSS; Tasty 3.14 ignores it instead. Neither gives
- * the element a background. The runtime guard in `constants.round-trip.test.ts`
+ * `fill` has no default color, so Tasty ignores `fill: true` and it stays an
+ * error. The runtime guard in `constants.round-trip.test.ts`
  * checks that accepted properties resolve their defaults and fill stays absent.
  */
 export const BOOLEAN_TRUE_PROPERTIES = new Set([
@@ -1235,10 +1223,9 @@ export const DIRECTIONAL_MODIFIERS: Record<string, Set<string>> = {
 /**
  * Properties where a group naming directions carries exactly **one** value.
  *
- * Tasty v3 dropped the positional multi-value form for these: values and
- * modifiers are bucketed separately per comma group, so `'2x 4x top right'` and
- * `'2x top 4x right'` were the same input and the pairing depended on modifier
- * order. Per-side values now come from comma groups.
+ * Values and modifiers are bucketed separately per comma group, so
+ * `'2x 4x top right'` and `'2x top 4x right'` are the same input, and nothing
+ * pairs a value with a side. Per-side values come from comma groups.
  *
  * Deliberately excludes `border` and `radius`. A `border` group legitimately
  * carries width + style + color, and a `radius` group can carry two values with
@@ -1297,7 +1284,7 @@ export interface DirectionalBoxConfig {
  *
  * `radius` uses corner names rather than sides: a directional modifier
  * addresses the corner *pair* along an edge, so only `top-left` & co. can
- * express a single corner (requires `@tenphi/tasty` >= 2.10).
+ * express a single corner.
  */
 export const DIRECTIONAL_BOX: Record<string, DirectionalBoxConfig> = {
   margin: { identity: '0', positions: BOX_SIDES, fixable: true },
@@ -1321,7 +1308,6 @@ export const DIRECTIONAL_BOX: Record<string, DirectionalBoxConfig> = {
  * Properties that support a `dock` modifier — pin one edge and span its full
  * length. Lets a 4-value box with a single `identity` side collapse, e.g.
  * `inset: 'auto 0 0 0'` -> `inset: '0 bottom dock'`.
- * Requires `@tenphi/tasty` >= 2.10.
  */
 export const DOCK_PROPERTIES = new Set(['inset']);
 
@@ -1331,9 +1317,8 @@ export const DOCK_PROPERTIES = new Set(['inset']);
 export const RADIUS_SHAPES = new Set(['round', 'ellipse', 'leaf', 'backleaf']);
 
 /**
- * Known semantic transition names — the keys of Tasty's transition map, plus
- * `zIndex`, which Tasty compiles to `z-index`. Any other name is emitted
- * verbatim as a CSS property.
+ * Known semantic transition names — the keys of Tasty's transition map. Any
+ * other name is a CSS property.
  */
 export const SEMANTIC_TRANSITIONS = new Set([
   'fade',
@@ -1357,7 +1342,6 @@ export const SEMANTIC_TRANSITIONS = new Set([
   'background',
   'width',
   'height',
-  'zIndex',
 ]);
 
 /**
@@ -1418,8 +1402,8 @@ export const SHORTHAND_MAPPING: Record<
   letterSpacing: { property: 'preset', hint: "preset: '...'" },
   textTransform: { property: 'preset', hint: "preset: '...'" },
   flexGap: { property: 'gap', hint: "gap: '...'" },
-  // Tasty 3.25 reads both longhands in its `gap` handler, so next to `gap` one
-  // overrides its part, but `gap: '{row} {column}'` is the form to write. The
+  // The `gap` handler reads both longhands, so next to `gap` one overrides its
+  // part, but `gap: '{row} {column}'` is the form to write. The
   // rule skips `columnGap` in a multi-column layout: there `gap` would become
   // margins on the children.
   rowGap: { property: 'gap', hint: "gap: '{row} {column}'" },
@@ -1447,9 +1431,8 @@ export const SHORTHAND_MAPPING: Record<
 
   // --- Native logical CSS -> the enhanced Tasty logical style. ---
   //
-  // These mirror the physical rows above one for one. Tasty v3.8 moved the
-  // enhanced behaviour onto `<axis><Category>` names and stopped reading the
-  // native spellings in its handlers, so `paddingBlock` is now a plain CSS
+  // These mirror the physical rows above one for one. The enhanced behaviour is
+  // on the `<axis><Category>` names, and `paddingBlock` is a plain CSS
   // declaration with no category default: the rename is the same advice as
   // `paddingTop` -> `padding: '... top'`, not a new opinion.
   //
@@ -1460,15 +1443,6 @@ export const SHORTHAND_MAPPING: Record<
   // a `start`/`end` modifier added to the value, and a `border-*` rename also
   // gains the style/colour defaults `border-block` never had (`border-block:
   // 1bw` renders nothing at all), so those stay report-only.
-  //
-  // These renames are why the `@tenphi/tasty` peer floor is 3.8.0. The plugin
-  // never imports tasty, so its constants are fixed at publish time and cannot
-  // adapt to the consumer's version: on 3.7 and below `blockPadding` is not a
-  // style tasty knows, and an unhandled camelCase key renders straight through
-  // to `block-padding`, which the browser drops. The fix would silently delete
-  // the padding, so the floor is the only thing standing between that and a
-  // consumer — recognising the logical names is harmless on an older tasty
-  // (a missed warning), but rewriting *to* them is not.
   paddingBlock: {
     property: 'blockPadding',
     hint: "blockPadding: '...'",
@@ -1681,9 +1655,20 @@ export const PRESET_MODIFIERS = new Set([
 ]);
 
 /**
- * Default import sources for tasty.
+ * The entries of Tasty's packages that export a function which takes styles.
  */
-export const DEFAULT_IMPORT_SOURCES = ['@tenphi/tasty', '@tenphi/tasty/static'];
+export const DEFAULT_IMPORT_SOURCES = [
+  '@tastyle/react',
+  '@tastyle/core',
+  '@tastyle/compiler/static',
+  '@tastyle/compiler/zero',
+];
+
+/**
+ * Where the types of styles come from. An app lists only the first; a project
+ * without React has the second.
+ */
+export const TASTY_MODULES = ['@tastyle/react', '@tastyle/core'];
 
 /**
  * Built-in state prefixes that are always valid (not aliases).
@@ -1880,51 +1865,21 @@ export const COLOR_BEARING_PROPERTIES = new Set<string>([
 ]);
 
 /**
- * Properties where tasty does NOT expand a `$name` custom-property reference.
- *
- * **Empty since tasty 3.0.2**, which taught the pass-through style handlers to
- * substitute `$name` refs too (tasty#264). Before that, `fontFamily:
- * '$font-sans'` emitted a literal `font-family: $font-sans` — an invalid
- * declaration the browser drops — so `prefer-custom-property-syntax` had to
- * suppress the rewrite for two dozen properties. It no longer does, which means
- * those rewrites are now offered where they were previously (and, since 3.0.2,
- * needlessly) held back.
- *
- * The set is kept rather than deleted: it is the seam the round-trip guard
- * writes to, so a future handler that regains pass-through behaviour surfaces
- * as a failing test instead of a silently broken autofix.
- *
- * An empty list here would let `--fix` delete a declaration on 3.0.0/3.0.1,
- * which the `@tenphi/tasty` peer floor rules out — that floor is 3.8.0, set by
- * the logical renames in {@link SHORTHAND_MAPPING} rather than by this list.
- *
- * Note that {@link PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION} is *not* empty:
- * `#token` expansion is still property-scoped (`fontSize: '#accent'` is
- * meaningless and passes through). The two sets are genuinely different.
- *
- * Derived from the runtime, not by hand — `constants.round-trip.test.ts` rebuilds
- * both sets against the installed `@tenphi/tasty` and fails if either drifts.
- */
-export const PROPERTIES_WITHOUT_CUSTOM_PROPERTY_EXPANSION = new Set<string>([]);
-
-/**
  * Properties where tasty does NOT expand a `#name` colour token.
  *
  * Mostly dimension and keyword properties: `fontSize: '#accent'` is meaningless,
  * so the handler leaves the value alone and the declaration is dropped. Suggesting
  * `#x` for a `var(--x-color)` inside one of these would break it.
  *
- * See {@link PROPERTIES_WITHOUT_CUSTOM_PROPERTY_EXPANSION} for why this is a
- * separate list rather than the same one.
+ * `$name` has no such list: every property expands it.
+ *
+ * Derived from the runtime, not by hand: `constants.round-trip.test.ts` rebuilds
+ * the set with Tasty and fails if it drifts.
  */
 export const PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION = new Set([
   'align',
   'alignContent',
   'alignItems',
-  'backgroundAttachment',
-  'backgroundClip',
-  'backgroundOrigin',
-  'backgroundRepeat',
   'display',
   'font',
   'fontFamily',

@@ -1,0 +1,45 @@
+# Temporary: answers what #608 needs to know about Firefox and Safari.
+name: Probe browsers
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: Probe ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Install the browser
+        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Probe
+        run: node scripts/probe-browsers.mjs ${{ matrix.browser }}
+
+      - name: Browser tests
+        if: matrix.browser != 'chromium'
+        continue-on-error: true
+        run: |
+          sed -i "s/browser: 'chromium'/browser: '${{ matrix.browser }}'/" vitest.config.ts
+          NO_COLOR=1 pnpm exec vitest run --project browser --reporter=default > run.log 2>&1 || true
+          sed -n '/Failed Tests/,$p' run.log | grep -v "^ *❯ .*node_modules" | head -1500

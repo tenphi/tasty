@@ -1,0 +1,1005 @@
+/**
+ * Tasty Configuration Module
+ *
+ * Centralizes all tasty configuration, including:
+ * - Style injector settings (nonce, cleanup thresholds, etc.)
+ * - Global predefined states for advanced state mapping
+ * - stylesGenerated flag that locks configuration after first style generation
+ *
+ * Configuration must be done BEFORE any styles are generated.
+ * After the first `inject()` call, configuration is locked and attempts to
+ * reconfigure will emit a warning and be ignored.
+ */
+
+import { resetFunctionPolyfills } from './functions';
+import { applyStyleConfig, normalizeConfig } from './config-normalize';
+import {
+  getEffectivePropertiesByName,
+  getGlobalKeyframes,
+  getStyleConfiguration,
+  mergeGlobalConfigTokens,
+  mergeGlobalCounterStyles,
+  mergeGlobalFontFaces,
+  mergeGlobalFunctions,
+  mergeGlobalKeyframes,
+  mergeGlobalProperties,
+  mergeGlobalStyles,
+  resetConfigResources,
+  setRuntimeConfigState,
+} from './config-resources';
+import {
+  hasStylesGenerated,
+  isFunctionsPolyfillEnabled,
+  markStylesGeneratedState,
+  resetGlobalPolyfillsState,
+  resetStylesGeneratedState,
+} from './config-state';
+import { resetStyleChunks } from './chunks/style-chunk-map';
+import type { PropHandlerDefinition } from './prop-handlers';
+import { registerPropHandler, resetPropHandlers } from './prop-handlers';
+import { injectAtRules } from './injector/at-rules';
+import { resetStyleBatch } from './injector/batch';
+import { StyleInjector } from './injector/injector';
+import { clearPipelineCache } from './pipeline';
+import { clearParseCache } from './pipeline/parseStateKey';
+import { renderConfiguredStyles } from './ssr/configured-styles';
+import { clearGlobalPredefinedStates } from './states';
+import { resetHandlers } from './styles/predefined';
+import {
+  registerBaseStyleProps,
+  resetBaseStyleProps,
+} from './styles/base-props';
+import { isDevEnv } from './utils/is-dev-env';
+import { isSelector } from './utils/is-selector';
+import { DEFAULT_NAME_PREFIX, validateNamePrefix } from './utils/name-prefix';
+import {
+  resetStyleWarnings,
+  warnOnceDev,
+  warnOnceInDevBuild,
+} from './utils/warnings';
+import {
+  CUSTOM_UNITS,
+  getGlobalParser,
+  resetGlobalParseFunctions,
+  resetGlobalPredefinedTokens,
+} from './utils/styles';
+
+import type { FunctionsConfig } from './functions';
+
+import type {
+  CounterStyleDescriptors,
+  FontFaceInput,
+  GCConfig,
+  KeyframesSteps,
+  PropertyDefinition,
+} from './injector/types';
+import type { UnitHandler } from './parser/types';
+import type { TastyPlugin } from './plugins/types';
+import type { RecipeStyles, ConfigTokens } from './styles/types';
+import type { Styles } from './styles/types';
+import type { StyleHandlerDefinition } from './utils/styles';
+import type { TypographyPreset } from './utils/typography';
+
+/**
+ * Configuration options for the Tasty style system
+ */
+export interface TastyConfig {
+  /** CSP nonce for style elements */
+  nonce?: string;
+  /** Maximum rules per stylesheet (default: 8192) */
+  maxRulesPerSheet?: number;
+  /** Write rules as the text of a `<style>` element, not with `insertRule()` (default: false) */
+  forceTextInjection?: boolean;
+  /** Enable development mode features: performance metrics and debug info (default: auto) */
+  devMode?: boolean;
+  /**
+   * Global predefined states for advanced state mapping.
+   * These are state aliases that can be used in any component.
+   * Example: { '@mobile': '@media(w < 920px)', '@dark': '@root(theme=dark)' }
+   */
+  states?: Record<string, string>;
+  /**
+   * Parser LRU cache size (default: 1000).
+   * Larger values improve performance for apps with many unique style values.
+   */
+  parserCacheSize?: number;
+  /**
+   * Custom units for the style parser (merged with built-in units).
+   * A unit scales its value by the number in front of it: the built-in
+   * `x: '8px'` makes `2x` → `16px`, and `u: 'var(--u)'` would make `2u` →
+   * `calc(2 * var(--u))`. A function receives the number and returns the CSS.
+   * Native CSS units (`px`, `em`, `vw`, …) need no entry: one with the same
+   * name replaces them.
+   * @example { u: 'var(--u)', col: (n) => `${n * 80}px` }
+   */
+  units?: Record<string, string | UnitHandler>;
+  /**
+   * Custom functions (merged with existing). A single map holds both flavors,
+   * discriminated by value type:
+   *
+   * - **Bare key + function value** — a parse-time function that processes the
+   *   parsed argument groups and returns a CSS value. Called as `name(...)`.
+   * - **`$$name` key + object value** — a declarative CSS `@function`
+   *   definition. Called as `$$name(...)` (→ native `--name(...)`).
+   *
+   * A key whose prefix does not match its value type (object under a bare key,
+   * or function under a `$$` key) is ignored with a dev warning.
+   *
+   * @example
+   * ```ts
+   * configure({
+   *   functions: {
+   *     double: (groups) => `calc(2 * ${groups[0].output})`, // parse function
+   *     $$negative: { args: ['$value'], result: '(-1 * $value)' }, // CSS function
+   *   },
+   * });
+   * ```
+   */
+  functions?: FunctionsConfig;
+  /**
+   * Automatically infer and register CSS @property declarations
+   * from custom property values found in styles, keyframes, and global config.
+   * Covers all types: \<color\>, \<number\>, \<length\>, \<angle\>, \<percentage\>, \<time\>.
+   * When false, only explicitly declared @property are registered.
+   * @default true
+   */
+  autoPropertyTypes?: boolean;
+  /**
+   * Defer stylesheet writes and apply them in one batch instead of performing
+   * one `insertRule()` per component during render.
+   *
+   * Each `insertRule()` on a live sheet invalidates style for that sheet's
+   * scope. When components inject during React's render phase while other
+   * components read layout in the same pass, the two interleave and the browser
+   * is forced to recalculate style between every injection. Batching collapses
+   * that into one invalidation per flush.
+   *
+   * - `false` (default) — inject synchronously, one write per component.
+   * - `true` — batch, but only inside a *batch window*: a commit in which
+   *   `<TastyBatchProvider>` rendered and will therefore flush in its
+   *   `useInsertionEffect`, before any `useLayoutEffect` runs. Any injection
+   *   outside a window — a deep update the provider did not re-render for, an
+   *   injection from a layout effect, an event handler, an async callback — is
+   *   written straight through. Enabling this can never make a layout effect
+   *   measure an unstyled element. Requires `<TastyBatchProvider>`; without it
+   *   nothing is batched (and dev mode says so once).
+   * - `'always'` — batch every injection, flushing on a microtask when no
+   *   window is open. Wins on more commits, but a `useLayoutEffect` that
+   *   measures a freshly mounted element can read its unstyled box, because
+   *   microtasks run after the layout phase. Paint is unaffected: microtasks
+   *   always drain before the browser paints.
+   *
+   * No effect during SSR or RSC: styles are collected as text there, the
+   * runtime injector never runs, and the provider is inert without a
+   * `document`. No effect on zero-runtime `tastyStatic` styles either — those
+   * are extracted at build time and never reach the injector.
+   *
+   * @default false
+   * @example
+   * ```tsx
+   * configure({ batchInjection: true });
+   *
+   * <TastyBatchProvider>
+   *   <App />
+   * </TastyBatchProvider>
+   * ```
+   */
+  batchInjection?: boolean | 'always';
+  /**
+   * Garbage collection configuration for unused styles.
+   * Every `touchInterval` renders, the oldest unused styles are evicted when
+   * their count exceeds `capacity`.
+   * @example
+   * ```ts
+   * configure({
+   *   gc: { touchInterval: 1000, capacity: 1000 },
+   * });
+   * ```
+   */
+  gc?: GCConfig;
+  /**
+   * Prefix prepended to every generated identifier (class names,
+   * keyframe names, counter-style names). The hash is appended verbatim,
+   * so include any separator inside the prefix itself (e.g. `'myapp-'`).
+   *
+   * Discriminator letters are inserted between the prefix and the hash
+   * for non-class names so the three kinds stay visually distinct:
+   * - class:         `${namePrefix}${hash}`        — e.g. `t1a2b3`
+   * - keyframe:      `${namePrefix}kf${hash}`      — e.g. `tkf1a2b3`
+   * - counter-style: `${namePrefix}cs${hash}`      — e.g. `tcs1a2b3`
+   *
+   * The runtime, SSR, and RSC paths must agree on this value or
+   * hydration will mismatch. The zero-runtime build path defaults to
+   * `'ts'` (overridable via the same option) so its classes can't
+   * collide with runtime classes when both are loaded on the same page.
+   *
+   * Must match `^[a-zA-Z_][a-zA-Z0-9_-]{0,31}$`. Locked once styles
+   * have been generated.
+   *
+   * @default 't'
+   */
+  namePrefix?: string;
+  /**
+   * Plugins that extend tasty with custom functions, units, or states.
+   * Plugins are processed in order, with later plugins overriding earlier ones.
+   * @example
+   * ```ts
+   * import { okhslPlugin } from '@tastyle/react';
+   *
+   * configure({
+   *   plugins: [okhslPlugin()],
+   * });
+   * ```
+   */
+  plugins?: TastyPlugin[];
+  /**
+   * Global keyframes definitions that can be referenced by animation names in styles.
+   * Keys are animation names, values are keyframes step definitions.
+   * Keyframes are only injected when actually used in styles.
+   * @example
+   * ```ts
+   * configure({
+   *   keyframes: {
+   *     fadeIn: { from: { opacity: 0 }, to: { opacity: 1 } },
+   *     pulse: { '0%, 100%': { transform: 'scale(1)' }, '50%': { transform: 'scale(1.05)' } },
+   *   },
+   * });
+   * ```
+   */
+  keyframes?: Record<string, KeyframesSteps>;
+  /**
+   * Global CSS @property definitions for custom properties.
+   * Keys use tasty token syntax ($name for properties, #name for colors).
+   *
+   * Tasty ships with `DEFAULT_PROPERTIES` (e.g. `$gap`, `$radius`, `#white`,
+   * `#black`, `#border`, etc.) that are always included.
+   * Properties you specify here are merged on top, so you can override any
+   * default by using the same key.
+   *
+   * For color tokens (#name), `syntax: '<color>'` is auto-set and
+   * `initialValue` defaults to `'transparent'` if not specified.
+   *
+   * @example
+   * ```ts
+   * configure({
+   *   properties: {
+   *     '$rotation': { syntax: '<angle>', initialValue: '0deg' },
+   *     '$scale': { syntax: '<number>', inherits: false, initialValue: 1 },
+   *     '#accent': { initialValue: 'purple' }, // syntax: '<color>' auto-set
+   *     // Override a default property:
+   *     '$gap': { syntax: '<length>', inherits: true, initialValue: '8px' },
+   *   },
+   * });
+   *
+   * // Now use in styles - properties are registered when component renders:
+   * const Spinner = tasty({
+   *   styles: {
+   *     transform: 'rotate($rotation)',
+   *     transition: '$$rotation $transition', // outputs: --rotation var(--transition)
+   *   },
+   * });
+   * ```
+   */
+  properties?: Record<string, PropertyDefinition>;
+  /**
+   * Global @font-face definitions.
+   * Keys are font-family names, values are descriptors or arrays of descriptors
+   * (for multiple weights/styles of the same family).
+   * Injected eagerly when styles are first generated.
+   * @example
+   * ```ts
+   * configure({
+   *   fontFaces: {
+   *     'Brand Sans': [
+   *       { src: 'url("/fonts/brand-regular.woff2") format("woff2")', fontWeight: 400, fontDisplay: 'swap' },
+   *       { src: 'url("/fonts/brand-bold.woff2") format("woff2")', fontWeight: 700, fontDisplay: 'swap' },
+   *     ],
+   *     Icons: { src: 'url("/fonts/icons.woff2") format("woff2")', fontDisplay: 'block' },
+   *   },
+   * });
+   * ```
+   */
+  fontFaces?: Record<string, FontFaceInput>;
+  /**
+   * Global @counter-style definitions.
+   * Keys are counter-style names, values are descriptor objects.
+   * Injected eagerly when styles are first generated.
+   * @example
+   * ```ts
+   * configure({
+   *   counterStyles: {
+   *     thumbs: { system: 'cyclic', symbols: '"👍"', suffix: '" "' },
+   *   },
+   * });
+   * ```
+   */
+  counterStyles?: Record<string, CounterStyleDescriptors>;
+  /**
+   * Opt-in polyfills for not-yet-baseline CSS features. Each key toggles a
+   * feature polyfill; all default to `false`.
+   *
+   * - `functions` — polyfill CSS `@function` by inlining every `$$name(...)`
+   *   call into plain CSS (calc/var/color-mix) at parse time instead of
+   *   emitting the native `@function` at-rule. Enables `@function` usage in
+   *   browsers that don't support it yet (Firefox/Safari). Note this is the
+   *   `functions` *feature toggle*, distinct from the top-level `functions`
+   *   definitions map.
+   *
+   * @example
+   * ```ts
+   * configure({ polyfills: { functions: true } });
+   * ```
+   */
+  polyfills?: { functions?: boolean };
+  /**
+   * Custom style handlers that transform style properties into CSS declarations.
+   * Handlers replace built-in handlers for the same style name.
+   * @example
+   * ```ts
+   * import { defineHandler, styleHandlers } from '@tastyle/react';
+   *
+   * configure({
+   *   handlers: {
+   *     // Extend `fill`: handle and read the styles that the built-in does
+   *     fill: defineHandler(
+   *       styleHandlers.fill.handles,
+   *       (props) => {
+   *         const fill = String(props.fill ?? '');
+   *         if (fill.startsWith('gradient:')) {
+   *           return { 'background-image': fill.slice(9) };
+   *         }
+   *         return styleHandlers.fill(props);
+   *       },
+   *       { reads: styleHandlers.fill.reads },
+   *     ),
+   *     // Add new custom style
+   *     elevation: ({ elevation }) => {
+   *       const level = parseInt(elevation) || 1;
+   *       return {
+   *         'box-shadow': `0 ${level * 2}px ${level * 4}px rgba(0,0,0,0.1)`,
+   *         'z-index': String(level * 100),
+   *       };
+   *     },
+   *   },
+   * });
+   * ```
+   */
+  handlers?: Record<string, StyleHandlerDefinition>;
+  /**
+   * Props middleware for every tasty component. A prop handler receives the
+   * component's props and returns them, changed or not — the extension point for
+   * props that are not style properties.
+   *
+   * The map key is the handler's name and, by default, the prop that triggers it.
+   * Use `['*', fn]` for an unconditional handler, or `[['a', 'b'], fn]` to trigger
+   * on any of several props.
+   *
+   * Handlers must be pure and must not mutate their input: style values are cached
+   * by object identity, so mutating one in place yields stale CSS. Memoize the
+   * styles you build per input value.
+   *
+   * Not applicable to zero-runtime mode — `tastyStatic()` takes styles objects, not
+   * props, so there is nothing for middleware to run on. Components rendered
+   * through `tasty()` are unaffected and keep the runtime injector.
+   *
+   * @example
+   * ```ts
+   * configure({
+   *   propHandlers: {
+   *     glaze: (props) => {
+   *       const { glaze, ...rest } = props;
+   *       if (!glaze) return rest;
+   *       return { ...rest, styles: mergeStyles(glazeStyles(glaze), rest.styles) };
+   *     },
+   *   },
+   * });
+   *
+   * <Element glaze="purple" />
+   * ```
+   */
+  propHandlers?: Record<string, PropHandlerDefinition>;
+  /**
+   * Style properties exposed as top-level props on **every** tasty component, in
+   * addition to the built-in base styles, without each component listing them in
+   * `styleProps`.
+   *
+   * Augment `TastyBaseStylePropNames` to type them. Each name costs one property
+   * check per render of every component, so keep the list short; the effect is
+   * app-global and cannot be scoped to a subtree.
+   *
+   * @example
+   * ```ts
+   * configure({ baseStyleProps: ['radius', 'shadow'] });
+   *
+   * <Card radius="1r" shadow />
+   * ```
+   */
+  baseStyleProps?: readonly string[];
+  /**
+   * Design tokens injected as CSS custom properties on `:root`.
+   * Values are parsed through the Tasty DSL. Supports state maps
+   * for responsive/theme-aware tokens.
+   *
+   * - `$name` keys become `--name` CSS custom properties
+   * - `#name` keys become `--name-color` properties
+   *
+   * Tokens are injected once when the first style is rendered.
+   *
+   * @example
+   * ```ts
+   * configure({
+   *   tokens: {
+   *     '$gap': '4px',
+   *     '#primary': {
+   *       _: '#purple',
+   *       '@dark': '#light-purple',
+   *     },
+   *   },
+   * });
+   * ```
+   */
+  tokens?: ConfigTokens;
+  /**
+   * Predefined tokens that are replaced during style parsing (parse-time substitution).
+   * Use `$name` for custom properties and `#name` for color tokens.
+   * Values are substituted inline before CSS generation, unlike `tokens` which
+   * inject CSS custom properties on `:root`.
+   *
+   * Includes `'#clear': 'transparent'` by default. Aliases resolving to
+   * `transparent` ignore opacity suffixes, including custom-property opacity.
+   * Explicit replaceTokens entries can override the defaults.
+   *
+   * For color tokens (#name), boolean `true` is converted to `transparent`.
+   *
+   * @example
+   * ```ts
+   * configure({
+   *   replaceTokens: {
+   *     $spacing: '2x',
+   *     '#accent': '#purple',
+   *     '#overlay': true, // → transparent
+   *   },
+   * });
+   *
+   * // Now use in styles - tokens are replaced at parse time:
+   * const Card = tasty({
+   *   styles: {
+   *     padding: '$spacing',  // → 16px
+   *     fill: '#accent',      // → var(--purple-color)
+   *   },
+   * });
+   * ```
+   */
+  replaceTokens?: Record<`$${string}`, string | number | boolean> &
+    Record<`#${string}`, string | number | boolean>;
+  /**
+   * Predefined style recipes -- named style bundles that can be applied via `recipe` style property.
+   * Recipe values are flat tasty styles (no sub-element keys). They may contain base styles,
+   * tokens (`$name`/`#name` definitions), local states, `@keyframes`, and `@property`.
+   *
+   * Components reference recipes via: `recipe: 'name1 name2'` in their styles.
+   * Use `/` to separate base recipes from post recipes: `recipe: 'base1 base2 / post1'`.
+   * Use `none` to skip base recipes: `recipe: 'none / post1'`.
+   * Resolution order: `base_recipes → component styles → post_recipes`.
+   *
+   * Recipes cannot reference other recipes.
+   *
+   * @example
+   * ```ts
+   * configure({
+   *   recipes: {
+   *     card: { padding: '4x', fill: '#surface', radius: '1r', border: true },
+   *     elevated: { shadow: '2x 2x 4x #shadow' },
+   *   },
+   * });
+   *
+   * // Usage in styles:
+   * const Card = tasty({
+   *   styles: {
+   *     recipe: 'card elevated',
+   *     color: '#text', // Overrides recipe values
+   *   },
+   * });
+   * ```
+   */
+  recipes?: Record<string, RecipeStyles>;
+  /**
+   * Typography presets — shorthand for `generateTypographyTokens()`.
+   * Accepts the same input and internally generates typography tokens
+   * that are merged into `tokens`. Explicit `tokens` override preset-generated ones.
+   *
+   * @example
+   * ```ts
+   * configure({
+   *   presets: {
+   *     h1: { fontSize: '32px', lineHeight: '1.2', fontWeight: '700' },
+   *     t2: { fontSize: '16px', lineHeight: '1.5', fontWeight: '400' },
+   *   },
+   *   tokens: {
+   *     // Overrides the preset-generated $t2-font-weight
+   *     '$t2-font-weight': { _: '400', '@dark': '300' },
+   *   },
+   * });
+   * ```
+   */
+  presets?: Record<string, TypographyPreset>;
+  /**
+   * Global Tasty styles keyed by CSS selector.
+   * Each entry applies the full Tasty style syntax (style properties,
+   * tokens, state maps, selector-based sub-styling) to the given selector.
+   * Injected alongside `:root` tokens when the first style is rendered.
+   *
+   * @example
+   * ```ts
+   * configure({
+   *   globalStyles: {
+   *     body: { fill: '#surface', color: '#text', preset: 't2', margin: 0 },
+   *     html: { overflow: 'hidden' },
+   *   },
+   * });
+   * ```
+   */
+  globalStyles?: Record<string, Styles>;
+}
+
+// ============================================================================
+// Configuration State
+// ============================================================================
+
+// Current configuration (null until first configure() or auto-configured on first use)
+let currentConfig: TastyConfig | null = null;
+
+// Global recipes storage (null = no recipes configured)
+let globalRecipes: Record<string, RecipeStyles> | null = null;
+
+// Global injector instance key
+const GLOBAL_INJECTOR_KEY = '__tastyle_injector__';
+
+// `configure` of the copy of this module that the page used first
+const FIRST_COPY_KEY = '__tastyle_first_copy__';
+
+interface TastyGlobalStorage {
+  [GLOBAL_INJECTOR_KEY]?: StyleInjector;
+  [FIRST_COPY_KEY]?: typeof configure;
+}
+
+declare global {
+  interface Window {
+    [GLOBAL_INJECTOR_KEY]?: StyleInjector;
+    [FIRST_COPY_KEY]?: typeof configure;
+  }
+
+  var __tastyle_injector__: StyleInjector | undefined;
+}
+
+/**
+ * Detect if we're running in a test environment
+ */
+export function isTestEnvironment(): boolean {
+  // Check Node.js environment
+  if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'test') {
+    return true;
+  }
+
+  // Check for test runner globals (safely)
+  if (typeof global !== 'undefined') {
+    const g = global as unknown as Record<string, unknown>;
+    if (g.vi || g.jest || g.expect || g.describe || g.it) {
+      return true;
+    }
+  }
+
+  // Check for simulated DOM environments (common in tests)
+  if (typeof window !== 'undefined') {
+    const ua = window.navigator?.userAgent;
+    if (ua?.includes('jsdom') || ua?.includes('HappyDOM')) {
+      return true;
+    }
+  }
+
+  // Check for other test runners
+  const { vitest, mocha } = globalThis as unknown as Record<string, unknown>;
+  return Boolean(vitest || mocha);
+}
+
+/**
+ * Create default configuration with optional test environment detection
+ */
+function createDefaultConfig(isTest?: boolean): TastyConfig {
+  return {
+    maxRulesPerSheet: 8192,
+    forceTextInjection: isTest ?? false,
+    devMode: isDevEnv(),
+    namePrefix: DEFAULT_NAME_PREFIX,
+  };
+}
+
+// ============================================================================
+// stylesGenerated Flag Management
+// ============================================================================
+
+/**
+ * Warns when another copy of this module runs on the page. Each copy has its
+ * own states, units, recipes and handlers, but they share one injector, so the
+ * settings of one don't reach the styles of the other.
+ *
+ * Only in a browser: a server can load two copies for good reasons, such as
+ * one for Server Components and one for the server render of client components.
+ */
+function warnAboutSecondCopy(): void {
+  if (typeof document === 'undefined' || !isDevEnv()) return;
+
+  const storage: TastyGlobalStorage = window;
+  storage[FIRST_COPY_KEY] ??= configure;
+
+  if (storage[FIRST_COPY_KEY] !== configure) {
+    // A dev server that finds a new dependency can load the packages again, and
+    // then reloads the page. Only a page that stays really has two copies.
+    setTimeout(() => {
+      warnOnceInDevBuild(
+        'two-copies',
+        'Two copies of Tasty run on this page, and configure() reaches only ' +
+          'one of them. Make every package that uses Tasty resolve ' +
+          '`@tastyle/core` to the same files.',
+      );
+    }, 1000);
+  }
+}
+
+/** The page that has the configured styles of this copy of the module. */
+let configuredPage: object | undefined;
+
+/**
+ * Mark that styles have been generated (called by injector on first inject)
+ * This locks the configuration - no further changes allowed.
+ * Also injects internal and global properties.
+ */
+export function markStylesGenerated(): void {
+  // Without configure(), this makes the configuration that the flag locks.
+  const injector = getGlobalInjector();
+  if (configuredPage === injector.page) return;
+  configuredPage = injector.page;
+  if (markStylesGeneratedState()) warnAboutSecondCopy();
+
+  const properties = getEffectivePropertiesByName();
+
+  // When SSR styles are already in the document, the SSR collector's
+  // collectInternals() already rendered tokens, @property, globalStyles,
+  // @font-face, @counter-style, and @function. Skip client-side injection to
+  // avoid duplicate CSS rules.
+  if (
+    typeof document !== 'undefined' &&
+    document.querySelector('[data-tastyle-ssr]')
+  ) {
+    // The server CSS defines them. The injector can't look there when it comes
+    // from another origin.
+    const { injectedProperties } = injector._sheetManager.getRegistry(document);
+    for (const cssName of properties.keys()) {
+      injectedProperties.set(cssName, false);
+    }
+    return;
+  }
+
+  const config = getStyleConfiguration();
+
+  // Inject all properties (defaults merged with user-configured overrides)
+  for (const [cssName, definition] of properties) {
+    injector.insertProperty(document, cssName, definition);
+  }
+
+  // The at-rules are weak: a component can have its own with the same name.
+  // What global styles define comes before a type that a value shows.
+  for (const styles of Object.values(config.globalStyles)) {
+    injectAtRules(injector, styles, { weak: true });
+  }
+  injectAtRules(injector, config.atRules, { weak: true });
+
+  for (const { rules, keyframes } of renderConfiguredStyles(config)) {
+    // Held for good, like the global rules that animate them.
+    for (const [name, steps] of keyframes) {
+      injector.keyframes(steps, { name });
+    }
+    if (rules.length > 0) injector.injectGlobal(rules);
+  }
+}
+
+// ============================================================================
+// Global Keyframes Management
+// ============================================================================
+
+/**
+ * Check if any global keyframes are configured.
+ * Storage only ever holds a non-empty record, so no Object.keys() is needed.
+ */
+export function hasGlobalKeyframes(): boolean {
+  return getGlobalKeyframes() !== null;
+}
+
+export { getGlobalKeyframes } from './config-resources';
+
+// ============================================================================
+// Polyfills Management
+// ============================================================================
+
+/**
+ * Whether the CSS `@function` polyfill (inline expansion) is enabled.
+ * Reads from globalThis first for cross-module SSR/zero-runtime support.
+ */
+export { isFunctionsPolyfillEnabled } from './config-state';
+
+// ============================================================================
+// Global Recipes Management
+// ============================================================================
+
+/**
+ * Get global recipes configuration.
+ * Returns null if no recipes configured (fast path for zero-overhead).
+ */
+export function getGlobalRecipes(): Record<string, RecipeStyles> | null {
+  return globalRecipes;
+}
+
+/**
+ * Set global recipes (called from configure).
+ * Internal use only.
+ */
+function setGlobalRecipes(recipes: Record<string, RecipeStyles>): void {
+  // Dev-mode validation
+  if (isDevEnv()) {
+    for (const [name, recipeStyles] of Object.entries(recipes)) {
+      if (name === 'none') {
+        warnOnceDev(
+          'recipe-reserved-none',
+          `Recipe name "none" is reserved. ` +
+            `It is used as a keyword meaning "no base recipes" ` +
+            `(e.g. recipe: 'none / post-recipe'). ` +
+            `Choose a different name for your recipe.`,
+        );
+      }
+
+      for (const key of Object.keys(recipeStyles)) {
+        if (isSelector(key)) {
+          warnOnceDev(
+            `recipe-selector-${name}-${key}`,
+            `Recipe "${name}" contains sub-element key "${key}". ` +
+              `Recipes must be flat styles without sub-element keys. ` +
+              `Remove the sub-element key from the recipe definition.`,
+          );
+        }
+        if (key === 'recipe') {
+          warnOnceDev(
+            `recipe-recursive-${name}`,
+            `Recipe "${name}" contains a "recipe" key. ` +
+              `Recipes cannot reference other recipes. ` +
+              `Use space-separated names for composition: recipe: 'base elevated'.`,
+          );
+        }
+      }
+    }
+  }
+
+  globalRecipes = { ...(globalRecipes ?? {}), ...recipes };
+}
+
+// ============================================================================
+// Configuration API
+// ============================================================================
+
+/**
+ * Configure the Tasty style system.
+ *
+ * Must be called BEFORE any styles are generated (before first render that uses tasty).
+ * After styles are generated, configuration is locked and calls to configure() will
+ * emit a warning and be ignored.
+ *
+ * @example
+ * ```ts
+ * import { configure } from '@tastyle/react';
+ *
+ * // Configure before app renders
+ * configure({
+ *   nonce: 'abc123',
+ *   states: {
+ *     '@mobile': '@media(w < 768px)',
+ *     '@dark': '@root(theme=dark)',
+ *   },
+ * });
+ * ```
+ */
+export function configure(config: Partial<TastyConfig> = {}): void {
+  if (hasStylesGenerated()) {
+    warnOnceDev(
+      'configure-after-styles',
+      `Cannot call configure() after styles have been generated.\n` +
+        `Configuration must be done before the first render. The configuration will be ignored. ` +
+        `After a hot reload, reload the page to apply it.`,
+    );
+    return;
+  }
+
+  // Validate namePrefix early so misconfiguration fails loudly before any
+  // CSS is generated under a bad prefix.
+  if (config.namePrefix !== undefined) {
+    validateNamePrefix(config.namePrefix);
+  }
+
+  const normalized = normalizeConfig(config);
+  const {
+    propHandlers: mergedPropHandlers,
+    propHandlerSources,
+    baseStyleProps: mergedBaseStyleProps,
+    properties: mergedProperties,
+    keyframes: mergedKeyframes,
+    fontFaces: mergedFontFaces,
+    counterStyles: mergedCounterStyles,
+    tokens: mergedConfigTokens,
+    recipes: mergedRecipes,
+    globalStyles: mergedGlobalStyles,
+  } = normalized;
+
+  const functionDefs = applyStyleConfig(config, normalized);
+
+  if (!isFunctionsPolyfillEnabled() && Object.keys(functionDefs).length > 0) {
+    mergeGlobalFunctions(functionDefs);
+  }
+
+  // Handle keyframes
+  if (Object.keys(mergedKeyframes).length > 0) {
+    mergeGlobalKeyframes(mergedKeyframes);
+  }
+
+  // Handle properties
+  if (Object.keys(mergedProperties).length > 0) {
+    mergeGlobalProperties(mergedProperties);
+  }
+
+  // Handle font faces
+  if (Object.keys(mergedFontFaces).length > 0) {
+    mergeGlobalFontFaces(mergedFontFaces);
+  }
+
+  // Handle counter styles
+  if (Object.keys(mergedCounterStyles).length > 0) {
+    mergeGlobalCounterStyles(mergedCounterStyles);
+  }
+
+  // Handle props middleware
+  if (Object.keys(mergedPropHandlers).length > 0) {
+    for (const [name, definition] of Object.entries(mergedPropHandlers)) {
+      registerPropHandler(name, definition, {
+        source: propHandlerSources.get(name),
+      });
+    }
+  }
+
+  // Handle promoted base style props
+  if (mergedBaseStyleProps.length > 0) {
+    registerBaseStyleProps(mergedBaseStyleProps);
+  }
+
+  // Handle tokens (CSS custom properties on :root)
+  if (Object.keys(mergedConfigTokens).length > 0) {
+    mergeGlobalConfigTokens(mergedConfigTokens);
+  }
+
+  // Handle recipes
+  if (Object.keys(mergedRecipes).length > 0) {
+    setGlobalRecipes(mergedRecipes);
+  }
+
+  // Handle global styles
+  if (Object.keys(mergedGlobalStyles).length > 0) {
+    mergeGlobalStyles(mergedGlobalStyles);
+  }
+
+  const {
+    states: _states,
+    parserCacheSize: _parserCacheSize,
+    units: _units,
+    functions: _functions,
+    polyfills: _polyfills,
+    plugins: _plugins,
+    keyframes: _keyframes,
+    properties: _properties,
+    fontFaces: _fontFaces,
+    counterStyles: _counterStyles,
+    handlers: _handlers,
+    propHandlers: _propHandlers,
+    baseStyleProps: _baseStyleProps,
+    tokens: _tokens,
+    replaceTokens: _replaceTokens,
+    recipes: _recipes,
+    presets: _presets,
+    globalStyles: _globalStyles,
+    ...injectorConfig
+  } = config;
+
+  const fullConfig: TastyConfig = {
+    ...createDefaultConfig(),
+    ...currentConfig,
+    ...injectorConfig,
+  };
+
+  warnAboutSecondCopy();
+
+  // Store the config
+  currentConfig = fullConfig;
+  setRuntimeConfigState(fullConfig);
+
+  // Create/replace the global injector
+  const storage: TastyGlobalStorage =
+    typeof window !== 'undefined' ? window : globalThis;
+  storage[GLOBAL_INJECTOR_KEY] = new StyleInjector(fullConfig);
+}
+
+/**
+ * Get the current configuration.
+ * If not configured, returns default configuration.
+ */
+export function getConfig(): TastyConfig {
+  if (currentConfig) return currentConfig;
+
+  const defaultConfig = createDefaultConfig(isTestEnvironment());
+  currentConfig = defaultConfig;
+  setRuntimeConfigState(defaultConfig);
+  return defaultConfig;
+}
+
+/**
+ * Get the configured prefix used for every generated identifier
+ * (class names, keyframe names, counter-style names).
+ *
+ * Falls back to the default prefix (`'t'`) when `configure()` has not
+ * been called yet — this matches the auto-configuration behavior used
+ * by the rest of the system.
+ */
+export function getNamePrefix(): string {
+  return currentConfig?.namePrefix ?? DEFAULT_NAME_PREFIX;
+}
+
+/**
+ * Get the global injector instance.
+ * Auto-configures with defaults if not already configured.
+ */
+export function getGlobalInjector(): StyleInjector {
+  const storage: TastyGlobalStorage =
+    typeof window !== 'undefined' ? window : globalThis;
+
+  if (!storage[GLOBAL_INJECTOR_KEY]) {
+    configure();
+  }
+
+  return storage[GLOBAL_INJECTOR_KEY]!;
+}
+
+/**
+ * Reset configuration (for testing only).
+ * Clears the global injector and allows reconfiguration.
+ */
+export function resetConfig(): void {
+  resetStylesGeneratedState();
+  currentConfig = null;
+  resetGlobalPolyfillsState();
+  globalRecipes = null;
+  resetConfigResources();
+  resetGlobalPredefinedTokens();
+  resetGlobalParseFunctions();
+  // `configure()` adds to the state aliases and the units, so they stay until
+  // they are cleared. A parsed state key is cached with its aliases resolved.
+  clearGlobalPredefinedStates();
+  clearParseCache();
+  getGlobalParser().setUnits(CUSTOM_UNITS);
+  resetFunctionPolyfills();
+  resetHandlers();
+  resetStyleChunks();
+  resetPropHandlers();
+  resetBaseStyleProps();
+  clearPipelineCache();
+  resetStyleBatch();
+  resetStyleWarnings();
+
+  const storage: TastyGlobalStorage =
+    typeof window !== 'undefined' ? window : globalThis;
+  delete storage[GLOBAL_INJECTOR_KEY];
+  delete storage[FIRST_COPY_KEY];
+}

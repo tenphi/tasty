@@ -100,7 +100,7 @@ async function lint(
 }
 
 const card = (styles: string) =>
-  `import { tasty } from '@tenphi/tasty';\n\nexport const Card = tasty({\n  styles: ${styles},\n});\n`;
+  `import { tasty } from '@tastyle/react';\n\nexport const Card = tasty({\n  styles: ${styles},\n});\n`;
 
 describe('tasty-lint lint logic', () => {
   it('reports only tasty/* problems, with their place', async () => {
@@ -145,7 +145,7 @@ describe('tasty-lint lint logic', () => {
   });
 
   it('honors Oxlint disable comments in every form', async () => {
-    const code = `import { tasty } from '@tenphi/tasty';
+    const code = `import { tasty } from '@tastyle/react';
 import { Box } from '@acme/ui';
 
 export const Card = tasty({
@@ -193,7 +193,7 @@ export const b = <Box fill="#nope" />;
   });
 
   it('leaves strings, templates and JSX text alone', async () => {
-    const code = `import { tasty } from '@tenphi/tasty';
+    const code = `import { tasty } from '@tastyle/react';
 import { Box } from '@acme/ui';
 
 const note = '// oxlint-disable-next-line tasty/no-raw-color-values';
@@ -392,9 +392,9 @@ export const view = (
   });
 
   it('tells Tasty imports from other text before anything is parsed', () => {
-    expect(importsFrom(`import { tasty } from '@tenphi/tasty';`)).toBe(true);
+    expect(importsFrom(`import { tasty } from '@tastyle/react';`)).toBe(true);
     expect(
-      importsFrom(`import { tastyStatic } from "@tenphi/tasty/static";`),
+      importsFrom(`import { tastyStatic } from "@tastyle/compiler/static";`),
     ).toBe(true);
     expect(
       importsFrom(`import { Button } from '@acme/ui/button';`, ['@acme/ui']),
@@ -402,7 +402,7 @@ export const view = (
     expect(
       importsFrom(`import { Button } from '@acme/uikit';`, ['@acme/ui']),
     ).toBe(false);
-    expect(importsFrom(`const tasty = 1; // @tenphi/tasty`)).toBe(false);
+    expect(importsFrom(`const tasty = 1; // @tastyle/react`)).toBe(false);
   });
 
   it('finds a Tasty function imported from another package', () => {
@@ -545,13 +545,13 @@ describe("tasty-lint and the project's lint config", () => {
     expect(
       tastyRules(
         {
-          '@tenphi/tasty/known-property': 'warn',
-          '@tenphi/eslint-plugin-tasty/valid-preset': ['deny', { x: 1 }],
+          '@tastyle/known-property': 'warn',
+          '@tastyle/eslint-plugin/valid-preset': ['deny', { x: 1 }],
           'tasty/known-property': 'error',
           'other/known-property': 'error',
-          '@tenphi/tasty/not-a-rule': 'error',
+          '@tastyle/not-a-rule': 'error',
         },
-        new Set(['@tenphi/tasty', '@tenphi/eslint-plugin-tasty']),
+        new Set(['@tastyle', '@tastyle/eslint-plugin']),
         known,
       ),
     ).toEqual({
@@ -565,14 +565,12 @@ describe("tasty-lint and the project's lint config", () => {
       '@acme/kit/styling',
       '@acme/kit',
       'kit/styles',
-      '@tenphi/tasty/static',
+      '@tastyle/compiler/static',
       './local.js',
     ]);
     expect(packages).toEqual(['@acme/kit', 'kit']);
 
-    expect(namesPlugin(`import t from '@tenphi/eslint-plugin-tasty';`)).toBe(
-      true,
-    );
+    expect(namesPlugin(`import t from '@tastyle/eslint-plugin';`)).toBe(true);
     expect(namesPlugin(`import t from "@acme/kit/eslint";`, packages)).toBe(
       true,
     );
@@ -835,7 +833,7 @@ describe.runIf(existsSync(BUILD))('tasty-lint CLI (needs pnpm build)', () => {
         {
           file: 'components/plain.js',
           message: expect.stringContaining(
-            'imports nothing from @tenphi/tasty or the importSources of tasty.config.*, so the rules may have found no styles in it.',
+            'imports nothing from the @tastyle packages or the importSources of tasty.config.*, so the rules may have found no styles in it.',
           ),
         },
       ]);
@@ -1004,9 +1002,9 @@ describe.runIf(existsSync(BUILD))('tasty-lint CLI (needs pnpm build)', () => {
       // The project installs the plugin and the parser, and imports the plugin
       // in its flat config.
       const modules = join(dir, 'node_modules');
-      mkdirSync(join(modules, '@tenphi'), { recursive: true });
+      mkdirSync(join(modules, '@tastyle'), { recursive: true });
       mkdirSync(join(modules, '@typescript-eslint'), { recursive: true });
-      symlinkSync(ROOT, join(modules, '@tenphi/eslint-plugin-tasty'));
+      symlinkSync(ROOT, join(modules, '@tastyle/eslint-plugin'));
       symlinkSync(
         join(ROOT, 'node_modules/@typescript-eslint/parser'),
         join(modules, '@typescript-eslint/parser'),
@@ -1015,7 +1013,7 @@ describe.runIf(existsSync(BUILD))('tasty-lint CLI (needs pnpm build)', () => {
       cpSync(join(FIXTURES, 'tasty.config.ts'), join(dir, 'tasty.config.ts'));
       writeFileSync(
         join(dir, 'eslint.config.mjs'),
-        `import tasty from '@tenphi/eslint-plugin-tasty';
+        `import tasty from '@tastyle/eslint-plugin';
 export default [
   { files: ['**/*.tsx'], plugins: { tasty }, rules: { 'tasty/no-raw-color-values': 'error' } },
   { files: ['**/*.stories.tsx'], rules: { 'tasty/no-raw-color-values': 'off' } },
@@ -1065,8 +1063,8 @@ export const Card = tasty({
       // tokens, which turns on the existence check of custom properties. The
       // plugin is only its dependency, so the project cannot name it.
       const kit = join(dir, 'node_modules/@acme/kit');
-      mkdirSync(join(kit, 'node_modules/@tenphi'), { recursive: true });
-      symlinkSync(ROOT, join(kit, 'node_modules/@tenphi/eslint-plugin-tasty'));
+      mkdirSync(join(kit, 'node_modules/@tastyle'), { recursive: true });
+      symlinkSync(ROOT, join(kit, 'node_modules/@tastyle/eslint-plugin'));
       writeFileSync(
         join(kit, 'package.json'),
         JSON.stringify({
@@ -1081,7 +1079,7 @@ export const Card = tasty({
       writeFileSync(join(kit, 'styling.js'), 'export const tasty = () => {};');
       writeFileSync(
         join(kit, 'eslint-plugin.js'),
-        "export { default, recommended, strict } from '@tenphi/eslint-plugin-tasty';",
+        "export { default, recommended, strict } from '@tastyle/eslint-plugin';",
       );
       writeFileSync(
         join(kit, 'tasty.config.mjs'),
@@ -1123,7 +1121,7 @@ export default {
       );
       writeFileSync(
         join(dir, 'plain/Card.styles.js'),
-        styles.replace('@acme/kit/styling', '@tenphi/tasty'),
+        styles.replace('@acme/kit/styling', '@tastyle/react'),
       );
     });
 
@@ -1163,7 +1161,7 @@ export default {
         'No tasty/* problems in 1 file (recommended rules).',
       );
       expect(run.stdout).toContain(
-        'Found eslint.config.mjs, but it does not name @tenphi/eslint-plugin-tasty or a package in the importSources of tasty.config.*, so plain/Card.styles.js got the recommended rules, not its own.',
+        'Found eslint.config.mjs, but it does not name @tastyle/eslint-plugin or a package in the importSources of tasty.config.*, so plain/Card.styles.js got the recommended rules, not its own.',
       );
       expect(
         JSON.parse(check(['plain/Card.styles.js', '--json']).stdout)
@@ -1185,7 +1183,7 @@ export default {
     beforeAll(() => {
       // A copy of the package, so that ESLint resolves from nowhere.
       dir = realpathSync(mkdtempSync(join(tmpdir(), 'tasty-lint-oxlint-')));
-      const pkg = join(dir, 'node_modules/@tenphi/eslint-plugin-tasty');
+      const pkg = join(dir, 'node_modules/@tastyle/eslint-plugin');
       for (const part of ['package.json', 'dist', 'harness']) {
         cpSync(join(ROOT, part), join(pkg, part), { recursive: true });
       }
@@ -1258,7 +1256,7 @@ export default {
     (parser) => {
       let dir: string;
       const source = [
-        "import { tasty } from '@tenphi/tasty';",
+        "import { tasty } from '@tastyle/react';",
         'type Styles = Record<string, string>;',
         '// oxlint-disable-next-line tasty/no-raw-color-values',
         "const ignored = tasty({ styles: { fill: '#ff0000' } });",

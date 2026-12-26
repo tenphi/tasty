@@ -37,9 +37,9 @@ The rule reads `margin`, `padding`, `inset`, `radius`, `fade` and `border` value
 | `radius` with one real corner, such as `'0 1r 0 0'` | `'1r top-right'` |
 | `inset` with three equal values and one `auto`, such as `'0 0 0 auto'` | `'0 right dock'` |
 
-The value is always carried into the fix, never replaced by the property default: `margin` defaults to `var(--gap)`, not `1x`, so `'0 0 1x 0'` must not become `'bottom'`.
+The fix always keeps the value, also when it is the default of the property: `'0 0 1x 0'` becomes `'1x bottom'`, not `'bottom'`.
 
-For `border`, Tasty reads four parts as one border value, so `'0 0 1bw 0'` draws no border at all today. The directional form is what the author meant, but it changes what renders, so it is an editor suggestion, not an autofix.
+For `border`, Tasty reads four parts as one border value, so `'0 0 1bw 0'` draws no border at all. The directional form is what the author meant, but it changes what renders, so it is an editor suggestion, not an autofix.
 
 ## Options
 

@@ -1,38 +1,42 @@
 # tasty/require-default-state
 
-Reports a state map without a `''` default and without a `_` fallback floor.
+Reports a state map with neither the default state `_` nor the fallback floor `__`.
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, the default state is `''` and the fallback floor is `_`. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/require-default-state.md) instead.
+
 ## Why
 
-Without `''` or `_`, the property has no value in the normal state: it applies only while one of the listed states holds. That is rarely intended in a component's own styles.
+Without them, the property has no value in the normal state: it applies only while one of the listed states holds. That is rarely intended in a component's own styles.
+
+Add `_`. A floor is only for a value that must survive an unknown query or selector, such as a container query without a container: [`_` or `__`](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/dsl.md#_-or-__).
 
 ## Examples
 
 ```js
-// ❌ State mapping for 'fill' has no default ('') or fallback floor ('_') value.
+// ❌ State mapping for 'fill' has no default state ('_') or fallback floor ('__').
 tasty({
   styles: {
     fill: { hovered: '#blue' },
   },
 });
 
-// ✅ A '' default
+// ✅ The default state '_'
 tasty({
   styles: {
-    fill: { '': '#white', hovered: '#blue' },
+    fill: { _: '#white', hovered: '#blue' },
   },
 });
 
-// ✅ A '_' fallback floor gives a value in the normal state too
+// ✅ The fallback floor '__' gives a value in the normal state too
 tasty({
   styles: {
-    inset: { _: 'auto', '@(scroll-state(stuck: top))': '0 auto auto auto' },
+    inset: { __: 'auto', '@(scroll-state(stuck: top))': '0 auto auto auto' },
   },
 });
 
-// ✅ Extending a component: no default keeps the base's
+// ✅ Extending a component: without '_', the map keeps the base's states
 tasty(Button, {
   styles: {
     fill: { loading: '#yellow' },
@@ -42,8 +46,11 @@ tasty(Button, {
 
 ## Not reported
 
-- Extension layers: `tasty(Base, { styles })`, a `styles` prop, a later `mergeStyles` argument and other partial overrides. There, a map without `''` extends the base's map.
-- A state map that spreads another (`{ ...BASE_STYLES.fill, hovered: '#blue' }`): the spread may bring the default.
+- `hide`: an element that no state hides is shown.
+- A state with styles in it, such as `hovered: { fill: '#blue' }`: [`tasty/known-property`](known-property.md#a-name-with-styles-in-it) or [`tasty/valid-styles-structure`](valid-styles-structure.md) says where the state goes.
+- A style in the `styles` of a component whose `variants` set it too: the map extends the one of each variant.
+- Extension layers: `tasty(Base, { styles })`, a `styles` prop, a later `mergeStyles` argument, a recipe in `configure({ recipes })` and other partial overrides. There, a map without `_` extends the map it is merged with.
+- A state map that spreads another (`{ ...BASE_STYLES.fill, hovered: '#blue' }`): the spread may bring the default state.
 
 ## Options
 

@@ -1,9 +1,13 @@
 name: Website bump
 
-# Moves the website to the newest published Tasty or Glaze, commits that to
-# `main` and deploys it. Its other dependencies come through Dependabot.
+# Moves the website to the newest published Tasty or Glaze of the major version
+# it runs, commits that to `main` and deploys it. Its other dependencies come
+# through Dependabot.
+#
+# `@tenphi/tasty` is Tasty 3. A person moves the website to the packages of
+# Tasty 4.
 on:
-  # release.yml starts this after a stable release of Tasty.
+  # For a release that shouldn't wait for the daily run.
   workflow_dispatch:
     inputs:
       package:
@@ -16,7 +20,7 @@ on:
   # For the release workflow of tenphi/glaze.
   repository_dispatch:
     types: [glaze-release]
-  # Picks up a release whose own run failed.
+  # Finds every release that started no run, or whose run failed.
   schedule:
     - cron: '17 6 * * *'
 

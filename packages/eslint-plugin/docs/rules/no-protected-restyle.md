@@ -19,7 +19,7 @@ inherit it through `extends`:
 
 ```ts
 // @my-org/ui tasty.config.ts
-import type { TastyValidationConfig } from '@tenphi/eslint-plugin-tasty';
+import type { TastyValidationConfig } from '@tastyle/eslint-plugin';
 
 export default {
   importSources: ['@my-org/ui'],
@@ -148,7 +148,7 @@ its instance overrides are still being worked through.
 On a protected component:
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { Button, ComboBox } from '@my-org/ui';
 
 // Instance styles: `styles`, and `*Styles` props beyond their allowance.

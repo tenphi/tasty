@@ -1,23 +1,23 @@
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { tasty, useRawCSS, useStyles } from '@tenphi/tasty';
-import { computeStyles } from '@tenphi/tasty/core';
+import { tasty, useRawCSS, useStyles } from '@tastyle/react';
+import { computeStyles } from '@tastyle/core';
 import {
   createServerStyleCollector,
   runWithCollector,
-} from '@tenphi/tasty/ssr';
+} from '@tastyle/react/ssr';
 
 assert.equal(React.version, process.env.EXPECTED_REACT_VERSION);
-await import('@tenphi/tasty/static');
-await import('@tenphi/tasty/static/inject');
+await import('@tastyle/compiler/static');
+await import('@tastyle/compiler/static/inject');
 
 const Box = tasty({ styles: { display: 'flex', padding: '8px' } });
 
 // The fallback must emit CSS on every render, even for the same component.
 const first = renderToString(React.createElement(Box));
 const second = renderToString(React.createElement(Box));
-assert.match(first, /data-tasty-rsc/);
+assert.match(first, /^<style data-precedence="tasty"/);
 assert.match(first, /display:\s*flex/);
 assert.equal(second, first);
 assert.match(computeStyles({ display: 'grid' }).css, /display:\s*grid/);
@@ -43,7 +43,7 @@ const results = await Promise.all(
       await new Promise((resolve) => setTimeout(resolve, 0));
       const html = renderToString(React.createElement(Box));
       const css = collector.getCSS();
-      assert.doesNotMatch(html, /data-tasty-rsc/);
+      assert.doesNotMatch(html, /<style/);
       assert.match(html, /class="t[a-z0-9]+/);
       assert.match(css, /display:\s*flex/);
       assert.ok(css.includes(`.${id} { color: red; }`));

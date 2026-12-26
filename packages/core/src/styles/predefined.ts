@@ -1,0 +1,531 @@
+import {
+  assignStyleChunk,
+  CHUNK_NAMES,
+  getStyleChunk,
+  STYLE_TO_CHUNK,
+} from '../chunks/style-chunk-map';
+import type { ChunkName } from '../chunks/style-chunk-map';
+import { warnOnceDev } from '../utils/warnings';
+import type { AnyStyleHandler, StyleHandlerDefinition } from '../utils/styles';
+
+import { borderStyle } from './border';
+import { blockSizeStyle } from './blockSize';
+import { colorStyle } from './color';
+import { handlerInputs, isHandler } from './create-handler';
+import { createStyle } from './createStyle';
+import { defineHandler } from './define-handler';
+import { displayStyle } from './display';
+import { fadeStyle } from './fade';
+import {
+  backgroundColorStyle,
+  fillStyle,
+  imageStyle,
+  svgFillStyle,
+} from './fill';
+import { flowStyle } from './flow';
+import { gapStyle } from './gap';
+import { heightStyle } from './height';
+import { insetStyle } from './inset';
+import { inlineSizeStyle } from './inlineSize';
+import { logicalStyleHandlers } from './logical';
+import { marginStyle } from './margin';
+import { outlineStyle } from './outline';
+import { paddingStyle } from './padding';
+import { placementStyle } from './placement';
+import { presetStyle } from './preset';
+import { radiusStyle } from './radius';
+import { scrollMarginStyle } from './scrollMargin';
+import { scrollPaddingStyle } from './scrollPadding';
+import { overflowStyle } from './overflow';
+import { scrollbarStyle } from './scrollbar';
+import { shadowStyle } from './shadow';
+import { transitionStyle } from './transition';
+import { userSelectStyle } from './userSelect';
+import { widthStyle } from './width';
+
+/**
+ * Read a grid track count, or `undefined` when the value isn't one.
+ *
+ * Plain digit strings count: every value inside a state map arrives as a
+ * string, so `gridColumns: { _: '2', '@media(w < 600px)': '1' }` would
+ * otherwise emit `grid-template-columns: 2` — invalid CSS that browsers drop
+ * silently.
+ *
+ * Zero and negatives yield `undefined`: `String.repeat` throws on a negative.
+ */
+function trackCount(
+  val: string | number | boolean | undefined,
+): number | undefined {
+  const count =
+    typeof val === 'number'
+      ? val
+      : typeof val === 'string' && /^\d+$/.test(val.trim())
+        ? Number(val.trim())
+        : NaN;
+
+  return Number.isFinite(count) && count >= 1 ? Math.floor(count) : undefined;
+}
+
+const columnsConverter = (val: string | number | boolean | undefined) => {
+  const count = trackCount(val);
+
+  return count === undefined
+    ? undefined
+    : 'minmax(1px, 1fr) '.repeat(count).trim();
+};
+const rowsConverter = (val: string | number | boolean | undefined) => {
+  const count = trackCount(val);
+
+  return count === undefined ? undefined : 'auto '.repeat(count).trim();
+};
+
+type StyleHandlerMap = Record<string, AnyStyleHandler[]>;
+
+/**
+ * Style name → the handlers that receive it, in registration order.
+ *
+ * At most one of them **handles** the name; the others only **read** it
+ * (`reads`), like `gap` and `flow` reading `display`. Every handler in the
+ * list runs when the name is present, since a reader's output depends on it too.
+ *
+ * An empty list marks a name a replacement left without a handler: it emits no
+ * CSS of its own. Only a name no handler has handled falls back to a plain CSS alias
+ * (`getStyleHandlers`), which is right for plain CSS properties (`cursor`,
+ * `opacity`) and wrong for a name a handler gave its own meaning (`hide`).
+ */
+// No prototype: a style named `constructor` or `toString` must not find
+// `Object.prototype` members in place of handlers.
+const STYLE_HANDLER_MAP: StyleHandlerMap = Object.create(null);
+
+/**
+ * Whether the built-in handlers are in the map. The registry fills itself on
+ * first use rather than from a module side effect: the package declares the
+ * styles modules free of side effects, so a bundle that imports only
+ * `getStyleHandlers` would drop a top-level `predefine()` call.
+ */
+let builtInsDefined = false;
+
+function addStyleHandler(name: string, handler: AnyStyleHandler): void {
+  const handlers = (STYLE_HANDLER_MAP[name] ??= []);
+
+  // Registering a handler again, such as a built-in one, changes nothing.
+  if (!handlers.includes(handler)) handlers.push(handler);
+}
+
+/**
+ * The handlers to run for a style name present in a styles object. A name no
+ * handler has handled gets a plain CSS alias (`fooBar` → `foo-bar`), cached in
+ * the map; a name a replacement left without one gets none.
+ */
+export function getStyleHandlers(name: string): readonly AnyStyleHandler[] {
+  return STYLE_HANDLER_MAP[name] ?? handlersOnMiss(name);
+}
+
+function handlersOnMiss(name: string): readonly AnyStyleHandler[] {
+  if (!builtInsDefined) {
+    predefine();
+    const builtIn = STYLE_HANDLER_MAP[name];
+    if (builtIn) return builtIn;
+  }
+
+  return (STYLE_HANDLER_MAP[name] = [createStyle(name)]);
+}
+
+/** The handler that handles `name`, if any. */
+function handlerOf(name: string): AnyStyleHandler | undefined {
+  return STYLE_HANDLER_MAP[name]?.find((h) => h.handles.includes(name));
+}
+
+/**
+ * Reset STYLE_HANDLER_MAP to the initial built-in state.
+ * Called by resetConfig() to restore handlers after tests.
+ */
+export function resetHandlers(): void {
+  for (const key of Object.keys(STYLE_HANDLER_MAP)) {
+    delete STYLE_HANDLER_MAP[key];
+  }
+  builtInsDefined = false;
+
+  // Replay the canonical registration list instead of retaining a duplicate
+  // snapshot of every handler array for the lifetime of the module.
+  predefine();
+}
+
+function defineCustomStyle(handler: AnyStyleHandler): void {
+  for (const name of handlerInputs(handler)) {
+    addStyleHandler(name, handler);
+  }
+}
+
+type ConverterHandler = (
+  s: string | boolean | number | undefined,
+) => string | undefined;
+
+function defineStyleAlias(
+  styleName: string,
+  cssStyleName?: string,
+  converter?: ConverterHandler,
+) {
+  addStyleHandler(styleName, createStyle(styleName, cssStyleName, converter));
+}
+
+/** Register the built-in handlers, once. Returns the handler map. */
+export function predefine(): StyleHandlerMap {
+  if (builtInsDefined) return STYLE_HANDLER_MAP;
+  builtInsDefined = true;
+
+  // Style aliases
+  defineStyleAlias('gridAreas', 'grid-template-areas');
+  defineStyleAlias('gridColumns', 'grid-template-columns', columnsConverter);
+  defineStyleAlias('gridRows', 'grid-template-rows', rowsConverter);
+  defineStyleAlias(
+    'gridTemplate',
+    'grid-template',
+    (val: string | boolean | number | undefined) => {
+      if (typeof val !== 'string') return;
+
+      // Each side converts independently, and a side that isn't a track count
+      // (`auto`, `1fr`, an areas string) is kept verbatim.
+      return val
+        .split('/')
+        .map((s, i) => (i ? columnsConverter : rowsConverter)(s) ?? s)
+        .join('/');
+    },
+  );
+  // Plain CSS properties that `fill` and `image` read. A name some handler
+  // reads gets no alias by itself. `backgroundColor` has a handler.
+  defineStyleAlias('background');
+  defineStyleAlias('backgroundImage');
+
+  [
+    displayStyle,
+    overflowStyle,
+    transitionStyle,
+    backgroundColorStyle,
+    fillStyle,
+    imageStyle,
+    svgFillStyle,
+    widthStyle,
+    marginStyle,
+    gapStyle,
+    flowStyle,
+    colorStyle,
+    heightStyle,
+    radiusStyle,
+    borderStyle,
+    shadowStyle,
+    paddingStyle,
+    placementStyle,
+    presetStyle,
+    scrollMarginStyle,
+    outlineStyle,
+    scrollbarStyle,
+    fadeStyle,
+    insetStyle,
+    blockSizeStyle,
+    inlineSizeStyle,
+    scrollPaddingStyle,
+    userSelectStyle,
+    ...Object.values(logicalStyleHandlers),
+  ].forEach((handler) => defineCustomStyle(handler));
+
+  return STYLE_HANDLER_MAP;
+}
+
+// ============================================================================
+// Handler Registration API (for configure())
+// ============================================================================
+
+/**
+ * Turn a handler definition into a handler: a finished handler
+ * (`defineHandler()`, `styleHandlers.*`) is used as it is, and a plain function
+ * handles its key name.
+ */
+export function normalizeHandlerDefinition(
+  keyName: string,
+  definition: StyleHandlerDefinition,
+): AnyStyleHandler {
+  if (typeof definition !== 'function') {
+    throw new Error(
+      `[Tasty] Invalid handler definition for "${keyName}". ` +
+        'Expected a function, or a handler from defineHandler(names, function).',
+    );
+  }
+
+  return isHandler(definition)
+    ? definition
+    : defineHandler([keyName], definition);
+}
+
+export interface RegisterHandlerOptions {
+  /** The `handlers` key this handler was registered under, for diagnostics. */
+  key?: string;
+  /** Where it came from — a plugin name, or `'configure()'`. */
+  source?: string;
+}
+
+/** Describe a handler in a warning message. */
+function describeHandler(
+  handler: AnyStyleHandler,
+  options?: RegisterHandlerOptions,
+): string {
+  const name = options?.key ?? handler.handles.join(', ');
+
+  return options?.source ? `"${name}" (from ${options.source})` : `"${name}"`;
+}
+
+/**
+ * Keep a handler's dependencies inside one chunk.
+ *
+ * Chunks are rendered and cached independently and a chunk's cache key covers
+ * only its own style values, so a handler whose names straddle two
+ * chunks gets invoked once per chunk with a *subset* of its inputs — and can emit
+ * stale CSS. Custom style names are unknown to the built-in chunk lists and would
+ * otherwise fall into `misc`, splitting any handler that mixes them with built-in
+ * styles. Pull them into the built-in chunk instead.
+ *
+ * Runs in production too: this is a correctness fix, not a diagnostic. It only
+ * ever moves names the built-in lists don't know, so no existing class name can
+ * change.
+ */
+function alignHandlerChunks(
+  handler: AnyStyleHandler,
+  options?: RegisterHandlerOptions,
+): void {
+  const known = new Set<ChunkName>();
+  const unknown: string[] = [];
+
+  for (const styleName of handlerInputs(handler)) {
+    const chunk = STYLE_TO_CHUNK.get(styleName);
+
+    if (chunk) {
+      known.add(chunk);
+    } else {
+      unknown.push(styleName);
+    }
+  }
+
+  if (known.size > 1) {
+    // The handler bridges two built-in chunks. Resolving this correctly would
+    // mean re-deriving chunk membership across the whole handler graph, which can
+    // move built-in styles between chunks and change class names — so warn only.
+    const name = describeHandler(handler, options);
+
+    warnOnceDev(
+      `handler-chunks:${name}`,
+      `Handler ${name} depends on ` +
+        `styles from different chunks (${[...known].sort().join(', ')}). ` +
+        `Chunks are cached independently, so this handler will be invoked once ` +
+        `per chunk with only part of its dependencies and can emit stale CSS. ` +
+        `Split it into per-chunk handlers, or have one property expand into the ` +
+        `others before chunking.`,
+    );
+
+    return;
+  }
+
+  if (unknown.length === 0) return;
+
+  // A longhand in no list, such as `borderColor`, has the chunk of its shorthand.
+  // It counts only here, because a custom name can look like one: `borderGlow`.
+  if (!known.size) {
+    for (const styleName of unknown) known.add(getStyleChunk(styleName));
+    known.delete(CHUNK_NAMES.MISC);
+  }
+
+  // Exactly one chunk → all names join it. Otherwise → pin them together in
+  // `misc`, so that the handler gets all of them in one call.
+  const target = known.size === 1 ? [...known][0] : CHUNK_NAMES.MISC;
+
+  for (const styleName of unknown) {
+    assignStyleChunk(styleName, target);
+  }
+}
+
+export interface HandlerRegistration {
+  handler: AnyStyleHandler;
+  options?: RegisterHandlerOptions;
+}
+
+/**
+ * Register custom handlers, as one `configure()` call does.
+ *
+ * Each style name has one handler. A new handler takes over each name it
+ * handles from that name's current handler, which is removed from all of its
+ * names: its names are one group because they write the same CSS properties
+ * with priorities (`hide` beats `display`), so it can't keep some of them. The
+ * new handler's `reads` take nothing over, and handlers that only read a name
+ * stay when the name's handler is replaced (`gap` keeps reading `display`).
+ *
+ * A name the displaced handler handled and no handler handles once the whole
+ * batch is in gets no output of its own: a plain CSS alias would emit
+ * `hide: true`, which is not CSS. Handlers that read it still do (`overflow`
+ * still reads a `textOverflow` nobody handles). The warning comes once per
+ * registration, after the whole batch, so a later handler in the same batch
+ * can still take those names over.
+ *
+ * Note: this bypasses the `configure()` lock, so calling it after styles have
+ * been generated changes the handlers for already-emitted class names. Prefer
+ * `configure({ handlers })`, which is rejected after first render.
+ */
+export function registerHandlers(
+  registrations: readonly HandlerRegistration[],
+): void {
+  // A custom handler replaces a built-in one, so the built-ins come first.
+  predefine();
+
+  // A name a displaced handler handled → the registration that displaced it.
+  const displaced = new Map<string, HandlerRegistration>();
+
+  for (const registration of registrations) {
+    const { handler, options } = registration;
+
+    if (handler.handles.length === 0) {
+      const name = describeHandler(handler, options);
+
+      warnOnceDev(
+        `handler-empty:${name}`,
+        `Handler ${name} handles no styles: its list of style names is empty.`,
+      );
+    }
+
+    alignHandlerChunks(handler, options);
+
+    for (const styleName of handler.handles) {
+      const previous = handlerOf(styleName);
+
+      if (!previous || previous === handler) continue;
+
+      removeHandler(previous);
+
+      for (const name of previous.handles) {
+        if (!displaced.has(name)) displaced.set(name, registration);
+      }
+    }
+
+    // A plain CSS property no handler has registered yet keeps its alias when a
+    // handler starts reading it.
+    for (const styleName of handler.reads) {
+      STYLE_HANDLER_MAP[styleName] ??= [createStyle(styleName)];
+    }
+
+    defineCustomStyle(handler);
+  }
+
+  const unhandled = new Map<HandlerRegistration, string[]>();
+
+  for (const [styleName, registration] of displaced) {
+    if (handlerOf(styleName)) continue;
+
+    // Keeps the name off the plain-alias fallback; readers, if any, stay.
+    STYLE_HANDLER_MAP[styleName] ??= [];
+
+    const names = unhandled.get(registration);
+    if (names) names.push(styleName);
+    else unhandled.set(registration, [styleName]);
+  }
+
+  for (const [{ handler, options }, names] of unhandled) {
+    warnAboutUnhandledStyles(handler, names, options);
+  }
+}
+
+/**
+ * Remove a handler from every name it receives. Each name keeps its entry,
+ * even an empty one: a name it read keeps its own handler, or the alias
+ * `registerHandlers` gave it, and a name it handled waits for
+ * `registerHandlers` to find it a new handler or leave it empty.
+ */
+function removeHandler(handler: AnyStyleHandler): void {
+  for (const styleName of handlerInputs(handler)) {
+    const handlers = STYLE_HANDLER_MAP[styleName];
+    if (!handlers) continue;
+
+    // Never delete the entry: a missing one falls back to a plain alias,
+    // which a name a replacement left without a handler must not get.
+    STYLE_HANDLER_MAP[styleName] = handlers.filter((h) => h !== handler);
+  }
+}
+
+/** Name the styles a replacement left without a handler. */
+function warnAboutUnhandledStyles(
+  handler: AnyStyleHandler,
+  styleNames: string[],
+  options?: RegisterHandlerOptions,
+): void {
+  const list = [...styleNames].sort().join(', ');
+  const name = describeHandler(handler, options);
+
+  warnOnceDev(
+    `handler-unhandled:${name}:${list}`,
+    `Custom handler ${name} replaced ` +
+      `a handler that also handled: ${list}. No handler handles them now, so ` +
+      `they emit no CSS of their own: add them to this handler and delegate ` +
+      `through \`styleHandlers.*\`, or use a style name that isn't shared.`,
+  );
+}
+
+// ============================================================================
+// Style Handlers Export
+// ============================================================================
+
+/**
+ * The built-in style handlers.
+ * Users can import and call these to extend or delegate to built-in behavior.
+ *
+ * Internal handlers use *Style suffix for searchability.
+ * External API uses short names for convenience.
+ *
+ * @example
+ * ```ts
+ * import { configure, defineHandler, styleHandlers } from '@tastyle/react';
+ *
+ * configure({
+ *   handlers: {
+ *     // Handles and reads the same styles as the built-in, and passes the
+ *     // rest on.
+ *     fill: defineHandler(
+ *       styleHandlers.fill.handles,
+ *       (props) => {
+ *         const fill = String(props.fill ?? '');
+ *         if (fill.startsWith('gradient:')) {
+ *           return { 'background-image': fill.slice(9) };
+ *         }
+ *         return styleHandlers.fill(props);
+ *       },
+ *       { reads: styleHandlers.fill.reads },
+ *     ),
+ *   },
+ * });
+ * ```
+ */
+export const styleHandlers = {
+  blockSize: blockSizeStyle,
+  border: borderStyle,
+  color: colorStyle,
+  display: displayStyle,
+  overflow: overflowStyle,
+  fade: fadeStyle,
+  fill: fillStyle,
+  image: imageStyle,
+  svgFill: svgFillStyle,
+  flow: flowStyle,
+  gap: gapStyle,
+  height: heightStyle,
+  inset: insetStyle,
+  inlineSize: inlineSizeStyle,
+  ...logicalStyleHandlers,
+  margin: marginStyle,
+  outline: outlineStyle,
+  padding: paddingStyle,
+  placement: placementStyle,
+  preset: presetStyle,
+  radius: radiusStyle,
+  scrollMargin: scrollMarginStyle,
+  scrollPadding: scrollPaddingStyle,
+  scrollbar: scrollbarStyle,
+  shadow: shadowStyle,
+  transition: transitionStyle,
+  userSelect: userSelectStyle,
+  width: widthStyle,
+} as const;

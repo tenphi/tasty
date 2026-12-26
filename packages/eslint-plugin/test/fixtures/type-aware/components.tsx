@@ -1,4 +1,4 @@
-import type { BaseStyleProps, Styles, StyleValue } from '@tenphi/tasty';
+import type { BaseStyleProps, Styles, StyleValue } from '@tastyle/react';
 
 type Content = string | number | { render: string } | null;
 export const TabDropIndicator = (props: {

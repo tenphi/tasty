@@ -12,7 +12,7 @@ import { recommended } from '../configs.js';
 const linter = new Linter();
 
 function lintFixed(styles: string) {
-  const code = `import { tasty } from '@tenphi/tasty';\ntasty({ styles: { ${styles} } });\n`;
+  const code = `import { tasty } from '@tastyle/react';\ntasty({ styles: { ${styles} } });\n`;
   const config = [
     {
       files: ['**/*.js'],

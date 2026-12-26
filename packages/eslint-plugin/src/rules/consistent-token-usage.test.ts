@@ -12,25 +12,25 @@ tester.run('consistent-token-usage', rule, {
   valid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { gap: '1x' } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { radius: '1r' } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { border: '2bw solid #accent' } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { width: '50%' } });
       `,
     },
@@ -44,11 +44,11 @@ tester.run('consistent-token-usage', rule, {
       // With `pixels: 'replaceable'`, a length with no exact unit is allowed:
       // layout sizes, hairlines, and numeric inputs alike.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
             width: 'max 520px',
-            height: { '': '28px', compact: '22px' },
+            height: { _: '28px', compact: '22px' },
             inset: '-2px 0 auto 3px',
             gap: 17,
             radius: '4px',
@@ -62,7 +62,7 @@ tester.run('consistent-token-usage', rule, {
       // Type-scale lengths have no unit: `x` is the spacing scale, so a 16px
       // line height or a 40px font size is not replaceable.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { fontSize: '40px', lineHeight: '16px', letterSpacing: '8px' } });
       `,
       options: [{ pixels: 'replaceable' }],
@@ -71,7 +71,7 @@ tester.run('consistent-token-usage', rule, {
   invalid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { gap: '8px' } });
       `,
       errors: [
@@ -81,7 +81,7 @@ tester.run('consistent-token-usage', rule, {
             {
               messageId: 'replaceWithToken',
               output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { gap: '1x' } });
       `,
             },
@@ -91,7 +91,7 @@ tester.run('consistent-token-usage', rule, {
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { radius: '6px' } });
       `,
       errors: [
@@ -101,7 +101,7 @@ tester.run('consistent-token-usage', rule, {
             {
               messageId: 'replaceWithToken',
               output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { radius: '1r' } });
       `,
             },
@@ -112,7 +112,7 @@ tester.run('consistent-token-usage', rule, {
     {
       // 1px inside a border shorthand → replace with 1bw (range edit).
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { border: '1px solid #accent' } });
       `,
       errors: [
@@ -122,7 +122,7 @@ tester.run('consistent-token-usage', rule, {
             {
               messageId: 'replaceWithToken',
               output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { border: '1bw solid #accent' } });
       `,
             },
@@ -135,7 +135,7 @@ tester.run('consistent-token-usage', rule, {
       // visited separately, so they must be reported exactly once — not once
       // as a "state" of `Icon` and again on their own.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { Icon: { width: '64px' } } });
       `,
       errors: [
@@ -145,7 +145,7 @@ tester.run('consistent-token-usage', rule, {
             {
               messageId: 'replaceWithToken',
               output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { Icon: { width: '8x' } } });
       `,
             },
@@ -157,8 +157,8 @@ tester.run('consistent-token-usage', rule, {
       // A genuine state map inside a sub-element is still reported, and the
       // parent property name is still used to scope the radius check.
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { Icon: { radius: { '': '6px' } } } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { Icon: { radius: { _: '6px' } } } });
       `,
       errors: [
         {
@@ -167,8 +167,8 @@ tester.run('consistent-token-usage', rule, {
             {
               messageId: 'replaceWithToken',
               output: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { Icon: { radius: { '': '1r' } } } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { Icon: { radius: { _: '1r' } } } });
       `,
             },
           ],
@@ -179,7 +179,7 @@ tester.run('consistent-token-usage', rule, {
       // With `pixels: 'replaceable'`, only the part of a value with an exact
       // unit is reported, and the fix leaves the rest of the value alone.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { padding: '8px 17px', border: '1px solid #accent', width: 64 } });
       `,
       options: [{ pixels: 'replaceable' }],
@@ -191,7 +191,7 @@ tester.run('consistent-token-usage', rule, {
             {
               messageId: 'replaceWithToken',
               output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { padding: '1x 17px', border: '1px solid #accent', width: 64 } });
       `,
             },
@@ -204,7 +204,7 @@ tester.run('consistent-token-usage', rule, {
             {
               messageId: 'replaceWithToken',
               output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { padding: '8px 17px', border: '1bw solid #accent', width: 64 } });
       `,
             },
@@ -217,7 +217,7 @@ tester.run('consistent-token-usage', rule, {
             {
               messageId: 'replaceWithToken',
               output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { padding: '8px 17px', border: '1px solid #accent', width: '8x' } });
       `,
             },
@@ -228,7 +228,7 @@ tester.run('consistent-token-usage', rule, {
     {
       // `pixels: 'all'` is the default: a length with no exact unit is reported.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { width: '520px' } });
       `,
       options: [{ pixels: 'all' }],
@@ -238,7 +238,7 @@ tester.run('consistent-token-usage', rule, {
       // By default a type-scale length is still reported, without an `x`
       // suggestion, while a spacing length beside it keeps its suggestion.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { lineHeight: '16px', padding: '16px' } });
       `,
       errors: [
@@ -250,7 +250,7 @@ tester.run('consistent-token-usage', rule, {
             {
               messageId: 'replaceWithToken',
               output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { lineHeight: '16px', padding: '2x' } });
       `,
             },
@@ -261,7 +261,7 @@ tester.run('consistent-token-usage', rule, {
     {
       // Multiple 1px tokens in one border value.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { border: '1px 1px #accent' } });
       `,
       errors: [
@@ -271,7 +271,7 @@ tester.run('consistent-token-usage', rule, {
             {
               messageId: 'replaceWithToken',
               output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { border: '1bw 1bw #accent' } });
       `,
             },

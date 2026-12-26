@@ -7,7 +7,7 @@ const filename = fileURLToPath(
   new URL('../test/fixtures/style-functions/component.ts', import.meta.url),
 );
 const imports = `import { defineComponent, resolveComponentStyles } from '@my-org/styling';
-import { tasty } from '@tenphi/tasty';\n`;
+import { tasty } from '@tastyle/react';\n`;
 
 for (const [preset, rules] of Object.entries({ recommended, strict })) {
   describe(`${preset}: custom style functions`, () => {
@@ -33,7 +33,7 @@ for (const [preset, rules] of Object.entries({ recommended, strict })) {
             factory(`{
           '@active': ':hover',
           Label: ({
-            fill: { '': '#clear', '@active': '#white' },
+            fill: { _: '#clear', '@active': '#white' },
             Icon: ({ fill: '#clear' } as Styles)!,
           } satisfies Styles),
           Disabled: false as const,
@@ -67,8 +67,8 @@ for (const [preset, rules] of Object.entries({ recommended, strict })) {
             factory(`{
           Active: ({
             '@active': ':hover',
-            fill: { '': '#clear', '@active': '#white' },
-            Label: ({ fill: { '': '#clear', '@active': '#white' } } as Styles),
+            fill: { _: '#clear', '@active': '#white' },
+            Label: ({ fill: { _: '#clear', '@active': '#white' } } as Styles),
           } satisfies Styles),
           Idle: { fill: '#clear' },
         }`),
@@ -78,7 +78,7 @@ for (const [preset, rules] of Object.entries({ recommended, strict })) {
         const errors = check(
           factory(`{
           Active: { '@active': ':hover', fill: '#clear' },
-          Idle: { fill: { '': '#clear', '@active': '#white' } },
+          Idle: { fill: { _: '#clear', '@active': '#white' } },
         }`),
         );
         expect(errors.map((message) => message.ruleId).sort()).toEqual(
@@ -93,8 +93,8 @@ for (const [preset, rules] of Object.entries({ recommended, strict })) {
           imports +
           factory(`{
           Active: {
-            fill: { '': '#clear', '@own(:hover)': '#white' },
-            'Label': ({ fill: { '': '#clear', '@own(:hover)': '#white' } } satisfies Styles),
+            fill: { _: '#clear', '@own(:hover)': '#white' },
+            'Label': ({ fill: { _: '#clear', '@own(:hover)': '#white' } } satisfies Styles),
           },
         }`);
         const fixed = linter.verifyAndFix(source, config, { filename });

@@ -1,18 +1,22 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import type { RuleContext, Scope } from '@typescript-eslint/utils/ts-eslint';
 import type { ResolvedConfig, StyleFunctionConfig } from './types.js';
-import { loadConfig } from './config.js';
+import { loadConfig, warnOnce } from './config.js';
 import {
   BASE_STYLES,
   DEFAULT_IMPORT_SOURCES,
   KNOWN_CSS_PROPERTIES,
   KNOWN_TASTY_PROPERTIES,
+  SHORTHAND_MAPPING,
   SPECIAL_STYLE_KEYS,
 } from './constants.js';
 import {
   collectLocalStateAliases,
+  findProperty,
   getKeyName,
   getStringValue,
+  objectEntries,
+  outermostExpression,
   unwrapExpression,
   valueDefinition,
   wildcardPattern,
@@ -25,6 +29,10 @@ import {
 } from './type-aware-jsx.js';
 import { isModuleTastyComponent } from './module-components.js';
 import { gateJSXAttribute } from './jsx-report-gate.js';
+import {
+  isStateNotation,
+  isUnconditionalState,
+} from './parsers/state-key-parser.js';
 
 /**
  * Every object is considered, then TastyContext gates it by its actual context.
@@ -40,7 +48,7 @@ export function styleObjectListeners(
 }
 
 export interface StyleContext {
-  type: 'tasty' | 'tastyStatic' | 'useStyles' | 'useGlobalStyles';
+  type: 'tasty' | 'tastyStatic' | 'useStyles' | 'useGlobalStyles' | 'configure';
   isStaticCall: boolean;
   isSelectorMode: boolean;
   isExtending: boolean;
@@ -74,6 +82,8 @@ function referencesStylesType(node: TSESTree.TypeNode): boolean {
   while (stack.length) {
     const current = stack.pop()!;
 
+    // `Styles['fill']` is the type of a value.
+    if (current.type === 'TSIndexedAccessType') continue;
     if (
       current.type === 'TSTypeReference' &&
       current.typeName.type === 'Identifier' &&
@@ -158,6 +168,20 @@ function stylesAnnotationShape(
   return referencesStylesType(node) ? 'styles' : null;
 }
 
+/** What the `as` or `satisfies` around an expression declares it to be. */
+function assertedStylesShape(node: TSESTree.Node): 'styles' | 'map' | null {
+  let current = node;
+  while (current.parent && unwrapExpression(current.parent) === node) {
+    current = current.parent;
+    const shape =
+      'typeAnnotation' in current && current.typeAnnotation
+        ? stylesAnnotationShape(current.typeAnnotation as TSESTree.TypeNode)
+        : null;
+    if (shape) return shape;
+  }
+  return null;
+}
+
 /**
  * Whether a key could plausibly be a tasty style key.
  *
@@ -166,7 +190,7 @@ function stylesAnnotationShape(
  * `#`), and the default-state key.
  */
 function isPlausibleStyleKey(key: string): boolean {
-  if (key === '' || key === '_') return true;
+  if (isUnconditionalState(key)) return true;
   if (/^[A-Z]/.test(key)) return true;
   if (/^[@&$#]/.test(key)) return true;
   if (SPECIAL_STYLE_KEYS.has(key)) return true;
@@ -244,10 +268,7 @@ function conditionalFlowRoot(node: TSESTree.Node): TSESTree.Node {
  * name an import can be matched against.
  */
 function jsxStylesPropTarget(node: TSESTree.Node): string | null {
-  let wrapped: TSESTree.Node = node;
-  while (wrapped.parent && unwrapExpression(wrapped.parent) === node) {
-    wrapped = wrapped.parent;
-  }
+  const wrapped = outermostExpression(node);
   const container = wrapped.parent;
   if (container?.type !== 'JSXExpressionContainer') return null;
 
@@ -330,14 +351,28 @@ function readMergeFunctions(
   return new Set(option);
 }
 
-const TASTY_FUNCTION_NAMES = new Set([
+/** Functions whose first argument is the styles of one element. */
+const ELEMENT_STYLE_FUNCTIONS = new Set([
+  'useStyles',
+  'computeStyles',
+  'renderStyles',
+]);
+
+/** Functions whose first argument is the steps of one animation. */
+const KEYFRAMES_FUNCTIONS = new Set(['useKeyframes', 'keyframes']);
+
+export const TASTY_FUNCTION_NAMES = new Set([
   'tasty',
   'tastyStatic',
-  'useStyles',
+  ...ELEMENT_STYLE_FUNCTIONS,
   'useGlobalStyles',
   'mergeStyles',
   'configure',
+  ...KEYFRAMES_FUNCTIONS,
 ]);
+
+/** Tasty 3, with its subpaths. */
+const RE_TASTY_3 = /^@tenphi\/tasty(?:\/|$)/;
 
 /**
  * Context tracker for a single file's lint pass.
@@ -381,7 +416,16 @@ export class TastyContext {
       this.moduleSources.set(specifier.local.name, source);
     }
 
-    if (!this.importSources.has(source) || node.importKind === 'type') return;
+    if (node.importKind === 'type') return;
+    if (!this.importSources.has(source)) {
+      // Without this, lint is green on code that still imports from Tasty 3.
+      if (RE_TASTY_3.test(source)) {
+        warnOnce(
+          "'@tenphi/tasty' is Tasty 3, and this plugin does not check the files that import from it. Rename the imports to the @tastyle packages, or lint these files with @tenphi/eslint-plugin-tasty.",
+        );
+      }
+      return;
+    }
 
     for (const specifier of node.specifiers) {
       if (
@@ -394,7 +438,7 @@ export class TastyContext {
             : specifier.imported.value;
         if (
           TASTY_FUNCTION_NAMES.has(importedName) ||
-          Object.hasOwn(this.config.styleFunctions ?? {}, importedName)
+          Object.hasOwn(this.config.styleFunctions, importedName)
         ) {
           this.imports.set(specifier.local.name, {
             localName: specifier.local.name,
@@ -470,11 +514,7 @@ export class TastyContext {
   private isOwnedSource(source: string): boolean {
     if (isInRepoSource(source)) return true;
 
-    // `ownedSources` is optional on the public `ResolvedConfig`, so a config
-    // built by a consumer rather than by `loadConfig` may not carry it.
-    this.ownedPatterns ??= (this.config.ownedSources ?? []).map(
-      wildcardPattern,
-    );
+    this.ownedPatterns ??= this.config.ownedSources.map(wildcardPattern);
     const patterns = this.ownedPatterns;
     return specifierPaths(source).some((path) =>
       patterns.some((pattern) => pattern.test(path)),
@@ -618,7 +658,7 @@ export class TastyContext {
     // entry folds into `styles`, so it stays a style prop.
     const props = new Set<string>([
       ...BASE_STYLES,
-      ...(this.config.baseStyleProps ?? []),
+      ...this.config.baseStyleProps,
       ...this.config.styles,
     ]);
     for (const prop of options.properties) {
@@ -670,6 +710,26 @@ export class TastyContext {
       scope = scope.upper;
     }
     return undefined;
+  }
+
+  /**
+   * The steps of each animation that a call defines: `useKeyframes(steps)`, also
+   * with a function that returns them, and `configure({ keyframes })`. Each step
+   * holds styles.
+   */
+  getKeyframesSteps(call: TSESTree.CallExpression): TSESTree.Node[] {
+    const name = this.isTastyCall(call)?.importedName;
+    const [first] = call.arguments;
+    if (!name || !first) return [];
+    const arg = unwrapExpression(first);
+
+    if (name === 'configure') {
+      if (arg.type !== 'ObjectExpression') return [];
+      const animations = findProperty(arg, 'keyframes')?.value;
+      return objectEntries(animations).map(({ value }) => value);
+    }
+    if (!KEYFRAMES_FUNCTIONS.has(name)) return [];
+    return [arg.type === 'ArrowFunctionExpression' ? arg.body : arg];
   }
 
   /**
@@ -747,7 +807,7 @@ export class TastyContext {
     return (
       imp?.importedName === 'tasty' ||
       (imp !== undefined &&
-        this.config.styleFunctions?.[imp.importedName]?.kind === 'options')
+        this.config.styleFunctions[imp.importedName]?.kind === 'options')
     );
   }
 
@@ -783,7 +843,7 @@ export class TastyContext {
           importSources: this.importSources,
           isComponentFactory: (name) =>
             name === 'tasty' ||
-            this.config.styleFunctions?.[name]?.kind === 'options',
+            this.config.styleFunctions[name]?.kind === 'options',
         },
       );
       this.relativeComponents.set(key, result);
@@ -802,10 +862,7 @@ export class TastyContext {
   private getSubElementParent(
     node: TSESTree.Node,
   ): TSESTree.ObjectExpression | null {
-    let wrapped: TSESTree.Node = node;
-    while (wrapped.parent && unwrapExpression(wrapped.parent) === node) {
-      wrapped = wrapped.parent;
-    }
+    const wrapped = outermostExpression(node);
     const parent = wrapped.parent;
     if (parent?.type !== 'Property' || parent.computed) return null;
     const key = getKeyName(parent.key);
@@ -835,10 +892,7 @@ export class TastyContext {
   private getMergeStylesCall(
     node: TSESTree.ObjectExpression,
   ): TSESTree.CallExpression | null {
-    let wrapped: TSESTree.Node = node;
-    while (wrapped.parent && unwrapExpression(wrapped.parent) === node) {
-      wrapped = wrapped.parent;
-    }
+    const wrapped = outermostExpression(node);
     const call = wrapped.parent;
     return call?.type === 'CallExpression' &&
       call.arguments.includes(wrapped as TSESTree.CallExpressionArgument) &&
@@ -883,25 +937,20 @@ export class TastyContext {
   /**
    * Whether the style object this node belongs to is declared on its own — a
    * `const CELL_STYLES: Styles` or a value of a `Record<K, Styles>` — rather
-   * than handed to a call or prop. Such styles can be spread anywhere,
-   * including into a sub-element, so their root is not necessarily the
-   * component's root.
+   * than handed to a call or prop, or is a recipe of `configure()`. Such styles
+   * can go anywhere, including into a sub-element, so their root is not
+   * necessarily the component's root.
    */
   isSharedStyleObject(node: TSESTree.ObjectExpression): boolean {
-    const outermost = (inner: TSESTree.Node): TSESTree.Node => {
-      let wrapped = inner;
-      while (wrapped.parent && unwrapExpression(wrapped.parent) === inner) {
-        wrapped = wrapped.parent;
-      }
-      return wrapped;
-    };
+    const styleCtx = this.getStyleContext(node);
+    if (styleCtx?.type === 'configure' && !styleCtx.isSelectorMode) return true;
 
-    let parent = outermost(this.getRootStyleObject(node)).parent;
+    let parent = outermostExpression(this.getRootStyleObject(node)).parent;
     if (
       parent?.type === 'Property' &&
       parent.parent.type === 'ObjectExpression'
     ) {
-      parent = outermost(parent.parent).parent;
+      parent = outermostExpression(parent.parent).parent;
     }
     return parent?.type === 'VariableDeclarator';
   }
@@ -945,7 +994,9 @@ export class TastyContext {
         if (flow !== node) return this.getStyleContext(flow);
       }
       return (
-        this.getDirectStyleContext(node) ?? this.getBindingStyleContext(node)
+        this.getDirectStyleContext(node) ??
+        this.getBindingStyleContext(node) ??
+        this.getAssertedStyleContext(node)
       );
     } finally {
       this.resolving.delete(node);
@@ -958,10 +1009,7 @@ export class TastyContext {
    * shared values and are left to the declaration heuristics.
    */
   private getBindingStyleContext(node: TSESTree.Node): StyleContext | null {
-    let wrapped: TSESTree.Node = node;
-    while (wrapped.parent && unwrapExpression(wrapped.parent) === node) {
-      wrapped = wrapped.parent;
-    }
+    const wrapped = outermostExpression(node);
     const holder = wrapped.parent;
     let target: TSESTree.Identifier | null = null;
     if (
@@ -993,6 +1041,29 @@ export class TastyContext {
       if (context) return context;
     }
     return null;
+  }
+
+  /**
+   * The context of an object that its own type declares to be styles, wherever
+   * it stands: `{ … } satisfies Styles`, `{ … } as Styles`, and each value of
+   * `{ … } satisfies Record<K, Styles>`.
+   */
+  private getAssertedStyleContext(node: TSESTree.Node): StyleContext | null {
+    const holder = outermostExpression(node).parent;
+    if (
+      assertedStylesShape(node) !== 'styles' &&
+      (holder?.type !== 'Property' ||
+        assertedStylesShape(holder.parent) !== 'map')
+    ) {
+      return null;
+    }
+    return {
+      type: 'tasty',
+      isStaticCall: false,
+      isSelectorMode: false,
+      isExtending: false,
+      baseComponent: null,
+    };
   }
 
   private getDirectStyleContext(node: TSESTree.Node): StyleContext | null {
@@ -1044,7 +1115,7 @@ export class TastyContext {
           return this.getTastyStaticCallContext(current, node);
         }
 
-        if (name === 'useStyles') {
+        if (ELEMENT_STYLE_FUNCTIONS.has(name)) {
           if (current.arguments[0] === node) {
             return {
               type: 'useStyles',
@@ -1068,8 +1139,12 @@ export class TastyContext {
           }
         }
 
+        if (name === 'configure') {
+          return this.getConfigureContext(current, node);
+        }
+
         // Built-in signatures always take precedence over configured ones.
-        const custom = this.config.styleFunctions?.[name];
+        const custom = this.config.styleFunctions[name];
         if (!TASTY_FUNCTION_NAMES.has(name) && custom) {
           return this.getCustomCallContext(current, node, custom);
         }
@@ -1195,7 +1270,8 @@ export class TastyContext {
       if (value.type !== 'ObjectExpression') continue;
 
       const isVariant =
-        kind === 'options' && this.isInsideVariantsProperty(value, targetNode);
+        kind === 'options' &&
+        this.isInsideMapProperty(value, 'variants', targetNode);
       const matches =
         kind === 'styles'
           ? value === targetNode
@@ -1263,7 +1339,7 @@ export class TastyContext {
     // Check if inside variants
     if (
       optionsArg?.type === 'ObjectExpression' &&
-      this.isInsideVariantsProperty(optionsArg, targetNode)
+      this.isInsideMapProperty(optionsArg, 'variants', targetNode)
     ) {
       return {
         type: 'tasty' as const,
@@ -1280,7 +1356,7 @@ export class TastyContext {
   /**
    * Every object argument of `mergeStyles(base, ...overrides)` is a style
    * object. The first is the base; each later one is layered on top, where a
-   * state map without `''` extends the one below it rather than replacing it.
+   * state map without `_` extends the one below it rather than replacing it.
    */
   private getMergeStylesContext(
     call: TSESTree.CallExpression,
@@ -1296,6 +1372,33 @@ export class TastyContext {
       isStaticCall: false,
       isSelectorMode: false,
       isExtending: index > 0,
+      baseComponent: null,
+    };
+  }
+
+  /** The styles that `configure()` takes: its recipes and its global styles. */
+  private getConfigureContext(
+    call: TSESTree.CallExpression,
+    targetNode: TSESTree.Node,
+  ): StyleContext | null {
+    const [arg] = call.arguments;
+    const options = arg && unwrapExpression(arg);
+    if (options?.type !== 'ObjectExpression') return null;
+
+    const isRecipe = this.isInsideMapProperty(options, 'recipes', targetNode);
+    if (
+      !isRecipe &&
+      !this.isInsideMapProperty(options, 'globalStyles', targetNode)
+    ) {
+      return null;
+    }
+    return {
+      type: 'configure',
+      isStaticCall: false,
+      isSelectorMode: !isRecipe,
+      // A recipe is merged with other styles, so a state map may leave the
+      // default to them.
+      isExtending: isRecipe,
       baseComponent: null,
     };
   }
@@ -1349,22 +1452,24 @@ export class TastyContext {
     return false;
   }
 
-  private isInsideVariantsProperty(
+  /** Whether the target is one of the named style objects that an option holds. */
+  private isInsideMapProperty(
     optionsObj: TSESTree.ObjectExpression,
+    name: string,
     targetNode: TSESTree.Node,
   ): boolean {
     for (const prop of optionsObj.properties) {
       if (
         prop.type === 'Property' &&
         !prop.computed &&
-        getKeyName(prop.key) === 'variants'
+        getKeyName(prop.key) === name
       ) {
-        const variants = unwrapExpression(prop.value);
-        if (variants.type !== 'ObjectExpression') continue;
-        for (const variantProp of variants.properties) {
+        const map = unwrapExpression(prop.value);
+        if (map.type !== 'ObjectExpression') continue;
+        for (const entry of map.properties) {
           if (
-            variantProp.type === 'Property' &&
-            unwrapExpression(variantProp.value) === targetNode
+            entry.type === 'Property' &&
+            unwrapExpression(entry.value) === targetNode
           ) {
             return true;
           }
@@ -1382,10 +1487,7 @@ export class TastyContext {
    * see the selector list for why.
    */
   isStylesPropertyValue(node: TSESTree.Node): boolean {
-    let wrapped: TSESTree.Node = node;
-    while (wrapped.parent && unwrapExpression(wrapped.parent) === node) {
-      wrapped = wrapped.parent;
-    }
+    const wrapped = outermostExpression(node);
     const parent = wrapped.parent;
 
     if (parent?.type === 'Property' && !parent.computed) {
@@ -1417,6 +1519,37 @@ export class TastyContext {
     return false;
   }
 
+  /** Whether Tasty reads this key of a styles object, as a style or otherwise. */
+  isStyleKey(key: string): boolean {
+    return (
+      isPlausibleStyleKey(key) ||
+      // A custom property or a vendor prefix: `--name`, `-webkit-mask`.
+      key.startsWith('-') ||
+      key in SHORTHAND_MAPPING ||
+      this.config.styles.includes(key)
+    );
+  }
+
+  /**
+   * Whether a key of a styles object is a state with styles in it, as other
+   * CSS-in-JS libraries take it: `hovered: { fill: '#gray' }`. The value is not
+   * a state map then. `valid-styles-structure` reports a key that can only be a
+   * state, and `known-property` a name.
+   */
+  isStateBlock(prop: TSESTree.Property): boolean {
+    const key = getKeyName(prop.key);
+    if (key === null) return false;
+    if (isStateNotation(key)) return true;
+    if (this.isStyleKey(key)) return false;
+
+    // A state map has states for keys, and `@mobile` can be one.
+    const names = objectEntries(prop.value).map(({ name }) => name);
+    return (
+      !names.some(isUnconditionalState) &&
+      names.some((name) => !name.startsWith('@') && isPlausibleStyleKey(name))
+    );
+  }
+
   /**
    * Checks if a property value node is a state mapping object
    * (i.e., an object where keys are state expressions and values are style values).
@@ -1436,11 +1569,9 @@ export class TastyContext {
     if (SPECIAL_STYLE_KEYS.has(keyName)) return false;
 
     // If the object has keys that look like state expressions, it's a state map.
-    // A lone `_` (the fallback floor) or `''` (the default) is enough — both are
-    // already covered by the string-literal / identifier branches below.
+    // The default state or the fallback floor alone is enough.
     return node.properties.some((prop) => {
       if (prop.type !== 'Property') return false;
-      if (prop.key.type === 'Literal' && prop.key.value === '') return true;
       if (prop.key.type === 'Identifier') return true;
       if (prop.key.type === 'Literal' && typeof prop.key.value === 'string') {
         return true;

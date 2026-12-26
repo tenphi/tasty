@@ -12,25 +12,25 @@ tester.run('valid-radius-shape', rule, {
   valid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { radius: 'round' } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { radius: '1r' } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { radius: '4px 8px' } });
       `,
     },
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { radius: 'none' } });
       `,
     },
@@ -45,17 +45,22 @@ tester.run('valid-radius-shape', rule, {
     {
       // Typo close to a known shape → suggestion offered.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { radius: 'rount' } });
       `,
       errors: [
         {
           messageId: 'unknownShape',
+          data: {
+            shape: 'rount',
+            valid: 'round, ellipse, leaf, backleaf',
+            hint: " Did you mean 'round'?",
+          },
           suggestions: [
             {
               messageId: 'replaceWithShape',
               output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { radius: 'round' } });
       `,
             },
@@ -66,7 +71,7 @@ tester.run('valid-radius-shape', rule, {
     {
       // No close match → report-only (no suggestion).
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { radius: 'xyz' } });
       `,
       errors: [{ messageId: 'unknownShape' }],

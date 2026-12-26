@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { StyleParser } from '../../../../src/parser/parser.js';
+import { StyleParser } from '../../../core/src/parser/parser.js';
 import {
   clearParseCache,
   parseStateKey as compileStateKey,
-} from '../../../../src/pipeline/parseStateKey.js';
-import { setWarningHandler } from '../../../../src/pipeline/warnings.js';
+} from '../../../core/src/pipeline/parseStateKey.js';
+import { setWarningHandler } from '../../../core/src/pipeline/warnings.js';
 import { COLOR_FUNCS } from '../tasty-source.js';
 import { parseStateKey, parseValue } from './index.js';
 
@@ -149,6 +149,8 @@ describe('values', () => {
     ['1.5', 'value'],
     ['calc(1x + 2px)', 'value'],
     ['"a, b"', 'value'],
+    ['"/* note */"', 'value'],
+    ['url(/a/*b*/c.png)', 'value'],
     ['ellipsis', 'mod'],
   ])('both read %s as a %s', (value, kind) => {
     expect({ tasty: compiled(value), lint: linted(value) }).toEqual({

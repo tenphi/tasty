@@ -10,7 +10,7 @@ class identifies a sub-element for its parent to style, replace that identity
 with `data-element="Name"` and a matching capitalized sub-element key:
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Card = tasty({ styles: { Body: { padding: '2x' } } });
 const Box = tasty({ as: 'div' });

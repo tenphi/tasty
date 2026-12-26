@@ -84,7 +84,7 @@ export default createRule<[], MessageIds>({
     }
 
     return stringStyleValueListeners(ctx, checkColorTokensInValue, {
-      onStyleObject: collectLocalTokens,
+      onDeclarations: collectLocalTokens,
       onProgramExit() {
         if (
           !Array.isArray(ctx.config.tokens) ||

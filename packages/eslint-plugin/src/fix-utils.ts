@@ -1,5 +1,5 @@
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
-import { getStringValue } from './utils.js';
+import { getKeyName, getStringValue } from './utils.js';
 
 /**
  * Source range of a string literal's content, excluding the surrounding
@@ -65,6 +65,53 @@ export function replaceInStringValue(
   );
 }
 
+function applyEdits(value: string, edits: StringEdit[]): string {
+  return edits.reduceRight(
+    (result, edit) =>
+      result.slice(0, edit.start) + edit.replacement + result.slice(edit.end),
+    value,
+  );
+}
+
+function stateKeyOf(prop: TSESTree.Property): string | null {
+  return prop.computed ? getStringValue(prop.key) : getKeyName(prop.key);
+}
+
+/**
+ * Rewrites a key of a state map with the edits a rule makes to such keys.
+ *
+ * No fix when the map has the new key too, or may have it in a spread or a
+ * computed key. An object keeps one entry of a name, at the place of the first,
+ * and the place of a state is its priority.
+ */
+export function replaceStateKey(
+  fixer: TSESLint.RuleFixer,
+  prop: TSESTree.Property,
+  getEdits: (stateKey: string) => StringEdit[],
+  sourceCode: TSESLint.SourceCode,
+): TSESLint.RuleFix[] | null {
+  const stateKey = stateKeyOf(prop);
+  if (stateKey === null || prop.parent.type !== 'ObjectExpression') return null;
+
+  const edits = getEdits(stateKey);
+  if (edits.length === 0) return null;
+
+  const rewritten = applyEdits(stateKey, edits);
+  for (const other of prop.parent.properties) {
+    if (other === prop) continue;
+    const otherKey = other.type === 'Property' ? stateKeyOf(other) : null;
+    // The other keys are rewritten in the same run.
+    if (
+      otherKey === null ||
+      applyEdits(otherKey, getEdits(otherKey)) === rewritten
+    ) {
+      return null;
+    }
+  }
+
+  return replaceInStringValue(fixer, prop.key, edits, sourceCode);
+}
+
 /**
  * Replace the entire content of a string literal (keeping the surrounding
  * quotes/backticks intact). Safe for replacements that contain no quote
@@ -87,6 +134,7 @@ export function replaceStringValue(
  * Remove an object property along with an adjacent comma so the result is
  * valid syntax. Prefers removing the comma/whitespace after the property;
  * for a trailing property, removes the comma/whitespace before it instead.
+ * Returns null when the object has a comment, which could be lost.
  */
 export function removePropertyWithComma(
   fixer: TSESLint.RuleFixer,
@@ -95,12 +143,11 @@ export function removePropertyWithComma(
 ): TSESLint.RuleFix | null {
   const objectNode = prop.parent;
   if (!objectNode || objectNode.type !== 'ObjectExpression') return null;
+  if (sourceCode.getCommentsInside(objectNode).length > 0) return null;
 
   const props = objectNode.properties;
   const idx = props.indexOf(prop);
   if (idx === -1) return null;
-
-  void sourceCode;
 
   if (idx < props.length - 1) {
     const nextStart = props[idx + 1].range[0];
@@ -113,11 +160,10 @@ export function removePropertyWithComma(
 }
 
 /**
- * Move a property to `targetIndex` within its parent object (indexed among
- * `Property` members only). Rebuilds the content between the braces with the
- * properties joined by `, ` — acceptable for state maps, which are simple and
- * rarely carry inline comments. Returns null when the property is already at
- * the target index.
+ * Move a property to `targetIndex` within its parent object. Rebuilds the
+ * content between the braces with the members joined by `, `. Returns null when
+ * the property is already at the target index, and when the object has a
+ * comment, which would be lost.
  */
 export function movePropertyToIndex(
   fixer: TSESLint.RuleFixer,
@@ -127,14 +173,12 @@ export function movePropertyToIndex(
 ): TSESLint.RuleFix | null {
   const objectNode = prop.parent;
   if (!objectNode || objectNode.type !== 'ObjectExpression') return null;
+  if (sourceCode.getCommentsInside(objectNode).length > 0) return null;
 
-  const props = objectNode.properties.filter(
-    (p): p is TSESTree.Property => p.type === 'Property',
-  );
-  const idx = props.indexOf(prop);
+  const idx = objectNode.properties.indexOf(prop);
   if (idx === -1 || idx === targetIndex) return null;
 
-  const reordered = [...props];
+  const reordered = [...objectNode.properties];
   const [moved] = reordered.splice(idx, 1);
   reordered.splice(targetIndex, 0, moved);
 

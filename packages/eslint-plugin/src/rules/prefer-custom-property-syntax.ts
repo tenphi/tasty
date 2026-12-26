@@ -2,10 +2,7 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
-import {
-  PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION,
-  PROPERTIES_WITHOUT_CUSTOM_PROPERTY_EXPANSION,
-} from '../constants.js';
+import { PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION } from '../constants.js';
 import { replaceInStringValue } from '../fix-utils.js';
 import { maskValueLiterals } from '../value-words.js';
 
@@ -25,8 +22,11 @@ const VAR_REGEX = /var\(\s*--([a-zA-Z0-9_-]+)\s*(?:,\s*([^)]+))?\s*\)/g;
 // exist. That bit in practice: `var(--purple-color-rgb)` became `$purple-color-rgb`
 // on one --fix pass and `#purple-rgb` on the next, and the declaration was dropped
 // at computed-value time with no error anywhere.
+//
+// `$current-color` has no `#` form: `#current` is the `currentcolor` keyword.
+// They differ under `color: '#current.4'`, which `$current-color` leaves out.
 const COLOR_PROP_REGEX =
-  /(?<![$#])\$([a-zA-Z][a-zA-Z0-9_-]*)-color(?![a-zA-Z0-9_-])(\.[0-9]+|\.\$[a-zA-Z][a-zA-Z0-9_-]*)?/g;
+  /(?<![$#])\$(?!current-color(?![a-zA-Z0-9_-]))([a-zA-Z][a-zA-Z0-9_-]*)-color(?![a-zA-Z0-9_-])(\.[0-9]+|\.\$[a-zA-Z][a-zA-Z0-9_-]*)?/g;
 const KEYWORD_REGEX = /(?<![\w$#-])(transparent|currentColor)(?![\w-])/gi;
 
 function normalizeFallback(fallback: string): string {
@@ -38,7 +38,7 @@ function normalizeFallback(fallback: string): string {
 }
 
 function suggestVarSyntax(name: string, fallback?: string): string {
-  if (name.endsWith('-color')) {
+  if (name.endsWith('-color') && name !== 'current-color') {
     const tokenName = name.slice(0, -'-color'.length);
     const tastyToken = `#${tokenName}`;
     if (fallback) {
@@ -95,16 +95,12 @@ export default createRule<[], MessageIds>({
      * Whether rewriting to `suggestion` actually round-trips for `property`.
      *
      * Every rewrite this rule offers has to render to the same CSS as what it
-     * replaces. Tasty expands `$name` and `#name` per property, not globally, so
-     * a suggestion that is correct on `gap` can silently delete the declaration on
-     * `fontFamily`. Suppress the report entirely rather than offer a broken fix —
-     * the rule is autofixable and runs unattended in pre-commit hooks.
+     * replaces. Tasty expands `#name` per property, not globally, so a suggestion
+     * that is correct on `fill` can silently delete the declaration on `fontSize`.
+     * Suppress the report entirely rather than offer a broken fix — the rule is
+     * autofixable and runs unattended in pre-commit hooks.
      */
     function roundTrips(property: string, suggestion: string): boolean {
-      if (suggestion.startsWith('$')) {
-        return !PROPERTIES_WITHOUT_CUSTOM_PROPERTY_EXPANSION.has(property);
-      }
-
       if (suggestion.startsWith('#')) {
         return !PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION.has(property);
       }

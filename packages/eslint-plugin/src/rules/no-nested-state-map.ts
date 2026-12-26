@@ -36,6 +36,7 @@ export default createRule<[], MessageIds>({
 
         // If value is an object (state map), check for nested objects
         if (prop.value.type !== 'ObjectExpression') continue;
+        if (ctx.isStateBlock(prop)) continue;
 
         for (const stateProp of prop.value.properties) {
           if (stateProp.type !== 'Property') continue;

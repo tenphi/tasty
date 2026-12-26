@@ -1,0 +1,186 @@
+/**
+ * Rewrites one file from Tasty 3 to Tasty 4: the names of the packages and the
+ * state keys. It changes only the characters that mean something else in v4, so
+ * the formatting of the file stays. What it can't change, it reports.
+ */
+import { findEntries, isTasty, TOOL, V3_TOOL } from './entries.mjs';
+import { createLegacyVisitor } from './legacy.mjs';
+import { createLintConfigVisitor } from './lint-config.mjs';
+import { readNames } from './names.mjs';
+import { REMOVED_NAME } from './removed-exports.mjs';
+import { createStateKeyVisitor } from './state-keys.mjs';
+import { hasCode, readTrees, walk } from './syntax.mjs';
+
+/** What the visitors look for. A file without any of it is not parsed. */
+const HAS_WORK =
+  /''|""|``|\b__?\b|fill|background|url\(|handlers|propert(y|ies)\b|@tenphi\/tasty|@tastyle\/|(from|to|%)['"]?\s*:|\b(key|state|stateKey)\s*(\?|&&|\|\|)/;
+/** An import of the engine of Tasty 4. Its ESLint plugin can come first. */
+const V4_IMPORT =
+  /(?<=\b(from|import|require\()\s*)['"]@tastyle\/(?!eslint-plugin)/g;
+/** `'':` and `_:` as text. Not the end of `a ? '' : b` or `class="" :id="b"`. */
+const STATE_KEY =
+  /(?<!\?\s*|case\s+|[\w='"\\])(?:''|"")\s*:(?!:)|(?<![\w$.'"])(['"]?)_\1\s*:/g;
+/** The key alone in a sentence: `''`. With `null` next to it, it is a value. */
+const QUOTED_KEY =
+  /(?<!`(?:undefined|null|false)`.*)`(''|"")`(?!.*`(?:undefined|null|false)`)/g;
+
+/**
+ * @param {string} text
+ * @param {string} path From the root of the repository.
+ * @param {object} project
+ * @param {boolean} project.inTasty Whether the package of the file uses Tasty.
+ * @param {Set<string>} project.libraries Packages that are built on Tasty.
+ * @param {Set<string>} project.lintConfigs See `findLintConfigs()`.
+ * @returns The new text, and what the report needs, with offsets into the old
+ *   text:
+ *   - `entries`: the entries of Tasty 4 that its code imports, without the
+ *     ESLint plugin
+ *   - `usesTool`: whether it uses the command line, the documentation or the
+ *     harness of Tasty
+ *   - `v4Import`: where it imports Tasty 4 already, or -1
+ *   - `keys`: the reserved keys of its state maps, as they were
+ *   - `notes`: what a person has to do
+ *   - `keyNames` and `constants`: see `createStateKeyVisitor()`
+ *   - `samples`: state keys and removed names in a comment, a string or a guide
+ *   - `unread`: state keys in code that is not read, such as that of Vue
+ *   - `error`: why that code can't be read, when it has an error
+ */
+export function migrateSource(text, path, project) {
+  const { inTasty, libraries, lintConfigs } = project;
+  const out = {
+    edits: [],
+    keys: [],
+    notes: [],
+    keyNames: new Set(),
+    constants: [],
+  };
+  const isConfig = lintConfigs.has(path);
+  const hasWork = HAS_WORK.test(text) || text.search(REMOVED_NAME) !== -1;
+  const code =
+    isConfig || (hasCode(path) && hasWork) ? [...readTrees(text, path)] : [];
+  const blockAt = (offset) =>
+    code.find(({ start, end }) => start <= offset && offset < end);
+
+  const isImport = (offset) => isInCode(text, path, offset, blockAt(offset));
+  const v4Import = [...text.matchAll(V4_IMPORT)].find(({ index }) =>
+    isImport(index),
+  );
+
+  const entries = [];
+  let usesTool = V3_TOOL.test(text);
+  for (const { start, end, entry, quote } of findEntries(text, path)) {
+    out.edits.push({ start, end, text: entry });
+    usesTool ||= entry === TOOL;
+    if (quote !== '`' && isTasty(entry) && isImport(start)) {
+      entries.push(entry);
+    }
+  }
+
+  const trees = code.flatMap(({ tree }) => tree ?? []);
+  const names = readNames(trees, libraries);
+  const file = { text, path, names, inTasty };
+  const stateKeys = createStateKeyVisitor(file, out);
+  const visitLegacy = createLegacyVisitor(file, out);
+  const visitConfig = isConfig && createLintConfigVisitor(text, out);
+  const texts = [];
+  for (const tree of trees) {
+    walk(tree, (node, parents) => {
+      stateKeys.visit(node, parents);
+      visitLegacy(node, parents);
+      if (visitConfig) visitConfig(node, parents);
+      if (isText(node)) texts.push(node);
+    });
+  }
+  stateKeys.finish();
+
+  const isIn = (nodes, index) =>
+    nodes.some((node) => node.start <= index && index < node.end);
+  const samples = [];
+  const unread = [];
+  for (const { index } of isRead(path) ? text.matchAll(STATE_KEY) : []) {
+    const block = blockAt(index);
+    if (block?.tree) {
+      if (isIn(texts, index)) samples.push(index);
+    } else if (block?.isSnippet || isProse(text, path, index)) {
+      // A sample in a guide is often not valid code.
+      samples.push(index);
+    } else {
+      unread.push(index);
+    }
+  }
+  if (inTasty && hasCode(path)) {
+    const isGuide = /\.mdx?$/.test(path);
+    // Those that a guide imports have a note.
+    const imports = names.taken.map(({ node }) => node);
+    const found = [
+      ...text.matchAll(REMOVED_NAME),
+      // A guide on something else has empty strings too.
+      ...(/tasty/i.test(text) ? text.matchAll(QUOTED_KEY) : []),
+    ];
+    for (const { index } of found) {
+      if (isGuide ? !isIn(imports, index) : isIn(texts, index)) {
+        samples.push(index);
+      }
+    }
+  }
+
+  return {
+    text: applyEdits(text, out.edits),
+    entries,
+    usesTool,
+    v4Import: v4Import?.index ?? -1,
+    keys: out.keys,
+    notes: out.notes.sort((a, b) => a.start - b.start),
+    keyNames: out.keyNames,
+    constants: out.constants,
+    samples: samples.sort((a, b) => a - b),
+    unread,
+    error: code.find(({ error, isSnippet }) => error && !isSnippet)?.error,
+  };
+}
+
+/** Whether a node can show code: a comment or a text, and not a key itself. */
+function isText({ type, value }) {
+  return type === 'StringLiteral'
+    ? value.length > 1
+    : /^(Comment|TemplateElement$|JSXText$)/.test(type);
+}
+
+/** Files that can have styles, with those whose code this command cannot read. */
+function isRead(path) {
+  return hasCode(path) || /\.(vue|svelte|json)$/.test(path);
+}
+
+/** Whether a name of a package is in code, and not in a guide or a setting. */
+function isInCode(text, path, start, block) {
+  if (/\.md$/.test(path)) return false;
+  if (path.endsWith('.json') || !isRead(path)) {
+    // Babel imports the plugins that its config names, also in a package.json.
+    return text.startsWith('@tenphi/tasty/babel-plugin', start);
+  }
+  if (!path.endsWith('.mdx')) return true;
+  const line = text.slice(text.lastIndexOf('\n', start) + 1, start);
+  return !block && /^(import|export|\})/.test(line);
+}
+
+/** Whether a state key outside of a tree is only shown, and not used. */
+function isProse(text, path, index) {
+  // A key in JSON has double quotes, and one in a text of it has not.
+  if (path.endsWith('.json')) return text[index] !== '"';
+  // MDX has JSX between its paragraphs, and code in backticks.
+  const line = text.slice(text.lastIndexOf('\n', index) + 1, index);
+  return (
+    path.endsWith('.md') ||
+    (path.endsWith('.mdx') && line.split('`').length % 2 === 0)
+  );
+}
+
+function applyEdits(text, edits) {
+  let result = '';
+  let position = 0;
+  for (const edit of edits.sort((a, b) => a.start - b.start)) {
+    result += text.slice(position, edit.start) + edit.text;
+    position = edit.end;
+  }
+  return result + text.slice(position);
+}

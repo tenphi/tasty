@@ -1,0 +1,127 @@
+/** Build-time configuration without the browser injector/runtime registries. */
+
+import type { FunctionDefinition } from '@tastyle/core';
+import {
+  DEFAULT_PROPERTIES,
+  formatConfiguredStyles,
+  indexPropertiesByName,
+  resetStyleChunks,
+  applyStyleConfig,
+  normalizeConfig,
+  isFunctionsPolyfillEnabled,
+  resetGlobalPolyfillsState,
+  resetStylesGeneratedState,
+  resetFunctionPolyfills,
+  clearPipelineCache,
+  clearParseCache,
+  clearGlobalPredefinedStates,
+  resetHandlers,
+  validateNamePrefix,
+  CUSTOM_UNITS,
+  getGlobalParser,
+  resetGlobalParseFunctions,
+  resetGlobalPredefinedTokens,
+  resetStyleWarnings,
+} from '@tastyle/core/internal/build';
+import type { NormalizedConfig } from '@tastyle/core/internal/build';
+
+import type { TastyZeroConfig } from './babel-types';
+
+export interface ResolvedZeroConfig {
+  source: TastyZeroConfig;
+  normalized: NormalizedConfig;
+  functions: Record<string, FunctionDefinition>;
+}
+
+/**
+ * Configuration set through the public `/zero` `configure()`, which the
+ * programmatic extractors read for recipes and global keyframes. The Babel
+ * plugin passes its configuration explicitly and leaves this unset.
+ */
+let activeConfig: ResolvedZeroConfig | null = null;
+
+/**
+ * The configuration the engine state currently reflects. The state is
+ * process-wide, so the Babel plugin, `withTastyNext()` and `/zero`
+ * `configure()` can replace one another's; each re-applies its own when this
+ * is not it.
+ */
+let appliedConfig: ResolvedZeroConfig | null = null;
+
+export function getActiveZeroConfig(): ResolvedZeroConfig | null {
+  return activeConfig;
+}
+
+export function setActiveZeroConfig(config: ResolvedZeroConfig | null): void {
+  activeConfig = config;
+}
+
+/** Resolve and apply the style-engine subset used during static extraction. */
+export function configureZero(config: TastyZeroConfig): ResolvedZeroConfig {
+  if (config.namePrefix !== undefined) validateNamePrefix(config.namePrefix);
+
+  const normalized = normalizeConfig(config);
+  const functions = applyStyleConfig(config, normalized);
+
+  appliedConfig = { source: config, normalized, functions };
+  return appliedConfig;
+}
+
+/**
+ * Apply `config` again if another configuration replaced it since, and return
+ * the configuration now applied (a fresh one when it was re-applied).
+ */
+export function reapplyZeroConfig(
+  config: ResolvedZeroConfig,
+): ResolvedZeroConfig {
+  if (appliedConfig === config) return config;
+
+  resetZeroConfig();
+  return configureZero(config.source);
+}
+
+/** Reset only state that the build-time configuration path can mutate. */
+export function resetZeroConfig(): void {
+  resetStylesGeneratedState();
+  resetGlobalPolyfillsState();
+  resetGlobalPredefinedTokens();
+  resetGlobalParseFunctions();
+  // State aliases and units are merged into, never replaced, so a new
+  // configuration would otherwise keep the previous one's. Parsed state keys
+  // are cached on the assumption that aliases do not change.
+  clearGlobalPredefinedStates();
+  clearParseCache();
+  getGlobalParser().setUnits(CUSTOM_UNITS);
+  resetFunctionPolyfills();
+  resetHandlers();
+  resetStyleChunks();
+  clearPipelineCache();
+  resetStyleWarnings();
+  appliedConfig = null;
+}
+
+export function functionsForExtraction(
+  config: ResolvedZeroConfig,
+): Record<string, FunctionDefinition> | undefined {
+  return isFunctionsPolyfillEnabled() ? undefined : config.functions;
+}
+
+/**
+ * The styles of a configuration and its at-rules, with the types that its tokens
+ * and global styles show, as the runtime writes them with the first style.
+ */
+export function configuredStyles(config: ResolvedZeroConfig) {
+  const { source, normalized } = config;
+  return formatConfiguredStyles(
+    {
+      ...normalized,
+      atRules: {
+        '@font-face': normalized.fontFaces,
+        '@counter-style': normalized.counterStyles,
+        '@function': functionsForExtraction(config),
+      },
+    },
+    indexPropertiesByName({ ...DEFAULT_PROPERTIES, ...normalized.properties }),
+    source.autoPropertyTypes !== false,
+  );
+}

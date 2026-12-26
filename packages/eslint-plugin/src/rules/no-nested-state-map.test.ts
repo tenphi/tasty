@@ -12,10 +12,10 @@ tester.run('no-nested-state-map', rule, {
   valid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             'hovered': '#blue',
             'hovered & pressed': '#red',
           },
@@ -26,12 +26,12 @@ tester.run('no-nested-state-map', rule, {
   invalid: [
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             'hovered': {
-              '': '#blue',
+              _: '#blue',
               'pressed': '#red',
             },
           },

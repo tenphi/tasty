@@ -1,0 +1,106 @@
+{
+  "name": "@tastyle/compiler",
+  "version": "3.27.1",
+  "description": "Build-time CSS extraction for Tasty: tastyStatic, a Babel plugin and an API for Node",
+  "type": "module",
+  "exports": {
+    "./static": {
+      "types": "./dist/static/index.d.ts",
+      "import": "./dist/static/index.js",
+      "default": "./dist/static/index.js"
+    },
+    "./static/inject": {
+      "types": "./dist/static/inject.d.ts",
+      "import": "./dist/static/inject.js",
+      "default": "./dist/static/inject.js"
+    },
+    "./babel-plugin": {
+      "types": "./dist/zero/babel.d.ts",
+      "import": "./dist/zero/babel.js",
+      "default": "./dist/zero/babel.js"
+    },
+    "./zero": {
+      "types": "./dist/zero/index.d.ts",
+      "import": "./dist/zero/index.js",
+      "default": "./dist/zero/index.js"
+    },
+    "./zero/next": {
+      "types": "./dist/zero/next.d.ts",
+      "import": "./dist/zero/next.js",
+      "default": "./dist/zero/next.js"
+    },
+    "./ssr/next-config": {
+      "types": "./dist/ssr/next-config.d.ts",
+      "import": "./dist/ssr/next-config.js",
+      "default": "./dist/ssr/next-config.js"
+    }
+  },
+  "files": [
+    "dist",
+    "tastyle-static-loader.cjs",
+    "tastyle-static.css"
+  ],
+  "sideEffects": [
+    "./tastyle-static.css"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsdown"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tenphi/tasty.git",
+    "directory": "packages/compiler"
+  },
+  "keywords": [
+    "css-in-js",
+    "styling",
+    "design-system",
+    "zero-runtime",
+    "babel-plugin",
+    "typescript",
+    "dsl"
+  ],
+  "author": "Andrey Yamanov",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/tenphi/tasty/issues"
+  },
+  "homepage": "https://github.com/tenphi/tasty/tree/main/packages/compiler#readme",
+  "peerDependencies": {
+    "@babel/core": "^7.24.0 || ^8.0.0",
+    "@babel/helper-plugin-utils": "^7.24.0 || ^8.0.0",
+    "@babel/types": "^7.24.0 || ^8.0.0",
+    "jiti": "^2.6.1",
+    "next": ">=15.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@babel/core": {
+      "optional": true
+    },
+    "@babel/helper-plugin-utils": {
+      "optional": true
+    },
+    "@babel/types": {
+      "optional": true
+    },
+    "jiti": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@tastyle/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@tastyle/react": "workspace:*"
+  }
+}

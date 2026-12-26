@@ -1,0 +1,88 @@
+{
+  "name": "@tastyle/react",
+  "version": "3.27.1",
+  "description": "Tasty for React: components with design-system styles and states, compiled to CSS that never overlaps",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./ssr": {
+      "types": "./dist/ssr/index.d.ts",
+      "import": "./dist/ssr/index.js",
+      "default": "./dist/ssr/index.js"
+    },
+    "./ssr/client": {
+      "types": "./dist/ssr/client.d.ts",
+      "import": "./dist/ssr/client.js",
+      "default": "./dist/ssr/client.js"
+    },
+    "./ssr/next": {
+      "types": "./dist/ssr/next.d.ts",
+      "import": "./dist/ssr/next.js",
+      "default": "./dist/ssr/next.js"
+    },
+    "./tasty.config": "./tasty.config.ts"
+  },
+  "files": [
+    "dist",
+    "harness",
+    "tasty.config.ts"
+  ],
+  "sideEffects": [
+    "./dist/ssr/index.js",
+    "./dist/ssr/next.js"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsdown"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tenphi/tasty.git",
+    "directory": "packages/react"
+  },
+  "keywords": [
+    "css-in-js",
+    "styling",
+    "design-system",
+    "react",
+    "state-aware",
+    "typescript",
+    "dsl"
+  ],
+  "author": "Andrey Yamanov",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/tenphi/tasty/issues"
+  },
+  "homepage": "https://github.com/tenphi/tasty/tree/main/packages/react#readme",
+  "peerDependencies": {
+    "@types/react": "^19.0.0",
+    "next": ">=15.1.0",
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@tastyle/core": "workspace:*",
+    "tastyle": "workspace:*"
+  }
+}

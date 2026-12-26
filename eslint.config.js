@@ -11,6 +11,20 @@ const tasty = await createJiti(import.meta.url).import(
   { default: true },
 );
 
+// `@tastyle/<package>/src/*` exists only in this repository: it lets the tests
+// of one package reach the source of another.
+const sourceOfAnotherPackage = {
+  group: ['@tastyle/*/src/**'],
+  message:
+    'Only tests and benchmarks can import the source of another package.',
+};
+
+// The root has Vue for the tests of core, so an import of it works anywhere.
+const vue = {
+  regex: '^vue(/|$)',
+  message: 'Only the tests of core import Vue. Nothing published does.',
+};
+
 export default tseslint.config(
   eslint.configs.recommended,
   tseslint.configs.recommended,
@@ -32,6 +46,46 @@ export default tseslint.config(
     },
   },
   {
+    files: ['**/*.cjs'],
+    languageOptions: { sourceType: 'commonjs' },
+  },
+  {
+    files: ['packages/*/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.{test,bench}.{ts,tsx}', 'packages/*/src/test/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [sourceOfAnotherPackage, vue] },
+      ],
+    },
+  },
+  {
+    // These packages work without React.
+    files: ['packages/{core,compiler,astro}/src/**/*.{ts,tsx}'],
+    ignores: [
+      '**/*.{test,bench}.{ts,tsx}',
+      'packages/*/src/test/**',
+      'packages/astro/src/fixtures/**',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            sourceOfAnotherPackage,
+            vue,
+            {
+              // A `group` of `react` would also match `@tastyle/react`.
+              regex: '^react(-dom)?(/|$)',
+              message:
+                'Only `@tastyle/react` can import React, types included.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.test.ts', '**/*.test.tsx'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
@@ -41,9 +95,9 @@ export default tseslint.config(
   // Dogfood the Tasty ESLint plugin on the repo's own style objects, so the
   // rules stay exercised.
   //
-  // Scope note: the plugin recognizes bare `styles` objects and `styles={...}`
-  // JSX props. It does not see through `tasty({ styles: {...} })`, which is the
-  // shape most of this repo uses, so coverage here is partial by construction.
+  // Scope note: the plugin recognizes `styles` objects, objects typed as `Styles`
+  // and `styles={...}` JSX props. It knows `tasty()` by the package it comes from,
+  // and many tests here import it by a path, so coverage is partial.
   {
     files: ['**/*.{ts,tsx}'],
     ...tasty.configs.recommended,
@@ -62,8 +116,8 @@ export default tseslint.config(
       // assert the errors and fallbacks.
       'tasty/valid-value': 'off',
       'tasty/valid-custom-unit': 'off',
-      // State-map tests deliberately omit or misorder the default/`_` keys to
-      // assert the warnings and autocorrection.
+      // State-map tests deliberately omit or misorder `_` and `__` to assert
+      // the warnings and autocorrection.
       'tasty/require-default-state': 'off',
       'tasty/valid-default-state-order': 'off',
       // The plugin does not know every pseudo-class the parser supports
@@ -101,8 +155,8 @@ export default tseslint.config(
     },
   },
   {
-    // The `tasty` command line in bin/: Node scripts that print their answer.
-    files: ['bin/**/*.mjs'],
+    // The command line: Node scripts that print their answer.
+    files: ['packages/tastyle/bin/**/*.mjs'],
     languageOptions: {
       globals: { console: 'readonly', process: 'readonly', URL: 'readonly' },
     },
@@ -112,6 +166,6 @@ export default tseslint.config(
   },
   {
     // The type fixtures declare values only for the compiler to check.
-    ignores: ['dist/**', 'node_modules/**', 'type-tests/**'],
+    ignores: ['**/dist/**', '**/type-tests/**'],
   },
 );

@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { getStateAtoms, parseStateKey } from './state-key-parser.js';
+import {
+  getStateAtoms,
+  isStateNotation,
+  parseStateKey,
+} from './state-key-parser.js';
 
 describe('state-key-parser', () => {
   describe('valid state keys', () => {
@@ -143,8 +147,8 @@ describe('state-key-parser', () => {
       expect(parseStateKey('size*=med').errors).toHaveLength(0);
     });
 
-    it('accepts the standalone "_" fallback floor', () => {
-      const result = parseStateKey('_');
+    it.each(['_', '__'])('accepts the standalone "%s"', (key) => {
+      const result = parseStateKey(key);
       expect(result.errors).toHaveLength(0);
     });
   });
@@ -248,9 +252,9 @@ describe('state-key-parser', () => {
       ]);
     });
 
-    it('reports "_" combined with other state logic', () => {
-      expect(parseStateKey('_ & hovered').errors.length).toBeGreaterThan(0);
-      expect(parseStateKey('_ | hovered').errors.length).toBeGreaterThan(0);
+    it.each(['_', '__'])('reports "%s" combined with other states', (key) => {
+      expect(parseStateKey(`${key} & hovered`).errors).toHaveLength(1);
+      expect(parseStateKey(`${key} | hovered`).errors).toHaveLength(1);
       expect(parseStateKey('hovered | _').errors.length).toBeGreaterThan(0);
       expect(parseStateKey('(_) & focused').errors.length).toBeGreaterThan(0);
     });
@@ -298,5 +302,43 @@ describe('state-key-parser', () => {
         { value: 'theme=dark', own: true },
       ]);
     });
+  });
+});
+
+describe('isStateNotation', () => {
+  it.each([
+    '_',
+    '__',
+    ':hover',
+    '.active',
+    '[open]',
+    '!hovered',
+    'theme=danger',
+    'hovered & pressed',
+    'hovered | @mobile',
+    '(hovered | focused) & !disabled',
+    '@media(w < 600px)',
+    '@mobile & hovered',
+    '::before',
+  ])('takes %s for a state', (key) => {
+    expect(isStateNotation(key)).toBe(true);
+  });
+
+  it.each([
+    'hovered',
+    'hovered, focused',
+    'font-size',
+    '--gap',
+    '$gap',
+    '#accent',
+    'Title',
+    '@mobile',
+    '@keyframes',
+    '&:hover',
+    '> span',
+    'a:hover',
+    'input[type="text"]',
+  ])('leaves %s alone', (key) => {
+    expect(isStateNotation(key)).toBe(false);
   });
 });

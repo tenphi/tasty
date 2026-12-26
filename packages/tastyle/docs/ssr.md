@@ -1,0 +1,510 @@
+# Server-Side Rendering (SSR)
+
+Tasty renders on a server with the same components and the same CSS as in the browser. An integration adds what a component can't do by itself: it puts the CSS of a page into the HTML once, and tells the browser which classes are already there, so hydration writes nothing again.
+
+| Where the HTML comes from | Use |
+| --- | --- |
+| Next.js App Router | [`TastyRegistry`](#nextjs-app-router) |
+| Astro | [`tastyIntegration()`](#astro) |
+| Another framework, or your own server | [`runWithCollector()`](#generic-framework-integration) |
+
+## Requirements
+
+| Dependency | Version | For |
+| --- | --- | --- |
+| `react` | 19 | All of `@tastyle/react` |
+| `next` | 15.1 or newer | `@tastyle/react/ssr/next`, with the App Router |
+| Node.js | 22 or newer | The server. Astro and `runWithCollector()` need `AsyncLocalStorage` from `node:async_hooks` |
+
+Astro needs a package of its own, `@tastyle/astro`, next to `@astrojs/react`. Its `css: { mode: 'extract' }` needs Astro 5 or newer.
+
+## Pages without Tasty in the browser
+
+Components that render only on the server send their HTML and CSS, and no styling code:
+
+- **Astro without islands:** with `tastyIntegration({ islands: false })`, the page has no JavaScript of Tasty.
+- **Next.js Server Components:** the browser gets less than 1 kB, gzipped: `TastyRegistry`, and what keeps an element and its `<style>` tags together. But the module that renders `TastyRegistry` is a client component, so `configure()` in it adds the style engine, 35 to 60 kB. To leave the engine out, [configure only the server](#configure-only-the-server) there.
+
+To be sure, check which JavaScript your page loads. Next.js can also load the code of the pages that it links to.
+
+[`tastyStatic()`](tasty-static.md) extracts the CSS at build time instead, before anything renders. Use it when there is no React, or no server render.
+
+---
+
+## How It Works
+
+```
+Server                                  Browser
+──────                                  ───────
+tasty() renders                         hydrateTastyClasses() reads window.__TASTY__
+  └─ computeStyles()                      └─ marks the class names as written
+       └─ writes to the collector
+                                        tasty() renders
+After the render:                         └─ computeStyles()
+  <style data-tastyle-ssr>                     └─ the class is there: writes nothing
+  <script> adds to window.__TASTY__
+```
+
+On a server, `tasty()`, `computeStyles()` and the [style functions](react-api.md#style-functions) write to a `ServerStyleCollector`, one for each request. In Next.js they find it through React context, from the nearest `TastyRegistry`. In Astro and with `runWithCollector()` they find it through `AsyncLocalStorage`.
+
+---
+
+## Next.js (App Router)
+
+### 1. Create the registry
+
+Create a client component that wraps your tree with `TastyRegistry`:
+
+```tsx
+// app/tasty-registry.tsx
+'use client';
+
+import { TastyRegistry } from '@tastyle/react/ssr/next';
+
+export default function TastyStyleRegistry({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return <TastyRegistry>{children}</TastyRegistry>;
+}
+```
+
+### 2. Add to root layout
+
+Wrap your application in the registry:
+
+```tsx
+// app/layout.tsx
+import TastyStyleRegistry from './tasty-registry';
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html>
+      <body>
+        <TastyStyleRegistry>{children}</TastyStyleRegistry>
+      </body>
+    </html>
+  );
+}
+```
+
+If you call `configure()`, import the module that calls it in both files. Server Components have their own copy of the modules, and need the same states, recipes and units.
+
+`TastyRegistry` props:
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `ReactNode` | - | The app |
+| `transferCache` | `boolean` | `true` | Sends the class names to the browser. With `false`, the HTML is smaller, but hydration writes the CSS again |
+| `sharedStylesheet` | `string \| false` | From `withTastyNext()` | The URL of the [shared stylesheet](#optional-shared-globals-stylesheet). `false` keeps the global CSS in the page |
+
+### Configure only the server
+
+A registry that imports the module with `configure()` brings the style engine to every page. The browser needs it only for client components that use Tasty. If many pages have none, load that module in the registry only on the server:
+
+```tsx
+// app/tasty-registry.tsx
+'use client';
+
+import { TastyRegistry } from '@tastyle/react/ssr/next';
+
+// Next.js leaves this out of the code for the browser.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+if (typeof window === 'undefined') require('./tasty-setup');
+
+export default function TastyStyleRegistry({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return <TastyRegistry>{children}</TastyRegistry>;
+}
+```
+
+Then add `import './tasty-setup'` to each client component that uses Tasty. Without it, the browser doesn't know your states, units and recipes.
+
+### Optional shared globals stylesheet
+
+Without it, every page has the CSS of your configuration in a `<style>` tag. `withTastyNext()` writes that CSS to one file, which all pages link and the browser caches. The CSS of components and style functions stays in the page.
+
+Put the configuration in a module that only exports it. Don't name it `tasty.config.ts`: the linter reads files with that name as [lists of names](configuration.md#tastyconfigts).
+
+```ts
+// app/tasty-config.ts
+import type { TastyConfig } from '@tastyle/react';
+
+const config: TastyConfig = {
+  tokens: { $gap: '8px', '#brand': 'rebeccapurple' },
+  globalStyles: { body: { margin: '0', color: '#brand' } },
+  fontFaces: {
+    Brand: { src: 'url("/fonts/brand.woff2") format("woff2")' },
+  },
+};
+
+export default config;
+```
+
+Install `@tastyle/compiler`, not as a dev dependency, because `next start` loads the Next.js config too:
+
+```ts
+// next.config.ts
+import { withTastyNext } from '@tastyle/compiler/ssr/next-config';
+import config from './app/tasty-config';
+
+export default withTastyNext({ config })({
+  // your Next.js config
+});
+```
+
+The app must use the same configuration:
+
+```tsx
+// app/tasty-registry.tsx
+'use client';
+
+import { configure } from '@tastyle/react';
+import { TastyRegistry } from '@tastyle/react/ssr/next';
+import config from './tasty-config';
+
+configure(config);
+
+export default function TastyStyleRegistry({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return <TastyRegistry>{children}</TastyRegistry>;
+}
+```
+
+The file has the built-in and configured `@property` rules, tokens and presets, `@font-face`, `@counter-style`, native CSS `@function` definitions, and `globalStyles`. Configured keyframes referenced by `globalStyles` are included in the file; all other configured keyframes stay lazy and stream only when a route references them.
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `config` | - | The configuration. It wins over `configFile` |
+| `configFile` | - | The path of a module that exports it, from `rootDir`. Needs [`jiti`](https://github.com/unjs/jiti), an optional peer dependency. It isn't a dev dependency here, for the same reason |
+| `rootDir` | The current folder | The folder of the Next.js app, when the build runs from another one |
+| `outputDir` | `public/_tasty` | Where the file goes |
+| `publicPath` | From `outputDir` | The URL of that folder, such as `/assets/tasty`. Required when `outputDir` is not in `public` |
+| `enabled` | `true` | `false` writes no file and leaves the Next.js config as it is |
+
+- The name of the file has a hash of its content: `tasty.shared.1a2b3c4d5e6f.css`. A Next.js server sends it with a cache time of one year. For a static export, set the cache headers at your host.
+- Files of older builds stay in the folder, so pages of the last build work during a deployment. Delete the folder when you don't need them.
+- `url()` in this CSS must be absolute, root-relative or a data URL. The build fails for a URL relative to the page, such as `url(../fonts/brand.woff2)`.
+
+### How it works
+
+- `TastyRegistry` is a client component only because `useServerInsertedHTML` needs one. It still renders on the server, and Server Components can be inside it. The code that only the server needs stays out of the browser.
+- It writes the CSS to the stream as `<style data-tastyle-ssr>`, before the HTML that needs it, also for each `<Suspense>` boundary that resolves later. A `<script>` next to it adds the class names to `window.__TASTY__`.
+- In the browser, importing `@tastyle/react/ssr/next` reads these names. There is nothing to call.
+- Call the style functions and `computeStyles()` while a component renders. At the top of a module, in an event handler or after an `await` there is no registry to find: on the server, `computeStyles()` then returns its CSS as `css`, and the CSS of a style function is lost. They are plain functions, so a condition, a loop or the callback of `useMemo()` is fine.
+- One registry is enough for an app. With nested ones, the nearest collects.
+
+### Using Tasty in Server Components
+
+`tasty()`, `computeStyles()` and all style functions work in Server Components, without `'use client'`. Next.js renders these in a separate module graph, without React context, so their CSS does not reach `TastyRegistry`. It goes into `<style>` tags of the elements instead:
+
+- **A `tasty()` element renders the styles of its own classes**, as `<style href precedence="tasty">`. React [moves these tags to the `<head>`](https://react.dev/reference/react-dom/components/style#special-rendering-behavior), keeps one for each class and leaves it in the page. So an element has its styles wherever it renders: in a `<Suspense>` fallback, in the content that replaces it, and after a navigation. Inside an `<svg>`, React leaves the tags where they are, so every shape repeats its own. Style many shapes as a sub-element of the `<svg>`, not as `tasty()` elements.
+- **An element and its tags are one client component.** So another client component can clone the element, with other props, a `ref` or other children, as component libraries do with an `asChild` or `render` prop. The `type` of the element is that component, not the HTML tag. An element that is `as` a Server Component, such as `Link` of Next.js, can't be cloned: it has its tags next to it. Render it in a client component of your own, and pass that one.
+- **Pass a value that comes from data through `tokens`**, not `styles`. React never removes a tag that it moved. So a dashboard that sets a new `width` in `styles` on each refresh adds a tag each time, and every refresh takes longer than the one before. New steps in `useKeyframes()` without a `name` do the same. A token is a custom property on the element and needs no new CSS: see [`tokens` prop for dynamic values](methodology.md#tokens-prop-for-dynamic-values).
+- **A custom property, a counter style, a CSS function and the font faces of a family have one definition for the whole app**, also in `@property` and the like in `styles`, and when Tasty infers a type. CSS knows them by their name, and the tags stay after a navigation. Give another definition another name.
+- **A style function has no element**, so the next `tasty()` element in the tree renders its CSS. That is true of `useStyles()` too. Render one after the call. If a `computeStyles()` call comes first, its `css` has these rules: render it.
+- **Global rules stay before that element**, in a `<style data-tasty-rsc>`, so the rules of a page leave with it. These are the rules of `useGlobalStyles()`, `useRawCSS()`, `useProperty()` and `useFunction()`, and of `useKeyframes()` and `useCounterStyle()` with a `name`. In the parent, `:first-child` and `+` see that tag. With `cacheComponents`, Next.js keeps the last pages in the document, hidden, and their global rules still apply: begin the selector with a class that only that page has.
+- **Call the functions with global rules outside a `<Suspense>` boundary.** A rule is in the page once, where it was first. If that is a fallback, the rule goes away with it, also when the content calls the function again.
+- **Configured globals** (tokens, `@property`, `globalStyles`) are not in these tags. They come from `TastyRegistry`, also on a page without client components, or from the `withTastyNext()` shared stylesheet.
+
+### CSP nonce
+
+Call `configure()` with the nonce in the module that renders `TastyRegistry`, and in `app/layout.tsx` for the Server Components:
+
+```tsx
+import { configure } from '@tastyle/react';
+
+configure({ nonce: 'your-nonce-value' });
+```
+
+Every `<style>`, `<link>` and `<script>` tag that Tasty renders gets it. The nonce belongs to the server process, like the rest of the configuration, not to one request.
+
+With a nonce, all styles of Server Components stay in a `<style data-tasty-rsc>` before the element, because React leaves the nonce out of a tag that it moves. So:
+
+- `:first-child` and `+` in the parent see that tag.
+- Each class is before the first element that needs it. If that element is in a `<Suspense>` fallback, its styles go away with it: render an element with the same styles before the boundary.
+- No element repeats a style that `computeStyles()` returned, so render its `css`.
+- Client components need a `TastyRegistry` above them. Without one, their tags are only in the HTML of the server, and hydration fails.
+
+---
+
+## Astro
+
+```bash
+pnpm add @tastyle/astro
+```
+
+```ts
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+import react from '@astrojs/react';
+import { tastyIntegration } from '@tastyle/astro';
+
+export default defineConfig({
+  integrations: [react(), tastyIntegration()],
+});
+```
+
+Components need no change:
+
+```astro
+---
+// src/pages/index.astro
+import Card from '../components/Card.tsx';
+import Interactive from '../components/Interactive.tsx';
+---
+
+<html>
+  <body>
+    <Card>Static: its CSS is in the head of the page</Card>
+    <Interactive client:load>Island: it writes only new CSS</Interactive>
+  </body>
+</html>
+```
+
+If you call `configure()`, import the module that calls it first in each page or layout, and first in the file of each island:
+
+```tsx
+// src/components/Interactive.tsx
+import '../tasty-config';
+import { tasty } from '@tastyle/react';
+```
+
+The import in a page runs only on the server. Without the one in the island, its first render looks right, but styles that it adds later in the browser have none of your states, recipes and units.
+
+The integration adds a middleware, which collects the CSS of all components of a page into one `<style data-tastyle-ssr>` before `</head>`. All style functions work. For [islands](https://docs.astro.build/en/concepts/islands/), it also sends the class names and adds a script that reads them before hydration.
+
+After a navigation with [`<ClientRouter />`](https://docs.astro.build/en/guides/view-transitions/), the islands of the new page write their styles again. An island with `transition:persist` does so in its next render. Until then, it has only the styles that the server rendered for the new page.
+
+`tastyIntegration()` options:
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `islands` | `true` | `false` sends no JavaScript of Tasty. Use it for a site without `client:*` components |
+| `css.mode` | `'inline'` | `'extract'` writes the CSS of prerendered pages [to files](#build-wide-css-extraction) |
+
+### Without the integration
+
+`tasty()` components also work with no setup, which is enough to try Tasty with plain values. Astro renders each component of a page as a React tree of its own, and each tree starts with a `<style>` tag for its elements. So:
+
+- A component that is on the page twice brings its CSS twice.
+- The global CSS of your configuration is missing: tokens, `@property`, `globalStyles` and `@font-face`. So are the [default properties](dsl.md#default-properties) of Tasty: `border: true` and `outline: true` draw nothing, and a `transition` with no duration does not animate.
+- The CSS of the style functions is missing.
+
+In development, Tasty [warns about it](#server-rendering-without-a-style-collector-warning) once.
+
+### Build-wide CSS extraction
+
+With `css: { mode: 'extract' }`, the build moves the CSS of prerendered pages to files that the browser caches:
+
+```ts
+export default defineConfig({
+  integrations: [
+    react(),
+    tastyIntegration({ islands: false, css: { mode: 'extract' } }),
+  ],
+});
+```
+
+- **Files:** what all pages have in common goes to `tasty.shared.<hash>.css`, and the rest of each page to `tasty.page.<hash>.css`, in Astro's `build.assets` folder. The links respect Astro's `base` and `build.assetsPrefix`.
+- **Order:** the shared file comes first, so the styles of a page win over it. In the inline mode, a rule that only one page has can come before a shared one. Use shared styles for defaults, and the styles of a page to override them.
+- **Other pages:** development, and pages that render on demand, keep the inline `<style>`.
+- **URLs in CSS:** use absolute URLs, data URLs, or root-relative ones such as `url(/fonts/brand.woff2)`. The build fails for a URL that is relative to the page or only a fragment, because it would point to another place from a file. With a `build.assetsPrefix` on another origin, it fails for a root-relative URL too. Set Astro's `site`, or Tasty takes every absolute prefix for another origin.
+
+### Your own middleware
+
+To combine Tasty with other middleware, use `tastyMiddleware()` in place of the integration:
+
+```ts
+// src/middleware.ts
+import { sequence } from 'astro:middleware';
+import { tastyMiddleware } from '@tastyle/astro';
+
+export const onRequest = sequence(tastyMiddleware(), myOtherMiddleware);
+```
+
+- For islands, import `@tastyle/astro/client` in each of them. For a site without islands, use `tastyMiddleware({ transferCache: false })`, which sends no class names.
+- List `@tastyle/react` in the app itself, even if only a linked workspace package imports it. Otherwise the build bundles a second copy of Tasty for that package, and the middleware doesn't see its configuration. `tastyIntegration()` needs no such care.
+- `tastyMiddleware()` can't extract CSS to files.
+
+### CSP nonce
+
+Call `configure({ nonce: '...' })` before anything renders. The `<style>` and `<script>` tags get it, and the links of the extraction too.
+
+---
+
+## Generic Framework Integration
+
+Create a collector for each request, and render inside `runWithCollector()`:
+
+```tsx
+// ── Server ──────────────────────────────────────────────
+import {
+  createServerStyleCollector,
+  runWithCollector,
+} from '@tastyle/react/ssr';
+import { renderToString } from 'react-dom/server';
+
+const collector = createServerStyleCollector();
+
+const html = runWithCollector(collector, () => renderToString(<App />));
+
+const css = collector.getCSS();
+const classNames = collector.getRenderedClassNames();
+
+// Embed in your HTML template:
+const fullHtml = `
+  <html>
+    <head>
+      <style data-tastyle-ssr>${css}</style>
+      <script>(window.__TASTY__=window.__TASTY__||[]).push(...${JSON.stringify(classNames)})</script>
+    </head>
+    <body>
+      <div id="root">${html}</div>
+    </body>
+  </html>
+`;
+```
+
+```tsx
+// ── Client ──────────────────────────────────────────────
+import { hydrateTastyClasses } from '@tastyle/react/ssr/client';
+import { hydrateRoot } from 'react-dom/client';
+
+hydrateTastyClasses(); // reads window.__TASTY__
+hydrateRoot(document.getElementById('root')!, <App />);
+```
+
+Class names need no escaping. If you use a [CSP nonce](configuration.md#options), add it to both tags.
+
+In a module that the browser loads too, import from `@tastyle/react/ssr/client`, which has no server code. `@tastyle/react/ssr` also works in a browser bundle, but `runWithCollector()` throws there.
+
+### Streaming SSR
+
+Use `flushCSS()`, which returns only the CSS that is new since its last call:
+
+```tsx
+import { PassThrough } from 'node:stream';
+import { renderToPipeableStream } from 'react-dom/server';
+
+const collector = createServerStyleCollector();
+
+// React ends the stream it pipes into, so pipe into a PassThrough and
+// append the remaining styles and the class list after it ends.
+const body = new PassThrough();
+body.pipe(res, { end: false });
+body.on('end', () => {
+  // Styles collected after the shell (Suspense boundaries) + class list
+  const css = collector.flushCSS();
+  if (css) res.write(`<style data-tastyle-ssr>${css}</style>`);
+
+  const classNames = collector.getRenderedClassNames();
+  res.end(
+    `</div><script>(window.__TASTY__=window.__TASTY__||[]).push(...${JSON.stringify(classNames)})</script></body></html>`,
+  );
+});
+
+runWithCollector(collector, () => {
+  const { pipe } = renderToPipeableStream(<App />, {
+    onShellReady() {
+      // Styles collected for the shell
+      const css = collector.flushCSS();
+      res.write(
+        `<!DOCTYPE html><html><head><style data-tastyle-ssr>${css}</style></head><body><div id="root">`,
+      );
+      pipe(body);
+    },
+  });
+});
+```
+
+---
+
+## API Reference
+
+### Entry points
+
+| Entry | What it has |
+| --- | --- |
+| `@tastyle/react/ssr` | `ServerStyleCollector`, `createServerStyleCollector()`, `runWithCollector()`, `getSSRCollector()`, `hydrateTastyClasses()`, and the types `ServerStyleArtifact` and `ServerStyleArtifactKind` |
+| `@tastyle/react/ssr/client` | `hydrateTastyClasses()` |
+| `@tastyle/react/ssr/next` | `TastyRegistry`. In the browser, importing it hydrates the class names |
+| `@tastyle/compiler/ssr/next-config` | `withTastyNext()` |
+| `@tastyle/astro` | `tastyIntegration()`, `tastyMiddleware()` |
+| `@tastyle/astro/client` | Nothing to call: importing it hydrates the class names |
+
+`@tastyle/astro/middleware` and the entries that begin with that name are for Astro, which loads the one that `tastyIntegration()` chooses. Don't import them.
+
+### `ServerStyleCollector`
+
+Collects the CSS of one request. Create it with `createServerStyleCollector(namePrefix?)`. The `namePrefix` is for the class names of this collector, in place of the [configured one](configuration.md#name-prefix).
+
+| Method | Description |
+| --- | --- |
+| `getCSS()` | All the CSS, as a string |
+| `flushCSS()` | The CSS that is new since the last call, for streaming |
+| `getRenderedClassNames()` | The class names that are new since the last call. Push each batch to `window.__TASTY__` |
+| `getArtifacts()` | The same CSS as `getCSS()`, as a list of objects with an `id`, an `order`, a `kind` and the `css`. A `kind` is `property`, `font-face`, `counter-style`, `function`, `raw`, `global`, `chunk` or `keyframes` |
+
+Tasty calls the methods that add CSS. An integration of your own seldom needs them:
+
+| Method | Description |
+| --- | --- |
+| `allocateClassName(cacheKey)` | Returns `{ className, isNewAllocation }`. A key always gives the same class name, on the server and in the browser |
+| `collectChunk(cacheKey, className, rules)` | The rules of a class. Once for each key |
+| `collectKeyframes(name, css)` | A `@keyframes` rule. A different one with the same name replaces it, with a warning in development |
+| `collectProperty(name, css)` | A `@property` rule, by its CSS name, such as `--gap`. The first one stays |
+| `collectPropertyTypes(rules)` | A `@property` rule for each custom property whose type a value in `rules` shows. Nothing with `autoPropertyTypes: false` |
+| `collectFontFace(key, css)` | A `@font-face` rule. Once for each key |
+| `collectCounterStyle(name, css, options?)` | A `@counter-style` rule. The first one stays, and a different one gives a warning in development. With `{ weak: true }`, as for `configure()`, it gives way to another one |
+| `collectFunction(name, css, options?)` | A CSS `@function` rule, in the same way |
+| `collectGlobalStyles(key, css, replace?)` | The CSS of `useGlobalStyles()`. The first one with a key stays, unless `replace` is on |
+| `collectRawCSS(key, css, replace?)` | The CSS of `useRawCSS()`, in the same way |
+| `collectInternals(options?)` | The styles of `configure()`: `@property`, the `:root` tokens and presets, `@font-face`, `@counter-style`, `@function` and `globalStyles`. Once for each request, with the first style. `{ defer: true }` waits for that style, or until the CSS is read |
+
+### `runWithCollector(collector, fn)`
+
+Runs `fn` and returns what it returns. Everything that renders in `fn`, also after an `await`, writes its CSS to `collector`. It throws where there is no `AsyncLocalStorage`, such as in a browser.
+
+### `hydrateTastyClasses(classes?)`
+
+Marks class names as written, so that the browser doesn't write their CSS again. Without an argument, it reads `window.__TASTY__`. Call it before `hydrateRoot()`.
+
+---
+
+## Troubleshooting
+
+### Styles flash on page load (FOUC)
+
+The HTML has no CSS. Check that the root layout has `TastyRegistry` (Next.js), or that the Astro config has `tastyIntegration()`.
+
+### Hydration mismatch warnings
+
+A class name is a hash of the styles, and the names that `useKeyframes()` and `useCounterStyle()` generate are hashes of the rule. So the order of rendering doesn't change them, but the configuration does. If they differ, the server and the browser don't configure Tasty in the same way: call the same `configure()` on both, with the same `namePrefix`, `recipes`, `units`, `handlers`, and the `propHandlers` and `baseStyleProps` of [plugins](plugins.md).
+
+It is safe to pass the full configuration on both sides: global CSS that the server wrote is not written again.
+
+### Styles duplicated after hydration
+
+- **All classes are written again.** The browser didn't get the class names. In a setup of your own, call `hydrateTastyClasses()` before `hydrateRoot()`, and check the script: `push(...classNames)` adds each name, and `push(classNames)` adds one list that matches no class. In Astro with your own middleware, import `@tastyle/astro/client` in the islands.
+- **Global CSS is written again.** Tasty skips it when the page has a `<style>` or `<link>` with the attribute `data-tastyle-ssr`. Add the attribute to your own tag.
+- **A second `<style>` element is normal.** It has the styles that only the browser rendered. Don't remove the server's tags after hydration, nor the `<style data-precedence="tasty">` tags of [Server Components](#using-tasty-in-server-components): the browser doesn't write their CSS again.
+
+### `runWithCollector() needs AsyncLocalStorage`
+
+It runs in a browser bundle, or in a server runtime without `node:async_hooks`. Call it on the server. In the browser, call `hydrateTastyClasses()`.
+
+### "Server rendering without a style collector" warning
+
+Tasty rendered on a server, and found no collector: the Next.js or Astro integration is missing, or a style function ran outside the render of a component. Only the CSS of `tasty()` elements arrives, in inline `<style>` tags. Configured globals (tokens, the default `@property` set, `globalStyles`, `@font-face`) and the CSS of the style functions are not emitted, and `useId()` in a client component gives other ids on the server than in the browser. Add the integration for your framework.

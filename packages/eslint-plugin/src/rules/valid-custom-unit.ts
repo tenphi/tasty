@@ -17,7 +17,7 @@ export default createRule<[], MessageIds>({
     },
     messages: {
       unknownUnit:
-        "Unknown unit '{{unit}}' in '{{value}}'. Use a built-in unit (x, r, cr, bw, ow, lh, sf) or a CSS unit, or add '{{unit}}' to 'units' in your tasty config.",
+        "Unknown unit '{{unit}}' in '{{value}}'. Use a built-in unit (x, r, cr, bw, ow, sf) or a CSS unit, or add '{{unit}}' to 'units' in your tasty config.",
       unitCase:
         "Unknown unit '{{unit}}' in '{{value}}'. Write it as '{{usual}}'.",
     },
@@ -55,8 +55,9 @@ export default createRule<[], MessageIds>({
       }
     }
 
-    return stringStyleValueListeners(ctx, (value, node) => {
-      checkUnitsInValue(value, node);
+    return stringStyleValueListeners(ctx, (value, node, property) => {
+      // A preset is a name, also when it reads as a number with a unit: `2XL`.
+      if (property !== 'preset') checkUnitsInValue(value, node);
     });
   },
 });

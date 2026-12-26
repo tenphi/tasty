@@ -13,11 +13,11 @@ tester.run('no-own-at-root', rule, {
     // @own() inside sub-element is fine
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           Icon: {
             fill: {
-              '': '#white',
+              _: '#white',
               '@own(:hover)': '#blue',
             },
           },
@@ -27,10 +27,10 @@ tester.run('no-own-at-root', rule, {
     // Plain pseudo-class at root is fine
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             ':hover': '#blue',
           },
         }});
@@ -39,21 +39,30 @@ tester.run('no-own-at-root', rule, {
     // Shared styles may be spread into a sub-element, where @own() matters.
     {
       code: `
-        import { tasty, type Styles } from '@tenphi/tasty';
+        import { tasty, type Styles } from '@tastyle/react';
         const CELL_STYLES: Styles = {
-          textAlign: { '': 'start', '@own(align=center)': 'center' },
-          position: { '': 'static', '@own(pin=start | pin=end)': 'sticky' },
-          Icon: { fill: { '': '#white', '@own(:hover)': '#blue' } },
+          textAlign: { _: 'start', '@own(align=center)': 'center' },
+          position: { _: 'static', '@own(pin=start | pin=end)': 'sticky' },
+          Icon: { fill: { _: '#white', '@own(:hover)': '#blue' } },
         };
         const VARIANTS: Record<string, Styles> = {
-          pinned: { position: { '': 'static', '@own(pin)': 'sticky' } },
+          pinned: { position: { _: 'static', '@own(pin)': 'sticky' } },
         };
-        const cellStyles = { fill: { '': '#white', '@own(selected)': '#blue' } };
+        const cellStyles = { fill: { _: '#white', '@own(selected)': '#blue' } };
         tasty({
           styles: {
             Cell: { $: '> Body > Row >', ...CELL_STYLES },
             HeaderCell: { $: '> Head > Row >', ...CELL_STYLES },
           },
+        });
+      `,
+    },
+    // So may a recipe, which a sub-element can name.
+    {
+      code: `
+        import { configure } from '@tastyle/react';
+        configure({
+          recipes: { row: { fill: { _: '#white', '@own(:hover)': '#blue' } } },
         });
       `,
     },
@@ -68,19 +77,19 @@ tester.run('no-own-at-root', rule, {
     // @own() at root level
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             '@own(:hover)': '#blue',
           },
         }});
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             ':hover': '#blue',
           },
         }});
@@ -90,19 +99,19 @@ tester.run('no-own-at-root', rule, {
     // @own() in complex expression at root
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           transform: {
-            '': 'scale(1)',
+            _: 'scale(1)',
             '@parent(:hover) & !@own(:hover)': 'scale(0.95)',
           },
         }});
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           transform: {
-            '': 'scale(1)',
+            _: 'scale(1)',
             '@parent(:hover) & !:hover': 'scale(0.95)',
           },
         }});
@@ -124,25 +133,33 @@ tester.run('no-own-at-root', rule, {
       ['@own(pin=start | pin=end)', 'pin=start | pin=end'],
       ['@own(hovered | focused) & active', '(hovered | focused) & active'],
       ['!@own(hovered & focused) | active', '!(hovered & focused) | active'],
+      ['@own(hovered, focused)', 'hovered, focused'],
+      ['@own(hovered, focused) & active', '(hovered, focused) & active'],
     ].map(([before, after]) => ({
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { fill: { '': '#white', '${before}': '#blue' } } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { _: '#white', '${before}': '#blue' } } });
       `,
       output: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { fill: { '': '#white', '${after}': '#blue' } } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { _: '#white', '${after}': '#blue' } } });
       `,
       errors: [{ messageId: 'ownAtRoot' as const }],
     })),
-    {
-      // A comma inside @own() would not survive grouping: report, don't fix.
+    // No fix when the map has the bare key too, or may have it: JavaScript
+    // would move the value to the place of the first one, before `pressed`.
+    ...[
+      `'_': '1x', hovered: '2x', pressed: '3x', '@own(hovered)': '4x'`,
+      `'_': '1x', 'hovered, focused': '2x', pressed: '3x', '@own(hovered, focused)': '4x'`,
+      `...BASE, pressed: '3x', '@own(hovered)': '4x'`,
+      `[STATE]: '2x', pressed: '3x', '@own(hovered)': '4x'`,
+    ].map((map) => ({
       code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { fill: { '': '#white', '@own(hovered, focused) & active': '#blue' } } });
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { padding: { ${map} } } });
       `,
       output: null,
-      errors: [{ messageId: 'ownAtRoot' }],
-    },
+      errors: [{ messageId: 'ownAtRoot' as const }],
+    })),
   ],
 });

@@ -1,0 +1,14 @@
+{
+  "name": "astro-app",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@acme/kit": "*",
+    "@acme/ui": "workspace:*",
+    "@astrojs/react": "*",
+    "@tastyle/astro": "*",
+    "astro": "*",
+    "react": "*",
+    "react-dom": "*"
+  }
+}

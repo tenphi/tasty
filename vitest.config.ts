@@ -1,6 +1,8 @@
 import { playwright } from '@vitest/browser-playwright';
 import { defaultExclude, defineConfig } from 'vitest/config';
 
+import { alias } from './vitest.aliases.ts';
+
 /**
  * Suites that need a **real CSS engine**.
  *
@@ -22,30 +24,38 @@ import { defaultExclude, defineConfig } from 'vitest/config';
  */
 const BROWSER_TESTS = [
   // Every React-rendering suite (all `.test.tsx` files).
-  'src/**/*.test.tsx',
+  'packages/*/src/**/*.test.tsx',
   // Runtime CSS injection: sheet management, GC, ref counting, at-rules.
-  'src/injector/**/*.test.ts',
+  'packages/core/src/injector/**/*.test.ts',
   // Style-injecting hooks (useKeyframes, useGlobalStyles, …).
-  'src/hooks/**/*.test.ts',
+  'packages/react/src/hooks/**/*.test.ts',
   // CSS @function support and its polyfill.
-  'src/functions/**/*.test.ts',
+  'packages/core/src/functions/**/*.test.ts',
   // At-rule injection.
-  'src/counter-style/counter-style.test.ts',
-  'src/font-face/font-face.test.ts',
-  'src/keyframes/keyframes.test.ts',
+  'packages/core/src/counter-style/counter-style.test.ts',
+  'packages/core/src/font-face/font-face.test.ts',
+  'packages/core/src/keyframes/keyframes.test.ts',
   // Engine-observed style output.
-  'src/chunks/chunk-predefined-states.test.ts',
-  'src/pipeline/state-priority*.test.ts',
-  'src/compute-styles.test.ts',
-  'src/config.test.ts',
-  'src/rsc-cache.test.ts',
-  'src/static/inject.test.ts',
+  'packages/core/src/parser/case-browser.test.ts',
+  'packages/core/src/styles/numbers-browser.test.ts',
+  'packages/core/src/chunks/chunk-predefined-states.test.ts',
+  // Asks the browser which properties a shorthand sets.
+  'packages/core/src/chunks/longhands.test.ts',
+  'packages/core/src/pipeline/state-priority*.test.ts',
+  'packages/core/src/compute-styles.test.ts',
+  'packages/core/src/config.test.ts',
+  'packages/core/src/rsc-cache.test.ts',
+  'packages/core/src/test/vue/browser.test.ts',
+  'packages/compiler/src/static/inject.test.ts',
   // SSR hydration reads styles back out of the document.
-  'src/ssr/ssr.test.ts',
-  // Compares a server render against a client one, so it needs both.
-  'src/ssr/keyframes-parity.test.ts',
+  'packages/core/src/ssr/ssr.test.ts',
+  // They compare a server render against a client one, so they need both.
+  'packages/core/src/ssr/keyframes-parity.test.ts',
+  'packages/core/src/ssr/property-parity.test.ts',
   // Extracted shared/page stylesheet ordering needs the cascade engine.
-  'src/ssr/astro-extraction-browser.test.ts',
+  'packages/astro/src/astro-extraction-browser.test.ts',
+  // Writes styles to a page that changes.
+  'packages/astro/src/astro-client.test.ts',
 ];
 
 /**
@@ -62,20 +72,30 @@ export default defineConfig({
   test: {
     projects: [
       {
+        resolve: { alias },
         test: {
           name: 'node',
           globals: true,
           environment: 'node',
-          include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],
-          exclude: [...defaultExclude, ...BROWSER_TESTS],
+          include: [
+            'packages/*/src/**/*.test.{ts,tsx}',
+            'tests/**/*.test.ts',
+            'scripts/**/*.test.mjs',
+          ],
+          exclude: [
+            ...defaultExclude,
+            ...BROWSER_TESTS,
+            // The plugin has a config of its own.
+            'packages/eslint-plugin/**',
+          ],
           benchmark: {
-            include: ['src/**/*.bench.{ts,tsx}'],
+            include: ['packages/*/src/**/*.bench.{ts,tsx}'],
             // Every `.bench.tsx` renders React, and the injection benchmark
             // writes to a real stylesheet; all of them need a browser.
             exclude: [
               ...defaultExclude,
-              'src/**/*.bench.tsx',
-              'src/tasty-injection.bench.ts',
+              'packages/*/src/**/*.bench.tsx',
+              'packages/core/src/tasty-injection.bench.ts',
             ],
             // Vite's module runner reads every imported binding through an
             // export getter, as it did when the published numbers were taken.
@@ -86,13 +106,14 @@ export default defineConfig({
         },
       },
       {
+        resolve: { alias },
         test: {
           name: 'browser',
           globals: true,
           include: BROWSER_TESTS,
-          setupFiles: ['src/test/setup-browser.ts'],
+          setupFiles: ['packages/react/src/test/setup-browser.ts'],
           benchmark: {
-            include: ['src/tasty.bench.tsx'],
+            include: ['packages/react/src/tasty.bench.tsx'],
           },
           browser: {
             enabled: true,

@@ -5,9 +5,13 @@ objects, `false` or `null`. A `$` selector must target a descendant or pseudo-el
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/valid-sub-element.md) instead.
+
 Declared names start with an uppercase letter and contain only letters and digits
 (`ControlGroup2`). Selectors can reference existing markup with other names.
 `false` and `null` remove earlier sub-element styles in `mergeStyles` or a `styles` prop.
+
+A CSS property with a vendor prefix is not a sub-element, so write it as in CSS: `'-webkit-background-clip': 'text'`, not `WebkitBackgroundClip: 'text'`.
 
 For a nested sub-element, `&` attaches to the containing sub-element's selector
 rather than the component root. A nested `Heading: { $: '&:is(h1)' }` inside
@@ -40,7 +44,7 @@ property state map. Preset names below assume corresponding configured presets.
 const Heading = tasty({
   styles: {
     preset: {
-      '': 'body',
+      _: 'body',
       ':is(h1)': 'h1',
       ':is(h2)': 'h2',
       ':is(h3)': 'h3',
@@ -52,7 +56,7 @@ const Heading = tasty({
 });
 ```
 
-Choose the default or fallback preset according to the component's contract.
+Choose the preset of the default state `_` according to the component's contract.
 
 ## Select descendant headings with an affix
 

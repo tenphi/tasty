@@ -2,114 +2,239 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import createReleases, {
-  changelogEntry,
-  releaseTag,
-} from './create-releases.mjs';
+import createReleases from './create-releases.mjs';
 
-const TASTY = '@tenphi/tasty';
-const PLUGIN = '@tenphi/eslint-plugin-tasty';
-const CHANGELOG = `# Changelog
+const REPO = { owner: 'tenphi', repo: 'tasty' };
+const PLUGIN = '@tastyle/eslint-plugin';
 
-## 1.28.0
+// Changelogs as changesets writes them.
+const SPLIT = `[#1](https://x/1) Thanks [@tenphi](https://x)! - Tasty is a set of packages.
 
-### Minor Changes
+  - Rename the imports:
 
-- New rule
+    \`\`\`js
+    import { tasty } from '@tastyle/react';
+    - not an entry
+    \`\`\``;
+const UPDATED = `- Updated dependencies [[\`abc1234\`](https://x/abc1234)]:
+  - @tastyle/core@4.0.0`;
+const NOTHING = 'No changes in this release.';
 
-## 1.27.1
-
-- Older
-`;
+const changelog = (name, ...versions) =>
+  [`# ${name}`, ...versions].join('\n\n') + '\n';
 
 describe('createReleases', () => {
   let root;
+  let releases;
+  let latest;
 
-  beforeAll(() => {
-    root = mkdtempSync(join(tmpdir(), 'tasty-releases-'));
-    const plugin = join(root, 'packages/eslint-plugin');
-    mkdirSync(plugin, { recursive: true });
-    for (const [dir, name, changelog] of [
-      [root, TASTY, '# @tenphi/tasty\n\n## 3.28.0\n\n- Faster\n'],
-      [plugin, PLUGIN, CHANGELOG],
-    ]) {
-      writeFileSync(join(dir, 'package.json'), JSON.stringify({ name }));
-      writeFileSync(join(dir, 'CHANGELOG.md'), changelog);
+  /** Writes a package. Without a version it is private. */
+  function write(folder, name, version, ...changes) {
+    const dir = join(root, folder);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, 'package.json'),
+      JSON.stringify(version ? { name, version } : { name, private: true }),
+    );
+    if (version) {
+      writeFileSync(join(dir, 'CHANGELOG.md'), changelog(name, ...changes));
     }
-  });
+  }
 
-  afterAll(() => rmSync(root, { recursive: true, force: true }));
+  function writeFixed(...names) {
+    mkdirSync(join(root, '.changeset'), { recursive: true });
+    writeFileSync(
+      join(root, '.changeset/config.json'),
+      JSON.stringify({ fixed: [names] }),
+    );
+  }
 
-  function release(packages, createRelease) {
-    return createReleases({
-      packages,
-      github: { rest: { repos: { createRelease } } },
-      repo: { owner: 'tenphi', repo: 'tasty' },
+  /** Runs the script against a GitHub that has `releases`. */
+  async function run({ fail = () => {} } = {}) {
+    const created = [];
+    const found = (tag) => {
+      if (!releases.has(tag)) {
+        throw Object.assign(new Error('Not Found'), { status: 404 });
+      }
+      return { data: { tag_name: tag } };
+    };
+    await createReleases({
+      github: {
+        rest: {
+          repos: {
+            getReleaseByTag: async ({ tag }) => found(tag),
+            getLatestRelease: async () => found(latest),
+            async createRelease(options) {
+              fail(options.tag_name);
+              releases.add(options.tag_name);
+              created.push(options);
+            },
+          },
+        },
+      },
+      repo: REPO,
       sha: 'abc123',
       root,
     });
+    return created;
   }
 
-  it('releases each package under its own tag, with its own notes', async () => {
-    const calls = [];
-    await release(
-      [
-        { name: PLUGIN, version: '1.28.0' },
-        { name: TASTY, version: '3.28.0' },
-      ],
-      async (options) => calls.push(options),
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'tasty-releases-'));
+    releases = new Set();
+    latest = undefined;
+    writeFixed(
+      '@tastyle/core',
+      '@tastyle/react',
+      '@tastyle/compiler',
+      '@tastyle/astro',
+      'tastyle',
     );
+    write('packages/core', '@tastyle/core', '4.0.0', '## 4.0.0', NOTHING);
+    write(
+      'packages/react',
+      '@tastyle/react',
+      '4.0.0',
+      '## 4.0.0',
+      `### Major Changes\n\n- ${SPLIT}`,
+      `### Patch Changes\n\n- React fix.\n${UPDATED}`,
+      '## 3.27.1',
+      '### Patch Changes\n\n- Older.',
+    );
+    for (const name of ['compiler', 'astro']) {
+      write(
+        `packages/${name}`,
+        `@tastyle/${name}`,
+        '4.0.0',
+        '## 4.0.0',
+        `### Patch Changes\n\n${UPDATED}`,
+      );
+    }
+    write(
+      'packages/tastyle',
+      'tastyle',
+      '4.0.0',
+      '## 4.0.0',
+      `### Minor Changes\n\n- ${SPLIT}\n\n- New command.`,
+      `### Patch Changes\n\n${UPDATED}`,
+    );
+    write(
+      'packages/eslint-plugin',
+      PLUGIN,
+      '4.1.0',
+      '## 4.1.0',
+      '### Minor Changes\n\n- New rule.',
+      `### Patch Changes\n\n- Rule fix.\n${UPDATED}`,
+      '## 4.0.0',
+      '### Major Changes\n\n- Older.',
+    );
+    write('packages/private', 'private');
+    // Not a package: a folder left behind by a build, for example.
+    mkdirSync(join(root, 'packages/empty'));
+  });
 
-    expect(calls).toEqual([
-      expect.objectContaining({
-        tag_name: '@tenphi/eslint-plugin-tasty@1.28.0',
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it('creates one release for the group and one for each other package', async () => {
+    expect(await run()).toEqual([
+      {
+        ...REPO,
+        tag_name: 'v4.0.0',
         target_commitish: 'abc123',
-        body: '### Minor Changes\n\n- New rule',
-        make_latest: 'false',
-      }),
-      expect.objectContaining({
-        tag_name: 'v3.28.0',
-        target_commitish: 'abc123',
-        body: '- Faster',
+        name: 'v4.0.0',
+        body: [
+          '### Major Changes',
+          `- \`@tastyle/react\`, \`tastyle\`: ${SPLIT}`,
+          '### Minor Changes',
+          '- `tastyle`: New command.',
+          '### Patch Changes',
+          '- `@tastyle/react`: React fix.',
+        ].join('\n\n'),
+        prerelease: false,
         make_latest: 'true',
-      }),
+      },
+      {
+        ...REPO,
+        tag_name: '@tastyle/eslint-plugin@4.1.0',
+        target_commitish: 'abc123',
+        name: '@tastyle/eslint-plugin@4.1.0',
+        body: [
+          '### Minor Changes',
+          '- New rule.',
+          '### Patch Changes',
+          '- Rule fix.',
+        ].join('\n\n'),
+        prerelease: false,
+        make_latest: 'false',
+      },
     ]);
   });
 
-  it('still releases the others when one fails, and reports it', async () => {
-    const tags = [];
-    const result = release(
-      [
-        { name: PLUGIN, version: '1.28.0' },
-        { name: TASTY, version: '3.28.0' },
-      ],
-      async ({ tag_name }) => {
-        if (tag_name.includes('eslint')) throw new Error('already_exists');
-        tags.push(tag_name);
+  it('creates only the releases that are missing', async () => {
+    releases.add('v4.0.0');
+
+    const created = await run();
+    expect(created.map((r) => r.tag_name)).toEqual([`${PLUGIN}@4.1.0`]);
+    expect(await run()).toEqual([]);
+  });
+
+  it('still creates the others when one fails, and a second run completes it', async () => {
+    const result = run({
+      fail(tag) {
+        if (tag === 'v4.0.0') throw new Error('Server Error');
       },
-    );
+    });
 
     await expect(result).rejects.toThrow(
-      'No GitHub release for @tenphi/eslint-plugin-tasty@1.28.0: already_exists',
+      'No GitHub release for v4.0.0: Server Error',
     );
-    expect(tags).toEqual(['v3.28.0']);
+    expect([...releases]).toEqual([`${PLUGIN}@4.1.0`]);
+
+    const created = await run();
+    expect(created.map((r) => r.tag_name)).toEqual(['v4.0.0']);
+  });
+
+  it('creates nothing when GitHub does not say what exists', async () => {
+    const createRelease = vi.fn();
+    const getReleaseByTag = async () => {
+      throw Object.assign(new Error('Bad credentials'), { status: 401 });
+    };
+    const result = createReleases({
+      github: { rest: { repos: { createRelease, getReleaseByTag } } },
+      repo: REPO,
+      sha: 'abc123',
+      root,
+    });
+
+    await expect(result).rejects.toThrow('v4.0.0: Bad credentials');
+    expect(createRelease).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['v4.8.3', 'true'],
+    ['v4.10.0', 'false'],
+  ])('when %s is the latest, v4.9.0 gets %s', async (tag, expected) => {
+    write('packages/tastyle', 'tastyle', '4.9.0', '## 4.9.0');
+    writeFixed('tastyle');
+    releases.add(tag);
+    latest = tag;
+
+    const [release] = await run();
+    expect(release).toMatchObject({
+      tag_name: 'v4.9.0',
+      make_latest: expected,
+    });
   });
 
   it('marks a prerelease, which is never the latest', async () => {
-    const calls = [];
-    await release([{ name: TASTY, version: '4.0.0-beta.1' }], async (options) =>
-      calls.push(options),
-    );
+    write('packages/tastyle', 'tastyle', '5.0.0-beta.1', '## 5.0.0-beta.1');
+    writeFixed('tastyle');
 
-    expect(calls[0]).toMatchObject({ prerelease: true, make_latest: 'false' });
+    const [release] = await run();
+    expect(release).toMatchObject({
+      tag_name: 'v5.0.0-beta.1',
+      prerelease: true,
+      make_latest: 'false',
+    });
   });
-});
-
-it('reads one version of a changelog', () => {
-  expect(changelogEntry(CHANGELOG, '1.27.1')).toBe('- Older');
-  expect(changelogEntry(CHANGELOG, '1.27')).toBe('');
-});
-
-it('keeps the tag format of Tasty', () => {
-  expect(releaseTag({ name: TASTY, version: '3.28.0' })).toBe('v3.28.0');
 });

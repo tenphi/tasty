@@ -1,0 +1,763 @@
+/**
+ * What `tastyle migrate` changes in a file and what it reports, rule by rule.
+ * `migrate-command.test.ts` runs the command on whole projects.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { findLintConfigs } from '../bin/migrate/lint-config.mjs';
+import { migrateSource } from '../bin/migrate/source.mjs';
+
+const CORPUS = join(__dirname, '../../../tests/migrate-corpus');
+const corpora = readdirSync(CORPUS).filter((name) => name.endsWith('.json'));
+
+interface Options {
+  path?: string;
+  inTasty?: boolean;
+}
+
+/** Runs it on a file of a package that has a UI library built on Tasty. */
+function migrate(text: string, options: Options = {}) {
+  const { path = 'src/App.tsx', inTasty = true } = options;
+  const result = migrateSource(text, path, {
+    inTasty,
+    libraries: new Set(['@acme/ui']),
+    lintConfigs: findLintConfigs(new Map([[path, text]]), new Map()),
+  });
+  const line = (start: number) => text.slice(0, start).split('\n').length;
+  return {
+    text: result.text,
+    notes: result.notes.map(({ start, kind, detail }) =>
+      [`${line(start)} ${kind}`, detail].filter(Boolean).join(' '),
+    ),
+    unsure: result.keys.filter((key) => key.isUnsure).map((key) => key.key),
+    samples: result.samples.map(line),
+    unread: result.unread.map(line),
+  };
+}
+
+/** The new text of code that leaves nothing to report. */
+function converted(text: string, options?: Options): string {
+  const { text: newText, ...report } = migrate(text, options);
+  expect(report).toEqual({ notes: [], unsure: [], samples: [], unread: [] });
+  return newText;
+}
+
+const TASTY = "import { tasty } from '@tenphi/tasty';\n";
+const TASTY_V4 = "import { tasty } from '@tastyle/react';\n";
+
+describe('state keys', () => {
+  it('renames the default and the floor in one pass', () => {
+    expect(
+      converted(`${TASTY}tasty({ styles: {
+  padding: { _: '1x', '': '2x', hovered: '3x' },
+} });`),
+    ).toBe(`${TASTY_V4}tasty({ styles: {
+  padding: { __: '1x', _: '2x', hovered: '3x' },
+} });`);
+  });
+
+  it.each([
+    ['a quoted floor', `{ '_': 1, '': 2 }`, `{ '__': 1, _: 2 }`],
+    ['double quotes', `{ "": 1, "_": 2 }`, `{ _: 1, "__": 2 }`],
+    ['a computed key', `{ ['']: 1, ['_']: 2 }`, `{ ['_']: 1, ['__']: 2 }`],
+    ['a template', '{ [``]: 1, a: 2 }', '{ [`_`]: 1, a: 2 }'],
+    ['a shorthand', `{ _, '': 2 }`, `{ __: _, _: 2 }`],
+    ['a spread', `{ ...base, '': 1 }`, `{ ...base, _: 1 }`],
+    ['a comment', `{ /* '' */ '': 1 }`, `{ /* '' */ _: 1 }`],
+  ])('keeps the form of %s', (_name, before, after) => {
+    const code = (map: string) => `const styles = { padding: ${map} };`;
+    expect(converted(code(before))).toBe(code(after));
+  });
+
+  describe('a default is renamed', () => {
+    it.each([
+      ['in styles', `const cardStyles = { width: { '': 1, big: 2 } };`],
+      ['in a function', `const getStyles = () => ({ width: { '': 1 } });`],
+      ['in typed code', `const a: Styles = { width: { '': 1 } };`],
+      ['after satisfies', `const a = { width: { '': 1 } } satisfies Styles;`],
+      ['in a parameter', `function a(styles = { width: { '': 1 } }) {}`],
+      ['in an assignment', `card.styles = { width: { '': 1 } };`],
+      ['in a class', `class A { static styles = { width: { '': 1 } }; }`],
+      ['in a styles prop', `<A styles={{ width: { '': 1 } }} />;`],
+      ['in a prop of a style', `<A width={{ '': '1x', big: '2x' }} />;`],
+      ['in recipes', `const recipes = { card: { width: { '': 1 } } };`],
+      ['in a style, next to a state', `a({ width: { '': 1, '@dark': 2 } });`],
+      ['in a token, with a value', `const a = { $gap: { '': '2x', big: 0 } };`],
+    ])('%s', (_name, code) => {
+      expect(converted(code)).toBe(code.replace("''", '_'));
+    });
+  });
+
+  // `{ '': '#top', about: '#about' }` has links, `{ '': url, '@acme': url }`
+  // registries, and code can look up `rowStyles['']`.
+  describe('a default is renamed and listed, when one sign says it', () => {
+    it.each([
+      ['a style', `const a = { width: { '': 1, big: 2 } };`],
+      ['a state', `const a = { '': 1, '@dark': 2 };`],
+      ['a selector', `const a = { '': 1, ':hover': 2 };`],
+      ['a value of a modifier', `const a = { '': 1, 'size=big': 2 };`],
+      ['states without spaces', `const a = { '': 1, 'hovered&!big': 2 };`],
+      ['a color token', `const a = { '': '#surface', big: '#text' };`],
+      ['a unit', `const a = { '': '2x', big: '1bw solid' };`],
+      ['a prop', `<A color={{ '': 'gray', open: 'green' }} />;`],
+      ['a name', `const rowStyles = { '': 'row', open: 'row is-open' };`],
+      ['a type', `const rows: Record<Status, Styles> = { '': 1, open: 2 };`],
+      [
+        'the styles around a table',
+        `const styles = { width: { '': 1, big: 2 }[size] };`,
+      ],
+    ])('%s', (_name, code) => {
+      expect(migrate(code)).toMatchObject({
+        text: code.replace("''", '_'),
+        notes: [],
+        unsure: [''],
+      });
+    });
+  });
+
+  it('lists both keys of a table of labels', () => {
+    const code = (map: string) =>
+      `const names: Record<string, string> = ${map};\nconst styles = { width: { '': 1 } };`;
+    expect(
+      migrate(code(`{ '': 'No status', open: 'Open', _: 'Unknown' }`)),
+    ).toMatchObject({ unsure: ['', '_'] });
+    expect(
+      migrate(code(`{ '': 'No size', 'size=big': 'Big', _: 'Unknown' }`)),
+    ).toMatchObject({ unsure: [] });
+  });
+
+  describe('a floor without a default is renamed', () => {
+    it.each([
+      ['in a call', `tasty({ styles: { width: { _: 1, big: 2 } } });`],
+      ['in styles', `const cardStyles = { width: { _: 1, big: 2 } };`],
+      [
+        'on a component',
+        `const A = tasty({}); <A width={{ _: 1, big: 2 }} />;`,
+      ],
+      ['on one of a library', `<Card width={{ _: 1, big: 2 }} />;`],
+    ])('%s', (_name, code) => {
+      const imports = `import { Card } from '@acme/ui';\n`;
+      expect(converted(TASTY + imports + code)).toBe(
+        TASTY_V4 + imports + code.replace('_:', '__:'),
+      );
+    });
+  });
+
+  it.each([
+    ['a prop', `<Box width={{ _: 1, sm: 1 / 2 }} />;`],
+    ['a prop with a token', `<Box bg={{ _: '$surface', md: '$primary' }} />;`],
+    ['a map with a state', `const a = { _: 1, '@dark': 2 };`],
+    ['compound classes', `const a = { _: 1, '.is-open.is-ready': 2 };`],
+    ['a map with a list of states', `const a = { _: 1, 'open, @dark': 2 };`],
+    [
+      'a table of styles',
+      `const rowStyles = { _: { fill: '#a' }, open: { fill: '#b' } };`,
+    ],
+    [
+      'an argument inside of styles',
+      `const styles = { fill: match(kind, { file: '#blue', _: '#gray' }) };`,
+    ],
+  ])('asks about a floor in %s', (_name, code) => {
+    expect(migrate(code)).toMatchObject({ text: code, notes: ['1 floorKey'] });
+  });
+
+  it.each([
+    ['handlers', `const handlers = { '': () => 1, _: () => 2 };`],
+    ['routes', `const routes = { '': Home, 'users/:id': User };`],
+    ['paths', `const alias = { '': './src', '@/lib': './lib' };`],
+    ['separators', `const names = { '': 'None', _: 'Low line', '-': 'Dash' };`],
+    ['a call of _', `i18n._('Hello'); const { _ } = lodash;`],
+    ['a parameter', `list.map((_: string, i: number) => i);`],
+    ['a separator', `id.split('_').join('') === '';`],
+    ['a ternary', `const a = b ? '' : c;`],
+  ])('does not touch %s', (_name, code) => {
+    expect(converted(code)).toBe(code);
+  });
+
+  it.each([
+    ['a map that nothing explains', `const a = { '': 'Default', big: 'Big' };`],
+    ['texts', `const a = { '': '', 'Hello, world': 'Hallo, Welt' };`],
+    [
+      'a table of styles',
+      `const rowStyles = { '': { fill: '#a' }, open: { fill: '#b' } as Styles };`,
+    ],
+  ])('asks about %s', (_name, code) => {
+    expect(migrate(code)).toMatchObject({
+      text: code,
+      notes: ['1 defaultKey'],
+    });
+  });
+
+  it('changes nothing in a package without Tasty, and asks about clear maps', () => {
+    const code = `const styles = { width: { '': 1, big: 2 } };
+const tokens = { '#text': { '': '#black', '@dark': '#white' } };
+<Box width={{ _: 1, sm: 1 / 2 }} />;`;
+    expect(migrate(code, { inTasty: false })).toMatchObject({
+      text: code,
+      notes: ['2 defaultKey'],
+    });
+  });
+});
+
+describe('other uses of the state keys', () => {
+  it.each([
+    ['reads', `map[''];`],
+    ['tests', `'' in map;`],
+    ['tests of own keys', `Object.hasOwn(map, '');`],
+    ['lookups in a Map', `map.get('');`],
+    ['destructuring', `const { '': light } = map;`],
+    ['types', `interface Map { ''?: string }`],
+    ['lists', `['', '@dark'].map(read);`],
+    ['unions', `type Key = '' | '@dark';`],
+    ['pairs', `Object.fromEntries([['', 1], ['@dark', 2]]);`],
+    ['arguments', `read(map, ''); read(map, '@dark');`],
+    ['comparisons', `a === '' || a === '@dark';`],
+    ['cases', `switch (a) { case '': case '@dark': }`],
+  ])('reports %s of the default', (_name, code) => {
+    expect(migrate(code)).toMatchObject({
+      text: code,
+      notes: ['1 defaultUse'],
+    });
+    expect(migrate(code, { inTasty: false }).notes).toEqual([]);
+  });
+
+  it.each([
+    ['comparisons', `size === '' || size === 'big';`],
+    ['lists', `['', 'big'].map(read);`],
+    ['unions', `type State = '' | 'big';`],
+    ['arguments', `read(map, ''); read(map, 'big');`],
+  ])('knows the states of the maps in the file in %s', (_name, code) => {
+    const map = `const styles = { width: { '': 1, big: 2 } };\n`;
+    expect(migrate(map + code).notes).toEqual(['2 defaultUse']);
+    expect(migrate(code).notes).toEqual([]);
+  });
+
+  it.each([
+    ['key', `Object.keys(map).filter((key) => key !== '');`],
+    ['state', `for (const state in map) if ('' == state) continue;`],
+    ['stateKey', `const isDefault = entries.find((e) => e.stateKey === '');`],
+    ['key in a switch', `switch (key) { case '': return; }`],
+    ['state with a fallback', `map[state ?? ''];`],
+  ])('reports a comparison of a variable called %s', (_name, code) => {
+    expect(migrate(code).notes).toEqual(['1 defaultUse']);
+    expect(migrate(code, { inTasty: false }).notes).toEqual([]);
+  });
+
+  it.each([
+    "key || 'default';",
+    'state || `the ${name}`;',
+    'key ? `${parent} & ${key}` : parent;',
+    'stateKey && map[stateKey];',
+    'item.key ? map[item.key]! : null;',
+  ])('reports a test whether a state key is empty: %s', (code) => {
+    expect(migrate(code).notes).toEqual(['1 defaultTest']);
+    expect(migrate(code, { inTasty: false }).notes).toEqual([]);
+  });
+
+  it.each([
+    ['reads', `map._; map['_'];`, 2],
+    ['tests', `'_' in map;`, 1],
+    ['types', `interface Map { _?: string }`, 1],
+    ['arguments', `read(map, '_');`, 1],
+  ])('reports %s of the floor', (_name, code, times) => {
+    expect(migrate(code).notes).toEqual(Array(times).fill('1 floorUse'));
+    expect(migrate(code, { inTasty: false }).notes).toEqual([]);
+  });
+
+  it.each([
+    `value === '';`,
+    `apiKey === '' || key.trim() === '';`,
+    `switch (text) { case '': }`,
+    `setText('');`,
+    `get(map, 'a.b', '');`,
+    `if (key) read(key); if (!state) read(map);`,
+    `key ? read(key) : key && item.key;`,
+    `state ? 'open' : 'closed'; key ? \`\${value}\` : null;`,
+    `value || 'none'; a === b.key ? \`\${b.key}\` : a;`,
+    `[''].concat(list);`,
+    `id.replace('_', '-') + '_';`,
+    `list.map((_, i) => i);`,
+  ])('says nothing about %s', (code) => {
+    expect(migrate(code).notes).toEqual([]);
+  });
+
+  it('lists the comments and strings that show a key', () => {
+    const code = `// { '': '2x' }
+const sample = "padding: { '': '2x' }";
+const code = \`padding: { _: '2x' }\`;
+const text = isEmpty ? '' : sample;
+const routes = { '': Home, 'users/:id': User };`;
+    expect(migrate(code).samples).toEqual([1, 2, 3]);
+  });
+
+  it('lists the comments and guides that name a key or a function that is gone', () => {
+    const code = `// \`''\` is the default of Tasty.
+/** Call setGlobalPredefinedStates() first. */
+// \`null\` and \`''\` are no label.
+setGlobalPredefinedStates({ '@dark': '@root(dark)' });
+const empty = \`''\`;`;
+    expect(migrate(code).samples).toEqual([1, 2]);
+    expect(migrate(code.replace('Tasty', 'a map')).samples).toEqual([2]);
+    expect(migrate(code, { inTasty: false }).samples).toEqual([]);
+
+    const guide = `Tasty calls the default \`''\`, see \`getGlobalRecipes()\`.
+
+\`\`\`js
+import { setGlobalPredefinedStates } from '@tenphi/tasty';
+setGlobalPredefinedStates({});
+\`\`\`
+`;
+    expect(migrate(guide, { path: 'a.md' })).toMatchObject({
+      notes: [expect.stringMatching(/^4 removedExport /)],
+      samples: [1, 1, 5],
+    });
+  });
+});
+
+describe('what Tasty 4 does not read', () => {
+  it.each([
+    ['a fill of two colors', `const a = { fill: '#a #b.5' };`, 'twoColorFill'],
+    [
+      'one in a state',
+      `const styles = { fill: { hovered: \`#a, #b\` } };`,
+      'twoColorFill',
+    ],
+    ['one in a prop', `<A fill={a ? '#a #b' : '#a'} />;`, 'twoColorFill'],
+    [
+      'two colors of a background',
+      `const a = { backgroundColor: '#a 4%, #b' };`,
+      'twoColorFill',
+    ],
+    [
+      'keyframes of texts, once',
+      `const a = { from: 'opacity: 0', to: 'opacity: 1' };`,
+      'keyframesString',
+    ],
+    [
+      'a CSS name of a property',
+      `const a = { '@property': { '--size': { syntax: '<length>' } } };`,
+      'propertyName --size is $size',
+    ],
+    [
+      'one of a color',
+      `configure({ properties: { '--brand-color': {} } });`,
+      'propertyName --brand-color is #brand',
+    ],
+    ['one in a call', `useProperty('--size');`, 'propertyName --size is $size'],
+    [
+      'a name without a prefix',
+      `useProperty('box-size');`,
+      'propertyName box-size is $box-size',
+    ],
+    [
+      'one of a color',
+      `isPropertyDefined('text-color');`,
+      'propertyName text-color is #text',
+    ],
+    [
+      'one in styles',
+      `const a = { '@property': { size: {}, $gap: {} } };`,
+      'propertyName size is $size',
+    ],
+    [
+      'one in configure()',
+      `configure({ properties: { size: {} } });`,
+      'propertyName size is $size',
+    ],
+    [
+      'one in a variable',
+      `export const properties = { '--size': {} };`,
+      'propertyName --size is $size',
+    ],
+    [
+      'a list as a handler',
+      `configure({ handlers: { a: [['a', 'b'], fn] } });`,
+      'handlerTuple',
+    ],
+    ['one in a variable', `const handlers = { a: ['a', fn] };`, 'handlerTuple'],
+    [
+      'a handler for the group of backgrounds',
+      `const handlers = { a: defineHandler(['image', 'backgroundSize'], fn) };`,
+      'backgroundHandler',
+    ],
+    [
+      'one with the names of the built-in handler',
+      `configure({ handlers: { fill: defineHandler(styleHandlers.fill.handles, fn) } });`,
+      'backgroundHandler',
+    ],
+    [
+      'a function for one of them',
+      `const plugin = { handlers: { fill({ fill }) {} } };`,
+      'backgroundHandler',
+    ],
+    [
+      'background next to its longhands',
+      `const styles = { Icon: { background: '#a', backgroundSize: '1x' } };`,
+      'backgroundStyles background, backgroundSize',
+    ],
+    [
+      'capitals in an address',
+      `const styles = { image: { hovered: 'url(/img/Hero.PNG)' } };`,
+      'urlCase',
+    ],
+    [
+      'capitals in an address of a template',
+      'const styles = { mask: `url(#Mask-${id})` };',
+      'urlCase',
+    ],
+    [
+      'a number in lineHeight',
+      `const styles = { Title: { lineHeight: 20 } };`,
+      'lineHeight',
+    ],
+    [
+      'one in a state',
+      `const styles = { lineHeight: { _: '20px', hovered: 1.5 } };`,
+      'lineHeight',
+    ],
+    [
+      'colorSpace',
+      `configure({ colorSpace: 'oklch' });`,
+      'removedOption colorSpace: remove it, it did nothing',
+    ],
+    [
+      'labelable',
+      `filterBaseProps(props, { labelable: true });`,
+      'removedOption labelable: remove it, it did nothing',
+    ],
+    [
+      'stableStyles',
+      `computeStyles(styles, { stableStyles: true });`,
+      'removedOption stableStyles: remove it, it only saved time',
+    ],
+    [
+      'ssrCollector',
+      `computeStyles(styles, { ssrCollector });`,
+      'removedOption ssrCollector: use runWithCollector(collector, () => computeStyles(styles)) from @tastyle/react/ssr',
+    ],
+  ])('reports %s', (_name, code, note) => {
+    const imports = `import { computeStyles, configure, filterBaseProps, isPropertyDefined, useProperty } from '@tenphi/tasty';\n`;
+    expect(migrate(imports + code).notes).toEqual([`2 ${note}`]);
+    expect(migrate(imports + code, { inTasty: false }).notes).toEqual([]);
+  });
+
+  it.each([
+    `import { withTastyZero } from '@tenphi/tasty/zero/next';`,
+    `const { withTastyZero } = require('@tenphi/tasty/zero/next');`,
+  ])('reports the CSS of tastyStatic() in Next.js: %s', (code) => {
+    expect(migrate(code).notes).toEqual(['1 nextStatic']);
+  });
+
+  it('reads files that do not import Tasty', () => {
+    const code = `export const keyframes = { spin: { to: 'rotate: 1turn' } };`;
+    expect(migrate(code).notes).toEqual(['1 keyframesString']);
+  });
+
+  it.each([
+    `const styles = { fill: '#a+#b.5' };`,
+    `const styles = { fill: '#a + #b' };`,
+    `const styles = { fill: 'color-mix(in oklab, #a, #b)' };`,
+    'const styles = { fill: `#${name}-surface` };',
+    `const styles = { backgroundColor: 'red !important' };`,
+    `const range = { from: 'a', to: 'https://b' };`,
+    `const errors = { fill: { required: 'Choose a color' } };`,
+    `chart({ colorSpace: 'oklch', labelable: true });`,
+    `const msw = { handlers: { auth: [http.get(url, answer)] } };`,
+    `const styles = { '@property': { $size: {} } };`,
+    `const schema = { properties: { size: {} } };`,
+    'const { useProperty } = other; useProperty("size");',
+    `const handlers = { a: defineHandler(['a', 'b'], fn) };`,
+    `const handlers = { a: defineHandler(['fill'], fn, { reads }) };`,
+    `const styles = { background: false, backgroundSize: '1x' };`,
+    `<p style={{ background: 'red', backgroundSize: '1px' }} />;`,
+    `const styles = { image: 'url(/img/hero.png)' };`,
+    `const styles = { lineHeight: { _: 0, hovered: '1.5' } };`,
+    `<p style={{ lineHeight: 1.5 }} />;`,
+    `tasty.configure({ presets: { h1: { lineHeight: 1.5 } } });`,
+    `const presets: Styles = { h1: { lineHeight: 1.5 } };`,
+    `const styles = { image: 'url("data:image/png;base64,AbC")' };`,
+    `const styles = { '@font-face': { A: { src: 'url(/A.woff2)' } } };`,
+    `useRawCSS('.a { background: url(/A.png) }');`,
+    `const text = 'url(/A.png)';`,
+  ])('says nothing about %s', (code) => {
+    const imports = `import { tasty, useRawCSS } from '@tenphi/tasty';\n`;
+    expect(migrate(imports + code).notes).toEqual([]);
+  });
+
+  it('asks about a function for an image only next to code of Tasty', () => {
+    const code = `const handlers = { image: (state, node) => node };`;
+    expect(migrate(code).notes).toEqual([]);
+    expect(migrate(TASTY + code).notes).toEqual(['2 backgroundHandler']);
+  });
+
+  it('takes a name that starts with an expression for right', () => {
+    const imports = `import { useProperty } from '@tenphi/tasty';\n`;
+    const code = 'useProperty(`${prefix}size`); useProperty(`--${name}-size`);';
+    expect(migrate(imports + code).notes).toEqual([
+      '2 propertyName --x-size is $x-size',
+    ]);
+  });
+
+  it('reports the exports that are gone, with what to use', () => {
+    const code = `import { tasty, strToRgb as rgb } from '@tenphi/tasty';
+export { getGlobalRecipes } from '@tenphi/tasty/core';
+import { strToRgb } from './colors';
+import * as Tasty from '@tenphi/tasty';
+Tasty.getGlobalPredefinedStates();
+const { okhslFunction } = require('@tenphi/tasty/core');`;
+    expect(migrate(code).notes).toEqual([
+      '1 removedExport strToRgb: was internal and has no replacement',
+      '2 removedExport getGlobalRecipes: read inspectConfig().recipes, which is {} where this was null',
+      '5 removedExport getGlobalPredefinedStates: read inspectConfig().states',
+      '6 removedExport okhslFunction: use configure({ plugins: [okhslPlugin()] })',
+    ]);
+  });
+
+  it('reports mergeStyles only from the entry that lost it', () => {
+    const code = `import { mergeStyles } from '@tenphi/tasty';
+import { mergeStyles as merge, tastyStatic } from '@tenphi/tasty/static';`;
+    expect(migrate(code).notes).toEqual([
+      '2 removedExport mergeStyles: use tastyStatic(base, styles)',
+    ]);
+  });
+});
+
+describe('tasty.config', () => {
+  it.each([
+    [
+      'tasty.config.ts',
+      `export default { requires: '^1.20.0', funcs: ['a'] };`,
+    ],
+    ['ui/tasty.config.json', `{ "requires": "^1.20.0", "funcs": ["a"] }`],
+    ['tasty.config.mjs', `const funcs = []; export default { funcs };`],
+  ])('is updated in %s', (path, code) => {
+    expect(converted(code, { path })).toBe(
+      code
+        .replace('^1.20.0', '>=4.0.0')
+        .replace(/funcs(?=['"]?:)/, 'functions')
+        .replace('{ funcs }', '{ functions: funcs }'),
+    );
+  });
+
+  it.each(['~1.28', '1.x', '>=1.20 <2', '1.20.0 - 2', '^1 || ^2'])(
+    'lets the linter run with requires: %s',
+    (range) => {
+      expect(
+        converted(`export default { requires: '${range}' };`, {
+          path: 'tasty.config.ts',
+        }),
+      ).toBe(`export default { requires: '>=4.0.0' };`);
+    },
+  );
+
+  it.each(['>=1.20.0', '> 1', '*', '^1.20.0 || >=2.0.0'])(
+    'keeps requires: %s',
+    (range) => {
+      const code = `export default { requires: '${range}' };`;
+      expect(converted(code, { path: 'tasty.config.ts' })).toBe(code);
+    },
+  );
+
+  it('reports what it cannot change', () => {
+    const code = `export default {
+  requires: RANGE,
+  funcs: ['a'],
+  functions: ['b'],
+};`;
+    expect(migrate(code, { path: 'tasty.config.ts' })).toMatchObject({
+      text: code,
+      notes: ['2 requires', '3 funcs'],
+    });
+  });
+
+  it('can extend a file with another name, which its type tells', () => {
+    const code = `export default { requires: '^1.20.0' }`;
+    const base = `${code} satisfies TastyValidationConfig;`;
+    const path = 'config/base.ts';
+    expect(converted(code, { path })).toBe(code);
+    expect(converted(base, { path })).toBe(base.replace('^1.20', '>=4.0'));
+  });
+});
+
+describe('names of the packages', () => {
+  it('renames imports, mocks, types and settings', () => {
+    expect(
+      converted(`import '@tenphi/tasty/ssr/astro-client';
+import { tastyStatic } from "@tenphi/tasty/static";
+const core = await import('@tenphi/tasty/core');
+vi.mock('@tenphi/tasty', load);
+declare module '@tenphi/tasty' {}
+/** Styles of \`@tenphi/tasty\`. */`),
+    ).toBe(`import '@tastyle/astro/client';
+import { tastyStatic } from "@tastyle/compiler/static";
+const core = await import('@tastyle/core');
+vi.mock('@tastyle/react', load);
+declare module '@tastyle/react' {}
+/** Styles of \`@tastyle/react\`. */`);
+  });
+
+  it('leaves a path that was no entry', () => {
+    const code = `import '@tenphi/tasty/dist/index.js';`;
+    expect(converted(code)).toBe(code);
+  });
+
+  it('leaves the prefix of the lint rules', () => {
+    const code = `import plugin from '@tenphi/eslint-plugin-tasty';
+export default [{ plugins: { '@tenphi/tasty': plugin } }];`;
+    expect(converted(code, { path: 'eslint.config.js' })).toBe(
+      code.replace('@tenphi/eslint-plugin-tasty', '@tastyle/eslint-plugin'),
+    );
+  });
+
+  // Without a name for the plugin, Oxlint makes the prefix from its package.
+  it('renames the rules of an Oxlint config that gives the plugin no name', () => {
+    const rules = `"rules": { "@tenphi/tasty/known-property": "error" }`;
+    const plugin = `"@tenphi/eslint-plugin-tasty"`;
+    const path = '.oxlintrc.json';
+    expect(
+      converted(`{ "jsPlugins": ["eslint-plugin-a", ${plugin}], ${rules} }`, {
+        path,
+      }),
+    ).toBe(
+      `{ "jsPlugins": ["eslint-plugin-a", "@tastyle/eslint-plugin"], "rules": { "@tastyle/known-property": "error" } }`,
+    );
+    const named = `{ "jsPlugins": [{ "name": "@tenphi/tasty", "specifier": ${plugin} }], ${rules} }`;
+    expect(converted(named, { path })).toBe(
+      named.replace(plugin, '"@tastyle/eslint-plugin"'),
+    );
+  });
+
+  it('gives the trust in the tools to the package that has them', () => {
+    expect(
+      converted('{ "trust": { "@tenphi/tasty": true } }', {
+        path: 'harnesspm.json',
+      }),
+    ).toBe('{ "trust": { "tastyle": true } }');
+  });
+});
+
+describe('kinds of files', () => {
+  const before = `const styles = { width: { '': 1, _: 2 } };`;
+  const after = `const styles = { width: { _: 1, __: 2 } };`;
+
+  it.each([
+    ['CRLF', 'a.ts', (code: string) => `// a\r\n${code}\r\n`],
+    ['a byte order mark', 'a.ts', (code: string) => `\uFEFF${code}`],
+    ['a hashbang', 'a.mjs', (code: string) => `#!/usr/bin/env node\n${code}`],
+    ['JSX in .js', 'a.js', (code: string) => `${code} <A b />;`],
+    [
+      'Flow',
+      'a.js',
+      (code: string) => `// @flow\ntype A = {| b: ?C |};\n${code}`,
+    ],
+    ['.mts', 'a.mts', (code: string) => `const a = <A>b; ${code}`],
+    ['.cts', 'a.cts', (code: string) => `import a = require('a'); ${code}`],
+    [
+      'decorators',
+      'a.ts',
+      (code: string) => `@a export class A { @b c; }\n${code}`,
+    ],
+    [
+      'decorators of parameters',
+      'a.ts',
+      (code: string) => `class A { constructor(@b c) {} }\n${code}`,
+    ],
+    ['Astro', 'a.astro', (code: string) => `---\n${code}\n---\n<p>{''}</p>`],
+    [
+      'Markdown',
+      'a.md',
+      (code: string) => `Text\n\n\`\`\`tsx\n${code}\n\`\`\`\n`,
+    ],
+    [
+      'a list in Markdown',
+      'a.mdx',
+      (code: string) => `- Text\n\n  \`\`\`js\n  ${code}\n  \`\`\`\n`,
+    ],
+  ])('reads %s', (_name, path, file) => {
+    expect(converted(file(before), { path })).toBe(file(after));
+  });
+
+  it('reads a part of a styles object in a guide', () => {
+    const guide = (key: string) =>
+      `\`\`\`tsx\nfill: { ${key}: '#surface', hovered: '#text' },\n\`\`\`\n`;
+    expect(converted(guide("''"), { path: 'a.md' })).toBe(guide('_'));
+  });
+
+  it.each([
+    ['a.vue', `<b class="" :id="a" />\n<script>${before}</script>`],
+    ['a.svelte', `<script>\n${before}</script>`],
+    ['a.ts', `const =\n${before}`],
+    ['a.mdx', `# A\n<A width={{ '': 1, _: 2 }} />`],
+    ['a.astro', `---\n---<A width={{ '': 1, _: 2 }} />`],
+    ['a.json', `{ "a": "{ '': 1 }",\n"$gap": { "": "1x", "_": 0 } }`],
+  ])('says where it could not read %s', (path, text) => {
+    expect(migrate(text, { path })).toMatchObject({ text, unread: [2, 2] });
+  });
+
+  it('tells a sample in a guide from its code', () => {
+    const guide = `Write \`{ '': '1x' }\`.
+
+\`\`\`sh
+tasty styles '{"padding":{"":"1x"}}'
+\`\`\``;
+    expect(migrate(guide, { path: 'a.mdx' })).toMatchObject({
+      samples: [1, 4],
+      unread: [],
+    });
+  });
+
+  it('reads code that is nested very deep', () => {
+    const chain = `'a' + `.repeat(9000);
+    expect(converted(`${before} ${chain} 'a';`)).toBe(`${after} ${chain} 'a';`);
+  });
+
+  it('renames the packages in a file it cannot read', () => {
+    expect(
+      converted(`<script>import '@tenphi/tasty';</script>`, { path: 'a.vue' }),
+    ).toBe(`<script>import '@tastyle/react';</script>`);
+  });
+});
+
+/** Every style that Tasty 3 was recorded with, written as code. */
+describe('recorded styles', () => {
+  const KEYS = new Map([
+    ['', '_'],
+    ['_', '__'],
+  ]);
+
+  /**
+   * Renames the keys in the data, which is what the command does in code. Not
+   * at the top: a styles object has no states there, only a mistake has.
+   */
+  function rename(value: unknown, isTop = true): unknown {
+    if (Array.isArray(value)) return value.map((item) => rename(item));
+    if (value === null || typeof value !== 'object') return value;
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        (!isTop && KEYS.get(key)) || key,
+        rename(item, false),
+      ]),
+    );
+  }
+
+  // Thousands of styles in one file: more than 5 seconds on a busy computer.
+  it.each(corpora)('%s', { timeout: 30_000 }, (name) => {
+    const { styles } = JSON.parse(readFileSync(join(CORPUS, name), 'utf8'));
+    const wrong: unknown[] = [];
+    for (const item of styles) {
+      const code = `useStyles(${JSON.stringify(item, null, 2)})`;
+      const { text } = migrate(
+        `import { useStyles } from '@tenphi/tasty';\n${code}`,
+      );
+      const result = new Function(
+        'useStyles',
+        text.split('\n').slice(1).join('\n').replace(/^/, 'return '),
+      )((value: unknown) => value);
+      if (JSON.stringify(result) !== JSON.stringify(rename(item))) {
+        wrong.push(item);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+});

@@ -6,6 +6,8 @@ exclusive.
 
 **Presets:** warning in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/no-state-in-selector.md) instead.
+
 ## Reported
 
 ```js
@@ -37,7 +39,7 @@ const Content = tasty({
     Link: {
       $: 'a',
       color: {
-        '': '#text',
+        _: '#text',
         '@own(:hover)': '#active',
       },
     },
@@ -60,7 +62,7 @@ When a selector list mixes conditions with unconditional targets, keep their
 different behavior explicit. For example, `picture` in the reported media list
 has no width condition and can own a separate unconditional style definition.
 
-Choose a default or fallback for each property state map deliberately. Removing
+Choose the default state of each property state map deliberately. Removing
 a condition from `$` broadens the selector: every property in that sub-element
 must retain its intended condition, and default values can affect elements that
 previously received no rule. The rule provides no automatic fixes or editor
@@ -98,7 +100,7 @@ const Pagination = tasty({
     Label: {
       // Not '@::part(label):hover': @own(:hover) is the part's own state.
       $: '@::part(label)',
-      color: { '': '#text', '@own(:hover)': '#active' },
+      color: { _: '#text', '@own(:hover)': '#active' },
     },
   },
 });

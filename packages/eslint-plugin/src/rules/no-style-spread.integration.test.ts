@@ -1,11 +1,11 @@
 import { Linter } from 'eslint';
 import * as parser from '@typescript-eslint/parser';
-import { mergeStyles, type Styles } from '@tenphi/tasty';
+import { mergeStyles, type Styles } from '@tastyle/react';
 import plugin from '../index.js';
 
 describe('no-style-spread composition guidance', () => {
   const linter = new Linter();
-  const code = `import type { Styles } from '@tenphi/tasty';
+  const code = `import type { Styles } from '@tastyle/react';
 const finalStyles: Styles = { ...outerStyles, ...styles };`;
 
   it.each(['recommended', 'strict'] as const)(
@@ -42,7 +42,7 @@ const finalStyles: Styles = { ...outerStyles, ...styles };`;
   it('shows why shallow composition can lose styles', () => {
     const outerStyles: Styles = {
       Label: { padding: '2x', fill: '#surface' },
-      fill: { '': '#surface', hovered: '#active' },
+      fill: { _: '#surface', hovered: '#active' },
     };
     const styles: Styles = {
       Label: { fill: '#accent' },
@@ -56,13 +56,13 @@ const finalStyles: Styles = { ...outerStyles, ...styles };`;
     });
     expect(merged).toEqual({
       Label: { padding: '2x', fill: '#accent' },
-      fill: { '': '#surface', hovered: '#active', pressed: '#pressed' },
+      fill: { _: '#surface', hovered: '#active', pressed: '#pressed' },
     });
   });
 
   it('keeps replacement state maps as intentional replacements', () => {
-    const base: Styles = { fill: { '': '#surface', hovered: '#active' } };
-    const overrides: Styles = { fill: { '': '#accent' } };
-    expect(mergeStyles(base, overrides)).toEqual({ fill: { '': '#accent' } });
+    const base: Styles = { fill: { _: '#surface', hovered: '#active' } };
+    const overrides: Styles = { fill: { _: '#accent' } };
+    expect(mergeStyles(base, overrides)).toEqual({ fill: { _: '#accent' } });
   });
 });

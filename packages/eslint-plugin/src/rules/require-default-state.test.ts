@@ -11,48 +11,62 @@ const tester = new RuleTester({
 
 tester.run('require-default-state', rule, {
   valid: [
-    // State map with a bare '' default
+    // State map with a '_' default
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
-            '': '#white',
+            _: '#white',
             'hovered': '#blue',
           },
         }});
       `,
     },
-    // State map with a '_' fallback floor instead of a '' default
+    // The default state of Tasty 3, which valid-state-key reports
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { '': '#white', hovered: '#blue' } } });
+      `,
+    },
+    // State map with a '__' fallback floor instead of a '_' default
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           inset: {
-            '_': 'auto',
+            '__': 'auto',
             '@(scroll-state(stuck: top))': '0 auto auto auto',
           },
         }});
       `,
     },
-    // Both '_' floor and '' default present
+    // Both '__' floor and '_' default present
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
-            '_': '#white',
-            '': '#gray',
+            '__': '#white',
+            _: '#gray',
             'hovered': '#blue',
           },
         }});
       `,
     },
+    // A recipe is merged with other styles, which may have the default
+    {
+      code: `
+        import { configure } from '@tastyle/react';
+        configure({ recipes: { active: { fill: { hovered: '#blue' } } } });
+      `,
+    },
     // Extending a component: omitting the default is intentional
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
-        const Base = tasty({ styles: { fill: { '': '#white' } } });
+        import { tasty } from '@tastyle/react';
+        const Base = tasty({ styles: { fill: { _: '#white' } } });
         tasty(Base, { styles: {
           fill: {
             'hovered': '#blue',
@@ -67,7 +81,7 @@ tester.run('require-default-state', rule, {
       `,
     },
     // A `styles` prop is an extension layer: the component it lands on already
-    // provides the normal-state value, so omitting '' is intentional here for
+    // provides the normal-state value, so omitting '_' is intentional here for
     // the same reason it is in `tasty(Base, {…})`.
     {
       code: `
@@ -75,12 +89,29 @@ tester.run('require-default-state', rule, {
         const view = <Card styles={{ fill: { 'hovered': '#blue' } }} />;
       `,
     },
+    // `hide` needs no default: the element is shown.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { display: 'grid', hide: { compact: true } } });
+      `,
+    },
+    // A base map extends the map of the variant.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({
+          styles: { border: { 'type=primary': '#clear' } },
+          variants: { primary: { border: { _: '#white.2' } } },
+        });
+      `,
+    },
     // A spread may carry the default.
     {
       code: `
-        import type { Styles } from '@tenphi/tasty';
+        import type { Styles } from '@tastyle/react';
         export const BASE_STYLES: Styles = {
-          fill: { '': '#clear', hovered: '#surface-2' },
+          fill: { _: '#clear', hovered: '#surface-2' },
         };
         export const CLEAR_STYLES: Styles = {
           ...BASE_STYLES,
@@ -93,10 +124,21 @@ tester.run('require-default-state', rule, {
     },
   ],
   invalid: [
-    // State map with neither '' default nor '_' floor
+    // No variant sets this style.
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
+        tasty({
+          styles: { border: { 'type=primary': '#clear' } },
+          variants: { primary: { fill: '#white' } },
+        });
+      `,
+      errors: [{ messageId: 'missingDefaultState' }],
+    },
+    // State map with neither '_' default nor '__' floor
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
         tasty({ styles: {
           fill: {
             'hovered': '#blue',

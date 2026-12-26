@@ -1,7 +1,7 @@
 import { Linter } from 'eslint';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { renderStyles, tasty } from '@tenphi/tasty';
+import { renderStyles, tasty } from '@tastyle/react';
 import plugin from '../index.js';
 import { SHORTHAND_MAPPING } from '../constants.js';
 
@@ -47,7 +47,7 @@ describe('prefer-shorthand-property token guidance', () => {
     'offers a token for %s in definitions and extensions',
     (native, property, token, value) => {
       for (const args of ['', 'Base, ']) {
-        const code = `import { tasty } from '@tenphi/tasty'; tasty(${args}{ styles: { ${native}: '100vh' } });`;
+        const code = `import { tasty } from '@tastyle/react'; tasty(${args}{ styles: { ${native}: '100vh' } });`;
         const result = linter.verifyAndFix(code, ruleConfig);
 
         expect(result.fixed).toBe(false);
@@ -73,17 +73,20 @@ describe('prefer-shorthand-property token guidance', () => {
   );
 
   it.each(['inherit', 'initial', 'unset', 'revert', 'revert-layer'])(
-    'keeps the property advice consistent for fontFamily: %s',
+    'names `font` for fontFamily: %s, which gives the same CSS',
     (keyword) => {
       for (const args of ['', 'Base, ']) {
-        const code = `import { tasty } from '@tenphi/tasty'; tasty(${args}{ styles: { fontFamily: '${keyword}' } });`;
+        const code = `import { tasty } from '@tastyle/react'; tasty(${args}{ styles: { fontFamily: '${keyword}' } });`;
         const messages = linter.verify(code, ruleConfig);
 
         expect(messages).toHaveLength(1);
-        expect(messages[0].message).toContain(`preset: '${keyword}'`);
-        expect(messages[0].message).toContain("'preset'");
-        expect(messages[0].message).not.toContain("'font'");
+        expect(messages[0].message).toContain("'font'");
+        expect(messages[0].message).not.toContain("'preset'");
       }
+
+      expect(renderStyles({ font: keyword }).rules[0].declarations).toBe(
+        renderStyles({ fontFamily: keyword }).rules[0].declarations,
+      );
     },
   );
 
@@ -91,7 +94,7 @@ describe('prefer-shorthand-property token guidance', () => {
     'explains independent overrides for report-only %s diagnostics',
     (native, mapping) => {
       for (const args of ['', 'Base, ']) {
-        const code = `import { tasty } from '@tenphi/tasty'; tasty(${args}{ styles: { ${native}: '1x' } });`;
+        const code = `import { tasty } from '@tastyle/react'; tasty(${args}{ styles: { ${native}: '1x' } });`;
         const result = linter.verifyAndFix(code, ruleConfig);
 
         if (mapping.extensionOnly && !args) {
@@ -112,7 +115,7 @@ describe('prefer-shorthand-property token guidance', () => {
   );
 
   it.each([
-    [`tasty({ styles: { minHeight: { '': '100vh', compact: '20x' } } })`, true],
+    [`tasty({ styles: { minHeight: { _: '100vh', compact: '20x' } } })`, true],
     [`tasty({ styles: { Body: { minHeight: '100vh' } } })`, true],
     [`tastyStatic({ minHeight: '100vh' })`, false],
     [`tastyStatic('.card', { minHeight: '100vh' })`, false],
@@ -124,7 +127,7 @@ describe('prefer-shorthand-property token guidance', () => {
       true,
     ],
   ])('includes applicable token guidance in %s', (call, usesTokensProp) => {
-    const code = `import { tasty, tastyStatic, useStyles, useGlobalStyles } from '@tenphi/tasty'; ${call};`;
+    const code = `import { tasty, useStyles, useGlobalStyles } from '@tastyle/react'; import { tastyStatic } from '@tastyle/compiler/static'; ${call};`;
     const config = [
       {
         ...ruleConfig[0],
@@ -151,7 +154,7 @@ describe('prefer-shorthand-property token guidance', () => {
   });
 
   it('accepts the token pattern under recommended and strict presets', () => {
-    const code = `import { tasty } from '@tenphi/tasty';
+    const code = `import { tasty } from '@tastyle/react';
       const Card = tasty({
         styles: {
           '$min-height': '100vh',
@@ -173,7 +176,7 @@ describe('prefer-shorthand-property token guidance', () => {
   });
 
   it('keeps sub-element token defaults on the component root', () => {
-    const code = `import { tasty } from '@tenphi/tasty';
+    const code = `import { tasty } from '@tastyle/react';
       tasty({ styles: { Body: { minHeight: '100vh' } } });`;
     const messages = linter.verify(code, ruleConfig);
     expect(messages[0].message).toContain(
@@ -195,7 +198,7 @@ describe('prefer-shorthand-property token guidance', () => {
   it.each(['fontSize', 'fontWeight', 'lineHeight', 'fontStyle'])(
     'keeps preset names and modifiers static when overriding %s',
     (native) => {
-      const code = `import { tasty } from '@tenphi/tasty';
+      const code = `import { tasty } from '@tastyle/react';
         tasty(Base, { styles: { ${native}: 'inherit' } });`;
       const messages = linter.verify(code, ruleConfig);
       expect(messages[0].message).toContain(
@@ -210,7 +213,7 @@ describe('prefer-shorthand-property token guidance', () => {
   it.each(['scrollbarWidth', 'scrollbarGutter'])(
     'uses a token in the %s longhand rather than a static modifier',
     (native) => {
-      const code = `import { tasty } from '@tenphi/tasty';
+      const code = `import { tasty } from '@tastyle/react';
         tasty(Base, { styles: { ${native}: 'auto' } });`;
       const messages = linter.verify(code, ruleConfig);
       expect(messages[0].message).toContain(`'${native}' longhand`);

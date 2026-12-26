@@ -1,0 +1,38 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tasty",
+  "description": "Tasty styles: the style rules, the docs of the installed version, and tools that list the names the app's config defines, print the CSS a styles object produces, and check tasty.config against configure()",
+  "homepage": "https://tasty.style",
+  "repository": "https://github.com/tenphi/tasty",
+  "keywords": ["tasty", "css-in-js", "styles", "design-system", "react"],
+  "extensions": {
+    "dev.harnesspm": {
+      "docs": "../docs",
+      "scripts": {
+        "styles": {
+          "bin": "tastyle",
+          "args": ["styles"],
+          "description": "Print the CSS a Tasty styles object produces and report rendering warnings, including unknown token references when the --setup config defines tokens",
+          "usage": "'<styles JSON>'|- [--setup <module>]... [--json]",
+          "allow": true
+        },
+        "config": {
+          "bin": "tastyle",
+          "args": ["config"],
+          "description": "List the names the app's Tasty config defines (tokens, presets, recipes, state aliases, units, functions), or the values of one kind, with the app's setup loaded",
+          "usage": "[tokens|recipes|states] [<name>] [--search <text>] [--setup <module>]... [--json]",
+          "allow": true,
+          "answers": [1]
+        },
+        "config-sync": {
+          "bin": "tastyle",
+          "args": ["config-sync"],
+          "description": "Check that tasty.config lists the names the app's configure() defines, for the ESLint plugin and the editor; exits with 1 when they drift",
+          "usage": "[--setup <module>]... [--json]",
+          "allow": true,
+          "answers": [1]
+        }
+      }
+    }
+  }
+}

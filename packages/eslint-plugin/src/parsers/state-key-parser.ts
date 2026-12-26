@@ -1,14 +1,16 @@
 /**
  * Checks state keys. Tasty's own code reads the notation
- * (`src/parser/state-key.ts`, compiled into the plugin), so lint and CSS split
- * a key the same way. This file only decides what to report.
+ * (`packages/core/src/parser/state-key.ts`, compiled into the plugin), so lint
+ * and CSS split a key the same way. This file only decides what to report.
  */
 
 import {
+  DEFAULT_STATE,
+  FLOOR_STATE,
   MAX_XOR_OPERANDS,
+  OLD_DEFAULT_STATE,
   expandDimensionShorthands,
-  findTopLevelComma,
-  isMisusedFallbackKey,
+  isMisusedReservedState,
   isStateOperator,
   readContainerArgument,
   readParentArgument,
@@ -324,8 +326,7 @@ export function getOwnUnwrapEdits(stateKey: string): StringEdit[] {
   for (const token of tokens) {
     if (!token.value.startsWith('@own(')) continue;
     const inner = stateArgument(token.value).trim();
-    // Keep comma lists intact for projects on older Tasty versions.
-    if (!inner || findTopLevelComma(inner) !== -1) return [];
+    if (!inner) return [];
 
     const innerTokens = tokenize(inner).tokens;
     const single =
@@ -368,19 +369,40 @@ export function getStateAtoms(stateKey: string): StateAtom[] {
   return atoms;
 }
 
+/**
+ * Whether a key is the default state or the fallback floor. They test nothing.
+ * Nor does `''`, the default state of Tasty 3, which only `valid-state-key`
+ * reports.
+ */
+export function isUnconditionalState(key: string): boolean {
+  return (
+    key === DEFAULT_STATE || key === FLOOR_STATE || key === OLD_DEFAULT_STATE
+  );
+}
+
+/**
+ * Whether a key of a styles object can only be a state, `_`, `theme=danger` or
+ * `hovered & pressed`, or starts as one, `:hover` or `::before`. A name such as
+ * `hovered`, or a list of names, can be something else.
+ */
+export function isStateNotation(key: string): boolean {
+  if (isUnconditionalState(key) || /^[:.[]/.test(key)) return true;
+  if (/^@?[\w\s,-]+$/.test(key) || /^[A-Z]/.test(key)) return false;
+  return parseStateKey(key).errors.length === 0;
+}
+
 /** Check a state key, or the state expression that a state alias stands for. */
 export function parseStateKey(stateKey: string): StateKeyResult {
   const checker = new StateKeyChecker();
   const key = stateKey.trim();
 
-  // On its own, `_` is the fallback of the whole map. It has no states to check.
-  if (key === '' || key === '_') return checker;
+  if (isUnconditionalState(key)) return checker;
 
-  if (isMisusedFallbackKey(key)) {
+  if (isMisusedReservedState(key)) {
     checker.errors.push({
       message:
-        'The fallback floor "_" cannot be combined with other state ' +
-        'logic. Use "_" on its own as a map-wide fallback floor.',
+        '"_" (the default state) and "__" (the fallback floor) cannot be ' +
+        'combined with other states. Use each on its own.',
     });
   } else {
     checker.read(key);

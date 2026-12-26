@@ -1,11 +1,15 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import type { TastyContext } from './context.js';
 import { KNOWN_CSS_PROPERTIES, KNOWN_TASTY_PROPERTIES } from './constants.js';
-import { getKeyName, getStringValue, unwrapExpression } from './utils.js';
+import { getStringValue, objectEntries, unwrapExpression } from './utils.js';
 
 interface ValueListenerOptions {
-  /** Collect declarations before checking their values (token existence rules). */
-  onStyleObject?: (node: TSESTree.ObjectExpression) => void;
+  /**
+   * Objects whose keys declare tokens, for the rules that check that a token
+   * exists: every style object, and the `tokens` and `replaceTokens` of
+   * `configure()`.
+   */
+  onDeclarations?: (node: TSESTree.ObjectExpression) => void;
   /** Rewrites that depend on Tasty semantics need evidence beyond the prop name. */
   requireTastyJSX?: boolean;
   /** Deferred checks run after all declarations have been collected. */
@@ -72,6 +76,21 @@ export function styleValueListeners(
     }
   }
 
+  function visitStyles(styles: TSESTree.Node): void {
+    for (const { name, value } of objectEntries(styles)) {
+      if (name === '@keyframes') {
+        for (const { value: steps } of objectEntries(value)) visitSteps(steps);
+      }
+      if (/^[A-Z@&]/.test(name) || name === '$') continue;
+      visit(name, value);
+    }
+  }
+
+  /** Each step of a `@keyframes` rule holds styles. */
+  function visitSteps(steps: TSESTree.Node): void {
+    for (const { value: step } of objectEntries(steps)) visitStyles(step);
+  }
+
   return {
     'Program:exit'() {
       ctx.finishJSXAnalysis();
@@ -82,47 +101,64 @@ export function styleValueListeners(
     },
     ObjectExpression(node: TSESTree.ObjectExpression) {
       if (!ctx.isStyleObject(node)) return;
-      options.onStyleObject?.(node);
-      for (const prop of node.properties) {
-        if (prop.type !== 'Property' || prop.computed) continue;
-        const key = getKeyName(prop.key);
-        if (key === null || /^[A-Z@&]/.test(key) || key === '$') continue;
-        visit(key, prop.value);
+      options.onDeclarations?.(node);
+      visitStyles(node);
+    },
+    CallExpression(node: TSESTree.CallExpression) {
+      ctx.getKeyframesSteps(node).forEach(visitSteps);
+      if (ctx.isTastyCall(node)?.importedName !== 'configure') return;
+      for (const { name, value } of objectEntries(node.arguments[0])) {
+        if (name !== 'tokens' && name !== 'replaceTokens') continue;
+        if (value.type === 'ObjectExpression') options.onDeclarations?.(value);
       }
     },
     JSXAttribute(node: TSESTree.JSXAttribute) {
-      if (node.name.type !== 'JSXIdentifier') return;
-      const key = node.name.name;
-      if (
-        !KNOWN_TASTY_PROPERTIES.has(key) &&
-        !KNOWN_CSS_PROPERTIES.has(key) &&
-        !ctx.config.styles.includes(key)
-      )
+      const prop = readStyleProp(ctx, node);
+      if (!prop) return;
+      if (options.requireTastyJSX && !ctx.isTastyJSXComponent(node, prop.tag))
         return;
 
-      const opening = node.parent;
-      if (opening?.type !== 'JSXOpeningElement') return;
-      let tag = opening.name;
-      while (tag.type === 'JSXMemberExpression') tag = tag.object;
-      // Native HTML/SVG attributes contain CSS, not Tasty's value language.
-      if (tag.type !== 'JSXIdentifier' || !/^[A-Z]/.test(tag.name)) return;
-      // A `tasty({ ... })` element passes the props it does not take as styles
-      // on to its DOM element or `as` component, untouched.
-      const styleProps = ctx.tastyElementStyleProps(opening);
-      if (styleProps && !styleProps.has(key)) return;
-      // Without prop types, a third-party component is taken to own its props.
-      if (!ctx.typeAwareJSX && ctx.isExternalJSXElement(opening)) return;
-      if (options.requireTastyJSX && !ctx.isTastyJSXComponent(node, tag.name))
-        return;
-
-      const value =
-        node.value?.type === 'JSXExpressionContainer'
-          ? node.value.expression
-          : node.value;
-      if (value) visit(key, value, node);
-      else visit(key, node, node); // A bare JSX attribute means boolean true.
+      // A bare JSX attribute means boolean true.
+      visit(prop.name, prop.value ?? node, node);
     },
   };
+}
+
+/**
+ * The style, the value and the root of the tag of a JSX prop that is a style by
+ * its name, such as `fill` in `<UI.Box fill="#dark">`. Null for other props.
+ */
+export function readStyleProp(
+  ctx: TastyContext,
+  node: TSESTree.JSXAttribute,
+): { name: string; value: TSESTree.Node | null; tag: string } | null {
+  if (node.name.type !== 'JSXIdentifier') return null;
+  const name = node.name.name;
+  if (
+    !KNOWN_TASTY_PROPERTIES.has(name) &&
+    !KNOWN_CSS_PROPERTIES.has(name) &&
+    !ctx.config.styles.includes(name)
+  )
+    return null;
+
+  const opening = node.parent;
+  if (opening?.type !== 'JSXOpeningElement') return null;
+  let tag = opening.name;
+  while (tag.type === 'JSXMemberExpression') tag = tag.object;
+  // Native HTML/SVG attributes contain CSS, not Tasty's value language.
+  if (tag.type !== 'JSXIdentifier' || !/^[A-Z]/.test(tag.name)) return null;
+  // A `tasty({ ... })` element passes the props it does not take as styles
+  // on to its DOM element or `as` component, untouched.
+  const styleProps = ctx.tastyElementStyleProps(opening);
+  if (styleProps && !styleProps.has(name)) return null;
+  // Without prop types, a third-party component is taken to own its props.
+  if (!ctx.typeAwareJSX && ctx.isExternalJSXElement(opening)) return null;
+
+  const value =
+    node.value?.type === 'JSXExpressionContainer'
+      ? node.value.expression
+      : node.value;
+  return { name, value, tag: tag.name };
 }
 
 /** Adapt a node listener to the string-only rules. */

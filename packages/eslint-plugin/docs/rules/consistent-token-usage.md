@@ -25,11 +25,11 @@ number, and is not reported. See
 
 A pixel length with an exact unit gets a suggestion that replaces it:
 
-| Pixels                      | Replacement     |
-| --------------------------- | --------------- |
-| `8px` to `64px`, step `8px` | `1x` to `8x`    |
-| `6px` in `radius`           | `1r`            |
-| `1px` in a border width     | `1bw`           |
+| Pixels                                             | Replacement  |
+| -------------------------------------------------- | ------------ |
+| `8px` to `64px`, step `8px`                        | `1x` to `8x` |
+| `6px` in `radius`                                  | `1r`         |
+| `1px` in `border`, `blockBorder` or `inlineBorder` | `1bw`        |
 
 These replacements assume Tasty's default scale. Review them against your
 design system. Any other pixel length, such as `17px` or `520px`, is reported
@@ -41,7 +41,7 @@ A suggestion keeps the rest of the value as written. It is withheld when
 JavaScript escapes or JSX entities make the source differ from the value.
 
 ```tsx
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 // ❌ '1x' and '1bw' replace these exactly.
 const Card = tasty({ styles: { padding: '8px', border: '1px solid #border' } });

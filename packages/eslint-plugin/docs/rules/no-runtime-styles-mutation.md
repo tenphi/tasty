@@ -4,6 +4,8 @@ Reports style values and keys computed at render time: props, state, hook result
 
 **Presets:** warning in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/no-runtime-styles-mutation.md) instead.
+
 ## Why
 
 Tasty generates CSS once per distinct styles object. Values that change on every render generate new CSS each time they change, and they hide what the component can look like. Express dynamic behavior with modifiers (`mods`), tokens (`tokens`) or CSS custom properties, and keep style values static.
@@ -20,7 +22,7 @@ function Tab({ isActive }) {
 const TabBox = tasty({
   styles: {
     fill: {
-      '': '#gray',
+      _: '#gray',
       active: '#blue',
     },
   },
@@ -47,6 +49,7 @@ Not covered here:
 
 - Spreads, which [`tasty/no-style-spread`](no-style-spread.md) reports, so each can be disabled on its own.
 - `tastyStatic()`, which [`tasty/static-no-dynamic-values`](static-no-dynamic-values.md) checks.
+- `configure()`, which reads its styles once.
 - At-rule definition objects (`@keyframes`, `@font-face`, …), which may be shared JavaScript data.
 
 ## Exceptions

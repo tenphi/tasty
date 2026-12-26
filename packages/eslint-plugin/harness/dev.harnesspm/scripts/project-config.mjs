@@ -13,10 +13,13 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 
-const NAME = '@tenphi/eslint-plugin-tasty';
+const NAME = '@tastyle/eslint-plugin';
 
-/** The names Oxlint gives the plugin when `jsPlugins` lists it without one. */
-const OXLINT_NAMES = ['@tenphi/tasty', NAME];
+/**
+ * The names Oxlint gives the plugin when `jsPlugins` lists it without one:
+ * the scope alone for a package called `eslint-plugin`, or the full name.
+ */
+const OXLINT_NAMES = ['@tastyle', NAME];
 
 /**
  * The files Oxlint 1.x finds by itself, in each folder from the file up, then
@@ -116,7 +119,7 @@ export function reexportingPackages(importSources) {
   const packages = new Set();
   for (const source of importSources ?? []) {
     const name = typeof source === 'string' ? packageOf(source) : undefined;
-    if (name && name !== '@tenphi/tasty' && name !== NAME) packages.add(name);
+    if (name && !name.startsWith('@tastyle/')) packages.add(name);
   }
   return [...packages].sort();
 }

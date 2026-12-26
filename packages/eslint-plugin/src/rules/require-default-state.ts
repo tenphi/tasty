@@ -1,9 +1,33 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
-import { getKeyName } from '../utils.js';
+import {
+  findProperty,
+  getKeyName,
+  objectEntries,
+  outermostExpression,
+} from '../utils.js';
+import { isUnconditionalState } from '../parsers/state-key-parser.js';
 
 type MessageIds = 'missingDefaultState';
+
+/**
+ * The styles that the `variants` next to a component's `styles` set. A map
+ * without a default in `styles` extends the map of each variant.
+ */
+function stylesOfVariants(node: TSESTree.ObjectExpression): string[] {
+  const styles = outermostExpression(node).parent;
+  if (
+    styles?.type !== 'Property' ||
+    getKeyName(styles.key) !== 'styles' ||
+    styles.parent.type !== 'ObjectExpression'
+  ) {
+    return [];
+  }
+  return objectEntries(findProperty(styles.parent, 'variants')?.value).flatMap(
+    ({ value }) => objectEntries(value).map(({ name }) => name),
+  );
+}
 
 export default createRule<[], MessageIds>({
   name: 'require-default-state',
@@ -11,11 +35,11 @@ export default createRule<[], MessageIds>({
     type: 'suggestion',
     docs: {
       description:
-        "Warn when a state mapping object doesn't have a default ('') key",
+        "Warn when a state mapping has no default state ('_') or fallback floor ('__')",
     },
     messages: {
       missingDefaultState:
-        "State mapping for '{{property}}' has no default ('') or fallback floor ('_') value.",
+        "State mapping for '{{property}}' has no default state ('_') or fallback floor ('__').",
     },
     schema: [],
   },
@@ -27,8 +51,10 @@ export default createRule<[], MessageIds>({
       const styleCtx = ctx.getStyleContext(node);
       if (!styleCtx) return;
 
-      // Skip if extending (omitting '' is intentional)
+      // Skip if extending (omitting '_' is intentional)
       if (styleCtx.isExtending) return;
+
+      const extended = stylesOfVariants(node);
 
       for (const prop of node.properties) {
         if (prop.type !== 'Property' || prop.computed) continue;
@@ -39,19 +65,23 @@ export default createRule<[], MessageIds>({
         // Skip sub-elements and special keys
         if (/^[A-Z@&$#]/.test(key)) continue;
 
-        if (prop.value.type !== 'ObjectExpression') continue;
+        // An element that no state hides is shown.
+        if (key === 'hide' || extended.includes(key)) continue;
 
-        // A spread may bring the default with it (`...BASE_STYLES.fill`), and
-        // its source is often a cast member expression that cannot be read.
+        if (prop.value.type !== 'ObjectExpression') continue;
+        if (ctx.isStateBlock(prop)) continue;
+
+        // A spread may bring the default state with it (`...BASE_STYLES.fill`),
+        // and its source is often a cast member expression that cannot be read.
         if (prop.value.properties.some((p) => p.type === 'SpreadElement'))
           continue;
 
-        // A '' default or a '_' fallback floor both provide a value in the
-        // normal state, so either one satisfies the requirement.
+        // The default state '_' and the fallback floor '__' both give a value in
+        // the normal state, so either one is enough.
         const hasDefault = prop.value.properties.some((p) => {
           if (p.type !== 'Property' || p.computed) return false;
           const stateKey = getKeyName(p.key);
-          return stateKey === '' || stateKey === '_';
+          return stateKey !== null && isUnconditionalState(stateKey);
         });
 
         if (!hasDefault) {

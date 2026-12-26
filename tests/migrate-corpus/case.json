@@ -1,0 +1,52 @@
+{
+"configure": [
+{"units":{"gridStep":"4px","bigStep":"2gridStep"},"replaceTokens":{"$area":"MainArea","$hero":"url(/Hero.PNG)","#nothing":"Color-Mix(In oklab, Red 0%, Transparent)"},"states":{"@wide":"@media(w > 200gridStep)"}}
+],
+"styles": [
+{"image":"url(/img/Hero.PNG)","cursor":"URL( /A.cur ), url(\"/B 2X.cur\"), Pointer","mask":"url(sprite.svg#Icon) No-Repeat"},
+{"image":"url(/a/*B*/c.png), url(\"/*D*/\") /* e */","backgroundImage":"$hero"},
+{"image":"$hero"},
+{"content":"\"2X #FFF $Foo url(A) \\\"B\\\"\" 'It\\'s 3X'","quotes":"\"/* A */\" 'B'"},
+{"content":"Counters(Item, \". \", MyCounter)","counterReset":"Item 2","listStyleType":"MyCounter"},
+{"clipPath":"path(\"M0 0L10 10\")","transform":"TranslateX(2X) ROTATE(45DEG)"},
+{"display":"grid","gridTemplateAreas":"\"Header Main\"","Head":{"gridArea":"Header"},"Main":{"gridArea":"$area / Main-End"}},
+{"gridColumns":"[Start] MINMAX(2X, 1FR) [End]","gridTemplate":"\"Head Canvas\" 2GRIDSTEP / 1FR 2SF","gridColumn":"Start / End"},
+{"gridArea":"Foo\\(Bar\\)"},
+{"gridArea":"\\31 A"},
+{"gridArea":"ÜberX / col2X"},
+{"containerName":"CardBox","containerType":"Inline-Size","viewTransitionName":"HeroImage","viewTimelineName":"--CardView"},
+{"$kind":"Primary","color":{"@($kind=Primary)":"Red","@(CardBox, w < 40gridStep)":"#Purple.5"},"padding":{"@wide":"2gridStep"}},
+{"$Kind":"Primary","$2XL":"a","color":{"":"Red","@($Kind=Primary)":"Blue","@($2XL)":"Green"},"width":"3bigStep"},
+{"$Kind":"2X","#Brand":"Red","fill":"#Brand","padding":"$Kind","@property":{"$Kind":{"syntax":"<length>","initialValue":"0px"},"#Brand":{"initialValue":"blue"}}},
+{"padding":"$$Shrink(2X)","@function":{"$$Shrink":{"args":{"$Amount":"<length>"},"$Half":"($Amount / 2)","result":"$Half"}}},
+{"#Ünicode":"Red","fill":"#Ünicode","stroke":"currentColor","gridArea":"currentColor"},
+{"animation":"FadeIn 1S Ease-In INFINITE, Stretch 2s STEPS(4, END)","@keyframes":{"FadeIn":{"from":{"opacity":0}}}},
+{"animationName":"FadeIn, Highlight","animationDuration":"1S","willChange":"Transform"},
+{"$font":"Inter, \"Fira Code\"","fontFamily":"$font","fontVariationSettings":"\"GRAD\" 100"},
+{"preset":"myHeading / STRONG Italic"},
+{"preset":"H1"},
+{"preset":"Bold Tight"},
+{"preset":"Highlight"},
+{"preset":"2XL"},
+{"fill":"#2XL-Soft","padding":"$2XL"},
+{"fill":"#surface+#nothing","color":"#FF0000","caretColor":"FieldText"},
+{"fill":"RGB(255 0 0 / .5)","color":"CurrentColor","outlineColor":"Var(--myAccent, Highlight)"},
+{"transition":"Fill .2S Ease-In 1S, zIndex, $$myProp 1S"},
+{"transition":"NONE"},
+{"border":"2BW Dashed Red TOP","radius":"1R Top-Left","padding":"1X Left, Inherit Top","shadow":"INSET 0 0 1X Red"},
+{"width":"MIN 2X","height":"Stretch","scrollbar":"Always Thin","textOverflow":"Ellipsis / 2"},
+{"position":"Absolute","userSelect":"None","top":"CALC(100% - 2X)"},
+{"outline":"Inherit","shadow":"UNSET","fade":"Initial","scrollbar":"Revert"},
+{"width":"Inherit","minWidth":"2X","blockSize":"Revert-Layer"},
+{"border":"Inherit","padding":"Unset","marginTop":"INHERIT","blockInset":"Revert"},
+{"display":"Inline-Grid","flow":"Row Dense","gap":"1X"},
+{"display":"FLEX","flow":"Column","gap":"Normal"},
+{"flow":"Row Wrap","gap":"1X 2X"},
+{"flow":"Row NoWrap","gap":"1X","columnGap":"Normal"},
+{"overflow":"Auto","scrollbar":"Always"},
+{"textOverflow":"Initial","font":"Monospace"}
+],
+"configs": [
+{"units":{"GU":"3px"},"tokens":{"$cardArea":"MainArea","#2XL":"#Purple","$2XL":"2X"},"globalStyles":{"body":{"padding":"2GU","image":"url(/Body.PNG)"}}}
+]
+}

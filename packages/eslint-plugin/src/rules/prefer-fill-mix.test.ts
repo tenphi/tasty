@@ -1,43 +1,12 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { RuleTester } from '@typescript-eslint/rule-tester';
 import rule from './prefer-fill-mix.js';
 
-/**
- * A project outside this repo with `@tenphi/tasty` at `version` installed, so
- * the rule sees that version rather than the one this repo develops against.
- * `null` installs no Tasty at all.
- */
-function project(version: string | null): string {
-  const root = mkdtempSync(join(tmpdir(), 'tasty-fill-mix-'));
-  writeFileSync(join(root, 'package.json'), '{}');
-  if (version !== null) {
-    const pkgDir = join(root, 'node_modules', '@tenphi', 'tasty');
-    mkdirSync(pkgDir, { recursive: true });
-    writeFileSync(join(pkgDir, 'package.json'), JSON.stringify({ version }));
-  }
-  roots.push(root);
-  return join(root, 'component.ts');
-}
-
-const roots: string[] = [];
-afterAll(() => {
-  for (const root of roots) rmSync(root, { recursive: true, force: true });
-});
-
-const fillMix = project('3.15.0');
-const compound = project('3.16.0');
-const older = project('3.14.0');
-const missing = project(null);
-
-function style(value: string, property = 'fill', filename = fillMix) {
+function style(value: string, property = 'fill') {
   return {
     code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({ styles: { ${property}: '${value}' } });
       `,
-    filename,
   };
 }
 
@@ -48,313 +17,200 @@ const tester = new RuleTester({
   },
 });
 
-tester.run('prefer-fill-mix with Tasty 3.15', rule, {
-  valid: [
-    style('#surface'),
-    style('#dark 4%, #surface'),
-    style('#dark ($hover * 100%), #surface'),
-    // An intentional mix of two opaque colors.
-    style('#dark, #surface'),
-    // An explicit weight on a faded color is taken as written.
-    style('#dark.5 20%, #surface'),
-    // Opposite a weighted color, a faded one is the base it is painted over.
-    style('#dark 4%, #surface.5'),
-    // Other properties keep their own meaning for two colors.
-    style('#surface #dark.04', 'color'),
-    style('1bw #border #dark', 'border'),
-    // Without Tasty's comma mix, the rewrite would break the fill.
-    style('#surface #dark.04', 'fill', older),
-    style('#surface #dark.04', 'fill', missing),
-  ],
-  invalid: [
-    {
-      ...style('#surface #dark.04'),
-      output: style('#dark 4%, #surface').code,
-      errors: [
-        {
-          messageId: 'twoColorFill',
-          data: { property: 'fill', suggestion: '#dark 4%, #surface' },
-        },
-      ],
-    },
-    {
-      ...style('#surface #dark.5'),
-      output: style('#dark 50%, #surface').code,
-      errors: [{ messageId: 'twoColorFill' }],
-    },
-    {
-      // `.100` is a decimal fraction, as everywhere in Tasty: 10%.
-      ...style('#surface #dark.100'),
-      output: style('#dark 10%, #surface').code,
-      errors: [{ messageId: 'twoColorFill' }],
-    },
-    {
-      ...style('#surface #dark.$hover'),
-      output: style('#dark ($hover * 100%), #surface').code,
-      errors: [{ messageId: 'twoColorFill' }],
-    },
-    {
-      ...style('#surface.5 #dark.04'),
-      output: style('#dark 4%, #surface.5').code,
-      errors: [{ messageId: 'twoColorFill' }],
-    },
-    {
-      ...style('#surface #clear'),
-      output: style('#surface').code,
-      errors: [{ messageId: 'twoColorFill' }],
-    },
-    {
-      ...style('#surface #dark.0'),
-      output: style('#surface').code,
-      errors: [{ messageId: 'twoColorFill' }],
-    },
-    {
-      ...style('#surface #dark.04', 'backgroundColor'),
-      output: style('#dark 4%, #surface', 'backgroundColor').code,
-      errors: [
-        {
-          messageId: 'twoColorFill',
-          data: {
-            property: 'backgroundColor',
-            suggestion: '#dark 4%, #surface',
-          },
-        },
-      ],
-    },
-    {
-      // Every state of a map.
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({
-          styles: {
-            fill: { '': '#surface #clear', hovered: '#surface #dark.04' },
-          },
-        });
-      `,
-      filename: fillMix,
-      output: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({
-          styles: {
-            fill: { '': '#surface', hovered: '#dark 4%, #surface' },
-          },
-        });
-      `,
-      errors: [{ messageId: 'twoColorFill' }, { messageId: 'twoColorFill' }],
-    },
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { fill: \`#surface #dark.04\` } });
-      `,
-      filename: fillMix,
-      output: `
-        import { tasty } from '@tenphi/tasty';
-        tasty({ styles: { fill: \`#dark 4%, #surface\` } });
-      `,
-      errors: [{ messageId: 'twoColorFill' }],
-    },
-    {
-      code: `
-        import { tasty } from '@tenphi/tasty';
-        const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
-        const card = <Card fill="#surface #dark.04" />;
-      `,
-      filename: fillMix.replace(/\.ts$/, '.tsx'),
-      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
-      output: `
-        import { tasty } from '@tenphi/tasty';
-        const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
-        const card = <Card fill="#dark 4%, #surface" />;
-      `,
-      errors: [{ messageId: 'twoColorFill' }],
-    },
-    // Whether these overlays are opaque is not written on them: report only.
-    {
-      ...style('#surface #primary-accent-surface'),
-      errors: [
-        {
-          messageId: 'twoColorFillManual',
-          data: {
-            property: 'fill',
-            advice:
-              "Mix an opaque overlay color in by weight ('#overlay 4%, #base'), or use an opaque overlay alone.",
-          },
-        },
-      ],
-    },
-    {
-      ...style('#surface rgb(0 0 0 / .1)'),
-      errors: [{ messageId: 'twoColorFillManual' }],
-    },
-    {
-      ...style('#surface #dark.04 #accent.1'),
-      errors: [{ messageId: 'twoColorFillManual' }],
-    },
-    // A faded mix part without a weight: suggested, never fixed, because the
-    // rewrite changes what renders.
-    {
-      ...style('#dark.04, #surface'),
-      errors: [
-        {
-          messageId: 'translucentMixPart',
-          data: { part: '#dark.04', suggestion: '#dark 4%, #surface' },
-          suggestions: [
-            {
-              messageId: 'useWeight',
-              data: { suggestion: '#dark 4%, #surface' },
-              output: style('#dark 4%, #surface').code,
-            },
-          ],
-        },
-      ],
-    },
-    {
-      ...style('#surface, #dark.$hover'),
-      errors: [
-        {
-          messageId: 'translucentMixPart',
-          suggestions: [
-            {
-              messageId: 'useWeight',
-              output: style('#surface, #dark ($hover * 100%)').code,
-            },
-          ],
-        },
-      ],
-    },
-    {
-      ...style('#surface, #clear'),
-      errors: [
-        {
-          messageId: 'translucentMixPart',
-          data: { part: '#clear', suggestion: '#surface' },
-          suggestions: [
-            { messageId: 'useWeight', output: style('#surface').code },
-          ],
-        },
-      ],
-    },
-  ],
-});
-
-/** A `fill` value in a project with compound colors. */
-function layered(value: string, property = 'fill') {
-  return style(value, property, compound);
-}
-
 /** A comma mix fixed to `fixed`, the same color. */
 function commaMix(value: string, fixed: string, property = 'fill') {
   return {
-    ...layered(value, property),
-    output: layered(fixed, property).code,
+    ...style(value, property),
+    output: style(fixed, property).code,
     errors: [
-      { messageId: 'commaMix' as const, data: { property, suggestion: fixed } },
+      {
+        messageId: 'twoColors' as const,
+        data: { property, suggestion: fixed },
+      },
     ],
   };
 }
 
-tester.run('prefer-fill-mix with compound colors', rule, {
+/** A comma mix that was see-through, with the two colors to choose from. */
+function translucentMix(value: string, part: string, layer: string) {
+  const mix = `color-mix(in srgb, ${value})`;
+
+  return {
+    ...style(value),
+    errors: [
+      {
+        messageId: 'translucentCommaMix' as const,
+        data: { property: 'fill', part, suggestion: layer, mix },
+        suggestions: [layer, mix].map((color) => ({
+          messageId: 'useColor' as const,
+          data: { suggestion: color },
+          output: style(color).code,
+        })),
+      },
+    ],
+  };
+}
+
+/** A value that has no rewrite. */
+function manual(
+  value: string,
+  messageId: 'twoColorsManual' | 'commaMixManual',
+  property = 'fill',
+) {
+  return {
+    ...style(value, property),
+    errors: [{ messageId, data: { property } }],
+  };
+}
+
+tester.run('prefer-fill-mix', rule, {
   valid: [
-    layered('#surface'),
-    layered('#surface+#dark.04'),
-    layered('#surface.5+#accent.1+#dark.$hover'),
-    layered('color-mix(in srgb, #dark 4%, #surface)'),
+    style('#surface'),
+    style('#surface+#dark.04'),
+    style('#surface.5+#accent.1+#dark.$hover'),
+    style('color-mix(in srgb, #dark 4%, #surface)'),
+    style('($accent, #surface)'),
+    style('light-dark(#surface, #dark)'),
+    style('#surface', 'backgroundColor'),
     // Other properties keep their own meaning for two colors.
-    layered('#surface #dark.04', 'color'),
-    layered('#surface, #dark 4%', 'color'),
+    style('#surface #dark.04', 'color'),
+    style('#surface, #dark 4%', 'color'),
+    style('1bw #border #dark', 'border'),
   ],
   invalid: [
     // Two space-separated colors: a `+` where the space was.
     {
-      ...layered('#surface #dark.04'),
-      output: layered('#surface+#dark.04').code,
+      ...style('#surface #dark.04'),
+      output: style('#surface+#dark.04').code,
       errors: [
         {
-          messageId: 'twoColorFill',
+          messageId: 'twoColors',
           data: { property: 'fill', suggestion: '#surface+#dark.04' },
         },
       ],
     },
     {
-      ...layered('#surface #dark.100'),
-      output: layered('#surface+#dark.100').code,
-      errors: [{ messageId: 'twoColorFill' }],
+      ...style('#surface #dark.100'),
+      output: style('#surface+#dark.100').code,
+      errors: [{ messageId: 'twoColors' }],
     },
     {
-      ...layered('#surface #dark.$hover'),
-      output: layered('#surface+#dark.$hover').code,
-      errors: [{ messageId: 'twoColorFill' }],
+      ...style('#surface #dark.$hover'),
+      output: style('#surface+#dark.$hover').code,
+      errors: [{ messageId: 'twoColors' }],
     },
     {
-      ...layered('#surface.5 #dark.04'),
-      output: layered('#surface.5+#dark.04').code,
-      errors: [{ messageId: 'twoColorFill' }],
+      ...style('#surface.5 #dark.04'),
+      output: style('#surface.5+#dark.04').code,
+      errors: [{ messageId: 'twoColors' }],
     },
     {
-      ...layered('#surface+#accent.1 #dark.04'),
-      output: layered('#surface+#accent.1+#dark.04').code,
-      errors: [{ messageId: 'twoColorFill' }],
+      ...style('#surface+#accent.1 #dark.04'),
+      output: style('#surface+#accent.1+#dark.04').code,
+      errors: [{ messageId: 'twoColors' }],
     },
     {
-      ...layered('#surface #clear'),
-      output: layered('#surface').code,
-      errors: [{ messageId: 'twoColorFill' }],
+      ...style('#surface #clear'),
+      output: style('#surface').code,
+      errors: [{ messageId: 'twoColors' }],
     },
     {
-      ...layered('#surface #dark.0'),
-      output: layered('#surface').code,
-      errors: [{ messageId: 'twoColorFill' }],
+      ...style('#surface transparent'),
+      output: style('#surface').code,
+      errors: [{ messageId: 'twoColors' }],
+    },
+    {
+      ...style('#surface #dark.0'),
+      output: style('#surface').code,
+      errors: [{ messageId: 'twoColors' }],
     },
     {
       // A base a compound cannot take is mixed in `color-mix()` itself.
-      ...layered('rgb(250 250 250) #dark.04'),
-      output: layered('color-mix(in srgb, #dark 4%, rgb(250 250 250))').code,
-      errors: [{ messageId: 'twoColorFill' }],
+      ...style('rgb(250 250 250) #dark.04'),
+      output: style('color-mix(in srgb, #dark 4%, rgb(250 250 250))').code,
+      errors: [{ messageId: 'twoColors' }],
     },
     {
-      ...layered('#surface #primary-accent-surface'),
+      ...style('currentColor #dark.04'),
+      output: style('color-mix(in srgb, #dark 4%, currentColor)').code,
+      errors: [{ messageId: 'twoColors' }],
+    },
+    {
+      ...style('#surface #dark.04', 'backgroundColor'),
+      output: style('#surface+#dark.04', 'backgroundColor').code,
       errors: [
         {
-          messageId: 'twoColorFillManual',
+          messageId: 'twoColors',
           data: {
-            property: 'fill',
-            advice:
-              "Layer an opaque overlay color with its opacity ('#base+#overlay.04'), or use an opaque overlay alone.",
+            property: 'backgroundColor',
+            suggestion: '#surface+#dark.04',
           },
         },
       ],
     },
     {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: \`#surface #dark.04\` } });
+      `,
+      output: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: \`#surface+#dark.04\` } });
+      `,
+      errors: [{ messageId: 'twoColors' }],
+    },
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
+        const card = <Card fill="#surface #dark.04" />;
+      `,
+      filename: 'component.tsx',
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      output: `
+        import { tasty } from '@tastyle/react';
+        const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
+        const card = <Card fill="#surface+#dark.04" />;
+      `,
+      errors: [{ messageId: 'twoColors' }],
+    },
+    // Whether these overlays are opaque is not written on them: report only.
+    manual('#surface #primary-accent-surface', 'twoColorsManual'),
+    manual('#surface rgb(0 0 0 / .1)', 'twoColorsManual'),
+    manual('#surface $overlay-color', 'twoColorsManual', 'backgroundColor'),
+    // Three colors, a slash and `!important` have no rewrite.
+    manual('#surface #dark.04 #accent.1', 'twoColorsManual'),
+    manual('#surface / #dark.04', 'twoColorsManual'),
+    manual('#surface #dark.04 !important', 'twoColorsManual'),
+    {
       // Every state of a map.
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
-            fill: { '': '#surface #clear', hovered: '#surface #dark.04' },
+            fill: { _: '#surface #clear', hovered: '#surface #dark.04' },
           },
         });
       `,
-      filename: compound,
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         tasty({
           styles: {
-            fill: { '': '#surface', hovered: '#surface+#dark.04' },
+            fill: { _: '#surface', hovered: '#surface+#dark.04' },
           },
         });
       `,
-      errors: [{ messageId: 'twoColorFill' }, { messageId: 'twoColorFill' }],
+      errors: [{ messageId: 'twoColors' }, { messageId: 'twoColors' }],
     },
 
     // A comma mix of a token weighted by a percentage: a compound.
     commaMix('#dark 4%, #surface', '#surface+#dark.04'),
     commaMix('#surface, #dark 4%', '#surface+#dark.04'),
     commaMix('#dark 30%, #surface', '#surface+#dark.3'),
+    commaMix('#dark +4%, #surface', '#surface+#dark.04'),
     commaMix('#dark 4.5%, #surface.5', '#surface.5+#dark.045'),
     commaMix('#accent 10%, #surface+#dark.04', '#surface+#dark.04+#accent.1'),
     commaMix('#dark 4%, #surface', '#surface+#dark.04', 'backgroundColor'),
-    // What the rule wrote for `'#surface #dark.$hover'` before compounds.
     commaMix('#dark ($hover * 100%), #surface', '#surface+#dark.$hover'),
     // A weight of nothing or everything leaves one color.
     commaMix('#dark 0%, #surface', '#surface'),
@@ -366,6 +222,7 @@ tester.run('prefer-fill-mix with compound colors', rule, {
       'color-mix(in srgb, #dark $hover-weight, #surface)',
     ),
     commaMix('#dark, #surface', 'color-mix(in srgb, #dark, #surface)'),
+    commaMix('$a, var(--b) 4%', 'color-mix(in srgb, $a, var(--b) 4%)'),
     commaMix(
       '#dark.5 20%, #surface',
       'color-mix(in srgb, #dark.5 20%, #surface)',
@@ -385,87 +242,100 @@ tester.run('prefer-fill-mix with compound colors', rule, {
     ),
     {
       code: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
         const card = <Card fill="#dark 4%, #surface" />;
       `,
-      filename: compound.replace(/\.ts$/, '.tsx'),
+      filename: 'component.tsx',
       languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
       output: `
-        import { tasty } from '@tenphi/tasty';
+        import { tasty } from '@tastyle/react';
         const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
         const card = <Card fill="#surface+#dark.04" />;
       `,
-      errors: [{ messageId: 'commaMix' }],
+      errors: [{ messageId: 'twoColors' }],
+    },
+    // `color-mix()` takes two parts, each of one color.
+    manual('#a 10%, #b, #c', 'commaMixManual'),
+    manual('#a #b, #c', 'commaMixManual'),
+    manual('#dark 4%, #surface / #a', 'commaMixManual'),
+    manual('#dark 4%, #surface !important', 'commaMixManual'),
+    manual('#dark.04 !important, #surface', 'commaMixManual'),
+    manual('url(/a.png), #surface', 'commaMixManual'),
+    manual('1x, 2x', 'commaMixManual', 'backgroundColor'),
+    {
+      // A component of the app that takes style props, whatever it is made with.
+      code: `
+        import { Panel } from './panel';
+        const panel = <Panel fill="#surface #dark.04" />;
+      `,
+      filename: 'component.tsx',
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      output: `
+        import { Panel } from './panel';
+        const panel = <Panel fill="#surface+#dark.04" />;
+      `,
+      errors: [{ messageId: 'twoColors' }],
     },
     {
-      // Tasty mixes only the first two colors, so there is nothing exact to fix.
-      ...layered('#a 10%, #b, #c'),
-      errors: [{ messageId: 'commaMixManual', data: { property: 'fill' } }],
+      // The steps of each kind of keyframes.
+      code: `
+        import { configure, tasty, useKeyframes } from '@tastyle/react';
+        tasty({ styles: { '@keyframes': { a: { to: { fill: '#surface #dark.04' } } } } });
+        configure({ keyframes: { a: { to: { fill: '#surface #dark.04' } } } });
+        useKeyframes({ to: { fill: '#surface #dark.04' } });
+        useKeyframes(() => ({ to: { fill: '#surface #dark.04' } }), []);
+      `,
+      output: `
+        import { configure, tasty, useKeyframes } from '@tastyle/react';
+        tasty({ styles: { '@keyframes': { a: { to: { fill: '#surface+#dark.04' } } } } });
+        configure({ keyframes: { a: { to: { fill: '#surface+#dark.04' } } } });
+        useKeyframes({ to: { fill: '#surface+#dark.04' } });
+        useKeyframes(() => ({ to: { fill: '#surface+#dark.04' } }), []);
+      `,
+      errors: Array.from({ length: 4 }, () => ({
+        messageId: 'twoColors' as const,
+      })),
+    },
+    {
+      // The styles that `configure()` takes, and those of a call that renders.
+      code: `
+        import { computeStyles, configure, renderStyles } from '@tastyle/react';
+        configure({
+          tokens: { '#dark': '#surface #dark.04' },
+          recipes: { card: { fill: '#surface #dark.04' } },
+          globalStyles: { body: { fill: '#surface #dark.04' } },
+        });
+        computeStyles({ fill: '#surface #dark.04' });
+        renderStyles({ fill: '#surface #dark.04' }, '.card');
+      `,
+      output: `
+        import { computeStyles, configure, renderStyles } from '@tastyle/react';
+        configure({
+          tokens: { '#dark': '#surface #dark.04' },
+          recipes: { card: { fill: '#surface+#dark.04' } },
+          globalStyles: { body: { fill: '#surface+#dark.04' } },
+        });
+        computeStyles({ fill: '#surface+#dark.04' });
+        renderStyles({ fill: '#surface+#dark.04' }, '.card');
+      `,
+      errors: [
+        { messageId: 'twoColors' },
+        { messageId: 'twoColors' },
+        { messageId: 'twoColors' },
+        { messageId: 'twoColors' },
+      ],
     },
 
-    // A faded part without a weight: suggested, never fixed, because the
-    // rewrite changes what renders.
-    {
-      ...layered('#dark.04, #surface'),
-      errors: [
-        {
-          messageId: 'translucentCommaMix',
-          data: {
-            property: 'fill',
-            part: '#dark.04',
-            suggestion: '#surface+#dark.04',
-          },
-          suggestions: [
-            {
-              messageId: 'useCompound',
-              data: { suggestion: '#surface+#dark.04' },
-              output: layered('#surface+#dark.04').code,
-            },
-          ],
-        },
-      ],
-    },
-    {
-      ...layered('#surface, #dark.$hover'),
-      errors: [
-        {
-          messageId: 'translucentCommaMix',
-          suggestions: [
-            {
-              messageId: 'useCompound',
-              output: layered('#surface+#dark.$hover').code,
-            },
-          ],
-        },
-      ],
-    },
-    {
-      ...layered('#dark.04, rgb(250 250 250)'),
-      errors: [
-        {
-          messageId: 'translucentCommaMix',
-          suggestions: [
-            {
-              messageId: 'useCompound',
-              output: layered('color-mix(in srgb, #dark 4%, rgb(250 250 250))')
-                .code,
-            },
-          ],
-        },
-      ],
-    },
-    {
-      ...layered('#surface, #clear'),
-      errors: [
-        {
-          messageId: 'translucentCommaMix',
-          data: { property: 'fill', part: '#clear', suggestion: '#surface' },
-          suggestions: [
-            { messageId: 'useCompound', output: layered('#surface').code },
-          ],
-        },
-      ],
-    },
+    // A faded part without a weight: both colors it can stand for are suggested,
+    // and neither is a fix.
+    translucentMix('#dark.04, #surface', '#dark.04', '#surface+#dark.04'),
+    translucentMix('#surface, #dark.$h', '#dark.$h', '#surface+#dark.$h'),
+    translucentMix(
+      '#dark.04, rgb(250 250 250)',
+      '#dark.04',
+      'color-mix(in srgb, #dark 4%, rgb(250 250 250))',
+    ),
+    translucentMix('#surface, #clear', '#clear', '#surface'),
   ],
 });

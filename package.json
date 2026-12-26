@@ -1,210 +1,45 @@
 {
-  "name": "@tenphi/tasty",
-  "version": "3.27.1",
-  "description": "A design-system-integrated styling system and DSL for concise, state-aware UI styling",
+  "name": "tasty-workspace",
+  "private": true,
   "type": "module",
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "bin": {
-    "tasty": "bin/tasty.mjs"
-  },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "default": "./dist/index.js"
-    },
-    "./static": {
-      "types": "./dist/static/index.d.ts",
-      "import": "./dist/static/index.js",
-      "default": "./dist/static/index.js"
-    },
-    "./static/inject": {
-      "types": "./dist/static/inject.d.ts",
-      "import": "./dist/static/inject.js",
-      "default": "./dist/static/inject.js"
-    },
-    "./babel-plugin": {
-      "types": "./dist/zero/babel.d.ts",
-      "import": "./dist/zero/babel.js",
-      "default": "./dist/zero/babel.js"
-    },
-    "./zero": {
-      "types": "./dist/zero/index.d.ts",
-      "import": "./dist/zero/index.js",
-      "default": "./dist/zero/index.js"
-    },
-    "./zero/next": {
-      "types": "./dist/zero/next.d.ts",
-      "import": "./dist/zero/next.js",
-      "default": "./dist/zero/next.js"
-    },
-    "./core": {
-      "types": "./dist/core/index.d.ts",
-      "import": "./dist/core/index.js",
-      "default": "./dist/core/index.js"
-    },
-    "./ssr": {
-      "types": "./dist/ssr/index.d.ts",
-      "import": "./dist/ssr/index.js",
-      "default": "./dist/ssr/index.js"
-    },
-    "./ssr/next": {
-      "types": "./dist/ssr/next.d.ts",
-      "import": "./dist/ssr/next.js",
-      "default": "./dist/ssr/next.js"
-    },
-    "./ssr/next-config": {
-      "types": "./dist/ssr/next-config.d.ts",
-      "import": "./dist/ssr/next-config.js",
-      "default": "./dist/ssr/next-config.js"
-    },
-    "./ssr/astro": {
-      "types": "./dist/ssr/astro.d.ts",
-      "import": "./dist/ssr/astro.js",
-      "default": "./dist/ssr/astro.js"
-    },
-    "./ssr/client": {
-      "types": "./dist/ssr/client.d.ts",
-      "import": "./dist/ssr/client.js",
-      "default": "./dist/ssr/client.js"
-    },
-    "./ssr/astro-client": {
-      "types": "./dist/ssr/astro-client.d.ts",
-      "import": "./dist/ssr/astro-client.js",
-      "default": "./dist/ssr/astro-client.js"
-    },
-    "./ssr/astro-middleware": {
-      "types": "./dist/ssr/astro-middleware.d.ts",
-      "import": "./dist/ssr/astro-middleware.js",
-      "default": "./dist/ssr/astro-middleware.js"
-    },
-    "./ssr/astro-middleware-static": {
-      "types": "./dist/ssr/astro-middleware-static.d.ts",
-      "import": "./dist/ssr/astro-middleware-static.js",
-      "default": "./dist/ssr/astro-middleware-static.js"
-    },
-    "./ssr/astro-middleware-extract": {
-      "types": "./dist/ssr/astro-middleware-extract.d.ts",
-      "import": "./dist/ssr/astro-middleware-extract.js",
-      "default": "./dist/ssr/astro-middleware-extract.js"
-    },
-    "./ssr/astro-middleware-extract-static": {
-      "types": "./dist/ssr/astro-middleware-extract-static.d.ts",
-      "import": "./dist/ssr/astro-middleware-extract-static.js",
-      "default": "./dist/ssr/astro-middleware-extract-static.js"
-    },
-    "./tasty.config": "./tasty.config.ts"
-  },
-  "files": [
-    "bin",
-    "dist",
-    "docs",
-    "harness",
-    "tasty.config.ts"
-  ],
-  "sideEffects": [
-    "./dist/ssr/index.js",
-    "./dist/ssr/next.js",
-    "./dist/ssr/astro.js",
-    "./dist/ssr/astro-client.js",
-    "./dist/ssr/astro-middleware.js",
-    "./dist/ssr/astro-middleware-static.js",
-    "./dist/ssr/astro-middleware-extract.js",
-    "./dist/ssr/astro-middleware-extract-static.js"
-  ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
-    "build": "tsdown",
+    "build": "pnpm -r --filter './packages/*' build",
     "test": "vitest run",
     "test:node": "vitest run --project node",
     "test:browser": "vitest run --project browser",
     "test:setup": "playwright install chromium",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p type-tests/augmented",
-    "lint": "eslint src bin",
-    "lint:fix": "eslint src bin --fix",
-    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"bin/**/*.mjs\" \"type-tests/**/*.{ts,tsx,json}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"bin/**/*.mjs\" \"type-tests/**/*.{ts,tsx,json}\"",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p packages/react/type-tests/augmented",
+    "lint": "eslint packages tests --ignore-pattern packages/eslint-plugin",
+    "lint:fix": "pnpm lint --fix",
+    "format": "prettier --write \"packages/*/{bin,src,type-tests}/**/*.{mjs,ts,tsx,json}\" \"tests/**/*.ts\" \"!packages/eslint-plugin/**\"",
+    "format:check": "prettier --check \"packages/*/{bin,src,type-tests}/**/*.{mjs,ts,tsx,json}\" \"tests/**/*.ts\" \"!packages/eslint-plugin/**\"",
     "size": "size-limit",
     "bench": "vitest bench --project \"node (bench)\"",
     "bench:browser": "vitest bench --project \"browser (chromium) (bench)\"",
-    "bench:overhead": "vitest bench --config vitest.production-browser-bench.config.ts src/tasty-overhead.bench.tsx",
-    "bench:injection": "vitest bench --config vitest.production-browser-bench.config.ts src/tasty-injection.bench.ts",
-    "bench:interaction": "vitest bench --config vitest.production-browser-bench.config.ts src/tasty-interaction.bench.tsx",
-    "bench:tree": "vitest bench --config vitest.production-browser-bench.config.ts src/tasty-tree.bench.tsx",
+    "bench:overhead": "vitest bench --config vitest.production-browser-bench.config.ts tasty-overhead.bench.tsx",
+    "bench:injection": "vitest bench --config vitest.production-browser-bench.config.ts tasty-injection.bench.ts",
+    "bench:interaction": "vitest bench --config vitest.production-browser-bench.config.ts tasty-interaction.bench.tsx",
+    "bench:tree": "vitest bench --config vitest.production-browser-bench.config.ts tasty-tree.bench.tsx",
     "bench:cold-start": "node scripts/cold-start/index.mjs",
     "bench:compare": "node scripts/bench-compare.mjs",
-    "prepublishOnly": "pnpm run build",
     "changeset": "changeset",
     "version": "changeset version",
     "release": "changeset publish",
-    "plugin": "pnpm --filter @tenphi/eslint-plugin-tasty",
+    "plugin": "pnpm --filter @tastyle/eslint-plugin",
     "website": "pnpm --filter tasty-website",
     "knip": "knip",
-    "check:harness": "harnesspm check",
+    "check:harness": "harnesspm -C packages/tastyle check && harnesspm -C packages/react check",
     "check:build": "node scripts/check-built-entries.mjs",
     "check:react-compat": "node scripts/check-react-compat.mjs",
     "check:babel-compat": "node scripts/check-babel-compat.mjs",
+    "check:apps-compat": "node scripts/check-apps-compat.mjs",
     "check:test-only": "node scripts/check-test-only-code.mjs",
     "hygiene": "pnpm lint && pnpm format:check && pnpm typecheck",
     "hygiene:fix": "pnpm lint:fix && pnpm format && pnpm typecheck"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/tenphi/tasty.git"
-  },
-  "keywords": [
-    "css-in-js",
-    "styling",
-    "design-system",
-    "react",
-    "state-aware",
-    "zero-runtime",
-    "babel-plugin",
-    "typescript",
-    "dsl"
-  ],
-  "author": "Andrey Yamanov",
-  "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/tenphi/tasty/issues"
-  },
-  "homepage": "https://github.com/tenphi/tasty#readme",
-  "peerDependencies": {
-    "@babel/core": "^7.24.0 || ^8.0.0",
-    "@babel/helper-plugin-utils": "^7.24.0 || ^8.0.0",
-    "@babel/types": "^7.24.0 || ^8.0.0",
-    "jiti": "^2.6.1",
-    "next": ">=14.0.0",
-    "react": "^18.0.0 || ^19.0.0"
-  },
-  "peerDependenciesMeta": {
-    "@babel/core": {
-      "optional": true
-    },
-    "@babel/helper-plugin-utils": {
-      "optional": true
-    },
-    "@babel/types": {
-      "optional": true
-    },
-    "react": {
-      "optional": true
-    },
-    "jiti": {
-      "optional": true
-    },
-    "next": {
-      "optional": true
-    }
-  },
-  "dependencies": {
-    "csstype": "^3.1.0"
   },
   "devDependencies": {
     "@astrojs/react": "^7.0.1",
@@ -234,104 +69,15 @@
     "prettier": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-server-dom-webpack": "^19.3.1",
     "size-limit": "^14.1.0",
+    "tasty-v3": "npm:@tenphi/tasty@3.27.1",
     "tsdown": "catalog:",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-7": "npm:typescript@^7.0.2",
     "typescript-eslint": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "vue": "^3.5.47"
   },
-  "packageManager": "pnpm@11.27.1",
-  "size-limit": [
-    {
-      "name": "main (import *)",
-      "path": "dist/index.js",
-      "import": "*",
-      "limit": "63.59 kB"
-    },
-    {
-      "name": "main (tasty)",
-      "path": "dist/index.js",
-      "import": "{ tasty }",
-      "limit": "57.59 kB"
-    },
-    {
-      "name": "main (StyleParser)",
-      "path": "dist/index.js",
-      "import": "{ StyleParser }",
-      "limit": "8 kB"
-    },
-    {
-      "name": "main (parseColor)",
-      "path": "dist/index.js",
-      "import": "{ parseColor }",
-      "limit": "8.67 kB"
-    },
-    {
-      "name": "main (useRawCSS)",
-      "path": "dist/index.js",
-      "import": "{ useRawCSS }",
-      "limit": "33.63 kB"
-    },
-    {
-      "name": "core (import *)",
-      "path": "dist/core/index.js",
-      "import": "*",
-      "limit": "59.65 kB"
-    },
-    {
-      "name": "static",
-      "path": "dist/static/index.js",
-      "import": "*",
-      "limit": "1.08 kB"
-    },
-    {
-      "name": "zero",
-      "path": "dist/zero/index.js",
-      "import": "*",
-      "ignore": [
-        "fs",
-        "path",
-        "crypto"
-      ],
-      "limit": "42.94 kB"
-    },
-    {
-      "name": "babel-plugin",
-      "path": "dist/zero/babel.js",
-      "import": "*",
-      "ignore": [
-        "fs",
-        "path",
-        "crypto",
-        "node:module",
-        "node:path"
-      ],
-      "limit": "51.18 kB"
-    },
-    {
-      "name": "astro client",
-      "path": "dist/ssr/astro-client.js",
-      "import": "*",
-      "limit": "0.5 kB"
-    },
-    {
-      "name": "ssr client",
-      "path": "dist/ssr/client.js",
-      "import": "{ hydrateTastyClasses }",
-      "limit": "0.5 kB"
-    },
-    {
-      "name": "Next.js config",
-      "path": "dist/ssr/next-config.js",
-      "import": "{ withTastyNext }",
-      "ignore": [
-        "node:crypto",
-        "node:fs",
-        "node:module",
-        "node:path"
-      ],
-      "limit": "43.22 kB"
-    }
-  ]
+  "packageManager": "pnpm@11.27.1"
 }

@@ -1,14 +1,13 @@
 {
-  "name": "@tenphi/eslint-plugin-tasty",
-  "version": "1.28.0",
+  "name": "@tastyle/eslint-plugin",
+  "version": "3.27.1",
   "description": "ESLint plugin for validating tasty() and tastyStatic() style objects",
   "type": "module",
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      }
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     }
   },
   "files": [
@@ -22,7 +21,7 @@
   },
   "sideEffects": false,
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "build": "tsdown",
@@ -36,8 +35,7 @@
     "format": "prettier --write \"src/**/*.ts\" \"harness/**/*.mjs\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"harness/**/*.mjs\"",
     "check:harness": "harnesspm check",
-    "generate:css-properties": "node scripts/generate-css-properties.mjs",
-    "prepublishOnly": "pnpm run build"
+    "generate:css-properties": "node scripts/generate-css-properties.mjs"
   },
   "repository": {
     "type": "git",
@@ -61,8 +59,8 @@
   },
   "homepage": "https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme",
   "peerDependencies": {
-    "@tenphi/tasty": ">=3.8.0",
-    "eslint": ">=8.0.0",
+    "@tastyle/core": "^4.0.0",
+    "eslint": ">=9.0.0",
     "typescript": ">=5.6.3"
   },
   "dependencies": {
@@ -77,7 +75,8 @@
   "devDependencies": {
     "@eslint/js": "catalog:",
     "@harnesspm/cli": "catalog:",
-    "@tenphi/tasty": "workspace:*",
+    "@tastyle/core": "workspace:*",
+    "@tastyle/react": "workspace:*",
     "@types/node": "catalog:",
     "@types/semver": "^7.8.0",
     "@typescript-eslint/parser": "^8.56.1",
@@ -98,10 +97,10 @@
     "vitest": "catalog:"
   },
   "peerDependenciesMeta": {
-    "typescript": {
+    "@tastyle/core": {
       "optional": true
     },
-    "@tenphi/tasty": {
+    "typescript": {
       "optional": true
     }
   }

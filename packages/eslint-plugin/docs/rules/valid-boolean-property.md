@@ -4,9 +4,11 @@ Reports `true` on a property that has no default to apply, such as `textAlign: t
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/valid-boolean-property.md) instead.
+
 ## Why
 
-On a property with a design-system default, `true` means "use the default": `padding: true` is `1x`, `border: true` is `1bw`. On any other property, Tasty passes `true` through, and the browser drops the declaration.
+On a property with a design-system default, `true` means "use the default": `padding: true` is `1x`, `border: true` is `1bw`. Any other property has no default to use, and `textAlign: true` renders nothing.
 
 ## Examples
 
@@ -21,7 +23,7 @@ padding: false // false removes the property, on any property
 textAlign: true
 
 // ❌ The same check applies inside a state map
-fill: { '': '#surface', hovered: true }
+fill: { _: '#surface', hovered: true }
 ```
 
 ## Properties that take `true`
@@ -30,8 +32,9 @@ fill: { '': '#surface', hovered: true }
 
 Left out on purpose:
 
-- `fill`, though the Tasty docs list it. As of Tasty 3.8 the handler passes the boolean through, so `fill: true` emits `background-color: true`: the browser drops it and the element has no background. A canary in `constants.round-trip.test.ts` fails when Tasty changes this.
+- `fill`: it has no default color, so Tasty ignores `fill: true` and the element has no background.
 - `minWidth`, `maxWidth`, `minHeight`, `maxHeight` and the logical `minBlockSize` and the like. Tasty accepts `true` there but resets the whole axis rather than the one constraint named. Write `width: true` or `blockSize: true` to ask for that.
+- `align`, `justify`, `place` and their longhands, `rowGap`, `columnGap` and `fontStyle`. Tasty reads `true` there, as `center`, `1x` or `italic`, but documents no such default. Write the value: `align: 'center'`.
 - Native logical CSS such as `paddingInlineStart`, which has no category default.
 
 ## Options

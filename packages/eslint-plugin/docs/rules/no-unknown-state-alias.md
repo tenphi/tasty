@@ -4,6 +4,8 @@ Reports an `@name` state alias that is not in your config, not defined locally a
 
 **Presets:** warning in strict. **Fix:** none.
 
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/no-unknown-state-alias.md) instead.
+
 ## Why
 
 Tasty cannot expand an alias it does not know, so the state never applies. A typo such as `@drak` fails silently.
@@ -12,16 +14,16 @@ Tasty cannot expand an alias it does not know, so the state never applies. A typ
 
 ```js
 // ❌ Unknown state alias '@drak'. Add it to 'states' in your tasty config, or define it locally as a '@name' key.
-padding: { '': '4x', '@drak': '2x' }
+padding: { _: '4x', '@drak': '2x' }
 
 // ❌ The same alias inside a compound key
-padding: { '': '4x', 'hovered & @drak': '2x' }
+padding: { _: '4x', 'hovered & @drak': '2x' }
 
 // ✅ A local alias
 tasty({
   styles: {
     '@compact': 'size=small',
-    padding: { '': '4x', '@compact': '2x' },
+    padding: { _: '4x', '@compact': '2x' },
   },
 });
 ```

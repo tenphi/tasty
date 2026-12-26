@@ -1,10 +1,10 @@
-import { renderStyles } from '@tenphi/tasty';
+import { renderStyles } from '@tastyle/react';
 import { Linter } from 'eslint';
 import plugin from '../index.js';
 
 describe('no-state-in-selector integration', () => {
   const linter = new Linter();
-  const bad = `import { tasty } from '@tenphi/tasty'; tasty({ styles: {
+  const bad = `import { tasty } from '@tastyle/react'; tasty({ styles: {
     ResponsiveWidth: {
       $: 'img:not([width]), :where(picture), video:not([width]), canvas:not([width]), svg:not([width]), iframe:not([width])',
       inlineSize: 'max 100%',
@@ -40,11 +40,11 @@ describe('no-state-in-selector integration', () => {
 
   it('accepts own and root states without confusing them with structure', () => {
     const config = [plugin.configs.recommended] as never;
-    const code = `import { tasty } from '@tenphi/tasty'; tasty({ styles: {
+    const code = `import { tasty } from '@tastyle/react'; tasty({ styles: {
       Link: {
         $: 'a',
         color: {
-          '': '#white',
+          _: '#white',
           '@own(:hover)': '#black',
           ':focus-within': '#clear',
         },
@@ -58,7 +58,7 @@ describe('no-state-in-selector integration', () => {
     const { rules } = renderStyles({
       Link: {
         $: 'a',
-        color: { '': '#text', '@own(:hover)': '#active' },
+        color: { _: '#text', '@own(:hover)': '#active' },
       },
     });
     expect(

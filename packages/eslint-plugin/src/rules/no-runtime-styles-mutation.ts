@@ -207,8 +207,10 @@ export default createRule<[], MessageIds>({
 
     function handleStyleObject(node: TSESTree.ObjectExpression): void {
       const styleCtx = ctx.getStyleContext(node);
-      // tastyStatic has a stricter build-time error for dynamic values.
-      if (!styleCtx || styleCtx.isStaticCall) return;
+      // tastyStatic has a stricter build-time error for dynamic values, and
+      // `configure()` reads its styles once, wherever it is called.
+      if (!styleCtx || styleCtx.isStaticCall || styleCtx.type === 'configure')
+        return;
       // Walk the full tree once; sub-element objects also match AST selectors.
       if (ctx.getRootStyleObject(node) !== node) return;
       if (isBuiltAtLoad(node)) return;

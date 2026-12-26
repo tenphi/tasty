@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, statSync } from 'fs';
-import { dirname, join, resolve } from 'path';
+import { dirname, resolve } from 'path';
 
 import { createJiti } from 'jiti';
 import semver from 'semver';
@@ -8,11 +8,9 @@ import type { ResolvedConfig, TastyValidationConfig } from './types.js';
 import { DEFAULT_IMPORT_SOURCES } from './constants.js';
 import {
   findConfigFiles,
-  findProjectRoot,
   mergeConfigs,
   parseConfigText,
   readConfigChain,
-  resolvePackageDir,
   runtimeConfigHint,
 } from './tasty-source.js';
 import { version as pluginVersion } from './version.js';
@@ -36,7 +34,6 @@ const KNOWN_KEYS = new Set(
     tokens: true,
     units: true,
     functions: true,
-    funcs: true,
     states: true,
     presets: true,
     recipes: true,
@@ -57,10 +54,10 @@ const KNOWN_KEYS = new Set(
 const warnings = new Set<string>();
 
 /** A config problem worth a message but not a failed run, said once per process. */
-function warnOnce(message: string): void {
+export function warnOnce(message: string): void {
   if (warnings.has(message)) return;
   warnings.add(message);
-  console.warn(`[eslint-plugin-tasty] ${message}`);
+  console.warn(`[@tastyle/eslint-plugin] ${message}`);
 }
 
 /** Fails the run when the installed plugin is outside the config's `requires`. */
@@ -73,13 +70,13 @@ function checkRequires(config: TastyValidationConfig, configPath: string) {
     semver.validRange(range) === null
   ) {
     throw new Error(
-      `tasty: ${configPath}: 'requires' must be a semver range of @tenphi/eslint-plugin-tasty versions, such as '>=1.13.0'.`,
+      `tasty: ${configPath}: 'requires' must be a semver range of @tastyle/eslint-plugin versions, such as '>=4.1.0'.`,
     );
   }
   // A snapshot of the next release still satisfies `>=` the current one.
   if (!semver.satisfies(pluginVersion, range, { includePrerelease: true })) {
     throw new Error(
-      `tasty: ${configPath} requires @tenphi/eslint-plugin-tasty ${range}, but ${pluginVersion} is installed. Upgrade the plugin.`,
+      `tasty: ${configPath} requires @tastyle/eslint-plugin ${range}, but ${pluginVersion} is installed. Install a version in that range, or change the range.`,
     );
   }
 }
@@ -94,7 +91,7 @@ function checkKeys(config: Record<string, unknown>, configPath: string) {
   const keys = unknown.map((key) => `'${key}'`).join(', ');
   const hint =
     runtimeConfigHint(config) ||
-    ` Check the spelling, or upgrade @tenphi/eslint-plugin-tasty (${pluginVersion} is installed) if the config was written for a newer version.`;
+    ` The known keys are ${[...KNOWN_KEYS].join(', ')}. If the config was written for a newer version, upgrade @tastyle/eslint-plugin (${pluginVersion} is installed).`;
   warnOnce(
     `${configPath}: ignoring unknown ${unknown.length === 1 ? 'key' : 'keys'} ${keys}.${hint}`,
   );
@@ -134,24 +131,26 @@ function loadRawConfig(configPath: string): unknown {
   }
 
   // Try jiti first — it resolves imports and TypeScript natively.
+  let failure: unknown;
   try {
     const jiti = createJiti(dirname(configPath), { moduleCache: false });
     const mod = jiti(configPath) as Record<string, unknown>;
-    const config = mod.default ?? mod;
-    if (config && typeof config === 'object') return config;
-  } catch {
-    // Fall through to text-based parsing.
+    return mod.default ?? mod;
+  } catch (error) {
+    failure = error;
   }
 
   // Fallback: text-based extraction (no import support).
   try {
-    return parseConfigText(readFileSync(configPath, 'utf-8')) ?? {};
-  } catch (err) {
-    console.warn(
-      `[eslint-plugin-tasty] Failed to parse config file ${configPath}: ${err instanceof Error ? err.message : err}`,
-    );
-    return {};
+    const config = parseConfigText(readFileSync(configPath, 'utf-8'));
+    if (config) return config;
+  } catch {
+    // Why the file did not load says more.
   }
+  warnOnce(
+    `${configPath} does not load, so it is ignored: ${failure instanceof Error ? failure.message : failure}`,
+  );
+  return {};
 }
 
 /**
@@ -193,8 +192,7 @@ function toResolved(config: TastyValidationConfig): ResolvedConfig {
   return {
     tokens: config.tokens ?? [],
     units: config.units ?? [],
-    // `funcs` is the v2 spelling; `functions` wins when both are present.
-    functions: config.functions ?? config.funcs ?? [],
+    functions: config.functions ?? [],
     states: config.states ?? [],
     presets: config.presets ?? [],
     recipes: config.recipes ?? [],
@@ -243,48 +241,6 @@ function mtimesMatch(
     if (current.get(path) !== mtime) return false;
   }
   return true;
-}
-
-const tastyVersionCache = new Map<
-  string,
-  { mtime: number; version: string | null }
->();
-
-/**
- * The version of `@tenphi/tasty` installed for the project `filePath` belongs
- * to, or `null` when it cannot be found. Rules whose fixes need a newer Tasty
- * check it, so `--fix` never writes syntax the installed Tasty cannot render.
- */
-export function getInstalledTastyVersion(filePath: string): string | null {
-  const projectRoot = findProjectRoot(dirname(resolve(filePath)));
-  if (!projectRoot) return null;
-
-  const pkgDir = resolvePackageDir('@tenphi/tasty', projectRoot);
-  if (!pkgDir) return null;
-
-  const pkgJson = join(pkgDir, 'package.json');
-  let mtime: number;
-  try {
-    mtime = statSync(pkgJson).mtimeMs;
-  } catch {
-    return null;
-  }
-
-  const cached = tastyVersionCache.get(pkgJson);
-  if (cached?.mtime === mtime) return cached.version;
-
-  let version: string | null = null;
-  try {
-    const parsed = JSON.parse(readFileSync(pkgJson, 'utf-8')) as {
-      version?: unknown;
-    };
-    if (typeof parsed.version === 'string') version = parsed.version;
-  } catch {
-    // An unreadable manifest is the same as no Tasty at all.
-  }
-
-  tastyVersionCache.set(pkgJson, { mtime, version });
-  return version;
 }
 
 export function loadConfig(filePath: string): ResolvedConfig {

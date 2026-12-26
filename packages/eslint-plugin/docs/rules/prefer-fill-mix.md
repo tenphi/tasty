@@ -1,40 +1,36 @@
 # tasty/prefer-fill-mix
 
-Replace deprecated two-color fills with compound colors, and catch mix parts
-that are weighted by their opacity.
+Reports a `fill` or `backgroundColor` of two or more colors, and replaces it with one color.
 
-**Presets:** warning in recommended and strict. **Fix:** autofix and editor suggestions.
+**Presets:** error in recommended and strict. **Fix:** autofix and editor suggestions.
 
-Tasty 3.16 layers color tokens with `+`: `'#surface+#dark.04'` paints `#dark` at
-4% over `#surface` as one color,
-`color-mix(in srgb, var(--dark-color) 4%, var(--surface-color))`, in any color
-slot. It replaces both older ways to put two colors in a `fill` (or
-`backgroundColor`):
+**On Tasty 3**, state maps have other keys. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/prefer-fill-mix.md) instead.
 
-- `'#surface #dark.04'` paints the second color as a `background-image` layer,
-  which contrast checkers such as axe-core cannot see through. Deprecated in
-  Tasty 3.15.
-- `'#dark 4%, #surface'` mixes the colors as the arguments of `color-mix()`. It
-  is the same color as the compound, but only in `fill`. Deprecated in Tasty
-  3.17.
+## Why
+
+`fill` takes one color. Tasty ignores a value with two, so the element gets neither color, and warns about it only during development. The same is true of `backgroundColor`. Tasty 3 painted both: `'#surface #dark.04'` as a layer over the first color, and `'#dark 4%, #surface'` as a mix.
+
+A compound color says the same as one color, in every color slot. `'#surface+#dark.04'` paints `#dark` at 4% over `#surface`: `color-mix(in srgb, var(--dark-color) 4%, var(--surface-color))`. Any other mix is `color-mix()` itself.
+
+## Examples
 
 ```js
-// ❌ Before
+// ❌ 'fill' takes one color, so this value gives no background color.
 const Item = tasty({
   styles: {
     fill: {
-      '': '#surface #clear',
+      _: '#surface #clear',
       hovered: '#surface #dark.04',
       pressed: '#dark 8%, #surface',
     },
   },
 });
 
-// ✅ After autofix
+// ✅ After the autofix
 const Item = tasty({
   styles: {
     fill: {
-      '': '#surface',
+      _: '#surface',
       hovered: '#surface+#dark.04',
       pressed: '#surface+#dark.08',
     },
@@ -42,77 +38,53 @@ const Item = tasty({
 });
 ```
 
-The rule's name predates compound colors: it covers every two-color fill.
-
-## Autofixes
+## Autofix
 
 | Before | After |
-|--------|-------|
+| --- | --- |
 | `'#base #tok.N'` | `'#base+#tok.N'` |
 | `'#base #clear'`, `'#base #tok.0'` | `'#base'` |
 | `'#tok N%, #base'`, `'#base, #tok N%'` | `'#base+#tok.N'` |
 | `'#tok ($prop * 100%), #base'` | `'#base+#tok.$prop'` |
 | `'#tok 0%, #base'` / `'#tok 100%, #base'` | `'#base'` / `'#tok'` |
-| any other two-color mix | `'color-mix(in srgb, <the same parts>)'` |
+| any other mix of two colors | `'color-mix(in srgb, <the same parts>)'` |
 
-`#base` can be faded, or a compound itself: `'#accent 10%, #surface+#dark.04'`
-becomes `'#surface+#dark.04+#accent.1'`. A weight becomes the opacity the way
-Tasty reads it, as a decimal fraction: `4%` is `.04`, `4.5%` is `.045`, `30%` is
-`.3`. A base a compound cannot take, such as `rgb(…)`, is mixed in `color-mix()`
-itself.
+`#base` can be faded, or a compound itself: `'#accent 10%, #surface+#dark.04'` becomes `'#surface+#dark.04+#accent.1'`. A weight becomes the opacity the way Tasty reads it, as a decimal fraction: `4%` is `.04`, `4.5%` is `.045`, `30%` is `.3`. A base a compound cannot take, such as `rgb(…)`, is mixed in `color-mix()` itself.
 
-Every comma-mix fix is the same color as the mix: a compound compiles to the
-same `color-mix()`. That includes a weight from a custom property, such as
-`'#tok $weight, #base'`, which becomes
-`'color-mix(in srgb, #tok $weight, #base)'`: a compound's `$prop` opacity has to
-hold a number (`.04`), not a percentage (`4%`), so to use one, change what the
-property holds and write `'#base+#tok.$alpha'`. A weighted `#clear` stays a
-`color-mix()` too: a compound leaves a transparent layer out, while the mix lets
-it thin out the other color.
+**The fix keeps the color of Tasty 3.** A comma mix compiled to the same `color-mix()`. A layer had the same color when the overlay token holds an opaque color, also over a translucent base. If `#tok` itself holds a translucent color, the compound differs from the layer: give such a token an opaque color and put its alpha in the suffix.
 
-A space-separated fix renders the same color as the layer when the overlay token
-holds an opaque color. Drawing an opaque color at alpha `a` over the base is the
-compound, also when the base is translucent. If `#tok` itself holds a
-translucent color, the compound differs from the layer; give such a token an
-opaque color and put its alpha in the suffix.
+Two mixes stay a `color-mix()` because a compound would change the color:
+
+- `'#tok $weight, #base'` becomes `'color-mix(in srgb, #tok $weight, #base)'`. A compound's `$prop` opacity holds a number (`.04`), not a percentage (`4%`). To use one, change what the property holds and write `'#base+#tok.$alpha'`.
+- A weighted `#clear` thins out the other color, while a compound leaves a transparent layer out.
 
 ## Reported without a fix
 
-When the overlay's alpha is not written on it, the rule cannot tell what the
-layer painted, so it only reports:
+When the overlay's alpha is not written on it, the rule cannot tell what the layer was, so it only reports:
 
-- an overlay token with no opacity, such as `'#surface #primary-accent-surface'`.
-  If the token is opaque, it covered the base completely: use it alone. If it
-  holds a translucent color, split it into an opaque color and an opacity:
-  `'#base+#overlay.$overlay-alpha'`.
+- an overlay token with no opacity, such as `'#surface #primary-accent-surface'`. If the token is opaque, it covered the base completely: use it alone. If it holds a translucent color, split it into an opaque color and an opacity: `'#base+#overlay.$overlay-alpha'`.
 - a literal overlay such as `rgb(0 0 0 / .1)`;
-- three or more space-separated colors.
+- three or more colors, or two around a slash;
+- a comma value that is no mix of two colors, such as `'url(/a.png), #surface'`.
 
-A comma mix of three or more colors is reported too: Tasty mixes only the first
-two.
+Two colors with `!important` are reported without a fix too. [`tasty/no-important`](no-important.md) asks to remove it.
 
 ## Translucent mix parts
 
-When neither part of a comma mix has a percentage, each takes half, so a part
-with an opacity is weighed down twice, by its share of the mix and by its own
-alpha, and the background comes out see-through: `'#dark.04, #surface'` is 52%
-opaque, not `#dark` at 4% over `#surface`. The rule reports it with an editor
-suggestion, `'#surface+#dark.04'` (or the other color alone for `#clear`). It is
-not an autofix, because the rewrite changes what renders. Opposite a part with a
-percentage, a faded part is the base the other is painted over, and the mix is
-exact: `'#dark 4%, #surface.5'` is fixed to `'#surface.5+#dark.04'`.
+A comma mix where no part has a percentage, and one is translucent, gets editor suggestions instead of an autofix, because it can mean two colors. In Tasty 3 `'#dark.04, #surface'` was 52% opaque: each part took half, and the alpha of `#dark.04` weighed it down once more. The rule suggests both:
 
-## Tasty version
+- `'#surface+#dark.04'`, `#dark` at 4% over `#surface`, which was most likely meant. For `#clear` it is the other color alone.
+- `'color-mix(in srgb, #dark.04, #surface)'`, the see-through color that Tasty 3 painted.
 
-The rule does nothing unless the project has `@tenphi/tasty` 3.15.0 or later
-installed: an older Tasty renders only the first color of a two-color fill, so a
-fix would break it.
+Opposite a part with a percentage, a faded part is the base the other is painted over, and the fix is exact: `'#dark 4%, #surface.5'` becomes `'#surface.5+#dark.04'`.
 
-With Tasty 3.15, which has no compound colors, the rule fixes the
-space-separated form to a comma mix (`'#base #tok.N'` to `'#tok N%, #base'`),
-leaves comma mixes alone, and suggests a weight for a translucent part
-(`'#dark 4%, #surface'`). Once the project is on 3.16, the next run fixes those
-comma mixes to compound colors.
+## Not checked
+
+The rule reads values written in place, in styles that it can recognize and in the style props of a component. Search the code for the rest:
+
+- two colors in a constant (`fill: HOVER_FILL`), in a state map held in a variable, in a joined string or in a template with `${…}`;
+- a styles object that nothing marks as one: a constant without a type or a name such as `cardStyles`, an array of `Styles`, the object that a function or `useMemo<Styles>()` returns. `satisfies Styles` marks an object wherever it stands;
+- a computed key (`['fill']`) and an object spread in place (`...{ fill: … }`).
 
 ## Options
 

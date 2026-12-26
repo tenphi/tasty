@@ -1,0 +1,15 @@
+{
+  "name": "@acme/kit",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": "./index.js",
+  "files": [
+    "index.js"
+  ],
+  "dependencies": {
+    "@tastyle/react": "*"
+  },
+  "peerDependencies": {
+    "react": "*"
+  }
+}

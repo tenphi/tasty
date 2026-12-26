@@ -25,15 +25,17 @@ const MINIFY = {
   target: 'es2022',
   logLevel: 'error',
   absWorkingDir: ROOT,
+  // The root tsconfig maps the package names to their source.
+  tsconfigRaw: {},
   define: { 'process.env.NODE_ENV': '"production"' },
 };
 
 export async function buildAssets({ components }) {
   try {
-    await access(`${ROOT}dist/index.js`);
+    await access(`${ROOT}packages/react/dist/index.js`);
   } catch {
     throw new Error(
-      'The cold-start benchmark measures the built library, and dist/ is ' +
+      'The cold-start benchmark measures the built packages, and dist/ is ' +
         'missing or stale. Run `pnpm build` first.',
     );
   }
@@ -48,10 +50,10 @@ export async function buildAssets({ components }) {
     [
       "import * as NS from 'react';",
       'const R = NS.default ?? NS;',
+      'export default R;',
       'export const createContext = R.createContext;',
       'export const Fragment = R.Fragment;',
       'export const createElement = R.createElement;',
-      'export const forwardRef = R.forwardRef;',
       'export const useContext = R.useContext;',
       'export const useInsertionEffect = R.useInsertionEffect;',
       'export const cache = R.cache;',
@@ -77,7 +79,7 @@ export async function buildAssets({ components }) {
   // which is the column that dominates the result.
   await writeFile(
     `${OUT}tasty.src.js`,
-    `export { tasty, configure, computeStyles, tastyDebug } from '${ROOT}dist/index.js';\n`,
+    `export { tasty, configure, computeStyles, tastyDebug } from '${ROOT}packages/react/dist/index.js';\n`,
   );
   await build({
     ...MINIFY,

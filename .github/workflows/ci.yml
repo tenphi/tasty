@@ -57,7 +57,6 @@ jobs:
       - name: Build
         run: pnpm build
 
-      # Needs the build: a fixture imports `@tenphi/tasty` by its name.
       - name: Type check
         run: pnpm typecheck
 
@@ -77,7 +76,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [react, babel]
+        target: [react, babel, apps]
 
     steps:
       - name: Checkout
@@ -104,7 +103,7 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
-      # The tests of the `tasty` command run the built package.
+      # The tests of the command line run the built package.
       - name: Build
         run: pnpm build
 
@@ -161,7 +160,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Build
-        run: pnpm build && pnpm plugin build
+        run: pnpm build
 
       - name: Lint
         run: pnpm plugin lint
@@ -181,16 +180,17 @@ jobs:
       - name: ESLint and Oxlint integration
         run: pnpm plugin test:linters
 
-  eslint-plugin-typescript:
-    name: ESLint plugin on TypeScript ${{ matrix.typescript }}
+  eslint-plugin-versions:
+    name: ESLint plugin on ${{ matrix.tool }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
-        # 5.6.3 is the oldest supported version. The plugin is built with the
-        # one in its package.json, as the published package is.
-        typescript: ['5.6.3', '6.0.3']
+        # TypeScript 5.6.3 and ESLint 9.0.0 are the oldest supported versions.
+        # The job above runs the ones in package.json, which also build the
+        # published package.
+        tool: [typescript@5.6.3, typescript@6.0.3, eslint@9.0.0]
 
     steps:
       - name: Checkout
@@ -200,14 +200,14 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Build
-        run: pnpm build && pnpm plugin build
+        run: pnpm build
 
-      - name: Install TypeScript ${{ matrix.typescript }}
-        run: pnpm plugin add -D --save-exact typescript@${{ matrix.typescript }}
+      - name: Install ${{ matrix.tool }}
+        run: pnpm plugin add -D --save-exact ${{ matrix.tool }}
 
       # The plugin's own code compiles with TypeScript 5.9 and later.
       - name: Type check and build
-        if: matrix.typescript == '6.0.3'
+        if: matrix.tool == 'typescript@6.0.3'
         run: pnpm plugin typecheck && pnpm plugin build
 
       - name: Test

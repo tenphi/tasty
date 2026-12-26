@@ -785,6 +785,8 @@ function handleExtensionMode(
     throw error;
   }
 
+  keepBaseImport(baseArg, path.scope);
+
   // Evaluate override styles
   const overrideStyles = evaluateObjectExpression(
     stylesArg,
@@ -849,6 +851,32 @@ function handleExtensionMode(
       state.sourceFile,
     );
     path.replaceWith(staticStyleObject);
+  }
+}
+
+/**
+ * Imports the file of a base a second time, without names. The call was often
+ * the only use of the first import, and TypeScript drops an import that has no
+ * use. The app would lose the other rules of that file.
+ */
+function keepBaseImport(base: t.Node, scope: NodePath['scope']): void {
+  const name = t.isMemberExpression(base) ? base.object : base;
+  const binding = t.isIdentifier(name) && scope.getBinding(name.name);
+  const declaration = binding && binding.path.parentPath;
+
+  if (!declaration || !declaration.isImportDeclaration()) return;
+
+  const { source } = declaration.node;
+  const next = declaration.getNextSibling().node;
+  const isKept =
+    t.isImportDeclaration(next) &&
+    next.specifiers.length === 0 &&
+    next.source.value === source.value;
+
+  if (!isKept) {
+    declaration.insertAfter(
+      t.importDeclaration([], t.stringLiteral(source.value)),
+    );
   }
 }
 

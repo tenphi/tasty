@@ -4,6 +4,7 @@ import * as path from 'path';
 
 import { parseSync, transformSync } from '@babel/core';
 import * as t from '@babel/types';
+import ts from 'typescript';
 
 import { resetConfig } from '@tastyle/core/src/config';
 
@@ -362,6 +363,30 @@ export const wideCard = tastyStatic(cardStyles, { width: '100%' });\n`,
       width: '100%',
     });
   });
+
+  it.each([
+    ['named', "import { cardStyles } from './card';", 'cardStyles'],
+    ['namespace', "import * as ui from './card';", 'ui.cardStyles'],
+  ])(
+    'keeps the file of the base, which can have other rules, with a %s import',
+    (_, statement, base) => {
+      const dir = project({
+        'card.ts': `${CARD}tastyStatic('.prose', { margin: '2x' });`,
+        'wide.ts': `${IMPORT}${statement}
+import './after';
+export const a = tastyStatic(${base}, { width: '100%' });
+export const b = tastyStatic(${base}, { width: '50%' });`,
+      });
+      // It drops the imports without a use.
+      const { outputText } = ts.transpileModule(transform(dir, 'wide.ts'), {
+        compilerOptions: { module: ts.ModuleKind.ESNext },
+      });
+      expect(outputText.match(/(?<=import .*)\.\/(card|after)/g)).toEqual([
+        './card',
+        './after',
+      ]);
+    },
+  );
 
   describe('resolving the import', () => {
     it('follows tsconfig.json paths', () => {

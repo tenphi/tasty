@@ -341,6 +341,7 @@ export class ProtectedComponents {
           isComponentFactory: (name) => name === 'tasty',
           isOriginSource: (candidate) =>
             this.entries.some((entry) => entry.source.test(candidate)),
+          versions: this.ctx.moduleVersions,
         }),
       );
     }

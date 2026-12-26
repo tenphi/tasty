@@ -27,7 +27,10 @@ import {
   jsxPropKind,
   type PropKind,
 } from './type-aware-jsx.js';
-import { isModuleTastyComponent } from './module-components.js';
+import {
+  isModuleTastyComponent,
+  type ModuleVersions,
+} from './module-components.js';
 import { gateJSXAttribute } from './jsx-report-gate.js';
 import {
   isStateNotation,
@@ -379,6 +382,8 @@ interface FileFacts {
   config: ResolvedConfig;
   /** The answers of `isRelativeTastyImport()`. */
   relativeComponents: Map<string, boolean>;
+  /** The modules on the disk that components can come from. */
+  moduleVersions: ModuleVersions;
   /** The rules that have asked for the facts. */
   rules: Set<string>;
 }
@@ -401,6 +406,7 @@ function fileFacts(context: RuleContext<string, unknown[]>): FileFacts {
     facts = {
       config: loadConfig(context.filename),
       relativeComponents: new Map(),
+      moduleVersions: new Map(),
       rules: new Set(),
     };
     factsByAst.set(ast, facts);
@@ -520,6 +526,10 @@ export class TastyContext {
 
   getImport(localName: string): TastyImport | undefined {
     return this.imports.get(localName);
+  }
+
+  get moduleVersions(): ModuleVersions {
+    return this.facts.moduleVersions;
   }
 
   /** The built-in and configured `importSources`. */
@@ -877,6 +887,7 @@ export class TastyContext {
           isComponentFactory: (name) =>
             name === 'tasty' ||
             this.config.styleFunctions[name]?.kind === 'options',
+          versions: this.moduleVersions,
         },
       );
       this.facts.relativeComponents.set(key, result);

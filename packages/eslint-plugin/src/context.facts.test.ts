@@ -81,10 +81,41 @@ describe('calls to the file system', () => {
     }
   }
 
-  it('ask once for each path', () => {
+  it.each([
+    ['without Tasty', 'export const a = 1;', 'tasty.config.json'],
+    [
+      'with components of other modules',
+      `import { tasty } from '@tastyle/react';
+import { Panel, Title, Text } from './ui';
+const Card = tasty({ styles: { fill: '#white' } });
+export const a = (
+  <Panel className="a" style={{ margin: 0 }}>
+    <Title styles={{ fill: '#white' }} /><Text /><Card width="10x" />
+  </Panel>
+);`,
+      'src/a/b/ui/text.jsx',
+    ],
+  ])('ask once for each path, in a file %s', (_, code, path) => {
     writeStates('tasty.config.json', '@mobile');
-    const calls = fileSystemCalls('export const a = 1;');
-    expect(calls).toContain(`statSync ${join(root, 'tasty.config.json')}`);
+    write(
+      'src/a/b/ui/index.jsx',
+      `export * from './panel'; export * from './text';`,
+    );
+    for (const [file, names] of [
+      ['panel', ['Panel', 'Title']],
+      ['text', ['Text']],
+    ] as const) {
+      write(
+        `src/a/b/ui/${file}.jsx`,
+        [
+          `import { tasty } from '@tastyle/react';`,
+          ...names.map((name) => `export const ${name} = tasty({ as: 'p' });`),
+        ].join('\n'),
+      );
+    }
+
+    const calls = fileSystemCalls(code);
+    expect(calls).toContain(`statSync ${join(root, path)}`);
     expect(calls).toEqual([...new Set(calls)]);
   });
 });

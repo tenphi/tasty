@@ -314,6 +314,43 @@ describe('tastyVite in a dev server', () => {
     });
   });
 
+  // It drops the modules of the server that the browser has too, and keeps the
+  // CSS of a page until it finds a CSS module among them.
+  it('gives Astro the CSS and compiles for its server again', async () => {
+    let css: string[] = [];
+    await start(
+      {},
+      {
+        plugins: [
+          ...viteConfig().plugins!,
+          {
+            name: 'like-astro',
+            enforce: 'post',
+            hotUpdate({ modules }) {
+              if (this.environment.name === 'client') return;
+              css = modules.flatMap(({ id }) =>
+                id!.endsWith('.css') ? path.basename(id!, '.css') : [],
+              );
+              return [];
+            },
+          },
+        ],
+      },
+    );
+    const className = async () =>
+      (await server!.ssrLoadModule('/wide.ts')).wide.className;
+    await markPage();
+    const before = await className();
+
+    await edit('base.ts', "'1px'", "'10px'");
+    expect(css).toEqual(['base.ts.tastyle-static', 'wide.ts.tastyle-static']);
+    expect(await className()).not.toBe(before);
+
+    await edit('tasty.config.ts', ': brand', ": 'rgb(4 5 6)'");
+    expect(css).toContain('config.tastyle-static');
+    expect(css).toContain('base.ts.tastyle-static');
+  });
+
   it.each([
     ['the config file', 'tasty.config.ts', ': brand', ": 'rgb(4 5 6)'"],
     ['a file it imports', 'theme.ts', '1 2 3', '4 5 6'],

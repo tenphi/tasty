@@ -44,6 +44,9 @@ const CSS_IMPORT = /(?:^|\/)tastyle-static\.css(?:\?(.*))?$/;
 
 const withoutQuery = (id: string) => id.replace(/\?.*/, '');
 
+/** The id of the CSS module of a file. */
+const cssIdOf = (id: string) => `${id.replace('?', '_')}.${CSS_FILE}`;
+
 /**
  * The plugin. It goes into `plugins` of the Vite config, and needs no other one
  * that runs Babel. Its type doesn't name Vite, which is an optional peer.
@@ -150,8 +153,7 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
         // The id has the name of the file, not of its CSS. So a dev server puts
         // new CSS in the place of the old, and the order of the rules stays.
         const [, query = ''] = match;
-        const name = query ? importer!.replace('?', '_') : `${root}/config`;
-        const id = `${name}.${CSS_FILE}`;
+        const id = cssIdOf(query ? importer! : `${root}/config`);
         setCSS(
           id,
           keepRuntimeConfig(() => readImportedCSS(buildOptions, query)),
@@ -168,12 +170,25 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
     // Vite doesn't compile a file again when one that it imports has changed.
     // But a file that extends a base has the styles of that base in its CSS.
     hotUpdate({ file, modules }) {
-      const { moduleGraph } = this.environment;
-      const extensions = [...baseFiles]
-        .filter(([, files]) => files.has(path.resolve(file)))
-        .flatMap(([id]) => moduleGraph.getModuleById(id) ?? []);
+      const { config, moduleGraph } = this.environment;
+      const getModules = (ids: string[]) =>
+        ids.flatMap((id) => moduleGraph.getModuleById(id) ?? []);
+      const changed = path.resolve(file);
+      const extensions = getModules(
+        [...baseFiles].flatMap(([id, files]) => (files.has(changed) ? id : [])),
+      );
+      const updated = [...modules, ...extensions];
+      if (config.consumer === 'client') return updated;
 
-      return [...modules, ...extensions];
+      // On the server, Astro drops the modules that the browser has too. So do
+      // here what Vite did for the file itself.
+      for (const module of extensions) moduleGraph.invalidateModule(module);
+
+      // Astro also keeps the CSS of a page until a CSS module changes.
+      const css = getConfigDeps(buildOptions).includes(changed)
+        ? [...styles.keys()]
+        : updated.map(({ id }) => cssIdOf(id ?? ''));
+      return [...updated, ...getModules(css)];
     },
   };
 

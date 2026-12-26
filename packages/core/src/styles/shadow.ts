@@ -3,16 +3,15 @@ import type { StyleDetails } from '../parser/types';
 import { parseStyle, warnExtraColors } from '../utils/styles';
 
 import { createHandler } from './create-handler';
+import { valuesBesideColor } from './shared';
 
 function toBoxShadow(group: StyleDetails): string {
-  const { values, mods, colors } = group;
+  const { mods, colors } = group;
   const mod = mods[0] || '';
   const shadowColor = colors[0] ?? '';
-  // A `$name-color` is in both lists, so it would be written twice.
-  const lengths = values.filter((value) => !colors.includes(value));
   warnExtraColors(group);
 
-  return [mod, ...lengths, shadowColor].join(' ');
+  return [mod, ...valuesBesideColor(group), shadowColor].join(' ');
 }
 
 function handleShadow({ shadow }: { shadow?: string | boolean }) {

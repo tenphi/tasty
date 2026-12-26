@@ -12,6 +12,7 @@
 import { resetConfig } from '../config';
 import { renderStyles } from '../pipeline';
 
+import { borderStyle } from './border';
 import { colorStyle } from './color';
 import { displayStyle } from './display';
 import { fillStyle, svgFillStyle } from './fill';
@@ -219,8 +220,20 @@ describe('custom property references in handler output', () => {
 
   it('places a dual-bucket reference in one slot only', () => {
     // Filed under both buckets, so the shorthand must not use it twice.
-    expect(outlineStyle({ outline: '2px $my-outline-color' })).toEqual({
-      outline: '2px solid var(--my-outline-color)',
+    for (const value of ['2px $my-line-color', '$my-line-color 2px']) {
+      expect(outlineStyle({ outline: value })).toEqual({
+        outline: '2px solid var(--my-line-color)',
+      });
+      expect(borderStyle({ border: value })).toEqual({
+        border: '2px solid var(--my-line-color)',
+      });
+    }
+    expect(borderStyle({ border: '$my-line-color' })).toEqual({
+      border: '1px solid var(--my-line-color)',
+    });
+    // The first color is the color, so the other one is a length.
+    expect(borderStyle({ border: '#a $my-color' })).toEqual({
+      border: 'var(--my-color) solid var(--a-color)',
     });
   });
 

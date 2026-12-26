@@ -6,6 +6,7 @@ import {
   assignLineSlots,
   extractCSSWideKeyword,
   resolveDefaultValue,
+  valuesBesideColor,
   withUnit,
 } from './shared';
 
@@ -37,7 +38,8 @@ interface ProcessedBorderGroup extends BorderValue {
  * Process a single group and return its directional flags and border value.
  */
 function processGroup(group: StyleDetails): ProcessedBorderGroup {
-  const { values, mods, colors } = group;
+  const { mods, colors } = group;
+  const values = valuesBesideColor(group);
   let modFlags = 0;
   let lineStyle: string | undefined;
 

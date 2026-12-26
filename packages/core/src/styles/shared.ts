@@ -70,6 +70,21 @@ export function isUnset(
   return value == null || value === false;
 }
 
+/**
+ * The values of a style without the one that is its color, the first of
+ * `colors`. A `$name-color` is in both lists, so it would be written twice.
+ */
+export function valuesBesideColor({
+  values,
+  colors,
+}: Pick<StyleDetails, 'values' | 'colors'>): string[] {
+  const [color] = colors;
+
+  return values.includes(color)
+    ? values.filter((value) => value !== color)
+    : values;
+}
+
 /** A resolved custom-property reference, i.e. `var(--name)` or `var(--name, …)`. */
 const RE_VAR_REFERENCE = /^var\(/;
 
@@ -99,11 +114,7 @@ export function assignLineSlots(
     return { style: styleKeyword, color: colorToken };
   }
 
-  // A `$name-color` reference is filed under both buckets (`Bucket.ColorValue`),
-  // so skip the one the color slot already claimed rather than placing it twice.
-  const spare = values
-    .slice(1)
-    .filter((value) => RE_VAR_REFERENCE.test(value) && value !== colorToken);
+  const spare = values.slice(1).filter((value) => RE_VAR_REFERENCE.test(value));
 
   return {
     style: styleKeyword || spare.shift(),

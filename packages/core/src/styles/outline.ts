@@ -9,6 +9,7 @@ import {
   assignLineSlots,
   extractCSSWideKeyword,
   resolveDefaultValue,
+  valuesBesideColor,
   withUnit,
 } from './shared';
 
@@ -47,6 +48,7 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
       const { parts } = group;
       const outlinePart = parts[0] ?? { values: [], mods: [], colors: [] };
       const offsetPart = parts[1];
+      const values = valuesBesideColor(outlinePart);
       let lineStyle: string | undefined;
 
       warnExtraColors(group);
@@ -58,14 +60,10 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
         }
       }
 
-      const slots = assignLineSlots(
-        outlinePart.values,
-        lineStyle,
-        outlinePart.colors[0],
-      );
+      const slots = assignLineSlots(values, lineStyle, outlinePart.colors[0]);
 
       // The same `1ow` as `outline: true`, so `'dotted'` follows the unit.
-      const value = outlinePart.values[0] || resolveDefaultValue('1ow');
+      const value = values[0] || resolveDefaultValue('1ow');
       const type = slots.style || 'solid';
       const outlineColor = slots.color || 'var(--outline-color)';
 

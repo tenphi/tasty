@@ -1,31 +1,26 @@
 # Extract static CSS with Vite
 
-Use this for `tastyStatic()` calls. Check the installed plugin major, [Babel peers and source syntax](static.md). Ordinary runtime components use [runtime setup](setup.md).
+Use this for `tastyStatic()` calls, also in Astro. Check the [Babel peers and source syntax](static.md). Ordinary runtime components use [runtime setup](setup.md).
 
-## React plugin 6
-
-Install `@tastyle/compiler` and `@rolldown/plugin-babel` as dev dependencies if missing. Merge into the existing config. Keep `mode: 'inject'`: in file mode all modules import one CSS file, Vite reads it before the last module is compiled and the build loses rules without an error.
+Install `@tastyle/compiler` and its Babel peers as dev dependencies if missing. Vite 6.3+. Merge the plugin into the existing config. Remove `@tastyle/compiler/babel-plugin` from the Babel options, with the `<link>` or import of its CSS file.
 
 ```js
 // vite.config.mjs
-import { defineConfig } from 'vite';
+import { tastyVite } from '@tastyle/compiler/zero/vite';
 import react from '@vitejs/plugin-react';
-import babel from '@rolldown/plugin-babel';
+import { defineConfig } from 'vite';
 
 export default defineConfig({
-  plugins: [
-    react(),
-    babel({
-      plugins: [
-        ['@tastyle/compiler/babel-plugin', { mode: 'inject' }],
-      ],
-    }),
-  ],
+  plugins: [react(), tastyVite()],
 });
 ```
 
-For `@vitejs/plugin-react` 5 or earlier pass the inner plugins list to `react({ babel: { plugins } })`. Keep a single transform. For custom names provide the build config to the Babel plugin. [Vite setup](../tasty-static-setup.md#vite)
+- **Custom names** — Pass the build config as `config`, or its path as `configFile` with `jiti`. List the files it imports in `configDeps`.
+- **Astro** — Put the plugin in `vite.plugins` of `astro.config.mjs`, with `configFile`.
+- **Vue and Svelte** — Call `tastyStatic()` in a `.ts` file and import the class names.
+- **Libraries** — Library mode writes one CSS file that apps import. `mode: 'inject'` puts the CSS in the JavaScript instead, and server HTML then has none.
+- **Rollup, Rolldown or webpack without Vite** — [Use the Babel plugin](../tasty-static-setup.md#the-css-file-in-a-bundler).
 
-Inject mode repeats the tokens and global styles of the config in each module and gives server HTML no CSS. For a CSS file instead write to `output: 'public/tasty.css'` with `injectImport: false` and add `<link rel="stylesheet" href="/tasty.css">` to `index.html`. Vite copies it after all modules are compiled.
+Each file imports its own CSS after that of the files it imports. To override a rule of another file use `tastyStatic(base, styles)`. [Vite setup](../tasty-static-setup.md#vite)
 
-Build from a clean checkout. Confirm the JavaScript, or the linked file, contains the rules of every module and no live `tastyStatic` call remains. Change a value and rebuild to check invalidation. If nothing is extracted, check that the transform includes the source file.
+Build from a clean checkout. Confirm the CSS has the rules of every module and no live `tastyStatic` call remains. In the dev server edit a style and the config: both show without a restart.

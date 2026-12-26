@@ -1,0 +1,284 @@
+import * as fs from 'fs';
+import { SourceMap } from 'module';
+import * as os from 'os';
+import * as path from 'path';
+
+import { build, createServer } from 'vite';
+import type { InlineConfig, Rollup, ViteDevServer } from 'vite';
+
+import { resetConfig } from '@tastyle/core/src/config';
+
+import { tastyVite } from './vite';
+import type { TastyViteOptions } from './vite';
+import { clearWriterCache } from './writer-cache';
+
+const IMPORT = "import { tastyStatic } from '@tastyle/compiler/static';\n";
+
+/** `main.ts` imports the files in an order that is not that of their names. */
+const APP = {
+  'index.html': '<script type="module" src="/main.ts"></script>',
+  'theme.ts': "export const brand = 'rgb(1 2 3)';",
+  'tasty.config.ts': `import { brand } from './theme';
+export default { tokens: { '#brand': brand } };`,
+  'main.ts': `import './second';
+import { wide } from './wide';
+import { Card } from './card';
+console.log(wide.className, Card);
+import('./lazy');
+import.meta.hot?.accept();`,
+  'second.ts': `${IMPORT}tastyStatic('.order', { margin: '2px' });
+export const zIndex = <number>2;`,
+  'base.ts': `${IMPORT}export const base = tastyStatic({ padding: '1px' });
+tastyStatic('.order', { margin: '1px' });`,
+  'wide.ts': `${IMPORT}import { base } from './base';
+export const wide = tastyStatic(base, { width: '100%' });`,
+  // Without React, which this folder does not have.
+  'card.tsx': `/** @jsxRuntime classic @jsx h */
+${IMPORT}const h = (...args: unknown[]) => args;
+interface Props { title: string }
+const card = tastyStatic({ fill: '#brand' } as const);
+export const Card = ({ title }: Props) => <p className={card.className}>{title}</p>;`,
+  'lazy.js': `${IMPORT}tastyStatic('.lazy', { margin: '3px' });`,
+};
+
+let appDir: string;
+let server: ViteDevServer | undefined;
+
+function writeFiles(files: Record<string, string>): void {
+  for (const [name, content] of Object.entries(files)) {
+    fs.writeFileSync(path.join(appDir, name), content);
+  }
+}
+
+beforeEach(() => {
+  appDir = fs.realpathSync(
+    fs.mkdtempSync(path.join(os.tmpdir(), 'tasty-vite-test-')),
+  );
+  writeFiles(APP);
+});
+
+afterEach(async () => {
+  await server?.close();
+  server = undefined;
+  clearWriterCache();
+  resetConfig();
+  fs.rmSync(appDir, { recursive: true, force: true });
+});
+
+const viteConfig = (options: TastyViteOptions = {}): InlineConfig => ({
+  root: appDir,
+  configFile: false,
+  logLevel: 'silent',
+  plugins: [tastyVite({ configFile: 'tasty.config.ts', ...options })],
+});
+
+/** Builds the app; returns the files by name, without the hash. */
+async function buildApp(config: InlineConfig['build'] = {}) {
+  const { output } = (await build({
+    ...viteConfig(),
+    build: {
+      write: false,
+      minify: false,
+      ...config,
+    },
+  })) as Rollup.RollupOutput;
+
+  return Object.fromEntries(
+    output.map((file) => [
+      file.fileName.replace(/^assets\/|-[\w-]{8}(?=\.)/g, ''),
+      String(file.type === 'chunk' ? file.code : file.source),
+    ]),
+  );
+}
+
+/** The parts of the CSS that tell the files apart, in order. */
+const marks = (css: string) =>
+  css.match(
+    /--brand-color: ?[^;]+|(?<![-\w])(?:margin|padding|width): ?[^;]+/g,
+  );
+
+describe('tastyVite in a build', () => {
+  it('has the rules of all files, in the order of the imports', async () => {
+    const files = await buildApp();
+
+    expect(marks(files['index.css'])).toEqual([
+      '--brand-color: rgb(1 2 3)',
+      'margin: 2px',
+      'padding: 1px',
+      'margin: 1px',
+      'padding: 1px',
+      'width: 100%',
+    ]);
+    expect(files['index.css']).toMatch(/background-color: var\(--brand-color/);
+    expect(marks(files['lazy.css'])).toEqual(['margin: 3px']);
+    expect(files['index.js'] + files['lazy.js']).not.toMatch(
+      /tastyStatic|tastyle-static/,
+    );
+    expect(fs.readdirSync(appDir).sort()).toEqual(Object.keys(APP).sort());
+  });
+
+  it('gives the server the same class names', async () => {
+    const classNames = (code: string) => code.match(/"ts[0-9a-f]{6,}[^"]*"/g);
+    const client = classNames((await buildApp())['index.js']);
+    const ssr = await buildApp({ ssr: 'main.ts' });
+
+    expect(client).toHaveLength(2);
+    expect(classNames(ssr['main.mjs'])).toEqual(client);
+  });
+
+  it('keeps the source map', async () => {
+    const files = await buildApp({ sourcemap: true });
+    const lines = files['index.js'].split('\n');
+    const line = lines.findIndex((text) => text.includes('title)'));
+    const map = new SourceMap(JSON.parse(files['index.js.map']));
+
+    expect(map.findEntry(line, lines[line].indexOf('title)'))).toMatchObject({
+      originalSource: expect.stringMatching(/card\.tsx$/),
+      originalLine: APP['card.tsx'].split('\n').length - 1,
+    });
+  });
+});
+
+it('shows the source in an error', async () => {
+  writeFiles({ 'card.tsx': APP['card.tsx'].replace("'#brand'", 'h as never') });
+
+  await expect(buildApp()).rejects.toThrow('tastyStatic({ fill: h as never }');
+});
+
+describe('tastyVite in a dev server', () => {
+  /**
+   * The CSS modules that a page loads, in order: follows the imports, as a
+   * browser does. `from` is the module that it loads first.
+   */
+  async function loadPage(from = '/main.ts') {
+    const { port } = server!.httpServer!.address() as { port: number };
+    const seen = new Set<string>();
+    const styles: Record<string, string> = {};
+
+    async function load(url: string): Promise<void> {
+      if (seen.has(url)) return;
+      seen.add(url);
+      const response = await fetch(`http://localhost:${port}${url}`);
+      const code = await response.text();
+      expect(response.status, code).toBe(200);
+
+      for (const [, imported] of code.matchAll(
+        /\bimport (?:[^"]* from )?"(\/[^@][^"]*)"/g,
+      )) {
+        await load(imported);
+      }
+
+      const css = /^const __vite__css = (".*")$/m.exec(code);
+      if (!css) return;
+      const id = JSON.parse(/^const __vite__id = (".*")$/m.exec(code)![1]);
+      styles[path.relative(appDir, id)] = JSON.parse(css[1]);
+    }
+
+    await load(from);
+
+    return styles;
+  }
+
+  const markPage = async (from?: string) =>
+    Object.fromEntries(
+      Object.entries(await loadPage(from)).map(([id, css]) => [
+        id.replace('.tastyle-static.css', ''),
+        marks(css)?.join() ?? '',
+      ]),
+    );
+
+  async function start(options?: TastyViteOptions): Promise<void> {
+    server = await createServer({
+      ...viteConfig(options),
+      // The tests tell which file has changed.
+      server: { host: 'localhost', port: 0, watch: null },
+      optimizeDeps: { noDiscovery: true },
+    });
+    await server.listen();
+  }
+
+  /** Edits a file, and loads what the browser loads again. */
+  async function edit(name: string, from: string, to: string) {
+    const file = path.join(appDir, name);
+    const send = vi.spyOn(server!.environments.client.hot, 'send');
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(from, to));
+    server!.watcher.emit('change', file);
+
+    const [{ updates }] = await vi.waitFor(() => {
+      const call = send.mock.calls.find(([{ type }]: any[]) => type);
+      expect(call).toMatchObject([{ type: 'update' }]);
+      return call as any;
+    });
+    send.mockRestore();
+
+    const page = {};
+    for (const { path: url, timestamp } of updates) {
+      Object.assign(page, await markPage(`${url}?t=${timestamp}`));
+    }
+    return page;
+  }
+
+  const PAGE = {
+    config: '--brand-color: rgb(1 2 3)',
+    'second.ts': 'margin: 2px',
+    'base.ts': 'padding: 1px,margin: 1px',
+    'wide.ts': 'padding: 1px,width: 100%',
+    'card.tsx': '',
+  };
+
+  it('replaces the CSS of a file in its place', async () => {
+    await start();
+    const page = await markPage();
+    expect(page).toEqual(PAGE);
+    expect(Object.keys(page)).toEqual(Object.keys(PAGE));
+
+    expect(await edit('second.ts', '2px', '20px')).toMatchObject({
+      'second.ts': 'margin: 20px',
+    });
+    expect(await markPage()).toEqual({ ...PAGE, 'second.ts': 'margin: 20px' });
+  });
+
+  it('compiles a file again when its base changes in another one', async () => {
+    await start();
+    await markPage();
+
+    expect(await edit('base.ts', "'1px'", "'10px'")).toMatchObject({
+      'base.ts': 'padding: 10px,margin: 1px',
+      'wide.ts': 'padding: 10px,width: 100%',
+    });
+  });
+
+  it.each([
+    ['the config file', 'tasty.config.ts', ': brand', ": 'rgb(4 5 6)'"],
+    ['a file it imports', 'theme.ts', '1 2 3', '4 5 6'],
+  ])(
+    'reads the config again after an edit of %s',
+    async (_, file, from, to) => {
+      await start({ configDeps: ['theme.ts'] });
+      await markPage();
+
+      expect(await edit(file, from, to)).toMatchObject({
+        config: '--brand-color: rgb(4 5 6)',
+      });
+    },
+  );
+
+  // As in Astro: the server compiles the page, and its HTML asks for the CSS.
+  it('gives the browser new CSS when only the server compiled the file', async () => {
+    await start();
+    const file = '/second.ts.tastyle-static.css';
+    const styles = () => markPage(file);
+    await server!.ssrLoadModule('/second.ts');
+    expect(await styles()).toEqual({ 'second.ts': 'margin: 2px' });
+
+    const second = path.join(appDir, 'second.ts');
+    fs.writeFileSync(second, APP['second.ts'].replace('2px', '20px'));
+    server!.watcher.emit('change', second);
+    await vi.waitFor(async () => {
+      await server!.ssrLoadModule('/second.ts');
+      expect(await styles()).toEqual({ 'second.ts': 'margin: 20px' });
+    });
+    const inline = await server!.ssrLoadModule(`${appDir}${file}?inline`);
+    expect(inline.default).toContain('margin: 20px');
+  });
+});

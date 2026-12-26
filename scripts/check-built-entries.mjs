@@ -72,6 +72,7 @@ const nodeEntries = new Set([
   '@tastyle/compiler/babel-plugin',
   '@tastyle/compiler/zero',
   '@tastyle/compiler/zero/next',
+  '@tastyle/compiler/zero/vite',
   '@tastyle/compiler/ssr/next-config',
   '@tastyle/astro',
   '@tastyle/astro/middleware',

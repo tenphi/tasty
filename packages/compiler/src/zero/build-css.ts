@@ -195,6 +195,19 @@ export function getBuild(
 }
 
 /**
+ * The CSS that an import of `cssFile` stands for: the one in its query, or that
+ * of the configuration.
+ */
+export function readImportedCSS(options: BuildOptions, query: string): string {
+  if (query) return Buffer.from(query, 'base64url').toString();
+
+  return getBuild(
+    options,
+    getConfigKey(getConfigDeps(options)),
+  ).writer.getCSS();
+}
+
+/**
  * Extract CSS for a selector from a styles/tokens object, with the keyframes
  * it animates. Returns undefined when there are no styles or no CSS output.
  */

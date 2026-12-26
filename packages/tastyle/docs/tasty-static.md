@@ -1,6 +1,6 @@
 # Build-Time Extraction (`tastyStatic`)
 
-`tastyStatic()` turns styles into CSS during the build. The Babel plugin replaces each call with its class names and writes the CSS to a file, so no styling runtime reaches the browser. This page is about writing those styles. To install and configure the plugin (Babel, Vite, Next.js, the build config, inject mode, the programmatic API), see [Setting Up Build-Time Extraction](tasty-static-setup.md).
+`tastyStatic()` turns styles into CSS during the build. A plugin for Vite, Next.js or Babel replaces each call with its class names and puts the CSS in a file, so no styling runtime reaches the browser. This page is about writing those styles. To install and configure the plugin (Vite, Next.js, Babel, the build config, inject mode, the programmatic API), see [Setting Up Build-Time Extraction](tasty-static-setup.md).
 
 ---
 
@@ -156,7 +156,7 @@ const card = tastyStatic({
 
 ## Related
 
-- [Setting Up Build-Time Extraction](tasty-static-setup.md): the Babel plugin, Vite, Next.js, the build config, inject mode, and the programmatic API
+- [Setting Up Build-Time Extraction](tasty-static-setup.md): Vite, Next.js, Babel, the build config, inject mode, and the programmatic API
 - [Style DSL](dsl.md): state maps, tokens, units, extending semantics (shared by runtime and static)
 - [Style Properties](styles.md): what each style property accepts
 - [React API](react-api.md): `tasty()` components, when styles depend on props

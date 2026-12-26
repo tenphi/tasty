@@ -497,6 +497,11 @@ type       NextConfig
 type       TastyZeroNextOptions
 value      withTastyZero
 
+## @tastyle/compiler/zero/vite
+
+value      tastyVite
+type       TastyViteOptions
+
 ## @tastyle/compiler/ssr/next-config
 
 type       NextConfig

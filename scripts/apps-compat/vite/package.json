@@ -1,0 +1,12 @@
+{
+  "name": "vite-app",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@babel/core": "*",
+    "@babel/helper-plugin-utils": "*",
+    "@babel/types": "*",
+    "@tastyle/compiler": "*",
+    "vite": "6.3.0"
+  }
+}

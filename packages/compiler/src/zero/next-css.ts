@@ -4,7 +4,7 @@
  * its own CSS in the query.
  */
 
-import { getBuild, getConfigDeps, getConfigKey } from './build-css';
+import { getConfigDeps, readImportedCSS } from './build-css';
 import type { BuildOptions } from './build-css';
 
 /** The part of the context of a webpack loader that is used here. */
@@ -19,17 +19,14 @@ interface LoaderContext {
 
 export function loadCSS(context: LoaderContext): string {
   const query = context.resourceQuery.slice(1);
-
-  if (query) return Buffer.from(query, 'base64url').toString();
-
   const options = context.getOptions();
-  const configDeps = getConfigDeps(options);
+  const configDeps = query ? [] : getConfigDeps(options);
 
   for (const file of configDeps) context.addDependency(file);
 
-  const css = getBuild(options, getConfigKey(configDeps)).writer.getCSS();
+  const css = readImportedCSS(options, query);
 
-  if (!context.hot) return css;
+  if (query || !context.hot) return css;
 
   // The dev server loads the CSS of a page again only when a CSS file has new
   // content under the same name. The CSS of a module is in the name of its

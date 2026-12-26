@@ -286,7 +286,7 @@ Use `tasty()` in React. It works in the browser, on the server and in React Serv
 | **React on the server**   | `tasty()`, and the [SSR integration](ssr.md) of your framework     | On the server                            | No, [with a limit in Next.js](ssr.md#pages-without-tasty-in-the-browser) | Astro without islands, Server Components     |
 | **Build-time extraction** | [`tastyStatic()`](tasty-static.md) from `@tastyle/compiler/static` | During the build                         | No; `mode: 'inject'` has a small CSS injector                            | Other frameworks, or CSS that must be a file |
 
-Build-time extraction uses a Babel plugin, or a build script without Babel: see [Setting Up Build-Time Extraction](tasty-static-setup.md).
+Build-time extraction needs a plugin for Vite, Next.js or Babel, or a build script: see [Setting Up Build-Time Extraction](tasty-static-setup.md).
 
 ---
 

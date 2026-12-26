@@ -8,7 +8,7 @@ Repository: <https://github.com/tenphi/tasty>, a pnpm workspace with a private r
 | --- | --- |
 | [`packages/core`](packages/core/AGENTS.md) | `@tastyle/core`, the engine for any framework: parser, pipeline, injector, configuration, server collector |
 | [`packages/react`](packages/react/AGENTS.md) | `@tastyle/react`: `tasty()` and the style functions. A React app installs only this one, so it also exports what an app needs from core |
-| [`packages/compiler`](packages/compiler/AGENTS.md) | `@tastyle/compiler`: `tastyStatic()`, the Babel plugin, the Next.js wrappers and the API for build scripts |
+| [`packages/compiler`](packages/compiler/AGENTS.md) | `@tastyle/compiler`: `tastyStatic()`, the plugins for Vite and Babel, the Next.js wrappers and the API for build scripts |
 | [`packages/astro`](packages/astro/AGENTS.md) | `@tastyle/astro`: the Astro integration and its middleware |
 | [`packages/tastyle`](packages/tastyle/AGENTS.md) | `tastyle`: the command line, the documentation and the agent harness |
 | [`packages/eslint-plugin`](packages/eslint-plugin/AGENTS.md) | `@tastyle/eslint-plugin`, with its own version and its own commands |

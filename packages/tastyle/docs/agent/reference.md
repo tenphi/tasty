@@ -23,7 +23,7 @@ Return to the [task index](../llms.txt) for short instructions. For an edge case
 
 - [Install, lint, editor and rendering choices](../getting-started.md)
 - [Static styles and limitations](../tasty-static.md)
-- [Babel, Vite, Next.js and extraction API](../tasty-static-setup.md)
+- [Vite, Next.js, Babel and extraction API](../tasty-static-setup.md)
 - [Server rendering, hydration and streaming](../ssr.md)
 - [Browser inspection and caches](../debug.md)
 - [Migration from v3](../migration-v4.md)

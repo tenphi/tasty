@@ -42,6 +42,8 @@ export interface StaticBaseContext {
   resolve?: ResolveImportOption;
   /** Parses a module the base lookup reads. */
   parse: (code: string, file: string) => t.File;
+  /** Collects the files that the base lookup reads. */
+  files: Set<string>;
 }
 
 /** A file the lookup is in, and what a name refers to there. */
@@ -464,6 +466,8 @@ const moduleCache = new Map<
 >();
 
 function readModule(file: string, context: StaticBaseContext): ModuleInfo {
+  context.files.add(file);
+
   const stat = fs.statSync(file);
   const cached = moduleCache.get(file);
 

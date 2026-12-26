@@ -1,6 +1,6 @@
 # AGENTS.md — @tastyle/compiler
 
-CSS at build time: `tastyStatic()`, the Babel plugin that replaces it with class names and writes a CSS file, wrappers for Next.js, and an API for build scripts. It needs no framework.
+CSS at build time: `tastyStatic()`, the Babel plugin that replaces it with class names and writes a CSS file, a plugin for Vite, wrappers for Next.js, and an API for build scripts. It needs no framework.
 
 Read the [root `AGENTS.md`](../../AGENTS.md) first: its commands, package rules and conventions hold here.
 
@@ -13,6 +13,7 @@ Read the [root `AGENTS.md`](../../AGENTS.md) first: its commands, package rules 
 | `/babel-plugin` | The Babel plugin | Node |
 | `/zero` | Extraction for build scripts: `configure()`, `extractStylesWithChunks()`, `CSSWriter` | Node |
 | `/zero/next` | `withTastyZero()`: the plugin in a Next.js app, with webpack or Turbopack | Node |
+| `/zero/vite` | `tastyVite()`: the plugin in Vite, also inside Astro | Node |
 | `/ssr/next-config` | `withTastyNext()`: one global stylesheet for a Next.js app that renders with `tasty()` | Node |
 
 ## Structure
@@ -34,6 +35,7 @@ src/
     config-file.ts      Loads `configFile` with jiti
     next.ts             withTastyZero()
     next-css.ts         The CSS that a compiled module of a Next.js app imports
+    vite.ts             tastyVite()
   ssr/next-config.ts    withTastyNext()
 tastyle-static.css      The file that those modules import, and its loader
 ```
@@ -44,10 +46,12 @@ tastyle-static.css      The file that those modules import, and its loader
 - **The same CSS as `tasty()`.** The styles go through the pipeline of core, so change what they give there, not here. Only the class names differ: they start with `ts`, not `t`, so extracted and injected styles can be on one page.
 - **One process, many builds.** The engine keeps its configuration for the whole process, and Babel uses one plugin for many files. So `zero/config.ts` applies the configuration of a build again before each file.
 - **In Next.js, one process never has all the CSS.** Turbopack compiles files in several processes, both bundlers keep results between builds, and both read a CSS file before the last file is compiled. So `withTastyZero()` writes no file. Each module imports `tastyle-static.css` as it is, for the CSS of the configuration, and with its own CSS in the query. After a change here, also edit a style in `next dev`, with Turbopack and with `--webpack`: each one finds changed CSS in its own way.
-- **Peers are optional.** An app installs Babel, `jiti` or `next` only for the entry that needs it. Load `jiti` when a `configFile` is set, not on import.
+- **In Vite, the id of a CSS module has the name of the file, not its CSS.** The import has the CSS in the query, as in Next.js, and `resolveId` takes it out. So the dev server puts new CSS in the place of the old, and the order of the rules stays. A module of the client and one of the server share this CSS: after an edit, tell the module graph of each environment. After a change here, also edit a style in `vite` and in `astro dev`, with Vite 6 and with the newest one.
+- **Peers are optional.** An app installs Babel, `jiti`, `next` or `vite` only for the entry that needs it. The types of `/zero/vite` don't import Vite. Load `jiti` when a `configFile` is set, not on import.
 - **`zero/next.ts` finds the plugin as `babel.js` next to itself**, so both stay entries of the same folder. It finds `tastyle-static.css` and its loader in the folder of the package. `sideEffects` in `package.json` lists the CSS file, or webpack drops its imports.
 
 ## Tests
 
 - They run in Node, except `static/inject.test.ts` and the `*.test.tsx` files. This package depends on `@tastyle/react` for its tests only: the ones that compare compiled styles with rendered ones are here.
+- `zero/vite.test.ts` builds an app and edits it in a dev server, without a browser. `pnpm check:apps-compat` builds one with the oldest Vite and the packed package.
 - `pnpm check:babel-compat` runs the packed plugin with each supported version of Babel (after `pnpm build`).

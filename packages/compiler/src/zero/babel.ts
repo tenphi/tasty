@@ -125,8 +125,9 @@ export interface TastyZeroBabelOptions {
   /**
    * Automatically replace `@tastyle/compiler/static` imports with an import
    * of the generated CSS file. A bundler can read that file before the last
-   * module is compiled, and then the build misses rules. Set `false` and load
-   * the file with a `<link>`, or use `mode: 'inject'`.
+   * module is compiled, and then the build misses rules. In Vite, use
+   * `tastyVite()`. In another bundler, set `false` and load the file with a
+   * `<link>`, or use `mode: 'inject'`.
    *
    * @default true
    */
@@ -344,6 +345,8 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
 
       this.sourcePath = this.filename ?? path.resolve('unknown.js');
       this.staticBase = {
+        // The Vite plugin reads it: these files change what this one compiles to.
+        files: (this.file.metadata.tastyBaseFiles = new Set<string>()),
         recipes: config.normalized.recipes,
         resolve: options.resolve,
         parse: createModuleParser(
@@ -535,7 +538,8 @@ function warnAboutEarlyRead(state: PluginState, entry: WriterCacheEntry): void {
   entry.isEarlyReadReported = true;
   console.warn(
     `[Tasty] The build can lose rules of tastyStatic(). A bundler can read ${entry.writer.getOutputPath()} before the last file is compiled. ` +
-      "Set `mode: 'inject'` in the Babel plugin. Or set `injectImport: false`, and load the CSS file with a <link>.",
+      "In Vite, use tastyVite() from '@tastyle/compiler/zero/vite' instead of the Babel plugin. " +
+      "In another bundler, set `mode: 'inject'`. Or set `injectImport: false`, and load the CSS file with a <link>.",
   );
 }
 

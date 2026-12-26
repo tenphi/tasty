@@ -13,7 +13,7 @@ Tasty 4 has new package names and clearer state keys. Most of the generated CSS 
 **The packages**
 
 - `@tastyle/react` is for React apps, also with server rendering and Next.js.
-- `@tastyle/compiler` extracts CSS at build time: `tastyStatic()`, the Babel plugin and the Next.js wrappers.
+- `@tastyle/compiler` extracts CSS at build time: `tastyStatic()`, the plugins for Vite and Babel, and the Next.js wrappers.
 - `@tastyle/astro` is the Astro integration.
 - `@tastyle/core` is the engine. It works without React.
 - `tastyle` has the documentation and the command `tastyle`, which was `tasty`. It comes with `@tastyle/react`.
@@ -50,7 +50,8 @@ Tasty 4 has new package names and clearer state keys. Most of the generated CSS 
 - **Values that did nothing now work:** `inherit` and `unset` in every style, `fill: 'none'`, `border: 1`, `transition: 'maxHeight 200ms'`, `[title='a"b']`, and capitals in keywords and in your own functions and units.
 - **Class names:** two different styles no longer get one class, as `width: '2rem'` and `width: '40em'` did.
 - **`tastyStatic()`** keeps `@starting` values, `'@property'` rules and every call with the same selector. A file with a base you extend keeps its other rules. It takes `as const` and `satisfies Styles`, and you can import it under another name.
-- **Builds with `tastyStatic()`** warn when Vite, Rollup or webpack can lose rules. The docs have a setup for Vite that keeps all of them. An error points at the value that is not static, and in `next dev --webpack` an edit of the config shows without a restart.
+- **`tastyVite()`** is a new plugin for `tastyStatic()` in Vite and Astro. A build has all the rules, and an edit of a style or of the config shows without a restart.
+- **Builds with `tastyStatic()`** and only the Babel plugin warn when a bundler can lose rules. An error points at the value that is not static, and in `next dev --webpack` an edit of the config shows without a restart.
 - **`'@property'`** in a style and `useProperty()` win over a type that Tasty guessed from a value.
 - **A token that refers to another one**, as in `$a: '$b'`, gets its type from the styles and the keyframes of the same element. The names and the order of components no longer decide.
 - **Astro:** islands keep their styles after a navigation with `<ClientRouter />`.

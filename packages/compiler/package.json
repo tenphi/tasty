@@ -1,7 +1,7 @@
 {
   "name": "@tastyle/compiler",
   "version": "3.27.1",
-  "description": "Build-time CSS extraction for Tasty: tastyStatic, a Babel plugin and an API for Node",
+  "description": "Build-time CSS extraction for Tasty: tastyStatic, plugins for Vite, Next.js and Babel, and an API for Node",
   "type": "module",
   "exports": {
     "./static": {
@@ -28,6 +28,11 @@
       "types": "./dist/zero/next.d.ts",
       "import": "./dist/zero/next.js",
       "default": "./dist/zero/next.js"
+    },
+    "./zero/vite": {
+      "types": "./dist/zero/vite.d.ts",
+      "import": "./dist/zero/vite.js",
+      "default": "./dist/zero/vite.js"
     },
     "./ssr/next-config": {
       "types": "./dist/ssr/next-config.d.ts",
@@ -78,7 +83,8 @@
     "@babel/helper-plugin-utils": "^7.24.0 || ^8.0.0",
     "@babel/types": "^7.24.0 || ^8.0.0",
     "jiti": "^2.6.1",
-    "next": ">=15.1.0"
+    "next": ">=15.1.0",
+    "vite": ">=6.3.0"
   },
   "peerDependenciesMeta": {
     "@babel/core": {
@@ -94,6 +100,9 @@
       "optional": true
     },
     "next": {
+      "optional": true
+    },
+    "vite": {
       "optional": true
     }
   },

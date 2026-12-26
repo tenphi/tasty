@@ -76,6 +76,7 @@
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-7": "npm:typescript@^7.0.2",
     "typescript-eslint": "catalog:",
+    "vite": "^8.4.2",
     "vitest": "catalog:",
     "vue": "^3.5.47"
   },

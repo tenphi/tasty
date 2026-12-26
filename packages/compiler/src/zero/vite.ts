@@ -1,0 +1,171 @@
+/**
+ * Vite plugin for tasty-zero.
+ *
+ * It runs the tasty-zero Babel plugin on the files that call `tastyStatic()`.
+ * As with `withTastyZero()`, each of them imports its own CSS, and that of the
+ * configuration. The imports lead to modules that exist only in Vite, which
+ * bundles them like the CSS files of the app. So a build has all rules, in the
+ * order of the imports, whatever file is compiled first.
+ *
+ * @example
+ * ```ts
+ * // vite.config.ts
+ * import { tastyVite } from '@tastyle/compiler/zero/vite';
+ * import { defineConfig } from 'vite';
+ *
+ * export default defineConfig({ plugins: [tastyVite()] });
+ * ```
+ */
+
+import * as path from 'path';
+
+import { transformSync } from '@babel/core';
+import type { Plugin, ViteDevServer } from 'vite';
+
+import babelPlugin from './babel';
+import type { TastyZeroBabelOptions } from './babel';
+import { getConfigDeps, readImportedCSS } from './build-css';
+import type { BuildOptions } from './build-css';
+
+/**
+ * The options of the Babel plugin, without those about the CSS file. A relative
+ * path in `configFile` and `configDeps` starts at the `root` of Vite.
+ */
+export type TastyViteOptions = Omit<
+  TastyZeroBabelOptions,
+  'output' | 'injectImport'
+>;
+
+const CSS_FILE = 'tastyle-static.css';
+
+/** An import from compiled code. The query is the CSS of the file. */
+const CSS_IMPORT = /(?:^|\/)tastyle-static\.css(?:\?(.*))?$/;
+
+const withoutQuery = (id: string) => id.replace(/\?.*/, '');
+
+/**
+ * The plugin. It goes into `plugins` of the Vite config, and needs no other one
+ * that runs Babel. Its type doesn't name Vite, which is an optional peer.
+ */
+export function tastyVite(options: TastyViteOptions = {}): { name: string } {
+  /** The CSS modules, by id. */
+  const styles = new Map<string, string>();
+  /** The other files that a compiled file, by id, has its bases from. */
+  const baseFiles = new Map<string, Set<string>>();
+  let root: string;
+  let buildOptions: BuildOptions;
+  let server: ViteDevServer | undefined;
+
+  function setCSS(id: string, css: string): void {
+    if (styles.get(id) === css) return;
+    styles.set(id, css);
+
+    // The new time gives the module a new URL, so the browser loads it again.
+    // For a page of Astro, only the server compiles the file, and the browser
+    // loads only the CSS. So the modules of both have to know.
+    for (const { moduleGraph } of Object.values(server?.environments ?? {})) {
+      for (const module of moduleGraph.getModulesByFile(id) ?? []) {
+        module.transformResult = null;
+        module.lastHMRTimestamp = Date.now();
+      }
+    }
+  }
+
+  const plugin: Plugin = {
+    name: 'tasty-zero',
+    enforce: 'pre',
+
+    configResolved(config) {
+      const fromRoot = (file: string) => path.resolve(root, file);
+      root = config.root;
+      buildOptions = {
+        ...options,
+        configFile: options.configFile && fromRoot(options.configFile),
+        configDeps: options.configDeps?.map(fromRoot),
+        cssFile: fromRoot(CSS_FILE),
+        output: fromRoot(CSS_FILE),
+      };
+    },
+
+    configureServer(devServer) {
+      server = devServer;
+    },
+
+    transform: {
+      filter: {
+        id: {
+          include: /\.[cm]?[jt]sx?(?:\?|$)|\.astro$/,
+          exclude: /\/node_modules\//,
+        },
+        code: /tastyStatic|@tastyle\/compiler\/static/,
+      },
+      handler(code, id) {
+        for (const file of getConfigDeps(buildOptions)) this.addWatchFile(file);
+
+        const {
+          code: compiled,
+          map,
+          metadata,
+        } = transformSync(code, {
+          filename: withoutQuery(id),
+          babelrc: false,
+          configFile: false,
+          sourceMaps: true,
+          // Vite joins the maps of its plugins.
+          inputSourceMap: false,
+          parserOpts: {
+            plugins: [
+              'decorators-legacy',
+              ...(/\.[cm]?tsx?(?:\?|$)/.test(id)
+                ? ['typescript' as const]
+                : []),
+              // In a `.ts` file, `<Type>value` is not JSX.
+              ...(/\.[cm]?ts(?:\?|$)/.test(id) ? [] : ['jsx' as const]),
+            ],
+          },
+          plugins: [[babelPlugin, buildOptions]],
+        })!;
+        baseFiles.set(id, metadata.tastyBaseFiles);
+
+        return { code: compiled!, map: map as { mappings: string } };
+      },
+    },
+
+    resolveId: {
+      filter: { id: /tastyle-static\.css/ },
+      handler(source, importer) {
+        const match = CSS_IMPORT.exec(source);
+
+        // An id, or its path from the root, as a page asks for it.
+        if (!match)
+          return styles.has(withoutQuery(source)) ? source : root + source;
+
+        // The id has the name of the file, not of its CSS. So a dev server puts
+        // new CSS in the place of the old, and the order of the rules stays.
+        const [, query = ''] = match;
+        const name = query ? importer!.replace('?', '_') : `${root}/config`;
+        const id = `${name}.${CSS_FILE}`;
+        setCSS(id, readImportedCSS(buildOptions, query));
+        return id;
+      },
+    },
+
+    load: {
+      filter: { id: /tastyle-static\.css/ },
+      handler: (id) => styles.get(withoutQuery(id)),
+    },
+
+    // Vite doesn't compile a file again when one that it imports has changed.
+    // But a file that extends a base has the styles of that base in its CSS.
+    hotUpdate({ file, modules }) {
+      const { moduleGraph } = this.environment;
+      const extensions = [...baseFiles]
+        .filter(([, files]) => files.has(path.resolve(file)))
+        .flatMap(([id]) => moduleGraph.getModuleById(id) ?? []);
+
+      return [...modules, ...extensions];
+    },
+  };
+
+  return plugin;
+}

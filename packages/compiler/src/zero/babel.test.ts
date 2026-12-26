@@ -929,7 +929,7 @@ const card = tastyStatic({ padding: '1x' });`;
         transformCode(CARD, { output }, 'b.tsx', caller);
         transformCode(CARD, { output }, 'c.tsx', caller);
         expect(console.warn).toHaveBeenCalledExactlyOnceWith(
-          expect.stringContaining("Set `mode: 'inject'`"),
+          expect.stringMatching(/tastyVite\(\).*`mode: 'inject'`/),
         );
       },
     );

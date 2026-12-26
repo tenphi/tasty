@@ -5,12 +5,13 @@
  * fails here, as it does in Yarn PnP. Build first.
  *
  * The apps are in `apps-compat/`: `tools` (the command line, lint and Babel),
- * `next`, `astro` and `types`. The last two get their component from the linked
+ * `next`, `vite`, `astro` and `types`. The last two get their component from the linked
  * package `ui`, and don't list Tasty for React. `ui` also publishes the types
  * of the documented functions, and its build stops at a type that has no public
  * name. `astro` also uses `kit`, which is installed from a tarball, as from npm.
  * `next` is also built with the oldest Next.js and React that Tasty supports.
- * The oldest one uses webpack, and the other one Turbopack.
+ * The oldest one uses webpack, and the other one Turbopack. `vite` has the
+ * oldest Vite that the plugin supports. The tests of the plugin have a new one.
  */
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -31,6 +32,7 @@ import { packPackages } from './pack-packages.mjs';
 import { publishedPackages } from './workspace.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const tsc = join(root, 'node_modules/typescript/bin/tsc6');
 const temp = realpathSync(mkdtempSync(join(tmpdir(), 'tasty-apps-compat-')));
 
 const env = {
@@ -290,8 +292,20 @@ async function requestNext(app, paths) {
   }
 }
 
+function checkVite() {
+  bin('vite', 'vite', ['build']);
+  const [, path] = /href="\/(assets\/[^"]+\.css)"/.exec(
+    read('vite/dist/index.html'),
+  );
+  assert.deepEqual(
+    read(`vite/dist/${path}`).match(/--from-config:|\.first|\.base|100%/g),
+    ['--from-config:', '.first', '.base', '100%'],
+    'The CSS of the configuration and of each module, in the order of imports',
+  );
+  run('vite', process.execPath, [tsc]);
+}
+
 function checkAstroAndTypes() {
-  const tsc = join(root, 'node_modules/typescript/bin/tsc6');
   run('ui', process.execPath, [tsc]);
 
   for (const app of ['astro', 'astro-react', 'astro-manual']) {
@@ -317,6 +331,7 @@ try {
       `Building it with Next.js ${oldest['next-oldest>next']}`,
       () => checkNext('next-oldest'),
     ],
+    ['Building the Vite app', checkVite],
     ['Building the Astro apps and checking types', checkAstroAndTypes],
   ]) {
     const start = performance.now();

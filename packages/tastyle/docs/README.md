@@ -21,7 +21,7 @@ This page is a directory of the reference pages, written for people. For lessons
 - **React components**: [React API](react-api.md)
 - **React rendered on a server and hydrated**: [Server-Side Rendering](ssr.md)
 - **React without Tasty in the browser**: [`tasty()` components that render only on a server](ssr.md#pages-without-tasty-in-the-browser)
-- **Build-time extraction with `tastyStatic()`**: [Build-Time Extraction](tasty-static.md) to write the styles, [Setting Up Build-Time Extraction](tasty-static-setup.md) for the Babel plugin, Vite and Next.js
+- **Build-time extraction with `tastyStatic()`**: [Build-Time Extraction](tasty-static.md) to write the styles, [Setting Up Build-Time Extraction](tasty-static-setup.md) for Vite, Next.js and Babel
 - **Upgrading from v3**: [Migration Guide (v3 → v4)](migration-v4.md)
 - **Upgrading from v2**: [Migration Guide (v2 → v3)](migration-v3.md), then the one above
 - **Staying on v3**: [the docs of Tasty 3](https://github.com/tenphi/tasty/tree/v3.27.1/docs)

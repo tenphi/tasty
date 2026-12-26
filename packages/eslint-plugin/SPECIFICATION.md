@@ -292,11 +292,13 @@ Problems in a config file are reported rather than dropped:
 - **A config that is not an object** — a warning, and the file is ignored.
 - **A module that does not load**, such as one with a missing import — a warning with the reason, and the file is ignored. An object literal after `export default` is still read when it uses no other names.
 
-Warnings go to `console.warn` with an `[@tastyle/eslint-plugin]` prefix, since neither linter has a channel for problems that belong to no linted file. A failed load is cached against the mtimes of the files it read, like a successful one, so each rule on each file does not reload the chain to fail again.
+Warnings go to `console.warn` with an `[@tastyle/eslint-plugin]` prefix, since neither linter has a channel for problems that belong to no linted file. A failed load is cached against the mtimes of the files it read, like a successful one, so the next file does not reload the chain to fail again.
 
 ### Config reloading
 
-An edit of a config applies the next time a file is linted, also in an editor, without a restart. The plugin caches the merged config with the mtime of every file it read: the configs, the ones they extend and the files they import. It loads them again when one of these changes.
+An edit of a config applies the next time a file is linted, also in an editor, without a restart. So does a new or a removed config.
+
+The plugin searches for the config files once for each linted file, and all rules share the result. It caches the merged config with the mtime of every file it read: the configs, the ones they extend and the files they import. It loads them again when one of these changes.
 
 ---
 

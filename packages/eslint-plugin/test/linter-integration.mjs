@@ -632,6 +632,34 @@ tasty(Button, { variants: {} });
       { status: 0, rules: Array(5).fill('no-protected-restyle') },
       `${linter.name}: no-protected-restyle follows protectedComponents`,
     );
+    // The rules of one file share its config. In one run over many files, each
+    // file still has the config of its own folder.
+    for (const [folder, state] of [
+      ['.', '@a'],
+      ['nested', '@b'],
+    ]) {
+      const path = join(dir, 'configs', folder);
+      mkdirSync(path, { recursive: true });
+      writeFileSync(
+        join(path, 'tasty.config.json'),
+        JSON.stringify({ states: [state] }),
+      );
+      for (const name of ['first.ts', 'second.ts', 'third.ts']) {
+        writeFileSync(
+          join(path, name),
+          `import { tasty } from '@tastyle/react';
+tasty({ styles: { fill: { _: '#white', '@a': '#dark', '@b': '#black' } } });
+`,
+        );
+      }
+    }
+    writeFileSync(join(dir, 'configs/package.json'), '{}');
+    writeFileSync(join(dir, linter.configName), linter.config(recommended));
+    assert.deepEqual(
+      run('configs'),
+      { status: 1, rules: Array(3).fill('valid-state-key') },
+      `${linter.name}: each file has the config of its own folder`,
+    );
     // A config that needs a newer plugin fails the run with a message naming it;
     // an unknown key is a warning on stderr.
     writeFileSync(

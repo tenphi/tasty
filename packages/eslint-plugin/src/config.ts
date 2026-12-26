@@ -264,7 +264,7 @@ export function loadConfig(filePath: string): ResolvedConfig {
   }
 
   // A failure is cached too: oxlint keeps linting after a plugin error, and
-  // every rule on every file would otherwise reload the chain to fail again.
+  // every file would otherwise reload the chain to fail again.
   const touched: string[] = [];
   let result: ResolvedConfig | Error;
   try {

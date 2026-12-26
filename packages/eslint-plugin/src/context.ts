@@ -374,6 +374,41 @@ export const TASTY_FUNCTION_NAMES = new Set([
 /** Tasty 3, with its subpaths. */
 const RE_TASTY_3 = /^@tenphi\/tasty(?:\/|$)/;
 
+/** What is the same for every rule in one file, so one rule finds it for all. */
+interface FileFacts {
+  config: ResolvedConfig;
+  /** The answers of `isRelativeTastyImport()`. */
+  relativeComponents: Map<string, boolean>;
+  /** The rules that have asked for the facts. */
+  rules: Set<string>;
+}
+
+const factsByAst = new WeakMap<object, FileFacts>();
+
+/**
+ * The facts for the file that a rule is created for. They last for one run over
+ * the file, so nothing in them can get old.
+ *
+ * The key is the AST, because each run has its own: `sourceCode` is one object
+ * for all files in Oxlint. Only ESLint can run again on an AST, when a caller
+ * passes it the same `SourceCode`. A run creates each rule once, so a rule that
+ * asks for a second time is in a new run.
+ */
+function fileFacts(context: RuleContext<string, unknown[]>): FileFacts {
+  const { ast } = context.sourceCode;
+  let facts = factsByAst.get(ast);
+  if (!facts || facts.rules.has(context.id)) {
+    facts = {
+      config: loadConfig(context.filename),
+      relativeComponents: new Map(),
+      rules: new Set(),
+    };
+    factsByAst.set(ast, facts);
+  }
+  facts.rules.add(context.id);
+  return facts;
+}
+
 /**
  * Context tracker for a single file's lint pass.
  * Tracks which imports come from tasty and provides
@@ -381,11 +416,11 @@ const RE_TASTY_3 = /^@tenphi\/tasty(?:\/|$)/;
  */
 export class TastyContext {
   readonly config: ResolvedConfig;
+  private facts: FileFacts;
   private imports = new Map<string, TastyImport>();
   private moduleSources = new Map<string, string>();
   private importSources: Set<string>;
   private mergeFunctions: ReadonlySet<string>;
-  private relativeComponents = new Map<string, boolean>();
   private resolving = new Set<TSESTree.Node>();
   private ownedPatterns: RegExp[] | undefined;
   private externalElements = new WeakMap<TSESTree.Node, boolean>();
@@ -394,11 +429,9 @@ export class TastyContext {
     ReadonlySet<string> | null
   >();
 
-  constructor(
-    private context: RuleContext<string, unknown[]>,
-    config?: ResolvedConfig,
-  ) {
-    this.config = config ?? loadConfig(context.filename);
+  constructor(private context: RuleContext<string, unknown[]>) {
+    this.facts = fileFacts(context);
+    this.config = this.facts.config;
     this.importSources = new Set([
       ...DEFAULT_IMPORT_SOURCES,
       ...this.config.importSources,
@@ -833,7 +866,7 @@ export class TastyContext {
           ? specifier.imported.name
           : specifier.imported.value;
     const key = `${source}\0${exportName}`;
-    let result = this.relativeComponents.get(key);
+    let result = this.facts.relativeComponents.get(key);
     if (result === undefined) {
       result = isModuleTastyComponent(
         this.context.filename,
@@ -846,7 +879,7 @@ export class TastyContext {
             this.config.styleFunctions[name]?.kind === 'options',
         },
       );
-      this.relativeComponents.set(key, result);
+      this.facts.relativeComponents.set(key, result);
     }
     return result;
   }

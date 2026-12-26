@@ -73,6 +73,7 @@ The harness that projects get through [harnesspm](https://www.npmjs.com/package/
 - TypeScript in strict mode; `consistent-type-imports` is enforced.
 - Tests are `*.test.ts`, next to the code they test. Unused names start with `_`.
 - Every rule is created with `createRule()` and finds style objects through `TastyContext`.
+- A lookup that has the same answer for every rule, such as one on the disk, goes in `FileFacts` in `src/context.ts`. Then one rule does it for all rules of the file. `src/context.facts.test.ts` checks that no path is read twice.
 - The lists in `src/constants.ts` are written by hand, and `src/constants.round-trip.test.ts` compares them with Tasty. When Tasty gets a style, a unit, an at-rule key or an entry that takes styles, a test names what to add.
 - The plugin supports ESLint 9 and later, and TypeScript 5.6 and later. CI runs the tests on the oldest version of each.
 - Prettier: single quotes, semicolons, trailing commas, 80 columns.

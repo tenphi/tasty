@@ -30,5 +30,6 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - No more false reports for a map without a default in `hide` or in a style that `variants` set too, `preset: '2XL'`, a variable as `recipe`, `maxHeight` in `transition`, keywords with capitals, tokens in `light-dark()`, and `/* … */` in a string or a URL.
 - For a state at the top level of styles, the message says where to put it. For `WebkitMask`, it says to write `-webkit-mask`.
 - The link of a rule opens the page for your version of the plugin.
+- Linting is faster. The search for `tasty.config` runs once for each file, not once for each rule.
 - `extends` in `tasty.config` finds packages with Yarn Plug'n'Play, and those that a package linked by pnpm extends.
 - A CommonJS config can load the plugin with `require()`.

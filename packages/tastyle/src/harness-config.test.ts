@@ -347,8 +347,12 @@ describe('tasty:config queries', () => {
     });
 
     it('asks only Yarn PnP in its projects, not node_modules', async () => {
-      // PnP adds this module to every project. Here it is a fake one, which
-      // ignores one folder and knows one package.
+      // PnP sets this version, and adds this module to every project. Here it is
+      // a fake one, which ignores one folder and knows one package.
+      process.versions.pnp = '3';
+      onTestFinished(() => {
+        delete process.versions.pnp;
+      });
       write('pnp/node_modules/pnpapi/package.json', {});
       write(
         'pnp/node_modules/pnpapi/index.js',

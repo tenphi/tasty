@@ -164,6 +164,9 @@ function resolveNearest(names, dir) {
 
 /** The API of Yarn PnP, when it resolves what code in `dir` imports. */
 function findPnpApi(dir) {
+  // PnP sets this. Without it, `require` would look for a package of that name
+  // in each folder above, for each file that lint reads.
+  if (!process.versions.pnp) return undefined;
   try {
     const pnp = createRequire(join(dir, 'noop.js'))('pnpapi');
     // It has no locator for the folders in `pnpIgnorePatterns`, which use

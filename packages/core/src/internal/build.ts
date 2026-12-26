@@ -26,7 +26,7 @@ export { clearPipelineCache, renderStyles } from '../pipeline';
 export { clearParseCache } from '../pipeline/parseStateKey';
 export { DEFAULT_PROPERTIES } from '../properties/defaults';
 export { getEffectiveDefinition, indexPropertiesByName } from '../properties';
-export { PropertyTypeResolver } from '../properties/property-type-resolver';
+export { inferPropertyTypes } from '../properties/infer-types';
 export { formatConfiguredStyles } from '../ssr/configured-styles';
 export { findUnsafeCSSResource } from '../ssr/css-resources';
 export { formatAtRules } from '../ssr/format-at-rules';
@@ -34,6 +34,7 @@ export { formatGlobalRules } from '../ssr/format-global-rules';
 export {
   formatKeyframesCSS,
   formatKeyframesSteps,
+  getAnimatedRules,
 } from '../ssr/format-keyframes';
 export { formatPropertyRule } from '../ssr/format-property';
 export { clearGlobalPredefinedStates } from '../states';

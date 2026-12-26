@@ -68,6 +68,8 @@ const lengthType = typed('<length-percentage>', '0px');
 const definition = { '@property': { $rot: angle('10deg') } };
 const spin = { from: { $rot: '0deg' }, to: { $rot: '1turn' } };
 const animated = { animation: 'spin 1s', '@keyframes': { spin } };
+const turn = { to: { $a: '$rot' } };
+const turning = { animation: 'turn 1s', '@keyframes': { turn } };
 
 const mark = (symbols: string) => ({ system: 'cyclic', symbols });
 const font = { src: 'url(/brand.woff2)' };
@@ -320,37 +322,86 @@ export const atRuleCases: AtRuleCase[] = [
     renders: [element({ $rot: '30px' }), element({ $rot: '30deg' })],
     rules: [lengthType],
   },
+
+  // A reference to another property.
   {
-    title: 'a value that refers to a property of a later style',
-    renders: [
-      element({ $a: '$b' }),
-      globalStyles({ $b: '$rot' }),
-      element(animated),
-    ],
+    title: 'references before and after the property that they refer to',
+    renders: [element({ $a: '$b', $b: '30deg', $c: '$b' })],
+    rules: ['--a', '--b', '--c'].map((name) => typed('<angle>', '0deg', name)),
+  },
+  {
+    title: 'references in useGlobalStyles()',
+    renders: [globalStyles({ $a: '$rot', $rot: '30deg', $z: '$a' })],
     rules: [
       angleType,
       typed('<angle>', '0deg', '--a'),
-      typed('<angle>', '0deg', '--b'),
+      typed('<angle>', '0deg', '--z'),
     ],
   },
   {
-    title: 'a configured token that refers to a property of a style',
-    config: { tokens: { $a: '$rot' } },
-    renders: [other, element({ $rot: '30deg' })],
+    title: 'references in configured tokens',
+    config: { tokens: { $a: '$rot', $rot: '30deg', $z: '$rot' } },
+    renders: [other],
+    rules: [
+      angleType,
+      typed('<angle>', '0deg', '--a'),
+      typed('<angle>', '0deg', '--z'),
+    ],
+  },
+  {
+    title: 'keyframes that refer to a token of the element',
+    renders: [
+      element({ ...turning }),
+      element({ ...turning, $rot: '30deg' }),
+      globalStyles({ ...turning, $rot: '30px' }),
+    ],
     rules: [angleType, typed('<angle>', '0deg', '--a')],
   },
   {
-    title: 'keyframes that refer to a configured token before any style',
-    config: { tokens: { $rot: '30deg' } },
-    renders: [useKeyframes({ to: { $a: '$rot' } }), other],
-    rules: [angleType, typed('<angle>', '0deg', '--a')],
-    serverComponents: [angleType],
+    title: 'keyframes that refer to a token of the element, in global styles',
+    config: { globalStyles: { '.page': { ...turning, $rot: '30px' } } },
+    renders: [globalStyles({ ...turning, $rot: '30deg' })],
+    rules: [lengthType, typed('<length-percentage>', '0px', '--a')],
+  },
+  {
+    title: 'references to properties that have a rule already',
+    config: { properties: { $b: angle('45deg') }, tokens: { $c: '30deg' } },
+    renders: [
+      useProperty('$a', angle('10deg')),
+      element({ $rot: '1deg', $gap: '1px' }),
+      element({ $a: '1deg', $m: '$a' }),
+      element({ $b: '1deg', $n: '$b' }),
+      element({ $c: '1deg', $o: '$c' }),
+      element({ $rot: '1deg', $p: '$rot' }),
+      element({ $gap: '1px', $q: '$gap' }),
+    ],
+    rules: [
+      defined('10deg', '--a'),
+      defined('45deg', '--b'),
+      ...['--c', '--rot', '--m', '--n', '--o', '--p'].map((name) =>
+        typed('<angle>', '0deg', name),
+      ),
+      typed('<length-percentage>', '0px', '--q'),
+    ],
+  },
+  {
+    title: 'a reference to a property that only other styles set',
+    config: { tokens: { $a: '$rot', $size: '30px' } },
+    renders: [
+      element({ $b: '$rot' }),
+      useKeyframes({ to: { $c: '$rot' } }),
+      element({ $rot: '30deg' }),
+      element({ $d: '$rot' }),
+      globalStyles({ $e: '$size' }),
+      element({ $f: '$gap' }),
+    ],
+    rules: [angleType, typed('<length-percentage>', '0px', '--size')],
   },
   {
     title: 'a configured token that refers to a property defined before it',
     config: { tokens: { $a: '$rot', $rot: '30deg' } },
     renders: [useProperty('$rot', angle('10deg')), other],
-    rules: [defined('10deg')],
+    rules: [defined('10deg'), typed('<angle>', '0deg', '--a')],
     serverComponents: [angleType, typed('<angle>', '0deg', '--a')],
   },
 

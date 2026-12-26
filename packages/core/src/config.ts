@@ -43,6 +43,7 @@ import { StyleInjector } from './injector/injector';
 import { clearPipelineCache } from './pipeline';
 import { clearParseCache } from './pipeline/parseStateKey';
 import { renderConfiguredStyles } from './ssr/configured-styles';
+import { getAnimatedRules } from './ssr/format-keyframes';
 import { clearGlobalPredefinedStates } from './states';
 import { resetHandlers } from './styles/predefined';
 import {
@@ -700,6 +701,7 @@ export function markStylesGenerated(): void {
       injector.keyframes(steps, { name });
     }
     if (rules.length > 0) injector.injectGlobal(rules);
+    injector.inferProperties(getAnimatedRules(keyframes.values(), rules));
   }
 }
 

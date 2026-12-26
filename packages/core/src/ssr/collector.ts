@@ -17,7 +17,6 @@ import {
   inferProperties,
 } from '../config-resources';
 import type { StyleResult } from '../pipeline';
-import { PropertyTypeResolver } from '../properties/property-type-resolver';
 import { hashString } from '../utils/hash';
 import {
   DEFAULT_NAME_PREFIX,
@@ -48,7 +47,6 @@ export class ServerStyleCollector {
   private flushedKeys = new Set<string>();
   private propertyRules = new Map<string, string>();
   private flushedPropertyKeys = new Set<string>();
-  private propertyTypeResolver = new PropertyTypeResolver();
   private keyframeRules = new Map<string, string>();
   private flushedKeyframeKeys = new Set<string>();
   private globalStyles = new Map<string, string>();
@@ -106,16 +104,18 @@ export class ServerStyleCollector {
     this.internals = options?.defer ? 'deferred' : 'collected';
     if (options?.defer) return;
 
-    const { atRules, styles } = getConfiguredStyles();
+    const { atRules, styles, properties } = getConfiguredStyles();
     for (const rule of atRules) collectAtRule(this, rule, { weak: true });
 
     for (const { key, rules, keyframes } of styles) {
       collectUsedKeyframes(this, keyframes);
       const css = formatGlobalRules(rules);
       if (css) this.collectGlobalStyles(key, css);
-      // Not the ones of `getConfiguredStyles()`: an earlier rule can have
-      // defined a property that others depend on.
-      this.collectPropertyTypes(rules);
+    }
+
+    // The definitions are in `atRules`, so these are the types.
+    for (const [name, css] of properties) {
+      this.collectProperty(name, css, { weak: true });
     }
   }
 
@@ -187,7 +187,6 @@ export class ServerStyleCollector {
 
     inferProperties(
       rules,
-      this.propertyTypeResolver,
       (name) => this.propertyRules.has(name),
       (name, definition, weak) =>
         this.collectProperty(name, formatPropertyRule(name, definition), {

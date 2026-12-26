@@ -1355,7 +1355,12 @@ export const style = ${call};`,
 
     describe('from configured tokens, keyframes and global styles', () => {
       const config: TastyZeroConfig = {
-        tokens: { $lean: '10deg', '#brand': 'purple', $copy: '$size' },
+        tokens: {
+          $lean: '10deg',
+          '#brand': 'purple',
+          $copy: '$lean',
+          $other: '$size',
+        },
         keyframes: {
           spin: { to: { $turn: '1turn' } },
           grow: { to: { $size: '30px' } },
@@ -1410,8 +1415,9 @@ const card = tastyStatic({ animation: 'grow 1s', $size: '30deg', $lean: '1px' })
           expect(propertyRule(css, '--size')).toEqual([
             '@property --size { syntax: "<length-percentage>"; inherits: true; initial-value: 0px; }',
           ]);
-          // The token shows no type. It gets the one of the style.
+          // Only the property of the same styles gives its type.
           expect(propertyRule(css, '--copy')).toHaveLength(1);
+          expect(propertyRule(css, '--other')).toHaveLength(0);
         },
       );
 

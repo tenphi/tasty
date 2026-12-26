@@ -1,4 +1,3 @@
-import { PropertyTypeResolver } from '../properties/property-type-resolver';
 import { formatKeyframesSteps } from '../ssr/format-keyframes';
 import { isDevEnv } from '../utils/is-dev-env';
 import { splitSelectorsSafely } from '../utils/selector-transform';
@@ -202,9 +201,9 @@ export class SheetManager {
         injectedFontFaces: new Set<string>(),
         namedRules: new Map(),
         globalRules: new Map(),
-        propertyTypeResolver: new PropertyTypeResolver(),
         unusedSince: new Map(),
         localKeyframes: new Map(),
+        animatedClasses: new Set(),
         touchCount: 0,
         serverClassSyncIndex: 0,
         rscStylesScanned: false,

@@ -731,25 +731,18 @@ describe('StyleInjector', () => {
       expect(injector.isPropertyDefined('$spacing')).toBe(true);
     });
 
-    it('should resolve var() chain across inject calls', () => {
-      const rules1: StyleResult[] = [
-        {
-          selector: '.t0',
-          declarations: '--a: var(--b)',
-        },
-      ];
-      injector.inject(rules1);
-      expect(injector.isPropertyDefined('$a')).toBe(false);
+    it('gives a reference the type of a property of the same rules only', () => {
+      const inject = (declarations: string) =>
+        injector.inject([{ selector: '.t0', declarations }]);
 
-      const rules2: StyleResult[] = [
-        {
-          selector: '.t1',
-          declarations: '--b: 42',
-        },
-      ];
-      injector.inject(rules2);
-      expect(injector.isPropertyDefined('$b')).toBe(true);
-      expect(injector.isPropertyDefined('$a')).toBe(true);
+      inject('--a: var(--b)');
+      inject('--b: 42');
+      inject('--c: var(--b)');
+      expect(injector.isPropertyDefined('$a')).toBe(false);
+      expect(injector.isPropertyDefined('$c')).toBe(false);
+
+      inject('--c: var(--b); --b: 42');
+      expect(injector.isPropertyDefined('$c')).toBe(true);
     });
 
     it('should disable auto-injection when autoPropertyTypes is false', () => {

@@ -19,13 +19,14 @@ import {
   formatKeyframesSteps,
   formatPropertyRule,
   generateChunkCacheKey,
+  getAnimatedRules,
   getEffectiveDefinition,
   getFunctionsKey,
   getUsedKeyframes,
   indexPropertiesByName,
+  inferPropertyTypes,
   makeClassName,
   makeKeyframeName,
-  PropertyTypeResolver,
   renderStyles,
   renderStylesForChunk,
   resolveRecipesWith,
@@ -384,8 +385,6 @@ export interface PropertyExtractionOptions {
   autoPropertyTypes?: boolean;
   /** The configured keyframes, which the styles can animate. */
   keyframes?: Record<string, KeyframesSteps>;
-  /** Knows which configured properties wait for the type of another one. */
-  resolver?: PropertyTypeResolver;
   /**
    * CSS names (`--gap`, `--white-color`) already registered elsewhere, such as
    * by {@link extractConfigProperties}. Inference leaves them alone, so the
@@ -425,11 +424,13 @@ export function extractConfigProperties(
  *
  * @param styles - The styles object
  * @param options - Whether inference is on, and which properties to leave alone
+ * @param selector - The selector that gets the styles, when it is not a class
  * @returns Array of @property CSS rules to inject
  */
 export function extractPropertiesFromStyles(
   styles: Styles,
   options?: PropertyExtractionOptions,
+  selector?: string,
 ): ExtractedProperty[] {
   const rules = new Map<string, ExtractedProperty>();
   const isDefined = (name: string) =>
@@ -446,26 +447,27 @@ export function extractPropertiesFromStyles(
   );
 
   if (options?.autoPropertyTypes !== false) {
-    const resolver = options?.resolver?.clone() ?? new PropertyTypeResolver();
-    const infer = (declarations: string) =>
-      resolver.scanDeclarations(declarations, isDefined, (name, definition) => {
-        const css = formatPropertyRule(name, definition);
+    const infer = (sources: readonly { declarations?: string }[]) => {
+      for (const [name, type] of inferPropertyTypes(sources)) {
+        if (isDefined(name)) continue;
+        const css = formatPropertyRule(name, type);
         rules.set(name, { name, css, isInferred: true });
-      });
+      }
+    };
 
     // The keyframes come first, as at run time.
-    const keyframes = getUsedKeyframes(styles, options?.keyframes);
-    for (const steps of Object.values(keyframes ?? {})) {
-      infer(formatKeyframesSteps(steps).declarations);
-    }
+    const keyframes = Object.values(
+      getUsedKeyframes(styles, options?.keyframes) ?? {},
+    );
+    for (const steps of keyframes) infer([formatKeyframesSteps(steps)]);
 
-    for (const [name, keys] of categorizeStyleKeys(styles as never)) {
-      if (keys.length === 0) continue;
-      for (const { declarations } of renderStylesForChunk(styles, name, keys)
-        .rules) {
-        infer(declarations);
-      }
-    }
+    const chunks = selector
+      ? [renderStyles(styles, selector)]
+      : [...categorizeStyleKeys(styles as never)].map(
+          ([name, keys]) => renderStylesForChunk(styles, name, keys).rules,
+        );
+    for (const rules of chunks) infer(rules);
+    infer(getAnimatedRules(keyframes, chunks.flat()));
   }
 
   return [...rules.values()];

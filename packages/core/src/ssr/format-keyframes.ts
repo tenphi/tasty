@@ -105,6 +105,24 @@ export function formatKeyframesSteps(steps: KeyframesSteps): {
 }
 
 /**
+ * Keyframes can set a property to a token of the element that they animate:
+ * `$angle: '$start'`. Its type then comes from the steps and the rules of that
+ * element together. This is empty when no step refers to a token.
+ *
+ * @returns Rules for `inferPropertyTypes()`, after the ones of each part
+ */
+export function getAnimatedRules<T extends { declarations?: string }>(
+  keyframes: Iterable<KeyframesSteps>,
+  rules: readonly T[],
+): { declarations?: string }[] {
+  const steps = Array.from(keyframes, formatKeyframesSteps);
+
+  return steps.some(({ declarations }) => declarations.includes(': var('))
+    ? [...steps, ...rules]
+    : [];
+}
+
+/**
  * Format a @keyframes rule as a CSS string.
  */
 export function formatKeyframesCSS(

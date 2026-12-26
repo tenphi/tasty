@@ -261,7 +261,6 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
   const propertyOptions: PropertyExtractionOptions = {
     autoPropertyTypes: sourceConfig.autoPropertyTypes,
     keyframes: config.normalized.keyframes,
-    resolver: entry.configured.resolver,
     defined: new Set(entry.configured.properties.keys()),
   };
 
@@ -902,7 +901,11 @@ function handleSelectorMode(
   );
 
   // Extract auto-inferred @property rules
-  const properties = extractPropertiesFromStyles(styles, propertyOptions);
+  const properties = extractPropertiesFromStyles(
+    styles,
+    propertyOptions,
+    selector,
+  );
 
   // Extract @font-face rules
   const fontFaces = extractFontFaceFromStyles(styles, globalFontFace);

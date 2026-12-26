@@ -9,12 +9,12 @@ import type { SelectorKeyframes } from '../keyframes';
 import { renderStyles } from '../pipeline';
 import type { StyleResult } from '../pipeline';
 import { getEffectiveDefinition } from '../properties';
-import { PropertyTypeResolver } from '../properties/property-type-resolver';
+import { inferPropertyTypes } from '../properties/infer-types';
 import type { ConfigTokens, Styles } from '../styles/types';
 
 import { formatAtRules } from './format-at-rules';
 import type { WriteAtRule } from './format-at-rules';
-import { formatKeyframesSteps } from './format-keyframes';
+import { formatKeyframesSteps, getAnimatedRules } from './format-keyframes';
 import { formatPropertyRule } from './format-property';
 
 export interface StyleConfiguration {
@@ -59,8 +59,6 @@ export interface Configured {
   styles: ConfiguredStyles[];
   /** All `@property` rules by CSS name, with the types that values show. */
   properties: ReadonlyMap<string, string>;
-  /** Waits for the values that the types of other properties depend on. */
-  resolver: PropertyTypeResolver;
 }
 
 /**
@@ -96,23 +94,23 @@ export function formatConfiguredStyles(
   }
 
   const styles = renderConfiguredStyles(config);
-  const resolver = new PropertyTypeResolver();
-  const infer = (declarations: string) =>
-    resolver.scanDeclarations(
-      declarations,
-      (name) => propertyRules.has(name),
-      (name, definition) =>
-        propertyRules.set(name, formatPropertyRule(name, definition)),
-    );
+  const infer = (rules: readonly { declarations?: string }[]) => {
+    for (const [name, type] of inferPropertyTypes(rules)) {
+      if (!propertyRules.has(name)) {
+        propertyRules.set(name, formatPropertyRule(name, type));
+      }
+    }
+  };
 
   if (autoPropertyTypes) {
     for (const { rules, keyframes } of styles) {
       for (const steps of keyframes.values()) {
-        infer(formatKeyframesSteps(steps).declarations);
+        infer([formatKeyframesSteps(steps)]);
       }
-      for (const { declarations } of rules) infer(declarations);
+      infer(rules);
+      infer(getAnimatedRules(keyframes.values(), rules));
     }
   }
 
-  return { atRules, styles, properties: propertyRules, resolver };
+  return { atRules, styles, properties: propertyRules };
 }

@@ -17,7 +17,6 @@ import {
 } from './config-resources';
 import type { KeyframesSteps } from './injector/types';
 import type { StyleResult } from './pipeline';
-import type { PropertyTypeResolver } from './properties/property-type-resolver';
 import { getConfiguredStyles } from './ssr/collect-at-rules';
 import type { ServerStyleCollector } from './ssr/collector';
 import { formatAtRules } from './ssr/format-at-rules';
@@ -67,8 +66,6 @@ export interface RSCStyleCache {
   queue: InlineStyle[];
   /** Maps dedup key -> its slot in `queue`, so slot-keyed CSS can be replaced. */
   keyToIndex: Map<string, number>;
-  /** Set once values are read for the types of properties. */
-  propertyTypeResolver?: PropertyTypeResolver;
   /** Set once {@link checkRequestScope} has looked at this cache. */
   scopeChecked?: boolean;
 }
@@ -237,12 +234,9 @@ export function rscPropertyTypes(
   if (!hasAutoPropertyTypes()) return;
 
   const configured = getConfiguredStyles();
-  rscCache.propertyTypeResolver ??= configured.resolver.clone();
-
   const types = new Set<CachedStyle>();
   inferProperties(
     rules,
-    rscCache.propertyTypeResolver,
     (name) => {
       const first = rscCache.styles.get(`__property:${name}`);
       if (first) types.add(first);

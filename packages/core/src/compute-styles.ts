@@ -25,6 +25,7 @@ import {
   getUsedKeyframes,
   resolveKeyframesNames,
 } from './keyframes';
+import type { StyleResult } from './pipeline';
 import {
   flushQueue,
   getCollector,
@@ -32,11 +33,13 @@ import {
   rscAtRules,
   rscClassStyle,
   rscHashedKeyframes,
+  rscPropertyTypes,
   takeInlineCSS,
 } from './rsc-cache';
 import type { InlineStyle, RequestScope, RSCStyleCache } from './rsc-cache';
 import { collectAtRules, collectUsedKeyframes } from './ssr/collect-at-rules';
 import type { ServerStyleCollector } from './ssr/collector';
+import { getAnimatedRules } from './ssr/format-keyframes';
 import type { Styles } from './styles/types';
 import { hasKeys } from './utils/has-keys';
 import { resolveRecipes } from './utils/resolve-recipes';
@@ -72,6 +75,7 @@ interface FrameworkOptions extends ComputeStylesOptions {
 
 interface ProcessedChunk {
   className: string;
+  rules: StyleResult[];
   /** Local animations this chunk runs, by their authored names. */
   animations?: string[];
 }
@@ -95,6 +99,7 @@ function computeStylesRSC(
   stableStyles: boolean,
 ): InlineStylesResult {
   const classNames: string[] = [];
+  const elementRules: StyleResult[] = [];
   const rscUsedKf = getUsedKeyframes(styles, getGlobalKeyframes());
   const rscKeyframeNames = rscUsedKf
     ? resolveKeyframesNames(rscUsedKf, styles)
@@ -138,10 +143,15 @@ function computeStylesRSC(
 
     const style = rscClassStyle(rscCache, cacheKey, rules);
     classNames.push(style.href);
+    if (rscUsedKf) elementRules.push(...rules);
     if (style.css) inlineStyles.push(style);
   }
 
   inlineStyles.push(...keyframes, ...atRules);
+  if (rscUsedKf) {
+    const animated = getAnimatedRules(Object.values(rscUsedKf), elementRules);
+    inlineStyles.push(...(rscPropertyTypes(rscCache, animated) ?? []));
+  }
 
   // The style functions can queue one style many times.
   const unique = new Set<InlineStyle>();
@@ -211,7 +221,7 @@ function processChunkSSR(
     collector.collectPropertyTypes(rules);
   }
 
-  return { className };
+  return { className, rules };
 }
 
 /**
@@ -258,6 +268,7 @@ function processChunkSync(
 
   return {
     className,
+    rules,
     animations,
   };
 }
@@ -344,6 +355,15 @@ export function computeStylesWith(
       );
       if (chunk) chunks.push(chunk);
     }
+
+    if (ssrKf) {
+      collector.collectPropertyTypes(
+        getAnimatedRules(
+          Object.values(ssrKf),
+          chunks.flatMap(({ rules }) => rules),
+        ),
+      );
+    }
   } else if (isInline) {
     // RSC path: return the styles, for the caller to put into <style> tags
     return computeStylesRSC(
@@ -393,6 +413,13 @@ export function computeStylesWith(
           if (key) ownKeyframes(key, chunk.className, { root });
         }
       }
+    }
+    if (usedKf) {
+      getGlobalInjector().inferAnimatedProperties(
+        Object.values(usedKf),
+        chunks,
+        { root },
+      );
     }
 
     if (chunks.length > 0) touch({ root });

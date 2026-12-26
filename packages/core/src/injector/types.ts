@@ -1,5 +1,4 @@
 import type { StyleResult } from '../pipeline';
-import type { PropertyTypeResolver } from '../properties/property-type-resolver';
 import type { NoOldDefaultState } from '../utils/styles';
 
 import type { QueuedWrite } from './batch';
@@ -207,8 +206,6 @@ export interface RootRegistry {
   namedRules: Map<string, { rule: StyleRule; isWeak: boolean }>;
   /** Global rules tracking for index adjustment */
   globalRules: Map<string, RuleInfo>; // globalKey -> rule info
-  /** Resolver for auto-inferring @property types from declaration values */
-  propertyTypeResolver: PropertyTypeResolver;
   /**
    * className -> when the class was first noticed to be carrying nothing:
    * injection, or the first sweep that looked and did not find it on an
@@ -238,6 +235,11 @@ export interface RootRegistry {
     string,
     { name: string; dispose: () => void; owners: Set<string> }
   >;
+  /**
+   * The classes of each element whose keyframes and rules were read together for
+   * the types of properties.
+   */
+  animatedClasses: Set<string>;
   /** Renders since the last scheduled sweep (per-root) */
   touchCount: number;
   /** How many entries from `window.__TASTY__` have been synced into this registry */

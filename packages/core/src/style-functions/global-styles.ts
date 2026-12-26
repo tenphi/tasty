@@ -17,6 +17,7 @@ import {
 import type { RequestScope } from '../rsc-cache';
 import { collectAtRules, collectUsedKeyframes } from '../ssr/collect-at-rules';
 import { formatGlobalRules } from '../ssr/format-global-rules';
+import { getAnimatedRules } from '../ssr/format-keyframes';
 import type { Styles } from '../styles/types';
 import { createClientState } from '../utils/client-state';
 import { hashString } from '../utils/hash';
@@ -119,6 +120,7 @@ export function emitGlobalStyles(
     rendered,
     getGlobalKeyframes(),
   );
+  const animatedRules = getAnimatedRules(keyframes.values(), styleResults);
 
   if (target.mode === 'ssr') {
     target.collector.collectInternals();
@@ -136,6 +138,7 @@ export function emitGlobalStyles(
     }
 
     target.collector.collectPropertyTypes(styleResults);
+    target.collector.collectPropertyTypes(animatedRules);
     return;
   }
 
@@ -152,8 +155,10 @@ export function emitGlobalStyles(
       pushRSCCSS(target.cache, key, css, options?.id != null);
     }
 
-    for (const type of rscPropertyTypes(target.cache, styleResults) ?? []) {
-      pushRSCAtRule(target.cache, type);
+    for (const rules of [styleResults, animatedRules]) {
+      for (const type of rscPropertyTypes(target.cache, rules) ?? []) {
+        pushRSCAtRule(target.cache, type);
+      }
     }
     return;
   }
@@ -167,6 +172,7 @@ export function emitGlobalStyles(
     existing?.dispose();
 
     const { dispose } = injectGlobal(styleResults, { root: options?.root });
+    getGlobalInjector().inferProperties(animatedRules, options);
     slots.set(slotKey, {
       stylesKey,
       dispose: () => {

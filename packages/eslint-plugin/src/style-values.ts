@@ -5,11 +5,11 @@ import { getStringValue, objectEntries, unwrapExpression } from './utils.js';
 
 interface ValueListenerOptions {
   /**
-   * Objects whose keys declare tokens, for the rules that check that a token
-   * exists: every style object, and the `tokens` and `replaceTokens` of
-   * `configure()`.
+   * Gets each key that can declare a token, for the rules that check that a
+   * token exists: the keys of every style object, of keyframe steps and of
+   * property definitions, and those of `tokens` in `configure()`.
    */
-  onDeclarations?: (node: TSESTree.ObjectExpression) => void;
+  onDeclaration?: (name: string) => void;
   /** Rewrites that depend on Tasty semantics need evidence beyond the prop name. */
   requireTastyJSX?: boolean;
   /** Deferred checks run after all declarations have been collected. */
@@ -76,11 +76,18 @@ export function styleValueListeners(
     }
   }
 
+  function declareKeys(node: TSESTree.Node): void {
+    if (!options.onDeclaration) return;
+    for (const { name } of objectEntries(node)) options.onDeclaration(name);
+  }
+
   function visitStyles(styles: TSESTree.Node): void {
+    declareKeys(styles);
     for (const { name, value } of objectEntries(styles)) {
       if (name === '@keyframes') {
         for (const { value: steps } of objectEntries(value)) visitSteps(steps);
       }
+      if (name === '@property') declareKeys(value);
       if (/^[A-Z@&]/.test(name) || name === '$') continue;
       visit(name, value);
     }
@@ -100,16 +107,14 @@ export function styleValueListeners(
       ctx.trackImport(node);
     },
     ObjectExpression(node: TSESTree.ObjectExpression) {
-      if (!ctx.isStyleObject(node)) return;
-      options.onDeclarations?.(node);
-      visitStyles(node);
+      if (ctx.isStyleObject(node)) visitStyles(node);
     },
     CallExpression(node: TSESTree.CallExpression) {
       ctx.getKeyframesSteps(node).forEach(visitSteps);
       if (ctx.isTastyCall(node)?.importedName !== 'configure') return;
       for (const { name, value } of objectEntries(node.arguments[0])) {
-        if (name !== 'tokens' && name !== 'replaceTokens') continue;
-        if (value.type === 'ObjectExpression') options.onDeclarations?.(value);
+        if (/^(?:tokens|replaceTokens|properties)$/.test(name))
+          declareKeys(value);
       }
     },
     JSXAttribute(node: TSESTree.JSXAttribute) {

@@ -64,6 +64,19 @@ tester.run('valid-custom-property', rule, {
     declared(
       `tasty({ tokens: { $progress: '0%' }, styles: { fill: '#purple' } });`,
     ),
+    {
+      code: `
+        import { tastyStatic } from '@tastyle/compiler/static';
+        tastyStatic({
+          '$turn-ref': '$turn',
+          width: '$size',
+          animation: 'turn 1s',
+          '@keyframes': { turn: { to: { $turn: '360deg' } } },
+          '@property': { $size: { syntax: '<length>', initialValue: '1px' } },
+        });
+      `,
+      filename,
+    },
     // `configure()` declares its tokens for the whole app, this file included.
     ...['tokens', 'replaceTokens'].map((option) => ({
       code: `

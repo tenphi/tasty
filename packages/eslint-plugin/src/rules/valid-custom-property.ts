@@ -35,16 +35,6 @@ export default createRule<[], MessageIds>({
     const fileCustomProperties = new Set<string>();
     const pendingChecks: PendingExistenceCheck[] = [];
 
-    function collectLocalProperties(node: TSESTree.ObjectExpression): void {
-      for (const prop of node.properties) {
-        if (prop.type !== 'Property' || prop.computed) continue;
-        const key = getKeyName(prop.key);
-        if (key && key.startsWith('$') && !key.startsWith('$$')) {
-          fileCustomProperties.add(key);
-        }
-      }
-    }
-
     /**
      * Tokens declare custom properties too: `tokens={{ $progress: … }}` on an
      * element, a `tokens` option of a component definition, and a raw
@@ -91,7 +81,9 @@ export default createRule<[], MessageIds>({
     }
 
     const listeners = stringStyleValueListeners(ctx, checkValue, {
-      onDeclarations: collectLocalProperties,
+      onDeclaration(name) {
+        if (/^\$[^$]/.test(name)) fileCustomProperties.add(name);
+      },
       onProgramExit() {
         if (
           !Array.isArray(ctx.config.tokens) ||

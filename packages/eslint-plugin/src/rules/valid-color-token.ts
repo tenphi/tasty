@@ -3,11 +3,7 @@ import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
 import { BUILT_IN_COLOR_TOKENS } from '../constants.js';
-import {
-  getKeyName,
-  validateColorTokenSyntax,
-  isRawHexColor,
-} from '../utils.js';
+import { validateColorTokenSyntax, isRawHexColor } from '../utils.js';
 import { scanValueWords } from '../value-words.js';
 
 type MessageIds = 'invalidSyntax' | 'unknownToken';
@@ -37,16 +33,6 @@ export default createRule<[], MessageIds>({
     const ctx = new TastyContext(context);
     const fileColorTokens = new Set<string>();
     const pendingChecks: PendingExistenceCheck[] = [];
-
-    function collectLocalTokens(node: TSESTree.ObjectExpression): void {
-      for (const prop of node.properties) {
-        if (prop.type !== 'Property' || prop.computed) continue;
-        const key = getKeyName(prop.key);
-        if (key && key.startsWith('#') && !key.startsWith('##')) {
-          fileColorTokens.add(key);
-        }
-      }
-    }
 
     function checkColorTokensInValue(value: string, node: TSESTree.Node): void {
       for (const word of scanValueWords(value)) {
@@ -84,7 +70,9 @@ export default createRule<[], MessageIds>({
     }
 
     return stringStyleValueListeners(ctx, checkColorTokensInValue, {
-      onDeclarations: collectLocalTokens,
+      onDeclaration(name) {
+        if (/^#[^#]/.test(name)) fileColorTokens.add(name);
+      },
       onProgramExit() {
         if (
           !Array.isArray(ctx.config.tokens) ||

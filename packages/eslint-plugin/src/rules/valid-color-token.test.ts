@@ -60,10 +60,34 @@ tester.run('valid-color-token', rule, {
       `,
       filename,
     },
+    // Keyframes and definitions declare tokens too.
+    ...[
+      `tasty({ styles: { '@keyframes': { pulse: { to: { '#glow': 'red' } } } } });`,
+      `tasty({ styles: { '@property': { '#glow': { inherits: false } } } });`,
+      `useKeyframes({ to: { '#glow': 'red' } });`,
+      `configure({ properties: { '#glow': { inherits: false } } });`,
+    ].map((declaration) => ({
+      code: `
+        import { configure, tasty, useKeyframes } from '@tastyle/react';
+        tasty({ styles: { fill: '#glow' } });
+        ${declaration}
+      `,
+      filename,
+    })),
     // An SVG paint server reference, not a color token.
     style('url(#gradient)', 'svgFill'),
   ],
   invalid: [
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({
+          styles: { fill: '#glow', '@keyframes': { '#glow': { to: { fill: 'red' } } } },
+        });
+      `,
+      filename,
+      errors: [{ messageId: 'unknownToken' }],
+    },
     {
       ...style('#whitee'),
       errors: [{ messageId: 'unknownToken' }],

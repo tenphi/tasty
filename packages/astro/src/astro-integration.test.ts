@@ -19,7 +19,7 @@ import { describe, expect, it } from 'vitest';
 
 import { getSSRCollector } from '@tastyle/core/src/ssr/async-storage';
 import { tastyIntegration } from './astro';
-import { CONFIG_MIDDLEWARE, CONFIG_MODULE } from './config-module';
+import { SETUP_MIDDLEWARE, SETUP_MODULE } from './setup-module';
 
 const ROOT = new URL('../', import.meta.url);
 
@@ -165,7 +165,7 @@ describe('tastyIntegration', () => {
   );
 });
 
-describe('the option `config` of tastyIntegration()', () => {
+describe('the option `setup` of tastyIntegration()', () => {
   type Options = NonNullable<Parameters<typeof tastyIntegration>[0]>;
 
   interface ModuleInfo {
@@ -173,7 +173,7 @@ describe('the option `config` of tastyIntegration()', () => {
     moduleSideEffects: boolean;
   }
 
-  interface ConfigPlugin {
+  interface SetupPlugin {
     load(id: string): string | undefined;
     resolveId(
       this: {
@@ -186,22 +186,22 @@ describe('the option `config` of tastyIntegration()', () => {
     moduleParsed(module: ModuleInfo): void;
   }
 
-  function setup(options: Options) {
+  function integrate(options: Options) {
     const { configs, middleware, scripts } = runConfigSetup(options, 'dev');
-    const [{ vite }] = configs as { vite: { plugins: ConfigPlugin[] } }[];
+    const [{ vite }] = configs as { vite: { plugins: SetupPlugin[] } }[];
     return { plugin: vite.plugins[0], middleware, scripts };
   }
 
-  /** What the import of the config asks Vite for. */
-  async function resolveConfig(
-    config: string | URL,
+  /** What the import of the module asks Vite for. */
+  async function resolveSetup(
+    setup: string | URL,
     resolve = async (id: string): Promise<{ id: string } | null> => ({ id }),
-    { plugin } = setup({ config }),
+    { plugin } = integrate({ setup }),
     loaded: ModuleInfo | null = null,
   ) {
     const context = { resolve, getModuleInfo: () => loaded };
-    const id = await plugin.resolveId.call(context, CONFIG_MODULE);
-    expect(id).toBe(`\0${CONFIG_MODULE}`);
+    const id = await plugin.resolveId.call(context, SETUP_MODULE);
+    expect(id).toBe(`\0${SETUP_MODULE}`);
 
     const source = JSON.parse(
       plugin.load(id as string)!.match(/^import (".*");$/)![1],
@@ -214,29 +214,31 @@ describe('the option `config` of tastyIntegration()', () => {
     { islands: false },
     { islands: true, css: { mode: 'extract' as const } },
     { islands: false, css: { mode: 'extract' as const } },
-  ])('loads the config before the middleware (%o)', async (options) => {
-    const { plugin, middleware } = setup({ ...options, config: './a.ts' });
+  ])('loads the module before the middleware (%o)', async (options) => {
+    const { plugin, middleware } = integrate({ ...options, setup: './a.ts' });
     expect(middleware).toEqual([
-      { entrypoint: CONFIG_MIDDLEWARE, order: 'pre' },
+      { entrypoint: SETUP_MIDDLEWARE, order: 'pre' },
     ]);
 
     const [{ entrypoint }] = runConfigSetup(options).middleware;
-    expect(plugin.load(`\0${CONFIG_MIDDLEWARE}`)).toBe(
-      `import "${CONFIG_MODULE}";\nexport { onRequest } from "${String(entrypoint)}";`,
+    expect(plugin.load(`\0${SETUP_MIDDLEWARE}`)).toBe(
+      `import "${SETUP_MODULE}";\nexport { onRequest } from "${String(entrypoint)}";`,
     );
   });
 
-  it('loads the config in the browser only for islands', () => {
-    const page = { stage: 'page-ssr', content: `import "${CONFIG_MODULE}";` };
-    expect(setup({ config: './a.ts' }).scripts).toEqual([
+  it('loads the module in the browser only for islands', () => {
+    const page = { stage: 'page-ssr', content: `import "${SETUP_MODULE}";` };
+    expect(integrate({ setup: './a.ts' }).scripts).toEqual([
       page,
       {
         stage: 'before-hydration',
         content: `import "@tastyle/astro/client";`,
       },
-      { stage: 'before-hydration', content: `import "${CONFIG_MODULE}";` },
+      { stage: 'before-hydration', content: `import "${SETUP_MODULE}";` },
     ]);
-    expect(setup({ config: './a.ts', islands: false }).scripts).toEqual([page]);
+    expect(integrate({ setup: './a.ts', islands: false }).scripts).toEqual([
+      page,
+    ]);
   });
 
   const inRoot = (path: string) => fileURLToPath(new URL(path, ROOT));
@@ -248,18 +250,18 @@ describe('the option `config` of tastyIntegration()', () => {
     ['@/tasty-config', '@/tasty-config'],
     ['@acme/ui/tasty-setup', '@acme/ui/tasty-setup'],
     ['C:\\app\\tasty-config.ts', 'C:/app/tasty-config.ts'],
-  ])('imports %s', async (config, id) => {
-    expect(await resolveConfig(config)).toEqual({ id });
+  ])('imports %s', async (setup, id) => {
+    expect(await resolveSetup(setup)).toEqual({ id });
   });
 
   // For a package with `sideEffects: false`.
-  it('keeps the config in a build, whichever import loads it first', async () => {
+  it('keeps the module in a build, whichever import loads it first', async () => {
     const id = '@acme/ui/tasty-setup';
     const module = () => ({ id, moduleSideEffects: false });
 
     const loaded = module();
-    const app = setup({ config: id });
-    await resolveConfig(id, undefined, app, loaded);
+    const app = integrate({ setup: id });
+    await resolveSetup(id, undefined, app, loaded);
     expect(loaded.moduleSideEffects).toBe(true);
 
     const parsed = module();
@@ -273,15 +275,15 @@ describe('the option `config` of tastyIntegration()', () => {
 
   it('names the option when there is no such module', async () => {
     await expect(
-      resolveConfig('./src/missing.ts', async () => null),
+      resolveSetup('./src/missing.ts', async () => null),
     ).rejects.toThrow(
-      `[Tasty] tastyIntegration() can't find the module in its option \`config\`: "./src/missing.ts".`,
+      `[Tasty] tastyIntegration() can't find the module in its option \`setup\`: "./src/missing.ts".`,
     );
   });
 
   it('takes no configuration object', () => {
-    expect(() => setup({ config: { units: {} } as never })).toThrow(
-      'The option `config` of tastyIntegration() is the path of the module',
+    expect(() => integrate({ setup: { units: {} } as never })).toThrow(
+      'The option `setup` of tastyIntegration() is the path of the module',
     );
   });
 });

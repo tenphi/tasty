@@ -10,10 +10,7 @@ const source = (name) =>
 
 // See `../astro-extraction/astro.config.mjs` for the other `@tastyle/*` names.
 export default defineConfig({
-  integrations: [
-    react(),
-    tastyIntegration({ config: './src/tasty-config.ts' }),
-  ],
+  integrations: [react(), tastyIntegration({ setup: './src/tasty-config.ts' })],
   vite: {
     resolve: {
       alias: {

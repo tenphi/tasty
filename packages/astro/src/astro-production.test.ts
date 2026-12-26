@@ -97,9 +97,9 @@ describe('Astro production extraction fixture', () => {
   }, 30_000);
 });
 
-describe('Astro production fixture with the option `config`', () => {
-  it('loads the config for each page, and in the browser only for islands', async () => {
-    const output = await build('astro-config');
+describe('Astro production fixture with the option `setup`', () => {
+  it('loads the module for each page, and in the browser only for islands', async () => {
+    const output = await build('astro-setup');
     const page = await readFile(resolve(output, 'index.html'), 'utf8');
     const island = await readFile(resolve(output, 'island/index.html'), 'utf8');
 

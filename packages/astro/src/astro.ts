@@ -23,10 +23,10 @@ import {
 import { createExtractionMetadata, extractAstroCSS } from './astro-extraction';
 import { CLASS_LIST } from './class-list';
 import {
-  CONFIG_MIDDLEWARE,
-  CONFIG_MODULE,
-  createConfigPlugin,
-} from './config-module';
+  createSetupPlugin,
+  SETUP_MIDDLEWARE,
+  SETUP_MODULE,
+} from './setup-module';
 import { findTastyDependents, TASTY_PACKAGE } from './tasty-dependents';
 
 // Wire up ALS-based collector discovery so computeStyles() can find
@@ -243,7 +243,7 @@ export interface TastyIntegrationOptions {
    * island hydrates in the browser, so no page and no island has to import it.
    * A page without islands doesn't load it in the browser.
    */
-  config?: string | URL;
+  setup?: string | URL;
   /** Configure inline or build-wide extracted CSS delivery. */
   css?: TastyIntegrationCSSOptions;
 }
@@ -275,7 +275,7 @@ export interface TastyIntegrationOptions {
  * ```
  */
 export function tastyIntegration(options?: TastyIntegrationOptions) {
-  const { islands = true, config: configModule } = options ?? {};
+  const { islands = true, setup } = options ?? {};
   const cssMode = options?.css?.mode ?? 'inline';
   let base = '/';
   let assets = '_astro';
@@ -335,30 +335,30 @@ export function tastyIntegration(options?: TastyIntegrationOptions) {
               ? MIDDLEWARE_ENTRYPOINT
               : MIDDLEWARE_ENTRYPOINT_STATIC;
 
-        if (configModule) {
-          const plugin = createConfigPlugin({
-            config: configModule,
+        if (setup) {
+          const plugin = createSetupPlugin({
+            setup,
             middleware,
             root: config.root,
             srcDir: config.srcDir,
           });
           updateConfig({ vite: { plugins: [plugin] } });
 
-          // Astro puts the CSS files that the config imports only on a page
+          // Astro puts the CSS files that the module imports only on a page
           // that loads it. The middleware loads it too: a request for a
           // `server:defer` component loads no page.
-          injectScript('page-ssr', `import "${CONFIG_MODULE}";`);
+          injectScript('page-ssr', `import "${SETUP_MODULE}";`);
         }
 
         addMiddleware({
-          entrypoint: configModule ? CONFIG_MIDDLEWARE : middleware,
+          entrypoint: setup ? SETUP_MIDDLEWARE : middleware,
           order: 'pre',
         });
 
         if (islands) {
           injectScript('before-hydration', `import "@tastyle/astro/client";`);
-          if (configModule) {
-            injectScript('before-hydration', `import "${CONFIG_MODULE}";`);
+          if (setup) {
+            injectScript('before-hydration', `import "${SETUP_MODULE}";`);
           }
         }
       },

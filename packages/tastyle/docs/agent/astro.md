@@ -19,6 +19,6 @@ export default defineConfig({
 - **React islands** — Keep the defaults for `client:*` hydration. Middleware collects server CSS across trees. The integration registers rendered classes before hydration.
 - **No hydration** — Use `tastyIntegration({ islands: false })` to omit class transfer and the Tasty client script.
 - **Prerendered production pages** — Add `css: { mode: 'extract' }` to the integration options for shared and page stylesheets on Astro 5+. Use root-relative or absolute asset URLs. Shared rules load first. On-demand routes still use inline CSS. [Extraction constraints](../ssr.md#build-wide-css-extraction)
-- **`tastyStatic()`** — It needs [the Vite plugin](vite.md), not the integration.
+- **`tastyStatic()`** — It needs [the Vite plugin](vite.md), not the integration. To share the configuration, export the object from its own module, import it in the `setup` module and pass its path to the plugin as `configFile`.
 
 Build and serve the output. With JavaScript off check the first paint and the head for `data-tastyle-ssr` or loaded CSS links. With islands enabled check an interaction after hydration. For static-only pages check that Tasty emits no class-transfer script. [Manual middleware](../ssr.md#astro) · [CSP](csp.md)

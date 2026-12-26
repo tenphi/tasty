@@ -17,7 +17,7 @@ export default defineConfig({
 
 - **Custom names** — Pass the build config as `config`, or its path as `configFile` with `jiti`. List the files it imports in `configDeps`. `tastyStatic()` doesn't read `configure()`: export the options from one module for both.
 - **Lazy routes** — If only lazy files call `tastyStatic()`, add `import '@tastyle/compiler/static'` to the entry, so the global styles come first.
-- **Astro** — Put the plugin in `vite.plugins` of `astro.config.mjs`, with `configFile`.
+- **Astro** — Put the plugin in `vite.plugins` of `astro.config.mjs`, with `configFile`: Astro does not notice an edit of an imported `config`. To override a configured token or global style on one page, use a more specific selector.
 - **Vue and Svelte** — Call `tastyStatic()` in a `.ts` file and import the class names.
 - **Libraries** — Library mode writes one CSS file that apps import. `mode: 'inject'` puts the CSS in the JavaScript instead, and server HTML then has none.
 - **Rollup, Rolldown or webpack without Vite** — [Use the Babel plugin](../tasty-static-setup.md#the-css-file-in-a-bundler).

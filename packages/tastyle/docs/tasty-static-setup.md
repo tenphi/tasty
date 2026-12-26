@@ -173,6 +173,10 @@ export default defineConfig({
 });
 ```
 
+- If the site has `tasty()` components too, they need [the integration](ssr.md#astro), which can share the configuration.
+- To change a configured token or global style on one page, use a more specific selector, such as `body.wide` for `body`. In Astro, the CSS of the config isn't always first: a build can put the CSS of one page before the CSS that pages share, and the integration repeats a shared configuration at the end of the `<head>`.
+- When a page has a component both in an island and outside of one, an edit of its static styles shows only in the island. Reload the page to see the rest.
+
 **A library:** in [library mode](https://vite.dev/guide/build.html#library-mode), Vite writes the CSS to one file next to the JavaScript, and the apps have to import it. With [`mode: 'inject'`](#inject-mode) they don't. A library built with Rollup or tsdown needs [the Babel plugin](#the-css-file-in-a-bundler) instead.
 
 ---

@@ -30,8 +30,18 @@ function inferTypeFromName(name: string): PropertyDefinition | null {
   return null;
 }
 
-/** The sub-element that a selector ends in. */
-const SUB_ELEMENT = /.*(\[data-element="[^"]*"\])/s;
+/**
+ * What tells the element of a rule from the others of its component: the last
+ * sub-element in the selector, `root`, or `''` for keyframes.
+ */
+function elementOf(selector: string | undefined): string {
+  if (selector == null) return '';
+
+  const start = selector.lastIndexOf('[data-element=');
+  return start < 0
+    ? 'root'
+    : selector.slice(start, selector.indexOf(']', start));
+}
 
 /** A CSS rule, or the declarations of keyframes, which have no selector. */
 export interface InferenceRule {
@@ -70,8 +80,7 @@ export function inferPropertyTypes(rules: readonly InferenceRule[]): Types {
   for (const { selector, declarations } of rules) {
     if (!declarations?.includes('--')) continue;
 
-    const element =
-      selector == null ? '' : (SUB_ELEMENT.exec(selector)?.[1] ?? 'root');
+    const element = elementOf(selector);
 
     for (const declaration of declarations.split(';')) {
       const match = CUSTOM_PROP_DECL.exec(declaration);

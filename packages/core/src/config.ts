@@ -842,6 +842,11 @@ export function configure(config: Partial<TastyConfig> = {}): void {
     globalStyles: mergedGlobalStyles,
   } = normalized;
 
+  // A dev server runs an edited config again. Nothing in the keys of these
+  // caches tells what a state, a unit or a handler was.
+  clearParseCache();
+  clearPipelineCache();
+
   const functionDefs = applyStyleConfig(config, normalized);
   runtimeConfigs.push(config);
 

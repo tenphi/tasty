@@ -1,5 +1,5 @@
 {
-  "name": "astro-config",
+  "name": "astro-setup",
   "private": true,
   "sideEffects": false,
   "dependencies": {

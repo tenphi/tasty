@@ -14,6 +14,7 @@ import {
   findUnsafeCSSResource,
   formatGlobalRules,
   formatKeyframesCSS,
+  formatPropertyTypes,
 } from '@tastyle/core/internal/build';
 import type { ServerStyleArtifactKind } from '@tastyle/core/ssr';
 
@@ -105,7 +106,7 @@ function loadConfig(
 function collectSharedCSS(config: TastyConfig): string {
   resetZeroConfig();
   try {
-    const { properties, atRules, styles } = configuredStyles(
+    const { properties, types, atRules, styles } = configuredStyles(
       configureZero(config),
     );
 
@@ -128,7 +129,9 @@ function collectSharedCSS(config: TastyConfig): string {
       cssById.set(id, css);
     };
 
+    // The browser looks for the `@property` rules at the top.
     for (const [name, css] of properties) append('property', name, css);
+    append('property', 'types', formatPropertyTypes(types.values()));
     for (const rule of atRules) append(...rule);
     for (const { key, rules, keyframes } of styles) {
       for (const [name, steps] of keyframes) {

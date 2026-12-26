@@ -57,8 +57,10 @@ export interface Configured {
   /** The at-rules, without inferred types. The first one with a name wins. */
   atRules: Parameters<WriteAtRule>[];
   styles: ConfiguredStyles[];
-  /** All `@property` rules by CSS name, with the types that values show. */
+  /** The `@property` rules of definitions, by CSS name. */
   properties: ReadonlyMap<string, string>;
+  /** Those for the types that values show, before `formatPropertyTypes()`. */
+  types: ReadonlyMap<string, string>;
 }
 
 /**
@@ -87,6 +89,7 @@ export function formatConfiguredStyles(
   }
 
   const propertyRules = new Map<string, string>();
+  const types = new Map<string, string>();
   for (const [kind, name, css] of atRules) {
     if (kind === 'property' && !propertyRules.has(name)) {
       propertyRules.set(name, css);
@@ -96,8 +99,8 @@ export function formatConfiguredStyles(
   const styles = renderConfiguredStyles(config);
   const infer = (rules: readonly { declarations?: string }[]) => {
     for (const [name, type] of inferPropertyTypes(rules)) {
-      if (!propertyRules.has(name)) {
-        propertyRules.set(name, formatPropertyRule(name, type));
+      if (!propertyRules.has(name) && !types.has(name)) {
+        types.set(name, formatPropertyRule(name, type));
       }
     }
   };
@@ -112,5 +115,5 @@ export function formatConfiguredStyles(
     }
   }
 
-  return { atRules, styles, properties: propertyRules };
+  return { atRules, styles, properties: propertyRules, types };
 }

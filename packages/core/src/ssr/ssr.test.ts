@@ -937,6 +937,30 @@ describe('collectPropertyTypes', () => {
     expect(css).toContain('@property --rotation');
   });
 
+  it('puts the types into one layer, and each artifact into its own', () => {
+    const collector = new ServerStyleCollector();
+    const turn = `@property --turn { syntax: "<angle>"; inherits: true; initial-value: 0deg; }`;
+    const size = `@property --size { syntax: "<length-percentage>"; inherits: true; initial-value: 0px; }`;
+    const collect = (declarations: string) =>
+      collector.collectPropertyTypes([{ selector: '.a', declarations }]);
+
+    collect('--turn: 5deg;');
+    collect('--size: 1px;');
+
+    expect(collector.getCSS()).toBe(`@layer { ${turn}\n${size} }`);
+    expect(collector.getArtifacts().map(({ css }) => css)).toEqual([
+      `@layer { ${turn} }`,
+      `@layer { ${size} }`,
+    ]);
+    collector.flushCSS();
+    expect(collector.flushCSS()).toBe('');
+
+    // A definition is outside the layer, also when the type is sent.
+    collector.collectProperty('--turn', '@property --turn {}');
+    collect('--turn: 5deg; --size: 1px;');
+    expect(collector.flushCSS()).toBe('@property --turn {}');
+  });
+
   it('deduplicates properties across multiple rules', () => {
     const collector = new ServerStyleCollector();
 

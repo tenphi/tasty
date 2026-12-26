@@ -328,7 +328,7 @@ describe('two rules with one name in Server Components', () => {
     /** The `@property --turn` rules of a request, each one once. */
     function renderTurn(calls: Call[]) {
       const { css, warnings } = render(calls);
-      const rules = css.filter((rule) => rule.startsWith('@property --turn '));
+      const rules = css.filter((rule) => rule.includes('@property --turn '));
       return { rules: [...new Set(rules)], warnings };
     }
 
@@ -374,22 +374,22 @@ describe('two rules with one name in Server Components', () => {
           inferred,
         ]);
 
-        // The page keeps the first tag, and its last rule applies.
+        // The page keeps both, and the rule outside the layer applies.
         expect(rules).toEqual([
-          expect.stringContaining('initial-value: 0deg'),
-          expect.stringContaining('initial-value: 10deg'),
+          expect.stringMatching(/^@layer .*initial-value: 0deg/),
+          expect.stringMatching(/^@property .*initial-value: 10deg/),
         ]);
       },
     );
 
-    it('the type of a configured token, with a warning', () => {
+    it('a definition of a configured token, whose type is on the page', () => {
       configure({ tokens: { $turn: '30deg' } });
-      const { rules, warnings } = renderTurn([inStyles('10deg')]);
+      const { rules, warnings } = renderTurn([inferred, inStyles('10deg')]);
 
-      expect(rules).toEqual([expect.stringContaining('initial-value: 0deg')]);
-      expect(warnings).toEqual([
-        expect.stringContaining('"@property --turn" rules, and the configured'),
+      expect(rules).toEqual([
+        expect.stringMatching(/^@property .*initial-value: 10deg/),
       ]);
+      expect(warnings).toEqual([]);
     });
   });
 });

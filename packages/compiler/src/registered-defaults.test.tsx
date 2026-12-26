@@ -70,7 +70,10 @@ function mount(styles: Styles, path: RenderPath): HTMLElement {
       // declared, and the chunk rules.
       const declared = extractConfigProperties();
       const inferred = extractPropertiesFromStyles(styles, {
-        defined: new Set(declared.map((prop) => prop.name)),
+        configured: {
+          properties: new Map(declared.map(({ name, css }) => [name, css])),
+          types: new Map(),
+        },
       });
       const chunks = extractChunks(styles);
       element.className = chunks.map((chunk) => chunk.className).join(' ');

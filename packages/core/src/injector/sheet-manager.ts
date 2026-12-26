@@ -612,7 +612,7 @@ export class SheetManager {
 
     if (
       RE_VENDOR_PSEUDO.test(selector) ||
-      (css.startsWith('@property ') &&
+      (selector.startsWith('@property ') &&
         !this.engineSupportsAtProperty(registry, styleSheet))
     ) {
       return;

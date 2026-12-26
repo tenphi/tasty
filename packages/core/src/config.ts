@@ -676,7 +676,7 @@ export function markStylesGenerated(): void {
     // from another origin.
     const { injectedProperties } = injector._sheetManager.getRegistry(document);
     for (const cssName of properties.keys()) {
-      injectedProperties.set(cssName, false);
+      injectedProperties.set(cssName, 'definition');
     }
     return;
   }

@@ -73,7 +73,7 @@ describe('withTastyNext', () => {
 
     // Pin the full CSS byte stream: rule ordering and formatting feed the
     // content-addressed filename and must remain collector-compatible.
-    expect(href).toBe('/docs/assets/tasty/tasty.shared.e2fe571c59bf.css');
+    expect(href).toBe('/docs/assets/tasty/tasty.shared.85390b4881f9.css');
     expect(result.env?.EXISTING).toBe('yes');
     expect(result.webpack).toBe(existingWebpack);
     expect(await result.headers!()).toEqual([

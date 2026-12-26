@@ -146,8 +146,7 @@ export function resolveProperty(
 /**
  * Defines the properties whose types the values in `rules` show, one element at
  * a time. A name that keyframes or a style set can have a configured definition,
- * which wins over the type. A type that is only inferred gives way to a
- * definition.
+ * which wins over the type.
  */
 export function inferProperties(
   rules: readonly { declarations?: string }[],

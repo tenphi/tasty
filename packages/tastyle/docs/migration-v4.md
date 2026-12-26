@@ -391,7 +391,7 @@ Browsers ignored some values that work now, so a style that did nothing can chan
 - `fill: 'none'` is a transparent background.
 - Keywords can have capitals in every style, such as `gap: 'Normal'`. So can your own functions and units, such as `toRem(24)`.
 - An attribute state can have a quote in its value: `[title='a"b']`.
-- `'@property'` in a style and `useProperty()` win over the type that Tasty guesses from a value, also when the value came to the page first. So `inherits: false` or another `initialValue` can start to work. With Server Components and `tastyStatic()` there are [exceptions](dsl.md#properties-property).
+- `'@property'` in a style and `useProperty()` win over the type that Tasty guesses from a value, also when the value came to the page first. So `inherits: false` or another `initialValue` can start to work.
 
 ## What the command does for you
 
@@ -428,7 +428,7 @@ Read only the sections that are about your project.
 
 If you have code that removes the server style tags after hydration, delete that code. The page needs these tags.
 
-**More `@property` rules.** The server writes all the rules that the browser writes. So its CSS has one more short rule for each color token of `configure()`, and for each token with a value such as `10px`.
+**More `@property` rules.** The server writes all the rules that the browser writes. So its CSS has one more short rule for each color token of `configure()`, and for each token with a value such as `10px`. A type that Tasty guesses is in a [cascade layer](dsl.md#properties-property): `@layer { @property … }`.
 
 **Next.js.** Take the newest patch of your version, because 15.1.0 has a known vulnerability. Call style functions such as `useGlobalStyles()` only while a component renders. After an `await`, in an event handler or at the top of a module they do nothing on the server. If a component calls `renderToString()` itself, [give that call its own collector](ssr.md#generic-framework-integration).
 

@@ -464,7 +464,10 @@ describe('extractPropertiesFromStyles', () => {
     // The configuration has a rule for it already.
     expect(
       extractPropertiesFromStyles(styles, {
-        defined: new Set(['--pulse-scale']),
+        configured: {
+          properties: new Map([['--pulse-scale', '']]),
+          types: new Map([['--pulse-color', '']]),
+        },
       }),
     ).toEqual([defined[1]]);
   });
@@ -499,8 +502,7 @@ describe('extractPropertiesFromStyles', () => {
     expect(properties).toEqual([
       {
         name: '--turn',
-        css: '@property --turn { syntax: "<angle>"; inherits: true; initial-value: 0deg; }',
-        isInferred: true,
+        css: '@layer { @property --turn { syntax: "<angle>"; inherits: true; initial-value: 0deg; } }',
       },
     ]);
   });
@@ -520,8 +522,8 @@ describe('extractPropertiesFromStyles with keyframe tokens', () => {
 
     expect(properties.map((p) => p.css)).toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/^@property --angle \{ syntax: "<angle>";/),
-        expect.stringMatching(/^@property --glow-color \{ syntax: "<color>";/),
+        expect.stringContaining('@property --angle { syntax: "<angle>";'),
+        expect.stringContaining('@property --glow-color { syntax: "<color>";'),
       ]),
     );
   });

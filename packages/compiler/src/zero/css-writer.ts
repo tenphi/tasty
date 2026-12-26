@@ -9,7 +9,6 @@ export interface CSSWriterOptions {
 interface CSSBlock {
   css: string;
   source?: string;
-  isLast: boolean;
 }
 
 export class CSSWriter {
@@ -27,10 +26,9 @@ export class CSSWriter {
    * @param key - Unique key for deduplication
    * @param css - CSS content
    * @param source - Optional source file path (used in devMode)
-   * @param isLast - Put it after the blocks without this, also the later ones
    */
-  add(key: string, css: string, source?: string, isLast = false): void {
-    this.cssBlocks.set(key, { css, source, isLast });
+  add(key: string, css: string, source?: string): void {
+    this.cssBlocks.set(key, { css, source });
   }
 
   /**
@@ -69,7 +67,6 @@ export class CSSWriter {
    */
   getCSS(): string {
     return [...this.cssBlocks.values()]
-      .sort((a, b) => Number(a.isLast) - Number(b.isLast))
       .map(({ css, source }) =>
         this.devMode && source ? `/* from: ${source} */\n${css}` : css,
       )

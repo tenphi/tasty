@@ -155,42 +155,39 @@ function registerHydratedClass(
 }
 
 /**
- * The rule for a property in the CSS of the server. The browser can't know it
- * otherwise: it doesn't read the styles of a hydrated class, and a part of the
- * page can have no component in the browser. The last one applies.
+ * Whether the CSS of the server has a rule for a property. The browser can't
+ * know it otherwise: it doesn't read the styles of a hydrated class, and a part
+ * of the page can have no component in the browser.
+ *
+ * @param isInferred - Whether a rule for an inferred type counts too
  */
-function findServerProperty(
+function hasServerProperty(
   root: Document,
   cssName: string,
-): CSSPropertyRule | undefined {
-  let found: CSSPropertyRule | undefined;
-
+  isInferred: boolean,
+): boolean {
   for (const sheet of root.styleSheets) {
     const owner = sheet.ownerNode as Element | null;
     if (!owner?.hasAttribute?.('data-tastyle-ssr')) continue;
 
     try {
       for (const rule of sheet.cssRules) {
+        const layer = (rule as Partial<CSSLayerBlockRule>).cssRules;
+        const first = layer?.[0] ?? rule;
         // The collector writes them before the other rules.
-        if (!('inherits' in rule)) break;
-        if ((rule as CSSPropertyRule).name === cssName) {
-          found = rule as CSSPropertyRule;
+        if (!('inherits' in first)) break;
+        if (layer && !isInferred) continue;
+
+        for (const property of layer ?? [rule]) {
+          if ((property as CSSPropertyRule).name === cssName) return true;
         }
       }
     } catch {
       // The sheet comes from another origin.
     }
   }
-  return found;
+  return false;
 }
-
-/**
- * Whether a rule of the server looks like one for an inferred type. Nothing
- * marks it in the CSS, so this is also true for a definition with the same
- * content. Another definition of that property then wins over it.
- */
-const isInferredRule = ({ inherits, initialValue }: CSSPropertyRule) =>
-  inherits && /^(0(px|deg|s)?|transparent)$/.test(initialValue ?? '');
 
 /** A class name reserved by `allocateClassName()` whose CSS was never injected. */
 function isPreAllocated(ruleInfo: RuleInfo): boolean {
@@ -967,7 +964,7 @@ export class StyleInjector {
    *
    * It has no dispose: the property is global. The definition of `configure()`
    * or of Tasty itself wins, and without one the first. Another one is ignored.
-   * A type that Tasty inferred from a value gives way to a definition.
+   * It wins over a type that Tasty inferred from a value.
    */
   property(
     name: string,
@@ -986,8 +983,9 @@ export class StyleInjector {
   }
 
   /**
-   * Write the `@property` rule for a CSS name, unless the document has one. A
-   * definition replaces the rule for an inferred type.
+   * Write the `@property` rule for a CSS name, unless the document has one. The
+   * one for an inferred type goes into a layer, as in `formatPropertyTypes()`,
+   * so a definition wins over it.
    *
    * @internal
    */
@@ -998,31 +996,28 @@ export class StyleInjector {
     isInferred = false,
   ): void {
     const registry = this.sheetManager.getRegistry(root);
-    const isWeak = registry.injectedProperties.get(cssName);
-    if (isWeak === false || (isWeak && isInferred)) return;
-
-    const rule = {
-      selector: `@property ${cssName}`,
-      declarations: formatPropertyDeclarations(definition),
-    } as StyleRule;
+    const existing = registry.injectedProperties.get(cssName);
+    if (existing === 'definition' || (existing && isInferred)) return;
 
     // Mark as attempted BEFORE inserting so repeated calls bail early even
     // when the insertion ultimately fails (e.g., engines like jsdom that
     // don't support @property reject every @property rule unconditionally).
     // Without this, every render's auto-property scan would re-attempt the
     // same rejected rules and flood the console with warnings.
-    registry.injectedProperties.set(cssName, isInferred);
+    registry.injectedProperties.set(
+      cssName,
+      isInferred ? 'type' : 'definition',
+    );
 
-    // A second rule would win on the page.
-    const serverRule = findServerProperty(root, cssName);
-    if (serverRule && (isInferred || !isInferredRule(serverRule))) return;
+    // A second one of the same kind would win on the page.
+    if (hasServerProperty(root, cssName, isInferred)) return;
 
-    const key = `property:${cssName}`;
-    if (isWeak) {
-      this.writeSheet(() => {
-        this.sheetManager.deleteGlobalRule(registry, key);
-      });
-    }
+    const rule: StyleRule = {
+      selector: `@property ${cssName}`,
+      declarations: formatPropertyDeclarations(definition),
+      atRules: isInferred ? ['@layer'] : undefined,
+    };
+    const key = `property:${cssName}${isInferred ? ':type' : ''}`;
     this.writeGlobalRule(registry, [rule], key, root);
   }
 

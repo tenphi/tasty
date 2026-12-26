@@ -30,16 +30,19 @@ import {
 } from '../utils/warnings';
 import { createServerStyleArtifact } from './artifacts';
 import type { ServerStyleArtifact, ServerStyleArtifactKind } from './artifacts';
-import {
-  collectAtRule,
-  collectUsedKeyframes,
-  getConfiguredStyles,
-} from './collect-at-rules';
+import { collectAtRule, getConfiguredStyles } from './collect-at-rules';
 import { formatGlobalRules } from './format-global-rules';
-import { formatPropertyRule } from './format-property';
+import { formatKeyframesCSS } from './format-keyframes';
+import { formatPropertyRule, formatPropertyTypes } from './format-property';
 import { formatRules } from './format-rules';
 
 export type { ServerStyleArtifact, ServerStyleArtifactKind } from './artifacts';
+
+type Section = [
+  kind: ServerStyleArtifactKind,
+  rules: Map<string, string>,
+  flushed: Set<string>,
+];
 
 export class ServerStyleCollector {
   private chunks = new Map<string, string>();
@@ -47,6 +50,9 @@ export class ServerStyleCollector {
   private flushedKeys = new Set<string>();
   private propertyRules = new Map<string, string>();
   private flushedPropertyKeys = new Set<string>();
+  /** The types that values show, for properties without a definition. */
+  private typeRules = new Map<string, string>();
+  private flushedTypeKeys = new Set<string>();
   private keyframeRules = new Map<string, string>();
   private flushedKeyframeKeys = new Set<string>();
   private globalStyles = new Map<string, string>();
@@ -104,19 +110,18 @@ export class ServerStyleCollector {
     this.internals = options?.defer ? 'deferred' : 'collected';
     if (options?.defer) return;
 
-    const { atRules, styles, properties } = getConfiguredStyles();
+    const { atRules, styles, types } = getConfiguredStyles();
     for (const rule of atRules) collectAtRule(this, rule, { weak: true });
 
     for (const { key, rules, keyframes } of styles) {
-      collectUsedKeyframes(this, keyframes);
+      for (const [name, steps] of keyframes) {
+        this.collectKeyframes(name, formatKeyframesCSS(name, steps));
+      }
       const css = formatGlobalRules(rules);
       if (css) this.collectGlobalStyles(key, css);
     }
 
-    // The definitions are in `atRules`, so these are the types.
-    for (const [name, css] of properties) {
-      this.collectProperty(name, css, { weak: true });
-    }
+    for (const [name, css] of types) this.collectPropertyType(name, css);
   }
 
   /**
@@ -155,26 +160,20 @@ export class ServerStyleCollector {
   }
 
   /**
-   * Record a @property rule, by its CSS name (`--name`). The first one with a
-   * name stays, as in the browser. Pass `weak: true` for an inferred type,
-   * which gives way to another rule.
+   * Record the definition of a property, by its CSS name (`--name`). The first
+   * one with a name stays, as in the browser.
    */
-  collectProperty(
-    name: string,
-    css: string,
-    options?: { weak?: boolean },
-  ): void {
-    const existing = this.propertyRules.get(name);
+  collectProperty(name: string, css: string): void {
+    if (!this.propertyRules.has(name)) this.propertyRules.set(name, css);
+  }
 
-    if (existing !== undefined) {
-      if (options?.weak || !this.weakRules.delete(existing)) return;
-      // Streaming can have sent the weak one. The later rule wins on the page.
-      if (existing !== css) this.flushedPropertyKeys.delete(name);
-    } else if (options?.weak) {
-      this.weakRules.add(css);
-    }
+  /** Record a @property rule for a type, unless the property has a rule. */
+  private collectPropertyType(name: string, css: string): void {
+    if (!this.hasProperty(name)) this.typeRules.set(name, css);
+  }
 
-    this.propertyRules.set(name, css);
+  private hasProperty(name: string): boolean {
+    return this.propertyRules.has(name) || this.typeRules.has(name);
   }
 
   /**
@@ -187,11 +186,12 @@ export class ServerStyleCollector {
 
     inferProperties(
       rules,
-      (name) => this.propertyRules.has(name),
-      (name, definition, weak) =>
-        this.collectProperty(name, formatPropertyRule(name, definition), {
-          weak,
-        }),
+      (name) => this.hasProperty(name),
+      (name, definition, isInferred) => {
+        const css = formatPropertyRule(name, definition);
+        if (isInferred) this.collectPropertyType(name, css);
+        else this.collectProperty(name, css);
+      },
     );
   }
 
@@ -330,6 +330,23 @@ export class ServerStyleCollector {
     }
   }
 
+  /** Everything collected, in the order of the final cascade. */
+  private getSections(): Section[] {
+    if (this.internals === 'deferred') this.collectInternals();
+
+    return [
+      ['property', this.propertyRules, this.flushedPropertyKeys],
+      ['property', this.typeRules, this.flushedTypeKeys],
+      ['font-face', this.fontFaceRules, this.flushedFontFaceKeys],
+      ['counter-style', this.counterStyleRules, this.flushedCounterStyleKeys],
+      ['function', this.functionRules, this.flushedFunctionKeys],
+      ['raw', this.rawCSS, this.flushedRawKeys],
+      ['global', this.globalStyles, this.flushedGlobalKeys],
+      ['chunk', this.chunks, this.flushedKeys],
+      ['keyframes', this.keyframeRules, this.flushedKeyframeKeys],
+    ];
+  }
+
   /**
    * Return the collected CSS as structured, ordered artifacts.
    *
@@ -339,29 +356,17 @@ export class ServerStyleCollector {
    * change always produces a different ID.
    */
   getArtifacts(): ServerStyleArtifact[] {
-    if (this.internals === 'deferred') this.collectInternals();
-
     const artifacts: ServerStyleArtifact[] = [];
 
-    const append = (
-      kind: ServerStyleArtifactKind,
-      entries: Iterable<[string, string]>,
-    ) => {
-      for (const [key, css] of entries) {
+    for (const [kind, rules] of this.getSections()) {
+      for (const [key, rule] of rules) {
+        const css =
+          rules === this.typeRules ? formatPropertyTypes([rule]) : rule;
         artifacts.push(
           createServerStyleArtifact(kind, key, css, artifacts.length),
         );
       }
-    };
-
-    append('property', this.propertyRules);
-    append('font-face', this.fontFaceRules);
-    append('counter-style', this.counterStyleRules);
-    append('function', this.functionRules);
-    append('raw', this.rawCSS);
-    append('global', this.globalStyles);
-    append('chunk', this.chunks);
-    append('keyframes', this.keyframeRules);
+    }
 
     return artifacts;
   }
@@ -372,9 +377,7 @@ export class ServerStyleCollector {
    * Used for non-streaming SSR (renderToString).
    */
   getCSS(): string {
-    return this.getArtifacts()
-      .map(({ css }) => css)
-      .join('\n');
+    return this.joinRules(() => true);
   }
 
   /**
@@ -382,64 +385,28 @@ export class ServerStyleCollector {
    * Used for streaming SSR (renderToPipeableStream + useServerInsertedHTML).
    */
   flushCSS(): string {
-    if (this.internals === 'deferred') this.collectInternals();
+    return this.joinRules((key, flushed) => {
+      if (flushed.has(key)) return false;
+      flushed.add(key);
+      return true;
+    });
+  }
 
+  /** The CSS of the rules that `isIncluded` takes, with one layer for types. */
+  private joinRules(
+    isIncluded: (key: string, flushed: Set<string>) => boolean,
+  ): string {
     const parts: string[] = [];
 
-    for (const [name, css] of this.propertyRules) {
-      if (!this.flushedPropertyKeys.has(name)) {
-        parts.push(css);
-        this.flushedPropertyKeys.add(name);
+    for (const [, rules, flushed] of this.getSections()) {
+      const included: string[] = [];
+      for (const [key, css] of rules) {
+        if (isIncluded(key, flushed)) included.push(css);
       }
-    }
 
-    for (const [key, css] of this.fontFaceRules) {
-      if (!this.flushedFontFaceKeys.has(key)) {
-        parts.push(css);
-        this.flushedFontFaceKeys.add(key);
-      }
-    }
-
-    for (const [key, css] of this.counterStyleRules) {
-      if (!this.flushedCounterStyleKeys.has(key)) {
-        parts.push(css);
-        this.flushedCounterStyleKeys.add(key);
-      }
-    }
-
-    for (const [key, css] of this.functionRules) {
-      if (!this.flushedFunctionKeys.has(key)) {
-        parts.push(css);
-        this.flushedFunctionKeys.add(key);
-      }
-    }
-
-    for (const [key, css] of this.rawCSS) {
-      if (!this.flushedRawKeys.has(key)) {
-        parts.push(css);
-        this.flushedRawKeys.add(key);
-      }
-    }
-
-    for (const [key, css] of this.globalStyles) {
-      if (!this.flushedGlobalKeys.has(key)) {
-        parts.push(css);
-        this.flushedGlobalKeys.add(key);
-      }
-    }
-
-    for (const [key, css] of this.chunks) {
-      if (!this.flushedKeys.has(key)) {
-        parts.push(css);
-        this.flushedKeys.add(key);
-      }
-    }
-
-    for (const [name, css] of this.keyframeRules) {
-      if (!this.flushedKeyframeKeys.has(name)) {
-        parts.push(css);
-        this.flushedKeyframeKeys.add(name);
-      }
+      if (included.length === 0) continue;
+      if (rules === this.typeRules) parts.push(formatPropertyTypes(included));
+      else parts.push(...included);
     }
 
     return parts.join('\n');

@@ -402,6 +402,7 @@ value      categorizeStyleKeys
 value      clearGlobalPredefinedStates
 value      clearParseCache
 value      clearPipelineCache
+type       Configured
 value      CUSTOM_UNITS
 value      DEFAULT_PROPERTIES
 value      DEFAULT_ZERO_NAME_PREFIX
@@ -412,6 +413,7 @@ value      formatGlobalRules
 value      formatKeyframesCSS
 value      formatKeyframesSteps
 value      formatPropertyRule
+value      formatPropertyTypes
 value      generateChunkCacheKey
 value      getAnimatedRules
 value      getEffectiveDefinition

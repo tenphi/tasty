@@ -61,7 +61,7 @@ const other = element({ order: 1 });
 const defined = (initialValue: string, name = '--rot') =>
   `@property ${name} { syntax: "<angle>"; inherits: false; initial-value: ${initialValue}; }`;
 const typed = (syntax: string, initialValue: string, name = '--rot') =>
-  `@property ${name} { syntax: "${syntax}"; inherits: true; initial-value: ${initialValue}; }`;
+  `@layer { @property ${name} { syntax: "${syntax}"; inherits: true; initial-value: ${initialValue}; } }`;
 const angleType = typed('<angle>', '0deg');
 const lengthType = typed('<length-percentage>', '0px');
 
@@ -183,7 +183,6 @@ export const atRuleCases: AtRuleCase[] = [
     title: 'defined by useGlobalStyles() after a style that shows its type',
     renders: [element({ $rot: '30deg' }), globalStyles(definition)],
     rules: [defined('10deg')],
-    serverComponents: [angleType, defined('10deg')],
   },
   {
     title: 'defined by configured global styles after a configured token',
@@ -199,7 +198,6 @@ export const atRuleCases: AtRuleCase[] = [
     config: { tokens: { $rot: '30deg' } },
     renders: [element({ ...definition, order: 1 })],
     rules: [defined('10deg')],
-    serverComponents: [angleType],
   },
   {
     title: 'a configured token that useProperty() defines before any style',
@@ -211,14 +209,12 @@ export const atRuleCases: AtRuleCase[] = [
       other,
     ],
     rules: [atRulesCSS[3], defined('10deg'), defined('10deg', '--a')],
-    serverComponents: [atRulesCSS[3], angleType, defined('10deg', '--a')],
   },
   {
     title: 'a configured token that a later style defines',
     config: { tokens: { $rot: '30deg' } },
     renders: [other, element({ ...definition, order: 1 })],
     rules: [defined('10deg')],
-    serverComponents: [angleType],
   },
 
   // The types that values show.
@@ -300,7 +296,6 @@ export const atRuleCases: AtRuleCase[] = [
     title: 'useKeyframes() before a style that defines the property',
     renders: [useKeyframes(spin), element({ ...definition, order: 1 })],
     rules: [defined('10deg')],
-    serverComponents: [angleType, defined('10deg')],
   },
   {
     title: 'a style that defines the property, its keyframes and a value',
@@ -402,7 +397,6 @@ export const atRuleCases: AtRuleCase[] = [
     config: { tokens: { $a: '$rot', $rot: '30deg' } },
     renders: [useProperty('$rot', angle('10deg')), other],
     rules: [defined('10deg'), typed('<angle>', '0deg', '--a')],
-    serverComponents: [angleType, typed('<angle>', '0deg', '--a')],
   },
 
   {
@@ -428,12 +422,29 @@ export const atRuleCases: AtRuleCase[] = [
 ];
 
 const AT_RULE =
-  /@(?:property|font-face|counter-style|function)[^{}]*\{[^{}]*\}/g;
+  /@(?:property|type|font-face|counter-style|function)[^{}]*\{[^{}]*\}/g;
+const TYPE_LAYER = /@layer \{((?:\s*@property[^{}]*\{[^{}]*\})+)\s*\}/g;
+const nameOf = (rule: string) => /^@\w+ (--[\w-]+)/.exec(rule)?.[1];
 
-/** The at-rules in a CSS text, the same ones as in `AtRuleCase`, sorted. */
+/**
+ * The at-rules in a CSS text that apply, the same ones as in `AtRuleCase`,
+ * sorted. The `@property` rules in a layer are types, named `@type` here. One
+ * does not apply when the text also defines its property.
+ */
 export function atRulesIn(css: string, defaults?: ReadonlySet<string>) {
-  return (css.match(AT_RULE) ?? [])
+  const rules =
+    css
+      .replace(TYPE_LAYER, (_, types: string) =>
+        types.replaceAll('@property', '@type'),
+      )
+      .match(AT_RULE) ?? [];
+  const defined = new Set(
+    rules.filter((rule) => rule.startsWith('@property')).map(nameOf),
+  );
+
+  return rules
     .filter((rule) => !defaults?.has(rule))
+    .filter((rule) => !rule.startsWith('@type') || !defined.has(nameOf(rule)))
     .map((rule) =>
       // The browser writes the quotes of `@font-face` in its own way.
       rule.startsWith('@font-face') ? rule.replaceAll('"', '') : rule,

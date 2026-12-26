@@ -14,6 +14,16 @@ export function formatPropertyRule(
   return `@property ${cssName} { ${formatPropertyDeclarations(definition)} }`;
 }
 
+/**
+ * Puts the `@property` rules for the types that values show into a cascade
+ * layer without a name. A rule outside a layer wins over them, wherever it
+ * comes, and every definition is outside.
+ */
+export function formatPropertyTypes(rules: Iterable<string>): string {
+  const css = [...rules].join('\n');
+  return css && `@layer { ${css} }`;
+}
+
 export function formatPropertyDeclarations(
   definition: PropertyDefinition,
 ): string {

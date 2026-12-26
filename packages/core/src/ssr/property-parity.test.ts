@@ -1,8 +1,8 @@
 /**
  * A page has one definition of a custom property, whichever side writes it:
  * the one of `configure()` or of Tasty itself, and without one the first that
- * renders. A type that a value shows gives way to both. The browser applies the last `@property` rule with a name, so these
- * tests read the initial value that the page ends up with.
+ * renders. The type that a value shows is in a cascade layer, so both win over
+ * it in any order. These tests read the initial value that the page ends up with.
  */
 import { computeStyles } from '../compute-styles';
 import { configure, resetConfig } from '../config';
@@ -36,6 +36,10 @@ function valuesIn(css: string, name: string): string[] {
   );
   return [...rules].map((match) => match[1].trim());
 }
+
+/** The same without the types, which are in a layer. */
+const definitionsIn = (css: string, name: string) =>
+  valuesIn(css.replaceAll(/@layer \{\s*@property [^{}]*\{[^{}]*\}/g, ''), name);
 
 /** The value that a property has where nothing sets it. */
 function valueOnPage(name: string): string {
@@ -204,14 +208,14 @@ describe.each(cases)(
     it('in the browser', () => {
       for (const render of renders) render();
 
-      expect(valuesIn(getCSSText(), name)).toHaveLength(1);
+      expect(definitionsIn(getCSSText(), name)).toHaveLength(1);
       expect(valueOnPage(name)).toBe(value);
     });
 
     it('on the server, and after hydration', () => {
       const collector = new ServerStyleCollector();
       const css = serverRender(renders, collector);
-      expect(valuesIn(css, name)).toHaveLength(1);
+      expect(definitionsIn(css, name)).toHaveLength(1);
 
       receive(css, collector);
       expect(valueOnPage(name)).toBe(value);
@@ -283,7 +287,7 @@ it('hydration keeps the definition of a page that streams', () => {
   expect(valueOnPage('--rot')).toBe('10deg');
 });
 
-it('a definition replaces an inferred type that streaming has sent', () => {
+it('a definition wins over an inferred type that streaming has sent', () => {
   const collector = new ServerStyleCollector();
   const renders = [style({ $rot: '30deg' }), define('$rot', angle('10deg'))];
 
@@ -296,7 +300,7 @@ it('a definition replaces an inferred type that streaming has sent', () => {
   expect(valueOnPage('--rot')).toBe('10deg');
 });
 
-it('a definition that only the browser renders replaces an inferred type', () => {
+it('a definition that only the browser renders wins over an inferred type', () => {
   configure({ tokens: { $rot: '30deg' } });
   const collector = new ServerStyleCollector();
   receive(serverRender([other], collector), collector);
@@ -308,6 +312,15 @@ it('a definition that only the browser renders replaces an inferred type', () =>
   // The definition says that it doesn't inherit the token of the root.
   const { body } = document;
   expect(getComputedStyle(body).getPropertyValue('--rot')).toBe('10deg');
+});
+
+it('a definition wins over a later type that knows nothing of it', () => {
+  define('$rot', angle('10deg'))();
+  const injector = createInjector();
+  injector.injectGlobal([{ selector: 'p', declarations: '--rot: 30deg;' }]);
+
+  expect(valuesIn(injector.getCSSText(), '--rot')).toEqual(['0deg']);
+  expect(valueOnPage('--rot')).toBe('10deg');
 });
 
 it('hydration keeps the first of two definitions', () => {

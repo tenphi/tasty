@@ -32,8 +32,9 @@ import type {
   Styles,
 } from '@tastyle/core';
 import {
-  mergeStyles,
   DEFAULT_ZERO_NAME_PREFIX,
+  formatPropertyTypes,
+  mergeStyles,
   resolveRecipesWith,
 } from '@tastyle/core/internal/build';
 
@@ -261,14 +262,19 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
   const propertyOptions: PropertyExtractionOptions = {
     autoPropertyTypes: sourceConfig.autoPropertyTypes,
     keyframes: config.normalized.keyframes,
-    defined: new Set(entry.configured.properties.keys()),
+    configured: entry.configured,
   };
 
   // The CSS of the configuration. Each file of inject mode has it.
   const configCSS: (string | undefined)[] = [];
   if (mode === 'inject') {
     configCSS.push(
-      [...entry.configured.properties.values()].join('\n'),
+      [
+        ...entry.configured.properties.values(),
+        formatPropertyTypes(entry.configured.types.values()),
+      ]
+        .filter(Boolean)
+        .join('\n'),
       extractCSSFromStyles(':root', config.normalized.tokens),
     );
     for (const [selector, styles] of Object.entries(
@@ -1007,11 +1013,8 @@ function writeCSSToWriter(
   for (const kf of keyframes) {
     cssWriter.add(kf.css, kf.css, sourceFile);
   }
-  for (const { css, isInferred } of properties) {
-    // The last rule of a property applies, so a definition comes after the
-    // types that other calls show.
-    if (isInferred) cssWriter.add(css, css, sourceFile);
-    else cssWriter.add(`@property:${css}`, css, sourceFile, true);
+  for (const { css } of properties) {
+    cssWriter.add(css, css, sourceFile);
   }
   for (const ff of fontFaces) {
     cssWriter.add(ff.css, ff.css, sourceFile);

@@ -18,6 +18,7 @@ import {
   formatKeyframesCSS,
   formatKeyframesSteps,
   formatPropertyRule,
+  formatPropertyTypes,
   generateChunkCacheKey,
   getAnimatedRules,
   getEffectiveDefinition,
@@ -32,6 +33,7 @@ import {
   resolveRecipesWith,
   validateNamePrefix,
 } from '@tastyle/core/internal/build';
+import type { Configured } from '@tastyle/core/internal/build';
 
 import type { ResolvedZeroConfig } from './config';
 import {
@@ -376,8 +378,6 @@ export function extractKeyframesFromStyles(
 export interface ExtractedProperty {
   name: string;
   css: string;
-  /** The type comes from a value, not from a definition. */
-  isInferred?: boolean;
 }
 
 export interface PropertyExtractionOptions {
@@ -386,11 +386,10 @@ export interface PropertyExtractionOptions {
   /** The configured keyframes, which the styles can animate. */
   keyframes?: Record<string, KeyframesSteps>;
   /**
-   * CSS names (`--gap`, `--white-color`) already registered elsewhere, such as
-   * by {@link extractConfigProperties}. Inference leaves them alone, so the
-   * explicit definition is the one that applies.
+   * What the configuration registers. Its definition of a property wins over
+   * the one of the styles, and no type is inferred for its properties.
    */
-  defined?: ReadonlySet<string>;
+  configured?: Pick<Configured, 'properties' | 'types'>;
 }
 
 /**
@@ -433,8 +432,7 @@ export function extractPropertiesFromStyles(
   selector?: string,
 ): ExtractedProperty[] {
   const rules = new Map<string, ExtractedProperty>();
-  const isDefined = (name: string) =>
-    rules.has(name) || !!options?.defined?.has(name);
+  const { properties, types } = options?.configured ?? {};
 
   // A definition comes before inference, and a configured one before both, as
   // at run time.
@@ -442,16 +440,20 @@ export function extractPropertiesFromStyles(
     { '@property': styles['@property'] },
     getEffectiveDefinition,
     (_kind, name, css) => {
-      if (!isDefined(name)) rules.set(name, { name, css });
+      if (!rules.has(name) && !properties?.has(name)) {
+        rules.set(name, { name, css });
+      }
     },
   );
 
   if (options?.autoPropertyTypes !== false) {
     const infer = (sources: readonly { declarations?: string }[]) => {
       for (const [name, type] of inferPropertyTypes(sources)) {
-        if (isDefined(name)) continue;
-        const css = formatPropertyRule(name, type);
-        rules.set(name, { name, css, isInferred: true });
+        if (rules.has(name) || properties?.has(name) || types?.has(name)) {
+          continue;
+        }
+        const css = formatPropertyTypes([formatPropertyRule(name, type)]);
+        rules.set(name, { name, css });
       }
     };
 

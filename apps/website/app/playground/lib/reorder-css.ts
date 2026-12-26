@@ -31,7 +31,8 @@ export function splitCSS(css: string): CssSections {
     if (!chunk) continue;
 
     if (
-      chunk.startsWith('@property ') ||
+      // Tasty 4 has inferred types in a layer.
+      /^(@layer\s*\{\s*)?@property /.test(chunk) ||
       chunk.startsWith('@keyframes ') ||
       chunk.startsWith('@counter-style ')
     ) {

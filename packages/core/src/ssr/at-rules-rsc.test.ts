@@ -72,7 +72,7 @@ describe('the @property rules of Server Components', () => {
   it('come with every element that sets the property', () => {
     // React can remove the first element, with a Suspense fallback.
     const [first, second] = renderInline([rotated(1), rotated(2)]);
-    const type = first.find(({ css }) => css.startsWith('@property --rot'));
+    const type = first.find(({ css }) => css.includes('@property --rot'));
 
     expect(type?.href).toBeDefined();
     expect(second).toContain(type);
@@ -82,7 +82,7 @@ describe('the @property rules of Server Components', () => {
     const [styles] = renderInline([
       (scope) => emitGlobalStyles('.page', { $rot: '30deg' }, undefined, scope),
     ]);
-    const type = styles.find(({ css }) => css.startsWith('@property --rot'));
+    const type = styles.find(({ css }) => css.includes('@property --rot'));
 
     expect(type).toBeDefined();
     expect(type?.href).toBeUndefined();

@@ -1326,7 +1326,7 @@ tastyStatic('.legacy-card', { $angle: '20deg', rotate: '$angle', ${definition} }
       ]);
     });
 
-    it('writes a definition after the types that other calls show', () => {
+    it('writes a definition that wins over the types of other calls', () => {
       const calls = [
         `tastyStatic({ width: '$bar', '@property': { $bar: { syntax: '<length>', inherits: false, initialValue: '40px' } } })`,
         `tastyStatic({ $bar: '200px', padding: '1px' })`,
@@ -1343,14 +1343,28 @@ export const style = ${call};`,
           );
         }
 
-        // The last one applies.
-        const rules = propertyRule(
-          fs.readFileSync(outputPath, 'utf-8'),
-          '--bar',
-        );
-        expect(rules.at(-1)).toContain('initial-value: 40px');
-        expect(rules).toHaveLength(3);
+        const css = fs.readFileSync(outputPath, 'utf-8');
+        expect(propertyRule(css, '--bar')).toHaveLength(3);
+        // The types are in a layer.
+        expect(css.match(/^@property --bar .*/gm)).toEqual([
+          '@property --bar { syntax: "<length>"; inherits: false; initial-value: 40px; }',
+        ]);
       }
+    });
+
+    it('writes a definition that wins over the type of a configured token', () => {
+      transformCode(
+        `
+import { tastyStatic } from '@tastyle/compiler/static';
+
+export const card = tastyStatic({ rotate: '$lean', '@property': { $lean: { syntax: '<angle>', inherits: false, initialValue: '5deg' } } });
+`,
+        { output: outputPath, config: { tokens: { $lean: '10deg' } } },
+      );
+      const css = fs.readFileSync(outputPath, 'utf-8');
+
+      expect(css).toMatch(/^@layer \{ @property --lean .*0deg; \} \}$/m);
+      expect(css).toMatch(/^@property --lean .*initial-value: 5deg; \}$/m);
     });
 
     describe('from configured tokens, keyframes and global styles', () => {

@@ -11,6 +11,7 @@ import type { ConfigTokens, KeyframesSteps, Styles } from '@tastyle/core';
 import {
   DEFAULT_ZERO_NAME_PREFIX,
   formatAtRules,
+  formatPropertyTypes,
 } from '@tastyle/core/internal/build';
 
 import type { TastyZeroBabelOptions } from './babel';
@@ -166,6 +167,8 @@ export function getBuild(
     for (const [name, css] of configured.properties) {
       writer.add(`@property:${name}`, css);
     }
+    const types = formatPropertyTypes(configured.types.values());
+    if (types) writer.add('@property', types);
 
     const tokenCSS = extractCSSFromStyles(':root', config.normalized.tokens);
     if (tokenCSS) writer.add(':root:tokens', tokenCSS);

@@ -21,7 +21,7 @@ import { getConfiguredStyles } from './ssr/collect-at-rules';
 import type { ServerStyleCollector } from './ssr/collector';
 import { formatAtRules } from './ssr/format-at-rules';
 import { formatKeyframesSteps } from './ssr/format-keyframes';
-import { formatPropertyRule } from './ssr/format-property';
+import { formatPropertyRule, formatPropertyTypes } from './ssr/format-property';
 import { formatRules } from './ssr/format-rules';
 import { getRegisteredSSRCollector } from './ssr/ssr-collector-ref';
 import type { Styles } from './styles/types';
@@ -48,11 +48,7 @@ export interface InlineStyle {
 }
 
 /** One that stays in the cache of a request. */
-type CachedStyle = InlineStyle & {
-  href: string;
-  /** An `@property` rule for an inferred type gives way to a definition. */
-  isInferred?: boolean;
-};
+type CachedStyle = InlineStyle & { href: string };
 
 export interface RSCStyleCache {
   /** The styles with an `href`, by the cache key of a class or of an at-rule. */
@@ -238,13 +234,21 @@ export function rscPropertyTypes(
   inferProperties(
     rules,
     (name) => {
-      const first = rscCache.styles.get(`__property:${name}`);
+      const first =
+        rscCache.styles.get(`__property:${name}`) ??
+        rscCache.styles.get(`__type:${name}`);
       if (first) types.add(first);
-      return !!first || configured.properties.has(name);
+      return (
+        !!first || configured.properties.has(name) || configured.types.has(name)
+      );
     },
-    (name, definition, isInferred) => {
+    (name, definition) => {
       const css = formatPropertyRule(name, definition);
-      types.add(rscProperty(rscCache, name, css, isInferred));
+      types.add(
+        rscAtRuleStyle(rscCache, `__type:${name}`, () =>
+          formatPropertyTypes([css]),
+        ),
+      );
     },
   );
 
@@ -285,29 +289,22 @@ export function rscAtRules(
 }
 
 /**
- * The `@property` rule for a CSS name: the first one of a request that is not
- * only inferred. The ones of the configuration are in the CSS of the collector
- * and win over it, also when a token shows the type.
+ * The `@property` rule that defines a CSS name: the first one of a request. The
+ * ones of the configuration are in the CSS of the collector and win over it.
  */
 export function rscProperty(
   rscCache: RSCStyleCache,
   name: string,
   css: string,
-  isInferred = false,
 ): CachedStyle {
-  const key = `__property:${name}`;
   const configured = getConfiguredStyles().properties.get(name);
+  if (configured && configured !== css) warnNameConflict(css, 'configured');
 
-  if (configured) {
-    if (configured !== css) warnNameConflict(css, 'configured');
-  } else if (!isInferred && rscCache.styles.get(key)?.isInferred) {
-    // The tag of the inferred one stays. The later rule wins on the page.
-    rscCache.styles.delete(key);
-  }
-
-  const style = rscAtRuleStyle(rscCache, key, () => configured ?? css);
-  if (isInferred) style.isInferred = true;
-  return style;
+  return rscAtRuleStyle(
+    rscCache,
+    `__property:${name}`,
+    () => configured ?? css,
+  );
 }
 
 /** Returns what the style functions queued, and clears the queue. */

@@ -455,7 +455,7 @@ Collects the CSS of one request. Create it with `createServerStyleCollector(name
 | `getCSS()` | All the CSS, as a string |
 | `flushCSS()` | The CSS that is new since the last call, for streaming |
 | `getRenderedClassNames()` | The class names that are new since the last call. Push each batch to `window.__TASTY__` |
-| `getArtifacts()` | The same CSS as `getCSS()`, as a list of objects with an `id`, an `order`, a `kind` and the `css`. A `kind` is `property`, `font-face`, `counter-style`, `function`, `raw`, `global`, `chunk` or `keyframes` |
+| `getArtifacts()` | The same rules as `getCSS()`, as a list of objects with an `id`, an `order`, a `kind` and the `css`. A `kind` is `property`, `font-face`, `counter-style`, `function`, `raw`, `global`, `chunk` or `keyframes` |
 
 Tasty calls the methods that add CSS. An integration of your own seldom needs them:
 
@@ -465,7 +465,7 @@ Tasty calls the methods that add CSS. An integration of your own seldom needs th
 | `collectChunk(cacheKey, className, rules)` | The rules of a class. Once for each key |
 | `collectKeyframes(name, css)` | A `@keyframes` rule. A different one with the same name replaces it, with a warning in development |
 | `collectProperty(name, css)` | A `@property` rule, by its CSS name, such as `--gap`. The first one stays |
-| `collectPropertyTypes(rules)` | A `@property` rule for each custom property whose type a value in `rules` shows. Nothing with `autoPropertyTypes: false` |
+| `collectPropertyTypes(rules)` | A `@property` rule for each custom property whose type a value in `rules` shows. A definition [wins over it](dsl.md#properties-property). Nothing with `autoPropertyTypes: false` |
 | `collectFontFace(key, css)` | A `@font-face` rule. Once for each key |
 | `collectCounterStyle(name, css, options?)` | A `@counter-style` rule. The first one stays, and a different one gives a warning in development. With `{ weak: true }`, as for `configure()`, it gives way to another one |
 | `collectFunction(name, css, options?)` | A CSS `@function` rule, in the same way |

@@ -343,10 +343,13 @@ export function tastyIntegration(options?: TastyIntegrationOptions) {
             srcDir: config.srcDir,
           });
           updateConfig({ vite: { plugins: [plugin] } });
+
+          // Astro puts the CSS files that the config imports only on a page
+          // that loads it. The middleware loads it too: a request for a
+          // `server:defer` component loads no page.
+          injectScript('page-ssr', `import "${CONFIG_MODULE}";`);
         }
 
-        // The middleware loads the config, and not a script for `page-ssr`:
-        // a request for a `server:defer` component loads no page.
         addMiddleware({
           entrypoint: configModule ? CONFIG_MIDDLEWARE : middleware,
           order: 'pre',

@@ -106,6 +106,7 @@ describe('Astro production fixture with the option `config`', () => {
     for (const html of [page, island]) {
       expect(html).toMatch(/:where\(\[data-from-config\]\) \{ margin: 35px;/);
       expect(html).toContain('padding: 21px');
+      expect(html).toMatch(/quotes: ?['"]<['"]/);
     }
 
     // Only an island names a script, and it waits for this one.

@@ -227,14 +227,16 @@ describe('the option `config` of tastyIntegration()', () => {
   });
 
   it('loads the config in the browser only for islands', () => {
+    const page = { stage: 'page-ssr', content: `import "${CONFIG_MODULE}";` };
     expect(setup({ config: './a.ts' }).scripts).toEqual([
+      page,
       {
         stage: 'before-hydration',
         content: `import "@tastyle/astro/client";`,
       },
       { stage: 'before-hydration', content: `import "${CONFIG_MODULE}";` },
     ]);
-    expect(setup({ config: './a.ts', islands: false }).scripts).toEqual([]);
+    expect(setup({ config: './a.ts', islands: false }).scripts).toEqual([page]);
   });
 
   const inRoot = (path: string) => fileURLToPath(new URL(path, ROOT));

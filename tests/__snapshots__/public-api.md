@@ -420,11 +420,13 @@ value      getEffectiveDefinition
 value      getFunctionsKey
 value      getGlobalParser
 value      getUsedKeyframes
+value      hasStylesGenerated
 value      indexPropertiesByName
 value      inferPropertyTypes
 value      isFunctionsPolyfillEnabled
 value      makeClassName
 value      makeKeyframeName
+value      markStylesGeneratedState
 value      mergeStyles
 value      normalizeConfig
 type       NormalizedConfig
@@ -439,6 +441,7 @@ value      resetStyleChunks
 value      resetStylesGeneratedState
 value      resetStyleWarnings
 value      resolveRecipesWith
+value      runtimeConfigs
 value      validateNamePrefix
 
 ## @tastyle/core/internal/ssr

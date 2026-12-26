@@ -33,6 +33,7 @@ import {
   markStylesGeneratedState,
   resetGlobalPolyfillsState,
   resetStylesGeneratedState,
+  runtimeConfigs,
 } from './config-state';
 import { resetStyleChunks } from './chunks/style-chunk-map';
 import type { PropHandlerDefinition } from './prop-handlers';
@@ -842,6 +843,7 @@ export function configure(config: Partial<TastyConfig> = {}): void {
   } = normalized;
 
   const functionDefs = applyStyleConfig(config, normalized);
+  runtimeConfigs.push(config);
 
   if (!isFunctionsPolyfillEnabled() && Object.keys(functionDefs).length > 0) {
     mergeGlobalFunctions(functionDefs);
@@ -982,6 +984,7 @@ export function getGlobalInjector(): StyleInjector {
  */
 export function resetConfig(): void {
   resetStylesGeneratedState();
+  runtimeConfigs.length = 0;
   currentConfig = null;
   resetGlobalPolyfillsState();
   globalRecipes = null;

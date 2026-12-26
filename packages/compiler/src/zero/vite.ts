@@ -26,6 +26,7 @@ import babelPlugin from './babel';
 import type { TastyZeroBabelOptions } from './babel';
 import { getConfigDeps, readImportedCSS } from './build-css';
 import type { BuildOptions } from './build-css';
+import { keepRuntimeConfig } from './config';
 
 /**
  * The options of the Babel plugin, without those about the CSS file. A relative
@@ -108,26 +109,28 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
           code: compiled,
           map,
           metadata,
-        } = transformSync(code, {
-          filename: withoutQuery(id),
-          babelrc: false,
-          configFile: false,
-          sourceMaps: true,
-          // Vite joins the maps of its plugins.
-          inputSourceMap: false,
-          parserOpts: {
-            plugins: [
-              'decorators-legacy',
-              'decoratorAutoAccessors',
-              ...(/\.[cm]?tsx?(?:\?|$)/.test(id)
-                ? ['typescript' as const]
-                : []),
-              // In a `.ts` file, `<Type>value` is not JSX.
-              ...(/\.[cm]?ts(?:\?|$)/.test(id) ? [] : ['jsx' as const]),
-            ],
-          },
-          plugins: [[babelPlugin, buildOptions]],
-        })!;
+        } = keepRuntimeConfig(() =>
+          transformSync(code, {
+            filename: withoutQuery(id),
+            babelrc: false,
+            configFile: false,
+            sourceMaps: true,
+            // Vite joins the maps of its plugins.
+            inputSourceMap: false,
+            parserOpts: {
+              plugins: [
+                'decorators-legacy',
+                'decoratorAutoAccessors',
+                ...(/\.[cm]?tsx?(?:\?|$)/.test(id)
+                  ? ['typescript' as const]
+                  : []),
+                // In a `.ts` file, `<Type>value` is not JSX.
+                ...(/\.[cm]?ts(?:\?|$)/.test(id) ? [] : ['jsx' as const]),
+              ],
+            },
+            plugins: [[babelPlugin, buildOptions]],
+          }),
+        )!;
         baseFiles.set(id, metadata.tastyBaseFiles);
         for (const file of metadata.tastyBaseFiles) this.addWatchFile(file);
 
@@ -149,7 +152,10 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
         const [, query = ''] = match;
         const name = query ? importer!.replace('?', '_') : `${root}/config`;
         const id = `${name}.${CSS_FILE}`;
-        setCSS(id, readImportedCSS(buildOptions, query));
+        setCSS(
+          id,
+          keepRuntimeConfig(() => readImportedCSS(buildOptions, query)),
+        );
         return id;
       },
     },

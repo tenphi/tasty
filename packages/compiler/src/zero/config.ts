@@ -22,6 +22,9 @@ import {
   resetGlobalParseFunctions,
   resetGlobalPredefinedTokens,
   resetStyleWarnings,
+  hasStylesGenerated,
+  markStylesGeneratedState,
+  runtimeConfigs,
 } from '@tastyle/core/internal/build';
 import type { NormalizedConfig } from '@tastyle/core/internal/build';
 
@@ -98,6 +101,24 @@ export function resetZeroConfig(): void {
   clearPipelineCache();
   resetStyleWarnings();
   appliedConfig = null;
+}
+
+/**
+ * Runs `compile`, and leaves the engine as it was. A dev server can render the
+ * app in this process, and the app calls `configure()` only once.
+ */
+export function keepRuntimeConfig<T>(compile: () => T): T {
+  const isLocked = hasStylesGenerated();
+
+  try {
+    return compile();
+  } finally {
+    resetZeroConfig();
+    for (const config of runtimeConfigs) {
+      applyStyleConfig(config, normalizeConfig(config));
+    }
+    if (isLocked) markStylesGeneratedState();
+  }
 }
 
 export function functionsForExtraction(

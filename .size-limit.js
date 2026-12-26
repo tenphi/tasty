@@ -84,7 +84,7 @@ export default [
     name: 'Next.js config',
     path: 'packages/compiler/dist/ssr/next-config.js',
     import: '{ withTastyNext }',
-    limit: '43.65 kB',
+    limit: '43.7 kB',
   },
 ].map((check) => ({
   ...check,

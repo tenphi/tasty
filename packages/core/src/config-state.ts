@@ -4,6 +4,8 @@
  * prevents pure rendering code from importing the full injector graph.
  */
 
+import type { TastyConfig } from './config';
+
 let stylesGenerated = false;
 let globalPolyfills: { functions?: boolean } | null = null;
 
@@ -23,6 +25,13 @@ export function markStylesGeneratedState(): boolean {
 export function resetStylesGeneratedState(): void {
   stylesGenerated = false;
 }
+
+/**
+ * What the app passed to `configure()`, in order. The compiler can run in the
+ * process of a server that renders the app. It replaces what these configured,
+ * and applies them again when it is done.
+ */
+export const runtimeConfigs: Partial<TastyConfig>[] = [];
 
 /** Whether the CSS `@function` inline-expansion polyfill is enabled. */
 export function isFunctionsPolyfillEnabled(): boolean {

@@ -6,7 +6,8 @@ import * as path from 'path';
 import { build, createServer } from 'vite';
 import type { InlineConfig, Rolldown, Rollup, ViteDevServer } from 'vite';
 
-import { resetConfig } from '@tastyle/core/src/config';
+import { renderStyles } from '@tastyle/core';
+import { configure, resetConfig } from '@tastyle/core/src/config';
 
 import { tastyVite } from './vite';
 import type { TastyViteOptions } from './vite';
@@ -327,6 +328,25 @@ describe('tastyVite in a dev server', () => {
       });
     },
   );
+
+  // A server that renders `tasty()` has one engine for that and for the plugin.
+  it('keeps apart what the app and the plugin configure', async () => {
+    const padding = () =>
+      renderStyles({ padding: { _: '1x', '@app': '1q' } }, '.a')
+        .map((rule) => `${rule.atRules} ${rule.declarations}`)
+        .join();
+    configure({
+      units: { x: '3px', q: '5px' },
+      states: { '@app': '@media(w > 7px)' },
+    });
+    const before = padding();
+    expect(before).toMatch(/> 7px.*padding: 5px/);
+
+    writeFiles({ 'second.ts': APP['second.ts'].replace('2px', '1x 1z') });
+    await start({ configFile: undefined, config: { units: { z: '4px' } } });
+    expect(await markPage()).toMatchObject({ 'second.ts': 'margin: 8px 4px' });
+    expect(padding()).toBe(before);
+  });
 
   // As in Astro: the server compiles the page, and its HTML asks for the CSS.
   it('gives the browser new CSS when only the server compiled the file', async () => {

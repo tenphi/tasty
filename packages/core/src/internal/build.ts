@@ -16,9 +16,12 @@ export { resetStyleChunks } from '../chunks/style-chunk-map';
 export { applyStyleConfig, normalizeConfig } from '../config-normalize';
 export type { NormalizedConfig } from '../config-normalize';
 export {
+  hasStylesGenerated,
   isFunctionsPolyfillEnabled,
+  markStylesGeneratedState,
   resetGlobalPolyfillsState,
   resetStylesGeneratedState,
+  runtimeConfigs,
 } from '../config-state';
 export { getFunctionsKey, resetFunctionPolyfills } from '../functions';
 export { applyKeyframeNames, getUsedKeyframes } from '../keyframes';

@@ -12,6 +12,12 @@ interface PluginContext {
     importer: string,
     options: object,
   ): Promise<{ id: string } | null>;
+  getModuleInfo(id: string): ModuleInfo | null;
+}
+
+interface ModuleInfo {
+  id: string;
+  moduleSideEffects: unknown;
 }
 
 /** The Vite plugin that makes these two modules. */
@@ -39,6 +45,9 @@ export function createConfigPlugin(options: {
     join(fileURLToPath(options.srcDir), 'tasty.ts'),
   );
 
+  /** The module that `config` names. Each environment can have another one. */
+  const configIds = new Set<string>();
+
   return {
     name: '@tastyle/astro/config',
     // Vite would resolve the import of the config by itself.
@@ -59,9 +68,13 @@ export function createConfigPlugin(options: {
           `[Tasty] tastyIntegration() can't find the module in its option \`config\`: "${String(config)}". Write a path from the root of the project, such as "./src/tasty-config.ts", an alias, or the name of a package.`,
         );
       }
-      // Nothing takes a name from this module. A build would leave it out when
-      // its package has `sideEffects: false`.
-      return { ...found, moduleSideEffects: true };
+      configIds.add(found.id);
+      keep(this.getModuleInfo(found.id));
+      return found;
+    },
+
+    moduleParsed(module: ModuleInfo) {
+      if (configIds.has(module.id)) keep(module);
     },
 
     load(id: string) {
@@ -75,6 +88,16 @@ export function createConfigPlugin(options: {
       }
     },
   };
+}
+
+/**
+ * Nothing takes a name from the config, so a build would leave it out when its
+ * package has `sideEffects: false`. The result of `resolveId` is too late when
+ * the module is there already: because an island imports it, or because Vite 6
+ * loads it while it resolves the name of a package.
+ */
+function keep(module: ModuleInfo | null) {
+  if (module) module.moduleSideEffects = true;
 }
 
 /** Windows has backslashes in its paths, and an import has none. */

@@ -168,13 +168,22 @@ describe('tastyIntegration', () => {
 describe('the option `config` of tastyIntegration()', () => {
   type Options = NonNullable<Parameters<typeof tastyIntegration>[0]>;
 
+  interface ModuleInfo {
+    id: string;
+    moduleSideEffects: boolean;
+  }
+
   interface ConfigPlugin {
     load(id: string): string | undefined;
     resolveId(
-      this: { resolve: (...args: string[]) => Promise<{ id: string } | null> },
+      this: {
+        resolve: (...args: string[]) => Promise<{ id: string } | null>;
+        getModuleInfo: (id: string) => ModuleInfo | null;
+      },
       id: string,
       from?: string,
     ): Promise<unknown>;
+    moduleParsed(module: ModuleInfo): void;
   }
 
   function setup(options: Options) {
@@ -187,15 +196,17 @@ describe('the option `config` of tastyIntegration()', () => {
   async function resolveConfig(
     config: string | URL,
     resolve = async (id: string): Promise<{ id: string } | null> => ({ id }),
+    { plugin } = setup({ config }),
+    loaded: ModuleInfo | null = null,
   ) {
-    const { plugin } = setup({ config });
-    const id = await plugin.resolveId.call({ resolve }, CONFIG_MODULE);
+    const context = { resolve, getModuleInfo: () => loaded };
+    const id = await plugin.resolveId.call(context, CONFIG_MODULE);
     expect(id).toBe(`\0${CONFIG_MODULE}`);
 
     const source = JSON.parse(
       plugin.load(id as string)!.match(/^import (".*");$/)![1],
     ) as string;
-    return plugin.resolveId.call({ resolve }, source, id as string);
+    return plugin.resolveId.call(context, source, id as string);
   }
 
   it.each([
@@ -236,11 +247,26 @@ describe('the option `config` of tastyIntegration()', () => {
     ['@acme/ui/tasty-setup', '@acme/ui/tasty-setup'],
     ['C:\\app\\tasty-config.ts', 'C:/app/tasty-config.ts'],
   ])('imports %s', async (config, id) => {
-    expect(await resolveConfig(config)).toEqual({
-      id,
-      // Else a build drops it from a package with `sideEffects: false`.
-      moduleSideEffects: true,
-    });
+    expect(await resolveConfig(config)).toEqual({ id });
+  });
+
+  // For a package with `sideEffects: false`.
+  it('keeps the config in a build, whichever import loads it first', async () => {
+    const id = '@acme/ui/tasty-setup';
+    const module = () => ({ id, moduleSideEffects: false });
+
+    const loaded = module();
+    const app = setup({ config: id });
+    await resolveConfig(id, undefined, app, loaded);
+    expect(loaded.moduleSideEffects).toBe(true);
+
+    const parsed = module();
+    app.plugin.moduleParsed(parsed);
+    expect(parsed.moduleSideEffects).toBe(true);
+
+    const other = { ...module(), id: '@acme/ui' };
+    app.plugin.moduleParsed(other);
+    expect(other.moduleSideEffects).toBe(false);
   });
 
   it('names the option when there is no such module', async () => {

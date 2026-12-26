@@ -31,6 +31,7 @@ type-tests/              The integration in Astro's own types
 
 - **No React.** The collector gets its CSS from any component that calls `computeStyles()` during the render, so another framework's islands can use it too.
 - **Astro loads the middleware and the pages as separate copies of the modules.** The middleware shares its collector with them through `globalThis`: `registerSSRCollectorGetterGlobal()`.
+- **The CSS of the configuration comes with the page, not with a `server:defer` component,** or it would win over the global styles of the page. The middleware knows such a request, and a page that sends one, by Astro's path `/_server-islands/`. Check it with each new major version of Astro.
 - **Three places load the module of `setup`,** through a virtual module. The middleware does, because a request for a `server:defer` component loads no page. The `page-ssr` script gives each page the CSS files that the module imports. The `before-hydration` script is for the browser, and only islands ask for it.
 - **A build must have one copy of Tasty.** `tastyIntegration()` makes Vite bundle Tasty and each package that imports it, or some components run a second copy, without the app's configuration.
 - **Import only what the server needs:** `@tastyle/core/internal/ssr` and `/internal/async-storage`, and only types from the public entries. `/client` loads only the hydration. `pnpm check:build` checks both.

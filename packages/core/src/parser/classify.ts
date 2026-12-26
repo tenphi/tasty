@@ -515,7 +515,7 @@ export function classify(
   }
 
   // 0. Direct var(--*-color) token
-  if (RE_COLOR_VAR.test(token)) {
+  if (token.startsWith('var(') && RE_COLOR_VAR.test(token)) {
     return { bucket: Bucket.Color, processed: token };
   }
 

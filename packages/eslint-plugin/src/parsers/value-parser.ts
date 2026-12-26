@@ -436,9 +436,6 @@ function classifyToken(
     return { type: 'important', raw: token };
   }
 
-  // Compound color: #name+#name.N
-  if (isCompound(token)) return classifyCompoundColor(token, errors);
-
   // `$$name(…)` calls a Tasty `@function`. The bare `$$name` and `##name` are
   // the property references that `transition` uses.
   if (token.startsWith('$$') || token.startsWith('##')) {
@@ -463,6 +460,9 @@ function classifyToken(
           : 'custom property reference';
     return invalid(token, `Invalid ${what} '${token}'.`, errors);
   }
+
+  // Compound color: #name+#name.N
+  if (isCompound(token)) return classifyCompoundColor(token, errors);
 
   // Custom property: $name
   if (token.startsWith('$')) {
@@ -667,15 +667,20 @@ function isColorReference(reference: string): boolean {
 }
 
 /**
- * Whether the inside of parentheses holds what can only be a color. A
- * `$name-color` and `light-dark()` can also be a number, which `calc()` takes.
+ * Whether the inside of parentheses holds what can only be a color. A reference
+ * with no `#name` in it, such as `$name-color`, can also be a number, which
+ * `calc()` takes, and `light-dark()` is what its arguments are.
  */
 function holdsColor(inner: string): boolean {
-  return flattenTokens(parseValue(inner)).some(
-    (token) =>
+  return flattenTokens(parseValue(inner)).some((token) => {
+    if (token.type === 'css-function' && /^light-dark$/i.test(token.name)) {
+      return flattenTokens(parseValue(token.args)).some(isColor);
+    }
+    return (
       isColor(token) &&
-      !('raw' in token && /^(\(?\s*\$|light-dark\()/i.test(token.raw)),
-  );
+      !('raw' in token && /^(\$|\(\s*\$|var\()[^#]*$/i.test(token.raw))
+    );
+  });
 }
 
 // ============================================================================

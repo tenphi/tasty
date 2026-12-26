@@ -152,11 +152,14 @@ describe('values', () => {
     ['calc(1x + 2px)', 'value'],
     ['(100% - 2x)', 'value'],
     ['($x-color * 2)', 'value'],
+    ['(var(--x-color) * 2)', 'value'],
+    ['(var(--x-color, 2) * 2)', 'value'],
     ['(light-dark(1x, 2x) + 1x)', 'value'],
     ['"a, b"', 'value'],
     ['"/* note */"', 'value'],
     ['url(/a/*b*/c.png)', 'value'],
     ['url(a+#b.png)', 'value'],
+    ['counter(n)"+#b"', 'mod'],
     ['ellipsis', 'mod'],
   ])('both read %s as a %s', (value, kind) => {
     expect({ tasty: compiled(value), lint: linted(value) }).toEqual({
@@ -178,6 +181,8 @@ describe('values', () => {
     '(#a)',
     '(#a, #b).5',
     '(rgb(1 2 3))',
+    '(light-dark(#a, #b))',
+    '(($x, #a) * 2)',
     '#a#b.25',
     '#a/50',
     '#a*#b.04',

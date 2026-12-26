@@ -32,6 +32,7 @@ describe('$$name(...) / ##name(...) function calls', () => {
   it('reports no errors for a well-formed call', () => {
     expect(parseValue('$$negative(10px)').errors).toEqual([]);
     expect(parseValue('##tint(#purple)').errors).toEqual([]);
+    expect(parseValue('##tint(#surface+#dark.04)').errors).toEqual([]);
   });
 
   it('keeps the bare $$name reference form that transition uses', () => {

@@ -1,6 +1,6 @@
 # Generate CSS in Node
 
-Use `@tastyle/compiler/zero` when a build script should produce a stylesheet for HTML or any framework. Requires Node 22+. This path needs no React, Babel or browser runtime. For `tastyStatic()` calls in application code use the [Babel setup](static.md).
+Use `@tastyle/compiler/zero` when a build script should produce a stylesheet for HTML or any framework. Requires Node 22+. This path needs no React, Babel or browser runtime. For `tastyStatic()` calls in application code use [static extraction](static.md).
 
 The [CLI](check.md) works without React. To share settings, default-export a plain options object, point `tasty.config.mjs` at it via `setup`, and pass it to `/zero`’s `configure()` in the build. Keep the build script itself out of `setup`.
 

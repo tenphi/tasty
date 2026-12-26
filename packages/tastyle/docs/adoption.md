@@ -294,4 +294,4 @@ const LoadingButton = tasty(Button, {
 - [Configuration](configuration.md) -- tokens, recipes, custom units, style handlers, and TypeScript extensions
 - [Style Properties](styles.md) -- the style properties that Tasty adds to CSS
 - [Comparison](comparison.md) -- Tasty next to other styling tools
-- [Build-Time Extraction (`tastyStatic`)](tasty-static.md) -- static styling with the Babel plugin
+- [Build-Time Extraction (`tastyStatic`)](tasty-static.md) -- static styling, compiled during the build

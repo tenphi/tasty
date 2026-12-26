@@ -459,6 +459,7 @@ Details are in [Using Tasty in Server Components](ssr.md#using-tasty-in-server-c
 - Build the CSS again, and release it together with the app. All class names are new.
 - If you wrote a workaround for `@starting` in `tastyStatic()`, remove it.
 - In `tastyStatic()`, the build stops when a key is a variable, such as `{ [size]: '2x' }`. Tasty 3 used the name of the variable, `size`, as the key. Write the key itself.
+- The file in `configFile` needs a default export, `export default { … }`. The build stops without one. Tasty 3 took named exports such as `export const tokens`.
 - In Vite, replace the Babel plugin with [`tastyVite()`](tasty-static-setup.md#vite), and remove `output` and your import or `<link>` of the CSS file. With the Babel plugin, Vite, Rollup and webpack can lose rules. Tasty 3 lost them without a message, and now the build warns. [What to do in other bundlers](tasty-static-setup.md#the-css-file-in-a-bundler).
 - If two calls have the same selector, such as `tastyStatic('body', …)`, the rules of both apply. Before, only the last call stayed in the CSS file. In inject mode, both applied.
 - An Astro project needs `@tastyle/astro` and `@tastyle/react`.

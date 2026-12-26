@@ -96,7 +96,7 @@ A tool that compiles each file by itself, such as `@babel/cli`, has no such prob
 - `namePrefix` defaults to `'ts'`, so build-time classes never collide with `tasty()` classes (`'t'`) on the same page. If you change one prefix, change the other ([Name Prefix](configuration.md#coexistence-with-build-time-extraction)).
 - `propHandlers`, `baseStyleProps` and `batchInjection` have no effect: `tastyStatic()` takes styles, not props, and nothing is injected at runtime.
 
-`tastyStatic()` doesn't read `configure()`, and `tasty()` doesn't read the build config. In an app with both, export the options from a module of its own, and import it in both places.
+`tastyStatic()` doesn't read `configure()`, and `tasty()` doesn't read the build config. In an app with both, put the options in a module of its own, as its default export. Import it in the module that calls `configure()`, and give the plugin its path as `configFile`.
 
 Put the build config in a file of its own when it imports other modules, or for Turbopack, which can't pass a function to the plugin:
 
@@ -201,7 +201,7 @@ export default withTastyZero({
 | ------------ | -------------------- | -------- | ---------------------------------------------------------------------------------- |
 | `mode`       | `'file' \| 'inject'` | `'file'` | `'file'` gives the CSS to Next.js; `'inject'` embeds it in the JavaScript          |
 | `enabled`    | `boolean`            | `true`   | Enable or disable the plugin                                                       |
-| `configFile` | `string`             | -        | The path, from the project root, of a module that exports the build config         |
+| `configFile` | `string`             | -        | The path, from the project root, of a module that has the build config as its default export |
 | `config`     | `TastyZeroConfig`    | -        | The build config itself, if it doesn't change during development                   |
 | `configDeps` | `string[]`           | `[]`     | Other files that the config depends on, from the project root                      |
 

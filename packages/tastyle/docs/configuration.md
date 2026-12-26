@@ -168,7 +168,7 @@ When a page uses both `tasty()` and `tastyStatic()`, their prefixes **must diffe
 // The app's setup
 configure({ namePrefix: 'mb' });
 
-// tasty-zero.config.ts, for the Babel plugin
+// tasty-zero.config.ts, for tastyStatic()
 export default { namePrefix: 'mbs' };
 ```
 
@@ -551,7 +551,7 @@ declare module '@tastyle/react' {
 
 ### `tasty.config.ts`
 
-TypeScript augmentation does not reach the linter or the editor. [`@tastyle/eslint-plugin`](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme) and the Tasty VS Code extension read a `tasty.config.ts` (or `.js`, `.json`) next to your `package.json` instead. It only lists names: it is not passed to `configure()`, and it is unrelated to the Babel plugin's `configFile` (such as `tasty-zero.config.ts`).
+TypeScript augmentation does not reach the linter or the editor. [`@tastyle/eslint-plugin`](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme) and the Tasty VS Code extension read a `tasty.config.ts` (or `.js`, `.json`) next to your `package.json` instead. It only lists names: it is not passed to `configure()`, and it is unrelated to the `configFile` of the plugins for `tastyStatic()` (such as `tasty-zero.config.ts`).
 
 ```ts
 // tasty.config.ts

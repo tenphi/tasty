@@ -367,7 +367,8 @@ later version can change it.
   to `#dark.04`.
 - A `+` joining anything but color tokens (`#surface+1x`, `white+#dark.04`) is
   not a compound: the token is dropped, with a development warning, and the
-  style renders as if that color were not there.
+  style renders as if that color were not there. In a function that needs the
+  color, such as `light-dark()`, the browser then drops the whole declaration.
 - A compound can be the fallback of a token, `(#brand, #surface+#dark.04)`, but
   not the first color in the parentheses.
 
@@ -429,8 +430,9 @@ fill: '#solid.5'; // → hsl(220 90% 50% / .5)
 fill: '#adaptive.5'; // → color-mix(in oklab, light-dark(…) 50%, transparent)
 ```
 
-If the function has an alpha already, the suffix replaces it: with
-`'#glass': 'rgb(0 0 0 / .5)'`, `#glass.2` is `rgb(0 0 0 / .2)`.
+If the function in a replace token has an alpha already, the suffix replaces it:
+with `replaceTokens: { '#glass': 'rgb(0 0 0 / .5)' }`, `#glass.2` is
+`rgb(0 0 0 / .2)`. With the same value in `tokens`, the two multiply, to `.1`.
 
 ### Color keywords
 
@@ -1072,7 +1074,7 @@ Here `$gradient-angle: '0deg'` is detected as `<angle>` and `#theme` as `<color>
 
 A bare `0` could be of any type, so write it with a unit: `'$offset': '0px'`.
 
-A token that refers to another one (`$a: '$b'`) gets the type of `$b` only when `$b` is set in the styles of the same element or in the keyframes that they animate. In a component, a sub-element is another element. Otherwise, define `$a` with `@property` if it has to animate. The reason is that a property with a type always has a value: where no style sets it, it has its initial value, such as `0px`, and a fallback as in `($a, 4x)` does not apply.
+A token that refers to another one (`$a: '$b'`) gets the type of `$b` only when `$b` is set in the styles of the same element or in the keyframes that they animate. A sub-element is another element. Otherwise, define `$a` with `@property` if it has to animate. The reason is that a property with a type always has a value: where no style sets it, it has its initial value, such as `0px`, and a fallback as in `($a, 4x)` does not apply.
 
 Inference reads component styles, global styles, the keyframes that they animate, `useKeyframes()`, and the tokens of `configure()`. The browser, the server and the Babel plugin infer the same types. The `tokens` prop writes inline styles, which Tasty doesn't scan: give the token a default in `styles` too. An inferred property inherits, as any custom property does. In the browser it keeps the first type it gets, so reload the page after an edit that changes the type. To turn inference off, see [Auto Property Types](configuration.md#auto-property-types).
 
@@ -1285,4 +1287,4 @@ Functions can also be registered with the [`useFunction`](react-api.md#usefuncti
 - **[Methodology](methodology.md)** — Recommended patterns: root + sub-elements, styleProps, tokens, wrapping
 - **[Configuration](configuration.md)** — Tokens, recipes, custom units, style handlers, TypeScript extensions
 - **[Style Properties](styles.md)** — Complete reference for all enhanced style properties
-- **[Build-Time Extraction (`tastyStatic`)](tasty-static.md)** — Static styling with the Babel plugin
+- **[Build-Time Extraction (`tastyStatic`)](tasty-static.md)** — Static styling, compiled during the build

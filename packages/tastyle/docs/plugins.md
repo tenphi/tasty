@@ -333,7 +333,7 @@ function glazeStyles(value: GlazeValue): Styles {
 
   if (!styles) {
     styles = Object.freeze({
-      '#glaze-bg': `#${tone}.${intensity}`,
+      '#glaze-bg': `color-mix(in oklab, #${tone} ${intensity}%, #clear)`,
       fill: '#glaze-bg',
       transition: 'fill',
     }) as Styles;
@@ -411,7 +411,7 @@ A style property can't take such an object: in `styles`, `{ tone: … }` is a st
 | SSR / RSC                  | ✅                                                                    | ✅              |
 | Build-time (`tastyStatic`) | ✅ at build time                                                      | not applicable |
 
-**Build-time extraction.** `tastyStatic()` takes a styles object and has no props, so prop handlers don't apply. The handlers, functions and units run at build time, with the config of the Babel plugin.
+**Build-time extraction.** `tastyStatic()` takes a styles object and has no props, so prop handlers don't apply. The handlers, functions and units run at build time, with [the build config](tasty-static-setup.md#the-build-config).
 
 **Use the same configuration on the server and in the browser.** Class names come from the styles, so a handler or a base style prop that only one side has gives a hydration mismatch: [SSR → Hydration mismatch warnings](ssr.md#hydration-mismatch-warnings).
 

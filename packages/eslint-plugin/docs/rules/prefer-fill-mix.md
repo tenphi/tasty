@@ -62,7 +62,7 @@ Two mixes stay a `color-mix()` because a compound would change the color:
 
 When the overlay's alpha is not written on it, the rule cannot tell what the layer was, so it only reports:
 
-- an overlay token with no opacity, such as `'#surface #primary-accent-surface'`. If the token is opaque, it covered the base completely: use it alone. If it holds a translucent color, split it into an opaque color and an opacity: `'#base+#overlay.$overlay-alpha'`.
+- an overlay token with no opacity, such as `'#surface #primary-accent-surface'`. If the token is opaque, it covered the base completely: use it alone. If it holds a translucent color, keep `fill: '#base'` and paint the token over it with `image: 'linear-gradient(#overlay, #overlay)'`, or split it into an opaque color and an opacity: `'#base+#overlay.$overlay-alpha'`.
 - a literal overlay such as `rgb(0 0 0 / .1)`;
 - three or more colors, or two around a slash;
 - a comma value that is no mix of two colors, such as `'url(/a.png), #surface'`.

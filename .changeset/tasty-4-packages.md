@@ -36,7 +36,7 @@ Tasty 4 has new package names and clearer state keys. Most of the generated CSS 
 - A custom handler for several styles needs `defineHandler()`. One for `fill` no longer replaces `image` and the `background*` styles.
 - Call `configure()` before `useGlobalStyles()` and `injectGlobal()`. No preset can have the name `normal`.
 - With `withTastyZero()`, remove the option `output` and the file `public/tasty.css`, and start each path in `url()` from the root. A page gets only the rules of the files it uses.
-- `tastyStatic()` stops the build when a key is a variable.
+- `tastyStatic()` stops the build when a key is a variable, or when the file in `configFile` has no default export.
 - HTML that your own server writes needs the attribute `data-tastyle-ssr`, not `data-tasty-ssr`.
 - Class names and generated names of keyframes are new. Update your snapshots.
 - Some options and exports are gone: [what to use instead](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/migration-v4.md#removed-exports-and-options).
@@ -45,16 +45,16 @@ Tasty 4 has new package names and clearer state keys. Most of the generated CSS 
 
 - **Server Components in Next.js** keep their styles when a `<Suspense>` fallback or another page had them first, and their state on `router.refresh()`. A client component can clone them (`asChild`). A page with only Server Components loads less than 1 kB of Tasty, not 48 kB, if you [configure only the server](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/ssr.md#configure-only-the-server).
 - **Style functions in Next.js**, such as `useGlobalStyles()`, no longer write to the page of another request.
-- **`withTastyZero()`** no longer loses rules, and `tastyStatic()` works in every file of the Pages Router.
+- **`withTastyZero()`** no longer loses rules, and `tastyStatic()` works in every file of the Pages Router. In `next dev --webpack`, an edit of the config shows without a restart.
 - **Hydration:** the server and the browser write the same `@property` rules and generated names. When two rules have one name, both keep the same rule.
 - **Values that did nothing now work:** `inherit` and `unset` in every style, `fill: 'none'`, `border: 1`, `transition: 'maxHeight 200ms'`, `[title='a"b']`, and capitals in keywords and in your own functions and units.
 - **Class names:** two different styles no longer get one class, as `width: '2rem'` and `width: '40em'` did.
 - **`tastyStatic()`** keeps `@starting` values, `'@property'` rules and every call with the same selector. A file with a base you extend keeps its other rules. It takes `as const` and `satisfies Styles`, and you can import it under another name.
 - **`tastyVite()`** is a new plugin for `tastyStatic()` in Vite and Astro. A build has all the rules, and an edit of a style or of the config shows without a restart.
-- **Builds with `tastyStatic()`** and only the Babel plugin warn when a bundler can lose rules. An error points at the value that is not static, and in `next dev --webpack` an edit of the config shows without a restart.
+- **Builds with only the Babel plugin** warn when a bundler can lose rules. In every build with `tastyStatic()`, an error points at the value that is not static.
 - **`'@property'`** in a style and `useProperty()` win over a type that Tasty guessed from a value.
 - **A token that refers to another one**, as in `$a: '$b'`, gets its type from the styles and the keyframes of the same element. The names and the order of components no longer decide.
-- **Astro:** islands keep their styles after a navigation with `<ClientRouter />`. With `tastyIntegration({ setup: './src/tasty-setup.ts' })`, no page and no island has to import the module that calls `configure()`, and an edit of it shows in `astro dev` without a restart. A `server:defer` component no longer resets the page's `useGlobalStyles()` to your configuration when it arrives.
+- **Astro:** islands keep their styles after a navigation with `<ClientRouter />`. With `tastyIntegration({ setup: './src/tasty-setup.ts' })`, no page and no island has to import the module that calls `configure()`, and what you add or change in it shows in `astro dev` without a restart. A `server:defer` component no longer resets the page's `useGlobalStyles()` to your configuration when it arrives.
 - **Shadow DOM:** states of the host work, custom properties can transition, and a root keeps its styles while its host is out of the page.
 - **React Aria:** a function as `className` works together with `styles`.
 - **Types** pass with `skipLibCheck: false`, and a library can publish types made of any documented function.

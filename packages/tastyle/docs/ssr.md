@@ -187,7 +187,7 @@ The file has the built-in and configured `@property` rules, tokens and presets, 
 | Option | Default | Description |
 | --- | --- | --- |
 | `config` | - | The configuration. It wins over `configFile` |
-| `configFile` | - | The path of a module that exports it, from `rootDir`. Needs [`jiti`](https://github.com/unjs/jiti), an optional peer dependency. It isn't a dev dependency here, for the same reason |
+| `configFile` | - | The path of a module that has it as its default export, from `rootDir`. Needs [`jiti`](https://github.com/unjs/jiti), an optional peer dependency. It isn't a dev dependency here, for the same reason |
 | `rootDir` | The current folder | The folder of the Next.js app, when the build runs from another one |
 | `outputDir` | `public/_tasty` | Where the file goes |
 | `publicPath` | From `outputDir` | The URL of that folder, such as `/assets/tasty`. Required when `outputDir` is not in `public` |
@@ -299,8 +299,8 @@ After a navigation with [`<ClientRouter />`](https://docs.astro.build/en/guides/
 | `islands` | `true` | `false` sends no JavaScript of Tasty. Use it for a site without `client:*` components |
 | `css.mode` | `'inline'` | `'extract'` writes the CSS of prerendered pages [to files](#build-wide-css-extraction) |
 
-- `setup` is the same module as [`setup` in `tasty.config.ts`](configuration.md#setup-the-module-that-calls-configure).
-- [`tastyVite()`](tasty-static-setup.md#vite), which compiles `tastyStatic()`, takes the configuration itself, not this module. To [share one configuration](tasty-static-setup.md#the-build-config), export the object from a module of its own. Import it in this module, and pass its path to the plugin as `configFile`.
+- `setup` can be the module that [`setup` in `tasty.config.ts`](configuration.md#setup-the-module-that-calls-configure) names, if it calls `configure()`. A list, or a module that only exports the options, works only there.
+- [`tastyVite()`](tasty-static-setup.md#vite), which compiles `tastyStatic()`, takes the configuration itself, not this module. To [share one configuration](tasty-static-setup.md#the-build-config), put the object in a module of its own, as its default export. Import it in this module, and pass its path to the plugin as `configFile`.
 - In `astro dev`, an edit of the module reloads the page. After you remove something from it, restart the server.
 
 ### Import the configuration by hand

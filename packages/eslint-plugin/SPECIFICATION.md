@@ -298,7 +298,7 @@ Warnings go to `console.warn` with an `[@tastyle/eslint-plugin]` prefix, since n
 
 An edit of a config applies the next time a file is linted, also in an editor, without a restart. So does a new or a removed config. There is one exception: when a package in `extends` is installed or gets its config later, save the config that extends it.
 
-The plugin searches for the config files once for each linted file, and all rules share the result. It caches the merged config with the mtime of every file it read: the configs, the ones they extend and the files they import. It loads them again when one of these changes.
+The plugin searches for the config files once for each linted file, and all rules share the result. It caches the merged config with the mtime of every file it read: the configs, the ones they extend, and the files these import by a relative path, directly or not. It loads them again when one of these changes.
 
 ---
 

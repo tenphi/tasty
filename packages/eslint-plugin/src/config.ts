@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from 'fs';
+import { readFileSync, statSync } from 'fs';
 import { dirname, resolve } from 'path';
 
 import { createJiti } from 'jiti';
@@ -15,13 +15,34 @@ import {
 } from './tasty-source.js';
 import { version as pluginVersion } from './version.js';
 
+/** Paths, each with the time of its last change, or -1 when nothing is there. */
+type FileTimes = Map<string, number>;
+
 interface CachedConfig {
   /** The resolved config, or the error that loading it failed with. */
   result: ResolvedConfig | Error;
-  fileMtimes: Map<string, number>;
+  touched: FileTimes;
 }
 
 const configCache = new Map<string, CachedConfig>();
+
+function fileTime(path: string): number {
+  try {
+    return statSync(path).mtimeMs;
+  } catch {
+    return -1;
+  }
+}
+
+/**
+ * Adds a path before the file is read, so an edit in the meantime is not missed.
+ * Returns false when it is there already.
+ */
+function touch(path: string, touched: FileTimes): boolean {
+  if (touched.has(path)) return false;
+  touched.set(path, fileTime(path));
+  return true;
+}
 
 /**
  * Every key a config may carry; anything else is a typo or from a newer plugin.
@@ -97,32 +118,29 @@ function checkKeys(config: Record<string, unknown>, configPath: string) {
   );
 }
 
-/** The local files a config imports, whose changes make it stale. */
-function extractImportPaths(configPath: string): string[] {
-  const source = readFileSync(configPath, 'utf-8');
-  const configDir = dirname(configPath);
-  const paths: string[] = [];
-  const re = /^\s*import\s+.*?\s+from\s+['"]([^'"]+)['"]/gm;
-  let m;
+/** An import by a relative path, in any form. The first group is `type`. */
+const RE_LOCAL_IMPORT =
+  /\b(?:(?:import|export)\s*(type\s+(?!from\b))?[^'"=;]*?\bfrom|import|require)\s*\(?\s*['"](\.[^'"]*)['"]/g;
 
-  while ((m = re.exec(source)) !== null) {
-    const specifier = m[1];
-
-    if (!specifier.startsWith('.')) continue;
-
-    const abs = resolve(configDir, specifier);
-
-    for (const ext of ['', '.ts', '.js', '.mjs', '.tsx', '.jsx']) {
-      const candidate = abs + ext;
-
-      if (existsSync(candidate)) {
-        paths.push(candidate);
-        break;
-      }
+/** Adds the files that `path` imports by a relative path, and what they import. */
+function touchImports(path: string, touched: FileTimes): void {
+  const jiti = createJiti(path);
+  for (const match of readFileSync(path, 'utf-8').matchAll(RE_LOCAL_IMPORT)) {
+    const [, isType, specifier] = match;
+    if (isType) continue;
+    let file: string;
+    try {
+      file = jiti.resolve(specifier);
+    } catch {
+      // Creating the file changes the time of the folder it is in, which can
+      // be the one that the import names.
+      const missing = resolve(dirname(path), specifier);
+      touch(missing, touched);
+      touch(dirname(missing), touched);
+      continue;
     }
+    if (touch(file, touched)) touchImports(file, touched);
   }
-
-  return paths;
 }
 
 function loadRawConfig(configPath: string): unknown {
@@ -155,18 +173,18 @@ function loadRawConfig(configPath: string): unknown {
 
 /**
  * Loads a config and the chain it extends. Every file read (or expected) is
- * pushed to `touched`, whose mtimes decide when the result, or a failure, is
+ * added to `touched`, whose times decide when the result, or a failure, is
  * stale.
  */
 function loadConfigChain(
   configPath: string,
-  touched: string[],
+  touched: FileTimes,
 ): TastyValidationConfig {
   const chain = readConfigChain(configPath, {
     warn: warnOnce,
     fail: (message, path) => {
       // Watched, so creating the file clears the cached failure.
-      touched.push(path);
+      touch(path, touched);
       throw new Error(`tasty: ${message}`);
     },
     show: (path) => path,
@@ -180,10 +198,8 @@ function loadConfigChain(
   let step = chain.next();
   while (!step.done) {
     const path = step.value;
-    touched.push(path);
-    const config = loadRawConfig(path);
-    touched.push(...extractImportPaths(path));
-    step = chain.next(config);
+    if (touch(path, touched)) touchImports(path, touched);
+    step = chain.next(loadRawConfig(path));
   }
   return step.value;
 }
@@ -220,29 +236,6 @@ const DEFAULT_CONFIG: ResolvedConfig = {
   protectedComponents: [],
 };
 
-function getMtimes(paths: string[]): Map<string, number> {
-  const mtimes = new Map<string, number>();
-  for (const p of paths) {
-    try {
-      mtimes.set(p, statSync(p).mtimeMs);
-    } catch {
-      mtimes.set(p, -1);
-    }
-  }
-  return mtimes;
-}
-
-function mtimesMatch(
-  cached: Map<string, number>,
-  current: Map<string, number>,
-): boolean {
-  if (cached.size !== current.size) return false;
-  for (const [path, mtime] of cached) {
-    if (current.get(path) !== mtime) return false;
-  }
-  return true;
-}
-
 export function loadConfig(filePath: string): ResolvedConfig {
   const found = findConfigFiles(dirname(resolve(filePath)));
   if (!found) return DEFAULT_CONFIG;
@@ -257,7 +250,7 @@ export function loadConfig(filePath: string): ResolvedConfig {
   const cached = configCache.get(cacheKey);
   if (
     cached &&
-    mtimesMatch(cached.fileMtimes, getMtimes([...cached.fileMtimes.keys()]))
+    [...cached.touched].every(([path, time]) => fileTime(path) === time)
   ) {
     if (cached.result instanceof Error) throw cached.result;
     return cached.result;
@@ -265,7 +258,7 @@ export function loadConfig(filePath: string): ResolvedConfig {
 
   // A failure is cached too: oxlint keeps linting after a plugin error, and
   // every file would otherwise reload the chain to fail again.
-  const touched: string[] = [];
+  const touched: FileTimes = new Map();
   let result: ResolvedConfig | Error;
   try {
     const merged = configFiles
@@ -276,7 +269,7 @@ export function loadConfig(filePath: string): ResolvedConfig {
     result = error instanceof Error ? error : new Error(String(error));
   }
 
-  configCache.set(cacheKey, { result, fileMtimes: getMtimes(touched) });
+  configCache.set(cacheKey, { result, touched });
   if (result instanceof Error) throw result;
   return result;
 }

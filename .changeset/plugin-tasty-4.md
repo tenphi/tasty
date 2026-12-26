@@ -31,5 +31,6 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - For a state at the top level of styles, the message says where to put it. For `WebkitMask`, it says to write `-webkit-mask`.
 - The link of a rule opens the page for your version of the plugin.
 - Linting is faster. The search for `tasty.config` runs once for each file, not once for each rule.
+- An editor sees an edit of each file that `tasty.config` imports, also through an import on several lines, a re-export or another file.
 - `extends` in `tasty.config` finds packages with Yarn Plug'n'Play, and those that a package linked by pnpm extends.
 - A CommonJS config can load the plugin with `require()`.

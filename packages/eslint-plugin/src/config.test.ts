@@ -1,12 +1,13 @@
-import {
+import fs, {
   mkdtempSync,
   mkdirSync,
   rmSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from './config.js';
 import type { TastyValidationConfig } from './types.js';
@@ -369,4 +370,105 @@ describe('config warnings', () => {
       ]);
     },
   );
+});
+
+describe('config reloading', () => {
+  let time = Date.now();
+  // Two writes in one tick of the clock would have the same time.
+  function write(root: string, name: string, content: string) {
+    const path = join(root, name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, content);
+    time += 1000;
+    utimesSync(path, new Date(time), new Date(time));
+  }
+
+  it.each([
+    [
+      'an import on several lines',
+      "import {\n  states,\n} from './states';\nexport default { states };",
+    ],
+    ['an export', "export { states } from './states';"],
+    [
+      'an import in another file',
+      "import { states } from './lists';\nexport default { states };",
+    ],
+    [
+      'the name of the compiled file',
+      "import { states } from './states.js';\nexport default { states };",
+    ],
+    [
+      'the index of a folder',
+      "import { states } from './folder';\nexport default { states };",
+    ],
+    ['require()', "module.exports = { states: require('./states').states };"],
+  ])('notices an edit of a file that comes through %s', (_, config) => {
+    const root = project();
+    const states = () => loadConfig(join(root, 'component.ts')).states;
+    write(root, 'lists/index.ts', "export * from '../states';");
+    write(root, 'folder/index.ts', "export * from '../states';");
+    write(root, 'states.ts', "export const states = ['@a'];");
+    write(root, 'tasty.config.ts', config);
+    expect(states()).toEqual(['@a']);
+    write(root, 'states.ts', "export const states = ['@b'];");
+    expect(states()).toEqual(['@b']);
+  });
+
+  // Types can lead to the whole app, and each file would be looked at again for
+  // each file that is linted.
+  it('does not follow an import of types', () => {
+    const root = project();
+    write(root, 'types.ts', 'export interface A {}');
+    write(root, 'type.ts', "export default ['@a'];");
+    write(
+      root,
+      'tasty.config.ts',
+      "import type { A } from './types';\nimport type from './type';\nexport type { A } from './types';\nexport default { states: type };",
+    );
+    loadConfig(join(root, 'component.ts'));
+
+    const stat = vi.spyOn(fs, 'statSync');
+    syncBuiltinESMExports();
+    try {
+      expect(loadConfig(join(root, 'component.ts')).states).toEqual(['@a']);
+      const paths = stat.mock.calls.map(([path]) => path);
+      expect(paths).toContain(join(root, 'type.ts'));
+      expect(paths).not.toContain(join(root, 'types.ts'));
+    } finally {
+      vi.restoreAllMocks();
+      syncBuiltinESMExports();
+    }
+  });
+
+  it('notices that a missing import is there now', () => {
+    warnings();
+    const root = project();
+    const states = () => loadConfig(join(root, 'component.ts')).states;
+    write(
+      root,
+      'tasty.config.ts',
+      "import { states } from './states';\nexport default { states };",
+    );
+    expect(states()).toEqual([]);
+    write(root, 'states.ts', "export const states = ['@a'];");
+    expect(states()).toEqual(['@a']);
+  });
+
+  it('notices an edit made while the config loads', () => {
+    const root = project();
+    const states = () => loadConfig(join(root, 'src/component.ts')).states;
+    write(root, 'tasty.config.json', '{ "states": ["@a"] }');
+    // The nearest config is read last. This one edits the other one then.
+    write(
+      root,
+      'src/tasty.config.mjs',
+      `import { utimesSync, writeFileSync } from 'node:fs';
+const path = ${JSON.stringify(join(root, 'tasty.config.json'))};
+writeFileSync(path, '{ "states": ["@b"] }');
+utimesSync(path, 1, 1);
+export default {};`,
+    );
+    expect(states()).toEqual(['@a']);
+    expect(states()).toEqual(['@b']);
+  });
 });

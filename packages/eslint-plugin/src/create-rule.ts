@@ -55,7 +55,9 @@ export function createRule<
     },
     defaultOptions,
     create(context) {
-      const options = structuredClone(defaults).map((value, index) => {
+      // This runs for each rule in each file, and most rules have no options.
+      const copy = defaults.length > 0 ? structuredClone(defaults) : [];
+      const options = copy.map((value, index) => {
         const configured = context.options?.[index];
         return configured === undefined
           ? value

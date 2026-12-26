@@ -253,7 +253,7 @@ export interface TastyIntegrationOptions {
   islands?: boolean;
   /**
    * The module that calls `configure()`: a path from the root of the project,
-   * such as `./src/tasty-config.ts`, an alias, or the name of a package.
+   * such as `./src/tasty-setup.ts`, an alias, or the name of a package.
    *
    * It loads before anything renders on the server, and before the first
    * island hydrates in the browser, so no page and no island has to import it.

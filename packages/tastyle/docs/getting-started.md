@@ -76,7 +76,7 @@ The example has plain CSS values, so it works without setup. See the [Style DSL]
 `configure()` defines what all components share: tokens, state aliases, recipes, and units. Call it once, before your app renders:
 
 ```tsx
-// src/tasty-config.ts
+// src/tasty-setup.ts
 import { configure } from '@tastyle/react';
 
 configure({
@@ -93,7 +93,7 @@ Import this file first in your app's entry point:
 
 ```tsx
 // src/main.tsx
-import './tasty-config';
+import './tasty-setup';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 
@@ -107,7 +107,7 @@ Next.js and Astro have no such file. See where to import it in [Next.js](ssr.md#
 A color token such as `#primary` is the custom property `--primary-color`, and `$sidebar-width` is `--sidebar-width`. Define them in `tokens`:
 
 ```tsx
-// src/tasty-config.ts
+// src/tasty-setup.ts
 import { configure } from '@tastyle/react';
 
 configure({
@@ -183,7 +183,7 @@ To check your tokens, presets and recipes, the plugin needs their names. List wh
 ```ts
 // tasty.config.ts
 export default {
-  setup: './src/tasty-config.ts', // the module that calls configure()
+  setup: './src/tasty-setup.ts', // the module that calls configure()
   tokens: ['#primary', '#surface', '#text', '$sidebar-width'],
   states: ['@mobile', '@dark'],
   // also `presets`, `recipes`, `units` and `functions`, if you define some

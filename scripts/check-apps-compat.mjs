@@ -109,11 +109,11 @@ function install() {
     `import react from '@astrojs/react';
      import { tastyIntegration } from '@tastyle/astro';
      export default {
-       integrations: [react(), tastyIntegration({ setup: './src/tasty-config.js' })],
+       integrations: [react(), tastyIntegration({ setup: './src/tasty-setup.js' })],
      };`,
   );
   write(
-    'astro-react/src/tasty-config.js',
+    'astro-react/src/tasty-setup.js',
     `import { configure } from '@tastyle/react';
      configure({ tokens: { '#app': 'teal' } });`,
   );

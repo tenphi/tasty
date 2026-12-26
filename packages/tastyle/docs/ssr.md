@@ -280,7 +280,7 @@ If you call `configure()`, name the module that calls it in the option `setup`:
 export default defineConfig({
   integrations: [
     react(),
-    tastyIntegration({ setup: './src/tasty-config.ts' }),
+    tastyIntegration({ setup: './src/tasty-setup.ts' }),
   ],
 });
 ```

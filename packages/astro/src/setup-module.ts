@@ -65,7 +65,7 @@ export function createSetupPlugin(options: {
       const found = await this.resolve(source, importer, resolveOptions);
       if (!found) {
         throw new Error(
-          `[Tasty] tastyIntegration() can't find the module in its option \`setup\`: "${String(setup)}". Write a path from the root of the project, such as "./src/tasty-config.ts", an alias, or the name of a package.`,
+          `[Tasty] tastyIntegration() can't find the module in its option \`setup\`: "${String(setup)}". Write a path from the root of the project, such as "./src/tasty-setup.ts", an alias, or the name of a package.`,
         );
       }
       setupIds.add(found.id);

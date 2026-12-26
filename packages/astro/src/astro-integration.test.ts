@@ -244,12 +244,12 @@ describe('the option `setup` of tastyIntegration()', () => {
   const inRoot = (path: string) => fileURLToPath(new URL(path, ROOT));
 
   it.each([
-    ['./src/tasty-config.ts', inRoot('src/tasty-config.ts')],
-    ['../tasty-config.ts', inRoot('../tasty-config.ts')],
-    [new URL('src/tasty-config.ts', ROOT), inRoot('src/tasty-config.ts')],
-    ['@/tasty-config', '@/tasty-config'],
+    ['./src/tasty-setup.ts', inRoot('src/tasty-setup.ts')],
+    ['../tasty-setup.ts', inRoot('../tasty-setup.ts')],
+    [new URL('src/tasty-setup.ts', ROOT), inRoot('src/tasty-setup.ts')],
+    ['@/tasty-setup', '@/tasty-setup'],
     ['@acme/ui/tasty-setup', '@acme/ui/tasty-setup'],
-    ['C:\\app\\tasty-config.ts', 'C:/app/tasty-config.ts'],
+    ['C:\\app\\tasty-setup.ts', 'C:/app/tasty-setup.ts'],
   ])('imports %s', async (setup, id) => {
     expect(await resolveSetup(setup)).toEqual({ id });
   });

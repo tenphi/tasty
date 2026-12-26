@@ -127,15 +127,15 @@ Each `StyleParser` instance maintains its own LRU cache.
 | Order | Rule                                                                                       | Bucket   |
 |-------|--------------------------------------------------------------------------------------------|----------|
 | 0     | Double prefix (literal name) – `$$ident` → `--ident`; `##ident` → `--ident-color`. Function call form: `$$ident(args)` → `--ident(<processed args>)`, `##ident(args)` → `--ident-color(<processed args>)` (custom `@function` invocation; args parsed recursively). **`@function` polyfill:** when a compiled closure is registered for `--ident` (via `configure({ polyfills: { functions: true } })`), the call is inlined into plain CSS instead of emitting `--ident(...)`; a recursion-cycle bail leaves the call untouched. | value    |
-| 0a    | Compound color – `#a+#b.N(+#c.N…)`: every `+`-separated operand is a hash token, with an optional opacity suffix. Matched before `#current` and replace-token lookup; each operand then goes through them (and the rules below) on its own. Operands are folded left to right into `color-mix(in srgb, <layer> N%, <below>)`. A layer that is visibly transparent (`transparent`, a `0%` fade, a zero alpha) or at `.0` is skipped, a layer over a transparent base is its fade, and a layer without a suffix replaces what is below it (dev warning). A `#` token with a `+` that is not a compound is dropped (dev warning). | color    |
+| 0a    | Compound color – `#a+#b.N(+#c.N…)`: every `+`-separated operand is a hash token, with an optional opacity suffix. Matched before `#current` and replace-token lookup; each operand then goes through them (and the rules below) on its own. Operands are folded left to right into `color-mix(in srgb, <layer> N%, <below>)`. A layer that is visibly transparent (`transparent`, a `0%` fade, a zero alpha) or at `.0` is skipped, a layer over a transparent base is its fade, and a layer without a suffix replaces what is below it (dev warning). A token that joins anything else (`#a+1x`, `rgb(…)+#b.04`: a `#` token with a `+`, or a `+#` outside parentheses) is dropped (dev warning). | color    |
 | 1     | URL – `url(` opens `inUrl`; everything to its `)` is a single token.                       | value    |
 | 2     | Custom property – `$ident` → `var(--ident)`; `($ident,fallback)` → `var(--ident, <processed fallback>)`. Must start with letter or underscore, followed by letters, numbers, hyphens, or underscores. An ident ending in `-color` is filed under both buckets (see note below). | value / color+value |
-| 3     | Hash token – `#xxxxxx` if valid hex → `var(--xxxxxx-color, #xxxxxx)`; otherwise `var(--name-color)`. | color    |
+| 3     | Hash token – `#xxxxxx` if valid hex → `var(--xxxxxx-color, #xxxxxx)`; otherwise `var(--name-color)`. A name has letters, digits, `-`, `_`, characters outside ASCII and CSS escapes. Any other `#` token (`#a/50`, `#a#b.25`, `#a.5%`) is dropped (dev warning). | color    |
 | 4     | Color function – name in list §12.2 followed by `(` (balanced). `light-dark()` is a color only when its arguments hold one, otherwise a value. | color / value |
 | 5     | User / other function – `ident(` not in color list; parse args recursively, hand off to `functions[name]` if provided; else rebuild with processed args. A `var()` whose fallback is a single color (`var(--accent, Highlight)`) is a color. | value / color |
 | 6     | Color fallback – `(#name, fallback)` → `var(--name-color, <processed fallback>)`. Supports unlimited nesting. Fallback can be another color token, nested color fallback, hex literal, or CSS color function. | color    |
 | 7     | Custom property fallback – `($ident, fallback)` → `var(--ident, <processed fallback>)`. If the ident ends with `-color` it is filed under **both** buckets (see §5 note), otherwise value. | color+value/value |
-| 8     | Auto-calc group – parentheses not preceded by identifier. See §6.                          | value    |
+| 8     | Auto-calc group – parentheses not preceded by identifier. See §6. One with a color in it (`(#a.5, #b)`, `(#a)`), or a fallback with something after it (`(#a, #b).5`), is dropped (dev warning): `calc()` takes no color. A `$name-color` alone is not a color here. | value    |
 | 9     | Number, with or without a unit – `^[+-]?(\d*\.\d+\|\d+)([a-z][a-z0-9]*)?$`. A custom unit is replaced (see §6), any other is kept. | value    |
 | 10    | Value keyword – name in list §12.1.                                                        | value    |
 | 10b   | Color keyword – `transparent`, `currentcolor`, a CSS named color (`rebeccapurple`), or a non-deprecated system color (`canvas`, `highlight`, …). | color    |
@@ -145,6 +145,9 @@ Each processed string is inserted into its bucket and into `all` in source order
 A word (rules 10, 10b, 11) matches in any case. Its bucket gets it in lower case,
 and `all` and the output get it as written, because it can also be a name. The
 CSS-wide keywords can't, so they are always lower case.
+
+A **dropped** token is in no bucket and not in the output. A value with nothing
+else in it gives no declaration.
 
 A custom-property reference is untyped — the parser cannot know whether
 `var(--brand)` holds a length or a color, and a `-color` suffix is a naming
@@ -168,7 +171,7 @@ group (`border`, `outline`) must place such a reference once, not in both slots.
 | Opacity suffix           | `#name.5` → `color-mix(in oklab, var(--name-color) 50%, transparent)`. The percentage is derived by shifting the decimal point (`.05` → `5%`, `.0` → `0%`), not by multiplying, and `.$prop` → `calc(var(--prop) * 100%)`, so the property must hold a unitless number — a mix percentage cannot be a `<number>`.<br>Alpha applies to the color as a whole, so a token may hold any `<color>` — including one with no channels to decompose and one Tasty never defined.<br>The mix is premultiplied, so it **composes** with any alpha the color already carries: a token holding `rgb(255 0 0 / .8)` faded to `.5` is alpha `.4`.<br>The space is always `oklab` — it is unbounded, so a wide-gamut color is not clamped, and rectangular, so there is no hue to interpolate. `color-mix()` is Baseline widely available; relative color syntax is not. |
 | Transparent aliases      | The default replace token `#clear` → `transparent`, without a CSS variable or `@property` registration. Numeric and custom-property opacity suffixes are ignored (`#clear.5`, `#clear.$opacity` → `transparent`). User-defined replace tokens resolving to `transparent` behave the same way. Explicit replacements can override `#clear`; configuration resets restore the default. |
 | Opacity on `#current`    | `#current.5` → `color-mix(in oklab, currentcolor 50%, transparent)`, faded like any token. It **composes** with any alpha an ancestor already applied — `currentcolor` is inherited, so `.4` means "40% of what reaches me" and a nested `.18` under it lands at `.072`. |
-| Opacity on a static color | A *predefined token* resolving to a literal color function is faded in place, since its channels are right there: a channel function takes the alpha after a slash (`#brand: 'hsl(220 90% 50%)'` → `#brand.5` → `hsl(220 90% 50% / .5)`), a derived one is faded as a whole (`#brand: 'light-dark(#a, #b)'` → `color-mix(in oklab, light-dark(…) 50%, transparent)`). See §12.2. |
+| Opacity on a replace token | The suffix goes to the color that the token holds. Another token name (`#a: '#b'`) takes it as its own. A color function is faded in place, since its channels are right there: a channel function takes the alpha after a slash (`#brand: 'hsl(220 90% 50%)'` → `#brand.5` → `hsl(220 90% 50% / .5)`), and that replaces an alpha it has. Everything else is faded as a whole: a derived function (`#brand: 'light-dark(#a, #b)'` → `color-mix(in oklab, light-dark(…) 50%, transparent)`), a fade, a compound, a reference or a keyword. A value that is not a color is dropped (dev warning). See §12.2. |
 | Color functions          | Arguments are parsed, inner colors re-expanded; function name retained.                     |
 | User functions           | If `functions[name]` exists → call with parsed arg-`StyleDetails[]`, use return string.<br>Else rebuild `ident(<processed args>)`. |
 
@@ -279,7 +282,7 @@ With `x: 'var(--gap)'` in `units`:
 | `.75x`                         | `calc(0.75 * var(--gap))` value.                                                |
 | `1bw top #purple, 1ow right #dark-05` | Two groups; colors processed; positions as modifiers.                  |
 | Comments `/*…*/2x`             | `calc(2 * var(--gap))`.                                                         |
-| `#+not-hash`                   | Dropped, with a dev warning: a `+` token that is not a compound color.          |
+| `#+not-hash`, `white+#b.04`    | Dropped, with a dev warning: a `+` token that is not a compound color.          |
 | `($custom-gap, 1x)`           | `var(--custom-gap, var(--gap))` (custom property fallback syntax).             |
 | `($placeholder-color, $dark-04-color)` | `var(--placeholder-color, var(--dark-04-color))` (color bucket).      |
 | `(#placeholder, #dark-04)`    | `var(--placeholder-color, var(--dark-04-color))` (color fallback syntax).      |
@@ -295,6 +298,7 @@ With `x: 'var(--gap)'` in `units`:
 | `#a+#b.04`                    | `color-mix(in srgb, var(--b-color) 4%, var(--a-color))`.                       |
 | `#a+#b.1+#c.04`               | `color-mix(in srgb, var(--c-color) 4%, color-mix(in srgb, var(--b-color) 10%, var(--a-color)))`. |
 | `#a+#b`                       | `var(--b-color)`, with a dev warning: an opaque layer covers what is below it. |
+| `(#a.5, #b)`, `(#a, #b).5`    | Dropped, with a dev warning: not a fallback, and no `calc()`.                  |
 | `($123invalid, fallback)`     | `calc($123invalid, fallback)` (invalid name → auto-calc).                      |
 | Excess spaces/newlines         | Collapsed in output.                                                            |
 | `1e3x`                         | Invalid number → modifier.                                                      |

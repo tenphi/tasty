@@ -1,5 +1,5 @@
 import { foldDslCase, stripComments } from '../utils/string';
-import { warnOnceDev } from '../utils/warnings';
+import { checkInDevBuild, warnOnceInDevBuild } from '../utils/warnings';
 
 import { classify } from './classify';
 import { Lru } from './lru';
@@ -28,10 +28,12 @@ function warnSpacedCompound(src: string, tokens: string[]): void {
         (prev.endsWith('+') && tok[0] === '#'));
 
     if (spaced) {
-      warnOnceDev(
-        `compound-color-spaced:${src}`,
-        `"${src}": a "+" joins colors only without spaces around it. Write ` +
-          `"${src.replace(/(#[^\s,()+#]+)\s*\+\s*(?=#)/g, '$1+')}".`,
+      checkInDevBuild(() =>
+        warnOnceInDevBuild(
+          `compound-color-spaced:${src}`,
+          `"${src}": a "+" joins colors only without spaces around it. Write ` +
+            `"${src.replace(/(#[^\s,()+#]+)\s*\+\s*(?=#)/g, '$1+')}".`,
+        ),
       );
       return;
     }

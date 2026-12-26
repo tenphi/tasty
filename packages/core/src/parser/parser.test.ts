@@ -483,11 +483,10 @@ describe('StyleProcessor', () => {
     ]);
 
     // Test 7: Edge case with spaces and special characters
-    // NOTE: Extra spaces cause the pattern to not match, falling back to auto-calc
     const result7 = parser.process('( $spaced , fallback ) ($compact,nospace)');
     expect(result7.groups[0].values).toEqual([
-      'calc(var(--spaced), fallback)', // Extra spaces -> auto-calc, not custom property
-      'var(--compact, nospace)', // No spaces are fine
+      'var(--spaced, fallback)',
+      'var(--compact, nospace)',
     ]);
 
     // Test 8: Edge cases with regex boundaries
@@ -1905,20 +1904,12 @@ describe('Compound colors', () => {
       expect(new StyleParser().process('#surface+#dark').output).toBe(
         'var(--dark-color)',
       );
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining(
-          '"#surface+#dark": "#dark" has no opacity, so it covers everything before it',
-        ),
-      );
-    });
-
-    test('a `+` that joins no colors warns', () => {
-      vi.stubEnv('NODE_ENV', 'development');
-
-      new StyleParser().process('#surface+#dark.4x');
-
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('"#surface+#dark.4x" is not a compound color'),
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        '[Tasty] "#surface+#dark" is just "#dark": a layer without an opacity ' +
+          'covers everything before it. If "#dark" is solid, give it an ' +
+          'opacity, such as "#dark.04". If it is partly transparent, it can\'t ' +
+          'be a layer: paint it over the `fill` with ' +
+          '`image: "linear-gradient(#dark, #dark)"`.',
       );
     });
 
@@ -1964,4 +1955,190 @@ describe('Compound colors', () => {
       expect(warn).not.toHaveBeenCalled();
     });
   });
+});
+
+describe('broken color values', () => {
+  let warn: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(async () => {
+    const { resetStyleWarnings } =
+      await vi.importActual<any>('../utils/warnings');
+    resetStyleWarnings();
+    vi.stubEnv('NODE_ENV', 'development');
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => {
+      /* noop */
+    });
+  });
+
+  afterEach(() => {
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+  });
+
+  /** The value gives no CSS, and one warning that starts with it. */
+  function expectDropped(value: string, reason: string) {
+    // A parser without the cache of the other tests.
+    expect(new StyleParser().process(value).output).toBe('');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(`"${value}" is ignored: ${reason}`),
+    );
+  }
+
+  test.each([
+    '#a+1x',
+    '#a+#b.4%',
+    '#a+#b#c.04',
+    'rgb(255 255 255)+#b.04',
+    'white+#b.04',
+    '$x-color+#b.04',
+    '(#a, #c)+#b.04',
+    'light-dark(#a+#b.1, #c)+#b.04',
+    '+#b.04',
+  ])('a `+` next to anything but a color token: %s', (value) => {
+    expectDropped(value, 'every part joined by "+" must be a color token');
+  });
+
+  test('a `+` inside a gradient is reported as well', () => {
+    new StyleParser().process('linear-gradient(rgb(1 2 3)+#b.04, #a)');
+
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('"rgb(1 2 3)+#b.04" is ignored'),
+    );
+  });
+
+  test.each([
+    '(#a+#b.04, #c)',
+    '(#a.5, #c)',
+    '(rgb(1 2 3), #c)',
+    '(#a)',
+    '(#a+#b.04).5',
+    '(#a, #b).5',
+    '($a, #b).5',
+  ])('a color in parentheses that is not a fallback: %s', (value) => {
+    expectDropped(value, 'parentheses around a color are only for a fallback');
+  });
+
+  test.each([
+    '#a#b.25',
+    '#a/50',
+    '#a*#b.04',
+    '#b.4%',
+    '#b.1.5',
+    '#b.',
+    '#current.5%',
+    '##a.5',
+  ])('a `#` value that is not a token: %s', (value) => {
+    expectDropped(value, 'it is not a color token');
+  });
+
+  test.each([
+    ['(100% - 2x)', 'calc(100% - 2x)'],
+    ['($a * -1)', 'calc(var(--a) * -1)'],
+    // A name that ends with `-color` can also hold a number.
+    ['($a-color * 2)', 'calc(var(--a-color) * 2)'],
+    ['url(a+#b.png)', 'url(a+#b.png)'],
+    ['"+#b (#a.5)"', '"+#b (#a.5)"'],
+    ['+1x', '+1x'],
+    ['--fn(#a)', '--fn(var(--a-color))'],
+    ['##name', '--name-color'],
+    ['#имя', 'var(--имя-color)'],
+    [String.raw`#w-1\/2`, String.raw`var(--w-1\/2-color)`],
+    ['(#a, (#b, #c))', 'var(--a-color, var(--b-color, var(--c-color)))'],
+    [
+      '(#a, #b+#c.04)',
+      'var(--a-color, color-mix(in srgb, var(--c-color) 4%, var(--b-color)))',
+    ],
+  ])('`%s` is valid', (value, output) => {
+    expect(new StyleParser().process(value).output).toBe(output);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test.each(['my_x', 'имя'])('a name with every form: %s', (name) => {
+    const color = `var(--${name}-color)`;
+    const parse = (value: string) => new StyleParser().process(value).output;
+
+    expect(parse(`#${name}.5`)).toBe(
+      `color-mix(in oklab, ${color} 50%, transparent)`,
+    );
+    expect(parse(`#${name}+#${name}.5`)).toBe(
+      `color-mix(in srgb, ${color} 50%, ${color})`,
+    );
+    expect(parse(`(#${name}, #b)`)).toBe(
+      `var(--${name}-color, var(--b-color))`,
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('a fallback can have spaces and line breaks', () => {
+    const value = `(
+      #a,
+      light-dark(
+        #b,
+        #c
+      )
+    )`;
+
+    expect(new StyleParser().process(value).output).toBe(
+      'var(--a-color, light-dark(var(--b-color),var(--c-color)))',
+    );
+    expect(new StyleParser().process('( $a, 1px )').output).toBe(
+      'var(--a, 1px)',
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('an opacity on a replace token', () => {
+  let setGlobalPredefinedTokens: (tokens: Record<string, string>) => void;
+  let resetGlobalPredefinedTokens: () => void;
+
+  beforeAll(async () => {
+    const styles = await vi.importActual<any>('../utils/styles');
+    setGlobalPredefinedTokens = styles.setGlobalPredefinedTokens;
+    resetGlobalPredefinedTokens = styles.resetGlobalPredefinedTokens;
+  });
+
+  afterEach(() => {
+    resetGlobalPredefinedTokens();
+  });
+
+  /** The CSS of `value` where the token `#o` holds `held`. */
+  function parseWith(held: string, value: string) {
+    setGlobalPredefinedTokens({
+      '#o': held,
+      '#solid': 'rgb(1 2 3)',
+      '#glass': 'rgb(1 2 3 / .8)',
+    });
+    return new StyleParser().process(value).output;
+  }
+
+  const fade = (color: string) =>
+    `color-mix(in oklab, ${color} 50%, transparent)`;
+
+  test.each([
+    ['#b.5', fade('var(--b-color)')],
+    ['var(--x-color)', 'var(--x-color)'],
+    ['$x-color', 'var(--x-color)'],
+    ['(#nope, #b)', 'var(--nope-color, var(--b-color))'],
+    ['var(--x, #b)', 'var(--x, var(--b-color))'],
+  ])('fades the whole color that it holds: %s', (held, color) => {
+    expect(parseWith(held, '#o.5')).toBe(fade(color));
+    expect(parseWith(held, '#o.5+#c.25')).toBe(
+      `color-mix(in srgb, var(--c-color) 25%, ${fade(color)})`,
+    );
+  });
+
+  test('goes to the token that it is another name of', () => {
+    expect(parseWith('#b', '#o.5')).toBe(fade('var(--b-color)'));
+    expect(parseWith('#solid', '#o.5')).toBe('rgb(1 2 3 / .5)');
+    // A suffix replaces the alpha of a function, also through another name.
+    expect(parseWith('#glass', '#o.5')).toBe('rgb(1 2 3 / .5)');
+  });
+
+  test.each(['transparent', '#clear', '#b.0'])(
+    'leaves a transparent color as it is: %s',
+    (held) => {
+      expect(parseWith(held, '#o.5')).toBe('transparent');
+    },
+  );
 });

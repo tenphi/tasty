@@ -1,8 +1,8 @@
-import { isColorKeyword, isLowerColorKeyword } from '../utils/color-math';
+import { isLowerColorKeyword } from '../utils/color-math';
 import { isTransparent, mixColorAlpha } from '../utils/color-space';
 import { getGlobalPredefinedTokens } from '../utils/styles';
 import { foldDslCase } from '../utils/string';
-import { warnOnceDev, warnOnceInDevBuild } from '../utils/warnings';
+import { warnOnceInDevBuild } from '../utils/warnings';
 
 import {
   COLOR_FUNCS,
@@ -10,7 +10,10 @@ import {
   DERIVED_COLOR_FUNCS,
   POLYMORPHIC_COLOR_FUNC,
   RE_COLOR_LAYER,
+  RE_COLOR_NAME,
+  RE_COLOR_VAR,
   RE_CURRENT_ALPHA,
+  RE_FALLBACK,
   RE_FUNC_CALL,
   RE_HEX,
   RE_NUMBER,
@@ -19,6 +22,7 @@ import {
   RE_UNIT_NUM,
   VALUE_KEYWORDS,
   canonicalFuncName,
+  isCompound,
   readNameToken,
 } from './const';
 import { StyleParser } from './parser';
@@ -30,6 +34,9 @@ import type {
   StyleDetails,
 } from './types';
 import { Bucket } from './types';
+
+/** A token that is left out: there is nothing in it, or it would be broken CSS. */
+const DROPPED: ClassifiedToken = { bucket: Bucket.Mod, processed: '' };
 
 /**
  * Convert an opacity suffix to the percentage `color-mix()` needs, by shifting
@@ -86,7 +93,7 @@ function layerColors(
   let result = colorOf(base[0]);
   if (result === null) return null;
 
-  for (const [layerInput, name, rawAlpha] of layers) {
+  for (const [, name, rawAlpha] of layers) {
     const color = colorOf(name);
     if (color === null) return null;
 
@@ -94,11 +101,13 @@ function layerColors(
     if (isTransparent(color)) continue;
 
     if (rawAlpha === undefined) {
-      warnOnceDev(
+      warnOnceInDevBuild(
         `compound-color-opaque:${token}`,
-        `"${token}": "${layerInput}" has no opacity, so it covers everything ` +
-          `before it and the color is just "${layerInput}". Give the layer an ` +
-          `opacity, such as "${layerInput}.04".`,
+        `"${token}" is just "${name}": a layer without an opacity covers ` +
+          `everything before it. If "${name}" is solid, give it an opacity, ` +
+          `such as "${name}.04". If it is partly transparent, it can't be a ` +
+          `layer: paint it over the \`fill\` with ` +
+          `\`image: "linear-gradient(${name}, ${name})"\`.`,
       );
       result = color;
       continue;
@@ -120,6 +129,16 @@ function layerColors(
 /** Whether parsed function arguments hold a color. */
 function hasColorArgs(parsed: ProcessedStyle): boolean {
   return parsed.groups.some((group) => group.colors.length > 0);
+}
+
+/**
+ * Whether a value holds what can only be a color. A `$name-color` can also be a
+ * number, so it is in `values` too.
+ */
+function holdsColor(parsed: ProcessedStyle): boolean {
+  return parsed.groups.some(({ colors, values }) =>
+    colors.some((color) => !values.includes(color)),
+  );
 }
 
 /**
@@ -170,7 +189,7 @@ export function classify(
   recurse: (str: string) => ProcessedStyle,
 ): ClassifiedToken {
   const token = raw.trim();
-  if (!token) return { bucket: Bucket.Mod, processed: '' };
+  if (!token) return DROPPED;
 
   // Early-out: if the token contains unmatched parentheses treat it as invalid
   // and skip it. This avoids cases like `drop-shadow(` that are missing a
@@ -181,7 +200,7 @@ export function classify(
       'skipped invalid function token with unmatched parentheses:',
       [token],
     );
-    return { bucket: Bucket.Mod, processed: '' };
+    return DROPPED;
   }
 
   // Quoted string literals should be treated as value tokens (e.g., "" for content)
@@ -221,19 +240,19 @@ export function classify(
   }
 
   // 0a. Compound color: `#surface+#dark.04` paints `#dark` at 4% over
-  // `#surface`. A `+` cannot appear in a token name, so it only joins layers,
-  // and a token it joins to anything else is dropped.
-  if (token[0] === '#' && token.includes('+')) {
+  // `#surface`. The `+` joins only color tokens, so with anything else the whole
+  // token is dropped.
+  if (isCompound(token)) {
     const layered = layerColors(token, opts, recurse);
     if (layered !== null) return { bucket: Bucket.Color, processed: layered };
 
-    warnOnceDev(
-      `compound-color-invalid:${token}`,
-      `"${token}" is not a compound color and is ignored: every part joined ` +
-        `by "+" must be a color token with an optional opacity, such as ` +
-        `"#surface+#dark.04".`,
+    warnOnceInDevBuild(
+      `dropped-color:${token}`,
+      `"${token}" is ignored: every part joined by "+" must be a color token ` +
+        `with an optional opacity, such as "#surface+#dark.04". Write any ` +
+        `other mix as "color-mix(in srgb, #dark 4%, white)".`,
     );
-    return { bucket: Bucket.Mod, processed: '' };
+    return DROPPED;
   }
 
   // 0b. Special handling for #current (reserved keyword, cannot be overridden by
@@ -286,43 +305,42 @@ export function classify(
           if (baseKey in predefinedTokens) {
             const resolvedValue = predefinedTokens[baseKey];
 
-            // A transparent alias stays invisible even with an opacity suffix.
-            // This applies to the built-in #clear and to user-defined aliases.
-            if (resolvedValue.trim().toLowerCase() === 'transparent') {
-              return { bucket: Bucket.Color, processed: 'transparent' };
-            }
-
-            // A value with no alpha channel to write into is faded as a whole.
-            const fadeWhole = () => {
-              const { bucket, processed } = classify(
-                foldDslCase(resolvedValue),
-                opts,
-                recurse,
-              );
-              // Nothing to fade when the value is not a color, such as a
-              // malformed compound the parser dropped.
-              return bucket === Bucket.Color || bucket === Bucket.ColorValue
-                ? {
-                    bucket: Bucket.Color,
-                    processed: fadeColor(processed, rawAlpha),
-                  }
-                : { bucket: Bucket.Mod, processed: '' };
-            };
-
-            // A compound color has no single token to suffix.
-            if (resolvedValue.startsWith('#') && resolvedValue.includes('+')) {
-              return fadeWhole();
-            }
-
-            // If resolved value starts with # (color token), use standard alpha syntax
-            if (resolvedValue.startsWith('#')) {
-              // Fold to match parser behavior
+            // Another name of a token: the suffix goes to that token.
+            if (RE_COLOR_NAME.test(resolvedValue)) {
               return classify(
                 `${foldDslCase(resolvedValue)}.${rawAlpha}`,
                 opts,
                 recurse,
               );
             }
+
+            // A value with no alpha channel to write into is faded as a whole.
+            const fadeWhole = (): ClassifiedToken => {
+              const { bucket, processed } = classify(
+                foldDslCase(resolvedValue),
+                opts,
+                recurse,
+              );
+              if (bucket !== Bucket.Color && bucket !== Bucket.ColorValue) {
+                // An empty value was dropped with a warning of its own.
+                if (processed) {
+                  warnOnceInDevBuild(
+                    `dropped-color:${token}`,
+                    `"${token}" is ignored: "${baseToken}" holds ` +
+                      `"${resolvedValue}", which is not a color.`,
+                  );
+                }
+                return DROPPED;
+              }
+
+              return {
+                bucket: Bucket.Color,
+                // A transparent color stays as it is: `#clear.5` is `#clear`.
+                processed: isTransparent(processed)
+                  ? 'transparent'
+                  : fadeColor(processed, rawAlpha),
+              };
+            };
 
             // For color functions like rgb(), rgba(), hsl(), hwb(), etc., inject alpha.
             // This covers all standard CSS color functions plus any custom color
@@ -332,11 +350,6 @@ export function classify(
             if (funcMatch) {
               const [, funcName, args] = funcMatch;
               const lowerFunc = funcName.toLowerCase();
-
-              // A derived color function (color-mix, light-dark, …) has no alpha
-              // channel to write into, so opacity is applied to the whole call
-              // the same way `#current.5` is.
-              if (DERIVED_COLOR_FUNCS.has(lowerFunc)) return fadeWhole();
               const isCustomFunc = !!(
                 opts.functions &&
                 lowerFunc in opts.functions &&
@@ -348,17 +361,15 @@ export function classify(
               const normalizedFunc = isCustomFunc
                 ? lowerFunc
                 : funcName.replace(/a$/i, '').toLowerCase();
-              // Only treat as a color function if it is a native CSS color
-              // function or a registered custom parse function. Otherwise the
-              // resolved value is some other function call and alpha injection
-              // does not apply.
-              const isColorFunc =
-                COLOR_FUNCS.has(normalizedFunc) ||
-                COLOR_FUNCS.has(lowerFunc) ||
-                isCustomFunc;
-              if (!isColorFunc) {
-                return classify(`${resolvedValue}.${rawAlpha}`, opts, recurse);
-              }
+              // Only a native CSS color function or a registered custom parse
+              // function has channels, and so an alpha to write. A derived color
+              // function (color-mix, light-dark, …) and a `var()` have none.
+              const hasChannels =
+                (COLOR_FUNCS.has(normalizedFunc) ||
+                  COLOR_FUNCS.has(lowerFunc) ||
+                  isCustomFunc) &&
+                !DERIVED_COLOR_FUNCS.has(lowerFunc);
+              if (!hasChannels) return fadeWhole();
               // Handle $prop syntax for custom property alpha
               let alpha: string;
               if (rawAlpha.startsWith('$')) {
@@ -453,19 +464,7 @@ export function classify(
               return { bucket: Bucket.Color, processed: constructed };
             }
 
-            // A color keyword (`red`, `Canvas`, `currentcolor`) has no channels
-            // to write into either, so it is faded as a whole, the same way a
-            // token is.
-            const keyword = resolvedValue.trim().toLowerCase();
-            if (keyword === 'currentcolor' || isColorKeyword(keyword)) {
-              return {
-                bucket: Bucket.Color,
-                processed: fadeColor(keyword, rawAlpha),
-              };
-            }
-
-            // Fallback: try appending .alpha (may not work for all cases)
-            return classify(`${resolvedValue}.${rawAlpha}`, opts, recurse);
+            return fadeWhole();
           }
         }
       }
@@ -473,8 +472,7 @@ export function classify(
   }
 
   // 0. Direct var(--*-color) token
-  const varColorMatch = token.match(/^var\(--([a-zA-Z0-9-]+)-color\)$/);
-  if (varColorMatch) {
+  if (RE_COLOR_VAR.test(token)) {
     return { bucket: Bucket.Color, processed: token };
   }
 
@@ -534,6 +532,15 @@ export function classify(
         processed: `var(--${name}-color, #${name})`,
       };
     }
+    if (!RE_COLOR_NAME.test(token)) {
+      warnOnceInDevBuild(
+        `dropped-color:${token}`,
+        `"${token}" is ignored: it is not a color token. Write an opacity as ` +
+          `digits after a dot, such as "#dark.04" for 4%. Join a second color ` +
+          `with a plus: "#surface+#dark.04".`,
+      );
+      return DROPPED;
+    }
     // simple color name token → css variable lookup with rgb fallback
     return { bucket: Bucket.Color, processed: `var(--${name}-color)` };
   }
@@ -585,27 +592,25 @@ export function classify(
     };
   }
 
-  // 6. Color fallback syntax: (#name, fallback)
-  if (token.startsWith('(') && token.endsWith(')')) {
-    const inner = token.slice(1, -1);
-    const colorMatch = inner.match(/^#([a-z0-9-]+)\s*,\s*(.*)$/i);
-    if (colorMatch) {
-      const [, name, fallback] = colorMatch;
-      const processedFallback = recurse(fallback).output;
-      return {
-        bucket: Bucket.Color,
-        processed: `var(--${name}-color, ${processedFallback})`,
-      };
-    }
-  }
+  if (token[0] === '(') {
+    const end = token.lastIndexOf(')');
+    const isWhole = end === token.length - 1;
+    const inner = token.slice(1, end).trim();
 
-  // 7. Custom property with fallback syntax: ($prop, fallback)
-  if (token.startsWith('(') && token.endsWith(')')) {
-    const inner = token.slice(1, -1);
-    const match = inner.match(/^\$([a-z_][a-zA-Z0-9-_]*)\s*,\s*(.*)$/);
-    if (match) {
-      const [, name, fallback] = match;
-      const parsedFallback = recurse(fallback);
+    const fallbackMatch = isWhole && inner.match(RE_FALLBACK);
+    if (fallbackMatch) {
+      const name = fallbackMatch[1].slice(1);
+      const parsedFallback = recurse(fallbackMatch[2]);
+
+      // 6. Color fallback syntax: (#name, fallback)
+      if (inner[0] === '#') {
+        return {
+          bucket: Bucket.Color,
+          processed: `var(--${name}-color, ${parsedFallback.output})`,
+        };
+      }
+
+      // 7. Custom property with fallback syntax: ($prop, fallback)
       // A color fallback makes it a color, as it does for `var(--name, …)`.
       const bucketType = name.endsWith('-color')
         ? Bucket.ColorValue
@@ -618,13 +623,24 @@ export function classify(
         processed: `var(--${name}, ${parsedFallback.output})`,
       };
     }
-  }
 
-  // 8. Auto-calc group
-  if (token[0] === '(' && token[token.length - 1] === ')') {
-    const inner = token.slice(1, -1);
-    const innerProcessed = recurse(inner).output;
-    return { bucket: Bucket.Value, processed: `calc(${innerProcessed})` };
+    // `calc()` takes no color, so this is a fallback that is written wrong:
+    // `(#a.5, #b)`, `(#a, #b).5`.
+    const parsedInner = recurse(inner);
+    if (holdsColor(parsedInner)) {
+      warnOnceInDevBuild(
+        `dropped-color:${token}`,
+        `"${token}" is ignored: parentheses around a color are only for a ` +
+          `fallback, such as "(#name, #other.5)", which starts with a token ` +
+          `without an opacity. For anything else, define a token first.`,
+      );
+      return DROPPED;
+    }
+
+    // 8. Auto-calc group
+    if (isWhole) {
+      return { bucket: Bucket.Value, processed: `calc(${parsedInner.output})` };
+    }
   }
 
   // 9. Unit number

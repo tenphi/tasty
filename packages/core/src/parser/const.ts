@@ -1,3 +1,5 @@
+import { countOpenParens } from './tokenizer';
+
 export const VALUE_KEYWORDS = new Set([
   'auto',
   'max-content',
@@ -82,19 +84,47 @@ export function readNameToken(
   return isCall ? { name, args: token.slice(open + 1, -1) } : { name };
 }
 
+/** A color name that CSS can take in `var(--name-color)`, with its escapes. */
+const COLOR_NAME = String.raw`(?:[\w\u0080-\uffff-]|\\.)+`;
+/** A `#name` without an opacity suffix. */
+export const RE_COLOR_NAME = new RegExp(`^#${COLOR_NAME}$`);
+/** The variable of a `#name`, written as CSS. */
+export const RE_COLOR_VAR = new RegExp(`^var\\(--${COLOR_NAME}-color\\)$`);
+
 /** An opacity suffix after the dot: digits, or a `$prop` reference. */
 const ALPHA_SUFFIX = String.raw`(\$[a-z_][a-z0-9-_]*|[0-9]+)`;
 /** `#current` with an opacity suffix. */
 export const RE_CURRENT_ALPHA = new RegExp(`^#current\\.${ALPHA_SUFFIX}$`, 'i');
 /** A `#name` with an opacity suffix. */
 export const RE_TOKEN_ALPHA = new RegExp(
-  `^(#[a-z0-9-]+)\\.${ALPHA_SUFFIX}$`,
+  `^(#${COLOR_NAME})\\.${ALPHA_SUFFIX}$`,
   'i',
 );
 /** One operand of a compound color: a `#name`, optionally with an opacity suffix. */
 export const RE_COLOR_LAYER = new RegExp(
-  `^(#[a-z0-9-]+)(?:\\.${ALPHA_SUFFIX})?$`,
+  `^(#${COLOR_NAME})(?:\\.${ALPHA_SUFFIX})?$`,
   'i',
+);
+
+/**
+ * Whether a token joins colors with `+`, rightly or not: a `#token` with a `+`,
+ * or any other one with a `+#` outside parentheses, which nothing else has.
+ */
+export function isCompound(token: string): boolean {
+  if (!token.includes('+')) return false;
+  if (token[0] === '#') return true;
+
+  const plus = token.lastIndexOf('+#');
+  return plus !== -1 && countOpenParens(token.slice(0, plus)) === 0;
+}
+
+/**
+ * The inside of a fallback in parentheses, `#name, fallback` or
+ * `$name, fallback`: captures the name with its sign, and the fallback.
+ */
+export const RE_FALLBACK = new RegExp(
+  String.raw`^(#${COLOR_NAME}|\$[a-z_][\w-]*)\s*,\s*(.*)$`,
+  'is',
 );
 
 /** A value that is a single `name(args)` call: captures the name and the args. */

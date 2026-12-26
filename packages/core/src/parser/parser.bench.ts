@@ -16,10 +16,7 @@ function makeValuePool(n: number): string[] {
 }
 
 function makeColorPool(n: number): string[] {
-  return Array.from(
-    { length: n },
-    (_, i) => `#color-${i}.${(50 + (i % 50)) / 100}`,
-  );
+  return Array.from({ length: n }, (_, i) => `#color-${i}.${50 + (i % 50)}`);
 }
 
 function makeMixedPool(n: number): string[] {

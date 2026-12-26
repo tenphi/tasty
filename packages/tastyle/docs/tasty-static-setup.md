@@ -96,7 +96,9 @@ A tool that compiles each file by itself, such as `@babel/cli`, has no such prob
 - `namePrefix` defaults to `'ts'`, so build-time classes never collide with `tasty()` classes (`'t'`) on the same page. If you change one prefix, change the other ([Name Prefix](configuration.md#coexistence-with-build-time-extraction)).
 - `propHandlers`, `baseStyleProps` and `batchInjection` have no effect: `tastyStatic()` takes styles, not props, and nothing is injected at runtime.
 
-Put it in a file of its own when it imports other modules, or for Turbopack, which can't pass a function to the plugin:
+`tastyStatic()` doesn't read `configure()`, and `tasty()` doesn't read the build config. In an app with both, export the options from a module of its own, and import it in both places.
+
+Put the build config in a file of its own when it imports other modules, or for Turbopack, which can't pass a function to the plugin:
 
 ```ts
 // app/tasty-zero.config.ts
@@ -147,7 +149,7 @@ The options are those of [the Babel plugin](#plugin-options), without `output` a
 - A build has all the rules. A chunk that loads later brings its own CSS.
 - The `@property` rules, tokens and global styles of the config come first, once. The rules of a file come after those of the files it imports.
 - Don't use this order to override a rule from another file. When two files have the same style, both have its rule, and the last one wins. A lazy chunk also brings its CSS later. Use `tastyStatic(base, styles)` or a more specific selector.
-- For the tokens and global styles on a page that uses no `tastyStatic()`, add `import '@tastyle/compiler/static'` to a file of the page.
+- For the tokens and global styles on a page that uses no `tastyStatic()`, add `import '@tastyle/compiler/static'` to a file of the page. If only lazy files call `tastyStatic()`, add it to the entry file. Otherwise, a build can load the global styles after the rules of a lazy file, and then they win.
 - In `url()`, `/hero.png` is `public/hero.png`. A relative path starts at the folder of the file that calls `tastyStatic()`. So don't use one in a base that a file in another folder extends.
 
 **In development**, an edit of a style shows without a reload, and you never restart the server yourself. If [the config](#the-build-config) is in a file of its own, you have two ways to pass it:
@@ -360,7 +362,7 @@ Each file that calls `tastyStatic()` starts with Tasty's default `@property` rul
 
 **Publishing a library:** list `@tastyle/compiler` in its `dependencies`. The built code imports `@tastyle/compiler/static/inject`, so the apps that install the library need it.
 
-**Hot reload:** changed styles get a new class name, so their CSS is added. The old CSS stays in the page, and no element uses it. A call with a selector, such as `tastyStatic('body', { … })`, keeps its old rules until you reload the page: the new rules come after them.
+**Hot reload:** changed styles get a new class name, so their CSS is added. The old CSS stays in the page, and no element uses it. A call with a selector, such as `tastyStatic('body', { … })`, and a definition in `'@property'` keep their old rules until you reload the page: the new rules come after them.
 
 **Limits:**
 

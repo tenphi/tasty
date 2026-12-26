@@ -300,7 +300,7 @@ After a navigation with [`<ClientRouter />`](https://docs.astro.build/en/guides/
 | `css.mode` | `'inline'` | `'extract'` writes the CSS of prerendered pages [to files](#build-wide-css-extraction) |
 
 - `setup` is the same module as [`setup` in `tasty.config.ts`](configuration.md#setup-the-module-that-calls-configure).
-- The [compiler](tasty-static-setup.md#plugin-options) for `tastyStatic()` takes the configuration itself, in its option `config`. To share one configuration, export the object from a module of its own, and import it in both places.
+- The [compiler](tasty-static-setup.md#plugin-options) for `tastyStatic()` doesn't read this module. [Share one configuration](tasty-static-setup.md#the-build-config) with it.
 - In `astro dev`, an edit of the module reloads the page. After you remove something from it, restart the server.
 
 ### Import the configuration by hand

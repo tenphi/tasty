@@ -4,7 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 
 import { build, createServer } from 'vite';
-import type { InlineConfig, Rollup, ViteDevServer } from 'vite';
+import type { InlineConfig, Rolldown, Rollup, ViteDevServer } from 'vite';
 
 import { resetConfig } from '@tastyle/core/src/config';
 
@@ -115,6 +115,38 @@ describe('tastyVite in a build', () => {
       /tastyStatic|tastyle-static/,
     );
     expect(fs.readdirSync(appDir).sort()).toEqual(Object.keys(APP).sort());
+  });
+
+  // Rollup, in Vite 6 and 7, needs this for a base that is in the build too.
+  it('watches the file of a base that is not in the build', async () => {
+    const watcher = (await build({
+      ...viteConfig(),
+      build: {
+        watch: {},
+        minify: false,
+        cssCodeSplit: false,
+        rolldownOptions: {
+          external: './base',
+          output: { assetFileNames: '[name][extname]' },
+        },
+      },
+    })) as Rolldown.RolldownWatcher;
+    const expectCSS = (css: string) =>
+      vi.waitFor(
+        () => {
+          const file = path.join(appDir, 'dist/style.css');
+          expect(marks(fs.readFileSync(file, 'utf8'))).toContain(css);
+        },
+        { timeout: 3000 },
+      );
+
+    try {
+      await expectCSS('padding: 1px');
+      writeFiles({ 'base.ts': APP['base.ts'].replace("'1px'", "'10px'") });
+      await expectCSS('padding: 10px');
+    } finally {
+      await watcher.close();
+    }
   });
 
   it('gives the server the same class names', async () => {

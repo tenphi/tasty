@@ -128,6 +128,7 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
           plugins: [[babelPlugin, buildOptions]],
         })!;
         baseFiles.set(id, metadata.tastyBaseFiles);
+        for (const file of metadata.tastyBaseFiles) this.addWatchFile(file);
 
         return { code: compiled!, map: map as { mappings: string } };
       },

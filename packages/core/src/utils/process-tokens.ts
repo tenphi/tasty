@@ -3,7 +3,7 @@ import type { Tokens, TokenValue } from '../types';
 import type { CSSProperties } from './css-types';
 
 import { normalizeDslName } from './string';
-import { normalizeColorTokenValue, parseStyle } from './styles';
+import { firstColorOf, normalizeColorTokenValue, parseStyle } from './styles';
 import { warnOnceInDevBuild } from './warnings';
 
 /**
@@ -71,7 +71,11 @@ function resolveTokenEntry(
   // Skip if normalized to null (shouldn't happen since false is filtered by isValidTokenValue)
   if (colorValue === null) return null;
 
-  return [`${name}-color`, processTokenValue(colorValue)];
+  const color = String(colorValue);
+  const processed = parseStyle(color);
+
+  // The first color, as in a `#name` key of `styles`.
+  return [`${name}-color`, firstColorOf(color, processed) ?? processed.output];
 }
 
 /**

@@ -418,6 +418,34 @@ export function isDroppedValue(value: string): boolean {
   return parseStyle(value).groups.every((group) => group.all.length === 0);
 }
 
+function warnFirstColorOnly(value: string): void {
+  warnOnceInDevBuild(
+    `first-color-only:${value}`,
+    `"${value}": only the first color is used here. To paint a color over ` +
+      `another one, join them with a plus: "#surface+#dark.04".`,
+  );
+}
+
+/** Warns when a group has more than the one color that its style can use. */
+export function warnExtraColors({ colors, input }: StyleDetails): void {
+  if (colors.length > 1) warnFirstColorOnly(input);
+}
+
+/**
+ * The color of a value that can be only a color, such as a color token. Warns
+ * when there is something next to it: another color, or the percentage of a mix.
+ */
+export function firstColorOf(
+  value: string,
+  { groups }: ProcessedStyle,
+): string | undefined {
+  const color = groups.find((group) => group.colors.length)?.colors[0];
+  if (color && (groups.length > 1 || groups[0].all.length > 1)) {
+    warnFirstColorOnly(value);
+  }
+  return color;
+}
+
 /**
  * Parse color. Find it value, name and opacity.
  * Optimized to avoid heavy parseStyle calls for simple color patterns.
@@ -439,12 +467,11 @@ export function parseColor(val: string, ignoreError = false): ParsedColor {
     // For simple colors, use the value directly without parsing
     firstColor = val;
   } else {
-    const processed = parseStyle(val);
-    const extractedColor = processed.groups.find((g) => g.colors.length)
-      ?.colors[0];
+    const extractedColor = firstColorOf(val, parseStyle(val));
 
     if (!extractedColor) {
-      if (!ignoreError) {
+      // What the parser dropped has a warning already.
+      if (!ignoreError && !isDroppedValue(val)) {
         warnOnceInDevBuild(`color:${val}`, 'unable to parse color:', [val]);
       }
       return {};

@@ -433,8 +433,12 @@ for (const [name, app, globals, expectedDevMode] of [
   assert.equal(warnings.length, expectedDevMode ? 1 : 0, name);
 }
 
-// One text of `emitWarning()`, and one of `warnOnceInDevBuild()`.
-for (const text of ['is not valid state notation', 'Browser rejected CSS']) {
+// One text of `emitWarning()`, `warnOnceInDevBuild()` and `checkInDevBuild()`.
+for (const text of [
+  'is not valid state notation',
+  'Browser rejected CSS',
+  'a background is one color',
+]) {
   assert(developmentApp.includes(text), `The bundle has no "${text}".`);
   assert(
     !productionApp.includes(text),

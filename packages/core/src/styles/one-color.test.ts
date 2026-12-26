@@ -1,0 +1,100 @@
+/**
+ * Most styles have a place for one color. A second one, and a color that the
+ * parser drops, must not end in CSS that the browser rejects without a word.
+ */
+import { resetConfig } from '../config';
+import { renderStyles } from '../pipeline';
+import { resetStyleWarnings } from '../utils/warnings';
+
+import type { Styles } from './types';
+
+let warn: ReturnType<typeof vi.spyOn>;
+
+beforeEach(() => {
+  // Drops the cached rules, so that a style warns in each test that has it.
+  resetConfig();
+  resetStyleWarnings();
+  vi.stubEnv('NODE_ENV', 'development');
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => {
+    /* noop */
+  });
+});
+
+afterEach(() => {
+  warn.mockRestore();
+  vi.unstubAllEnvs();
+});
+
+/** The declarations of a styles object with one rule or none. */
+function declarationsOf(styles: Styles): string {
+  return renderStyles(styles, '.t')
+    .map((rule) => rule.declarations)
+    .join(' ')
+    .replace(/ --current-color:.*/, '');
+}
+
+describe('a second color', () => {
+  it.each<[Styles, string]>([
+    [{ color: '#a #b.04' }, 'color: var(--a-color);'],
+    [{ color: '#a 4%, #b' }, 'color: var(--a-color);'],
+    [{ fill: '#a 4%' }, 'background-color: var(--a-color);'],
+    [{ svgFill: '#a #b.04' }, 'fill: var(--a-color);'],
+    [{ border: '1bw #a #b.04' }, 'border: 1px solid var(--a-color);'],
+    [{ outline: '1ow #a #b.04' }, 'outline: 3px solid var(--a-color);'],
+    [{ shadow: '0 1x 2x #a #b' }, 'box-shadow:  0 8px 16px var(--a-color);'],
+    [{ '#t': '#a #b.04' }, '--t-color: var(--a-color);'],
+    [{ '#t': '#a 4%, #b' }, '--t-color: var(--a-color);'],
+  ])('is left out, with a warning: %o', (styles, expected) => {
+    expect(declarationsOf(styles)).toBe(expected);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `[Tasty] "${Object.values(styles)[0]}": only the first color is used ` +
+        'here. To paint a color over another one, join them with a plus: ' +
+        '"#surface+#dark.04".',
+    );
+  });
+
+  it.each<Styles>([
+    { border: '1bw #a, 2bw #b top' },
+    { border: '1bw $x-color' },
+    { shadow: '0 1x 2x #a, 0 2x 4x #b' },
+    { outline: '1ow #a / 1x' },
+    { svgFill: 'url(#gradient) red' },
+    { fade: '2x top #a #b' },
+    { scrollbar: 'thin #a #b' },
+    { borderColor: '#a #b' },
+  ])('is right where a style takes more: %o', (styles) => {
+    declarationsOf(styles);
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('a color that the parser drops', () => {
+  it.each<[Styles, string]>([
+    [{ fill: 'white+#b.04' }, ''],
+    [{ color: '(#a.5, #b)' }, ''],
+    [{ svgFill: '#a/50' }, ''],
+    [{ stroke: '#a#b.25' }, ''],
+    [{ '#t': 'white+#b.04' }, ''],
+    [{ border: '2bw #b.4%' }, 'border: 2px solid var(--border-color);'],
+    [{ shadow: '0 1x 2x (#a)' }, 'box-shadow:  0 8px 16px ;'],
+  ])('leaves no broken CSS, and one warning: %o', (styles, expected) => {
+    expect(declarationsOf(styles)).toBe(expected);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('is ignored'),
+    );
+  });
+});
+
+describe('`shadow`', () => {
+  it.each([
+    ['$x-color', 'var(--x-color)'],
+    [
+      '($x-color, #b+#c.25)',
+      'var(--x-color, color-mix(in srgb, var(--c-color) 25%, var(--b-color)))',
+    ],
+  ])('writes the color of a property once: %s', (color, expected) => {
+    expect(declarationsOf({ shadow: `0 0 1x ${color}` })).toBe(
+      `box-shadow:  0 0 8px ${expected};`,
+    );
+  });
+});

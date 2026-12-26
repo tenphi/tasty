@@ -1,10 +1,11 @@
 import type { ProcessedStyle } from '../parser/types';
 import {
+  firstColorOf,
   isDroppedValue,
   parseStyle,
   resolveCustomProperties,
 } from '../utils/styles';
-import { warnOnceDev } from '../utils/warnings';
+import { checkInDevBuild, warnOnceInDevBuild } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
 
@@ -24,16 +25,18 @@ function isNotOneColor(
   const isMix = groups.length > 1;
   if (!isImage && !isMix && !(groups[0]?.colors.length > 1)) return false;
 
-  warnOnceDev(
-    `colors:${name}:${value}`,
-    `${name}="${value}" is ignored: a background is one color. ` +
-      (isImage
-        ? 'Write an image in the `image` style.'
-        : isMix
-          ? 'Write "#dark 4%, #surface" as "#surface+#dark.04", and any ' +
-            'other mix as "color-mix(in srgb, #dark $weight, #surface)".'
-          : 'To paint the second color over the first, join them with a plus ' +
-            'and give the second an opacity: "#surface+#dark.04".'),
+  checkInDevBuild(() =>
+    warnOnceInDevBuild(
+      `colors:${name}:${value}`,
+      `${name}="${value}" is ignored: a background is one color. ` +
+        (isImage
+          ? 'Write an image in the `image` style.'
+          : isMix
+            ? 'Write "#dark 4%, #surface" as "#surface+#dark.04", and any ' +
+              'other mix as "color-mix(in srgb, #dark $weight, #surface)".'
+            : 'To paint the second color over the first, join them with a plus ' +
+              'and give the second an opacity: "#surface+#dark.04".'),
+    ),
   );
   return true;
 }
@@ -51,7 +54,7 @@ function handleFill({
   // one. Passed through, it would become `background-color: true`, which the
   // browser drops, so it is skipped and reported instead.
   if (fill === true) {
-    warnOnceDev(
+    warnOnceInDevBuild(
       'fill-true',
       'fill: true has no default color and is ignored. Write a color ' +
         "(fill: '#surface'), or false for no fill.",
@@ -67,7 +70,7 @@ function handleFill({
   const processed = parseStyle(fill);
   if (isNotOneColor('fill', fill, processed)) return null;
 
-  const color = processed.groups[0]?.colors[0];
+  const color = firstColorOf(fill, processed);
   if (color) return { 'background-color': color };
 
   // `none` is no color in CSS, so the browser would drop it and keep the color
@@ -132,11 +135,10 @@ export const imageStyle = createHandler(['image'], handleImage, [
 function handleSvgFill({ svgFill }: { svgFill?: string }) {
   if (!svgFill) return null;
 
-  const processed = parseStyle(svgFill);
-  if (!processed.groups[0]?.colors[0] && isDroppedValue(svgFill)) return null;
-  svgFill = processed.groups[0]?.colors[0] || resolveCustomProperties(svgFill);
+  const color = firstColorOf(svgFill, parseStyle(svgFill));
+  if (!color && isDroppedValue(svgFill)) return null;
 
-  return { fill: svgFill };
+  return { fill: color || resolveCustomProperties(svgFill) };
 }
 
 export const svgFillStyle = createHandler(['svgFill'], handleSvgFill);

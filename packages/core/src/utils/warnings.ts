@@ -45,7 +45,8 @@ export function warnOnceInDevBuild(
 /**
  * Runs a check that can end in a warning. For a check with a cost of its own:
  * Vite and esbuild drop the whole call from a production bundle, as they do
- * with `warnOnceInDevBuild()`.
+ * with `warnOnceInDevBuild()`. Also for a text with a condition or a call in
+ * it, which esbuild keeps otherwise.
  */
 export function checkInDevBuild(check: () => void): void {
   try {

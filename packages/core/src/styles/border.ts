@@ -1,4 +1,5 @@
-import { DIRECTIONS, parseStyle } from '../utils/styles';
+import type { StyleDetails } from '../parser/types';
+import { DIRECTIONS, parseStyle, warnExtraColors } from '../utils/styles';
 import { BORDER_STYLES } from './const';
 import { createHandler } from './create-handler';
 import {
@@ -20,12 +21,6 @@ const SIDE_STYLES = [
   'borderLeft',
 ] as const;
 
-interface GroupData {
-  values: string[];
-  mods: string[];
-  colors: string[];
-}
-
 interface BorderValue {
   /** A CSS-wide keyword, which takes the place of the rest. */
   keyword: string | null;
@@ -41,10 +36,12 @@ interface ProcessedBorderGroup extends BorderValue {
 /**
  * Process a single group and return its directional flags and border value.
  */
-function processGroup(group: GroupData): ProcessedBorderGroup {
+function processGroup(group: StyleDetails): ProcessedBorderGroup {
   const { values, mods, colors } = group;
   let modFlags = 0;
   let lineStyle: string | undefined;
+
+  warnExtraColors(group);
 
   for (const mod of mods) {
     if (mod === 'top') modFlags |= 1;

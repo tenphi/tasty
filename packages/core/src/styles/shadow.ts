@@ -1,6 +1,6 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import type { StyleDetails } from '../parser/types';
-import { parseStyle } from '../utils/styles';
+import { parseStyle, warnExtraColors } from '../utils/styles';
 
 import { createHandler } from './create-handler';
 
@@ -8,8 +8,11 @@ function toBoxShadow(group: StyleDetails): string {
   const { values, mods, colors } = group;
   const mod = mods[0] || '';
   const shadowColor = colors[0] ?? '';
+  // A `$name-color` is in both lists, so it would be written twice.
+  const lengths = values.filter((value) => !colors.includes(value));
+  warnExtraColors(group);
 
-  return [mod, ...values, shadowColor].join(' ');
+  return [mod, ...lengths, shadowColor].join(' ');
 }
 
 function handleShadow({ shadow }: { shadow?: string | boolean }) {

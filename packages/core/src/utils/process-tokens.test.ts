@@ -1,6 +1,7 @@
 import { configure, resetConfig } from '../config';
 
 import { processTokens } from './process-tokens';
+import { resetStyleWarnings } from './warnings';
 
 describe('processTokens', () => {
   beforeEach(() => {
@@ -55,6 +56,44 @@ describe('processTokens', () => {
 
       expect(result!['--custom-color']).toMatch(/^rgb\(.+ \/ /);
       expect(result!['--custom-color']).not.toContain('okhsl');
+    });
+  });
+
+  describe('a color token with more than one color', () => {
+    let warn: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      resetStyleWarnings();
+      vi.stubEnv('NODE_ENV', 'development');
+      warn = vi.spyOn(console, 'warn').mockImplementation(() => {
+        /* noop */
+      });
+    });
+
+    afterEach(() => {
+      warn.mockRestore();
+      vi.unstubAllEnvs();
+    });
+
+    it.each(['#a #b.04', '#a 4%, #b'])(
+      'takes the first one, as `styles` does, with a warning: %s',
+      (value) => {
+        expect(processTokens({ '#t': value })).toEqual({
+          '--t-color': 'var(--a-color)',
+        });
+        expect(warn).toHaveBeenCalledExactlyOnceWith(
+          expect.stringContaining(`"${value}": only the first color is used`),
+        );
+      },
+    );
+
+    it.each([
+      ['#a+#b.04', 'color-mix(in srgb, var(--b-color) 4%, var(--a-color))'],
+      ['$x', 'var(--x)'],
+      ['inherit', 'inherit'],
+    ])('keeps a single value: %s', (value, expected) => {
+      expect(processTokens({ '#t': value })).toEqual({ '--t-color': expected });
+      expect(warn).not.toHaveBeenCalled();
     });
   });
 

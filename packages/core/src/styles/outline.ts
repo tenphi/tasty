@@ -1,4 +1,8 @@
-import { parseStyle, resolveCustomProperties } from '../utils/styles';
+import {
+  parseStyle,
+  resolveCustomProperties,
+  warnExtraColors,
+} from '../utils/styles';
 import { BORDER_STYLES } from './const';
 import { createHandler } from './create-handler';
 import {
@@ -44,6 +48,8 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
       const outlinePart = parts[0] ?? { values: [], mods: [], colors: [] };
       const offsetPart = parts[1];
       let lineStyle: string | undefined;
+
+      warnExtraColors(group);
 
       for (const mod of outlinePart.mods) {
         if ((BORDER_STYLES as readonly string[]).includes(mod)) {

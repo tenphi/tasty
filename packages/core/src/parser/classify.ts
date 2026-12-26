@@ -179,6 +179,21 @@ function classifyReplacement(
 }
 
 /**
+ * Whether a token is one function call. A string can join calls without a space,
+ * `counter(a)"."counter(b)`, and such a token stays as it is.
+ */
+function isOneCall(token: string, openIdx: number): boolean {
+  if (openIdx < 1 || !token.endsWith(')')) return false;
+  if (!/["']/.test(token)) return true;
+
+  let isOne = !/["']/.test(token.slice(0, openIdx));
+  countOpenParens(token.slice(openIdx + 1, -1), () => {
+    isOne = false;
+  });
+  return isOne;
+}
+
+/**
  * Re-parses a value through the parser until it stabilizes (no changes)
  * or max iterations reached. This allows units to reference other units.
  * Example: { x: '8px', y: '2x' } -> '1y' resolves to '16px'
@@ -575,7 +590,7 @@ export function classify(
 
   // 4 & 5. Functions
   const openIdx = token.indexOf('(');
-  if (openIdx > 0 && token.endsWith(')')) {
+  if (isOneCall(token, openIdx)) {
     const fname = token.slice(0, openIdx);
     const inner = token.slice(openIdx + 1, -1); // without ()
 

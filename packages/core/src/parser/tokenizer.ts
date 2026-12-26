@@ -46,7 +46,8 @@ export function scan(src: string, cb: TokenCallback): void {
 
     // quote mode
     if (inQuote) {
-      if (ch === inQuote && src[i - 1] !== '\\') inQuote = 0;
+      if (ch === '\\') i++;
+      else if (ch === inQuote) inQuote = 0;
       continue;
     }
     if (ch === '"' || ch === "'") {
@@ -106,7 +107,8 @@ export function countOpenParens(
     const ch = src[i];
 
     if (inQuote) {
-      if (ch === inQuote && src[i - 1] !== '\\') inQuote = 0;
+      if (ch === '\\') i++;
+      else if (ch === inQuote) inQuote = 0;
     } else if (ch === '"' || ch === "'") {
       inQuote = ch;
     } else if (ch === '(') {

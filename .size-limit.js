@@ -30,7 +30,7 @@ export default [
     name: 'react (parseColor)',
     path: 'packages/react/dist/index.js',
     import: '{ parseColor }',
-    limit: '8.53 kB',
+    limit: '8.6 kB',
   },
   {
     name: 'react (useRawCSS)',

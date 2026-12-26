@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { computeStyles } from '@tastyle/core/src/compute-styles';
 import { configure, resetConfig } from '@tastyle/core/src/config';
 
 import { getSSRCollector } from '@tastyle/core/src/ssr/async-storage';
@@ -65,6 +66,29 @@ describe('tastyMiddleware', () => {
 
     expect(await result.text()).toContain(
       '<style data-tastyle-ssr nonce="astro-nonce">',
+    );
+  });
+
+  // It arrives after the page, so its rules would win over those of the page.
+  it('leaves the CSS of the configuration of a server:defer response to the page', async () => {
+    configure({ globalStyles: { body: { margin: '5px' } } });
+    const onRequest = tastyMiddleware();
+    const render = async (pathname: string, html: string, styled: boolean) => {
+      const url = new URL(pathname, 'https://example.com');
+      const response = await onRequest({ url }, async () => {
+        if (styled) computeStyles({ padding: '7px' });
+        return makeResponse(html, 'text/html');
+      });
+      return response.text();
+    };
+
+    const island = await render('/_server-islands/Cart', '<p></p>', true);
+    expect(island).toContain('padding: 7px');
+    expect(island).not.toContain('margin: 5px');
+
+    const loader = `<script>fetch('/_server-islands/Cart')</script>`;
+    expect(await render('/', `<head></head>${loader}`, false)).toContain(
+      'margin: 5px',
     );
   });
 

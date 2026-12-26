@@ -45,6 +45,12 @@ export interface TastyMiddlewareOptions {
   transferCache?: boolean;
 }
 
+/**
+ * In the path of each `server:defer` request, and so in the HTML of a page with
+ * such a component.
+ */
+const SERVER_ISLANDS = '/_server-islands/';
+
 interface InternalTastyMiddlewareOptions extends TastyMiddlewareOptions {
   extractionMetadata?: boolean;
 }
@@ -78,7 +84,7 @@ interface InternalTastyMiddlewareOptions extends TastyMiddlewareOptions {
 export function tastyMiddleware(options?: TastyMiddlewareOptions) {
   const internalOptions = options as InternalTastyMiddlewareOptions | undefined;
   return async (
-    context: { isPrerendered?: boolean },
+    context: { isPrerendered?: boolean; url?: URL },
     next: () => Promise<Response>,
   ): Promise<Response> => {
     const transferCache = options?.transferCache ?? true;
@@ -86,6 +92,13 @@ export function tastyMiddleware(options?: TastyMiddlewareOptions) {
       internalOptions?.extractionMetadata === true &&
       context.isPrerendered === true;
     const collector = new ServerStyleCollector();
+
+    // The HTML of a `server:defer` component comes into the page later. The CSS
+    // of the configuration in it would win over the global styles of the page.
+    if (context.url?.pathname.includes(SERVER_ISLANDS)) {
+      collector.collectInternals();
+      collector.flushCSS();
+    }
 
     // Run the entire request — including body stream consumption — inside
     // the ALS context so that components rendering lazily during stream
@@ -139,7 +152,10 @@ export function tastyMiddleware(options?: TastyMiddlewareOptions) {
 
     let { html } = rendered;
 
-    const css = collector.getCSS();
+    // So the page has that CSS, also when none of its own components has styles.
+    if (html.includes(SERVER_ISLANDS)) collector.collectInternals();
+
+    const css = collector.flushCSS();
     if (!css) {
       return new Response(html, {
         status: rendered.status,

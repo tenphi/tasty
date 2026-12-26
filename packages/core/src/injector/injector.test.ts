@@ -1226,7 +1226,7 @@ function simulateNoAtPropertySupport() {
       rule: string,
       index?: number,
     ) {
-      if (rule.startsWith('@property ')) {
+      if (rule.includes('@property ')) {
         throw new DOMException('Failed to parse the rule.', 'SyntaxError');
       }
       return originalInsertRule.call(this, rule, index);
@@ -1280,20 +1280,12 @@ describe('StyleInjector @property rejection handling', () => {
       injector.property('#brand', { initialValue: 'blue' });
       injector.property('#muted', { initialValue: 'gray' });
 
-      // Also exercise the auto-property path via inject() — it scans
-      // declarations and re-emits @property rules for any unknown custom
-      // properties.
+      // The rule for an inferred type is in a layer.
       injector.inject([
-        {
-          selector: '.t0',
-          declarations: '--accent-color: red; --brand-color: blue',
-        },
+        { selector: '.t0', declarations: '--accent-color: red; --turn: 1turn' },
       ]);
       injector.inject([
-        {
-          selector: '.t1',
-          declarations: '--accent-color: red; --brand-color: blue',
-        },
+        { selector: '.t1', declarations: '--brand-color: blue; --size: 1px' },
       ]);
 
       const atPropertyWarnings = warnSpy.mock.calls.filter((args) => {
@@ -1302,7 +1294,7 @@ describe('StyleInjector @property rejection handling', () => {
           typeof first === 'string' &&
           first.startsWith('[Tasty] Browser rejected CSS rule:') &&
           typeof second === 'string' &&
-          second.startsWith('@property ')
+          second.includes('@property ')
         );
       });
 

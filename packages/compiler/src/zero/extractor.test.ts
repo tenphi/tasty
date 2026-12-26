@@ -507,6 +507,28 @@ describe('extractPropertiesFromStyles', () => {
     },
   );
 
+  it('keeps the type that the configuration shows', () => {
+    const configured = {
+      properties: new Map(),
+      types: new Map([['--turn', '']]),
+    };
+
+    expect(
+      extractPropertiesFromStyles({ $turn: '30px' }, { configured }),
+    ).toEqual([]);
+  });
+
+  it('reads all the styles of a selector together, as global styles', () => {
+    const styles = { $turn: '1turn', Icon: { $lean: '$turn' } };
+    const names = (selector?: string) =>
+      extractPropertiesFromStyles(styles, undefined, selector).map(
+        ({ name }) => name,
+      );
+
+    expect(names('.page')).toEqual(['--turn', '--lean']);
+    expect(names()).toEqual(['--turn']);
+  });
+
   it('reads the keyframes that the styles animate, before their values', () => {
     const grow = { to: { $size: '30px' } };
     const keyframes = { spin: { to: { $turn: '1turn' } }, unused: grow };

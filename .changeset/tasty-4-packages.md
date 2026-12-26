@@ -54,7 +54,7 @@ Tasty 4 has new package names and clearer state keys. Most of the generated CSS 
 - **Builds with `tastyStatic()`** and only the Babel plugin warn when a bundler can lose rules. An error points at the value that is not static, and in `next dev --webpack` an edit of the config shows without a restart.
 - **`'@property'`** in a style and `useProperty()` win over a type that Tasty guessed from a value.
 - **A token that refers to another one**, as in `$a: '$b'`, gets its type from the styles and the keyframes of the same element. The names and the order of components no longer decide.
-- **Astro:** islands keep their styles after a navigation with `<ClientRouter />`.
+- **Astro:** islands keep their styles after a navigation with `<ClientRouter />`. With `tastyIntegration({ config: './src/tasty-config.ts' })`, no page and no island has to import the module that calls `configure()`, and an edit of it shows in `astro dev` without a restart.
 - **Shadow DOM:** states of the host work, custom properties can transition, and a root keeps its styles while its host is out of the page.
 - **React Aria:** a function as `className` works together with `styles`.
 - **Types** pass with `skipLibCheck: false`, and a library can publish types made of any documented function.

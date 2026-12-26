@@ -22,6 +22,11 @@ import {
 
 import { createExtractionMetadata, extractAstroCSS } from './astro-extraction';
 import { CLASS_LIST } from './class-list';
+import {
+  CONFIG_MIDDLEWARE,
+  CONFIG_MODULE,
+  createConfigPlugin,
+} from './config-module';
 import { findTastyDependents, TASTY_PACKAGE } from './tasty-dependents';
 
 // Wire up ALS-based collector discovery so computeStyles() can find
@@ -230,6 +235,15 @@ export interface TastyIntegrationOptions {
    * directives.
    */
   islands?: boolean;
+  /**
+   * The module that calls `configure()`: a path from the root of the project,
+   * such as `./src/tasty-config.ts`, an alias, or the name of a package.
+   *
+   * It loads before anything renders on the server, and before the first
+   * island hydrates in the browser, so no page and no island has to import it.
+   * A page without islands doesn't load it in the browser.
+   */
+  config?: string | URL;
   /** Configure inline or build-wide extracted CSS delivery. */
   css?: TastyIntegrationCSSOptions;
 }
@@ -261,7 +275,7 @@ export interface TastyIntegrationOptions {
  * ```
  */
 export function tastyIntegration(options?: TastyIntegrationOptions) {
-  const { islands = true } = options ?? {};
+  const { islands = true, config: configModule } = options ?? {};
   const cssMode = options?.css?.mode ?? 'inline';
   let base = '/';
   let assets = '_astro';
@@ -283,7 +297,7 @@ export function tastyIntegration(options?: TastyIntegrationOptions) {
           order: 'pre' | 'post';
         }) => void;
         command: 'dev' | 'build' | 'preview' | 'sync';
-        config: { root: URL };
+        config: { root: URL; srcDir: URL };
         injectScript: (
           stage: 'head-inline' | 'before-hydration' | 'page' | 'page-ssr',
           content: string,
@@ -312,20 +326,37 @@ export function tastyIntegration(options?: TastyIntegrationOptions) {
           });
         }
 
+        const middleware =
+          cssMode === 'extract'
+            ? islands
+              ? MIDDLEWARE_ENTRYPOINT_EXTRACT
+              : MIDDLEWARE_ENTRYPOINT_EXTRACT_STATIC
+            : islands
+              ? MIDDLEWARE_ENTRYPOINT
+              : MIDDLEWARE_ENTRYPOINT_STATIC;
+
+        if (configModule) {
+          const plugin = createConfigPlugin({
+            config: configModule,
+            middleware,
+            root: config.root,
+            srcDir: config.srcDir,
+          });
+          updateConfig({ vite: { plugins: [plugin] } });
+        }
+
+        // The middleware loads the config, and not a script for `page-ssr`:
+        // a request for a `server:defer` component loads no page.
         addMiddleware({
-          entrypoint:
-            cssMode === 'extract'
-              ? islands
-                ? MIDDLEWARE_ENTRYPOINT_EXTRACT
-                : MIDDLEWARE_ENTRYPOINT_EXTRACT_STATIC
-              : islands
-                ? MIDDLEWARE_ENTRYPOINT
-                : MIDDLEWARE_ENTRYPOINT_STATIC,
+          entrypoint: configModule ? CONFIG_MIDDLEWARE : middleware,
           order: 'pre',
         });
 
         if (islands) {
           injectScript('before-hydration', `import "@tastyle/astro/client";`);
+          if (configModule) {
+            injectScript('before-hydration', `import "${CONFIG_MODULE}";`);
+          }
         }
       },
       'astro:config:done': ({

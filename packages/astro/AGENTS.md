@@ -18,11 +18,12 @@ Read the [root `AGENTS.md`](../../AGENTS.md) first: its commands, package rules 
 src/
   astro.ts               tastyIntegration() and tastyMiddleware()
   astro-client.ts        /client
+  config-module.ts       The option config: a Vite plugin that loads the app's module
   class-list.ts          The script that lists the classes of a page
   astro-middleware*.ts   The middleware entries
   astro-extraction.ts    css: { mode: 'extract' }: shared and page CSS files after the build
   tasty-dependents.ts    Finds the packages of an app that import Tasty
-  fixtures/              The app that astro-production.test.ts builds
+  fixtures/              The apps that astro-production.test.ts builds
 type-tests/              The integration in Astro's own types
 ```
 
@@ -30,10 +31,11 @@ type-tests/              The integration in Astro's own types
 
 - **No React.** The collector gets its CSS from any component that calls `computeStyles()` during the render, so another framework's islands can use it too.
 - **Astro loads the middleware and the pages as separate copies of the modules.** The middleware shares its collector with them through `globalThis`: `registerSSRCollectorGetterGlobal()`.
+- **The middleware loads the module of `config`,** through a virtual module. A script for `page-ssr` would run only with a page, and a request for a `server:defer` component has none. The browser loads it with the `before-hydration` script, which only islands ask for.
 - **A build must have one copy of Tasty.** `tastyIntegration()` makes Vite bundle Tasty and each package that imports it, or some components run a second copy, without the app's configuration.
 - **Import only what the server needs:** `@tastyle/core/internal/ssr` and `/internal/async-storage`, and only types from the public entries. `/client` loads only the hydration. `pnpm check:build` checks both.
 
 ## Tests
 
-- `astro-production.test.ts` builds the fixture from the source. Astro resolves the `@tastyle/*` names with the `paths` of the nearest `tsconfig.json`, and only for the files its `include` covers. So don't add a `tsconfig.json` to the fixture.
+- `astro-production.test.ts` builds the fixtures from the source. Astro resolves the `@tastyle/*` names with the `paths` of the nearest `tsconfig.json`, and only for the files its `include` covers. So don't add a `tsconfig.json` to a fixture.
 - `pnpm check:apps-compat` builds an Astro app with the packed packages (after `pnpm build`).

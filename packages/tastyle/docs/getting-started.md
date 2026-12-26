@@ -100,7 +100,7 @@ import App from './App';
 createRoot(document.getElementById('root')!).render(<App />);
 ```
 
-Next.js and Astro have no such file. See where to import it in [Next.js](ssr.md#nextjs-app-router) and in [Astro](ssr.md#astro).
+Next.js and Astro have no such file. See where to import it in [Next.js](ssr.md#nextjs-app-router), and which option loads it in [Astro](ssr.md#astro).
 
 ### Define shared tokens and units
 

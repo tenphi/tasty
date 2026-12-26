@@ -17,6 +17,6 @@ export default defineConfig({
 });
 ```
 
-If you call `configure()`, import the module that calls it in each page and in each island.
+If you call `configure()`, name the module that calls it: `tastyIntegration({ config: './src/tasty-config.ts' })`. No page and no island has to import it then.
 
 [Astro in the documentation](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/ssr.md#astro)

@@ -1,0 +1,8 @@
+{
+  "name": "astro-config",
+  "private": true,
+  "sideEffects": false,
+  "dependencies": {
+    "@astrojs/react": "*"
+  }
+}

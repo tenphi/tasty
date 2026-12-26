@@ -8,11 +8,15 @@ import react from '@astrojs/react';
 import { tastyIntegration } from '@tastyle/astro';
 
 export default defineConfig({
-  integrations: [react(), tastyIntegration()],
+  integrations: [
+    react(),
+    tastyIntegration({ config: './src/tasty-setup.mjs' }),
+  ],
 });
 ```
 
-- **React islands** — Keep the defaults for `client:*` hydration. Middleware collects server CSS across trees. The integration registers rendered classes before hydration. Load the same token setup in the server and island modules.
+- **Configuration** — `config` is the module that calls `configure()`. Omit it if there is none. It loads on the server and before the first island hydrates, so remove its imports from pages and islands. A `<script>` that uses Tasty still imports it. On a page with any island it loads the style engine at once. [When to import by hand](../ssr.md#import-the-configuration-by-hand)
+- **React islands** — Keep the defaults for `client:*` hydration. Middleware collects server CSS across trees. The integration registers rendered classes before hydration.
 - **No hydration** — Use `tastyIntegration({ islands: false })` to omit class transfer and the Tasty client script.
 - **Prerendered production pages** — Add `css: { mode: 'extract' }` to the integration options for shared and page stylesheets on Astro 5+. Use root-relative or absolute asset URLs. Shared rules load first. On-demand routes still use inline CSS. [Extraction constraints](../ssr.md#build-wide-css-extraction)
 - **`tastyStatic()`** — It needs [the Vite plugin](vite.md), not the integration.

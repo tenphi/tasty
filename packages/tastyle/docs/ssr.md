@@ -273,15 +273,19 @@ import Interactive from '../components/Interactive.tsx';
 </html>
 ```
 
-If you call `configure()`, import the module that calls it first in each page or layout, and first in the file of each island:
+If you call `configure()`, name the module that calls it in the option `config`:
 
-```tsx
-// src/components/Interactive.tsx
-import '../tasty-config';
-import { tasty } from '@tastyle/react';
+```ts
+// astro.config.mjs
+export default defineConfig({
+  integrations: [
+    react(),
+    tastyIntegration({ config: './src/tasty-config.ts' }),
+  ],
+});
 ```
 
-The import in a page runs only on the server. Without the one in the island, its first render looks right, but styles that it adds later in the browser have none of your states, recipes and units.
+No page and no island has to import that module then. It runs on the server before a page renders, and in the browser before the first island hydrates. The browser doesn't load it on a page without islands. In a few cases, you still [import it by hand](#import-the-configuration-by-hand).
 
 The integration adds a middleware, which collects the CSS of all components of a page into one `<style data-tastyle-ssr>` before `</head>`. All style functions work. For [islands](https://docs.astro.build/en/concepts/islands/), it also sends the class names and adds a script that reads them before hydration.
 
@@ -291,8 +295,23 @@ After a navigation with [`<ClientRouter />`](https://docs.astro.build/en/guides/
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `config` | - | The module that calls `configure()`: a path from the root of the project that starts with `./`, an alias, a module of a package, such as `@acme/ui/tasty-setup`, or a `URL` |
 | `islands` | `true` | `false` sends no JavaScript of Tasty. Use it for a site without `client:*` components |
 | `css.mode` | `'inline'` | `'extract'` writes the CSS of prerendered pages [to files](#build-wide-css-extraction) |
+
+- `config` is the module that `setup` names in [`tasty.config.ts`](configuration.md#tastyconfigts), so write the same path there.
+- The [Babel plugin](tasty-static-setup.md#plugin-options) for `tastyStatic()` has an option `config` too, but that one is the configuration itself. To share one configuration, export the object from a module of its own, and import it in both places.
+- In `astro dev`, an edit of the module reloads the page. After you remove something from it, restart the server.
+
+### Import the configuration by hand
+
+Import the module that calls `configure()` before all that uses Tasty:
+
+- **In a `<script>` of a page or a component**, if it uses Tasty. The option `config` is only for the server and for islands.
+- **With [your own middleware](#your-own-middleware)**, which has no option `config`: first in each page or layout, in each `server:defer` component and in the file of each island.
+- **In a site where few islands use Tasty**, or where they wait, as with `client:visible`. The option loads the module, and with it the style engine, up to 60 kB gzipped, as soon as a page with any island opens. To avoid that, leave the option out and do the same as with your own middleware. An island that doesn't use Tasty needs no import.
+
+An island without the import looks right at first, because the server rendered it. Styles that it adds later in the browser have none of your states, recipes and units, and a production build shows no message.
 
 ### Without the integration
 
@@ -340,7 +359,7 @@ export const onRequest = sequence(tastyMiddleware(), myOtherMiddleware);
 
 ### CSP nonce
 
-Call `configure({ nonce: '...' })` before anything renders. The `<style>` and `<script>` tags get it, and the links of the extraction too.
+Call `configure({ nonce: '...' })` in the module that you name in `config`. The `<style>` and `<script>` tags get it, and the links of the extraction too.
 
 ---
 

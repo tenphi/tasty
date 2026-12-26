@@ -103,6 +103,20 @@ function install() {
     cpSync(join(temp, 'astro'), join(temp, app), { recursive: true });
     write(`${app}/package.json`, JSON.stringify({ ...manifest, name: app }));
   }
+  // This one also has a configuration of its own, which nothing imports.
+  write(
+    'astro-react/astro.config.mjs',
+    `import react from '@astrojs/react';
+     import { tastyIntegration } from '@tastyle/astro';
+     export default {
+       integrations: [react(), tastyIntegration({ config: './src/tasty-config.js' })],
+     };`,
+  );
+  write(
+    'astro-react/src/tasty-config.js',
+    `import { configure } from '@tastyle/react';
+     configure({ tokens: { '#app': 'teal' } });`,
+  );
   // This one registers the middleware itself, without the integration.
   write(
     'astro-manual/astro.config.mjs',
@@ -317,6 +331,7 @@ function checkAstroAndTypes() {
     assert.match(html, /padding: 21px/, `${app}: the linked package`);
     assert.match(html, /padding: 35px/, `${app}: the installed package`);
     assert.match(html, /--kit-color: teal/, `${app}: the installed package`);
+    if (app === 'astro-react') assert.match(html, /--app-color: teal/, app);
   }
 
   run('types', process.execPath, [tsc]);

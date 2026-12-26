@@ -25,7 +25,7 @@ const packages = Object.fromEntries(
 );
 
 packages['packages/astro'].entry.push(
-  'src/fixtures/**/{astro.config.mjs,*.astro}',
+  'src/fixtures/**/{astro.config.mjs,tasty-config.ts,*.astro}',
 );
 
 /** @type {import('knip').KnipConfig} */

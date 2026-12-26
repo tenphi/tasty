@@ -13,11 +13,15 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
 import { getSSRCollector } from '@tastyle/core/src/ssr/async-storage';
 import { tastyIntegration } from './astro';
+import { CONFIG_MIDDLEWARE, CONFIG_MODULE } from './config-module';
+
+const ROOT = new URL('../', import.meta.url);
 
 interface Registered {
   middleware: { entrypoint: string | URL; order: 'pre' | 'post' }[];
@@ -37,14 +41,14 @@ function runConfigSetup(
   (
     hook as (arg: {
       command: string;
-      config: { root: URL };
+      config: { root: URL; srcDir: URL };
       addMiddleware: (m: Registered['middleware'][number]) => void;
       injectScript: (stage: string, content: string) => void;
       updateConfig: (config: unknown) => void;
     }) => void
   )({
     command,
-    config: { root: new URL('../', import.meta.url) },
+    config: { root: ROOT, srcDir: new URL('src/', ROOT) },
     addMiddleware: (m) => registered.middleware.push(m),
     injectScript: (stage, content) =>
       registered.scripts.push({ stage, content }),
@@ -159,6 +163,99 @@ describe('tastyIntegration', () => {
       expect(existsSync(resolve(__dirname, source))).toBe(true);
     },
   );
+});
+
+describe('the option `config` of tastyIntegration()', () => {
+  type Options = NonNullable<Parameters<typeof tastyIntegration>[0]>;
+
+  interface ConfigPlugin {
+    load(id: string): string | undefined;
+    resolveId(
+      this: { resolve: (...args: string[]) => Promise<{ id: string } | null> },
+      id: string,
+      from?: string,
+    ): Promise<unknown>;
+  }
+
+  function setup(options: Options) {
+    const { configs, middleware, scripts } = runConfigSetup(options, 'dev');
+    const [{ vite }] = configs as { vite: { plugins: ConfigPlugin[] } }[];
+    return { plugin: vite.plugins[0], middleware, scripts };
+  }
+
+  /** What the import of the config asks Vite for. */
+  async function resolveConfig(
+    config: string | URL,
+    resolve = async (id: string): Promise<{ id: string } | null> => ({ id }),
+  ) {
+    const { plugin } = setup({ config });
+    const id = await plugin.resolveId.call({ resolve }, CONFIG_MODULE);
+    expect(id).toBe(`\0${CONFIG_MODULE}`);
+
+    const source = JSON.parse(
+      plugin.load(id as string)!.match(/^import (".*");$/)![1],
+    ) as string;
+    return plugin.resolveId.call({ resolve }, source, id as string);
+  }
+
+  it.each([
+    { islands: true },
+    { islands: false },
+    { islands: true, css: { mode: 'extract' as const } },
+    { islands: false, css: { mode: 'extract' as const } },
+  ])('loads the config before the middleware (%o)', async (options) => {
+    const { plugin, middleware } = setup({ ...options, config: './a.ts' });
+    expect(middleware).toEqual([
+      { entrypoint: CONFIG_MIDDLEWARE, order: 'pre' },
+    ]);
+
+    const [{ entrypoint }] = runConfigSetup(options).middleware;
+    expect(plugin.load(`\0${CONFIG_MIDDLEWARE}`)).toBe(
+      `import "${CONFIG_MODULE}";\nexport { onRequest } from "${String(entrypoint)}";`,
+    );
+  });
+
+  it('loads the config in the browser only for islands', () => {
+    expect(setup({ config: './a.ts' }).scripts).toEqual([
+      {
+        stage: 'before-hydration',
+        content: `import "@tastyle/astro/client";`,
+      },
+      { stage: 'before-hydration', content: `import "${CONFIG_MODULE}";` },
+    ]);
+    expect(setup({ config: './a.ts', islands: false }).scripts).toEqual([]);
+  });
+
+  const inRoot = (path: string) => fileURLToPath(new URL(path, ROOT));
+
+  it.each([
+    ['./src/tasty-config.ts', inRoot('src/tasty-config.ts')],
+    ['../tasty-config.ts', inRoot('../tasty-config.ts')],
+    [new URL('src/tasty-config.ts', ROOT), inRoot('src/tasty-config.ts')],
+    ['@/tasty-config', '@/tasty-config'],
+    ['@acme/ui/tasty-setup', '@acme/ui/tasty-setup'],
+    ['C:\\app\\tasty-config.ts', 'C:/app/tasty-config.ts'],
+  ])('imports %s', async (config, id) => {
+    expect(await resolveConfig(config)).toEqual({
+      id,
+      // Else a build drops it from a package with `sideEffects: false`.
+      moduleSideEffects: true,
+    });
+  });
+
+  it('names the option when there is no such module', async () => {
+    await expect(
+      resolveConfig('./src/missing.ts', async () => null),
+    ).rejects.toThrow(
+      `[Tasty] tastyIntegration() can't find the module in its option \`config\`: "./src/missing.ts".`,
+    );
+  });
+
+  it('takes no configuration object', () => {
+    expect(() => setup({ config: { units: {} } as never })).toThrow(
+      'The option `config` of tastyIntegration() is the path of the module',
+    );
+  });
 });
 
 describe('astro middleware entrypoints', () => {

@@ -9,32 +9,39 @@ import { afterEach, describe, expect, it } from 'vitest';
 const execFileAsync = promisify(execFile);
 const outputs: string[] = [];
 const REPO_ROOT = resolve(__dirname, '../../..');
-const FIXTURE = resolve(__dirname, 'fixtures/astro-extraction');
-const FIXTURE_CACHE = resolve(FIXTURE, '.astro');
-const FIXTURE_MODULE_CACHE = resolve(FIXTURE, 'node_modules');
 const ASTRO_BIN = resolve(REPO_ROOT, 'node_modules/astro/bin/astro.mjs');
 
 afterEach(async () => {
-  await Promise.all([
-    ...outputs.splice(0).map((path) => rm(path, { recursive: true })),
-    rm(FIXTURE_CACHE, { recursive: true, force: true }),
-    rm(FIXTURE_MODULE_CACHE, { recursive: true, force: true }),
-  ]);
+  await Promise.all(
+    outputs.splice(0).map((path) => rm(path, { recursive: true, force: true })),
+  );
 });
+
+/** Builds an app from `fixtures/` and returns the folder with the result. */
+async function build(name: string): Promise<string> {
+  const fixture = resolve(__dirname, 'fixtures', name);
+  const output = await mkdtemp(joinTempPath());
+  // The last two are caches.
+  outputs.push(
+    output,
+    resolve(fixture, '.astro'),
+    resolve(fixture, 'node_modules'),
+  );
+
+  await execFileAsync(process.execPath, [
+    ASTRO_BIN,
+    'build',
+    '--root',
+    fixture,
+    '--outDir',
+    output,
+  ]);
+  return output;
+}
 
 describe('Astro production extraction fixture', () => {
   it('extracts shared and page CSS and ships no client Tasty runtime', async () => {
-    const output = await mkdtemp(joinTempPath());
-    outputs.push(output);
-
-    await execFileAsync(process.execPath, [
-      ASTRO_BIN,
-      'build',
-      '--root',
-      FIXTURE,
-      '--outDir',
-      output,
-    ]);
+    const output = await build('astro-extraction');
 
     const index = await readFile(resolve(output, 'index.html'), 'utf8');
     const about = await readFile(resolve(output, 'about/index.html'), 'utf8');
@@ -89,6 +96,45 @@ describe('Astro production extraction fixture', () => {
     expect(pageCSS).toContain('.cascade-probe { color: red; }');
   }, 30_000);
 });
+
+describe('Astro production fixture with the option `config`', () => {
+  it('loads the config for each page, and in the browser only for islands', async () => {
+    const output = await build('astro-config');
+    const page = await readFile(resolve(output, 'index.html'), 'utf8');
+    const island = await readFile(resolve(output, 'island/index.html'), 'utf8');
+
+    for (const html of [page, island]) {
+      expect(html).toMatch(/:where\(\[data-from-config\]\) \{ margin: 35px;/);
+      expect(html).toContain('padding: 21px');
+    }
+
+    // Only an island names a script, and it waits for this one.
+    expect(page).not.toMatch(/<script[^>]+src=|<astro-island/);
+    const url = island.match(/before-hydration-url="([^"]+)"/)![1];
+    expect(await readModules(resolve(output, `.${url}`))).toContain(
+      '[data-from-config]',
+    );
+    const component = island.match(/component-url="([^"]+)"/)![1];
+    expect(
+      await readFile(resolve(output, `.${component}`), 'utf8'),
+    ).not.toContain('[data-from-config]');
+  }, 30_000);
+});
+
+/** The code of a built module and of all that it imports. */
+async function readModules(
+  path: string,
+  seen = new Set<string>(),
+): Promise<string> {
+  if (seen.has(path)) return '';
+  seen.add(path);
+  const code = await readFile(path, 'utf8');
+  const imports = code.matchAll(/(?:from|import)\s*["'`](\.[^"'`]+)["'`]/g);
+  const parts = Array.from(imports, ([, name]) =>
+    readModules(resolve(path, '..', name), seen),
+  );
+  return [code, ...(await Promise.all(parts))].join('\n');
+}
 
 function joinTempPath(): string {
   return resolve(tmpdir(), 'tasty-astro-production-');

@@ -381,7 +381,7 @@ The report and TypeScript name every [export and option that is gone](#removed-e
 
 `configure()` does nothing after `useGlobalStyles()` or `injectGlobal()`, as after any other style. Call it first. A warning in development tells you. The rules of these two functions now come after the `globalStyles` of `configure()`, so they win. Before, they lost if they were the first styles of the page.
 
-A token that refers to another one, as in `$a: '$b'`, gets its [type](dsl.md#properties-property) only from the styles of the same element. In Tasty 3, the names of the tokens and the order of the components decided. If such a token has to animate, define it with `@property`.
+A token that refers to another one, as in `$a: '$b'`, gets its [type](dsl.md#properties-property) only from the styles and the keyframes of the same element. In Tasty 3, the names of the tokens and the order of the components decided. If such a token has to animate, define it with `@property`.
 
 Browsers ignored some values that work now, so a style that did nothing can change the page:
 

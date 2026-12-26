@@ -79,6 +79,24 @@ describe('optional jiti peer', { timeout: 30_000 }, () => {
     expect(fs.readFileSync(output, 'utf8')).toContain('--card-gap: 12px');
   });
 
+  // Read as empty, it would lose the tokens and units without a word.
+  it('refuses a configFile without a default export', async () => {
+    const { default: babelPlugin } = await import('./babel');
+    const configFile = path.join(tempDir, 'tasty.config.ts');
+    fs.writeFileSync(configFile, `export const options = { tokens: {} };\n`);
+
+    expect(() =>
+      transformSync(SOURCE, {
+        filename: path.join(tempDir, 'card.tsx'),
+        plugins: [
+          [babelPlugin, { output: path.join(tempDir, 'out.css'), configFile }],
+        ],
+        babelrc: false,
+        configFile: false,
+      }),
+    ).toThrow('tasty.config.ts has no default export');
+  });
+
   it('finds a relative configFile and its deps from the working directory', async () => {
     const { default: babelPlugin } = await import('./babel');
     const output = path.join(tempDir, 'out.css');

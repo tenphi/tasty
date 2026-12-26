@@ -120,6 +120,14 @@ describe('tastyVite in a build', () => {
   });
 
   // Rollup, in Vite 6 and 7, needs this for a base that is in the build too.
+  // `wide.ts` uses only the class of `base.ts`, which is in its own CSS then.
+  it('keeps a base in a package without side effects', async () => {
+    writeFiles({ 'package.json': '{ "sideEffects": false }' });
+    const files = await buildApp();
+
+    expect(files['index.css']).toMatch(/\.order\s*{\s*margin: ?1px/);
+  });
+
   it('watches the file of a base that is not in the build', async () => {
     const watcher = (await build({
       ...viteConfig(),

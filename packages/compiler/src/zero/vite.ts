@@ -137,7 +137,14 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
         baseFiles.set(id, metadata.tastyBaseFiles);
         for (const file of metadata.tastyBaseFiles) this.addWatchFile(file);
 
-        return { code: compiled!, map: map as { mappings: string } };
+        return {
+          code: compiled!,
+          map: map as { mappings: string },
+          // A file that extends a base only imports it. When the package has
+          // `sideEffects: false`, a bundler drops such an import, and the rules
+          // of the base with it.
+          moduleSideEffects: true,
+        };
       },
     },
 

@@ -71,9 +71,12 @@ export function clearRequireCacheTree(filePath: string): void {
 }
 
 /**
- * Load `file` fresh (no module cache) and return its default export, or the
- * module itself when it has none. Relative imports inside the file resolve
- * from `baseDir`, which defaults to the file's own directory.
+ * Load `file` fresh (no module cache) and return its default export, or what a
+ * CommonJS or JSON file holds. Relative imports inside the file resolve from
+ * `baseDir`, which defaults to the file's own directory.
+ *
+ * @throws When the file has only named exports: a config that is read as empty
+ *   would lose its tokens and units without a word.
  */
 export function loadConfigFile<T>(
   file: string,
@@ -81,6 +84,17 @@ export function loadConfigFile<T>(
 ): T {
   const jiti = loadJiti()(baseDir, { moduleCache: false });
   const loaded = jiti(file) as T | { default: T };
+
+  if (
+    loaded &&
+    typeof loaded === 'object' &&
+    '__esModule' in loaded &&
+    !('default' in loaded)
+  ) {
+    throw new Error(
+      `[Tasty] ${file} has no default export. Write the configuration as \`export default { … }\`.`,
+    );
+  }
 
   // jiti returns the ESM namespace, so unwrap `default` when present.
   return loaded && typeof loaded === 'object' && 'default' in loaded

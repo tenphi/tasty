@@ -187,3 +187,16 @@ export function A({ on, styles }) {
   expect(together.length).toBeGreaterThan(10);
   expect(together).toEqual(alone.sort());
 });
+
+it('keeps no answer that was found while another object is resolved', () => {
+  // The way from the first object to `styles={both}` goes through the second,
+  // which leads back to `both` and has no answer at that time.
+  const code = `function A() {
+  let own = { top: '1px' };
+  const both = own;
+  own = { Title: both, paddding: '1x' };
+  return <Panel styles={both} />;
+}`;
+  const messages = lint('file.jsx', code, { 'tasty/known-property': 'error' });
+  expect(messages.map(({ line }) => line)).toEqual([4]);
+});

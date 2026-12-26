@@ -490,6 +490,23 @@ describe('extractPropertiesFromStyles', () => {
     expect(scaleRule!.css).toContain('syntax: "<number>"');
   });
 
+  it.each([undefined, '.page'])(
+    'gives a reference the type that the keyframes show, for %s',
+    (selector) => {
+      const properties = extractPropertiesFromStyles(
+        {
+          animation: 'spin 1s',
+          $lean: '$turn',
+          '@keyframes': { spin: { to: { $turn: '1turn' } } },
+        },
+        undefined,
+        selector,
+      );
+
+      expect(properties.map(({ name }) => name)).toEqual(['--turn', '--lean']);
+    },
+  );
+
   it('reads the keyframes that the styles animate, before their values', () => {
     const grow = { to: { $size: '30px' } };
     const keyframes = { spin: { to: { $turn: '1turn' } }, unused: grow };

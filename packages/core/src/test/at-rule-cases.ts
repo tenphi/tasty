@@ -353,6 +353,35 @@ export const atRuleCases: AtRuleCase[] = [
     rules: [angleType, typed('<angle>', '0deg', '--a')],
   },
   {
+    title: 'keyframes that refer to a token with the type of an earlier style',
+    renders: [
+      element({ $rot: '30px' }),
+      element({ ...turning, $rot: '30deg' }),
+    ],
+    rules: [lengthType, typed('<angle>', '0deg', '--a')],
+  },
+  {
+    title: 'a reference to a token that only the keyframes of the element set',
+    renders: [element({ ...animated, $a: '$rot' })],
+    rules: [angleType, typed('<angle>', '0deg', '--a')],
+  },
+  {
+    title: 'a reference to a token that only keyframes set, in global styles',
+    config: { globalStyles: { '.page': { ...animated, $a: '$rot' } } },
+    renders: [globalStyles({ ...animated, $b: '$rot' })],
+    rules: ['--a', '--b', '--rot'].map((name) =>
+      typed('<angle>', '0deg', name),
+    ),
+  },
+  {
+    title: 'a sub-element that refers to a token of the element',
+    renders: [
+      element({ $rot: '30deg', Icon: { $b: '$rot' } }),
+      element({ ...turning, $rot: '30deg', Icon: { $b: '$rot' } }),
+    ],
+    rules: [angleType, typed('<angle>', '0deg', '--a')],
+  },
+  {
     title: 'keyframes that refer to a token of the element, in global styles',
     config: { globalStyles: { '.page': { ...turning, $rot: '30px' } } },
     renders: [globalStyles({ ...turning, $rot: '30deg' })],

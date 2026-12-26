@@ -99,7 +99,7 @@ function computeStylesRSC(
   stableStyles: boolean,
 ): InlineStylesResult {
   const classNames: string[] = [];
-  const elementRules: StyleResult[] = [];
+  const elementRules: StyleResult[][] = [];
   const rscUsedKf = getUsedKeyframes(styles, getGlobalKeyframes());
   const rscKeyframeNames = rscUsedKf
     ? resolveKeyframesNames(rscUsedKf, styles)
@@ -143,14 +143,16 @@ function computeStylesRSC(
 
     const style = rscClassStyle(rscCache, cacheKey, rules);
     classNames.push(style.href);
-    if (rscUsedKf) elementRules.push(...rules);
+    elementRules.push(rules);
     if (style.css) inlineStyles.push(style);
   }
 
   inlineStyles.push(...keyframes, ...atRules);
-  if (rscUsedKf) {
-    const animated = getAnimatedRules(Object.values(rscUsedKf), elementRules);
-    inlineStyles.push(...(rscPropertyTypes(rscCache, animated) ?? []));
+  for (const rules of getAnimatedRules(
+    Object.values(rscUsedKf ?? {}),
+    elementRules,
+  )) {
+    inlineStyles.push(...(rscPropertyTypes(rscCache, rules) ?? []));
   }
 
   // The style functions can queue one style many times.
@@ -356,13 +358,11 @@ export function computeStylesWith(
       if (chunk) chunks.push(chunk);
     }
 
-    if (ssrKf) {
-      collector.collectPropertyTypes(
-        getAnimatedRules(
-          Object.values(ssrKf),
-          chunks.flatMap(({ rules }) => rules),
-        ),
-      );
+    for (const rules of getAnimatedRules(
+      Object.values(ssrKf ?? {}),
+      chunks.map((chunk) => chunk.rules),
+    )) {
+      collector.collectPropertyTypes(rules);
     }
   } else if (isInline) {
     // RSC path: return the styles, for the caller to put into <style> tags
@@ -414,12 +414,11 @@ export function computeStylesWith(
         }
       }
     }
-    if (usedKf) {
-      getGlobalInjector().inferAnimatedProperties(
-        Object.values(usedKf),
-        chunks,
-        { root },
-      );
+    for (const rules of getAnimatedRules(
+      Object.values(usedKf ?? {}),
+      chunks.map((chunk) => chunk.rules),
+    )) {
+      getGlobalInjector().inferProperties(rules, { root });
     }
 
     if (chunks.length > 0) touch({ root });

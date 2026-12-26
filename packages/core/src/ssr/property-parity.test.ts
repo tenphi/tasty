@@ -246,6 +246,13 @@ describe.each(atRuleCases)(
       expect(atRulesIn(getCSSText(), defaults)).toEqual(expected);
     });
 
+    it('in the browser, with batched writes', () => {
+      configure({ ...config, batchInjection: 'always' });
+      for (const render of renders) render();
+
+      expect(atRulesIn(getCSSText(), defaults)).toEqual(expected);
+    });
+
     it('on the server, and after hydration', () => {
       const collector = new ServerStyleCollector();
       const css = serverRender(renders, collector);

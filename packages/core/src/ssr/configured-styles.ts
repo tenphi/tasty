@@ -111,7 +111,7 @@ export function formatConfiguredStyles(
         infer([formatKeyframesSteps(steps)]);
       }
       infer(rules);
-      infer(getAnimatedRules(keyframes.values(), rules));
+      getAnimatedRules(keyframes.values(), [rules]).forEach(infer);
     }
   }
 

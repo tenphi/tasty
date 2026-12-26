@@ -235,11 +235,6 @@ export interface RootRegistry {
     string,
     { name: string; dispose: () => void; owners: Set<string> }
   >;
-  /**
-   * The classes of each element whose keyframes and rules were read together for
-   * the types of properties.
-   */
-  animatedClasses: Set<string>;
   /** Renders since the last scheduled sweep (per-root) */
   touchCount: number;
   /** How many entries from `window.__TASTY__` have been synced into this registry */

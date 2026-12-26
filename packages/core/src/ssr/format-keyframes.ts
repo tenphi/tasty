@@ -104,22 +104,28 @@ export function formatKeyframesSteps(steps: KeyframesSteps): {
   return { css: rules.join(' '), declarations: allDeclarations.join('; ') };
 }
 
-/**
- * Keyframes can set a property to a token of the element that they animate:
- * `$angle: '$start'`. Its type then comes from the steps and the rules of that
- * element together. This is empty when no step refers to a token.
- *
- * @returns Rules for `inferPropertyTypes()`, after the ones of each part
- */
-export function getAnimatedRules<T extends { declarations?: string }>(
-  keyframes: Iterable<KeyframesSteps>,
-  rules: readonly T[],
-): { declarations?: string }[] {
-  const steps = Array.from(keyframes, formatKeyframesSteps);
+type Rules = readonly { declarations?: string }[];
 
-  return steps.some(({ declarations }) => declarations.includes(': var('))
-    ? [...steps, ...rules]
-    : [];
+const setsToken = (steps: KeyframesSteps): boolean =>
+  Object.values(steps).some((step) =>
+    Object.keys(step ?? {}).some((name) => /^([$#]|--)/.test(name)),
+  );
+
+/**
+ * An element and the keyframes that it animates can refer to each other's
+ * tokens: `$angle: '$start'`. A type then comes from both together. Most
+ * keyframes set no token, so this is empty for them.
+ *
+ * @param elements - The rules of the element, and those of its sub-elements
+ * @returns For each of these, the rules to give to `inferPropertyTypes()`. First
+ *   give it the keyframes and the rules alone.
+ */
+export function getAnimatedRules(
+  keyframes: Iterable<KeyframesSteps>,
+  elements: readonly Rules[],
+): Rules[] {
+  const steps = [...keyframes].filter(setsToken).map(formatKeyframesSteps);
+  return steps.length > 0 ? elements.map((rules) => [...steps, ...rules]) : [];
 }
 
 /**

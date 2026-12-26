@@ -701,7 +701,9 @@ export function markStylesGenerated(): void {
       injector.keyframes(steps, { name });
     }
     if (rules.length > 0) injector.injectGlobal(rules);
-    injector.inferProperties(getAnimatedRules(keyframes.values(), rules));
+    for (const animated of getAnimatedRules(keyframes.values(), [rules])) {
+      injector.inferProperties(animated);
+    }
   }
 }
 

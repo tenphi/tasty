@@ -468,8 +468,8 @@ export function extractPropertiesFromStyles(
       : [...categorizeStyleKeys(styles as never)].map(
           ([name, keys]) => renderStylesForChunk(styles, name, keys).rules,
         );
-    for (const rules of chunks) infer(rules);
-    infer(getAnimatedRules(keyframes, chunks.flat()));
+    chunks.forEach(infer);
+    getAnimatedRules(keyframes, chunks).forEach(infer);
   }
 
   return [...rules.values()];

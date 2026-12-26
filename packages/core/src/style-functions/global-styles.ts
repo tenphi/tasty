@@ -120,7 +120,7 @@ export function emitGlobalStyles(
     rendered,
     getGlobalKeyframes(),
   );
-  const animatedRules = getAnimatedRules(keyframes.values(), styleResults);
+  const animatedRules = getAnimatedRules(keyframes.values(), [styleResults]);
 
   if (target.mode === 'ssr') {
     target.collector.collectInternals();
@@ -137,8 +137,9 @@ export function emitGlobalStyles(
       target.collector.collectGlobalStyles(key, css, options?.id != null);
     }
 
-    target.collector.collectPropertyTypes(styleResults);
-    target.collector.collectPropertyTypes(animatedRules);
+    for (const rules of [styleResults, ...animatedRules]) {
+      target.collector.collectPropertyTypes(rules);
+    }
     return;
   }
 
@@ -155,7 +156,7 @@ export function emitGlobalStyles(
       pushRSCCSS(target.cache, key, css, options?.id != null);
     }
 
-    for (const rules of [styleResults, animatedRules]) {
+    for (const rules of [styleResults, ...animatedRules]) {
       for (const type of rscPropertyTypes(target.cache, rules) ?? []) {
         pushRSCAtRule(target.cache, type);
       }
@@ -172,7 +173,9 @@ export function emitGlobalStyles(
     existing?.dispose();
 
     const { dispose } = injectGlobal(styleResults, { root: options?.root });
-    getGlobalInjector().inferProperties(animatedRules, options);
+    for (const rules of animatedRules) {
+      getGlobalInjector().inferProperties(rules, options);
+    }
     slots.set(slotKey, {
       stylesKey,
       dispose: () => {

@@ -203,7 +203,6 @@ export class SheetManager {
         globalRules: new Map(),
         unusedSince: new Map(),
         localKeyframes: new Map(),
-        animatedClasses: new Set(),
         touchCount: 0,
         serverClassSyncIndex: 0,
         rscStylesScanned: false,

@@ -17,7 +17,6 @@ import {
   tastyClassRegex,
   validateNamePrefix,
 } from '../utils/name-prefix';
-import { getAnimatedRules } from '../ssr/format-keyframes';
 import { formatPropertyDeclarations } from '../ssr/format-property';
 
 import {
@@ -225,7 +224,10 @@ export class StyleInjector {
     return this.sheetManager;
   }
 
-  /** Register inferable custom properties used by a set of declarations. */
+  /**
+   * Register inferable custom properties used by a set of declarations. In a
+   * batch, it waits for the earlier writes: the first type of a property stays.
+   */
   inferProperties(
     rules: readonly { declarations?: string }[],
     options?: { root?: Document | ShadowRoot },
@@ -237,12 +239,14 @@ export class StyleInjector {
 
     // Another document has none of the configured ones, and keyframes can come
     // before the first style, which writes them.
-    inferProperties(
-      rules,
-      (name) => registry.injectedProperties.has(name),
-      (name, definition, isInferred) =>
-        this.insertProperty(doc, name, definition, isInferred),
-    );
+    this.writeSheet(() => {
+      inferProperties(
+        rules,
+        (name) => registry.injectedProperties.has(name),
+        (name, definition, isInferred) =>
+          this.insertProperty(doc, name, definition, isInferred),
+      );
+    });
   }
 
   /**
@@ -824,25 +828,6 @@ export class StyleInjector {
   ): void {
     const registry = this.sheetManager.getRegistry(options?.root || document);
     registry.localKeyframes.get(key)?.owners.add(className);
-  }
-
-  /**
-   * Register the properties that keyframes set to a token of the element that
-   * they animate, once for each set of classes that such an element has.
-   */
-  inferAnimatedProperties(
-    keyframes: Iterable<KeyframesSteps>,
-    chunks: readonly { className: string; rules: StyleResult[] }[],
-    options?: { root?: Document | ShadowRoot },
-  ): void {
-    const root = options?.root || document;
-    const { animatedClasses } = this.sheetManager.getRegistry(root);
-    const classes = chunks.map(({ className }) => className).join(' ');
-    if (animatedClasses.has(classes)) return;
-
-    animatedClasses.add(classes);
-    const rules = chunks.flatMap((chunk) => chunk.rules);
-    this.inferProperties(getAnimatedRules(keyframes, rules), { root });
   }
 
   /**

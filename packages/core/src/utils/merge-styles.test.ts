@@ -2,7 +2,7 @@ import type { Styles } from '../styles/types';
 
 import { createRandom } from '../test/state-oracle';
 
-import { mergeOverrides, mergeStyles } from './merge-styles';
+import { mergeStyles } from './merge-styles';
 import { resetStyleWarnings } from './warnings';
 
 describe('mergeStyles', () => {
@@ -701,7 +701,9 @@ describe('mergeStyles', () => {
     });
   });
 
-  it('should merge overrides in any grouping', () => {
+  it('should merge in any grouping', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const warn = vi.spyOn(console, 'warn').mockReturnValue();
     const random = createRandom(7);
     const pick = <T>(items: T[]): T =>
       items[Math.floor(random() * items.length)];
@@ -737,11 +739,88 @@ describe('mergeStyles', () => {
 
     for (let i = 0; i < 3000; i++) {
       const [a, b, c, d] = [layer(), layer(), layer(), layer()];
+      resetStyleWarnings();
+      warn.mockClear();
       const all = text(a, b, c, d);
-      expect(text(a, mergeOverrides(mergeOverrides(b, c), d))).toBe(all);
-      expect(text(a, mergeOverrides(b, mergeOverrides(c, d)))).toBe(all);
-      expect(text(a, b, mergeOverrides(undefined, c, d))).toBe(all);
+      // An `'@inherit'` for a state that isn't there is a mistake. It keeps the
+      // place for a value that comes later, if that is merged in first.
+      const isMistake = warn.mock.calls.length > 0;
+
+      for (const grouped of [
+        text(a, mergeStyles(mergeStyles(b, c), d)),
+        text(a, mergeStyles(b, mergeStyles(c, d))),
+        text(a, b, mergeStyles(undefined, c, d)),
+        text(mergeStyles(a, b), mergeStyles(c, d)),
+      ]) {
+        if (isMistake) expect(JSON.parse(grouped)).toEqual(JSON.parse(all));
+        else expect(grouped).toBe(all);
+      }
     }
+
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+  });
+
+  it('should keep what null removes inside of a sub-element', () => {
+    const base: Styles = {
+      Title: { color: '#t', order: 1, Icon: { color: '#i', order: 2 } },
+    };
+    const Icon = mergeStyles({ gap: '1x' }, { color: null });
+    const Title = mergeStyles({ Icon, gap: '2x' }, { color: null });
+    const expected = { order: 1, gap: '2x', Icon: { order: 2, gap: '1x' } };
+
+    expect(mergeStyles(base, { Title })).toEqual({ Title: expected });
+    // The first object keeps its sub-elements, and a later one adds to them.
+    expect(
+      mergeStyles(base, mergeStyles({ Title }, { Title: { padding: '3x' } })),
+    ).toEqual({ Title: { ...expected, padding: '3x' } });
+  });
+
+  it('should forget in a copy what null removes', () => {
+    const styles = mergeStyles({ padding: '1x' }, { border: null });
+
+    expect(styles).toEqual({ padding: '1x' });
+    expect(mergeStyles({ border: true }, styles)).toEqual({ padding: '1x' });
+    expect(mergeStyles({ border: true }, { ...styles })).toEqual({
+      border: true,
+      padding: '1x',
+    });
+  });
+
+  it('should give a value that replaces a null its own place', () => {
+    const change = { fill: { pressed: '#p', hovered: '#q' } };
+
+    expect(
+      JSON.stringify(mergeStyles({ fill: { hovered: null } }, change)),
+    ).toBe(JSON.stringify(change));
+  });
+
+  it('should not grow when its result is merged again and again', () => {
+    const states = [
+      { a: null, b: '#1' },
+      { a: '#2', b: null },
+      { a: '@inherit', b: '#3' },
+    ];
+    let styles: Styles = {};
+    for (let i = 0; i < 9999; i++) {
+      styles = mergeStyles(styles, {
+        fill: states[i % 3],
+        Title: i % 2 ? null : { gap: '1x' },
+        border: null,
+      });
+    }
+    const read = vi.fn(() => '#0');
+    const fill = Object.defineProperty({ _: '#0', b: '#0' }, 'a', {
+      enumerable: true,
+      get: read,
+    });
+
+    expect(mergeStyles({ fill, border: true }, styles)).toEqual({
+      fill: { _: '#0', a: '#2', b: '#3' },
+      Title: { gap: '1x' },
+    });
+    // Each layer of styles would copy the map once more.
+    expect(read.mock.calls.length).toBeLessThan(5);
   });
 
   it('should merge the styles of an element inside a sub-element', () => {

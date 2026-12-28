@@ -8,11 +8,7 @@ import type { StyleInjector } from '../injector';
 import type { RequestScope } from '../rsc-cache';
 import type { Styles } from '../styles/types';
 import { isSelector } from '../utils/is-selector';
-import {
-  hasOverrides,
-  mergeOverrides,
-  mergeStyles,
-} from '../utils/merge-styles';
+import { hasOverrides, mergeStyles } from '../utils/merge-styles';
 import { isStateMap } from '../utils/read-state-map';
 import { hasDefaultState } from '../utils/state-map';
 import type { Props } from './types';
@@ -28,7 +24,8 @@ function splitByVariant(
   base: Props,
   variant: Props,
 ): [under: Props, over: Props] {
-  const under = { ...base };
+  // Not `{ ...base }`, which forgets what the base removes below it.
+  const under: Props = mergeStyles(base as Styles);
   const over: Props = {};
 
   for (const key of Object.keys(base)) {
@@ -59,7 +56,7 @@ function buildVariantStylesMap(
       defaultStyles ?? {},
       variantStyles ?? {},
     );
-    variantStylesMap[variant] = mergeOverrides(
+    variantStylesMap[variant] = mergeStyles(
       under as Styles,
       variantStyles,
       over as Styles,
@@ -105,7 +102,7 @@ interface MergedStylesEntry {
 export type MergedStylesCache = WeakMap<object, MergedStylesEntry>;
 
 /**
- * `merge(base, extra)`, reusing the previous result while `extra` and
+ * `mergeStyles(base, extra)`, reusing the previous result while `extra` and
  * `base` are the same objects — a wrapper's defaults, a module-level constant
  * or a memoized object. The merged object then stays the same too, which lets
  * the class names computed for it be cached. Styles are treated as immutable: a
@@ -115,11 +112,10 @@ export function getMergedStyles(
   cache: MergedStylesCache,
   base: Styles | undefined,
   extra: Styles,
-  merge = mergeStyles,
 ): MergedStylesEntry {
   let entry = cache.get(extra);
   if (!entry || entry.base !== base) {
-    entry = { base, styles: merge(base, extra) };
+    entry = { base, styles: mergeStyles(base, extra) };
     cache.set(extra, entry);
   }
   return entry;

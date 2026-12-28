@@ -13,11 +13,24 @@ import { DEFAULT_STATE, hasDefaultState } from './state-map';
 
 type StateMap = Record<string, unknown>;
 
+/** Styles that only remove: a `null` for each style, sub-element or state. */
+interface Removals {
+  [key: string]: Removals | null;
+}
+
 /**
- * Set when a merge drops what a value says about the styles below: a `null`
- * that removes one, or an `'@inherit'` that moves a state.
+ * What merged styles remove from the styles that they go over later. Their own
+ * keys can't say it: `{ border: null }` over `{ padding: '1x' }` is a padding.
  */
-let isLossy = false;
+const removalsOf = new WeakMap<object, Removals>();
+
+/** Those of the merge that runs, at the level that it is at. */
+let removals: Removals | null | undefined;
+
+function removeBelow(key: string, inside: Removals | null = null): void {
+  // What is removed as a whole has nothing left inside.
+  if (removals?.[key] !== null) removals = { ...removals, [key]: inside };
+}
 
 /**
  * Whether styles that merge in later, below this map, can show through it: those
@@ -63,62 +76,61 @@ function resolveStateMap(
   childValue: StateMap,
   styleName: string,
 ): StateMap {
-  if (parentValue === null) isLossy = true;
   const parentMap = toStateMap(parentValue, styleName);
   const childMap = readStateMap(childValue, styleName);
+  const isParentOpen = isOpen(parentMap, styleName);
   // A state that both maps have keeps the place that the parent gives it.
   const result: StateMap = hasDefaultState(childMap) ? {} : { ...parentMap };
 
   for (const key of Object.keys(childMap)) {
-    const value = childMap[key];
-    if (value !== INHERIT_VALUE) {
-      // What this replaces can remove or move the state below.
-      const replaced = result[key];
-      if (replaced === null || replaced === INHERIT_VALUE) isLossy = true;
-      result[key] = value;
-    } else if (key in parentMap) {
-      isLossy = true;
+    const before = parentMap[key];
+    let value = childMap[key];
+    let isMoved = before === null || before === INHERIT_VALUE;
+
+    if (value === INHERIT_VALUE) {
+      // In an open map, a state that isn't there can be in the styles below.
+      if (before === (isParentOpen ? null : undefined)) {
+        isLostInherit(value, styleName, key);
+        continue;
+      }
+      if (before !== undefined) value = before;
+      isMoved = value !== INHERIT_VALUE;
       delete result[key];
-      result[key] = parentMap[key];
-    } else if (isOpen(parentMap, styleName)) {
-      // The state can be in the styles below the parent.
-      result[key] = value;
-    } else {
-      isLostInherit(value, styleName, key);
+    } else if (before === null) {
+      // A `null` is no state, so the value gets its own place.
+      delete result[key];
+    }
+    result[key] = value;
+
+    // The state below can have another place, so it has to go first.
+    if (isMoved && isParentOpen) {
+      removeBelow(styleName, { ...removals?.[styleName], [key]: null });
     }
   }
 
   return dropSpentNulls(result, styleName);
 }
 
-/**
- * What a style is after `child` was laid over `parent`. `undefined` means that
- * the style is not there.
- */
-function mergeValue(
+/** Lays the styles of a sub-element over those of the parent. */
+function mergeSubElement(
   parent: unknown,
-  child: unknown,
-  styleName: string,
-): unknown {
-  if (child === undefined) return parent;
-  if (child === null) {
-    isLossy = true;
-    return undefined;
-  }
-  return isStateMap(child) ? resolveStateMap(parent, child, styleName) : child;
+  child: Record<string, unknown>,
+  name: string,
+): Record<string, unknown> {
+  const outer = removals;
+  // The parent can be merged styles itself: `{ Title: mergeStyles(…) }`.
+  removals = outer?.[name] ?? removalsOf.get(parent as object);
+  const merged = layOver(isStateMap(parent) ? parent : {}, child);
+  const inside = removals;
+  removals = outer;
+  if (inside) removeBelow(name, inside);
+
+  return merged;
 }
 
-/** `mergeValue()` for the styles of a sub-element. */
-function mergeSubElement(parent: unknown, child: unknown): unknown {
-  if (child === undefined) return parent;
-  if (child === null || child === false) {
-    isLossy = true;
-    return undefined;
-  }
-  if (!isStateMap(child)) return child;
-  if (isStateMap(parent)) return mergeLevel(parent, child);
-  if (parent !== undefined) isLossy = true;
-  return mergeLevel({}, child);
+/** For a style, `false` is a value. */
+function isRemoval(value: unknown, isSubElement: boolean): boolean {
+  return value === null || (isSubElement && value === false);
 }
 
 /** Lays one styles object over another, and does the same inside of them. */
@@ -129,52 +141,63 @@ function mergeLevel(
   const merged = { ...parent };
 
   for (const key of Object.keys(child)) {
-    const value = isSelector(key)
-      ? mergeSubElement(parent[key], child[key])
-      : mergeValue(parent[key], child[key], key);
+    const value = child[key];
+    const before = parent[key];
+    const isSubElement = isSelector(key);
 
-    if (value === undefined) delete merged[key];
-    else merged[key] = value;
+    if (isRemoval(value, isSubElement)) {
+      removeBelow(key);
+      delete merged[key];
+    } else if (isStateMap(value)) {
+      if (isRemoval(before, isSubElement)) removeBelow(key);
+      merged[key] = (isSubElement ? mergeSubElement : resolveStateMap)(
+        before,
+        value,
+        key,
+      );
+    } else if (value !== undefined) {
+      merged[key] = value;
+    }
   }
 
   return merged;
 }
 
-type Layers = (Styles | undefined | null)[];
+/** `mergeLevel()` for styles that can be merged ones: what they remove goes first. */
+function layOver(
+  parent: Record<string, unknown>,
+  child: Record<string, unknown>,
+): Record<string, unknown> {
+  const removed = removalsOf.get(child);
+  return mergeLevel(removed ? mergeLevel(parent, removed) : parent, child);
+}
 
 /**
- * What the overrides from `mergeOverrides()` were merged from, when the merge
- * was lossy. These layers go over the styles below, and not the merged object.
+ * Merges styles objects into a new one, each over the ones before it, as
+ * `tasty(Base, { styles })` lays its styles over those of `Base`.
+ *
+ * What a `null` removes stays removed when the result goes over other styles
+ * later: as the `styles` of a component, or in another `mergeStyles()`. Only the
+ * returned object remembers it. A copy forgets it: `{ ...styles }`, JSON, or a
+ * prop from a Server Component to a Client Component.
+ *
+ * Don't change the returned object: Tasty keeps the class names of a styles
+ * object that it has seen.
  */
-const layersOf = new WeakMap<object, Layers>();
-
-function layOver(
-  styles: Record<string, unknown>,
-  layers: Layers,
-): Record<string, unknown> {
-  for (const layer of layers) {
-    if (!layer) continue;
-    const inner = layersOf.get(layer);
-    styles = inner ? layOver(styles, inner) : mergeLevel(styles, layer);
-  }
-  return styles;
-}
-
-export function mergeStyles(...objects: Layers): Styles {
+export function mergeStyles(...objects: (Styles | undefined | null)[]): Styles {
   const [first, ...rest] = objects;
-  return layOver({ ...first }, rest) as Styles;
-}
+  removals = removalsOf.get(first as object);
 
-/** `mergeStyles()` for styles that a component passes on to the one it wraps. */
-export function mergeOverrides(...objects: Layers): Styles {
-  // The first object is copied. What is lost in the others gets lost again.
-  isLossy = layersOf.has(objects[0] as object);
-  const styles = mergeStyles(...objects);
-  if (isLossy) layersOf.set(styles, objects);
-  return styles;
+  let styles: Record<string, unknown> = { ...first };
+  for (const object of rest) {
+    if (object) styles = layOver(styles, object);
+  }
+
+  if (removals) removalsOf.set(styles, removals);
+  return styles as Styles;
 }
 
 /** Whether these styles change what is below them. */
 export function hasOverrides(styles: Styles): boolean {
-  return hasKeys(styles) || layersOf.has(styles);
+  return hasKeys(styles) || removalsOf.has(styles);
 }

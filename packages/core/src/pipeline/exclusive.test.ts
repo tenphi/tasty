@@ -171,7 +171,9 @@ function compile(node: ConditionNode, scope: Scope = 'element'): Predicate {
       test = (state) => state.inner;
       break;
     case 'media':
-      test = inRange(node) ? always : never;
+      test = (node.mediaType ? node.mediaType === 'screen' : inRange(node))
+        ? always
+        : never;
       break;
     case 'supports':
       test = node.condition.trim() === 'display: grid' ? always : never;

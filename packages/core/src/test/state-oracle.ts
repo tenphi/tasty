@@ -36,6 +36,8 @@ export const STATIC_ATOMS: Readonly<Record<string, boolean>> = {
   '@media(w > 200px)': true,
   '@media(w < 150em)': true,
   '@media(w > 150em)': false,
+  '@media(screen)': true,
+  '@media(print)': false,
   '@supports(display: grid)': true,
   '@supports(display: frobnicate)': false,
 };

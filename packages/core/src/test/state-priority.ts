@@ -384,6 +384,8 @@ export const ALL_ATOMS = [
   '@media(w > 200px)',
   '@media(w < 150em)',
   '@media(w > 150em)',
+  '@media(screen)',
+  '@media(print)',
   '@supports(display: grid)',
   '@supports(display: frobnicate)',
 ];

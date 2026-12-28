@@ -1792,19 +1792,18 @@ function tryFactorIntoDimensions(
 export function buildAtRulesFromVariant(variant: SelectorVariant): string[] {
   const atRules: string[] = [];
 
-  // Add media rules - combine all conditions with "and"
-  if (variant.mediaConditions.length > 0) {
-    const conditionParts = variant.mediaConditions.map((c) => {
-      if (c.subtype === 'type') {
-        // Media type: print, screen, etc.
-        return c.negated ? `not ${c.condition}` : c.condition;
-      } else {
-        // Feature or dimension: use not (condition) syntax for negation
-        // MQ Level 4 requires parentheses around the condition for negation
-        return c.negated ? `(not ${c.condition})` : c.condition;
-      }
-    });
-    atRules.push(`@media ${conditionParts.sort().join(' and ')}`);
+  // A media type has to come first in its query, and a `not` before it negates
+  // the whole query. So each type has an at-rule of its own, around the rest.
+  const mediaFeatures: string[] = [];
+  for (const c of variant.mediaConditions) {
+    if (c.subtype === 'type') {
+      atRules.push(`@media ${c.negated ? 'not ' : ''}${c.condition}`);
+    } else {
+      mediaFeatures.push(c.negated ? `(not ${c.condition})` : c.condition);
+    }
+  }
+  if (mediaFeatures.length > 0) {
+    atRules.push(`@media ${mediaFeatures.sort().join(' and ')}`);
   }
 
   // Add container rules - group by container name and combine with "and"

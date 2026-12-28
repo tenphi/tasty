@@ -152,8 +152,7 @@ export function warnSelectorKey(
  * The parts of a `$`, one group for each: a combinator with the spaces around
  * it, a space, an element, and what attaches to an element (a pseudo, a class,
  * an id or an attribute). A part in no group is what `$` can't have. It reads an
- * outline, where escapes and what is in parentheses and quotes are
- * `_`.
+ * outline, where escapes and what is in parentheses and quotes are `_`.
  */
 const AFFIX_PARTS =
   /\s*([>+~])\s*|(\s+)|([a-zA-Z][a-zA-Z0-9-]*|[*@])|(::?-?[a-z][a-z0-9-]*(?:\(_*\))?|[.#](?!-?\d)[\w\-\u0080-\uffff]+|\[[^\]]+\])|[^\s>+~@.:[\]A-Z]+|[^]/g;
@@ -166,35 +165,27 @@ const ENDS_IN_COMBINATOR = /[>+~] $/;
  * or with the root and more.
  */
 function startsWithElement(item: string, key: string): boolean {
-  if (/^::|^:(?:before|after|first-line|first-letter)\b/.test(item)) {
+  if (!/^[:+~]|^&$/.test(item)) return true;
+
+  checkInDevBuild(() => {
+    const noElement = `has no element before it. Write`;
+    const problem = /^::|^:(?:before|after|first-line|first-letter)\b/.test(
+      item,
+    )
+      ? `${noElement} "&${item}" for the element itself, "@${item}" for ` +
+        `this sub-element, or "*${item}" for every descendant.`
+      : item[0] === ':'
+        ? `${noElement} the state in a value, such as fill: ` +
+          `{ '@own(:hover)': … }, or "*${item}" for every descendant.`
+        : item === '&'
+          ? `is the root itself. Write the styles of "${key}" in the root.`
+          : 'targets elements outside the root scope. Write an element of ' +
+            `the root before it: "> Element ${item}".`;
     emitWarning(
       'INVALID_SELECTOR_AFFIX',
-      `Selector affix "${item}" has no element before it. ` +
-        `Write "&${item}" for the element itself, "@${item}" for this ` +
-        `sub-element, or "*${item}" for every descendant.`,
+      `Selector affix "${item}" ${problem}`,
     );
-  } else if (item[0] === ':') {
-    emitWarning(
-      'INVALID_SELECTOR_AFFIX',
-      `Selector affix "${item}" has no element before it. ` +
-        `Write the state in a value, such as fill: ` +
-        `{ '@own(:hover)': … }, or "*${item}" for every descendant.`,
-    );
-  } else if (/^[+~]/.test(item)) {
-    emitWarning(
-      'INVALID_SELECTOR_AFFIX',
-      `Selector affix "${item}" targets elements outside the root scope. ` +
-        `Write an element of the root before it: "> Element ${item}".`,
-    );
-  } else if (item === '&') {
-    emitWarning(
-      'INVALID_SELECTOR_AFFIX',
-      `Selector affix "&" is the root itself. ` +
-        `Write the styles of "${key}" in the root.`,
-    );
-  } else {
-    return true;
-  }
+  });
   return false;
 }
 

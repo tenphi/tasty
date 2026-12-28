@@ -91,7 +91,7 @@ export default createRule<[], MessageIds>({
       stringKeyframesStep:
         "Tasty ignores the keyframes step '{{step}}', because it is a CSS string. Write a styles object, such as { opacity: 0.4 }.",
       invalidPropertyName:
-        "Tasty ignores the property name '{{name}}'. Write '$name' to register --name, or '#name' to register the color --name-color. A name starts with a letter or an underscore.",
+        "Tasty ignores the property name '{{name}}'. Write '$name' to register --name, or '#name' to register the color --name-color. A name starts with a letter, a digit or an underscore.",
       unknownSpecialKey:
         "Tasty ignores '{{key}}' with an object. The keys that take one are {{known}}. A state goes into the value of each style, such as fill: { _: '#white', '@media(w < 600px)': '#gray' }.",
       recipeNotString: "'recipe' value must be a string.",

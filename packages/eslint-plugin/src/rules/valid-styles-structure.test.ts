@@ -137,7 +137,7 @@ tester.run('valid-styles-structure', rule, {
     })),
 
     // `@property` names a token, with its sigil.
-    ...['--angle', 'angle', '$2x', '$$angle', '#a.5'].flatMap((name) =>
+    ...['--angle', 'angle', '$-x', '$$angle', '#a.5'].flatMap((name) =>
       [
         wrap(`'@property': { '${name}': { syntax: '<angle>' } }`),
         configure(`properties: { '${name}': { syntax: '<angle>' } }`),

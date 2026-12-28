@@ -1,24 +1,21 @@
 import { countOpenParens } from './tokenizer';
 
-export const VALUE_KEYWORDS = new Set([
-  'auto',
-  'max-content',
-  'min-content',
-  'fit-content',
-  'stretch',
-  'initial',
-  'inherit',
-  'revert',
-  'unset',
-  'revert-layer',
-]);
-
 export const CSS_WIDE_KEYWORDS = new Set([
   'initial',
   'inherit',
   'revert',
   'unset',
   'revert-layer',
+  'revert-rule',
+]);
+
+export const VALUE_KEYWORDS = new Set([
+  'auto',
+  'max-content',
+  'min-content',
+  'fit-content',
+  'stretch',
+  ...CSS_WIDE_KEYWORDS,
 ]);
 
 /**
@@ -63,13 +60,14 @@ export const COLOR_FUNCS = new Set([
  */
 export const POLYMORPHIC_COLOR_FUNC = 'light-dark';
 
+const NAME = String.raw`[\w\u0080-\uffff][\w\u0080-\uffff-]*`;
 /** A name after `$`, `$$` or `##`. */
-export const RE_NAME = /^[a-z_][a-z0-9-_]*$/i;
+export const RE_NAME = new RegExp(`^${NAME}$`);
 
 /**
  * Read `$$name` or `##name`, which stand for the property name itself, or
- * `$$name(args)` and `##name(args)`, which call a custom function. Returns
- * `null` for any other token.
+ * `$$name(args)`, which calls a custom function. Returns `null` for any other
+ * token.
  */
 export function readNameToken(
   token: string,
@@ -77,7 +75,7 @@ export function readNameToken(
   if (!token.startsWith('$$') && !token.startsWith('##')) return null;
 
   const open = token.indexOf('(');
-  const isCall = open !== -1 && token.endsWith(')');
+  const isCall = token[0] === '$' && open !== -1 && token.endsWith(')');
   const name = isCall ? token.slice(2, open) : token.slice(2);
   if (!RE_NAME.test(name)) return null;
 
@@ -92,7 +90,7 @@ export const RE_COLOR_NAME = new RegExp(`^#${COLOR_NAME}$`);
 export const RE_COLOR_VAR = new RegExp(`^var\\(--${COLOR_NAME}-color\\)$`);
 
 /** An opacity suffix after the dot: digits, or a `$prop` reference. */
-const ALPHA_SUFFIX = String.raw`(\$[a-z_][a-z0-9-_]*|[0-9]+)`;
+const ALPHA_SUFFIX = String.raw`(\$${NAME}|[0-9]+)`;
 /** `#current` with an opacity suffix. */
 export const RE_CURRENT_ALPHA = new RegExp(`^#current\\.${ALPHA_SUFFIX}$`, 'i');
 /** A `#name` with an opacity suffix. */
@@ -128,9 +126,15 @@ export function isCompound(token: string): boolean {
  * `$name, fallback`: captures the name with its sign, and the fallback.
  */
 export const RE_FALLBACK = new RegExp(
-  String.raw`^(#${COLOR_NAME}|\$[a-z_][\w-]*)\s*,\s*(.*)$`,
-  'is',
+  String.raw`^(#${COLOR_NAME}|\$${NAME})\s*,\s*(.*)$`,
+  's',
 );
+
+/**
+ * A `$`, `;`, `{` or `}` outside parentheses and quotes. A token that is no
+ * `$name` and has one means nothing in CSS.
+ */
+export const RE_STRAY_SIGN = /^[^("'\\]*[$;{}]|[$;{}][^()"'\\]*$/;
 
 /** A value that is a single `name(args)` call: captures the name and the args. */
 export const RE_FUNC_CALL = /^([a-z][a-z0-9-]*)\((.+)\)$/i;

@@ -73,13 +73,21 @@ export class StyleParser {
     let currentGroup = makeEmptyDetails();
     let currentPart = makeEmptyPart();
     let parts: StyleDetailsPart[] = [];
+    let hasDropped = false;
+    let isBroken = false;
+    let hasEmptied = false;
 
     const pushToken = ({
       bucket,
       processed,
       written = processed,
+      isBroken: breaksGroup,
     }: ClassifiedToken) => {
-      if (!processed) return;
+      if (!processed) {
+        hasDropped = true;
+        if (breaksGroup) isBroken = true;
+        return;
+      }
 
       // If the previous token was a url(...) value, merge this token into it so that
       // background layer segments like "url(img) no-repeat center/cover" are kept
@@ -142,6 +150,24 @@ export class StyleParser {
         parts.length === 1
           ? parts[0].output
           : parts.map((part) => part.output).join(' / ');
+
+      // A group that lost its value is empty: with only its words, such as
+      // `top`, a style would put its default in the place of the value. A border
+      // that lost its color still has a width.
+      if (
+        isBroken ||
+        (hasDropped &&
+          !currentGroup.values.length &&
+          !currentGroup.colors.length)
+      ) {
+        currentGroup = {
+          ...makeEmptyDetails(),
+          input: currentGroup.input,
+          parts: [makeEmptyPart()],
+        };
+        hasEmptied = true;
+      }
+      hasDropped = isBroken = false;
       groups.push(currentGroup);
 
       if (reset) {
@@ -170,15 +196,15 @@ export class StyleParser {
     });
 
     // push final group if not already
-    if (currentPart.all.length || parts.length || !groups.length)
+    if (currentPart.all.length || parts.length || hasDropped || !groups.length)
       endGroup(false);
 
     warnSpacedCompound(src, tokens);
 
-    const output =
-      groups.length === 1
-        ? groups[0].output
-        : groups.map((group) => group.output).join(', ');
+    // As one CSS value, a list is broken when one of its groups is.
+    const output = hasEmptied
+      ? ''
+      : groups.map((group) => group.output).join(', ');
     const result: ProcessedStyle = { output, groups };
     Object.freeze(result);
     this.cache.set(key, result);

@@ -1,9 +1,4 @@
-import {
-  isDroppedValue,
-  parseColor,
-  parseStyle,
-  resolveCustomProperties,
-} from '../utils/styles';
+import { parseColor, parseStyle } from '../utils/styles';
 
 import { createHandler } from './create-handler';
 
@@ -24,9 +19,9 @@ function handleColor({ color }: { color?: string | boolean }) {
   if (color === true) color = 'currentColor';
 
   // Resolve whatever the parser recognizes as a color — a `#token`, a fallback
-  // chain, a color function with tokens inside it. Anything else (a keyword, a
-  // bare `$name`) is emitted verbatim, so references still need substituting or
-  // the raw DSL leaks into the declaration.
+  // chain, a color function with tokens inside it — and whatever else it gives,
+  // such as a keyword or a bare `$name`. Nothing is left of a value that the
+  // parser dropped.
   //
   // A hex literal takes the parser's reading, as it does in `fill`, `border`
   // and every other color style: `#ddd` is also a valid token name, so it
@@ -37,9 +32,8 @@ function handleColor({ color }: { color?: string | boolean }) {
     ? parseStyle(color).groups[0]?.colors[0]
     : parseColor(color, true).color;
 
-  if (!resolved && isDroppedValue(color)) return null;
-
-  color = resolved || resolveCustomProperties(color);
+  color = resolved || parseStyle(color).output;
+  if (!color) return null;
 
   const styles: Record<string, string> = { color };
 

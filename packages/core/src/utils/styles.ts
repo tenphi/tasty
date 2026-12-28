@@ -384,8 +384,8 @@ export function parseStyle(value: StyleValue): ProcessedStyle {
   return getOrCreateParser().process(str);
 }
 
-/** A `$`-prefixed custom-property reference — the only DSL syntax that starts with `$`. */
-const RE_CUSTOM_PROPERTY_REF = /\$[a-zA-Z_$]/;
+/** What only the parser can read: a `$name`, and a sign that breaks the value. */
+const RE_PARSED_SIGN = /[$;{}]/;
 
 /**
  * Substitute custom-property references (`$ident` → `var(--ident)`) inside a
@@ -395,27 +395,15 @@ const RE_CUSTOM_PROPERTY_REF = /\$[a-zA-Z_$]/;
  * `overflow`, …) pass their input straight through, since there are no units or
  * color tokens to resolve. That leaked the raw DSL into the stylesheet:
  * `display: '$my-display'` emitted `display: $my-display`, which the browser
- * drops as invalid. The same applies to color props whose value the parser could
- * not classify as a color — `$ident` is a color only when the name ends with
- * `-color`, so `fill: '$my-fill'` fell back to the unparsed input.
+ * drops as invalid.
  *
  * Values without a `$` skip the parser entirely, so pass-through behaviour (and
  * the parser's case folding) is unchanged for every value that was already
- * valid CSS.
+ * valid CSS. The result is empty for a value that the parser dropped, and an
+ * empty declaration isn't written.
  */
 export function resolveCustomProperties(value: string): string {
-  if (!RE_CUSTOM_PROPERTY_REF.test(value)) return value;
-
-  return parseStyle(value).output || value;
-}
-
-/**
- * Whether the parser dropped every token of a value, as it does a malformed
- * compound color (`#surface+1x`). Such a value leaves nothing to emit, so a
- * handler skips its declaration instead of falling back to the raw input.
- */
-export function isDroppedValue(value: string): boolean {
-  return parseStyle(value).groups.every((group) => group.all.length === 0);
+  return RE_PARSED_SIGN.test(value) ? parseStyle(value).output : value;
 }
 
 function warnFirstColorOnly(value: string): void {
@@ -472,11 +460,12 @@ export function parseColor(val: string, ignoreError = false): ParsedColor {
     // For simple colors, use the value directly without parsing
     firstColor = val;
   } else {
-    const extractedColor = firstColorOf(val, parseStyle(val));
+    const processed = parseStyle(val);
+    const extractedColor = firstColorOf(val, processed);
 
     if (!extractedColor) {
       // What the parser dropped has a warning already.
-      if (!ignoreError && !isDroppedValue(val)) {
+      if (!ignoreError && processed.output) {
         warnOnceInDevBuild(`color:${val}`, 'unable to parse color:', [val]);
       }
       return {};

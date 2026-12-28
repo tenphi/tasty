@@ -34,21 +34,6 @@ function isValidTokenValue(
 }
 
 /**
- * Process a single token value through the tasty parser.
- * Numbers are converted to strings; 0 stays as "0".
- */
-function processTokenValue(value: string | number): string {
-  if (typeof value === 'number') {
-    // 0 should remain as "0", not converted to any unit
-    if (value === 0) {
-      return '0';
-    }
-    return parseStyle(String(value)).output;
-  }
-  return parseStyle(value).output;
-}
-
-/**
  * Resolve one `$name` / `#name` entry to the custom property it declares and
  * the value to declare, or `null` when the entry declares nothing.
  *
@@ -63,8 +48,11 @@ function resolveTokenEntry(
   const name = `--${normalizeDslName(key.slice(1))}`;
 
   if (key[0] === '$') {
-    // Boolean true for custom properties converts to empty string (valid CSS value)
-    return [name, processTokenValue(value === true ? '' : value)];
+    // CSS allows an empty value, which only `true` stands for.
+    if (value === true) return [name, ''];
+
+    const { output } = parseStyle(value);
+    return output ? [name, output] : null;
   }
 
   const colorValue = normalizeColorTokenValue(value);
@@ -75,7 +63,8 @@ function resolveTokenEntry(
   const processed = parseStyle(color);
 
   // The first color, as in a `#name` key of `styles`.
-  return [`${name}-color`, firstColorOf(color, processed) ?? processed.output];
+  const output = firstColorOf(color, processed) ?? processed.output;
+  return output ? [`${name}-color`, output] : null;
 }
 
 /**

@@ -77,7 +77,7 @@ describe('StyleProcessor', () => {
     );
   });
 
-  test('parses $$name(...) / ##name(...) as custom @function calls', () => {
+  test('parses $$name(...) as custom @function calls', () => {
     // Simple literal arg
     expect(parser.process('$$negative(10px)').output).toBe('--negative(10px)');
 
@@ -91,11 +91,6 @@ describe('StyleProcessor', () => {
 
     // Multiple comma-separated args preserved
     expect(parser.process('$$clamp(1x, 2x)').output).toBe('--clamp(8px, 16px)');
-
-    // ## form targets the -color literal name
-    expect(parser.process('##mix(#mixa, #mixb)').output).toBe(
-      '--mix-color(var(--mixa-color), var(--mixb-color))',
-    );
 
     // No-arg call
     expect(parser.process('$$now()').output).toBe('--now()');
@@ -415,19 +410,23 @@ describe('StyleProcessor', () => {
       'var(--abc123)',
     ]);
 
-    // Invalid names (should become modifiers)
-    const result2 = parser.process('$123invalid $-123invalid $0test $-');
-    expect(result2.groups[0].mods).toEqual([
-      '$123invalid',
-      '$-123invalid',
-      '$0test',
-      '$-',
+    // A name can start with a digit, as it can after `#`.
+    const result2 = parser.process('$2xl ($2xl, 1x) $$2xl #a.$2xl');
+    expect(result2.groups[0].all).toEqual([
+      'var(--2xl)',
+      'var(--2xl, 8px)',
+      '--2xl',
+      'color-mix(in oklab, var(--a-color) calc(var(--2xl) * 100%), transparent)',
     ]);
 
     // Edge case: single character names
-    const result3 = parser.process('$a $_ $1');
-    expect(result3.groups[0].values).toEqual(['var(--a)', 'var(--_)']);
-    expect(result3.groups[0].mods).toEqual(['$1']);
+    const result3 = parser.process('$a $_ $1 $я');
+    expect(result3.groups[0].values).toEqual([
+      'var(--a)',
+      'var(--_)',
+      'var(--1)',
+      'var(--я)',
+    ]);
   });
 
   test('comprehensive collision testing for edge cases', () => {
@@ -492,10 +491,10 @@ describe('StyleProcessor', () => {
     // Test 8: Edge cases with regex boundaries
     // Now properly validates CSS custom property names
     const result8 = parser.process(
-      '($123invalid, fallback) ($valid-name, fallback) ($_underscore, fallback) ($hyphen-ok, fallback)',
+      '($123valid, fallback) ($valid-name, fallback) ($_underscore, fallback) ($hyphen-ok, fallback)',
     );
     expect(result8.groups[0].values).toEqual([
-      'calc($123invalid, fallback)', // Invalid (starts with number) -> auto-calc
+      'var(--123valid, fallback)', // Valid (starts with a digit)
       'var(--valid-name, fallback)', // Valid
       'var(--_underscore, fallback)', // Valid (underscore allowed)
       'var(--hyphen-ok, fallback)', // Valid (letter followed by hyphen)
@@ -1835,9 +1834,9 @@ describe('Compound colors', () => {
   test.each(['#a+1x', '#a++#b.1', '#a+', '#surface+#dark.4x'])(
     '%s is not a compound and is dropped',
     (value) => {
-      const [group] = new StyleParser().process(`solid ${value}`).groups;
+      const [group] = new StyleParser().process(`1px solid ${value}`).groups;
 
-      expect(group.output).toBe('solid');
+      expect(group.output).toBe('1px solid');
       expect(group.colors).toEqual([]);
     },
   );
@@ -1868,7 +1867,9 @@ describe('Compound colors', () => {
   test('a replace token holding a malformed compound is dropped when faded', () => {
     setGlobalPredefinedTokens({ '#bad': '#a+1x' });
 
-    expect(new StyleParser().process('solid #bad.5').output).toBe('solid');
+    expect(new StyleParser().process('1px solid #bad.5').output).toBe(
+      '1px solid',
+    );
   });
 
   test('a token holding a color function is layered as that color', () => {
@@ -1954,6 +1955,118 @@ describe('Compound colors', () => {
 
       expect(warn).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('a value with a broken token', () => {
+  let warn: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(async () => {
+    const { resetStyleWarnings } =
+      await vi.importActual<any>('../utils/warnings');
+    resetStyleWarnings();
+    vi.stubEnv('NODE_ENV', 'development');
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => {
+      /* noop */
+    });
+  });
+
+  afterEach(() => {
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+  });
+
+  const units = { x: '8px' };
+  const parse = (value: string) => new StyleParser({ units }).process(value);
+
+  test.each([
+    '-$gap',
+    '$gap/2',
+    '$gap*2',
+    '$x.5',
+    '$-x',
+    '$',
+    '$$name.5',
+    '$name(1x)',
+    '-$name(1x)',
+    '(1x + 2px)*$gap',
+    '$gap:2x',
+  ])('a `$` that is no name of a property: %s', (value) => {
+    expect(parse(`1x ${value} left`)).toMatchObject({
+      output: '',
+      groups: [{ input: `1x ${value} left`, all: [], parts: [{ all: [] }] }],
+    });
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `[Tasty] "${value}" is ignored: nothing can join a "$name". Write math ` +
+        'in parentheses, with spaces, such as "($gap / 2)" or "(-1 * $gap)".',
+    );
+  });
+
+  test.each(['2x;', 'red;color:blue', '{2x}', 'red}', 'var(--a);', '"a"b;'])(
+    'a sign that only a string can have: %s',
+    (value) => {
+      expect(parse(`1x ${value}`).output).toBe('');
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        `[Tasty] "${value}" is ignored: only a string can have ";", "{" or ` +
+          '"}" in it.',
+      );
+    },
+  );
+
+  test('`##` calls no function', () => {
+    expect(parse('1x ##fn(1x)').output).toBe('');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      '[Tasty] "##fn(1x)" is ignored: "##" only names the property of a ' +
+        'color, such as "##accent". Call a CSS function as "$$name()".',
+    );
+  });
+
+  test.each([
+    ['calc($gap/2 + 1x)', '$gap/2'],
+    ['($gap/2 + 1x)', '$gap/2'],
+    ['($a, $gap/2)', '$gap/2'],
+    ['(#a, $gap/2)', '$gap/2'],
+    ['$$fn(1x, $gap/2)', '$gap/2'],
+    ['rgb($r.5 0 0)', '$r.5'],
+    ['linear-gradient(#a/50, #b)', '#a/50'],
+    ['minmax(1x, calc(-$gap))', '-$gap'],
+    ['if(media(print): -$gap; else: 1x)', '-$gap'],
+  ])('breaks what is around it: %s', (value, broken) => {
+    expect(parse(`2x ${value}`).output).toBe('');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(`"${broken}" is ignored`),
+    );
+  });
+
+  test('empties only its own group', () => {
+    const { output, groups } = parse('1x, -$gap top, 2x');
+
+    expect(groups.map((group) => group.output)).toEqual(['8px', '', '16px']);
+    // One CSS value can't miss an item of its list.
+    expect(output).toBe('');
+  });
+
+  test('a dropped color leaves a group that still has a value', () => {
+    expect(parse('1x solid #a/50').output).toBe('8px solid');
+    expect(parse('solid #a/50').output).toBe('');
+    expect(parse('1x, #a/50').groups).toHaveLength(2);
+  });
+
+  test.each([
+    ['"$a; {b}"', '"$a; {b}"'],
+    ['counter(n)"; "', 'counter(n)"; "'],
+    ['url(data:image/svg+xml;utf8,{$a})', 'url(data:image/svg+xml;utf8,{$a})'],
+    ['fn(url(data:a;b))', 'fn(url(data:a;b))'],
+    [
+      'if(style(--a: "b;c"): 2x; media(print): url(d;e); else: $gap)',
+      'if(style(--a: "b;c"): 16px; media(print): url(d;e); else: var(--gap))',
+    ],
+    ['calc(1px * if(style(--a: 1): 2; else: 3))', null],
+    ['[full-start] 1x', '[full-start] 8px'],
+    ['a/b', 'a/b'],
+  ])('`%s` is valid', (value, output) => {
+    expect(parse(value).output).toBe(output ?? value);
+    expect(warn).not.toHaveBeenCalled();
   });
 });
 

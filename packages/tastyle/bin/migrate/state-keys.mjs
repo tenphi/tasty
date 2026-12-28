@@ -230,8 +230,7 @@ export function createStateKeyVisitor(file, out) {
     const states = properties.filter((prop) => !isReserved(keyOf(prop)));
     const has = (prop, test) => [...valuesIn(prop?.value)].some(test);
     const isRead =
-      !base ||
-      states.some((s) => has(s, isNull) || has(s, isUndefined));
+      !base || states.some((s) => has(s, isNull) || has(s, isUndefined));
     const place = isRead && placeOfMap(object, parents, node);
     if (!place) return;
 

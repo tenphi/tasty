@@ -48,6 +48,7 @@ const CASES: [key: string, problem: string][] = [
   [' ', 'a state is missing at the end'],
   ['1st', 'cannot read "1"'],
   ['$x', 'cannot read "$"'],
+  ['.-5', 'cannot read ".-5"'],
   ['alpha + beta', 'cannot read "+"'],
   ['alpha beta', 'there is no operator before "beta"'],
   ['alpha (beta)', 'there is no operator before "("'],

@@ -51,6 +51,13 @@ describe('the selector `$` of a sub-element', () => {
     ['li:not(:has(> :not(@)))', `.t li:not(:has(> :not(${cell})))`],
     ['[title="a]b"]', '.t [title="a]b"]'],
     ['a:not([href*="A@"], @)', `.t a:not([href*="A@"], ${cell})`],
+    ['a[href*="@"] > Row', `.t a[href*="@"] > ${row} ${cell}`],
+    ['a:not([href*="@"]) > Row', `.t a:not([href*="@"]) > ${row} ${cell}`],
+    ['a:not([href*="]@"]) > Row', `.t a:not([href*="]@"]) > ${row} ${cell}`],
+    ['.a\\@b > Row', `.t .a\\@b > ${row} ${cell}`],
+    ['a:has(> @) > Row', `.t a:has(> ${cell}) > ${row}`],
+    ['a:not([href*="&"])', '.t a:not([href*="&"])'],
+    ['a[href*="&"] > .a\\&b', '.t a[href*="&"] > .a\\&b'],
     // Any name that CSS takes for a class.
     ['.sm\\:flex .is_open', '.t .sm\\:flex .is_open'],
     ['.é', '.t .é'],
@@ -141,6 +148,7 @@ describe('the selector `$` of a sub-element', () => {
     ['>>', 'consecutive combinators'],
     ['a > + b', 'consecutive combinators'],
     ['.5', 'unrecognized token "."'],
+    ['.-5', 'unrecognized token "."'],
     ['a:not(.x', 'unrecognized token "(.x"'],
     ['h1 123', 'unrecognized token "123"'],
     // Two elements with nothing between them.

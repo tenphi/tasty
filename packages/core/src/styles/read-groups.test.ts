@@ -161,6 +161,8 @@ describe('a part that a style does not read', () => {
     // A slash.
     [{ padding: '1x / 2x' }, 'padding: 8px 16px;', 'reads no slash'],
     [{ outline: '1ow #a / 1x / 2x' }, '', 'reads one slash'],
+    [{ radius: '1r/2r' }, 'border-radius: 1r/2r;', 'spaces around the slash'],
+    [{ outline: '1ow/1x #a' }, '', 'spaces around the slash'],
     [{ radius: '1r / 2r / 3r' }, 'border-radius: 6px / 12px;', 'one slash'],
     [{ radius: '1r / 2r top' }, 'border-radius: 6px 6px 0 0;', 'only between'],
     [{ radius: 'round / 2r' }, 'border-radius: 9999rem;', 'only between'],

@@ -183,6 +183,9 @@ function checkGroups(
       }
 
       const unknown = mods.filter((mod) => words[mod] === undefined);
+      if (slash && unknown.some((word) => word.includes('/'))) {
+        return 'write spaces around the slash.';
+      }
       if (unknown.some((word) => /^[-+*]$|^[\d.(].*[-+*/]/.test(word))) {
         return 'write math in parentheses, with spaces, such as "(2x - 1px)".';
       }

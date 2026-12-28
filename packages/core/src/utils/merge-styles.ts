@@ -186,6 +186,8 @@ function layOver(
  */
 export function mergeStyles(...objects: (Styles | undefined | null)[]): Styles {
   const [first, ...rest] = objects;
+  // A getter in the styles can call this in the middle of another merge.
+  const outer = removals;
   removals = removalsOf.get(first as object);
 
   let styles: Record<string, unknown> = { ...first };
@@ -194,6 +196,7 @@ export function mergeStyles(...objects: (Styles | undefined | null)[]): Styles {
   }
 
   if (removals) removalsOf.set(styles, removals);
+  removals = outer;
   return styles as Styles;
 }
 

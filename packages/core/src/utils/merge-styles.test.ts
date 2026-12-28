@@ -787,6 +787,27 @@ describe('mergeStyles', () => {
     });
   });
 
+  it('should not mix up a merge with one that a getter runs in it', () => {
+    const lazy: Styles = {
+      border: null,
+      get Title() {
+        return mergeStyles({ gap: '1x' }, { color: null });
+      },
+    };
+    const base: Styles = { border: true, color: '#c', Title: { color: '#t' } };
+
+    for (const merged of [
+      mergeStyles(lazy, { padding: '1x' }),
+      mergeStyles({ padding: '1x' }, lazy),
+    ]) {
+      expect(mergeStyles(base, merged)).toEqual({
+        color: '#c',
+        padding: '1x',
+        Title: { gap: '1x' },
+      });
+    }
+  });
+
   it('should give a value that replaces a null its own place', () => {
     const change = { fill: { pressed: '#p', hovered: '#q' } };
 

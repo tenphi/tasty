@@ -331,6 +331,20 @@ describe('default variant', () => {
     rerender(<Button variant={'unknown' as 'primary'} />);
     expect(getComputedStyle(el()).paddingTop).toBe('8px');
   });
+
+  it('passes no styles on when neither it nor the variant has any', () => {
+    const Wrapped = ({ styles = { padding: '3x' } }: { styles?: Styles }) => (
+      <Base styles={styles} />
+    );
+    const Card = tasty(Wrapped, { variants: { wide: { padding: '4x' } } });
+    const { container, rerender } = render(<Card />);
+    const el = () => rendered(container.firstElementChild);
+
+    expect(getComputedStyle(el()).paddingTop).toBe('24px');
+
+    rerender(<Card variant="wide" />);
+    expect(getComputedStyle(el()).paddingTop).toBe('32px');
+  });
 });
 
 describe('render cost', () => {

@@ -22,7 +22,7 @@ const WEIGHT_TYPES = new Set<ValueToken['type']>([
 ]);
 
 /** The weight `#name.$prop` compiles to: `($prop * 100%)`. */
-const RE_PROP_WEIGHT = /^\(\s*(\$[a-z_][a-z0-9-_]*)\s*\*\s*100%\s*\)$/i;
+const RE_PROP_WEIGHT = /^\(\s*(\$[\w\u0080-\uffff-]+)\s*\*\s*100%\s*\)$/;
 
 /** `#clear`, its fades and `transparent` paint nothing. */
 function isClear(token: ValueToken): boolean {

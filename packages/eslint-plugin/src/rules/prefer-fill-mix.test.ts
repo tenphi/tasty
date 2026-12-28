@@ -229,6 +229,7 @@ tester.run('prefer-fill-mix', rule, {
     commaMix('#accent 10%, #surface+#dark.04', '#surface+#dark.04+#accent.1'),
     commaMix('#dark 4%, #surface', '#surface+#dark.04', 'backgroundColor'),
     commaMix('#dark ($hover * 100%), #surface', '#surface+#dark.$hover'),
+    commaMix('#dark ($2xl * 100%), #surface', '#surface+#dark.$2xl'),
     // A weight of nothing or everything leaves one color.
     commaMix('#dark 0%, #surface', '#surface'),
     commaMix('#dark 100%, #surface', '#dark'),

@@ -292,6 +292,18 @@ tester.run('prefer-custom-property-syntax', rule, {
       errors: [{ messageId: 'preferColorToken' }],
     },
     {
+      // A name can start with a digit.
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { gap: '$2xl-color' } });
+      `,
+      output: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { gap: '#2xl' } });
+      `,
+      errors: [{ messageId: 'preferColorToken' }],
+    },
+    {
       // A capitalised key is a sub-element, so one of them is enough to say this is a
       // tasty object rather than a block map — the shape heuristic must not swallow
       // the whole object. Asserted on the `td` block, because this rule reaches a

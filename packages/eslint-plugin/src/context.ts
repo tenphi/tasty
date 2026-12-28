@@ -174,18 +174,31 @@ function stylesAnnotationShape(
   return referencesStylesType(node) ? 'styles' : null;
 }
 
-/** What the `as` or `satisfies` around an expression declares it to be. */
-function assertedStylesShape(node: TSESTree.Node): 'styles' | 'map' | null {
+/**
+ * What the `as` or `satisfies` around an expression declares it to be: `false`
+ * for something else than styles, `null` without a type.
+ */
+function assertedStylesShape(
+  node: TSESTree.Node,
+): 'styles' | 'map' | false | null {
+  let result: false | null = null;
   let current = node;
   while (current.parent && unwrapExpression(current.parent) === node) {
     current = current.parent;
-    const shape =
-      'typeAnnotation' in current && current.typeAnnotation
-        ? stylesAnnotationShape(current.typeAnnotation as TSESTree.TypeNode)
-        : null;
+    if (!('typeAnnotation' in current) || !current.typeAnnotation) continue;
+
+    const type = current.typeAnnotation as TSESTree.TypeNode;
+    const shape = stylesAnnotationShape(type);
     if (shape) return shape;
+    // These tell nothing about the value.
+    const isVague =
+      /^TS(?:Any|Never|Unknown)Keyword$/.test(type.type) ||
+      (type.type === 'TSTypeReference' &&
+        type.typeName.type === 'Identifier' &&
+        type.typeName.name === 'const');
+    if (!isVague) result = false;
   }
-  return null;
+  return result;
 }
 
 /**
@@ -597,9 +610,8 @@ export class TastyContext {
     name: string,
     visited = new Set<TSESTree.Node>(),
   ): Scope.Definition | null {
-    let scope: Scope.Scope | null = this.context.sourceCode.getScope(reference);
-    while (scope && !scope.set.has(name)) scope = scope.upper;
-    const def = scope && valueDefinition(scope.set.get(name)!);
+    const variable = this.findVariable(reference, name);
+    const def = variable && valueDefinition(variable);
     if (!def) return null;
     if (
       def.type !== 'Variable' ||
@@ -1124,12 +1136,9 @@ export class TastyContext {
     }
     if (!target) return null;
 
-    let scope = this.context.sourceCode.getScope(target);
-    while (!scope.set.has(target.name) && scope.upper) scope = scope.upper;
-    const variable = scope.set.get(target.name);
-    if (!variable || scope.type === 'module' || scope.type === 'global') {
+    const variable = this.findVariable(target, target.name);
+    if (!variable || /^(?:module|global)$/.test(variable.scope.type))
       return null;
-    }
 
     for (const reference of variable.references ?? []) {
       if (!reference.isRead() || reference.identifier === target) continue;
@@ -1277,18 +1286,10 @@ export class TastyContext {
       return false;
     }
 
-    let init: TSESTree.Node | null | undefined = current.init;
-    while (
-      init?.type === 'TSAsExpression' ||
-      init?.type === 'TSSatisfiesExpression' ||
-      init?.type === 'TSTypeAssertion' ||
-      init?.type === 'TSNonNullExpression'
-    ) {
-      init = (init as TSESTree.TSAsExpression).expression;
-    }
+    const init = current.init && unwrapExpression(current.init);
 
-    // An explicit type annotation is authoritative, in both directions, and is
-    // read before anything about the name. The name heuristics below are a
+    // An explicit type is authoritative, in both directions, and is read
+    // before anything about the name. The name heuristics below are a
     // guess; a declared type is the author stating what the object is, so it
     // wins — `const CARD_STYLES: Styles` is as much a style object as
     // `const cardStyles: Styles`.
@@ -1300,7 +1301,7 @@ export class TastyContext {
     // longhands were reported as tasty violations — and `--fix` rewrote real
     // `var(--shadow-sm-color)` to `#shadow-sm`, which nothing resolves there, so
     // the browser dropped the declaration.
-    const annotated = this.stylesTypeAnnotation(current);
+    const annotated = this.declaredStylesShape(current, init);
 
     // A map of style objects: its values are checked, never the map itself.
     if (annotated === 'map') {
@@ -1333,7 +1334,8 @@ export class TastyContext {
       // as a state map — and `--fix` offered rewrites that are only valid inside
       // tasty.
       return !(
-        targetNode.type === 'ObjectExpression' && isNamedCssBlockMap(targetNode)
+        targetNode.type === 'ObjectExpression' &&
+        (isNamedCssBlockMap(targetNode) || this.isInlineStyle(current.id))
       );
     }
 
@@ -1391,23 +1393,50 @@ export class TastyContext {
   }
 
   /**
-   * Verdict from the declared type: `'styles'` the object is tasty, `'map'` its
-   * values are, `false` explicitly neither, `null` when there is no annotation to
-   * go on and the caller should fall back to the name.
+   * Verdict from the declared type, the annotation or else the `as` and
+   * `satisfies` of the value: `'styles'` the object is tasty, `'map'` its values
+   * are, `false` explicitly neither, `null` when there is no type to go on and
+   * the caller should fall back to the name.
    *
    * A `Styles` reference anywhere in the annotation counts, so wrappers like
    * `Styles | undefined` and `Record<string, Styles>` opt in — while
    * `CSSProperties`, `Record<string, CSSProperties>` and an inline literal of
    * them opt out.
    */
-  private stylesTypeAnnotation(
+  private declaredStylesShape(
     node: TSESTree.VariableDeclarator,
+    value: TSESTree.Node | null,
   ): 'styles' | 'map' | false | null {
     const annotation = node.id.typeAnnotation?.typeAnnotation;
 
-    if (!annotation) return null;
+    if (annotation) return stylesAnnotationShape(annotation) ?? false;
+    return value && assertedStylesShape(value);
+  }
 
-    return stylesAnnotationShape(annotation) ?? false;
+  /** Whether a variable is read in a `style` attribute, which takes plain CSS. */
+  private isInlineStyle(id: TSESTree.Identifier): boolean {
+    return !!this.findVariable(id, id.name)?.references.some(
+      ({ identifier }) => {
+        let node: TSESTree.Node | undefined = identifier;
+        while (
+          node &&
+          node.type !== 'JSXAttribute' &&
+          !/Function/.test(node.type)
+        )
+          node = node.parent;
+        return node?.type === 'JSXAttribute' && node.name.name === 'style';
+      },
+    );
+  }
+
+  /** The variable that a name stands for at a node. */
+  private findVariable(
+    node: TSESTree.Node,
+    name: string,
+  ): Scope.Variable | undefined {
+    let scope: Scope.Scope | null = this.context.sourceCode.getScope(node);
+    while (scope && !scope.set.has(name)) scope = scope.upper;
+    return scope?.set.get(name);
   }
 
   private getTastyCallContext(

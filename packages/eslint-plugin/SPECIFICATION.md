@@ -105,9 +105,9 @@ An object outside a Tasty call is a style object when the code next to it says s
 | `const s: Styles = { ... }` | Variable with a `Styles` type annotation, whatever its name |
 | `const m: Record<K, Styles> = { a: { ... } }` | Values of a map of styles (also `{ [k: string]: Styles }`); the map itself is not a style object |
 | `obj satisfies Styles`, `obj as Styles` | The object, wherever it stands |
-| `const styles = { ... }`, `const cardStyles = { ... }` | Variable without an annotation, named `styles` or `*Styles` |
+| `const styles = { ... }`, `const cardStyles = { ... }` | Variable without a type, named `styles` or `*Styles`, that no `style` attribute in the file reads |
 
-An annotation wins over the name: `const styles: Record<string, CSSProperties>` is not a style object. An object that only a type checker could tell is styles is not found, such as an argument for a `styles: Styles` parameter, the return value of a function or an item of `Styles[]`.
+A type wins over the name: `const styles: Record<string, CSSProperties>` is not a style object, and nor is `const styles = { ... } satisfies CSSProperties`. An object that only a type checker could tell is styles is not found, such as an argument for a `styles: Styles` parameter, the return value of a function or an item of `Styles[]`.
 
 Only [type-aware JSX props](README.md#type-aware-jsx-props) use types. They come from the plugin's own TypeScript program, not from the parser services of ESLint, so they work in Oxlint too.
 

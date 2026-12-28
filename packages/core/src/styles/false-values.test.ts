@@ -1,35 +1,102 @@
 /**
- * `false` is the tombstone: a style set to `false`, alone or under a state, writes
- * no declaration. A handler that turns it into the string `'false'` reads no
- * value from it and writes its default instead — `padding: false` wrote the
- * default gap, and only under a state map did anyone notice.
+ * `false`, an empty string and only spaces are no value: a style with one, alone
+ * or under a state, writes no declaration. A handler that reads one of them as a
+ * value writes its default instead, such as `padding: 8px`, and only under a
+ * state map does anyone notice.
  *
  * Every built-in style name is swept, so a new handler is held to the rule too.
  */
+import { resetConfig } from '../config';
 import { renderStyles } from '../pipeline';
+import { formatKeyframesCSS } from '../ssr/format-keyframes';
+import { resetStyleWarnings } from '../utils/warnings';
 
 import { STYLE_HANDLER_MAP } from './index';
 
-/**
- * Styles whose `false` is documented as a value rather than as "not set".
- * `fontStyle` is a boolean toggle: `true` is `italic`, `false` is `normal`.
- */
-const FALSE_IS_A_VALUE = new Set(['fontStyle']);
+const STYLE_NAMES = [
+  ...Object.keys(STYLE_HANDLER_MAP),
+  ...['cursor', 'content', 'gridTemplateColumns', '$size', '#accent'],
+];
+const DISPLAYS = { gap: 'flex', flow: 'flex' } as Record<string, string>;
 
-const STYLE_NAMES = Object.keys(STYLE_HANDLER_MAP).filter(
-  (name) => !FALSE_IS_A_VALUE.has(name),
-);
-
-describe('false writes nothing', () => {
-  it.each(STYLE_NAMES)('%s: false', (name) => {
-    expect(renderStyles({ [name]: false }, '.x')).toEqual([]);
+describe.each([
+  ['false', false],
+  ['an empty string', ''],
+  ['only spaces', ' \n '],
+] as const)('%s writes nothing', (_, value) => {
+  it.each(STYLE_NAMES)('%s', (name) => {
+    expect(renderStyles({ [name]: value }, '.x')).toEqual([]);
   });
 
-  it.each(STYLE_NAMES)('%s: false under the default state', (name) => {
-    const rules = renderStyles({ [name]: { _: false, hovered: '2x' } }, '.x');
+  it.each(STYLE_NAMES)('%s in a state map', (name) => {
+    const rules = renderStyles({ [name]: { _: value, hovered: '2x' } }, '.x');
 
     expect(rules.map((rule) => rule.selector).join(' ')).not.toContain(
       ':not([data-hovered])',
     );
   });
+
+  it.each(STYLE_NAMES)('%s in keyframes', (name) => {
+    expect(formatKeyframesCSS('k', { from: { [name]: value } })).toBe(
+      '@keyframes k { from {  } }',
+    );
+  });
+
+  it('leaves out only its own part of a preset', () => {
+    const css = renderStyles({ preset: 'h1', fontStyle: value }, '.x')[0];
+
+    expect(css.declarations).toContain('font-weight: var(--h1-font-weight');
+    expect(css.declarations).not.toMatch(/(^| )font-style:/);
+  });
+});
+
+describe('`true`', () => {
+  it.each([
+    [{ textOverflow: true }, 'text-overflow: ellipsis; white-space: nowrap;'],
+    [{ fontStyle: true }, 'font-style: italic;'],
+    [{ scrollMargin: true }, 'scroll-margin: 8px;'],
+    [{ borderTop: true }, 'border-top: 1px solid var(--border-color);'],
+  ])('is the default: %o', (styles, css) => {
+    const [rule] = renderStyles(styles, '.x');
+
+    expect(rule.declarations.replace(/ ?overflow: hidden;/, '')).toBe(css);
+  });
+
+  it.each([
+    ...['display', 'overflow', 'image', 'fontSize', 'lineHeight'],
+    ...['letterSpacing', 'textTransform', 'fontWeight', 'fontFamily'],
+    ...['whiteSpace', 'background', 'transition', 'fill', 'flow', 'cursor'],
+  ])('writes nothing without a default: %s', (name) => {
+    const styles = {
+      [name]: true,
+      ...(name in DISPLAYS && { display: 'flex' }),
+    };
+
+    expect(
+      renderStyles(styles as never, '.x')
+        .map((rule) => rule.declarations)
+        .join(' '),
+    ).not.toMatch(/true/);
+  });
+});
+
+describe('an empty `content`', () => {
+  it.each([{ content: '' }, { content: { _: '""', hovered: '' } }])(
+    'has a warning with the right form: %o',
+    (styles) => {
+      // The rules are cached, so nothing would read the value again.
+      resetConfig();
+      resetStyleWarnings();
+      vi.stubEnv('NODE_ENV', 'development');
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      renderStyles(styles, '.x');
+
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining(`write content: '""'`),
+      );
+      warn.mockRestore();
+      vi.unstubAllEnvs();
+    },
+  );
 });

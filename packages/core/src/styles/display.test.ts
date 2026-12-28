@@ -118,15 +118,22 @@ describe('displayStyle', () => {
       ]);
     });
 
-    it('ignores an unsupported mode', () => {
-      expect(displayStyle({ textOverflow: 'unsupported' })).toBeNull();
-    });
+    it.each([['unsupported'], ['"…"']])(
+      'writes %s as it is',
+      (textOverflow) => {
+        expect(displayStyle({ textOverflow })).toEqual({
+          'text-overflow': textOverflow,
+        });
+      },
+    );
   });
 
   describe('textOverflow - reset', () => {
-    it('handles boolean true as reset to initial', () => {
-      const result = displayStyle({ textOverflow: true });
-      expect(result).toEqual({ 'text-overflow': 'initial' });
+    it('handles boolean true as an ellipsis', () => {
+      expect(displayStyle({ textOverflow: true })).toEqual({
+        'text-overflow': 'ellipsis',
+        'white-space': 'nowrap',
+      });
     });
 
     it('handles "initial" string as reset', () => {

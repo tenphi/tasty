@@ -262,12 +262,9 @@ function handlePreset({
     styles['font-weight'] = fontWeightVal;
   }
 
-  if (fontStyle != null) {
-    if (typeof fontStyle === 'string') {
-      styles['font-style'] = resolveCustomProperties(fontStyle);
-    } else {
-      styles['font-style'] = fontStyle ? 'italic' : 'normal';
-    }
+  if (fontStyle) {
+    styles['font-style'] =
+      fontStyle === true ? 'italic' : resolveCustomProperties(fontStyle);
   }
 
   if (textTransform) {

@@ -87,6 +87,7 @@ describe('a word that a style does not know', () => {
     ],
     [{ gap: 'foo', display: 'grid' }, 'gap: foo; display: grid;'],
     [{ shadow: 'foo' }, 'box-shadow:  foo ;'],
+    [{ textOverflow: 'foo' }, 'text-overflow: foo;'],
   ])('is the value when it is alone: %o', (styles, css) => {
     expect(declarationsOf(styles)).toBe(css);
     expect(warn).toHaveBeenCalledExactlyOnceWith(
@@ -184,6 +185,7 @@ describe('a part that a style does not read', () => {
     [{ outline: '1ow / 1x 2x' }, '', 'only the offset'],
     [{ inset: '1x dock' }, 'inset: 8px;', '"dock" needs a side'],
     [{ scrollbar: 'thin 2x' }, '', 'its width is "thin"'],
+    [{ textOverflow: 'ellipsis 3' }, '', 'such as "ellipsis / 3"'],
     // A color.
     [{ padding: '#a' }, '', 'takes no color'],
     [{ padding: '2x #a' }, 'padding: 16px;', 'takes no color'],
@@ -222,6 +224,8 @@ describe('a part that a style does not read', () => {
     { shadow: 'none' },
     { scrollbar: 'auto stable #a #b' },
     { gap: 'normal', display: 'grid' },
+    { textOverflow: 'ellipsis / 3' },
+    { textOverflow: '"…"' },
     { gridArea: '1 / 2 / 3 / 4' },
     { translate: '1x, 2x' },
   ])('has none in a right value: %o', (styles) => {

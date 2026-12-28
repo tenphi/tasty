@@ -33,6 +33,7 @@ import { getStyleHandlers } from '../styles';
 import { handlerInputs } from '../styles/create-handler';
 import type { Styles } from '../styles/types';
 import { getWeakerNames } from '../styles/weaker-names';
+import { dropEmptyValue, isDeclarationValue } from '../utils/empty-values';
 import { isSelector } from '../utils/is-selector';
 import { readStateMap } from '../utils/read-state-map';
 import {
@@ -684,13 +685,11 @@ function invokeHandler(
           // entry is emitted as its own declaration, in order, so the browser
           // keeps the last one it supports. Stringifying the array would emit
           // one comma-joined value that no browser accepts.
-          const chain = val
-            .filter((v) => v != null && v !== '')
-            .map((v) => String(v));
+          const chain = val.filter(isDeclarationValue).map((v) => String(v));
           if (chain.length) {
             declarations[prop] = chain.length === 1 ? chain[0] : chain;
           }
-        } else if (val != null && val !== '') {
+        } else if (isDeclarationValue(val)) {
           declarations[prop] = String(val);
         }
       }
@@ -1277,7 +1276,10 @@ function buildHandlerQueue(
           if (others) others.push(queued);
           else queueByInput.set(name, [queued]);
 
-          styleMap[name] = val as StyleValue | StyleValueStateMap;
+          styleMap[name] = dropEmptyValue(
+            name,
+            val as StyleValue | StyleValueStateMap,
+          );
           if (isValueMapping(val as StyleValue | Record<string, StyleValue>)) {
             queued.stateMaps++;
           }

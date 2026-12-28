@@ -15,7 +15,7 @@ interface PlacementStyleProps {
 }
 
 function str(val: string | boolean | undefined): string | null {
-  if (val == null || val === false || val === '') return null;
+  if (val == null || val === false) return null;
   if (val === true) return 'center';
 
   return resolveCustomProperties(String(val));

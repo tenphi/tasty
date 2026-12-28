@@ -7,6 +7,7 @@
  */
 
 import { isMisusedReservedState } from '../parser/state-key';
+import { dropEmptyValue } from '../utils/empty-values';
 import { DEFAULT_STATE, FLOOR_STATE } from '../utils/state-map';
 import type { StyleValue } from '../utils/styles';
 
@@ -176,7 +177,7 @@ export function parseStyleEntries(
   const keys = Object.keys(valueMap);
 
   keys.forEach((stateKey) => {
-    const value = valueMap[stateKey];
+    const value = dropEmptyValue(styleKey, valueMap[stateKey]);
 
     if (stateKey === FLOOR_STATE) {
       floorEntry = {

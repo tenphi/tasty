@@ -249,6 +249,23 @@ export function stateType(state: string): StateType | `@${string}(` {
   return state.includes('=') ? 'key=' : 'key';
 }
 
+/**
+ * The names that a state alias can't have. An at-rule of CSS can become a part
+ * of Tasty, as `@keyframes` is, so its name must stay free.
+ */
+export const RESERVED_ALIASES = new Set(
+  // Tasty's own names
+  (
+    '@root @parent @own @starting @inherit @ancestor ' +
+    // The at-rules of CSS
+    '@apply @charset @color-profile @container @contents @counter-style ' +
+    '@custom-media @custom-selector @else @font-face @font-feature-values ' +
+    '@font-palette-values @function @import @keyframes @layer @media @mixin ' +
+    '@namespace @page @position-try @property @scope @starting-style ' +
+    '@supports @view-transition @when'
+  ).split(' '),
+);
+
 /** What is between the parentheses of a state: `hovered` in `@own(hovered)`. */
 export function stateArgument(state: string): string {
   return state.slice(state.indexOf('(') + 1, -1);

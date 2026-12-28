@@ -5,7 +5,9 @@
 import { resetConfig } from '../config';
 import { expandDimensionShorthands } from '../parser/state-key';
 import { renderStyles } from '../pipeline';
+import type { Styles } from '../styles/types';
 import { CUSTOM_UNITS, getGlobalParser } from '../utils/styles';
+import { resetStyleWarnings } from '../utils/warnings';
 
 import {
   clearGlobalPredefinedStates,
@@ -250,6 +252,39 @@ describe('Advanced State Mapping', () => {
         '@media-query': '@media(w < 920px)',
         '@rooted': '@root(theme=dark)',
       });
+    });
+
+    it.each([
+      ['@layer', /can't be the name of a state alias, because/],
+      ['@ancestor', /can't be the name of a state alias, because/],
+      ['@starting', /can't be the name of a state alias, because/],
+      ['@1x', /can't be the name of a state alias\. Write "@"/],
+    ])('should warn about the name %s', (name, message) => {
+      vi.stubEnv('NODE_ENV', 'development');
+      const warn = vi.spyOn(console, 'warn').mockReturnValue();
+
+      for (const define of [
+        () => setGlobalPredefinedStates({ [name]: 'hovered' }),
+        () =>
+          expect(extractLocalPredefinedStates({ [name]: 'hovered' })).toEqual(
+            {},
+          ),
+      ]) {
+        resetStyleWarnings();
+        warn.mockClear();
+        define();
+        expect(warn.mock.calls).toEqual([[expect.stringMatching(message)]]);
+      }
+      expect(getGlobalPredefinedStates()).toEqual({});
+
+      warn.mockRestore();
+      vi.unstubAllEnvs();
+    });
+
+    it('should not take an at-rule for an alias', () => {
+      const styles = { '@keyframes': { a: { from: { top: 0 } } } } as Styles;
+
+      expect(extractLocalPredefinedStates(styles)).toEqual({});
     });
 
     it('should keep aliases that reference other aliases', () => {

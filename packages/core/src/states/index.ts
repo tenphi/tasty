@@ -4,9 +4,10 @@
  * This module handles global and local predefined states for the Tasty styling system.
  */
 
+import { RESERVED_ALIASES } from '../parser/state-key';
 import type { Styles } from '../styles/types';
 import { getGlobalParser, parseStyle } from '../utils/styles';
-import { warnOnceDev } from '../utils/warnings';
+import { warnOnceDev, warnOnceInDevBuild } from '../utils/warnings';
 
 /**
  * Context for state parsing operations
@@ -17,29 +18,27 @@ export interface StateParserContext {
   isSubElement?: boolean; // true when processing sub-element styles (for @own() validation)
 }
 
-// Built-in state names that cannot be overridden
-const BUILTIN_STATES = new Set([
-  '@starting',
-  '@keyframes',
-  '@property',
-  '@font-face',
-  '@counter-style',
-  '@function',
-  '@supports',
-  // @inherit is a value (not a key), but reserved here to prevent
-  // users from accidentally defining a state named '@inherit'.
-  '@inherit',
-]);
+const ALIAS_NAME = /^@[A-Za-z][A-Za-z0-9-]*$/;
 
-const PREDEFINED_STATE_NAME_PATTERN = /^@[A-Za-z][A-Za-z0-9-]*$/;
-
-function isReservedStateName(name: string): boolean {
-  return (
-    name === '@media' ||
-    name === '@root' ||
-    name === '@parent' ||
-    name === '@own'
-  );
+/** Whether an alias can have this name. Warns when it can't. */
+function isAliasName(name: string): boolean {
+  if (!ALIAS_NAME.test(name)) {
+    warnOnceInDevBuild(
+      `alias-name:${name}`,
+      `"${name}" can't be the name of a state alias. ` +
+        `Write "@" and then letters, digits and hyphens.`,
+    );
+    return false;
+  }
+  if (RESERVED_ALIASES.has(name)) {
+    warnOnceInDevBuild(
+      `alias-name:${name}`,
+      `"${name}" can't be the name of a state alias, because it is a name of ` +
+        `CSS or Tasty. Tasty ignores the alias. Choose another name.`,
+    );
+    return false;
+  }
+  return true;
 }
 
 // Global predefined states storage
@@ -51,37 +50,10 @@ let globalPredefinedStates: Record<string, string> = {};
 export function setGlobalPredefinedStates(
   states: Record<string, string>,
 ): void {
-  // Validate state names
   for (const name of Object.keys(states)) {
     const value = states[name];
 
-    // Check for valid name format
-    if (!PREDEFINED_STATE_NAME_PATTERN.test(name)) {
-      warnOnceDev(
-        `invalid-state-name:${name}`,
-        `Invalid predefined state name '${name}'. Must start with '@' followed by a letter.`,
-      );
-      continue;
-    }
-
-    // Check for reserved names
-    if (BUILTIN_STATES.has(name)) {
-      warnOnceDev(
-        `reserved-state:${name}`,
-        `Cannot define predefined state '${name}'. This name is reserved for built-in functionality.`,
-      );
-      continue;
-    }
-
-    // Reserve bare built-in function names without blocking user-defined names
-    // that merely share their prefixes (for example, @media-query).
-    if (isReservedStateName(name)) {
-      warnOnceDev(
-        `reserved-prefix:${name}`,
-        `Cannot define predefined state '${name}'. This prefix is reserved for built-in functionality.`,
-      );
-      continue;
-    }
+    if (!isAliasName(name)) continue;
 
     // Check for duplicates
     if (
@@ -131,9 +103,7 @@ export function extractPredefinedStateRefs(value: string): string[] {
 
   for (const stateName of matches) {
     // Skip built-in states (@starting) and duplicates
-    // Note: @media, @root, @own are always followed by '(' so the regex
-    // negative lookahead (?![A-Za-z0-9-:(]) already excludes them
-    if (!BUILTIN_STATES.has(stateName) && !refs.includes(stateName)) {
+    if (!RESERVED_ALIASES.has(stateName) && !refs.includes(stateName)) {
       refs.push(stateName);
     }
   }
@@ -146,7 +116,6 @@ const _localStatesCache = new WeakMap<object, Record<string, string>>();
 /**
  * Extract local predefined states from a styles object
  * Local predefined states are top-level keys starting with @ that have string values
- * and are valid predefined state names (not built-in like @media, @root, etc.)
  *
  * Results are cached by object identity via WeakMap since the same styles object
  * is passed to this function multiple times per pipeline run (once per chunk
@@ -167,17 +136,9 @@ export function extractLocalPredefinedStates(
   for (const key of Object.keys(styles)) {
     const value = styles[key];
 
-    if (
-      typeof value !== 'string' ||
-      key[0] !== '@' ||
-      !PREDEFINED_STATE_NAME_PATTERN.test(key) ||
-      BUILTIN_STATES.has(key) ||
-      isReservedStateName(key)
-    ) {
-      continue;
+    if (key[0] === '@' && typeof value === 'string' && isAliasName(key)) {
+      localStates[key] = value;
     }
-
-    localStates[key] = value;
   }
 
   _localStatesCache.set(styles as object, localStates);

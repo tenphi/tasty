@@ -10,6 +10,7 @@ import { Lru } from '../parser/lru';
 import type { StateReader, StateToken } from '../parser/state-key';
 import {
   MAX_XOR_OPERANDS,
+  RESERVED_ALIASES,
   isMisusedReservedState,
   outlineOf,
   readParentArgument,
@@ -223,6 +224,21 @@ function findNonElementState(node: ConditionNode): StateCondition | undefined {
     node.type !== 'pseudo'
     ? node
     : undefined;
+}
+
+function describeUndefined(name: string): string {
+  if (!RESERVED_ALIASES.has(name)) {
+    return `"${name}" is not defined in configure({ states }) or in these styles`;
+  }
+  const state =
+    name === '@container'
+      ? '@(…)'
+      : name === '@starting-style'
+        ? '@starting'
+        : /^@(?:media|supports|root|parent|own)$/.test(name) && `${name}(…)`;
+  return state
+    ? `write ${state} instead of ${name}`
+    : `Tasty has no state "${name}"`;
 }
 
 /** What the text of a broken key alone tells about its problem. */
@@ -605,11 +621,7 @@ class ConditionReader implements StateReader<ConditionNode> {
       ? context.localPredefinedStates[raw]
       : context?.globalPredefinedStates[raw];
     if (!key) {
-      checkInDevBuild(() =>
-        this.fail(
-          `"${raw}" is not defined in configure({ states }) or in these styles`,
-        ),
-      );
+      checkInDevBuild(() => this.fail(describeUndefined(raw)));
       return this.fail();
     }
 

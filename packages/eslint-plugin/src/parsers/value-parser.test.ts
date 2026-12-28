@@ -155,14 +155,6 @@ describe('value-parser', () => {
       expect(result.errors[0].message).toContain('parenthes');
     });
 
-    it('reports unknown units', () => {
-      const result = parseValue('2q');
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors[0].message).toBe(
-        "Unknown unit 'q' in '2q'. Write it as '2Q'.",
-      );
-    });
-
     it('reads any digit string as a color token opacity fraction', () => {
       for (const value of ['#purple.100', '#purple.150', '#purple.999']) {
         expect(parseValue(value).errors).toEqual([]);
@@ -201,16 +193,12 @@ describe('value-parser', () => {
     });
   });
 
-  describe('config-aware units', () => {
-    it('accepts configured custom units', () => {
-      const result = parseValue('3cols', { knownUnits: ['cols'] });
-      const tokens = flattenTokens(result);
-      expect(tokens[0]).toMatchObject({
-        type: 'custom-unit',
-        unit: 'cols',
-      });
-      expect(result.errors).toHaveLength(0);
-    });
+  it('takes any unit that CSS does not have for one of the config', () => {
+    const result = parseValue('3cols');
+    expect(flattenTokens(result)).toMatchObject([
+      { type: 'custom-unit', unit: 'cols' },
+    ]);
+    expect(result.errors).toEqual([]);
   });
 
   describe('parenthesized expressions', () => {

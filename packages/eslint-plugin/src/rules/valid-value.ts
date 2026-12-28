@@ -12,11 +12,13 @@ import type {
   ValueParserOptions,
   ValueToken,
 } from '../parsers/value-parser.js';
+import { isUnconditionalState } from '../parsers/state-key-parser.js';
 import { getExpectation } from '../property-expectations.js';
 import { INHERIT_VALUE, POLYMORPHIC_COLOR_FUNC } from '../tasty-source.js';
 import { lostInheritWarnings, valueWarnings } from '../tasty-warnings.js';
 import {
   getKeyName,
+  getNumberValue,
   getStringValue,
   isNullLiteral,
   isRawHexColor,
@@ -25,7 +27,7 @@ import {
   unwrapExpression,
 } from '../utils.js';
 
-/** Styles whose names, units and functions are not checked. */
+/** Styles whose names and functions are not checked. */
 const SKIP_PROPERTIES = new Set([
   'preset',
   'transition',
@@ -106,10 +108,8 @@ export default createRule<[], MessageIds>({
   defaultOptions: [],
   create(context) {
     const ctx = new TastyContext(context);
-    const { units, functions } = ctx.config;
+    const { functions } = ctx.config;
     const parserOptions: ValueParserOptions = {
-      skipUnitValidation: units === false,
-      knownUnits: units || [],
       skipFuncValidation: functions === false,
       knownFuncs: functions || [],
     };
@@ -119,14 +119,33 @@ export default createRule<[], MessageIds>({
       return !parent.properties.some((prop) => prop.type === 'SpreadElement');
     }
 
+    /** The style object with the map of a state. A JSX prop has none. */
+    function stylesOf(
+      state: TSESTree.Property,
+    ): TSESTree.ObjectExpression | null {
+      const { parent } = outermostExpression(state.parent);
+      return parent?.type === 'Property' &&
+        parent.parent.type === 'ObjectExpression'
+        ? parent.parent
+        : null;
+    }
+
     /** Whether no styles are below the map of a state. */
     function isBaseState(state: TSESTree.Property): boolean {
-      const { parent } = outermostExpression(state.parent);
+      const styles = stylesOf(state);
+      return isWhole(state) && styles !== null && ctx.isBaseStyles(styles);
+    }
+
+    /**
+     * Whether a state is the default of a map that has to have one.
+     * `require-default-state` reports it then.
+     */
+    function isRequired(state: TSESTree.Property): boolean {
+      const styles = stylesOf(state);
       return (
-        isWhole(state) &&
-        parent?.type === 'Property' &&
-        parent.parent.type === 'ObjectExpression' &&
-        ctx.isBaseStyles(parent.parent)
+        isUnconditionalState(getKeyName(state.key) ?? '') &&
+        styles !== null &&
+        !ctx.getStyleContext(styles)?.isExtending
       );
     }
 
@@ -145,12 +164,29 @@ export default createRule<[], MessageIds>({
       if (unwrapExpression(state.value) !== node) return;
       const isNull = node.type === 'Literal';
       if (!(isNull ? isBaseState(state) : isWhole(state))) return;
+      if (isRequired(state)) return;
 
       context.report({
         node,
         messageId: isNull ? 'nullState' : 'undefinedState',
         data: { property, state: getKeyName(state.key) },
       });
+    }
+
+    /** Reports what Tasty says about a value, and says if that was anything. */
+    function checkWarnings(
+      property: string,
+      value: string | number,
+      node: TSESTree.Node,
+    ): boolean {
+      const warnings = valueWarnings(property, value, ctx.config);
+      report(
+        node,
+        warnings
+          .filter(({ rule }) => rule === 'valid-value')
+          .map(({ message }) => message),
+      );
+      return warnings.length > 0;
     }
 
     function checkString(
@@ -168,16 +204,9 @@ export default createRule<[], MessageIds>({
         return;
       }
 
-      const warnings = valueWarnings(property, value, ctx.config);
-      report(
-        node,
-        warnings
-          .filter(({ rule }) => rule === 'valid-value')
-          .map(({ message }) => message),
-      );
-
+      const isReported = checkWarnings(property, value, node);
       if (!value.trim()) {
-        if (warnings.length === 0)
+        if (!isReported)
           context.report({
             node,
             messageId: 'emptyString',
@@ -191,14 +220,15 @@ export default createRule<[], MessageIds>({
       const result = parseValue(value, parserOptions);
       // Only a value with unbalanced parentheses is not split into groups.
       if (result.groups.length === 0) {
-        if (warnings.length === 0)
+        if (!isReported)
           context.report({ node, messageId: 'unbalancedParens' });
         return;
       }
       for (const { message } of result.errors) {
         context.report({ node, messageId: 'parseError', data: { message } });
       }
-      if (warnings.length > 0) return;
+      // What a style of the project takes is unknown.
+      if (isReported || ctx.config.styles.includes(property)) return;
 
       if (property === 'svgFill') checkPaint(result, value, property, node);
       checkTokens(result, property, node);
@@ -289,7 +319,7 @@ export default createRule<[], MessageIds>({
 
     /**
      * Whether a prop is a style, and not another one with the name of a style,
-     * such as `alt=""` or `content=""`.
+     * such as `alt=""`, `content=""` or `order={0}`.
      */
     function isStyleProp({ parent }: TSESTree.JSXAttribute): boolean {
       return (
@@ -306,7 +336,9 @@ export default createRule<[], MessageIds>({
       const value = getStringValue(node);
       if (!value?.trim() && prop && !isStyleProp(prop)) return;
 
+      const number = getNumberValue(node);
       if (value !== null) checkString(property, value, node, state);
+      else if (number !== null) checkWarnings(property, number, node);
       else if (state && (isUndefined(node) || isNullLiteral(node)))
         checkNoState(property, node, state);
     });

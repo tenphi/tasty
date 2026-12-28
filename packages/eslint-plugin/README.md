@@ -101,6 +101,8 @@ export default {
   built in nor listed is reported. Set one to `false` to turn its check off, also
   when an extended config lists names.
 - `states`, `presets` and `recipes` are checked only when the list has names.
+- `styles` lists the styles that your `configure({ handlers })` adds or replaces.
+  Their names are known then, and what goes into their values isn't checked.
 
 A config in a subfolder adds to the ones above it, up to the nearest
 `package.json`. Below them all is the config that `@tastyle/core` ships, with

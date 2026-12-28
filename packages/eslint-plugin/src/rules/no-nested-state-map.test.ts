@@ -52,6 +52,14 @@ tester.run('no-nested-state-map', rule, {
       errors: [{ messageId: 'nestedStateMap' }],
     },
     {
+      // `valid-state-key` reports the key.
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { '': { pressed: '#red' }, _: '#white' } } });
+      `,
+      errors: [{ messageId: 'nestedStateMap' }],
+    },
+    {
       code: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { _: { _: '#white', '@dark': '#black' } } } });

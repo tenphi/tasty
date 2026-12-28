@@ -3,7 +3,7 @@
  * more than Tasty does. Tasty's own code splits them and says what a name, a
  * number or a color function looks like. The errors here are about names that
  * Tasty passes on to CSS as they are: what Tasty itself can't read is in
- * `tasty-warnings.ts`.
+ * `tasty-warnings.ts`, and `valid-custom-unit` knows the units.
  */
 
 import {
@@ -18,7 +18,7 @@ import {
   readNameToken,
   stripComments,
 } from '../tasty-source.js';
-import { BUILT_IN_UNITS, CSS_UNITS } from '../constants.js';
+import { CSS_UNITS } from '../constants.js';
 import { findUsualCase } from '../utils.js';
 import {
   checkBracketBalance,
@@ -75,9 +75,7 @@ export interface ValueParseResult {
 }
 
 export interface ValueParserOptions {
-  knownUnits?: Set<string> | string[];
   knownFuncs?: Set<string> | string[];
-  skipUnitValidation?: boolean;
   skipFuncValidation?: boolean;
 }
 
@@ -232,6 +230,7 @@ const VALUE_KEYWORDS = new Set([
   'clip',
   'overlay',
   // flex/align
+  'content',
   'center',
   'start',
   'end',
@@ -496,25 +495,12 @@ function classifyToken(
   // Unit number: 2x, 1.5r, 10px, 1fr
   const unit = token.match(RE_UNIT_NUM_ANY_CASE)?.[1];
   if (unit) {
-    const value = parseFloat(token);
-    const knownUnits = toSet(opts.knownUnits);
-
-    if (
-      opts.skipUnitValidation ||
-      BUILT_IN_UNITS.has(unit) ||
-      knownUnits.has(unit)
-    ) {
-      return { type: 'custom-unit', value, unit, raw: token };
-    }
-    if (CSS_UNITS.has(unit)) {
-      return { type: 'css-unit', value, unit, raw: token };
-    }
-    const usual = findUsualCase(unit, BUILT_IN_UNITS, CSS_UNITS, knownUnits);
-    errors.push({
-      message: `Unknown unit '${unit}' in '${token}'.${usual ? ` Write it as '${token.slice(0, -unit.length)}${usual}'.` : ''}`,
+    return {
+      type: CSS_UNITS.has(unit) ? 'css-unit' : 'custom-unit',
+      value: parseFloat(token),
+      unit,
       raw: token,
-    });
-    return { type: 'unknown', raw: token };
+    };
   }
 
   // The unit that is not a word: 50%

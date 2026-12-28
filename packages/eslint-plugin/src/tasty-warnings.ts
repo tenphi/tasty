@@ -44,11 +44,11 @@ interface ValueWarning {
   isAboutParts: boolean;
 }
 
-/** The warnings that Tasty gives while `read` runs, by their keys. */
+/** The warnings that Tasty gives while `read` runs, the first for each key. */
 function collectWarnings(read: () => void): Map<string, string> {
   const warnings = new Map<string, string>();
   const restoreStyles = setStyleWarningHandler((key, message, details = []) => {
-    warnings.set(key, [message, ...details].join(' '));
+    if (!warnings.has(key)) warnings.set(key, [message, ...details].join(' '));
   });
   const restoreSelectors = setWarningHandler(({ message }) => {
     warnings.set(message, message);
@@ -83,10 +83,12 @@ const RE_SIDE = new RegExp(
 /** Which rule reports a warning, so that no two of them do. */
 function ruleFor(
   style: string,
-  value: string,
+  value: string | number,
   key: string,
   message: string,
 ): ValueRule {
+  // The other rules read only text.
+  if (typeof value === 'number') return 'valid-value';
   if (key.startsWith('colors:'))
     return message.endsWith('`image` style.')
       ? 'valid-value'
@@ -105,8 +107,7 @@ function ruleFor(
 }
 
 const readValue = memoize((text): ValueWarning[] => {
-  const [style] = text.split(':', 1);
-  const value = text.slice(style.length + 1);
+  const [style, value] = JSON.parse(text) as [string, string | number];
 
   const warnings = collectWarnings(() => {
     // The parser is one for all styles, and warns about a text once.
@@ -138,14 +139,16 @@ function callsOwnFunction(
  */
 export function valueWarnings(
   style: string,
-  value: string,
-  { functions }: Pick<ResolvedConfig, 'functions'>,
+  value: string | number,
+  { functions, styles }: Pick<ResolvedConfig, 'functions' | 'styles'>,
 ): ValueWarning[] {
+  // The project gave this style another handler.
+  if (styles.includes(style)) return [];
   // `no-important` removes it, and the rest is checked then.
-  if (/!important/i.test(value)) return [];
+  if (/!important/i.test(String(value))) return [];
 
-  const warnings = readValue(`${style}:${value}`);
-  return warnings.length > 0 && callsOwnFunction(value, functions)
+  const warnings = readValue(JSON.stringify([style, value]));
+  return warnings.length > 0 && callsOwnFunction(String(value), functions)
     ? warnings.filter(({ isAboutParts }) => !isAboutParts)
     : warnings;
 }
@@ -212,7 +215,13 @@ export function nestedMapWarnings(
   nestedStates: string[],
 ): string[] {
   const nested = Object.fromEntries(nestedStates.map((name) => [name, true]));
-  return collectTexts(() => readStateMap({ [state]: nested }, style));
+  const warnings = collectWarnings(() =>
+    readStateMap({ [state]: nested }, style),
+  );
+  // It can warn about the key too, which `valid-state-key` reports.
+  return [...warnings].flatMap(([key, message]) =>
+    key.startsWith('nested-state-map:') ? [message] : [],
+  );
 }
 
 /** What Tasty says about an `'@inherit'` that has nothing to take. */

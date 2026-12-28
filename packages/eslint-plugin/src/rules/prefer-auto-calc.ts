@@ -27,7 +27,7 @@ export default createRule<[], MessageIds>({
     const ctx = new TastyContext(context);
 
     function checkValue(value: string, node: TSESTree.Node): void {
-      const result = parseValue(value, { skipUnitValidation: true });
+      const result = parseValue(value);
 
       let cursor = 0;
       for (const group of result.groups) {

@@ -4,12 +4,14 @@ import { TastyContext, styleObjectListeners } from '../context.js';
 import {
   findProperty,
   getKeyName,
+  isNullLiteral,
+  isUndefined,
   objectEntries,
   outermostExpression,
 } from '../utils.js';
 import { isUnconditionalState } from '../parsers/state-key-parser.js';
 
-type MessageIds = 'missingDefaultState';
+type MessageIds = 'missingDefaultState' | 'emptyDefaultState';
 
 /**
  * The styles that the `variants` next to a component's `styles` set. A map
@@ -40,12 +42,27 @@ export default createRule<[], MessageIds>({
     messages: {
       missingDefaultState:
         "State mapping for '{{property}}' has no default state ('_') or fallback floor ('__').",
+      emptyDefaultState:
+        "The state '{{state}}' of '{{property}}' is {{value}}, so it does nothing. Write false for a default state without a value.",
     },
     schema: [],
   },
   defaultOptions: [],
   create(context) {
     const ctx = new TastyContext(context);
+
+    /**
+     * Whether a state does nothing: `null` removes one from the styles below,
+     * which other styles than those of a component can have.
+     */
+    function isEmpty(
+      value: TSESTree.Node,
+      styles: TSESTree.ObjectExpression,
+    ): boolean {
+      return (
+        isUndefined(value) || (isNullLiteral(value) && ctx.isBaseStyles(styles))
+      );
+    }
 
     function handleStyleObject(node: TSESTree.ObjectExpression) {
       const styleCtx = ctx.getStyleContext(node);
@@ -78,19 +95,29 @@ export default createRule<[], MessageIds>({
 
         // The default state '_' and the fallback floor '__' both give a value in
         // the normal state, so either one is enough.
-        const hasDefault = prop.value.properties.some((p) => {
-          if (p.type !== 'Property' || p.computed) return false;
-          const stateKey = getKeyName(p.key);
-          return stateKey !== null && isUnconditionalState(stateKey);
-        });
+        const defaults = objectEntries(prop.value).filter(({ name }) =>
+          isUnconditionalState(name),
+        );
+        if (defaults.some(({ value }) => !isEmpty(value, node))) continue;
 
-        if (!hasDefault) {
-          context.report({
-            node: prop.value,
-            messageId: 'missingDefaultState',
-            data: { property: key },
-          });
-        }
+        const [empty] = defaults;
+        context.report(
+          empty
+            ? {
+                node: empty.value,
+                messageId: 'emptyDefaultState',
+                data: {
+                  property: key,
+                  state: empty.name,
+                  value: context.sourceCode.getText(empty.value),
+                },
+              }
+            : {
+                node: prop.value,
+                messageId: 'missingDefaultState',
+                data: { property: key },
+              },
+        );
       }
     }
 

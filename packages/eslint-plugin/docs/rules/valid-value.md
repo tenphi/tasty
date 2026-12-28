@@ -51,15 +51,15 @@ svgFill: 'url(#gradient) currentColor' // a url() fallback is plain CSS
 
 ## What is checked
 
-- **Every style**, also `$name` and `#name`: what Tasty itself warns about.
+- **Every style**, also `$name` and `#name`: what Tasty itself warns about, in text and in numbers.
 - **Styles that Tasty passes on to CSS**, such as `fill`, `color`, `display`, `flow`, `opacity`, `zIndex` and `aspectRatio`: words and colors that they do not take.
-- **Functions and units** in any value, except in the styles that hold names, such as `animation` and `gridArea`.
+- **Functions** in any value, except in the styles that hold names, such as `animation` and `gridArea`.
 - **`svgFill`** is the SVG `fill`, so it also takes `context-fill` and `context-stroke`. A `url()` can have one fallback. Tasty passes that value on as plain CSS, so a `#name` in it is reported.
-- **States with nothing to do.** `undefined` is reported in any state map. `null`, which removes a state, and `'@inherit'`, which takes the value of the styles below, are reported in the styles of a component without a base: there are no styles below these. A map or styles with a spread or a `recipe` are left alone.
+- **States with nothing to do.** `undefined` is reported in any state map. For the default state of a component without a base, [`tasty/require-default-state`](require-default-state.md) does it. `null`, which removes a state, and `'@inherit'`, which takes the value of the styles below, are reported in the styles of a component without a base: there are no styles below these. A map or styles with a spread or a `recipe` are left alone.
 
-A prop in JSX with the name of a style can be another prop, such as `alt=""`. So an empty string, `undefined` and `null` are reported there only in an element that `tasty()` makes in the same file, or with [`typeAwareJSX`](../../README.md#type-aware-jsx-props).
+A prop in JSX with the name of a style can be another prop, such as `alt=""`. So an empty string, a number, `undefined` and `null` are reported there only in an element that `tasty()` makes in the same file, or with [`typeAwareJSX`](../../README.md#type-aware-jsx-props).
 
-The result of a function that your `tasty.config` lists in `functions` is unknown, so the rule does not check how the parts of such a value go together.
+The result of a function that your `tasty.config` lists in `functions` is unknown, so the rule does not check how the parts of such a value go together. A style that it lists in `styles` has a handler of your own, also when Tasty has a style of this name, so only the functions in its values are checked.
 
 ## Related rules
 

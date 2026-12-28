@@ -42,8 +42,8 @@ import { renderToString } from 'react-dom/server';
 
 configure({
   states: { '@phone': '@media(w < 600px)', '@calm': '@root(quiet | slow & !fast)' },
-  recipes: { panel: { radius: { '': '2r', '@phone': '1r' } } },
-  tokens: { '$pad': { '': '2x', '@phone': '1x' } },
+  recipes: { panel: { radius: { '': '2r', '@phone': '1r' }, order: { '': 1, '@phone': 2 } } },
+  tokens: { '$pad': { '': '2x', '@phone': '1x' }, '$rim': { '': undefined, '@phone': '1x' } },
 });
 
 const ACTIVE = 'pressed, selected';
@@ -57,6 +57,9 @@ const cardStyles: Styles = {
   padding: { '_': '1x', hovered: null, '@phone': '0' },
   margin: { '': 0, 'hovered | :focus & !disabled': '1x', [\`\${ACTIVE} & @phone\`]: '2x' },
   opacity: { '': 1, '@calm': 0.8 },
+  // An undefined default replaces what is below it, and has no value.
+  order: { '': undefined, hovered: 3 },
+  zIndex: { '': 1, '@phone': 2 },
   inset: { _: 'auto', ['']: '0 auto', '@supports(position: sticky) & stuck': '1x' },
   Title: { color: { '': '#dark', ':hover': '#purple', '@own(focused)': '#text' } },
   '&::before': { content: '""', opacity: { '': 0, '@parent(hovered)': 1 } },
@@ -65,7 +68,7 @@ const cardStyles: Styles = {
 const Card = tasty({
   as: 'section',
   styles: cardStyles,
-  variants: { default: {}, danger: { fill: { '': '#danger', hovered: '#danger.8' } } },
+  variants: { default: {}, danger: { fill: { '': '#danger', hovered: '#danger.8' }, zIndex: { '': undefined, selected: 3 } } },
   elements: { Title: 'h2' },
   styleProps: ['width'],
 });
@@ -80,7 +83,7 @@ function Page() {
   useGlobalStyles('body', { color: { '': '#dark', '@media(prefers-contrast: more)': '#black' } });
   return (
     <WideCard variant="danger" mods={{ hovered: true }} width={{ '': '20x', '@phone': '100%' }}>
-      <Card styles={{ border: { _: '1bw', hovered: false } }}><Card.Title>A</Card.Title></Card>
+      <Card styles={{ border: { _: '1bw', hovered: false }, zIndex: { '': undefined, hovered: 4 } }}><Card.Title>A</Card.Title></Card>
     </WideCard>
   );
 }
@@ -98,8 +101,9 @@ import { tastyStatic } from '@tenphi/tasty/static';
 const button = tastyStatic({
   padding: { _: '1x', wide: null, '@media(w < 600px)': '0' },
   fill: { '': '#surface', hovered: '#purple' },
+  order: { '': 1, wide: 2 },
 });
-export const names = [button, tastyStatic(button, { padding: { _: '3x' }, fill: { '': '#dark' } })];
+export const names = [button, tastyStatic(button, { padding: { _: '3x' }, fill: { '': '#dark' }, order: { '': undefined, open: 3 } })];
 tastyStatic('body', { color: { '': '#dark', '@media(prefers-contrast: more)': '#black' } });
 `;
 
@@ -197,6 +201,22 @@ const EXTENSIONS = [
     `{ zIndex: { '': 1, open: 2 } }`,
     `{ zIndex: { open: undefined } }`,
     `{ zIndex: { open: false } }`,
+  ],
+  // An undefined default replaced what is below, and had no value.
+  [
+    `{ order: 5 }`,
+    `{ order: { '': undefined, open: 6 } }`,
+    `{ order: { _: false, open: 6 } }`,
+  ],
+  [
+    `{ Icon: { $size: { '': '1x', open: '2x' } } }`,
+    `{ Icon: { $size: { _: '4x', '': 1 > 2 ? '3x' : undefined, big: '6x' } } }`,
+    `{ Icon: { $size: { __: '4x', _: 1 > 2 ? '3x' : false, big: '6x' } } }`,
+  ],
+  [
+    `{ fill: '#a', backgroundColor: '#b' }`,
+    `{ backgroundColor: { '': undefined, open: '#c' } }`,
+    `{ backgroundColor: { _: null, open: '#c' } }`,
   ],
   // A map in a sub-element of a sub-element replaced the one below.
   [

@@ -23,15 +23,13 @@ export const STATE_KEY_NOTES = {
   defaultKey: "This may be a state map. If it is, rename its '' to _.",
   floorKey: 'This may be a state map. If it is, rename its _ to __.',
   defaultUse:
-    "The key of the default state is _ now. If '' means that state here, write '_'.",
+    "The key of the default state is _ now, and an undefined in it is false. If '' means that state here, write '_'.",
   defaultTest:
     "The key of the default state is _ now, which is not empty. If this tests the key of a state, compare it with '_'.",
   ignoredDefault:
     "Tasty 3 took the value of _ here, because there was no other state, and never that of ''. If you meant the other one, take that.",
-  emptyDefault:
-    'undefined says that there is no such key now. So this map adds its states to those of the component it goes to, and before it replaced them. If you need that, write null.',
   emptyState:
-    'null and undefined say that there is no such state now, so the default applies. Before, the style had no value in that state. If you need that, write false.',
+    'null and undefined say that there is no such state now, so the default applies. Before, the fill, image or preset of the element did. If you need that, write its value here.',
   nullState:
     'In styles that go over others, null removes a state, as before. In the first styles of an element, it gave the style no value in that state. If these are the first ones, write false.',
   nestedMap:
@@ -62,6 +60,8 @@ const KEY_VARIABLE = /(^|\.)(key|state|stateKey)$/;
 /** Styles that apply over one that sets the same property. */
 const SHORTHANDS = {
   backgroundColor: 'fill',
+  backgroundImage: 'image',
+  font: 'preset',
   fontFamily: 'preset',
   fontSize: 'preset',
   fontStyle: 'preset',
@@ -125,6 +125,11 @@ export function createStateKeyVisitor(file, out) {
         const isUnsure = !isSure;
         keys.push({ key, start, node, object, isLone, isUnsure, library });
         if (key !== '__') edits.push(rename(prop, key));
+        if (key === '') {
+          // A null has no value either, and leaves the shorthand as it is.
+          const isLonghand = Object.hasOwn(SHORTHANDS, keyOf(node));
+          replaceEmpty(prop.value, isUndefined, isLonghand ? 'null' : 'false');
+        }
       } else if (inTasty || signs.isOwn) {
         // Without Tasty around, only a map that looks like its own is asked about.
         if (key === '') note('defaultKey', node, prop, object);
@@ -205,6 +210,14 @@ export function createStateKeyVisitor(file, out) {
     return isOverRecipe && !place.isOver ? { isOver: true, depth: 0 } : place;
   }
 
+  /** Changes a `null` or an `undefined` in a state, also in `a ? 1 : null`. */
+  function replaceEmpty(node, test, newText) {
+    for (const { start, end } of [...valuesIn(node)].filter(test)) {
+      edits.push({ start, end, text: newText });
+      out.styles++;
+    }
+  }
+
   /**
    * A state with `undefined` had no value, and so had one with `null` in the
    * first styles of an element. That is `false` now. In styles that go over
@@ -216,9 +229,7 @@ export function createStateKeyVisitor(file, out) {
     const base = properties.find((prop) => keyOf(prop) === '');
     const states = properties.filter((prop) => !isReserved(keyOf(prop)));
     const has = (prop, test) => [...valuesIn(prop?.value)].some(test);
-    const isOpen = has(base, isUndefined);
     const isRead =
-      isOpen ||
       !base ||
       states.some((s) => has(s, isNull) || has(s, isUndefined));
     const place = isRead && placeOfMap(object, parents, node);
@@ -226,7 +237,6 @@ export function createStateKeyVisitor(file, out) {
 
     const { isOver, depth } = place;
     const isRaw = isOver && depth > 1;
-    if (isOpen && isOver !== false) note('emptyDefault', node, base, object);
     if (isRaw && !base && states.length > 0) {
       const start = object.start + 1;
       const space = /\s*/y.exec(text.slice(start))[0] || ' ';
@@ -236,25 +246,22 @@ export function createStateKeyVisitor(file, out) {
     }
 
     // `backgroundColor: false` also turns off a fill, and null does not.
+    const shorthand = SHORTHANDS[keyOf(node)];
     const styles = parents[parents.indexOf(node) - 1]?.properties ?? [];
-    const isOverFill = styles.some(
-      (prop) => keyOf(prop) === SHORTHANDS[keyOf(node)],
-    );
+    const isOverShorthand =
+      shorthand &&
+      (isOver !== false || styles.some((prop) => keyOf(prop) === shorthand));
     // Whether there is a value that shows where a state is not there.
     let isShown = Boolean(base) && !isEmpty(base.value);
     for (const prop of states) {
-      const hasNull = has(prop, isNull);
-      const hasUndefined = has(prop, isUndefined);
-      if (
-        (hasUndefined && (isShown || isOver !== false)) ||
-        (hasNull && isShown && (isOver === false || isRaw))
-      ) {
-        if (isEmpty(prop.value) && !isOverFill) {
-          const { start, end } = unwrap(prop.value);
-          edits.push({ start, end, text: 'false' });
-          out.styles++;
-        } else note('emptyState', node, prop, object);
-      } else if (hasNull && isShown && isOver === undefined) {
+      const isLost = (value) =>
+        isUndefined(value)
+          ? isShown || isOver !== false
+          : isNull(value) && isShown && (isOver === false || isRaw);
+      if (has(prop, isLost)) {
+        if (isOverShorthand) note('emptyState', node, prop, object);
+        else replaceEmpty(prop.value, isLost, 'false');
+      } else if (has(prop, isNull) && isShown && isOver === undefined) {
         note('nullState', node, prop, object);
       }
       isShown ||= !prop.value || !isEmpty(prop.value);

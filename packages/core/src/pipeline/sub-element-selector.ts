@@ -71,7 +71,13 @@ export function warnSelectorKey(
     const states = compound.match(ELEMENT_STATES) ?? [];
     let fix: string;
 
-    if (!pseudoElement && key[0] !== '.' && states.join('') === compound) {
+    if (first.lastIndexOf('&') > 0) {
+      fix = `the state in a value: fill: { '@parent(.dark)': … }`;
+    } else if (
+      !pseudoElement &&
+      key[0] !== '.' &&
+      states.join('') === compound
+    ) {
       const state = states.join(' & ');
       fix = `the state in a value: fill: { '${isInSubElement ? `@own(${state})` : state}': … }`;
     } else {

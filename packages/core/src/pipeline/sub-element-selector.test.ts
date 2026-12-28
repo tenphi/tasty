@@ -226,6 +226,11 @@ describe('a style key that is a selector', () => {
       '.t:not(:has(> a)):hover.x',
       `the state in a value: fill: { ':not(:has(> a)) & :hover & .x': … }`,
     ],
+    [
+      '.dark &',
+      '.t .dark &',
+      `the state in a value: fill: { '@parent(.dark)': … }`,
+    ],
     // Another element
     ['& > a', '.t > a', `a sub-element: Name: { $: '& > a', … }`],
     ['.x', '.t .x', `a sub-element: Name: { $: '.x', … }`],

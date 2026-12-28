@@ -89,6 +89,10 @@ tester.run('require-default-state', rule, {
         const view = <Card styles={{ fill: { 'hovered': '#blue' } }} />;
       `,
     },
+    // Another default has a value, or the styles below can have the state.
+    `import { tasty } from '@tastyle/react';
+      tasty({ styles: { fill: { _: undefined, __: '#white', hovered: '#blue' } } });`,
+    `const CARD: Styles = { fill: { _: null, hovered: '#blue' } };`,
     // `hide` needs no default: the element is shown.
     {
       code: `
@@ -124,6 +128,19 @@ tester.run('require-default-state', rule, {
     },
   ],
   invalid: [
+    // A default state that does nothing is none.
+    ...['undefined', 'null'].map((value) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { _: ${value}, hovered: '#blue' } } });
+      `,
+      errors: [
+        {
+          messageId: 'emptyDefaultState' as const,
+          data: { property: 'fill', state: '_', value },
+        },
+      ],
+    })),
     // No variant sets this style.
     {
       code: `

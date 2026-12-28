@@ -539,6 +539,26 @@ tester.run('prefer-shorthand-property', rule, {
       `,
       errors: [{ messageId: 'preferShorthand' }],
     },
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        const create = (borderRadius) => tasty({ styles: { borderRadius } });
+      `,
+      output: `
+        import { tasty } from '@tastyle/react';
+        const create = (borderRadius) => tasty({ styles: { radius: borderRadius } });
+      `,
+      errors: [{ messageId: 'preferShorthand' }],
+    },
+    // The spread can have a `fill`, which decides.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ...base, backgroundColor: '#purple' } });
+      `,
+      output: null,
+      errors: [{ messageId: 'preferShorthand' }],
+    },
     // `ownedSources: ['@my-org/*']` in the fixture's tasty.config.json opts a
     // design system published from this monorepo back in.
     {

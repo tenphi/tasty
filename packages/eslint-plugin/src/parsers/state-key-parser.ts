@@ -307,12 +307,16 @@ export function parseStateKey(stateKey: string): StateKeyResult {
   return checkState(stateKey, stateKeyWarnings(stateKey));
 }
 
-/** Check what a state alias stands for. */
+/** Check what a state alias stands for, next to other `definitions`. */
 export function parseStateDefinition(
   alias: string,
   definition: string,
+  definitions: Record<string, string> = {},
 ): StateKeyResult {
-  return checkState(definition, stateDefinitionWarnings(alias, definition));
+  return checkState(
+    definition,
+    stateDefinitionWarnings(alias, definition, definitions),
+  );
 }
 
 function checkState(text: string, warnings: string[]): StateKeyResult {

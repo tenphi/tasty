@@ -35,11 +35,15 @@ Compound keys are parsed, so each alias is checked wherever it appears: `'@dark 
 An alias is known when it is:
 
 - listed in `states` in `tasty.config.*`. List there each alias that your app defines with `configure()`;
-- a local alias: an `@name: '<state>'` key of the object, or of an enclosing sub-element up to the root. A `mergeStyles(...)` argument stands for the merged object, so aliases from every object argument count, and a `mergeStyles` call used as a sub-element value also sees the styles around it.
+- a local alias: an `@name: '<state>'` key of the object, or of an enclosing sub-element up to the root. A variant also has the aliases of the `styles` next to `variants`. A `mergeStyles(...)` argument stands for the merged object, so aliases from every object argument count, and a `mergeStyles` call used as a sub-element value also sees the styles around it.
 
 The value of a local alias is checked too, because it can name another alias.
 
-Without `states` in the config and no local aliases in view, the rule does nothing. It doesn't check a style prop in JSX, because the component can define an alias of its own.
+The rule does nothing where the alias can be defined out of its sight:
+
+- without `states` in the config;
+- in styles that extend a component or other styles, such as `tasty(Button, { … })` and `<Button styles={{ … }} />`, and in styles with a spread;
+- in a style prop in JSX.
 
 ## Options
 

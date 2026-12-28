@@ -113,8 +113,7 @@ describe('custom color function plugin (no core special-casing)', () => {
     const fn = labeledPlugin().functions!.labeled;
     expect(fn([])).toBe('rgb(0% 0% 0%)');
     expect(warnSpy).toHaveBeenCalledWith(
-      '[Tasty] labeled(): expected 3 values (H C L), got:',
-      [],
+      '[Tasty] labeled(): expected 3 values (H C L).',
     );
 
     warnSpy.mockRestore();
@@ -134,7 +133,7 @@ describe('custom color function plugin (no core special-casing)', () => {
       );
     });
 
-    it('warns once when a channel arrives on the percentage scale', () => {
+    it('warns when a channel arrives on the percentage scale', () => {
       vi.stubEnv('NODE_ENV', 'development');
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
         /* noop */
@@ -143,13 +142,15 @@ describe('custom color function plugin (no core special-casing)', () => {
       expect(parseStyle('okhsl(280 80 52)').output).toBe('rgb(100% 100% 100%)');
 
       expect(warnSpy).toHaveBeenCalledTimes(1);
-      expect(warnSpy.mock.calls[0][0]).toContain('okhsl()');
-      expect(warnSpy.mock.calls[0][0]).toContain('"80"');
-      expect(warnSpy.mock.calls[0][0]).toContain('to 1');
+      expect(warnSpy.mock.calls[0][0]).toBe(
+        '[Tasty] okhsl(280 80 52): channels are factors (0-1) or percentages, ' +
+          'so "80" and "52" clamp to 1. Add the missing "%", or write the ' +
+          'value as a 0-1 number.',
+      );
 
-      // Deduped per function, so a second offending value stays quiet.
+      // Another value is another mistake.
       parseStyle('okhsl(100 90 40)');
-      expect(warnSpy).toHaveBeenCalledTimes(1);
+      expect(warnSpy).toHaveBeenCalledTimes(2);
     });
 
     it('stays quiet for a percentage above 100%', () => {
@@ -166,20 +167,16 @@ describe('custom color function plugin (no core special-casing)', () => {
       expect(warnSpy).not.toHaveBeenCalled();
     });
 
-    it('does not let a percentage above 100% suppress a later typo', () => {
-      // The warning is deduped per function, so a false positive would burn the
-      // slot and silence the genuine missing-`%` case that follows.
+    it('warns about a value that is missing', () => {
       vi.stubEnv('NODE_ENV', 'development');
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
         /* noop */
       });
 
-      parseStyle('okhsl(190 140% 44%)');
-      expect(warnSpy).not.toHaveBeenCalled();
-
-      parseStyle('okhsl(190 70 44)');
-      expect(warnSpy).toHaveBeenCalledTimes(1);
-      expect(warnSpy.mock.calls[0][0]).toContain('"70"');
+      expect(parseStyle('okhsl(280 80%)').output).toBe('rgb(0% 0% 0%)');
+      expect(warnSpy.mock.calls).toEqual([
+        ['[Tasty] okhsl(280 80%): expected 3 values (H S L).'],
+      ]);
     });
 
     it('names only the offending channel', () => {
@@ -190,8 +187,7 @@ describe('custom color function plugin (no core special-casing)', () => {
 
       parseStyle('okhsl(240 60 30%)');
 
-      expect(warnSpy.mock.calls[0][0]).toContain('"60" clamps to 1');
-      expect(warnSpy.mock.calls[0][0]).not.toContain('30%');
+      expect(warnSpy.mock.calls[0][0]).toContain('so "60" clamps to 1');
     });
 
     it('stays quiet at the 1 endpoint, which is a legitimate factor', () => {
@@ -211,9 +207,6 @@ describe('custom color function plugin (no core special-casing)', () => {
         /* noop */
       });
 
-      // A value no earlier test used: `createColorFunc`'s LRU lives for the
-      // process, so a cached value would return before reaching the check and
-      // the assertion would pass for the wrong reason.
       expect(parseStyle('okhsl(210 60 35)').output).toBe('rgb(100% 100% 100%)');
 
       expect(warnSpy).not.toHaveBeenCalled();

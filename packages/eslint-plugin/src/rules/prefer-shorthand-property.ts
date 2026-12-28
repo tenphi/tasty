@@ -2,6 +2,7 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
 import type { StyleContext } from '../context.js';
+import { visibleKeys } from '../fix-utils.js';
 import { findProperty, getKeyName, getStringValue } from '../utils.js';
 import { SHORTHAND_MAPPING } from '../constants.js';
 
@@ -195,13 +196,16 @@ export default createRule<[], MessageIds>({
               // through unchanged (e.g. backgroundColor → fill, borderRadius →
               // radius). The others change the value and stay report-only.
               if (!mapping.safeFix) return null;
+              const keys = visibleKeys(node);
               // Which of two names for one style decides doesn't depend on their
               // order. Of two equal keys the last one would decide.
-              if (findProperty(node, mapping.property)) return null;
+              if (!keys || keys.includes(mapping.property)) return null;
               // `background` leaves `backgroundColor`, but it wins over `fill`.
-              if (key === 'backgroundColor' && findProperty(node, 'background'))
+              if (key === 'backgroundColor' && keys.includes('background'))
                 return null;
-              return fixer.replaceText(prop.key, mapping.property);
+              return prop.shorthand
+                ? fixer.insertTextBefore(prop, `${mapping.property}: `)
+                : fixer.replaceText(prop.key, mapping.property);
             },
           });
         }

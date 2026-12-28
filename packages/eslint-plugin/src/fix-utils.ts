@@ -73,6 +73,23 @@ function applyEdits(value: string, edits: StringEdit[]): string {
   );
 }
 
+/**
+ * The keys of an object without `except`, or null where one is not visible: a
+ * spread or a computed key can be any. For a fix that adds a key.
+ */
+export function visibleKeys(
+  object: TSESTree.ObjectExpression,
+  except?: TSESTree.Property,
+): string[] | null {
+  const keys: string[] = [];
+  for (const prop of object.properties) {
+    if (prop === except) continue;
+    if (prop.type !== 'Property' || prop.computed) return null;
+    keys.push(getKeyName(prop.key) ?? '');
+  }
+  return keys;
+}
+
 function stateKeyOf(prop: TSESTree.Property): string | null {
   return prop.computed ? getStringValue(prop.key) : getKeyName(prop.key);
 }

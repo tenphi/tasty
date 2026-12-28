@@ -105,9 +105,9 @@ An object outside a Tasty call is a style object when the code next to it says s
 | `const s: Styles = { ... }` | Variable with a `Styles` type annotation, whatever its name |
 | `const m: Record<K, Styles> = { a: { ... } }` | Values of a map of styles (also `{ [k: string]: Styles }`); the map itself is not a style object |
 | `obj satisfies Styles`, `obj as Styles` | The object, wherever it stands |
-| `const styles = { ... }`, `const cardStyles = { ... }` | Variable without an annotation, named `styles` or `*Styles` |
+| `const styles = { ... }`, `const cardStyles = { ... }` | Variable without a type, named `styles` or `*Styles`, that no `style` attribute in the file reads |
 
-An annotation wins over the name: `const styles: Record<string, CSSProperties>` is not a style object. An object that only a type checker could tell is styles is not found, such as an argument for a `styles: Styles` parameter, the return value of a function or an item of `Styles[]`.
+A type wins over the name: `const styles: Record<string, CSSProperties>` is not a style object, and nor is `const styles = { ... } satisfies CSSProperties`. An object that only a type checker could tell is styles is not found, such as an argument for a `styles: Styles` parameter, the return value of a function or an item of `Styles[]`.
 
 Only [type-aware JSX props](README.md#type-aware-jsx-props) use types. They come from the plugin's own TypeScript program, not from the parser services of ESLint, so they work in Oxlint too.
 
@@ -183,8 +183,8 @@ interface TastyValidationConfig {
   recipes?: string[];
 
   /**
-   * Custom style property names added via configure({ handlers }).
-   * Suppresses "unknown property" warnings for these names.
+   * Styles that configure({ handlers }) adds or replaces. Their names are
+   * known, and what goes into their values isn't checked.
    * @example ['myGradient', 'customLayout', 'brandBorder']
    */
   styles?: string[];
@@ -314,7 +314,7 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 | [`tasty/no-nested-selector`](docs/rules/no-nested-selector.md) | Selectors as style keys; use sub-elements and state maps |
 | [`tasty/prefer-element-selector`](docs/rules/prefer-element-selector.md) | Element names instead of exact `data-element` attributes in `$` selectors |
 | [`tasty/prefer-shorthand-property`](docs/rules/prefer-shorthand-property.md) | Tasty shorthands instead of native CSS longhands |
-| [`tasty/prefer-longhand-property`](docs/rules/prefer-longhand-property.md) | Lossy `flex` shorthand instead of its longhands |
+| [`tasty/prefer-longhand-property`](docs/rules/prefer-longhand-property.md) | `flex` with parts left out instead of its longhands |
 | [`tasty/prefer-hide`](docs/rules/prefer-hide.md) | `hide: true` instead of `display: 'none'` |
 
 ### Values
@@ -435,7 +435,7 @@ The plugin can't run the functions of the config. So a value that calls one gets
 
 #### Value Parser (`src/parsers/value-parser.ts`)
 
-Splits a value with Tasty's `scan()` and gives each token a type, for the rules that look for a token of one kind: raw colors, units, functions, durations. It reports unbalanced parentheses, unknown units and unknown functions.
+Splits a value with Tasty's `scan()` and gives each token a type, for the rules that look for a token of one kind: raw colors, units, functions, durations. It reports unbalanced parentheses and unknown functions.
 
 #### State Key Parser (`src/parsers/state-key-parser.ts`)
 

@@ -20,10 +20,42 @@ tester.run('valid-value', rule, {
           <Image alt="" />,
           <Panel content={isEmpty ? '' : text} />,
           <Table columns={{ name: undefined, size: '' }} />,
+          <Slide transition={0.2} />,
         ];
       `,
       languageOptions: jsx,
     },
+    // A style in `styles` of the config has a handler of the project.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { border: 'thick', opacity: '#red half', transition: 'inherit' } });
+      `,
+      filename: 'test/fixtures/own-styles/component.ts',
+    },
+    // `valid-custom-unit` reports a unit.
+    `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { padding: '2gu', width: '2X', opacity: '3cols' } });
+      `,
+    // `require-default-state` reports a default state without a value.
+    ...['undefined', 'null'].map(
+      (value) => `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { _: ${value}, ':hover': '#red' } } });
+      `,
+    ),
+    ...[
+      "flexBasis: 'content'",
+      "flex: '1 1 content'",
+      'padding: 2',
+      'top: -2',
+    ].map(
+      (style) => `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${style} } });
+      `,
+    ),
     // One value of a color token, in any form.
     ...[
       '#red.5',
@@ -541,17 +573,56 @@ tester.run('valid-value', rule, {
         },
       ];
     }),
-    {
-      // This one does nothing, whatever is below.
+    // This one does nothing, whatever is below.
+    ...[':hover', '_'].map((state) => ({
       code: `
         import { tasty } from '@tastyle/react';
-        tasty(Base, { styles: { fill: { ':hover': undefined } } });
+        tasty(Base, { styles: { fill: { '${state}': undefined } } });
       `,
       errors: [
         {
-          messageId: 'undefinedState',
-          data: { property: 'fill', state: ':hover' },
+          messageId: 'undefinedState' as const,
+          data: { property: 'fill', state },
         },
+      ],
+    })),
+    // Tasty reads numbers too.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { transition: 0.2, scrollbar: { _: 'thin', ':hover': -1 } } });
+      `,
+      errors: [{ messageId: 'tastyWarning' }, { messageId: 'tastyWarning' }],
+    },
+    // Tasty warns about these in the browser, and lint says the same.
+    ...['okhsl(280 80 52)', 'okhst(280 80%)'].map((value) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: '${value}' } });
+      `,
+      errors: [{ messageId: 'tastyWarning' as const }],
+    })),
+    // The first warning is the one that Tasty prints.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { scrollbar: '2x top' } });
+      `,
+      errors: [{ message: /doesn't know "top"/ }],
+    },
+    // Styles under a selector are styles, although the key is wrong.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: {
+          '&:hover': { padding: '2x topp', fill: { ':active': '' } },
+          '.item': { margin: '' },
+        } });
+      `,
+      errors: [
+        { messageId: 'tastyWarning' },
+        { messageId: 'emptyString', data: { property: 'fill' } },
+        { messageId: 'emptyString', data: { property: 'margin' } },
       ],
     },
     {

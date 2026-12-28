@@ -5,7 +5,7 @@ import rule from './valid-directional-modifier.js';
  * Which shapes count as a style object.
  *
  * Regression coverage for a gap found by running the plugin over
- * @cube-dev/ui-kit: a Storybook story's `args.styles` was silently unchecked, so
+ * a large UI library: a Storybook story's `args.styles` was silently unchecked, so
  * `inset: '2x bottom 4x left'` — syntax Tasty does not read — passed lint. The
  * call-site and variable-name heuristics both miss it, since the object sits
  * under `args`, and the enclosing variable is named after the story.
@@ -47,6 +47,15 @@ tester.run('valid-directional-modifier (detection)', rule, {
     // The map itself is not a style object.
     `const stuff: Record<string, Styles> = { ${BAD} };`,
     `const wrapperStyles: CSSProperties = { ${BAD} };`,
+    // The type of the value is as good as an annotation.
+    `const styles = { ${BAD} } satisfies CSSProperties;`,
+    `const styles = { ${BAD} } as const as React.CSSProperties;`,
+
+    // Without a type, a use in a `style` attribute says that it is plain CSS.
+    `const boxStyles = { ${BAD} }; const a = <div style={boxStyles} />;`,
+    `const styles = { ${BAD} }; const a = <div style={{ ...styles, top: 0 }} />;`,
+    `const styles = { ${BAD}, content: {} }; const A = () => <Modal style={wide ? styles.content : null} />;`,
+    `function A() { const boxStyles = { ${BAD} }; return <div style={boxStyles} />; }`,
 
     // Block-map coverage lives in `prefer-custom-property-syntax.test.ts`: this rule
     // does not traverse into nested objects out of a variable, so a case written here
@@ -113,6 +122,22 @@ tester.run('valid-directional-modifier (detection)', rule, {
       // No annotation at all — the name heuristic is still the fallback.
       name: 'unannotated styles variable still detected by name',
       code: `const styles = { ${BAD} };`,
+      errors: [{ messageId: 'tastyWarning' }],
+    },
+    ...[
+      'as const',
+      'as never',
+      'as any',
+      'as unknown as Styles',
+      'as const satisfies Styles',
+    ].map((type) => ({
+      name: `\`${type}\` leaves it styles`,
+      code: `const styles = { ${BAD} } ${type};`,
+      errors: [{ messageId: 'tastyWarning' as const }],
+    })),
+    {
+      name: 'a variable of the same name in a `style` attribute',
+      code: `const styles = { ${BAD} }; const A = ({ styles }) => <div style={styles} />;`,
       errors: [{ messageId: 'tastyWarning' }],
     },
     {

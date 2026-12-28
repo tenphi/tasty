@@ -101,6 +101,8 @@ export default {
   built in nor listed is reported. Set one to `false` to turn its check off, also
   when an extended config lists names.
 - `states`, `presets` and `recipes` are checked only when the list has names.
+- `styles` lists the styles that your `configure({ handlers })` adds or replaces.
+  Their names are known then, and what goes into their values isn't checked.
 
 A config in a subfolder adds to the ones above it, up to the nearest
 `package.json`. Below them all is the config that `@tastyle/core` ships, with
@@ -288,7 +290,7 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | [`tasty/prefer-hide`](docs/rules/prefer-hide.md) | warn | `display: 'none'` instead of `hide: true` |
 | [`tasty/prefer-fill-mix`](docs/rules/prefer-fill-mix.md) | error | A `fill` or `backgroundColor` of two colors, separated by a space (`'#surface #dark.04'`) or a comma (`'#dark 4%, #surface'`), instead of a compound color (`'#surface+#dark.04'`) or `color-mix()`. Tasty paints neither color. Autofixed for most mixes |
 | [`tasty/prefer-directional-shorthand`](docs/rules/prefer-directional-shorthand.md) | warn | 4-value `margin`/`padding`/`inset`/`radius`/`fade`/`border` with placeholder positions instead of directional form |
-| [`tasty/prefer-longhand-property`](docs/rules/prefer-longhand-property.md) | error | Lossy `flex` shorthand instead of `flexGrow` / `flexShrink` / `flexBasis` |
+| [`tasty/prefer-longhand-property`](docs/rules/prefer-longhand-property.md) | warn | `flex` with parts left out instead of `flexGrow` / `flexShrink` / `flexBasis` |
 
 ### Strict (includes all recommended rules)
 

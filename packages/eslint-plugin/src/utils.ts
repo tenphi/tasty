@@ -72,6 +72,17 @@ export function getStringValue(node: TSESTree.Node): string | null {
   return null;
 }
 
+/** The number that is written as `2` or `-2`, or null. */
+export function getNumberValue(node: TSESTree.Node): number | null {
+  if (node.type === 'UnaryExpression' && node.operator === '-') {
+    const value = getNumberValue(node.argument);
+    return value === null ? null : -value;
+  }
+  return node.type === 'Literal' && typeof node.value === 'number'
+    ? node.value
+    : null;
+}
+
 /** Whether a node is `undefined` as written. */
 export function isUndefined(node: TSESTree.Node): boolean {
   return node.type === 'Identifier' && node.name === 'undefined';

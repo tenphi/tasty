@@ -144,6 +144,7 @@ describe('values', () => {
     ['$$gap', 'value'],
     ['$$double(2x)', 'value'],
     ['2x', 'value'],
+    ['2X', 'value'],
     ['-.5x', 'value'],
     ['10px', 'value'],
     ['50%', 'value'],
@@ -199,16 +200,15 @@ describe('values', () => {
     '##tint(#a)',
   ])('Tasty drops %s, and lint reports it in its words', (value) => {
     expect(compiled(value)).toBe('nothing');
-    expect(valueWarnings('color', value, { functions: [] })).toHaveLength(1);
+    expect(
+      valueWarnings('color', value, { functions: [], styles: [] }),
+    ).toHaveLength(1);
   });
 
   // They work, but lint asks for the usual letter case, and for no comments.
   it.each([
     ['translatex(1x)', 'value'],
     ['RGB(1 2 3)', 'color'],
-    ['2X', 'value'],
-    ['10PX', 'value'],
-    ['10q', 'value'],
     ['2x /* note */', 'value'],
   ])('Tasty reads %s as a %s, and lint reports it', (value, kind) => {
     expect({ tasty: compiled(value), lint: linted(value) }).toEqual({

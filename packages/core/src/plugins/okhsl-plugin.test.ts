@@ -145,8 +145,7 @@ describe('okhslPlugin', () => {
         const result = okhslFunction([]);
         expect(result).toBe('rgb(0% 0% 0%)');
         expect(warnSpy).toHaveBeenCalledWith(
-          '[Tasty] okhsl(): expected 3 values (H S L), got:',
-          [],
+          '[Tasty] okhsl(): expected 3 values (H S L).',
         );
 
         warnSpy.mockRestore();

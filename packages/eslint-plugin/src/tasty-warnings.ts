@@ -83,10 +83,12 @@ const RE_SIDE = new RegExp(
 /** Which rule reports a warning, so that no two of them do. */
 function ruleFor(
   style: string,
-  value: string,
+  value: string | number,
   key: string,
   message: string,
 ): ValueRule {
+  // The other rules read only text.
+  if (typeof value === 'number') return 'valid-value';
   if (key.startsWith('colors:'))
     return message.endsWith('`image` style.')
       ? 'valid-value'
@@ -105,8 +107,7 @@ function ruleFor(
 }
 
 const readValue = memoize((text): ValueWarning[] => {
-  const [style] = text.split(':', 1);
-  const value = text.slice(style.length + 1);
+  const [style, value] = JSON.parse(text) as [string, string | number];
 
   const warnings = collectWarnings(() => {
     // The parser is one for all styles, and warns about a text once.
@@ -138,14 +139,16 @@ function callsOwnFunction(
  */
 export function valueWarnings(
   style: string,
-  value: string,
-  { functions }: Pick<ResolvedConfig, 'functions'>,
+  value: string | number,
+  { functions, styles }: Pick<ResolvedConfig, 'functions' | 'styles'>,
 ): ValueWarning[] {
+  // The project gave this style another handler.
+  if (styles.includes(style)) return [];
   // `no-important` removes it, and the rest is checked then.
-  if (/!important/i.test(value)) return [];
+  if (/!important/i.test(String(value))) return [];
 
-  const warnings = readValue(`${style}:${value}`);
-  return warnings.length > 0 && callsOwnFunction(value, functions)
+  const warnings = readValue(JSON.stringify([style, value]));
+  return warnings.length > 0 && callsOwnFunction(String(value), functions)
     ? warnings.filter(({ isAboutParts }) => !isAboutParts)
     : warnings;
 }
@@ -183,13 +186,34 @@ export const stateKeyWarnings = memoize((key) =>
   readStateKey(key, definedAliases(key)),
 );
 
-/** What Tasty says about a key with an alias that stands for `definition`. */
+/** Whether a state names an alias, itself or through the aliases in it. */
+function namesAlias(
+  state: string,
+  alias: string,
+  definitions: Record<string, string>,
+  seen = new Set<string>(),
+): boolean {
+  return extractPredefinedStateRefs(state).some((name) => {
+    if (name === alias) return true;
+    if (seen.has(name)) return false;
+    seen.add(name);
+    return namesAlias(definitions[name] ?? '', alias, definitions, seen);
+  });
+}
+
+/**
+ * What Tasty says about a key with an alias that stands for `definition`. The
+ * other `definitions` matter only if they lead back to it: what is wrong with
+ * one of them is reported there.
+ */
 export function stateDefinitionWarnings(
   alias: string,
   definition: string,
+  definitions: Record<string, string>,
 ): string[] {
   return readStateKey(alias, {
     ...definedAliases(definition),
+    ...(namesAlias(definition, alias, definitions) && definitions),
     [alias]: definition,
   });
 }
@@ -212,7 +236,13 @@ export function nestedMapWarnings(
   nestedStates: string[],
 ): string[] {
   const nested = Object.fromEntries(nestedStates.map((name) => [name, true]));
-  return collectTexts(() => readStateMap({ [state]: nested }, style));
+  const warnings = collectWarnings(() =>
+    readStateMap({ [state]: nested }, style),
+  );
+  // It can warn about the key too, which `valid-state-key` reports.
+  return [...warnings].flatMap(([key, message]) =>
+    key.startsWith('nested-state-map:') ? [message] : [],
+  );
 }
 
 /** What Tasty says about an `'@inherit'` that has nothing to take. */

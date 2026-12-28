@@ -41,5 +41,17 @@ tester.run('prefer-hide', rule, {
       `,
       errors: [{ messageId: 'preferHide' }],
     },
+    // A `hide` that is there, or can be, would be another one.
+    ...[
+      "display: 'none', hide: { hovered: true }",
+      "...base, display: 'none'",
+    ].map((styles) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${styles} } });
+      `,
+      output: null,
+      errors: [{ messageId: 'preferHide' as const }],
+    })),
   ],
 });

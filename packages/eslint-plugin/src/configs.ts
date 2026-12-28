@@ -47,7 +47,7 @@ export const recommended: RulesRecord = {
   'tasty/prefer-hide': 'warn',
   'tasty/prefer-fill-mix': 'error',
   'tasty/prefer-directional-shorthand': 'warn',
-  'tasty/prefer-longhand-property': 'error',
+  'tasty/prefer-longhand-property': 'warn',
 };
 
 export const strict: RulesRecord = {

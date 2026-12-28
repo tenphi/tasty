@@ -32,6 +32,19 @@ tester.run('prefer-longhand-property', rule, {
         tasty({ styles: { flexGrow: { _: 1, 'has-height': 0 } } });
       `,
     },
+    // These leave no part out.
+    ...[
+      `'none'`,
+      `'auto'`,
+      `'inherit'`,
+      `'1 1 calc(50% - 1x)'`,
+      `{ _: '1 1 0', compact: 'none' }`,
+    ].map(
+      (value) => `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { flex: ${value} } });
+      `,
+    ),
     // Unrelated properties are untouched.
     {
       code: `
@@ -44,7 +57,14 @@ tester.run('prefer-longhand-property', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { flex: '1 1 0' } });
+        tasty({ styles: { flex: { _: 'none', wide: '1' } } });
+      `,
+      errors: [{ messageId: 'preferLonghand' }],
+    },
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { flex: '1 0' } });
       `,
       errors: [{ messageId: 'preferLonghand' }],
     },

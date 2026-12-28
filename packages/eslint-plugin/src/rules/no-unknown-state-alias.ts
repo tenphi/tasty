@@ -8,7 +8,7 @@ import {
 import { getKeyName, getStringValue } from '../utils.js';
 import { parseStateKey } from '../parsers/state-key-parser.js';
 import { RESERVED_ALIASES } from '../tasty-source.js';
-import { unknownAliasWarnings } from '../tasty-warnings.js';
+import { stateKeyWarnings, unknownAliasWarnings } from '../tasty-warnings.js';
 
 type MessageIds = 'unknownAlias';
 
@@ -34,7 +34,8 @@ export default createRule<[], MessageIds>({
       node: TSESTree.Node,
       known: string[],
     ): void {
-      if (!state.includes('@')) return;
+      // `valid-state-key` reports a key that has another problem.
+      if (!state.includes('@') || stateKeyWarnings(state).length > 0) return;
 
       // An alias can be anywhere in a key: '@a | b', 'b & @a', '@root(@a)'.
       for (const alias of new Set(parseStateKey(state).referencedAliases)) {
@@ -54,9 +55,11 @@ export default createRule<[], MessageIds>({
     function handleStyleObject(node: TSESTree.ObjectExpression) {
       if (!ctx.isStyleObject(node)) return;
 
-      const known = [...ctx.config.states, ...ctx.getLocalStateAliases(node)];
       // The config can be without the aliases of the app, or there is none.
-      if (known.length === 0) return;
+      if (ctx.config.states.length === 0) return;
+      const local = ctx.getLocalStateAliases(node);
+      if (!local) return;
+      const known = [...ctx.config.states, ...local];
 
       for (const { value, valueNode } of stateDefinitions(node))
         if (value !== null) checkState(value, valueNode, known);

@@ -1,6 +1,7 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import type { TastyContext } from './context.js';
 import { KNOWN_CSS_PROPERTIES, KNOWN_TASTY_PROPERTIES } from './constants.js';
+import { isSelectorKey } from './parsers/state-key-parser.js';
 import {
   getStringValue,
   isUndefined,
@@ -106,8 +107,10 @@ export function styleValueListeners(
         for (const { value: steps } of objectEntries(value)) visitSteps(steps);
       }
       if (name === '@property') declareKeys(value);
-      if (/^[A-Z@&]/.test(name) || name === '$') continue;
-      visit(name, value);
+      if (/^[A-Z@]/.test(name) || name === '$') continue;
+      // `no-nested-selector` reports the key, and the styles in it are styles.
+      if (isSelectorKey(name)) visitStyles(value);
+      else visit(name, value);
     }
   }
 

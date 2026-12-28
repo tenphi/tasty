@@ -26,7 +26,7 @@ tasty({ styles: { display: { _: 'flex', collapsed: 'none' } } });
 tasty({ styles: { display: 'flex', hide: { _: false, collapsed: true } } });
 ```
 
-A `'none'` inside a state map has no autofix, because moving it to `hide` changes the shape of both maps.
+A `'none'` inside a state map has no autofix, because moving it to `hide` changes the shape of both maps. Styles with a `hide` or a spread have none either: the new `hide` would replace the other one.
 
 ## Options
 

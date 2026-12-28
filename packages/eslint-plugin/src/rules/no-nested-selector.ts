@@ -2,6 +2,7 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import type { RuleFix, RuleFixer } from '@typescript-eslint/utils/ts-eslint';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
+import { visibleKeys } from '../fix-utils.js';
 import { isSelectorKey } from '../parsers/state-key-parser.js';
 import {
   pseudoElementIndex,
@@ -27,20 +28,6 @@ function subElementName(key: string): string {
   return key[0] === '&'
     ? pseudoElementName(key.slice(pseudoElementIndex(key)))
     : key;
-}
-
-/** The keys of an object without `except`, or null where one is not visible. */
-function visibleKeys(
-  object: TSESTree.ObjectExpression,
-  except?: TSESTree.Property,
-): string[] | null {
-  const keys: string[] = [];
-  for (const prop of object.properties) {
-    if (prop === except) continue;
-    if (prop.type !== 'Property' || prop.computed) return null;
-    keys.push(getKeyName(prop.key) ?? '');
-  }
-  return keys;
 }
 
 export default createRule<[], MessageIds>({

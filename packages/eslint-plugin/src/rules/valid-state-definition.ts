@@ -35,26 +35,29 @@ export default createRule<[], MessageIds>({
       return false;
     }
 
-    function checkDefinition(
-      name: string,
-      value: string | null,
-      node: TSESTree.Node,
+    function checkDefinitions(
+      definitions: ReturnType<typeof stateDefinitions>,
     ): void {
-      if (value === null) return;
-      for (const { message: reason } of parseStateDefinition(name, value)
-        .errors) {
-        context.report({
-          node,
-          messageId: 'invalidDefinition',
-          data: { reason },
-        });
+      const values = Object.fromEntries(
+        definitions.flatMap(({ name, value }) =>
+          value === null ? [] : [[name, value]],
+        ),
+      );
+      for (const { name, key, value, valueNode } of definitions) {
+        if (!checkName(name, key) || value === null) continue;
+        const { errors } = parseStateDefinition(name, value, values);
+        for (const { message: reason } of errors) {
+          context.report({
+            node: valueNode,
+            messageId: 'invalidDefinition',
+            data: { reason },
+          });
+        }
       }
     }
 
     function handleStyleObject(node: TSESTree.ObjectExpression) {
-      if (!ctx.isStyleObject(node)) return;
-      for (const { name, key, value, valueNode } of stateDefinitions(node))
-        if (checkName(name, key)) checkDefinition(name, value, valueNode);
+      if (ctx.isStyleObject(node)) checkDefinitions(stateDefinitions(node));
     }
 
     return {
@@ -68,10 +71,14 @@ export default createRule<[], MessageIds>({
         if (ctx.isTastyCall(node)?.importedName !== 'configure') return;
         for (const option of objectEntries(node.arguments[0])) {
           if (option.name !== 'states') continue;
-          for (const { name, key, value } of objectEntries(option.value)) {
-            if (checkName(name, key))
-              checkDefinition(name, getStringValue(value), value);
-          }
+          checkDefinitions(
+            objectEntries(option.value).map(({ name, key, value }) => ({
+              name,
+              key,
+              value: getStringValue(value),
+              valueNode: value,
+            })),
+          );
         }
       },
     };

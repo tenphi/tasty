@@ -1,8 +1,8 @@
 # tasty/prefer-longhand-property
 
-Reports the `flex` shorthand. Use `flexGrow`, `flexShrink` and `flexBasis` instead.
+Reports a `flex` shorthand that leaves parts out. Use `flexGrow`, `flexShrink` and `flexBasis` instead.
 
-**Presets:** error in recommended and strict. **Fix:** none.
+**Presets:** warning in recommended and strict. **Fix:** none.
 
 ## Why
 
@@ -16,6 +16,10 @@ flex: '1'
 
 // ✅ Only what you mean
 flexGrow: 1
+
+// ✅ A keyword and three parts leave nothing out
+flex: 'none'
+flex: '1 1 0'
 ```
 
 There is no autofix: splitting the shorthand needs to know which parts you meant to set.

@@ -73,7 +73,11 @@ export {
   FLOOR_STATE,
   OLD_DEFAULT_STATE,
 } from '../../core/src/utils/state-map.js';
-export { stripComments, toSnakeCase } from '../../core/src/utils/string.js';
+export {
+  normalizeDslName,
+  stripComments,
+  toSnakeCase,
+} from '../../core/src/utils/string.js';
 export { getGlobalParser } from '../../core/src/utils/styles.js';
 export { setStyleWarningHandler } from '../../core/src/utils/warnings.js';
 export { setWarningHandler } from '../../core/src/pipeline/warnings.js';

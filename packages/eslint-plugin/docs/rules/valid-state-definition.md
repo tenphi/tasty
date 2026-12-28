@@ -34,7 +34,7 @@ tasty({ styles: { '@layer': '@root(layered)' } });
 The rule reads the `states` of `configure()` and the `@name` keys with a string in styles objects.
 
 1. A name is `@`, then a letter, then letters, digits and hyphens. The names of CSS at-rules and of Tasty's own states are reserved, such as `@media`, `@layer` and `@root`.
-2. A value is a state, checked as [`tasty/valid-state-key`](valid-state-key.md) checks a key.
+2. A value is a state, checked as [`tasty/valid-state-key`](valid-state-key.md) checks a key. It can't name its own alias, also not through another one: `'@a': '@b', '@b': '@a'`.
 
 [`tasty/no-unknown-state-alias`](no-unknown-state-alias.md) reports a value that names an alias nothing defines.
 

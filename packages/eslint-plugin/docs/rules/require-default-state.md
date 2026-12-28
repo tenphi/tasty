@@ -1,6 +1,6 @@
 # tasty/require-default-state
 
-Reports a state map with neither the default state `_` nor the fallback floor `__`.
+Reports a state map with neither the default state `_` nor the fallback floor `__`, or with one that is `undefined` or `null`.
 
 **Presets:** warning in recommended and strict. **Fix:** none.
 
@@ -19,6 +19,13 @@ Add `_`. A floor is only for a value that must survive an unknown query or selec
 tasty({
   styles: {
     fill: { hovered: '#blue' },
+  },
+});
+
+// ❌ The state '_' of 'fill' is undefined, so it does nothing. Write false for a default state without a value.
+tasty({
+  styles: {
+    fill: { _: undefined, hovered: '#blue' },
   },
 });
 

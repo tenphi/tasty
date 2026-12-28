@@ -163,7 +163,7 @@ describe('local state aliases around mergeStyles()', () => {
           styles: {
             Row: { '@pinned': ':has(> [data-pinned])' },
             Cell: { fill: { _: '#white', '@pinned': '#black' } },
-            Icon: mergeStyles(base, { fill: { _: '#white', '@other': '#black' } }),
+            Icon: mergeStyles({ gap: '1x' }, { fill: { _: '#white', '@other': '#black' } }),
           },
         });
         mergeStyles({ '@other': ':hover' }, {});

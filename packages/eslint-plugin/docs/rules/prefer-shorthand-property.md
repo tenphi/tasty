@@ -98,7 +98,8 @@ Only renames that change nothing but the key are fixed, outside extension
 layers: `backgroundColor` to `fill`, `borderRadius` to `radius`, and the logical
 axis renames such as `paddingBlock: '1x 2x'` to `blockPadding: '1x 2x'`, which
 emit the same `padding-block: 1x 2x`. When the object has the shorthand too,
-there is no fix, because it would write the same key twice: keep one of them.
+or a spread that can have it, there is no fix, because it would write the same
+key twice: keep one of them.
 There is none for `backgroundColor` next to `background` either: both render
 there, while `fill` gives way to `background`.
 

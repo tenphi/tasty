@@ -411,6 +411,12 @@ export function isStyleName(name) {
   return name !== null && (STYLE_PROPS.has(name) || /^[$#][a-z]/i.test(name));
 }
 
+/** Whether the other styles in an object go over those of its `recipe`. */
+export function isOverRecipe({ properties }) {
+  const recipe = properties.find((prop) => keyOf(prop) === 'recipe');
+  return Boolean(recipe) && !/^\s*(none\s*)?(\/|$)/.test(textOf(recipe.value));
+}
+
 /** The module of `require('x')` or `await import('x')`. */
 function requiredModule(node) {
   if (node?.type === 'AwaitExpression') node = node.argument;

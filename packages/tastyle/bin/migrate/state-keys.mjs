@@ -9,7 +9,7 @@
  * single sign, and listed then, while a `_` without a `''` next to it is renamed
  * only inside of styles, and always listed.
  */
-import { isStyleName, isStylesName } from './names.mjs';
+import { isOverRecipe, isStyleName, isStylesName } from './names.mjs';
 import {
   isCast,
   keyOf,
@@ -29,9 +29,9 @@ export const STATE_KEY_NOTES = {
   ignoredDefault:
     "Tasty 3 took the value of _ here, because there was no other state, and never that of ''. If you meant the other one, take that.",
   emptyState:
-    'null and undefined say that there is no such state now, so the default applies. Before, the fill, image or preset of the element did. If you need that, write its value here.',
+    'null and undefined say that there is no such value now, so that of the default or of the recipe applies. Before, the fill, image or preset of the element did. If you need that, write its value here.',
   nullState:
-    'In styles that go over others, null removes a state, as before. In the first styles of an element, it gave the style no value in that state. If these are the first ones, write false.',
+    'In styles that go over others, null removes a style or a state, as before. In the first styles of an element, it was the same as false, which also keeps out the value of a recipe. If these are the first ones, write false.',
   nestedMap:
     'In a sub-element of a sub-element, a state map without a default extends the map that it goes over now, as elsewhere. Before, it replaced that map. If you want it to extend, remove the _: false.',
   floorUse:
@@ -58,7 +58,7 @@ const NOT_A_VALUE = /Function|^JSX|^Class|^RegExp|^Array|^New/;
  */
 const KEY_VARIABLE = /(^|\.)(key|state|stateKey)$/;
 /** Styles that apply over one that sets the same property. */
-const SHORTHANDS = {
+export const SHORTHANDS = {
   backgroundColor: 'fill',
   backgroundImage: 'image',
   font: 'preset',
@@ -203,11 +203,9 @@ export function createStateKeyVisitor(file, out) {
       isStyleName(key) ||
       object.properties.some((prop) => STATE_SYNTAX.test(keyOf(prop)));
     if (!isStyle) return undefined;
-    // The styles next to a recipe go over it.
-    const recipe = styles.properties.find((prop) => keyOf(prop) === 'recipe');
-    const isOverRecipe =
-      recipe && !/^\s*(none\s*)?(\/|$)/.test(textOf(recipe.value));
-    return isOverRecipe && !place.isOver ? { isOver: true, depth: 0 } : place;
+    return isOverRecipe(styles) && !place.isOver
+      ? { isOver: true, depth: 0 }
+      : place;
   }
 
   /** Changes a `null` or an `undefined` in a state, also in `a ? 1 : null`. */

@@ -677,6 +677,50 @@ describe('states without a value', () => {
     });
   });
 
+  // In first styles, it kept out the value of the recipe. That is false now.
+  it.each([
+    ['an element', (styles) => `tasty({ styles: { ${styles} } });`],
+    [
+      'a sub-element',
+      (styles) => `tasty({ styles: { Icon: { ${styles} } } });`,
+    ],
+    ['a selector', (styles) => `useGlobalStyles('body', { ${styles} });`],
+  ] satisfies [string, (styles: string) => string][])(
+    'writes false for a null next to the recipe of %s',
+    (_name, code) => {
+      const styles = `recipe: 'a', order: null, zIndex: b ? 1 : null, Row: null`;
+      const file = (styles: string, name: string) =>
+        `import { tasty, useGlobalStyles } from '${name}';\n${code(styles)}`;
+      expect(converted(file(styles, '@tenphi/tasty'))).toBe(
+        file(
+          `recipe: 'a', order: false, zIndex: b ? 1 : false, Row: null`,
+          '@tastyle/react',
+        ),
+      );
+    },
+  );
+
+  it.each([
+    ['no recipe', `tasty({ styles: { order: null } });`],
+    ['a recipe on top', `tasty({ styles: { recipe: '/ a', order: null } });`],
+    ['an extension', `tasty(Card, { styles: { recipe: 'a', order: null } });`],
+    ['a prop', `<Card styles={{ recipe: 'a', order: null }} />;`],
+    ['a variant', `tasty({ variants: { b: { recipe: 'a', order: null } } });`],
+  ])('keeps the null of a style with %s', (_name, code) => {
+    expect(converted(TASTY + code)).toBe(TASTY_V4 + code);
+  });
+
+  it('asks about a null next to a recipe when false can be wrong', () => {
+    const open = `export const styles = { recipe: 'a', order: null };`;
+    expect(migrate(open)).toMatchObject({ text: open, notes: ['1 nullState'] });
+    // `backgroundColor: false` also turns off the fill of the recipe.
+    const longhand = `useStyles({ recipe: 'a', backgroundColor: null });`;
+    expect(migrate(longhand)).toMatchObject({
+      text: longhand,
+      notes: ['1 emptyState'],
+    });
+  });
+
   it('asks about an empty state of a style that applies over a shorthand', () => {
     const map = `{ backgroundColor: { '': '#b', a: undefined } }`;
     const code = `<Card styles={${map}} />;`;

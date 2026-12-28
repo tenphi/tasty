@@ -10,6 +10,8 @@ import {
   pseudoElementName,
   splitSelectorsSafely,
 } from '@tastyle/core/internal/state-keys';
+import { isOverRecipe } from './names.mjs';
+import { SHORTHANDS } from './state-keys.mjs';
 import { keyOf, textOf, unwrap, valuesIn } from './syntax.mjs';
 import { canChange, fixAffix, fixValue, hasLostElement } from './values.mjs';
 
@@ -205,10 +207,30 @@ export function createStyleVisitor(file, elements, out) {
     const place = names.placeOf(object, parents);
     readSides(sides, properties, place);
     readPairs(pairs, place);
-    if (place.depth < 2) return;
+    if (place.depth < 2) {
+      if (!place.isOver && isOverRecipe(object)) readNulls(properties, place);
+      return;
+    }
     if (recipe) note('nestedRecipe', recipe);
     // These styles replaced those they go over, and now they extend them.
     if (place.isOver) for (const node of missing) change(node, 'null');
+  }
+
+  /**
+   * In the first styles of an element, a `null` kept out the value of the recipe
+   * next to it. That is `false` now.
+   */
+  function readNulls(properties, { isOver }) {
+    for (const prop of properties) {
+      const key = keyOf(prop);
+      if (key === 'recipe' || /^[A-Z&.@]/.test(key)) continue;
+      for (const node of [...valuesAt(prop.value)].filter(isNull)) {
+        // `backgroundColor: false` also turns off a fill.
+        if (Object.hasOwn(SHORTHANDS, key)) note('emptyState', prop);
+        else if (isOver === false) change(node, 'false');
+        else note('nullState', prop);
+      }
+    }
   }
 
   /** Reports the maps in the sub-elements of `styles` that a variant sets too. */
@@ -518,7 +540,11 @@ function isUndefined(node) {
   return node?.name === 'undefined';
 }
 
+function isNull(node) {
+  return node.type === 'NullLiteral';
+}
+
 function isEmpty(node) {
-  const { type, value } = node;
-  return type === 'NullLiteral' || value === false || isUndefined(node);
+  const { value } = node;
+  return isNull(node) || value === false || isUndefined(node);
 }

@@ -78,12 +78,15 @@ const WideCard = tasty(Card, {
     { padding: { _: '4x' }, margin: { hovered: '3x' } },
   ),
 });
+// In first styles, a null keeps out the value of the recipe next to it.
+const Note = tasty({ styles: { recipe: 'panel', radius: null, Text: { recipe: 'panel', order: null } } });
 
 function Page() {
   useGlobalStyles('body', { color: { '': '#dark', '@media(prefers-contrast: more)': '#black' } });
   return (
     <WideCard variant="danger" mods={{ hovered: true }} width={{ '': '20x', '@phone': '100%' }}>
-      <Card styles={{ border: { _: '1bw', hovered: false }, zIndex: { '': undefined, hovered: 4 } }}><Card.Title>A</Card.Title></Card>
+      <Card styles={{ recipe: 'panel', radius: null, border: { _: '1bw', hovered: false }, zIndex: { '': undefined, hovered: 4 } }}><Card.Title>A</Card.Title></Card>
+      <Note />
     </WideCard>
   );
 }
@@ -99,6 +102,8 @@ const STATIC = `
 import { tastyStatic } from '@tenphi/tasty/static';
 
 const button = tastyStatic({
+  recipe: 'panel',
+  opacity: null,
   padding: { _: '1x', wide: null, '@media(w < 600px)': '0' },
   fill: { '': '#surface', hovered: '#purple' },
   order: { '': 1, wide: 2 },
@@ -347,7 +352,15 @@ function extractStyles(code: string, plugin: unknown): string {
       babelrc: false,
       configFile: false,
       filename: join(folder, 'app.js'),
-      plugins: [[plugin, { output }]],
+      plugins: [
+        [
+          plugin,
+          {
+            output,
+            config: { recipes: { panel: { opacity: 0.8, zIndex: 2 } } },
+          },
+        ],
+      ],
     });
     return rulesOf({
       css: readFileSync(output, 'utf8'),

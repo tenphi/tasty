@@ -253,9 +253,10 @@ export interface StylesInterface extends Omit<
    *
    * Examples:
    * - `padding="2x 1x"` // top/bottom: 2x, left/right: 1x
-   * - `padding="2x top"` // only top padding: 2x
-   * - `padding="1x left right"` // left and right padding: 1x
+   * - `padding="2x top"` // top: 2x, the other sides: 0
+   * - `padding="1x left right"` // left and right: 1x, top/bottom: 0
    * - `padding="2x top, 4x right"` // top: 2x, right: 4x, bottom/left: 0
+   * - `padding="2x inherit"` // top/bottom: 2x, left/right: as in the parent element
    * - `padding={true}` // default padding on all sides
    */
   padding?: CSSProperties['padding'] | string | boolean;
@@ -271,8 +272,8 @@ export interface StylesInterface extends Omit<
    *
    * Examples:
    * - `margin="2x 1x"` // top/bottom: 2x, left/right: 1x
-   * - `margin="2x top"` // only top margin: 2x
-   * - `margin="1x left right"` // left and right margin: 1x
+   * - `margin="2x top"` // top: 2x, the other sides: 0
+   * - `margin="1x left right"` // left and right: 1x, top/bottom: 0
    * - `margin="2x top, 4x right"` // top: 2x, right: 4x, bottom/left: 0
    * - `margin={true}` // default margin on all sides
    */
@@ -286,13 +287,14 @@ export interface StylesInterface extends Omit<
    *
    * Syntax: `[value]` | `[min max]` | `[min value max]` | `[modifier value]`
    *
-   * Modifiers: `min`, `max`
+   * Modifiers: `min`, `max`, `fixed`
    * Keywords: `stretch`, `max-content`, `min-content`, `fit-content`
    *
    * Examples:
    * - `width="10x"` // width: 10x
    * - `width="1x 10x"` // min-width: 1x; max-width: 10x
-   * - `width="min 2x"` // min-width: 2x
+   * - `width="min 2x"` // min-width: 2x; width: auto. To set only the limit, use `minWidth`
+   * - `width="fixed 10x"` // width, min-width and max-width: 10x
    * - `width="stretch"` // width: stretch (fill-available)
    * - `width={true}` // width: auto
    */
@@ -302,13 +304,13 @@ export interface StylesInterface extends Omit<
    *
    * Syntax: `[value]` | `[min max]` | `[min value max]` | `[modifier value]`
    *
-   * Modifiers: `min`, `max`
+   * Modifiers: `min`, `max`, `fixed`
    * Keywords: `stretch`, `max-content`, `min-content`, `fit-content`
    *
    * Examples:
    * - `height="100px"` // height: 100px
    * - `height="1x 5x 10x"` // min-height: 1x; height: 5x; max-height: 10x
-   * - `height="min 2x"` // min-height: 2x
+   * - `height="min 2x"` // min-height: 2x; height: auto. To set only the limit, use `minHeight`
    * - `height={true}` // height: auto
    */
   height?: CSSProperties['height'] | string | boolean;
@@ -332,7 +334,7 @@ export interface StylesInterface extends Omit<
    * Examples:
    * - `border={true}` // default border on all sides (1bw solid)
    * - `border="2bw dashed #purple"` // 2bw dashed purple border
-   * - `border="2bw top"` // only top border: 2bw solid
+   * - `border="2bw top"` // top: 2bw solid, the other sides: 0
    * - `border="dotted #danger left right"` // left/right: 1bw dotted danger
    * - `border="1bw #red, 2bw #blue top"` // all sides red 1bw, top overridden to blue 2bw
    * - `border="2bw dashed #red, #blue top"` // a side keeps what its group leaves out: top is 2bw dashed blue
@@ -392,12 +394,12 @@ export interface StylesInterface extends Omit<
    * - `radius={true}` // default radius (1r)
    * - `radius="round"` // fully rounded (9999rem)
    * - `radius="leaf"` // asymmetric leaf shape
-   * - `radius="1r top"` // round both top corners
-   * - `radius="top-right"` // round only the top-right corner (1r)
-   * - `radius="4px top-left"` // round only the top-left corner
+   * - `radius="1r top"` // round both top corners, the others: 0
+   * - `radius="top-right"` // the top-right corner: 1r, the others: 0
+   * - `radius="4px top-left"` // the top-left corner: 4px, the others: 0
    * - `radius="50% / 10%"` // elliptical corners, as in CSS
    * - `radius="inherit"` // inherit border-radius from parent
-   * - `radius="inherit right"` // inherit only right corners (uses longhand properties)
+   * - `radius="inherit right"` // inherit only the right corners, leave the others as they are
    */
   radius?:
     'round' | 'ellipse' | 'leaf' | 'backleaf' | 'inherit' | string | true;
@@ -547,7 +549,7 @@ export interface StylesInterface extends Omit<
    *
    * Examples:
    * - `scrollMargin="2x"` // scroll-margin on all sides: 2x
-   * - `scrollMargin="2x top"` // only top scroll-margin: 2x
+   * - `scrollMargin="2x top"` // top: 2x, the other sides: 0
    * - `scrollMargin="2x top, 4x bottom"` // top: 2x, bottom: 4x
    * - `scrollMargin={true}` // default scroll-margin on all sides
    */
@@ -578,8 +580,8 @@ export interface StylesInterface extends Omit<
    *
    * Examples:
    * - `inset="0"` // all sides: 0
-   * - `inset="2x top"` // only top offset: 2x
-   * - `inset="1x left right"` // left and right offsets: 1x
+   * - `inset="2x top"` // top: 2x, the other sides: auto
+   * - `inset="1x left right"` // left and right: 1x, top/bottom: auto
    * - `inset="2x top, 4x right"` // top: 2x, right: 4x, bottom/left: auto
    * - `inset="bottom dock"` // bottom-anchored, full width: auto 0 0 0
    * - `inset={true}` // all sides: 0
@@ -754,8 +756,7 @@ export interface StylesIndexSignature {
 
 type WriteState =
   "Write the state in the value of a style: `fill: { ':hover': '#hover' }`.";
-type WriteSubElement =
-  "Write a sub-element: `Before: { $: '&::before', content: '' }`.";
+type WriteSubElement = "Write a sub-element: `Before: { $: '&::before', … }`.";
 
 /**
  * Makes the common selectors an error as a style key. The type is the text that

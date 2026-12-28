@@ -3,8 +3,9 @@ import type { RuleContext } from '@typescript-eslint/utils/ts-eslint';
 
 type Decision = () => boolean;
 
-// The JSX attributes each gated rule context waits to decide on.
-const gates = new WeakMap<object, Map<TSESTree.JSXAttribute, Decision>>();
+// The JSX attributes, and the values in them, each gated rule context waits to
+// decide on.
+const gates = new WeakMap<object, Map<TSESTree.Node, Decision>>();
 
 /**
  * A rule context whose reports inside a gated JSX attribute wait for that
@@ -16,11 +17,12 @@ const gates = new WeakMap<object, Map<TSESTree.JSXAttribute, Decision>>();
 export function withJSXReportGate<
   Context extends RuleContext<string, readonly unknown[]>,
 >(context: Context): Context {
-  const decisions = new Map<TSESTree.JSXAttribute, Decision>();
+  const decisions = new Map<TSESTree.Node, Decision>();
   const report: Context['report'] = (descriptor) => {
-    const attribute =
-      'node' in descriptor ? enclosingAttribute(descriptor.node) : undefined;
-    const keep = attribute && decisions.get(attribute);
+    const keep =
+      'node' in descriptor
+        ? nearestDecision(decisions, descriptor.node)
+        : undefined;
     if (keep && !keep()) return;
     context.report(descriptor);
   };
@@ -38,30 +40,33 @@ export function withJSXReportGate<
 }
 
 /**
- * Let reports inside `attribute` wait for `keep`, which runs at most once.
- * Returns false when `context` has no gate, so the caller decides now.
+ * Let reports inside `node`, a JSX attribute or a value in one, wait for `keep`,
+ * which runs at most once. The decision of a value goes before that of its
+ * attribute. Returns false when `context` has no gate, so the caller decides now.
  */
-export function gateJSXAttribute(
+export function gateJSXReports(
   context: object,
-  attribute: TSESTree.JSXAttribute,
+  node: TSESTree.Node,
   keep: Decision,
 ): boolean {
   const decisions = gates.get(context);
   if (!decisions) return false;
-  if (!decisions.has(attribute)) {
+  if (!decisions.has(node)) {
     let kept: boolean | undefined;
-    decisions.set(attribute, () => (kept ??= keep()));
+    decisions.set(node, () => (kept ??= keep()));
   }
   return true;
 }
 
-/** The nearest JSX attribute around a node; a token has no parent. */
-function enclosingAttribute(
+/** The decision for a node, up to its JSX attribute; a token has no parent. */
+function nearestDecision(
+  decisions: ReadonlyMap<TSESTree.Node, Decision>,
   node: TSESTree.Node | TSESTree.Token,
-): TSESTree.JSXAttribute | undefined {
+): Decision | undefined {
   let current = node as TSESTree.Node | undefined;
   for (; current; current = current.parent) {
-    if (current.type === 'JSXAttribute') return current;
+    const decision = decisions.get(current);
+    if (decision || current.type === 'JSXAttribute') return decision;
   }
   return undefined;
 }

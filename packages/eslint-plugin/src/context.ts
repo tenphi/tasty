@@ -30,7 +30,7 @@ import {
   isModuleTastyComponent,
   type ModuleVersions,
 } from './module-components.js';
-import { gateJSXAttribute } from './jsx-report-gate.js';
+import { gateJSXReports } from './jsx-report-gate.js';
 import {
   isSelectorKey,
   isStateNotation,
@@ -545,7 +545,22 @@ export class TastyContext {
         kind === 'unknown' && this.isExternalJSXElement(attribute.parent)
       );
     };
-    return gateJSXAttribute(this.context, attribute, keep) || keep();
+    return gateJSXReports(this.context, attribute, keep) || keep();
+  }
+
+  /**
+   * Whether a value on this JSX prop is checked when it is a mistake only in a
+   * style, such as `alt=""`, `content="Hello"` or `order={0}`: the prop has to
+   * be known as one, by its types or by the `tasty()` call in this file.
+   */
+  checksStyleOnlyValue(
+    attribute: TSESTree.JSXAttribute,
+    value: TSESTree.Node,
+  ): boolean {
+    const keep = () =>
+      this.tastyElementStyleProps(attribute.parent) !== null ||
+      this.jsxPropKind(attribute) === 'style';
+    return gateJSXReports(this.context, value, keep) || keep();
   }
 
   /** What `typeAwareJSX` makes of a JSX prop; `'unknown'` while it is off. */

@@ -130,6 +130,32 @@ describe.each([
     expect(lines(false)).toEqual([3, 4]);
   });
 
+  it('reports an empty or a bare text only where the prop is known to be a style', () => {
+    writeFileSync(
+      join(dir, 'texts.tsx'),
+      `import type { Styles } from '@tastyle/react';
+      export const Panel = (props: { content: string; gap?: string }) => null;
+      export const Quote = (props: { content?: Styles['content'] }) => null;`,
+    );
+    const code = `import { Box } from './components';
+      import { Panel, Quote } from './texts';
+      import { Unknown } from './missing';
+      <Panel content="Hello" gap="" />;
+      <Panel content="" gap="2x #purple" />;
+      <Unknown content="Hello" gap="" />;
+      <Unknown content="" gap="2x #purple" />;
+      <Quote content="Hello" />;
+      <Quote content="" />;
+      <Box gap="" />;`;
+    const lines = (typeAwareJSX: boolean) =>
+      lint(code, typeAwareJSX, { 'tasty/valid-value': 'error' }).map(
+        ({ line }) => line,
+      );
+    // A color in \`gap\` is a mistake that no other prop is likely to have.
+    expect(lines(true)).toEqual([5, 7, 8, 9, 10]);
+    expect(lines(false)).toEqual([5, 7]);
+  });
+
   // Before 9.15, ESLint looks for the config of a relative filename from the
   // folder of the process, finds none and runs no rule.
   it.skipIf(semver.lt(Linter.version, '9.15.0'))(

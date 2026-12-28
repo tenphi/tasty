@@ -20,6 +20,15 @@ export function warnOnceDev(
   emittedWarnings.add(key);
 }
 
+/**
+ * Whether a server that loads Tasty without a bundler runs in production. Each
+ * read of `process.env` costs Node time, and a new style has some 20 checks, so
+ * this is read once. The checks below still name `process.env.NODE_ENV`: that is
+ * what a bundler replaces to drop them.
+ */
+const isProductionServer =
+  typeof process !== 'undefined' && process.env?.NODE_ENV === 'production';
+
 type WarningHandler = typeof warnOnceDev;
 
 let warningHandler: WarningHandler = warnOnceDev;
@@ -50,7 +59,7 @@ export function warnOnceInDevBuild(
   details?: unknown[],
 ): void {
   try {
-    if (process.env.NODE_ENV !== 'production') {
+    if (!isProductionServer && process.env.NODE_ENV !== 'production') {
       warningHandler(key, message, details);
     }
   } catch {
@@ -71,7 +80,9 @@ export function warnOnceInDevBuild(
  */
 export function checkInDevBuild<T>(check: () => T): T | undefined {
   try {
-    if (process.env.NODE_ENV !== 'production') return check();
+    if (!isProductionServer && process.env.NODE_ENV !== 'production') {
+      return check();
+    }
   } catch {
     return check();
   }
@@ -84,7 +95,13 @@ export function checkInDevBuild<T>(check: () => T): T | undefined {
  */
 export function checkInDevEnv(check: () => void): void {
   try {
-    if (process.env.NODE_ENV !== 'production' && isDevEnv()) check();
+    if (
+      !isProductionServer &&
+      process.env.NODE_ENV !== 'production' &&
+      isDevEnv()
+    ) {
+      check();
+    }
   } catch {
     if (isDevEnv()) check();
   }

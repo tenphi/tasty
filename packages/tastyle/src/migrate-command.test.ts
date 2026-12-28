@@ -151,6 +151,49 @@ ${GUIDE}`,
     expect(read('src/states.ts')).toBe(states);
   });
 
+  it('rewrites styles, and tells those from the ones to change by hand', () => {
+    const card = (styles: string) => `import { tasty } from '@tenphi/tasty';
+export const Card = tasty({
+  styles: {
+    ${styles}
+  },
+});
+`;
+    project({
+      'package.json': manifest({ '@tenphi/tasty': '^3.27.1' }),
+      // `wide` has states for a style of `card`, and no default of its own.
+      'src/theme.ts': `configure({ recipes: {
+  card: { padding: { '': '1x', big: '2x' } },
+  wide: { padding: { wide: '4x' } },
+} });\n`,
+      'src/Card.tsx': card(`recipe: 'card wide',
+    scrollbar: 'styled',
+    transition:
+      'opacity ease-in 0.2s',
+    border: LINE,`),
+      'src/Other.tsx': card(`recipe: 'wide card / wide',`),
+    });
+    const { output } = migrate();
+    const parts = output.split('\n\n');
+    expect(parts[0]).toBe(
+      "Changed 4 files: 1 default ('' to _), 0 floors (_ to __), 2 styles, and the names of the packages.",
+    );
+    expect(parts.slice(1, -2)).toEqual([
+      'Rewritten, so that the CSS stays (1), though it may not be what you meant:',
+      expect.stringMatching(
+        /^ {2}In transition, .*\n {4}src\/Card\.tsx:7 {2}transition: 'opacity ease-in 0\.2s' → 'opacity \(\$opacity-transition, \$transition\) ease-in 0\.2s'$/,
+      ),
+      'Change by hand (2):',
+      expect.stringMatching(
+        /^ {2}This value of border .*\n {4}src\/Card\.tsx:8 {2}LINE,$/,
+      ),
+      expect.stringMatching(
+        /^ {2}In a list of recipes, .*\n {4}src\/Card\.tsx:4 {2}'card wide',$/,
+      ),
+    ]);
+    expect(read('src/Card.tsx')).toContain("scrollbar: 'thin',");
+  });
+
   it('changes the files that tasty.config extends, and no others', () => {
     const base = { requires: '^1.20.0', funcs: ['a'] };
     project({

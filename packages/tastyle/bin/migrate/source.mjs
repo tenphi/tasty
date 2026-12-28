@@ -1,7 +1,8 @@
 /**
- * Rewrites one file from Tasty 3 to Tasty 4: the names of the packages and the
- * state keys. It changes only the characters that mean something else in v4, so
- * the formatting of the file stays. What it can't change, it reports.
+ * Rewrites one file from Tasty 3 to Tasty 4: the names of the packages, the
+ * state keys and some styles. It changes only the characters that mean something
+ * else in v4, so the formatting of the file stays. What it can't change, it
+ * reports.
  */
 import { findEntries, isTasty, TOOL, V3_TOOL } from './entries.mjs';
 import { createLegacyVisitor } from './legacy.mjs';
@@ -14,11 +15,15 @@ import {
 } from './operators.mjs';
 import { REMOVED_NAME } from './removed-exports.mjs';
 import { createStateKeyVisitor } from './state-keys.mjs';
+import { createStyleVisitor } from './styles.mjs';
 import { hasCode, readTrees, walk } from './syntax.mjs';
 
 /** What the visitors look for. A file without any of it is not parsed. */
 const HAS_WORK =
   /(['"`])(?:(?!\1)[^\\]|\\.)*?(?<!&)&(?!&)|\}\s*[|^,]|[|^,]\s*\$\{|''|""|``|\b__?\b|fill|background|url\(|handlers|propert(y|ies)\b|@tenphi\/tasty|@tastyle\/|(from|to|%)['"]?\s*:|\b(key|state|stateKey)\s*(\?|&&|\|\|)/;
+/** The same for `createStyleVisitor()`, which reads only code around Tasty. */
+const HAS_STYLES =
+  /transition|[bB]order|radius|outline|[sS]croll|longhand|recipe|fontStyle|textOverflow|\$['"]?\s*:|@\(\s*\$|(padding|margin)(Top|Right|Bottom|Left)|(min|max)(Width|Height|BlockSize|InlineSize)/;
 /** An import of the engine of Tasty 4. Its ESLint plugin can come first. */
 const V4_IMPORT =
   /(?<=\b(from|import|require\()\s*)['"]@tastyle\/(?!eslint-plugin)/g;
@@ -49,7 +54,9 @@ const QUOTED_KEY =
  *   - `keys`: the reserved keys of its state maps, as they were
  *   - `mixed`: the states that got parentheses
  *   - `notes`: what a person has to do
+ *   - `styles`: how many values and names of styles it changed
  *   - `keyNames` and `constants`: see `createStateKeyVisitor()`
+ *   - `recipes` and `recipeLists`: see `createStyleVisitor()`
  *   - `samples`: state keys and removed names in a comment, a string or a guide
  *   - `unread`: state keys in code that is not read, such as that of Vue
  *   - `error`: why that code can't be read, when it has an error
@@ -62,11 +69,17 @@ export function migrateSource(text, path, project) {
     keys: [],
     mixed: [],
     notes: [],
+    styles: 0,
     keyNames: new Set(),
     constants: [],
+    recipes: new Map(),
+    recipeLists: [],
   };
   const isConfig = lintConfigs.has(path);
-  const hasWork = HAS_WORK.test(text) || text.search(REMOVED_NAME) !== -1;
+  const hasWork =
+    HAS_WORK.test(text) ||
+    (inTasty && HAS_STYLES.test(text)) ||
+    text.search(REMOVED_NAME) !== -1;
   const code =
     isConfig || (hasCode(path) && hasWork) ? [...readTrees(text, path)] : [];
   const blockAt = (offset) =>
@@ -92,6 +105,7 @@ export function migrateSource(text, path, project) {
   const file = { text, path, names, inTasty };
   const stateKeys = createStateKeyVisitor(file, out);
   const operators = createOperatorVisitor(file, states, out);
+  const styles = createStyleVisitor(file, out);
   const visitLegacy = createLegacyVisitor(file, out);
   const visitConfig = isConfig && createLintConfigVisitor(text, out);
   const texts = [];
@@ -99,6 +113,7 @@ export function migrateSource(text, path, project) {
     walk(tree, (node, parents) => {
       stateKeys.visit(node, parents);
       operators.visit(node, parents);
+      styles.visit(node, parents);
       visitLegacy(node, parents);
       if (visitConfig) visitConfig(node, parents);
       if (isText(node)) texts.push(node);
@@ -106,6 +121,7 @@ export function migrateSource(text, path, project) {
   }
   stateKeys.finish();
   operators.finish();
+  styles.finish();
 
   const isIn = (nodes, index) =>
     nodes.some((node) => node.start <= index && index < node.end);
@@ -146,8 +162,11 @@ export function migrateSource(text, path, project) {
     keys: out.keys,
     mixed: out.mixed.sort((a, b) => a.start - b.start),
     notes: out.notes.sort((a, b) => a.start - b.start),
+    styles: out.styles,
     keyNames: out.keyNames,
     constants: out.constants,
+    recipes: out.recipes,
+    recipeLists: out.recipeLists,
     samples: samples.sort((a, b) => a - b),
     unread,
     error: code.find(({ error, isSnippet }) => error && !isSnippet)?.error,
@@ -203,7 +222,11 @@ function isProse(text, path, index) {
 function applyEdits(text, edits) {
   let result = '';
   let position = 0;
-  for (const edit of edits.sort((a, b) => a.start - b.start)) {
+  // An insertion comes before a change at the same place, and what is in a part
+  // that goes away has no place any more.
+  edits.sort((a, b) => a.start - b.start || a.end - b.end);
+  for (const edit of edits) {
+    if (edit.start < position) continue;
     result += text.slice(position, edit.start) + edit.text;
     position = edit.end;
   }

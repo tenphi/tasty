@@ -19,6 +19,9 @@ import {
 const STYLES_NAME = /(styles|.style|^recipes)$/i;
 /** Names of types that describe styles: `Styles`, `CardStyles`, … */
 const STYLES_TYPE = /Styles$/;
+/** Functions of Tasty that take all styles of an element. */
+const STYLES_FUNCTION =
+  /^(tasty|tastyStatic|useStyles|useGlobalStyles|renderStyles|computeStyles)$/;
 
 /** The styles that Tasty's components take as props. */
 const STYLE_PROPS = new Set([...CONTAINER_STYLES, ...TEXT_STYLES]);
@@ -106,6 +109,11 @@ export function readNames(trees, libraries) {
     );
   }
 
+  /** Whether a type is that of plain CSS in React, which a `style` prop takes. */
+  function isCssType(type) {
+    return identifiersIn(type).includes('CSSProperties');
+  }
+
   /** Whether a node is inside of a call, a prop or an object that holds styles. */
   function isInStyles(node, parents) {
     let child = node;
@@ -113,11 +121,13 @@ export function readNames(trees, libraries) {
     for (let i = parents.length - 1; i >= 0; i--) {
       const parent = parents[i];
       if (/CallExpression$|^NewExpression$/.test(parent.type)) {
+        const name = lastName(parent.callee);
+        // This matcher of tests takes plain CSS.
+        if (name === 'toHaveStyle') return false;
         if (
           parent.callee !== child &&
           !isInFunction &&
-          (tastyName(parent.callee) !== undefined ||
-            isStylesName(lastName(parent.callee)))
+          (tastyName(parent.callee) !== undefined || isStylesName(name))
         ) {
           return true;
         }
@@ -129,19 +139,54 @@ export function readNames(trees, libraries) {
         );
       } else if (/^(Object|Class)Property$/.test(parent.type)) {
         if (isStylesName(keyOf(parent))) return true;
+        const hasObject = unwrap(parent.value)?.type === 'ObjectExpression';
+        if (keyOf(parent) === 'style' && hasObject) return false;
       } else if (isCast(parent) || /Function|Method$/.test(parent.type)) {
         const type = parent.typeAnnotation ?? parent.returnType;
         if (type && isStylesType(type)) return true;
+        if (type && isCssType(type)) return false;
         isInFunction ||= !isCast(parent);
         if (isStylesName(parent.id?.name)) return true;
       } else if (parent.type === 'VariableDeclarator') {
         const { name, typeAnnotation } = parent.id;
+        if (typeAnnotation && isCssType(typeAnnotation)) return false;
         return (
           isStylesName(name) ||
           Boolean(typeAnnotation && isStylesType(typeAnnotation))
         );
       } else if (/^Assignment/.test(parent.type)) {
         return identifiersIn(parent.left).some(isStylesName);
+      }
+      child = parent;
+    }
+    return false;
+  }
+
+  /**
+   * Whether an object has all styles of an element, or of one inside of it:
+   * those of `tasty({ styles })`, `useStyles()` or `globalStyles`. The others,
+   * such as a `styles` prop or a variant, go over styles that are elsewhere.
+   */
+  function isWhole(object, parents) {
+    let child = object;
+    for (let i = parents.length - 1; i >= 0; i--) {
+      const parent = parents[i];
+      if (/CallExpression$/.test(parent.type)) {
+        const before = parent.arguments.slice(
+          0,
+          parent.arguments.indexOf(child),
+        );
+        return (
+          STYLES_FUNCTION.test(tastyName(parent.callee)) &&
+          before.every((argument) => textOf(argument) !== null)
+        );
+      }
+      if (parent.type === 'ObjectProperty') {
+        const key = keyOf(parent);
+        if (keyOf(parents[i - 2] ?? {}) === 'globalStyles') return true;
+        if (key !== 'styles' && !/^[A-Z&]/.test(key)) return false;
+      } else if (parent.type !== 'ObjectExpression' && !isCast(parent)) {
+        return false;
       }
       child = parent;
     }
@@ -176,6 +221,7 @@ export function readNames(trees, libraries) {
     tastyName,
     isNamespace: (local) => imported.get(local) === '*',
     isInStyles,
+    isWhole,
     libraryOf,
   };
 }

@@ -188,3 +188,19 @@ export function lastName(node) {
   if (/MemberExpression$/.test(node?.type)) node = node.property;
   return /Identifier$/.test(node?.type) ? node.name : null;
 }
+
+/** The values a style can have: itself, `a ? '…' : '…'`, and those of its states. */
+export function* valuesIn(node) {
+  node = unwrap(node);
+  if (node?.type === 'JSXExpressionContainer') node = unwrap(node.expression);
+  if (node?.type === 'ConditionalExpression') {
+    yield* valuesIn(node.consequent);
+    yield* valuesIn(node.alternate);
+  } else if (node?.type === 'LogicalExpression') {
+    yield* valuesIn(node.right);
+  } else if (node?.type === 'ObjectExpression') {
+    for (const { value } of node.properties) yield* valuesIn(value);
+  } else if (node) {
+    yield node;
+  }
+}

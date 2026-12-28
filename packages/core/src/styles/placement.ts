@@ -46,7 +46,7 @@ function readPlace(
           ? 'this style reads no slash. Write a space instead.'
           : values.length > 2 &&
             'takes at most 2 values. The extra values are ignored.';
-    if (problem) warnValue(name, css, problem);
+    if (problem) warnValue(name, value, problem);
   });
   return values[0] ? [values[0], values[1] ?? values[0]] : null;
 }

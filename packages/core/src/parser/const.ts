@@ -19,7 +19,7 @@ export const VALUE_KEYWORDS = new Set([
 ]);
 
 /** A keyword of one browser, such as `-webkit-fill-available`. */
-export const RE_VENDOR_KEYWORD = /^-(webkit|moz|ms|o)-/;
+export const RE_VENDOR_KEYWORD = /^-(webkit|moz|ms|o)-[\w-]+$/;
 
 /**
  * Color functions that *derive* a color from other colors. They take no alpha

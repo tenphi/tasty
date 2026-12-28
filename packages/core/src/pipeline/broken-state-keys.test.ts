@@ -48,6 +48,7 @@ const CASES: [key: string, problem: string][] = [
   [' ', 'a state is missing at the end'],
   ['1st', 'cannot read "1"'],
   ['$x', 'cannot read "$"'],
+  ['.-5', 'cannot read ".-5"'],
   ['alpha + beta', 'cannot read "+"'],
   ['alpha beta', 'there is no operator before "beta"'],
   ['alpha (beta)', 'there is no operator before "("'],
@@ -159,7 +160,7 @@ const CASES: [key: string, problem: string][] = [
   ],
   [
     '@root(alpha & !@mobile)',
-    '@root() can\'t contain "@media(w < 768px)". Write @root(…) & @media(w < 768px)',
+    '@root() can\'t contain "@mobile". Write @root(…) & @mobile',
   ],
   [
     '@parent(@(w < 1px), >)',

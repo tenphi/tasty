@@ -2,7 +2,7 @@
  * What a style does with a part of its value that it doesn't read. The default
  * never stands in for a mistake, and every mistake has a warning.
  */
-import { resetConfig } from '../config';
+import { configure, resetConfig } from '../config';
 import { renderStyles } from '../pipeline';
 import { resetStyleWarnings } from '../utils/warnings';
 
@@ -190,6 +190,10 @@ describe('a part that a style does not read', () => {
       'write math in parentheses',
     ],
     [{ padding: '2*(1x)' }, '', 'write math in parentheses'],
+    [{ width: '2*(1x + 2x)' }, '', 'write math in parentheses'],
+    [{ width: '2*(1x+2x)' }, '', 'write math in parentheses'],
+    [{ gap: '-1*calc(1x-2px)' }, '', 'write math in parentheses'],
+    [{ padding: '2*var(--space-1-x)' }, '', 'write math in parentheses'],
     [{ padding: 'var(--a)+1x' }, '', 'write math in parentheses'],
     // A word that has a better form.
     [{ width: 'none' }, '', 'Write "auto": only `maxWidth` takes "none"'],
@@ -240,6 +244,7 @@ describe('a part that a style does not read', () => {
     [{ shadow: 0 as never }, '', 'needs two offsets'],
     [{ place: 'start end center' }, '', 'at most 2 values'],
     [{ placeItems: 'start end center' }, '', 'at most 2 values'],
+    [{ placeContent: '$a / $b' }, '', 'placeContent="$a / $b": this style'],
     [{ preset: 'h1 strong' }, '', 'such as "h1 / strong italic"'],
     [{ preset: 'h1, h2' }, '', 'one name'],
     [{ preset: 'h1 / foo' }, '', 'one name'],
@@ -269,6 +274,12 @@ describe('a part that a style does not read', () => {
     [{ width: '1x auto' }, '', 'the maximum can\'t be "auto"'],
     [{ margin: 'max-content' }, '', `doesn't take "max-content"`],
     [{ margin: 'auto 0 stretch' }, '', `doesn't take "stretch"`],
+    [
+      { padding: '-webkit-fill-available' },
+      'padding: -webkit-fill-available;',
+      `doesn't take "-webkit-fill-available"`,
+    ],
+    [{ margin: '0 -moz-available' }, '', `doesn't take "-moz-available"`],
     [{ shadow: '0 0 1x #a, inherit' }, '', 'can only be the whole value'],
     [{ shadow: 'none, 0 0 1x #a' }, '', '"none" can only be the whole value'],
     [{ shadow: 'none #a' }, '', '"none" can only be the whole value'],
@@ -324,6 +335,8 @@ describe('a part that a style does not read', () => {
     { width: 'auto' },
     { width: '1x auto 2x' },
     { width: '-webkit-fill-available' },
+    { minWidth: '-moz-available' },
+    { padding: '-webkit-calc(1px + 2px)' },
     { maxHeight: 'min-content' },
     { shadow: '0 1x 2x 3x $ring' },
     { shadow: 'inherit' },
@@ -358,6 +371,34 @@ describe('a part that a style does not read', () => {
   ])('has none in a right value: %o', (styles) => {
     declarationsOf(styles);
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  describe('with a unit that is a custom property', () => {
+    beforeEach(() => configure({ units: { x: 'var(--gap)' } }));
+
+    it.each<[Styles, string, string]>([
+      [
+        { shadow: '0 1x 2x 1x 1x' },
+        'box-shadow:  0 var(--gap) calc(2 * var(--gap)) var(--gap) ;',
+        'at most 4 values',
+      ],
+      [{ shadow: '1x' }, '', 'needs two offsets'],
+      [{ border: '1x 1x' }, '', 'one width, one line style and one color'],
+    ])('has a warning: %o', (styles, css, text) => {
+      const declarations = declarationsOf(styles);
+
+      if (css) expect(declarations).toBe(css);
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining(text),
+      );
+    });
+
+    it('still takes a color that only the browser knows', () => {
+      expect(declarationsOf({ shadow: '0 1x 2x 1x $ring' })).toBe(
+        'box-shadow:  0 var(--gap) calc(2 * var(--gap)) var(--gap) var(--ring) ;',
+      );
+      expect(warn).not.toHaveBeenCalled();
+    });
   });
 
   it('has no warning in production', () => {

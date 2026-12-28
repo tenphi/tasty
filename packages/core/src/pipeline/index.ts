@@ -54,6 +54,7 @@ import type {
   StyleValueStateMap,
 } from '../utils/styles';
 import { stringifyStyles } from '../utils/styles';
+import { checkInDevBuild } from '../utils/warnings';
 
 import type { ConditionNode } from './conditions';
 import { and, getConditionUniqueId, or, trueCondition } from './conditions';
@@ -93,7 +94,6 @@ import {
 import { emitWarning } from './warnings';
 
 /** Any uppercase letter — a CSS property name should never contain one. */
-const RE_UPPER_CASE = /[A-Z]/;
 
 /** Added to the `order` of `@starting-style` rules: more than any state has. */
 const STARTING_ORDER = 1e6;
@@ -331,7 +331,8 @@ function processStyles(
     // Recipes are applied before the pipeline. One that is still here has no
     // styles, and is no property of CSS.
     if (key === 'recipe') {
-      if (styles.recipe && styles.recipe !== 'none') {
+      checkInDevBuild(() => {
+        if (!styles.recipe || styles.recipe === 'none') return;
         emitWarning(
           'RECIPE_NOT_APPLIED',
           `Recipe "${styles.recipe}" is not applied. ` +
@@ -339,7 +340,7 @@ function processStyles(
             `renderStyles() applies none: give it resolveRecipes(styles). ` +
             `In configure({ globalStyles }), write its styles instead.`,
         );
-      }
+      });
       continue;
     }
 
@@ -388,7 +389,7 @@ function processNestedSelectors(
   pseudoElementRoot: boolean,
 ): void {
   for (const key of selectorKeys) {
-    const nestedStyles = styles[key] as Styles;
+    const nestedStyles = dropEmptyValue(key, styles[key]) as Styles;
     if (!nestedStyles || typeof nestedStyles !== 'object') continue;
 
     // Get all selectors (handles comma-separated patterns)
@@ -689,7 +690,8 @@ function invokeHandler(
       const declarations: Record<string, string | string[]> = {};
 
       for (const [prop, val] of Object.entries(styleProps)) {
-        if (RE_UPPER_CASE.test(prop) && !prop.startsWith('--')) {
+        checkInDevBuild(() => {
+          if (!/^(?!--).*[A-Z]/.test(prop)) return;
           // Custom properties are case-sensitive, hence the `--` exemption. Not
           // auto-corrected: silently rewriting a name is worse than a warning,
           // and no type can catch a non-literal return.
@@ -699,7 +701,7 @@ function invokeHandler(
               `kebab-case ("${toSnakeCase(prop)}"). The declaration was ` +
               `emitted verbatim and the browser will ignore it.`,
           );
-        }
+        });
 
         if (Array.isArray(val)) {
           // A fallback chain (`['-webkit-fill-available', 'stretch']`): each

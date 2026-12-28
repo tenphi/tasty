@@ -150,13 +150,12 @@ export function warnSelectorKey(
 
 /**
  * The parts of a `$`, one group for each: a combinator with the spaces around
- * it, a space, an element, the root, and what attaches to an element (a pseudo,
- * a class, an id or an attribute). A part in no group is what `$` can't have.
- * It reads an outline, where escapes and what is in parentheses and quotes are
- * `_`.
+ * it, a space, an element, and what attaches to an element (a pseudo, a class,
+ * an id or an attribute). A part in no group is what `$` can't have. It reads an
+ * outline, where escapes and what is in parentheses and quotes are `_`.
  */
 const AFFIX_PARTS =
-  /\s*([>+~])\s*|(\s+)|([a-zA-Z][a-zA-Z0-9-]*|[*@])|(&)|(::?-?[a-z][a-z0-9-]*(?:\(_*\))?|[.#](?!\d)[\w\-\u0080-\uffff]+|\[[^\]]+\])|[^\s>+~@.:[\]A-Z]+|[^]/g;
+  /\s*([>+~])\s*|(\s+)|([a-zA-Z][a-zA-Z0-9-]*|[*@])|(::?-?[a-z][a-z0-9-]*(?:\(_*\))?|[.#](?!-?\d)[\w\-\u0080-\uffff]+|\[[^\]]+\])|[^\s>+~@.:[\]A-Z]+|[^]/g;
 
 /** After a combinator at the end of a selector, an element has to follow. */
 const ENDS_IN_COMBINATOR = /[>+~] $/;
@@ -166,35 +165,27 @@ const ENDS_IN_COMBINATOR = /[>+~] $/;
  * or with the root and more.
  */
 function startsWithElement(item: string, key: string): boolean {
-  if (/^::|^:(?:before|after|first-line|first-letter)\b/.test(item)) {
+  if (!/^[:+~]|^&$/.test(item)) return true;
+
+  checkInDevBuild(() => {
+    const noElement = `has no element before it. Write`;
+    const problem = /^::|^:(?:before|after|first-line|first-letter)\b/.test(
+      item,
+    )
+      ? `${noElement} "&${item}" for the element itself, "@${item}" for ` +
+        `this sub-element, or "*${item}" for every descendant.`
+      : item[0] === ':'
+        ? `${noElement} the state in a value, such as fill: ` +
+          `{ '@own(:hover)': … }, or "*${item}" for every descendant.`
+        : item === '&'
+          ? `is the root itself. Write the styles of "${key}" in the root.`
+          : 'targets elements outside the root scope. Write an element of ' +
+            `the root before it: "> Element ${item}".`;
     emitWarning(
       'INVALID_SELECTOR_AFFIX',
-      `Selector affix "${item}" has no element before it. ` +
-        `Write "&${item}" for the element itself, "@${item}" for this ` +
-        `sub-element, or "*${item}" for every descendant.`,
+      `Selector affix "${item}" ${problem}`,
     );
-  } else if (item[0] === ':') {
-    emitWarning(
-      'INVALID_SELECTOR_AFFIX',
-      `Selector affix "${item}" has no element before it. ` +
-        `Write the state in a value, such as fill: ` +
-        `{ '@own(:hover)': … }, or "*${item}" for every descendant.`,
-    );
-  } else if (/^[+~]/.test(item)) {
-    emitWarning(
-      'INVALID_SELECTOR_AFFIX',
-      `Selector affix "${item}" targets elements outside the root scope. ` +
-        `Write an element of the root before it: "> Element ${item}".`,
-    );
-  } else if (item === '&') {
-    emitWarning(
-      'INVALID_SELECTOR_AFFIX',
-      `Selector affix "&" is the root itself. ` +
-        `Write the styles of "${key}" in the root.`,
-    );
-  } else {
-    return true;
-  }
+  });
   return false;
 }
 
@@ -213,11 +204,25 @@ function readAffix(item: string, key: string): string | null {
   const self = elementSelector(key);
   const isAtRoot = item[0] === '&';
   const rest = isAtRoot ? item.slice(1) : item;
+  // The item without quotes, escapes and attributes, where `&` and `@` are text.
+  const signs = item
+    .replace(/"(?:\\.|[^"])*"|'(?:\\.|[^'])*'|\\./g, '')
+    .replace(/\[[^\]]*\]/g, '');
   let selector = isAtRoot ? '' : ' ';
   let endsInOther = false;
 
+  if (signs.includes('&', 1)) {
+    emitWarning(
+      'INVALID_SELECTOR_AFFIX',
+      `Selector affix "${item}" has "&" after its start. "&" is the root, ` +
+        `so it can only come first. Write what is around the root as a ` +
+        `state: fill: { '@parent(.dark)': … }.`,
+    );
+    return null;
+  }
+
   for (const match of outlineOf(rest).matchAll(AFFIX_PARTS)) {
-    const [outline, combinator, space, element, root, attached] = match;
+    const [outline, combinator, space, element, attached] = match;
     const part = rest.slice(match.index, match.index + outline.length);
     endsInOther = false;
 
@@ -245,14 +250,6 @@ function readAffix(item: string, key: string): string | null {
       endsInOther = isName && element !== key;
       selector +=
         element === '@' ? self : isName ? elementSelector(element) : element;
-    } else if (root || (attached?.[0] === ':' && part.includes('&'))) {
-      emitWarning(
-        'INVALID_SELECTOR_AFFIX',
-        `Selector affix "${item}" has "&" after its start. "&" is the root, ` +
-          `so it can only come first. Write what is around the root as a ` +
-          `state: fill: { '@parent(.dark)': … }.`,
-      );
-      return null;
     } else if (attached) {
       // An attribute is text. A pseudo can have elements as arguments.
       selector +=
@@ -271,5 +268,5 @@ function readAffix(item: string, key: string): string | null {
 
   if (ENDS_IN_COMBINATOR.test(selector)) return selector + self;
   // With `@`, the item already says where this sub-element is.
-  return endsInOther && !item.includes('@') ? `${selector} ${self}` : selector;
+  return endsInOther && !signs.includes('@') ? `${selector} ${self}` : selector;
 }

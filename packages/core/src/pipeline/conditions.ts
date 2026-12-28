@@ -15,7 +15,6 @@
 interface BaseStateCondition {
   kind: 'state';
   negated: boolean;
-  raw: string; // Original string for debugging/caching
   uniqueId: string; // Normalized ID for comparison (built from props)
 }
 
@@ -367,165 +366,10 @@ export function isCompoundCondition(
 }
 
 // ============================================================================
-// UniqueId Generation
-// ============================================================================
-
-/**
- * Generate a normalized unique ID for a modifier condition
- */
-function modifierUniqueId(
-  attribute: string,
-  value?: string,
-  operator = '=',
-  negated = false,
-): string {
-  // An empty value is a value: `[data-size=""]` is not `[data-size]`.
-  const base =
-    value === undefined
-      ? `mod:${attribute}`
-      : `mod:${attribute}${operator}${value}`;
-  return negated ? `!${base}` : base;
-}
-
-/**
- * Generate a normalized unique ID for a pseudo condition
- */
-function pseudoUniqueId(pseudo: string, negated = false): string {
-  const base = `pseudo:${pseudo}`;
-  return negated ? `!${base}` : base;
-}
-
-/**
- * Generate a normalized unique ID for a media condition
- */
-function mediaUniqueId(
-  subtype: 'dimension' | 'feature' | 'type',
-  props: {
-    dimension?: string;
-    lowerBound?: NumericBound;
-    upperBound?: NumericBound;
-    feature?: string;
-    featureValue?: string;
-    mediaType?: string;
-  },
-  negated = false,
-): string {
-  let base: string;
-
-  if (subtype === 'dimension') {
-    const parts = ['media', 'dim', props.dimension];
-    if (props.lowerBound) {
-      parts.push(props.lowerBound.inclusive ? '>=' : '>');
-      parts.push(props.lowerBound.value);
-    }
-    if (props.upperBound) {
-      parts.push(props.upperBound.inclusive ? '<=' : '<');
-      parts.push(props.upperBound.value);
-    }
-    base = parts.join(':');
-  } else if (subtype === 'feature') {
-    base = props.featureValue
-      ? `media:feat:${props.feature}:${props.featureValue}`
-      : `media:feat:${props.feature}`;
-  } else {
-    base = `media:type:${props.mediaType}`;
-  }
-
-  return negated ? `!${base}` : base;
-}
-
-/**
- * Generate a normalized unique ID for a container condition
- */
-function containerUniqueId(
-  subtype: 'dimension' | 'style' | 'raw',
-  props: {
-    containerName?: string;
-    dimension?: string;
-    lowerBound?: NumericBound;
-    upperBound?: NumericBound;
-    property?: string;
-    propertyValue?: string;
-    rawCondition?: string;
-  },
-  negated = false,
-): string {
-  let base: string;
-  const name = props.containerName || '_';
-
-  if (subtype === 'dimension') {
-    const parts = ['container', 'dim', name, props.dimension];
-    if (props.lowerBound) {
-      parts.push(props.lowerBound.inclusive ? '>=' : '>');
-      parts.push(props.lowerBound.value);
-    }
-    if (props.upperBound) {
-      parts.push(props.upperBound.inclusive ? '<=' : '<');
-      parts.push(props.upperBound.value);
-    }
-    base = parts.join(':');
-  } else if (subtype === 'raw') {
-    base = `container:raw:${name}:${props.rawCondition}`;
-  } else {
-    base =
-      props.propertyValue === undefined
-        ? `container:style:${name}:--${props.property}`
-        : `container:style:${name}:--${props.property}:${props.propertyValue}`;
-  }
-
-  return negated ? `!${base}` : base;
-}
-
-/**
- * Generate a normalized unique ID for a root condition
- */
-function rootUniqueId(innerUniqueId: string, negated = false): string {
-  const base = `root:${innerUniqueId}`;
-  return negated ? `!${base}` : base;
-}
-
-/**
- * Generate a normalized unique ID for a parent condition
- */
-function parentUniqueId(
-  innerUniqueId: string,
-  direct: boolean,
-  negated = false,
-): string {
-  const base = `parent:${direct ? '>' : ''}${innerUniqueId}`;
-  return negated ? `!${base}` : base;
-}
-
-/**
- * Generate a normalized unique ID for an own condition
- */
-function ownUniqueId(innerUniqueId: string, negated = false): string {
-  const base = `own:${innerUniqueId}`;
-  return negated ? `!${base}` : base;
-}
-
-/**
- * Generate a normalized unique ID for a starting condition
- */
-function startingUniqueId(negated = false): string {
-  return negated ? '!starting' : 'starting';
-}
-
-/**
- * Generate a normalized unique ID for a supports condition
- */
-function supportsUniqueId(
-  subtype: 'feature' | 'selector',
-  condition: string,
-  negated = false,
-): string {
-  const base = `supports:${subtype}:${condition}`;
-  return negated ? `!${base}` : base;
-}
-
-// ============================================================================
 // Condition Creation Helpers
 // ============================================================================
+
+// Each creates a positive condition. `not()` negates it.
 
 /**
  * Create a modifier condition
@@ -534,39 +378,46 @@ export function createModifierCondition(
   attribute: string,
   value?: string,
   operator: '=' | '^=' | '$=' | '*=' = '=',
-  negated = false,
-  raw?: string,
 ): ModifierCondition {
+  // An empty value is a value: `[data-size=""]` is not `[data-size]`.
+  const isBoolean = value === undefined;
   return {
     kind: 'state',
     type: 'modifier',
-    negated,
-    raw:
-      raw ||
-      (value === undefined ? attribute : `${attribute}${operator}${value}`),
-    uniqueId: modifierUniqueId(attribute, value, operator, negated),
+    negated: false,
+    uniqueId: `mod:${attribute}${isBoolean ? '' : operator + value}`,
     attribute,
     value,
-    operator: value === undefined ? undefined : operator,
+    operator: isBoolean ? undefined : operator,
   };
 }
 
 /**
  * Create a pseudo condition
  */
-export function createPseudoCondition(
-  pseudo: string,
-  negated = false,
-  raw?: string,
-): PseudoCondition {
+export function createPseudoCondition(pseudo: string): PseudoCondition {
   return {
     kind: 'state',
     type: 'pseudo',
-    negated,
-    raw: raw || pseudo,
-    uniqueId: pseudoUniqueId(pseudo, negated),
+    negated: false,
+    uniqueId: `pseudo:${pseudo}`,
     pseudo,
   };
+}
+
+/** The part of a unique ID for the dimension of a query and its bounds. */
+function dimensionId(
+  dimension: string,
+  lowerBound?: NumericBound,
+  upperBound?: NumericBound,
+): string {
+  const lower = lowerBound
+    ? `:${lowerBound.inclusive ? '>=' : '>'}:${lowerBound.value}`
+    : '';
+  const upper = upperBound
+    ? `:${upperBound.inclusive ? '<=' : '<'}:${upperBound.value}`
+    : '';
+  return dimension + lower + upper;
 }
 
 /**
@@ -576,20 +427,13 @@ export function createMediaDimensionCondition(
   dimension: 'width' | 'height' | 'inline-size' | 'block-size',
   lowerBound?: NumericBound,
   upperBound?: NumericBound,
-  negated = false,
-  raw?: string,
 ): MediaCondition {
   return {
     kind: 'state',
     type: 'media',
     subtype: 'dimension',
-    negated,
-    raw: raw || `@media(${dimension})`,
-    uniqueId: mediaUniqueId(
-      'dimension',
-      { dimension, lowerBound, upperBound },
-      negated,
-    ),
+    negated: false,
+    uniqueId: `media:dim:${dimensionId(dimension, lowerBound, upperBound)}`,
     dimension,
     lowerBound,
     upperBound,
@@ -602,16 +446,13 @@ export function createMediaDimensionCondition(
 export function createMediaFeatureCondition(
   feature: string,
   featureValue?: string,
-  negated = false,
-  raw?: string,
 ): MediaCondition {
   return {
     kind: 'state',
     type: 'media',
     subtype: 'feature',
-    negated,
-    raw: raw || `@media(${feature}${featureValue ? `: ${featureValue}` : ''})`,
-    uniqueId: mediaUniqueId('feature', { feature, featureValue }, negated),
+    negated: false,
+    uniqueId: `media:feat:${feature}${featureValue ? `:${featureValue}` : ''}`,
     feature,
     featureValue,
   };
@@ -622,16 +463,13 @@ export function createMediaFeatureCondition(
  */
 export function createMediaTypeCondition(
   mediaType: 'print' | 'screen' | 'all' | 'speech',
-  negated = false,
-  raw?: string,
 ): MediaCondition {
   return {
     kind: 'state',
     type: 'media',
     subtype: 'type',
-    negated,
-    raw: raw || `@media:${mediaType}`,
-    uniqueId: mediaUniqueId('type', { mediaType }, negated),
+    negated: false,
+    uniqueId: `media:type:${mediaType}`,
     mediaType,
   };
 }
@@ -644,20 +482,14 @@ export function createContainerDimensionCondition(
   lowerBound?: NumericBound,
   upperBound?: NumericBound,
   containerName?: string,
-  negated = false,
-  raw?: string,
 ): ContainerCondition {
+  const id = dimensionId(dimension, lowerBound, upperBound);
   return {
     kind: 'state',
     type: 'container',
     subtype: 'dimension',
-    negated,
-    raw: raw || `@(${containerName ? containerName + ', ' : ''}${dimension})`,
-    uniqueId: containerUniqueId(
-      'dimension',
-      { containerName, dimension, lowerBound, upperBound },
-      negated,
-    ),
+    negated: false,
+    uniqueId: `container:dim:${containerName || '_'}:${id}`,
     containerName,
     dimension,
     lowerBound,
@@ -672,22 +504,14 @@ export function createContainerStyleCondition(
   property: string,
   propertyValue?: string,
   containerName?: string,
-  negated = false,
-  raw?: string,
 ): ContainerCondition {
+  const value = propertyValue === undefined ? '' : `:${propertyValue}`;
   return {
     kind: 'state',
     type: 'container',
     subtype: 'style',
-    negated,
-    raw:
-      raw ||
-      `@(${containerName ? containerName + ', ' : ''}$${property}${propertyValue === undefined ? '' : '=' + propertyValue})`,
-    uniqueId: containerUniqueId(
-      'style',
-      { containerName, property, propertyValue },
-      negated,
-    ),
+    negated: false,
+    uniqueId: `container:style:${containerName || '_'}:--${property}${value}`,
     containerName,
     property,
     propertyValue,
@@ -701,21 +525,13 @@ export function createContainerStyleCondition(
 export function createContainerRawCondition(
   rawCondition: string,
   containerName?: string,
-  negated = false,
-  raw?: string,
 ): ContainerCondition {
   return {
     kind: 'state',
     type: 'container',
     subtype: 'raw',
-    negated,
-    raw:
-      raw || `@(${containerName ? containerName + ', ' : ''}${rawCondition})`,
-    uniqueId: containerUniqueId(
-      'raw',
-      { containerName, rawCondition },
-      negated,
-    ),
+    negated: false,
+    uniqueId: `container:raw:${containerName || '_'}:${rawCondition}`,
     containerName,
     rawCondition,
   };
@@ -726,16 +542,12 @@ export function createContainerRawCondition(
  */
 export function createRootCondition(
   innerCondition: ConditionNode,
-  negated = false,
-  raw?: string,
 ): RootCondition {
-  const innerUniqueId = getConditionUniqueId(innerCondition);
   return {
     kind: 'state',
     type: 'root',
-    negated,
-    raw: raw || `@root(${innerUniqueId})`,
-    uniqueId: rootUniqueId(innerUniqueId, negated),
+    negated: false,
+    uniqueId: `root:${getConditionUniqueId(innerCondition)}`,
     innerCondition,
   };
 }
@@ -746,16 +558,12 @@ export function createRootCondition(
 export function createParentCondition(
   innerCondition: ConditionNode,
   direct: boolean,
-  negated = false,
-  raw?: string,
 ): ParentCondition {
-  const innerUniqueId = getConditionUniqueId(innerCondition);
   return {
     kind: 'state',
     type: 'parent',
-    negated,
-    raw: raw || `@parent(${innerUniqueId})`,
-    uniqueId: parentUniqueId(innerUniqueId, direct, negated),
+    negated: false,
+    uniqueId: `parent:${direct ? '>' : ''}${getConditionUniqueId(innerCondition)}`,
     innerCondition,
     direct,
   };
@@ -766,16 +574,12 @@ export function createParentCondition(
  */
 export function createOwnCondition(
   innerCondition: ConditionNode,
-  negated = false,
-  raw?: string,
 ): OwnCondition {
-  const innerUniqueId = getConditionUniqueId(innerCondition);
   return {
     kind: 'state',
     type: 'own',
-    negated,
-    raw: raw || `@own(...)`,
-    uniqueId: ownUniqueId(innerUniqueId, negated),
+    negated: false,
+    uniqueId: `own:${getConditionUniqueId(innerCondition)}`,
     innerCondition,
   };
 }
@@ -783,16 +587,12 @@ export function createOwnCondition(
 /**
  * Create a starting condition
  */
-export function createStartingCondition(
-  negated = false,
-  raw?: string,
-): StartingCondition {
+export function createStartingCondition(): StartingCondition {
   return {
     kind: 'state',
     type: 'starting',
-    negated,
-    raw: raw || '@starting',
-    uniqueId: startingUniqueId(negated),
+    negated: false,
+    uniqueId: 'starting',
   };
 }
 
@@ -805,16 +605,13 @@ export function createStartingCondition(
 export function createSupportsCondition(
   subtype: 'feature' | 'selector',
   condition: string,
-  negated = false,
-  raw?: string,
 ): SupportsCondition {
   return {
     kind: 'state',
     type: 'supports',
     subtype,
-    negated,
-    raw: raw || `@supports(${condition})`,
-    uniqueId: supportsUniqueId(subtype, condition, negated),
+    negated: false,
+    uniqueId: `supports:${subtype}:${condition}`,
     condition,
   };
 }

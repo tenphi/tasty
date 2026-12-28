@@ -53,15 +53,14 @@ function handleScrollbar({
   const style: Record<string, string> = {};
 
   if (mods.includes('none')) {
-    if (group.all.length > 1) {
-      checkInDevEnv(() =>
-        warnValue(
-          'scrollbar',
-          scrollbar,
-          '"none" hides the scrollbar. The rest is ignored.',
-        ),
+    checkInDevEnv(() => {
+      if (group.all.length === 1) return;
+      warnValue(
+        'scrollbar',
+        scrollbar,
+        '"none" hides the scrollbar. The rest is ignored.',
       );
-    }
+    });
 
     style['scrollbar-width'] = 'none';
 

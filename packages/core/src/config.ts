@@ -55,6 +55,7 @@ import { isDevEnv } from './utils/is-dev-env';
 import { isSelector } from './utils/is-selector';
 import { DEFAULT_NAME_PREFIX, validateNamePrefix } from './utils/name-prefix';
 import {
+  checkInDevEnv,
   resetStyleWarnings,
   warnOnceDev,
   warnOnceInDevBuild,
@@ -629,23 +630,25 @@ function createDefaultConfig(isTest?: boolean): TastyConfig {
  * one for Server Components and one for the server render of client components.
  */
 function warnAboutSecondCopy(): void {
-  if (typeof document === 'undefined' || !isDevEnv()) return;
+  checkInDevEnv(() => {
+    if (typeof document === 'undefined') return;
 
-  const storage: TastyGlobalStorage = window;
-  storage[FIRST_COPY_KEY] ??= configure;
+    const storage: TastyGlobalStorage = window;
+    storage[FIRST_COPY_KEY] ??= configure;
 
-  if (storage[FIRST_COPY_KEY] !== configure) {
-    // A dev server that finds a new dependency can load the packages again, and
-    // then reloads the page. Only a page that stays really has two copies.
-    setTimeout(() => {
-      warnOnceInDevBuild(
-        'two-copies',
-        'Two copies of Tasty run on this page, and configure() reaches only ' +
-          'one of them. Make every package that uses Tasty resolve ' +
-          '`@tastyle/core` to the same files.',
-      );
-    }, 1000);
-  }
+    if (storage[FIRST_COPY_KEY] !== configure) {
+      // A dev server that finds a new dependency can load the packages again,
+      // and then reloads the page. Only a page that stays really has two copies.
+      setTimeout(() => {
+        warnOnceInDevBuild(
+          'two-copies',
+          'Two copies of Tasty run on this page, and configure() reaches only ' +
+            'one of them. Make every package that uses Tasty resolve ' +
+            '`@tastyle/core` to the same files.',
+        );
+      }, 1000);
+    }
+  });
 }
 
 /** The page that has the configured styles of this copy of the module. */

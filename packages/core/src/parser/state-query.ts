@@ -52,23 +52,18 @@ const NAME = /^-{0,2}[a-z][\w-]*$/i;
 const CONTAINER_NAME = /^[a-z_\-\u0080-\uffff][\w\-\u0080-\uffff]*$/i;
 const STYLE_NAME = /^\$[^\s$<>&|!,()]+$/;
 
-const NUMBER = String.raw`[+-]?(?:\d*\.)?\d+`;
 /** A number other than 0, without a unit. */
 const UNITLESS = /^[+-]?[\d.]*[1-9][\d.]*$/;
 
 // These patterns read outlines, see `outlineOf()`.
-const FUNCTION = String.raw`(?!(?:and|or|not)\()-{0,2}[a-z][\w-]*\(_*\)`;
-const PART = String.raw`(?:${FUNCTION}|\(_*\))`;
-const FUNCTION_OUTLINE = new RegExp(`^${FUNCTION}$`, 'i');
+const FUNCTION_OUTLINE = /^(?!(?:and|or|not)\()-{0,2}[a-z][\w-]*\(_*\)$/i;
 const PARENS_OUTLINE = /^\(_*\)$/;
-const GROUP_OUTLINE = new RegExp(
-  String.raw`^(?:not\s+${PART}|${PART}(?:(?:\s+and\s+${PART})+|(?:\s+or\s+${PART})+))$`,
-  'i',
-);
-const BOUND_OUTLINE = new RegExp(
-  String.raw`^(?:${NUMBER}(?:[a-z]*|\s*/\s*${NUMBER})|${FUNCTION})$`,
-  'i',
-);
+/** `not (…)`, `(…) and (…)` or `(…) or (…)`. Each part is read by itself then. */
+const GROUP_OUTLINE =
+  /^(?:not\s+[\w-]*\(_*\)|[\w-]*\(_*\)(?:(?:\s+and\s+[\w-]*\(_*\))+|(?:\s+or\s+[\w-]*\(_*\))+))$/i;
+/** A length, a number, or a ratio such as `16/9`. */
+const NUMBER_OUTLINE =
+  /^[+-]?(?:\d*\.)?\d+(?:[a-z]*|\s*\/\s*[+-]?(?:\d*\.)?\d+)$/i;
 
 /** Whether the value of a feature is a length, where `2x` is 16px. */
 export function isLengthFeature(name: string): boolean {
@@ -184,9 +179,14 @@ function createRange(
   after?: QueryBound,
 ): Query | undefined {
   const name = expandDimensionShorthands(written);
-  const isBound = (bound?: QueryBound) =>
-    !bound ||
-    (BOUND_OUTLINE.test(outlineOf(bound.value)) && canHave(name, bound.value));
+  const isBound = (bound?: QueryBound) => {
+    if (!bound) return true;
+    const outline = outlineOf(bound.value);
+    return (
+      (NUMBER_OUTLINE.test(outline) || FUNCTION_OUTLINE.test(outline)) &&
+      canHave(name, bound.value)
+    );
+  };
 
   return NAME.test(name) && isBound(before) && isBound(after)
     ? { type: 'range', name, before, after }
@@ -230,70 +230,63 @@ function canHave(name: string, value: string): boolean {
 }
 
 /**
- * Reports what is wrong with a state that {@link readStateQuery} can't read.
- * Only in a development build, so that a production bundle has no texts.
+ * What is wrong with a state that {@link readStateQuery} can't read. Nothing in
+ * a production build.
  */
-export function describeQueryProblem(
-  state: string,
-  report: (problem: string) => void,
-): void {
-  checkInDevBuild(() => {
+export function describeQueryProblem(state: string): string | undefined {
+  return checkInDevBuild(() => {
     const type = stateType(state) as QueryState;
     const { name, condition } = readArgument(state, type);
     const outline = outlineOf(condition);
     const query = `${type}${name === undefined ? '' : `${name}, `}…)`;
 
-    if (!condition && name === undefined) return report(`"${state}" is empty`);
+    if (!condition && name === undefined) return `"${state}" is empty`;
 
     if (name !== undefined && !CONTAINER_NAME.test(name)) {
-      return report(
-        `"${name}" is not a container name. To combine queries, write @(…) & @(…)`,
-      );
+      return `"${name}" is not a container name. To combine queries, write @(…) & @(…)`;
     }
     if (type === '@(' && (!condition || (!name && NAME.test(condition)))) {
-      return report(
-        `a container name needs a condition: @(${name ?? condition}, w < 400px)`,
-      );
+      return `a container name needs a condition: @(${name ?? condition}, w < 400px)`;
     }
 
     const sign = /[&|!,]|^not\s|\s(?:and|or)\s/i.exec(outline)?.[0].trim();
     if (sign === '!' || sign === 'not') {
-      return report(`write !${query} to negate it`);
+      return `write !${query} to negate it`;
     }
     if (sign) {
       // Between media queries, a comma means "or".
       const isAnd =
         sign === '&' || sign === 'and' || (sign === ',' && type === '@(');
       const operator = isAnd ? '&' : '|';
-      return report(`to combine queries, write ${query} ${operator} ${query}`);
+      return `to combine queries, write ${query} ${operator} ${query}`;
     }
 
-    if (outline.includes('==')) return report('write "=" instead of "=="');
+    if (outline.includes('==')) return 'write "=" instead of "=="';
     if (/[<>=]$/.test(outline)) {
-      return report(`a value is missing after "${condition}"`);
+      return `a value is missing after "${condition}"`;
     }
     if (type === '@(' && condition[0] === '$') {
-      return report(`a style query has only "=", as in @($size=2x)`);
+      return `a style query has only "=", as in @($size=2x)`;
     }
     const property = /\$[\w-]*/.exec(condition);
     if (property) {
-      return report(`a query can't read "${property[0]}". Write its value`);
+      return `a query can't read "${property[0]}". Write its value`;
     }
 
     const withUnits = condition.replace(/(?<![\w.])[\d.]+(?![\w.%])/g, '$&px');
     if (readQuery(withUnits, type)) {
-      return report(`a length needs a unit: ${withUnits}`);
+      return `a length needs a unit: ${withUnits}`;
     }
 
     const pair = /^([\w-]+)\s*=\s*([a-z][\w-]*)$/i.exec(condition);
-    if (pair) return report(`write "${pair[1]}: ${pair[2]}"`);
+    if (pair) return `write "${pair[1]}: ${pair[2]}"`;
 
     if (type === '@supports(') {
       if (condition[0] === ':') {
-        return report(`write @supports($, ${condition})`);
+        return `write @supports($, ${condition})`;
       }
-      if (NAME.test(condition)) return report(`"${condition}" needs a value`);
+      if (NAME.test(condition)) return `"${condition}" needs a value`;
     }
-    return report(`cannot read "${condition}"`);
+    return `cannot read "${condition}"`;
   });
 }

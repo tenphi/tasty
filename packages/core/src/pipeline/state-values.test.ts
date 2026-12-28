@@ -147,18 +147,20 @@ describe('a value that is none', () => {
       flow: ['row'],
       order: { _: 1, hovered: [2] },
       Icon: { $size: [] },
+      Label: ['row'],
     } as unknown as Styles;
 
     expect(css(styles)).toEqual(css({ order: { _: 1, hovered: false } }));
     expect(warn.mock.calls.map(([text]) => text)).toEqual(
       [
         ['$size', ''],
+        ['Label', 'row'],
         ['flow', 'row'],
         ['order', '2'],
       ].map(
         ([style, value]) =>
           `[Tasty] "${style}" has an array, [${value}], so Tasty ignores it. ` +
-          `Write one value, as a string or a number.`,
+          `Write one value, without the brackets.`,
       ),
     );
   });

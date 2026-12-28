@@ -22,7 +22,8 @@ import type {
 } from './conditions';
 import {
   and,
-  buildDimensionCondition,
+  createContainerDimensionCondition,
+  createMediaDimensionCondition,
   createOwnCondition,
   createParentCondition,
   createRootCondition,
@@ -103,13 +104,13 @@ function simplifyInner(node: ConditionNode): ConditionNode {
       return node.negated ? not(inner) : inner;
     }
     if (inner === node.innerCondition) return node;
-    if (node.type === 'root') {
-      return createRootCondition(inner, node.negated, node.raw);
-    }
-    if (node.type === 'own') {
-      return createOwnCondition(inner, node.negated, node.raw);
-    }
-    return createParentCondition(inner, node.direct, node.negated, node.raw);
+    const result =
+      node.type === 'root'
+        ? createRootCondition(inner)
+        : node.type === 'own'
+          ? createOwnCondition(inner)
+          : createParentCondition(inner, node.direct);
+    return node.negated ? not(result) : result;
   }
 
   // Compound conditions - recursively simplify.
@@ -985,53 +986,22 @@ function isStricterBound(
   return !bound.inclusive && current.inclusive;
 }
 
-function appendBoundsToUniqueId(
-  parts: string[],
-  lowerBound?: NumericBound,
-  upperBound?: NumericBound,
-): void {
-  if (lowerBound) {
-    parts.push(lowerBound.inclusive ? '>=' : '>');
-    parts.push(lowerBound.value);
-  }
-  if (upperBound) {
-    parts.push(upperBound.inclusive ? '<=' : '<');
-    parts.push(upperBound.value);
-  }
-}
-
 /** One positive range on `base`'s dimension, from the tightest of `ranges`. */
-function mergeDimensionRanges<T extends MediaCondition | ContainerCondition>(
-  base: T,
+function mergeDimensionRanges(
+  base: MediaCondition | ContainerCondition,
   ranges: RangeBounds[],
-): T {
+): ConditionNode {
   const { lowerBound, upperBound } = tightenBounds(ranges);
-  const dimension = base.dimension || 'width';
+  const { dimension = 'width' } = base;
 
-  const parts =
-    base.type === 'media'
-      ? ['media', 'dim', dimension]
-      : ['container', 'dim', base.containerName || '_', dimension];
-  appendBoundsToUniqueId(parts, lowerBound, upperBound);
-
-  return {
-    ...base,
-    negated: false,
-    raw: buildMergedRaw(dimension, lowerBound, upperBound),
-    uniqueId: parts.join(':'),
-    lowerBound,
-    upperBound,
-  };
-}
-
-function buildMergedRaw(
-  dimension: string,
-  lowerBound?: NumericBound,
-  upperBound?: NumericBound,
-): string {
-  return lowerBound || upperBound
-    ? `@media${buildDimensionCondition(dimension, lowerBound, upperBound)}`
-    : '@media()';
+  return base.type === 'media'
+    ? createMediaDimensionCondition(dimension, lowerBound, upperBound)
+    : createContainerDimensionCondition(
+        dimension,
+        lowerBound,
+        upperBound,
+        base.containerName,
+      );
 }
 
 // ============================================================================

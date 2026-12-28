@@ -612,7 +612,8 @@ function isDontCare(cascade: CascadeKey[], bit: number): boolean {
  * Split a state key by top-level `&` operators.
  *
  * Returns `null` if the key contains `|`, `^`, or `,` at the top level
- * (making it ineligible for atom-level extraction).
+ * (making it ineligible for atom-level extraction), or has nothing on one side
+ * of an `&`: such a key is broken, and must not count as the rest of it.
  * Returns `[]` for the default state.
  */
 function splitTopLevelAnd(key: string): string[] | null {
@@ -628,8 +629,7 @@ function splitTopLevelAnd(key: string): string[] | null {
 
     if (depth === 0) {
       if (ch === '&') {
-        const trimmed = current.trim();
-        if (trimmed) parts.push(trimmed);
+        parts.push(current.trim());
         current = '';
         continue;
       }
@@ -640,11 +640,9 @@ function splitTopLevelAnd(key: string): string[] | null {
 
     current += ch;
   }
+  parts.push(current.trim());
 
-  const trimmed = current.trim();
-  if (trimmed) parts.push(trimmed);
-
-  return parts;
+  return parts.includes('') ? null : parts;
 }
 
 // ============================================================================

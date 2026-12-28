@@ -143,6 +143,17 @@ describe('a state key that Tasty cannot read', () => {
     ]);
   });
 
+  // Keys whose value changes nothing are dropped before any key is read.
+  it.each(CASES)('keeps the other states next to %j', (key) => {
+    const states = { _: '#a', alpha: '#b', 'alpha & beta': '#c' };
+
+    for (const value of Object.values(states)) {
+      expect(render({ fill: { ...states, [key]: value } })).toEqual(
+        render({ fill: states }),
+      );
+    }
+  });
+
   it('is ignored in a map without a default, and on a pseudo-element', () => {
     expect(render({ fill: { gamma: '#b', '@typo': '#c' } })).toEqual(
       render({ fill: { gamma: '#b' } }),

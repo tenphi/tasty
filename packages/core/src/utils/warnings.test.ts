@@ -3,6 +3,7 @@ import type { MockInstance } from 'vitest';
 import { isDevEnv } from './is-dev-env';
 import {
   resetStyleWarnings,
+  setStyleWarningHandler,
   warnOnceDev,
   warnOnceInDevBuild,
 } from './warnings';
@@ -128,4 +129,19 @@ it('shows only the warnings that a production bundle keeps with TASTY_DEBUG', ()
   warnOnceInDevBuild('b', 'left out');
 
   expect(warn.mock.calls).toEqual([['[Tasty] kept']]);
+});
+
+it('gives each warning about styles to the handler that is set', () => {
+  const handler = vi.fn();
+  const restore = setStyleWarningHandler(handler);
+
+  warnOnceInDevBuild('a', 'first', ['details']);
+  warnOnceInDevBuild('a', 'first', ['details']);
+  restore();
+  warnOnceInDevBuild('b', 'second');
+
+  expect(handler.mock.calls).toEqual([
+    ['a', 'first', ['details']],
+    ['a', 'first', ['details']],
+  ]);
 });

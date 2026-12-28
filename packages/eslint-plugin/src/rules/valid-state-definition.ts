@@ -37,9 +37,10 @@ export default createRule<[], MessageIds>({
 
     function checkDefinition(
       name: string,
-      value: string,
+      value: string | null,
       node: TSESTree.Node,
     ): void {
+      if (value === null) return;
       for (const { message: reason } of parseStateDefinition(name, value)
         .errors) {
         context.report({
@@ -68,9 +69,8 @@ export default createRule<[], MessageIds>({
         for (const option of objectEntries(node.arguments[0])) {
           if (option.name !== 'states') continue;
           for (const { name, key, value } of objectEntries(option.value)) {
-            const definition = getStringValue(value);
-            if (checkName(name, key) && definition !== null)
-              checkDefinition(name, definition, value);
+            if (checkName(name, key))
+              checkDefinition(name, getStringValue(value), value);
           }
         }
       },

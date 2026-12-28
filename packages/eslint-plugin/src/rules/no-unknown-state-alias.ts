@@ -59,7 +59,7 @@ export default createRule<[], MessageIds>({
       if (known.length === 0) return;
 
       for (const { value, valueNode } of stateDefinitions(node))
-        checkState(value, valueNode, known);
+        if (value !== null) checkState(value, valueNode, known);
 
       for (const prop of node.properties) {
         if (prop.type !== 'Property' || prop.computed) continue;

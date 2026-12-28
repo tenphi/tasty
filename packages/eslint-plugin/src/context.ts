@@ -188,12 +188,16 @@ function assertedStylesShape(node: TSESTree.Node): 'styles' | 'map' | null {
   return null;
 }
 
-/** The state aliases that a styles object defines: `@name` keys with a string. */
+/**
+ * The state aliases that a styles object defines: `@name` keys with a string.
+ * The `value` is `null` for one that the code makes when it runs.
+ */
 export function stateDefinitions(node: TSESTree.ObjectExpression) {
   return objectEntries(node).flatMap(({ name, key, value: valueNode }) => {
     if (name[0] !== '@' || SPECIAL_STYLE_KEYS.has(name)) return [];
     const value = getStringValue(valueNode);
-    return value === null ? [] : [{ name, key, value, valueNode }];
+    const isOther = /^(?:Literal|ObjectExpression)$/.test(valueNode.type);
+    return value === null && isOther ? [] : [{ name, key, value, valueNode }];
   });
 }
 

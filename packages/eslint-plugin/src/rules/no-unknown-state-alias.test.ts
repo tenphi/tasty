@@ -14,6 +14,17 @@ const unknown = (alias: string) => ({
 
 tester.run('no-unknown-state-alias', rule, {
   valid: [
+    // An alias can have a value that the code makes when it runs.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: {
+          '@narrow': '@tiny',
+          '@tiny': \`@media(w < \${width})\`,
+          fill: { _: '#white', '@narrow': '#blue', '@tiny': '#red' },
+        }});
+      `,
+    },
     // No states configured and no local aliases — rule is inactive
     {
       code: `

@@ -151,6 +151,7 @@ describe('the selector `$` of a sub-element', () => {
     ['.-5', 'unrecognized token "."'],
     ['a:not(.x', 'unrecognized token "(.x"'],
     ['h1 123', 'unrecognized token "123"'],
+    ['a[[b]', 'unrecognized token "["'],
     // Two elements with nothing between them.
     ['&h1', 'needs a space or a combinator before "h1"'],
     ['&Body >', 'needs a space or a combinator before "Body"'],

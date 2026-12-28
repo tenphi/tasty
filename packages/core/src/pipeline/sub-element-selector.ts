@@ -154,13 +154,13 @@ export function warnSelectorKey(
 }
 
 /**
- * The parts of a `$`, one group for each: a combinator with the spaces around
- * it, a space, an element, and what attaches to an element (a pseudo, a class,
- * an id or an attribute). A part in no group is what `$` can't have. It reads an
- * outline, where escapes and what is in parentheses and quotes are `_`.
+ * The parts of a `$`, one group for each: spaces and combinators, an element,
+ * and what attaches to an element (a pseudo, a class, an id or an attribute). A
+ * part in no group is what `$` can't have. It reads an outline, where escapes
+ * and what is in parentheses and quotes are `_`.
  */
 const AFFIX_PARTS =
-  /\s*([>+~])\s*|(\s+)|([a-zA-Z][a-zA-Z0-9-]*|[*@])|(::?-?[a-z][a-z0-9-]*(?:\(_*\))?|[.#](?!-?\d)[\w\-\u0080-\uffff]+|\[[^\]]+\])|[^\s>+~@.:[\]A-Z]+|[^]/g;
+  /([\s>+~]+)|([a-zA-Z][a-zA-Z0-9-]*|[*@])|(::?-?[a-z][a-z0-9-]*(?:\(_*\))?|[.#](?!-?\d)[\w\-\u0080-\uffff]+|\[[^[\]]+\])|[^\s>+~@.:[\]A-Z]+|[^]/g;
 
 /** After a combinator at the end of a selector, an element has to follow. */
 const ENDS_IN_COMBINATOR = /[>+~] $/;
@@ -211,8 +211,8 @@ function readAffix(item: string, key: string): string | null {
   const rest = isAtRoot ? item.slice(1) : item;
   // The item without quotes, escapes and attributes, where `&` and `@` are text.
   const signs = item
-    .replace(/"(?:\\.|[^"])*"|'(?:\\.|[^'])*'|\\./g, '')
-    .replace(/\[[^\]]*\]/g, '');
+    .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\\./g, '')
+    .replace(/\[[^[\]]*\]/g, '');
   let selector = isAtRoot ? '' : ' ';
   let endsInOther = false;
 
@@ -227,21 +227,20 @@ function readAffix(item: string, key: string): string | null {
   }
 
   for (const match of outlineOf(rest).matchAll(AFFIX_PARTS)) {
-    const [outline, combinator, space, element, attached] = match;
+    const [outline, between, element, attached] = match;
     const part = rest.slice(match.index, match.index + outline.length);
     endsInOther = false;
 
-    if (combinator) {
-      if (ENDS_IN_COMBINATOR.test(selector)) {
+    if (between) {
+      const combinator = between.trim();
+      if (combinator.length > 1) {
         emitWarning(
           'INVALID_SELECTOR_AFFIX',
           `Selector affix "${item}" contains consecutive combinators.`,
         );
         return null;
       }
-      selector = `${selector.trimEnd()} ${combinator} `;
-    } else if (space) {
-      selector += ' ';
+      selector = `${selector.trimEnd()} ${combinator && `${combinator} `}`;
     } else if (element) {
       if (!selector.endsWith(' ')) {
         emitWarning(

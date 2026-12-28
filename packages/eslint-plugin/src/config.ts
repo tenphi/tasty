@@ -145,7 +145,13 @@ function touchImports(path: string, touched: FileTimes): void {
 
 function loadRawConfig(configPath: string): unknown {
   if (configPath.endsWith('.json')) {
-    return JSON.parse(readFileSync(configPath, 'utf-8'));
+    try {
+      return JSON.parse(readFileSync(configPath, 'utf-8'));
+    } catch (error) {
+      throw new Error(`tasty: ${configPath}: ${(error as Error).message}`, {
+        cause: error,
+      });
+    }
   }
 
   // Try jiti first — it resolves imports and TypeScript natively.
@@ -236,6 +242,13 @@ const DEFAULT_CONFIG: ResolvedConfig = {
   protectedComponents: [],
 };
 
+/** The linter adds to the message of an error, so each file gets its own. */
+function configOrThrow(result: ResolvedConfig | Error): ResolvedConfig {
+  if (result instanceof Error)
+    throw new Error(result.message, { cause: result });
+  return result;
+}
+
 export function loadConfig(filePath: string): ResolvedConfig {
   const found = findConfigFiles(dirname(resolve(filePath)));
   if (!found) return DEFAULT_CONFIG;
@@ -252,8 +265,7 @@ export function loadConfig(filePath: string): ResolvedConfig {
     cached &&
     [...cached.touched].every(([path, time]) => fileTime(path) === time)
   ) {
-    if (cached.result instanceof Error) throw cached.result;
-    return cached.result;
+    return configOrThrow(cached.result);
   }
 
   // A failure is cached too: oxlint keeps linting after a plugin error, and
@@ -270,6 +282,5 @@ export function loadConfig(filePath: string): ResolvedConfig {
   }
 
   configCache.set(cacheKey, { result, touched });
-  if (result instanceof Error) throw result;
-  return result;
+  return configOrThrow(result);
 }

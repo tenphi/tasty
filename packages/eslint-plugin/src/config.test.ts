@@ -140,6 +140,25 @@ describe('requires', () => {
     );
   });
 
+  it('names a config that is not JSON, once for each file', () => {
+    const root = project();
+    const path = join(root, 'tasty.config.json');
+    writeFileSync(path, '{ bad');
+    for (const file of ['a.ts', 'b.ts']) {
+      let error: unknown;
+      try {
+        loadConfig(join(root, file));
+      } catch (thrown) {
+        error = thrown;
+      }
+      const { message } = error as Error;
+      expect(message).toContain(`tasty: ${path}: `);
+      // As ESLint does.
+      (error as Error).message = `Error while loading a rule: ${message}`;
+      expect(message).not.toContain('Error while loading');
+    }
+  });
+
   it('checks every config in the extends chain', () => {
     const root = project();
     const base = join(root, 'base.json');
@@ -231,7 +250,7 @@ describe('config warnings', () => {
       `tasty: ${join(root, 'tasty.config.json')}: 'extends' points to ${join(root, 'missing.json')}, which is not a file.`,
     );
     // The failure is cached rather than reloaded for every rule and file.
-    expect(failure()).toBe(first);
+    expect(failure()?.cause).toBe(first?.cause);
 
     writeConfig(join(root, 'missing.json'), { units: ['cols'] });
     const config = loadConfig(join(root, 'component.ts'));

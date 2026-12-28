@@ -31,9 +31,9 @@ const cases = [
   ['valid-color-token', 'fill', '#missing-color', 'unknownToken'],
   ['valid-custom-property', 'gap', '$missing-gap', 'unknownProperty'],
   ['valid-custom-unit', 'gap', '2unknownunit', 'unknownUnit'],
-  ['valid-value', 'padding', '1x sideways', 'invalidMod'],
-  ['valid-directional-modifier', 'padding', '1x 2x top', 'tooManyValues'],
-  ['valid-radius-shape', 'radius', 'square', 'unknownShape'],
+  ['valid-value', 'padding', '1x sideways', 'tastyWarning'],
+  ['valid-directional-modifier', 'padding', '1x 2x top', 'tastyWarning'],
+  ['valid-radius-shape', 'radius', 'square', 'tastyWarning'],
   ['valid-preset', 'preset', 'missing-preset', 'unknownPreset'],
   ['valid-recipe', 'recipe', 'missing-recipe', 'unknownRecipe'],
   ['consistent-token-usage', 'gap', '17px', 'rawPixelValue'],
@@ -436,7 +436,7 @@ it('validates complete color opacity suffixes', () => {
   ]) {
     expect(
       lint(`<Box fill="${value}" />;`, 'valid-color-token')[0].messageId,
-    ).toBe('invalidSyntax');
+    ).toBe('tastyWarning');
   }
 });
 

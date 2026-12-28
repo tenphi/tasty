@@ -50,6 +50,16 @@ function elementSelector(name: string): string {
   return `[data-element="${name}"]`;
 }
 
+/**
+ * The name to give the sub-element of a pseudo-element: `WebkitScrollbar` for
+ * `::-webkit-scrollbar`.
+ */
+export function pseudoElementName(pseudoElement: string): string {
+  return pseudoElement.replace(/[^a-z]+([a-z]?)/gi, (_, letter) =>
+    letter.toUpperCase(),
+  );
+}
+
 /** The states of one element: `:hover`, `.active` and `[open]`. */
 const ELEMENT_STATES =
   /:[\w-]+(?:\((?:[^()]|\([^()]*\))*\))?|\.[\w-]+|\[[^\]]+\]/g;
@@ -80,11 +90,8 @@ export function warnSelectorKey(
       const state = states.map((item) => item?.join(' & ')).join(' | ');
       fix = `the state in a value: fill: { '${isInSubElement ? `@own(${state})` : state}': … }`;
     } else {
-      // `::-webkit-scrollbar` gives the name `WebkitScrollbar`.
-      const name = pseudoElement.replace(/[^a-z]+([a-z]?)/gi, (_, letter) =>
-        letter.toUpperCase(),
-      );
-      fix = `a sub-element: ${name || 'Name'}: { $: '${selector}', … }`;
+      const name = pseudoElementName(pseudoElement) || 'Name';
+      fix = `a sub-element: ${name}: { $: '${selector}', … }`;
     }
 
     emitWarning(

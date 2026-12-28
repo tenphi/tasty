@@ -246,7 +246,7 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | Rule | Severity | Description |
 |------|----------|-------------|
 | [`tasty/known-property`](docs/rules/known-property.md) | warn | Unknown style property names (checked against the full MDN/W3C CSS property set), and a state with styles in it, such as `hovered: { … }` |
-| [`tasty/valid-value`](docs/rules/valid-value.md) | error | Malformed style values (unbalanced parens, !important) |
+| [`tasty/valid-value`](docs/rules/valid-value.md) | error | What Tasty cannot read in a value: unknown words, extra values, unbalanced parentheses, an empty string, a state with nothing to do |
 | [`tasty/valid-color-token`](docs/rules/valid-color-token.md) | error | Invalid color token syntax or unknown tokens |
 | [`tasty/valid-custom-unit`](docs/rules/valid-custom-unit.md) | error | Unknown custom units |
 | [`tasty/valid-boolean-property`](docs/rules/valid-boolean-property.md) | error | `true` on properties that don't support it, in a state map as well as on a direct value. Includes `fill`, which has no default color |
@@ -255,11 +255,11 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | [`tasty/no-nested-state-map`](docs/rules/no-nested-state-map.md) | error | Nested state maps (not supported) |
 | [`tasty/no-important`](docs/rules/no-important.md) | error | `!important` usage (breaks tasty specificity) |
 | [`tasty/valid-sub-element`](docs/rules/valid-sub-element.md) | error | Invalid sub-element names, values or `$` selector targets |
-| [`tasty/valid-directional-modifier`](docs/rules/valid-directional-modifier.md) | error | Directional modifiers on wrong properties, and more than one value in a group that names directions. Physical properties take `top`/`right`/`bottom`/`left`, logical ones `start`/`end`, and mixing the two is reported in either direction |
-| [`tasty/valid-radius-shape`](docs/rules/valid-radius-shape.md) | error | Unknown radius shape keywords |
+| [`tasty/valid-directional-modifier`](docs/rules/valid-directional-modifier.md) | error | Directions that a style does not take, and more than one value in a group that names directions. Logical styles take `start`/`end`, and the rest `top`/`right`/`bottom`/`left` |
+| [`tasty/valid-radius-shape`](docs/rules/valid-radius-shape.md) | error | A `radius` of one word that is no shape |
 | [`tasty/valid-preset`](docs/rules/valid-preset.md) | error | Unknown preset names and modifiers, and modifiers without a slash: `'h1 strong'` → `'h1 / strong'` |
 | [`tasty/valid-recipe`](docs/rules/valid-recipe.md) | error | Unknown recipe names |
-| [`tasty/valid-transition`](docs/rules/valid-transition.md) | warn | Unknown transition names, and CSS names that have a semantic equivalent |
+| [`tasty/valid-transition`](docs/rules/valid-transition.md) | warn | Transitions that CSS cannot read, unknown names, and CSS names that have a semantic equivalent |
 | [`tasty/no-nested-selector`](docs/rules/no-nested-selector.md) | error | `&`-prefixed nested selectors (use sub-elements) |
 | [`tasty/no-state-in-selector`](docs/rules/no-state-in-selector.md) | warn | Pseudo-class and attribute conditions in sub-element `$` selectors; put conditions in property state maps |
 | [`tasty/prefer-element-selector`](docs/rules/prefer-element-selector.md) | warn | Prefer element names such as `Primary > Search` over exact `data-element` attributes in sub-element `$` selectors (safely autofixable) |

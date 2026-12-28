@@ -19,7 +19,7 @@ tester.run('valid-boolean-property', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { hide: true, preset: true } });
+        tasty({ styles: { hide: true, preset: true, borderTop: true, textOverflow: true } });
       `,
     },
     {

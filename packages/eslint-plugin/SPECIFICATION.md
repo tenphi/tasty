@@ -321,13 +321,13 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 
 | Rule | Checks |
 | --- | --- |
-| [`tasty/valid-value`](docs/rules/valid-value.md) | Values the value parser cannot read |
+| [`tasty/valid-value`](docs/rules/valid-value.md) | Values Tasty cannot read |
 | [`tasty/valid-color-token`](docs/rules/valid-color-token.md) | Color token syntax and existence |
 | [`tasty/valid-custom-unit`](docs/rules/valid-custom-unit.md) | Unknown units |
 | [`tasty/valid-custom-property`](docs/rules/valid-custom-property.md) | `$name` syntax and existence |
 | [`tasty/valid-preset`](docs/rules/valid-preset.md) | Unknown preset names and modifiers, and modifiers without a slash |
 | [`tasty/valid-recipe`](docs/rules/valid-recipe.md) | Unknown recipe names |
-| [`tasty/valid-transition`](docs/rules/valid-transition.md) | Unknown transition names |
+| [`tasty/valid-transition`](docs/rules/valid-transition.md) | Transitions that CSS cannot read, and unknown names |
 | [`tasty/valid-boolean-property`](docs/rules/valid-boolean-property.md) | `true` on properties without a default |
 | [`tasty/valid-directional-modifier`](docs/rules/valid-directional-modifier.md) | Directions a property does not take, and too many values per group |
 | [`tasty/valid-radius-shape`](docs/rules/valid-radius-shape.md) | Unknown `radius` shapes |

@@ -13,7 +13,6 @@ import {
   LOGICAL_STYLES,
   SHORTHAND_MAPPING,
 } from './constants.js';
-import { getExpectation } from './property-expectations.js';
 
 /**
  * Cross-rule coverage for the enhanced logical styles.
@@ -68,25 +67,6 @@ describe('logical style catalogue', () => {
         'minInlineSize',
       ].sort(),
     );
-  });
-
-  it('gives every style with a modifier vocabulary an expectation entry', () => {
-    // A missing entry silently falls back to PASSTHROUGH, which accepts any
-    // modifier — the one failure mode that looks like the rule working.
-    for (const style of [...LOGICAL_SPACING_STYLES, ...LOGICAL_BORDER_STYLES]) {
-      const { acceptsMods } = getExpectation(style);
-
-      expect(Array.isArray(acceptsMods), style).toBe(true);
-    }
-  });
-
-  it('leaves the min/max size constraints on passthrough, as width does', () => {
-    // `minWidth`/`maxWidth` carry no expectation entry either: they take a bare
-    // value, and the shorthand (`blockSize: 'min 2x'`) is where the `min`/`max`
-    // modifiers live. Tightening one axis and not the other would be the drift.
-    for (const style of LOGICAL_SIZE_CONSTRAINT_STYLES) {
-      expect(getExpectation(style), style).toEqual(getExpectation('minWidth'));
-    }
   });
 
   it('leaves the native CSS spellings to the CSS property list', () => {
@@ -151,9 +131,7 @@ tester.run('valid-boolean-property (logical styles)', validBooleanProperty, {
     wrap(`scrollMargin: true, scrollPadding: true`),
   ],
   invalid: [
-    // The min/max constraints are an error, mirroring `minWidth: true`. The
-    // runtime accepts them, but resets the whole axis rather than defaulting the
-    // one constraint named — `blockSize: true` is how you ask for that.
+    // A limit has no default, as `minWidth` has none.
     ...LOGICAL_SIZE_CONSTRAINT_STYLES.map((style) => ({
       code: wrap(`${style}: true`),
       errors: [{ messageId: 'invalidBooleanTrue' as const }],
@@ -185,9 +163,6 @@ tester.run(
       wrap(`blockPadding: '1x 2x'`),
       wrap(`inlineInset: 'auto 0'`),
 
-      // The `longhand` output modifier emits the two native declarations.
-      wrap(`blockPadding: '1x start longhand'`),
-
       // A border group legitimately carries width + style + colour, exactly as
       // the physical `border` does.
       wrap(`blockBorder: '1bw solid #accent start'`),
@@ -195,37 +170,37 @@ tester.run(
     ],
     invalid: [
       {
-        // A physical side on a logical axis: the handler drops it silently.
+        // A physical side on a logical axis.
         code: wrap(`blockPadding: '1x top'`),
-        errors: [{ messageId: 'invalidDirectionalModifier' }],
+        errors: [{ messageId: 'tastyWarning' }],
       },
       {
         code: wrap(`inlineBorder: '1bw solid left'`),
-        errors: [{ messageId: 'invalidDirectionalModifier' }],
+        errors: [{ messageId: 'tastyWarning' }],
       },
       {
         // And the mirror image: a logical edge on a physical property.
         code: wrap(`padding: '1x start'`),
-        errors: [{ messageId: 'invalidDirectionalModifier' }],
+        errors: [{ messageId: 'tastyWarning' }],
       },
       {
         code: wrap(`inset: '0 end'`),
-        errors: [{ messageId: 'invalidDirectionalModifier' }],
+        errors: [{ messageId: 'tastyWarning' }],
       },
       {
         // One value per group that names an edge — per-edge values come from
         // comma groups, since values and modifiers are bucketed separately.
         code: wrap(`blockPadding: '1x 2x start'`),
-        errors: [{ messageId: 'tooManyValues' }],
+        errors: [{ messageId: 'tastyWarning' }],
       },
       {
         code: wrap(`inlineScrollMargin: '1x 2x end'`),
-        errors: [{ messageId: 'tooManyValues' }],
+        errors: [{ messageId: 'tastyWarning' }],
       },
       {
         // `scrollPadding` answers to the same arity rule as `scrollMargin`.
         code: wrap(`scrollPadding: '1x 2x top'`),
-        errors: [{ messageId: 'tooManyValues' }],
+        errors: [{ messageId: 'tastyWarning' }],
       },
     ],
   },

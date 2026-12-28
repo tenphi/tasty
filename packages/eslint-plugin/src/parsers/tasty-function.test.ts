@@ -23,8 +23,11 @@ describe('$$name(...) function calls', () => {
     });
   });
 
-  it('reports a ## call', () => {
-    expect(parseValue('##tint(#purple)').errors).toHaveLength(1);
+  it('leaves a ## call without a kind', () => {
+    // Tasty warns about it.
+    expect(tokensOf('##tint(#purple)')).toEqual([
+      { type: 'unknown', raw: '##tint(#purple)' },
+    ]);
   });
 
   it('reports no errors for a well-formed call', () => {
@@ -48,11 +51,10 @@ describe('$$name(...) function calls', () => {
     expect(token).toMatchObject({ type: 'color-ref', name: 'accent' });
   });
 
-  it('rejects a malformed function name', () => {
-    const result = parseValue('$$-bad(10px)');
-
-    expect(result.errors).toHaveLength(1);
-    expect(result.errors[0].message).toContain('Invalid function name');
+  it('leaves a malformed function name without a kind', () => {
+    expect(tokensOf('$$-bad(10px)')).toEqual([
+      { type: 'unknown', raw: '$$-bad(10px)' },
+    ]);
   });
 
   it('handles nested parentheses in arguments', () => {

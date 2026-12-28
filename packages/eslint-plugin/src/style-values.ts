@@ -1,7 +1,12 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import type { TastyContext } from './context.js';
 import { KNOWN_CSS_PROPERTIES, KNOWN_TASTY_PROPERTIES } from './constants.js';
-import { getStringValue, objectEntries, unwrapExpression } from './utils.js';
+import {
+  getStringValue,
+  isUndefined,
+  objectEntries,
+  unwrapExpression,
+} from './utils.js';
 
 interface ValueListenerOptions {
   /**
@@ -17,16 +22,24 @@ interface ValueListenerOptions {
   onProgramExit?: () => void;
 }
 
-/** Visit visible values without evaluating bindings, calls, or interpolations. */
+/**
+ * Visit visible values without evaluating bindings, calls, or interpolations.
+ * `state` is the entry of the state map that the value is in.
+ */
 export function styleValueListeners(
   ctx: TastyContext,
-  check: (property: string, node: TSESTree.Node) => void,
+  check: (
+    property: string,
+    node: TSESTree.Node,
+    state?: TSESTree.Property,
+  ) => void,
   options: ValueListenerOptions = {},
 ) {
   function visit(
     property: string,
     node: TSESTree.Node,
     attribute?: TSESTree.JSXAttribute,
+    state?: TSESTree.Property,
   ): void {
     node = unwrapExpression(node);
     if (node.type === 'ObjectExpression') {
@@ -35,12 +48,12 @@ export function styleValueListeners(
         if (prop.type === 'Property' && !prop.computed) {
           const value = unwrapExpression(prop.value);
           if (value.type !== 'ObjectExpression')
-            visit(property, value, attribute);
+            visit(property, value, attribute, prop);
         }
       }
     } else if (node.type === 'ConditionalExpression') {
-      visit(property, node.consequent, attribute);
-      visit(property, node.alternate, attribute);
+      visit(property, node.consequent, attribute, state);
+      visit(property, node.alternate, attribute, state);
     } else if (node.type === 'LogicalExpression') {
       const left = unwrapExpression(node.left);
       const str = getStringValue(left);
@@ -48,7 +61,7 @@ export function styleValueListeners(
       const value = left.type === 'Literal' ? left.value : str;
       if (node.operator === '&&') {
         // The left operand can only be the result when it is falsy.
-        if (!known || value) visit(property, node.right, attribute);
+        if (!known || value) visit(property, node.right, attribute, state);
       } else if (known) {
         visit(
           property,
@@ -60,20 +73,22 @@ export function styleValueListeners(
               ? left
               : node.right,
           attribute,
+          state,
         );
       } else {
-        visit(property, node.left, attribute);
-        visit(property, node.right, attribute);
+        visit(property, node.left, attribute, state);
+        visit(property, node.right, attribute, state);
       }
     } else {
       const visible =
         node.type === 'Literal' ||
         node.type === 'JSXAttribute' ||
+        isUndefined(node) ||
         getStringValue(node) !== null ||
         (node.type === 'UnaryExpression' && node.argument.type === 'Literal');
       // Opaque values cannot produce a value diagnostic; avoid a compiler pass.
       if (attribute && visible && !ctx.checksJSXPropValue(attribute)) return;
-      check(property, node);
+      check(property, node, state);
     }
   }
 

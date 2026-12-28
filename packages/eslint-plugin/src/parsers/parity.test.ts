@@ -6,6 +6,7 @@ import {
   parseStateKey as compileStateKey,
 } from '../../../core/src/pipeline/parseStateKey.js';
 import { setWarningHandler } from '../../../core/src/pipeline/warnings.js';
+import { valueWarnings } from '../tasty-warnings.js';
 import { isColor, parseStateKey, parseValue } from './index.js';
 
 /**
@@ -196,11 +197,9 @@ describe('values', () => {
     'light-dark((#a), #b)',
     '(#a, #b/50)',
     '##tint(#a)',
-  ])('Tasty drops %s, and lint reports it', (value) => {
-    expect({ tasty: compiled(value), lint: linted(value) }).toEqual({
-      tasty: 'nothing',
-      lint: 'error',
-    });
+  ])('Tasty drops %s, and lint reports it in its words', (value) => {
+    expect(compiled(value)).toBe('nothing');
+    expect(valueWarnings('color', value, { functions: [] })).toHaveLength(1);
   });
 
   // They work, but lint asks for the usual letter case, and for no comments.

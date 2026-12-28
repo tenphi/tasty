@@ -16,10 +16,9 @@ export {
 } from '../../tastyle/bin/config-files.mjs';
 export {
   COLOR_FUNCS,
+  CSS_WIDE_KEYWORDS,
   POLYMORPHIC_COLOR_FUNC,
   RE_COLOR_LAYER,
-  RE_COLOR_NAME,
-  RE_FALLBACK,
   RE_NAME,
   RE_NUMBER,
   RE_RAW_UNIT,
@@ -44,13 +43,34 @@ export type {
   StateToken,
 } from '../../core/src/parser/state-key.js';
 export { countOpenParens, scan } from '../../core/src/parser/tokenizer.js';
+export { parseStateKey } from '../../core/src/pipeline/parseStateKey.js';
+export {
+  getNestedSelectors,
+  pseudoElementName,
+  warnSelectorKey,
+} from '../../core/src/pipeline/sub-element-selector.js';
+export {
+  extractLocalPredefinedStates,
+  extractPredefinedStateRefs,
+} from '../../core/src/states/index.js';
+export { getStyleHandlers } from '../../core/src/styles/predefined.js';
+export { transitionWordKind } from '../../core/src/styles/transition.js';
 export {
   getNamedColorHex,
   isColorKeyword,
 } from '../../core/src/utils/color-math.js';
+export { dropEmptyValue } from '../../core/src/utils/empty-values.js';
+export {
+  INHERIT_VALUE,
+  isLostInherit,
+  readStateMap,
+} from '../../core/src/utils/read-state-map.js';
 export {
   DEFAULT_STATE,
   FLOOR_STATE,
   OLD_DEFAULT_STATE,
 } from '../../core/src/utils/state-map.js';
 export { stripComments, toSnakeCase } from '../../core/src/utils/string.js';
+export { getGlobalParser } from '../../core/src/utils/styles.js';
+export { setStyleWarningHandler } from '../../core/src/utils/warnings.js';
+export { setWarningHandler } from '../../core/src/pipeline/warnings.js';

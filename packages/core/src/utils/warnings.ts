@@ -20,6 +20,23 @@ export function warnOnceDev(
   emittedWarnings.add(key);
 }
 
+type WarningHandler = typeof warnOnceDev;
+
+let warningHandler: WarningHandler = warnOnceDev;
+
+/**
+ * Sets what takes the warnings about styles, in place of the console: the lint
+ * rules report them, and a test can read them. Returns a function that restores
+ * the previous handler.
+ */
+export function setStyleWarningHandler(handler: WarningHandler): () => void {
+  const previous = warningHandler;
+  warningHandler = handler;
+  return () => {
+    warningHandler = previous;
+  };
+}
+
 /**
  * `warnOnceDev()` for a warning that `TASTY_DEBUG` doesn't show in production.
  * The body is empty in a production bundle, so Vite and esbuild drop every call
@@ -34,11 +51,11 @@ export function warnOnceInDevBuild(
 ): void {
   try {
     if (process.env.NODE_ENV !== 'production') {
-      warnOnceDev(key, message, details);
+      warningHandler(key, message, details);
     }
   } catch {
     // A page without a bundler has no `process`.
-    warnOnceDev(key, message, details);
+    warningHandler(key, message, details);
   }
 }
 

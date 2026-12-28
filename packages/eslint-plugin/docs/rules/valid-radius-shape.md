@@ -1,12 +1,12 @@
 # tasty/valid-radius-shape
 
-Reports a `radius` shape keyword Tasty does not know, such as `'circle'`.
+Reports a `radius` of one word that Tasty does not know, such as `'circle'`.
 
 **Presets:** error in recommended and strict. **Fix:** editor suggestions.
 
 ## Why
 
-`radius` takes four shape keywords besides lengths. Tasty ignores any other word without a warning, so `'circle'` draws the default radius, `1r`.
+A `radius` of one word is a shape: `round`, `ellipse`, `leaf` or `backleaf`. Tasty ignores a word that it does not know, and warns about it during development.
 
 ## Examples
 
@@ -15,16 +15,17 @@ Reports a `radius` shape keyword Tasty does not know, such as `'circle'`.
 radius: 'round'
 radius: 'ellipse'
 
-// ❌ Unknown radius shape 'circle'. Valid shapes: round, ellipse, leaf, backleaf.
-radius: 'circle'
-
-// ❌ Unknown radius shape 'roud'. Valid shapes: round, ellipse, leaf, backleaf. Did you mean 'round'?
+// ❌ radius="roud": this style doesn't know "roud". Suggestion: 'round'
 radius: 'roud'
+
+// ❌ radius="none": this style doesn't know "none".
+radius: 'none'
+
+// ✅ No radius
+radius: '0'
 ```
 
-## Checks
-
-Valid shapes: `round`, `ellipse`, `leaf`, `backleaf`. A word close to one of them gets an editor suggestion to replace it.
+A word close to a shape gets an editor suggestion to replace it. [`tasty/valid-value`](valid-value.md) reports the other values, such as `'1r circle'`.
 
 ## Options
 

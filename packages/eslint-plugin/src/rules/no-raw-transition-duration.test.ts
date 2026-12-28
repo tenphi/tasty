@@ -52,18 +52,9 @@ tester.run('no-raw-transition-duration', rule, {
     wrap(`transition: 'fill (0ms * 2)'`),
     wrap(`transition: 'none 0.2s'`),
     wrap(`transition: 'inherit 0.2s'`),
-
-    // The third slot is a *delay*. Omitting one means "no delay", a real
-    // rendering change, so the advice this rule gives would not hold.
-    wrap(`transition: 'fill ease-in 0.1s'`),
-    wrap(`transition: 'fill ease 100ms'`),
-
-    // A multi-argument easing's commas are not group separators. The last
-    // fragment of the naive split is `1) 1s`, which the name guard drops
-    // instead of reporting a duration for a property called `1)`.
-    wrap(`transition: 'fill cubic-bezier(0.4, 0, 0.2, 1) 1s'`),
-    wrap(`transition: 'fill steps(4, end) 1s'`),
-    wrap(`transition: 'fill cubic-bezier(0.4, 0, 0.2, 1) 1s, radius ease-in'`),
+    // The first time is the duration, and the second is the delay.
+    wrap(`transition: 'fill $transition 0.1s'`),
+    wrap(`transition: '0s fill 0.1s'`),
 
     // A CSS-wide keyword carries no duration.
     wrap(`transition: 'inherit'`),
@@ -117,7 +108,8 @@ tester.run('no-raw-transition-duration', rule, {
           data: {
             duration: '200ms',
             available: ' ($transition)',
-            fallback: '$theme-color-transition (falling back to $transition)',
+            orOmit:
+              ', or omit it to inherit $theme-color-transition (falling back to $transition)',
           },
           suggestions: [
             {
@@ -172,6 +164,49 @@ tester.run('no-raw-transition-duration', rule, {
         },
       ],
     },
+    // The duration is the first time, wherever it stands.
+    ...[
+      ['fill ease-in 0.2s', 'fill ease-in $transition', 'fill ease-in'],
+      ['0.2s fill', '$transition fill', 'fill'],
+      [
+        'fill cubic-bezier(0.4, 0, 0.2, 1) 0.2s, radius',
+        'fill cubic-bezier(0.4, 0, 0.2, 1) $transition, radius',
+        'fill cubic-bezier(0.4, 0, 0.2, 1), radius',
+      ],
+    ].map(([value, withToken, withDefault]) => ({
+      code: wrap(`transition: '${value}'`),
+      errors: [
+        {
+          messageId: 'rawTransitionDuration' as const,
+          suggestions: [
+            {
+              messageId: 'useDurationToken' as const,
+              output: wrap(`transition: '${withToken}'`),
+            },
+            {
+              messageId: 'useDefaultDuration' as const,
+              output: wrap(`transition: '${withDefault}'`),
+            },
+          ],
+        },
+      ],
+    })),
+    {
+      // Without the duration, the delay would be one.
+      code: wrap(`transition: 'fill 0.2s 0.1s'`),
+      errors: [
+        {
+          messageId: 'rawTransitionDuration',
+          data: { duration: '0.2s', available: ' ($transition)', orOmit: '' },
+          suggestions: [
+            {
+              messageId: 'useDurationToken',
+              output: wrap(`transition: 'fill $transition 0.1s'`),
+            },
+          ],
+        },
+      ],
+    },
     {
       // Raw time inside an arithmetic expression is still a magic duration.
       // There is no safe one-click replacement for the entire expression.
@@ -185,7 +220,7 @@ tester.run('no-raw-transition-duration', rule, {
     {
       // Commas inside easing functions must not split the next transition.
       code: wrap(
-        `transition: 'fill cubic-bezier(0.4, 0, 0.2, 1) 1s, radius 0.3s'`,
+        `transition: 'fill cubic-bezier(0.4, 0, 0.2, 1) $slow, radius 0.3s'`,
       ),
       errors: [
         {
@@ -194,13 +229,13 @@ tester.run('no-raw-transition-duration', rule, {
             {
               messageId: 'useDurationToken',
               output: wrap(
-                `transition: 'fill cubic-bezier(0.4, 0, 0.2, 1) 1s, radius $transition'`,
+                `transition: 'fill cubic-bezier(0.4, 0, 0.2, 1) $slow, radius $transition'`,
               ),
             },
             {
               messageId: 'useDefaultDuration',
               output: wrap(
-                `transition: 'fill cubic-bezier(0.4, 0, 0.2, 1) 1s, radius'`,
+                `transition: 'fill cubic-bezier(0.4, 0, 0.2, 1) $slow, radius'`,
               ),
             },
           ],
@@ -322,7 +357,8 @@ tester.run('no-raw-transition-duration', rule, {
           data: {
             duration: '0.3s',
             available: ' ($transition)',
-            fallback: '$custom-prop-transition (falling back to $transition)',
+            orOmit:
+              ', or omit it to inherit $custom-prop-transition (falling back to $transition)',
           },
           suggestions: [
             {
@@ -347,7 +383,8 @@ tester.run('no-raw-transition-duration', rule, {
           data: {
             duration: '0.3s',
             available: ' ($transition)',
-            fallback: '$max-height-transition (falling back to $transition)',
+            orOmit:
+              ', or omit it to inherit $max-height-transition (falling back to $transition)',
           },
           suggestions: [
             {
@@ -479,7 +516,8 @@ tester.run('no-raw-transition-duration', rule, {
           data: {
             duration: '0.2S',
             available: ' ($transition)',
-            fallback: '$fill-transition (falling back to $transition)',
+            orOmit:
+              ', or omit it to inherit $fill-transition (falling back to $transition)',
           },
           suggestions: [
             {
@@ -518,7 +556,8 @@ tester.run('no-raw-transition-duration', rule, {
           data: {
             duration: '0.2s',
             available: ' ($transition, $fast-transition, $modal-duration)',
-            fallback: '$fill-transition (falling back to $transition)',
+            orOmit:
+              ', or omit it to inherit $fill-transition (falling back to $transition)',
           },
           suggestions: [
             {

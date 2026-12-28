@@ -24,8 +24,8 @@ function commaMix(value: string, fixed: string, property = 'fill') {
     output: style(fixed, property).code,
     errors: [
       {
-        messageId: 'twoColors' as const,
-        data: { property, suggestion: fixed },
+        messageId: 'useOneColor' as const,
+        data: { property, value, suggestion: fixed },
       },
     ],
   };
@@ -40,7 +40,7 @@ function translucentMix(value: string, part: string, layer: string) {
     errors: [
       {
         messageId: 'translucentCommaMix' as const,
-        data: { property: 'fill', part, suggestion: layer, mix },
+        data: { property: 'fill', value, part, suggestion: layer, mix },
         suggestions: [layer, mix].map((color) => ({
           messageId: 'useColor' as const,
           data: { suggestion: color },
@@ -51,15 +51,24 @@ function translucentMix(value: string, part: string, layer: string) {
   };
 }
 
+// What Tasty says about two colors, and about two with a comma between them.
+const LAYER =
+  'To paint the second color over the first, join them with a plus and give the second an opacity: "#surface+#dark.04".';
+const MIX =
+  'Write "#dark 4%, #surface" as "#surface+#dark.04", and any other mix as "color-mix(in srgb, #dark $weight, #surface)".';
+
 /** A value that has no rewrite. */
-function manual(
-  value: string,
-  messageId: 'twoColorsManual' | 'commaMixManual',
-  property = 'fill',
-) {
+function manual(value: string, advice: string, property = 'fill') {
   return {
     ...style(value, property),
-    errors: [{ messageId, data: { property } }],
+    errors: [
+      {
+        messageId: 'tastyWarning' as const,
+        data: {
+          warning: `${property}="${value}" is ignored: a background is one color. ${advice}`,
+        },
+      },
+    ],
   };
 }
 
@@ -76,6 +85,10 @@ tester.run('prefer-fill-mix', rule, {
     style('#surface #dark.04', 'color'),
     style('#surface, #dark 4%', 'color'),
     style('1bw #border #dark', 'border'),
+    // Other rules report an image, a compound with spaces and `!important`.
+    style('url(/a.png), #surface'),
+    style('#surface + #dark.04'),
+    style('#surface #dark.04 !important'),
   ],
   invalid: [
     // Two space-separated colors: a `+` where the space was.
@@ -84,65 +97,70 @@ tester.run('prefer-fill-mix', rule, {
       output: style('#surface+#dark.04').code,
       errors: [
         {
-          messageId: 'twoColors',
-          data: { property: 'fill', suggestion: '#surface+#dark.04' },
+          messageId: 'useOneColor',
+          data: {
+            property: 'fill',
+            value: '#surface #dark.04',
+            suggestion: '#surface+#dark.04',
+          },
         },
       ],
     },
     {
       ...style('#surface #dark.100'),
       output: style('#surface+#dark.100').code,
-      errors: [{ messageId: 'twoColors' }],
+      errors: [{ messageId: 'useOneColor' }],
     },
     {
       ...style('#surface #dark.$hover'),
       output: style('#surface+#dark.$hover').code,
-      errors: [{ messageId: 'twoColors' }],
+      errors: [{ messageId: 'useOneColor' }],
     },
     {
       ...style('#surface.5 #dark.04'),
       output: style('#surface.5+#dark.04').code,
-      errors: [{ messageId: 'twoColors' }],
+      errors: [{ messageId: 'useOneColor' }],
     },
     {
       ...style('#surface+#accent.1 #dark.04'),
       output: style('#surface+#accent.1+#dark.04').code,
-      errors: [{ messageId: 'twoColors' }],
+      errors: [{ messageId: 'useOneColor' }],
     },
     {
       ...style('#surface #clear'),
       output: style('#surface').code,
-      errors: [{ messageId: 'twoColors' }],
+      errors: [{ messageId: 'useOneColor' }],
     },
     {
       ...style('#surface transparent'),
       output: style('#surface').code,
-      errors: [{ messageId: 'twoColors' }],
+      errors: [{ messageId: 'useOneColor' }],
     },
     {
       ...style('#surface #dark.0'),
       output: style('#surface').code,
-      errors: [{ messageId: 'twoColors' }],
+      errors: [{ messageId: 'useOneColor' }],
     },
     {
       // A base a compound cannot take is mixed in `color-mix()` itself.
       ...style('rgb(250 250 250) #dark.04'),
       output: style('color-mix(in srgb, #dark 4%, rgb(250 250 250))').code,
-      errors: [{ messageId: 'twoColors' }],
+      errors: [{ messageId: 'useOneColor' }],
     },
     {
       ...style('currentColor #dark.04'),
       output: style('color-mix(in srgb, #dark 4%, currentColor)').code,
-      errors: [{ messageId: 'twoColors' }],
+      errors: [{ messageId: 'useOneColor' }],
     },
     {
       ...style('#surface #dark.04', 'backgroundColor'),
       output: style('#surface+#dark.04', 'backgroundColor').code,
       errors: [
         {
-          messageId: 'twoColors',
+          messageId: 'useOneColor',
           data: {
             property: 'backgroundColor',
+            value: '#surface #dark.04',
             suggestion: '#surface+#dark.04',
           },
         },
@@ -157,7 +175,7 @@ tester.run('prefer-fill-mix', rule, {
         import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: \`#surface+#dark.04\` } });
       `,
-      errors: [{ messageId: 'twoColors' }],
+      errors: [{ messageId: 'useOneColor' }],
     },
     {
       code: `
@@ -172,16 +190,15 @@ tester.run('prefer-fill-mix', rule, {
         const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
         const card = <Card fill="#surface+#dark.04" />;
       `,
-      errors: [{ messageId: 'twoColors' }],
+      errors: [{ messageId: 'useOneColor' }],
     },
     // Whether these overlays are opaque is not written on them: report only.
-    manual('#surface #primary-accent-surface', 'twoColorsManual'),
-    manual('#surface rgb(0 0 0 / .1)', 'twoColorsManual'),
-    manual('#surface $overlay-color', 'twoColorsManual', 'backgroundColor'),
-    // Three colors, a slash and `!important` have no rewrite.
-    manual('#surface #dark.04 #accent.1', 'twoColorsManual'),
-    manual('#surface / #dark.04', 'twoColorsManual'),
-    manual('#surface #dark.04 !important', 'twoColorsManual'),
+    manual('#surface #primary-accent-surface', LAYER),
+    manual('#surface rgb(0 0 0 / .1)', LAYER),
+    manual('#surface $overlay-color', LAYER, 'backgroundColor'),
+    // Three colors and a slash have no rewrite.
+    manual('#surface #dark.04 #accent.1', LAYER),
+    manual('#surface / #dark.04', LAYER),
     {
       // Every state of a map.
       code: `
@@ -200,7 +217,7 @@ tester.run('prefer-fill-mix', rule, {
           },
         });
       `,
-      errors: [{ messageId: 'twoColors' }, { messageId: 'twoColors' }],
+      errors: [{ messageId: 'useOneColor' }, { messageId: 'useOneColor' }],
     },
 
     // A comma mix of a token weighted by a percentage: a compound.
@@ -253,16 +270,14 @@ tester.run('prefer-fill-mix', rule, {
         const Card = tasty({ styleProps: ['fill'], styles: { fill: '#surface' } });
         const card = <Card fill="#surface+#dark.04" />;
       `,
-      errors: [{ messageId: 'twoColors' }],
+      errors: [{ messageId: 'useOneColor' }],
     },
     // `color-mix()` takes two parts, each of one color.
-    manual('#a 10%, #b, #c', 'commaMixManual'),
-    manual('#a #b, #c', 'commaMixManual'),
-    manual('#dark 4%, #surface / #a', 'commaMixManual'),
-    manual('#dark 4%, #surface !important', 'commaMixManual'),
-    manual('#dark.04 !important, #surface', 'commaMixManual'),
-    manual('url(/a.png), #surface', 'commaMixManual'),
-    manual('1x, 2x', 'commaMixManual', 'backgroundColor'),
+    manual('#a 10%, #b, #c', MIX),
+    manual('#a #b, #c', MIX),
+    manual('#dark 4%, #surface / #a', MIX),
+    manual('#surface, url(/a.png)', MIX),
+    manual('1x, 2x', MIX, 'backgroundColor'),
     {
       // A component of the app that takes style props, whatever it is made with.
       code: `
@@ -275,7 +290,7 @@ tester.run('prefer-fill-mix', rule, {
         import { Panel } from './panel';
         const panel = <Panel fill="#surface+#dark.04" />;
       `,
-      errors: [{ messageId: 'twoColors' }],
+      errors: [{ messageId: 'useOneColor' }],
     },
     {
       // The steps of each kind of keyframes.
@@ -294,7 +309,7 @@ tester.run('prefer-fill-mix', rule, {
         useKeyframes(() => ({ to: { fill: '#surface+#dark.04' } }), []);
       `,
       errors: Array.from({ length: 4 }, () => ({
-        messageId: 'twoColors' as const,
+        messageId: 'useOneColor' as const,
       })),
     },
     {
@@ -320,10 +335,10 @@ tester.run('prefer-fill-mix', rule, {
         renderStyles({ fill: '#surface+#dark.04' }, '.card');
       `,
       errors: [
-        { messageId: 'twoColors' },
-        { messageId: 'twoColors' },
-        { messageId: 'twoColors' },
-        { messageId: 'twoColors' },
+        { messageId: 'useOneColor' },
+        { messageId: 'useOneColor' },
+        { messageId: 'useOneColor' },
+        { messageId: 'useOneColor' },
       ],
     },
 

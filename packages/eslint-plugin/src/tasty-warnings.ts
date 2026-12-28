@@ -1,0 +1,225 @@
+/**
+ * What Tasty says about a style, read by running its own code. Lint reports
+ * these texts as they are, so the editor and the console say the same.
+ */
+
+import {
+  BOX_CORNERS,
+  BOX_SIDES,
+  DIRECTIONAL_STYLES,
+  LOGICAL_EDGES,
+} from './constants.js';
+import { isBuiltInFunction } from './parsers/value-parser.js';
+import {
+  dropEmptyValue,
+  extractLocalPredefinedStates,
+  extractPredefinedStateRefs,
+  getGlobalParser,
+  getNestedSelectors,
+  getStyleHandlers,
+  isLostInherit,
+  parseStateKey,
+  readStateMap,
+  setStyleWarningHandler,
+  setWarningHandler,
+  warnSelectorKey,
+} from './tasty-source.js';
+import type { ResolvedConfig } from './types.js';
+
+/** The rules that report what Tasty says about a value. */
+export type ValueRule =
+  | 'prefer-fill-mix'
+  | 'valid-color-token'
+  | 'valid-directional-modifier'
+  | 'valid-preset'
+  | 'valid-radius-shape'
+  | 'valid-transition'
+  | 'valid-value';
+
+interface ValueWarning {
+  rule: ValueRule;
+  message: string;
+  /** Whether it is about the parts of the value, not about one of them. */
+  isAboutParts: boolean;
+}
+
+/** The warnings that Tasty gives while `read` runs, by their keys. */
+function collectWarnings(read: () => void): Map<string, string> {
+  const warnings = new Map<string, string>();
+  const restoreStyles = setStyleWarningHandler((key, message, details = []) => {
+    warnings.set(key, [message, ...details].join(' '));
+  });
+  const restoreSelectors = setWarningHandler(({ message }) => {
+    warnings.set(message, message);
+  });
+  try {
+    read();
+  } finally {
+    restoreStyles();
+    restoreSelectors();
+  }
+  return warnings;
+}
+
+function collectTexts(read: () => void): string[] {
+  return [...collectWarnings(read).values()];
+}
+
+/** Tasty reads most texts once, and warns only then. So the answers are kept. */
+function memoize<T>(read: (key: string) => T): (key: string) => T {
+  const answers = new Map<string, T>();
+  return (key) => {
+    let answer = answers.get(key);
+    if (answer === undefined) answers.set(key, (answer = read(key)));
+    return answer;
+  };
+}
+
+const RE_SIDE = new RegExp(
+  `(?:^|[\\s,])(?:${[...BOX_CORNERS, ...BOX_SIDES, ...LOGICAL_EDGES, 'dock'].join('|')})(?![\\w-])`,
+);
+
+/** Which rule reports a warning, so that no two of them do. */
+function ruleFor(
+  style: string,
+  value: string,
+  key: string,
+  message: string,
+): ValueRule {
+  if (key.startsWith('colors:'))
+    return message.endsWith('`image` style.')
+      ? 'valid-value'
+      : 'prefer-fill-mix';
+  // One color token. A color made of more is a matter of the value.
+  if (/^dropped-color:#[^#+/]*$/.test(key)) return 'valid-color-token';
+  if (!key.startsWith('value:')) return 'valid-value';
+
+  if (style === 'preset') return 'valid-preset';
+  if (style === 'transition') return 'valid-transition';
+  if (style === 'radius' && /^\s*[a-z]+\s*$/i.test(value))
+    return 'valid-radius-shape';
+  if (DIRECTIONAL_STYLES.has(style) && RE_SIDE.test(value))
+    return 'valid-directional-modifier';
+  return 'valid-value';
+}
+
+const readValue = memoize((text): ValueWarning[] => {
+  const [style] = text.split(':', 1);
+  const value = text.slice(style.length + 1);
+
+  const warnings = collectWarnings(() => {
+    // The parser is one for all styles, and warns about a text once.
+    getGlobalParser().clearCache();
+    const styles = { [style]: dropEmptyValue(style, value) };
+    for (const handler of getStyleHandlers(style)) handler(styles);
+  });
+  return [...warnings].map(([key, message]) => ({
+    rule: ruleFor(style, value, key, message),
+    message,
+    isAboutParts: key.startsWith('value:'),
+  }));
+});
+
+/** Whether a value calls a function of the project, one of `configure()`. */
+function callsOwnFunction(
+  value: string,
+  functions: ResolvedConfig['functions'],
+): boolean {
+  return [...value.matchAll(/(?<![\w$-])([a-z][\w-]*)\(/gi)].some(([, name]) =>
+    functions ? functions.includes(name) : !isBuiltInFunction(name),
+  );
+}
+
+/**
+ * What Tasty says about the value of a style, and the rule that reports it.
+ * What a function of the config gives is unknown, so the parts of a value with
+ * one can't be checked.
+ */
+export function valueWarnings(
+  style: string,
+  value: string,
+  { functions }: Pick<ResolvedConfig, 'functions'>,
+): ValueWarning[] {
+  // `no-important` removes it, and the rest is checked then.
+  if (/!important/i.test(value)) return [];
+
+  const warnings = readValue(`${style}:${value}`);
+  return warnings.length > 0 && callsOwnFunction(value, functions)
+    ? warnings.filter(({ isAboutParts }) => !isAboutParts)
+    : warnings;
+}
+
+/** The part of `valueWarnings()` that one rule reports. */
+export function valueWarningsFor(
+  rule: ValueRule,
+  style: string,
+  value: string,
+  config: ResolvedConfig,
+): string[] {
+  return valueWarnings(style, value, config)
+    .filter((warning) => warning.rule === rule)
+    .map(({ message }) => message);
+}
+
+const readStateKey = memoize((key) => collectStateKey(key, []));
+
+function collectStateKey(key: string, unknown: string[]): string[] {
+  const aliases = extractPredefinedStateRefs(key)
+    .filter((alias) => !unknown.includes(alias))
+    .map((alias) => [alias, 'alias']);
+  return collectTexts(() =>
+    parseStateKey(key, {
+      context: {
+        localPredefinedStates: Object.fromEntries(aliases),
+        globalPredefinedStates: {},
+      },
+    }),
+  );
+}
+
+/** What Tasty says about a state key, where each alias in it is defined. */
+export function stateKeyWarnings(key: string): string[] {
+  return readStateKey(key);
+}
+
+/** What Tasty says about a state key with an alias that is not defined. */
+export function unknownAliasWarnings(key: string, alias: string): string[] {
+  return collectStateKey(key, [alias]);
+}
+
+/** What Tasty says about the name of a state alias. */
+export function aliasNameWarnings(name: string): string[] {
+  return collectTexts(() => extractLocalPredefinedStates({ [name]: 'alias' }));
+}
+
+/** What Tasty says about a state with another state map as its value. */
+export function nestedMapWarnings(
+  style: string,
+  state: string,
+  nestedStates: string[],
+): string[] {
+  const nested = Object.fromEntries(nestedStates.map((name) => [name, true]));
+  return collectTexts(() => readStateMap({ [state]: nested }, style));
+}
+
+/** What Tasty says about an `'@inherit'` that has nothing to take. */
+export function lostInheritWarnings(
+  value: string,
+  style: string,
+  state?: string,
+): string[] {
+  return collectTexts(() => isLostInherit(value, style, state));
+}
+
+/** What Tasty says about a style key that is a selector. */
+export function selectorKeyWarnings(
+  key: string,
+  isInSubElement: boolean,
+): string[] {
+  return collectTexts(() => warnSelectorKey(key, isInSubElement));
+}
+
+/** What Tasty says about the `$` of a sub-element. */
+export function affixWarnings(name: string, affix: string): string[] {
+  return collectTexts(() => getNestedSelectors(name, { $: affix }, false));
+}

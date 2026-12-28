@@ -25,8 +25,8 @@ transition: 'fill $transition'
 transition: 'fill'
 transition: 'fill ease-in'
 
-// ✅ A delay, not a duration
-transition: 'fill ease-in 0.1s'
+// ✅ The second time is the delay
+transition: 'fill $transition 0.1s'
 
 // ✅ Zero turns the motion off
 transition: 'fill 0s'
@@ -34,7 +34,7 @@ transition: 'fill 0s'
 
 ## Checks
 
-The rule checks only the **duration**: the second word of each comma group, when it is not an easing. A Tasty transition is `[name] [duration] [easing] [delay]` or `[name] [easing] [delay]`, so a later time is a delay and is left alone. Leaving out a delay means "no delay", a real change, while leaving out a duration falls back to the design system's timing.
+The rule checks only the **duration**: the first time of each entry, wherever it stands, as in CSS. The second time is the delay, and is left alone: leaving it out means "no delay", a real change, while leaving out a duration falls back to the design system's timing.
 
 Hardcoded means a nonzero CSS time (`0.2s`, `200ms`, `.15s`), or an expression with a raw time and no token, such as `(0.2s * 2)`. Tokens and expressions built on them are fine: `$transition`, `var(--transition)`, `calc(var(--transition) * 2)`.
 
@@ -45,7 +45,7 @@ The rule also checks the `transition` JSX prop of a local `const` component crea
 For a literal duration, the editor offers:
 
 1. each duration token in the project config: a `tokens` entry named `$transition`, ending in `-transition`, or containing `duration`;
-2. removing the duration, to inherit `var(--<name>-transition, var(--transition))`.
+2. removing the duration, to inherit `var(--<name>-transition, var(--transition))`. An entry with a delay does not get this one: the delay would become the duration.
 
 Neither is an autofix: both change what the browser renders. An expression with a raw time gets no suggestion, since replacing or removing it may change what it computes.
 

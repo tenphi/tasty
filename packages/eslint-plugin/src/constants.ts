@@ -1153,6 +1153,10 @@ export const CSS_UNITS = new Set([
  */
 export const BOOLEAN_TRUE_PROPERTIES = new Set([
   'border',
+  'borderTop',
+  'borderRight',
+  'borderBottom',
+  'borderLeft',
   'radius',
   'padding',
   'margin',
@@ -1168,81 +1172,36 @@ export const BOOLEAN_TRUE_PROPERTIES = new Set([
   'hide',
   'preset',
   'font',
+  'textOverflow',
   'scrollbar',
   'scrollMargin',
   'scrollPadding',
   // Every enhanced logical *category* carries the same design-system default as
   // its physical counterpart: `1x` for spacing and scroll edges, `0` for inset,
-  // `1bw` for border, a reset for the sizes.
-  //
-  // The min/max size constraints are deliberately excluded, mirroring the
-  // absence of `minWidth`/`maxWidth` here. The runtime does accept `true` on
-  // them — they route through the same dimension handler as the axis — but what
-  // it does with it is reset the whole axis: `minBlockSize: true` emits
-  // `block-size: auto; min-block-size: initial; max-block-size: initial`, not a
-  // default for the one constraint named. `blockSize: true` is how you ask for
-  // that, so the constraint spellings stay an error, exactly as `minWidth: true`
-  // already is.
+  // `1bw` for border, a reset for the sizes. The limits, such as `minWidth` and
+  // `minBlockSize`, have none: `true` removes the limit, and `'initial'` says
+  // so.
   ...LOGICAL_SIZE_STYLES,
   ...LOGICAL_SPACING_STYLES,
   ...LOGICAL_BORDER_STYLES,
 ]);
 
-/**
- * Directional modifiers and which properties accept them.
- */
-export const DIRECTIONAL_MODIFIERS: Record<string, Set<string>> = {
-  border: new Set(['top', 'right', 'bottom', 'left']),
-  radius: new Set([
-    'top',
-    'right',
-    'bottom',
-    'left',
-    'top-left',
-    'top-right',
-    'bottom-left',
-    'bottom-right',
-  ]),
-  padding: new Set(['top', 'right', 'bottom', 'left']),
-  margin: new Set(['top', 'right', 'bottom', 'left']),
-  fade: new Set(['top', 'right', 'bottom', 'left']),
-  scrollMargin: new Set(['top', 'right', 'bottom', 'left']),
-  scrollPadding: new Set(['top', 'right', 'bottom', 'left']),
-  inset: new Set(['top', 'right', 'bottom', 'left', 'dock']),
-  // Enhanced logical styles take `start`/`end` and nothing else. Listing them
-  // here is what makes a physical modifier on a logical axis — `blockPadding:
-  // '1x top'`, which the handler silently drops — a report rather than silence.
-  ...Object.fromEntries(
-    [...LOGICAL_SPACING_STYLES, ...LOGICAL_BORDER_STYLES].map((style) => [
-      style,
-      new Set<string>(LOGICAL_EDGES),
-    ]),
-  ),
-};
-
-/**
- * Properties where a group naming directions carries exactly **one** value.
- *
- * Values and modifiers are bucketed separately per comma group, so
- * `'2x 4x top right'` and `'2x top 4x right'` are the same input, and nothing
- * pairs a value with a side. Per-side values come from comma groups.
- *
- * Deliberately excludes `border` and `radius`. A `border` group legitimately
- * carries width + style + color, and a `radius` group can carry two values with
- * `leaf`/`backleaf`; neither takes the positional-per-side form, so neither is
- * subject to the rule.
- */
-export const SINGLE_VALUE_DIRECTIONAL_PROPERTIES = new Set<string>([
+/** The styles whose value can name the sides or the corners it is for. */
+export const DIRECTIONAL_STYLES = new Set<string>([
+  'border',
+  'borderTop',
+  'borderRight',
+  'borderBottom',
+  'borderLeft',
+  'radius',
   'padding',
   'margin',
+  'fade',
   'inset',
   'scrollMargin',
   'scrollPadding',
-  'fade',
-  // The logical axis handlers bucket values and modifiers the same way, and warn
-  // on a second value in a group that names an edge. `blockBorder`/`inlineBorder`
-  // are excluded for the same reason `border` is: width + style + colour.
   ...LOGICAL_SPACING_STYLES,
+  ...LOGICAL_BORDER_STYLES,
 ]);
 
 /**

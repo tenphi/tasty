@@ -142,13 +142,14 @@ tester.run('custom style functions: partial overrides', requireDefaultState, {
     imports + `mergeStyles(base, { fill: { hovered: '#active' } });`,
     imports +
       `extendComponent(Base, { styles: { Label: { fill: { hovered: '#active' } } } });`,
+    // A variant is merged onto the styles, as in tasty(Base, options).
+    imports +
+      `extendComponent(Base, { variants: { active: { fill: { hovered: '#active' } } } });`,
   ],
   invalid: [
     ...[
       `defineComponent('Card', { styles: { fill: { hovered: '#active' } } });`,
       `resolveComponentStyles('Card', { fill: { hovered: '#active' } });`,
-      // Variants are independent style definitions, as in tasty(Base, options).
-      `extendComponent(Base, { variants: { active: { fill: { hovered: '#active' } } } });`,
     ].map((code) => ({
       code: imports + code,
       errors: [{ messageId: 'missingDefaultState' as const }],

@@ -1,25 +1,34 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
-import { stringStyleValueListeners } from '../style-values.js';
-import { isColorFunction, parseValue } from '../parsers/value-parser.js';
+import { styleValueListeners } from '../style-values.js';
+import {
+  flattenTokens,
+  isColorFunction,
+  parseValue,
+} from '../parsers/value-parser.js';
 import type {
   ValueParseResult,
   ValueParserOptions,
+  ValueToken,
 } from '../parsers/value-parser.js';
 import { getExpectation } from '../property-expectations.js';
-import { POLYMORPHIC_COLOR_FUNC } from '../tasty-source.js';
-import { isRawHexColor } from '../utils.js';
+import { INHERIT_VALUE, POLYMORPHIC_COLOR_FUNC } from '../tasty-source.js';
+import { lostInheritWarnings, valueWarnings } from '../tasty-warnings.js';
+import {
+  getKeyName,
+  getStringValue,
+  isNullLiteral,
+  isRawHexColor,
+  isUndefined,
+  outermostExpression,
+  unwrapExpression,
+} from '../utils.js';
 
+/** Styles whose names, units and functions are not checked. */
 const SKIP_PROPERTIES = new Set([
-  'recipe',
   'preset',
   'transition',
-  '@keyframes',
-  '@property',
-  '@font-face',
-  '@counter-style',
-  '@function',
   'content',
   'animation',
   'animationName',
@@ -39,14 +48,27 @@ const SKIP_PROPERTIES = new Set([
   'willChange',
 ]);
 
+type ColorToken = Extract<
+  ValueToken,
+  { type: 'color-token' | 'color-ref' | 'color-keyword' | 'css-function' }
+>;
+
+/** Whether a token is only a color. `light-dark()` can also hold other values. */
+function isColorOnly(token: ValueToken): token is ColorToken {
+  return token.type === 'css-function'
+    ? isColorFunction(token.name) && token.name !== POLYMORPHIC_COLOR_FUNC
+    : /^color-/.test(token.type);
+}
+
 type MessageIds =
+  | 'tastyWarning'
+  | 'emptyString'
+  | 'undefinedState'
+  | 'nullState'
   | 'unbalancedParens'
-  | 'importantNotAllowed'
   | 'unexpectedMod'
   | 'unexpectedColor'
   | 'invalidMod'
-  | 'unknownToken'
-  | 'multipleColors'
   | 'multiplePaints'
   | 'unexpandedPaintToken'
   | 'parseError';
@@ -56,23 +78,23 @@ export default createRule<[], MessageIds>({
   meta: {
     type: 'problem',
     docs: {
-      description:
-        'Parse style values through the value parser and validate against per-property expectations',
+      description: 'Report what Tasty cannot read in the value of a style',
     },
     messages: {
+      tastyWarning: '{{warning}}',
+      emptyString:
+        "'{{property}}' has an empty string, which is no value. Write a value, or false for none.",
+      undefinedState:
+        "The state '{{state}}' of '{{property}}' is undefined, so it does nothing. Remove it, or write false for a state without a value.",
+      nullState:
+        "The state '{{state}}' of '{{property}}' is null, which removes the state from the styles below. There are none here, so it does nothing. Remove it, or write false for a state without a value.",
       unbalancedParens: 'Unbalanced parentheses in value.',
-      importantNotAllowed:
-        'Do not use !important in tasty styles. Use state specificity instead.',
       unexpectedMod:
         "Unrecognized token '{{mod}}' in '{{property}}' value. This may be a typo.",
       unexpectedColor:
         "Property '{{property}}' does not accept color tokens, but found '{{color}}'.",
       invalidMod:
         "Modifier '{{mod}}' is not valid for '{{property}}'. Accepted: {{accepted}}.",
-      unknownToken:
-        "Unknown token '{{token}}' in '{{property}}' value. Check for a typo.",
-      multipleColors:
-        "'{{property}}' takes one color, but '{{value}}' has more than one value. Tasty keeps the first color and drops the rest. Join colors with a plus: '#surface+#dark.04'.",
       multiplePaints:
         "'{{property}}' takes one paint, but '{{value}}' has more than one value. A url() can have one color after it, without a comma: 'url(#gradient) red'.",
       unexpandedPaintToken:
@@ -84,197 +106,195 @@ export default createRule<[], MessageIds>({
   defaultOptions: [],
   create(context) {
     const ctx = new TastyContext(context);
+    const { units, functions } = ctx.config;
+    const parserOptions: ValueParserOptions = {
+      skipUnitValidation: units === false,
+      knownUnits: units || [],
+      skipFuncValidation: functions === false,
+      knownFuncs: functions || [],
+    };
 
-    function getParserOpts(): ValueParserOptions {
-      const opts: ValueParserOptions = {};
-      if (ctx.config.units === false) {
-        opts.skipUnitValidation = true;
-      } else if (Array.isArray(ctx.config.units)) {
-        opts.knownUnits = new Set(ctx.config.units);
-      }
-      if (ctx.config.functions === false) {
-        opts.skipFuncValidation = true;
-      } else if (Array.isArray(ctx.config.functions)) {
-        opts.knownFuncs = new Set(ctx.config.functions);
-      }
-      return opts;
+    /** Whether the map of a state has only the states that are written in it. */
+    function isWhole({ parent }: TSESTree.Property): boolean {
+      return !parent.properties.some((prop) => prop.type === 'SpreadElement');
     }
 
-    function checkValue(
-      value: string,
-      property: string | null,
+    /** Whether no styles are below the map of a state. */
+    function isBaseState(state: TSESTree.Property): boolean {
+      const { parent } = outermostExpression(state.parent);
+      return (
+        isWhole(state) &&
+        parent?.type === 'Property' &&
+        parent.parent.type === 'ObjectExpression' &&
+        ctx.isBaseStyles(parent.parent)
+      );
+    }
+
+    function report(node: TSESTree.Node, warnings: string[]): void {
+      for (const warning of warnings) {
+        context.report({ node, messageId: 'tastyWarning', data: { warning } });
+      }
+    }
+
+    /** Reports a state that is `undefined` or `null`, where it does nothing. */
+    function checkNoState(
+      property: string,
       node: TSESTree.Node,
+      state: TSESTree.Property,
     ): void {
-      if (property && SKIP_PROPERTIES.has(property)) return;
+      if (unwrapExpression(state.value) !== node) return;
+      const isNull = node.type === 'Literal';
+      if (!(isNull ? isBaseState(state) : isWhole(state))) return;
 
-      const result = parseValue(value, getParserOpts());
+      context.report({
+        node,
+        messageId: isNull ? 'nullState' : 'undefinedState',
+        data: { property, state: getKeyName(state.key) },
+      });
+    }
 
-      // Only a value with unbalanced parentheses is not split into groups.
-      if (result.groups.length === 0) {
-        context.report({ node, messageId: 'unbalancedParens' });
+    function checkString(
+      property: string,
+      value: string,
+      node: TSESTree.Node,
+      state?: TSESTree.Property,
+    ): void {
+      if (value === INHERIT_VALUE) {
+        if (!state) report(node, lostInheritWarnings(value, property));
+        else if (isBaseState(state)) {
+          const key = getKeyName(state.key) ?? undefined;
+          report(node, lostInheritWarnings(value, property, key));
+        }
         return;
       }
 
-      const erroredRaws = new Set<string>();
+      const warnings = valueWarnings(property, value, ctx.config);
+      report(
+        node,
+        warnings
+          .filter(({ rule }) => rule === 'valid-value')
+          .map(({ message }) => message),
+      );
 
-      // Report parser-level errors (colors, unknown units/functions)
-      for (const error of result.errors) {
-        // One color token: `valid-color-token` reports it.
-        if (error.raw && /^#[^#+/]*$/.test(error.raw)) {
-          erroredRaws.add(error.raw);
+      if (!value.trim()) {
+        if (warnings.length === 0)
+          context.report({
+            node,
+            messageId: 'emptyString',
+            data: { property },
+          });
+        return;
+      }
+      // A `$name` can hold anything.
+      if (property[0] === '$' || SKIP_PROPERTIES.has(property)) return;
+
+      const result = parseValue(value, parserOptions);
+      // Only a value with unbalanced parentheses is not split into groups.
+      if (result.groups.length === 0) {
+        if (warnings.length === 0)
+          context.report({ node, messageId: 'unbalancedParens' });
+        return;
+      }
+      for (const { message } of result.errors) {
+        context.report({ node, messageId: 'parseError', data: { message } });
+      }
+      if (warnings.length > 0) return;
+
+      if (property === 'svgFill') checkPaint(result, value, property, node);
+      checkTokens(result, property, node);
+    }
+
+    /** Checks what Tasty passes on to CSS as it is. */
+    function checkTokens(
+      result: ValueParseResult,
+      property: string,
+      node: TSESTree.Node,
+    ): void {
+      const { acceptsColor, acceptsMods, acceptsRatio } =
+        getExpectation(property);
+      const reported = new Set(result.errors.map(({ raw }) => raw));
+
+      for (const token of flattenTokens(result)) {
+        if (!acceptsColor && isColorOnly(token)) {
+          const color =
+            token.type === 'css-function' ? `${token.name}()` : token.raw;
+          context.report({
+            node,
+            messageId: 'unexpectedColor',
+            data: { property, color },
+          });
           continue;
         }
 
-        context.report({
-          node,
-          messageId: 'parseError',
-          data: { message: error.message },
-        });
-        if (error.raw) {
-          erroredRaws.add(error.raw);
-        }
-      }
+        // A ratio outside `aspectRatio` is as unknown as any other word.
+        const isUnknown =
+          token.type === 'unknown' || (token.type === 'ratio' && !acceptsRatio);
+        if (!isUnknown || acceptsMods === true || reported.has(token.raw))
+          continue;
 
-      if (!property) return;
-
-      const expectation = getExpectation(property);
-      if (expectation.paint) checkPaint(result, value, property, node);
-
-      for (const group of result.groups) {
-        for (const part of group.parts) {
-          for (const token of part.tokens) {
-            // Check !important
-            if (token.type === 'important') {
-              context.report({ node, messageId: 'importantNotAllowed' });
-              continue;
-            }
-
-            // Check color tokens and keywords in non-color properties
-            if (
-              !expectation.acceptsColor &&
-              (token.type === 'color-token' ||
-                token.type === 'color-ref' ||
-                token.type === 'color-keyword')
-            ) {
-              const colorName =
-                token.type === 'color-token'
-                  ? `#${token.name}`
-                  : token.type === 'color-ref'
-                    ? `##${token.name}`
-                    : token.raw;
-              context.report({
-                node,
-                messageId: 'unexpectedColor',
-                data: { property, color: colorName },
-              });
-              continue;
-            }
-
-            // Check color functions in non-color properties. `light-dark()`
-            // can also hold plain values, so it may fit any property.
-            if (
-              !expectation.acceptsColor &&
-              token.type === 'css-function' &&
-              isColorFunction(token.name) &&
-              token.name !== POLYMORPHIC_COLOR_FUNC
-            ) {
-              context.report({
-                node,
-                messageId: 'unexpectedColor',
-                data: { property, color: `${token.name}()` },
-              });
-              continue;
-            }
-
-            // Skip tokens already reported via parser errors
-            if (
-              (token.type === 'unknown' || token.type === 'css-function') &&
-              'raw' in token &&
-              token.raw &&
-              erroredRaws.has(token.raw)
-            ) {
-              continue;
-            }
-
-            // Check unknown tokens against property expectations. A ratio
-            // outside `aspectRatio` is as unrecognized as any other word.
-            if (
-              token.type === 'unknown' ||
-              (token.type === 'ratio' && !expectation.acceptsRatio)
-            ) {
-              const raw = token.raw;
-
-              // `checkPaint()` has reported a second color.
-              if (raw === '+' && expectation.paint) continue;
-
-              if (expectation.acceptsMods === true) {
-                // Passthrough: accept any unknown token
-              } else if (expectation.acceptsMods === false) {
-                context.report({
-                  node,
-                  messageId: 'unexpectedMod',
-                  data: { property, mod: raw },
-                });
-              } else if (Array.isArray(expectation.acceptsMods)) {
-                if (!expectation.acceptsMods.includes(raw)) {
-                  context.report({
-                    node,
-                    messageId: 'invalidMod',
-                    data: {
-                      property,
-                      mod: raw,
-                      accepted: expectation.acceptsMods.join(', '),
-                    },
-                  });
-                }
-              }
-            }
-          }
+        if (acceptsMods === false) {
+          context.report({
+            node,
+            messageId: 'unexpectedMod',
+            data: { property, mod: token.raw },
+          });
+        } else if (!acceptsMods.includes(token.raw)) {
+          context.report({
+            node,
+            messageId: 'invalidMod',
+            data: {
+              property,
+              mod: token.raw,
+              accepted: acceptsMods.join(', '),
+            },
+          });
         }
       }
     }
 
+    /** CSS allows one fallback after a `url()`, and Tasty doesn't read it. */
     function checkPaint(
       result: ValueParseResult,
       value: string,
       property: string,
       node: TSESTree.Node,
     ): void {
-      const tokens = result.groups
-        .flatMap((group) => group.parts.flatMap((part) => part.tokens))
-        .filter((token) => token.type !== 'important');
+      const tokens = flattenTokens(result).filter(
+        (token) => token.type !== 'important',
+      );
       const [first] = tokens;
-      const url = first?.type === 'css-function' && first.name === 'url';
+      if (first?.type !== 'css-function' || first.name !== 'url') return;
 
-      // CSS allows one fallback after a url() paint.
-      if (result.groups.length > 1 || tokens.length > (url ? 2 : 1)) {
+      if (result.groups.length > 1 || tokens.length > 2) {
         context.report({
           node,
-          messageId: url ? 'multiplePaints' : 'multipleColors',
+          messageId: 'multiplePaints',
           data: { property, value },
         });
       }
-
-      if (url) {
-        for (const token of tokens) {
-          if (
-            (token.type === 'color-token' &&
-              (token.opacity !== undefined || !isRawHexColor(token.raw))) ||
-            token.type === 'color-ref'
-          ) {
-            context.report({
-              node,
-              messageId: 'unexpandedPaintToken',
-              data: { token: token.raw },
-            });
-          }
+      for (const token of tokens) {
+        if (
+          (token.type === 'color-token' &&
+            (token.opacity !== undefined || !isRawHexColor(token.raw))) ||
+          token.type === 'color-ref'
+        ) {
+          context.report({
+            node,
+            messageId: 'unexpandedPaintToken',
+            data: { token: token.raw },
+          });
         }
       }
     }
 
-    return stringStyleValueListeners(ctx, (value, node, property) => {
-      // A `$name` can hold anything.
-      if (property[0] !== '$') checkValue(value, property, node);
+    return styleValueListeners(ctx, (property, node, state) => {
+      // `valid-recipe` checks the names of recipes.
+      if (property === 'recipe') return;
+
+      const value = getStringValue(node);
+      if (value !== null) checkString(property, value, node, state);
+      else if (state && (isUndefined(node) || isNullLiteral(node)))
+        checkNoState(property, node, state);
     });
   },
 });

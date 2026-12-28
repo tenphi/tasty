@@ -5,7 +5,6 @@ import {
   CSS_UNITS,
   BUILT_IN_STATE_PREFIXES,
 } from './constants.js';
-import { RE_COLOR_LAYER, RE_COLOR_NAME } from './tasty-source.js';
 import type { ResolvedConfig } from './types.js';
 
 /** Strip TypeScript wrappers that do not change an expression's runtime value. */
@@ -77,6 +76,16 @@ export function getStringValue(node: TSESTree.Node): string | null {
   return null;
 }
 
+/** Whether a node is `undefined` as written. */
+export function isUndefined(node: TSESTree.Node): boolean {
+  return node.type === 'Identifier' && node.name === 'undefined';
+}
+
+/** Whether a node is `null` as written. */
+export function isNullLiteral(node: TSESTree.Node): boolean {
+  return node.type === 'Literal' && node.raw === 'null';
+}
+
 /**
  * Checks if a value node is a static literal.
  */
@@ -103,41 +112,6 @@ export function isStaticValue(node: TSESTree.Node): boolean {
     );
   }
   return false;
-}
-
-/**
- * Validates color token syntax.
- * Returns null if valid, or an error message if invalid.
- */
-export function validateColorTokenSyntax(token: string): string | null {
-  // Strip leading # or ##
-  let name = token;
-  if (name.startsWith('##')) {
-    name = name.slice(2);
-  } else if (name.startsWith('#')) {
-    name = name.slice(1);
-  } else {
-    return 'Color token must start with #';
-  }
-
-  // Tasty reads the digits of an opacity as a decimal fraction (`.5` and `.50`
-  // are 50%, `.150` is 15%), so any digit string is in range.
-  if (RE_COLOR_LAYER.test(`#${name}`)) return null;
-
-  if (name.length === 0) return 'Empty color token name';
-
-  const [base] = name.split('.', 1);
-  if (base.length === 0) return 'Empty color token name before opacity';
-  if (!RE_COLOR_NAME.test(`#${base}`)) {
-    return `'${base}' is not a color name. Write an opacity as '#dark.04', and join colors as '#surface+#dark.04'`;
-  }
-
-  const opacity = name.slice(base.length + 1);
-  if (opacity.length === 0) return 'Trailing dot with no opacity value';
-
-  return /^-\d+$/.test(opacity)
-    ? 'Opacity cannot be negative'
-    : `Invalid opacity value '${opacity}'`;
 }
 
 /**

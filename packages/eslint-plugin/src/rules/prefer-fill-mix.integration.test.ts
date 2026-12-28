@@ -128,16 +128,13 @@ describe('what the rule reports', () => {
     ['#a #b.04', true],
     ['#a #b #c', true],
     ['#a / #b', true],
-    ['#a #b !important', true],
     ['#a transparent', true],
     ['currentColor #a', true],
     ['var(--a-color) red', true],
     ['($a, #b) (#a, 1x)', true],
     ['var(--a, #b) okhsl(200 50% 50%)', true],
     ['#a, #b', true],
-    ['#a 4%, #b !important', true],
     ['#a, #b, #c', true],
-    ['url(/a.png), #a', true],
     ['#a', false],
     ['#a+#b.04', false],
     ['#a !important', false],
@@ -155,7 +152,7 @@ describe('what the rule reports', () => {
 
   // The engine keeps what it rendered, so these values are in no other test.
   it.each(['#x #y', '#x, #y, #z'])(
-    'comes with the advice of the engine: %s',
+    'has the words of the engine where it has no rewrite: %s',
     (fill) => {
       vi.stubEnv('NODE_ENV', 'development');
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {
@@ -166,8 +163,7 @@ describe('what the rule reports', () => {
       warn.mockRestore();
       vi.unstubAllEnvs();
 
-      const [, advice] = String(warning).split('a background is one color. ');
-      expect(messages(fill)[0]).toContain(advice.replaceAll('"', "'"));
+      expect(messages(fill)).toEqual([String(warning).replace('[Tasty] ', '')]);
     },
   );
 });

@@ -17,7 +17,7 @@ import {
   COLOR_BEARING_PROPERTIES,
   DEFAULT_IMPORT_SOURCES,
   DIMENSION_STYLES,
-  DIRECTIONAL_MODIFIERS,
+  DIRECTIONAL_STYLES,
   KNOWN_CSS_PROPERTIES,
   KNOWN_TASTY_PROPERTIES,
   POSITION_STYLES,
@@ -370,39 +370,28 @@ describe('the words the style handlers take', () => {
     },
   );
 
-  it('the direction modifiers are the same', () => {
-    const list = (code: string, name: string) =>
-      words(
-        code.match(new RegExp(`${name}\\W+\\[(.*?)\\]`, 's'))![1],
-        /'([\w-]+)'/g,
-      );
-    // `dock` spans the edge that another modifier names.
-    const spans = ['dock'];
-    const directions = [
-      ...DIRECTIONS,
-      ...list(source('radius'), 'CORNERS'),
-      ...['start', 'end'],
-      ...spans,
-    ];
+  it('the styles that take a direction are the same', () => {
+    const directions = [...DIRECTIONS, 'start', 'end'];
     // `preset` and `font` take any word for a name.
     const styles = [...KNOWN_TASTY_PROPERTIES].filter(
       (name) => name !== 'preset' && name !== 'font',
     );
 
-    for (const style of styles) {
-      const accepted = directions.filter((direction) => {
-        const rest = spans.includes(direction) ? '1x top' : '1x';
-        const css = render(style, `${rest} ${direction}`);
+    const taking = styles.filter((style) =>
+      directions.some((direction) => {
+        const css = render(style, `1x ${direction}`);
         // A style that takes no such word ignores it, or writes it as it is.
         return (
-          css !== render(style, rest) &&
+          css !== render(style, '1x') &&
           !css?.split(/[\s:;]+/).includes(direction)
         );
-      });
-      expect(accepted.sort(), style).toEqual(
-        [...(DIRECTIONAL_MODIFIERS[style] ?? [])].sort(),
-      );
-    }
+      }),
+    );
+    // A border of one side is a border, and takes no other side.
+    const sides = /^border(Top|Right|Bottom|Left)$/;
+    expect(taking.sort()).toEqual(
+      [...DIRECTIONAL_STYLES].filter((name) => !sides.test(name)).sort(),
+    );
   });
 });
 
@@ -461,7 +450,7 @@ describe('`true` support', () => {
   });
 
   it('is left out only where the docs name no default', () => {
-    // Their handlers read `true`: as `center`, as a reset of the whole axis…
+    // Their handlers read `true`: as `center`, as no limit…
     expect(
       [...KNOWN_TASTY_PROPERTIES]
         .filter(
@@ -488,7 +477,6 @@ describe('`true` support', () => {
       'placeContent',
       'placeItems',
       'rowGap',
-      'textOverflow',
     ]);
   });
 

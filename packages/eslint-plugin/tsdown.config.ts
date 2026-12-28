@@ -15,6 +15,9 @@ export default defineConfig({
   treeshake: {
     moduleSideEffects: (_id, external) => (external ? false : undefined),
   },
+  // The rules report what Tasty says in development, also where a check of the
+  // code runs with `NODE_ENV=production`.
+  define: { 'process.env.NODE_ENV': '"development"' },
   platform: 'node',
   target: 'es2022',
   sourcemap: true,

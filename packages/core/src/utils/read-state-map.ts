@@ -1,5 +1,5 @@
 import { DEFAULT_STATE, FLOOR_STATE, OLD_DEFAULT_STATE } from './state-map';
-import { checkInDevBuild, warnOnceDev, warnOnceInDevBuild } from './warnings';
+import { checkInDevBuild, warnOnceInDevBuild } from './warnings';
 
 /** The value of a state that is taken from the styles below. */
 export const INHERIT_VALUE = '@inherit';
@@ -25,7 +25,7 @@ export function readStateMap<T>(
 
     checkInDevBuild(() => {
       const state = Object.keys(value).find((name) => /[^_]/.test(name));
-      warnOnceDev(
+      warnOnceInDevBuild(
         `nested-state-map:${styleName}:${key}`,
         `The state "${key}" of "${styleName}" has a state map as its value. ` +
           `Tasty ignores it. Write each state as a key of its own: ` +
@@ -59,7 +59,7 @@ export function isLostInherit(
   if (value !== INHERIT_VALUE) return false;
 
   checkInDevBuild(() =>
-    warnOnceDev(
+    warnOnceInDevBuild(
       `inherit:${styleName}:${stateKey}`,
       stateKey === undefined
         ? `"${styleName}" has the value '@inherit'. It works only for a state ` +

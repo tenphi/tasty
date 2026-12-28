@@ -2,13 +2,13 @@
 
 Reports a state map with neither the default state `_` nor the fallback floor `__`.
 
-**Presets:** error in recommended and strict. **Fix:** none.
+**Presets:** warning in recommended and strict. **Fix:** none.
 
 **On Tasty 3**, the default state is `''` and the fallback floor is `_`. Read [the page for Tasty 3](https://github.com/tenphi/tasty/blob/@tenphi/eslint-plugin-tasty@1.28.0/packages/eslint-plugin/docs/rules/require-default-state.md) instead.
 
 ## Why
 
-Without them, the property has no value in the normal state: it applies only while one of the listed states holds. That is rarely intended in a component's own styles.
+Without them, the property has no value in the normal state: it applies only while one of the listed states holds. Tasty takes such a map without a warning, but it is rarely intended in a component's own styles.
 
 Add `_`. A floor is only for a value that must survive an unknown query or selector, such as a container query without a container: [`_` or `__`](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/dsl.md#_-or-__).
 
@@ -49,7 +49,7 @@ tasty(Button, {
 - `hide`: an element that no state hides is shown.
 - A state with styles in it, such as `hovered: { fill: '#blue' }`: [`tasty/known-property`](known-property.md#a-name-with-styles-in-it) or [`tasty/valid-styles-structure`](valid-styles-structure.md) says where the state goes.
 - A style in the `styles` of a component whose `variants` set it too: the map extends the one of each variant.
-- Extension layers: `tasty(Base, { styles })`, a `styles` prop, a later `mergeStyles` argument, a recipe in `configure({ recipes })` and other partial overrides. There, a map without `_` extends the map it is merged with.
+- Extension layers: `tasty(Base, { styles })`, `variants`, a `styles` prop, a later `mergeStyles` argument, a recipe in `configure({ recipes })` and other partial overrides. There, a map without `_` extends the map it is merged with.
 - A state map that spreads another (`{ ...BASE_STYLES.fill, hovered: '#blue' }`): the spread may bring the default state.
 
 ## Options

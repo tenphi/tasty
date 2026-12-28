@@ -39,11 +39,7 @@ function elementEdits(selector: string, owner: string): StringEdit[] {
         const previous = branch.nodes[index - 1];
         // A name can't follow `&` or another part of a compound directly, so
         // an attribute there must remain an attribute.
-        if (
-          previous &&
-          !(previous.type === 'combinator' && /^[>+~]$/.test(previous.value))
-        )
-          continue;
+        if (previous && previous.type !== 'combinator') continue;
 
         // Match the raw spelling too: CSS flags, namespaces, escapes and
         // unsupported element names do not have equivalent Tasty shorthand.

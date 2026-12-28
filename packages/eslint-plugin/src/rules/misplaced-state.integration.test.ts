@@ -25,11 +25,10 @@ describe('a state at the top level of styles', () => {
     ['hovered & pressed', 'valid-styles-structure'],
     ['!hovered', 'valid-styles-structure'],
     ['theme=danger', 'valid-styles-structure'],
-    [':hover', 'valid-styles-structure'],
+    [':hover', 'no-nested-selector'],
     ['_', 'valid-styles-structure'],
     ['@media(w < 600px)', 'valid-styles-structure'],
     ['@media (max-width: 600px)', 'valid-styles-structure'],
-    ['::before', 'valid-styles-structure'],
   ])('%s gets one report, from %s', (key, rule) => {
     const code = `
       import { tasty } from '@tastyle/react';
@@ -42,8 +41,8 @@ describe('a state at the top level of styles', () => {
     const reports = linter.verify(code, config, { filename });
 
     expect(reports.map(({ ruleId }) => ruleId)).toEqual([`tasty/${rule}`]);
-    expect(reports[0].message).toContain(
-      'into the value of each style, such as fill: {',
+    expect(reports[0].message).toMatch(
+      / in(to)? .*value.*: fill: \{|such as fill: \{/,
     );
   });
 });

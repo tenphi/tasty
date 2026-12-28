@@ -6,11 +6,11 @@ describe('no-state-in-selector integration', () => {
   const linter = new Linter();
   const bad = `import { tasty } from '@tastyle/react'; tasty({ styles: {
     ResponsiveWidth: {
-      $: 'img:not([width]), :where(picture), video:not([width]), canvas:not([width]), svg:not([width]), iframe:not([width])',
+      $: 'img:not([width]), picture, video:not([width]), canvas:not([width]), svg:not([width]), iframe:not([width])',
       inlineSize: 'max 100%',
     },
     ResponsiveHeight: {
-      $: 'img:not([height]), :where(picture), video:not([height]), canvas:not([height]), svg:not([height])',
+      $: 'img:not([height]), picture, video:not([height]), canvas:not([height]), svg:not([height])',
       blockSize: 'auto',
     },
   } });`;
@@ -49,7 +49,7 @@ describe('no-state-in-selector integration', () => {
           ':focus-within': '#clear',
         },
       },
-      Picture: { $: ':where(picture)', inlineSize: 'max 100%' },
+      Picture: { $: 'picture', inlineSize: 'max 100%' },
       Before: { $: '&::before', content: '""' },
     } });`;
     expect(linter.verify(code, config)).toEqual([]);

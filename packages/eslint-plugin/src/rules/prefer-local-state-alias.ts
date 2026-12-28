@@ -1,8 +1,8 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
-import { BUILT_IN_STATE_PREFIXES } from '../constants.js';
 import { isUnconditionalState } from '../parsers/state-key-parser.js';
+import { RESERVED_ALIASES } from '../tasty-source.js';
 import { getKeyName, getStringValue, unwrapExpression } from '../utils.js';
 
 type MessageIds = 'preferLocalStateAlias';
@@ -211,7 +211,7 @@ export default createRule<[], MessageIds>({
         // already written anywhere in the file, or suggested for another
         // constant, could change keys that use it.
         const taken = new Set([
-          ...BUILT_IN_STATE_PREFIXES,
+          ...RESERVED_ALIASES,
           ...ctx.config.states,
           ...(context.sourceCode.text.match(/@[A-Za-z][A-Za-z0-9-]*/g) ?? []),
         ]);

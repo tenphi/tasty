@@ -7,23 +7,23 @@
 import {
   DEFAULT_STATE,
   FLOOR_STATE,
-  MAX_XOR_OPERANDS,
   OLD_DEFAULT_STATE,
   expandDimensionShorthands,
-  isMisusedReservedState,
   isStateOperator,
   readContainerArgument,
   readParentArgument,
-  readStateExpression,
   stateArgument,
   stateType,
   tokenizeStateKey,
 } from '../tasty-source.js';
-import type { StateReader, StateToken } from '../tasty-source.js';
+import type { StateToken } from '../tasty-source.js';
+import {
+  stateDefinitionWarnings,
+  stateKeyWarnings,
+} from '../tasty-warnings.js';
 import { KNOWN_PSEUDO_CLASSES } from '../constants.js';
 import type { StringEdit } from '../fix-utils.js';
 import { findUsualCase } from '../utils.js';
-import { checkBracketBalance } from './utils.js';
 
 // ============================================================================
 // Types
@@ -43,7 +43,6 @@ export interface StateKeyResult {
 // Checks
 // ============================================================================
 
-/** `:-internal-…` is not one: no stylesheet can match it. */
 const VENDOR_PREFIX = /^:-(?:webkit|moz|ms|o)-/;
 
 const MEDIA_TYPES = new Set(['print', 'screen', 'all', 'speech']);
@@ -69,83 +68,23 @@ const MEDIA_FEATURES = [
   'vertical-viewport-segments',
 ];
 
-/** Reads a state expression and collects what is wrong with it. */
-class StateKeyChecker implements StateReader<void>, StateKeyResult {
+/**
+ * Checks the names in a state key: Tasty reads any, and a name that CSS doesn't
+ * have makes the browser drop the rule.
+ */
+class StateNameChecker implements StateKeyResult {
   errors: StateKeyError[] = [];
   hasOwn = false;
   referencedAliases: string[] = [];
 
-  private key = '';
-
-  /** An operator with no state on either side is reported once. */
-  private reported?: StateToken;
-
-  read(key: string): void {
-    this.key = key;
-    const unread = new Set<string>();
-    const tokens = tokenizeStateKey(key, (char) => unread.add(char));
-    if (unread.size > 0) {
-      this.report(
-        `Unrecognized characters '${[...unread].join('')}' in state key '${key}'.`,
-      );
-    }
-    if (tokens.length > 0) readStateExpression(tokens, this);
+  read(key: string): this {
+    for (const token of tokenize(key).tokens)
+      if (!isStateOperator(token)) this.state(token.value);
+    return this;
   }
 
-  and(): void {
-    // Any two states can be combined.
-  }
-
-  or(): void {
-    // Any two states can be combined.
-  }
-
-  not(): void {
-    // Any state can be negated.
-  }
-
-  xor(_left: void, _right: void, operands: number): void {
-    if (operands <= MAX_XOR_OPERANDS) return;
-    this.report(
-      `XOR chain with ${operands} operands produces ${Math.pow(2, operands - 1)} OR branches. Consider breaking into smaller expressions.`,
-    );
-  }
-
-  missing(next?: StateToken, previous?: StateToken): void {
-    if (previous && previous === this.reported) return;
-    if (previous && /^[&|!^]$/.test(previous.value)) {
-      this.report(`Expected expression after '${previous.value}' operator.`);
-    } else if (next) {
-      this.report(`Unexpected token '${next.value}'.`);
-      this.reported = next;
-    }
-  }
-
-  unclosed(): void {
-    this.report("Missing closing ')' in state expression.");
-  }
-
-  /** Tasty skips the rest of the key, so the style applies in more states. */
-  unexpected([{ value, start }]: StateToken[]): void {
-    // A state right before the parenthesis: `:is(.a` or `@card(hovered)`.
-    const name = /[@:]?[\w-]+$/.exec(this.key.slice(0, start))?.[0];
-
-    if (value === ')') {
-      this.report("Unexpected ')': nothing opens it.");
-    } else if (value !== '(' || !name) {
-      this.report(
-        `Expected '&', '|' or '^' before '${this.key.slice(start)}'.`,
-      );
-    } else if (checkBracketBalance(this.key)) {
-      this.report(`Missing closing ')' after '${name}('.`);
-    } else {
-      this.report(`Unexpected '(' after '${name}'.`);
-    }
-  }
-
-  state({ value }: StateToken): void {
-    const kind = stateType(value);
-    switch (kind) {
+  private state(value: string): void {
+    switch (stateType(value)) {
       case '@media:': {
         const mediaType = value.slice('@media:'.length);
         if (!MEDIA_TYPES.has(mediaType)) {
@@ -157,39 +96,28 @@ class StateKeyChecker implements StateReader<void>, StateKeyResult {
       }
 
       case '@media(':
-        if (this.hasArgument(value, 'Empty @media() query.')) {
-          this.checkRange(stateArgument(value), MEDIA_FEATURES);
-        }
+        this.checkRange(stateArgument(value), MEDIA_FEATURES);
         break;
 
-      case '@supports(':
-        this.hasArgument(value, 'Empty @supports() query.');
+      case '@(': {
+        const { condition, query } = readContainerArgument(
+          stateArgument(value),
+        );
+        if (query === 'size') this.checkRange(condition, CONTAINER_FEATURES);
         break;
-
-      case '@(':
-        if (this.hasArgument(value, 'Empty container query.')) {
-          const { condition, query } = readContainerArgument(
-            stateArgument(value),
-          );
-          if (query === 'size') this.checkRange(condition, CONTAINER_FEATURES);
-        }
-        break;
+      }
 
       case '@own(':
-        this.readInner(stateArgument(value));
         this.hasOwn = true;
+        this.read(stateArgument(value));
         break;
 
       case '@root(':
-        // Read it first: it must be checked even when `hasOwn` is known.
-        this.hasOwn =
-          this.readInner(stateArgument(value)).hasOwn || this.hasOwn;
+        this.read(stateArgument(value));
         break;
 
       case '@parent(':
-        if (this.hasArgument(value, 'Empty @parent() state.')) {
-          this.readInner(readParentArgument(stateArgument(value)).condition);
-        }
+        this.read(readParentArgument(stateArgument(value)).condition);
         break;
 
       case '@alias':
@@ -199,38 +127,11 @@ class StateKeyChecker implements StateReader<void>, StateKeyResult {
       case ':':
         this.checkPseudoClass(value);
         break;
-
-      case '@starting':
-      case '.':
-      case '[':
-      case 'key=':
-      case 'key':
-        break;
-
-      default:
-        // Only an odd letter case is left, `@Media(…)`, which Tasty misreads.
-        kind satisfies `@${string}(`;
-        this.report(
-          `Unknown state '${kind})'. Write it as '${kind.toLowerCase()})'.`,
-        );
     }
   }
 
   private report(message: string): void {
     this.errors.push({ message });
-  }
-
-  private hasArgument(value: string, message: string): boolean {
-    if (stateArgument(value).trim()) return true;
-    this.report(message);
-    return false;
-  }
-
-  private readInner(key: string): StateKeyResult {
-    const inner = parseStateKey(key);
-    this.errors.push(...inner.errors);
-    this.referencedAliases.push(...inner.referencedAliases);
-    return inner;
   }
 
   /** Check the feature of a range, `600px <= w < 1200px`. */
@@ -274,14 +175,12 @@ function tokenize(key: string): { tokens: StateToken[]; unread: boolean } {
  */
 export function getStateNegationEdits(stateKey: string): StringEdit[] {
   if (!stateKey.includes(':not(')) return [];
-  if (checkBracketBalance(stateKey)) return [];
   if (parseStateKey(stateKey).errors.length > 0) return [];
 
   const { tokens } = tokenize(stateKey);
   return tokens
     .filter((token) => token.value.startsWith(':not('))
     .flatMap((token) => {
-      if (checkBracketBalance(token.value)) return [];
       const inner = stateArgument(token.value).trim();
       if (!inner) return [];
 
@@ -318,7 +217,6 @@ export function getStateNegationEdits(stateKey: string): StringEdit[] {
  */
 export function getOwnUnwrapEdits(stateKey: string): StringEdit[] {
   if (!stateKey.includes('@own(')) return [];
-  if (checkBracketBalance(stateKey)) return [];
   if (parseStateKey(stateKey).errors.length > 0) return [];
 
   const { tokens } = tokenize(stateKey);
@@ -381,6 +279,18 @@ export function isUnconditionalState(key: string): boolean {
 }
 
 /**
+ * Whether a key of a styles object is a selector, which `no-nested-selector`
+ * reports: `&:hover`, `.active`, `::before`. An attribute alone, `[open]`, is a
+ * state.
+ */
+export function isSelectorKey(key: string): boolean {
+  return (
+    /^[&.:]/.test(key) ||
+    (key[0] === '[' && parseStateKey(key).errors.length > 0)
+  );
+}
+
+/**
  * Whether a key of a styles object can only be a state, `_`, `theme=danger` or
  * `hovered & pressed`, or starts as one, `:hover` or `::before`. A name such as
  * `hovered`, or a list of names, can be something else.
@@ -391,21 +301,23 @@ export function isStateNotation(key: string): boolean {
   return parseStateKey(key).errors.length === 0;
 }
 
-/** Check a state key, or the state expression that a state alias stands for. */
+/** Check a state key. Where Tasty can't read it, only that is reported. */
 export function parseStateKey(stateKey: string): StateKeyResult {
-  const checker = new StateKeyChecker();
-  const key = stateKey.trim();
+  if (isUnconditionalState(stateKey)) return new StateNameChecker();
+  return checkState(stateKey, stateKeyWarnings(stateKey));
+}
 
-  if (isUnconditionalState(key)) return checker;
+/** Check what a state alias stands for. */
+export function parseStateDefinition(
+  alias: string,
+  definition: string,
+): StateKeyResult {
+  return checkState(definition, stateDefinitionWarnings(alias, definition));
+}
 
-  if (isMisusedReservedState(key)) {
-    checker.errors.push({
-      message:
-        '"_" (the default state) and "__" (the fallback floor) cannot be ' +
-        'combined with other states. Use each on its own.',
-    });
-  } else {
-    checker.read(key);
-  }
-  return checker;
+function checkState(text: string, warnings: string[]): StateKeyResult {
+  const result = new StateNameChecker().read(text);
+  if (warnings.length > 0)
+    result.errors = warnings.map((message) => ({ message }));
+  return result;
 }

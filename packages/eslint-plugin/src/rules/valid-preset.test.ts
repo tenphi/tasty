@@ -15,6 +15,10 @@ const wrap = (preset: string) => `
         tasty({ styles: { preset: '${preset}' } });
       `;
 
+/** What Tasty says about a value that it doesn't read in full. */
+const shapeWarning = (value: string) =>
+  `preset="${value}": this style takes one name, then a slash and its modifiers, such as "h1 / strong italic". The rest is ignored. The modifiers are strong, bold, italic, icon, tight, normal.`;
+
 tester.run('valid-preset', rule, {
   valid: [
     // Without modifiers, the words can be of a component's own `preset` prop.
@@ -116,15 +120,33 @@ tester.run('valid-preset', rule, {
       ['h1 Strong italic', 'h1 / Strong italic'],
       ['h1 strong / italic', 'h1 / strong italic'],
       ['h1 / strong / italic', 'h1 / strong italic'],
-      ['h1/strong', 'h1 / strong'],
       ['inherit strong', 'inherit / strong'],
+    ].map(([value, fixed]) => ({
+      code: wrap(value),
+      errors: [
+        {
+          messageId: 'tastyWarning' as const,
+          data: { warning: shapeWarning(value) },
+          suggestions: [
+            {
+              messageId: 'useSlash' as const,
+              data: { fixed },
+              output: wrap(fixed),
+            },
+          ],
+        },
+      ],
+    })),
+    // With no spaces around the slash, it is a part of the name.
+    ...[
+      ['h1/strong', 'h1 / strong'],
       ['inherit/strong', 'inherit / strong'],
     ].map(([value, fixed]) => ({
       code: wrap(value),
       errors: [
         {
-          messageId: 'unreadWords' as const,
-          data: { value },
+          messageId: 'joinedSlash' as const,
+          data: { value, fixed },
           suggestions: [
             {
               messageId: 'useSlash' as const,
@@ -136,47 +158,43 @@ tester.run('valid-preset', rule, {
       ],
     })),
     // It is not clear what these mean.
-    ...['h1 strong heavy', 'h1, strong'].map((value) => ({
+    ...[
+      'h1 strong heavy',
+      'h1, strong',
+      'h1 heavy',
+      'h1 / wat',
+      'h1 / strong wat',
+      'inherit / heavy',
+    ].map((value) => ({
       code: wrap(value),
       errors: [
-        { messageId: 'unreadWords' as const, data: { value }, suggestions: [] },
+        {
+          messageId: 'tastyWarning' as const,
+          data: { warning: shapeWarning(value) },
+          suggestions: [],
+        },
       ],
     })),
     {
-      // The config lists the preset, so any second word is a mistake.
-      filename: resolve('test/fixtures/style-values/component.ts'),
-      code: wrap('body heavy'),
-      errors: [{ messageId: 'unreadWords', data: { value: 'body heavy' } }],
-    },
-    {
-      // A keyword needs no place in `presets`.
-      filename: resolve('test/fixtures/style-values/component.ts'),
-      code: wrap('inherit / heavy'),
-      errors: [{ messageId: 'unknownModifier' }],
-    },
-    {
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { preset: 'h1 / wat' } });
-      `,
-      errors: [{ messageId: 'unknownModifier' }],
-    },
-    {
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { preset: 'h1 / strong wat' } });
-      `,
-      errors: [{ messageId: 'unknownModifier' }],
-    },
-    {
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { preset: 'h1 / wat oops' } });
-      `,
+      // The config lists the preset, so the prop is Tasty's.
+      filename: resolve('test/fixtures/style-values/component.tsx'),
+      code: `<Report preset="body heavy" />;`,
       errors: [
-        { messageId: 'unknownModifier' },
-        { messageId: 'unknownModifier' },
+        {
+          messageId: 'tastyWarning',
+          data: { warning: shapeWarning('body heavy') },
+        },
       ],
+    },
+    {
+      filename: resolve('test/fixtures/style-values/component.ts'),
+      code: wrap('body / strong, boddy'),
+      errors: [{ messageId: 'tastyWarning' }],
+    },
+    {
+      filename: resolve('test/fixtures/style-values/component.ts'),
+      code: wrap('boddy / strong'),
+      errors: [{ messageId: 'unknownPreset', data: { name: 'boddy' } }],
     },
   ],
 });

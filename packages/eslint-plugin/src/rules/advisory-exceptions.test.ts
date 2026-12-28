@@ -19,8 +19,8 @@ const cases = [
   ['no-runtime-styles-mutation', "[generatedKey]: '1x'"],
   ['no-style-spread', '...sharedStyles'],
   ['no-style-spread', '...sharedStyles, ...overrides'],
-  ['prefer-shorthand-property', "paddingTop: '1x'"],
-  ['prefer-shorthand-property', "paddingTop: '1x'", 'Base, '],
+  ['prefer-shorthand-property', "borderColor: '#clear'"],
+  ['prefer-shorthand-property', "borderColor: '#clear'", 'Base, '],
   ['no-state-in-selector', "Body: { $: 'button[disabled]', fill: '#surface' }"],
 ] as const;
 

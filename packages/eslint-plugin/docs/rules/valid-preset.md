@@ -6,7 +6,7 @@ Reports a `preset` name your config does not list, a preset modifier Tasty does 
 
 ## Why
 
-An unknown preset name renders the `default` preset, or the inherited font when there is none, and nothing reports it at runtime. Nor does it report the words that Tasty does not read: `'h1 strong'` renders `h1` without the bold weight.
+An unknown preset name renders the `default` preset, or the inherited font when there is none, and nothing reports it at runtime. Tasty ignores the words after the name that are not modifiers after a slash: `'h1 strong'` renders `h1` without the bold weight.
 
 ## Examples
 
@@ -19,18 +19,21 @@ preset: 't2 / italic'
 // ❌ Unknown preset 'heading1'
 preset: 'heading1'
 
-// ❌ Unknown preset modifier 'heavy'
+// ❌ preset="h1 / heavy": this style takes one name, then a slash and its modifiers, such as "h1 / strong italic".
 preset: 'h1 / heavy'
-
-// ❌ Tasty does not read all of the preset 'h1 strong'
 preset: 'h1 strong'
+
+// ❌ Tasty reads 'h1/strong' as one name. Write spaces around the slash: 'h1 / strong'.
+preset: 'h1/strong'
 ```
 
 ## Checks
 
 1. **Name.** When `presets` in `tasty.config.*` lists names, the first word of the value must be one of them.
 2. **Modifiers.** Words after a `/` must be `strong`, `bold`, `italic`, `icon`, `tight` or `normal` (`line-height: normal`).
-3. **Slash.** A value is one name, and then all modifiers after one slash with spaces around it. `'h1 strong'`, `'h1/strong'` and `'h1 / strong / italic'` are reported, with a suggestion to write the slash. It is not an autofix, because it changes how the text looks. When no word after the name is a modifier, such as in `'h1 heavy'`, the value is reported only if `presets` lists the name.
+3. **Slash.** A value is one name, and then all modifiers after one slash with spaces around it. A value that says something else is reported, with a suggestion to write the slash where it is clear. It is not an autofix, because it changes how the text looks.
+
+A component can have a `preset` prop of its own, so in JSX the words are checked only when one of them is a modifier, or `presets` lists the name.
 
 A value made only of modifiers, such as `preset: 'normal'` or `preset: 'bold italic'`, is the modifier-only shorthand: its words are not checked against `presets`. CSS-wide keywords (`inherit`, `initial`, …) and `preset: true` are always valid. Without `presets` in the config, only the modifiers and the slash are checked.
 

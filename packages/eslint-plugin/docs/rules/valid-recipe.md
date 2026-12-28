@@ -1,6 +1,6 @@
 # tasty/valid-recipe
 
-Reports a recipe name in `recipe` that your config does not list.
+Reports a recipe name in `recipe` that your config does not list, and a recipe that is defined or used where Tasty can't apply it.
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
@@ -16,6 +16,9 @@ recipe: 'card elevated'
 
 // ❌ Unknown recipe 'cards'
 recipe: 'cards'
+
+// ❌ Recipe "card" is not applied. In configure({ globalStyles }), write its styles instead.
+configure({ globalStyles: { body: { recipe: 'card' } } });
 ```
 
 ## Checks
@@ -28,7 +31,13 @@ recipe: 'reset input / autofill'   → before: ['reset', 'input'], after: ['auto
 recipe: 'none / autofill'          → before: [], after: ['autofill']
 ```
 
-Each name must be in `recipes` in `tasty.config.*`. Without `recipes` in the config, the rule does nothing.
+Each name must be in `recipes` in `tasty.config.*`. Without `recipes` in the config, the rule doesn't check names.
+
+In `configure()`, the rule also reports:
+
+- a recipe with the name `none`, which means "no base recipes";
+- a recipe with a sub-element or a `recipe` in it: a recipe has only styles of one element;
+- a `recipe` in `globalStyles`, where recipes are not applied.
 
 ## Options
 

@@ -3,10 +3,12 @@ import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
 import { BUILT_IN_COLOR_TOKENS } from '../constants.js';
-import { validateColorTokenSyntax, isRawHexColor } from '../utils.js';
+import { RE_COLOR_LAYER } from '../tasty-source.js';
+import { valueWarningsFor } from '../tasty-warnings.js';
+import { isRawHexColor } from '../utils.js';
 import { scanValueWords } from '../value-words.js';
 
-type MessageIds = 'invalidSyntax' | 'unknownToken';
+type MessageIds = 'tastyWarning' | 'unknownToken';
 
 interface PendingExistenceCheck {
   token: string;
@@ -22,7 +24,7 @@ export default createRule<[], MessageIds>({
       description: 'Validate color token syntax and existence',
     },
     messages: {
-      invalidSyntax: "Invalid color token '{{token}}': {{reason}}.",
+      tastyWarning: '{{warning}}',
       unknownToken:
         "Unknown color token '{{token}}'. Declare it as a '#name' key, or add it to 'tokens' in your tasty config.",
     },
@@ -34,7 +36,21 @@ export default createRule<[], MessageIds>({
     const fileColorTokens = new Set<string>();
     const pendingChecks: PendingExistenceCheck[] = [];
 
-    function checkColorTokensInValue(value: string, node: TSESTree.Node): void {
+    function checkColorTokensInValue(
+      value: string,
+      node: TSESTree.Node,
+      property: string,
+    ): void {
+      for (const warning of valueWarningsFor(
+        'valid-color-token',
+        property,
+        value,
+        ctx.config,
+      )) {
+        context.report({ node, messageId: 'tastyWarning', data: { warning } });
+      }
+      if (ctx.config.tokens === false) return;
+
       for (const word of scanValueWords(value)) {
         const token = word.value;
         if (!token.startsWith('#')) continue;
@@ -47,17 +63,7 @@ export default createRule<[], MessageIds>({
 
         if (isRawHexColor(token)) continue;
 
-        const syntaxError = validateColorTokenSyntax(token);
-        if (syntaxError) {
-          context.report({
-            node,
-            messageId: 'invalidSyntax',
-            data: { token, reason: syntaxError },
-          });
-          continue;
-        }
-
-        if (ctx.config.tokens === false) continue;
+        if (!RE_COLOR_LAYER.test(token.replace(/^##/, '#'))) continue;
 
         const baseName = token.startsWith('##')
           ? '#' + token.slice(2).split('.')[0]

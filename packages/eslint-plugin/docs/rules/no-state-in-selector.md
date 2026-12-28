@@ -14,7 +14,7 @@ exclusive.
 const Content = tasty({
   styles: {
     ResponsiveWidth: {
-      $: 'img:not([width]), :where(picture), video:not([width])',
+      $: 'img:not([width]), picture, video:not([width])',
       inlineSize: 'max 100%',
     },
     Link: {
@@ -44,7 +44,7 @@ const Content = tasty({
       },
     },
     Picture: {
-      $: ':where(picture)',
+      $: 'picture',
       inlineSize: 'max 100%',
     },
     Before: {
@@ -133,8 +133,8 @@ TypeScript wrappers and statically computed `$` keys are supported.
 
 Root selector arguments to `tastyStatic()` and `useGlobalStyles()` are outside
 this rule's scope, as are unrelated JavaScript objects and dynamic selectors.
-Malformed selectors that cannot be parsed are left to syntax validation; this
-rule does not validate CSS syntax. Other rules may flag dynamic style values.
+[`tasty/valid-sub-element`](valid-sub-element.md) reports a selector that Tasty
+can't read. Other rules may flag dynamic style values.
 
 For an intentional exception, disable only this rule on the selector's line and
 explain why its condition must remain part of the structural selection.

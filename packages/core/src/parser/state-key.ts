@@ -2,9 +2,9 @@
  * State notation, the language of state map keys: `hovered & !@media(w < 768px)`.
  *
  * This file only reads a key. The pipeline builds CSS conditions from what it
- * reads (`src/pipeline/parseStateKey.ts`), and the ESLint plugin builds its
- * messages (`packages/eslint-plugin/src/parsers/state-key-parser.ts`), so both
- * always read a key the same way.
+ * reads (`src/pipeline/parseStateKey.ts`), and the ESLint plugin checks the
+ * names in a key (`packages/eslint-plugin/src/parsers/state-key-parser.ts`), so
+ * both always read a key the same way.
  */
 
 import { skipSelectorLiteral } from '../utils/selector-transform';
@@ -122,7 +122,7 @@ function balancedEnd(key: string, open: number): number {
 // ============================================================================
 
 /**
- * XOR operands a chain may have before both readers warn: `a ^ b ^ c ^ d` is 8
+ * XOR operands a chain may have before a warning: `a ^ b ^ c ^ d` is 8
  * OR branches (2^(n-1)), so longer chains risk exponential growth.
  */
 export const MAX_XOR_OPERANDS = 4;

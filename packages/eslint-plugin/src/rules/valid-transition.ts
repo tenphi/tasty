@@ -8,10 +8,16 @@ import {
   TRANSITION_SEMANTIC_MAPPING,
 } from '../constants.js';
 import { replaceInStringValue } from '../fix-utils.js';
-import { splitTopLevelCommas } from '../parsers/utils.js';
+import { readTransition } from '../parsers/transition.js';
+import type { ScannedToken } from '../parsers/utils.js';
+import { CSS_WIDE_KEYWORDS } from '../tasty-source.js';
+import { valueWarningsFor } from '../tasty-warnings.js';
 
 type MessageIds =
-  'unknownTransition' | 'preferSemanticTransition' | 'useSemantic';
+  | 'tastyWarning'
+  | 'unknownTransition'
+  | 'preferSemanticTransition'
+  | 'useSemantic';
 
 /**
  * `KNOWN_CSS_PROPERTIES` is keyed by camelCase style keys, but a `transition`
@@ -40,6 +46,7 @@ export default createRule<[], MessageIds>({
         'Validate transition property values use valid semantic transition names',
     },
     messages: {
+      tastyWarning: '{{warning}}',
       unknownTransition:
         "Unknown transition name '{{name}}'. Use a semantic name ({{known}}) or a CSS property name.",
       preferSemanticTransition:
@@ -52,89 +59,81 @@ export default createRule<[], MessageIds>({
   create(context) {
     const ctx = new TastyContext(context);
 
-    function checkTransitionValue(value: string, node: TSESTree.Node): void {
-      const groups = splitTopLevelCommas(value);
-      let offset = 0;
+    function checkName(
+      { value: name, offset }: ScannedToken,
+      node: TSESTree.Node,
+    ): void {
+      // `$$name` and `##name` are custom properties.
+      if (/^(?:\$\$|##|--)/.test(name)) return;
 
-      for (const group of groups) {
-        const parts = group.trim().split(/\s+/);
-        if (parts.length === 0 || parts[0] === '') {
-          offset += group.length + 1;
-          continue;
-        }
-
-        const name = parts[0];
-
-        // $$ prefix is always valid (custom property reference: $$name -> --name)
-        if (name.startsWith('$$')) {
-          offset += group.length + 1;
-          continue;
-        }
-
-        // ## prefix is always valid (color property reference: ##name -> --name-color)
-        if (name.startsWith('##')) {
-          offset += group.length + 1;
-          continue;
-        }
-
-        const start = offset + group.indexOf(name);
-        const end = start + name.length;
-
-        const semantic = TRANSITION_SEMANTIC_MAPPING[name];
-        if (semantic) {
-          context.report({
-            node,
-            messageId: 'preferSemanticTransition',
-            data: { native: name, semantic },
-            suggest: [
-              {
-                messageId: 'useSemantic',
-                data: { native: name, semantic },
-                fix(fixer) {
-                  return replaceInStringValue(
-                    fixer,
-                    node,
-                    [{ start, end, replacement: semantic }],
-                    context.sourceCode,
-                  );
-                },
-              },
-            ],
-          });
-          offset += group.length + 1;
-          continue;
-        }
-
-        // Tasty and CSS read a name in any case, except for `--name`.
-        const lower = name.toLowerCase();
-        if (
-          NON_TRANSITION_STYLE_NAMES.has(lower) ||
-          (!SEMANTIC_TRANSITIONS.has(name) &&
-            !SEMANTIC_TRANSITIONS.has(lower) &&
-            !KNOWN_CSS_PROPERTIES.has(name) &&
-            !KNOWN_CSS_PROPERTIES.has(kebabToCamel(lower)) &&
-            !name.startsWith('--') &&
-            lower !== 'all' &&
-            lower !== 'none')
-        ) {
-          context.report({
-            node,
-            messageId: 'unknownTransition',
-            data: {
-              name,
-              known: [...SEMANTIC_TRANSITIONS].join(', '),
+      const semantic = TRANSITION_SEMANTIC_MAPPING[name];
+      if (semantic) {
+        context.report({
+          node,
+          messageId: 'preferSemanticTransition',
+          data: { native: name, semantic },
+          suggest: [
+            {
+              messageId: 'useSemantic',
+              data: { native: name, semantic },
+              fix: (fixer) =>
+                replaceInStringValue(
+                  fixer,
+                  node,
+                  [
+                    {
+                      start: offset,
+                      end: offset + name.length,
+                      replacement: semantic,
+                    },
+                  ],
+                  context.sourceCode,
+                ),
             },
-          });
-        }
+          ],
+        });
+        return;
+      }
 
-        offset += group.length + 1;
+      // Tasty and CSS read a name in any case, except for `--name`.
+      const lower = name.toLowerCase();
+      if (
+        NON_TRANSITION_STYLE_NAMES.has(lower) ||
+        (!SEMANTIC_TRANSITIONS.has(lower) &&
+          !KNOWN_CSS_PROPERTIES.has(name) &&
+          !KNOWN_CSS_PROPERTIES.has(kebabToCamel(lower)) &&
+          lower !== 'all' &&
+          lower !== 'none')
+      ) {
+        context.report({
+          node,
+          messageId: 'unknownTransition',
+          data: { name, known: [...SEMANTIC_TRANSITIONS].join(', ') },
+        });
       }
     }
 
     return stringStyleValueListeners(
       ctx,
       (value, node, property) => {
-        if (property === 'transition') checkTransitionValue(value, node);
+        if (property !== 'transition') return;
+        if (CSS_WIDE_KEYWORDS.has(value.trim().toLowerCase())) return;
+
+        for (const warning of valueWarningsFor(
+          'valid-transition',
+          property,
+          value,
+          ctx.config,
+        )) {
+          context.report({
+            node,
+            messageId: 'tastyWarning',
+            data: { warning },
+          });
+        }
+        for (const { name } of readTransition(value)) {
+          if (name) checkName(name, node);
+        }
       },
       { requireTastyJSX: true },
     );

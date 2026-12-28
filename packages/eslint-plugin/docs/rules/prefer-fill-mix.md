@@ -15,7 +15,7 @@ A compound color says the same as one color, in every color slot. `'#surface+#da
 ## Examples
 
 ```js
-// ❌ 'fill' takes one color, so this value gives no background color.
+// ❌ fill="#surface #dark.04" is ignored: a background is one color. Write "#surface+#dark.04".
 const Item = tasty({
   styles: {
     fill: {
@@ -65,9 +65,9 @@ When the overlay's alpha is not written on it, the rule cannot tell what the lay
 - an overlay token with no opacity, such as `'#surface #primary-accent-surface'`. If the token is opaque, it covered the base completely: use it alone. If it holds a translucent color, keep `fill: '#base'` and paint the token over it with `image: 'linear-gradient(#overlay, #overlay)'`, or split it into an opaque color and an opacity: `'#base+#overlay.$overlay-alpha'`.
 - a literal overlay such as `rgb(0 0 0 / .1)`;
 - three or more colors, or two around a slash;
-- a comma value that is no mix of two colors, such as `'url(/a.png), #surface'`.
+- a comma value that is no mix of two colors, such as `'#surface, url(/a.png)'`.
 
-Two colors with `!important` are reported without a fix too. [`tasty/no-important`](no-important.md) asks to remove it.
+The message is then the warning of Tasty. [`tasty/valid-value`](valid-value.md) reports an image in `fill`. A value with `!important` is checked once [`tasty/no-important`](no-important.md) has removed that.
 
 ## Translucent mix parts
 

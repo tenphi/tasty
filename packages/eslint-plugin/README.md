@@ -246,30 +246,32 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | Rule | Severity | Description |
 |------|----------|-------------|
 | [`tasty/known-property`](docs/rules/known-property.md) | warn | Unknown style property names (checked against the full MDN/W3C CSS property set), and a state with styles in it, such as `hovered: { … }` |
-| [`tasty/valid-value`](docs/rules/valid-value.md) | error | Malformed style values (unbalanced parens, !important) |
+| [`tasty/valid-value`](docs/rules/valid-value.md) | error | What Tasty cannot read in a value: unknown words, extra values, unbalanced parentheses, an empty string, a state with nothing to do |
 | [`tasty/valid-color-token`](docs/rules/valid-color-token.md) | error | Invalid color token syntax or unknown tokens |
 | [`tasty/valid-custom-unit`](docs/rules/valid-custom-unit.md) | error | Unknown custom units |
 | [`tasty/valid-boolean-property`](docs/rules/valid-boolean-property.md) | error | `true` on properties that don't support it, in a state map as well as on a direct value. Includes `fill`, which has no default color |
-| [`tasty/valid-state-key`](docs/rules/valid-state-key.md) | error | Invalid state key syntax in style mappings (including a default state `_` or fallback floor `__` combined with other states) |
+| [`tasty/valid-state-key`](docs/rules/valid-state-key.md) | error | State keys that Tasty can't read, unknown pseudo-classes, and the `''` of Tasty 3 |
+| [`tasty/valid-state-definition`](docs/rules/valid-state-definition.md) | error | State aliases with a name that Tasty doesn't take or a value that is not a state, in `configure()` and in styles |
+| [`tasty/no-unknown-state-alias`](docs/rules/no-unknown-state-alias.md) | error | `@name` state aliases that nothing defines |
 | [`tasty/valid-styles-structure`](docs/rules/valid-styles-structure.md) | error | Invalid styles object structure, such as a state or an unknown `@` key at the top level, a keyframes step written as a CSS string, or a `@property` name without `$` or `#` |
-| [`tasty/no-nested-state-map`](docs/rules/no-nested-state-map.md) | error | Nested state maps (not supported) |
+| [`tasty/no-nested-state-map`](docs/rules/no-nested-state-map.md) | error | A state map as the value of a state |
 | [`tasty/no-important`](docs/rules/no-important.md) | error | `!important` usage (breaks tasty specificity) |
-| [`tasty/valid-sub-element`](docs/rules/valid-sub-element.md) | error | Invalid sub-element names, values or `$` selector targets |
-| [`tasty/valid-directional-modifier`](docs/rules/valid-directional-modifier.md) | error | Directional modifiers on wrong properties, and more than one value in a group that names directions. Physical properties take `top`/`right`/`bottom`/`left`, logical ones `start`/`end`, and mixing the two is reported in either direction |
-| [`tasty/valid-radius-shape`](docs/rules/valid-radius-shape.md) | error | Unknown radius shape keywords |
+| [`tasty/valid-sub-element`](docs/rules/valid-sub-element.md) | error | Invalid sub-element names or values, and `$` selectors that Tasty can't read or that select the root |
+| [`tasty/valid-directional-modifier`](docs/rules/valid-directional-modifier.md) | error | Directions that a style does not take, and more than one value in a group that names directions. Logical styles take `start`/`end`, and the rest `top`/`right`/`bottom`/`left` |
+| [`tasty/valid-radius-shape`](docs/rules/valid-radius-shape.md) | error | A `radius` of one word that is no shape |
 | [`tasty/valid-preset`](docs/rules/valid-preset.md) | error | Unknown preset names and modifiers, and modifiers without a slash: `'h1 strong'` → `'h1 / strong'` |
-| [`tasty/valid-recipe`](docs/rules/valid-recipe.md) | error | Unknown recipe names |
-| [`tasty/valid-transition`](docs/rules/valid-transition.md) | warn | Unknown transition names, and CSS names that have a semantic equivalent |
-| [`tasty/no-nested-selector`](docs/rules/no-nested-selector.md) | error | `&`-prefixed nested selectors (use sub-elements) |
+| [`tasty/valid-recipe`](docs/rules/valid-recipe.md) | error | Unknown recipe names, and recipes that are defined or used where Tasty can't apply them |
+| [`tasty/valid-transition`](docs/rules/valid-transition.md) | warn | Transitions that CSS cannot read, unknown names, and CSS names that have a semantic equivalent |
+| [`tasty/no-nested-selector`](docs/rules/no-nested-selector.md) | error | Selectors as style keys, such as `'&::before'` or `'&:hover'` (use sub-elements and state maps). Autofixed for a pseudo-element |
 | [`tasty/no-state-in-selector`](docs/rules/no-state-in-selector.md) | warn | Pseudo-class and attribute conditions in sub-element `$` selectors; put conditions in property state maps |
 | [`tasty/prefer-element-selector`](docs/rules/prefer-element-selector.md) | warn | Prefer element names such as `Primary > Search` over exact `data-element` attributes in sub-element `$` selectors (safely autofixable) |
 | [`tasty/static-no-dynamic-values`](docs/rules/static-no-dynamic-values.md) | error | Dynamic values in `tastyStatic()` |
 | [`tasty/static-valid-selector`](docs/rules/static-valid-selector.md) | error | Invalid selector in `tastyStatic(selector, ...)` |
-| [`tasty/require-default-state`](docs/rules/require-default-state.md) | error | State mappings with neither a default state (`_`) nor a fallback floor (`__`) (skipped for extending calls and maps that spread another) |
+| [`tasty/require-default-state`](docs/rules/require-default-state.md) | warn | State mappings with neither a default state (`_`) nor a fallback floor (`__`) (skipped for extending calls, variants, and maps that spread another) |
 | [`tasty/no-own-at-root`](docs/rules/no-own-at-root.md) | warn | `@own()` used at root level where it is redundant (not in recipes and shared style constants, which may land in a sub-element) |
 | [`tasty/no-ignored-pseudo-element-state`](docs/rules/no-ignored-pseudo-element-state.md) | error | States Tasty ignores on a pseudo-element, such as `@own([open])` on `$: 'a::before'`: attributes, modifiers, classes, and tree-structural pseudo-classes |
-| [`tasty/valid-default-state-order`](docs/rules/valid-default-state-order.md) | warn | Misplaced default state (`_`) or fallback floor (`__`), and a redundant `_` when only `__` is present |
-| [`tasty/prefer-shorthand-property`](docs/rules/prefer-shorthand-property.md) | warn | Use Tasty shorthand instead of native CSS properties (`backgroundColor` → `fill`, `paddingBlock` → `blockPadding`, etc.). Report-only warnings explain how to override one part through a token, with concrete min/max dimension examples. Extension warnings point at the base component and are skipped over bases you cannot edit (see `ownedSources`) |
+| [`tasty/valid-default-state-order`](docs/rules/valid-default-state-order.md) | warn | Misplaced default state (`_`) or fallback floor (`__`), and a `__` that never shows |
+| [`tasty/prefer-shorthand-property`](docs/rules/prefer-shorthand-property.md) | warn | Use Tasty shorthand instead of native CSS properties (`backgroundColor` → `fill`, `paddingBlock` → `blockPadding`, etc.), and one style instead of a style and its side or limit (`padding: '1x', paddingTop: '2x'` → `padding: '1x, 2x top'`). Report-only warnings explain how to override one part through a token. Extension warnings point at the base component and are skipped over bases you cannot edit (see `ownedSources`) |
 | [`tasty/no-raw-color-values`](docs/rules/no-raw-color-values.md) | warn | Raw hex/rgb/`okhsl`/`okhst`/`oklch`/named colors instead of `#color` tokens, in styles and SVG `fill` / `stroke` attributes |
 | [`tasty/no-raw-transition-duration`](docs/rules/no-raw-transition-duration.md) | warn | Hardcoded `transition` duration (`fill 0.2s`) in Tasty styles or a local `tasty()` component's `transition` prop. Suggests a configured duration token or the implicit per-name timing; zero and delays are left alone |
 | [`tasty/no-runtime-styles-mutation`](docs/rules/no-runtime-styles-mutation.md) | warn | Render-time JavaScript in Tasty style values (props, state, hook results, parameters, local bindings, calls, computed keys); use states and tokens instead. A style object no function encloses is built once at load and not checked; inside a function, module-scope constants, imports, `undefined` and static `mergeStyles(...)` calls are fixed at load and allowed |
@@ -293,8 +295,6 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | Rule | Severity | Description |
 |------|----------|-------------|
 | [`tasty/valid-custom-property`](docs/rules/valid-custom-property.md) | warn | Unknown `$name` custom properties |
-| [`tasty/valid-state-definition`](docs/rules/valid-state-definition.md) | warn | Invalid state definition values in `configure()` or `tasty.config` |
-| [`tasty/no-unknown-state-alias`](docs/rules/no-unknown-state-alias.md) | warn | Unknown `@name` state aliases |
 
 ### Structural selectors and state maps
 
@@ -321,7 +321,7 @@ pseudo-element, conditions on the element it belongs to stay in `$`
 Tasty ignores on such a sub-element, such as `@own([rel="next"])` or
 `@own(:last-child)`. `:is()` and `:where()` may
 group structural selectors, but conditions inside them still produce a warning:
-`:where(picture)` is accepted, while `:where(img:not([width]))` is reported.
+`*:where(picture)` is accepted, while `*:where(img:not([width]))` is reported.
 The rule does not autofix because moving a condition can change its scope and
 the behavior of other properties. See the [rule guide](docs/rules/no-state-in-selector.md)
 for examples and migration advice.

@@ -8,8 +8,23 @@ const tester = new RuleTester({
   },
 });
 
+const unknown = (alias: string) => ({
+  message: new RegExp(`: "${alias}" is not defined`),
+});
+
 tester.run('no-unknown-state-alias', rule, {
   valid: [
+    // An alias can have a value that the code makes when it runs.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: {
+          '@narrow': '@tiny',
+          '@tiny': \`@media(w < \${width})\`,
+          fill: { _: '#white', '@narrow': '#blue', '@tiny': '#red' },
+        }});
+      `,
+    },
     // No states configured and no local aliases — rule is inactive
     {
       code: `
@@ -35,6 +50,9 @@ tester.run('no-unknown-state-alias', rule, {
         }});
       `,
     },
+    // A name that no alias can have is reported by valid-state-key
+    `import { tasty } from '@tastyle/react';
+      tasty({ styles: { '@active': '@root(active)', fill: { '@layer': '#blue' } } });`,
     // Local state alias used in sub-element
     {
       code: `
@@ -141,6 +159,19 @@ tester.run('no-unknown-state-alias', rule, {
           },
         }});
       `,
+      errors: [
+        {
+          message:
+            'State key "@unknown" is not valid: "@unknown" is not defined in configure({ states }) or in these styles. Tasty ignores this key. Lint knows @active. If your app defines another one, add it to \'states\' in your tasty config.',
+        },
+      ],
+    },
+    // In the value of another alias
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { '@active': '@root(@dark)', fill: { '@active': '#blue' } } });
+      `,
       errors: [{ messageId: 'unknownAlias' }],
     },
     // Unknown alias in compound keys is reported by its own name
@@ -159,10 +190,10 @@ tester.run('no-unknown-state-alias', rule, {
         }});
       `,
       errors: [
-        { messageId: 'unknownAlias', data: { alias: '@unknown' } },
-        { messageId: 'unknownAlias', data: { alias: '@missing' } },
-        { messageId: 'unknownAlias', data: { alias: '@absent' } },
-        { messageId: 'unknownAlias', data: { alias: '@nested' } },
+        unknown('@unknown'),
+        unknown('@missing'),
+        unknown('@absent'),
+        unknown('@nested'),
       ],
     },
     // Each distinct unknown alias in a key is reported once
@@ -177,10 +208,7 @@ tester.run('no-unknown-state-alias', rule, {
           },
         }});
       `,
-      errors: [
-        { messageId: 'unknownAlias', data: { alias: '@unknown' } },
-        { messageId: 'unknownAlias', data: { alias: '@other' } },
-      ],
+      errors: [unknown('@unknown'), unknown('@other')],
     },
   ],
 });

@@ -1,5 +1,5 @@
 import { DEFAULT_STATE, FLOOR_STATE, OLD_DEFAULT_STATE } from './state-map';
-import { checkInDevBuild, warnOnceDev, warnOnceInDevBuild } from './warnings';
+import { checkInDevBuild, warnOnceInDevBuild } from './warnings';
 
 /** The value of a state that is taken from the styles below. */
 export const INHERIT_VALUE = '@inherit';
@@ -7,6 +7,11 @@ export const INHERIT_VALUE = '@inherit';
 /** Whether a value is a state map: an object, but not an array. */
 export function isStateMap(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Whether a key is a state, not the default state or the fallback floor. */
+function isNamed(key: string): boolean {
+  return /[^_]/.test(key);
 }
 
 /**
@@ -24,12 +29,13 @@ export function readStateMap<T>(
     if (!isStateMap(value) || styleName[0] === '@') return false;
 
     checkInDevBuild(() => {
-      const state = Object.keys(value).find((name) => /[^_]/.test(name));
-      warnOnceDev(
+      const nested = Object.keys(value).find(isNamed) ?? 'focused';
+      const states = isNamed(key) ? `${key} & ${nested}` : nested;
+      warnOnceInDevBuild(
         `nested-state-map:${styleName}:${key}`,
         `The state "${key}" of "${styleName}" has a state map as its value. ` +
           `Tasty ignores it. Write each state as a key of its own: ` +
-          `"${key} & ${state ?? 'focused'}".`,
+          `"${states}".`,
       );
     });
     return true;
@@ -59,7 +65,7 @@ export function isLostInherit(
   if (value !== INHERIT_VALUE) return false;
 
   checkInDevBuild(() =>
-    warnOnceDev(
+    warnOnceInDevBuild(
       `inherit:${styleName}:${stateKey}`,
       stateKey === undefined
         ? `"${styleName}" has the value '@inherit'. It works only for a state ` +

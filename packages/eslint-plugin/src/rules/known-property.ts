@@ -35,7 +35,8 @@ export default createRule<[], MessageIds>({
         const key = getKeyName(prop.key);
         if (key === null) continue;
 
-        // `valid-styles-structure` reports a key that can only be a state.
+        // `valid-styles-structure` reports a key that can only be a state, and
+        // `no-nested-selector` a selector.
         if (ctx.isStyleKey(key) || isStateNotation(key)) continue;
 
         context.report({

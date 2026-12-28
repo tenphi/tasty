@@ -241,11 +241,11 @@ const mergedStyles: Styles = mergeStyles(outerStyles, styles);
         `
 component('Content', { styles: {
   ResponsiveWidth: {
-    $: 'img:not([width]), :where(picture), video:not([width]), canvas:not([width]), svg:not([width]), iframe:not([width])',
+    $: 'img:not([width]), picture, video:not([width]), canvas:not([width]), svg:not([width]), iframe:not([width])',
     inlineSize: 'max 100%',
   },
   ResponsiveHeight: {
-    $: 'img:not([height]), :where(picture), video:not([height]), canvas:not([height]), svg:not([height])',
+    $: 'img:not([height]), picture, video:not([height]), canvas:not([height]), svg:not([height])',
     blockSize: 'auto',
   },
 } });
@@ -275,7 +275,7 @@ component('Content', { styles: {
         imports +
           `
 component('Content', { styles: {
-  Media: { $: ':is(img, :where(picture))', inlineSize: 'max 100%' },
+  Media: { $: '*:is(img, :where(picture))', inlineSize: 'max 100%' },
   Link: { $: 'a', color: { _: '#white', '@own(:hover)': '#black' } },
   Before: { $: '&::before', content: '""' },
 } });
@@ -657,7 +657,7 @@ tasty({ styles: { fill: { _: '#white', '@a': '#dark', '@b': '#black' } } });
     writeFileSync(join(dir, linter.configName), linter.config(recommended));
     assert.deepEqual(
       run('configs'),
-      { status: 1, rules: Array(3).fill('valid-state-key') },
+      { status: 1, rules: Array(3).fill('no-unknown-state-alias') },
       `${linter.name}: each file has the config of its own folder`,
     );
     // A config that needs a newer plugin fails the run with a message naming it;

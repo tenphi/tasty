@@ -33,6 +33,14 @@ tester.run('valid-state-definition', rule, {
         });
       `,
     },
+    // Aliases of a component, and keys that are not aliases
+    `import { tasty } from '@tastyle/react';
+      tasty({ styles: {
+        '@open': '[open] | :popover-open',
+        '@near': '@open & @root(@dark)',
+        '@keyframes': { fade: { from: { opacity: 0 } } },
+        $gap: '1x',
+      } });`,
     // Non-configure calls are ignored
     {
       code: `
@@ -57,6 +65,33 @@ tester.run('valid-state-definition', rule, {
     },
   ],
   invalid: [
+    // Aliases of a component
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: {
+          '@layer': '@media(w < 768px)',
+          '@2xl': '@media(w > 1536px)',
+          '@open': '[open] :hover',
+          Title: { '@near': '@root(:hovr)' },
+        } });
+      `,
+      errors: [
+        {
+          message:
+            '"@layer" can\'t be the name of a state alias, because it is a name of CSS or Tasty. Tasty ignores the alias. Choose another name.',
+        },
+        {
+          message:
+            '"@2xl" can\'t be the name of a state alias. Write "@" and then letters, digits and hyphens.',
+        },
+        {
+          message:
+            'State key "@open" is not valid: "@open" is "[open] :hover": there is no operator before ":hover". Tasty ignores this key.',
+        },
+        { message: "Unknown pseudo-class ':hovr'." },
+      ],
+    },
     // State alias without @ prefix
     {
       code: `
@@ -67,7 +102,12 @@ tester.run('valid-state-definition', rule, {
           },
         });
       `,
-      errors: [{ messageId: 'invalidKeyPrefix' }],
+      errors: [
+        {
+          message:
+            '"mobile" can\'t be the name of a state alias. Write "@" and then letters, digits and hyphens.',
+        },
+      ],
     },
     // Empty media query
     {
@@ -79,7 +119,12 @@ tester.run('valid-state-definition', rule, {
           },
         });
       `,
-      errors: [{ messageId: 'invalidDefinition' }],
+      errors: [
+        {
+          message:
+            'State key "@empty" is not valid: "@media()" is empty. Tasty ignores this key.',
+        },
+      ],
     },
   ],
 });

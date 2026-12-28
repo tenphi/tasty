@@ -10,6 +10,26 @@ const wrap = (styles: string) => `
         tasty({ styles: { ${styles} } });
       `;
 
+const BOX = ['top', 'right', 'bottom', 'left'];
+const LINES =
+  'thin medium thick none hidden dotted dashed solid double groove ridge inset outset'.split(
+    ' ',
+  );
+
+const unknown = (word: string, known: string[]) =>
+  `this style doesn't know "${word}". Its words are ${known.map((name) => `"${name}"`).join(', ')}.`;
+
+/** A value, with what Tasty itself says about it. */
+const invalid = (style: string, value: string, text: string) => ({
+  code: wrap(`${style}: '${value}'`),
+  errors: [
+    {
+      messageId: 'tastyWarning' as const,
+      data: { warning: `${style}="${value}": ${text}` },
+    },
+  ],
+});
+
 tester.run('valid-directional-modifier', rule, {
   valid: [
     // One value per directional group — the canonical form.
@@ -24,7 +44,6 @@ tester.run('valid-directional-modifier', rule, {
     wrap(`padding: '1x 2x'`),
     wrap(`padding: '1x 2x 3x 4x'`),
     wrap(`fade: '3x 1x'`),
-    wrap(`inset: 'dock'`),
 
     // `dock` is the one two-value directional form.
     wrap(`inset: '2x 4x bottom dock'`),
@@ -32,9 +51,6 @@ tester.run('valid-directional-modifier', rule, {
 
     // A CSS-wide keyword carries no value of its own.
     wrap(`padding: 'inherit top'`),
-
-    // Output modifier alongside a direction.
-    wrap(`padding: '2x top longhand'`),
 
     // `border` groups legitimately carry width + style + color.
     wrap(`border: '1bw solid #purple top'`),
@@ -56,10 +72,7 @@ tester.run('valid-directional-modifier', rule, {
     wrap(`fill: '#purple'`),
     wrap(`width: '10x'`),
 
-    // Direction words are ordinary CSS *values* for a long tail of properties.
-    // Every case below was reported as an error by an earlier version of this rule
-    // when run against @cube-dev/ui-kit, which is why properties without a
-    // directional vocabulary are skipped entirely.
+    // Sides are ordinary CSS values in many other styles.
     wrap(`verticalAlign: 'bottom'`),
     wrap(`textAlign: 'left'`),
     wrap(`textAlign: { _: 'center', compact: 'left' }`),
@@ -71,69 +84,67 @@ tester.run('valid-directional-modifier', rule, {
     wrap(`objectPosition: 'bottom left'`),
     wrap(`float: 'right'`),
     wrap(`clear: 'both'`),
-    // Not flagged even though a direction word is clearly a mistake here — the
-    // trade is deliberate, see the comment in the rule.
-    wrap(`fill: '#purple top'`),
+
+    // Without a side, `valid-value` reports the value.
+    wrap(`padding: '1x / 2x'`),
   ],
   invalid: [
-    // The removed positional form, in each of its interchangeable spellings.
-    {
-      code: wrap(`padding: '2x 4x top right'`),
-      errors: [{ messageId: 'tooManyValues' }],
-    },
-    {
-      code: wrap(`padding: '2x top 4x right'`),
-      errors: [{ messageId: 'tooManyValues' }],
-    },
-    {
-      code: wrap(`padding: 'top 2x right 4x'`),
-      errors: [{ messageId: 'tooManyValues' }],
-    },
-    {
-      code: wrap(`margin: 'right 1x top 2x'`),
-      errors: [{ messageId: 'tooManyValues' }],
-    },
-    {
-      code: wrap(`scrollMargin: '2x 4x top right'`),
-      errors: [{ messageId: 'tooManyValues' }],
-    },
-    {
-      code: wrap(`fade: '3x 1x top bottom'`),
-      errors: [{ messageId: 'tooManyValues' }],
-    },
+    // More than one value for the sides of a group.
+    ...[
+      ['padding', '2x 4x top right'],
+      ['padding', '2x top 4x right'],
+      ['padding', 'top 2x right 4x'],
+      ['padding', '2x top, 4x 8x right'],
+      ['margin', 'right 1x top 2x'],
+      ['scrollMargin', '2x 4x top right'],
+      ['fade', '3x 1x top bottom'],
+      ['inset', '2x 4x bottom'],
+    ].map(([style, value]) =>
+      invalid(
+        style,
+        value,
+        'a group with a direction takes one value. The extra values are ignored. Write comma-separated groups, such as "2x top, 4x right".',
+      ),
+    ),
+    invalid(
+      'blockPadding',
+      '2x 4x start',
+      'a group with a direction takes one value. The extra values are ignored. Write comma-separated groups, such as "2x start, 4x end".',
+    ),
 
-    // Two values without `dock`, and three values with it.
-    {
-      code: wrap(`inset: '2x 4x bottom'`),
-      errors: [{ messageId: 'tooManyValues' }],
-    },
-    {
-      code: wrap(`inset: '2x 4x 6x bottom dock'`),
-      errors: [{ messageId: 'tooManyValues' }],
-    },
+    // `dock` is of `inset` only.
+    invalid('inset', 'dock', '"dock" needs a side, such as "bottom dock".'),
+    invalid(
+      'inset',
+      '2x 4x 6x bottom dock',
+      'a group with "dock" takes at most two values: one for the side it names, and one for the sides next to it. The extra values are ignored.',
+    ),
+    invalid('padding', '2x 4x bottom dock', unknown('dock', BOX)),
 
-    // `dock` is inset-only, so padding gets the strict one-value rule.
-    {
-      code: wrap(`padding: '2x 4x bottom dock'`),
-      errors: [{ messageId: 'tooManyValues' }],
-    },
+    // A word outside the style's own set.
+    invalid('padding', '1x top-left', unknown('top-left', BOX)),
+    invalid('padding', '2x start', unknown('start', BOX)),
+    invalid('padding', '2x top longhand', unknown('longhand', BOX)),
+    invalid('blockPadding', '2x top', unknown('top', ['start', 'end'])),
+    invalid('border', '1bw start', unknown('start', [...BOX, ...LINES])),
+    invalid('borderTop', '1bw solid left', unknown('left', LINES)),
 
-    // Only the offending group is reported.
-    {
-      code: wrap(`padding: '2x top, 4x 8x right'`),
-      errors: [{ messageId: 'tooManyValues' }],
-    },
-
-    // A direction word outside the property's own set.
-    {
-      code: wrap(`padding: '1x top-left'`),
-      errors: [{ messageId: 'invalidDirectionalModifier' }],
-    },
+    // Tasty can't tell which sides the group without a side is for.
+    invalid(
+      'padding',
+      '2x top, 4x',
+      'the group after a comma needs a direction, such as "2x top". A decimal number has a dot: "1.5x".',
+    ),
+    invalid(
+      'border',
+      '1bw 2bw top',
+      'this style takes one width, one line style and one color. The rest is ignored.',
+    ),
 
     // Inside a state-map branch.
     {
       code: wrap(`padding: { _: '2x top', ':hover': '2x 4x top right' }`),
-      errors: [{ messageId: 'tooManyValues' }],
+      errors: [{ messageId: 'tastyWarning' }],
     },
   ],
 });

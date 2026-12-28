@@ -38,8 +38,9 @@ src/
   context.ts        TastyContext: import tracking and style object detection
   config.ts         Loads tasty.config.* with Tasty's loader (requires, mtime cache)
   tasty-source.ts   The code of Tasty the plugin is built with. Import Tasty's source only here
+  tasty-warnings.ts What Tasty says about a value, a state key or a selector, for the rules that report it
   constants.ts      Known properties, units, mappings (part generated)
-  parsers/          Checks of values and state keys, on top of Tasty's parsers
+  parsers/          The tokens of values and state keys, and the checks that only lint can do
   rules/            One file per rule, with its tests next to it
 docs/rules/         One page per rule
 harness/            The agent harness that projects get through harnesspm
@@ -72,6 +73,7 @@ The harness that projects get through [harnesspm](https://www.npmjs.com/package/
 
 - TypeScript in strict mode; `consistent-type-imports` is enforced.
 - Tests are `*.test.ts`, next to the code they test. Unused names start with `_`.
+- A rule that reports what Tasty warns about takes the text from `src/tasty-warnings.ts`: [Reading styles as Tasty does](SPECIFICATION.md#reading-styles-as-tasty-does). A test asserts the whole text once.
 - Every rule is created with `createRule()` and finds style objects through `TastyContext`.
 - A lookup that has the same answer for every rule, such as one on the disk, goes in `FileFacts` in `src/context.ts`. Then one rule does it for all rules of the file. `src/context.facts.test.ts` checks that no path is read twice.
 - The lists in `src/constants.ts` are written by hand, and `src/constants.round-trip.test.ts` compares them with Tasty. When Tasty gets a style, a unit, an at-rule key or an entry that takes styles, a test names what to add.

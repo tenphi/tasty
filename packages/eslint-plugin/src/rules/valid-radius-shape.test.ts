@@ -8,73 +8,46 @@ const tester = new RuleTester({
   },
 });
 
+const wrap = (radius: string) => `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { radius: '${radius}' } });
+      `;
+
+/** A word that Tasty doesn't know, and the shape that is meant, if it's clear. */
+const unknown = (word: string, suggestion?: string) => ({
+  code: wrap(word),
+  errors: [
+    {
+      messageId: 'tastyWarning' as const,
+      data: {
+        warning: `radius="${word}": this style doesn't know "${word}". Its words are "top", "right", "bottom", "left", "top-left", "top-right", "bottom-right", "bottom-left", "leaf", "backleaf", "round", "ellipse".`,
+      },
+      suggestions: suggestion
+        ? [
+            {
+              messageId: 'replaceWithShape' as const,
+              data: { shape: word, suggestion },
+              output: wrap(suggestion),
+            },
+          ]
+        : [],
+    },
+  ],
+});
+
 tester.run('valid-radius-shape', rule, {
   valid: [
-    {
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { radius: 'round' } });
-      `,
-    },
-    {
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { radius: '1r' } });
-      `,
-    },
-    {
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { radius: '4px 8px' } });
-      `,
-    },
-    {
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { radius: 'none' } });
-      `,
-    },
-    {
-      // Non-tasty code is ignored.
-      code: `
-        const obj = { radius: 'rount' };
-      `,
-    },
+    wrap('round'),
+    wrap('Round'),
+    wrap('leaf'),
+    wrap('inherit'),
+    wrap('1r'),
+    wrap('4px 8px'),
+    // A direction or more words: `valid-directional-modifier` and
+    // `valid-value` report those.
+    wrap('1r rount'),
+    // Not styles.
+    `const obj = { radius: 'rount' };`,
   ],
-  invalid: [
-    {
-      // Typo close to a known shape → suggestion offered.
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { radius: 'rount' } });
-      `,
-      errors: [
-        {
-          messageId: 'unknownShape',
-          data: {
-            shape: 'rount',
-            valid: 'round, ellipse, leaf, backleaf',
-            hint: " Did you mean 'round'?",
-          },
-          suggestions: [
-            {
-              messageId: 'replaceWithShape',
-              output: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { radius: 'round' } });
-      `,
-            },
-          ],
-        },
-      ],
-    },
-    {
-      // No close match → report-only (no suggestion).
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { radius: 'xyz' } });
-      `,
-      errors: [{ messageId: 'unknownShape' }],
-    },
-  ],
+  invalid: [unknown('rount', 'round'), unknown('xyz'), unknown('none')],
 });

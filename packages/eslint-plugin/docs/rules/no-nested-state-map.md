@@ -8,12 +8,12 @@ Reports a state map inside another state map.
 
 ## Why
 
-A state map's keys are states and its values are style values. Tasty does not read a map as a value, so the nested map renders nothing. Combine the states in one key instead.
+A value in a state map can't be another state map. Tasty ignores such a state. Combine the states in one key instead.
 
 ## Examples
 
 ```js
-// ❌ Nested state maps are not allowed. Use combined state keys instead.
+// ❌ The state "hovered" of "fill" has a state map as its value. Tasty ignores it. Write each state as a key of its own: "hovered & pressed".
 fill: {
   _: '#white',
   hovered: {

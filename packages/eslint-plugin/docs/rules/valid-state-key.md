@@ -1,6 +1,6 @@
 # tasty/valid-state-key
 
-Reports a state key that Tasty cannot read in full, such as `'hovered &'` or `'hovered pressed'`, an unknown pseudo-class such as `':hovr'`, a default state `_` or fallback floor `__` that is combined with other states, the `''` of Tasty 3, and an `@alias` your config does not list.
+Reports a state key that Tasty can't read, such as `'hovered &'` or `'hovered pressed'`, an unknown pseudo-class such as `':hovr'`, and the `''` of Tasty 3.
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
@@ -8,7 +8,7 @@ Reports a state key that Tasty cannot read in full, such as `'hovered &'` or `'h
 
 ## Why
 
-Tasty skips the parts of a state key it cannot read, so the value applies in states you did not ask for: `'hovered pressed'` applies on every hover. Tasty warns about it only in development, and only when the component renders.
+Tasty ignores a key that it can't read, so its value never applies. It warns about it only in development, and only when the component renders. The rule reads each key with Tasty's own code and gives the same message in the editor.
 
 ## Examples
 
@@ -24,26 +24,20 @@ inset: { __: 'auto', '@(scroll-state(stuck: top))': '0 auto auto auto' }
 // ✅ The fallback floor and the default state together
 fill: { __: '#white', _: '#gray', hovered: '#blue' }
 
-// ❌ Expected expression after '&' operator.
+// ❌ State key "hovered &" is not valid: a state is missing at the end. Tasty ignores this key.
 fill: { _: '#white', 'hovered &': '#gray' }
 
-// ❌ Expected '&', '|' or '^' before 'pressed'.
+// ❌ State key "hovered pressed" is not valid: there is no operator before "pressed". Tasty ignores this key.
 fill: { _: '#white', 'hovered pressed': '#gray' }
 
-// ❌ Missing closing ')' after ':is('.
-fill: { _: '#white', ':is(.active': '#gray' }
+// ❌ State key "_ & hovered" is not valid: "_" and "__" can't be combined with other states. Tasty ignores this key.
+fill: { _: '#white', '_ & hovered': '#blue' }
+
+// ❌ State key "@root(@media(w < 600px))" is not valid: @root() can't contain "@media(w < 600px)". Write @root(…) & @media(w < 600px). Tasty ignores this key.
+fill: { _: '#white', '@root(@media(w < 600px))': '#gray' }
 
 // ❌ Unknown pseudo-class ':HOVER'. Write it as ':hover'.
 fill: { _: '#white', ':HOVER': '#gray' }
-
-// ❌ Unknown pseudo-class ':hovr'.
-fill: { _: '#white', ':hovr': '#gray' }
-
-// ❌ Unknown state alias '@mobil'. Configured aliases: @mobile.
-fill: { _: '#white', '@mobil': '#gray' }
-
-// ❌ "_" (the default state) and "__" (the fallback floor) cannot be combined with other states.
-fill: { _: '#white', '_ & hovered': '#blue' }
 
 // ❌ The state key '' is from Tasty 3. The default state is '_' now.
 fill: { '': '#white', hovered: '#blue' }
@@ -52,7 +46,7 @@ fill: { '': '#white', hovered: '#blue' }
 ## Valid state keys
 
 - `_`: the default state. It applies when no other state does.
-- `__`: the fallback floor. It always applies, under the other states. Use it only for a value that must survive an unknown query or selector, such as a container query without a container: [Fallback Floor](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/dsl.md#__--fallback-floor).
+- `__`: the fallback floor. It is under every other state, `_` included. Use it only for a value that must survive an unknown query or selector, such as a container query without a container: [Fallback Floor](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/dsl.md#__--fallback-floor).
 - A modifier: `hovered`, `pressed`, `disabled`.
 - A value modifier: `theme=danger`, `size=large`, `size^=sm`, with `=`, `^=`, `$=` or `*=`.
 - A pseudo-class: any standard CSS pseudo-class, such as `:hover`, `:focus-visible`, `:popover-open`, `:nth-child(2n+1)` or `:dir(rtl)`, and any vendor one, such as `:-webkit-autofill`.
@@ -65,10 +59,11 @@ fill: { '': '#white', hovered: '#blue' }
 
 The rule reads the state maps in styles objects and in JSX style props, such as `<Box fill={{ _: '#white', hovered: '#gray' }} />`. [Value validation in JSX](../../README.md#value-validation-in-jsx) says which props count as styles. A prop with the name of a style can hold another object. So the rule reads a map without a default state or a fallback floor only when it knows the styles that the component takes: a `tasty({ ... })` element of the same file.
 
-1. **Syntax.** Operators, balanced parentheses, known pseudo-classes, and the feature of a range inside `@media(...)` and `@(...)`: `600px <= w < 900px`, `1/1 < aspect-ratio < 2/1`.
-2. **Aliases.** When `states` in `tasty.config.*` lists aliases, every `@name` in a styles object must be one of them or a local alias. In a JSX style prop, the rule doesn't check it, because the component can define an alias of its own. [`tasty/no-unknown-state-alias`](no-unknown-state-alias.md) does the same with more context, in the strict preset.
-3. **Default state and fallback floor.** `_` and `__` stand alone. Tasty ignores a key that combines one of them with other states, such as `_ & hovered` or `__ | loading`.
-4. **Keys of Tasty 3.** There the default state was `''`, and the fallback floor `_`. `npx tastyle migrate` renames both in all your styles. The rule has no fix, because renaming a `''` changes the meaning of a `_` next to it.
+1. **Syntax.** What Tasty warns about: operators, parentheses, an empty query, a state in `@root()`, `@parent()` or `@own()` that can't be there, and `_` or `__` with other states.
+2. **Names.** Tasty passes these on to CSS, and the browser drops a rule with a wrong one: a pseudo-class, a media type, and the feature of a range inside `@media(...)` and `@(...)`, as in `600px <= w < 900px`.
+3. **Keys of Tasty 3.** There the default state was `''`, and the fallback floor `_`. `npx tastyle migrate` renames both in all your styles. The rule has no fix, because renaming a `''` changes the meaning of a `_` next to it.
+
+[`tasty/no-unknown-state-alias`](no-unknown-state-alias.md) reports an alias that nothing defines, and [`tasty/valid-state-definition`](valid-state-definition.md) checks what an alias stands for.
 
 ## Options
 

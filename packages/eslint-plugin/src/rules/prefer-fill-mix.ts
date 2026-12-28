@@ -7,15 +7,10 @@ import type { ValueToken } from '../parsers/index.js';
 import { splitTopLevelCommas } from '../parsers/utils.js';
 import { stringStyleValueListeners } from '../style-values.js';
 import { RE_COLOR_LAYER } from '../tasty-source.js';
+import { valueWarnings } from '../tasty-warnings.js';
 
 type MessageIds =
-  | 'twoColors'
-  | 'twoColorsManual'
-  | 'commaMixManual'
-  | 'translucentCommaMix'
-  | 'useColor';
-
-const FILL_PROPERTIES = new Set(['fill', 'backgroundColor']);
+  'tastyWarning' | 'useOneColor' | 'translucentCommaMix' | 'useColor';
 
 /** The tokens that can hold a percentage. */
 const WEIGHT_TYPES = new Set<ValueToken['type']>([
@@ -27,7 +22,7 @@ const WEIGHT_TYPES = new Set<ValueToken['type']>([
 ]);
 
 /** The weight `#name.$prop` compiles to: `($prop * 100%)`. */
-const RE_PROP_WEIGHT = /^\(\s*(\$[a-z_][a-z0-9-_]*)\s*\*\s*100%\s*\)$/i;
+const RE_PROP_WEIGHT = /^\(\s*(\$[\w\u0080-\uffff-]+)\s*\*\s*100%\s*\)$/;
 
 /** `#clear`, its fades and `transparent` paint nothing. */
 function isClear(token: ValueToken): boolean {
@@ -198,16 +193,11 @@ export default createRule<[], MessageIds>({
         "Replace a fill of two colors with a compound color ('#surface+#dark.04') or color-mix(): fill takes one color",
     },
     messages: {
-      // What a value without a rewrite should be is said in the words of the
-      // engine's own warning, in `styles/fill.ts`.
-      twoColors:
-        "'{{property}}' takes one color, so this value gives no background color. Use '{{suggestion}}'.",
-      twoColorsManual:
-        "'{{property}}' takes one color, so this value gives no background color. To paint the second color over the first, join them with a plus and give the second an opacity: '#surface+#dark.04'. An opaque second color covers the first, so use it alone.",
-      commaMixManual:
-        "'{{property}}' takes one color, so this value gives no background color. Write '#dark 4%, #surface' as '#surface+#dark.04', and any other mix as 'color-mix(in srgb, #dark $weight, #surface)'.",
+      tastyWarning: '{{warning}}',
+      useOneColor:
+        '{{property}}="{{value}}" is ignored: a background is one color. Write "{{suggestion}}".',
       translucentCommaMix:
-        "'{{property}}' takes one color, so this value gives no background color. To paint '{{part}}' over the other color, use '{{suggestion}}'. For the see-through color that Tasty 3 painted, use '{{mix}}'.",
+        '{{property}}="{{value}}" is ignored: a background is one color. To paint "{{part}}" over the other color, write "{{suggestion}}". For the see-through color that Tasty 3 painted, write "{{mix}}".',
       useColor: "Use '{{suggestion}}'.",
     },
     schema: [],
@@ -215,25 +205,6 @@ export default createRule<[], MessageIds>({
   defaultOptions: [],
   create(context) {
     const ctx = new TastyContext(context);
-
-    function report(
-      node: TSESTree.Node,
-      property: string,
-      suggestion: string | null,
-      manual: MessageIds,
-    ): void {
-      if (suggestion === null) {
-        context.report({ node, messageId: manual, data: { property } });
-        return;
-      }
-
-      context.report({
-        node,
-        messageId: 'twoColors',
-        data: { property, suggestion },
-        fix: (fixer) => replaceStringValue(fixer, node, suggestion),
-      });
-    }
 
     /**
      * The layer to write for a translucent part of a mix without weights, or
@@ -252,15 +223,48 @@ export default createRule<[], MessageIds>({
       return null;
     }
 
-    function checkMix(
+    function checkValue(
       value: string,
-      groups: ValueToken[][],
       node: TSESTree.Node,
       property: string,
     ): void {
-      // `color-mix()` can't hold three colors, a `url()` or `!important`.
+      const [found, ...others] = valueWarnings(property, value, ctx.config);
+      // Another warning says more: `'#a + #b'` is one color without the spaces.
+      if (found?.rule !== 'prefer-fill-mix' || others.length > 0) return;
+
+      function reportColor(suggestion: string | null): void {
+        if (suggestion === null) {
+          context.report({
+            node,
+            messageId: 'tastyWarning',
+            data: { warning: found.message },
+          });
+          return;
+        }
+        context.report({
+          node,
+          messageId: 'useOneColor',
+          data: { property, value, suggestion },
+          fix: (fixer) => replaceStringValue(fixer, node, suggestion),
+        });
+      }
+
+      // Colors on both sides of a slash are two colors as well.
+      const groups = parseValue(value).groups.map(({ parts }) =>
+        parts.flatMap(({ tokens }) => tokens),
+      );
+      if (groups.length === 1) {
+        const [tokens] = groups;
+        reportColor(
+          tokens.length === 2 && !value.includes(' / ')
+            ? rewriteOverlay(tokenText(tokens[0]), tokens[1])
+            : null,
+        );
+        return;
+      }
+      // `color-mix()` can't hold three colors or a `url()`.
       if (groups.length !== 2 || !groups.every(isMixPart)) {
-        report(node, property, null, 'commaMixManual');
+        reportColor(null);
         return;
       }
 
@@ -272,7 +276,7 @@ export default createRule<[], MessageIds>({
         : null;
 
       if (!translucent) {
-        report(node, property, rewriteMix(parts, groups), 'commaMixManual');
+        reportColor(rewriteMix(parts, groups));
         return;
       }
 
@@ -283,7 +287,7 @@ export default createRule<[], MessageIds>({
       context.report({
         node,
         messageId: 'translucentCommaMix',
-        data: { property, part, suggestion, mix },
+        data: { property, value, part, suggestion, mix },
         suggest: [suggestion, mix].map((color) => ({
           messageId: 'useColor' as const,
           data: { suggestion: color },
@@ -292,31 +296,8 @@ export default createRule<[], MessageIds>({
       });
     }
 
-    function checkValue(
-      value: string,
-      node: TSESTree.Node,
-      property: string,
-    ): void {
-      const { groups } = parseValue(value);
-      // Colors on both sides of a slash are two colors as well.
-      const tokenGroups = groups.map((group) =>
-        group.parts.flatMap((part) => part.tokens),
-      );
-      const [tokens = []] = tokenGroups;
-
-      if (tokenGroups.length > 1) {
-        checkMix(value, tokenGroups, node, property);
-      } else if (tokens.filter(isColor).length > 1) {
-        const suggestion =
-          tokens.length === 2 && groups[0].parts.length === 1
-            ? rewriteOverlay(tokenText(tokens[0]), tokens[1])
-            : null;
-        report(node, property, suggestion, 'twoColorsManual');
-      }
-    }
-
-    return stringStyleValueListeners(ctx, (value, node, property) => {
-      if (FILL_PROPERTIES.has(property)) checkValue(value, node, property);
-    });
+    return stringStyleValueListeners(ctx, (value, node, property) =>
+      checkValue(value, node, property),
+    );
   },
 });

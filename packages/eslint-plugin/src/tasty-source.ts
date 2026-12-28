@@ -16,10 +16,9 @@ export {
 } from '../../tastyle/bin/config-files.mjs';
 export {
   COLOR_FUNCS,
+  CSS_WIDE_KEYWORDS,
   POLYMORPHIC_COLOR_FUNC,
   RE_COLOR_LAYER,
-  RE_COLOR_NAME,
-  RE_FALLBACK,
   RE_NAME,
   RE_NUMBER,
   RE_RAW_UNIT,
@@ -28,29 +27,53 @@ export {
   readNameToken,
 } from '../../core/src/parser/const.js';
 export {
-  MAX_XOR_OPERANDS,
+  RESERVED_ALIASES,
   expandDimensionShorthands,
-  isMisusedReservedState,
   isStateOperator,
+  outlineOf,
   readContainerArgument,
   readParentArgument,
-  readStateExpression,
   stateArgument,
   stateType,
   tokenizeStateKey,
 } from '../../core/src/parser/state-key.js';
-export type {
-  StateReader,
-  StateToken,
-} from '../../core/src/parser/state-key.js';
+export type { StateToken } from '../../core/src/parser/state-key.js';
 export { countOpenParens, scan } from '../../core/src/parser/tokenizer.js';
+export {
+  clearParseCache,
+  parseStateKey,
+} from '../../core/src/pipeline/parseStateKey.js';
+export {
+  getNestedSelectors,
+  warnSelectorKey,
+} from '../../core/src/pipeline/sub-element-selector.js';
+export {
+  extractPredefinedStateRefs,
+  isAliasName,
+} from '../../core/src/states/index.js';
+export { getStyleHandlers } from '../../core/src/styles/predefined.js';
+export { kindOf as transitionWordKind } from '../../core/src/styles/transition.js';
 export {
   getNamedColorHex,
   isColorKeyword,
 } from '../../core/src/utils/color-math.js';
+export { dropEmptyValue } from '../../core/src/utils/empty-values.js';
+export {
+  INHERIT_VALUE,
+  isLostInherit,
+  readStateMap,
+} from '../../core/src/utils/read-state-map.js';
+export {
+  pseudoElementIndex,
+  pseudoElementName,
+  splitSelectorsSafely,
+} from '../../core/src/utils/selector-transform.js';
 export {
   DEFAULT_STATE,
   FLOOR_STATE,
   OLD_DEFAULT_STATE,
 } from '../../core/src/utils/state-map.js';
 export { stripComments, toSnakeCase } from '../../core/src/utils/string.js';
+export { getGlobalParser } from '../../core/src/utils/styles.js';
+export { setStyleWarningHandler } from '../../core/src/utils/warnings.js';
+export { setWarningHandler } from '../../core/src/pipeline/warnings.js';

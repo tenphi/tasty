@@ -59,17 +59,17 @@ tester.run('valid-directional-modifier (detection)', rule, {
         render: Template.bind({}),
         args: { styles: { ${BAD} } },
       };`,
-      errors: [{ messageId: 'tooManyValues' }],
+      errors: [{ messageId: 'tastyWarning' }],
     },
     {
       name: 'quoted styles key inside args',
       code: `export const S = { args: { 'styles': { ${BAD} } } };`,
-      errors: [{ messageId: 'tooManyValues' }],
+      errors: [{ messageId: 'tastyWarning' }],
     },
     {
       name: 'JSX styles prop',
       code: `const a = <Block styles={{ ${BAD} }} />;`,
-      errors: [{ messageId: 'tooManyValues' }],
+      errors: [{ messageId: 'tastyWarning' }],
     },
     {
       // The annotation is authoritative in BOTH directions, so a `Styles`
@@ -78,19 +78,19 @@ tester.run('valid-directional-modifier (detection)', rule, {
       // reference.
       name: 'Styles annotation opts in',
       code: `const stuff: Styles = { ${BAD} };`,
-      errors: [{ messageId: 'tooManyValues' }],
+      errors: [{ messageId: 'tastyWarning' }],
     },
     {
       // The annotation outranks the constant-case exclusion for names.
       name: 'Styles annotation opts in a SCREAMING_CASE constant',
       code: `export const CARD_STYLES: Styles = { ${BAD} };`,
-      errors: [{ messageId: 'tooManyValues' }],
+      errors: [{ messageId: 'tastyWarning' }],
     },
     {
       // The annotation walk finds `Styles` nested inside a wrapper type.
       name: 'Styles annotation opts in through a wrapper type',
       code: `const stuff: Readonly<Styles> = { ${BAD} };`,
-      errors: [{ messageId: 'tooManyValues' }],
+      errors: [{ messageId: 'tastyWarning' }],
     },
     // A map of styles opts in its values, not the map.
     ...[
@@ -102,25 +102,25 @@ tester.run('valid-directional-modifier (detection)', rule, {
     ].map((type) => ({
       name: `${type} opts in its values`,
       code: `const VARIANTS: ${type} = { root: { ${BAD} } };`,
-      errors: [{ messageId: 'tooManyValues' as const }],
+      errors: [{ messageId: 'tastyWarning' as const }],
     })),
     {
       name: 'Styles annotation opts in through a union',
       code: `const stuff: Styles | undefined = { ${BAD} };`,
-      errors: [{ messageId: 'tooManyValues' }],
+      errors: [{ messageId: 'tastyWarning' }],
     },
     {
       // No annotation at all — the name heuristic is still the fallback.
       name: 'unannotated styles variable still detected by name',
       code: `const styles = { ${BAD} };`,
-      errors: [{ messageId: 'tooManyValues' }],
+      errors: [{ messageId: 'tastyWarning' }],
     },
     {
       // One recognisable style key is enough to keep the object in scope, so a block
       // map is only skipped when nothing in it looks like tasty at all.
       name: 'block-map shape with a real style key is still linted',
       code: `const styles = { ${BAD}, td: { color: 'red' } };`,
-      errors: [{ messageId: 'tooManyValues' }],
+      errors: [{ messageId: 'tastyWarning' }],
     },
   ],
 });

@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  parseValue,
-  flattenTokens,
-  extractTokensByType,
-} from './value-parser.js';
+import { parseValue, flattenTokens } from './value-parser.js';
 
 describe('value-parser', () => {
   describe('basic token classification', () => {
@@ -173,30 +169,6 @@ describe('value-parser', () => {
       }
     });
 
-    it('reports invalid color token opacity', () => {
-      const result = parseValue('#purple.5.5');
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors[0].message).toContain("Invalid opacity value '5.5'");
-    });
-
-    it('reports negative color token opacity', () => {
-      const result = parseValue('#purple.-5');
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors[0].message).toContain('cannot be negative');
-    });
-
-    it('reports empty color token name', () => {
-      const result = parseValue('#');
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors[0].message).toContain('Empty color token');
-    });
-
-    it('reports trailing dot', () => {
-      const result = parseValue('#purple.');
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors[0].message).toContain('Trailing dot');
-    });
-
     it('classifies a compound color as one color token', () => {
       for (const value of [
         '#surface+#dark.04',
@@ -212,30 +184,20 @@ describe('value-parser', () => {
       }
     });
 
-    it('reports a compound joined to anything but color tokens', () => {
-      for (const value of ['#surface+1x', '#surface+', '#surface+##dark']) {
+    it('leaves a wrong color token without a kind', () => {
+      // Tasty warns about these.
+      for (const value of [
+        '#',
+        '#purple.',
+        '#purple.-5',
+        '#purple.5.5',
+        '#surface+1x',
+        '#surface+#dark.5.5',
+      ]) {
         const result = parseValue(value);
-        expect(result.errors).toHaveLength(1);
-        expect(result.errors[0].message).toContain(
-          `'${value}' is not a compound color`,
-        );
+        expect(result.errors).toEqual([]);
+        expect(flattenTokens(result)[0].type).toBe('unknown');
       }
-    });
-
-    it('reports an invalid opacity in a compound layer', () => {
-      const result = parseValue('#surface+#dark.5.5');
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors[0].message).toContain("Invalid opacity value '5.5'");
-    });
-  });
-
-  describe('extractTokensByType', () => {
-    it('extracts color tokens', () => {
-      const result = parseValue('#purple.5 #blue 2x');
-      const colors = extractTokensByType(result, 'color-token');
-      expect(colors).toHaveLength(2);
-      expect(colors[0].name).toBe('purple');
-      expect(colors[1].name).toBe('blue');
     });
   });
 

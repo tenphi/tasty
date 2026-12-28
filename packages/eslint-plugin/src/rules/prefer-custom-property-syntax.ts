@@ -26,7 +26,7 @@ const VAR_REGEX = /var\(\s*--([a-zA-Z0-9_-]+)\s*(?:,\s*([^)]+))?\s*\)/g;
 // `$current-color` has no `#` form: `#current` is the `currentcolor` keyword.
 // They differ under `color: '#current.4'`, which `$current-color` leaves out.
 const COLOR_PROP_REGEX =
-  /(?<![$#])\$(?!current-color(?![a-zA-Z0-9_-]))([a-zA-Z][a-zA-Z0-9_-]*)-color(?![a-zA-Z0-9_-])(\.[0-9]+|\.\$[a-zA-Z][a-zA-Z0-9_-]*)?/g;
+  /(?<![$#])\$(?!current-color(?![\w\u0080-\uffff-]))([\w\u0080-\uffff-]+)-color(?![\w\u0080-\uffff-])(\.[0-9]+|\.\$[\w\u0080-\uffff-]+)?/g;
 const KEYWORD_REGEX = /(?<![\w$#-])(transparent|currentColor)(?![\w-])/gi;
 
 function normalizeFallback(fallback: string): string {

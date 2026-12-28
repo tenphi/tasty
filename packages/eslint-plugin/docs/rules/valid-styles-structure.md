@@ -8,7 +8,7 @@ Reports a styles object with the wrong shape: state keys at the top level, at-ru
 
 ## Why
 
-State maps go inside property values. A state key at the top of a styles object, such as `':hover': { fill: '#gray' }`, is read as a property name and renders nothing. Tasty ignores a misspelled at-rule key such as `'@fontFace'` without a warning, so the font never loads. It warns about a keyframes step written as a CSS string, and about a `@property` name without `$` or `#`, only during development.
+State maps go inside property values. A state key at the top of a styles object, such as `'hovered & pressed': { fill: '#gray' }`, is read as a property name and gives broken CSS. Tasty ignores a misspelled at-rule key such as `'@fontFace'` without a warning, so the font never loads. It warns about a keyframes step written as a CSS string, and about a `@property` name without `$` or `#`, only during development.
 
 ## Examples
 
@@ -17,7 +17,7 @@ State maps go inside property values. A state key at the top of a styles object,
 tastyStatic({
   _: { fill: '#white' },
   __: { fill: '#white' }, // the '__' fallback floor goes inside a property too
-  ':hover': { fill: '#gray' },
+  '[open]': { fill: '#gray' },
   'hovered & pressed': { fill: '#gray' },
 });
 
@@ -25,7 +25,7 @@ tastyStatic({
 tastyStatic({
   fill: {
     _: '#white',
-    ':hover': '#gray',
+    '[open]': '#gray',
     'hovered & pressed': '#gray',
   },
 });
@@ -55,7 +55,7 @@ tasty({
 
 ## Checks
 
-1. Top-level keys are properties, sub-elements or special keys, not state keys: `_`, `__`, `:hover`, `.active`, `[open]`, `!hovered`, `theme=danger`, `hovered & pressed`, `@media(w < 600px)`. Selectors such as `::before` or `.icon .label` don't belong there either: write a [sub-element](valid-sub-element.md). A name such as `hovered: { … }` can also be a misspelled property, so [`tasty/known-property`](known-property.md#a-name-with-styles-in-it) reports it.
+1. Top-level keys are properties, sub-elements or special keys, not state keys: `_`, `__`, `[open]`, `!hovered`, `theme=danger`, `hovered & pressed`, `@media(w < 600px)`. [`tasty/no-nested-selector`](no-nested-selector.md) reports a selector, such as `:hover` or `.active`. A name such as `hovered: { … }` can also be a misspelled property, so [`tasty/known-property`](known-property.md#a-name-with-styles-in-it) reports it.
 2. `@keyframes` is an object of `{ name: { step: styles } }`. A step is a styles object, not a CSS string.
 3. `@property` is an object of `{ '$name': { syntax, inherits, initialValue } }`. `$name` registers `--name`, and `#name` registers the color `--name-color`.
 4. `@font-face` is an object of `{ familyName: descriptors | descriptors[] }`.

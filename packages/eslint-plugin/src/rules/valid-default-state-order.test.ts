@@ -48,7 +48,7 @@ tester.run('valid-default-state-order', rule, {
       `,
     },
     {
-      // Other states may follow, so the default isn't redundant.
+      // Other states may follow, and then the floor can show.
       code: `
         import { tasty } from '@tastyle/react';
         tasty({
@@ -59,6 +59,20 @@ tester.run('valid-default-state-order', rule, {
         });
       `,
     },
+    // The floor shows where the default state has no value.
+    ...[
+      'false',
+      'null',
+      '""',
+      'undefined',
+      'FILL',
+      'isOpen ? "#a" : false',
+    ].map(
+      (value) => `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { __: '#purple', _: ${value} } } });
+      `,
+    ),
   ],
   invalid: [
     {
@@ -74,16 +88,16 @@ tester.run('valid-default-state-order', rule, {
       errors: [{ messageId: 'misplacedDefaultState' }],
     },
     {
-      // Both '__' and '_' with no other states → '_' is redundant.
+      // Both '__' and '_' with no other states → '__' never shows.
       code: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { __: '#purple', _: '#surface' } } });
       `,
       output: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fill: { __: '#purple' } } });
+        tasty({ styles: { fill: { _: '#surface' } } });
       `,
-      errors: [{ messageId: 'redundantDefaultState' }],
+      errors: [{ messageId: 'redundantFloorState' }],
     },
     {
       // (a) '_' before '__' with other states → move '__' to the top.
@@ -180,7 +194,7 @@ tester.run('valid-default-state-order', rule, {
       output: null,
       errors: [
         { messageId: 'misplacedDefaultState' },
-        { messageId: 'redundantDefaultState' },
+        { messageId: 'redundantFloorState' },
       ],
     },
   ],

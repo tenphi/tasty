@@ -31,9 +31,9 @@ const cases = [
   ['valid-color-token', 'fill', '#missing-color', 'unknownToken'],
   ['valid-custom-property', 'gap', '$missing-gap', 'unknownProperty'],
   ['valid-custom-unit', 'gap', '2unknownunit', 'unknownUnit'],
-  ['valid-value', 'padding', '1x sideways', 'invalidMod'],
-  ['valid-directional-modifier', 'padding', '1x 2x top', 'tooManyValues'],
-  ['valid-radius-shape', 'radius', 'square', 'unknownShape'],
+  ['valid-value', 'padding', '1x sideways', 'tastyWarning'],
+  ['valid-directional-modifier', 'padding', '1x 2x top', 'tastyWarning'],
+  ['valid-radius-shape', 'radius', 'square', 'tastyWarning'],
   ['valid-preset', 'preset', 'missing-preset', 'unknownPreset'],
   ['valid-recipe', 'recipe', 'missing-recipe', 'unknownRecipe'],
   ['consistent-token-usage', 'gap', '17px', 'rawPixelValue'],
@@ -436,7 +436,7 @@ it('validates complete color opacity suffixes', () => {
   ]) {
     expect(
       lint(`<Box fill="${value}" />;`, 'valid-color-token')[0].messageId,
-    ).toBe('invalidSyntax');
+    ).toBe('tastyWarning');
   }
 });
 
@@ -607,8 +607,12 @@ describe('valid-state-key in style props', () => {
 
   it.each([
     ['the default of Tasty 3', `{ '': '1x', hovered: '2x' }`, "key ''"],
-    ['a missing operator', `{ _: '1x', 'hovered pressed': '2x' }`, "'pressed'"],
-    ['no default state', `{ 'hovered pressed': '2x' }`, "'pressed'"],
+    [
+      'a missing operator',
+      `{ _: '1x', 'hovered pressed': '2x' }`,
+      'before "pressed"',
+    ],
+    ['no default state', `{ 'hovered pressed': '2x' }`, 'before "pressed"'],
     ['wrapped values', `({ _: '1x', ':hovr': '2x' } as const)`, "':hovr'"],
     ['a branch', `wide ? '1x' : { _: '1x', ':hovr': '2x' }`, "':hovr'"],
     ['a fallback', `wide || (tall && { ':hovr': '2x' })`, "':hovr'"],
@@ -644,28 +648,6 @@ describe('valid-state-key in style props', () => {
         const Two = tasty({ as: Plain, styles: {} });
         <One columns={{ 'First name': 1 }} />;
         <Two columns={{ 'First name': 1 }} />;`,
-        'valid-state-key',
-      ),
-    ).toEqual([]);
-  });
-
-  it('leaves an alias, which the styles of the component can define', () => {
-    const map = `{ _: '3x', '@narrow': '1x' }`;
-    // The config has other states.
-    expect(
-      lint(
-        `${factory} tasty({ styles: { fill: ${map} } });`,
-        'valid-state-key',
-      ),
-    ).toHaveLength(1);
-    expect(
-      lint(
-        `${factory}
-        const Box = tasty({
-          styles: { '@narrow': '@media(w < 600px)', padding: ${map} },
-          styleProps: ['padding'],
-        });
-        <Box padding={${map}} />;`,
         'valid-state-key',
       ),
     ).toEqual([]);

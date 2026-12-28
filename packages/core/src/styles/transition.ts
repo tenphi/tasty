@@ -75,7 +75,7 @@ const RE_EASING_FUNCTION = /^(cubic-bezier|steps|linear)\(/;
 type Kind = 'time' | 'function' | 'easing' | 'behavior' | 'name';
 
 /** CSS tells the words of a transition apart by their kind, not their place. */
-function kindOf(word: string): Kind {
+export function kindOf(word: string): Kind {
   if (/^[-+]?\.?\d/.test(word)) return 'time';
   if (word.includes('(')) {
     // `var()` of a `$token`, or another one that can give a time.

@@ -11,7 +11,6 @@ import {
   SPECIAL_STYLE_KEYS,
 } from './constants.js';
 import {
-  collectLocalStateAliases,
   findProperty,
   getKeyName,
   getStringValue,
@@ -36,6 +35,7 @@ import {
   isStateNotation,
   isUnconditionalState,
 } from './parsers/state-key-parser.js';
+import { aliasNameWarnings } from './tasty-warnings.js';
 
 /**
  * Every object is considered, then TastyContext gates it by its actual context.
@@ -54,7 +54,10 @@ export interface StyleContext {
   type: 'tasty' | 'tastyStatic' | 'useStyles' | 'useGlobalStyles' | 'configure';
   isStaticCall: boolean;
   isSelectorMode: boolean;
+  /** Whether other styles are below these, so a state map can extend theirs. */
   isExtending: boolean;
+  /** Whether no other styles are below these. Not set where it is unknown. */
+  isBase?: boolean;
   /**
    * Local name of the component this layer extends, when there is one and it is
    * an identifier. `null` covers every other case — a base definition, a
@@ -183,6 +186,19 @@ function assertedStylesShape(node: TSESTree.Node): 'styles' | 'map' | null {
     if (shape) return shape;
   }
   return null;
+}
+
+/**
+ * The state aliases that a styles object defines: `@name` keys with a string.
+ * The `value` is `null` for one that the code makes when it runs.
+ */
+export function stateDefinitions(node: TSESTree.ObjectExpression) {
+  return objectEntries(node).flatMap(({ name, key, value: valueNode }) => {
+    if (name[0] !== '@' || SPECIAL_STYLE_KEYS.has(name)) return [];
+    const value = getStringValue(valueNode);
+    const isOther = /^(?:Literal|ObjectExpression)$/.test(valueNode.type);
+    return value === null && isOther ? [] : [{ name, key, value, valueNode }];
+  });
 }
 
 /**
@@ -972,8 +988,8 @@ export class TastyContext {
             )
         : [current];
       for (const object of scope) {
-        for (const alias of collectLocalStateAliases(object))
-          aliases.add(alias);
+        for (const { name } of stateDefinitions(object))
+          if (aliasNameWarnings(name).length === 0) aliases.add(name);
       }
 
       const parent = this.getSubElementParent(call ?? current);
@@ -981,6 +997,25 @@ export class TastyContext {
     }
 
     return [...aliases];
+  }
+
+  /**
+   * Whether nothing can be below the styles of this object: they are written in
+   * the call that takes them, without a spread or a recipe.
+   */
+  isBaseStyles(node: TSESTree.ObjectExpression): boolean {
+    const root = this.getRootStyleObject(node);
+    if (!this.getDirectStyleContext(root)?.isBase) return false;
+
+    let current: TSESTree.ObjectExpression | null = node;
+    while (current) {
+      const isAlone = current.properties.every(
+        (prop) => prop.type === 'Property' && getKeyName(prop.key) !== 'recipe',
+      );
+      if (!isAlone) return false;
+      current = current === root ? null : this.getSubElementParent(current);
+    }
+    return true;
   }
 
   /**
@@ -1183,6 +1218,7 @@ export class TastyContext {
               isStaticCall: false,
               isSelectorMode: false,
               isExtending: false,
+              isBase: true,
               baseComponent: null,
             };
           }
@@ -1195,6 +1231,7 @@ export class TastyContext {
               isStaticCall,
               isSelectorMode: true,
               isExtending: false,
+              isBase: true,
               baseComponent: null,
             };
           }
@@ -1344,7 +1381,7 @@ export class TastyContext {
           type: 'tasty',
           isStaticCall: false,
           isSelectorMode: false,
-          isExtending: !isVariant && (config.partial ?? false),
+          isExtending: isVariant || (config.partial ?? false),
           baseComponent: null,
         };
       }
@@ -1393,11 +1430,12 @@ export class TastyContext {
         isStaticCall: false,
         isSelectorMode: false,
         isExtending,
+        isBase: !isExtending,
         baseComponent: isExtending ? baseComponentName(args[0]) : null,
       };
     }
 
-    // Check if inside variants
+    // A variant is merged onto `styles`.
     if (
       optionsArg?.type === 'ObjectExpression' &&
       this.isInsideMapProperty(optionsArg, 'variants', targetNode)
@@ -1406,7 +1444,7 @@ export class TastyContext {
         type: 'tasty' as const,
         isStaticCall: false,
         isSelectorMode: false,
-        isExtending: false,
+        isExtending: true,
         baseComponent: null,
       };
     }
@@ -1460,6 +1498,7 @@ export class TastyContext {
       // A recipe is merged with other styles, so a state map may leave the
       // default to them.
       isExtending: isRecipe,
+      isBase: !isRecipe,
       baseComponent: null,
     };
   }
@@ -1477,6 +1516,7 @@ export class TastyContext {
         isStaticCall: true,
         isSelectorMode: false,
         isExtending: false,
+        isBase: true,
         baseComponent: null,
       };
     }
@@ -1489,6 +1529,7 @@ export class TastyContext {
         isStaticCall: true,
         isSelectorMode,
         isExtending: !isSelectorMode,
+        isBase: isSelectorMode,
         baseComponent: isSelectorMode ? null : baseComponentName(args[0]),
       };
     }

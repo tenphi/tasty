@@ -6,12 +6,12 @@ Reports a color token with invalid syntax, such as `#purple.-5`, and a color tok
 
 ## Why
 
-Tasty turns `#name` into `var(--name-color)`. A token that no one defines resolves to nothing, and the browser drops the declaration without an error.
+Tasty turns `#name` into `var(--name-color)`. A token that no one defines resolves to nothing, and the browser drops the declaration without an error. A token with invalid syntax is ignored, with a warning during development.
 
 ## Examples
 
 ```js
-// ❌ Invalid color token '#purple.-5': Opacity cannot be negative.
+// ❌ "#purple.-5" is ignored: it is not a color token. Write an opacity as digits after a dot, such as "#dark.04" for 4%.
 fill: '#purple.-5'
 
 // ❌ Unknown color token '#pruple'
@@ -24,7 +24,7 @@ fill: '#purple.5'
 
 ## Syntax
 
-Always checked.
+Always checked, in the words of Tasty's own warning.
 
 | Valid | Meaning |
 | --- | --- |
@@ -42,7 +42,6 @@ The digits after the dot are a decimal fraction, so any digit string is in range
 
 | Invalid | Why |
 | --- | --- |
-| `#` | Empty token name |
 | `#purple.` | Trailing dot with no opacity value |
 | `#purple.5.5` | The opacity is not a digit string |
 | `#purple.-5` | Negative opacity |

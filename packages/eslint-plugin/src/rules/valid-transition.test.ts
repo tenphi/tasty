@@ -22,6 +22,10 @@ tester.run('valid-transition', rule, {
       // A name works in any case.
       'Theme .2s, Opacity .2s, Text-Decoration-Color .2s, zIndex .2s',
       'None',
+      'inherit',
+      // The name can stand in any place.
+      '0.2s fill',
+      'ease-in fill $transition',
     ].map((value) => ({
       code: `
         import { tasty } from '@tastyle/react';
@@ -100,6 +104,38 @@ tester.run('valid-transition', rule, {
     },
   ],
   invalid: [
+    // What Tasty itself says about the parts of a transition.
+    ...[
+      [
+        '0.2s ease-in',
+        'it needs the name of a style or a property, such as "fill 0.2s" or "all 0.2s". A "$token" can\'t be the name.',
+      ],
+      ['fill / 0.2s', 'this style reads no slash. Write a space instead.'],
+      [
+        'fill 0.2s radius 0.2s',
+        'a transition has one name, one easing and two times: the duration, then the delay. Write a comma before the next one, such as "fill 0.2s, radius 0.2s".',
+      ],
+    ].map(([value, text]) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { transition: '${value}' } });
+      `,
+      errors: [
+        {
+          messageId: 'tastyWarning' as const,
+          data: { warning: `transition="${value}": ${text}` },
+        },
+      ],
+    })),
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { transition: '0.2s fil' } });
+      `,
+      errors: [
+        { messageId: 'unknownTransition', data: { name: 'fil', known } },
+      ],
+    },
     {
       code: `
         import { tasty } from '@tastyle/react';

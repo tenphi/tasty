@@ -1,11 +1,6 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import type { Scope } from '@typescript-eslint/utils/ts-eslint';
-import {
-  BUILT_IN_UNITS,
-  CSS_UNITS,
-  BUILT_IN_STATE_PREFIXES,
-} from './constants.js';
-import { RE_COLOR_LAYER, RE_COLOR_NAME } from './tasty-source.js';
+import { BUILT_IN_UNITS, CSS_UNITS } from './constants.js';
 import type { ResolvedConfig } from './types.js';
 
 /** Strip TypeScript wrappers that do not change an expression's runtime value. */
@@ -77,6 +72,16 @@ export function getStringValue(node: TSESTree.Node): string | null {
   return null;
 }
 
+/** Whether a node is `undefined` as written. */
+export function isUndefined(node: TSESTree.Node): boolean {
+  return node.type === 'Identifier' && node.name === 'undefined';
+}
+
+/** Whether a node is `null` as written. */
+export function isNullLiteral(node: TSESTree.Node): boolean {
+  return node.type === 'Literal' && node.raw === 'null';
+}
+
 /**
  * Checks if a value node is a static literal.
  */
@@ -103,41 +108,6 @@ export function isStaticValue(node: TSESTree.Node): boolean {
     );
   }
   return false;
-}
-
-/**
- * Validates color token syntax.
- * Returns null if valid, or an error message if invalid.
- */
-export function validateColorTokenSyntax(token: string): string | null {
-  // Strip leading # or ##
-  let name = token;
-  if (name.startsWith('##')) {
-    name = name.slice(2);
-  } else if (name.startsWith('#')) {
-    name = name.slice(1);
-  } else {
-    return 'Color token must start with #';
-  }
-
-  // Tasty reads the digits of an opacity as a decimal fraction (`.5` and `.50`
-  // are 50%, `.150` is 15%), so any digit string is in range.
-  if (RE_COLOR_LAYER.test(`#${name}`)) return null;
-
-  if (name.length === 0) return 'Empty color token name';
-
-  const [base] = name.split('.', 1);
-  if (base.length === 0) return 'Empty color token name before opacity';
-  if (!RE_COLOR_NAME.test(`#${base}`)) {
-    return `'${base}' is not a color name. Write an opacity as '#dark.04', and join colors as '#surface+#dark.04'`;
-  }
-
-  const opacity = name.slice(base.length + 1);
-  if (opacity.length === 0) return 'Trailing dot with no opacity value';
-
-  return /^-\d+$/.test(opacity)
-    ? 'Opacity cannot be negative'
-    : `Invalid opacity value '${opacity}'`;
 }
 
 /**
@@ -190,23 +160,6 @@ export function findUsualCase(
 }
 
 /**
- * Checks if a state alias key (starting with @) is known.
- */
-export function isKnownStateAlias(
-  key: string,
-  config: ResolvedConfig,
-): boolean {
-  // Built-in prefixes
-  for (const prefix of BUILT_IN_STATE_PREFIXES) {
-    if (key === prefix || key.startsWith(prefix + '(')) return true;
-  }
-  // Container query shorthand
-  if (key.startsWith('@(')) return true;
-  // Config aliases
-  return config.states.includes(key);
-}
-
-/**
  * Finds a property by key name in an object expression.
  */
 export function findProperty(
@@ -236,33 +189,4 @@ export function objectEntries(
       ? []
       : [{ name, key: prop.key, value: unwrapExpression(prop.value) }];
   });
-}
-
-/**
- * Collects local predefined state alias names from a styles ObjectExpression.
- * Local states are top-level `@name` keys with string literal values,
- * mirroring the runtime's `extractLocalPredefinedStates()`.
- */
-export function collectLocalStateAliases(
-  node: TSESTree.ObjectExpression,
-): string[] {
-  const aliases: string[] = [];
-
-  for (const prop of node.properties) {
-    if (prop.type !== 'Property' || prop.computed) continue;
-
-    const key = getKeyName(prop.key);
-    if (key === null) continue;
-    if (!/^@[A-Za-z][A-Za-z0-9-]*$/.test(key)) continue;
-
-    // Skip built-in prefixes — they are not local state definitions
-    if (BUILT_IN_STATE_PREFIXES.has(key)) continue;
-
-    // Must have a string value to be a state definition
-    if (getStringValue(prop.value) !== null) {
-      aliases.push(key);
-    }
-  }
-
-  return aliases;
 }

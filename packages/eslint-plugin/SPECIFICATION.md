@@ -17,7 +17,7 @@ ESLint plugin for validating `tasty()`, `tastyStatic()`, `useStyles()`, `useGlob
 ## Goals
 
 1. Catch typos and invalid syntax in tasty style objects at lint time rather than at runtime.
-2. Validate style values against the tasty parser grammar (tokens, units, functions, color references).
+2. Report each problem that Tasty warns about and that a linter can see in a literal, in the words of Tasty.
 3. Enforce best practices from the tasty documentation.
 4. Provide project-specific validation via a shared config file (`tasty.config.ts`).
 5. Work with both runtime `tasty()` and build-time `tastyStatic()` APIs.
@@ -33,7 +33,7 @@ The plugin must detect style objects in the following locations:
 | Call signature | Style object location |
 |---|---|
 | `tasty({ styles: { ... } })` | `styles` property of the options object |
-| `tasty({ variants: { name: { ... } } })` | Each variant value object |
+| `tasty({ variants: { name: { ... } } })` | Each variant value object, as a partial override of `styles` |
 | `tasty(Component, { styles: { ... } })` | `styles` property of the second argument |
 | `tastyStatic({ ... })` | First argument (when object) |
 | `tastyStatic(base, { ... })` | Second argument |
@@ -311,7 +311,7 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 | Rule | Checks |
 | --- | --- |
 | [`tasty/known-property`](docs/rules/known-property.md) | Unknown style property names |
-| [`tasty/no-nested-selector`](docs/rules/no-nested-selector.md) | `&`-prefixed nested selectors; use sub-elements |
+| [`tasty/no-nested-selector`](docs/rules/no-nested-selector.md) | Selectors as style keys; use sub-elements and state maps |
 | [`tasty/prefer-element-selector`](docs/rules/prefer-element-selector.md) | Element names instead of exact `data-element` attributes in `$` selectors |
 | [`tasty/prefer-shorthand-property`](docs/rules/prefer-shorthand-property.md) | Tasty shorthands instead of native CSS longhands |
 | [`tasty/prefer-longhand-property`](docs/rules/prefer-longhand-property.md) | Lossy `flex` shorthand instead of its longhands |
@@ -321,13 +321,13 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 
 | Rule | Checks |
 | --- | --- |
-| [`tasty/valid-value`](docs/rules/valid-value.md) | Values the value parser cannot read |
+| [`tasty/valid-value`](docs/rules/valid-value.md) | Values Tasty cannot read |
 | [`tasty/valid-color-token`](docs/rules/valid-color-token.md) | Color token syntax and existence |
 | [`tasty/valid-custom-unit`](docs/rules/valid-custom-unit.md) | Unknown units |
 | [`tasty/valid-custom-property`](docs/rules/valid-custom-property.md) | `$name` syntax and existence |
 | [`tasty/valid-preset`](docs/rules/valid-preset.md) | Unknown preset names and modifiers, and modifiers without a slash |
-| [`tasty/valid-recipe`](docs/rules/valid-recipe.md) | Unknown recipe names |
-| [`tasty/valid-transition`](docs/rules/valid-transition.md) | Unknown transition names |
+| [`tasty/valid-recipe`](docs/rules/valid-recipe.md) | Unknown recipe names, and recipes where Tasty can't apply them |
+| [`tasty/valid-transition`](docs/rules/valid-transition.md) | Transitions that CSS cannot read, and unknown names |
 | [`tasty/valid-boolean-property`](docs/rules/valid-boolean-property.md) | `true` on properties without a default |
 | [`tasty/valid-directional-modifier`](docs/rules/valid-directional-modifier.md) | Directions a property does not take, and too many values per group |
 | [`tasty/valid-radius-shape`](docs/rules/valid-radius-shape.md) | Unknown `radius` shapes |
@@ -345,11 +345,11 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 
 | Rule | Checks |
 | --- | --- |
-| [`tasty/valid-state-key`](docs/rules/valid-state-key.md) | State key syntax, misuse of `_` and `__`, and aliases |
-| [`tasty/no-unknown-state-alias`](docs/rules/no-unknown-state-alias.md) | Unknown `@name` aliases |
-| [`tasty/valid-state-definition`](docs/rules/valid-state-definition.md) | Invalid alias definitions in `configure({ states })` |
+| [`tasty/valid-state-key`](docs/rules/valid-state-key.md) | State keys that Tasty can't read, and unknown pseudo-classes |
+| [`tasty/no-unknown-state-alias`](docs/rules/no-unknown-state-alias.md) | `@name` aliases that nothing defines |
+| [`tasty/valid-state-definition`](docs/rules/valid-state-definition.md) | The names and values of state aliases, in `configure({ states })` and in styles |
 | [`tasty/require-default-state`](docs/rules/require-default-state.md) | State maps without the default state `_` or the fallback floor `__` |
-| [`tasty/valid-default-state-order`](docs/rules/valid-default-state-order.md) | Misplaced `_` or `__`, and a redundant `_` |
+| [`tasty/valid-default-state-order`](docs/rules/valid-default-state-order.md) | Misplaced `_` or `__`, and a `__` that never shows |
 | [`tasty/prefer-state-negation`](docs/rules/prefer-state-negation.md) | Top-level `:not()` instead of `!` |
 | [`tasty/prefer-local-state-alias`](docs/rules/prefer-local-state-alias.md) | A constant used only in the state keys of one styles object, instead of a local alias |
 | [`tasty/no-own-at-root`](docs/rules/no-own-at-root.md) | `@own()` in root styles |
@@ -359,7 +359,7 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 | Rule | Checks |
 | --- | --- |
 | [`tasty/valid-styles-structure`](docs/rules/valid-styles-structure.md) | The shape of a styles object, its at-rule keys, keyframes steps and `@property` names |
-| [`tasty/valid-sub-element`](docs/rules/valid-sub-element.md) | Sub-element names, values and root-targeting `$` selectors |
+| [`tasty/valid-sub-element`](docs/rules/valid-sub-element.md) | Sub-element names, values and `$` selectors |
 | [`tasty/no-nested-state-map`](docs/rules/no-nested-state-map.md) | State maps inside state maps |
 | [`tasty/no-state-in-selector`](docs/rules/no-state-in-selector.md) | Conditions in sub-element `$` selectors |
 | [`tasty/no-ignored-pseudo-element-state`](docs/rules/no-ignored-pseudo-element-state.md) | States Tasty ignores on a pseudo-element |
@@ -398,7 +398,7 @@ ESLint's `no-dupe-keys` reports duplicate keys in a state map.
 
 ### Presets
 
-The plugin exports two presets, `recommended` and `strict`, from [`src/configs.ts`](src/configs.ts). `strict` is `recommended` plus `valid-custom-property`, `no-unknown-state-alias` and `valid-state-definition`. Each rule's page names the presets that enable it.
+The plugin exports two presets, `recommended` and `strict`, from [`src/configs.ts`](src/configs.ts). `strict` is `recommended` plus `valid-custom-property`. `recommended` has every rule that reports what Tasty warns about. Each rule's page names the presets that enable it.
 
 ### AST Detection Strategy
 
@@ -416,46 +416,30 @@ Rules ask it:
 - `isTastyCall(node)`, `isMergeStylesCall(node)`: which function a call runs.
 - `isTastyJSXComponent(node, name)`, `checksJSXPropValue(attribute)`: if a JSX tag is a Tasty component, and if a prop of it is a style.
 
-### Parsers
+### Reading styles as Tasty does
 
-The two parsers in `src/parsers/` read a style with Tasty's own code, so lint and Tasty split it the same way. What they add is **validation**: Tasty makes CSS from the pieces, and the plugin makes errors from them.
+The plugin runs Tasty's own code on the styles it sees, so lint and Tasty read a style the same way and say the same about it.
 
-`src/tasty-source.ts` is the only file that imports Tasty's source: the tokenizer, the patterns of tokens and names, the reader of state notation, the color functions, and the loader of `tasty.config.*` (`packages/tastyle/bin/config-files.mjs`). The build compiles them into the plugin, so it works with any version of `@tastyle/core`, or without it.
+`src/tasty-source.ts` is the only file that imports Tasty's source. The build compiles it into the plugin, so it works with any version of `@tastyle/core`, or without it. The loader of `tasty.config.*` (`packages/tastyle/bin/config-files.mjs`) comes from there too.
 
-`src/parsers/parity.test.ts` runs both on the same styles and lists where their verdicts differ.
+There are two layers:
+
+1. **What Tasty says** (`src/tasty-warnings.ts`). It gives a value to the style handlers, or a key to the readers of states and selectors, and collects the warnings. A rule reports these texts as they are. For a value, `valueWarnings()` also says which rule reports each warning, so that no two of them do.
+2. **What only lint knows** (`src/parsers/` and the rules). Tasty passes on to CSS what it doesn't know, and it can't compare a name with a list. So the plugin checks tokens, units, functions, presets, recipes and aliases against the config, and pseudo-classes and property names against CSS.
+
+A new warning of a style handler needs no change here: `valid-value` reports it. A new kind of check in Tasty needs a function in `src/tasty-warnings.ts` and a rule that calls it.
+
+The plugin can't run the functions of the config. So a value that calls one gets no report about its parts.
+
+`src/parsers/parity.test.ts` compares the plugin with Tasty on the same styles.
 
 #### Value Parser (`src/parsers/value-parser.ts`)
 
-Tokenizes and classifies style value strings into explicitly typed tokens. Unlike tasty's runtime parser (which silently classifies unknown tokens as "Mod" for performance), this parser reports every unrecognized token as an error.
-
-It splits a value with Tasty's `scan()`:
-- Commas separate **groups**
-- Spaced slashes (`a / b`) separate **parts**
-- Non-spaced slashes (`center/cover`) stay inside tokens
-- Parenthesized content, quoted strings, and `url(...)` are kept as single tokens
-
-Token classification:
-1. `#name`, `#name.N`, `##name` → color tokens (syntax validated inline)
-2. `$name`, `$$name` → custom property references
-3. `functionName(...)` → CSS/custom function calls
-4. `{number}{unit}` → custom or CSS units (checked against known sets)
-5. Known CSS keywords → keywords
-6. `!important` → flagged for rejection
-7. Everything else → `unknown` token + error
-
-**Excluded properties:** The value parser skips `recipe` (validated by `valid-recipe`) and structural keys like `@keyframes` and `@property`.
+Splits a value with Tasty's `scan()` and gives each token a type, for the rules that look for a token of one kind: raw colors, units, functions, durations. It reports unbalanced parentheses, unknown units and unknown functions.
 
 #### State Key Parser (`src/parsers/state-key-parser.ts`)
 
-Reads a key with `readStateExpression()`, the reader Tasty builds its conditions with, and returns validation errors.
-
-Validates:
-- Operator placement (`&`, `|`, `!`, `^`)
-- Pseudo-class existence against `KNOWN_PSEUDO_CLASSES` (every standard pseudo-class in MDN's browser-compat-data, plus Selectors Level 4 ones it does not list yet) and vendor prefixes
-- `@media()` / `@()` dimension query syntax
-- `@root()`, `@parent()`, `@own()` inner expressions (recursive)
-- `@alias` references (tracked for config-based existence checks)
-- XOR chain length warnings
+Splits a key with Tasty's `tokenizeStateKey()`. It reports what Tasty can't read, or else the names in the key that CSS doesn't have: pseudo-classes, media types and the features of ranges. It also lists the aliases in the key, for `no-unknown-state-alias`.
 
 ### Testing Strategy
 

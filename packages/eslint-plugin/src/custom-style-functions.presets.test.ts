@@ -81,11 +81,9 @@ for (const [preset, rules] of Object.entries({ recommended, strict })) {
           Idle: { fill: { _: '#clear', '@active': '#white' } },
         }`),
         );
-        expect(errors.map((message) => message.ruleId).sort()).toEqual(
-          preset === 'strict'
-            ? ['tasty/no-unknown-state-alias', 'tasty/valid-state-key']
-            : ['tasty/valid-state-key'],
-        );
+        expect(errors.map((message) => message.ruleId)).toEqual([
+          'tasty/no-unknown-state-alias',
+        ]);
       });
 
       it(`fixes @own only at the variant root in ${factory('{}')}`, () => {

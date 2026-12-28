@@ -413,6 +413,19 @@ describe('resolveRecipes', () => {
   // ============================================================================
 
   describe('edge cases', () => {
+    it('ignores a recipe in a recipe', () => {
+      configure({
+        recipes: {
+          card: { recipe: 'item', order: 1 },
+          item: { padding: '1x' },
+        },
+      });
+      expect(resolveRecipes({ recipe: 'card', opacity: 1 })).toEqual({
+        order: 1,
+        opacity: 1,
+      });
+    });
+
     beforeEach(() => {
       configure({
         recipes: {

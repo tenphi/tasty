@@ -106,14 +106,13 @@ function applyRecipes(
     (isSelector(key) ? subElements : own)[key] = rest[key];
   }
 
-  return {
-    ...mergeStyles(
-      ...getRecipes(base, recipes),
-      own,
-      ...getRecipes(post, recipes),
-    ),
-    ...subElements,
-  };
+  // A recipe can't apply another one.
+  const { recipe: _nested, ...merged } = mergeStyles(
+    ...getRecipes(base, recipes),
+    own,
+    ...getRecipes(post, recipes),
+  );
+  return { ...merged, ...subElements };
 }
 
 /**

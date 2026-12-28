@@ -9,7 +9,7 @@ import {
   DIRECTIONAL_STYLES,
   LOGICAL_EDGES,
 } from './constants.js';
-import { isBuiltInFunction } from './parsers/value-parser.js';
+import { isBuiltInFunction, isListed } from './parsers/value-parser.js';
 import {
   clearParseCache,
   dropEmptyValue,
@@ -23,6 +23,7 @@ import {
   readStateMap,
   setStyleWarningHandler,
   setWarningHandler,
+  warnAtKey,
   warnSelectorKey,
 } from './tasty-source.js';
 import type { ResolvedConfig } from './types.js';
@@ -127,8 +128,9 @@ function callsOwnFunction(
   value: string,
   functions: ResolvedConfig['functions'],
 ): boolean {
-  return [...value.matchAll(/(?<![\w$-])([a-z][\w-]*)\(/gi)].some(([, name]) =>
-    functions ? functions.includes(name) : !isBuiltInFunction(name),
+  return [...value.toLowerCase().matchAll(/(?<![\w$-])([a-z][\w-]*)\(/g)].some(
+    ([, name]) =>
+      functions ? isListed(name, functions) : !isBuiltInFunction(name),
   );
 }
 
@@ -254,12 +256,15 @@ export function lostInheritWarnings(
   return collectTexts(() => isLostInherit(value, style, state));
 }
 
-/** What Tasty says about a style key that is a selector. */
-export function selectorKeyWarnings(
+/** What Tasty says about a style key that is a selector or a state. */
+export function styleKeyWarnings(
   key: string,
   isInSubElement: boolean,
 ): string[] {
-  return collectTexts(() => warnSelectorKey(key, isInSubElement));
+  return collectTexts(() => {
+    if (key[0] === '@') warnAtKey(key, {});
+    else warnSelectorKey(key, isInSubElement);
+  });
 }
 
 /** What Tasty says about the `$` of a sub-element. */

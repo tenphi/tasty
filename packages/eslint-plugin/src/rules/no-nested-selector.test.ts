@@ -65,7 +65,21 @@ tester.run('no-nested-selector', rule, {
         ),
       ],
     },
-    // Tasty ignores a key that starts with ':'
+    // Tasty ignores the other selectors
+    ...[
+      ['> a', '> a'],
+      ['+ a', '& + a'],
+      ['h1, h2', 'h1, h2'],
+      ['#id > a', '#id > a'],
+      ['a:hover', 'a:hover'],
+    ].map(([key, affix]) => ({
+      code: wrap(`'${key}': { width: '100%' }`),
+      errors: [
+        {
+          message: `Style key "${key}" is a selector, so Tasty ignores it. Write a sub-element: Name: { $: '${affix}', … }.`,
+        },
+      ],
+    })),
     {
       code: wrap(`':hover': { fill: '#blue' }, '::before': { content: '""' }`),
       errors: [

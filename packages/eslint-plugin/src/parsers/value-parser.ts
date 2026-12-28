@@ -19,7 +19,6 @@ import {
   stripComments,
 } from '../tasty-source.js';
 import { CSS_UNITS } from '../constants.js';
-import { findUsualCase } from '../utils.js';
 import {
   checkBracketBalance,
   scanTokens,
@@ -43,6 +42,7 @@ export type ValueToken =
   /** An unspaced `<ratio>`, such as `16/10`; the spaced form is two parts. */
   | { type: 'ratio'; raw: string }
   | { type: 'keyword'; value: string }
+  /** Its name is in lower case. */
   | { type: 'css-function'; name: string; args: string; raw: string }
   /**
    * A Tasty CSS `@function` call: `$$name(args)` (emits native `--name(args)`).
@@ -75,7 +75,7 @@ export interface ValueParseResult {
 }
 
 export interface ValueParserOptions {
-  knownFuncs?: Set<string> | string[];
+  knownFuncs?: string[];
   skipFuncValidation?: boolean;
 }
 
@@ -92,7 +92,7 @@ const RE_RATIO = /^(?:\d*\.\d+|\d+)\/(?:\d*\.\d+|\d+)$/;
 /** The color functions that Tasty adds to those of CSS. */
 const TASTY_COLOR_FUNCS = new Set(['okhsl', 'okhst']);
 
-/** CSS functions other than color functions. */
+/** CSS functions other than color functions, in lower case. */
 const CSS_FUNCS = new Set([
   'calc',
   'calc-size',
@@ -146,19 +146,19 @@ const CSS_FUNCS = new Set([
   'matrix',
   'perspective',
   'rotate3d',
-  'rotateX',
-  'rotateY',
-  'rotateZ',
+  'rotatex',
+  'rotatey',
+  'rotatez',
   'scale3d',
-  'scaleX',
-  'scaleY',
-  'scaleZ',
+  'scalex',
+  'scaley',
+  'scalez',
   'translate3d',
-  'translateX',
-  'translateY',
-  'translateZ',
-  'skewX',
-  'skewY',
+  'translatex',
+  'translatey',
+  'translatez',
+  'skewx',
+  'skewy',
   'matrix3d',
   'blur',
   'brightness',
@@ -405,9 +405,9 @@ const VALUE_KEYWORDS = new Set([
 // Classifier
 // ============================================================================
 
-function toSet(input?: Set<string> | string[]): Set<string> {
-  if (!input) return new Set();
-  return input instanceof Set ? input : new Set(input);
+/** Whether a function is in the list, by its name in lower case. */
+export function isListed(name: string, functions: string[] = []): boolean {
+  return functions.some((listed) => listed.toLowerCase() === name);
 }
 
 function classifyToken(
@@ -467,25 +467,15 @@ function classifyToken(
   // Function call: name(...)
   const openIdx = token.indexOf('(');
   if (openIdx > 0 && token.endsWith(')')) {
-    const name = token.slice(0, openIdx);
-    const knownFuncs = toSet(opts.knownFuncs);
+    const written = token.slice(0, openIdx);
+    const name = written.toLowerCase();
 
     if (
       !opts.skipFuncValidation &&
       !isBuiltInFunction(name) &&
-      !knownFuncs.has(name)
+      !isListed(name, opts.knownFuncs)
     ) {
-      const usual = findUsualCase(
-        name,
-        COLOR_FUNCS,
-        TASTY_COLOR_FUNCS,
-        CSS_FUNCS,
-        knownFuncs,
-      );
-      errors.push({
-        message: `Unknown function '${name}()'.${usual ? ` Write it as '${usual}()'.` : ''}`,
-        raw: token,
-      });
+      errors.push({ message: `Unknown function '${written}()'.`, raw: token });
     }
 
     const args = token.slice(openIdx + 1, -1);
@@ -567,7 +557,10 @@ function classifyCompoundColor(token: string): ValueToken {
     : { type: 'unknown', raw: token };
 }
 
-/** Whether a function is one of CSS or of Tasty, and not of the project. */
+/**
+ * Whether a function is one of CSS or of Tasty, and not of the project, by its
+ * name in lower case.
+ */
 export function isBuiltInFunction(name: string): boolean {
   return CSS_FUNCS.has(name) || isColorFunction(name);
 }
@@ -589,9 +582,8 @@ export function isColor(token: ValueToken): boolean {
       // `$name` is a color only when the name ends with `-color`.
       return token.name.endsWith('-color');
     case 'css-function': {
-      const name = token.name.toLowerCase();
-      if (name === 'var') return isColorReference(token.args);
-      return isColorFunction(name);
+      if (token.name === 'var') return isColorReference(token.args);
+      return isColorFunction(token.name);
     }
     case 'group-expr':
       // A fallback chain such as `(#accent, #purple)`.

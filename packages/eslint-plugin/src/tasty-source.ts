@@ -48,6 +48,8 @@ export {
 } from '../../core/src/pipeline/parseStateKey.js';
 export {
   getNestedSelectors,
+  isIgnoredKey,
+  warnAtKey,
   warnSelectorKey,
 } from '../../core/src/pipeline/sub-element-selector.js';
 export {

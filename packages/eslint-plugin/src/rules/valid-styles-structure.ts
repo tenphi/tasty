@@ -5,6 +5,7 @@ import { SPECIAL_STYLE_KEYS } from '../constants.js';
 import {
   getKeyName,
   getStringValue,
+  isRemoval,
   objectEntries,
   unwrapExpression,
 } from '../utils.js';
@@ -14,8 +15,10 @@ import {
   isUnconditionalState,
 } from '../parsers/state-key-parser.js';
 import { RE_NAME } from '../tasty-source.js';
+import { styleKeyWarnings } from '../tasty-warnings.js';
 
 type MessageIds =
+  | 'tastyWarning'
   | 'stateKeyAtTopLevel'
   | 'invalidKeyframesStructure'
   | 'invalidPropertiesStructure'
@@ -24,12 +27,7 @@ type MessageIds =
   | 'invalidFunctionStructure'
   | 'stringKeyframesStep'
   | 'invalidPropertyName'
-  | 'unknownSpecialKey'
   | 'recipeNotString';
-
-const KNOWN_SPECIAL_KEYS = [...SPECIAL_STYLE_KEYS]
-  .map((key) => `'${key}'`)
-  .join(', ');
 
 /** The message for a value of each special key that is not an object. */
 const STRUCTURE_MESSAGES: Record<string, MessageIds> = {
@@ -73,8 +71,9 @@ export default createRule<[], MessageIds>({
         'Validate overall structure of styles object passed to tasty APIs',
     },
     messages: {
+      tastyWarning: '{{warning}}',
       stateKeyAtTopLevel:
-        "The state '{{key}}' cannot be at the top level of the styles. It goes into the value of each style, such as fill: { {{example}} }.",
+        "The state '{{key}}' cannot be at the top level of the styles. It goes into the value of each style, such as fill: { _: '#white' }.",
       invalidKeyframesStructure:
         '@keyframes value must be an object of { name: { step: styles } }.',
       invalidPropertiesStructure:
@@ -89,8 +88,6 @@ export default createRule<[], MessageIds>({
         "Tasty ignores the keyframes step '{{step}}', because it is a CSS string. Write a styles object, such as { opacity: 0.4 }.",
       invalidPropertyName:
         "Tasty ignores the property name '{{name}}'. Write '$name' to register --name, or '#name' to register the color --name-color. A name starts with a letter, a digit or an underscore.",
-      unknownSpecialKey:
-        "Tasty ignores '{{key}}' with an object. The keys that take one are {{known}}. A state goes into the value of each style, such as fill: { _: '#white', '@media(w < 600px)': '#gray' }.",
       recipeNotString: "'recipe' value must be a string.",
     },
     schema: [],
@@ -134,12 +131,12 @@ export default createRule<[], MessageIds>({
         // `no-nested-selector` reports a selector, with what to write.
         if (isSelectorKey(key)) continue;
 
-        if (isStateNotation(key)) {
-          const state = isUnconditionalState(key) ? '' : `, '${key}': '#gray'`;
+        // In CSS, `_` is a name like any other, so Tasty says nothing.
+        if (isUnconditionalState(key)) {
           context.report({
             node: prop.key,
             messageId: 'stateKeyAtTopLevel',
-            data: { key, example: `_: '#white'${state}` },
+            data: { key },
           });
           continue;
         }
@@ -161,13 +158,21 @@ export default createRule<[], MessageIds>({
           continue;
         }
 
-        // Any other `@` key names a state, and its value is a string.
-        if (key.startsWith('@') && value.type === 'ObjectExpression') {
-          context.report({
-            node: prop.key,
-            messageId: 'unknownSpecialKey',
-            data: { key, known: KNOWN_SPECIAL_KEYS },
-          });
+        // Any other `@` key names a state alias, and its value is a string.
+        // `valid-state-definition` reports what is wrong with one.
+        if (
+          key[0] === '@'
+            ? value.type === 'ObjectExpression'
+            : isStateNotation(key) && !isRemoval(value)
+        ) {
+          const isInSubElement = ctx.getRootStyleObject(node) !== node;
+          for (const warning of styleKeyWarnings(key, isInSubElement)) {
+            context.report({
+              node: prop.key,
+              messageId: 'tastyWarning',
+              data: { warning },
+            });
+          }
           continue;
         }
 

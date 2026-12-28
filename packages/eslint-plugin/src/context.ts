@@ -32,6 +32,7 @@ import {
 } from './module-components.js';
 import { gateJSXAttribute } from './jsx-report-gate.js';
 import {
+  isSelectorKey,
   isStateNotation,
   isUnconditionalState,
 } from './parsers/state-key-parser.js';
@@ -1721,7 +1722,7 @@ export class TastyContext {
   isStateBlock(prop: TSESTree.Property): boolean {
     const key = getKeyName(prop.key);
     if (key === null) return false;
-    if (isStateNotation(key)) return true;
+    if (isStateNotation(key) || isSelectorKey(key)) return true;
     if (this.isStyleKey(key)) return false;
 
     // A state map has states for keys, and `@mobile` can be one.

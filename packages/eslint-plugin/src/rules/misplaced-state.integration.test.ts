@@ -26,6 +26,8 @@ describe('a state at the top level of styles', () => {
     ['!hovered', 'valid-styles-structure'],
     ['theme=danger', 'valid-styles-structure'],
     [':hover', 'no-nested-selector'],
+    ['> a', 'no-nested-selector'],
+    ['h1, h2', 'no-nested-selector'],
     ['_', 'valid-styles-structure'],
     ['@media(w < 600px)', 'valid-styles-structure'],
     ['@media (max-width: 600px)', 'valid-styles-structure'],
@@ -42,7 +44,7 @@ describe('a state at the top level of styles', () => {
 
     expect(reports.map(({ ruleId }) => ruleId)).toEqual([`tasty/${rule}`]);
     expect(reports[0].message).toMatch(
-      / in(to)? .*value.*: fill: \{|such as fill: \{/,
+      / in(to)? .*value.*: fill: \{|such as fill: \{|sub-element: Name: \{/,
     );
   });
 });

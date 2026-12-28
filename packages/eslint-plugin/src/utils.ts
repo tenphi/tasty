@@ -93,6 +93,16 @@ export function isNullLiteral(node: TSESTree.Node): boolean {
   return node.type === 'Literal' && node.raw === 'null';
 }
 
+/** Whether a value removes the styles of the same key below it. */
+export function isRemoval(node: TSESTree.Node): boolean {
+  const value = unwrapExpression(node);
+  return (
+    isUndefined(value) ||
+    isNullLiteral(value) ||
+    (value.type === 'Literal' && value.value === false)
+  );
+}
+
 /**
  * Checks if a value node is a static literal.
  */
@@ -151,23 +161,6 @@ export function isValidUnit(unit: string, config: ResolvedConfig): boolean {
     CSS_UNITS.has(name) ||
     !!config.units?.some((own) => own.toLowerCase() === name)
   );
-}
-
-/**
- * How a known name is written, given one that differs only in letter case:
- * `px` for `PX`, `translateX` for `translatex`.
- */
-export function findUsualCase(
-  name: string,
-  ...known: Iterable<string>[]
-): string | undefined {
-  const folded = name.toLowerCase();
-  for (const names of known) {
-    for (const item of names) {
-      if (item.toLowerCase() === folded) return item;
-    }
-  }
-  return undefined;
 }
 
 /**

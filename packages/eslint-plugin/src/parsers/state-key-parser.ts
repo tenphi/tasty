@@ -9,6 +9,7 @@ import {
   FLOOR_STATE,
   MEDIA_TYPES,
   OLD_DEFAULT_STATE,
+  isIgnoredKey,
   isStateOperator,
   readParentArgument,
   readStateQuery,
@@ -27,7 +28,6 @@ import {
   MEDIA_FEATURES,
 } from '../constants.js';
 import type { StringEdit } from '../fix-utils.js';
-import { findUsualCase } from '../utils.js';
 
 // ============================================================================
 // Types
@@ -162,9 +162,10 @@ class StateNameChecker implements StateKeyResult {
     const name = /^(:[a-z-]+)\(/i.exec(value)?.[1] ?? value;
     if (KNOWN_PSEUDO_CLASSES.has(name) || VENDOR_PREFIX.test(name)) return;
 
-    const usual = findUsualCase(name, KNOWN_PSEUDO_CLASSES);
+    const usual = name.toLowerCase();
+    const isKnown = KNOWN_PSEUDO_CLASSES.has(usual);
     this.report(
-      `Unknown pseudo-class '${name}'.${usual ? ` Write it as '${usual}'.` : ''}`,
+      `Unknown pseudo-class '${name}'.${isKnown ? ` Write it as '${usual}'.` : ''}`,
     );
   }
 }
@@ -291,22 +292,23 @@ export function isUnconditionalState(key: string): boolean {
 
 /**
  * Whether a key of a styles object is a selector, which `no-nested-selector`
- * reports: `&:hover`, `.active`, `::before`. An attribute alone, `[open]`, is a
- * state.
+ * reports: `&:hover`, `.active`, `::before`, `> a`. An attribute alone,
+ * `[open]`, is a state.
  */
 export function isSelectorKey(key: string): boolean {
   return (
-    /^[&.:]/.test(key) || (key[0] === '[' && stateKeyWarnings(key).length > 0)
+    /^[&.:]/.test(key) ||
+    (/^[^A-Z@]/.test(key) && isIgnoredKey(key) && !isStateNotation(key))
   );
 }
 
 /**
- * Whether a key of a styles object can only be a state, `_`, `theme=danger` or
- * `hovered & pressed`, or starts as one, `:hover` or `::before`. A name such as
- * `hovered`, or a list of names, can be something else.
+ * Whether a key of a styles object can only be a state: `_`, `:hover`,
+ * `theme=danger` or `hovered & pressed`. A name such as `hovered`, or a list of
+ * names, can be something else.
  */
 export function isStateNotation(key: string): boolean {
-  if (isUnconditionalState(key) || /^[:.[]/.test(key)) return true;
+  if (isUnconditionalState(key)) return true;
   if (/^@?[\w\s,-]+$/.test(key) || /^[A-Z]/.test(key)) return false;
   return stateKeyWarnings(key).length === 0;
 }

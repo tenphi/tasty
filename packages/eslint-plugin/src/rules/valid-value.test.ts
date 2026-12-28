@@ -299,6 +299,13 @@ tester.run('valid-value', rule, {
         tasty({ styles: { fill: 'rgb(255, 0, 0)' } });
       `,
     },
+    // In any letter case, as in CSS
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: 'RGB(255 0 0)', transform: 'translatex(1x)', width: 'Calc(100% - 2x)' } });
+      `,
+    },
     // Fade with directional mods
     {
       code: `

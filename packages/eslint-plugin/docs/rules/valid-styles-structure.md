@@ -8,12 +8,14 @@ Reports a styles object with the wrong shape: state keys at the top level, at-ru
 
 ## Why
 
-State maps go inside property values. A state key at the top of a styles object, such as `'hovered & pressed': { fill: '#gray' }`, is read as a property name and gives broken CSS. Tasty ignores a misspelled at-rule key such as `'@fontFace'` without a warning, so the font never loads. It warns about a keyframes step written as a CSS string, and about a `@property` name without `$` or `#`, only during development.
+State maps go inside property values. Tasty ignores a state key at the top of a styles object, such as `'hovered & pressed': { fill: '#gray' }`, a misspelled at-rule key, such as `'@fontFace'`, a keyframes step written as a CSS string, and a `@property` name without `$` or `#`. It warns about them only during development, and about `_: { … }` never: that is a property name for CSS.
 
 ## Examples
 
 ```js
 // ❌ The state '_' cannot be at the top level of the styles.
+// ❌ Style key "[open]" is a selector, so Tasty ignores it. Write the state in a value: fill: { '[open]': … }.
+// ❌ Style key "hovered & pressed" is a state, so Tasty ignores it. Write the state in a value: fill: { 'hovered & pressed': … }.
 tastyStatic({
   _: { fill: '#white' },
   __: { fill: '#white' }, // the '__' fallback floor goes inside a property too
@@ -30,13 +32,14 @@ tastyStatic({
   },
 });
 
-// ❌ Tasty ignores '@fontFace' with an object.
+// ❌ Style key "@fontFace" can't have styles, so Tasty ignores it. Write '@font-face': { name: … }.
 tasty({ styles: { '@fontFace': { Inter: { src: 'url(/inter.woff2)' } } } });
 
 // ✅ The name of the CSS at-rule
 tasty({ styles: { '@font-face': { Inter: { src: 'url(/inter.woff2)' } } } });
 
-// ❌ Tasty ignores the keyframes step 'from' and the property name '--angle'.
+// ❌ Tasty ignores the keyframes step 'from', because it is a CSS string. Write a styles object, such as { opacity: 0.4 }.
+// ❌ Tasty ignores the property name '--angle'. Write '$name' to register --name, or '#name' to register the color --name-color.
 tasty({
   styles: {
     '@keyframes': { fade: { from: 'opacity: 0', to: { opacity: 1 } } },
@@ -55,7 +58,7 @@ tasty({
 
 ## Checks
 
-1. Top-level keys are properties, sub-elements or special keys, not state keys: `_`, `__`, `[open]`, `!hovered`, `theme=danger`, `hovered & pressed`, `@media(w < 600px)`. [`tasty/no-nested-selector`](no-nested-selector.md) reports a selector, such as `:hover` or `.active`. A name such as `hovered: { … }` can also be a misspelled property, so [`tasty/known-property`](known-property.md#a-name-with-styles-in-it) reports it.
+1. Top-level keys are properties, sub-elements or special keys, not state keys: `_`, `__`, `[open]`, `!hovered`, `theme=danger`, `hovered & pressed`, `@media(w < 600px)`. [`tasty/no-nested-selector`](no-nested-selector.md) reports a selector, such as `:hover`, `.active` or `> a`. A name such as `hovered: { … }` can also be a misspelled property, so [`tasty/known-property`](known-property.md#a-name-with-styles-in-it) reports it.
 2. `@keyframes` is an object of `{ name: { step: styles } }`. A step is a styles object, not a CSS string.
 3. `@property` is an object of `{ '$name': { syntax, inherits, initialValue } }`. `$name` registers `--name`, and `#name` registers the color `--name-color`.
 4. `@font-face` is an object of `{ familyName: descriptors | descriptors[] }`.

@@ -5,6 +5,7 @@
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { Linter } from 'eslint';
 
 import plugin from './index';
 import { recommended, strict } from './configs';
@@ -96,6 +97,43 @@ describe('rule pages', () => {
         .filter((link) => !/^[a-z]+:/.test(link));
       for (const link of links) {
         expect(existsSync(join(DOCS, link)), `${page}: ${link}`).toBe(true);
+      }
+    }
+  });
+
+  // Tasty's own code gives these texts, so a change there can outdate a page.
+  it.each([
+    'no-nested-selector',
+    'no-nested-state-map',
+    'valid-color-token',
+    'valid-default-state-order',
+    'valid-directional-modifier',
+    'valid-state-definition',
+    'valid-state-key',
+    'valid-styles-structure',
+    'valid-value',
+  ])('%s: quotes what the rule says', (name) => {
+    const config = {
+      plugins: { tasty: plugin },
+      rules: { [`tasty/${name}`]: 'error' },
+    } as never;
+    for (const [, block] of read(name).matchAll(/^```js\n([^]*?)^```/gm)) {
+      // A block is code, or a list of styles.
+      const styles = block.match(/^['"\w$#@-]+: (?:\{\n[^]*?^\}|.*)/gm);
+      const codes = styles?.map((style) => `tasty({ styles: { ${style}\n} });`);
+      const said = (codes ?? [block]).flatMap((code) =>
+        new Linter()
+          .verify(
+            `import { configure, tasty, tastyStatic } from '@tastyle/react';\n${code}`,
+            config,
+          )
+          .map(({ message }) => message),
+      );
+      for (const [, quote] of block.matchAll(/\/\/ ❌ (.*?)\.?$/gm)) {
+        expect(
+          said.some((message) => message.includes(quote)),
+          quote,
+        ).toBe(true);
       }
     }
   });

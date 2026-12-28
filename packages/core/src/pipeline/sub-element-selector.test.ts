@@ -246,7 +246,16 @@ describe('a style key that is a selector', () => {
     });
   });
 
-  it('warns about a list', () => {
+  it('warns about a list of states', () => {
+    expect(render({ '&:hover, &.x:focus': { order: 1 } })).toEqual({
+      rules: ['.t:hover { order: 1; }', '.t.x:focus { order: 1; }'],
+      warnings: [
+        `Style key "&:hover, &.x:focus" is a selector. Write the state in a value: fill: { ':hover | .x & :focus': … }.`,
+      ],
+    });
+  });
+
+  it('warns about a list with another element', () => {
     expect(render({ '&:hover, & > a': { order: 1 } })).toEqual({
       rules: ['.t:hover { order: 1; }', '.t > a { order: 1; }'],
       warnings: [

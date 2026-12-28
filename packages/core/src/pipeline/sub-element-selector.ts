@@ -65,20 +65,19 @@ export function warnSelectorKey(
   checkInDevBuild(() => {
     const isIgnored = key[0] === ':';
     const selector = isIgnored ? `&${key}` : key;
-    const [first] = splitSelectorsSafely(selector);
+    const items = splitSelectorsSafely(selector);
+    const [first] = items;
     const pseudoElement = first.slice(pseudoElementIndex(first));
-    const compound = selector.slice(1);
-    const states = compound.match(ELEMENT_STATES) ?? [];
+    const states = items.map((item) => item.slice(1).match(ELEMENT_STATES));
+    const isState = items.every(
+      (item, i) => item === `&${states[i]?.join('')}`,
+    );
     let fix: string;
 
     if (first.lastIndexOf('&') > 0) {
       fix = `the state in a value: fill: { '@parent(.dark)': … }`;
-    } else if (
-      !pseudoElement &&
-      key[0] !== '.' &&
-      states.join('') === compound
-    ) {
-      const state = states.join(' & ');
+    } else if (isState && !pseudoElement) {
+      const state = states.map((item) => item?.join(' & ')).join(' | ');
       fix = `the state in a value: fill: { '${isInSubElement ? `@own(${state})` : state}': … }`;
     } else {
       // `::-webkit-scrollbar` gives the name `WebkitScrollbar`.

@@ -168,9 +168,7 @@ describe('dimensionStyle – width & height helpers', () => {
 
   test('a false main value leaves a set min in place', () => {
     expect(widthStyle({ width: false, minWidth: '10x' })).toEqual({
-      width: 'auto',
       'min-width': '80px',
-      'max-width': 'initial',
     });
   });
 

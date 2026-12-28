@@ -79,7 +79,10 @@ describe('marginStyle', () => {
         marginLeft: '4x',
       });
       expect(result).toEqual({
-        margin: '8px 16px 24px 32px', // raw units
+        'margin-top': '8px',
+        'margin-right': '16px',
+        'margin-bottom': '24px',
+        'margin-left': '32px',
       });
     });
 
@@ -91,7 +94,9 @@ describe('marginStyle', () => {
         marginLeft: false,
       });
       expect(result).toEqual({
-        margin: '8px 12px 16px 0', // raw units
+        'margin-top': '8px',
+        'margin-right': '12px',
+        'margin-bottom': '16px',
       });
     });
   });
@@ -123,7 +128,7 @@ describe('marginStyle', () => {
         marginTop: '2x',
       });
       expect(result).toEqual({
-        margin: '16px 0 0 0', // raw unit: 2 * 8px
+        'margin-top': '16px',
       });
     });
 

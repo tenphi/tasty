@@ -14,7 +14,7 @@ describe('paddingStyle', () => {
 
     it('ignores a false shorthand next to a set side', () => {
       expect(paddingStyle({ padding: false, paddingTop: '2x' })).toEqual({
-        padding: '16px 0 0 0',
+        'padding-top': '16px',
       });
     });
 
@@ -114,7 +114,10 @@ describe('paddingStyle', () => {
         paddingLeft: '4x',
       });
       expect(result).toEqual({
-        padding: '8px 16px 24px 32px', // raw units
+        'padding-top': '8px',
+        'padding-right': '16px',
+        'padding-bottom': '24px',
+        'padding-left': '32px',
       });
     });
 
@@ -126,7 +129,9 @@ describe('paddingStyle', () => {
         paddingLeft: false,
       });
       expect(result).toEqual({
-        padding: '8px 12px 16px 0', // raw units
+        'padding-top': '8px',
+        'padding-right': '12px',
+        'padding-bottom': '16px',
       });
     });
   });
@@ -158,7 +163,7 @@ describe('paddingStyle', () => {
         paddingTop: '2x',
       });
       expect(result).toEqual({
-        padding: '16px 0 0 0', // raw unit: 2 * 8px
+        'padding-top': '16px',
       });
     });
 

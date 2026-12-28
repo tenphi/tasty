@@ -16,8 +16,7 @@ export interface DirectionalConfig {
   /** The value of a side that no group names (e.g. '0', 'auto') */
   defaultInit: string;
   /**
-   * For `inset`: a style of one side is a CSS property of its own (`top`), and
-   * without `inset` it sets nothing else.
+   * For `inset`: the property of a side has no prefix (`top`).
    *
    * It also adds the word `dock`, which expands the named side(s) to the
    * perpendicular pair, so `inset: 'bottom dock'` pins the bottom edge and spans
@@ -76,9 +75,9 @@ export function processDirectionalStyle(
     })[0]?.values[0];
   });
 
+  // The style of a side sets nothing else, as the CSS property of that name.
   if (!groups.length) {
-    if (!ownValues.some(Boolean)) return null;
-    if (isInset) return writeSides(ownValues);
+    return ownValues.some(Boolean) ? writeSides(ownValues) : null;
   }
 
   let edges = [defaultInit, defaultInit, defaultInit, defaultInit];

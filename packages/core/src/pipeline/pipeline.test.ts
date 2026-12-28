@@ -2769,8 +2769,8 @@ describe('renderStyles integration', () => {
             maxWidth: { _: '10px', d: '20px' },
           }),
         ).toEqual([
-          '.t:where(:not([data-d])) { width: auto; min-width: 20px; max-width: 10px; }',
-          '.t:where([data-d]) { width: auto; min-width: 20px; max-width: 20px; }',
+          '.t:where(:not([data-d])) { min-width: 20px; max-width: 10px; }',
+          '.t:where([data-d]) { min-width: 20px; max-width: 20px; }',
         ]);
       });
 
@@ -2797,8 +2797,8 @@ describe('renderStyles integration', () => {
         expect(
           render({ minWidth: { __: undefined, a: '30px' }, maxWidth: '20px' }),
         ).toEqual([
-          '.t { width: auto; min-width: initial; max-width: 20px; }',
-          '.t:where([data-a]) { width: auto; min-width: 30px; max-width: 20px; }',
+          '.t { max-width: 20px; }',
+          '.t:where([data-a]) { min-width: 30px; max-width: 20px; }',
         ]);
       });
 
@@ -2899,10 +2899,10 @@ describe('renderStyles integration', () => {
             maxWidth: { _: '20px', beta: '40px' },
           }),
         ).toEqual([
-          '.t:where(:not([data-beta])) { width: auto; min-width: 10px; max-width: 20px; }',
-          '.t:where([data-beta]) { width: auto; min-width: 10px; max-width: 40px; }',
-          '.t:where([data-alpha][data-beta]) { width: auto; min-width: 30px; max-width: 40px; }',
-          '.t:where([data-alpha]:not([data-beta])) { width: auto; min-width: 30px; max-width: 20px; }',
+          '.t:where(:not([data-beta])) { min-width: 10px; max-width: 20px; }',
+          '.t:where([data-beta]) { min-width: 10px; max-width: 40px; }',
+          '.t:where([data-alpha][data-beta]) { min-width: 30px; max-width: 40px; }',
+          '.t:where([data-alpha]:not([data-beta])) { min-width: 30px; max-width: 20px; }',
         ]);
       });
 

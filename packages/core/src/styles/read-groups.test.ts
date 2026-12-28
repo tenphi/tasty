@@ -81,10 +81,7 @@ describe('a word that a style does not know', () => {
       { width: 'contain' },
       'width: contain; min-width: initial; max-width: initial;',
     ],
-    [
-      { minHeight: 'none' },
-      'height: auto; min-height: none; max-height: initial;',
-    ],
+    [{ minHeight: 'none' }, 'min-height: none;'],
     [{ gap: 'foo', display: 'grid' }, 'gap: foo; display: grid;'],
     [{ shadow: 'foo' }, 'box-shadow:  foo ;'],
     [{ textOverflow: 'foo' }, 'text-overflow: foo;'],

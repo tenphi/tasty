@@ -76,14 +76,17 @@ describe('scrollMarginStyle', () => {
         scrollMarginLeft: '4x',
       });
       expect(result).toEqual({
-        'scroll-margin': '16px 24px 8px 32px',
+        'scroll-margin-top': '16px',
+        'scroll-margin-right': '24px',
+        'scroll-margin-bottom': '8px',
+        'scroll-margin-left': '32px',
       });
     });
 
-    it('handles number on a single direction via shorthand output', () => {
+    it('handles number on a single direction', () => {
       const result = scrollMarginStyle({ scrollMarginTop: 16 });
       expect(result).toEqual({
-        'scroll-margin': '16px 0 0 0',
+        'scroll-margin-top': '16px',
       });
     });
   });

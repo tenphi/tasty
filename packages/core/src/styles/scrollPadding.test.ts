@@ -15,7 +15,7 @@ describe('scrollPaddingStyle', () => {
       'scroll-padding': '16px 32px 0 0',
     });
     expect(scrollPaddingStyle({ scrollPaddingLeft: 12 })).toEqual({
-      'scroll-padding': '0 0 0 12px',
+      'scroll-padding-left': '12px',
     });
   });
 });

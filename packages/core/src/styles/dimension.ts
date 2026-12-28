@@ -39,7 +39,8 @@ interface DimensionProps {
  * - Main dimension prop (width/height) with syntax for min/max
  * - Separate min/max props (minWidth/maxWidth or minHeight/maxHeight)
  *
- * Priority: Individual min/max props override values from main prop syntax
+ * Priority: Individual min/max props override values from main prop syntax.
+ * Without the main prop, they set nothing else.
  */
 export function dimensionStyle(
   name: 'width' | 'height' | 'block-size' | 'inline-size',
@@ -54,13 +55,12 @@ export function dimensionStyle(
 
     if (!group && !minGroup && !maxGroup && value !== true) return null;
 
-    const styles: Record<string, string | string[]> = {
-      [name]: 'auto',
-      [minStyle]: 'initial',
-      [maxStyle]: 'initial',
-    };
+    // The main style sets both limits, also one that it doesn't name.
+    const styles: Record<string, string | string[]> =
+      group || value === true
+        ? { [name]: 'auto', [minStyle]: 'initial', [maxStyle]: 'initial' }
+        : {};
 
-    // `true` keeps the defaults.
     if (group) {
       const { mods, values } = group;
 

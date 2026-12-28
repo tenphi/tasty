@@ -1,6 +1,7 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
+import { visibleKeys } from '../fix-utils.js';
 import { getKeyName, getStringValue } from '../utils.js';
 
 type MessageIds = 'preferHide';
@@ -44,6 +45,8 @@ export default createRule<[], MessageIds>({
               node: prop.value,
               messageId: 'preferHide',
               fix(fixer) {
+                const keys = visibleKeys(node);
+                if (!keys || keys.includes('hide')) return null;
                 return [
                   fixer.replaceText(prop.key, 'hide'),
                   fixer.replaceText(prop.value, 'true'),

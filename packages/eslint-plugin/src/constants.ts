@@ -1749,6 +1749,74 @@ export const TASTY_MODULES = ['@tastyle/react', '@tastyle/core'];
 
 /**
  * Known CSS pseudo-classes: every standard element pseudo-class in MDN's
+/**
+ * What `@media(…)` can ask about: the media features of `@webref/css`, and
+ * `device-posture`, which only MDN has. A size can be compared, `w < 600px`,
+ * and takes `min-` and `max-`. The others have a word as the value.
+ */
+export const MEDIA_FEATURES = {
+  sizes: new Set([
+    'width',
+    'height',
+    'aspect-ratio',
+    'resolution',
+    'color',
+    'color-index',
+    'monochrome',
+    'horizontal-viewport-segments',
+    'vertical-viewport-segments',
+    'device-width',
+    'device-height',
+    'device-aspect-ratio',
+    'front-limit',
+  ]),
+  words: new Set([
+    'any-hover',
+    'any-pointer',
+    'color-gamut',
+    'device-posture',
+    'display-mode',
+    'display-state',
+    'dynamic-range',
+    'environment-blending',
+    'forced-colors',
+    'grid',
+    'hover',
+    'inverted-colors',
+    'nav-controls',
+    'orientation',
+    'overflow-block',
+    'overflow-inline',
+    'pointer',
+    'prefers-bold-text',
+    'prefers-color-scheme',
+    'prefers-contrast',
+    'prefers-reduced-data',
+    'prefers-reduced-motion',
+    'prefers-reduced-transparency',
+    'resizable',
+    'scan',
+    'scripting',
+    'shape',
+    'ua-color-scheme',
+    'update',
+    'video-color-gamut',
+    'video-dynamic-range',
+  ]),
+};
+
+/** What `@(…)` can ask about the size of a container. */
+export const CONTAINER_FEATURES = {
+  sizes: new Set([
+    'width',
+    'height',
+    'inline-size',
+    'block-size',
+    'aspect-ratio',
+  ]),
+  words: new Set(['orientation']),
+};
+
  * browser-compat-data (`css.selectors`), plus the Selectors Level 4 ones it
  * does not list yet (`:local-link`, `:target-within`, `:blank`, `:current`).
  * Functional pseudo-classes are listed by name, so `:dir` covers `:dir(rtl)`.

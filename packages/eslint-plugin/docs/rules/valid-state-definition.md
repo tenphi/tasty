@@ -22,6 +22,9 @@ configure({
 // ❌ State key "@mobile" is not valid: "@media()" is empty. Tasty ignores this key.
 configure({ states: { '@mobile': '@media()' } });
 
+// ❌ Unknown feature 'landscape' in '@media(landscape)'. Write 'orientation: landscape'.
+configure({ states: { '@wide': '@media(landscape)' } });
+
 // ❌ "mobile" can't be the name of a state alias. Write "@" and then letters, digits and hyphens.
 configure({ states: { mobile: '@media(w < 768px)' } });
 

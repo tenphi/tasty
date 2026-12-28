@@ -23,6 +23,7 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - Two colors in `fill`, as an error. The linter fixes most of them.
 - A second color in `color`, and wrong values of color tokens, such as `'#overlay': '#dark/50'`. Colors that Tasty 4 leaves out, such as `white+#dark.04`, are reported in every style.
 - Styles in more places: `configure({ recipes, globalStyles })`, `computeStyles()`, `renderStyles()`, keyframes steps, and objects with `satisfies Styles` or `as Styles`.
+- A media feature that CSS doesn't have, such as `'@media(dark)'`, also in a state alias.
 - What Tasty ignores: an object at a key such as `'@media(…)'` or `'@fontFace'`, a keyframes step as a CSS string, a property name such as `--size`, and a preset modifier without a slash, such as `'h1 strong'`.
 - An unknown property with a state map, and more invalid selectors in `tastyStatic()`.
 - An invalid state in a JSX style prop, such as `<Box padding={{ _: '1x', 'hovered pressed': '2x' }} />`.

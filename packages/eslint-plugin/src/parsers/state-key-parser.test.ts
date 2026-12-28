@@ -231,13 +231,59 @@ describe('state-key-parser', () => {
       expect(parseStateKey(key).errors).toEqual([]);
     });
 
-    it('reports a range over a feature its query does not have', () => {
-      expect(parseStateKey('@media(1px < widht < 2px)').errors).toHaveLength(1);
-      expect(parseStateKey('@(1dppx < resolution < 2dppx)').errors).toEqual([
-        {
-          message:
-            "Unknown feature 'resolution' in a range. Valid: width, height, inline-size, block-size, aspect-ratio (or w, h, is, bs).",
-        },
+    it.each([
+      '@media(prefers-color-scheme: dark)',
+      '@media(prefers-reduced-motion)',
+      '@media(min-width: 40x)',
+      '@media(max-w: 600px)',
+      '@media(WIDTH < 600px)',
+      '@media(device-posture: folded)',
+      '@media(print)',
+      '@media((hover) and (not (w < 600px)))',
+      // Of one browser, and of the project.
+      '@media(-webkit-min-device-pixel-ratio: 2)',
+      '@media(min--moz-device-pixel-ratio: 2)',
+      '@media(--narrow)',
+      '@(orientation: portrait)',
+      '@(card, max-inline-size: 40x)',
+      '@(scroll-state(stuck: top))',
+      '@($variant=dark)',
+    ])('knows the features of %s', (key) => {
+      expect(parseStateKey(key).errors).toEqual([]);
+    });
+
+    it.each([
+      ['@media(is < 600px)', 'inline-size', "'width'"],
+      ['@media(min-bs: 40x)', 'min-block-size', "'min-height'"],
+      ['@media(min-width >= 600px)', 'min-width', "'width'"],
+      ['@media(dark)', 'dark', "'prefers-color-scheme: dark'"],
+      [
+        '@media(prefers-light)',
+        'prefers-light',
+        "'prefers-color-scheme: light'",
+      ],
+      ['@media(landscape)', 'landscape', "'orientation: landscape'"],
+      ['@media(color-scheme: dark)', 'color-scheme', "'prefers-color-scheme'"],
+      ['@media((dark) and (hover))', 'dark', "'prefers-color-scheme: dark'"],
+      [
+        '@media(1px < widht < 2px)',
+        'widht',
+        "a media feature of CSS, such as 'width'",
+      ],
+      ['@media(tv)', 'tv', "a media feature of CSS, such as 'width'"],
+      [
+        '@media(constructor)',
+        'constructor',
+        "a media feature of CSS, such as 'width'",
+      ],
+      [
+        '@(1dppx < resolution < 2dppx)',
+        'resolution',
+        'one of width, height, inline-size, block-size, aspect-ratio, orientation',
+      ],
+    ])('reports the feature of %s', (key, name, advice) => {
+      expect(parseStateKey(key).errors).toEqual([
+        { message: `Unknown feature '${name}' in '${key}'. Write ${advice}.` },
       ]);
     });
 
@@ -339,6 +385,7 @@ describe('isStateNotation', () => {
     'hovered | @mobile',
     '(hovered | focused) & !disabled',
     '@media(w < 600px)',
+    '@media(dark)',
     '@mobile & hovered',
     '::before',
   ])('takes %s for a state', (key) => {

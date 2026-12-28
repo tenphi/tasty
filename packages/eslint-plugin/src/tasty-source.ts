@@ -28,16 +28,19 @@ export {
 } from '../../core/src/parser/const.js';
 export {
   RESERVED_ALIASES,
-  expandDimensionShorthands,
   isStateOperator,
   outlineOf,
-  readContainerArgument,
   readParentArgument,
   stateArgument,
   stateType,
   tokenizeStateKey,
 } from '../../core/src/parser/state-key.js';
 export type { StateToken } from '../../core/src/parser/state-key.js';
+export {
+  MEDIA_TYPES,
+  readStateQuery,
+} from '../../core/src/parser/state-query.js';
+export type { Query } from '../../core/src/parser/state-query.js';
 export { countOpenParens, scan } from '../../core/src/parser/tokenizer.js';
 export {
   clearParseCache,

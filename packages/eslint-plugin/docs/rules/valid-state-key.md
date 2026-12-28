@@ -1,6 +1,6 @@
 # tasty/valid-state-key
 
-Reports a state key that Tasty can't read, such as `'hovered &'` or `'hovered pressed'`, an unknown pseudo-class such as `':hovr'`, and the `''` of Tasty 3.
+Reports a state key that Tasty can't read, such as `'hovered &'` or `'hovered pressed'`, a pseudo-class or a media feature that CSS doesn't have, such as `':hovr'` or `'@media(dark)'`, and the `''` of Tasty 3.
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
@@ -39,6 +39,12 @@ fill: { _: '#white', '@root(@media(w < 600px))': '#gray' }
 // ❌ Unknown pseudo-class ':HOVER'. Write it as ':hover'.
 fill: { _: '#white', ':HOVER': '#gray' }
 
+// ❌ Unknown feature 'dark' in '@media(dark)'. Write 'prefers-color-scheme: dark'.
+fill: { _: '#white', '@media(dark)': '#gray' }
+
+// ❌ Unknown feature 'inline-size' in '@media(is < 600px)'. Write 'width'.
+fill: { _: '#white', '@media(is < 600px)': '#gray' }
+
 // ❌ The state key '' is from Tasty 3. The default state is '_' now.
 fill: { '': '#white', hovered: '#blue' }
 ```
@@ -60,7 +66,7 @@ fill: { '': '#white', hovered: '#blue' }
 The rule reads the state maps in styles objects and in JSX style props, such as `<Box fill={{ _: '#white', hovered: '#gray' }} />`. [Value validation in JSX](../../README.md#value-validation-in-jsx) says which props count as styles. A prop with the name of a style can hold another object. So the rule reads a map without a default state or a fallback floor only when it knows the styles that the component takes: a `tasty({ ... })` element of the same file.
 
 1. **Syntax.** What Tasty warns about: operators, parentheses, an empty query, a state in `@root()`, `@parent()` or `@own()` that can't be there, and `_` or `__` with other states.
-2. **Names.** Tasty passes these on to CSS, and the browser drops a rule with a wrong one: a pseudo-class, a media type, and the feature of a range inside `@media(...)` and `@(...)`, as in `600px <= w < 900px`.
+2. **Names.** Tasty passes these on to CSS: a pseudo-class, a media type, and the feature in `@media(...)` or `@(...)`. With a wrong one, the browser drops the value. With a wrong feature, it drops the default value too. The rule knows the features of MDN and of the CSS drafts, and leaves `-webkit-...` and `--name` alone.
 3. **Keys of Tasty 3.** There the default state was `''`, and the fallback floor `_`. `npx tastyle migrate` renames both in all your styles. The rule has no fix, because renaming a `''` changes the meaning of a `_` next to it.
 
 [`tasty/no-unknown-state-alias`](no-unknown-state-alias.md) reports an alias that nothing defines, and [`tasty/valid-state-definition`](valid-state-definition.md) checks what an alias stands for.

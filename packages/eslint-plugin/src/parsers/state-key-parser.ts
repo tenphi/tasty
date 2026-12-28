@@ -7,21 +7,25 @@
 import {
   DEFAULT_STATE,
   FLOOR_STATE,
+  MEDIA_TYPES,
   OLD_DEFAULT_STATE,
-  expandDimensionShorthands,
   isStateOperator,
-  readContainerArgument,
   readParentArgument,
+  readStateQuery,
   stateArgument,
   stateType,
   tokenizeStateKey,
 } from '../tasty-source.js';
-import type { StateToken } from '../tasty-source.js';
+import type { Query, StateToken } from '../tasty-source.js';
 import {
   stateDefinitionWarnings,
   stateKeyWarnings,
 } from '../tasty-warnings.js';
-import { KNOWN_PSEUDO_CLASSES } from '../constants.js';
+import {
+  CONTAINER_FEATURES,
+  KNOWN_PSEUDO_CLASSES,
+  MEDIA_FEATURES,
+} from '../constants.js';
 import type { StringEdit } from '../fix-utils.js';
 import { findUsualCase } from '../utils.js';
 
@@ -45,28 +49,17 @@ export interface StateKeyResult {
 
 const VENDOR_PREFIX = /^:-(?:webkit|moz|ms|o)-/;
 
-const MEDIA_TYPES = new Set(['print', 'screen', 'all', 'speech']);
-
-/** The features a container range can test, `@(200px < w < 400px)`. */
-const CONTAINER_FEATURES = [
-  'width',
-  'height',
-  'inline-size',
-  'block-size',
-  'aspect-ratio',
-];
-const MEDIA_FEATURES = [
-  ...CONTAINER_FEATURES,
-  'resolution',
-  'color',
-  'color-index',
-  'monochrome',
-  'device-width',
-  'device-height',
-  'device-aspect-ratio',
-  'horizontal-viewport-segments',
-  'vertical-viewport-segments',
-];
+/** What people write in `@media(…)`, and the feature that they mean. */
+const MEANT_FEATURES = new Map([
+  ['dark', 'prefers-color-scheme: dark'],
+  ['light', 'prefers-color-scheme: light'],
+  ['prefers-dark', 'prefers-color-scheme: dark'],
+  ['prefers-light', 'prefers-color-scheme: light'],
+  ['landscape', 'orientation: landscape'],
+  ['portrait', 'orientation: portrait'],
+  ['inline-size', 'width'],
+  ['block-size', 'height'],
+]);
 
 /**
  * Checks the names in a state key: Tasty reads any, and a name that CSS doesn't
@@ -96,14 +89,9 @@ class StateNameChecker implements StateKeyResult {
       }
 
       case '@media(':
-        this.checkRange(stateArgument(value), MEDIA_FEATURES);
-        break;
-
       case '@(': {
-        const { condition, query } = readContainerArgument(
-          stateArgument(value),
-        );
-        if (query === 'size') this.checkRange(condition, CONTAINER_FEATURES);
+        const query = readStateQuery(value)?.query;
+        if (query) this.checkQuery(query, value);
         break;
       }
 
@@ -134,16 +122,39 @@ class StateNameChecker implements StateKeyResult {
     this.errors.push({ message });
   }
 
-  /** Check the feature of a range, `600px <= w < 1200px`. */
-  private checkRange(condition: string, features: string[]): void {
-    const feature = /^.+?\s*<=?\s*(\S+)\s*<=?\s*.+$/.exec(
-      expandDimensionShorthands(condition.trim()),
-    )?.[1];
-    if (feature && !features.includes(feature)) {
-      this.report(
-        `Unknown feature '${feature}' in a range. Valid: ${features.join(', ')} (or w, h, is, bs).`,
-      );
+  /** Check the features in the query of `state`. */
+  private checkQuery(query: Query, state: string): void {
+    if (query.type === 'group') {
+      for (const part of query.parts) this.checkQuery(part, state);
+      return;
     }
+    if (query.type !== 'feature' && query.type !== 'range') return;
+
+    const isMedia = stateType(state) === '@media(';
+    const isRange = query.type === 'range';
+    if (isMedia && !isRange && !query.value && MEDIA_TYPES.has(query.name))
+      return;
+
+    const { sizes, words } = isMedia ? MEDIA_FEATURES : CONTAINER_FEATURES;
+    const name = query.name.toLowerCase();
+    const [, limit = '', base] = /^(min-|max-)?(.*)$/.exec(name)!;
+    // `-webkit-…` belongs to a browser, and `--narrow` to the project.
+    if (base[0] === '-') return;
+    if (sizes.has(isRange ? name : base) || words.has(name)) return;
+
+    const preference = `prefers-${base}`;
+    const meant = sizes.has(base)
+      ? base
+      : isMedia &&
+        (MEANT_FEATURES.get(base) ?? (words.has(preference) && preference));
+    const advice = meant
+      ? `'${isRange ? '' : limit}${meant}'`
+      : isMedia
+        ? "a media feature of CSS, such as 'width'"
+        : `one of ${[...sizes, ...words].join(', ')}`;
+    this.report(
+      `Unknown feature '${query.name}' in '${state}'. Write ${advice}.`,
+    );
   }
 
   private checkPseudoClass(value: string): void {
@@ -285,8 +296,7 @@ export function isUnconditionalState(key: string): boolean {
  */
 export function isSelectorKey(key: string): boolean {
   return (
-    /^[&.:]/.test(key) ||
-    (key[0] === '[' && parseStateKey(key).errors.length > 0)
+    /^[&.:]/.test(key) || (key[0] === '[' && stateKeyWarnings(key).length > 0)
   );
 }
 
@@ -298,7 +308,7 @@ export function isSelectorKey(key: string): boolean {
 export function isStateNotation(key: string): boolean {
   if (isUnconditionalState(key) || /^[:.[]/.test(key)) return true;
   if (/^@?[\w\s,-]+$/.test(key) || /^[A-Z]/.test(key)) return false;
-  return parseStateKey(key).errors.length === 0;
+  return stateKeyWarnings(key).length === 0;
 }
 
 /** Check a state key. Where Tasty can't read it, only that is reported. */

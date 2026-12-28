@@ -83,6 +83,7 @@ tester.run('valid-state-definition', rule, {
           '@layer': '@media(w < 768px)',
           '@2xl': '@media(w > 1536px)',
           '@open': '[open] :hover',
+          '@dark': '@root(dark) | @media(dark)',
           Title: { '@near': '@root(:hovr)' },
         } });
       `,
@@ -98,6 +99,10 @@ tester.run('valid-state-definition', rule, {
         {
           message:
             'State key "@open" is not valid: "@open" is "[open] :hover": there is no operator before ":hover". Tasty ignores this key.',
+        },
+        {
+          message:
+            "Unknown feature 'dark' in '@media(dark)'. Write 'prefers-color-scheme: dark'.",
         },
         { message: "Unknown pseudo-class ':hovr'." },
       ],

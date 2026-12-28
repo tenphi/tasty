@@ -104,7 +104,7 @@ describe('an extension', () => {
   });
 });
 
-describe("an '@inherit' that finds nothing", () => {
+describe('a value that is none', () => {
   let warn: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
@@ -118,19 +118,19 @@ describe("an '@inherit' that finds nothing", () => {
     vi.unstubAllEnvs();
   });
 
-  it('is ignored in a state', () => {
+  it("is an '@inherit' in a state without one below", () => {
     expect(css({ fill: { _: '#inh', hovered: '@inherit' } })).toEqual([
       '.t { background-color: var(--inh-color); }',
     ]);
     expect(warn.mock.calls).toEqual([
       [
         `[Tasty] The state "hovered" of "fill" has the value '@inherit', but ` +
-          `the styles below have no such state. Tasty ignores it.`,
+          `the parent has no such state. Tasty ignores it.`,
       ],
     ]);
   });
 
-  it('is ignored as the value of a style', () => {
+  it("is an '@inherit' as the value of a style", () => {
     const styles = mergeStyles({ fill: '#a' }, { fill: '@inherit', order: 7 });
 
     expect(css(styles)).toEqual(['.t { order: 7; }']);
@@ -140,5 +140,26 @@ describe("an '@inherit' that finds nothing", () => {
           `in a state map. Tasty ignores the style.`,
       ],
     ]);
+  });
+
+  it('is an array', () => {
+    const styles = {
+      flow: ['row'],
+      order: { _: 1, hovered: [2] },
+      Icon: { $size: [] },
+    } as unknown as Styles;
+
+    expect(css(styles)).toEqual(css({ order: { _: 1, hovered: false } }));
+    expect(warn.mock.calls.map(([text]) => text)).toEqual(
+      [
+        ['$size', ''],
+        ['flow', 'row'],
+        ['order', '2'],
+      ].map(
+        ([style, value]) =>
+          `[Tasty] "${style}" has an array, [${value}], so Tasty ignores it. ` +
+          `Write one value, as a string or a number.`,
+      ),
+    );
   });
 });

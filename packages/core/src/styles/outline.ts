@@ -1,3 +1,4 @@
+import type { StyleDetailsPart } from '../parser/types';
 import type { StyleValue } from '../utils/styles';
 import { checkInDevBuild } from '../utils/warnings';
 import { createHandler } from './create-handler';
@@ -8,8 +9,8 @@ import { LINE_WORDS, defaultLine, lineValue, readLine } from './shared';
 const DEFAULT_WIDTH = '1ow';
 const OUTLINE_SYNTAX: ValueSyntax = {
   colors: 1,
-  words: LINE_WORDS,
-  hasParts: true,
+  words: { ...LINE_WORDS, auto: 1 },
+  slash: 'part',
 };
 
 interface OutlineStyleProps {
@@ -44,14 +45,22 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
   if (group) {
     // The `input` of a group has no slash.
     const input = String(outline);
-    const [line, offset] = group.parts;
+    const [first, offset] = group.parts;
+    let line: StyleDetailsPart = offset ? first : group;
+    let defaults = defaultLine(DEFAULT_WIDTH, 'var(--outline-color)');
 
-    result.outline = readLine(
-      'outline',
-      input,
-      offset ? line : group,
-      defaultLine(DEFAULT_WIDTH, 'var(--outline-color)'),
-    ).css;
+    // The parser reads `auto` as a value, but here it is the line style of the
+    // browser's own focus ring. What it leaves out is the browser's choice too.
+    if (line.values.includes('auto')) {
+      line = {
+        ...line,
+        mods: ['auto', ...line.mods],
+        values: line.values.filter((value) => value !== 'auto'),
+      };
+      defaults = { width: '', style: '', color: '' };
+    }
+
+    result.outline = readLine('outline', input, line, defaults).css;
 
     if (offset?.values[0]) result['outline-offset'] = offset.values[0];
     checkInDevBuild(() => {

@@ -48,20 +48,22 @@ function cornerIndices(mods: string[]): number[] {
   return [...out];
 }
 
+const RADIUS_WORDS = {
+  ...DIRECTION_WORDS,
+  'top-left': 1,
+  'top-right': 1,
+  'bottom-right': 1,
+  'bottom-left': 1,
+  leaf: 2,
+  backleaf: 2,
+  round: 0,
+  ellipse: 0,
+};
 const RADIUS_SYNTAX: ValueSyntax = {
   default: '1r',
   values: 4,
-  words: {
-    ...DIRECTION_WORDS,
-    'top-left': 1,
-    'top-right': 1,
-    'bottom-right': 1,
-    'bottom-left': 1,
-    leaf: 2,
-    backleaf: 2,
-    round: 0,
-    ellipse: 0,
-  },
+  words: RADIUS_WORDS,
+  slash: 'axis',
 };
 
 function handleRadius({ radius }: { radius?: string | number | boolean }) {
@@ -70,6 +72,15 @@ function handleRadius({ radius }: { radius?: string | number | boolean }) {
 
   const { mods } = group;
   let { values } = group;
+
+  // `1r / 2r`, as in CSS: the horizontal radii, then the vertical ones.
+  const axes = group.parts
+    .map((part) => part.values.slice(0, 4).join(' '))
+    .filter(Boolean);
+  if (axes.length > 1 && !mods.some((mod) => mod in RADIUS_WORDS)) {
+    return { 'border-radius': axes.slice(0, 2).join(' / ') };
+  }
+
   const corners = mods.length ? cornerIndices(mods) : [];
 
   if (corners.length && values.length === 1 && isKeyword(values[0])) {

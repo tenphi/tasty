@@ -141,15 +141,16 @@ export function readLine(
 
   const width =
     values[0] ?? mods.find((mod) => mod in LINE_WIDTHS) ?? defaults.width;
-  const style =
-    mods.find((mod) => mod in LINE_STYLES) ?? spare.shift() ?? defaults.style;
+  // `auto` is one only in `outline`.
+  const styles = mods.filter((mod) => mod in LINE_STYLES || mod === 'auto');
+  const style = styles[0] ?? spare.shift() ?? defaults.style;
   const color = colors[0] ?? spare.shift() ?? defaults.color;
 
   checkInDevBuild(() => {
     if (
       spare.length ||
       values.slice(1).some((value) => !RE_VAR_REFERENCE.test(value)) ||
-      mods.filter((mod) => mod in LINE_STYLES).length > 1
+      styles.length > 1
     ) {
       warnValue(
         name,
@@ -162,5 +163,10 @@ export function readLine(
   // A keyword is the whole line, so it has no width, style or color of its own.
   return values.length === 1 && !colors.length && isKeyword(width)
     ? { ...defaults, css: width }
-    : { width, style, color, css: `${width} ${style} ${color}` };
+    : {
+        width,
+        style,
+        color,
+        css: [width, style, color].filter(Boolean).join(' '),
+      };
 }

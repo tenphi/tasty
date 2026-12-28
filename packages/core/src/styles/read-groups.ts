@@ -18,7 +18,10 @@ export interface ValueSyntax {
    * such as `top`, gets it too.
    */
   default?: string;
-  /** How many values a group has. A style that counts them itself leaves it out. */
+  /**
+   * How many values a group has, on each side of a slash. A style that counts
+   * them itself leaves it out.
+   */
   values?: number;
   /** How many colors a group has. */
   colors?: number;
@@ -29,8 +32,11 @@ export interface ValueSyntax {
   words?: Readonly<Record<string, number>>;
   /** What a comma starts: a group for some of the sides, or a layer. */
   groups?: 'sides' | 'layers';
-  /** Whether a slash starts a second part. */
-  hasParts?: boolean;
+  /**
+   * What a slash starts: a part of another kind, such as the offset of
+   * `outline`, or the same values for the vertical axis, as in `radius`.
+   */
+  slash?: 'part' | 'axis';
   /** The style writes other properties, so none can take an unknown word. */
   isMacro?: boolean;
 }
@@ -80,7 +86,7 @@ export function readGroups(
   for (const group of groups) {
     const { mods, values, colors, all } = group;
 
-    if (!all.length || (!syntax.hasParts && isDivided(group))) continue;
+    if (!all.length || (syntax.slash !== 'part' && isDivided(group))) continue;
 
     if (values.length || mods.some((mod) => syntax.words?.[mod] === 0)) {
       result.push(group);
@@ -132,7 +138,7 @@ function checkGroups(
     // The parser warns about this one.
     if (RE_SPACED_COMPOUND.test(value)) return;
 
-    const { words = {}, colors: maxColors = 0, hasParts } = syntax;
+    const { words = {}, colors: maxColors = 0, slash } = syntax;
     const quote = (list: string[]) =>
       list.map((word) => `"${word}"`).join(', ');
     const problemOf = (
@@ -163,14 +169,17 @@ function checkGroups(
           `"2x ${firstWord}". A decimal number has a dot: "1.5x".`
         );
       }
-      if (hasParts && parts.length > 2) {
+      if (slash && parts.length > 2) {
         return 'this style reads one slash. What is after the second is ignored.';
       }
-      if (!hasParts && parts.length > 1) {
-        return isDivided({ parts })
-          ? 'it is ignored. Put the whole math in parentheses, such as ' +
-              '"((1x + 2x) / 2)".'
-          : 'this style reads no slash. Write a space instead.';
+      if (slash !== 'part' && isDivided({ parts })) {
+        return (
+          'it is ignored. Put the whole math in parentheses, such as ' +
+          '"((1x + 2x) / 2)".'
+        );
+      }
+      if (!slash && parts.length > 1) {
+        return 'this style reads no slash. Write a space instead.';
       }
 
       const unknown = mods.filter((mod) => words[mod] === undefined);
@@ -182,6 +191,13 @@ function checkGroups(
           `this style doesn't know ${quote(unknown)}.` +
           (firstWord ? ` Its words are ${quote(Object.keys(words))}.` : '')
         );
+      }
+      if (
+        slash === 'axis' &&
+        parts.length > 1 &&
+        (mods.length || values.some((item) => CSS_WIDE_KEYWORDS.has(item)))
+      ) {
+        return 'a slash stands only between lengths, such as "1r / 2r".';
       }
       if (!maxColors && colors.some((color) => !values.includes(color))) {
         return 'this style takes no color.';
@@ -200,10 +216,12 @@ function checkGroups(
         : mods.length
           ? Math.max(...mods.map((mod) => words[mod]))
           : syntax.values;
-      const lengths = values.filter(
-        (item) => !maxColors || !colors.includes(item),
+      const isTooMany = parts.some(
+        (part) =>
+          part.values.filter((item) => !maxColors || !colors.includes(item))
+            .length > max,
       );
-      if (lengths.length <= max) return;
+      if (!isTooMany) return;
 
       if (own) return `write "${own}" without a value.`;
       if (mods.includes('dock')) {

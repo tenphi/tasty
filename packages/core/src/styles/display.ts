@@ -16,7 +16,7 @@ interface DisplayStyleProps {
 const TEXT_OVERFLOW_SYNTAX: ValueSyntax = {
   default: 'ellipsis',
   words: { ellipsis: 0, clip: 0 },
-  hasParts: true,
+  slash: 'part',
 };
 
 /**

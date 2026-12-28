@@ -161,9 +161,15 @@ describe('a part that a style does not read', () => {
     // A slash.
     [{ padding: '1x / 2x' }, 'padding: 8px 16px;', 'reads no slash'],
     [{ outline: '1ow #a / 1x / 2x' }, '', 'reads one slash'],
+    [{ radius: '1r / 2r / 3r' }, 'border-radius: 6px / 12px;', 'one slash'],
+    [{ radius: '1r / 2r top' }, 'border-radius: 6px 6px 0 0;', 'only between'],
+    [{ radius: 'round / 2r' }, 'border-radius: 9999rem;', 'only between'],
+    [{ radius: 'inherit / 2r' }, '', 'only between'],
+    [{ radius: '1r / 2r foo' }, 'border-radius: 6px / 12px;', 'know "foo"'],
     // Math without parentheses.
     [{ padding: '(1x + 2x) / 2' }, '', 'Put the whole math in parentheses'],
     [{ width: '100% / 3' }, '', 'Put the whole math in parentheses'],
+    [{ radius: '(1r + 2px) / 2' }, '', 'Put the whole math in parentheses'],
     [
       { width: '10x - 2x' },
       'width: auto; min-width: 80px; max-width: 16px;',
@@ -180,6 +186,12 @@ describe('a part that a style does not read', () => {
     [{ borderTop: '1bw 2bw' }, '', 'one width, one line style and one color'],
     [{ border: '1bw solid dashed' }, '', 'one width, one line style'],
     [{ outline: '1ow / 1x 2x' }, '', 'outline="1ow / 1x 2x": only the offset'],
+    [{ outline: 'auto dashed' }, 'outline: auto;', 'one line style'],
+    [
+      { radius: '1r / 1r 2r 3r 4r 5r' },
+      'border-radius: 6px / 6px 12px 18px 24px;',
+      'at most 4 values',
+    ],
     [{ inset: '1x dock' }, 'inset: 8px;', '"dock" needs a side'],
     [{ scrollbar: 'thin 2x' }, '', 'its width is "thin"'],
     [{ textOverflow: 'ellipsis 3' }, '', 'such as "ellipsis / 3"'],
@@ -210,6 +222,7 @@ describe('a part that a style does not read', () => {
   it.each<Styles>([
     { padding: '(1x + 2x) / 2' },
     { width: '100% / 3' },
+    { radius: '(1r + 2px) / 2' },
     { padding: '#a' },
   ])('leaves no CSS where nothing is left: %o', (styles) => {
     expect(declarationsOf(styles)).toBe('');
@@ -223,6 +236,8 @@ describe('a part that a style does not read', () => {
     { border: '$w $s $c' },
     { border: 'thick dashed #a' },
     { outline: '1ow dashed #a / 1x' },
+    { outline: '2px auto #a / 1x' },
+    { radius: '1r 2r 3r 4r / 4r 3r 2r 1r' },
     { radius: '1r 2r leaf' },
     { radius: 'round top' },
     { width: '1x 2x 3x' },

@@ -395,6 +395,7 @@ export interface StylesInterface extends Omit<
    * - `radius="1r top"` // round both top corners
    * - `radius="top-right"` // round only the top-right corner (1r)
    * - `radius="4px top-left"` // round only the top-left corner
+   * - `radius="50% / 10%"` // elliptical corners, as in CSS
    * - `radius="inherit"` // inherit border-radius from parent
    * - `radius="inherit right"` // inherit only right corners (uses longhand properties)
    */
@@ -464,6 +465,7 @@ export interface StylesInterface extends Omit<
    * Examples:
    * - `outline="2ow dashed #purple"` // 2ow dashed purple outline
    * - `outline="2ow #danger / 1x"` // 2ow solid danger outline, 1x offset
+   * - `outline="auto"` // the focus ring of the browser
    * - `outline={true}` // default outline (1ow solid)
    * - `outline="2ow $my-style"` // custom property in the style slot
    *

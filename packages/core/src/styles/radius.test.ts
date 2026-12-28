@@ -53,6 +53,20 @@ describe('radiusStyle', () => {
       });
     });
   });
+
+  describe('elliptical corners, with a slash', () => {
+    it.each([
+      ['1r / 2r', '6px / 12px'],
+      ['50% / 10%', '50% / 10%'],
+      ['1r 2r / 3r', '6px 12px / 18px'],
+      ['1r 2r 3r 4r / 4r 3r 2r 1r', '6px 12px 18px 24px / 24px 18px 12px 6px'],
+      ['$a / ($b, 1r)', 'var(--a) / var(--b, 6px)'],
+      ['2r / 0', '12px / 0'],
+    ])('%s', (radius, css) => {
+      expect(radiusStyle({ radius })).toEqual({ 'border-radius': css });
+    });
+  });
+
   describe('single-corner modifiers', () => {
     it('rounds only the named corner, defaulting to 1r', () => {
       expect(radiusStyle({ radius: 'top-right' })).toEqual({

@@ -102,6 +102,20 @@ describe.each<RenderPath>(['runtime', 'ssr'])(
       });
     });
 
+    describe('forms that are the same in CSS', () => {
+      it.each<[Styles, string, string]>([
+        [{ outline: 'auto' }, 'outline-style', 'auto'],
+        [{ outline: '2px auto #black' }, 'outline-style', 'auto'],
+        [{ outline: '2px auto #black / 1x' }, 'outline-offset', '8px'],
+        [{ radius: '1r / 2r' }, 'border-top-left-radius', '6px 12px'],
+        [{ radius: '1r 2r / 3r' }, 'border-top-right-radius', '12px 18px'],
+      ])('%o', (styles, property, expected) => {
+        const element = mount({ display: 'block', ...styles }, path);
+
+        expect(computed(element, property)).toBe(expected);
+      });
+    });
+
     describe('a group that names no value uses the unit default', () => {
       it.each<[string, Styles, string, string]>([
         ['padding', { padding: 'top' }, 'padding-top', '8px'],

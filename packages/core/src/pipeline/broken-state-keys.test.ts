@@ -55,7 +55,21 @@ const CASES: [key: string, problem: string][] = [
   ['size=', '"=" needs a value right after it: size=large'],
   ['size = large', '"=" needs a value right after it: size=large'],
   ['size==large', 'write "=" instead of "=="'],
+  ['size!=large', 'write "!size=large" instead of "size!=large"'],
+  [
+    'alpha & (size !== "a b")',
+    `write "!size="a b"" instead of "size !== "a b""`,
+  ],
   ['w < 600px', 'a query goes in @media(…) or @(…)'],
+  ['size>=2', 'a modifier has no ">". Write each value: size=3 | size=4'],
+  [
+    '::before',
+    `a pseudo-element is a sub-element: Before: { $: '&::before', … }`,
+  ],
+  [
+    '@own(alpha & ::part(label))',
+    `a pseudo-element is a sub-element: PartLabel: { $: '&::part(label)', … }`,
+  ],
   ['> alpha', 'another element is a sub-element with a "$", not a state'],
   [
     '&:hover',
@@ -78,6 +92,14 @@ const CASES: [key: string, problem: string][] = [
   ['@own(:hover', 'a ")" is missing'],
   ['@media(w < 600px', 'a ")" is missing'],
   // Names
+  ['aria-expanded', 'write [aria-expanded="true"] instead of aria-expanded'],
+  [
+    'alpha & !aria-current=page',
+    'write [aria-current="page"] instead of aria-current=page',
+  ],
+  ['data-state=open', 'write state=open instead of data-state=open'],
+  ['data-size^="x"', 'write size^="x" instead of data-size^="x"'],
+  ['@parent(data-open)', 'write open instead of data-open'],
   [
     '@typo',
     '"@typo" is not defined in configure({ states }) or in these styles',
@@ -128,6 +150,8 @@ const CASES: [key: string, problem: string][] = [
   ['@parent()', '"@parent()" is empty'],
   ['@parent(, >)', '"@parent(, >)" is empty'],
   ['@own(:hover &)', 'a state is missing at the end'],
+  ['@parent(Group > Item)', 'for the direct parent, write @parent(Group, >)'],
+  ['@parent(> .item)', 'for the direct parent, write @parent(.item, >)'],
   ['@parent(alpha beta)', 'there is no operator before "beta"'],
   [
     '@own(:hover | @media(print))',
@@ -189,6 +213,23 @@ describe('a state key that Tasty cannot read', () => {
     expect(render({ fill: { __: '#a', _: '#b', '@typo': '#c' } })).toEqual(
       render({ fill: '#b' }),
     );
+  });
+
+  it('reads a name that only looks like the one of an attribute', () => {
+    render({ fill: { 'aria | dataType | ariaExpanded=x | data': '#a' } });
+    expect([...warnings]).toEqual([]);
+  });
+
+  it('names the key of a long "^" chain once', () => {
+    render({ fill: { 'a ^ b ^ c ^ d': '#a' } });
+    expect([...warnings]).toEqual([]);
+
+    render({ fill: { 'x | a ^ b ^ c ^ d ^ e ^ f': '#a' } });
+    expect([...warnings]).toEqual([
+      `State key "x | a ^ b ^ c ^ d ^ e ^ f" joins more than 4 states with ` +
+        `"^", and each one doubles its CSS. Write fewer, or set one modifier ` +
+        `for all of them.`,
+    ]);
   });
 
   it('quotes at most a short excerpt of a long key', () => {

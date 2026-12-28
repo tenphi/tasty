@@ -30,7 +30,10 @@ import type { StateParserContext } from '../states';
 import { expandTastyUnits } from '../states';
 import { camelToKebab } from '../utils/case-converter';
 import { isDevEnv } from '../utils/is-dev-env';
-import { transformSelectorContent } from '../utils/selector-transform';
+import {
+  pseudoElementName,
+  transformSelectorContent,
+} from '../utils/selector-transform';
 import { normalizeDslName } from '../utils/string';
 import { parseStyle } from '../utils/styles';
 import { checkInDevBuild } from '../utils/warnings';
@@ -114,7 +117,7 @@ const INTERNAL_PSEUDO_PATTERN = /:-internal-[a-z0-9-]+/g;
 // ============================================================================
 
 /** A key that is one modifier name, which needs no parsing. */
-const SIMPLE_MODIFIER_PATTERN = /^[a-z][a-z0-9-]*$/i;
+const SIMPLE_MODIFIER_PATTERN = /^(?!aria-|data-)[a-z][a-z0-9-]*$/i;
 
 /** Quote at most `max` characters of `text` in a warning. */
 function excerpt(text: string, max = 60): string {
@@ -252,6 +255,19 @@ function describeUndefined(name: string, report: Report): void {
   });
 }
 
+/** A modifier with the full name of its attribute. */
+function describeAttribute(raw: string, report: Report): void {
+  checkInDevBuild(() => {
+    const [, prefix, name, operator = '=', value = 'true'] =
+      /^(aria|data)-([\w-]*)(?:(\W?=)(.*))?$/.exec(raw)!;
+    const state =
+      prefix === 'data'
+        ? raw.slice('data-'.length)
+        : `[aria-${name}${operator}"${unquote(value)}"]`;
+    report(`write ${state} instead of ${raw}`);
+  });
+}
+
 /** What the text of a broken key alone tells about its problem. */
 function describeText(
   source: string,
@@ -262,6 +278,13 @@ function describeText(
   checkInDevBuild(() => {
     if (isMisusedReservedState(source)) {
       return report(`"_" and "__" can't be combined with other states`);
+    }
+    const [unequal, name, value] =
+      (unread.includes('=') &&
+        /([\w-]+)\s*!=+\s*([\w-]+|"[^"]*"|'[^']*')/.exec(source)) ||
+      [];
+    if (unequal) {
+      return report(`write "!${name}=${value}" instead of "${unequal}"`);
     }
     const doubled = /&&|\|\||==/.exec(outlineOf(source))?.[0];
     if (doubled) return report(`write "${doubled[0]}" instead of "${doubled}"`);
@@ -303,7 +326,22 @@ function describeText(
 
     if (unread === '=')
       return report('"=" needs a value right after it: size=large');
-    if (/[<>]/.test(unread)) return report('a query goes in @media(…) or @(…)');
+    const sign = /[<>]/.exec(unread)?.[0];
+    if (sign) {
+      return report(
+        // Only a query has lengths.
+        /\d[a-z%]/i.test(source)
+          ? 'a query goes in @media(…) or @(…)'
+          : `a modifier has no "${sign}". Write each value: size=3 | size=4`,
+      );
+    }
+    const pseudoElement = /::[\w-]+(?:\([^)]*\))?/.exec(source)?.[0];
+    if (pseudoElement) {
+      return report(
+        `a pseudo-element is a sub-element: ` +
+          `${pseudoElementName(pseudoElement)}: { $: '&${pseudoElement}', … }`,
+      );
+    }
     if (unread) report(`cannot read "${excerpt(unread)}"`);
   });
 }
@@ -315,6 +353,8 @@ function describeText(
 class ConditionReader implements StateReader<ConditionNode> {
   /** Set once the key is broken. Empty in a production bundle. */
   private problem?: string;
+  /** The text of the key, for a warning. */
+  private source?: string;
 
   constructor(
     private readonly options: ParseStateKeyOptions,
@@ -322,6 +362,7 @@ class ConditionReader implements StateReader<ConditionNode> {
   ) {}
 
   read(source: string): ReadResult {
+    checkInDevBuild(() => (this.source = source));
     let unread = '';
     const tokens = tokenizeStateKey(source, (char) => (unread += char));
     if (unread) this.fail();
@@ -355,13 +396,16 @@ class ConditionReader implements StateReader<ConditionNode> {
     right: ConditionNode,
     operands: number,
   ): ConditionNode {
-    if (operands > MAX_XOR_OPERANDS) {
+    // Once for a chain, at the first operand that is too much.
+    checkInDevBuild(() => {
+      if (operands !== MAX_XOR_OPERANDS + 1) return;
       emitWarning(
         'XOR_CHAIN_TOO_LONG',
-        `XOR chain with ${operands} operands produces ${Math.pow(2, operands - 1)} OR branches. ` +
-          `Consider breaking into smaller expressions to avoid exponential growth.`,
+        `State key "${excerpt(this.source!)}" joins more than ` +
+          `${MAX_XOR_OPERANDS} states with "^", and each one doubles its CSS. ` +
+          `Write fewer, or set one modifier for all of them.`,
       );
-    }
+    });
 
     // XOR: (A & !B) | (!A & B)
     return or(and(left, not(right)), and(not(left), right));
@@ -433,22 +477,8 @@ class ConditionReader implements StateReader<ConditionNode> {
       case '[':
         return this.parseAttribute(value);
       case 'key=':
-        return this.parseValueModifier(value);
-
       case 'key':
-        // Inside @parent(), a bare Group is shorthand for element=Group.
-        if (this.scope === 'parent' && /^[A-Z]/.test(value)) {
-          return createModifierCondition(
-            'data-element',
-            value,
-            '=',
-            false,
-            value,
-          );
-        }
-
-        // Boolean modifier (e.g., hovered, disabled)
-        return createBooleanModifier(value);
+        return this.parseModifier(value);
 
       default:
         // Only an odd letter case is left: `@Media(…)`.
@@ -596,6 +626,14 @@ class ConditionReader implements StateReader<ConditionNode> {
    */
   private parseParentState(raw: string): ConditionNode {
     const { condition, direct } = readParentArgument(stateArgument(raw));
+    checkInDevBuild(() => {
+      const at = outlineOf(condition).indexOf('>');
+      if (at === -1) return;
+      const [name = 'Group'] = [condition.slice(0, at), condition.slice(at + 1)]
+        .map((part) => part.trim())
+        .filter(Boolean);
+      this.fail(`for the direct parent, write @parent(${name}, >)`);
+    });
     return createParentCondition(
       this.readInner(raw, condition, 'parent'),
       direct,
@@ -704,13 +742,22 @@ class ConditionReader implements StateReader<ConditionNode> {
     }
   }
 
-  /**
-   * Parse value modifier (e.g., theme=danger, size^=sm)
-   */
-  private parseValueModifier(raw: string): ConditionNode {
+  /** Parse a modifier: `hovered`, `theme=danger` or `size^=sm`. */
+  private parseModifier(raw: string): ConditionNode {
+    // It would be `data-aria-expanded`, or `data-data-state`.
+    if (/^(?:aria|data)-/.test(raw)) {
+      describeAttribute(raw, (problem) => this.fail(problem));
+      return this.fail();
+    }
+
     // Match operators: =, ^=, $=, *=
     const match = raw.match(/^([a-z][a-z0-9-]*)(\^=|\$=|\*=|=)(.+)$/i);
-    if (!match) return createBooleanModifier(raw);
+    if (!match) {
+      // Inside @parent(), a bare Group is shorthand for element=Group.
+      return this.scope === 'parent' && /^[A-Z]/.test(raw)
+        ? createModifierCondition('data-element', raw, '=', false, raw)
+        : createBooleanModifier(raw);
+    }
 
     const [, key, operator, value] = match;
     return createModifierCondition(

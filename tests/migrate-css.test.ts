@@ -425,7 +425,8 @@ describe('tastyle migrate and the CSS', () => {
     }
     expect(wrong).toEqual([]);
     expect(changed).toBeGreaterThan(150);
-  });
+    // Takes 1 or 2 seconds, and more on a busy machine.
+  }, 20_000);
 });
 
 /** Always the same choices, in the same order. */

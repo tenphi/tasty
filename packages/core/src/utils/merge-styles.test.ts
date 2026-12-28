@@ -678,4 +678,92 @@ describe('mergeStyles', () => {
       });
     });
   });
+
+  // The same extension gives the same result wherever it is.
+  describe.each<[string, (styles: Styles) => Styles]>([
+    ['the root', (styles) => styles],
+    ['a sub-element', (styles) => ({ Title: styles })],
+    ['a sub-element of a sub-element', (Icon) => ({ Title: { Icon } })],
+    ['three levels', (Dot) => ({ Title: { Icon: { Dot } } })],
+    ['a selector key', (styles) => ({ '&::before': styles })],
+    [
+      'a selector key of a sub-element',
+      (styles) => ({ Title: { '&::before': styles } }),
+    ],
+  ])('at %s', (_name, nest) => {
+    const parent: Styles = {
+      color: { _: '#a', hovered: '#b' },
+      order: 1,
+      Mark: { order: 2 },
+    };
+
+    it.each<[string, Styles, Styles]>([
+      [
+        'extends a map without `_`',
+        { color: { hovered: '#c', pressed: '#d' } },
+        { ...parent, color: { _: '#a', hovered: '#c', pressed: '#d' } },
+      ],
+      [
+        'extends a plain value',
+        { order: { pressed: 3 } },
+        { ...parent, order: { _: 1, pressed: 3 } },
+      ],
+      [
+        'replaces a map with `_`',
+        { color: { _: '#c' } },
+        { ...parent, color: { _: '#c' } },
+      ],
+      [
+        'takes a state with `@inherit`',
+        { color: { _: '#c', hovered: '@inherit' } },
+        { ...parent, color: { _: '#c', hovered: '#b' } },
+      ],
+      [
+        'removes a state with `null`',
+        { color: { hovered: null } },
+        { ...parent, color: { _: '#a' } },
+      ],
+      [
+        'removes a style with `null`',
+        { color: null } as unknown as Styles,
+        { order: 1, Mark: { order: 2 } },
+      ],
+      [
+        'keeps `false`',
+        { color: false },
+        { color: false, order: 1, Mark: { order: 2 } },
+      ],
+      ['keeps a style that is `undefined`', { color: undefined }, parent],
+      [
+        'keeps a sub-element that is `undefined`',
+        { Mark: undefined } as unknown as Styles,
+        parent,
+      ],
+      [
+        'removes a sub-element with `false`',
+        { Mark: false },
+        { color: { _: '#a', hovered: '#b' }, order: 1 },
+      ],
+      [
+        'removes a sub-element with `null`',
+        { Mark: null } as unknown as Styles,
+        { color: { _: '#a', hovered: '#b' }, order: 1 },
+      ],
+      [
+        'adds a sub-element',
+        { New: { order: { hovered: 5, pressed: null } } },
+        { ...parent, New: { order: { hovered: 5 } } },
+      ],
+    ])('%s', (_case, child, expected) => {
+      const before = structuredClone(parent);
+
+      expect(mergeStyles(nest(parent), nest(child))).toStrictEqual(
+        nest(expected),
+      );
+      expect(mergeStyles({}, nest(parent), nest(child))).toStrictEqual(
+        nest(expected),
+      );
+      expect(parent).toEqual(before);
+    });
+  });
 });

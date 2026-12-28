@@ -7065,6 +7065,21 @@ describe('many state keys with OR and XOR', () => {
   });
 });
 
+it('prints no `recipe` that is not resolved', () => {
+  const rules = renderStyles(
+    {
+      recipe: 'card',
+      order: 1,
+      Title: { recipe: 'card', order: 2, Icon: { recipe: 'card' } },
+    },
+    '.t',
+  );
+  expect(rules).toEqual([
+    { selector: '.t [data-element="Title"]', declarations: 'order: 2;' },
+    { selector: '.t', declarations: 'order: 1;' },
+  ]);
+});
+
 describe('Top-level pseudo-class / pseudo-element keys', () => {
   it('should warn and ignore top-level keys starting with ":"', async () => {
     const { setWarningHandler } = await import('./warnings');

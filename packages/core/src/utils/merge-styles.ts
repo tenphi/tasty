@@ -1,4 +1,4 @@
-import type { Styles, StylesWithoutSelectors } from '../styles/types';
+import type { Styles } from '../styles/types';
 
 import { isSelector } from './is-selector';
 import { readStateMap } from './read-state-map';
@@ -132,93 +132,54 @@ function resolveReplaceMode(
 }
 
 /**
- * Merge sub-element properties with state map / null / undefined support.
+ * What a style is after `child` was laid over `parent`. `undefined` means that
+ * the style is not there.
  */
-function mergeSubElementStyles(
-  parentSub: StylesWithoutSelectors | undefined,
-  childSub: StylesWithoutSelectors,
-): StylesWithoutSelectors {
-  const parent = parentSub as Record<string, unknown> | undefined;
-  const child = childSub as Record<string, unknown>;
-  const merged: Record<string, unknown> = { ...parent, ...child };
+function mergeValue(
+  parent: unknown,
+  child: unknown,
+  styleName: string,
+): unknown {
+  if (child === undefined) return parent;
+  if (child === null) return undefined;
+  return isStateMap(child) ? resolveStateMap(parent, child, styleName) : child;
+}
+
+/** `mergeValue()` for the styles of a sub-element. */
+function mergeSubElement(parent: unknown, child: unknown): unknown {
+  if (child === undefined) return parent;
+  if (child === null || child === false) return undefined;
+  return isStateMap(child)
+    ? mergeLevel(isStateMap(parent) ? parent : {}, child)
+    : child;
+}
+
+/** Lays one styles object over another, and does the same inside of them. */
+function mergeLevel(
+  parent: Record<string, unknown>,
+  child: Record<string, unknown>,
+): Record<string, unknown> {
+  const merged = { ...parent };
 
   for (const key of Object.keys(child)) {
-    const val = child[key];
+    const value = isSelector(key)
+      ? mergeSubElement(parent[key], child[key])
+      : mergeValue(parent[key], child[key], key);
 
-    if (val === undefined) {
-      if (parent && key in parent) {
-        merged[key] = parent[key];
-      }
-    } else if (val === null) {
-      delete merged[key];
-    } else if (isStateMap(val)) {
-      merged[key] = resolveStateMap(parent ? parent[key] : undefined, val, key);
-    }
+    if (value === undefined) delete merged[key];
+    else merged[key] = value;
   }
 
-  return merged as StylesWithoutSelectors;
+  return merged;
 }
 
 export function mergeStyles(...objects: (Styles | undefined | null)[]): Styles {
-  let styles: Styles = objects[0] ? { ...objects[0] } : {};
-  let pos = 1;
+  let styles: Record<string, unknown> = { ...objects[0] };
 
-  while (pos in objects) {
-    const selectorKeys = Object.keys(styles).filter(
-      (key) => isSelector(key) && styles[key],
-    );
-    const newStyles = objects[pos];
-
-    if (newStyles) {
-      const resultStyles = { ...styles, ...newStyles };
-
-      // Collect all selector keys from both parent and child
-      const newSelectorKeys = Object.keys(newStyles).filter(isSelector);
-      const allSelectorKeys = new Set([...selectorKeys, ...newSelectorKeys]);
-
-      for (const key of allSelectorKeys) {
-        const newValue = newStyles?.[key];
-
-        if (newValue === false || newValue === null) {
-          delete resultStyles[key];
-        } else if (newValue === undefined) {
-          resultStyles[key] = styles[key];
-        } else if (newValue) {
-          resultStyles[key] = mergeSubElementStyles(
-            styles[key] as StylesWithoutSelectors,
-            newValue as StylesWithoutSelectors,
-          );
-        }
-      }
-
-      // Handle non-selector properties: state maps, null, undefined
-      for (const key of Object.keys(newStyles)) {
-        if (isSelector(key)) continue;
-
-        const newValue = newStyles[key];
-
-        if (newValue === undefined) {
-          if (key in styles) {
-            resultStyles[key] = styles[key];
-          } else {
-            delete resultStyles[key];
-          }
-        } else if (newValue === null) {
-          delete resultStyles[key];
-        } else if (isStateMap(newValue)) {
-          (resultStyles as Record<string, unknown>)[key] = resolveStateMap(
-            styles[key],
-            newValue as Record<string, unknown>,
-            key,
-          );
-        }
-      }
-
-      styles = resultStyles;
-    }
-
-    pos++;
+  for (let i = 1; i < objects.length; i++) {
+    const child = objects[i];
+    if (child) styles = mergeLevel(styles, child as Record<string, unknown>);
   }
 
-  return styles;
+  return styles as Styles;
 }

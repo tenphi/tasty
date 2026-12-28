@@ -307,7 +307,8 @@ function processStyles(
 
   // Separate selector keys from style keys.
   // Skip @keyframes (processed separately) and other @-prefixed keys
-  // (predefined states), which are not handler entries.
+  // (predefined states), which are not handler entries. A `recipe` is still
+  // here when nobody resolved it, and it is no property of CSS.
   const selectorKeys: string[] = [];
   const styleKeys: string[] = [];
   for (const key of keys) {
@@ -315,7 +316,7 @@ function processStyles(
       selectorKeys.push(key);
       continue;
     }
-    if (key.startsWith('@')) continue;
+    if (key.startsWith('@') || key === 'recipe') continue;
 
     // Reject top-level pseudo-class / pseudo-element keys like ':hover',
     // '::before', ':has(...)'. These are not valid Tasty style keys —

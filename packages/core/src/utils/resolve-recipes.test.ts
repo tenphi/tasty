@@ -2,8 +2,9 @@
  * Tests for recipe resolution utility.
  */
 import { configure, getGlobalRecipes, resetConfig } from '../config';
-import type { Styles } from '../styles/types';
+import type { RecipeStyles, Styles } from '../styles/types';
 
+import { mergeStyles } from './merge-styles';
 import { resolveRecipes } from './resolve-recipes';
 
 describe('resolveRecipes', () => {
@@ -238,6 +239,121 @@ describe('resolveRecipes', () => {
         Title: {
           preset: 'h3',
         },
+      });
+    });
+  });
+
+  // ============================================================================
+  // Deeper levels
+  // ============================================================================
+
+  describe.each<[string, (styles: Styles) => Styles]>([
+    ['the root', (styles) => styles],
+    ['a sub-element', (styles) => ({ Title: styles })],
+    ['a sub-element of a sub-element', (Icon) => ({ Title: { Icon } })],
+    ['three levels', (Dot) => ({ Title: { Icon: { Dot } } })],
+    ['a selector key', (styles) => ({ '&::placeholder': styles })],
+    [
+      'a selector key of a sub-element',
+      (styles) => ({ Input: { '&::placeholder': styles } }),
+    ],
+  ])('at %s', (_name, nest) => {
+    beforeEach(() => {
+      configure({
+        recipes: {
+          card: { padding: '4x', fill: { _: '#surface', hovered: '#hover' } },
+          active: { fill: { pressed: '#pressed' } },
+        },
+      });
+    });
+
+    it('applies the recipes before and after the local styles', () => {
+      expect(
+        resolveRecipes(
+          nest({
+            recipe: 'card / active',
+            padding: '2x',
+            fill: { _: '#local', hovered: '@inherit' },
+          }),
+        ),
+      ).toEqual(
+        nest({
+          padding: '2x',
+          fill: { _: '#local', hovered: '#hover', pressed: '#pressed' },
+        }),
+      );
+    });
+
+    it('removes a recipe that names nothing', () => {
+      expect(resolveRecipes(nest({ recipe: '', order: 1 }))).toEqual(
+        nest({ order: 1 }),
+      );
+    });
+
+    it('returns the same object without a recipe', () => {
+      const styles = nest({ order: 1 });
+      expect(resolveRecipes(styles)).toBe(styles);
+    });
+
+    it('keeps the styles it was given', () => {
+      const styles = nest({ recipe: 'card', order: 1 });
+      const before = structuredClone(styles);
+      resolveRecipes(styles);
+      expect(styles).toEqual(before);
+    });
+  });
+
+  it('keeps the objects of sub-elements without a recipe', () => {
+    configure({ recipes: { card: { padding: '4x' } } });
+    const Body: Styles = { fill: { hovered: null } };
+    const result = resolveRecipes({
+      recipe: 'card',
+      Body,
+      Title: { recipe: 'card' },
+    });
+    expect(result.Body).toBe(Body);
+  });
+
+  // ============================================================================
+  // Recipes over recipes
+  // ============================================================================
+
+  describe('a list of recipes', () => {
+    const recipes: Record<string, RecipeStyles> = {
+      card: { padding: '4x', fill: { _: '#surface', hovered: '#hover' } },
+      active: { fill: { pressed: '#pressed' } },
+      flat: { fill: '#flat' },
+      reset: { fill: { _: '#reset', hovered: '@inherit' } },
+      still: { fill: { hovered: null } },
+      bare: { fill: null } as unknown as RecipeStyles,
+    };
+
+    it.each([
+      'card active',
+      'card active flat',
+      'card flat active',
+      'card reset',
+      'card still',
+      'card bare active',
+    ])('merges "%s" as mergeStyles() does', (recipe) => {
+      configure({ recipes });
+      const layers = recipe.split(' ').map((name) => recipes[name] as Styles);
+      const local: Styles = { fill: { focused: '#focused' } };
+
+      expect(resolveRecipes({ recipe })).toEqual(mergeStyles(...layers));
+      expect(resolveRecipes({ recipe, ...local })).toEqual(
+        mergeStyles(...layers, local),
+      );
+      expect(resolveRecipes({ recipe: `none / ${recipe}`, ...local })).toEqual(
+        mergeStyles(local, ...layers),
+      );
+    });
+
+    it('adds a state to the style of an earlier recipe', () => {
+      configure({ recipes });
+      expect(resolveRecipes({ recipe: 'card active' })).toEqual({
+        padding: '4x',
+        fill: { _: '#surface', hovered: '#hover', pressed: '#pressed' },
       });
     });
   });

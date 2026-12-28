@@ -7066,18 +7066,29 @@ describe('many state keys with OR and XOR', () => {
   });
 });
 
-it('prints no `recipe` that is not resolved', () => {
+it('prints no `recipe` that is not applied, and warns', async () => {
+  const { setWarningHandler } = await import('./warnings');
+  const messages: string[] = [];
+  const restore = setWarningHandler(({ message }) => messages.push(message));
   const rules = renderStyles(
     {
       recipe: 'card',
       order: 1,
-      Title: { recipe: 'card', order: 2, Icon: { recipe: 'card' } },
+      Title: { recipe: 'item', order: 2, Icon: { recipe: 'none' } },
+      Text: { recipe: undefined, order: 3 },
     },
     '.t',
   );
+  restore();
+
   expect(rules).toEqual([
     { selector: '.t [data-element="Title"]', declarations: 'order: 2;' },
+    { selector: '.t [data-element="Text"]', declarations: 'order: 3;' },
     { selector: '.t', declarations: 'order: 1;' },
+  ]);
+  expect(messages).toEqual([
+    'Recipe "card" is not applied. Define it in configure({ recipes: { … } }). In configure({ globalStyles }), write its styles instead.',
+    'Recipe "item" is not applied. Define it in configure({ recipes: { … } }). In configure({ globalStyles }), write its styles instead.',
   ]);
 });
 

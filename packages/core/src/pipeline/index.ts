@@ -307,8 +307,7 @@ function processStyles(
 
   // Separate selector keys from style keys.
   // Skip @keyframes (processed separately) and other @-prefixed keys
-  // (predefined states), which are not handler entries. A `recipe` is still
-  // here when nobody resolved it, and it is no property of CSS.
+  // (predefined states), which are not handler entries.
   const selectorKeys: string[] = [];
   const styleKeys: string[] = [];
   for (const key of keys) {
@@ -316,7 +315,21 @@ function processStyles(
       selectorKeys.push(key);
       continue;
     }
-    if (key.startsWith('@') || key === 'recipe') continue;
+    if (key.startsWith('@')) continue;
+
+    // Recipes are applied before the pipeline. One that is still here has no
+    // styles, and is no property of CSS.
+    if (key === 'recipe') {
+      if (styles.recipe && styles.recipe !== 'none') {
+        emitWarning(
+          'RECIPE_NOT_APPLIED',
+          `Recipe "${styles.recipe}" is not applied. ` +
+            `Define it in configure({ recipes: { … } }). ` +
+            `In configure({ globalStyles }), write its styles instead.`,
+        );
+      }
+      continue;
+    }
 
     // A key such as `:hover` would go to the handler of plain CSS properties,
     // and print broken CSS.

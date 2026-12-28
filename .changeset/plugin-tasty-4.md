@@ -13,7 +13,6 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - Rename the plugin and the imports of Tasty together. A file that imports from `@tenphi/tasty` is not checked.
 - Rules are still called `tasty/<rule>`. In an Oxlint config that lists the plugin as a plain string, `@tenphi/tasty/<rule>` is `@tastyle/<rule>` now.
 - In `tasty.config`, `requires` is a range of the new versions, such as `'>=4.0.0'`, and `funcs` is `functions`.
-
 - `no-unknown-state-alias` and `valid-state-definition` are errors in the recommended preset now, and `require-default-state` is a warning. List the states that your app defines in `states` of `tasty.config`.
 
 **What is reported now**
@@ -23,8 +22,8 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - Two colors in `fill`, as an error. The linter fixes most of them.
 - A second color in `color`, and wrong values of color tokens, such as `'#overlay': '#dark/50'`. Colors that Tasty 4 leaves out, such as `white+#dark.04`, are reported in every style.
 - Styles in more places: `configure({ recipes, globalStyles })`, `computeStyles()`, `renderStyles()`, keyframes steps, and objects with `satisfies Styles` or `as Styles`.
-- A media feature that CSS doesn't have, such as `'@media(dark)'`, also in a state alias.
 - What Tasty ignores: an object at a key such as `'@media(…)'` or `'@fontFace'`, a keyframes step as a CSS string, a property name such as `--size`, and a preset modifier without a slash, such as `'h1 strong'`.
+- A media feature that CSS doesn't have, such as `'@media(dark)'`, also in a state alias.
 - An unknown property with a state map, and more invalid selectors in `tastyStatic()`.
 - An invalid state in a JSX style prop, such as `<Box padding={{ _: '1x', 'hovered pressed': '2x' }} />`.
 - A `tasty.config` that does not load or exports no object, as a warning.

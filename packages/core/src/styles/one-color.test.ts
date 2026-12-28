@@ -33,23 +33,49 @@ function declarationsOf(styles: Styles): string {
     .replace(/ --current-color:.*/, '');
 }
 
+const PLUS =
+  'To paint a color over another one, join them with a plus: ' +
+  '"#surface+#dark.04".';
+
 describe('a second color', () => {
   it.each<[Styles, string]>([
     [{ color: '#a #b.04' }, 'color: var(--a-color);'],
     [{ color: '#a 4%, #b' }, 'color: var(--a-color);'],
     [{ fill: '#a 4%' }, 'background-color: var(--a-color);'],
     [{ svgFill: '#a #b.04' }, 'fill: var(--a-color);'],
-    [{ border: '1bw #a #b.04' }, 'border: 1px solid var(--a-color);'],
-    [{ outline: '1ow #a #b.04' }, 'outline: 3px solid var(--a-color);'],
-    [{ shadow: '0 1x 2x #a #b' }, 'box-shadow:  0 8px 16px var(--a-color);'],
     [{ '#t': '#a #b.04' }, '--t-color: var(--a-color);'],
     [{ '#t': '#a 4%, #b' }, '--t-color: var(--a-color);'],
   ])('is left out, with a warning: %o', (styles, expected) => {
     expect(declarationsOf(styles)).toBe(expected);
     expect(warn).toHaveBeenCalledExactlyOnceWith(
       `[Tasty] "${Object.values(styles)[0]}": only the first color is used ` +
-        'here. To paint a color over another one, join them with a plus: ' +
-        '"#surface+#dark.04".',
+        `here. ${PLUS}`,
+    );
+  });
+
+  it.each<[Styles, string]>([
+    [{ border: '1bw #a #b.04' }, 'border: 1px solid var(--a-color);'],
+    [{ borderTop: '1bw #a #b' }, 'border-top: 1px solid var(--a-color);'],
+    [{ outline: '1ow #a #b.04' }, 'outline: 3px solid var(--a-color);'],
+    [{ shadow: '0 1x 2x #a #b' }, 'box-shadow:  0 8px 16px var(--a-color);'],
+  ])('is left out of a line and a shadow: %o', (styles, expected) => {
+    expect(declarationsOf(styles)).toBe(expected);
+
+    const [[name, value]] = Object.entries(styles);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `[Tasty] ${name}="${value}": this style takes one color. ${PLUS}`,
+    );
+  });
+
+  it.each<[Styles, string]>([
+    [{ color: '#a $b' }, 'color: var(--a-color);'],
+    [{ color: '#a !important' }, 'color: var(--a-color);'],
+    [{ svgFill: 'url(#gradient), red' }, 'fill: red;'],
+  ])('gets no advice on colors when it is none: %o', (styles, expected) => {
+    expect(declarationsOf(styles)).toBe(expected);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `[Tasty] "${Object.values(styles)[0]}": only the color is used here. ` +
+        'The rest is ignored.',
     );
   });
 
@@ -57,6 +83,7 @@ describe('a second color', () => {
     [{ color: '#a + #b.04' }, '#a+#b.04'],
     [{ '#t': '#a + #b.04' }, '#a+#b.04'],
     [{ border: '1bw #a + #b.04' }, '1bw #a+#b.04'],
+    [{ fill: '#a + #b.04' }, '#a+#b.04'],
   ])('gets the right form when only spaces are wrong: %o', (styles, right) => {
     declarationsOf(styles);
     expect(warn).toHaveBeenCalledExactlyOnceWith(

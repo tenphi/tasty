@@ -1,7 +1,6 @@
 import type { StyleValue } from '../utils/styles';
-import { checkInDevEnv } from '../utils/warnings';
 import { createHandler } from './create-handler';
-import { readGroups, warnValue } from './read-groups';
+import { readGroups } from './read-groups';
 import type { ValueSyntax } from './read-groups';
 import { LINE_WORDS, lineValue, readLine } from './shared';
 import type { Line } from './shared';
@@ -17,7 +16,7 @@ const AUTO_DEFAULTS: Line = { width: '', style: 'auto', color: '' };
 const OUTLINE_SYNTAX: ValueSyntax = {
   colors: 1,
   words: { ...LINE_WORDS, auto: 1 },
-  slash: 'part',
+  slash: 'offset',
 };
 // There is no default offset for `true` to stand for.
 const OFFSET_SYNTAX: ValueSyntax = { values: 1 };
@@ -52,8 +51,6 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
   );
 
   if (group) {
-    // The `input` of a group has no slash.
-    const input = String(outline);
     const [first, offset] = group.parts;
     const line = offset ? first : group;
 
@@ -62,7 +59,7 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
     const isAuto = line.values.includes('auto');
     const { css } = readLine(
       'outline',
-      input,
+      outline,
       isAuto
         ? {
             ...line,
@@ -77,11 +74,6 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
 
     if (offset?.values.length) {
       result['outline-offset'] = offset.values[0];
-    }
-    if (offset && offset.all.length > 1) {
-      checkInDevEnv(() =>
-        warnValue('outline', input, 'only the offset goes after the slash.'),
-      );
     }
   }
 

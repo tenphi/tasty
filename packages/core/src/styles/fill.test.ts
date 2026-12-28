@@ -134,17 +134,19 @@ describe('what is not one color', () => {
     vi.unstubAllEnvs();
   });
 
-  it.each(['#surface #dark.04', '#surface #clear', 'red rgb(0 0 0 / .1)'])(
-    'give no CSS with a space between them, and a warning: %s',
-    (fill) => {
-      expect(fillStyle({ fill })).toBeNull();
-      expect(warn).toHaveBeenCalledExactlyOnceWith(
-        `[Tasty] fill="${fill}" is ignored: a background is one color. To ` +
-          'paint the second color over the first, join them with a plus and ' +
-          'give the second an opacity: "#surface+#dark.04".',
-      );
-    },
-  );
+  it.each([
+    '#surface #dark.04',
+    '#surface #clear',
+    'red rgb(0 0 0 / .1)',
+    'red + #dark.04',
+  ])('give no CSS with a space between them, and a warning: %s', (fill) => {
+    expect(fillStyle({ fill })).toBeNull();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `[Tasty] fill="${fill}" is ignored: a background is one color. To ` +
+        'paint the second color over the first, join them with a plus and ' +
+        'give the second an opacity: "#surface+#dark.04".',
+    );
+  });
 
   it.each([
     '#dark 4%, #surface',
@@ -230,6 +232,13 @@ describe('what is not one color', () => {
     }
 
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('warns about an array', () => {
+    expect(fillStyle({ fill: ['red', 'blue'] as never })).toBeNull();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      '[Tasty] [red,blue]: a style takes one value, not an array.',
+    );
   });
 
   it('give no warning outside development', () => {

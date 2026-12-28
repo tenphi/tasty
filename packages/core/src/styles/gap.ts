@@ -25,8 +25,13 @@ function parseGapValues(
   const [group] = readGroups(name, value, syntax);
   if (!group) return [];
 
+  const { mods, values, all } = group;
   // The parser takes `normal` for a modifier.
-  return group.values.length ? group.values : ['normal'];
+  return mods.includes('normal')
+    ? all.flatMap((word) =>
+        values.includes(word) ? word : /^normal$/i.test(word) ? 'normal' : [],
+      )
+    : values;
 }
 
 /**

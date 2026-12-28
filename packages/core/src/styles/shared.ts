@@ -3,7 +3,7 @@ import { parseStyle } from '../utils/styles';
 import type { StyleValue } from '../utils/styles';
 import { checkInDevEnv } from '../utils/warnings';
 
-import { warnValue } from './read-groups';
+import { isLength, isUntyped, warnValue } from './read-groups';
 
 /**
  * Resolve a handler's built-in default through the parser.
@@ -121,58 +121,78 @@ export function lineValue(value: StyleValue, width: string): StyleValue {
  * `outline`), and take what is missing from `base`, then from `defaults`. The
  * default width is in Tasty syntax, so it follows `configure({ units })`.
  *
- * The parser cannot type a reference, so it buckets `$name` as a plain value and
- * the handler has to place it. A reference fills the first slot still free, in
- * shorthand order: the width takes `values[0]`, then the style, then the color.
- * The style would otherwise arrive as a keyword (`solid`, `dashed`, …) that a
- * reference has no way to match, and the color as `#name` — the `$name-color`
- * form the parser buckets as a color exists to reference a raw CSS custom
- * property, not as the way colors are written, so a reference should not reach
- * for the color slot until the style slot is taken.
+ * The parser can't type a reference, nor a function such as `if()`. So these
+ * fill the slots that are still free, in the order of the shorthand: the width,
+ * if no word or length gives it, then the style, then the color. Only a
+ * reference can be a style. A `$name-color` is a color for the parser already.
  *
- * Lengths are left alone: a second length is not valid in these shorthands, and
- * promoting one would emit an invalid declaration instead of ignoring an extra
- * value.
+ * `input` is the whole value of the style, for the warning.
  */
 export function readLine(
   name: string,
-  input: string,
+  input: StyleValue,
   part: Pick<StyleDetails, 'mods' | 'values' | 'colors'>,
   defaults: Line,
   base: Partial<Line> = {},
 ): Partial<Line> & { css: string } {
   const { mods, colors } = part;
   const values = valuesBesideColor(part);
-  const spare = values.length > 1 ? values.slice(1).filter(isReference) : [];
+  let [color] = colors;
+  let style: string | undefined;
+  let widthWord: string | undefined;
+
+  for (const mod of mods) {
+    if (isLineStyle(mod)) style ??= mod;
+    else if (mod in LINE_WIDTHS) widthWord ??= mod;
+  }
+
+  let widthIndex = 0;
+  if (values.length > 1 || widthWord) {
+    widthIndex = values.findIndex(isLength);
+    if (widthIndex < 0 && !widthWord) widthIndex = 0;
+  }
+
+  const widthValue = values[widthIndex];
+  let hasExtra = false;
+
+  for (let i = 0; i < values.length; i++) {
+    if (i === widthIndex) continue;
+
+    if (!style && isReference(values[i])) style = values[i];
+    else if (!color && isUntyped(values[i])) color = values[i];
+    else hasExtra = true;
+  }
+
+  // A keyword is the whole line, so it has no width, style or color of its own.
+  const isWhole = widthValue !== undefined && isKeyword(widthValue);
+
+  checkInDevEnv(() => {
+    const lineWords = mods.filter(
+      (mod) => mod in LINE_WIDTHS || isLineStyle(mod),
+    );
+    const styles = lineWords.filter(isLineStyle).length;
+    const widths = lineWords.length - styles + (widthValue ? 1 : 0);
+
+    if (isWhole && (lineWords.length || colors.length || values.length > 1)) {
+      warnValue(name, input, `"${widthValue}" can only be the whole line.`);
+    } else if (hasExtra || widths > 1 || styles > 1) {
+      warnValue(
+        name,
+        input,
+        'this style takes one width, one line style and one color. The rest is ignored.',
+      );
+    }
+  });
+
+  if (isWhole) return { css: widthValue };
 
   const width =
-    values[0] ??
-    mods.find((mod) => mod in LINE_WIDTHS) ??
+    widthValue ??
+    widthWord ??
     base.width ??
     resolveDefaultValue(defaults.width);
-  const style =
-    mods.find(isLineStyle) ?? spare.shift() ?? base.style ?? defaults.style;
-  const color = colors[0] ?? spare.shift() ?? base.color ?? defaults.color;
-
-  if (values.length > 1 || mods.length > 1) {
-    checkInDevEnv(() => {
-      if (
-        spare.length ||
-        values.slice(1).some((value) => !isReference(value)) ||
-        mods.filter(isLineStyle).length > 1
-      ) {
-        warnValue(
-          name,
-          input,
-          'this style takes one width, one line style and one color. The rest is ignored.',
-        );
-      }
-    });
-  }
-  // A keyword is the whole line, so it has no width, style or color of its own.
-  if (values.length === 1 && !colors.length && isKeyword(width)) {
-    return { css: width };
-  }
+  style ??= base.style ?? defaults.style;
+  color ??= base.color ?? defaults.color;
 
   return { width, style, color, css: `${width} ${style} ${color}` };
 }

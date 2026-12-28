@@ -1,9 +1,9 @@
 import { resolveCustomProperties } from '../utils/styles';
 import type { StyleValue } from '../utils/styles';
-import { warnOnceInDevBuild } from '../utils/warnings';
+import { checkInDevEnv } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
-import { readGroups } from './read-groups';
+import { readGroups, warnValue } from './read-groups';
 import type { ValueSyntax } from './read-groups';
 
 interface DisplayStyleProps {
@@ -16,7 +16,7 @@ interface DisplayStyleProps {
 const TEXT_OVERFLOW_SYNTAX: ValueSyntax = {
   default: 'ellipsis',
   words: { ellipsis: 0, clip: 0 },
-  slash: 'part',
+  slash: 'number of lines',
 };
 
 /**
@@ -25,7 +25,7 @@ const TEXT_OVERFLOW_SYNTAX: ValueSyntax = {
  */
 function readTextOverflow(
   textOverflow: StyleValue,
-): { css: string; lines?: number } | null {
+): { css: string; lines?: number | string } | null {
   const [group] = readGroups(
     'textOverflow',
     textOverflow,
@@ -33,19 +33,30 @@ function readTextOverflow(
   );
   if (!group) return null;
 
-  const [{ mods, values, output }, clampPart] = group.parts;
-  const mode = mods.find((mod) => mod === 'ellipsis' || mod === 'clip');
+  const [{ mods, all, output }, linesPart] = group.parts;
+  const mode = ['ellipsis', 'clip'].find((word) => mods.includes(word));
+  const count = linesPart?.values[0];
+
+  checkInDevEnv(() => {
+    let problem: string | undefined;
+    if (all.some((word) => /^\d/.test(word))) {
+      problem =
+        'write the number of lines after a slash, such as "ellipsis / 3".';
+    } else if (mode && all.length > 1) {
+      problem = 'this style takes one word: "ellipsis" or "clip".';
+    } else if (count && !mode) {
+      problem = 'only "ellipsis" and "clip" take a number of lines.';
+    } else if (count && !/^[1-9]\d*$|\)$/.test(count)) {
+      problem =
+        'the number of lines is a whole number, such as "ellipsis / 3".';
+    }
+    if (problem) warnValue('textOverflow', textOverflow, problem);
+  });
+
   if (!mode) return { css: output };
+  if (count?.endsWith(')')) return { css: mode, lines: count };
 
-  if (values.length) {
-    warnOnceInDevBuild(
-      `text-overflow:${group.input}`,
-      `textOverflow="${group.input}": write the number of lines after a ` +
-        `slash, such as "ellipsis / 3".`,
-    );
-  }
-
-  const lines = parseInt(clampPart?.values[0], 10);
+  const lines = parseInt(count ?? '', 10);
   return { css: mode, lines: lines > 0 ? lines : 1 };
 }
 

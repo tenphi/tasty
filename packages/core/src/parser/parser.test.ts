@@ -1648,6 +1648,13 @@ describe('Color keywords', () => {
     },
   );
 
+  test('the color of the focus ring is a color', () => {
+    const [group] = parser.process('-webkit-focus-ring-color auto').groups;
+
+    expect(group.colors).toEqual(['-webkit-focus-ring-color']);
+    expect(group.values).toEqual(['auto']);
+  });
+
   test('a deprecated system color is not a color keyword', () => {
     // `Menu`, `Window`, `Background`, … would collide with names authors pick.
     expect(parser.process('menu').groups[0].mods).toEqual(['menu']);
@@ -2003,12 +2010,12 @@ describe('a value with a broken token', () => {
   });
 
   test.each(['2x;', 'red;color:blue', '{2x}', 'red}', 'var(--a);', '"a"b;'])(
-    'a sign that only a string can have: %s',
+    'a sign that stands only in quotes or in parentheses: %s',
     (value) => {
       expect(parse(`1x ${value}`).output).toBe('');
       expect(warn).toHaveBeenCalledExactlyOnceWith(
-        `[Tasty] "${value}" is ignored: only a string can have ";", "{" or ` +
-          '"}" in it.',
+        `[Tasty] "${value}" is ignored: a ";", "{" or "}" stands only in ` +
+          'quotes or in parentheses.',
       );
     },
   );
@@ -2064,6 +2071,14 @@ describe('a value with a broken token', () => {
     ['calc(1px * if(style(--a: 1): 2; else: 3))', null],
     ['[full-start] 1x', '[full-start] 8px'],
     ['a/b', 'a/b'],
+    // `x` is a unit of the resolution there, and of a length elsewhere.
+    ['image-set(url(a) 1x, url(b) 1.5x)', null],
+    ['-webkit-image-set(url(a.png) type("image/png") 2x)', null],
+    [
+      'image-set(linear-gradient(#a 1x, red) 2x) 2x',
+      'image-set(linear-gradient(var(--a-color) 8px, red) 2x) 16px',
+    ],
+    ['-webkit-fill-available', null],
   ])('`%s` is valid', (value, output) => {
     expect(parse(value).output).toBe(output ?? value);
     expect(warn).not.toHaveBeenCalled();
@@ -2117,6 +2132,10 @@ describe('broken color values', () => {
     expect(warn).toHaveBeenCalledExactlyOnceWith(
       expect.stringContaining('"rgb(1 2 3)+#b.04" is ignored'),
     );
+  });
+
+  test('a `#` without a name', () => {
+    expectDropped('#', '');
   });
 
   test.each([

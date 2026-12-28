@@ -286,6 +286,13 @@ describe('outlineStyle', () => {
       });
     });
 
+    it('keeps the slot of a width word and a line style', () => {
+      expect(outlineStyle({ outline: 'thin solid $c / 1x' })).toEqual({
+        outline: 'thin solid var(--c)',
+        'outline-offset': '8px',
+      });
+    });
+
     it('fills style then color from two references', () => {
       expect(
         outlineStyle({ outline: '2px $my-style $my-color / 4px' }),

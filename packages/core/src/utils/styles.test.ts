@@ -1,4 +1,5 @@
-import { parseColor } from './styles';
+import { parseColor, parseStyle } from './styles';
+import { resetStyleWarnings } from './warnings';
 
 describe('parseColor with a faded color', () => {
   it('reads the name and the opacity through the fade', () => {
@@ -36,5 +37,24 @@ describe('parseColor with a faded color', () => {
 
     expect(parsed.name).toBeUndefined();
     expect(parsed.opacity).toBeUndefined();
+  });
+});
+
+describe('parseStyle', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it('warns about an array', () => {
+    resetStyleWarnings();
+    vi.stubEnv('NODE_ENV', 'development');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    // Types don't allow it, but plain JavaScript does.
+    expect(parseStyle(['1x', '2x'] as never).output).toBe('');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      '[Tasty] [1x,2x]: a style takes one value, not an array.',
+    );
   });
 });

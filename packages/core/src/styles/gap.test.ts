@@ -80,6 +80,15 @@ describe('gapStyle', () => {
       ).toEqual({ gap: '8px normal' });
     });
 
+    it.each([
+      ['normal 1x', 'normal 8px'],
+      ['1x Normal', '8px normal'],
+      ['normal var(--Gap)', 'normal var(--Gap)'],
+      ['normal normal', 'normal'],
+    ])('keep the place of `normal` in gap: %s', (gap, expected) => {
+      expect(gapStyle({ display: 'grid', gap })).toEqual({ gap: expected });
+    });
+
     it('warn about the values they ignore', () => {
       resetStyleWarnings();
       vi.stubEnv('NODE_ENV', 'development');

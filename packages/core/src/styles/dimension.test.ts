@@ -48,6 +48,14 @@ describe('dimensionStyle – width & height helpers', () => {
     expect(res.width).toEqual(STRETCH);
   });
 
+  test.each<[string, Record<string, string>]>([
+    ['width: 1x stretch', { width: '1x stretch' }],
+    ['width: max stretch', { width: 'max stretch' }],
+    ['maxWidth: stretch', { maxWidth: 'stretch' }],
+  ])('stretch as a limit: %s', (_, styles) => {
+    expect((widthStyle(styles) as any)['max-width']).toEqual(STRETCH);
+  });
+
   test('boolean true width (auto)', () => {
     const res = widthStyle({ width: true }) as any;
     expect(res.width).toBe('auto');

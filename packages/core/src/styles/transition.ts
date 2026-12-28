@@ -1,4 +1,4 @@
-import { CSS_WIDE_KEYWORDS } from '../parser/const';
+import { CSS_WIDE_KEYWORDS, RE_NUMBER } from '../parser/const';
 import { toSnakeCase } from '../utils/string';
 import { parseStyle } from '../utils/styles';
 import { checkInDevEnv } from '../utils/warnings';
@@ -97,11 +97,12 @@ function getTiming(name: string): string {
 /** Warns about what CSS can't read as one transition. */
 function checkTransition(
   value: string,
-  kinds: Kind[],
+  words: string[],
   hasSlash: boolean,
 ): void {
   checkInDevEnv(() => {
-    const count = (kind: Kind) => kinds.filter((item) => item === kind).length;
+    const count = (kind: Kind) =>
+      words.filter((word) => kindOf(word.toLowerCase()) === kind).length;
 
     if (hasSlash) {
       warnValue(
@@ -109,6 +110,8 @@ function checkTransition(
         value,
         'this style reads no slash. Write a space instead.',
       );
+    } else if (value.includes('!')) {
+      warnValue('transition', value, 'write it without "!important".');
     } else if (!count('name')) {
       warnValue(
         'transition',
@@ -123,6 +126,12 @@ function checkTransition(
         'a transition has one name, one easing and two times: the duration, ' +
           'then the delay. Write a comma before the next one, such as ' +
           '"fill 0.2s, radius 0.2s".',
+      );
+    } else if (words.some((word) => RE_NUMBER.test(word) && +word !== 0)) {
+      warnValue(
+        'transition',
+        value,
+        'a time needs a unit, such as "200ms" or "0.2s".',
       );
     }
   });
@@ -151,7 +160,6 @@ function handleTransition({ transition }: { transition?: string }) {
   for (const { all, parts } of processed.groups) {
     if (!all.length) continue;
 
-    const kinds: Kind[] = [];
     // The first time is the duration and the second the delay, so the order of
     // the words stays.
     const timing: string[] = [];
@@ -162,7 +170,6 @@ function handleTransition({ transition }: { transition?: string }) {
       // Only a custom property has a name with a case of its own.
       const word = written.includes('--') ? written : written.toLowerCase();
       const kind = kindOf(word);
-      kinds.push(kind);
 
       if (kind === 'name' && name === undefined) {
         // `maxHeight` is `max-height`, as the name of a style is.
@@ -176,13 +183,14 @@ function handleTransition({ transition }: { transition?: string }) {
       // CSS ignores a time without a unit, also a zero.
       timing.push(word === '0' ? '0s' : word);
     }
-    checkTransition(transition, kinds, parts.length > 1);
+    checkTransition(transition, all, parts.length > 1);
 
     if (name === undefined) continue;
     if (!hasDuration) timing.unshift(getTiming(name));
 
     const value = timing.join(' ');
-    const styles = MAP[name] ?? [name];
+    // A name from `Object.prototype`, such as `constructor`, is not in the map.
+    const styles = Object.hasOwn(MAP, name) ? MAP[name] : [name];
     const isGroup = styles.length > 1;
 
     for (const style of styles) {

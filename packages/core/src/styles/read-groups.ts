@@ -1,10 +1,6 @@
-import { CSS_WIDE_KEYWORDS, RE_NUMBER } from '../parser/const';
+import { CSS_WIDE_KEYWORDS, RE_NUMBER, VALUE_KEYWORDS } from '../parser/const';
 import type { StyleDetails } from '../parser/types';
-import {
-  RE_SPACED_COMPOUND,
-  parseStyle,
-  warnExtraColors,
-} from '../utils/styles';
+import { RE_SPACED_COMPOUND, parseStyle } from '../utils/styles';
 import type { StyleValue } from '../utils/styles';
 import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
 
@@ -33,31 +29,53 @@ export interface ValueSyntax {
   /** What a comma starts: a group for some of the sides, or a layer. */
   groups?: 'sides' | 'layers';
   /**
-   * What a slash starts: a part of another kind, such as the offset of
-   * `outline`, or the same values for the vertical axis, as in `radius`.
+   * What a slash starts: the same values for the vertical axis, as in `radius`,
+   * or one value of another kind, which this names.
    */
-  slash?: 'part' | 'axis';
+  slash?: 'axis' | 'offset' | 'number of lines';
   /** The style writes other properties, so none can take an unknown word. */
   isMacro?: boolean;
 }
 
+const RE_LENGTH = /^[-+]?\.?\d|^(calc|min|max|clamp|round|mod|rem|abs|hypot)\(/;
+
+/** Whether a value can only be a length: a number, or a function of math. */
+export function isLength(value: string): boolean {
+  return RE_LENGTH.test(value);
+}
+
 /**
- * `(1x + 2x) / 2` splits into a value and a number, which is no length. Nothing
- * right can be made of it.
+ * Whether only the browser knows what a value is: a `$name`, or a function such
+ * as `if()` or `attr()`. It can be the color of a style.
  */
-function isDivided({ parts }: Pick<StyleDetails, 'parts'>): boolean {
-  return parts.some(
-    ({ all }, i) =>
-      i > 0 &&
-      all.length === 1 &&
-      RE_NUMBER.test(all[0]) &&
-      Number(all[0]) !== 0,
+export function isUntyped(value: string): boolean {
+  return value.endsWith(')') && !isLength(value);
+}
+
+/** Whether a value is a number without a unit, which is no length. */
+function isBareNumber(value: string): boolean {
+  return RE_NUMBER.test(value) && Number(value) !== 0;
+}
+
+/**
+ * `(1x + 2x) / 2` splits into a value and a number. Nothing right can be made of
+ * it.
+ */
+function isDivided(
+  { parts }: Pick<StyleDetails, 'parts'>,
+  { slash }: ValueSyntax,
+): boolean {
+  return (
+    (!slash || slash === 'axis') &&
+    parts.some(
+      ({ all }, i) => i > 0 && all.length === 1 && isBareNumber(all[0]),
+    )
   );
 }
 
 /**
  * Whether a group has a value, and only what the style takes. There is nothing
- * to add to it, and nothing to warn about.
+ * to add to it.
  */
 function isComplete(
   { mods, values, colors, parts }: StyleDetails,
@@ -99,16 +117,16 @@ export function readGroups(
         : value;
   const { groups } = parseStyle(text);
 
-  if (groups.length === 1 && isComplete(groups[0], syntax)) return groups;
-
   checkGroups(name, text, groups, syntax);
+
+  if (groups.length === 1 && isComplete(groups[0], syntax)) return groups;
 
   const result: StyleDetails[] = [];
 
   for (const group of groups) {
     const { mods, values, colors, all } = group;
 
-    if (!all.length || (syntax.slash !== 'part' && isDivided(group))) continue;
+    if (!all.length || isDivided(group, syntax)) continue;
 
     if (values.length || mods.some((mod) => syntax.words?.[mod] === 0)) {
       result.push(group);
@@ -133,8 +151,15 @@ export function readGroups(
   return result;
 }
 
-/** Warns about a value with the name of its style, `padding-top` as `paddingTop`. */
-export function warnValue(name: string, value: string, problem: string): void {
+/**
+ * Warns about a value with the name of its style, `padding-top` as `paddingTop`.
+ * Takes the whole value as it is written: a value has only its first warning.
+ */
+export function warnValue(
+  name: string,
+  value: StyleValue,
+  problem: string,
+): void {
   checkInDevEnv(() => {
     const key = name.replace(/-(\w)/g, (_, letter: string) =>
       letter.toUpperCase(),
@@ -157,12 +182,34 @@ function checkGroups(
   syntax: ValueSyntax,
 ): void {
   checkInDevEnv(() => {
+    // Most values are right, and need only these tests.
+    if (
+      groups.length === 1 &&
+      isComplete(groups[0], syntax) &&
+      !groups[0].values.some(
+        (item) => isBareNumber(item) || VALUE_KEYWORDS.has(item),
+      )
+    ) {
+      return;
+    }
     // The parser warns about this one.
     if (RE_SPACED_COMPOUND.test(value)) return;
 
     const { words = {}, colors: maxColors = 0, slash } = syntax;
     const quote = (list: string[]) =>
       list.map((word) => `"${word}"`).join(', ');
+    const itsWords = () => {
+      const list = Object.keys(words);
+      return list.length ? ` Its words are ${quote(list)}.` : '';
+    };
+    /** Whether the style takes a keyword such as `auto` or `max-content`. */
+    const takes = (keyword: string) =>
+      /width|height|-size/.test(name)
+        ? keyword !== 'auto' || !name.startsWith('max')
+        : keyword === 'auto' &&
+          /(?<!scroll)margin|inset|scrollpadding|^(top|right|bottom|left|outline|scrollbar)$/i.test(
+            name,
+          );
     const problemOf = (
       { mods, values, colors, all, parts }: StyleDetails,
       index: number,
@@ -194,7 +241,7 @@ function checkGroups(
       if (slash && parts.length > 2) {
         return 'this style reads one slash. What is after the second is ignored.';
       }
-      if (slash !== 'part' && isDivided({ parts })) {
+      if (isDivided({ parts }, syntax)) {
         return (
           'it is ignored. Put the whole math in parentheses, such as ' +
           '"((1x + 2x) / 2)".'
@@ -202,6 +249,16 @@ function checkGroups(
       }
       if (!slash && parts.length > 1) {
         return 'this style reads no slash. Write a space instead.';
+      }
+      if (
+        slash &&
+        slash !== 'axis' &&
+        parts.length > 1 &&
+        (parts[1].all.length > 1 ||
+          !parts[1].values.length ||
+          parts[1].values[0] === 'auto')
+      ) {
+        return `only the ${slash} goes after the slash.`;
       }
 
       const unknown = mods.filter((mod) => words[mod] === undefined);
@@ -212,43 +269,67 @@ function checkGroups(
         return 'write math in parentheses, with spaces, such as "(2x - 1px)".';
       }
       if (unknown.length) {
-        return (
-          `this style doesn't know ${quote(unknown)}.` +
-          (firstWord ? ` Its words are ${quote(Object.keys(words))}.` : '')
-        );
+        return `this style doesn't know ${quote(unknown)}.${itsWords()}`;
+      }
+      const wideKeyword = values.find((item) => CSS_WIDE_KEYWORDS.has(item));
+      const keyword = values.find(
+        (item) =>
+          VALUE_KEYWORDS.has(item) &&
+          !CSS_WIDE_KEYWORDS.has(item) &&
+          !takes(item),
+      );
+      if (keyword) {
+        return `this style doesn't take "${keyword}".${itsWords()}`;
+      }
+      const own = mods.find((mod) => words[mod] === 0);
+      const isLayer = syntax.groups === 'layers';
+      const whole = (isLayer && own) || wideKeyword;
+      if (
+        whole &&
+        (syntax.isMacro || isLayer) &&
+        (groups.length > 1 || all.length > 1)
+      ) {
+        return `"${whole}" can only be the whole value.`;
       }
       if (
         slash === 'axis' &&
         parts.length > 1 &&
-        (mods.length || values.some((item) => CSS_WIDE_KEYWORDS.has(item)))
+        (mods.length || wideKeyword)
       ) {
         return 'a slash stands only between lengths, such as "1r / 2r".';
       }
       if (!maxColors && colors.some((color) => !values.includes(color))) {
         return 'this style takes no color.';
       }
-      if (maxColors > 1 && colors.length > maxColors) {
-        return `this style takes at most ${maxColors} colors.`;
+      if (maxColors && colors.length > maxColors) {
+        return maxColors > 1
+          ? `this style takes at most ${maxColors} colors.`
+          : 'this style takes one color. To paint a color over another one, ' +
+              'join them with a plus: "#surface+#dark.04".';
       }
       if (mods.includes('dock') && !isDirected) {
         return '"dock" needs a side, such as "bottom dock".';
       }
       if (syntax.values === undefined) return;
 
-      const own = mods.find((mod) => words[mod] === 0);
+      // In `gap`, `normal` is one of two values.
       const max = own
-        ? 0
+        ? Number(name === 'gap')
         : mods.length
           ? Math.max(...mods.map((mod) => words[mod]))
           : syntax.values;
-      const isTooMany = parts.some(
-        (part) =>
-          part.values.filter((item) => !maxColors || !colors.includes(item))
-            .length > max,
-      );
+      const isTooMany = parts.some((part) => {
+        const lengths = part.values.filter(
+          (item) => !maxColors || !colors.includes(item),
+        );
+        // One of them can be the color.
+        const hasColor =
+          maxColors === 1 && !colors.length && lengths.some(isUntyped);
+        return lengths.length > max + (hasColor ? 1 : 0);
+      });
       if (!isTooMany) return;
 
-      if (own) return `write "${own}" without a value.`;
+      if (own && !max) return `write "${own}" without a value.`;
       if (mods.includes('dock')) {
         return (
           'a group with "dock" takes at most two values: one for the side it ' +
@@ -262,13 +343,21 @@ function checkGroups(
           `"2x ${firstWord}, 4x ${secondWord}".`
         );
       }
-      return `takes at most ${max} value${max > 1 ? 's' : ''}. The extra values are ignored.`;
+      const limit = own ? syntax.values : max;
+      return `takes at most ${limit} value${limit > 1 ? 's' : ''}. The extra values are ignored.`;
     };
 
     for (let i = 0; i < groups.length; i++) {
       const problem = problemOf(groups[i], i);
       if (problem) return warnValue(name, value, problem);
     }
-    if (maxColors === 1) groups.forEach(warnExtraColors);
+    // `textOverflow` and `scrollbar` have no length.
+    if (
+      slash !== 'number of lines' &&
+      name !== 'scrollbar' &&
+      groups.some(({ values }) => values.some(isBareNumber))
+    ) {
+      warnValue(name, value, 'a number needs a unit, such as "16px" or "2x".');
+    }
   });
 }

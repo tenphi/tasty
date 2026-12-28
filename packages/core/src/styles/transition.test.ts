@@ -174,8 +174,12 @@ describe('transitionStyle', () => {
       ['opacity 1s ease linear', 'one easing', 'opacity 1s ease linear'],
       ['opacity 1s 2s 3s', 'two times', 'opacity 1s 2s 3s'],
       ['opacity 1s / 2s', 'no slash', 'opacity 1s 2s'],
+      ['opacity 200', 'a time needs a unit', 'opacity 200'],
+      ['opacity 1s ease 0.2', 'a time needs a unit', 'opacity 1s ease 0.2'],
+      ['opacity 1s !important', 'without "!important"', null],
     ])('warns about %s', (transition, message, css) => {
-      expect(transitionStyle({ transition })).toEqual({ transition: css });
+      const result = transitionStyle({ transition });
+      if (css) expect(result).toEqual({ transition: css });
       expect(warn).toHaveBeenCalledExactlyOnceWith(
         expect.stringContaining(message),
       );
@@ -258,6 +262,12 @@ describe('transitionStyle', () => {
   });
 
   describe('non-semantic property names', () => {
+    it('takes the name of an object method for a name', () => {
+      expect(transitionStyle({ transition: 'constructor 1s' })).toEqual({
+        transition: 'constructor 1s',
+      });
+    });
+
     it('passes through unknown names as literal CSS properties', () => {
       const result = transitionStyle({ transition: 'transform 0.3s' });
       expect(result).toEqual({

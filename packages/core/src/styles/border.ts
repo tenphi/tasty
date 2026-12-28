@@ -64,11 +64,11 @@ export function readBorder(
   let rest: Partial<Line> = DEFAULTS;
 
   for (const group of groups) {
-    const { mods, input } = group;
+    const { mods } = group;
     const isForAll = !mods.length || !sides.some((side) => mods.includes(side));
     const line = readLine(
       name,
-      input,
+      value,
       group,
       DEFAULTS,
       isForAll ? undefined : base && toBase(base),
@@ -123,12 +123,7 @@ function handleBorder(
     const [group] = readGroups(name, value, SIDE_SYNTAX);
     if (!group) return;
 
-    result[SIDE_PROPERTIES[i]] = readLine(
-      name,
-      group.input,
-      group,
-      DEFAULTS,
-    ).css;
+    result[SIDE_PROPERTIES[i]] = readLine(name, value, group, DEFAULTS).css;
   });
 
   return Object.keys(result).length ? result : null;

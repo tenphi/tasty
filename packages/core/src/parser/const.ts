@@ -18,6 +18,9 @@ export const VALUE_KEYWORDS = new Set([
   ...CSS_WIDE_KEYWORDS,
 ]);
 
+/** A keyword of one browser, such as `-webkit-fill-available`. */
+export const RE_VENDOR_KEYWORD = /^-(webkit|moz|ms|o)-/;
+
 /**
  * Color functions that *derive* a color from other colors. They take no alpha
  * channel, so opacity has to wrap the whole call in `color-mix()` instead of

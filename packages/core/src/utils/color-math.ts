@@ -561,7 +561,7 @@ export function getNamedColorHex(): Map<string, string> {
  * would collide with names authors pick for presets and handlers.
  */
 const SYSTEM_COLORS = new Set(
-  'accentcolor accentcolortext activetext buttonborder buttonface buttontext canvas canvastext field fieldtext graytext highlight highlighttext linktext mark marktext selecteditem selecteditemtext visitedtext'.split(
+  '-webkit-focus-ring-color accentcolor accentcolortext activetext buttonborder buttonface buttontext canvas canvastext field fieldtext graytext highlight highlighttext linktext mark marktext selecteditem selecteditemtext visitedtext'.split(
     ' ',
   ),
 );

@@ -23,6 +23,21 @@ describe('placementStyle', () => {
     });
   });
 
+  it.each([
+    ['safe center', 'safe center', 'safe center'],
+    ['safe center end', 'safe center', 'end'],
+    ['last baseline Unsafe end', 'last baseline', 'Unsafe end'],
+    ['start legacy left', 'start', 'legacy left'],
+    ['$align $justify', 'var(--align)', 'var(--justify)'],
+    ['($align, start) end', 'var(--align, start)', 'end'],
+    ['start, end', 'start', 'start'],
+  ])('reads the values of placeItems="%s"', (placeItems, align, justify) => {
+    expect(placementStyle({ placeItems })).toEqual({
+      'align-items': align,
+      'justify-items': justify,
+    });
+  });
+
   it('align="center" sets align-items and align-content to center', () => {
     expect(placementStyle({ align: 'center' })).toEqual({
       'align-items': 'center',

@@ -38,6 +38,12 @@ describe('radiusStyle', () => {
       expect(result).toHaveProperty('border-bottom-left-radius', 'inherit');
     });
 
+    it('writes equal keywords once', () => {
+      for (const radius of ['inherit inherit', 'inherit inherit leaf']) {
+        expect(radiusStyle({ radius })).toEqual({ 'border-radius': 'inherit' });
+      }
+    });
+
     it('writes longhands for a keyword next to another value', () => {
       expect(radiusStyle({ radius: 'inherit 1r' })).toEqual({
         'border-top-left-radius': 'inherit',

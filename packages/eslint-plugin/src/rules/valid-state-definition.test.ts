@@ -65,6 +65,16 @@ tester.run('valid-state-definition', rule, {
     },
   ],
   invalid: [
+    // A pair that names each other. The third alias only uses it.
+    ...['configure({ states: ', 'tasty({ styles: '].map((call) => ({
+      code: `
+        import { configure, tasty } from '@tastyle/react';
+        ${call}{ '@a': '@b & open', '@b': 'large | @a', '@c': '@a' } });
+      `,
+      errors: ['@a', '@b'].map((alias) => ({
+        message: new RegExp(`"${alias}" is circular`),
+      })),
+    })),
     // Aliases of a component
     {
       code: `

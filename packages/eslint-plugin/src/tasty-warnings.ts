@@ -186,13 +186,34 @@ export const stateKeyWarnings = memoize((key) =>
   readStateKey(key, definedAliases(key)),
 );
 
-/** What Tasty says about a key with an alias that stands for `definition`. */
+/** Whether a state names an alias, itself or through the aliases in it. */
+function namesAlias(
+  state: string,
+  alias: string,
+  definitions: Record<string, string>,
+  seen = new Set<string>(),
+): boolean {
+  return extractPredefinedStateRefs(state).some((name) => {
+    if (name === alias) return true;
+    if (seen.has(name)) return false;
+    seen.add(name);
+    return namesAlias(definitions[name] ?? '', alias, definitions, seen);
+  });
+}
+
+/**
+ * What Tasty says about a key with an alias that stands for `definition`. The
+ * other `definitions` matter only if they lead back to it: what is wrong with
+ * one of them is reported there.
+ */
 export function stateDefinitionWarnings(
   alias: string,
   definition: string,
+  definitions: Record<string, string>,
 ): string[] {
   return readStateKey(alias, {
     ...definedAliases(definition),
+    ...(namesAlias(definition, alias, definitions) && definitions),
     [alias]: definition,
   });
 }

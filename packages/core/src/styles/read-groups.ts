@@ -46,15 +46,12 @@ export interface ValueSyntax {
  * right can be made of it.
  */
 function isDivided({ parts }: Pick<StyleDetails, 'parts'>): boolean {
-  return (
-    parts.length > 1 &&
-    parts.some(
-      ({ all }, i) =>
-        i > 0 &&
-        all.length === 1 &&
-        RE_NUMBER.test(all[0]) &&
-        Number(all[0]) !== 0,
-    )
+  return parts.some(
+    ({ all }, i) =>
+      i > 0 &&
+      all.length === 1 &&
+      RE_NUMBER.test(all[0]) &&
+      Number(all[0]) !== 0,
   );
 }
 

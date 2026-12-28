@@ -12,7 +12,7 @@ const DEFAULTS: Line = {
   color: 'var(--outline-color)',
 };
 /** What `auto` leaves out is the browser's choice. */
-const AUTO_DEFAULTS: Partial<Line> = { width: '', color: '' };
+const AUTO_DEFAULTS: Line = { width: '', style: 'auto', color: '' };
 
 const OUTLINE_SYNTAX: ValueSyntax = {
   colors: 1,
@@ -56,23 +56,24 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
     const input = String(outline);
     const [first, offset] = group.parts;
     const line = offset ? first : group;
-    const isAuto = line.values.includes('auto');
 
     // The parser reads `auto` as a value, but here it is the line style of the
     // browser's own focus ring.
-    result.outline = isAuto
-      ? readLine(
-          'outline',
-          input,
-          {
+    const isAuto = line.values.includes('auto');
+    const { css } = readLine(
+      'outline',
+      input,
+      isAuto
+        ? {
+            ...line,
             mods: ['auto', ...line.mods],
             values: line.values.filter((value) => value !== 'auto'),
-            colors: line.colors,
-          },
-          DEFAULTS,
-          AUTO_DEFAULTS,
-        ).css.trim()
-      : readLine('outline', input, line, DEFAULTS).css;
+          }
+        : line,
+      isAuto ? AUTO_DEFAULTS : DEFAULTS,
+    );
+    // What `auto` leaves out is still a space in the text.
+    result.outline = isAuto ? css.trim() : css;
 
     if (offset?.values.length) {
       result['outline-offset'] = offset.values[0];

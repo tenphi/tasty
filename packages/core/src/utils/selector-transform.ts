@@ -238,7 +238,7 @@ export function pseudoElementIndex(selector: string): number {
  * `::-webkit-scrollbar`.
  */
 export function pseudoElementName(pseudoElement: string): string {
-  return pseudoElement.replace(/[^a-z]+([a-z]?)/gi, (_, letter) =>
+  return pseudoElement.replace(/[^a-z\d]+([a-z]?)/gi, (_, letter) =>
     letter.toUpperCase(),
   );
 }

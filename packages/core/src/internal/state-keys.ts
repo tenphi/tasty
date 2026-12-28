@@ -1,6 +1,6 @@
 /**
- * What `tastyle migrate` needs to read a state key and a selector. Not public:
- * it can change in any release.
+ * What `tastyle migrate` needs to read a state key, a selector and the name of a
+ * style. Not public: it can change in any release.
  *
  * It must not load the style engine: the command only reads texts.
  */
@@ -12,6 +12,7 @@ export {
   stateType,
   tokenizeStateKey,
 } from '../parser/state-key';
+export { getWeakerNames } from '../styles/weaker-names';
 export {
   pseudoElementIndex,
   pseudoElementName,

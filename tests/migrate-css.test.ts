@@ -199,6 +199,18 @@ describe('tastyle migrate and the CSS', () => {
   });
 });
 
+const SIGNS = [' & ', ' & ', '&', ' | ', '|', ', '];
+
+const ELEMENT_STATES = [
+  'open',
+  'hovered',
+  'size=big',
+  ':focus',
+  '.is-on',
+  '[data-a="b | c & d"]',
+  ':is(.x, .y)',
+];
+
 /** States of all kinds and operators, always the same ones. */
 function* randomStates(count: number): Generator<string> {
   let seed = 1;
@@ -206,30 +218,34 @@ function* randomStates(count: number): Generator<string> {
     seed = (seed * 48271) % 2147483647;
     return items[seed % items.length];
   };
-  const state = (depth: number): string => {
+  const join = (count: number, signs: string[], term: () => string): string => {
     let text = '';
-    for (let left = pick([1, 2, 2, 3, 3, 4]); left > 0; left--) {
-      text += pick(['', '', '', '!']) + term(depth);
-      if (left > 1) text += pick([' & ', ' & ', '&', ' | ', '|', ', ', ' ^ ']);
+    for (let left = count; left > 0; left--) {
+      text += pick(['', '', '', '!']) + term();
+      if (left > 1) text += pick(signs);
     }
     return text;
   };
+  const state = (depth: number): string =>
+    join(pick([1, 2, 2, 3, 3, 4]), [...SIGNS, ' ^ '], () => term(depth));
+  // `@own()`, `@root()` and `@parent()` hold only states of an element. These
+  // leave nothing to simplify: only Tasty 4 does it in `!@own(open & !open)`.
+  const innerState = (): string => {
+    const left = [...ELEMENT_STATES];
+    return join(pick([1, 2, 2, 3]), SIGNS, () => {
+      const found = pick(left);
+      left.splice(left.indexOf(found), 1);
+      return found;
+    });
+  };
   const term = (depth: number): string => {
     const kind = depth > 0 ? pick(['', '', '', '(', '@own(', '@root(']) : '';
-    if (kind) return `${kind}${state(depth - 1)})`;
+    if (kind)
+      return `${kind}${kind === '(' ? state(depth - 1) : innerState()})`;
     if (depth > 0 && pick([1, 2, 3, 4, 5, 6]) === 1) {
-      return `@parent(${state(depth - 1)}${pick(['', ', >'])})`;
+      return `@parent(${innerState()}${pick(['', ', >'])})`;
     }
-    return pick([
-      'open',
-      'hovered',
-      'size=big',
-      ':focus',
-      '.is-on',
-      '[data-a="b | c & d"]',
-      ':is(.x, .y)',
-      '@media(w < 600px)',
-    ]);
+    return pick([...ELEMENT_STATES, '@media(w < 600px)']);
   };
   while (count-- > 0) yield state(2);
 }

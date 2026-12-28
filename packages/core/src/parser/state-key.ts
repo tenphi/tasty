@@ -311,6 +311,9 @@ export function readContainerArgument(argument: string): {
  * is an index in the other.
  */
 export function outlineOf(text: string): string {
+  // Most texts have nothing to hide.
+  if (!/[()"'\\]|\/\*/.test(text)) return text;
+
   let outline = '';
   let depth = 0;
   for (let i = 0; i < text.length; i++) {

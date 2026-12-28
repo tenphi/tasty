@@ -194,8 +194,8 @@ describe('a style whose name starts with the name of another style', () => {
     // An element can have both classes. Then the later one wins, as in CSS.
     expect(
       cssOf({
-        '.a': { border: '1px solid red', borderColor: 'red' },
-        '.b': { borderColor: 'blue' },
+        A: { $: '.a', border: '1px solid red', borderColor: 'red' },
+        B: { $: '.b', borderColor: 'blue' },
       }),
     ).toEqual([
       '& .a { border: 1px solid red; border-color: red; }',

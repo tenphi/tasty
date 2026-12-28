@@ -709,7 +709,8 @@ export type RecipeIndexSignature = Record<
  * Excludes `recipe` to prevent recursive references.
  */
 export type RecipeStyles = StylesWithoutSelectors &
-  RecipeIndexSignature & {
+  RecipeIndexSignature &
+  NoSelectorKeys & {
     '@keyframes'?: StylesInterface['@keyframes'];
     '@property'?: StylesInterface['@property'];
     '@font-face'?: StylesInterface['@font-face'];
@@ -740,15 +741,65 @@ export interface StylesIndexSignature {
     | StylesInterface['@counter-style']
     | StylesInterface['@function'];
   /**
-   * Selector combinator: `undefined` (descendant, default), `'>'` (child), `'+'` (adjacent), `'~'` (sibling).
-   * Can chain with capitalized names: `'> Body > Row >'`. Spaces required around combinators.
+   * The selector of this sub-element inside the element, as in CSS. It ends with
+   * a combinator to select this sub-element by its name: `'>'` for a child, or
+   * `'> Body >'` for one inside another sub-element. `@` is this sub-element in
+   * another place, and `&` is the element: `'&::before'`.
    */
   $?: string;
+}
+
+type WriteState =
+  "Write the state in the value of a style: `fill: { ':hover': '#hover' }`.";
+type WriteSubElement =
+  "Write a sub-element: `Before: { $: '&::before', content: '' }`.";
+
+/**
+ * Makes the common selectors an error as a style key. The type is the text that
+ * TypeScript prints. An index signature for every `&…` key would also reject
+ * `{ [name]: { … } }`, so the others only warn at run time.
+ *
+ * `@deprecated` keeps them out of the way in the suggestions of an editor.
+ */
+interface NoSelectorKeys {
+  /** @deprecated */
+  '&:hover'?: WriteState;
+  /** @deprecated */
+  '&:focus'?: WriteState;
+  /** @deprecated */
+  '&:focus-visible'?: WriteState;
+  /** @deprecated */
+  '&:focus-within'?: WriteState;
+  /** @deprecated */
+  '&:active'?: WriteState;
+  /** @deprecated */
+  '&:disabled'?: WriteState;
+  /** @deprecated */
+  '&:checked'?: WriteState;
+  /** @deprecated */
+  '&:first-child'?: WriteState;
+  /** @deprecated */
+  '&:last-child'?: WriteState;
+  /** @deprecated */
+  '&::before'?: WriteSubElement;
+  /** @deprecated */
+  '&::after'?: WriteSubElement;
+  /** @deprecated */
+  '&::placeholder'?: WriteSubElement;
+  /** @deprecated */
+  '&::marker'?: WriteSubElement;
+  /** @deprecated */
+  '&::selection'?: WriteSubElement;
+  /** @deprecated */
+  '&::backdrop'?: WriteSubElement;
+  /** @deprecated */
+  '&::-webkit-scrollbar'?: WriteSubElement;
 }
 
 export type Styles = StylesWithoutSelectors &
   SpecialStyleProperties &
   StylesIndexSignature &
+  NoSelectorKeys &
   NoOldDefaultState;
 
 /**

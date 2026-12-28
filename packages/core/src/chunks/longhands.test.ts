@@ -612,8 +612,8 @@ describe('two styles that set the same property', () => {
       [{ textDecoration: 'underline' }, 'textDecorationColor'],
     ] as const) {
       const styles = {
-        '.a': { ...shorthand, [longhand]: 'red' },
-        '.b': { [longhand]: 'blue' },
+        A: { $: '.a', ...shorthand, [longhand]: 'red' },
+        B: { $: '.b', [longhand]: 'blue' },
       };
       sheet.textContent = renderStyles(styles, 'body')
         .map((rule) => `${rule.selector} { ${rule.declarations} }`)

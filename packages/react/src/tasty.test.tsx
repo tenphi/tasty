@@ -1693,12 +1693,9 @@ describe('useGlobalStyles() hook', () => {
 
     function GlobalLinkStyles() {
       useGlobalStyles('a.special', {
-        color: '#link',
+        color: { _: '#link', ':hover': '#link-hover' },
         textDecoration: 'underline',
         transition: 'color 0.2s',
-        ':hover': {
-          color: '#link-hover',
-        },
       });
       return null;
     }

@@ -44,3 +44,5 @@ With hover active, add one state at a time. For example, render `<OrderField mod
 | Disabled | `#panel` |
 
 The base hover must remain `#ink.08`. Check the rendered component or give [the CSS tool](check.md) the **complete merged map**. The child fragment alone has no parent context.
+
+To change one side or limit of the base, use its own style: `paddingTop: '2x'`, `maxWidth: '40x'`. `padding: '2x top'` resets the other sides. [Padding](../styles.md#padding)

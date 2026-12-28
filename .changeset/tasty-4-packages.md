@@ -8,7 +8,7 @@
 
 Tasty 4 has new package names and clearer state keys. Most of the generated CSS is the same as in `@tenphi/tasty` 3. Tasty 3 and 4 can run on one page, so a large project can move in parts.
 
-**To upgrade, follow the [migration guide](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/migration-v4.md).** Run `npx tastyle migrate` before you install Tasty 4. It renames the packages and the state keys, and lists most of the other places to change.
+**To upgrade, follow the [migration guide](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/migration-v4.md).** Run `npx tastyle migrate` before you install Tasty 4. It renames the packages and the state keys, rewrites the styles that Tasty 4 reads in another way, and lists most of the other places to change. Then run the linter, and look at the warnings in development.
 
 **The packages**
 
@@ -24,6 +24,13 @@ Tasty 4 has new package names and clearer state keys. Most of the generated CSS 
 
 - The default state is `_`, not `''`: `fill: { _: '#white', hovered: '#gray' }`. The key for a value that always applies is `__`, not `_`. The command renames both, but not in code that reads the keys.
 - In a state, `&` comes before `|`, `^` and the comma, as in JavaScript: `a | b & c` is `a | (b & c)`. The command adds parentheses, so your states keep their meaning, but not in a state that your code joins, such as `` `${state} & open` ``.
+- Tasty ignores a state key that it can't read, such as `hovered focused` with no operator or `@media(w < 600)` with no unit, and warns. Tasty 3 could apply the value in other states. An alias can't have a name of Tasty or CSS, such as `@layer`.
+- In a map of states, `hovered: undefined` is as if you didn't write it, and `null` removes the state of the base. For a state with no value, write `false`. In every style, `''` is no value too. [All values](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/dsl.md#resetting-properties-with-null-and-false)
+- A selector is not a key of a styles object. In place of `'&::before': { … }`, write `Before: { $: '&::before', … }`. In `$`, a space means "inside", as in CSS: for an `h1` with a class, write `h1.active`, not `h1 .active`.
+- Sub-elements inside sub-elements, and the recipes in one `recipe`, merge by the same rules as all styles: a map without `_` extends the one before it.
+- `paddingTop`, `maxWidth` and the like set only their side or limit. To reset the others too, write `padding: '2x top'` or `width: 'max 10x'`.
+- A word that a style doesn't know gives a warning, not the default of the style. The word `longhand` is gone: write `padding: '2x inherit'`.
+- In `transition`, the first time is the duration and the second is the delay: `'fill ease-in 0.1s'` takes 0.1 seconds. In `border: '2bw dashed, #red top'`, the top side is `2bw dashed` too.
 - `fill` takes one color: `'#surface+#dark.04'`, not `'#surface #dark.04'` or `'#dark 4%, #surface'`.
 - Components are functions: write `useState(() => Button)`, and check code such as `typeof icon === 'function'`.
 - `background` no longer removes the other `background*` styles.
@@ -49,6 +56,7 @@ Tasty 4 has new package names and clearer state keys. Most of the generated CSS 
 - **`withTastyZero()`** no longer loses rules, and `tastyStatic()` works in every file of the Pages Router. In `next dev --webpack`, an edit of the config shows without a restart.
 - **Hydration:** the server and the browser write the same `@property` rules and generated names. When two rules have one name, both keep the same rule.
 - **Values that did nothing now work:** `inherit` and `unset` in every style, `fill: 'none'`, `border: 1`, `transition: 'maxHeight 200ms'`, `[title='a"b']`, and capitals in keywords and in your own functions and units.
+- **More CSS in the values:** `outline: 'auto'`, `radius: '1r / 2r'`, `border: 'thin'`, `padding: '2x inherit'`, tokens such as `$2xl`, and the states `@media(print)` and `@($size=2x)`.
 - **Class names:** two different styles no longer get one class, as `width: '2rem'` and `width: '40em'` did.
 - **States about one value:** no rule is lost when a map has `size=big` and `size^=b`, or `@($gap=0px)` and `@($gap)`. `[data-size=""]` and `size` are two states, not one.
 - **`tastyStatic()`** keeps `@starting` values, `'@property'` rules and every call with the same selector. A file with a base you extend keeps its other rules. It takes `as const` and `satisfies Styles`, and you can import it under another name.

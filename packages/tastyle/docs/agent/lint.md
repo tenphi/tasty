@@ -19,6 +19,7 @@ Confirm the file is included with `pnpm exec eslint --print-config src/Receipt.t
 - `valid-state-key` on `''` — The default state is `_`. `''` is the key of Tasty 3. If a whole project has it, run `npx tastyle migrate` instead of editing by hand. [Migration](upgrade.md)
 - `prefer-fill-mix` — `fill` takes one color. `--fix` writes `'#surface+#dark.04'`.
 - `valid-color-token`, `valid-preset`, `valid-recipe` — Check spelling, local definitions and [runtime versus lint names](check.md#config-drift). `#accent.12` needs `#accent`. Adding a name to lint alone supplies no color.
+- `no-nested-selector` — Write a state in the value of a style, and a pseudo-element or another element as a [part](parts.md) with `$`: `Before: { $: '&::before', content: '""' }`. [Selectors](../dsl.md#selector-affix-)
 - `no-runtime-styles-mutation`, `no-style-spread` — Use literal styles, [state flags](logic.md) or [dynamic tokens](tokens.md).
 - `no-styles-prop` — Define a reusable extension. Check whether a forwarded part override is intended. [Component API](props.md)
 - `require-default-state`, `valid-default-state-order` — For an owned map put `_` first, or second after a `__`. Before adding `_`, check for an [inherited edit](override.md). There it replaces the parent map.

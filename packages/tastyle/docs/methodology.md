@@ -209,7 +209,7 @@ Use it only for a library that gives you inline styles, such as one that positio
 
 `tasty(Base, { styles })` creates a component that has the styles of `Base` with yours merged in. The extension can also declare its own `styleProps`, `modProps`, `tokenProps`, `variants`, and `elements`, and it keeps the base's sub-elements — see [React API — Extend an existing component](react-api.md#extend-an-existing-component).
 
-A state map without the default state `_` extends the base's map for that property (its states are kept, the child adds or overrides some); a map with `_` replaces it. See [Style DSL — Extending vs. Replacing State Maps](dsl.md#extending-vs-replacing-state-maps) for `@inherit`, `null`, and `false` tombstones.
+A state map without the default state `_` extends the base's map for that property (its states are kept, the child adds or overrides some); a map with `_` replaces it. See [Style DSL — Extending vs. Replacing State Maps](dsl.md#extending-vs-replacing-state-maps) for `'@inherit'`, and [Resetting Properties](dsl.md#resetting-properties-with-null-and-false) for `null` and `false`.
 
 ### Make your component extendable
 
@@ -254,7 +254,7 @@ A component that doesn't take `styles`, such as Next.js `Link` or React Aria's `
 
 `tasty(Component, …)` with a component that doesn't take `styles`, such as React Aria's `Group`, renders it without the styles, and nothing warns. That is by design: the wrapper can't fix it by rendering a class name instead.
 
-- **An extension is a merge.** `tasty(Card, { styles })` merges its styles into `Card`'s, with [extend and replace modes](dsl.md#extending-vs-replacing-state-maps), `@inherit` and `null` tombstones. `Card` then renders the result in one pass, as rules whose states exclude each other. A class name can only add rules on top: it can't replace a state map or remove a style.
+- **An extension is a merge.** `tasty(Card, { styles })` merges its styles into `Card`'s, with [extend and replace modes](dsl.md#extending-vs-replacing-state-maps), `'@inherit'` and `null`. `Card` then renders the result in one pass, as rules whose states exclude each other. A class name can only add rules on top: it can't replace a state map or remove a style.
 - **Two sets of classes on one element conflict.** Every Tasty rule has the same specificity, because states sit inside `:where()`: `.t1.t1:where(:hover)` weighs as much as `.t2.t2`. Between the base's classes and an extension's, the rule that comes later in the stylesheet wins. That depends on which class the page inserted first, not on which one is the extension.
 - **The wrapper can't tell the two kinds of component apart.** A component of yours that passes `styles` to its root (see [Make your component extendable](#make-your-component-extendable)) is a plain function, like a third-party one. A fallback to a class name, or a warning, would treat both alike and break or flag the one that works.
 

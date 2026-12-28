@@ -18,7 +18,7 @@ const Button = tasty({
 
 - **Names:** `fill` for the background color, `image` for a background image, `color`, `border`, `radius`, `shadow`, `outline`, `opacity`, `translate`, `rotate`, `scale`, `width`, `height`, `inset`, `preset`, and `theme` for every color, border and shadow at once. Write `'fill'`, not `'background-color'`. [All names](styles.md#transition)
 - **Timing:** leave the duration out. Each name then uses its own token, such as `$fill-transition`, or else `$transition`, which is `80ms` until the project's tokens set it. Give a duration only as a token: `'opacity $slow-transition'`.
-- **Easing and delay** follow the name: `'fill ease-out'`, `'opacity $transition ease-in 50ms'`.
+- **Easing and delay:** `'fill ease-out'`, `'opacity $transition ease-in 50ms'`. The first time is always the duration, so a delay needs a duration before it.
 - **The linter** reports a CSS property name that has a semantic one (`tasty/valid-transition`) and a raw duration such as `0.2s` (`tasty/no-raw-transition-duration`).
 
 ## 2. Animations

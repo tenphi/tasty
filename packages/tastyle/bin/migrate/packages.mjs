@@ -11,6 +11,7 @@ import { readVersions } from './manifest.mjs';
 import { readStateNames } from './operators.mjs';
 import { readText } from './project.mjs';
 import { migrateSource } from './source.mjs';
+import { readElements } from './styles.mjs';
 import { hasCode } from './syntax.mjs';
 
 /** The engine and the ESLint plugin, of both versions. */
@@ -189,9 +190,11 @@ export function readGroups(texts, packages) {
     ),
   );
 
-  const states = readStateNames(
-    [...texts].flatMap(([path, text]) => (hasCode(path) ? [text] : [])),
+  const code = [...texts].flatMap(([path, text]) =>
+    hasCode(path) ? [text] : [],
   );
+  const states = readStateNames(code);
+  const elements = readElements(code);
 
   const groups = [...byFolder].map(([folder, paths]) => {
     const around = packages.around(join(folder, 'package.json'));
@@ -218,6 +221,7 @@ export function readGroups(texts, packages) {
           libraries: names,
           lintConfigs,
           states,
+          elements,
         }),
       ]),
     );

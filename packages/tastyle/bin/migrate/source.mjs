@@ -15,7 +15,7 @@ import {
 } from './operators.mjs';
 import { REMOVED_NAME } from './removed-exports.mjs';
 import { createStateKeyVisitor } from './state-keys.mjs';
-import { createStyleVisitor } from './styles.mjs';
+import { createStyleVisitor, readElements } from './styles.mjs';
 import { hasCode, readTrees, walk } from './syntax.mjs';
 
 /** What the visitors look for. A file without any of it is not parsed. */
@@ -44,6 +44,7 @@ const QUOTED_KEY =
  * @param {Set<string>} project.libraries Packages that are built on Tasty.
  * @param {Set<string>} project.lintConfigs See `findLintConfigs()`.
  * @param {Map} [project.states] See `readStateNames()`.
+ * @param {Set<string>} [project.elements] See `readElements()`.
  * @returns The new text, and what the report needs, with offsets into the old
  *   text:
  *   - `entries`: the entries of Tasty 4 that its code imports, without the
@@ -63,7 +64,8 @@ const QUOTED_KEY =
  */
 export function migrateSource(text, path, project) {
   const { inTasty, libraries, lintConfigs } = project;
-  const { states = readStateNames([text]) } = project;
+  const { states = readStateNames([text]), elements = readElements([text]) } =
+    project;
   const out = {
     edits: [],
     keys: [],
@@ -105,7 +107,7 @@ export function migrateSource(text, path, project) {
   const file = { text, path, names, inTasty };
   const stateKeys = createStateKeyVisitor(file, out);
   const operators = createOperatorVisitor(file, states, out);
-  const styles = createStyleVisitor(file, out);
+  const styles = createStyleVisitor(file, elements, out);
   const visitLegacy = createLegacyVisitor(file, out);
   const visitConfig = isConfig && createLintConfigVisitor(text, out);
   const texts = [];
@@ -125,12 +127,19 @@ export function migrateSource(text, path, project) {
 
   const isIn = (nodes, index) =>
     nodes.some((node) => node.start <= index && index < node.end);
+  // The start of a string is the key itself, which is changed by now.
+  const isShown = (index) =>
+    texts.some(
+      ({ type, start, end }) =>
+        (type === 'StringLiteral' ? start < index : start <= index) &&
+        index < end,
+    );
   const samples = [];
   const unread = [];
   for (const index of isRead(path) ? findStateKeys(text) : []) {
     const block = blockAt(index);
     if (block?.tree) {
-      if (isIn(texts, index)) samples.push(index);
+      if (isShown(index)) samples.push(index);
     } else if (block?.isSnippet || isProse(text, path, index)) {
       // A sample in a guide is often not valid code.
       samples.push(index);

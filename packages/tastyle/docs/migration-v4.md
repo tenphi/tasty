@@ -77,7 +77,10 @@ See also [what the command does for you](#what-the-command-does-for-you).
    rg "typeof [\w.]+ [!=]=+ .function|isFunction\(" .
    # Styles that mean something else: a time after an easing, a side or a limit
    rg "transition.*(ease|ease-in|ease-out|linear|\)) \(?[\d.$]" .
-   rg "([pP]adding|[mM]argin)(Top|Right|Bottom|Left)\b|\b(min|max)(Width|Height)\b" .
+   rg "([pP]adding|[mM]argin)(Top|Right|Bottom|Left)\b|\b(min|max)(Width|Height|BlockSize|InlineSize)\b" .
+   # Styles that mean something else: borders and corners, then selectors, empty values and scroll sides
+   rg "\bborder(Top|Right|Bottom|Left)['\"]?: |[bB]order['\"]?: .*['\"\`][^'\"\`]+,|radius['\"]?: .*/|outline.*\b(thin|medium|thick)\b" .
+   rg "\\$['\"]?: ?['\"\`](:|.*\w [.:\[])|\w['\"]?: ?(''|\"\")[, ]|scroll\w+['\"]?: ?['\"\`](top|right|bottom|left)" .
    # Backgrounds and transitions
    rg "\bbackground['\"]?\]?[:=]" .
    rg "transition.*(fill|image)" .
@@ -203,7 +206,7 @@ Sorted keys get another order: `''` comes before `'@dark'`, and `'_'` comes afte
 
 **4. Finish the files that the command reads only in part**, such as MDX, Astro, Vue and JSON files. The report lists lines with old keys under "Not read". If a line is part of a state map, rename `_` to `__` first, then `''` to `_`. Change only these lines: the rest of the file can have the new keys already.
 
-**5. Check the states without a value.** `undefined`, `null` and `false` were the same in most maps. Now `false` is a state without a value. `null` removes a state that the map extends, and `undefined` is as if you did not write it. The command writes `false` where the old CSS needs it, and lists what it can't decide:
+**5. Check the states without a value.** `false` is a state without a value, as before. `undefined` was the same, and is now as if you did not write it. `null` removes a state from the styles below it, such as those of `Card` in `<Card styles={…} />`. This is new only in the first styles of an element, where it was the same as `false`. The command writes `false` where the old CSS needs it, and lists what it can't decide:
 
 ```diff
 - const Box = tasty({ styles: { width: { _: '10x', open: isWide ? '20x' : undefined } } });
@@ -213,6 +216,11 @@ Sorted keys get another order: `''` comes before `'@dark'`, and `'_'` comes afte
 ```
 
 The second map replaced the one of `Card`. With `undefined`, it extends it now. [All values](dsl.md#resetting-properties-with-null-and-false) are in the reference.
+
+**6. Check the maps in sub-elements.** They follow the same rules as those of the element itself now:
+
+- In a sub-element of a sub-element, such as `Row: { Icon: { … } }`, a map without a default extends the one below it, and a `recipe` works. Before, the map replaced the other one, and the recipe did nothing. The command adds `_: false` to such a map, and lists the recipes.
+- In a sub-element, a map without a default in `styles` [applies over a variant](react-api.md#extending-variants-with-base-state-maps). Before, the variant applied over the map. The report lists these maps when the variants are in the same object.
 
 - **Find it:** the report, the type error "The default state is `_`, not an empty string" (not in a `Record<string, string>`), and the lint rule `tasty/valid-state-key`. For the third kind, the first two searches. Also read your helpers that work with state maps. For the fifth, the report misses a variable that can be `undefined`.
 - **If you miss it:** an old `''` still works in Tasty 4. In development, a warning names the first one. An old `_` in a map without `''` is dangerous, because the types, the linter and the console say nothing. Tasty 4 reads it as the default, so a state with an empty value has no value at all. In an extended component, the map also [replaces the inherited one](dsl.md#extending-vs-replacing-state-maps). So never use search and replace on whole files.
@@ -325,7 +333,7 @@ Four things are left to you.
 + transition: 'fill ease 0.2s',
 ```
 
-**2. Check a side or a limit that goes over other styles**, in a `styles` prop, a variant, a recipe or `tasty(Base, …)`. The command can't see if the other styles set `padding` or `width`. If they do, nothing changed. If not, and the other sides have to be 0, say so:
+**2. Check a side or a limit that goes over other styles**, in a `styles` prop, a variant, a recipe or `tasty(Base, …)`. The command can't see if the other styles set `padding` or `width` in every state. If they do, nothing changed. If not, and the other sides have to be 0, say so:
 
 ```diff
 - <Card styles={{ paddingTop: '1x' }} />
@@ -334,7 +342,7 @@ Four things are left to you.
 
 **3. Check the values from another place**, such as `transition: SLOW`. The report lists them for transitions and borders, and says what to look for. It also lists `'& h1'` in `$`, a value of Tasty in a style query, such as `@($size=2x)`, and two recipes that have states for the same style.
 
-**4. Move the states out of selector keys.** A key such as `'&:hover'` still works, but it is a type error, and Tasty warns. Write the state in the value. For a pseudo-element, the command makes a sub-element with a name, `Before: { $: '&::before', … }`.
+**4. Move the states out of selector keys.** A key such as `'&:hover'` still works, but it is a type error, and Tasty warns. Write the state in the value. For a pseudo-element, the command makes a sub-element. Its name has the whole selector in it, such as `HoverBefore: { $: '&:hover::before', … }`. Do the same by hand: two selectors with one name replace each other when styles go over others.
 
 ```diff
 - fill: '#surface',
@@ -342,7 +350,7 @@ Four things are left to you.
 + fill: { _: '#surface', ':hover': '#hover' },
 ```
 
-- **Find it:** the report. The command does not see these styles in Vue and JSON files, in the markup of MDX and Astro files, and in an object whose name and type don't say that it has styles: use the searches.
+- **Find it:** the report. The command does not see these styles in Vue and JSON files, in the markup of MDX and Astro files, and in an object that another file uses as styles, when its name and type don't say so: use the searches.
 - **If you miss it:** a transition has another time, a border another line, or an element another size. No message tells you.
 
 ### Backgrounds and transitions
@@ -385,13 +393,13 @@ In a list such as `'fill 0.2s, theme 0.5s'`, `fill` keeps its own time now. Befo
 
 **A plain CSS property wins over a style of Tasty that writes it too**, in every state: `borderRadius` over `radius`, `borderColor` over `borderTop`, `marginInline` over `marginTop`. On most pages it won before too.
 
-**A logical style of Tasty wins over the physical ones**: `inlineMargin` over `margin` and `marginTop`, `blockPadding` over `padding`. Before, `margin` and `padding` won on the element itself, and the logical style did nothing. So an extension that sets only `padding` keeps the `inlinePadding` of its base. Set `inlinePadding: null` to drop it.
+**A logical style of Tasty wins over the physical ones**: `inlineMargin` over `margin` and `marginTop`, `blockPadding` over `padding`. Before, `margin` and `padding` won on the element itself, and the logical style did nothing. So an extension that sets only `padding` keeps the `inlinePadding` of its base. Set `inlinePadding: null` to drop it. Sizes are the exception: `width` wins over `inlineSize`, and `height` over `blockSize`.
 
 **Every style wins over `all`**, so `{ all: 'unset', padding: '1x' }` has a padding. Before, `all` reset most of the other styles.
 
 **Some pairs have no fixed winner**, because their names don't show that they set the same thing. `borderColor` and `borderTopColor` are one, `gap` and `gridRowGap` another. Write one style for both, such as `borderColor: '#accent #border #border'`.
 
-- **Find it:** compare screenshots. No tool reports it. It is rare, because most elements have only one style of such a pair.
+- **Find it:** the report lists two such styles in one object, when the other one wins now. For styles that come together from two places, such as a component and its `styles` prop, compare screenshots. It is rare, because most elements have only one style of such a pair.
 - **If you miss it:** an element has the overflow, border or animation of the longhand where the shorthand won before. Tasty gives no message.
 
 ### Names keep their case
@@ -491,6 +499,7 @@ Browsers ignored some values that work now, so a style that did nothing can chan
 - `inherit`, `initial`, `unset`, `revert` and `revert-layer` work in every style, such as `paddingTop: 'inherit'`. In `border: 'inherit top'`, only the top inherits. Before, all four sides did.
 - `fill: 'none'` is a transparent background, and `outline: 'auto'` is the focus ring of the browser.
 - Keywords can have capitals in every style, such as `gap: 'Normal'`. So can your own functions and units, such as `toRem(24)`.
+- `radius: '1r 2r 3r 4r / 1r'` has elliptical corners, and `maxWidth: 'none'` removes the limit of `width: 'max 20x'`.
 - An attribute state can have a quote in its value: `[title='a"b']`.
 - `'@property'` in a style and `useProperty()` win over the type that Tasty guesses from a value, also when the value came to the page first. So `inherits: false` or another `initialValue` can start to work.
 
@@ -502,7 +511,7 @@ Browsers ignored some values that work now, so a style that did nothing can chan
 | Key that applies under every state                     | `_`                           | `__`                                                       |
 | A state with `&` next to `\|`, `,` or `^`              | `a \| b & c`                  | `(a \| b) & c`                                             |
 | A map with only the floor and the default              | `{ _: '1x', '': '2x' }`       | `{ _: '1x' }`, the one that Tasty 3 used                   |
-| A state without a value, in a map with a default       | `open: null`                  | `open: false`                                              |
+| A state without a value                                | `open: undefined`             | `open: false`                                              |
 | A style that means something else                      | `borderTop: '1bw #a'`         | [A form with that CSS](#styles-that-mean-something-else)   |
 | The key of a pseudo-element                            | `'&::before': { … }`          | `Before: { $: '&::before', … }`                            |
 | A `$` that starts with a pseudo-element or a state     | `$: '::before'`               | `$: '*::before'`                                           |

@@ -1,5 +1,6 @@
 import {
   pseudoElementIndex,
+  pseudoElementName,
   rootStateIndex,
   splitSelectorsSafely,
 } from './selector-transform';
@@ -109,5 +110,16 @@ describe('pseudoElementIndex', () => {
     ['', 0],
   ] as const)('finds the pseudo-element of %j at %i', (selector, index) => {
     expect(pseudoElementIndex(selector)).toBe(index);
+  });
+});
+
+describe('pseudoElementName', () => {
+  it.each([
+    ['::before', 'Before'],
+    ['::-webkit-scrollbar', 'WebkitScrollbar'],
+    ['&:hover::before', 'HoverBefore'],
+    ['&:nth-child(2)::before', 'NthChild2Before'],
+  ])('names %j', (selector, name) => {
+    expect(pseudoElementName(selector)).toBe(name);
   });
 });

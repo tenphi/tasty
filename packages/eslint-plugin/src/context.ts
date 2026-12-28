@@ -981,34 +981,79 @@ export class TastyContext {
   /**
    * Local `@name` state aliases visible to a style object, the way Tasty
    * resolves them: the object's own, then those of each enclosing sub-element
-   * up to the root. A `mergeStyles(...)` argument stands for the merged object,
-   * so every object argument of the call contributes, and a call that is a
-   * sub-element value sees the aliases of the styles it sits in.
+   * up to the root, then those of the `styles` that a variant extends. A
+   * `mergeStyles(...)` argument stands for the merged object, so every argument
+   * of the call contributes, and a call that is a sub-element value sees the
+   * aliases of the styles it sits in.
+   *
+   * Null when other styles contribute too, such as those of a base component:
+   * they can define any alias.
    */
-  getLocalStateAliases(node: TSESTree.ObjectExpression): string[] {
-    const aliases = new Set<string>();
+  getLocalStateAliases(node: TSESTree.ObjectExpression): string[] | null {
+    const layers: TSESTree.Node[] = [];
     let current: TSESTree.ObjectExpression | null = node;
 
     while (current) {
-      const call = this.getMergeStylesCall(current);
-      const scope = call
-        ? call.arguments
-            .map((arg) => unwrapExpression(arg))
-            .filter(
-              (arg): arg is TSESTree.ObjectExpression =>
-                arg.type === 'ObjectExpression',
-            )
-        : [current];
-      for (const object of scope) {
-        for (const { name } of stateDefinitions(object))
-          if (aliasNameWarnings(name).length === 0) aliases.add(name);
-      }
+      const styles: TSESTree.Node = this.getMergeStylesCall(current) ?? current;
+      layers.push(styles);
 
-      const parent = this.getSubElementParent(call ?? current);
+      const parent = this.getSubElementParent(styles);
       current = parent && this.isStyleObject(parent) ? parent : null;
+      if (!current) {
+        const below = this.stylesBelow(styles);
+        if (!below) return null;
+        layers.push(...below);
+      }
     }
 
+    const aliases = new Set<string>();
+    for (const styles of layers.flatMap((layer) => this.mergedStyles(layer))) {
+      if (
+        styles.type !== 'ObjectExpression' ||
+        styles.properties.some((prop) => prop.type === 'SpreadElement')
+      ) {
+        return null;
+      }
+      for (const { name } of stateDefinitions(styles))
+        if (aliasNameWarnings(name).length === 0) aliases.add(name);
+    }
     return [...aliases];
+  }
+
+  /** The arguments of a `mergeStyles(...)` call, or the styles themselves. */
+  private mergedStyles(node: TSESTree.Node): TSESTree.Node[] {
+    const styles = unwrapExpression(node);
+    return styles.type === 'CallExpression' && this.isMergeStylesCall(styles)
+      ? styles.arguments.flatMap((arg) => this.mergedStyles(arg))
+      : [styles];
+  }
+
+  /**
+   * The styles that the root styles are merged onto: the `styles` next to them
+   * for a variant. Null when a component has them.
+   */
+  private stylesBelow(styles: TSESTree.Node): TSESTree.Node[] | null {
+    if (this.isStylesPropertyValue(styles)) return null;
+
+    let options = styles;
+    let call = styles.parent;
+    while (call && call.type !== 'CallExpression') {
+      options = call;
+      call = call.parent;
+    }
+    const name = call && this.isTastyCall(call)?.importedName;
+    if (!call || !name)
+      return this.getStyleContext(styles)?.isExtending ? null : [];
+
+    const [first] = call.arguments;
+    const hasBase = /^tasty(?:Static)?$/.test(name)
+      ? first !== options && getStringValue(unwrapExpression(first)) === null
+      : this.config.styleFunctions[name]?.partial;
+    if (hasBase) return null;
+
+    return objectEntries(options).flatMap((option) =>
+      option.name === 'styles' ? [option.value] : [],
+    );
   }
 
   /**

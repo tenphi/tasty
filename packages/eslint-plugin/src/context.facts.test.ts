@@ -170,8 +170,9 @@ const WIDE = '@media(w > 40rem)';
 tasty({ styles: { paddding: '1x', fill: { _: 'red', [WIDE]: '#a' }, inset: { _: '0', [WIDE]: '1x' } } });
 import { tasty, mergeStyles } from '@tastyle/react';
 import { Panel } from './styled';
+const cardStyles = { fill: { '@b': '#a' } };
 export function A({ on, styles }) {
-  let own = { top: '1px', fill: { '@b': '#a !important' } };
+  let own = { top: '1px', fill: { on: '#a !important' } };
   own = { ...styles, own, transition: 'fill .2s' };
   return <Panel className="a" styles={mergeStyles(on ? { width: 'calc(1x + 2x)' } : null, own)} />;
 }`;

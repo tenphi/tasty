@@ -70,6 +70,22 @@ describe('formatAtRules()', () => {
     expect(format(invalid as unknown as Styles)).toEqual([]);
   });
 
+  it.each([false, true])(
+    'ignores a definition that is not there, with the polyfill %s',
+    (functions) => {
+      configure({ polyfills: { functions } });
+      for (const value of [undefined, null, false]) {
+        const empty = {
+          '@function': { $$double: value },
+          '@counter-style': { dash: value },
+          '@font-face': { Brand: value, Other: [value] },
+          '@property': { '#tint': value },
+        };
+        expect(format(empty as unknown as Styles)).toEqual([]);
+      }
+    },
+  );
+
   it('registers the functions instead with the polyfill', () => {
     configure({ polyfills: { functions: true } });
 

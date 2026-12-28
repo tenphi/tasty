@@ -57,7 +57,7 @@ export function forEachAtRule(
   if (isPolyfilled) {
     const functions = Object.entries(styles['@function'] || {});
     for (const [name, value] of functions) {
-      registerFunctionPolyfill(name, value);
+      if (value) registerFunctionPolyfill(name, value);
     }
   }
 
@@ -68,9 +68,10 @@ export function forEachAtRule(
     }
 
     for (const [name, value] of Object.entries(rules ?? {})) {
-      // A font family can have many rules.
+      // A font family can have many rules. One that is `undefined` or `null` is
+      // not there.
       for (const rule of [value].flat()) {
-        write(...([key.slice(1), name, rule] as AtRule));
+        if (rule) write(...([key.slice(1), name, rule] as AtRule));
       }
     }
   }

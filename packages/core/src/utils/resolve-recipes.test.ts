@@ -349,6 +349,15 @@ describe('resolveRecipes', () => {
       );
     });
 
+    it('fills in a style that is null, but not one that is false', () => {
+      configure({ recipes });
+      const local = { padding: null, fill: false } as Styles;
+      expect(resolveRecipes({ recipe: 'card', ...local })).toEqual({
+        padding: '4x',
+        fill: false,
+      });
+    });
+
     it('adds a state to the style of an earlier recipe', () => {
       configure({ recipes });
       expect(resolveRecipes({ recipe: 'card active' })).toEqual({

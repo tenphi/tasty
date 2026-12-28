@@ -570,6 +570,94 @@ export const componentCases: ComponentCase[] = [
     ],
     out: { styles: { fill: '#b', border: true } },
   },
+  // What an extension and its instance say about the styles below them has to
+  // reach those of the base, in the order of `mergeStyles(base, …, instance)`.
+  {
+    name: 'null for a style that only the base of an extension has',
+    options: [
+      { styles: { color: '#text', border: true } },
+      { styles: { padding: '1x' } },
+    ],
+    props: { styles: { color: null } },
+    out: { styles: { border: true, padding: '1x' } },
+  },
+  {
+    name: 'null in the variant of an extension without styles',
+    options: [
+      { styles: { color: '#text', border: true } },
+      { variants: { plain: { border: null } } },
+    ],
+    props: { variant: 'plain' },
+    out: { styles: { color: '#text' } },
+  },
+  {
+    name: 'null for a style prop of an extension',
+    options: [
+      { styles: { color: '#text', border: true } },
+      { styles: { padding: '1x' }, styleProps: ['border'] },
+    ],
+    props: { border: null },
+    out: { styles: { color: '#text', padding: '1x' } },
+  },
+  {
+    name: 'null, null in a sub-element and false for one, over an extension',
+    options: [
+      {
+        styles: {
+          Title: { color: '#text', padding: '1x' },
+          Icon: { color: '#text', padding: '1x' },
+          Label: { color: '#text', padding: '1x' },
+        },
+      },
+      {
+        styles: {
+          Title: { padding: '2x' },
+          Icon: { padding: '2x' },
+          Label: { padding: '2x' },
+        },
+      },
+    ],
+    props: { styles: { Title: { color: null }, Icon: null, Label: false } },
+    out: { styles: { Title: { padding: '2x' } } },
+  },
+  {
+    name: 'a sub-element that an extension removes and its instance adds',
+    options: [
+      { styles: { Title: { color: '#text' } } },
+      { styles: { Title: null } },
+    ],
+    props: { styles: { Title: { padding: '1x' } } },
+    out: { styles: { Title: { padding: '1x' } } },
+  },
+  {
+    name: 'a state over a style that an extension turns off',
+    config: { recipes: { card: { border: '3bw' } } },
+    options: [
+      { styles: { recipe: 'card', border: true } },
+      { styles: { border: false } },
+    ],
+    props: { styles: { border: { hovered: '2bw' } } },
+    out: { styles: { border: { _: false, hovered: '2bw' } } },
+  },
+  {
+    name: 'null next to a recipe, and over a style next to one',
+    config: { recipes: { card: { border: '3bw', color: '#text' } } },
+    options: [
+      { styles: { recipe: 'card', border: null, color: '#own' } },
+      { styles: { color: null } },
+    ],
+    out: { styles: { border: '3bw', color: '#text' } },
+  },
+  {
+    name: "'@inherit', which moves a state that an extension has too",
+    options: [
+      { styles: { order: { _: 1, disabled: 2 } } },
+      { styles: { order: { disabled: 3 } } },
+      { styles: { order: { pressed: 5 } } },
+    ],
+    props: { styles: { order: { hovered: 4, disabled: '@inherit' } } },
+    out: { styles: { order: { _: 1, pressed: 5, hovered: 4, disabled: 3 } } },
+  },
   {
     name: 'a sub-element of the base of an extension',
     options: [

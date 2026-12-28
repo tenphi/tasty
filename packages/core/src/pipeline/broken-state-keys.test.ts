@@ -22,6 +22,7 @@ beforeEach(() => {
     '@outer': '@odd & pressed',
     '@loop-a': '@loop-b | hovered',
     '@loop-b': '@loop-a',
+    '@empty': '',
   });
   clearParseCache();
   clearPipelineCache();
@@ -55,6 +56,11 @@ const CASES: [key: string, problem: string][] = [
   ['size = large', '"=" needs a value right after it: size=large'],
   ['size==large', 'write "=" instead of "=="'],
   ['w < 600px', 'a query goes in @media(…) or @(…)'],
+  ['> alpha', 'another element is a sub-element with a "$", not a state'],
+  [
+    '&:hover',
+    'write ":hover", or "@own(:hover)" in a sub-element, instead of "&:hover"',
+  ],
   // Operators
   ['alpha &', 'a state is missing at the end'],
   ['& alpha', 'a state is missing before "&"'],
@@ -92,6 +98,16 @@ const CASES: [key: string, problem: string][] = [
     'alpha | @outer',
     '"@odd" is "hovered focused": there is no operator before "focused"',
   ],
+  ['@empty', '"@empty" is "": a state is missing at the end'],
+  [
+    '@typo(x)',
+    `Tasty has no state "@typo(…)", and an alias can't have parentheses`,
+  ],
+  [
+    '@mobile(alpha)',
+    `Tasty has no state "@mobile(…)", and an alias can't have parentheses`,
+  ],
+  ['@container(w < 9px)', 'write @(…) instead of @container'],
   ['@loop-a', '"@loop-a" is circular: @loop-a → @loop-b → @loop-a'],
   ['alpha | @loop-a', '"@loop-a" is circular: @loop-a → @loop-b → @loop-a'],
   // Queries
@@ -106,6 +122,8 @@ const CASES: [key: string, problem: string][] = [
   ['@(card)', 'a container name needs a condition: @(card, w < 400px)'],
   // States of an element
   ['@own()', '"@own()" is empty'],
+  [':is()', '":is()" is empty'],
+  ['alpha & :not( )', '":not( )" is empty'],
   ['@root( )', '"@root( )" is empty'],
   ['@parent()', '"@parent()" is empty'],
   ['@parent(, >)', '"@parent(, >)" is empty'],
@@ -141,6 +159,17 @@ describe('a state key that Tasty cannot read', () => {
     expect([...warnings]).toEqual([
       `State key "${key}" is not valid: ${problem}. Tasty ignores this key.`,
     ]);
+  });
+
+  // Keys whose value changes nothing are dropped before any key is read.
+  it.each(CASES)('keeps the other states next to %j', (key) => {
+    const states = { _: '#a', alpha: '#b', 'alpha & beta': '#c' };
+
+    for (const value of Object.values(states)) {
+      expect(render({ fill: { ...states, [key]: value } })).toEqual(
+        render({ fill: states }),
+      );
+    }
   });
 
   it('is ignored in a map without a default, and on a pseudo-element', () => {

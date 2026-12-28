@@ -241,13 +241,13 @@ export function describeQueryProblem(
     const type = stateType(state) as QueryState;
     const { name, condition } = readArgument(state, type);
     const outline = outlineOf(condition);
-    const query = `${type}…)`;
+    const query = `${type}${name === undefined ? '' : `${name}, `}…)`;
 
     if (!condition && name === undefined) return report(`"${state}" is empty`);
 
     if (name !== undefined && !CONTAINER_NAME.test(name)) {
       return report(
-        `"${name}" is not a container name. To combine queries, write ${query} & ${query}`,
+        `"${name}" is not a container name. To combine queries, write @(…) & @(…)`,
       );
     }
     if (type === '@(' && (!condition || (!name && NAME.test(condition)))) {
@@ -261,7 +261,10 @@ export function describeQueryProblem(
       return report(`write !${query} to negate it`);
     }
     if (sign) {
-      const operator = sign === '&' || sign === 'and' ? '&' : '|';
+      // Between media queries, a comma means "or".
+      const isAnd =
+        sign === '&' || sign === 'and' || (sign === ',' && type === '@(');
+      const operator = isAnd ? '&' : '|';
       return report(`to combine queries, write ${query} ${operator} ${query}`);
     }
 
@@ -287,7 +290,7 @@ export function describeQueryProblem(
 
     if (type === '@supports(') {
       if (condition[0] === ':') {
-        return report(`write @supports(selector(${condition}))`);
+        return report(`write @supports($, ${condition})`);
       }
       if (NAME.test(condition)) return report(`"${condition}" needs a value`);
     }

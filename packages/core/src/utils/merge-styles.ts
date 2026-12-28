@@ -1,5 +1,6 @@
 import type { Styles } from '../styles/types';
 
+import { hasKeys } from './has-keys';
 import { isSelector } from './is-selector';
 import {
   dropStates,
@@ -11,6 +12,12 @@ import {
 import { DEFAULT_STATE, hasDefaultState } from './state-map';
 
 type StateMap = Record<string, unknown>;
+
+/**
+ * Set when a merge drops what a value says about the styles below: a `null`
+ * that removes one, or an `'@inherit'` that moves a state.
+ */
+let isLossy = false;
 
 /**
  * Whether styles that merge in later, below this map, can show through it: those
@@ -30,12 +37,15 @@ function dropSpentNulls(map: StateMap, styleName: string): StateMap {
     : dropStates(map, (value, key) => value === null && key !== DEFAULT_STATE);
 }
 
-/** A value as a state map. Empty when there is nothing to extend or inherit. */
+/**
+ * A value as a state map. Empty when there is nothing to extend or inherit.
+ * `false` is a value: it keeps out what is below, such as a recipe.
+ */
 function toStateMap(value: unknown, styleName: string): StateMap {
   if (isStateMap(value)) {
     return dropSpentNulls(readStateMap(value, styleName), styleName);
   }
-  return value == null || value === false ? {} : { [DEFAULT_STATE]: value };
+  return value == null ? {} : { [DEFAULT_STATE]: value };
 }
 
 /**
@@ -53,6 +63,7 @@ function resolveStateMap(
   childValue: StateMap,
   styleName: string,
 ): StateMap {
+  if (parentValue === null) isLossy = true;
   const parentMap = toStateMap(parentValue, styleName);
   const childMap = readStateMap(childValue, styleName);
   // A state that both maps have keeps the place that the parent gives it.
@@ -61,8 +72,12 @@ function resolveStateMap(
   for (const key of Object.keys(childMap)) {
     const value = childMap[key];
     if (value !== INHERIT_VALUE) {
+      // What this replaces can remove or move the state below.
+      const replaced = result[key];
+      if (replaced === null || replaced === INHERIT_VALUE) isLossy = true;
       result[key] = value;
     } else if (key in parentMap) {
+      isLossy = true;
       delete result[key];
       result[key] = parentMap[key];
     } else if (isOpen(parentMap, styleName)) {
@@ -86,17 +101,24 @@ function mergeValue(
   styleName: string,
 ): unknown {
   if (child === undefined) return parent;
-  if (child === null) return undefined;
+  if (child === null) {
+    isLossy = true;
+    return undefined;
+  }
   return isStateMap(child) ? resolveStateMap(parent, child, styleName) : child;
 }
 
 /** `mergeValue()` for the styles of a sub-element. */
 function mergeSubElement(parent: unknown, child: unknown): unknown {
   if (child === undefined) return parent;
-  if (child === null || child === false) return undefined;
-  return isStateMap(child)
-    ? mergeLevel(isStateMap(parent) ? parent : {}, child)
-    : child;
+  if (child === null || child === false) {
+    isLossy = true;
+    return undefined;
+  }
+  if (!isStateMap(child)) return child;
+  if (isStateMap(parent)) return mergeLevel(parent, child);
+  if (parent !== undefined) isLossy = true;
+  return mergeLevel({}, child);
 }
 
 /** Lays one styles object over another, and does the same inside of them. */
@@ -118,13 +140,41 @@ function mergeLevel(
   return merged;
 }
 
-export function mergeStyles(...objects: (Styles | undefined | null)[]): Styles {
-  let styles: Record<string, unknown> = { ...objects[0] };
+type Layers = (Styles | undefined | null)[];
 
-  for (let i = 1; i < objects.length; i++) {
-    const child = objects[i];
-    if (child) styles = mergeLevel(styles, child as Record<string, unknown>);
+/**
+ * What the overrides from `mergeOverrides()` were merged from, when the merge
+ * was lossy. These layers go over the styles below, and not the merged object.
+ */
+const layersOf = new WeakMap<object, Layers>();
+
+function layOver(
+  styles: Record<string, unknown>,
+  layers: Layers,
+): Record<string, unknown> {
+  for (const layer of layers) {
+    if (!layer) continue;
+    const inner = layersOf.get(layer);
+    styles = inner ? layOver(styles, inner) : mergeLevel(styles, layer);
   }
+  return styles;
+}
 
-  return styles as Styles;
+export function mergeStyles(...objects: Layers): Styles {
+  const [first, ...rest] = objects;
+  return layOver({ ...first }, rest) as Styles;
+}
+
+/** `mergeStyles()` for styles that a component passes on to the one it wraps. */
+export function mergeOverrides(...objects: Layers): Styles {
+  // The first object is copied. What is lost in the others gets lost again.
+  isLossy = layersOf.has(objects[0] as object);
+  const styles = mergeStyles(...objects);
+  if (isLossy) layersOf.set(styles, objects);
+  return styles;
+}
+
+/** Whether these styles change what is below them. */
+export function hasOverrides(styles: Styles): boolean {
+  return hasKeys(styles) || layersOf.has(styles);
 }

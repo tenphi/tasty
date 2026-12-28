@@ -3,6 +3,7 @@
  * with its `$`, and of a key that is a selector itself.
  */
 
+import { outlineOf } from '../parser/state-key';
 import type { Styles } from '../styles/types';
 import {
   pseudoElementIndex,
@@ -51,9 +52,20 @@ function elementSelector(name: string): string {
   return `[data-element="${name}"]`;
 }
 
-/** The states of one element: `:hover`, `.active` and `[open]`. */
-const ELEMENT_STATES =
-  /:[\w-]+(?:\((?:[^()]|\([^()]*\))*\))?|\.[\w-]+|\[[^\]]+\]/g;
+/**
+ * The states of one element: `:hover`, `.active` and `[open]`. It reads an
+ * outline, where escapes and what is in parentheses and quotes are `_`.
+ */
+const ELEMENT_STATES = /:[\w-]+(?:\(_*\))?|\.[\w\-\u0080-\uffff]+|\[[^\]]+\]/g;
+
+/** The states of `&:hover.x`, or null when the item has more than states. */
+function readElementStates(item: string): string[] | null {
+  const states = Array.from(
+    outlineOf(item).matchAll(ELEMENT_STATES),
+    ({ index, 0: { length } }) => item.slice(index, index + length),
+  );
+  return item === `&${states.join('')}` ? states : null;
+}
 
 /**
  * Warns about a style key that is a selector, and says what to write. One that
@@ -68,21 +80,28 @@ export function warnSelectorKey(
     const selector = isIgnored ? `&${key}` : key;
     const items = splitSelectorsSafely(selector);
     const [first] = items;
+    // `.dark ` of `.dark & > a`, and the rest.
+    const parent = first.slice(0, Math.max(first.lastIndexOf('&'), 0));
+    const own = selector.slice(parent.length);
     const pseudoElement = first.slice(pseudoElementIndex(first));
-    const states = items.map((item) => item.slice(1).match(ELEMENT_STATES));
-    const isState = items.every(
-      (item, i) => item === `&${states[i]?.join('')}`,
-    );
+    const states = (parent ? [own] : items).map(readElementStates);
     let fix: string;
 
-    if (first.lastIndexOf('&') > 0) {
-      fix = `the state in a value: fill: { '@parent(.dark)': … }`;
-    } else if (isState && !pseudoElement) {
-      const state = states.map((item) => item?.join(' & ')).join(' | ');
-      fix = `the state in a value: fill: { '${isInSubElement ? `@own(${state})` : state}': … }`;
+    if (items.includes('&')) {
+      fix = 'the styles without it';
+    } else if (parent.includes('&')) {
+      fix = `a state that tells the elements apart: fill: { ':not(:first-child)': … }`;
+    } else if (!pseudoElement && !states.includes(null)) {
+      const state = states.map((item) => item!.join(' & ')).join(' | ');
+      const all = [
+        parent && '@parent(.dark)',
+        state && isInSubElement ? `@own(${state})` : state,
+      ];
+      fix = `the state in a value: fill: { '${all.filter(Boolean).join(' & ')}': … }`;
     } else {
       const name = pseudoElementName(pseudoElement) || 'Name';
-      fix = `a sub-element: ${name}: { $: '${selector}', … }`;
+      const state = parent && `fill: { '@parent(.dark)': … }, `;
+      fix = `a sub-element: ${name}: { $: '${own}', ${state}… }`;
     }
 
     emitWarning(
@@ -96,10 +115,11 @@ export function warnSelectorKey(
 /**
  * The parts of a `$`, one group for each: a combinator with the spaces around
  * it, a space, an element, the root, and what attaches to an element (a pseudo,
- * a class or an attribute). A part in no group is what `$` can't have.
+ * a class, an id or an attribute). A part in no group is what `$` can't have.
+ * It reads an outline, as `ELEMENT_STATES` does.
  */
 const AFFIX_PARTS =
-  /\s*([>+~])\s*|(\s+)|([a-zA-Z][a-zA-Z0-9-]*|[*@])|(&)|(::?-?[a-z][a-z0-9-]*(?:\((?:[^()]|\([^()]*\))*\))?|\.[a-zA-Z_-][\w-]*|\[[^\]]+\])|[^\s>+~@.:[\]A-Z]+|[^]/g;
+  /\s*([>+~])\s*|(\s+)|([a-zA-Z][a-zA-Z0-9-]*|[*@])|(&)|(::?-?[a-z][a-z0-9-]*(?:\(_*\))?|[.#](?!\d)[\w\-\u0080-\uffff]+|\[[^\]]+\])|[^\s>+~@.:[\]A-Z]+|[^]/g;
 
 /** After a combinator at the end of a selector, an element has to follow. */
 const ENDS_IN_COMBINATOR = /[>+~] $/;
@@ -155,11 +175,13 @@ function readAffix(item: string, key: string): string | null {
 
   const self = elementSelector(key);
   const isAtRoot = item[0] === '&';
-  const parts = (isAtRoot ? item.slice(1) : item).matchAll(AFFIX_PARTS);
+  const rest = isAtRoot ? item.slice(1) : item;
   let selector = isAtRoot ? '' : ' ';
   let endsInOther = false;
 
-  for (const [part, combinator, space, element, root, attached] of parts) {
+  for (const match of outlineOf(rest).matchAll(AFFIX_PARTS)) {
+    const [outline, combinator, space, element, root, attached] = match;
+    const part = rest.slice(match.index, match.index + outline.length);
     endsInOther = false;
 
     if (combinator) {
@@ -186,7 +208,7 @@ function readAffix(item: string, key: string): string | null {
       endsInOther = isName && element !== key;
       selector +=
         element === '@' ? self : isName ? elementSelector(element) : element;
-    } else if (root || (attached?.[0] === ':' && attached.includes('&'))) {
+    } else if (root || (attached?.[0] === ':' && part.includes('&'))) {
       emitWarning(
         'INVALID_SELECTOR_AFFIX',
         `Selector affix "${item}" has "&" after its start. "&" is the root, ` +
@@ -197,16 +219,14 @@ function readAffix(item: string, key: string): string | null {
     } else if (attached) {
       // An attribute is text. A pseudo can have elements as arguments.
       selector +=
-        attached[0] === ':'
-          ? transformSelectorContent(attached).replaceAll('@', self)
-          : attached;
+        attached[0] === ':' ? transformSelectorContent(part, self) : part;
     } else {
       emitWarning(
         'INVALID_SELECTOR_AFFIX',
         `Selector affix "${item}" contains unrecognized token "${part}". ` +
           `Valid tokens: combinators (>, +, ~), element names (Uppercase), ` +
           `tags, *, @, &, pseudo (:hover, ::before), class (.name), ` +
-          `attribute ([attr]).`,
+          `id (#name), attribute ([attr]).`,
       );
       return null;
     }

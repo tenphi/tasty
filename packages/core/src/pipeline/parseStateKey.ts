@@ -64,7 +64,6 @@ import {
 
 export interface ParseStateKeyOptions {
   context?: StateParserContext;
-  isSubElement?: boolean;
 }
 
 // ============================================================================
@@ -277,6 +276,31 @@ function describeText(
       tokens.filter((token) => token.value === value).length;
     if (count('(') > count(')')) return report('a ")" is missing');
 
+    const call = tokens.find(
+      ({ value, start }, i) =>
+        stateType(value) === '@alias' &&
+        tokens[i + 1]?.value === '(' &&
+        tokens[i + 1].start === start + value.length,
+    )?.value;
+    // The reader has said what to write instead of `@container`.
+    if (call && RESERVED_ALIASES.has(call)) return;
+    if (call) {
+      return report(
+        `Tasty has no state "${call}(…)", and an alias can't have parentheses`,
+      );
+    }
+
+    // A selector, as nested CSS has it.
+    if (/^&[:.[]/.test(source) && tokens[1]) {
+      const state = tokens[1].value;
+      return report(
+        `write "${state}", or "@own(${state})" in a sub-element, instead of "&${state}"`,
+      );
+    }
+    if (/^[>+~]/.test(source)) {
+      return report('another element is a sub-element with a "$", not a state');
+    }
+
     if (unread === '=')
       return report('"=" needs a value right after it: size=large');
     if (/[<>]/.test(unread)) return report('a query goes in @media(…) or @(…)');
@@ -315,6 +339,11 @@ class ConditionReader implements StateReader<ConditionNode> {
   private fail(problem = ''): ConditionNode {
     this.problem ||= problem;
     return trueCondition();
+  }
+
+  private empty(raw: string): ConditionNode {
+    checkInDevBuild(() => this.fail(`"${raw}" is empty`));
+    return this.fail();
   }
 
   readonly and = and;
@@ -446,6 +475,7 @@ class ConditionReader implements StateReader<ConditionNode> {
       /([>+~])\s*$/,
       '$1 *',
     );
+    if (!content.trim()) return this.empty(raw);
 
     return fn === 'not'
       ? createPseudoCondition(`:is(${content})`, true, raw)
@@ -528,10 +558,7 @@ class ConditionReader implements StateReader<ConditionNode> {
     content: string,
     scope: 'state' | 'parent' = 'state',
   ): ConditionNode {
-    if (!content.trim()) {
-      checkInDevBuild(() => this.fail(`"${raw}" is empty`));
-      return this.fail();
-    }
+    if (!content.trim()) return this.empty(raw);
 
     // A key in @parent() has no place in the cache: a bare Group is an element
     // there, and a modifier anywhere else.
@@ -632,11 +659,10 @@ class ConditionReader implements StateReader<ConditionNode> {
   /** Read the key that a name such as `@mobile` stands for. */
   private parsePredefinedState(raw: string): ConditionNode {
     const { context } = this.options;
-    const isLocal = !!context?.localPredefinedStates[raw];
-    const key = isLocal
-      ? context.localPredefinedStates[raw]
-      : context?.globalPredefinedStates[raw];
-    if (!key) {
+    const local = context?.localPredefinedStates[raw];
+    const isLocal = local !== undefined;
+    const key = local ?? context?.globalPredefinedStates[raw];
+    if (key === undefined) {
       describeUndefined(raw, (problem) => this.fail(problem));
       return this.fail();
     }
@@ -763,8 +789,7 @@ function readStateKey(
     ctx && Object.keys(ctx.localPredefinedStates).length > 0
       ? JSON.stringify(ctx.localPredefinedStates)
       : '';
-  const cacheKey =
-    trimmed + '\0' + (options.isSubElement ? '1' : '0') + '\0' + localStatesKey;
+  const cacheKey = trimmed + '\0' + localStatesKey;
 
   const cached = parseCache.get(cacheKey);
   if (cached !== undefined) return cached;

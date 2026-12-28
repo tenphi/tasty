@@ -38,10 +38,10 @@ const FUNCTION_START =
 /**
  * Modifier and class names may be a single letter (`x`, `.x`), the same as a
  * value modifier's name (`x=1`) and the `data-x` attribute `mods={{ x: true }}`
- * renders.
+ * renders. A class is any name that CSS takes: `.is_open`, `.sm\\:flex`.
  */
 const SIMPLE_STATE =
-  /@media:[a-z]+|@[a-z][a-z0-9-]*|[a-z][a-z0-9-]*(?:\^=|\$=|\*=|=)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,&|!^()=][^\s,&|!^()]*)|[a-z][a-z0-9-]*|:[-a-z][a-z0-9-]*|\.[a-z][a-z0-9-]*/iy;
+  /@media:[a-z]+|@[a-z][a-z0-9-]*|[a-z][a-z0-9-]*(?:\^=|\$=|\*=|=)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,&|!^()=][^\s,&|!^()]*)|[a-z][a-z0-9-]*|:[-a-z][a-z0-9-]*|\.(?!\d)(?:[\w\-\u0080-\uffff]|\\.)+/iy;
 
 /**
  * Split a key into operators and states. Text that is neither is skipped, and

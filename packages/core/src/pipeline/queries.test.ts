@@ -57,6 +57,25 @@ it.each([
   expect(atRules(key)).toEqual([css]);
 });
 
+// `@media (width < 600px) and print` is not valid, and `not print and (…)`
+// negates both.
+it.each([
+  [
+    '@media(w < 600px) & @media(print)',
+    ['@media (width < 600px)', '@media print'],
+  ],
+  [
+    '!@media(print) & @media(hover) & @media(w < 600px)',
+    ['@media (hover) and (width < 600px)', '@media not print'],
+  ],
+  [
+    '!@media(speech) & !@media(print)',
+    ['@media not print', '@media not speech'],
+  ],
+])('%s has an at-rule for each media type', (key, expected) => {
+  expect(atRules(key)).toEqual(expected);
+});
+
 it('compares style queries by the value they read', () => {
   // `2x` and `16px` are one state, so nothing is left of the first key.
   const rules = renderStyles(

@@ -36,6 +36,8 @@ export const STATIC_ATOMS: Readonly<Record<string, boolean>> = {
   '@media(w > 200px)': true,
   '@media(w < 150em)': true,
   '@media(w > 150em)': false,
+  '@media(screen)': true,
+  '@media(print)': false,
   '@supports(display: grid)': true,
   '@supports(display: frobnicate)': false,
 };
@@ -57,6 +59,11 @@ export interface OracleState {
    * for maps styling a sub-element (see `allOracleStates`).
    */
   own: boolean;
+  /**
+   * `@starting`: the style that a transition starts from when the element
+   * appears, not the one it has. `allOracleStates` never sets it.
+   */
+  starting: boolean;
 }
 
 /** `false` is no value in the state, `null` is no such state. */
@@ -168,6 +175,8 @@ function evaluateAtom(atom: string, state: OracleState): boolean {
       return state.inner;
     case '@own(epsilon)':
       return state.own;
+    case '@starting':
+      return state.starting;
   }
 
   const theme = /^theme(?:([\^$*]?=)"?([\w-]*)"?)?$/.exec(atom);
@@ -264,7 +273,15 @@ export function allOracleStates(withOwn = false): OracleState[] {
         for (const open of bools) {
           for (const inner of bools) {
             for (const own of withOwn ? bools : [false]) {
-              states.push({ mods, theme, night, open, inner, own });
+              states.push({
+                mods,
+                theme,
+                night,
+                open,
+                inner,
+                own,
+                starting: false,
+              });
             }
           }
         }
@@ -283,6 +300,7 @@ export function describeState(state: OracleState): string {
   if (state.open) parts.push('@parent(open)');
   if (state.inner) parts.push(':has(> [data-inner])');
   if (state.own) parts.push('@own(epsilon)');
+  if (state.starting) parts.push('@starting');
   return parts.length ? parts.join(' ') : '(none)';
 }
 

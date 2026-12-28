@@ -103,7 +103,9 @@ function applyRecipes(
   const own: Styles = {};
   const subElements: Styles = {};
   for (const key of Object.keys(rest)) {
-    (isSelector(key) ? subElements : own)[key] = rest[key];
+    if (isSelector(key)) subElements[key] = rest[key];
+    // A `null` removes the value of the parent, and a recipe is no parent.
+    else if (rest[key] !== null) own[key] = rest[key];
   }
 
   // A recipe can't apply another one.

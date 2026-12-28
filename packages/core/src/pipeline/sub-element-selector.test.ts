@@ -45,6 +45,15 @@ describe('the selector `$` of a sub-element', () => {
     ['a:is(Row, .x)::before', `.t a:is(${row}, .x)::before`],
     ['li:nth-child(2n + 1)', '.t li:nth-child(2n + 1)'],
     ['[title="A > B, @"]', '.t [title="A > B, @"]'],
+    ['#main >', `.t #main > ${cell}`],
+    // Any depth of parentheses, and any text in quotes.
+    ['a:not(:is(.x, :has(> img)))', '.t a:not(:is(.x, :has(> img)))'],
+    ['li:not(:has(> :not(@)))', `.t li:not(:has(> :not(${cell})))`],
+    ['[title="a]b"]', '.t [title="a]b"]'],
+    ['a:not([href*="A@"], @)', `.t a:not([href*="A@"], ${cell})`],
+    // Any name that CSS takes for a class.
+    ['.sm\\:flex .is_open', '.t .sm\\:flex .is_open'],
+    ['.é', '.t .é'],
   ])('reads %j', ($, selector) => {
     expect(select($)).toEqual({ selectors: [selector], warnings: [] });
   });
@@ -131,7 +140,8 @@ describe('the selector `$` of a sub-element', () => {
     ['~ Row', 'outside the root scope'],
     ['>>', 'consecutive combinators'],
     ['a > + b', 'consecutive combinators'],
-    ['#id', 'unrecognized token "#id"'],
+    ['.5', 'unrecognized token "."'],
+    ['a:not(.x', 'unrecognized token "(.x"'],
     ['h1 123', 'unrecognized token "123"'],
     // Two elements with nothing between them.
     ['&h1', 'needs a space or a combinator before "h1"'],
@@ -227,9 +237,35 @@ describe('a style key that is a selector', () => {
       `the state in a value: fill: { ':not(:has(> a)) & :hover & .x': … }`,
     ],
     [
+      '&:not(:is(.x, :has(> a))).sm\\:flex[title="a]b"]',
+      '.t:not(:is(.x, :has(> a))).sm\\:flex[title="a]b"]',
+      `the state in a value: fill: { ':not(:is(.x, :has(> a))) & .sm\\:flex & [title="a]b"]': … }`,
+    ],
+    [
       '.dark &',
       '.t .dark &',
       `the state in a value: fill: { '@parent(.dark)': … }`,
+    ],
+    ['&', '.t', 'the styles without it'],
+    [
+      '& + &',
+      '.t + &',
+      `a state that tells the elements apart: fill: { ':not(:first-child)': … }`,
+    ],
+    [
+      '.dark &:hover',
+      '.t .dark &:hover',
+      `the state in a value: fill: { '@parent(.dark) & :hover': … }`,
+    ],
+    [
+      '.dark & > a',
+      '.t .dark & > a',
+      `a sub-element: Name: { $: '& > a', fill: { '@parent(.dark)': … }, … }`,
+    ],
+    [
+      '.dark &::before',
+      '.t .dark &::before',
+      `a sub-element: Before: { $: '&::before', fill: { '@parent(.dark)': … }, … }`,
     ],
     // Another element
     ['& > a', '.t > a', `a sub-element: Name: { $: '& > a', … }`],
@@ -293,11 +329,27 @@ describe('a style key that is a selector', () => {
   });
 
   // The advice has to give the same CSS.
-  it.each(['&::before', '&:hover, & > a', '.x', '& h1 .x', '&:not(:has(a)) b'])(
-    'gives the same CSS for "%s" in a `$`',
-    (key) => {
-      expect(render({ Name: { $: key, order: 1 } })).toEqual({
-        rules: render({ [key]: { order: 1 } }).rules,
+  it.each([
+    '&::before',
+    '&:hover, & > a',
+    '.x',
+    '& h1 .x',
+    '&:not(:has(a)) b',
+    '& a:not(:is(.x, :has(> img)))',
+    '& .sm\\:flex',
+    '& #main',
+  ])('gives the same CSS for "%s" in a `$`', (key) => {
+    expect(render({ Name: { $: key, order: 1 } })).toEqual({
+      rules: render({ [key]: { order: 1 } }).rules,
+      warnings: [],
+    });
+  });
+
+  it.each(['.sm\\:flex', '.is_open', '.é', ':not(:is(.x, :has(> a)))'])(
+    'gives a rule for "%s" as a state',
+    (state) => {
+      expect(render({ order: { [state]: 1 } })).toEqual({
+        rules: [`.t:where(${state}) { order: 1; }`],
         warnings: [],
       });
     },

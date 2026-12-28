@@ -1,6 +1,8 @@
 import type { Styles } from '../styles/types';
 
-import { mergeStyles } from './merge-styles';
+import { createRandom } from '../test/state-oracle';
+
+import { mergeOverrides, mergeStyles } from './merge-styles';
 import { resetStyleWarnings } from './warnings';
 
 describe('mergeStyles', () => {
@@ -225,7 +227,7 @@ describe('mergeStyles', () => {
       });
     });
 
-    it('should handle false parent value (no parent to extend)', () => {
+    it('should keep a false parent value, so that no recipe fills it in', () => {
       const result = mergeStyles(
         { fill: false } as Styles,
         {
@@ -236,6 +238,7 @@ describe('mergeStyles', () => {
       );
 
       expect(result.fill).toEqual({
+        _: false,
         hovered: '#blue',
       });
     });
@@ -696,6 +699,49 @@ describe('mergeStyles', () => {
       warn.mockRestore();
       vi.unstubAllEnvs();
     });
+  });
+
+  it('should merge overrides in any grouping', () => {
+    const random = createRandom(7);
+    const pick = <T>(items: T[]): T =>
+      items[Math.floor(random() * items.length)];
+    const value = (): unknown =>
+      pick([
+        undefined,
+        null,
+        false,
+        '#a',
+        '#b',
+        ...Array.from({ length: 4 }, () =>
+          Object.fromEntries(
+            Array.from({ length: 1 + Math.floor(random() * 3) }, () => [
+              pick(['_', '__', 'x', 'y', 'z']),
+              pick([null, false, '#c', '#d', '@inherit']),
+            ]),
+          ),
+        ),
+      ]);
+    const level = () => ({ fill: value(), color: value() });
+    const layer = (): Styles =>
+      ({
+        ...level(),
+        Title: pick([undefined, null, false, level(), level(), level()]),
+      }) as Styles;
+    // The order of the states matters, which `toEqual()` doesn't see. The order
+    // of the styles doesn't.
+    const text = (...layers: Styles[]) => {
+      const { fill, color, Title } = mergeStyles(...layers);
+      const title = Title as Styles | undefined;
+      return JSON.stringify([fill, color, title && [title.fill, title.color]]);
+    };
+
+    for (let i = 0; i < 3000; i++) {
+      const [a, b, c, d] = [layer(), layer(), layer(), layer()];
+      const all = text(a, b, c, d);
+      expect(text(a, mergeOverrides(mergeOverrides(b, c), d))).toBe(all);
+      expect(text(a, mergeOverrides(b, mergeOverrides(c, d)))).toBe(all);
+      expect(text(a, b, mergeOverrides(undefined, c, d))).toBe(all);
+    }
   });
 
   it('should merge the styles of an element inside a sub-element', () => {

@@ -167,8 +167,11 @@ export interface SelectorVariant {
   /** Parent condition groups — each @parent() call is a separate group */
   parentGroups: ParentGroup[];
 
-  /** Whether to wrap in @starting-style */
-  startingStyle: boolean;
+  /**
+   * Whether `@starting` has to hold (`true`) or not (`false`), when a state
+   * says so. Only a variant with `true` goes into `@starting-style`.
+   */
+  startingStyle?: boolean;
 }
 
 /**

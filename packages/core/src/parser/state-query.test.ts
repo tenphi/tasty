@@ -176,12 +176,17 @@ describe('describeQueryProblem', () => {
       '@($a, $b)',
       '"$a" is not a container name. To combine queries, write @(…) & @(…)',
     ],
+    [
+      '@(card, w < 400px, h < 200px)',
+      'to combine queries, write @(card, …) & @(card, …)',
+    ],
+    ['@(card, !$size)', 'write !@(card, …) to negate it'],
     ['@($size >= 2x)', 'a style query has only "=", as in @($size=2x)'],
     ['@($size=)', 'a value is missing after "$size="'],
     ['@($size==2x)', 'write "=" instead of "=="'],
     ['@supports(display)', '"display" needs a value'],
     ['@supports(display=grid)', 'write "display: grid"'],
-    ['@supports(:has(*))', 'write @supports(selector(:has(*)))'],
+    ['@supports(:has(*))', 'write @supports($, :has(*))'],
     ['@supports($,)', undefined],
   ])('describes %s', (state, problem) => {
     expect(readStateQuery(state)).toBeUndefined();

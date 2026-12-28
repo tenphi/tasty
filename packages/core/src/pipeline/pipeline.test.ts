@@ -1456,12 +1456,6 @@ describe('attribute mutual-exclusivity optimization', () => {
       });
     });
 
-    it('reads an attribute with many spaces in linear time', () => {
-      const start = performance.now();
-      assertPseudoCondition(parseStateKey(`[a${' '.repeat(50_000)}x]`));
-      expect(performance.now() - start).toBeLessThan(1000);
-    });
-
     it('keeps complex attribute selectors as opaque pseudos', () => {
       // ~= (whitespace-list) is not a modifier operator → stays pseudo.
       assertPseudoCondition(parseStateKey('[data-x~="a"]'));

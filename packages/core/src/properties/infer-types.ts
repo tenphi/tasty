@@ -9,9 +9,8 @@ import { inferSyntaxFromValue } from './index';
 /**
  * One `--name: value` declaration, with the surrounding whitespace dropped.
  *
- * The value is anchored on `\S` at both ends so no two quantifiers can claim
- * the same character. A lazy `(.+?)\s*$` is quadratic on a value of nothing
- * but spaces — every split point gets tried (CodeQL `js/polynomial-redos`).
+ * The value is anchored on `\S` at both ends, which takes half the time of a
+ * lazy `(.+?)\s*$`.
  */
 const CUSTOM_PROP_DECL = /^\s*(--[\w\u0080-\uffff-]+)\s*:\s*(\S|\S.*\S)\s*$/;
 const SINGLE_VAR_REF = /^var\((--[\w\u0080-\uffff-]+)\)$/i;

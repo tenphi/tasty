@@ -75,7 +75,6 @@ export interface TastyConfigInspection {
   namePrefix: string;
 }
 
-const BUILT_IN_UNITS = new Set(Object.keys(CUSTOM_UNITS));
 const PRESET_TOKEN = /^\$(.+)-font-size$/;
 
 /** A deep copy of plain objects and arrays; functions and the rest are kept. */
@@ -119,7 +118,9 @@ export function inspectConfig(): TastyConfigInspection {
     recipes: copy(getGlobalRecipes() ?? {}),
     states: { ...getGlobalPredefinedStates() },
     units,
-    customUnits: Object.keys(units).filter((name) => !BUILT_IN_UNITS.has(name)),
+    customUnits: Object.keys(units).filter(
+      (name) => !Object.hasOwn(CUSTOM_UNITS, name),
+    ),
     functions: Object.keys(getGlobalParseFunctions()),
     cssFunctions: copy(getGlobalFunctions() ?? {}),
     keyframes: copy(getGlobalKeyframes() ?? {}),

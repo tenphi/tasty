@@ -52,23 +52,18 @@ const NAME = /^-{0,2}[a-z][\w-]*$/i;
 const CONTAINER_NAME = /^[a-z_\-\u0080-\uffff][\w\-\u0080-\uffff]*$/i;
 const STYLE_NAME = /^\$[^\s$<>&|!,()]+$/;
 
-const NUMBER = String.raw`[+-]?(?:\d*\.)?\d+`;
 /** A number other than 0, without a unit. */
 const UNITLESS = /^[+-]?[\d.]*[1-9][\d.]*$/;
 
 // These patterns read outlines, see `outlineOf()`.
-const FUNCTION = String.raw`(?!(?:and|or|not)\()-{0,2}[a-z][\w-]*\(_*\)`;
-const PART = String.raw`(?:${FUNCTION}|\(_*\))`;
-const FUNCTION_OUTLINE = new RegExp(`^${FUNCTION}$`, 'i');
+const FUNCTION_OUTLINE = /^(?!(?:and|or|not)\()-{0,2}[a-z][\w-]*\(_*\)$/i;
 const PARENS_OUTLINE = /^\(_*\)$/;
-const GROUP_OUTLINE = new RegExp(
-  String.raw`^(?:not\s+${PART}|${PART}(?:(?:\s+and\s+${PART})+|(?:\s+or\s+${PART})+))$`,
-  'i',
-);
-const BOUND_OUTLINE = new RegExp(
-  String.raw`^(?:${NUMBER}(?:[a-z]*|\s*/\s*${NUMBER})|${FUNCTION})$`,
-  'i',
-);
+/** `not (…)`, `(…) and (…)` or `(…) or (…)`. Each part is read by itself then. */
+const GROUP_OUTLINE =
+  /^(?:not\s+[\w-]*\(_*\)|[\w-]*\(_*\)(?:(?:\s+and\s+[\w-]*\(_*\))+|(?:\s+or\s+[\w-]*\(_*\))+))$/i;
+/** A length, a number, or a ratio such as `16/9`. */
+const NUMBER_OUTLINE =
+  /^[+-]?(?:\d*\.)?\d+(?:[a-z]*|\s*\/\s*[+-]?(?:\d*\.)?\d+)$/i;
 
 /** Whether the value of a feature is a length, where `2x` is 16px. */
 export function isLengthFeature(name: string): boolean {
@@ -184,9 +179,14 @@ function createRange(
   after?: QueryBound,
 ): Query | undefined {
   const name = expandDimensionShorthands(written);
-  const isBound = (bound?: QueryBound) =>
-    !bound ||
-    (BOUND_OUTLINE.test(outlineOf(bound.value)) && canHave(name, bound.value));
+  const isBound = (bound?: QueryBound) => {
+    if (!bound) return true;
+    const outline = outlineOf(bound.value);
+    return (
+      (NUMBER_OUTLINE.test(outline) || FUNCTION_OUTLINE.test(outline)) &&
+      canHave(name, bound.value)
+    );
+  };
 
   return NAME.test(name) && isBound(before) && isBound(after)
     ? { type: 'range', name, before, after }

@@ -1,5 +1,6 @@
 import type { StyleDetails } from '../parser/types';
 import { parseStyle } from '../utils/styles';
+import type { StyleValue } from '../utils/styles';
 import { checkInDevBuild } from '../utils/warnings';
 
 import { warnValue } from './read-groups';
@@ -92,14 +93,28 @@ export const LINE_WORDS = { ...LINE_WIDTHS, ...LINE_STYLES };
 
 /** A line of `border` or `outline`. */
 export interface Line {
-  css: string;
+  width: string;
   style: string;
   color: string;
 }
 
+/** What a line has where its value leaves something out. */
+export function defaultLine(width: string, color: string): Line {
+  // Parsed, so it follows `configure({ units })`.
+  return { width: resolveDefaultValue(width), style: 'solid', color };
+}
+
+/**
+ * The value of a line for `readGroups()`. It needs no other default, because
+ * `readLine()` fills in what a group leaves out.
+ */
+export function lineValue(value: StyleValue, width: string): StyleValue {
+  return value === true ? width : value === 0 ? '0' : value;
+}
+
 /**
  * Read a `<line-width> <line-style> <line-color>` shorthand (`border`,
- * `outline`), with the defaults for what is missing.
+ * `outline`), and take what is missing from `defaults`.
  *
  * The parser cannot type a reference, so it buckets `$name` as a plain value and
  * the handler has to place it. A reference fills the first slot still free, in
@@ -118,21 +133,17 @@ export function readLine(
   name: string,
   input: string,
   part: Pick<StyleDetails, 'mods' | 'values' | 'colors'>,
-  defaultWidth: string,
-  defaultColor: string,
-): Line {
+  defaults: Line,
+): Line & { css: string } {
   const { mods, colors } = part;
   const values = valuesBesideColor(part);
   const spare = values.slice(1).filter((value) => RE_VAR_REFERENCE.test(value));
 
   const width =
-    values[0] ??
-    mods.find((mod) => mod in LINE_WIDTHS) ??
-    // The same as for `true`, so `'dotted left'` follows the unit.
-    resolveDefaultValue(defaultWidth);
+    values[0] ?? mods.find((mod) => mod in LINE_WIDTHS) ?? defaults.width;
   const style =
-    mods.find((mod) => mod in LINE_STYLES) ?? spare.shift() ?? 'solid';
-  const color = colors[0] ?? spare.shift() ?? defaultColor;
+    mods.find((mod) => mod in LINE_STYLES) ?? spare.shift() ?? defaults.style;
+  const color = colors[0] ?? spare.shift() ?? defaults.color;
 
   checkInDevBuild(() => {
     if (
@@ -148,12 +159,8 @@ export function readLine(
     }
   });
 
-  return {
-    css:
-      values.length === 1 && !colors.length && isKeyword(width)
-        ? width
-        : `${width} ${style} ${color}`,
-    style,
-    color,
-  };
+  // A keyword is the whole line, so it has no width, style or color of its own.
+  return values.length === 1 && !colors.length && isKeyword(width)
+    ? { ...defaults, css: width }
+    : { width, style, color, css: `${width} ${style} ${color}` };
 }

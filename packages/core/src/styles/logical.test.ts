@@ -160,6 +160,27 @@ describe('logical style handlers', () => {
       'border-block-start': '1px solid var(--red-color)',
       'border-block-end': '2px dashed var(--blue-color)',
     });
+    // A group with an edge takes what it leaves out from the one without.
+    expect(
+      logicalStyleHandlers.blockBorder({
+        blockBorder: '2bw dashed #red, 3bw end',
+      }),
+    ).toEqual({
+      'border-block-start': '2px dashed var(--red-color)',
+      'border-block-end': '3px dashed var(--red-color)',
+    });
+    expect(
+      logicalStyleHandlers.blockBorder({ blockBorder: '2bw dashed, #red end' }),
+    ).toEqual({
+      'border-block-start': '2px dashed var(--border-color)',
+      'border-block-end': '2px dashed var(--red-color)',
+    });
+    expect(
+      logicalStyleHandlers.blockBorder({ blockBorder: '2bw dotted start' }),
+    ).toEqual({
+      'border-block-start': '2px dotted var(--border-color)',
+      'border-block-end': '0 dotted var(--border-color)',
+    });
     expect(logicalStyleHandlers.inlineBorder({ inlineBorder: true })).toEqual({
       'border-inline': '1px solid var(--border-color)',
     });

@@ -335,7 +335,7 @@ export interface StylesInterface extends Omit<
    * - `border="2bw top"` // only top border: 2bw solid
    * - `border="dotted #danger left right"` // left/right: 1bw dotted danger
    * - `border="1bw #red, 2bw #blue top"` // all sides red 1bw, top overridden to blue 2bw
-   * - `border="1bw, dashed top bottom, #purple left right"` // base 1bw, dashed on top/bottom, purple on left/right
+   * - `border="2bw dashed #red, #blue top"` // a side keeps what its group leaves out: top is 2bw dashed blue
    * - `border="1bw $my-style"` // custom property in the style slot
    *
    * A `$name` reference fills the first free slot — width, then style, then
@@ -356,6 +356,7 @@ export interface StylesInterface extends Omit<
    * Examples:
    * - `transition="fill, radius"` // transitions background-color and border-radius
    * - `transition="fade $transition ease-in"` // transitions mask with explicit timing token
+   * - `transition="fill 0.2s ease-in 0.1s"` // the first time is the duration, the second is the delay
    * - `transition="theme"` // transitions all theme-related properties
    * - `transition="preset"` // transitions typography properties
    */

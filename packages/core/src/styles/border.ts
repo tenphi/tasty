@@ -3,8 +3,13 @@ import type { StyleValue } from '../utils/styles';
 import { createHandler } from './create-handler';
 import { readGroups } from './read-groups';
 import type { ValueSyntax } from './read-groups';
-import { DIRECTION_WORDS, LINE_WORDS, readLine } from './shared';
-import type { Line } from './shared';
+import {
+  DIRECTION_WORDS,
+  LINE_WORDS,
+  defaultLine,
+  lineValue,
+  readLine,
+} from './shared';
 
 /** The side longhands, in `DIRECTIONS` order. */
 const SIDE_STYLES = [
@@ -14,29 +19,59 @@ const SIDE_STYLES = [
   'borderLeft',
 ] as const;
 
-const SIDE_SYNTAX: ValueSyntax = {
-  default: '1bw',
-  colors: 1,
-  words: LINE_WORDS,
-};
+const SIDE_SYNTAX: ValueSyntax = { colors: 1, words: LINE_WORDS };
 const BORDER_SYNTAX: ValueSyntax = {
   ...SIDE_SYNTAX,
   words: { ...DIRECTION_WORDS, ...LINE_WORDS },
   groups: 'sides',
 };
 
-const DEFAULT_COLOR = 'var(--border-color)';
+const DEFAULT_WIDTH = '1bw';
+const getDefaults = () => defaultLine(DEFAULT_WIDTH, 'var(--border-color)');
 
-/** The lines that the groups of a border value give, with their words. */
+/**
+ * The lines of a border value, one for each of `sides`, which are the words that
+ * name them. Later groups override earlier ones, and a group that names no side
+ * is for all of them.
+ *
+ * A group for some sides takes what it leaves out from the group for all sides:
+ * the top is dashed in `'1bw dashed, 2bw top'`.
+ */
 export function readBorder(
   name: string,
   value: StyleValue,
   syntax: ValueSyntax,
-): (Line & { mods: string[] })[] {
-  return readGroups(name, value === 0 ? '0' : value, syntax).map((group) => ({
-    mods: group.mods,
-    ...readLine(name, group.input, group, '1bw', DEFAULT_COLOR),
-  }));
+  sides: readonly string[],
+): string[] | null {
+  const groups = readGroups(name, lineValue(value, DEFAULT_WIDTH), syntax);
+  if (!groups.length) return null;
+
+  const defaults = getDefaults();
+  const lines: (string | undefined)[] = [];
+  let base = defaults;
+  let rest = defaults;
+
+  for (const group of groups) {
+    const named = sides.map((side) => group.mods.includes(side));
+    const isForAll = !named.includes(true);
+    const line = readLine(name, group.input, group, isForAll ? defaults : base);
+
+    named.forEach((isNamed, i) => {
+      if (isNamed || isForAll) lines[i] = line.css;
+    });
+    // `0` and `none` would hide the line at the top of `'none, 1bw top'`.
+    if (isForAll) {
+      base = {
+        width: parseFloat(line.width) === 0 ? defaults.width : line.width,
+        style: /^(none|hidden)$/.test(line.style) ? defaults.style : line.style,
+        color: line.color,
+      };
+    }
+    // The sides that the only group doesn't name keep its style and color.
+    if (groups.length === 1) rest = line;
+  }
+
+  return sides.map((_, i) => lines[i] ?? `0 ${rest.style} ${rest.color}`);
 }
 
 /**
@@ -50,8 +85,6 @@ export function readBorder(
  * - `border="1bw #red, 2bw #blue top"` - all sides red 1bw, then top overridden to blue 2bw
  * - `border="1bw, dashed top bottom, #purple left right"` - base 1bw, dashed on top/bottom, purple on left/right
  *
- * Later groups override earlier groups for conflicting directions.
- *
  * A side (`borderTop`, …) takes a value of one group, and applies over `border`
  * in every state, as `top` does over `inset`.
  */
@@ -59,60 +92,32 @@ function handleBorder({
   border,
   ...sideValues
 }: Partial<Record<'border' | (typeof SIDE_STYLES)[number], StyleValue>>) {
-  let result = mainBorderStyle(border);
+  const result: Record<string, string> = {};
+  const lines = readBorder('border', border, BORDER_SYNTAX, DIRECTIONS);
+
+  if (lines?.every((line) => line === lines[0])) {
+    result.border = lines[0];
+  } else {
+    lines?.forEach((line, i) => {
+      result[`border-${DIRECTIONS[i]}`] = line;
+    });
+  }
 
   SIDE_STYLES.forEach((name, i) => {
     if (sideValues[name] == null) return;
 
-    const [line] = readBorder(name, sideValues[name], SIDE_SYNTAX);
-    if (!line) return;
+    const value = lineValue(sideValues[name], DEFAULT_WIDTH);
+    const [group] = readGroups(name, value, SIDE_SYNTAX);
+    if (!group) return;
 
-    result ??= {};
+    const line = readLine(name, group.input, group, getDefaults());
     result[`border-${DIRECTIONS[i]}`] = line.css;
   });
 
-  return result;
+  return Object.keys(result).length ? result : null;
 }
 
 export const borderStyle = createHandler(
   ['border', ...SIDE_STYLES],
   handleBorder,
 );
-
-/** The `border` value alone. */
-function mainBorderStyle(border: StyleValue): Record<string, string> | null {
-  const lines = readBorder('border', border, BORDER_SYNTAX);
-  if (!lines.length) return null;
-
-  // Later groups override earlier ones. One without a direction is for all sides.
-  const sides: (Line | undefined)[] = DIRECTIONS.map(() => undefined);
-  let base: Line | undefined;
-  let hasDirections = false;
-
-  for (const line of lines) {
-    const named = DIRECTIONS.map((direction) => line.mods.includes(direction));
-    const isDirected = named.includes(true);
-
-    if (isDirected) hasDirections = true;
-    else base = line;
-
-    named.forEach((isNamed, i) => {
-      if (isNamed || !isDirected) sides[i] = line;
-    });
-  }
-
-  if (!hasDirections && base) return { border: base.css };
-
-  // A side that no group names has no width. It keeps the style and the color of
-  // the group for all sides, or of the only group.
-  const { style, color } =
-    base ??
-    (lines.length === 1 ? lines[0] : { style: 'solid', color: DEFAULT_COLOR });
-
-  return Object.fromEntries(
-    DIRECTIONS.map((direction, i) => [
-      `border-${direction}`,
-      sides[i]?.css ?? `0 ${style} ${color}`,
-    ]),
-  );
-}

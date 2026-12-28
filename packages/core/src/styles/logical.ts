@@ -17,6 +17,7 @@ type LogicalValue = string | number | boolean | undefined;
 
 /** The words that name an edge, each for a group with one value. */
 const EDGE_WORDS = { start: 1, end: 1 };
+const EDGES = Object.keys(EDGE_WORDS);
 
 interface LogicalAxisConfig<Name extends string> {
   styleName: Name;
@@ -84,7 +85,6 @@ function logicalAxisStyle<const Name extends string>({
 }
 
 const BORDER_SYNTAX: ValueSyntax = {
-  default: '1bw',
   colors: 1,
   words: { ...EDGE_WORDS, ...LINE_WORDS },
   groups: 'sides',
@@ -96,23 +96,14 @@ function logicalBorderStyle<const Name extends string>(
   cssProperty: string,
 ): StyleHandler<Partial<Record<Name, LogicalValue>>> {
   const handler = (styles: Partial<Record<Name, LogicalValue>>) => {
-    const lines = readBorder(styleName, styles[styleName], BORDER_SYNTAX);
-    if (!lines.length) return null;
+    const lines = readBorder(
+      styleName,
+      styles[styleName],
+      BORDER_SYNTAX,
+      EDGES,
+    );
 
-    let start: string | undefined;
-    let end: string | undefined;
-    let fallback = '0 solid var(--border-color)';
-
-    for (const { mods, css, style, color } of lines) {
-      const isStart = mods.includes('start');
-      const isEnd = mods.includes('end');
-
-      if (isStart || isEnd) fallback = `0 ${style} ${color}`;
-      if (isStart || !isEnd) start = css;
-      if (isEnd || !isStart) end = css;
-    }
-
-    return writeEdges(cssProperty, start ?? fallback, end ?? fallback, false);
+    return lines && writeEdges(cssProperty, lines[0], lines[1], false);
   };
 
   return createHandler([styleName], handler);

@@ -3,10 +3,10 @@ import { checkInDevBuild } from '../utils/warnings';
 import { createHandler } from './create-handler';
 import { readGroups, warnValue } from './read-groups';
 import type { ValueSyntax } from './read-groups';
-import { LINE_WORDS, readLine } from './shared';
+import { LINE_WORDS, defaultLine, lineValue, readLine } from './shared';
 
+const DEFAULT_WIDTH = '1ow';
 const OUTLINE_SYNTAX: ValueSyntax = {
-  default: '1ow',
   colors: 1,
   words: LINE_WORDS,
   hasParts: true,
@@ -35,10 +35,9 @@ interface OutlineStyleProps {
 function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
   const result: Record<string, string> = {};
 
-  // `0` is a value: it means no outline.
   const [group] = readGroups(
     'outline',
-    outline === 0 ? '0' : outline,
+    lineValue(outline, DEFAULT_WIDTH),
     OUTLINE_SYNTAX,
   );
 
@@ -51,8 +50,7 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
       'outline',
       input,
       offset ? line : group,
-      '1ow',
-      'var(--outline-color)',
+      defaultLine(DEFAULT_WIDTH, 'var(--outline-color)'),
     ).css;
 
     if (offset?.values[0]) result['outline-offset'] = offset.values[0];

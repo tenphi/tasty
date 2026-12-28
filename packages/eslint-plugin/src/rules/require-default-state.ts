@@ -1,5 +1,6 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
+import { SHORTHAND_MAPPING } from '../constants.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
 import {
   findProperty,
@@ -28,6 +29,18 @@ function stylesOfVariants(node: TSESTree.ObjectExpression): string[] {
   }
   return objectEntries(findProperty(styles.parent, 'variants')?.value).flatMap(
     ({ value }) => objectEntries(value).map(({ name }) => name),
+  );
+}
+
+/**
+ * Whether one of the styles sets what `key` sets, as `fill` does for
+ * `backgroundColor`. It is the default of `key` then.
+ */
+function hasShorthand(key: string, styles: string[]): boolean {
+  const shorthand = SHORTHAND_MAPPING[key]?.property;
+  return (
+    (shorthand !== undefined && styles.includes(shorthand)) ||
+    (/^font(?:Family)?$/.test(key) && styles.includes('preset'))
   );
 }
 
@@ -72,6 +85,7 @@ export default createRule<[], MessageIds>({
       if (styleCtx.isExtending) return;
 
       const extended = stylesOfVariants(node);
+      const names = objectEntries(node).map(({ name }) => name);
 
       for (const prop of node.properties) {
         if (prop.type !== 'Property' || prop.computed) continue;
@@ -84,6 +98,8 @@ export default createRule<[], MessageIds>({
 
         // An element that no state hides is shown.
         if (key === 'hide' || extended.includes(key)) continue;
+
+        if (hasShorthand(key, names)) continue;
 
         if (prop.value.type !== 'ObjectExpression') continue;
         if (ctx.isStateBlock(prop)) continue;

@@ -640,6 +640,15 @@ export const componentCases: ComponentCase[] = [
     out: { styles: { border: { _: false, hovered: '2bw' } } },
   },
   {
+    name: 'null next to a recipe, and over a style next to one',
+    config: { recipes: { card: { border: '3bw', color: '#text' } } },
+    options: [
+      { styles: { recipe: 'card', border: null, color: '#own' } },
+      { styles: { color: null } },
+    ],
+    out: { styles: { border: '3bw', color: '#text' } },
+  },
+  {
     name: "'@inherit', which moves a state that an extension has too",
     options: [
       { styles: { order: { _: 1, disabled: 2 } } },

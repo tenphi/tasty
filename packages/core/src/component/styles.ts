@@ -7,46 +7,45 @@ import { touch } from '../injector';
 import type { StyleInjector } from '../injector';
 import type { RequestScope } from '../rsc-cache';
 import type { Styles } from '../styles/types';
-import { hasKeys } from '../utils/has-keys';
 import { isSelector } from '../utils/is-selector';
-import { mergeStyles } from '../utils/merge-styles';
+import {
+  hasOverrides,
+  mergeOverrides,
+  mergeStyles,
+} from '../utils/merge-styles';
 import { isStateMap } from '../utils/read-state-map';
 import { hasDefaultState } from '../utils/state-map';
 import type { Props } from './types';
 
 /**
- * Lays a variant over the base styles.
+ * Splits the base styles into those that go under a variant and those that go
+ * over it.
  *
- * A state map without a default in the base goes over the variant, not under
- * it, so it survives a map in the variant that replaces. The same in the
- * sub-elements that both have.
+ * A state map without a default goes over the variant, so it survives a map in
+ * the variant that replaces. The same in the sub-elements that both have.
  */
-function mergeVariant(base: Props, variant: Props): Props {
-  const rest = { ...base };
-  const extensions: Props = {};
-  const subElements: string[] = [];
+function splitByVariant(
+  base: Props,
+  variant: Props,
+): [under: Props, over: Props] {
+  const under = { ...base };
+  const over: Props = {};
 
   for (const key of Object.keys(base)) {
     const value = base[key];
     if (!isStateMap(value)) continue;
 
     if (isSelector(key)) {
-      if (isStateMap(variant[key])) subElements.push(key);
+      const other = variant[key];
+      if (isStateMap(other)) {
+        [under[key], over[key]] = splitByVariant(value, other);
+      }
     } else if (!hasDefaultState(value)) {
-      extensions[key] = value;
-      delete rest[key];
+      over[key] = value;
+      delete under[key];
     }
   }
-
-  const merged = mergeStyles(
-    rest as Styles,
-    variant as Styles,
-    extensions as Styles,
-  ) as Props;
-  for (const key of subElements) {
-    merged[key] = mergeVariant(base[key] as Props, variant[key] as Props);
-  }
-  return merged;
+  return [under, over];
 }
 
 /** Without a `default` variant, `default` is the base styles. */
@@ -56,10 +55,15 @@ function buildVariantStylesMap(
 ): Record<string, Styles | undefined> {
   const variantStylesMap: Record<string, Styles | undefined> = {};
   for (const [variant, variantStyles] of Object.entries(variants)) {
-    variantStylesMap[variant] = mergeVariant(
+    const [under, over] = splitByVariant(
       defaultStyles ?? {},
       variantStyles ?? {},
-    ) as Styles;
+    );
+    variantStylesMap[variant] = mergeOverrides(
+      under as Styles,
+      variantStyles,
+      over as Styles,
+    );
   }
   // Ensure 'default' variant always exists
   if (!variantStylesMap['default']) {
@@ -101,7 +105,7 @@ interface MergedStylesEntry {
 export type MergedStylesCache = WeakMap<object, MergedStylesEntry>;
 
 /**
- * `mergeStyles(base, extra)`, reusing the previous result while `extra` and
+ * `merge(base, extra)`, reusing the previous result while `extra` and
  * `base` are the same objects — a wrapper's defaults, a module-level constant
  * or a memoized object. The merged object then stays the same too, which lets
  * the class names computed for it be cached. Styles are treated as immutable: a
@@ -111,10 +115,11 @@ export function getMergedStyles(
   cache: MergedStylesCache,
   base: Styles | undefined,
   extra: Styles,
+  merge = mergeStyles,
 ): MergedStylesEntry {
   let entry = cache.get(extra);
   if (!entry || entry.base !== base) {
-    entry = { base, styles: mergeStyles(base, extra) };
+    entry = { base, styles: merge(base, extra) };
     cache.set(extra, entry);
   }
   return entry;
@@ -169,7 +174,7 @@ export function createClassNames(
     if (props) {
       // Style props are fresh values every render; nothing to reuse.
       styles = mergeStyles(base, own, props);
-    } else if (own && hasKeys(own)) {
+    } else if (own && hasOverrides(own)) {
       if (useCache) {
         entry = getMergedStyles(merged, base, own);
         styles = entry.styles;

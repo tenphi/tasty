@@ -1,5 +1,5 @@
 import type { Styles } from '../styles/types';
-import { mergeStyles } from '../utils/merge-styles';
+import { mergeOverrides } from '../utils/merge-styles';
 import {
   createModProps,
   createTokenProps,
@@ -93,12 +93,12 @@ export function createExtensionResolver(
 
       mergedStyles[prop] =
         own != null && option != null
-          ? getMergedStyles(mergedCache, option, own).styles
+          ? getMergedStyles(mergedCache, option, own, mergeOverrides).styles
           : (own ?? option);
     }
 
     if (propStyles) {
-      mergedStyles.styles = mergeStyles(
+      mergedStyles.styles = mergeOverrides(
         mergedStyles.styles as Styles | undefined,
         propStyles as Styles,
       );

@@ -1,15 +1,11 @@
+import { toSnakeCase } from '../utils/string';
 import { DIRECTIONS } from '../utils/styles';
 import type { StyleValue } from '../utils/styles';
 import { createHandler } from './create-handler';
 import { readGroups } from './read-groups';
 import type { ValueSyntax } from './read-groups';
-import {
-  DIRECTION_WORDS,
-  LINE_WORDS,
-  defaultLine,
-  lineValue,
-  readLine,
-} from './shared';
+import { DIRECTION_WORDS, LINE_WORDS, lineValue, readLine } from './shared';
+import type { Line } from './shared';
 
 /** The side longhands, in `DIRECTIONS` order. */
 const SIDE_STYLES = [
@@ -18,6 +14,7 @@ const SIDE_STYLES = [
   'borderBottom',
   'borderLeft',
 ] as const;
+const SIDE_PROPERTIES = SIDE_STYLES.map(toSnakeCase);
 
 const SIDE_SYNTAX: ValueSyntax = { colors: 1, words: LINE_WORDS };
 const BORDER_SYNTAX: ValueSyntax = {
@@ -26,8 +23,23 @@ const BORDER_SYNTAX: ValueSyntax = {
   groups: 'sides',
 };
 
-const DEFAULT_WIDTH = '1bw';
-const getDefaults = () => defaultLine(DEFAULT_WIDTH, 'var(--border-color)');
+const DEFAULTS: Line = {
+  width: '1bw',
+  style: 'solid',
+  color: 'var(--border-color)',
+};
+
+/**
+ * What a group for all sides gives to a later one for some of them. `0` and
+ * `none` would hide the line at the top of `'none, 1bw top'`.
+ */
+function toBase({ width = '', style = '', color }: Partial<Line>) {
+  return {
+    width: parseFloat(width) === 0 ? undefined : width || undefined,
+    style: /^(none|hidden)?$/.test(style) ? undefined : style,
+    color,
+  };
+}
 
 /**
  * The lines of a border value, one for each of `sides`, which are the words that
@@ -43,35 +55,37 @@ export function readBorder(
   syntax: ValueSyntax,
   sides: readonly string[],
 ): string[] | null {
-  const groups = readGroups(name, lineValue(value, DEFAULT_WIDTH), syntax);
+  const groups = readGroups(name, lineValue(value, DEFAULTS.width), syntax);
   if (!groups.length) return null;
 
-  const defaults = getDefaults();
-  const lines: (string | undefined)[] = [];
-  let base = defaults;
-  let rest = defaults;
+  const lines: string[] = [];
+  let base: Partial<Line> | undefined;
+  // The sides that the only group doesn't name keep its style and color.
+  let rest: Partial<Line> = DEFAULTS;
 
   for (const group of groups) {
-    const named = sides.map((side) => group.mods.includes(side));
-    const isForAll = !named.includes(true);
-    const line = readLine(name, group.input, group, isForAll ? defaults : base);
+    const { mods, input } = group;
+    const isForAll = !mods.length || !sides.some((side) => mods.includes(side));
+    const line = readLine(
+      name,
+      input,
+      group,
+      DEFAULTS,
+      isForAll ? undefined : base && toBase(base),
+    );
 
-    named.forEach((isNamed, i) => {
-      if (isNamed || isForAll) lines[i] = line.css;
-    });
-    // `0` and `none` would hide the line at the top of `'none, 1bw top'`.
-    if (isForAll) {
-      base = {
-        width: parseFloat(line.width) === 0 ? defaults.width : line.width,
-        style: /^(none|hidden)$/.test(line.style) ? defaults.style : line.style,
-        color: line.color,
-      };
+    for (let i = 0; i < sides.length; i++) {
+      if (isForAll || mods.includes(sides[i])) lines[i] = line.css;
     }
-    // The sides that the only group doesn't name keep its style and color.
+    if (isForAll) base = line;
     if (groups.length === 1) rest = line;
   }
 
-  return sides.map((_, i) => lines[i] ?? `0 ${rest.style} ${rest.color}`);
+  for (let i = 0; i < sides.length; i++) {
+    lines[i] ??=
+      `0 ${rest.style ?? DEFAULTS.style} ${rest.color ?? DEFAULTS.color}`;
+  }
+  return lines;
 }
 
 /**
@@ -88,30 +102,33 @@ export function readBorder(
  * A side (`borderTop`, …) takes a value of one group, and applies over `border`
  * in every state, as `top` does over `inset`.
  */
-function handleBorder({
-  border,
-  ...sideValues
-}: Partial<Record<'border' | (typeof SIDE_STYLES)[number], StyleValue>>) {
+function handleBorder(
+  styles: Partial<Record<'border' | (typeof SIDE_STYLES)[number], StyleValue>>,
+) {
   const result: Record<string, string> = {};
-  const lines = readBorder('border', border, BORDER_SYNTAX, DIRECTIONS);
+  const lines = readBorder('border', styles.border, BORDER_SYNTAX, DIRECTIONS);
 
   if (lines?.every((line) => line === lines[0])) {
     result.border = lines[0];
   } else {
     lines?.forEach((line, i) => {
-      result[`border-${DIRECTIONS[i]}`] = line;
+      result[SIDE_PROPERTIES[i]] = line;
     });
   }
 
   SIDE_STYLES.forEach((name, i) => {
-    if (sideValues[name] == null) return;
+    if (styles[name] == null) return;
 
-    const value = lineValue(sideValues[name], DEFAULT_WIDTH);
+    const value = lineValue(styles[name], DEFAULTS.width);
     const [group] = readGroups(name, value, SIDE_SYNTAX);
     if (!group) return;
 
-    const line = readLine(name, group.input, group, getDefaults());
-    result[`border-${DIRECTIONS[i]}`] = line.css;
+    result[SIDE_PROPERTIES[i]] = readLine(
+      name,
+      group.input,
+      group,
+      DEFAULTS,
+    ).css;
   });
 
   return Object.keys(result).length ? result : null;

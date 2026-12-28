@@ -1,7 +1,7 @@
 import type { StyleDetails } from '../parser/types';
 import { parseStyle } from '../utils/styles';
 import type { StyleValue } from '../utils/styles';
-import { checkInDevBuild } from '../utils/warnings';
+import { checkInDevEnv } from '../utils/warnings';
 
 import { warnValue } from './read-groups';
 
@@ -28,7 +28,10 @@ const RE_WORD = /^[a-z-]+$/i;
  * a CSS-wide keyword, or a word that Tasty doesn't know and prints as written.
  */
 export function isKeyword(value: string): boolean {
-  return RE_WORD.test(value) && value !== 'auto' && value !== 'normal';
+  // Most values start with a digit, and need no slower test.
+  if (value[0] >= '0' && value[0] <= '9') return false;
+
+  return value !== 'auto' && value !== 'normal' && RE_WORD.test(value);
 }
 
 /**
@@ -36,7 +39,7 @@ export function isKeyword(value: string): boolean {
  * them is a keyword that a shorthand can't have next to other values.
  */
 export function needsLonghands(sides: string[]): boolean {
-  return sides.some(isKeyword) && sides.some((side) => side !== sides[0]);
+  return sides.some((side) => side !== sides[0]) && sides.some(isKeyword);
 }
 
 /**
@@ -72,8 +75,10 @@ export function valuesBesideColor({
     : values;
 }
 
-/** A resolved custom-property reference, i.e. `var(--name)` or `var(--name, …)`. */
-const RE_VAR_REFERENCE = /^var\(/;
+/** Whether it is a resolved `$name`: `var(--name)` or `var(--name, …)`. */
+function isReference(value: string): boolean {
+  return value.startsWith('var(');
+}
 
 const LINE_WIDTHS = { thin: 0, medium: 0, thick: 0 };
 const LINE_STYLES = {
@@ -91,17 +96,16 @@ const LINE_STYLES = {
 /** The words of a `<line-width> <line-style> <line-color>` shorthand. */
 export const LINE_WORDS = { ...LINE_WIDTHS, ...LINE_STYLES };
 
+/** Whether a word is a line style. `auto` is one only in `outline`. */
+function isLineStyle(mod: string): boolean {
+  return mod in LINE_STYLES || mod === 'auto';
+}
+
 /** A line of `border` or `outline`. */
 export interface Line {
   width: string;
   style: string;
   color: string;
-}
-
-/** What a line has where its value leaves something out. */
-export function defaultLine(width: string, color: string): Line {
-  // Parsed, so it follows `configure({ units })`.
-  return { width: resolveDefaultValue(width), style: 'solid', color };
 }
 
 /**
@@ -114,7 +118,8 @@ export function lineValue(value: StyleValue, width: string): StyleValue {
 
 /**
  * Read a `<line-width> <line-style> <line-color>` shorthand (`border`,
- * `outline`), and take what is missing from `defaults`.
+ * `outline`), and take what is missing from `base`, then from `defaults`. The
+ * default width is in Tasty syntax, so it follows `configure({ units })`.
  *
  * The parser cannot type a reference, so it buckets `$name` as a plain value and
  * the handler has to place it. A reference fills the first slot still free, in
@@ -134,39 +139,40 @@ export function readLine(
   input: string,
   part: Pick<StyleDetails, 'mods' | 'values' | 'colors'>,
   defaults: Line,
-): Line & { css: string } {
+  base: Partial<Line> = {},
+): Partial<Line> & { css: string } {
   const { mods, colors } = part;
   const values = valuesBesideColor(part);
-  const spare = values.slice(1).filter((value) => RE_VAR_REFERENCE.test(value));
+  const spare = values.length > 1 ? values.slice(1).filter(isReference) : [];
 
   const width =
-    values[0] ?? mods.find((mod) => mod in LINE_WIDTHS) ?? defaults.width;
-  // `auto` is one only in `outline`.
-  const styles = mods.filter((mod) => mod in LINE_STYLES || mod === 'auto');
-  const style = styles[0] ?? spare.shift() ?? defaults.style;
-  const color = colors[0] ?? spare.shift() ?? defaults.color;
+    values[0] ??
+    mods.find((mod) => mod in LINE_WIDTHS) ??
+    base.width ??
+    resolveDefaultValue(defaults.width);
+  const style =
+    mods.find(isLineStyle) ?? spare.shift() ?? base.style ?? defaults.style;
+  const color = colors[0] ?? spare.shift() ?? base.color ?? defaults.color;
 
-  checkInDevBuild(() => {
-    if (
-      spare.length ||
-      values.slice(1).some((value) => !RE_VAR_REFERENCE.test(value)) ||
-      styles.length > 1
-    ) {
-      warnValue(
-        name,
-        input,
-        'this style takes one width, one line style and one color. The rest is ignored.',
-      );
-    }
-  });
-
+  if (values.length > 1 || mods.length > 1) {
+    checkInDevEnv(() => {
+      if (
+        spare.length ||
+        values.slice(1).some((value) => !isReference(value)) ||
+        mods.filter(isLineStyle).length > 1
+      ) {
+        warnValue(
+          name,
+          input,
+          'this style takes one width, one line style and one color. The rest is ignored.',
+        );
+      }
+    });
+  }
   // A keyword is the whole line, so it has no width, style or color of its own.
-  return values.length === 1 && !colors.length && isKeyword(width)
-    ? { ...defaults, css: width }
-    : {
-        width,
-        style,
-        color,
-        css: [width, style, color].filter(Boolean).join(' '),
-      };
+  if (values.length === 1 && !colors.length && isKeyword(width)) {
+    return { css: width };
+  }
+
+  return { width, style, color, css: `${width} ${style} ${color}` };
 }

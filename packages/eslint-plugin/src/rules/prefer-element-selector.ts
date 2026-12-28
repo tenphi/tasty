@@ -37,11 +37,10 @@ function elementEdits(selector: string, owner: string): StringEdit[] {
       for (const [index, node] of branch.nodes.entries()) {
         if (node.type !== 'attribute') continue;
         const previous = branch.nodes[index - 1];
-        // Uppercase names insert a separator. Attributes within a compound
-        // (including whitespace that Tasty ignores) must remain attributes.
+        // A name can't follow `&` or another part of a compound directly, so
+        // an attribute there must remain an attribute.
         if (
           previous &&
-          previous.type !== 'nesting' &&
           !(previous.type === 'combinator' && /^[>+~]$/.test(previous.value))
         )
           continue;

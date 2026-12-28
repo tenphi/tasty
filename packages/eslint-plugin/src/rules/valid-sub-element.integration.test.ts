@@ -73,7 +73,7 @@ describe('valid-sub-element selector scope', () => {
     expect(linter.verify(correct, config)).toEqual([]);
   });
 
-  it.each(['&@', '&@.heading', '&@::before', '&Body'])(
+  it.each(['& @', '& @.heading', '& @::before', '& Body'])(
     'preserves descendant key injection for %s',
     (affix) => {
       const code = `import { tasty } from '@tastyle/react'; tasty({ styles: { Heading: { $: ${JSON.stringify(affix)}, display: 'block' } } });`;
@@ -88,21 +88,16 @@ describe('valid-sub-element selector scope', () => {
   );
 
   it.each(['& :is(h1)', '&:is(h1) :is(h2)', '&.heading .x'])(
-    'detects root selection after affix normalization for %s',
+    'reads the space as a descendant in %s',
     (affix) => {
       const code = `import { tasty } from '@tastyle/react'; tasty({ styles: { Heading: { $: ${JSON.stringify(affix)}, display: 'block' } } });`;
       expect(
         linter.verify(code, [plugin.configs.recommended] as never),
-      ).toEqual([
-        expect.objectContaining({
-          ruleId: 'tasty/valid-sub-element',
-          severity: 2,
-        }),
-      ]);
+      ).toEqual([]);
       const { rules } = renderStyles({
         Heading: { $: affix, display: 'block' },
       });
-      expect(rules[0].selector).not.toContain(' ');
+      expect(rules[0].selector).toContain(' ');
     },
   );
 });

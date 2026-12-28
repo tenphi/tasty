@@ -186,11 +186,12 @@ tester.run('valid-preset', rule, {
         },
       ],
     },
-    {
+    // A name that Tasty can't read gets no second report as an unknown one.
+    ...['body / strong, boddy', '$body', '$body strong'].map((value) => ({
       filename: resolve('test/fixtures/style-values/component.ts'),
-      code: wrap('body / strong, boddy'),
-      errors: [{ messageId: 'tastyWarning' }],
-    },
+      code: wrap(value),
+      errors: [{ messageId: 'tastyWarning' as const }],
+    })),
     {
       filename: resolve('test/fixtures/style-values/component.ts'),
       code: wrap('boddy / strong'),

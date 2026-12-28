@@ -204,14 +204,10 @@ export default createRule<[], MessageIds>({
         return;
       }
 
-      const isReported = checkWarnings(property, value, node);
+      // What Tasty reports is one mistake, so lint adds nothing about the value.
+      if (checkWarnings(property, value, node)) return;
       if (!value.trim()) {
-        if (!isReported)
-          context.report({
-            node,
-            messageId: 'emptyString',
-            data: { property },
-          });
+        context.report({ node, messageId: 'emptyString', data: { property } });
         return;
       }
       // A `$name` can hold anything.
@@ -220,15 +216,14 @@ export default createRule<[], MessageIds>({
       const result = parseValue(value, parserOptions);
       // Only a value with unbalanced parentheses is not split into groups.
       if (result.groups.length === 0) {
-        if (!isReported)
-          context.report({ node, messageId: 'unbalancedParens' });
+        context.report({ node, messageId: 'unbalancedParens' });
         return;
       }
       for (const { message } of result.errors) {
         context.report({ node, messageId: 'parseError', data: { message } });
       }
       // What a style of the project takes is unknown.
-      if (isReported || ctx.config.styles.includes(property)) return;
+      if (ctx.config.styles.includes(property)) return;
 
       if (property === 'svgFill') checkPaint(result, value, property, node);
       checkTokens(result, property, node);
@@ -242,9 +237,12 @@ export default createRule<[], MessageIds>({
     ): void {
       const { acceptsColor, acceptsMods, acceptsRatio } =
         getExpectation(property);
-      const reported = new Set(result.errors.map(({ raw }) => raw));
+      const checked = new Set(result.errors.map(({ raw }) => raw));
 
       for (const token of flattenTokens(result)) {
+        if (token.type === 'keyword' || checked.has(token.raw)) continue;
+        checked.add(token.raw);
+
         if (!acceptsColor && isColorOnly(token)) {
           const color =
             token.type === 'css-function' ? `${token.name}()` : token.raw;
@@ -259,8 +257,7 @@ export default createRule<[], MessageIds>({
         // A ratio outside `aspectRatio` is as unknown as any other word.
         const isUnknown =
           token.type === 'unknown' || (token.type === 'ratio' && !acceptsRatio);
-        if (!isUnknown || acceptsMods === true || reported.has(token.raw))
-          continue;
+        if (!isUnknown || acceptsMods === true) continue;
 
         if (acceptsMods === false) {
           context.report({

@@ -92,18 +92,22 @@ export default createRule<[], MessageIds>({
         if (property !== 'transition') return;
         if (CSS_WIDE_KEYWORDS.has(value.trim().toLowerCase())) return;
 
-        for (const warning of valueWarningsFor(
+        const warnings = valueWarningsFor(
           'valid-transition',
           property,
           value,
           ctx.config,
-        )) {
+        );
+        for (const warning of warnings) {
           context.report({
             node,
             messageId: 'tastyWarning',
             data: { warning },
           });
         }
+        // What Tasty reports can be the name itself, such as `#fff`.
+        if (warnings.length > 0) return;
+
         for (const { name } of readTransition(value)) {
           if (name) checkName(name, node);
         }

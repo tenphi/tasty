@@ -143,6 +143,14 @@ tester.run('valid-transition', rule, {
       `,
       errors: [{ messageId: 'unknownTransition' }],
     },
+    // Tasty reports what can't be a name, so the rule doesn't look for it.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { transition: '#fff 0.3s' } });
+      `,
+      errors: [{ messageId: 'tastyWarning' }],
+    },
     // Not Tasty transition names: Tasty emits them verbatim as CSS properties.
     // `flow` is in the CSS property dataset, but no browser implements it.
     {

@@ -623,6 +623,12 @@ describe('states without a value', () => {
     ['false', `{ '': 1, a: false }`, `{ _: 1, a: false }`],
     ['a state below it', `{ b: 1, a: null }`, `{ b: 1, a: false }`],
     ['a state above it', `{ a: null, b: 1 }`, `{ a: null, b: 1 }`],
+    ['an undefined default', `{ '': undefined, a: 1 }`, `{ _: false, a: 1 }`],
+    [
+      'conditions',
+      `{ '': b ? 1 : undefined, a: b ? 2 : null, c: b && (d ?? undefined) }`,
+      `{ _: b ? 1 : false, a: b ? 2 : false, c: b && (d ?? false) }`,
+    ],
   ])('keeps the CSS of a map with %s', (_name, before, after) => {
     const code = (map: string) => `tasty({ styles: { opacity: ${map} } });`;
     expect(converted(TASTY + code(before))).toBe(TASTY_V4 + code(after));
@@ -652,6 +658,9 @@ describe('states without a value', () => {
       expect(
         converted(file(`{ '': 1, a: null, b: undefined }`, '@tenphi/tasty')),
       ).toBe(file(`{ _: 1, a: null, b: false }`, '@tastyle/react'));
+      expect(converted(file(`{ '': undefined, a: 1 }`, '@tenphi/tasty'))).toBe(
+        file(`{ _: false, a: 1 }`, '@tastyle/react'),
+      );
     },
   );
 
@@ -668,25 +677,16 @@ describe('states without a value', () => {
     });
   });
 
-  it.each([
-    ['a condition', `{ order: { '': 1, a: b ? 2 : undefined } }`],
-    [
-      'a style that applies over a shorthand',
-      `{ fill: '#a', backgroundColor: { '': '#b', a: undefined } }`,
-    ],
-  ])('asks about an empty state in %s', (_name, styles) => {
-    const code = `<Card styles={${styles}} />;`;
+  it('asks about an empty state of a style that applies over a shorthand', () => {
+    const map = `{ backgroundColor: { '': '#b', a: undefined } }`;
+    const code = `<Card styles={${map}} />;`;
     expect(migrate(code)).toMatchObject({
       text: code.replace("''", '_'),
       notes: ['1 emptyState'],
     });
-  });
-
-  it('asks about an undefined default of styles that go to a component', () => {
-    const map = `{ order: { '': undefined, a: 1 } }`;
-    expect(migrate(`<A styles={${map}} />;`).notes).toEqual(['1 emptyDefault']);
+    // Without a fill in the first styles of an element, there is nothing below.
     expect(converted(`${TASTY}tasty({ styles: ${map} });`)).toBe(
-      `${TASTY_V4}tasty({ styles: ${map.replace("''", '_')} });`,
+      `${TASTY_V4}tasty({ styles: { backgroundColor: { _: '#b', a: false } } });`,
     );
   });
 });

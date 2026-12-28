@@ -30,7 +30,7 @@ Tasty 4 has new package names and clearer state keys. Most of the generated CSS 
 - `fill` takes one color: `'#surface+#dark.04'`, not `'#surface #dark.04'` or `'#dark 4%, #surface'`.
 - In `transition`, the first time is the duration and the second is the delay: `'fill ease-in 0.1s'` takes 0.1 seconds. `transition: 'fill'` is only the color: for the image, add `image`.
 - In `border: '2bw dashed, #red top'`, the top side is `2bw dashed` too.
-- A style wins over the one that its name starts with, in any order: `overflowX` over `overflow`. To drop the `overflowX` of a base component, write `overflowX: null`. In the same way, a plain CSS property and a logical style win over the style that also sets them: `borderRadius` over `radius`, `inlinePadding` over `padding`.
+- A style wins over the one that its name starts with, in any order: `overflowX` over `overflow`. To drop the `overflowX` of any component below, write `overflowX: null`. In the same way, a plain CSS property and a logical style win over the style that also sets them: `borderRadius` over `radius`, `inlinePadding` over `padding`.
 - A number in `lineHeight` is a ratio. Write `'20px'`, not `20`.
 - Tasty ignores a state key that it can't read, such as `hovered focused` with no operator or `@media(w < 600)` with no unit, and warns. Tasty 3 could apply the value in other states.
 - A word that a style doesn't know gives a warning, not the default of the style. The word `longhand` is gone: write `padding: '2x inherit'`.
@@ -40,7 +40,7 @@ Tasty 4 has new package names and clearer state keys. Most of the generated CSS 
 These changes are less common:
 
 - URLs, strings and names keep their capitals. `url(/img/Hero.PNG)` no longer loads `hero.png`.
-- Sub-elements inside sub-elements, and the recipes in one `recipe`, merge by the same rules as all styles: a map without `_` extends the one before it.
+- Sub-elements inside sub-elements, and the recipes in one `recipe`, merge by the same rules as all styles: a map without `_` extends the one before it. In `tastyStatic(base, styles)`, a `recipe` replaces that of the base.
 - `background` no longer removes the other `background*` styles.
 - A keyframes step is an object: `{ opacity: 0 }`, not `'opacity: 0'`.
 - `useProperty()` and `'@property'` take `'$size'`, not `'--size'`.

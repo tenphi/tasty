@@ -77,7 +77,7 @@ export function valuesBesideColor({
 
 /** Whether it is a resolved `$name`: `var(--name)` or `var(--name, …)`. */
 function isReference(value: string): boolean {
-  return value.startsWith('var(');
+  return value.startsWith('var(') && !isLength(value);
 }
 
 const LINE_WIDTHS = { thin: 0, medium: 0, thick: 0 };

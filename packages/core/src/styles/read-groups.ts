@@ -1,7 +1,16 @@
-import { CSS_WIDE_KEYWORDS, RE_NUMBER, VALUE_KEYWORDS } from '../parser/const';
+import {
+  CSS_WIDE_KEYWORDS,
+  RE_NUMBER,
+  RE_VENDOR_KEYWORD,
+  VALUE_KEYWORDS,
+} from '../parser/const';
 import type { StyleDetails } from '../parser/types';
 import { dropVendorPrefix } from '../utils/string';
-import { RE_SPACED_COMPOUND, parseStyle } from '../utils/styles';
+import {
+  getGlobalParser,
+  RE_SPACED_COMPOUND,
+  parseStyle,
+} from '../utils/styles';
 import type { StyleValue } from '../utils/styles';
 import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
 
@@ -40,9 +49,15 @@ export interface ValueSyntax {
 
 const RE_LENGTH = /^[-+]?\.?\d|^(calc|min|max|clamp|round|mod|rem|abs|hypot)\(/;
 
-/** Whether a value can only be a length: a number, or a function of math. */
+/**
+ * Whether a value can only be a length: a number, a function of math, or what a
+ * unit stands for, such as `var(--gap)`.
+ */
 export function isLength(value: string): boolean {
-  return RE_LENGTH.test(value);
+  return (
+    RE_LENGTH.test(value) ||
+    Object.values(getGlobalParser().getUnits()!).includes(value)
+  );
 }
 
 /**
@@ -181,16 +196,19 @@ function checkGroups(
   syntax: ValueSyntax,
 ): void {
   checkInDevEnv(() => {
-    // `2*(1x + 2x)`, which only a function of math can take.
-    const isProduct = (item: string) => /^[-+\d.]+[a-z%]*[*/]/.test(item);
+    // `2*(1x + 2x)`, which only a function of math can take. The parser warns
+    // about `2*(1x+2x)`.
+    const isProduct = (item: string) =>
+      /^[-+\d.]+[a-z%]*[*/](?!.*[(\s][\d.]+[a-z%]*[-+])/.test(item);
+    const isKeyword = (item: string) =>
+      VALUE_KEYWORDS.has(item) || RE_VENDOR_KEYWORD.test(item);
 
     // Most values are right, and need only these tests.
     if (
       groups.length === 1 &&
       isComplete(groups[0], syntax) &&
       !groups[0].values.some(
-        (item) =>
-          isBareNumber(item) || VALUE_KEYWORDS.has(item) || isProduct(item),
+        (item) => isBareNumber(item) || isKeyword(item) || isProduct(item),
       )
     ) {
       return;
@@ -309,9 +327,7 @@ function checkGroups(
       const wideKeyword = values.find((item) => CSS_WIDE_KEYWORDS.has(item));
       const keyword = values.find(
         (item) =>
-          VALUE_KEYWORDS.has(item) &&
-          !CSS_WIDE_KEYWORDS.has(item) &&
-          !takes(item),
+          isKeyword(item) && !CSS_WIDE_KEYWORDS.has(item) && !takes(item),
       );
       if (keyword) {
         return `this style doesn't take "${keyword}".${itsWords()}`;

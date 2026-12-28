@@ -12,7 +12,7 @@ export function dropEmptyValue<T>(styleName: string, value: T): T | false {
       warnOnceInDevBuild(
         `array:${styleName}`,
         `"${styleName}" has an array, [${value}], so Tasty ignores it. ` +
-          `Write one value, as a string or a number.`,
+          `Write one value, without the brackets.`,
       ),
     );
     return false;

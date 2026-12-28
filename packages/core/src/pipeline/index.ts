@@ -388,7 +388,7 @@ function processNestedSelectors(
   pseudoElementRoot: boolean,
 ): void {
   for (const key of selectorKeys) {
-    const nestedStyles = styles[key] as Styles;
+    const nestedStyles = dropEmptyValue(key, styles[key]) as Styles;
     if (!nestedStyles || typeof nestedStyles !== 'object') continue;
 
     // Get all selectors (handles comma-separated patterns)

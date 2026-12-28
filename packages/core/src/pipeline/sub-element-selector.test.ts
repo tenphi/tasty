@@ -1,6 +1,6 @@
 import type { Styles } from '../styles/types';
 
-import { renderStyles } from './index';
+import { clearPipelineCache, renderStyles } from './index';
 import { setWarningHandler } from './warnings';
 
 /** The selectors of the sub-element `Cell` with this `$`, and the warnings. */
@@ -176,4 +176,116 @@ describe('the selector `$` of a sub-element', () => {
   it('gives no CSS for a list with an item that it refuses', () => {
     expect(select('>, ::before').selectors).toEqual([]);
   });
+});
+
+describe('a style key that is a selector', () => {
+  /** The rules of these styles, and the warnings. */
+  function render(styles: Record<string, unknown>) {
+    const warnings: string[] = [];
+    clearPipelineCache();
+    const restore = setWarningHandler(({ code, message }) => {
+      expect(code).toBe('SELECTOR_KEY');
+      warnings.push(message);
+    });
+    const rules = renderStyles(styles as Styles, '.t').map(
+      (rule) => `${rule.selector} { ${rule.declarations} }`,
+    );
+    restore();
+    return { rules, warnings };
+  }
+
+  it.each([
+    // A pseudo-element
+    ['&::before', '.t::before', `a sub-element: Before: { $: '&::before', … }`],
+    ['&:after', '.t:after', `a sub-element: After: { $: '&:after', … }`],
+    [
+      '&::placeholder',
+      '.t::placeholder',
+      `a sub-element: Placeholder: { $: '&::placeholder', … }`,
+    ],
+    [
+      '&::-webkit-scrollbar-thumb',
+      '.t::-webkit-scrollbar-thumb',
+      `a sub-element: WebkitScrollbarThumb: { $: '&::-webkit-scrollbar-thumb', … }`,
+    ],
+    [
+      '&::part(label)',
+      '.t::part(label)',
+      `a sub-element: PartLabel: { $: '&::part(label)', … }`,
+    ],
+    // A state
+    ['&:hover', '.t:hover', `the state in a value: fill: { ':hover': … }`],
+    ['&.active', '.t.active', `the state in a value: fill: { '.active': … }`],
+    [
+      '&[data-x="a b"]',
+      '.t[data-x="a b"]',
+      `the state in a value: fill: { '[data-x="a b"]': … }`,
+    ],
+    [
+      '&:not(:has(> a)):hover.x',
+      '.t:not(:has(> a)):hover.x',
+      `the state in a value: fill: { ':not(:has(> a)) & :hover & .x': … }`,
+    ],
+    // Another element
+    ['& > a', '.t > a', `a sub-element: Name: { $: '& > a', … }`],
+    ['.x', '.t .x', `a sub-element: Name: { $: '.x', … }`],
+    [
+      '&:hover .x',
+      '.t:hover .x',
+      `a sub-element: Name: { $: '&:hover .x', … }`,
+    ],
+  ])('keeps the CSS of "%s", and warns', (key, selector, fix) => {
+    expect(render({ [key]: { order: 1 } })).toEqual({
+      rules: [`${selector} { order: 1; }`],
+      warnings: [`Style key "${key}" is a selector. Write ${fix}.`],
+    });
+  });
+
+  it('warns about a list', () => {
+    expect(render({ '&:hover, & > a': { order: 1 } })).toEqual({
+      rules: ['.t:hover { order: 1; }', '.t > a { order: 1; }'],
+      warnings: [
+        `Style key "&:hover, & > a" is a selector. Write a sub-element: Name: { $: '&:hover, & > a', … }.`,
+      ],
+    });
+  });
+
+  it('warns in a sub-element, where a state needs `@own()`', () => {
+    expect(
+      render({ Title: { '&:hover': { order: 1 }, '&::after': { order: 2 } } }),
+    ).toEqual({
+      rules: [
+        '.t [data-element="Title"]:hover { order: 1; }',
+        '.t [data-element="Title"]::after { order: 2; }',
+      ],
+      warnings: [
+        `Style key "&:hover" is a selector. Write the state in a value: fill: { '@own(:hover)': … }.`,
+        `Style key "&::after" is a selector. Write a sub-element: After: { $: '&::after', … }.`,
+      ],
+    });
+  });
+
+  it.each([
+    [':hover', `the state in a value: fill: { ':hover': … }`],
+    ['::before', `a sub-element: Before: { $: '&::before', … }`],
+    [':hover > a', `a sub-element: Name: { $: '&:hover > a', … }`],
+  ])('ignores "%s", and warns', (key, fix) => {
+    expect(render({ order: 1, [key]: { order: 2 } })).toEqual({
+      rules: ['.t { order: 1; }'],
+      warnings: [
+        `Style key "${key}" is a selector, so Tasty ignores it. Write ${fix}.`,
+      ],
+    });
+  });
+
+  // The advice has to give the same CSS.
+  it.each(['&::before', '&:hover, & > a', '.x', '& h1 .x', '&:not(:has(a)) b'])(
+    'gives the same CSS for "%s" in a `$`',
+    (key) => {
+      expect(render({ Name: { $: key, order: 1 } })).toEqual({
+        rules: render({ [key]: { order: 1 } }).rules,
+        warnings: [],
+      });
+    },
+  );
 });

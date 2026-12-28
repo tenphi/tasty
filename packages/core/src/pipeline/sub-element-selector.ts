@@ -5,9 +5,11 @@
 
 import type { Styles } from '../styles/types';
 import {
+  pseudoElementIndex,
   splitSelectorsSafely,
   transformSelectorContent,
 } from '../utils/selector-transform';
+import { checkInDevBuild } from '../utils/warnings';
 
 import { emitWarning } from './warnings';
 
@@ -21,8 +23,10 @@ import { emitWarning } from './warnings';
 export function getNestedSelectors(
   key: string,
   styles: Styles,
+  isInSubElement: boolean | undefined,
 ): string[] | null {
   if (!/^[A-Z]/.test(key)) {
+    warnSelectorKey(key, isInSubElement);
     return splitSelectorsSafely(key).map((selector) => {
       // Comments can precede a later branch's nesting reference.
       const part = selector.replace(/^(?:\/\*[\s\S]*?\*\/\s*)+/, '');
@@ -44,6 +48,46 @@ export function getNestedSelectors(
 
 function elementSelector(name: string): string {
   return `[data-element="${name}"]`;
+}
+
+/** The states of one element: `:hover`, `.active` and `[open]`. */
+const ELEMENT_STATES =
+  /:[\w-]+(?:\((?:[^()]|\([^()]*\))*\))?|\.[\w-]+|\[[^\]]+\]/g;
+
+/**
+ * Warns about a style key that is a selector, and says what to write. One that
+ * starts with `:` is ignored. The others still give their CSS.
+ */
+export function warnSelectorKey(
+  key: string,
+  isInSubElement: boolean | undefined,
+): void {
+  checkInDevBuild(() => {
+    const isIgnored = key[0] === ':';
+    const selector = isIgnored ? `&${key}` : key;
+    const [first] = splitSelectorsSafely(selector);
+    const pseudoElement = first.slice(pseudoElementIndex(first));
+    const compound = selector.slice(1);
+    const states = compound.match(ELEMENT_STATES) ?? [];
+    let fix: string;
+
+    if (!pseudoElement && key[0] !== '.' && states.join('') === compound) {
+      const state = states.join(' & ');
+      fix = `the state in a value: fill: { '${isInSubElement ? `@own(${state})` : state}': … }`;
+    } else {
+      // `::-webkit-scrollbar` gives the name `WebkitScrollbar`.
+      const name = pseudoElement.replace(/[^a-z]+([a-z]?)/gi, (_, letter) =>
+        letter.toUpperCase(),
+      );
+      fix = `a sub-element: ${name || 'Name'}: { $: '${selector}', … }`;
+    }
+
+    emitWarning(
+      'SELECTOR_KEY',
+      `Style key "${key}" is a selector${isIgnored ? ', so Tasty ignores it' : ''}. ` +
+        `Write ${fix}.`,
+    );
+  });
 }
 
 /**

@@ -116,7 +116,9 @@ describe.each([
   });
 
   it('counterReset and counter()', () => {
-    const content = { '&::before': { content: `counter(${n('ItemNo')})` } };
+    const content = {
+      Before: { $: '&::before', content: `counter(${n('ItemNo')})` },
+    };
 
     // Without a counter of that name, the text is `0`.
     const zero = widthOf(content);
@@ -139,7 +141,9 @@ describe.each([
     ],
     [
       'counter()',
-      (name) => ({ '&::before': { content: `counter(item, ${name})` } }),
+      (name) => ({
+        Before: { $: '&::before', content: `counter(item, ${name})` },
+      }),
     ],
   ])('@counter-style and %s', (_property, use) => {
     const styles = use(n('WideStar'));

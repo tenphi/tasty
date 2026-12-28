@@ -5212,12 +5212,13 @@ describe('Sub-element scoped predefined states', () => {
     expect(labelHover).toBeUndefined();
   });
 
-  it('should inherit sub-element @name into deeper nesting via &', () => {
+  it('should inherit sub-element @name into deeper nesting', () => {
     const styles = {
       Label: {
         '@active': ':focus',
         color: { _: 'black', '@active': 'blue' },
-        '&::placeholder': {
+        Placeholder: {
+          $: '&::placeholder',
           color: { _: 'gray', '@active': 'lightblue' },
         },
       },
@@ -7118,14 +7119,12 @@ describe('Top-level pseudo-class / pseudo-element keys', () => {
       expect(r.declarations).not.toMatch(/(^|\s|;)::before\s*:/);
     }
 
-    const pseudoWarnings = warnings.filter(
-      (w) => w.code === 'INVALID_TOP_LEVEL_PSEUDO_KEY',
-    );
+    const pseudoWarnings = warnings.filter((w) => w.code === 'SELECTOR_KEY');
     expect(pseudoWarnings.length).toBe(2);
     expect(pseudoWarnings[0].message).toContain('":hover"');
-    expect(pseudoWarnings[0].message).toContain('"&:hover"');
+    expect(pseudoWarnings[0].message).toContain("{ ':hover': … }");
     expect(pseudoWarnings[1].message).toContain('"::before"');
-    expect(pseudoWarnings[1].message).toContain('"&::before"');
+    expect(pseudoWarnings[1].message).toContain("{ $: '&::before', … }");
   });
 
   it('should still accept "&:hover" nested-selector form', () => {

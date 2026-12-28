@@ -81,7 +81,7 @@ import { parseStateKey } from './parseStateKey';
 import type { PseudoElementTarget } from './pseudo-element-states';
 import { pseudoElementMismatch } from './pseudo-element-states';
 import { simplifyCondition } from './simplify';
-import { getNestedSelectors } from './sub-element-selector';
+import { getNestedSelectors, warnSelectorKey } from './sub-element-selector';
 import { emitWarning } from './warnings';
 
 /** Any uppercase letter — a CSS property name should never contain one. */
@@ -318,19 +318,10 @@ function processStyles(
     }
     if (key.startsWith('@') || key === 'recipe') continue;
 
-    // Reject top-level pseudo-class / pseudo-element keys like ':hover',
-    // '::before', ':has(...)'. These are not valid Tasty style keys —
-    // pseudo-states belong inside a value map (e.g. `color: { ':hover': '...' }`),
-    // and nested-declaration form requires an `&` prefix (e.g. `'&:hover': {…}`).
-    // Without `&`, a key like ':hover' falls through to a generic style
-    // handler and produces malformed CSS, so we drop it and warn in dev.
+    // A key such as `:hover` would go to the handler of plain CSS properties,
+    // and print broken CSS.
     if (key.startsWith(':')) {
-      emitWarning(
-        'INVALID_TOP_LEVEL_PSEUDO_KEY',
-        `Style key "${key}" starts with ':' which is not a valid Tasty style key. ` +
-          `Use "&${key}" for nested-selector form, or move the state into a value map ` +
-          `(e.g. \`{ color: { '${key}': value } }\`). The key has been ignored.`,
-      );
+      warnSelectorKey(key, parserContext.isSubElement);
       continue;
     }
 
@@ -376,7 +367,11 @@ function processNestedSelectors(
     if (!nestedStyles || typeof nestedStyles !== 'object') continue;
 
     // Get all selectors (handles comma-separated patterns)
-    const suffixes = getNestedSelectors(key, nestedStyles);
+    const suffixes = getNestedSelectors(
+      key,
+      nestedStyles,
+      parserContext.isSubElement,
+    );
     if (!suffixes) continue; // Invalid selector, skip
 
     // Remove $ from nested styles

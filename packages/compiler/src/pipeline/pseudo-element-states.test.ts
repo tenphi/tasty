@@ -156,10 +156,11 @@ describe('@own() on a sub-element whose $ ends in a pseudo-element', () => {
     expect(warnings).toEqual(['PSEUDO_ELEMENT_STATE_IGNORED']);
   });
 
-  it('applies to an & key that ends in a pseudo-element', () => {
+  it('applies to a pseudo-element of the root', () => {
     expect(
       selectors({
-        '&::before': {
+        Before: {
+          $: '&::before',
           color: { _: 'red', '@own(:hover)': 'blue', '@own([open])': 'green' },
         },
       }),
@@ -229,7 +230,7 @@ describe('a direct selector that ends in a pseudo-element', () => {
   it('keeps a pseudo-class written after the pseudo-element with it', () => {
     expect(
       selectors(
-        { '&:hover': { color: { _: 'red', ':focus': 'blue' } } },
+        { Hover: { $: '&:hover', color: { _: 'red', ':focus': 'blue' } } },
         '.host::part(x)',
       ),
     ).toEqual([

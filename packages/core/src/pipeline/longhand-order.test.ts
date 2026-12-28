@@ -295,7 +295,8 @@ describe('a plain CSS property next to a style of Tasty that writes it', () => {
     // `content` comes first, and has the selector of `margin-inline`.
     const rules = renderStyles(
       {
-        '&::before': {
+        Before: {
+          $: '&::before',
           content: '"x"',
           marginTop: { _: '0', '@root(dark)': '1px' },
           marginInline: '2px',

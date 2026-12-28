@@ -1733,15 +1733,10 @@ describe('useGlobalStyles() hook', () => {
   it('should support pseudo-classes and pseudo-elements', () => {
     function GlobalWithPseudoStyles() {
       useGlobalStyles('.pseudo-test', {
-        color: '#dark',
-        '&:hover': {
-          color: '#purple',
-        },
-        '&:focus': {
-          color: '#blue',
-          outline: '2px solid #blue',
-        },
-        '&::before': {
+        color: { _: '#dark', ':hover': '#purple', ':focus': '#blue' },
+        outline: { ':focus': '2px solid #blue' },
+        Before: {
+          $: '&::before',
           content: '"→ "',
           color: '#gray',
         },
@@ -1765,8 +1760,8 @@ describe('useGlobalStyles() hook', () => {
       .join('');
 
     expect(styleContent).toContain('.pseudo-test');
-    expect(styleContent).toContain('.pseudo-test:hover');
-    expect(styleContent).toContain('.pseudo-test:focus');
+    expect(styleContent).toContain('.pseudo-test:where(:hover');
+    expect(styleContent).toContain('.pseudo-test:where(:focus');
     expect(styleContent).toContain('.pseudo-test::before');
     expect(styleContent).toContain('color: var(--dark-color)');
     expect(styleContent).toContain('color: var(--purple-color)');

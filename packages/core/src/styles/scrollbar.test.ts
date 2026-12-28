@@ -254,7 +254,7 @@ describe('scrollbarStyle', () => {
       expect(result['scrollbar-gutter']).toBeUndefined();
       expect(result['scrollbar-color']).toBeUndefined();
       expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[Tasty] scrollbar="none" hides the scrollbar'),
+        expect.stringContaining('"none" hides the scrollbar.'),
       );
     });
 
@@ -264,7 +264,7 @@ describe('scrollbarStyle', () => {
       expect(result['scrollbar-width']).toBe('none');
       expect(result['scrollbar-color']).toBeUndefined();
       expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[Tasty] scrollbar="none" hides the scrollbar'),
+        expect.stringContaining('"none" hides the scrollbar.'),
       );
     });
 
@@ -274,7 +274,7 @@ describe('scrollbarStyle', () => {
       expect(result['scrollbar-width']).toBe('none');
       expect(result['scrollbar-gutter']).toBeUndefined();
       expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[Tasty] scrollbar="none" hides the scrollbar'),
+        expect.stringContaining('"none" hides the scrollbar.'),
       );
     });
 

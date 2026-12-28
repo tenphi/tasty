@@ -1,5 +1,5 @@
 import type { ProcessedStyle } from '../parser/types';
-import { firstColorOf, parseStyle } from '../utils/styles';
+import { RE_SPACED_COMPOUND, firstColorOf, parseStyle } from '../utils/styles';
 import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
@@ -20,7 +20,10 @@ function isNotOneColor(
   const isMix = groups.length > 1;
   if (!isImage && !isMix && !(groups[0]?.colors.length > 1)) return false;
 
-  checkInDevEnv(() =>
+  checkInDevEnv(() => {
+    // The parser warns about this one.
+    if (RE_SPACED_COMPOUND.test(value)) return;
+
     warnOnceInDevBuild(
       `colors:${name}:${value}`,
       `${name}="${value}" is ignored: a background is one color. ` +
@@ -31,8 +34,8 @@ function isNotOneColor(
               'other mix as "color-mix(in srgb, #dark $weight, #surface)".'
             : 'To paint the second color over the first, join them with a plus ' +
               'and give the second an opacity: "#surface+#dark.04".'),
-    ),
-  );
+    );
+  });
   return true;
 }
 
@@ -58,7 +61,7 @@ function handleFill({
 
   // The plain CSS names win over `fill`, and `backgroundColor: false` is no
   // color at all.
-  if (typeof fill !== 'string' || backgroundColor != null || background) {
+  if (!fill || fill === true || backgroundColor != null || background) {
     return null;
   }
 

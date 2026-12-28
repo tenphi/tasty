@@ -1,6 +1,7 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import type { StyleValue } from '../utils/styles';
-import { readGroups } from './read-groups';
+import { checkInDevEnv } from '../utils/warnings';
+import { readGroups, warnValue } from './read-groups';
 import type { ValueSyntax } from './read-groups';
 import { resolveDefaultValue } from './shared';
 
@@ -90,15 +91,20 @@ export function dimensionStyle(
         }
       }
 
-      if (styles[name] === 'stretch') {
-        styles[name] = STRETCH_FALLBACKS;
-      }
+      checkInDevEnv(() => {
+        if (styles[maxStyle] === 'auto') {
+          warnValue(name, value, 'the maximum can\'t be "auto".');
+        }
+      });
     }
 
     // The styles of a limit win over the limits in the main style.
     if (minGroup) styles[minStyle] = minGroup.values[0];
     if (maxGroup) styles[maxStyle] = maxGroup.values[0] ?? 'none';
 
+    for (const property in styles) {
+      if (styles[property] === 'stretch') styles[property] = STRETCH_FALLBACKS;
+    }
     return styles;
   };
 }

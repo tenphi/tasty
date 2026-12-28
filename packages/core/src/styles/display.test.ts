@@ -105,6 +105,24 @@ describe('displayStyle', () => {
       });
     });
 
+    it.each([
+      ['ellipsis / $lines', 'var(--lines)'],
+      ['ellipsis / ($n + 1)', 'calc(var(--n) + 1)'],
+    ])('leaves a count to the browser: %s', (textOverflow, lines) => {
+      expect(displayStyle({ textOverflow })).toMatchObject({
+        display: '-webkit-box',
+        '-webkit-line-clamp': lines,
+        'line-clamp': lines,
+      });
+    });
+
+    it('prefers the ellipsis', () => {
+      expect(displayStyle({ textOverflow: 'clip ellipsis' })).toEqual({
+        'text-overflow': 'ellipsis',
+        'white-space': 'nowrap',
+      });
+    });
+
     it('preserves declaration insertion order', () => {
       const result = displayStyle({ textOverflow: 'ellipsis / 3' });
 

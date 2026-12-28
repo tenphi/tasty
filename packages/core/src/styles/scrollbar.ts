@@ -1,5 +1,5 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
-import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
+import { checkInDevEnv } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
 import { effectiveOverflow } from './overflow';
@@ -41,7 +41,7 @@ function handleScrollbar({
   const [group] = readGroups('scrollbar', scrollbar, SCROLLBAR_SYNTAX);
   if (!group) return null;
 
-  const { mods, colors, values, input, output } = group;
+  const { mods, colors, values, output } = group;
 
   if (CSS_WIDE_KEYWORDS.has(output)) {
     return { 'scrollbar-width': output, 'scrollbar-color': output };
@@ -53,12 +53,13 @@ function handleScrollbar({
   const style: Record<string, string> = {};
 
   if (mods.includes('none')) {
-    const ignored = [...mods.filter((m) => m !== 'none'), ...values, ...colors];
-
-    if (ignored.length) {
-      warnOnceInDevBuild(
-        `scrollbar-none:${ignored.join()}`,
-        `scrollbar="none" hides the scrollbar; other tokens are ignored: ${ignored.join(', ')}`,
+    if (group.all.length > 1) {
+      checkInDevEnv(() =>
+        warnValue(
+          'scrollbar',
+          scrollbar,
+          '"none" hides the scrollbar. The rest is ignored.',
+        ),
       );
     }
 
@@ -69,7 +70,11 @@ function handleScrollbar({
 
   checkInDevEnv(() => {
     if (values.some((value) => value !== 'auto')) {
-      warnValue('scrollbar', input, 'its width is "thin", "auto" or "none".');
+      warnValue(
+        'scrollbar',
+        scrollbar,
+        'its width is "thin", "auto" or "none".',
+      );
     }
   });
 

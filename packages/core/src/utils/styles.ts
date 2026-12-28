@@ -382,6 +382,14 @@ export function parseStyle(value: StyleValue): ProcessedStyle {
   } else {
     // boolean, null, undefined, objects etc. → empty string
     str = '';
+    checkInDevEnv(() => {
+      if (!Array.isArray(value)) return;
+
+      warnOnceInDevBuild(
+        `array:${value}`,
+        `[${value}]: a style takes one value, not an array.`,
+      );
+    });
   }
 
   return getOrCreateParser().process(str);
@@ -410,24 +418,7 @@ export function resolveCustomProperties(value: string): string {
 }
 
 /** A "+" with spaces that should join colors. The parser warns about it. */
-export const RE_SPACED_COMPOUND = /\s\+\s*#|\+\s+#/;
-
-function warnFirstColorOnly(value: string): void {
-  checkInDevEnv(() => {
-    if (RE_SPACED_COMPOUND.test(value)) return;
-
-    warnOnceInDevBuild(
-      `first-color-only:${value}`,
-      `"${value}": only the first color is used here. To paint a color over ` +
-        `another one, join them with a plus: "#surface+#dark.04".`,
-    );
-  });
-}
-
-/** Warns when a group has more than the one color that its style can use. */
-export function warnExtraColors({ colors, input }: StyleDetails): void {
-  if (colors.length > 1) warnFirstColorOnly(input);
-}
+export const RE_SPACED_COMPOUND = /(?<![^\s,(])#[^\s,()]*(\s+\+\s*|\+\s+)#/;
 
 /**
  * The color of a value that can be only a color, such as a color token. Warns
@@ -438,8 +429,23 @@ export function firstColorOf(
   { groups }: ProcessedStyle,
 ): string | undefined {
   const color = groups.find((group) => group.colors.length)?.colors[0];
+
   if (color && (groups.length > 1 || groups[0].all.length > 1)) {
-    warnFirstColorOnly(value);
+    checkInDevEnv(() => {
+      if (RE_SPACED_COMPOUND.test(value)) return;
+
+      const isMix =
+        groups.flatMap(({ colors }) => colors).length > 1 ||
+        value.includes('%');
+      warnOnceInDevBuild(
+        `first-color-only:${value}`,
+        `"${value}": ` +
+          (isMix
+            ? 'only the first color is used here. To paint a color over ' +
+              'another one, join them with a plus: "#surface+#dark.04".'
+            : 'only the color is used here. The rest is ignored.'),
+      );
+    });
   }
   return color;
 }

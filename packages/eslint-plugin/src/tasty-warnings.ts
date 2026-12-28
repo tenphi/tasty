@@ -44,11 +44,11 @@ interface ValueWarning {
   isAboutParts: boolean;
 }
 
-/** The warnings that Tasty gives while `read` runs, by their keys. */
+/** The warnings that Tasty gives while `read` runs, the first for each key. */
 function collectWarnings(read: () => void): Map<string, string> {
   const warnings = new Map<string, string>();
   const restoreStyles = setStyleWarningHandler((key, message, details = []) => {
-    warnings.set(key, [message, ...details].join(' '));
+    if (!warnings.has(key)) warnings.set(key, [message, ...details].join(' '));
   });
   const restoreSelectors = setWarningHandler(({ message }) => {
     warnings.set(message, message);

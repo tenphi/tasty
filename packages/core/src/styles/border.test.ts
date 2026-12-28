@@ -154,6 +154,29 @@ describe('borderStyle', () => {
       });
     });
 
+    it.each([
+      // Each word and each length keeps its slot, in any order.
+      ['thin solid $c', 'thin solid var(--c)'],
+      ['thin $s', 'thin var(--s) var(--border-color)'],
+      ['$s $c 1bw', '1px var(--s) var(--c)'],
+      ['solid $c 1bw', '1px solid var(--c)'],
+      ['solid $c', 'var(--c) solid var(--border-color)'],
+      ['1bw solid attr(data-c)', '1px solid attr(data-c)'],
+      [
+        '1bw solid if(style(--a: b): red; else: blue)',
+        '1px solid if(style(--a: b): red; else: blue)',
+      ],
+      // A function is no line style, and one of math is no color.
+      ['1bw attr(data-c)', '1px solid attr(data-c)'],
+      ['1bw solid (1x + 2px)', '1px solid var(--border-color)'],
+      ['$s (1bw + 1px)', 'calc(1px + 1px) var(--s) var(--border-color)'],
+    ])('fills the slots that are free: %s', (border, expected) => {
+      expect(borderStyle({ border })).toEqual({ border: expected });
+      expect(borderStyle({ borderTop: border })).toEqual({
+        'border-top': expected,
+      });
+    });
+
     it('applies per group in multi-group syntax', () => {
       const result = borderStyle({ border: '1bw $a, 2bw $b top' });
       expect(result['border-top']).toBe('2px var(--b) var(--border-color)');

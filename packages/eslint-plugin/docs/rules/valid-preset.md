@@ -23,7 +23,7 @@ preset: 'heading1'
 preset: 'h1 / heavy'
 preset: 'h1 strong'
 
-// ❌ Tasty reads 'h1/strong' as one name. Write spaces around the slash: 'h1 / strong'.
+// ❌ preset="h1/strong": write spaces around the slash, such as "h1 / strong".
 preset: 'h1/strong'
 ```
 

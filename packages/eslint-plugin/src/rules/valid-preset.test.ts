@@ -145,8 +145,10 @@ tester.run('valid-preset', rule, {
       code: wrap(value),
       errors: [
         {
-          messageId: 'joinedSlash' as const,
-          data: { value, fixed },
+          messageId: 'tastyWarning' as const,
+          data: {
+            warning: `preset="${value}": write spaces around the slash, such as "h1 / strong".`,
+          },
           suggestions: [
             {
               messageId: 'useSlash' as const,

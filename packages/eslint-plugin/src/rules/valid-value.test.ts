@@ -19,6 +19,7 @@ tester.run('valid-value', rule, {
         const view = [
           <Image alt="" />,
           <Panel content={isEmpty ? '' : text} />,
+          <Tooltip content="Hello" />,
           <Table columns={{ name: undefined, size: '' }} />,
           <Slide transition={0.2} />,
         ];
@@ -457,7 +458,7 @@ tester.run('valid-value', rule, {
       [
         'gap',
         '2x foo',
-        `gap="2x foo": this style doesn't know "foo". Its words are "normal".`,
+        `gap="2x foo": this style doesn't know "foo". Write the space between rows, then between columns: "2x 1x".`,
       ],
       [
         'width',
@@ -641,8 +642,7 @@ tester.run('valid-value', rule, {
         {
           messageId: 'tastyWarning',
           data: {
-            warning:
-              'skipped invalid function token with unmatched parentheses: rgb(255, 0, 0',
+            warning: '"rgb(255, 0, 0" is ignored: a ")" is missing.',
           },
         },
       ],
@@ -651,7 +651,17 @@ tester.run('valid-value', rule, {
     ...[
       ['display', 'block flexbox'],
       ['display', '-webkit-flexbox'],
+      ['flow', 'columns'],
+    ].map(([property, value]) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: { _: '${value}' } } });
+      `,
+      errors: [{ messageId: 'invalidMod' as const }],
+    })),
+    ...[
       ['fill', 'purle'],
+      ['color', 'purle'],
       ['svgFill', 'purle'],
       ['svgFill', 'context-fil'],
       // The SVG paint keywords are not background values.
@@ -663,7 +673,28 @@ tester.run('valid-value', rule, {
         import { tasty } from '@tastyle/react';
         tasty({ styles: { ${property}: { _: '${value}' } } });
       `,
-      errors: [{ messageId: 'invalidMod' as const }],
+      errors: [
+        {
+          messageId: 'tastyWarning' as const,
+          data: {
+            warning: `${property}="${value}": "${value}" is no color. A color token has a "#": "#${value}".`,
+          },
+        },
+      ],
+    })),
+    // What Tasty warns about in styles that take any other word.
+    ...[
+      ['content', 'Hello'],
+      ['hide', '@mobile'],
+      ['image', 'url(/a.png) center'],
+      ['justify', 'between'],
+      ['fontSize', '10'],
+    ].map(([property, value]) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: '${value}' } });
+      `,
+      errors: [{ messageId: 'tastyWarning' as const }],
     })),
     // Only two numbers make a ratio, and only `aspectRatio` takes one.
     ...[

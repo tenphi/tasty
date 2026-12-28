@@ -179,7 +179,10 @@ export function readLine(
       warnValue(
         name,
         input,
-        'this style takes one width, one line style and one color. The rest is ignored.',
+        'this style takes one width, one line style and one color. The rest is ignored.' +
+          (name === 'border' && values.length > 2
+            ? ' For one side, write its name: "1bw bottom".'
+            : ''),
       );
     }
   });

@@ -17,7 +17,27 @@ export function dropEmptyValue<T>(styleName: string, value: T): T | false {
     );
     return false;
   }
-  if (value.trim()) return value;
+
+  if (value.trim()) {
+    if (styleName === 'content') {
+      checkInDevBuild(() => {
+        const text = value.trim();
+        // A string, a function, a `$name`, or a word that CSS knows.
+        if (
+          !/["'($]|-quote$|^(none|normal|contents|inherit|initial|unset|revert.*|-[a-z].*)$/i.test(
+            text,
+          )
+        ) {
+          warnOnceInDevBuild(
+            `content:${text}`,
+            `content="${text}": a text needs quotes of its own: ` +
+              `content: '"${text}"'.`,
+          );
+        }
+      });
+    }
+    return value;
+  }
 
   if (styleName === 'content') {
     warnOnceInDevBuild(

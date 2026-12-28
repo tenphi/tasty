@@ -1,5 +1,6 @@
 import { CSS_WIDE_KEYWORDS, RE_NUMBER, VALUE_KEYWORDS } from '../parser/const';
 import type { StyleDetails } from '../parser/types';
+import { dropVendorPrefix } from '../utils/string';
 import { RE_SPACED_COMPOUND, parseStyle } from '../utils/styles';
 import type { StyleValue } from '../utils/styles';
 import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
@@ -53,7 +54,7 @@ export function isUntyped(value: string): boolean {
 }
 
 /** Whether a value is a number without a unit, which is no length. */
-function isBareNumber(value: string): boolean {
+export function isBareNumber(value: string): boolean {
   return RE_NUMBER.test(value) && Number(value) !== 0;
 }
 
@@ -161,9 +162,7 @@ export function warnValue(
   problem: string,
 ): void {
   checkInDevEnv(() => {
-    const key = name.replace(/-(\w)/g, (_, letter: string) =>
-      letter.toUpperCase(),
-    );
+    const key = dropVendorPrefix(name);
     warnOnceInDevBuild(
       `value:${key}:${value}`,
       `${key}="${value}": ${problem}`,
@@ -182,12 +181,16 @@ function checkGroups(
   syntax: ValueSyntax,
 ): void {
   checkInDevEnv(() => {
+    // `2*(1x + 2x)`, which only a function of math can take.
+    const isProduct = (item: string) => /^[-+\d.]+[a-z%]*[*/]/.test(item);
+
     // Most values are right, and need only these tests.
     if (
       groups.length === 1 &&
       isComplete(groups[0], syntax) &&
       !groups[0].values.some(
-        (item) => isBareNumber(item) || VALUE_KEYWORDS.has(item),
+        (item) =>
+          isBareNumber(item) || VALUE_KEYWORDS.has(item) || isProduct(item),
       )
     ) {
       return;
@@ -199,12 +202,22 @@ function checkGroups(
     const quote = (list: string[]) =>
       list.map((word) => `"${word}"`).join(', ');
     const itsWords = () => {
+      // Its only word is `normal`, and what it gets instead is a direction.
+      if (name === 'gap') {
+        return ' Write the space between rows, then between columns: "2x 1x".';
+      }
       const list = Object.keys(words);
-      return list.length ? ` Its words are ${quote(list)}.` : '';
+      return list.length
+        ? ` Its ${list.length > 1 ? 'words are' : 'only word is'} ${quote(list)}.`
+        : '';
     };
+    const isSize = /width|height|-size/.test(name);
+    /** The style for one limit of this size: `maxWidth` for `width`. */
+    const limitStyle = (limit: 'min' | 'max') =>
+      `\`${dropVendorPrefix(`${limit}-${name.replace(/^(min|max)-/, '')}`)}\``;
     /** Whether the style takes a keyword such as `auto` or `max-content`. */
     const takes = (keyword: string) =>
-      /width|height|-size/.test(name)
+      isSize
         ? keyword !== 'auto' || !name.startsWith('max')
         : keyword === 'auto' &&
           /(?<!scroll)margin|inset|scrollpadding|^(top|right|bottom|left|outline|scrollbar)$/i.test(
@@ -222,6 +235,16 @@ function checkGroups(
         /^(top|right|bottom|left|start|end)$/.test(mod),
       );
 
+      if (
+        isSize &&
+        (groups.length > 1 || values.length > 1) &&
+        mods.some((mod) => mod === 'min' || mod === 'max')
+      ) {
+        return (
+          'a limit next to another value goes in its own style: ' +
+          `${limitStyle('min')} or ${limitStyle('max')}.`
+        );
+      }
       if (groups.length > 1 && !syntax.groups) {
         return 'this style reads no comma. What is after it is ignored.';
       }
@@ -262,14 +285,26 @@ function checkGroups(
       }
 
       const unknown = mods.filter((mod) => words[mod] === undefined);
+      if (slash && unknown.includes('/')) {
+        return 'a value is missing next to the slash.';
+      }
       if (slash && unknown.some((word) => word.includes('/'))) {
         return 'write spaces around the slash.';
       }
-      if (unknown.some((word) => /^[-+*]$|^[\d.(].*[-+*/]/.test(word))) {
+      if (
+        unknown.some((word) => /^[-+*]$|^[\d.(].*[-+*/]|\)[-+*/]/.test(word)) ||
+        values.some(isProduct)
+      ) {
         return 'write math in parentheses, with spaces, such as "(2x - 1px)".';
       }
       if (unknown.length) {
-        return `this style doesn't know ${quote(unknown)}.${itsWords()}`;
+        const advice =
+          !unknown.includes('none') || !syntax.values
+            ? itsWords()
+            : isSize
+              ? ` Write "auto": only ${limitStyle('max')} takes "none".`
+              : ' Write "0", or false for no value.';
+        return `this style doesn't know ${quote(unknown)}.${advice}`;
       }
       const wideKeyword = values.find((item) => CSS_WIDE_KEYWORDS.has(item));
       const keyword = values.find(
@@ -343,8 +378,8 @@ function checkGroups(
           `"2x ${firstWord}, 4x ${secondWord}".`
         );
       }
-      const limit = own ? syntax.values : max;
-      return `takes at most ${limit} value${limit > 1 ? 's' : ''}. The extra values are ignored.`;
+      const most = own ? syntax.values : max;
+      return `takes at most ${most} value${most > 1 ? 's' : ''}. The extra values are ignored.`;
     };
 
     for (let i = 0; i < groups.length; i++) {

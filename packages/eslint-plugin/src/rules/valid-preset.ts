@@ -7,7 +7,7 @@ import { replaceStringValue } from '../fix-utils.js';
 import { CSS_WIDE_KEYWORDS } from '../tasty-source.js';
 import { valueWarningsFor } from '../tasty-warnings.js';
 
-type MessageIds = 'tastyWarning' | 'unknownPreset' | 'joinedSlash' | 'useSlash';
+type MessageIds = 'tastyWarning' | 'unknownPreset' | 'useSlash';
 
 const isModifier = (word: string) => PRESET_MODIFIERS.has(word.toLowerCase());
 
@@ -32,8 +32,6 @@ export default createRule<[], MessageIds>({
       tastyWarning: '{{warning}}',
       unknownPreset:
         "Unknown preset '{{name}}'. Add it to 'presets' in your tasty config, or use a configured preset.",
-      joinedSlash:
-        "Tasty reads '{{value}}' as one name. Write spaces around the slash: '{{fixed}}'.",
       useSlash: "Write '{{fixed}}'",
     },
     schema: [],
@@ -97,13 +95,6 @@ export default createRule<[], MessageIds>({
           node,
           messageId: 'tastyWarning',
           data: { warning },
-          suggest,
-        });
-      } else if (canFix && /^[^\s/]+\//.test(value)) {
-        context.report({
-          node,
-          messageId: 'joinedSlash',
-          data: { value, fixed },
           suggest,
         });
       }

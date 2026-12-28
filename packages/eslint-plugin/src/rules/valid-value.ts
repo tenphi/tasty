@@ -319,7 +319,7 @@ export default createRule<[], MessageIds>({
 
     /**
      * Whether a prop is a style, and not another one with the name of a style,
-     * such as `alt=""`, `content=""` or `order={0}`.
+     * such as `alt=""`, `content="Hello"` or `order={0}`.
      */
     function isStyleProp({ parent }: TSESTree.JSXAttribute): boolean {
       return (
@@ -334,7 +334,12 @@ export default createRule<[], MessageIds>({
       if (property === 'recipe') return;
 
       const value = getStringValue(node);
-      if (!value?.trim() && prop && !isStyleProp(prop)) return;
+      if (
+        (!value?.trim() || property === 'content') &&
+        prop &&
+        !isStyleProp(prop)
+      )
+        return;
 
       const number = getNumberValue(node);
       if (value !== null) checkString(property, value, node, state);

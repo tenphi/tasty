@@ -177,6 +177,9 @@ describe('transitionStyle', () => {
       ['opacity 200', 'a time needs a unit', 'opacity 200'],
       ['opacity 1s ease 0.2', 'a time needs a unit', 'opacity 1s ease 0.2'],
       ['opacity 1s !important', 'without "!important"', null],
+      ['fill, none', '"none" can only be the whole value', null],
+      ['inherit, fill', '"inherit" can only be the whole value', null],
+      [0.2 as never, 'it needs the name of a style', null],
     ])('warns about %s', (transition, message, css) => {
       const result = transitionStyle({ transition });
       if (css) expect(result).toEqual({ transition: css });

@@ -35,14 +35,14 @@ function readPlace(
   if (!css) return null;
 
   const { groups } = parseStyle(css);
-  const [{ all, parts }] = groups;
+  const [{ all }] = groups;
   const values = all.join('\n').replace(RE_FIRST_WORD, '$1 ').split('\n');
 
   checkInDevEnv(() => {
     const problem =
       groups.length > 1
         ? 'this style reads no comma. What is after it is ignored.'
-        : parts.length > 1
+        : css.includes('/')
           ? 'this style reads no slash. Write a space instead.'
           : values.length > 2 &&
             'takes at most 2 values. The extra values are ignored.';
@@ -70,6 +70,13 @@ function handlePlacement({
   justifyItems,
   justifyContent,
 }: PlacementStyleProps) {
+  checkInDevEnv(() => {
+    for (const [name, value] of Object.entries({ place, align, justify })) {
+      const word = /(?<![\w$-])(between|around|evenly)\b/.exec(`${value}`)?.[0];
+      if (word) warnValue(name, `${value}`, `write "space-${word}".`);
+    }
+  });
+
   const result: Record<string, string> = {};
 
   const both = readPlace('place', place);

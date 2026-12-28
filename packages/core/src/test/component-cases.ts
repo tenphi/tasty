@@ -17,6 +17,7 @@ import type { TastyConfig } from '../config';
 import { getCSSText } from '../injector';
 import { ServerStyleCollector } from '../ssr/collector';
 import type { Styles } from '../styles/types';
+import { mergeStyles } from '../utils/merge-styles';
 
 type Props = Record<string, unknown>;
 
@@ -150,6 +151,12 @@ export const componentCases: ComponentCase[] = [
     name: 'variants without a default one',
     options: [{ styles: { color: '#text' }, variants: { a: { fill: '#a' } } }],
     out: { styles: { color: '#text' } },
+  },
+  {
+    name: "the 'default' variant, which is not the one of the option",
+    options: [{ variants: { a: { fill: '#a' } }, variant: 'a' }],
+    props: { variant: 'default' },
+    out: {},
   },
   {
     name: 'another variant with the same styles object',
@@ -689,6 +696,44 @@ export const componentCases: ComponentCase[] = [
         color: '#text',
         order: { _: 1, pressed: 3, focused: 4 },
         Title: { order: { _: 1, pressed: 3 }, gap: '1x' },
+        gap: '1x',
+      },
+    },
+  },
+  {
+    name: 'null through a prop handler that merges styles',
+    config: {
+      propHandlers: {
+        tone: ({ tone, styles, ...props }) => ({
+          ...props,
+          styles: mergeStyles({ color: `#${tone}` }, styles as Styles),
+        }),
+      },
+    },
+    options: [
+      { styles: { border: true, Title: { color: '#text' } } },
+      { styles: { border: null } },
+    ],
+    props: { tone: 'warm', styles: { Title: null } },
+    out: { styles: { color: '#warm' } },
+  },
+  {
+    name: 'null in merged styles that go under and over a variant',
+    options: [
+      { styles: { border: true, order: { _: 1, hovered: 2, pressed: 3 } } },
+      {
+        styles: mergeStyles(
+          { padding: '1x', order: { hovered: null } },
+          { border: null, order: { hovered: 4 } },
+        ),
+        variants: { plain: { gap: '1x' } },
+      },
+    ],
+    props: { variant: 'plain' },
+    out: {
+      styles: {
+        order: { _: 1, pressed: 3, hovered: 4 },
+        padding: '1x',
         gap: '1x',
       },
     },

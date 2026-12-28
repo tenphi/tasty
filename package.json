@@ -18,7 +18,7 @@
     "format": "prettier --write \"packages/*/{bin,src,type-tests}/**/*.{mjs,ts,tsx,json}\" \"tests/**/*.ts\" \"!packages/eslint-plugin/**\"",
     "format:check": "prettier --check \"packages/*/{bin,src,type-tests}/**/*.{mjs,ts,tsx,json}\" \"tests/**/*.ts\" \"!packages/eslint-plugin/**\"",
     "size": "size-limit",
-    "bench": "vitest bench --project \"node (bench)\"",
+    "bench": "NODE_ENV=production vitest bench --project \"node (bench)\"",
     "bench:browser": "vitest bench --project \"browser (chromium) (bench)\"",
     "bench:overhead": "vitest bench --config vitest.production-browser-bench.config.ts tasty-overhead.bench.tsx",
     "bench:injection": "vitest bench --config vitest.production-browser-bench.config.ts tasty-injection.bench.ts",

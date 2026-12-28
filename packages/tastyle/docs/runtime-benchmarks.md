@@ -24,7 +24,7 @@ Don't add these numbers up to estimate an app. Each describes one path, and the 
 | `pnpm bench:tree` | An update of 1,000 elements that share 20 styles: with plain classes, with known styles and with new styles |
 | `pnpm bench:cold-start` | A page load, with a throttled network and CPU. Run `pnpm build` first |
 
-All but the first run production code in headless Chromium. In a new checkout, `pnpm test:setup` downloads it.
+All of them run production code, and all but the first run it in headless Chromium. In a new checkout, `pnpm test:setup` downloads it.
 
 - **Use an idle machine, and run one suite at a time.** Machine load moves the absolute times by several percent. The difference between the raw and the Tasty case stays, so read that.
 - **On a laptop, use AC power and turn Low Power Mode off.** It caps the frequency of the CPU, which made every case slower, by 26% in the median, and looks like a slower library rather than noise. On a Mac:

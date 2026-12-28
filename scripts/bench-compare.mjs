@@ -100,9 +100,10 @@ const out = join(
 );
 mkdirSync(out, { recursive: true });
 
-function run(cmd, args, cwd, log) {
+function run(cmd, args, cwd, log, env) {
   const result = spawnSync(cmd, args, {
     cwd,
+    env: { ...process.env, ...env },
     encoding: 'utf8',
     maxBuffer: 64 << 20,
   });
@@ -238,6 +239,8 @@ for (let round = 0; round < rounds; round++) {
         ],
         dir,
         log,
+        // Vitest sets `test` without it, and then the warnings count too.
+        { NODE_ENV: 'production' },
       );
       if (!existsSync(json)) {
         console.error(`${suite} failed ${where}: see ${log}`);

@@ -59,7 +59,8 @@ export interface OracleState {
   own: boolean;
 }
 
-export type OracleValue = string | null;
+/** `false` is no value in the state, `null` is no such state. */
+export type OracleValue = string | false | null;
 export type OracleMap = Record<string, OracleValue>;
 
 // ============================================================================
@@ -224,14 +225,15 @@ export function evaluateKey(key: string, state: OracleState): boolean {
  *
  * The last authored key that holds wins. The default state `_` applies only
  * when no other key holds, and the `__` floor applies wherever nothing else puts
- * a value (including under a winning key whose value is `null`). A map of only
- * `__` and `_` uses the floor, matching `REDUNDANT_DEFAULT_STATE`.
+ * a value (including under a winning key whose value is `false`). A map of only
+ * `__` and `_` uses the floor, matching `REDUNDANT_DEFAULT_STATE`. A key whose
+ * value is `null` never holds.
  */
 export function resolveStateMap(
   map: OracleMap,
   state: OracleState,
-): OracleValue {
-  const keys = Object.keys(map);
+): string | null {
+  const keys = Object.keys(map).filter((key) => map[key] !== null);
   let winner: { value: OracleValue } | undefined;
 
   for (const key of keys) {
@@ -239,15 +241,19 @@ export function resolveStateMap(
     if (evaluateKey(key, state)) winner = { value: map[key] };
   }
 
-  const onlyDefaultAndFloor = keys.every((key) => key === '_' || key === '__');
+  const onlyDefaultAndFloor = Object.keys(map).every(
+    (key) => key === '_' || key === '__',
+  );
 
-  if (!winner && '_' in map && !(onlyDefaultAndFloor && '__' in map)) {
+  if (
+    !winner &&
+    keys.includes('_') &&
+    !(onlyDefaultAndFloor && keys.includes('__'))
+  ) {
     winner = { value: map._ };
   }
 
-  const value = winner?.value ?? null;
-  if (value === null && '__' in map) return map.__;
-  return value;
+  return winner?.value || map.__ || null;
 }
 
 // ============================================================================
@@ -383,13 +389,13 @@ export function randomStateMap(
   if (random() < (options.floorChance ?? 0)) {
     map.__ = pick(
       random,
-      options.values.filter((v) => v !== null),
+      options.values.filter((v) => v),
     );
   }
   if (random() < (options.defaultChance ?? 0.8)) {
     map._ = pick(
       random,
-      options.values.filter((v) => v !== null),
+      options.values.filter((v) => v),
     );
   }
 

@@ -1,6 +1,9 @@
 import { DEFAULT_STATE, FLOOR_STATE, OLD_DEFAULT_STATE } from './state-map';
 import { checkInDevBuild, warnOnceDev, warnOnceInDevBuild } from './warnings';
 
+/** The value of a state that is taken from the styles below. */
+export const INHERIT_VALUE = '@inherit';
+
 /** Whether a value is a state map: an object, but not an array. */
 export function isStateMap(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -8,13 +11,15 @@ export function isStateMap(value: unknown): value is Record<string, unknown> {
 
 /**
  * Returns the state map of the style `styleName` with the keys of Tasty 4, and
- * without the states that have a state map as their value.
+ * without the states that are not there: `undefined` is a state that isn't
+ * written, and a state map can't be the value of a state.
  */
 export function readStateMap<T>(
   map: Record<string, T>,
   styleName: string,
 ): Record<string, T> {
   return dropStates(renameOldKeys(map, styleName), (value, key) => {
+    if (value === undefined) return true;
     // `@keyframes` and the like merge as a state map does, but hold objects.
     if (!isStateMap(value) || styleName[0] === '@') return false;
 
@@ -31,8 +36,43 @@ export function readStateMap<T>(
   });
 }
 
+/**
+ * `readStateMap()` for a map with no styles below it. A `null` has no state to
+ * remove there, and an `'@inherit'` has nothing to take.
+ */
+export function readWholeStateMap<T>(
+  map: Record<string, T>,
+  styleName: string,
+): Record<string, T> {
+  return dropStates(
+    readStateMap(map, styleName),
+    (value, key) => value === null || isLostInherit(value, styleName, key),
+  );
+}
+
+/** Whether a value is an `'@inherit'`, where there is nothing to take. Warns. */
+export function isLostInherit(
+  value: unknown,
+  styleName: string,
+  stateKey?: string,
+): boolean {
+  if (value !== INHERIT_VALUE) return false;
+
+  checkInDevBuild(() =>
+    warnOnceDev(
+      `inherit:${styleName}:${stateKey}`,
+      stateKey === undefined
+        ? `"${styleName}" has the value '@inherit'. It works only for a state ` +
+            `in a state map. Tasty ignores the style.`
+        : `The state "${stateKey}" of "${styleName}" has the value '@inherit', ` +
+            `but the styles below have no such state. Tasty ignores it.`,
+    ),
+  );
+  return true;
+}
+
 /** The map without some states. The same map when it has none of them. */
-function dropStates<T>(
+export function dropStates<T>(
   map: Record<string, T>,
   isDropped: (value: T, key: string) => boolean,
 ): Record<string, T> {

@@ -2515,10 +2515,10 @@ describe('rule finalization', () => {
 });
 
 describe('renderStyles integration', () => {
-  it('leaves a null display default unset while rendering flex flow', () => {
+  it('leaves a display default without a value unset while rendering flex flow', () => {
     expect(
       renderStyles(
-        { display: { _: null, active: 'flex' }, flow: 'row wrap' },
+        { display: { _: false, active: 'flex' }, flow: 'row wrap' },
         '.test',
       ),
     ).toEqual([
@@ -2529,10 +2529,10 @@ describe('renderStyles integration', () => {
     ]);
   });
 
-  it('renders a null flow default without losing the display', () => {
+  it('renders a flow default without a value and keeps the display', () => {
     expect(
       renderStyles(
-        { display: 'flex', flow: { _: null, active: 'column' } },
+        { display: 'flex', flow: { _: false, active: 'column' } },
         '.test',
       ),
     ).toEqual([
@@ -2544,20 +2544,8 @@ describe('renderStyles integration', () => {
     ]);
   });
 
-  it('renders a null display without flow', () => {
-    expect(renderStyles({ display: { _: null } }, '.test')).toEqual([]);
-  });
-
-  // Both maps have one key in JSON, so the first one's rules were cached for
-  // the second.
-  it('keeps a state without a value apart from no such state', () => {
-    const select = (order: Record<string, number | undefined>) =>
-      renderStyles({ order }, '.t').map((rule) => rule.selector);
-
-    expect(select({ _: 1 })).toEqual(['.t']);
-    expect(select({ _: 1, hovered: undefined })).toEqual([
-      '.t:where(:not([data-hovered]))',
-    ]);
+  it('renders nothing for a display without a value', () => {
+    expect(renderStyles({ display: { _: false } }, '.test')).toEqual([]);
   });
 
   describe('a map without a default beside other styles of its handler', () => {
@@ -2705,7 +2693,7 @@ describe('renderStyles integration', () => {
         expect(
           render({
             padding: { __: '1x', alpha: '2x 1x 1x 1x' },
-            paddingTop: { _: null, beta: '2x' },
+            paddingTop: { _: false, beta: '2x' },
           }),
         ).toEqual([
           '.t:where(:not([data-beta])) { padding: 8px; }',
@@ -2715,11 +2703,11 @@ describe('renderStyles integration', () => {
       });
 
       it('leaves a state with no value to the floor', () => {
-        // `d: null` sets nothing, so the floor’s `min-width` holds there
+        // `d: false` sets nothing, so the floor’s `min-width` holds there
         // too. No rule resets it.
         expect(
           render({
-            minWidth: { __: '20px', d: null },
+            minWidth: { __: '20px', d: false },
             maxWidth: { _: '10px', d: '20px' },
           }),
         ).toEqual([
@@ -2729,27 +2717,28 @@ describe('renderStyles integration', () => {
       });
 
       it('keeps the floor under a state with no value of a toggle', () => {
-        // The floor cannot be turned off: `shown: false` is how to show it.
-        expect(
-          render({ display: 'grid', hide: { __: true, shown: null } }),
-        ).toEqual(['.t { display: none; }']);
+        // `hide: false` shows the element, but the floor comes first. A toggle
+        // that a state turns off has its `true` in `_`.
         expect(
           render({ display: 'grid', hide: { __: true, shown: false } }),
+        ).toEqual(['.t { display: none; }']);
+        expect(
+          render({ display: 'grid', hide: { _: true, shown: false } }),
         ).toEqual([
-          '.t { display: none; }',
+          '.t:where(:not([data-shown])) { display: none; }',
           '.t:where([data-shown]) { display: grid; }',
         ]);
       });
 
       it('renders the other styles under a floor with no value', () => {
         expect(
-          render({ display: 'grid', hide: { __: null, compact: true } }),
+          render({ display: 'grid', hide: { __: false, compact: true } }),
         ).toEqual([
           '.t { display: grid; }',
           '.t:where([data-compact]) { display: none; }',
         ]);
         expect(
-          render({ minWidth: { __: undefined, a: '30px' }, maxWidth: '20px' }),
+          render({ minWidth: { __: false, a: '30px' }, maxWidth: '20px' }),
         ).toEqual([
           '.t { width: auto; min-width: initial; max-width: 20px; }',
           '.t:where([data-a]) { width: auto; min-width: 30px; max-width: 20px; }',
@@ -2773,7 +2762,7 @@ describe('renderStyles integration', () => {
         expect(
           render({
             height: '10x',
-            minHeight: { _: null, compact: '5x' },
+            minHeight: { _: false, compact: '5x' },
             width: { __: '1x', '!compact': '2x' },
           }),
         ).toEqual([
@@ -2941,11 +2930,11 @@ describe('renderStyles integration', () => {
     });
   });
 
-  it('falls back to block gaps for a null display default', () => {
+  it('falls back to block gaps for a display default without a value', () => {
     expect(
       renderStyles(
         {
-          display: { _: null, active: 'flex' },
+          display: { _: false, active: 'flex' },
           flow: 'row',
           gap: '8px',
         },

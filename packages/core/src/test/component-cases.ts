@@ -164,6 +164,28 @@ export const componentCases: ComponentCase[] = [
     ],
     out: { styles: { fill: { _: '#a', pressed: '#p', hovered: '#hover' } } },
   },
+  {
+    name: 'a state map that extends a sub-element of every variant',
+    options: [
+      {
+        styles: { Title: { color: { hovered: '#hover' }, fill: '#f' } },
+        variants: { default: { Title: { color: { _: '#a' } } } },
+      },
+    ],
+    out: {
+      styles: { Title: { fill: '#f', color: { _: '#a', hovered: '#hover' } } },
+    },
+  },
+  {
+    name: 'a variant without the sub-element of the base',
+    options: [
+      {
+        styles: { color: '#text', Title: { color: { hovered: '#hover' } } },
+        variants: { default: { Title: false } },
+      },
+    ],
+    out: { styles: { color: '#text' } },
+  },
 
   // Modifiers
   {

@@ -164,12 +164,14 @@ export function buildExclusiveConditions(
  * @param styleKey The style key (e.g., 'padding')
  * @param valueMap The value mapping { _: '2x', compact: '1x', '@media(w < 768px)': '0.5x' }
  * @param parseCondition Function to parse state keys into conditions
+ * @param authoredMap The map before states that are not there were dropped
  * @returns Parsed entries ordered by priority (highest first)
  */
 export function parseStyleEntries(
   styleKey: string,
   valueMap: Record<string, StyleValue>,
   parseCondition: (stateKey: string) => ConditionNode,
+  authoredMap: object = valueMap,
 ): ParsedStyleEntry[] {
   const entries: ParsedStyleEntry[] = [];
   let floorEntry: ParsedStyleEntry | null = null;
@@ -209,7 +211,12 @@ export function parseStyleEntries(
   if (floorEntry !== null) {
     const hasOtherStates = entries.some((e) => e.condition.kind !== 'true');
     const hasDefault = entries.some((e) => e.condition.kind === 'true');
-    if (!hasOtherStates && hasDefault) {
+    const isRedundant = hasDefault && !hasOtherStates;
+    if (isRedundant && Object.keys(authoredMap).length > 2) {
+      // The map has other states, but not now: one is `undefined`, or Tasty
+      // can't read it. The default covers the floor, as it does next to them.
+      floorEntry = null;
+    } else if (isRedundant) {
       emitWarning(
         'REDUNDANT_DEFAULT_STATE',
         `Style "${styleKey}" has a fallback floor ("__") and a default state ("_"), ` +

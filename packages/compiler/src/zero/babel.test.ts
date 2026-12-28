@@ -383,6 +383,29 @@ tastyStatic('body', {
       expect(result).not.toContain('tastyStatic');
     });
 
+    it('reads a state that is undefined, null or false as at run time', () => {
+      const css = (first: string, second = '{ _: 1 }') =>
+        transformCode(
+          `
+import { tastyStatic } from '@tastyle/compiler/static';
+const base = tastyStatic({ order: ${first} });
+export const extended = tastyStatic(base, { order: ${second} });
+`,
+          { output: path.join(tempDir, 'output.css'), mode: 'inject' },
+        )
+          .match(/_\$i\(".*?"/g)!
+          .join('\n');
+
+      const plain = css('{ _: 1, pressed: 2 }');
+      expect(css('{ _: 1, hovered: undefined, pressed: 2 }')).toBe(plain);
+      expect(css('{ _: 1, hovered: 3, pressed: 2 }', '{ hovered: null }')).toBe(
+        css('{ _: 1, hovered: 3, pressed: 2 }', '{ _: 1, pressed: 2 }'),
+      );
+      expect(css('{ _: 1, hovered: false }')).toContain(
+        ':where(:not([data-hovered]))',
+      );
+    });
+
     it('should handle extension mode with inject call', () => {
       const outputPath = path.join(tempDir, 'output.css');
 

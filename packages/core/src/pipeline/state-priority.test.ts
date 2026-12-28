@@ -199,12 +199,20 @@ describeStatePriority(() => {
         { __: '5', _: '1', alpha: '1', 'alpha & beta': '1' },
       ],
       [
-        'null values leave the property unset',
-        { _: '1', alpha: null, 'alpha & beta': '2', beta: null },
+        'states with no value leave the property unset',
+        { _: '1', alpha: false, 'alpha & beta': '2', beta: false },
       ],
       [
-        'null values let the `__` floor through',
-        { __: '5', _: '1', alpha: null, 'beta & alpha': '2' },
+        'states with no value let the `__` floor through',
+        { __: '5', _: '1', alpha: false, 'beta & alpha': '2' },
+      ],
+      [
+        'null is no such state',
+        { __: '5', _: '1', alpha: '3', beta: null, 'alpha & beta': null },
+      ],
+      [
+        'null in the place of the default',
+        { _: null, alpha: '3', 'alpha & beta': null },
       ],
       [
         'a misplaced default still sits below every key',
@@ -395,17 +403,17 @@ describeStatePriority(() => {
       // reset it there.
       [
         'a state with no value over a floor',
-        { __: '2', alpha: null },
+        { __: '2', alpha: false },
         { _: '1', alpha: '2' },
       ],
       [
         'a state with no value over a floor, beside a plain value',
-        { __: '2', alpha: null },
+        { __: '2', alpha: false },
         '1',
       ],
       [
         'a state with no value over a floor, beside a map without a default',
-        { __: '2', alpha: null, 'alpha & beta': '3' },
+        { __: '2', alpha: false, 'alpha & beta': '3' },
         { beta: '1', gamma: '3' },
       ],
       // With `alpha` and `beta`, the first style's state gives the same rule
@@ -426,8 +434,8 @@ describeStatePriority(() => {
       ],
       [
         'a floor and a default on both maps',
-        { __: '1', _: '2', alpha: '3', gamma: null, 'd & beta': '3' },
-        { __: '3', d: null, alpha: '1' },
+        { __: '1', _: '2', alpha: '3', gamma: false, 'd & beta': '3' },
+        { __: '3', d: false, alpha: '1' },
       ],
       [
         'keys that cover every state',
@@ -445,10 +453,11 @@ describeStatePriority(() => {
         { '@root(night)': '2', '@parent(open) & beta': '3' },
       ],
       [
-        'a null value in a map without a default',
+        'a state with no value in a map without a default',
         '1',
-        { alpha: null, beta: '2' },
+        { alpha: false, beta: '2' },
       ],
+      ['null in a map without a default', '1', { alpha: null, beta: '2' }],
     ];
 
     it.each(CASES)('%s', (_name, min, max) => {
@@ -494,7 +503,7 @@ describeStatePriority(() => {
     // `:not([data-compact])` rule would come before the floor and lose.
     const styles: Styles = {
       height: '10x',
-      minHeight: { _: null, compact: '5x' },
+      minHeight: { _: false, compact: '5x' },
       width: { __: '1x', '!compact': '2x' },
     };
 

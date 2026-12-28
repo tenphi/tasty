@@ -144,9 +144,9 @@ Removing don't-care dimensions before parsing prevents combinatorial blowup in l
 
 ### What It Does
 
-Converts each state key in a style value map (like `'hovered & !disabled'`, `'@media(w < 768px)'`) into `ConditionNode` trees. `parseStyleEntries` walks the object keys in source order and assigns priorities; `parseStateKey` parses a single key string.
+Converts each state key in a style value map (like `'hovered & !disabled'`, `'@media(w < 768px)'`) into `ConditionNode` trees. `readWholeStateMap` (`../utils/read-state-map.ts`) has already taken out the states that are not there, before Stage 0: those whose value is `undefined`, `null`, another state map, or an `'@inherit'` that no merge could resolve. A `false` stays, as a state with no value. `parseStyleEntries` walks the object keys in source order and assigns priorities; `parseStateKey` parses a single key string.
 
-`parseStyleEntries` also handles the default state `_` and the fallback floor `__` before the priority order is finalized. The default state only behaves correctly as the lowest-priority state, so a misplaced one is moved to the front (`MISPLACED_DEFAULT_STATE` warning). The `__` key is pulled out as a separate floor entry (`floor: true`, `TrueCondition`) and always assigned the lowest priority. If a map has only `__` and `_` (no other states), the default state is redundant — it is dropped in favor of the `__` value (`REDUNDANT_DEFAULT_STATE` warning).
+`parseStyleEntries` also handles the default state `_` and the fallback floor `__` before the priority order is finalized. The default state only behaves correctly as the lowest-priority state, so a misplaced one is moved to the front (`MISPLACED_DEFAULT_STATE` warning). The `__` key is pulled out as a separate floor entry (`floor: true`, `TrueCondition`) and always assigned the lowest priority. If a map has only `__` and `_` (no other states), the default state is redundant — it is dropped in favor of the `__` value (`REDUNDANT_DEFAULT_STATE` warning). When a map was written with more states and only these two are left, the floor is dropped instead, so the default applies as it does next to them.
 
 A key that Tasty can't read is `FALSE` as a whole, with an `INVALID_STATE_KEY` warning, and its entry is dropped here. So the default state never gets its negation, and the map works as if the key were not there. That covers text that is no notation (`a b`, `(a`), a `_` or `__` combined with other states (`_ & hovered`), an alias that is not defined, is circular or is itself broken, a query of the wrong shape (`@media(w < 600)`), and a query inside `@own()`, `@root()` or `@parent()`, which hold only states of an element.
 
@@ -445,7 +445,7 @@ The entries of a map without the default state `_` (and without a `__` floor) do
 
 So when a handler has several styles set, `addUnsetRemainder` (`exclusive.ts`) gives such a map one more entry before Stage 2a: an implicit default marked `unset`, at priority 0. Stages 2b–3 turn it into the negation of the map's states, and drop it when those states already cover everything. In its combinations the style is absent from the snapshot, as when it is not set at all, and a combination where every style is unset is skipped.
 
-A state with no value (`null`) under a `__` floor that has a value is skipped the same way: `{ minWidth: { __: '20px', wide: null } }` leaves `wide` to the floor, whose own combination already covers it. Without the skip, the handler would get the style unset there and could write a reset over the floor.
+A state with no value (`false`) under a `__` floor that has a value is skipped the same way: `{ minWidth: { __: '20px', wide: false } }` leaves `wide` to the floor, whose own combination already covers it. Without the skip, the handler would get the style unset there and could write a reset over the floor.
 
 ```typescript
 // { display: 'grid', hide: { compact: true } }

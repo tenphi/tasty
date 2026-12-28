@@ -156,9 +156,9 @@ describe('a state key that Tasty cannot read', () => {
     ).toEqual(render({ '&::before': { fill: '#a' } }));
   });
 
-  it('counts for nothing next to a floor', () => {
+  it('leaves the default over a floor', () => {
     expect(render({ fill: { __: '#a', _: '#b', '@typo': '#c' } })).toEqual(
-      render({ fill: { __: '#a', _: '#b' } }),
+      render({ fill: '#b' }),
     );
   });
 

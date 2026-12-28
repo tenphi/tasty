@@ -10,50 +10,56 @@ import type { Styles } from '../styles/types';
 import { hasKeys } from '../utils/has-keys';
 import { isSelector } from '../utils/is-selector';
 import { mergeStyles } from '../utils/merge-styles';
+import { isStateMap } from '../utils/read-state-map';
 import { hasDefaultState } from '../utils/state-map';
 import type { Props } from './types';
 
 /**
- * Merge each variant over the base styles.
+ * Lays a variant over the base styles.
  *
- * Extend-mode state maps in the base styles (no `_` key, not a selector) are
- * pulled out and applied AFTER the variant merge, so they survive replace-mode
- * maps in variants. Without a `default` variant, `default` is the base styles.
+ * A state map without a default in the base goes over the variant, not under
+ * it, so it survives a map in the variant that replaces. The same in the
+ * sub-elements that both have.
  */
+function mergeVariant(base: Props, variant: Props): Props {
+  const rest = { ...base };
+  const extensions: Props = {};
+  const subElements: string[] = [];
+
+  for (const key of Object.keys(base)) {
+    const value = base[key];
+    if (!isStateMap(value)) continue;
+
+    if (isSelector(key)) {
+      if (isStateMap(variant[key])) subElements.push(key);
+    } else if (!hasDefaultState(value)) {
+      extensions[key] = value;
+      delete rest[key];
+    }
+  }
+
+  const merged = mergeStyles(
+    rest as Styles,
+    variant as Styles,
+    extensions as Styles,
+  ) as Props;
+  for (const key of subElements) {
+    merged[key] = mergeVariant(base[key] as Props, variant[key] as Props);
+  }
+  return merged;
+}
+
+/** Without a `default` variant, `default` is the base styles. */
 function buildVariantStylesMap(
   defaultStyles: Styles | undefined,
   variants: Record<string, Styles>,
 ): Record<string, Styles | undefined> {
-  let baseStyles = defaultStyles;
-  let extensionStyles: Styles | undefined;
-
-  if (defaultStyles) {
-    for (const key of Object.keys(defaultStyles)) {
-      if (isSelector(key)) continue;
-
-      const value = (defaultStyles as Props)[key];
-
-      if (
-        typeof value === 'object' &&
-        value !== null &&
-        !Array.isArray(value) &&
-        !hasDefaultState(value)
-      ) {
-        if (!extensionStyles) {
-          baseStyles = { ...defaultStyles } as Styles;
-          extensionStyles = {} as Styles;
-        }
-        (extensionStyles as Props)[key] = value;
-        delete (baseStyles as Props)[key];
-      }
-    }
-  }
-
   const variantStylesMap: Record<string, Styles | undefined> = {};
   for (const [variant, variantStyles] of Object.entries(variants)) {
-    variantStylesMap[variant] = extensionStyles
-      ? mergeStyles(baseStyles, variantStyles, extensionStyles)
-      : mergeStyles(baseStyles, variantStyles);
+    variantStylesMap[variant] = mergeVariant(
+      defaultStyles ?? {},
+      variantStyles ?? {},
+    ) as Styles;
   }
   // Ensure 'default' variant always exists
   if (!variantStylesMap['default']) {

@@ -29,7 +29,7 @@ import { ServerStyleCollector } from '../ssr/collector';
 import { formatRules } from '../ssr/format-rules';
 import type { Styles } from '../styles/types';
 
-import type { OracleMap, OracleState } from './state-oracle';
+import type { OracleMap, OracleState, OracleValue } from './state-oracle';
 import {
   ORACLE_MODS,
   allOracleStates,
@@ -271,7 +271,7 @@ export function checkSiblings(
 ): string[] {
   const container = document.createElement('div');
   const sheet = document.createElement('style');
-  const toLength = (value: string | null) => value && `${value}0px`;
+  const toLength = <T extends OracleValue>(value: T) => value && `${value}0px`;
   const toStyle = (style: OracleMap | string) =>
     typeof style === 'string'
       ? toLength(style)
@@ -416,7 +416,7 @@ export function randomMaps(
     randomStateMap(random, {
       atoms: [...atoms, ...extraAtoms],
       maxKeys: operators ? 5 : 7,
-      values: ['1', '2', '3', null],
+      values: ['1', '2', '3', false, null],
       operators,
       floorChance: 0.1,
     }),

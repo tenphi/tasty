@@ -25,7 +25,9 @@ export const PRESET_MODIFIERS = new Set([
  * fontWeight: { _: '400', '@dark': '300' }
  */
 export type TypographyTokenValue =
-  string | number | StateMap<string | number | undefined | null | '@inherit'>;
+  | string
+  | number
+  | StateMap<string | number | false | undefined | null | '@inherit'>;
 
 /**
  * Typography preset configuration.

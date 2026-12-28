@@ -1,6 +1,7 @@
 import type { Styles } from '../styles/types';
 
 import { mergeStyles } from './merge-styles';
+import { resetStyleWarnings } from './warnings';
 
 describe('mergeStyles', () => {
   describe('basic merging (existing behavior)', () => {
@@ -150,21 +151,19 @@ describe('mergeStyles', () => {
       expect((result.fill as any)._).toBe('#white+#primary');
     });
 
-    it('should preserve an explicitly undefined state override', () => {
-      const result = mergeStyles(parentStyles, {
-        fill: {
-          hovered: undefined,
-        },
-      } as Styles);
+    it('should read an undefined state as not written', () => {
+      expect(
+        mergeStyles(parentStyles, { fill: { hovered: undefined } }),
+      ).toEqual(parentStyles);
+    });
 
-      expect(Object.keys(result.fill as object)).toEqual([
-        '_',
-        'hovered',
-        'pressed',
-        'disabled',
-      ]);
-      expect('hovered' in (result.fill as object)).toBe(true);
-      expect((result.fill as any).hovered).toBeUndefined();
+    it('should extend when the default is undefined', () => {
+      expect(
+        mergeStyles(
+          { fill: { _: '#a', hovered: '#b' } },
+          { fill: { _: undefined, pressed: '#p' } },
+        ).fill,
+      ).toEqual({ _: '#a', hovered: '#b', pressed: '#p' });
     });
 
     it('should not treat inherited child keys as overrides', () => {
@@ -309,6 +308,13 @@ describe('mergeStyles', () => {
       expect((result.fill as any)._).toBe('#red');
       expect((result.fill as any).hovered).toBe('#blue');
       expect((result.fill as any).disabled).toBe('#white+#primary-disabled');
+    });
+
+    it('should replace with a null default, and keep it', () => {
+      // It still has to replace what the result merges over: see below.
+      expect(
+        mergeStyles(parentStyles, { fill: { _: null, pressed: '#p' } }).fill,
+      ).toEqual({ _: null, pressed: '#p' });
     });
 
     it('should strip null entries', () => {
@@ -606,46 +612,100 @@ describe('mergeStyles', () => {
     });
   });
 
-  describe('extend mode with no parent value', () => {
-    it('should strip @inherit when no parent exists', () => {
-      const result = mergeStyles({ padding: '2x' }, {
-        fill: {
-          hovered: '#blue',
-          disabled: '@inherit',
-        },
-      } as Styles);
+  describe('states that find nothing in the parent', () => {
+    const base: Styles = { fill: { _: '#a', hovered: '#b', disabled: '#d' } };
 
-      expect(result.fill).toEqual({ hovered: '#blue' });
-      expect((result.fill as any).disabled).toBeUndefined();
+    // A wrapper merges its styles with those of the instance before it hands
+    // them to the component that has the base.
+    it.each<[string, Styles, Styles]>([
+      [
+        'a removed state',
+        { padding: '1x' },
+        { fill: { hovered: null, pressed: '#p' } },
+      ],
+      [
+        'a removed state beside another one',
+        { fill: { focused: '#f' } },
+        { fill: { hovered: null } },
+      ],
+      [
+        'a state that both change',
+        { fill: { hovered: '#x' } },
+        { fill: { hovered: null } },
+      ],
+      [
+        'a picked state',
+        { padding: '1x' },
+        { fill: { _: '#c', disabled: '@inherit' } },
+      ],
+      [
+        'a moved state',
+        { fill: { focused: '#f' } },
+        { fill: { loading: '#l', hovered: '@inherit' } },
+      ],
+      [
+        'a map with a null default',
+        { fill: '#x' },
+        { fill: { _: null, hovered: '#h' } },
+      ],
+      [
+        'a map after a null default',
+        { fill: { _: null, hovered: '#h' } },
+        { fill: { pressed: '#p' } },
+      ],
+      ['an undefined default', { fill: '#x' }, { fill: { _: undefined } }],
+    ])('should merge in any grouping: %s', (_name, wrapper, own) => {
+      const entries = (styles: Styles) =>
+        Object.entries(styles.fill as Record<string, unknown>);
+
+      expect(entries(mergeStyles(base, mergeStyles(wrapper, own)))).toEqual(
+        entries(mergeStyles(base, wrapper, own)),
+      );
     });
 
-    it('should strip null entries when no parent exists', () => {
-      const result = mergeStyles({}, {
-        fill: {
-          hovered: '#blue',
-          pressed: null,
-        },
-      } as Styles);
+    it('should drop them from `@keyframes` and the like', () => {
+      const pulse = { from: { opacity: 0 } };
 
-      expect(result.fill).toEqual({ hovered: '#blue' });
+      expect(
+        mergeStyles({}, { '@keyframes': { pulse, fade: null } } as Styles),
+      ).toEqual({ '@keyframes': { pulse } });
     });
 
-    it('should handle extend with all entries removed via null', () => {
-      const parentStyles: Styles = {
-        fill: {
-          _: '#white',
-          hovered: '#blue',
-        },
-      };
+    it('should warn about an @inherit only when nothing can have it', () => {
+      vi.stubEnv('NODE_ENV', 'development');
+      resetStyleWarnings();
+      const warn = vi.spyOn(console, 'warn').mockReturnValue();
 
-      const result = mergeStyles(parentStyles, {
-        fill: {
-          _: null,
-          hovered: null,
-        },
-      } as Styles);
+      mergeStyles({ padding: '1x' }, { fill: { pressed: '@inherit' } });
+      mergeStyles({ fill: { focused: '#f' } }, { fill: { x: '@inherit' } });
+      expect(warn).not.toHaveBeenCalled();
 
-      expect(result.fill).toEqual({});
+      mergeStyles(base, { fill: { pressed: '@inherit' } });
+      mergeStyles(
+        base,
+        { fill: { hovered: null } },
+        {
+          fill: { hovered: '@inherit' },
+        },
+      );
+      expect(warn.mock.calls).toEqual([
+        [expect.stringContaining('The state "pressed" of "fill" has')],
+        [expect.stringContaining('The state "hovered" of "fill" has')],
+      ]);
+
+      warn.mockRestore();
+      vi.unstubAllEnvs();
+    });
+  });
+
+  it('should merge the styles of an element inside a sub-element', () => {
+    expect(
+      mergeStyles(
+        { Icon: { Mark: { color: { _: '#a', hovered: '#b' }, fill: '#f' } } },
+        { Icon: { Mark: { color: { hovered: '#c' } } } },
+      ),
+    ).toEqual({
+      Icon: { Mark: { color: { _: '#a', hovered: '#c' }, fill: '#f' } },
     });
   });
 

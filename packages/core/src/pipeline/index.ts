@@ -33,7 +33,11 @@ import { handlerInputs } from '../styles/create-handler';
 import type { Styles } from '../styles/types';
 import { getWeakerNames } from '../styles/weaker-names';
 import { isSelector } from '../utils/is-selector';
-import { isStateMap, readStateMap } from '../utils/read-state-map';
+import {
+  isLostInherit,
+  isStateMap,
+  readWholeStateMap,
+} from '../utils/read-state-map';
 import {
   ELEMENT_REFERENCE,
   pseudoElementIndex,
@@ -533,7 +537,7 @@ function buildExclusivesForHandler(
     if (value === undefined) continue;
 
     if (isStateMap(value)) {
-      const valueMap = readStateMap(
+      const valueMap = readWholeStateMap(
         value as Record<string, StyleValue>,
         styleName,
       );
@@ -553,8 +557,11 @@ function buildExclusivesForHandler(
       );
 
       // Stage 1: Parse entries from value mapping.
-      const parsed = parseStyleEntries(styleName, reduced, (stateKey) =>
-        parseStateKey(stateKey, { context: parserContext }),
+      const parsed = parseStyleEntries(
+        styleName,
+        reduced,
+        (stateKey) => parseStateKey(stateKey, { context: parserContext }),
+        value,
       );
 
       // Stage 1b: Merge same-value entries before exclusive expansion to
@@ -1267,7 +1274,7 @@ function buildHandlerQueue(
 
       for (const name of inputs) {
         const val = styles[name];
-        if (val !== undefined) {
+        if (val !== undefined && !isLostInherit(val, name)) {
           const others = queueByInput.get(name);
           if (others) others.push(queued);
           else queueByInput.set(name, [queued]);
@@ -1345,7 +1352,7 @@ function computeStateCombinations(
   const floored = new Set<string>();
   for (const entries of entriesPerStyle) {
     for (const entry of entries) {
-      if (entry.floor && entry.value != null) floored.add(entry.styleKey);
+      if (entry.floor && entry.value !== false) floored.add(entry.styleKey);
     }
   }
 
@@ -1363,11 +1370,13 @@ function computeStateCombinations(
     // simplify, being the negation of every map's states.
     if (combo.every((entry) => entry.unset)) continue;
 
-    // A state with no value leaves its style to the `__` floor. The floor's
-    // own combination covers these states with the floor's value, where this
-    // one would hand the handler an empty style to reset.
+    // A state with no value (`false`) leaves its style to the `__` floor. The
+    // floor's own combination covers these states with the floor's value, where
+    // this one would hand the handler an empty style to reset.
     if (
-      combo.some((entry) => entry.value == null && floored.has(entry.styleKey))
+      combo.some(
+        (entry) => entry.value === false && floored.has(entry.styleKey),
+      )
     ) {
       continue;
     }

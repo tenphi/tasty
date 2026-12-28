@@ -15,12 +15,8 @@ import {
   extractPredefinedStateRefs,
 } from '../states';
 import type { Styles } from '../styles/types';
-import { isSelector } from '../utils/is-selector';
 
-// One cache per serialization: a style value and the styles of a sub-element
-// differ in how they write `undefined`.
-const _valueStringifyCache = new WeakMap<object, string>();
-const _stylesStringifyCache = new WeakMap<object, string>();
+const _stringifyCache = new WeakMap<object, string>();
 
 interface ChunkKeyEntry {
   /**
@@ -76,26 +72,16 @@ function isEntryFresh(
 }
 
 /**
- * Serialize the value of style `key`.
+ * Serialize a style value or the styles of a sub-element. Uses a WeakMap cache
+ * for object values to avoid re-serializing the same references.
  *
- * Key order is significant in a style value: a state map resolves by it
- * (later keys win), so `{ _: A, checked: B, disabled: C }` and
+ * The order of the keys is significant. A state map resolves by it (later keys
+ * win), so `{ _: A, checked: B, disabled: C }` and
  * `{ _: A, disabled: C, checked: B }` style a checked, disabled element
- * differently and must not share a key.
- */
-function stringifyStyle(key: string, value: unknown): string {
-  return isSelector(key) && isPlainObject(value)
-    ? stringifyStylesObject(value)
-    : stringifyValue(value);
-}
-
-/**
- * Serialize a style value, keeping the authored key order of every object in
- * it. Uses a WeakMap cache for object values to avoid re-serializing the same
- * references.
+ * differently and must not share a key. The rules of a sub-element follow it:
+ * after `borderTopColor`, a `borderColor` sets the same thing again.
  *
- * `undefined` is written too: a state without a value still turns off the
- * states below it, so the map has other CSS than one without that state.
+ * A key that is `undefined` is left out, as if it was not written.
  */
 function stringifyValue(value: unknown): string {
   if (value === null || value === undefined) return String(value);
@@ -103,7 +89,7 @@ function stringifyValue(value: unknown): string {
     return JSON.stringify(value);
   }
 
-  const cached = _valueStringifyCache.get(value);
+  const cached = _stringifyCache.get(value);
   if (cached !== undefined) return cached;
 
   let result: string;
@@ -113,40 +99,15 @@ function stringifyValue(value: unknown): string {
     const obj = value as Record<string, unknown>;
     result = '{';
     for (const key of Object.keys(obj)) {
+      if (obj[key] === undefined) continue;
       if (result.length > 1) result += ',';
       result += `${JSON.stringify(key)}:${stringifyValue(obj[key])}`;
     }
     result += '}';
   }
 
-  _valueStringifyCache.set(value, result);
+  _stringifyCache.set(value, result);
   return result;
-}
-
-/**
- * Serialize a sub-element's styles object, without the styles that are
- * `undefined`. It keeps the order of the names, because the rules follow it:
- * after `borderTopColor`, a `borderColor` sets the same thing again.
- */
-function stringifyStylesObject(obj: Record<string, unknown>): string {
-  const cached = _stylesStringifyCache.get(obj);
-  if (cached !== undefined) return cached;
-
-  let result = '{';
-  for (const key of Object.keys(obj)) {
-    if (obj[key] !== undefined) {
-      if (result.length > 1) result += ',';
-      result += `${JSON.stringify(key)}:${stringifyStyle(key, obj[key])}`;
-    }
-  }
-  result += '}';
-
-  _stylesStringifyCache.set(obj, result);
-  return result;
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 /**
@@ -202,7 +163,7 @@ export function generateChunkCacheKey(
   for (let at = 0; at < snapshot.length; at += 2) {
     const value = snapshot[at + 1];
     if (value !== undefined) {
-      const serialized = stringifyStyle(snapshot[at] as string, value);
+      const serialized = stringifyValue(value);
       key += `\0${snapshot[at] as string}:${serialized}`;
       chunkStylesStr += serialized;
     }

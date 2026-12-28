@@ -1,127 +1,85 @@
 import type { Styles, StylesWithoutSelectors } from '../styles/types';
 
 import { isSelector } from './is-selector';
-import { isStateMap, readStateMap } from './read-state-map';
-import { DEFAULT_STATE } from './state-map';
-import { warnOnceDev } from './warnings';
+import {
+  dropStates,
+  INHERIT_VALUE,
+  isLostInherit,
+  isStateMap,
+  readStateMap,
+} from './read-state-map';
+import { DEFAULT_STATE, hasDefaultState } from './state-map';
 
-const INHERIT_VALUE = '@inherit';
-
-function warnMissingInherit(key: string): void {
-  warnOnceDev(
-    `inherit:${key}`,
-    `@inherit used for state '${key}' that does not exist in the parent style map. Entry skipped.`,
-  );
-}
+type StateMap = Record<string, unknown>;
 
 /**
- * Normalize a parent value to a state map.
- * - Already a state map → return with the keys of Tasty 4
- * - Non-null, non-false primitive → wrap as `{ _: value }`
- * - null / undefined / false → return null (no parent to merge with)
+ * Whether styles that merge in later, below this map, can show through it: those
+ * of a wrapped component, or a recipe. `@keyframes` and the like have no states.
  */
-function normalizeToStateMap(
-  value: unknown,
-  styleName: string,
-): Record<string, unknown> | null {
-  if (isStateMap(value)) return readStateMap(value, styleName);
-  if (value != null && value !== false) return { [DEFAULT_STATE]: value };
-  return null;
+function isOpen(map: StateMap, styleName: string): boolean {
+  return !hasDefaultState(map) && styleName[0] !== '@';
 }
 
 /**
- * Resolve a child state map against a parent value.
+ * The map without each `null` that has no state left to remove. That of the
+ * default state stays: it is what makes the map replace the one below.
+ */
+function dropSpentNulls(map: StateMap, styleName: string): StateMap {
+  return isOpen(map, styleName)
+    ? map
+    : dropStates(map, (value, key) => value === null && key !== DEFAULT_STATE);
+}
+
+/** A value as a state map. Empty when there is nothing to extend or inherit. */
+function toStateMap(value: unknown, styleName: string): StateMap {
+  if (isStateMap(value)) {
+    return dropSpentNulls(readStateMap(value, styleName), styleName);
+  }
+  return value == null || value === false ? {} : { [DEFAULT_STATE]: value };
+}
+
+/**
+ * Lays a state map over the value of the parent.
  *
- * Mode is determined by whether the child has the default state `_`:
- * - No `_` → extend mode: parent entries preserved, child adds/overrides/repositions
- * - Has `_` → replace mode: child defines everything, `@inherit` cherry-picks from parent
- *
- * In both modes:
- * - `@inherit` value → resolve from parent state map
- * - `null` value → remove this state from the result
- * - `false` value → tombstone, persists through all layers, blocks recipe
+ * With the default state `_`, the map replaces the parent's. Without it, the
+ * parent's states stay in their order, and the new ones come after them. In
+ * both:
+ * - `'@inherit'` takes the parent's value, and puts the state where it stands;
+ * - `null` removes the state;
+ * - `false` is a value: nothing applies in this state.
  */
 function resolveStateMap(
   parentValue: unknown,
-  childValue: Record<string, unknown>,
+  childValue: StateMap,
   styleName: string,
-): Record<string, unknown> {
-  const parentMap = normalizeToStateMap(parentValue, styleName);
+): StateMap {
+  const parentMap = toStateMap(parentValue, styleName);
   const childMap = readStateMap(childValue, styleName);
+  const result: StateMap = {};
 
-  if (!parentMap) {
-    // No parent to merge with — strip nulls and @inherit, return child entries
-    const result: Record<string, unknown> = {};
-    for (const key of Object.keys(childMap)) {
-      const val = childMap[key];
-      if (val === null || val === INHERIT_VALUE) continue;
-      result[key] = val;
-    }
-    return result;
-  }
-
-  return DEFAULT_STATE in childMap
-    ? resolveReplaceMode(parentMap, childMap)
-    : resolveExtendMode(parentMap, childMap);
-}
-
-/**
- * Extend mode: parent entries are preserved, child entries add/override/reposition.
- */
-function resolveExtendMode(
-  parentMap: Record<string, unknown>,
-  childMap: Record<string, unknown>,
-): Record<string, unknown> {
-  // 1. Parent entries in order (skip removed, skip repositioned, apply overrides)
-  const result: Record<string, unknown> = {};
-  const childKeys = Object.keys(childMap);
-  const childKeySet = new Set(childKeys);
-  for (const key of Object.keys(parentMap)) {
-    if (!childKeySet.has(key)) {
-      result[key] = parentMap[key];
-      continue;
-    }
-    const childValue = childMap[key];
-    if (childValue === null || childValue === INHERIT_VALUE) continue;
-    result[key] = childValue;
-  }
-
-  // 2. Append new + repositioned entries in child declaration order
-  for (const key of childKeys) {
-    const value = childMap[key];
-    if (value === INHERIT_VALUE) {
-      if (key in parentMap) {
-        result[key] = parentMap[key];
-      } else warnMissingInherit(key);
-    } else if (value !== null && !(key in parentMap)) {
-      result[key] = value;
+  if (!hasDefaultState(childMap)) {
+    const childKeys = new Set(Object.keys(childMap));
+    for (const key of Object.keys(parentMap)) {
+      if (!childKeys.has(key)) result[key] = parentMap[key];
+      else if (childMap[key] !== INHERIT_VALUE) result[key] = childMap[key];
     }
   }
-
-  return result;
-}
-
-/**
- * Replace mode: child entries define the result, `@inherit` pulls from parent.
- */
-function resolveReplaceMode(
-  parentMap: Record<string, unknown>,
-  childMap: Record<string, unknown>,
-): Record<string, unknown> {
-  const result: Record<string, unknown> = {};
 
   for (const key of Object.keys(childMap)) {
-    const val = childMap[key];
-    if (val === INHERIT_VALUE) {
-      if (key in parentMap) {
-        result[key] = parentMap[key];
-      } else warnMissingInherit(key);
-    } else if (val !== null) {
-      result[key] = val;
+    const value = childMap[key];
+    if (value !== INHERIT_VALUE) {
+      result[key] = value;
+    } else if (key in parentMap) {
+      result[key] = parentMap[key];
+    } else if (isOpen(parentMap, styleName)) {
+      // The state can be in the styles below the parent.
+      result[key] = value;
+    } else {
+      isLostInherit(value, styleName, key);
     }
   }
 
-  return result;
+  return dropSpentNulls(result, styleName);
 }
 
 /**
@@ -145,7 +103,12 @@ function mergeSubElementStyles(
     } else if (val === null) {
       delete merged[key];
     } else if (isStateMap(val)) {
-      merged[key] = resolveStateMap(parent ? parent[key] : undefined, val, key);
+      merged[key] = isSelector(key)
+        ? mergeSubElementStyles(
+            parent?.[key] as StylesWithoutSelectors | undefined,
+            val as StylesWithoutSelectors,
+          )
+        : resolveStateMap(parent?.[key], val, key);
     }
   }
 

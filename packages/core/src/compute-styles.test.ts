@@ -20,7 +20,7 @@ describe('computeStyles with an attribute state', () => {
   });
 });
 
-describe('computeStyles with a null display default', () => {
+describe('computeStyles with a display default without a value', () => {
   afterEach(() => {
     destroy();
   });
@@ -31,7 +31,7 @@ describe('computeStyles with a null display default', () => {
       const collector = path === 'ssr' ? new ServerStyleCollector() : null;
       const result = computeStylesWith(
         {
-          display: { _: null, flex: 'flex', grid: 'grid' },
+          display: { _: false, flex: 'flex', grid: 'grid' },
           flow: 'column',
           gap: '8px',
         },

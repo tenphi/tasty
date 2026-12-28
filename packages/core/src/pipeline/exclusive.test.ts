@@ -35,6 +35,7 @@ import {
   randomStateMap,
   resolveStateMap,
 } from '../test/state-oracle';
+import { readWholeStateMap } from '../utils/read-state-map';
 
 const STATES = allOracleStates();
 
@@ -74,7 +75,7 @@ function randomMaps(
     randomStateMap(random, {
       atoms: MOD_ATOMS,
       maxKeys: 7,
-      values: ['1', '2', '3', null],
+      values: ['1', '2', '3', false, null],
       floorChance: 0.1,
       ...options,
     }),
@@ -197,7 +198,7 @@ function withFloor(
   entries: { floor?: boolean; value: unknown }[],
 ) {
   const floor = entries.find((entry) => entry.floor);
-  return (value ?? null) === null && floor ? floor.value : (value ?? null);
+  return value || floor?.value || null;
 }
 
 /**
@@ -211,16 +212,20 @@ function checkStages(map: OracleMap): string | null {
   // nothing set).
   const expected = STATES.map((state) => resolveStateMap(map, state));
 
-  const reduced = extractCompoundStates(map) as OracleMap;
+  const read = readWholeStateMap(map, 'order') as OracleMap;
+  const reduced = extractCompoundStates(read) as OracleMap;
   const stage0 = STATES.findIndex(
-    (state, i) => resolveStateMap(reduced, state) !== expected[i],
+    (state) => resolveStateMap(reduced, state) !== resolveStateMap(read, state),
   );
   if (stage0 !== -1) {
     return `stage 0 (${JSON.stringify(reduced)}) in ${describeState(STATES[stage0])}`;
   }
 
-  const parsed = parseStyleEntries('order', reduced, (key) =>
-    parseStateKey(key),
+  const parsed = parseStyleEntries(
+    'order',
+    reduced,
+    (key) => parseStateKey(key),
+    map,
   );
   const merged = mergeEntriesByValue(parsed);
   const expanded = expandOrConditions(merged);
@@ -278,7 +283,7 @@ function checkStages(map: OracleMap): string | null {
     }
   }
 
-  return checkUnsetRemainder(map, merged);
+  return checkUnsetRemainder(read, merged);
 }
 
 /**
@@ -381,9 +386,10 @@ describe('extractCompoundStates', () => {
     ];
 
     const failures = maps.flatMap((map) => {
-      const reduced = extractCompoundStates(map) as OracleMap;
+      const read = readWholeStateMap(map, 'order') as OracleMap;
+      const reduced = extractCompoundStates(read) as OracleMap;
       const state = STATES.find(
-        (s) => resolveStateMap(reduced, s) !== resolveStateMap(map, s),
+        (s) => resolveStateMap(reduced, s) !== resolveStateMap(read, s),
       );
       return state
         ? [

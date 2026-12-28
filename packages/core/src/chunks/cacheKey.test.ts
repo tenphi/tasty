@@ -197,28 +197,24 @@ describe('generateChunkCacheKey', () => {
     ).not.toBe(generateChunkCacheKey(disabledWins, 'appearance', ['shadow']));
   });
 
-  // `hovered: isWide ? '2x' : undefined` sets nothing on hover, where the map
-  // without `hovered` has `1x`.
-  it('distinguishes a state without a value from no such state', () => {
-    const unset = { gap: { _: '1x', hovered: undefined } };
+  it('leaves out what is `undefined`, as if it was not written', () => {
     const missing = { gap: { _: '1x' } };
+    const unset = { gap: { _: '1x', hovered: undefined }, fill: undefined };
 
-    expect(generateChunkCacheKey(unset, 'layout', ['gap'])).not.toBe(
+    expect(generateChunkCacheKey(unset, 'layout', ['gap', 'fill'])).toBe(
       generateChunkCacheKey(missing, 'layout', ['gap']),
     );
     expect(
       generateChunkCacheKey({ Icon: unset }, 'subcomponents', ['Icon']),
-    ).not.toBe(
-      generateChunkCacheKey({ Icon: missing }, 'subcomponents', ['Icon']),
-    );
-    // A style without a value is as if it wasn't there.
-    expect(
-      generateChunkCacheKey(
-        { Icon: { ...missing, fill: undefined } },
-        'subcomponents',
-        ['Icon'],
-      ),
     ).toBe(generateChunkCacheKey({ Icon: missing }, 'subcomponents', ['Icon']));
+  });
+
+  it('distinguishes a state without a value from no such state', () => {
+    expect(
+      generateChunkCacheKey({ gap: { _: '1x', hovered: false } }, 'layout', [
+        'gap',
+      ]),
+    ).not.toBe(generateChunkCacheKey({ gap: { _: '1x' } }, 'layout', ['gap']));
   });
 
   it('distinguishes reordered state maps nested in a sub-element', () => {
@@ -245,52 +241,6 @@ describe('generateChunkCacheKey', () => {
 
     expect(generateChunkCacheKey(red, 'subcomponents', ['Icon'])).not.toBe(
       generateChunkCacheKey(blue, 'subcomponents', ['Icon']),
-    );
-  });
-
-  it('keeps one object apart as a state map and as sub-element styles', () => {
-    // The same object serializes differently in the two positions: only a map
-    // keeps an `undefined`. A cached serialization must not leak across.
-    const shared = { disabled: undefined, checked: '#b' };
-    const defined = { checked: '#b' };
-
-    const asMap = generateChunkCacheKey(
-      { fill: shared } as unknown as Styles,
-      'appearance',
-      ['fill'],
-    );
-    generateChunkCacheKey(
-      { Icon: shared } as unknown as Styles,
-      'subcomponents',
-      ['Icon'],
-    );
-
-    expect(
-      generateChunkCacheKey(
-        { fill: shared } as unknown as Styles,
-        'appearance',
-        ['fill'],
-      ),
-    ).toBe(asMap);
-    expect(
-      generateChunkCacheKey(
-        { Icon: shared } as unknown as Styles,
-        'subcomponents',
-        ['Icon'],
-      ),
-    ).toBe(
-      generateChunkCacheKey(
-        { Icon: defined } as unknown as Styles,
-        'subcomponents',
-        ['Icon'],
-      ),
-    );
-    expect(asMap).not.toBe(
-      generateChunkCacheKey(
-        { fill: defined } as unknown as Styles,
-        'appearance',
-        ['fill'],
-      ),
     );
   });
 

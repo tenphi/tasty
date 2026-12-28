@@ -6,10 +6,12 @@ import { LEGACY_NOTES } from './legacy.mjs';
 import { LINT_CONFIG_NOTES } from './lint-config.mjs';
 import { OPERATOR_NOTES } from './operators.mjs';
 import { STATE_KEY_NOTES } from './state-keys.mjs';
+import { STYLE_NOTES } from './styles.mjs';
 
 const NOTES = {
   ...STATE_KEY_NOTES,
   ...OPERATOR_NOTES,
+  ...STYLE_NOTES,
   ...LEGACY_NOTES,
   ...LINT_CONFIG_NOTES,
 };
@@ -27,15 +29,11 @@ export function formatReport(result) {
     floors,
     unsure,
     mixed,
-    notes,
+    styles,
     command,
   } = result;
-  const byKind = Object.keys(NOTES).flatMap((kind) => {
-    const found = notes.filter((note) => note.kind === kind);
-    return found.length > 0
-      ? [`  ${NOTES[kind]}`, ...found.map(formatPlace), '']
-      : [];
-  });
+  const fixed = result.notes.filter(({ isFixed }) => isFixed);
+  const notes = result.notes.filter(({ isFixed }) => !isFixed);
 
   const { libraries, passed, harnessConfigs, published } = result;
   const stay =
@@ -86,7 +84,11 @@ export function formatReport(result) {
       `Parentheses added (${mixed.length}), because & is read before |, a comma and ^ now, as in JavaScript. These states mean what they meant in Tasty 3. If one was written for the usual order, and was wrong until now, remove them:`,
       mixed.map(formatPlace),
     ),
-    section(`Change by hand (${notes.length}):`, ['', ...byKind.slice(0, -1)]),
+    section(
+      `Rewritten, so that the CSS stays (${fixed.length}), though it may not be what you meant:`,
+      formatNotes(fixed),
+    ),
+    section(`Change by hand (${notes.length}):`, formatNotes(notes)),
     section(
       "Not read. If these are state keys, change them by hand: rename _ to __ first, then '' to _, and write '(a | b) & c' for 'a | b & c':",
       result.unread.map(
@@ -125,6 +127,7 @@ export function formatReport(result) {
     `${count(defaults, 'default')} ('' to _)`,
     `${count(floors.length, 'floor')} (_ to __)`,
     mixed.length > 0 && `parentheses in ${count(mixed.length, 'state')}`,
+    styles > 0 && count(styles, 'style'),
     hasNames && 'the names of the packages',
   ].filter(Boolean);
   const last = changes.pop();
@@ -137,6 +140,16 @@ export function formatReport(result) {
 
 function section(title, lines) {
   return lines.some(Boolean) ? [title, ...lines].join('\n') : '';
+}
+
+/** The notes by what they say, each text with its places. */
+function formatNotes(notes) {
+  return Object.keys(NOTES).flatMap((kind) => {
+    const found = notes.filter((note) => note.kind === kind);
+    return found.length > 0
+      ? ['', `  ${NOTES[kind]}`, ...found.map(formatPlace)]
+      : [];
+  });
 }
 
 function formatPlace({ path, line, detail }) {

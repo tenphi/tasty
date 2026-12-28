@@ -28,6 +28,12 @@ const MODULES: Record<string, unknown> = {
   '@tastyle/react/ssr': v4Server,
 };
 
+const PROJECT = {
+  inTasty: true,
+  libraries: new Set<string>(),
+  lintConfigs: new Set<string>(),
+};
+
 /** The state maps of an app, in the ways that code writes them. */
 const APP = `
 import { configure, mergeStyles, tasty, useGlobalStyles, type Styles } from '@tenphi/tasty';
@@ -99,13 +105,123 @@ tastyStatic('body', { color: { '': '#dark', '@media(prefers-contrast: more)': '#
 
 /** The new code, of samples that leave nothing to change by hand. */
 function migrate(code: string): string {
-  const { text, notes } = migrateSource(code, 'app.tsx', {
-    inTasty: true,
-    libraries: new Set<string>(),
-    lintConfigs: new Set<string>(),
-  });
+  const { text, notes } = migrateSource(code, 'app.tsx', PROJECT);
   expect(notes).toEqual([]);
   return text;
+}
+
+/** Styles that Tasty 4 reads in another way, and what the command writes. */
+const REWRITES = [
+  // The time after an easing was the delay, and the duration was the token.
+  [
+    `{ transition: 'opacity ease-in 0.2s' }`,
+    `{ transition: 'opacity ($opacity-transition, $transition) ease-in 0.2s' }`,
+  ],
+  [
+    `{ transition: { '': 'inset 1s, ##tone linear $time', open: '$$size ease 1s 2s' } }`,
+    `{ transition: { _: 'inset 1s, ##tone ($tone-color-transition, $transition) linear $time', open: '$$size ($size-transition, $transition) ease 1s' } }`,
+  ],
+  // A group for some sides had the defaults of Tasty.
+  [
+    `{ border: '2bw dashed #a, 1bw top' }`,
+    `{ border: '2bw dashed #a, 1bw solid #border top' }`,
+  ],
+  [
+    `{ inlineBorder: '2bw, #a start' }`,
+    `{ inlineBorder: '2bw, 1bw #a start' }`,
+  ],
+  // Words and signs without a meaning.
+  [`{ border: 'thin dashed' }`, `{ border: '1bw dashed' }`],
+  [`{ radius: '1r / 2r' }`, `{ radius: '1r 2r' }`],
+  [`{ outline: '2px auto #a' }`, `{ outline: '2px solid #a' }`],
+  [`{ scrollbar: 'styled' }`, `{ scrollbar: 'thin' }`],
+  [`{ scrollbar: "tiny always" }`, `{ scrollbar: "always" }`],
+  // A side without a size.
+  [`{ scrollMargin: 'top, 2x left' }`, `{ scrollMargin: '0 top, 2x left' }`],
+  // Values that say nothing.
+  [`{ padding: '' }`, `{ padding: '0' }`],
+  [`{ width: '' }`, `{ width: 'auto' }`],
+  [`{ preset: '' }`, `{ preset: 'inherit' }`],
+  [`{ outline: '' }`, `{ outline: '1ow' }`],
+  [`{ fontStyle: false }`, `{ fontStyle: 'normal' }`],
+  [`{ textOverflow: true }`, `{ textOverflow: 'initial' }`],
+  // States without a value.
+  [
+    `{ opacity: { '': 1, hovered: null, open: undefined } }`,
+    `{ opacity: { _: 1, hovered: false, open: false } }`,
+  ],
+  [`{ fill: { _: '#a', '': '#b' } }`, `{ fill: { _: '#a' } }`],
+  // A side or a limit had the other ones with it.
+  [`{ paddingTop: '1x' }`, `{ padding: 0, paddingTop: '1x' }`],
+  [
+    `{ maxWidth: '40x', Icon: { scrollMarginLeft: '2x' } }`,
+    `{ width: 'auto', maxWidth: '40x', Icon: { scrollMargin: 0, scrollMarginLeft: '2x' } }`,
+  ],
+  [
+    `{ marginLeft: { '': '1x', open: 0 }, marginRight: '2x' }`,
+    `{ margin: 0, marginLeft: { _: '1x', open: 0 }, marginRight: '2x' }`,
+  ],
+  // Selectors.
+  [
+    `{ Icon: { $: 'h1 .active, ::before, Body@', color: 'red' } }`,
+    `{ Icon: { $: 'h1.active, *::before, Body @', color: 'red' } }`,
+  ],
+];
+
+/** The same, where Tasty 4 has another text for the same line, time or sides. */
+const OTHER_TEXTS = [
+  [
+    `{ borderTop: '1bw #a' }`,
+    'border-top: 1px var(--a-color);',
+    `{ borderTop: '1bw #a none' }`,
+    'border-top: 1px none var(--a-color);',
+  ],
+  [
+    `{ borderLeft: '1bw solid' }`,
+    'border-left: 1px solid;',
+    `{ borderLeft: '1bw solid currentColor' }`,
+    'border-left: 1px solid currentcolor;',
+  ],
+  [
+    `{ borderLeft: 'solid #a' }`,
+    'border-left: solid var(--a-color);',
+    `{ borderLeft: 'medium solid #a' }`,
+    'border-left: medium solid var(--a-color);',
+  ],
+  [
+    `{ transition: 'opacity allow-discrete' }`,
+    'transition: opacity allow-discrete;',
+    `{ transition: 'opacity 0s allow-discrete' }`,
+    'transition: opacity 0s allow-discrete;',
+  ],
+  [
+    `{ padding: '2x top longhand' }`,
+    'padding-top: 16px; padding-right: 0; padding-bottom: 0; padding-left: 0;',
+    `{ padding: '2x top' }`,
+    'padding: 16px 0 0 0;',
+  ],
+];
+
+function migrateStyles(styles: string): string {
+  const { text } = migrateSource(codeOf(styles), 'app.tsx', PROJECT);
+  return text;
+}
+
+function codeOf(styles: string, name = '@tenphi/tasty'): string {
+  return `import { tasty } from '${name}';\ntasty({ styles: ${styles} });`;
+}
+
+/** The CSS of the source of styles, without the forms that mean the same. */
+function cssOf({ renderStyles }: typeof v3 | typeof v4, source: string) {
+  const styles = new Function(`return ${source}`)() as v4.Styles;
+  return (renderStyles(styles, '.t') as v4.StyleResult[]).map(
+    ({ selector, declarations }) => {
+      const element = selector
+        .replace(/\s*([>+~])\s*/g, ' $1 ')
+        .replace(/\*(?=[:.[])/g, '');
+      return `${element} { ${declarations.replace(/\b0px\b/g, '0')} }`;
+    },
+  );
 }
 
 /** The new names of the packages, with the old state keys. */
@@ -178,16 +294,40 @@ describe('tastyle migrate and the CSS', () => {
     expect(extractStyles(renamePackages(STATIC), v4Plugin)).not.toBe(before);
   });
 
+  it.each(REWRITES)('rewrites %s', (before, after) => {
+    expect(migrateStyles(before)).toBe(codeOf(after, '@tastyle/react'));
+    const css = cssOf(v3, before);
+    expect(cssOf(v4, after)).toEqual(css);
+    // The new name of the default alone changes the CSS.
+    expect(cssOf(v4, before.replace("'': ", '_: '))).not.toEqual(css);
+  });
+
+  it.each(OTHER_TEXTS)('rewrites %s', (before, oldCss, after, css) => {
+    expect(cssOf(v3, before)).toEqual([`.t { ${oldCss} }`]);
+    expect(migrateStyles(before)).toBe(codeOf(after, '@tastyle/react'));
+    expect(cssOf(v4, after)).toEqual([`.t { ${css} }`]);
+  });
+
+  it('keeps what the selector of a sub-element means', () => {
+    const wrong: string[] = [];
+    let changed = 0;
+    for (const affix of randomSelectors(500)) {
+      const code = (affix: string) => `{ Own: { $: '${affix}', order: 1 } }`;
+      const newAffix = /\$: '(.*)', order/.exec(migrateStyles(code(affix)))![1];
+      const before = cssOf(v3, code(affix)).join();
+      if (cssOf(v4, code(newAffix)).join() !== before) wrong.push(affix);
+      if (newAffix !== affix) changed++;
+    }
+    expect(wrong).toEqual([]);
+    expect(changed).toBeGreaterThan(150);
+  });
+
   it('keeps what a state with several operators means', () => {
     const wrong: string[] = [];
     let changed = 0;
     for (const key of randomStates(500)) {
       const code = `tasty({ styles: { fill: { '${key}': 'red' } } });`;
-      const { text } = migrateSource(code, 'app.tsx', {
-        inTasty: true,
-        libraries: new Set<string>(),
-        lintConfigs: new Set<string>(),
-      });
+      const { text } = migrateSource(code, 'app.tsx', PROJECT);
       const newKey = /'(.*)': 'red'/.exec(text)![1];
       const before = v3.renderStyles({ fill: { [key]: 'red' } }, '.t');
       const after = v4.renderStyles({ fill: { [newKey]: 'red' } }, '.t');
@@ -198,6 +338,34 @@ describe('tastyle migrate and the CSS', () => {
     expect(changed).toBeGreaterThan(150);
   });
 });
+
+/** Always the same choices, in the same order. */
+function createPick() {
+  let seed = 1;
+  return <T>(items: readonly T[]): T => {
+    seed = (seed * 48271) % 2147483647;
+    return items[seed % items.length];
+  };
+}
+
+const ELEMENTS = ['h1', 'a', '*', 'Body', 'Item'];
+const CONDITIONS = ['.is-on', '[data-a="b c"]', ':hover', ':not(.x .y)'];
+
+/** Selectors of sub-elements, with and without spaces between their parts. */
+function* randomSelectors(count: number): Generator<string> {
+  const pick = createPick();
+  while (count-- > 0) {
+    let text = pick(['', '', '> ', '>', `&${pick(CONDITIONS)}`]);
+    for (let left = pick([1, 2, 3]); left > 0; left--) {
+      const isElement = pick([true, false]);
+      if (/[^> ]$/.test(text)) {
+        text += pick(isElement ? [' ', ' > ', '~'] : ['', ' ', ' > ', '+']);
+      }
+      text += pick(isElement ? ELEMENTS : CONDITIONS);
+    }
+    yield text + pick(['', '', '', '::before', ' ::before', '@', ' @', '>@']);
+  }
+}
 
 const SIGNS = [' & ', ' & ', '&', ' | ', '|', ', '];
 
@@ -213,11 +381,7 @@ const ELEMENT_STATES = [
 
 /** States of all kinds and operators, always the same ones. */
 function* randomStates(count: number): Generator<string> {
-  let seed = 1;
-  const pick = <T>(items: readonly T[]): T => {
-    seed = (seed * 48271) % 2147483647;
-    return items[seed % items.length];
-  };
+  const pick = createPick();
   const join = (count: number, signs: string[], term: () => string): string => {
     let text = '';
     for (let left = count; left > 0; left--) {

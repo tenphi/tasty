@@ -37,12 +37,18 @@ function migrate(text: string, options: Options = {}) {
     mixed: result.mixed.map(({ start }) => line(start)),
     samples: result.samples.map(line),
     unread: result.unread.map(line),
+    styles: result.styles,
   };
 }
 
 /** The new text of code that leaves nothing to report. */
 function converted(text: string, options?: Options): string {
-  const { text: newText, mixed: _, ...report } = migrate(text, options);
+  const {
+    text: newText,
+    mixed: _,
+    styles: __,
+    ...report
+  } = migrate(text, options);
   expect(report).toEqual({ notes: [], unsure: [], samples: [], unread: [] });
   return newText;
 }
@@ -62,11 +68,15 @@ describe('state keys', () => {
   });
 
   it.each([
-    ['a quoted floor', `{ '_': 1, '': 2 }`, `{ '__': 1, _: 2 }`],
-    ['double quotes', `{ "": 1, "_": 2 }`, `{ _: 1, "__": 2 }`],
-    ['a computed key', `{ ['']: 1, ['_']: 2 }`, `{ ['_']: 1, ['__']: 2 }`],
+    ['a quoted floor', `{ '_': 1, '': 2, a: 3 }`, `{ '__': 1, _: 2, a: 3 }`],
+    ['double quotes', `{ "": 1, "_": 2, a: 3 }`, `{ _: 1, "__": 2, a: 3 }`],
+    [
+      'a computed key',
+      `{ ['']: 1, ['_']: 2, a: 3 }`,
+      `{ ['_']: 1, ['__']: 2, a: 3 }`,
+    ],
     ['a template', '{ [``]: 1, a: 2 }', '{ [`_`]: 1, a: 2 }'],
-    ['a shorthand', `{ _, '': 2 }`, `{ __: _, _: 2 }`],
+    ['a shorthand', `{ _, '': 2, a: 3 }`, `{ __: _, _: 2, a: 3 }`],
     ['a spread', `{ ...base, '': 1 }`, `{ ...base, _: 1 }`],
     ['a comment', `{ /* '' */ '': 1 }`, `{ /* '' */ _: 1 }`],
   ])('keeps the form of %s', (_name, before, after) => {
@@ -201,6 +211,294 @@ const tokens = { '#text': { '': '#black', '@dark': '#white' } };
       text: code,
       notes: ['2 defaultKey'],
     });
+  });
+});
+
+/** `tests/migrate-css.test.ts` has the CSS of what the command rewrites. */
+describe('styles that Tasty 4 reads in another way', () => {
+  const inTasty = (code: string) => TASTY + code;
+  const inV4 = (code: string) => TASTY_V4 + code;
+
+  it.each([
+    [
+      'a state map',
+      `const cardStyles = { scrollbar: { '': 'styled', big: 'tiny' } };`,
+      `const cardStyles = { scrollbar: { _: 'thin', big: 'thin' } };`,
+    ],
+    [
+      'a condition',
+      `const a: Styles = { scrollbar: b ? "styled" : c || \`tiny\` };`,
+      `const a: Styles = { scrollbar: b ? "thin" : c || \`thin\` };`,
+    ],
+    [
+      'a prop of a component',
+      `const A = tasty({}); <A scrollbar="styled" />;`,
+      `const A = tasty({}); <A scrollbar="thin" />;`,
+    ],
+    [
+      'a sub-element of a prop',
+      `<A titleStyles={{ Icon: { scrollbar: 'styled' } }} />;`,
+      `<A titleStyles={{ Icon: { scrollbar: 'thin' } }} />;`,
+    ],
+  ])('changes a value in %s', (_name, before, after) => {
+    expect(converted(inTasty(before))).toBe(inV4(after));
+  });
+
+  it('counts the changes, and lists those that may show a mistake', () => {
+    const code = `tasty({ styles: {
+  scrollbar: 'styled',
+  transition: 'opacity ease-in 0.2s',
+  borderTop: { '': '1bw', open: '1bw solid #a' },
+  Icon: { $: 'h1 .active' },
+} });`;
+    expect(migrate(inTasty(code))).toMatchObject({
+      styles: 4,
+      notes: [
+        "4 timeAfterEasing transition: 'opacity ease-in 0.2s' → 'opacity ($opacity-transition, $transition) ease-in 0.2s'",
+        "5 borderSide borderTop: '1bw' → '1bw none'",
+        "6 affix $: 'h1 .active' → 'h1.active'",
+      ],
+    });
+  });
+
+  it.each([
+    [
+      'of its own',
+      `{
+  '&::before': {
+    content: '""',
+  },
+}`,
+      `{
+  Before: {
+    $: '&::before',
+    content: '""',
+  },
+}`,
+    ],
+    [
+      'of a sub-element',
+      `{ Icon: { ["&:hover::-moz-selection"]: { color: 'red' } } }`,
+      `{ Icon: { MozSelection: { $: "&:hover::-moz-selection", color: 'red' } } }`,
+    ],
+    [
+      'with an argument',
+      `{ '&::part(label)': {} }`,
+      `{ PartLabel: { $: '&::part(label)',} }`,
+    ],
+    [
+      'in a list',
+      `{ '&:hover::after, &:focus::after': { color: 'red' } }`,
+      `{ After: { $: '&:hover::after, &:focus::after', color: 'red' } }`,
+    ],
+  ])('gives a pseudo-element %s a name', (_name, before, after) => {
+    const code = (styles: string) => `tasty({ styles: ${styles} });`;
+    expect(converted(inTasty(code(before)))).toBe(inV4(code(after)));
+  });
+
+  it.each([
+    ['a name that is taken', `{ Before: {}, '&::before': {} }`],
+    ['a value from another place', `{ '&::before': dot }`],
+    ['a sub-element in its selector', `{ '&:has(Icon)::before': {} }`],
+  ])('leaves a pseudo-element with %s to a person', (_name, styles) => {
+    const code = `tasty({ styles: ${styles} });`;
+    expect(migrate(inTasty(code))).toMatchObject({
+      text: inV4(code),
+      notes: ['2 selectorKey'],
+    });
+  });
+
+  describe('adds the base to a side or a limit', () => {
+    it.each([
+      [
+        'on its own line',
+        `tasty({ styles: {
+  color: 'red',
+  paddingTop: '1x', paddingLeft: '2x',
+  minWidth: 0,
+} });`,
+        `tasty({ styles: {
+  color: 'red',
+  padding: 0,
+  paddingTop: '1x', paddingLeft: '2x',
+  width: 'auto',
+  minWidth: 0,
+} });`,
+      ],
+      [
+        'with a value in every state',
+        `useStyles({ minHeight: { '': '4x', big: a ? 1 : 2 } });`,
+        `useStyles({ height: 'auto', minHeight: { _: '4x', big: a ? 1 : 2 } });`,
+      ],
+      [
+        'in static styles',
+        `tastyStatic('.a', { Icon: { marginTop: 0 } });`,
+        `tastyStatic('.a', { Icon: { margin: 0, marginTop: 0 } });`,
+      ],
+      [
+        'in global styles',
+        `configure({ globalStyles: { body: { scrollPaddingTop: '8x' } } });`,
+        `configure({ globalStyles: { body: { scrollPadding: 0, scrollPaddingTop: '8x' } } });`,
+      ],
+    ])('%s', (_name, before, after) => {
+      const names = 'tasty, useStyles, tastyStatic, configure';
+      const code = (text: string, name: string) =>
+        `import { ${names} } from '${name}';\n${text}`;
+      expect(converted(code(before, '@tenphi/tasty'))).toBe(
+        code(after, '@tastyle/react'),
+      );
+    });
+  });
+
+  // These go over styles that are in another place, or take some from there.
+  it.each([
+    ['an extension', `tasty(Button, { styles: { paddingTop: '1x' } });`],
+    ['a prop', `<Button styles={{ paddingTop: '1x' }} />;`],
+    ['a variant', `tasty({ variants: { a: { paddingTop: '1x' } } });`],
+    ['a recipe', `const recipes = { a: { paddingTop: '1x' } };`],
+    ['a variable', `const cardStyles = { paddingTop: '1x' };`],
+    ['styles with a spread', `tasty({ styles: { ...a, paddingTop: '1x' } });`],
+    [
+      'styles with a recipe',
+      `tasty({ styles: { recipe: 'a', paddingTop: '1x' } });`,
+    ],
+    [
+      'a map without a default',
+      `tasty({ styles: { maxWidth: { big: '9x' } } });`,
+    ],
+  ])('asks about a side or a limit in %s', (_name, code) => {
+    expect(migrate(inTasty(code))).toMatchObject({
+      text: inV4(code),
+      notes: ['2 loneSide'],
+    });
+  });
+
+  it.each([
+    ['a side with its base', `{ padding: '2x', paddingTop: '1x' }`],
+    ['a side without a value', `{ paddingTop: false, marginTop: undefined }`],
+    ['a selector with an element', `{ '&:hover': {}, '& > a': {} }`],
+    ['values that stay', `{ transition: 'fill 0.2s ease 1s', border: '1bw' }`],
+    ['what Tasty warns about', `{ width: 'maxx 1x', color: '#a #b.' }`],
+    ['an empty state without a default', `{ width: { big: null } }`],
+    ['an empty default', `{ width: { _: null, big: '1x' } }`],
+    ['a time in a variable', '{ transition: `fill ${time} ease` }'],
+    ['a value with parts', '{ border: `${size} solid`, borderTop: 0 }'],
+  ])('does not touch %s', (_name, styles) => {
+    const code = `tasty({ styles: ${styles} });`;
+    const { text, notes } = migrate(inTasty(code.replace('_:', "'':")));
+    expect({ text, notes }).toEqual({ text: inV4(code), notes: [] });
+  });
+
+  it.each([
+    ['a style prop', `<a style={{ paddingTop: 1, border: '' }} />;`],
+    ['an object with its type', `const a: CSSProperties = { marginTop: 1 };`],
+    ['a style of plain CSS', `tasty({ style: { marginTop: 1 } });`],
+    ['a test of the CSS', `expect(a).toHaveStyle({ marginTop: '1px' });`],
+    ['other objects', `const chart = { marginTop: 1, transition: b };`],
+  ])('does not touch %s', (_name, code) => {
+    expect(converted(inTasty(code))).toBe(inV4(code));
+  });
+
+  it('does not touch a package without Tasty', () => {
+    const code = `const styles = { paddingTop: 1, scrollbar: 'styled' };`;
+    expect(converted(code, { inTasty: false })).toBe(code);
+  });
+
+  it('finds a value in the same file, and asks about others', () => {
+    const code = `import { SLOW } from './times';
+const FAST = 'opacity 0.1s ease', LATE = 'opacity ease 0.1s';
+const LINE = '2bw #a, 1bw top';
+tasty({ styles: {
+  transition: { '': FAST, a: LATE, b: SLOW, c: \`opacity ease \${SLOW}\` },
+  border: { '': '1bw', a: LINE, b: getLine() },
+  borderTop: { '': '1bw solid #a', a: '$line' },
+} });`;
+    expect(migrate(inTasty(code)).notes).toEqual([
+      '6 openTransition',
+      '6 openTransition',
+      '6 openTransition',
+      '7 openBorder',
+      '7 openBorder',
+      '8 openBorderSide',
+    ]);
+  });
+
+  it.each([
+    ['& h1', '2 lostElement'],
+    ['h1, & h2', '2 lostElement'],
+  ])('asks about the selector %s', (affix, note) => {
+    const code = `tasty({ styles: { Icon: { $: '${affix}' } } });`;
+    expect(migrate(inTasty(code))).toMatchObject({
+      text: inV4(code),
+      notes: [note],
+    });
+  });
+
+  it('asks about a value of Tasty in a state', () => {
+    const code = (value: string) =>
+      `tasty({ styles: { width: { '@($size=${value})': '1x' } } });`;
+    expect(migrate(inTasty(code('2x'))).notes).toEqual(['2 rawStateValue']);
+    expect(migrate(inTasty(code('#a'))).notes).toEqual(['2 rawStateValue']);
+    expect(migrate(inTasty(code('big'))).notes).toEqual([]);
+  });
+});
+
+describe('states without a value', () => {
+  it('keeps the value of a floor alone, which was the default', () => {
+    expect(
+      migrate(`const styles = {
+  fill: { _: '#a', '': '#b' },
+  color: {
+    '': '#b',
+    _: '#a',
+    open: undefined,
+  },
+};`),
+    ).toMatchObject({
+      text: `const styles = {
+  fill: { _: '#a' },
+  color: {
+    _: '#a',
+    open: undefined,
+  },
+};`,
+      notes: ['2 ignoredDefault', '4 ignoredDefault'],
+      styles: 2,
+    });
+  });
+
+  it.each([
+    ['null', `{ '': 1, a: null }`, `{ _: 1, a: false }`],
+    ['undefined', `{ '': 1, a: undefined }`, `{ _: 1, a: false }`],
+    ['a floor', `{ '': 1, a: null, _: 2 }`, `{ _: 1, a: false, __: 2 }`],
+    ['no default', `{ a: null }`, `{ a: null }`],
+    ['an empty default', `{ '': null, a: null }`, `{ _: null, a: null }`],
+    ['false', `{ '': 1, a: false }`, `{ _: 1, a: false }`],
+  ])('keeps the CSS of a map with %s', (_name, before, after) => {
+    const code = (map: string) => `const styles = { opacity: ${map} };`;
+    expect(converted(code(before))).toBe(code(after));
+  });
+
+  it.each([
+    ['a condition', `{ order: { '': 1, a: b ? 2 : undefined } }`],
+    [
+      'a style that applies over a shorthand',
+      `{ fill: '#a', backgroundColor: { '': '#b', a: null } }`,
+    ],
+  ])('asks about an empty state in %s', (_name, styles) => {
+    const code = `const styles = ${styles};`;
+    expect(migrate(code)).toMatchObject({
+      text: code.replace("''", '_'),
+      notes: ['1 emptyState'],
+    });
+  });
+
+  it('asks about an undefined default of styles that go to a component', () => {
+    const map = `{ order: { '': undefined, a: 1 } }`;
+    expect(migrate(`<A styles={${map}} />;`).notes).toEqual(['1 emptyDefault']);
+    expect(converted(`${TASTY}tasty({ styles: ${map} });`)).toBe(
+      `${TASTY_V4}tasty({ styles: ${map.replace("''", '_')} });`,
+    );
   });
 });
 
@@ -963,8 +1261,8 @@ export default [{ plugins: { '@tenphi/tasty': plugin } }];`;
 });
 
 describe('kinds of files', () => {
-  const before = `const styles = { width: { '': 1, _: 2 } };`;
-  const after = `const styles = { width: { _: 1, __: 2 } };`;
+  const before = `const styles = { width: { '': 1, _: 2, a: 3 } };`;
+  const after = `const styles = { width: { _: 1, __: 2, a: 3 } };`;
 
   it.each([
     ['CRLF', 'a.ts', (code: string) => `// a\r\n${code}\r\n`],
@@ -1077,9 +1375,11 @@ describe('recorded styles', () => {
     const wrong: unknown[] = [];
     for (const item of styles) {
       const code = `useStyles(${JSON.stringify(item, null, 2)})`;
-      const { text } = migrate(
+      const { text, styles: changes } = migrate(
         `import { useStyles } from '@tenphi/tasty';\n${code}`,
       );
+      // This is about the keys. A change of a value has tests of its own.
+      if (changes > 0) continue;
       const result = new Function(
         'useStyles',
         text.split('\n').slice(1).join('\n').replace(/^/, 'return '),

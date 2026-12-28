@@ -233,6 +233,16 @@ export function pseudoElementIndex(selector: string): number {
   return pseudoElementAt === -1 ? selector.length : pseudoElementAt;
 }
 
+/**
+ * The name to give the sub-element of a pseudo-element: `WebkitScrollbar` for
+ * `::-webkit-scrollbar`.
+ */
+export function pseudoElementName(pseudoElement: string): string {
+  return pseudoElement.replace(/[^a-z]+([a-z]?)/gi, (_, letter) =>
+    letter.toUpperCase(),
+  );
+}
+
 /** Split a CSS selector list at commas outside strings, brackets, and functions. */
 export function splitSelectorsSafely(selectorList: string): string[] {
   if (!selectorList.includes(',')) {

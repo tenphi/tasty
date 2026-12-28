@@ -59,7 +59,7 @@ See also [what the command does for you](#what-the-command-does-for-you).
 ### 4. Fix the rest
 
 1. **Work through the report**, one heading after the other. It gives the file and the line of each place.
-2. **Run the type check, then the linter with its fixes.** The new linter also finds [problems that the old one missed](#the-eslint-plugin).
+2. **Run the type check, then the linter with its fixes.** Do not skip the linter: the report leaves out the [keys and values that Tasty can't read](#keys-and-values-that-tasty-cant-read). The new linter also finds [problems that the old one missed](#the-eslint-plugin).
 3. **Run these searches.** They show what the report, the types and the linter can miss. Not each result is a problem. Each comment is a heading in [Changes that need a person](#changes-that-need-a-person), which says what to change.
 
    ```sh
@@ -75,6 +75,9 @@ See also [what the command does for you](#what-the-command-does-for-you).
    # Components are functions
    rg "\b(useState|set[A-Z]\w*)(<.*>)?\([^)'\"]*\b[A-Z]\w*[a-z]" .
    rg "typeof [\w.]+ [!=]=+ .function|isFunction\(" .
+   # Styles that mean something else: a time after an easing, a side or a limit
+   rg "transition.*(ease|ease-in|ease-out|linear|\)) \(?[\d.$]" .
+   rg "([pP]adding|[mM]argin)(Top|Right|Bottom|Left)\b|\b(min|max)(Width|Height)\b" .
    # Backgrounds and transitions
    rg "\bbackground['\"]?\]?[:=]" .
    rg "transition.*(fill|image)" .
@@ -106,7 +109,7 @@ Do not merge Tasty 3 code into Tasty 4 code: the command refuses mixed code. Mov
 3. Run `git merge -s ours <commit>` with the commit of `main` that has only the result of the command. This tells Git that the branch has these changes already. Without it, you get conflicts in files that the branch never changed.
 4. Merge `main`, and install.
 
-Step 3 works only if that commit is in `main`, so do not squash it. If Tasty 3 code gets into `main` anyway, change its maps by hand: `_` to `__` first, then `''` to `_`. The lint rule `tasty/valid-state-key` finds only the `''`. Then [add the parentheses](#operators-in-a-state) to states such as `a | b & c`.
+Step 3 works only if that commit is in `main`, so do not squash it. If Tasty 3 code gets into `main` anyway, change its maps by hand: `_` to `__` first, then `''` to `_`. The lint rule `tasty/valid-state-key` finds only the `''`. Then [add the parentheses](#operators-in-a-state) to states such as `a | b & c`, and look for [styles that mean something else](#styles-that-mean-something-else).
 
 ### A UI library and its apps
 
@@ -158,7 +161,7 @@ In a state map, the default state is `_` now. The key that applies under every s
   });
 ```
 
-Four things are left to you.
+Five things are left to you.
 
 **1. Check the maps in the report.** The command is not sure about all of them:
 
@@ -200,7 +203,18 @@ Sorted keys get another order: `''` comes before `'@dark'`, and `'_'` comes afte
 
 **4. Finish the files that the command reads only in part**, such as MDX, Astro, Vue and JSON files. The report lists lines with old keys under "Not read". If a line is part of a state map, rename `_` to `__` first, then `''` to `_`. Change only these lines: the rest of the file can have the new keys already.
 
-- **Find it:** the report, the type error "The default state is `_`, not an empty string" (not in a `Record<string, string>`), and the lint rule `tasty/valid-state-key`. For the third kind, the first two searches. Also read your helpers that work with state maps.
+**5. Check the states without a value.** `undefined`, `null` and `false` were the same in most maps. Now `false` is a state without a value. `null` removes a state that the map extends, and `undefined` is as if you did not write it. The command writes `false` where the old CSS needs it, and lists what it can't decide:
+
+```diff
+- const Box = tasty({ styles: { width: { _: '10x', open: isWide ? '20x' : undefined } } });
+- <Card styles={{ order: { _: undefined, first: -1 } }} />
++ const Box = tasty({ styles: { width: { _: '10x', open: isWide ? '20x' : false } } });
++ <Card styles={{ order: { _: null, first: -1 } }} />
+```
+
+The second map replaced the one of `Card`. With `undefined`, it extends it now. [All values](dsl.md#resetting-properties-with-null-and-false) are in the reference.
+
+- **Find it:** the report, the type error "The default state is `_`, not an empty string" (not in a `Record<string, string>`), and the lint rule `tasty/valid-state-key`. For the third kind, the first two searches. Also read your helpers that work with state maps. For the fifth, the report misses a variable that can be `undefined`.
 - **If you miss it:** an old `''` still works in Tasty 4. In development, a warning names the first one. An old `_` in a map without `''` is dangerous, because the types, the linter and the console say nothing. Tasty 4 reads it as the default, so a state with an empty value has no value at all. In an extended component, the map also [replaces the inherited one](dsl.md#extending-vs-replacing-state-maps). So never use search and replace on whole files.
 
 ### Operators in a state
@@ -288,6 +302,48 @@ The type of the component itself is `TastyFunctionComponent<Props>`. In React De
 
 - **Find it:** TypeScript reports the types. It misses the second pattern, and the first one when the state has a type, such as `useState<ComponentType>(StarIcon)`. Use the searches.
 - **If you miss it:** the page fails with `Cannot destructure property 'as'`, or a component gets the wrong props.
+
+### Styles that mean something else
+
+These styles are valid in both versions, but they mean something else now. The command writes the old meaning in the new form, so your CSS stays:
+
+| You wrote                                                             | Tasty 3                                    | Tasty 4                       | The command writes                                 |
+| --------------------------------------------------------------------- | ------------------------------------------ | ----------------------------- | -------------------------------------------------- |
+| `transition: 'fill ease 0.2s'`                                        | `0.2s` is the delay                        | `0.2s` is the duration        | `'fill ($fill-transition, $transition) ease 0.2s'` |
+| `border: '2bw dashed #a, 1bw top'`                                    | The top is solid, in `#border`             | The top is dashed, in `#a`    | `'2bw dashed #a, 1bw solid #border top'`           |
+| `borderTop: '1bw #a'`                                                 | No line                                    | A solid line                  | `'1bw #a none'`                                    |
+| `paddingTop: '1x'` or `maxWidth: '40x'`, without `padding` or `width` | The other sides are 0, the width is `auto` | Only this side or this limit  | `padding: 0` or `width: 'auto'` before it          |
+| `$: 'h1 .active'`                                                     | The `h1` has the class                     | An element in the `h1` has it | `'h1.active'`                                      |
+| `radius: '1r / 2r'`                                                   | Two different corners                      | Elliptical corners            | `'1r 2r'`                                          |
+
+Four things are left to you.
+
+**1. Read what the command wrote.** If the old CSS can be a mistake, the report has the place under "Rewritten, so that the CSS stays". Did you mean the new one? Then write it again:
+
+```diff
+- transition: 'fill ($fill-transition, $transition) ease 0.2s',
++ transition: 'fill ease 0.2s',
+```
+
+**2. Check a side or a limit that goes over other styles**, in a `styles` prop, a variant, a recipe or `tasty(Base, …)`. The command can't see if the other styles set `padding` or `width`. If they do, nothing changed. If not, and the other sides have to be 0, say so:
+
+```diff
+- <Card styles={{ paddingTop: '1x' }} />
++ <Card styles={{ padding: '1x top' }} />
+```
+
+**3. Check the values from another place**, such as `transition: SLOW`. The report lists them for transitions and borders, and says what to look for. It also lists `'& h1'` in `$`, a value of Tasty in a style query, such as `@($size=2x)`, and two recipes that have states for the same style.
+
+**4. Move the states out of selector keys.** A key such as `'&:hover'` still works, but it is a type error, and Tasty warns. Write the state in the value. For a pseudo-element, the command makes a sub-element with a name, `Before: { $: '&::before', … }`.
+
+```diff
+- fill: '#surface',
+- '&:hover': { fill: '#hover' },
++ fill: { _: '#surface', ':hover': '#hover' },
+```
+
+- **Find it:** the report. The command does not see these styles in Vue and JSON files, in the markup of MDX and Astro files, and in an object whose name and type don't say that it has styles: use the searches.
+- **If you miss it:** a transition has another time, a border another line, or an element another size. No message tells you.
 
 ### Backgrounds and transitions
 
@@ -405,6 +461,21 @@ If `configure({ properties })` and a style define the same property, the one in 
 - **Find it:** the report, also for names without a prefix, such as `'box-size'`. A name in a variable is only in the warning in development. TypeScript reports nothing.
 - **If you miss it:** the property is not registered, and its `initialValue` is gone. A style that reads it can have no value, and a transition of it can jump.
 
+### Keys and values that Tasty can't read
+
+Tasty 3 guessed what they mean. Tasty 4 does not, so they do less than before. The command leaves them as they are, because the linter and a warning in development name each one:
+
+| You wrote                                                            | Tasty 3                         | Tasty 4                                                 |
+| -------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------- |
+| A state such as `'open \|\| big'`, `'@unknown'`, `'@media(w < 600)'` | Its value could apply elsewhere | The key is ignored                                      |
+| A map in a state: `hovered: { focused: '#a' }`                       | No value when hovered           | The key is ignored. Write `'hovered & focused': '#a'`   |
+| A word that the style doesn't know: `radius: 'none'`                 | The default, `1r`               | `border-radius: none`, which browsers ignore. Write `0` |
+| `padding: '-$gap'`, `width: '(1x + 2x) / 2'`                         | Another value                   | No value. Write `'(-1 * $gap)'`, `'((1x + 2x) / 2)'`    |
+| A state alias with a name of CSS or Tasty, such as `@layer`          | It worked                       | The alias is ignored. Choose another name               |
+
+- **Find it:** the linter, and the console in development.
+- **If you miss it:** the default applies in place of the state, or the style has no value. Production gives no message.
+
 ### Smaller changes
 
 The report and TypeScript name every [export and option that is gone](#removed-exports-and-options). One change gives no message: `gc.touchInterval` counts renders now. If you set it, use a lower number to clean up as often as before.
@@ -418,7 +489,7 @@ Browsers ignored some values that work now, so a style that did nothing can chan
 - A number is in pixels in every style that needs a length, such as `border: 1`, `outline: 2` and `flexBasis: 200`, and also `fontSize: 16` in a preset.
 - `transition` takes names in camelCase, and a zero without a unit: `maxHeight 200ms`, `fill 0`.
 - `inherit`, `initial`, `unset`, `revert` and `revert-layer` work in every style, such as `paddingTop: 'inherit'`. In `border: 'inherit top'`, only the top inherits. Before, all four sides did.
-- `fill: 'none'` is a transparent background.
+- `fill: 'none'` is a transparent background, and `outline: 'auto'` is the focus ring of the browser.
 - Keywords can have capitals in every style, such as `gap: 'Normal'`. So can your own functions and units, such as `toRem(24)`.
 - An attribute state can have a quote in its value: `[title='a"b']`.
 - `'@property'` in a style and `useProperty()` win over the type that Tasty guesses from a value, also when the value came to the page first. So `inherits: false` or another `initialValue` can start to work.
@@ -430,6 +501,14 @@ Browsers ignored some values that work now, so a style that did nothing can chan
 | Default state                                          | `''`                          | `_`                                                        |
 | Key that applies under every state                     | `_`                           | `__`                                                       |
 | A state with `&` next to `\|`, `,` or `^`              | `a \| b & c`                  | `(a \| b) & c`                                             |
+| A map with only the floor and the default              | `{ _: '1x', '': '2x' }`       | `{ _: '1x' }`, the one that Tasty 3 used                   |
+| A state without a value, in a map with a default       | `open: null`                  | `open: false`                                              |
+| A style that means something else                      | `borderTop: '1bw #a'`         | [A form with that CSS](#styles-that-mean-something-else)   |
+| The key of a pseudo-element                            | `'&::before': { … }`          | `Before: { $: '&::before', … }`                            |
+| A `$` that starts with a pseudo-element or a state     | `$: '::before'`               | `$: '*::before'`                                           |
+| An empty or a `false` value that gave CSS              | `padding: ''`                 | `padding: '0'`                                             |
+| A side without a size, in the scroll styles            | `scrollMargin: 'top'`         | `scrollMargin: '0 top'`                                    |
+| A word that is gone, or had no meaning                 | `scrollbar: 'styled'`         | `scrollbar: 'thin'`                                        |
 | `import`, `require()`, `vi.mock()`, `declare module`   | `@tenphi/tasty`               | `@tastyle/react` and [the others](#packages-and-imports)   |
 | `package.json`, pnpm and Yarn catalogs, pnpm overrides | `@tenphi/tasty`               | The packages that your code imports                        |
 | Scripts in `package.json`                              | `tasty config-sync`           | `tastyle config-sync`, with `tastyle` in `devDependencies` |
@@ -657,7 +736,7 @@ Other exports were internal and have no replacement, such as `SheetManager`, `he
 
 ## What did not change
 
-- The rest of the style language: tokens, units, states, recipes, presets, sub-elements and variants.
+- The rest of the style language: tokens, units, presets, variants, and every style, state and selector that this guide does not name.
 - The props and options of components: `styles`, `mods`, `tokens`, `styleProps`, `modProps` and `tokenProps`.
 - `configure()`, how its calls merge, and the file name `tasty.config`.
 - `background` still wins over `fill` and `image`.

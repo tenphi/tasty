@@ -452,8 +452,11 @@ value+type ServerStyleCollector
 
 ## @tastyle/core/internal/state-keys
 
+value      pseudoElementIndex
+value      pseudoElementName
 value      readParentArgument
 value      readStateExpression
+value      splitSelectorsSafely
 value      stateArgument
 value      stateType
 value      tokenizeStateKey

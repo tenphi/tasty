@@ -4,7 +4,7 @@
  * gives an error, so the type check is not enough to find it.
  */
 import { replacementOf } from './removed-exports.mjs';
-import { keyOf, lastName, textOf, unwrap } from './syntax.mjs';
+import { keyOf, lastName, textOf, unwrap, valuesIn } from './syntax.mjs';
 
 export const LEGACY_NOTES = {
   removedExport: 'These are not exported any more:',
@@ -231,22 +231,6 @@ function isTuple(node) {
     (node.elements[0]?.type === 'ArrayExpression' ||
       textOf(node.elements[0]) !== null)
   );
-}
-
-/** The values a style can have: itself, `a ? '…' : '…'`, and those of its states. */
-function* valuesIn(node) {
-  node = unwrap(node);
-  if (node?.type === 'JSXExpressionContainer') node = unwrap(node.expression);
-  if (node?.type === 'ConditionalExpression') {
-    yield* valuesIn(node.consequent);
-    yield* valuesIn(node.alternate);
-  } else if (node?.type === 'LogicalExpression') {
-    yield* valuesIn(node.right);
-  } else if (node?.type === 'ObjectExpression') {
-    for (const { value } of node.properties) yield* valuesIn(value);
-  } else if (node) {
-    yield node;
-  }
 }
 
 /**

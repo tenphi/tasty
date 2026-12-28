@@ -34,7 +34,8 @@ it.
 It renames the state keys (_ to __, then '' to _) and the packages: in imports,
 package.json, the catalogs of a workspace, tasty.config and the configs of other
 tools. It adds parentheses to a state such as a | b & c, which has another order
-now. Then it lists, with file and line, what it leaves to you. It reads the
+now, and rewrites the styles that Tasty 4 reads in another way, so that the CSS
+stays. Then it lists, with file and line, what it leaves to you. It reads the
 files that git does not ignore, changes only the characters that have to change,
 and does not install anything.
 
@@ -249,6 +250,7 @@ function collect() {
     return error && `line ${line}: ${error.message}`;
   };
   const keyNames = new Set(files.flatMap(([, file]) => [...file.keyNames]));
+  const recipes = new Map(files.flatMap(([, file]) => [...file.recipes]));
   const libraries = unique(active.flatMap((group) => group.libraries)).filter(
     ({ isV3, isHere }) => isV3 && !isHere,
   );
@@ -272,7 +274,11 @@ function collect() {
     notes: [
       ...placesOf([...files, ...others], 'notes'),
       ...placesOf(files, 'constants', ({ name }) => keyNames.has(name)),
+      ...placesOf(files, 'recipeLists', ({ lists }) =>
+        lists.some((list) => extendsEarlier(list, recipes)),
+      ),
     ],
+    styles: files.reduce((sum, [, file]) => sum + file.styles, 0),
     libraries,
     passed: placesOf(files, 'keys', isPassed),
     harnessConfigs:
@@ -318,7 +324,7 @@ function collect() {
  * Where something is, with its code as it was, in one line. For a key of a map,
  * that is the name of the map and then the key: `padding: { _: '1x', …`.
  */
-function placeOf(path, { start, kind, detail, node, object }) {
+function placeOf(path, { start, kind, isFixed, detail, node, object }) {
   const text = texts.get(path);
   const endOfLine = `${text}\n`.indexOf('\n', node.end);
   let code = text.slice(node.start, endOfLine);
@@ -331,8 +337,26 @@ function placeOf(path, { start, kind, detail, node, object }) {
     path,
     line: lineAt(text, start),
     kind,
-    detail: detail ?? code.replace(/\s+/g, ' ').trim().slice(0, 80),
+    isFixed,
+    detail: detail ? inOneLine(detail) : inOneLine(code).slice(0, 80),
   };
+}
+
+function inOneLine(text) {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+/** Whether a recipe extends a state map of one that comes before it. */
+function extendsEarlier(names, recipes) {
+  return names.some((name, i) =>
+    recipes
+      .get(name)
+      ?.extended.some((style) =>
+        names
+          .slice(0, i)
+          .some((other) => recipes.get(other)?.styles.includes(style)),
+      ),
+  );
 }
 
 /** The files with the lines that `read` finds in them. */

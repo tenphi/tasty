@@ -10,7 +10,14 @@
  * only inside of styles, and always listed.
  */
 import { isStyleName, isStylesName } from './names.mjs';
-import { isCast, keyOf, lastName, textOf, unwrap } from './syntax.mjs';
+import {
+  isCast,
+  keyOf,
+  lastName,
+  textOf,
+  unwrap,
+  valuesIn,
+} from './syntax.mjs';
 
 export const STATE_KEY_NOTES = {
   defaultKey: "This may be a state map. If it is, rename its '' to _.",
@@ -19,6 +26,12 @@ export const STATE_KEY_NOTES = {
     "The key of the default state is _ now. If '' means that state here, write '_'.",
   defaultTest:
     "The key of the default state is _ now, which is not empty. If this tests the key of a state, compare it with '_'.",
+  ignoredDefault:
+    "Tasty 3 took the value of _ here, because there was no other state, and never that of ''. If you meant the other one, take that.",
+  emptyDefault:
+    'undefined says that there is no such key now. So this map adds its states to those of the component it goes to, and before it replaced them. If you need that, write null.',
+  emptyState:
+    'null and undefined say that there is no such state now, so the default applies. Before, the style had no value in that state. If you need that, write false.',
   floorUse:
     "The key of the floor, which applies under every state, is __ now. If '_' means it here, write '__'.",
 };
@@ -42,6 +55,17 @@ const NOT_A_VALUE = /Function|^JSX|^Class|^RegExp|^Array|^New/;
  * enough: a comparison with '' is about a text in almost every other case.
  */
 const KEY_VARIABLE = /(^|\.)(key|state|stateKey)$/;
+/** Styles that apply over one that sets the same property. */
+const SHORTHANDS = {
+  backgroundColor: 'fill',
+  fontFamily: 'preset',
+  fontSize: 'preset',
+  fontStyle: 'preset',
+  fontWeight: 'preset',
+  letterSpacing: 'preset',
+  lineHeight: 'preset',
+  textTransform: 'preset',
+};
 /** Methods of strings, whose '_' is a separator. */
 const STRING_METHOD =
   /^(split|join|concat|replace|replaceAll|startsWith|endsWith|indexOf|lastIndexOf|padStart|padEnd)$/;
@@ -85,6 +109,10 @@ export function createStateKeyVisitor(file, out) {
     const { node, isLikely, isSure } = signs;
     const isLone = !found.includes('');
     const isRenamed = inTasty && isMap(signs, found);
+    if (isRenamed && (signs.isInStyles || signs.isNamed)) {
+      if (dropDefault(object, node)) return;
+      readEmptyStates(object, parents, node);
+    }
     for (const prop of reserved) {
       const key = keyOf(prop);
       const { start } = prop;
@@ -104,6 +132,68 @@ export function createStateKeyVisitor(file, out) {
       known.add(keyOf(prop));
       if (prop.computed && lastName(prop.key)) {
         out.keyNames.add(lastName(prop.key));
+      }
+    }
+  }
+
+  /**
+   * `{ _: X, '': Y }` was X, and is Y with the new keys. So the '' goes, and the
+   * `_` is the default.
+   */
+  function dropDefault(object, node) {
+    const props = object.properties.filter(({ value }) => !isUndefined(value));
+    const index = object.properties.findIndex((prop) => keyOf(prop) === '');
+    if (props.map(keyOf).sort().join() !== ',_') return false;
+
+    const { start, end } = object.properties[index];
+    const next = object.properties[index + 1];
+    const before = object.properties[index - 1];
+    edits.push(
+      next
+        ? { start, end: next.start, text: '' }
+        : { start: before.end, end, text: '' },
+    );
+    notes.push({ kind: 'ignoredDefault', start, node, isFixed: true });
+    out.styles++;
+    return true;
+  }
+
+  /**
+   * In a map with a default, a state with `null` or `undefined` had no value.
+   * That is `false` now.
+   */
+  function readEmptyStates(object, parents, node) {
+    const base = object.properties.find((prop) => keyOf(prop) === '');
+    if (!base) return;
+    if (isUndefined(base.value)) {
+      const [styles, style] = [parents.at(-2), parents.at(-1)];
+      const isExtension =
+        style.type !== 'ObjectProperty' ||
+        !names.isWhole(styles, parents.slice(0, -2));
+      if (isExtension) note('emptyDefault', node, base, object);
+    }
+    if (isEmpty(base.value) || textOf(base.value) === '') return;
+
+    const siblings = parents.at(-2)?.properties?.map(keyOf) ?? [];
+    for (const prop of object.properties) {
+      const isState =
+        prop.type === 'ObjectProperty' && !isReserved(keyOf(prop));
+      if (!isState) continue;
+      const value = unwrap(prop.value);
+      if (/^(NullLiteral|Identifier)$/.test(value.type) && isEmpty(value)) {
+        // `backgroundColor: false` also turns off a fill, and null does not.
+        const isOver = siblings.includes(SHORTHANDS[keyOf(parents.at(-1))]);
+        if (isOver) {
+          note('emptyState', node, prop, object);
+          continue;
+        }
+        edits.push({ start: value.start, end: value.end, text: 'false' });
+        out.styles++;
+      } else if (
+        value.type === 'ConditionalExpression' &&
+        [...valuesIn(value)].some(isEmpty)
+      ) {
+        note('emptyState', node, prop, object);
       }
     }
   }
@@ -259,6 +349,16 @@ export function createStateKeyVisitor(file, out) {
   }
 
   return { visit, finish };
+}
+
+function isUndefined(node) {
+  return unwrap(node)?.name === 'undefined';
+}
+
+/** Whether a value is `null`, `undefined` or `false`. */
+function isEmpty(node) {
+  const { type, value } = unwrap(node);
+  return type === 'NullLiteral' || value === false || isUndefined(node);
 }
 
 function isReserved(key) {

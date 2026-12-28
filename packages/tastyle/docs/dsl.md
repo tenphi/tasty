@@ -683,13 +683,13 @@ const SimpleButton = tasty(Button, {
 
 The values with a meaning of their own:
 
-| Value           | As the value of a style                                                         | As the value of a state                                                           |
-| --------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `true`          | The default of the style, such as `1x` for `padding`. Without a default, no CSS | The same, in this state                                                           |
-| `false` or `''` | No value: no CSS                                                                | The state has no value: no CSS in this state, only the floor `__` if there is one |
-| `null`          | Removes the value below it: the parent's, or that of a recipe                   | Removes the parent's state, so the map works as if it was never there             |
-| `undefined`     | As if the style was not written: the parent's value stays                       | As if the state was not written: the parent's state stays                         |
-| `'@inherit'`    | Not valid: it is for states                                                     | The parent's value for this state, at this place in the map                       |
+| Value           | As the value of a style                                                             | As the value of a state                                                                    |
+| --------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `true`          | The default of the style, such as `1x` for `padding`. Without a default, no CSS     | The same, in this state                                                                    |
+| `false` or `''` | No value: no CSS                                                                    | The state has no value: no CSS in this state, only the floor `__` if there is one          |
+| `null`          | Removes the parent's value. A recipe can still give one: `false` keeps that out too | Removes the parent's state, or that of a recipe, so the map works as if it was never there |
+| `undefined`     | As if the style was not written: the parent's value stays                           | As if the state was not written: the parent's state stays                                  |
+| `'@inherit'`    | Not valid: it is for states                                                         | The parent's value for this state, at this place in the map                                |
 
 - **The default state** — `_: null` removes all states of the parent, so `fill: { _: null, hovered: '#blue' }` has a fill only on hover. `_: undefined` doesn't make a map replace the parent's.
 - **An empty box** — `content: ''` is no value either. Write `content: '""'`.
@@ -955,7 +955,7 @@ Label: {
 // → .t0.t0 [data-element="Label"]::part(label):where(:focus) { … }
 ```
 
-A pseudo-element has no attributes, classes, or place in the DOM tree. So a state that tests a modifier (`@own(hovered)`), an attribute (`@own([open])`), a class, or a tree position (`@own(:first-child)`, `@own(:has(…))`) can never match it. Tasty ignores such a state and warns. To condition on the element the pseudo-element belongs to, write it in `$` before the pseudo-element (`$: 'a[rel="next"]::before'`), or use `@parent()` for its ancestors.
+A pseudo-element has no attributes, classes, or place in the DOM tree. So a state that tests a modifier (`@own(hovered)`), an attribute (`@own([open])`), a class, or a tree position (`@own(:first-child)`, `@own(:has(…))`) can never match it. Tasty ignores such a state and warns. A condition on the element that the pseudo-element belongs to [goes in `$`](#conditions-in-), and one on its ancestors in `@parent()`.
 
 This covers every pseudo-element form: `::before`, `::marker`, `::backdrop`, vendor-prefixed ones such as `::-webkit-details-marker`, functional ones such as `::part(label)`, and the legacy `:before`, `:after`, `:first-line`, `:first-letter`. Each item of a `$` list is judged on its own. Tasty emits pseudo-class states regardless of browser support. Only some pseudo-elements, such as `::part()` and `::-webkit-scrollbar-thumb`, match states like `:hover` or `:focus` today.
 

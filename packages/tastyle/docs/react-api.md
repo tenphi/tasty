@@ -454,7 +454,7 @@ const Badge = tasty({
 // Both variants get `'type=primary': '#clear'` in their border map
 ```
 
-The same happens inside a sub-element that both of them style. A variant replaces any other value in `styles`: a plain value or a state map with `_`.
+The same happens inside a sub-element that both of them style. Over any other value in `styles`, a variant applies [as an extension does](dsl.md#extending-vs-replacing-state-maps).
 
 ---
 
@@ -551,6 +551,7 @@ Functions that `tasty()` is made of, for a component that you write yourself:
 | `filterBaseProps(props, { propNames, eventProps })` | The props to pass on to the Tasty element inside your component: `id`, `aria-*`, `data-*`, and the ones that every Tasty component takes, such as `className`, `mods` and `qa`, but not `styles` and `ref`. `propNames` is a `Set` of more names. `eventProps: true` adds handlers such as `onClick` |
 | `modAttrs(mods)` | The attributes for `mods`, on an element that is not a Tasty component: `{ isLoading: true, size: 'large' }` gives `data-is-loading=""` and `data-size="large"` |
 | `resolveRecipes(styles)` | The same styles, with each `recipe` replaced by its styles |
+| `mergeStyles(styles, …)` | One styles object: each goes over the ones before it, as in an extension. A `null` in them still works in the component that gets the result, but not in a copy of the result, such as `{ ...merged }` |
 | `isSelector(key)` | Whether a key of a styles object holds the styles of a sub-element, such as `Title`, and not the value of a style |
 
 ```tsx

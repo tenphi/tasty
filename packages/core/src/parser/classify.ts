@@ -197,6 +197,15 @@ function isOneCall(token: string, openIdx: number): boolean {
   return isOne;
 }
 
+/** Parse what is in parentheses. `null` when it lost a part. */
+function parseInner(
+  inner: string,
+  recurse: (str: string) => ProcessedStyle,
+): ProcessedStyle | null {
+  const parsed = recurse(inner);
+  return parsed.output || !inner.trim() ? parsed : null;
+}
+
 /**
  * Re-parses a value through the parser until it stabilizes (no changes)
  * or max iterations reached. This allows units to reference other units.
@@ -234,12 +243,6 @@ export function classify(
   const token = raw.trim();
   if (!token) return DROPPED;
 
-  /** Parse what is in parentheses. `null` when it lost a part. */
-  const parseInner = (inner: string): ProcessedStyle | null => {
-    const parsed = recurse(inner);
-    return parsed.output || !inner.trim() ? parsed : null;
-  };
-
   // Early-out: if the token contains unmatched parentheses treat it as invalid
   // and skip it. This avoids cases like `drop-shadow(` that are missing a
   // closing parenthesis (e.g., a user-typo in CSS).
@@ -273,7 +276,7 @@ export function classify(
     }
 
     const inner = nameToken.args.trim();
-    const parsedInner = parseInner(inner);
+    const parsedInner = parseInner(inner, recurse);
     if (!parsedInner) return BROKEN;
 
     // @function polyfill: when a compiled closure is registered for this
@@ -633,7 +636,7 @@ export function classify(
 
     if (COLOR_FUNCS.has(fname)) {
       // Process inner to expand nested colors or units.
-      const parsedInner = parseInner(inner);
+      const parsedInner = parseInner(inner, recurse);
       if (!parsedInner) return BROKEN;
       const argProcessed = parsedInner.output.replace(/,\s+/g, ','); // color funcs expect no spaces after commas
       const processed = `${canonicalFuncName(fname)}(${argProcessed})`;
@@ -664,6 +667,7 @@ export function classify(
     // is a token of its own here, so the value before it is read.
     const parsedInner = parseInner(
       fname === 'if' ? inner.replaceAll(';', ' \0') : inner,
+      recurse,
     );
     if (!parsedInner) return BROKEN;
     return {
@@ -686,7 +690,7 @@ export function classify(
     const fallbackMatch = isWhole && inner.match(RE_FALLBACK);
     if (fallbackMatch) {
       const name = fallbackMatch[1].slice(1);
-      const parsedFallback = parseInner(fallbackMatch[2]);
+      const parsedFallback = parseInner(fallbackMatch[2], recurse);
       if (!parsedFallback) return BROKEN;
 
       // 6. Color fallback syntax: (#name, fallback)
@@ -713,7 +717,7 @@ export function classify(
 
     // `calc()` takes no color, so this is a fallback that is written wrong:
     // `(#a.5, #b)`, `(#a, #b).5`.
-    const parsedInner = parseInner(inner);
+    const parsedInner = parseInner(inner, recurse);
     if (!parsedInner) return BROKEN;
     if (holdsColor(parsedInner)) {
       warnOnceInDevBuild(

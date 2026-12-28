@@ -201,10 +201,11 @@ export class StyleParser {
 
     warnSpacedCompound(src, tokens);
 
-    // As one CSS value, a list is broken when one of its groups is.
-    const output = hasEmptied
-      ? ''
-      : groups.map((group) => group.output).join(', ');
+    let { output } = groups[0];
+    if (groups.length > 1) {
+      // As one CSS value, a list is broken when one of its groups is.
+      output = hasEmptied ? '' : groups.map((group) => group.output).join(', ');
+    }
     const result: ProcessedStyle = { output, groups };
     Object.freeze(result);
     this.cache.set(key, result);

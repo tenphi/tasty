@@ -1,3 +1,5 @@
+import { resetStyleWarnings } from '../utils/warnings';
+
 import { transitionStyle } from './transition';
 
 describe('transitionStyle', () => {
@@ -81,16 +83,6 @@ describe('transitionStyle', () => {
       });
     });
 
-    it('handles easing without duration with delay', () => {
-      const result = transitionStyle({
-        transition: 'fill ease-in 0.1s',
-      });
-      expect(result).toEqual({
-        transition:
-          'background-color var(--fill-transition, var(--transition)) ease-in 0.1s',
-      });
-    });
-
     it('handles step-start without duration', () => {
       const result = transitionStyle({ transition: 'opacity step-start' });
       expect(result).toEqual({
@@ -105,6 +97,96 @@ describe('transitionStyle', () => {
         transition:
           'opacity var(--opacity-transition, var(--transition)) step-end',
       });
+    });
+  });
+
+  describe('the order of the words', () => {
+    const timing = (name: string) =>
+      `var(--${name}-transition, var(--transition))`;
+
+    it.each([
+      // The first time is the duration, the second is the delay.
+      ['opacity ease-in 0.2s', 'opacity ease-in 0.2s'],
+      ['opacity linear $t', 'opacity linear var(--t)'],
+      ['opacity ease 0.2s 0.1s', 'opacity ease 0.2s 0.1s'],
+      ['opacity 0.2s ease 0.1s', 'opacity 0.2s ease 0.1s'],
+      ['opacity $t ease-in 0.1s', 'opacity var(--t) ease-in 0.1s'],
+      ['opacity steps(4) -1s', 'opacity steps(4) -1s'],
+      ['opacity ease 0 1s', 'opacity ease 0s 1s'],
+      // The name can stand anywhere.
+      ['0.2s opacity', 'opacity 0.2s'],
+      ['ease-in fill 0.2s', 'background-color ease-in 0.2s'],
+      ['.2s maxHeight ease', 'max-height .2s ease'],
+      ['$t opacity', 'opacity var(--t)'],
+      ['1s $$myProp', '--myProp 1s'],
+      // `transition-behavior` is no time.
+      [
+        'display 0.2s ease 0.1s allow-discrete',
+        'display 0.2s ease 0.1s allow-discrete',
+      ],
+      ['display allow-discrete', `display ${timing('display')} allow-discrete`],
+      [
+        'allow-discrete display ease',
+        `display ${timing('display')} allow-discrete ease`,
+      ],
+    ])('reads %s', (transition, css) => {
+      expect(transitionStyle({ transition })).toEqual({ transition: css });
+    });
+
+    it('gives each property of a name the same times', () => {
+      expect(
+        transitionStyle({ transition: 'rotate linear 0.2s 0.1s' }),
+      ).toEqual({
+        transition: 'transform linear 0.2s 0.1s, rotate linear 0.2s 0.1s',
+      });
+    });
+  });
+
+  describe('words that are no transition', () => {
+    let warn: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      vi.stubEnv('NODE_ENV', 'development');
+      resetStyleWarnings();
+      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      warn.mockRestore();
+    });
+
+    it.each(['0.2s', '0.3s ease', 'ease-in', '(2 * 0.1s)', '$t', '$t 0.2s'])(
+      '%s has no name, so it gives nothing',
+      (transition) => {
+        expect(transitionStyle({ transition })).toBeNull();
+        expect(warn).toHaveBeenCalledExactlyOnceWith(
+          expect.stringContaining('it needs the name of a style'),
+        );
+        expect(
+          transitionStyle({ transition: `opacity 1s, ${transition}` }),
+        ).toEqual({ transition: 'opacity 1s' });
+      },
+    );
+
+    it.each([
+      ['opacity 1s foo', 'one name', 'opacity 1s foo'],
+      ['opacity color 1s', 'one name', 'opacity color 1s'],
+      ['opacity 1s ease linear', 'one easing', 'opacity 1s ease linear'],
+      ['opacity 1s 2s 3s', 'two times', 'opacity 1s 2s 3s'],
+      ['opacity 1s / 2s', 'no slash', 'opacity 1s 2s'],
+    ])('warns about %s', (transition, message, css) => {
+      expect(transitionStyle({ transition })).toEqual({ transition: css });
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining(message),
+      );
+    });
+
+    it('has no warning for what CSS reads', () => {
+      transitionStyle({
+        transition:
+          'fill, 1s opacity ease 2s allow-discrete, $$angle $t $d linear(0, 1)',
+      });
+      expect(warn).not.toHaveBeenCalled();
     });
   });
 
@@ -258,14 +340,11 @@ describe('transitionStyle', () => {
       });
     });
 
-    it('handles custom property with easing and delay', () => {
+    it('handles custom property with easing before the duration', () => {
       const result = transitionStyle({
         transition: '--angle ease-out 0.1s',
       });
-      expect(result).toEqual({
-        transition:
-          '--angle var(--angle-transition, var(--transition)) ease-out 0.1s',
-      });
+      expect(result).toEqual({ transition: '--angle ease-out 0.1s' });
     });
 
     it('handles multiple custom properties', () => {

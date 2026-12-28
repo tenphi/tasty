@@ -238,17 +238,26 @@ describe('custom property references in handler output', () => {
   });
 
   /**
-   * `preset` and `transition` interpolate their input into a custom-property
-   * *name*, which cannot be indirected through a reference: the name is needed at
-   * build time and a reference only resolves in the browser. They used to emit
-   * `var(--var(--x)-font-size)` — syntactically fine, unusable as a name, dropped
-   * by the browser.
+   * `preset` and `transition` put the name into the names of custom properties.
+   * The browser can't build a name from a reference: it drops
+   * `var(--var(--x)-font-size)`.
    */
   describe('references where a token name is expected', () => {
     it('falls back to inherit for a preset name', () => {
+      vi.stubEnv('NODE_ENV', 'development');
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
       expect(presetStyle({ preset: '$my-preset' })).toEqual(
         presetStyle({ preset: 'inherit' }),
       );
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining('a "$token" can\'t name a preset'),
+      );
+
+      warn.mockRestore();
+      vi.unstubAllEnvs();
     });
 
     it('skips a transition entry named by a reference', () => {

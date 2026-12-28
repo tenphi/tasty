@@ -1,6 +1,6 @@
 import type { StyleDetails } from '../parser/types';
 import { parseStyle } from '../utils/styles';
-import { checkInDevBuild, warnOnceDev } from '../utils/warnings';
+import { checkInDevBuild } from '../utils/warnings';
 
 import { warnValue } from './read-groups';
 
@@ -156,34 +156,4 @@ export function readLine(
     style,
     color,
   };
-}
-
-/** A resolved custom-property reference anywhere in a token. */
-const RE_HAS_VAR_REFERENCE = /var\(/;
-
-/**
- * Reject a custom-property reference used where a *token name* is expected.
- *
- * `preset` and `transition` take the name of a design token (`t3`, `fill`) and
- * interpolate it into a CSS custom property — `var(--t3-font-size)`. A reference
- * substituted into that position builds `var(--var(--x)-font-size)`, which is not
- * a valid custom-property name, so the browser drops the declaration and the
- * style silently does nothing. The DSL has no way to indirect a token name
- * through a custom property: the name is needed at build time, and a reference
- * only resolves in the browser.
- *
- * Returns true (warning once per value in dev) so the caller can fall back
- * instead of emitting a declaration that cannot work.
- */
-export function isTokenNameReference(property: string, name: string): boolean {
-  if (!RE_HAS_VAR_REFERENCE.test(name)) return false;
-
-  warnOnceDev(
-    `token-name-reference:${property}:${name}`,
-    `${property}="${name}": a custom property cannot name a token. The name is ` +
-      `interpolated into a CSS custom property at build time, so a reference ` +
-      `would build an unusable name. It is ignored.`,
-  );
-
-  return true;
 }

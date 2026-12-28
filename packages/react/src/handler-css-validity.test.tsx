@@ -87,6 +87,19 @@ describe.each<RenderPath>(['runtime', 'ssr'])(
         expect(computed(element, 'transition-property')).toBe('z-index');
         expect(computed(element, 'transition-duration')).toBe('0.08s');
       });
+
+      it('reads the times by their order, wherever the other words stand', () => {
+        const element = mount(
+          { transition: 'linear 0.2s maxWidth allow-discrete 1s' },
+          path,
+        );
+
+        expect(
+          ['property', 'duration', 'delay', 'timing-function', 'behavior'].map(
+            (part) => computed(element, `transition-${part}`),
+          ),
+        ).toEqual(['max-width', '0.2s', '1s', 'linear', 'allow-discrete']);
+      });
     });
 
     describe('a group that names no value uses the unit default', () => {

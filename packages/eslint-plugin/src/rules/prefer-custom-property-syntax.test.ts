@@ -10,6 +10,9 @@ const tester = new RuleTester({
 
 tester.run('prefer-custom-property-syntax', rule, {
   valid: [
+    // `$Gap` is `--gap`, which is another property.
+    `import { tasty } from '@tastyle/react';
+      tasty({ styles: { width: 'var(--Gap)', fill: 'var(--Primary-color, var(--2XL))' } });`,
     {
       code: `
         import { tasty } from '@tastyle/react';

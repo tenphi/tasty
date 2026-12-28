@@ -4,6 +4,7 @@ import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
 import { PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION } from '../constants.js';
 import { replaceInStringValue } from '../fix-utils.js';
+import { normalizeDslName } from '../tasty-source.js';
 import { maskValueLiterals } from '../value-words.js';
 
 type MessageIds =
@@ -131,6 +132,8 @@ export default createRule<[], MessageIds>({
         if (raw !== value.slice(match.index, match.index + raw.length))
           continue;
         const name = match[1];
+        // Tasty would write another name, and CSS tells their case apart.
+        if (normalizeDslName(name) !== name) continue;
         const fallback = match[2];
         const suggestion = suggestVarSyntax(name, fallback);
         const start = match.index;

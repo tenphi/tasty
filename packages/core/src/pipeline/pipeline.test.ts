@@ -2915,6 +2915,20 @@ describe('renderStyles integration', () => {
     ]);
   });
 
+  it('reads `@own()` of the element whose children `gap` spaces', () => {
+    const own = { gap: { _: '1x', '@own(hovered)': '2x' } };
+
+    expect(renderStyles(own, '.t')).toEqual(
+      renderStyles({ gap: { _: '1x', hovered: '2x' } }, '.t'),
+    );
+    expect(
+      renderStyles({ Item: own }, '.t').map(({ selector }) => selector),
+    ).toEqual([
+      '.t [data-element="Item"]:where(:not([data-hovered])) > *:not(:last-child)',
+      '.t [data-element="Item"]:where([data-hovered]) > *:not(:last-child)',
+    ]);
+  });
+
   it('renders direct values like equivalent default state maps', () => {
     const direct = {
       display: 'flex',

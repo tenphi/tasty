@@ -478,7 +478,11 @@ function processHandlerQueue(
     const source = rules ? family : allRules.length;
 
     for (const rule of mergedRules) {
-      const cssRules = materializeComputedRule(rule, pseudoElementRoot);
+      const cssRules = materializeComputedRule(
+        rule,
+        selectorSuffix.length,
+        pseudoElementRoot,
+      );
 
       // What `assignLayers` needs to keep a rule after those it wins over.
       if (isRanked) {
@@ -1086,10 +1090,15 @@ function joinHost(base: string, part: string): string {
  * its ancestor context goes first and its own states after the point
  * `pseudoElementAt`, where `renderStyles` puts the base's pseudo-element.
  * Giving `.card` + `:where(.dark *)` + `::before` + `:where(:hover)`.
+ *
+ * The first `elementEnd` characters of `selectorSuffix` select the element that
+ * has the styles. The `$` of a style handler is after them, such as the children
+ * that `gap` spaces: they are not what `@own()` is about.
  */
 function buildSelectorFromVariant(
   variant: SelectorVariant,
   selectorSuffix: string,
+  elementEnd: number,
   pseudoElementRoot: boolean,
 ): { selector: string; pseudoElementAt: number } {
   // Root-element state segment: flat modifiers/pseudos + :is()/:not()
@@ -1117,7 +1126,7 @@ function buildSelectorFromVariant(
     ? parents + wrapWhere(rootSegment)
     : wrapWhere(rootSegment) + parents;
 
-  selector += selectorSuffix;
+  selector += selectorSuffix.slice(0, elementEnd);
 
   // Sub-element (own) state segment: wrapped in its own separate
   // `:where(...)` so the sub-element's own structural specificity
@@ -1129,7 +1138,7 @@ function buildSelectorFromVariant(
   for (const group of ownOptimized) {
     ownSegment += selectorGroupToCSS(group);
   }
-  selector += wrapWhere(ownSegment);
+  selector += wrapWhere(ownSegment) + selectorSuffix.slice(elementEnd);
 
   return { selector, pseudoElementAt };
 }
@@ -1142,6 +1151,7 @@ function buildSelectorFromVariant(
  */
 function materializeComputedRule(
   rule: ComputedRule,
+  elementEnd: number,
   pseudoElementRoot: boolean,
 ): CSSRule[] {
   const components = conditionToCSS(rule.condition);
@@ -1206,7 +1216,12 @@ function materializeComputedRule(
 
     // Build selector fragments for each variant (will be joined with className later)
     const built = mergedVariants.map((v) =>
-      buildSelectorFromVariant(v, rule.selectorSuffix, pseudoElementRoot),
+      buildSelectorFromVariant(
+        v,
+        rule.selectorSuffix,
+        elementEnd,
+        pseudoElementRoot,
+      ),
     );
 
     // Store as array if multiple, string if single

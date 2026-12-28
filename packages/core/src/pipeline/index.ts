@@ -84,7 +84,12 @@ import { parseStateKey } from './parseStateKey';
 import type { PseudoElementTarget } from './pseudo-element-states';
 import { pseudoElementMismatch } from './pseudo-element-states';
 import { simplifyCondition } from './simplify';
-import { getNestedSelectors, warnSelectorKey } from './sub-element-selector';
+import {
+  getNestedSelectors,
+  isIgnoredKey,
+  warnAtKey,
+  warnSelectorKey,
+} from './sub-element-selector';
 import { emitWarning } from './warnings';
 
 /** Any uppercase letter — a CSS property name should never contain one. */
@@ -309,8 +314,8 @@ function processStyles(
   const keys = Object.keys(styles);
 
   // Separate selector keys from style keys.
-  // Skip @keyframes (processed separately) and other @-prefixed keys
-  // (predefined states), which are not handler entries.
+  // Skip the keys with `@`, which are no styles: at-rules such as @keyframes
+  // (processed separately), and state aliases.
   const selectorKeys: string[] = [];
   const styleKeys: string[] = [];
   for (const key of keys) {
@@ -318,7 +323,10 @@ function processStyles(
       selectorKeys.push(key);
       continue;
     }
-    if (key.startsWith('@')) continue;
+    if (key.startsWith('@')) {
+      warnAtKey(key, styles[key]);
+      continue;
+    }
 
     // Recipes are applied before the pipeline. One that is still here has no
     // styles, and is no property of CSS.
@@ -335,10 +343,10 @@ function processStyles(
       continue;
     }
 
-    // A key such as `:hover` would go to the handler of plain CSS properties,
-    // and print broken CSS.
-    if (key.startsWith(':')) {
-      warnSelectorKey(key, parserContext.isSubElement);
+    // A key such as `:hover` or `> a` would go to the handler of plain CSS
+    // properties, and print broken CSS.
+    if (isIgnoredKey(key)) {
+      if (styles[key]) warnSelectorKey(key, parserContext.isSubElement);
       continue;
     }
 

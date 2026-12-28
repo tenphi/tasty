@@ -3,8 +3,10 @@
  * with its `$`, and of a key that is a selector itself.
  */
 
-import { outlineOf } from '../parser/state-key';
+import { RESERVED_ALIASES, outlineOf } from '../parser/state-key';
 import type { Styles } from '../styles/types';
+import { isSelector } from '../utils/is-selector';
+import { isStateMap } from '../utils/read-state-map';
 import {
   pseudoElementIndex,
   pseudoElementName,
@@ -52,46 +54,80 @@ function elementSelector(name: string): string {
   return `[data-element="${name}"]`;
 }
 
-/**
- * The states of one element: `:hover`, `.active` and `[open]`. It reads an
- * outline, where escapes and what is in parentheses and quotes are `_`.
- */
-const ELEMENT_STATES = /:[\w-]+(?:\(_*\))?|\.[\w\-\u0080-\uffff]+|\[[^\]]+\]/g;
+/** Warns about a style key with styles that starts with `@` and is no at-rule. */
+export function warnAtKey(key: string, value: unknown): void {
+  checkInDevBuild(() => {
+    const [, atRule, rest] =
+      /^(@(?:keyframes|property|font-face|counter-style|function))?(.*)/.exec(
+        key,
+      )!;
+    if (!isStateMap(value) || (atRule && !rest)) return;
 
-/** The states of `&:hover.x`, or null when the item has more than states. */
-function readElementStates(item: string): string[] | null {
-  const states = Array.from(
-    outlineOf(item).matchAll(ELEMENT_STATES),
-    ({ index, 0: { length } }) => item.slice(index, index + length),
-  );
-  return item === `&${states.join('')}` ? states : null;
+    const isState =
+      /^@(?:media|supports|root|parent|own)?\(|^@starting$/.test(key) ||
+      (/^@[\w-]+$/.test(key) && !RESERVED_ALIASES.has(key));
+    const fix = atRule
+      ? `Write '${atRule}': { name: … }.`
+      : 'Write a state in a value: ' +
+        `fill: { '${isState ? key : '@media(w < 600px)'}': … }.`;
+    emitWarning(
+      'SELECTOR_KEY',
+      `Style key "${key}" can't have styles, so Tasty ignores it. ${fix}`,
+    );
+  });
 }
 
 /**
- * Warns about a style key that is a selector, and says what to write. One that
- * starts with `:` is ignored. The others still give their CSS.
+ * Whether a style key that is not one of `isSelector()` is a selector or a state
+ * all the same: it has a sign that no name of a style has.
+ */
+export function isIgnoredKey(key: string): boolean {
+  return /[\s:>*[,+~=|!^]/.test(key);
+}
+
+/**
+ * Warns about a style key that is a selector or a state, and says what to write.
+ * One of `isSelector()` still gives its CSS.
  */
 export function warnSelectorKey(
   key: string,
   isInSubElement: boolean | undefined,
 ): void {
   checkInDevBuild(() => {
-    const isIgnored = key[0] === ':';
-    const selector = isIgnored ? `&${key}` : key;
-    const items = splitSelectorsSafely(selector);
+    // The states of `&:hover.x`, or null when the item has more than states. An
+    // outline has `_` for an escape, and for what is in parentheses and quotes.
+    const readElementStates = (item: string): string[] | null => {
+      const states = Array.from(
+        outlineOf(item).matchAll(
+          /:[\w-]+(?:\(_*\))?|\.[\w\-\u0080-\uffff]+|\[[^\]]+\]/g,
+        ),
+        ({ index, 0: { length } }) => item.slice(index, index + length),
+      );
+      return item === `&${states.join('')}` ? states : null;
+    };
+
+    const isIgnored = !isSelector(key);
+    // These have an operator that only states have.
+    const isState = isIgnored && /^[^:[(]*[=|!^]| & /.test(key);
+    // `:hover` and `[open]` are the element itself, and `+ a` is next to it.
+    const items = splitSelectorsSafely(key).map((item) =>
+      item.replace(/^(?=[:[])/, '&').replace(/^(?=[+~])/, '& '),
+    );
     const [first] = items;
     // `.dark ` of `.dark & > a`, and the rest.
     const parent = first.slice(0, Math.max(first.lastIndexOf('&'), 0));
-    const own = selector.slice(parent.length);
-    const pseudoElement = first.slice(pseudoElementIndex(first));
+    const own = items.join(', ').slice(parent.length);
+    const hasPseudoElement = pseudoElementIndex(first) < first.length;
     const states = (parent ? [own] : items).map(readElementStates);
     let fix: string;
 
-    if (items.includes('&')) {
+    if (isState) {
+      fix = `the state in a value: fill: { '${key}': … }`;
+    } else if (items.includes('&')) {
       fix = 'the styles without it';
     } else if (parent.includes('&')) {
       fix = `a state that tells the elements apart: fill: { ':not(:first-child)': … }`;
-    } else if (!pseudoElement && !states.includes(null)) {
+    } else if (!hasPseudoElement && !states.includes(null)) {
       const state = states.map((item) => item!.join(' & ')).join(' | ');
       const all = [
         parent && '@parent(.dark)',
@@ -99,15 +135,15 @@ export function warnSelectorKey(
       ];
       fix = `the state in a value: fill: { '${all.filter(Boolean).join(' & ')}': … }`;
     } else {
-      const name = pseudoElementName(pseudoElement) || 'Name';
+      const name = hasPseudoElement ? pseudoElementName(` ${own}`) : 'Name';
       const state = parent && `fill: { '@parent(.dark)': … }, `;
       fix = `a sub-element: ${name}: { $: '${own}', ${state}… }`;
     }
 
     emitWarning(
       'SELECTOR_KEY',
-      `Style key "${key}" is a selector${isIgnored ? ', so Tasty ignores it' : ''}. ` +
-        `Write ${fix}.`,
+      `Style key "${key}" is a ${isState ? 'state' : 'selector'}` +
+        `${isIgnored ? ', so Tasty ignores it' : ''}. Write ${fix}.`,
     );
   });
 }
@@ -116,7 +152,8 @@ export function warnSelectorKey(
  * The parts of a `$`, one group for each: a combinator with the spaces around
  * it, a space, an element, the root, and what attaches to an element (a pseudo,
  * a class, an id or an attribute). A part in no group is what `$` can't have.
- * It reads an outline, as `ELEMENT_STATES` does.
+ * It reads an outline, where escapes and what is in parentheses and quotes are
+ * `_`.
  */
 const AFFIX_PARTS =
   /\s*([>+~])\s*|(\s+)|([a-zA-Z][a-zA-Z0-9-]*|[*@])|(&)|(::?-?[a-z][a-z0-9-]*(?:\(_*\))?|[.#](?!\d)[\w\-\u0080-\uffff]+|\[[^\]]+\])|[^\s>+~@.:[\]A-Z]+|[^]/g;

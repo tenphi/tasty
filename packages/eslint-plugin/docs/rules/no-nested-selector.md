@@ -8,7 +8,7 @@ Reports a style key that is a selector, such as `'&::before'`, `'& img'`, `'&:ho
 
 ## Why
 
-The styles of such a key don't merge with a sub-element for the same element. A state in it is not a part of any state map, so Tasty can't order it with the others. Tasty warns about each such key, and ignores one that starts with `:`. Name the element with a [sub-element](valid-sub-element.md), and write a state in the value of each style.
+The styles of such a key don't merge with a sub-element for the same element. A state in it is not a part of any state map, so Tasty can't order it with the others. Tasty warns about each such key, and ignores one that starts with `:` or `[`. Name the element with a [sub-element](valid-sub-element.md), and write a state in the value of each style.
 
 ## Examples
 

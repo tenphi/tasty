@@ -73,7 +73,7 @@ export function readGroups(
         : value;
   const { groups } = parseStyle(text);
 
-  checkInDevBuild(() => checkGroups(name, text, groups, syntax));
+  checkGroups(name, text, groups, syntax);
 
   const result: StyleDetails[] = [];
 
@@ -105,130 +105,124 @@ export function readGroups(
   return result;
 }
 
-export const quote = (words: string[]): string =>
-  words.map((word) => `"${word}"`).join(', ');
+/** Warns about a value with the name of its style, `padding-top` as `paddingTop`. */
+export function warnValue(name: string, value: string, problem: string): void {
+  checkInDevBuild(() => {
+    const key = name.replace(/-(\w)/g, (_, letter: string) =>
+      letter.toUpperCase(),
+    );
+    warnOnceInDevBuild(
+      `value:${key}:${value}`,
+      `${key}="${value}": ${problem}`,
+    );
+  });
+}
 
-const RE_DIRECTION = /^(top|right|bottom|left|start|end)$/;
-const RE_MATH = /^[-+*]$|^[\d.(].*[-+*/]/;
-
-/** Warns about the first thing in a value that the style doesn't read. */
+/**
+ * Warns about the first thing in a value that the style doesn't read. All of it
+ * is in one closure: a bundler drops that, and would keep a function next to it.
+ */
 function checkGroups(
   name: string,
   value: string,
   groups: StyleDetails[],
   syntax: ValueSyntax,
 ): void {
-  // The parser warns about this one.
-  if (RE_SPACED_COMPOUND.test(value)) return;
+  checkInDevBuild(() => {
+    // The parser warns about this one.
+    if (RE_SPACED_COMPOUND.test(value)) return;
 
-  for (let i = 0; i < groups.length; i++) {
-    const problem = findProblem(name, groups[i], i, groups.length, syntax);
-    if (!problem) continue;
+    const { words = {}, colors: maxColors = 0, hasParts } = syntax;
+    const quote = (list: string[]) =>
+      list.map((word) => `"${word}"`).join(', ');
+    const problemOf = (
+      { mods, values, colors, all, parts }: StyleDetails,
+      index: number,
+    ): string | undefined => {
+      // An empty group, or one that the parser emptied with a warning of its own.
+      if (!all.length) return;
 
-    warnValue(name, value, problem);
-    return;
-  }
-  for (const group of groups) {
-    if (syntax.colors === 1) warnExtraColors(group);
-  }
-}
+      const [firstWord, secondWord] = Object.keys(words);
+      const isDirected = mods.some((mod) =>
+        /^(top|right|bottom|left|start|end)$/.test(mod),
+      );
 
-/** Warns about a value with the name of its style, `padding-top` as `paddingTop`. */
-export function warnValue(name: string, value: string, problem: string): void {
-  const key = styleKey(name);
+      if (groups.length > 1 && !syntax.groups) {
+        return 'this style reads no comma. What is after it is ignored.';
+      }
+      // `fade` has nothing to give the other sides, so each of its groups names
+      // some.
+      if (
+        syntax.groups === 'sides' &&
+        (index > 0 || (syntax.isMacro && groups.length > 1)) &&
+        !isDirected &&
+        !CSS_WIDE_KEYWORDS.has(all[0])
+      ) {
+        return (
+          'the group after a comma needs a direction, such as ' +
+          `"2x ${firstWord}". A decimal number has a dot: "1.5x".`
+        );
+      }
+      if (parts.length > (hasParts ? 2 : 1)) {
+        return !hasParts && isDivided({ parts })
+          ? 'it is ignored. Put the whole math in parentheses, such as ' +
+              '"((1x + 2x) / 2)".'
+          : `this style reads ${hasParts ? 'one' : 'no'} slash. Write a space instead.`;
+      }
 
-  warnOnceInDevBuild(`value:${key}:${value}`, `${key}="${value}": ${problem}`);
-}
+      const unknown = mods.filter((mod) => words[mod] === undefined);
+      if (unknown.some((word) => /^[-+*]$|^[\d.(].*[-+*/]/.test(word))) {
+        return 'write math in parentheses, with spaces, such as "(2x - 1px)".';
+      }
+      if (unknown.length) {
+        return (
+          `this style doesn't know ${quote(unknown)}.` +
+          (firstWord ? ` Its words are ${quote(Object.keys(words))}.` : '')
+        );
+      }
+      if (!maxColors && colors.some((color) => !values.includes(color))) {
+        return 'this style takes no color.';
+      }
+      if (maxColors > 1 && colors.length > maxColors) {
+        return `this style takes at most ${maxColors} colors.`;
+      }
+      if (mods.includes('dock') && !isDirected) {
+        return '"dock" needs a side, such as "bottom dock".';
+      }
+      if (syntax.values === undefined) return;
 
-function styleKey(name: string): string {
-  return name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
-}
+      const own = mods.find((mod) => words[mod] === 0);
+      const max = own
+        ? 0
+        : mods.length
+          ? Math.max(...mods.map((mod) => words[mod]))
+          : syntax.values;
+      const lengths = values.filter(
+        (item) => !maxColors || !colors.includes(item),
+      );
+      if (lengths.length <= max) return;
 
-function findProblem(
-  name: string,
-  { mods, values, colors, all, parts }: StyleDetails,
-  index: number,
-  count: number,
-  {
-    words = {},
-    values: maxValues,
-    colors: maxColors = 0,
-    ...syntax
-  }: ValueSyntax,
-): string | undefined {
-  // An empty group, or one that the parser emptied with a warning of its own.
-  if (!all.length) return;
+      if (own) return `write "${own}" without a value.`;
+      if (mods.includes('dock')) {
+        return (
+          'a group with "dock" takes at most two values: one for the side it ' +
+          'names, and one for the sides next to it. The extra values are ignored.'
+        );
+      }
+      if (max === 1 && isDirected) {
+        return (
+          'a group with a direction takes one value. The extra values are ' +
+          'ignored. Write comma-separated groups, such as ' +
+          `"2x ${firstWord}, 4x ${secondWord}".`
+        );
+      }
+      return `takes at most ${max} value${max > 1 ? 's' : ''}. The extra values are ignored.`;
+    };
 
-  const isDirected = mods.some((mod) => RE_DIRECTION.test(mod));
-
-  if (count > 1 && !syntax.groups) {
-    return 'this style reads no comma. What is after it is ignored.';
-  }
-  // `fade` has nothing to give the other sides, so each of its groups names some.
-  if (
-    syntax.groups === 'sides' &&
-    (index > 0 || (syntax.isMacro && count > 1)) &&
-    !isDirected &&
-    !CSS_WIDE_KEYWORDS.has(all[0])
-  ) {
-    const direction = Object.keys(words)[0];
-    return (
-      `the group after a comma needs a direction, such as "2x ${direction}". ` +
-      'A decimal number has a dot: "1.5x".'
-    );
-  }
-  if (parts.length > (syntax.hasParts ? 2 : 1)) {
-    return !syntax.hasParts && isDivided({ parts })
-      ? 'it is ignored. Put the whole math in parentheses, such as ' +
-          '"((1x + 2x) / 2)".'
-      : `this style reads ${syntax.hasParts ? 'one' : 'no'} slash. Write a space instead.`;
-  }
-
-  const unknown = mods.filter((mod) => words[mod] === undefined);
-  if (unknown.some((word) => RE_MATH.test(word))) {
-    return 'write math in parentheses, with spaces, such as "(2x - 1px)".';
-  }
-  if (unknown.length) {
-    const known = quote(Object.keys(words));
-    return (
-      `this style doesn't know ${quote(unknown)}.` +
-      (known ? ` Its words are ${known}.` : '')
-    );
-  }
-  if (!maxColors && colors.some((color) => !values.includes(color))) {
-    return 'this style takes no color.';
-  }
-  if (maxColors > 1 && colors.length > maxColors) {
-    return `this style takes at most ${maxColors} colors.`;
-  }
-  if (mods.includes('dock') && !isDirected) {
-    return '"dock" needs a side, such as "bottom dock".';
-  }
-  if (maxValues === undefined) return;
-
-  const own = mods.find((mod) => words[mod] === 0);
-  const max = own
-    ? 0
-    : mods.length
-      ? Math.max(...mods.map((mod) => words[mod]))
-      : maxValues;
-  const extra = values.filter((item) => !maxColors || !colors.includes(item));
-  if (extra.length <= max) return;
-
-  if (own) return `write "${own}" without a value.`;
-  if (mods.includes('dock')) {
-    return (
-      'with a span modifier a group takes at most two values — one for the ' +
-      'named edge and one for the spanned sides. The extra values are ignored.'
-    );
-  }
-  if (max === 1 && isDirected) {
-    const [first, second] = Object.keys(words);
-    return (
-      'a group that names directions takes a single value, applied to every ' +
-      'direction it names. The extra values are ignored — use ' +
-      `comma-separated groups instead, e.g. ${styleKey(name)}="2x ${first}, 4x ${second}".`
-    );
-  }
-  return `takes at most ${max} value${max > 1 ? 's' : ''}. The extra values are ignored.`;
+    for (let i = 0; i < groups.length; i++) {
+      const problem = problemOf(groups[i], i);
+      if (problem) return warnValue(name, value, problem);
+    }
+    if (maxColors === 1) groups.forEach(warnExtraColors);
+  });
 }

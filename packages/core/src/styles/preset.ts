@@ -5,7 +5,7 @@ import { parseStyle, resolveCustomProperties } from '../utils/styles';
 import { PRESET_MODIFIERS } from '../utils/typography';
 import { checkInDevBuild } from '../utils/warnings';
 import { createHandler } from './create-handler';
-import { quote, warnValue } from './read-groups';
+import { warnValue } from './read-groups';
 import { isTokenNameReference } from './shared';
 import type { CSSMap } from '../utils/styles';
 
@@ -204,7 +204,7 @@ function handlePreset({
           presetValue,
           'this style takes one name, then a slash and its modifiers, such as ' +
             '"h1 / strong italic". The rest is ignored. The modifiers are ' +
-            `${quote([...PRESET_MODIFIERS])}.`,
+            `${[...PRESET_MODIFIERS].join(', ')}.`,
         );
       }
     });

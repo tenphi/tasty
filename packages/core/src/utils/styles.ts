@@ -5,7 +5,7 @@ import type { ProcessedStyle, StyleDetails } from '../parser/types';
 
 import { isColorKeyword } from './color-math';
 import { parseAlphaMix } from './color-space';
-import { checkInDevBuild, warnOnceInDevBuild } from './warnings';
+import { checkInDevEnv, warnOnceInDevBuild } from './warnings';
 
 export type StyleValue<T = string> = T | boolean | number | null | undefined;
 
@@ -413,7 +413,7 @@ export function resolveCustomProperties(value: string): string {
 export const RE_SPACED_COMPOUND = /\s\+\s*#|\+\s+#/;
 
 function warnFirstColorOnly(value: string): void {
-  checkInDevBuild(() => {
+  checkInDevEnv(() => {
     if (RE_SPACED_COMPOUND.test(value)) return;
 
     warnOnceInDevBuild(

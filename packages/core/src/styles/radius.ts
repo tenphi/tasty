@@ -74,11 +74,13 @@ function handleRadius({ radius }: { radius?: string | number | boolean }) {
   let { values } = group;
 
   // `1r / 2r`, as in CSS: the horizontal radii, then the vertical ones.
-  const axes = group.parts
-    .map((part) => part.values.slice(0, 4).join(' '))
-    .filter(Boolean);
-  if (axes.length > 1 && !mods.some((mod) => mod in RADIUS_WORDS)) {
-    return { 'border-radius': axes.slice(0, 2).join(' / ') };
+  if (group.parts.length > 1 && !mods.some((mod) => mod in RADIUS_WORDS)) {
+    const axes = group.parts
+      .map((part) => part.values.slice(0, 4).join(' '))
+      .filter(Boolean);
+    if (axes.length > 1) {
+      return { 'border-radius': axes.slice(0, 2).join(' / ') };
+    }
   }
 
   const corners = mods.length ? cornerIndices(mods) : [];

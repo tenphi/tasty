@@ -1,7 +1,7 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { toSnakeCase } from '../utils/string';
 import { parseStyle } from '../utils/styles';
-import { checkInDevBuild } from '../utils/warnings';
+import { checkInDevEnv } from '../utils/warnings';
 import { createHandler } from './create-handler';
 import { warnValue } from './read-groups';
 
@@ -76,11 +76,13 @@ type Kind = 'time' | 'function' | 'easing' | 'behavior' | 'name';
 
 /** CSS tells the words of a transition apart by their kind, not their place. */
 function kindOf(word: string): Kind {
-  if (EASINGS.has(word) || RE_EASING_FUNCTION.test(word)) return 'easing';
-  if (word === 'allow-discrete' || word === 'normal') return 'behavior';
   if (/^[-+]?\.?\d/.test(word)) return 'time';
-  // `var()` of a `$token`, or another one that can give a time.
-  return word.includes('(') ? 'function' : 'name';
+  if (word.includes('(')) {
+    // `var()` of a `$token`, or another one that can give a time.
+    return RE_EASING_FUNCTION.test(word) ? 'easing' : 'function';
+  }
+  if (EASINGS.has(word)) return 'easing';
+  return word === 'allow-discrete' || word === 'normal' ? 'behavior' : 'name';
 }
 
 function getTiming(name: string): string {
@@ -98,7 +100,7 @@ function checkTransition(
   kinds: Kind[],
   hasSlash: boolean,
 ): void {
-  checkInDevBuild(() => {
+  checkInDevEnv(() => {
     const count = (kind: Kind) => kinds.filter((item) => item === kind).length;
 
     if (hasSlash) {
@@ -149,30 +151,34 @@ function handleTransition({ transition }: { transition?: string }) {
   for (const { all, parts } of processed.groups) {
     if (!all.length) continue;
 
-    // Only a custom property has a name with a case of its own.
-    const words = all.map((word) =>
-      word.includes('--') ? word : word.toLowerCase(),
-    );
-    const kinds = words.map(kindOf);
-    const nameIndex = kinds.indexOf('name');
+    const kinds: Kind[] = [];
+    // The first time is the duration and the second the delay, so the order of
+    // the words stays.
+    const timing: string[] = [];
+    let name: string | undefined;
+    let hasDuration = false;
+
+    for (const written of all) {
+      // Only a custom property has a name with a case of its own.
+      const word = written.includes('--') ? written : written.toLowerCase();
+      const kind = kindOf(word);
+      kinds.push(kind);
+
+      if (kind === 'name' && name === undefined) {
+        // `maxHeight` is `max-height`, as the name of a style is.
+        name =
+          word !== written && /[a-z][A-Z]/.test(written)
+            ? toSnakeCase(written)
+            : word;
+        continue;
+      }
+      if (kind !== 'easing' && kind !== 'behavior') hasDuration = true;
+      // CSS ignores a time without a unit, also a zero.
+      timing.push(word === '0' ? '0s' : word);
+    }
     checkTransition(transition, kinds, parts.length > 1);
 
-    if (nameIndex < 0) continue;
-
-    let name = words[nameIndex];
-    // `maxHeight` is `max-height`, as the name of a style is.
-    if (name !== all[nameIndex] && /[a-z][A-Z]/.test(all[nameIndex])) {
-      name = toSnakeCase(all[nameIndex]);
-    }
-
-    // The first time is the duration and the second the delay, so the order of
-    // the words stays. CSS ignores a time without a unit, also a zero.
-    const timing = words
-      .filter((_, i) => i !== nameIndex)
-      .map((word) => (word === '0' ? '0s' : word));
-    const hasDuration = kinds.some(
-      (kind, i) => i !== nameIndex && kind !== 'easing' && kind !== 'behavior',
-    );
+    if (name === undefined) continue;
     if (!hasDuration) timing.unshift(getTiming(name));
 
     const value = timing.join(' ');

@@ -55,21 +55,15 @@ function resolveStateMap(
 ): StateMap {
   const parentMap = toStateMap(parentValue, styleName);
   const childMap = readStateMap(childValue, styleName);
-  const result: StateMap = {};
-
-  if (!hasDefaultState(childMap)) {
-    const childKeys = new Set(Object.keys(childMap));
-    for (const key of Object.keys(parentMap)) {
-      if (!childKeys.has(key)) result[key] = parentMap[key];
-      else if (childMap[key] !== INHERIT_VALUE) result[key] = childMap[key];
-    }
-  }
+  // A state that both maps have keeps the place that the parent gives it.
+  const result: StateMap = hasDefaultState(childMap) ? {} : { ...parentMap };
 
   for (const key of Object.keys(childMap)) {
     const value = childMap[key];
     if (value !== INHERIT_VALUE) {
       result[key] = value;
     } else if (key in parentMap) {
+      delete result[key];
       result[key] = parentMap[key];
     } else if (isOpen(parentMap, styleName)) {
       // The state can be in the styles below the parent.

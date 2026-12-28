@@ -1,17 +1,26 @@
-import type { StyleDetailsPart } from '../parser/types';
 import type { StyleValue } from '../utils/styles';
-import { checkInDevBuild } from '../utils/warnings';
+import { checkInDevEnv } from '../utils/warnings';
 import { createHandler } from './create-handler';
 import { readGroups, warnValue } from './read-groups';
 import type { ValueSyntax } from './read-groups';
-import { LINE_WORDS, defaultLine, lineValue, readLine } from './shared';
+import { LINE_WORDS, lineValue, readLine } from './shared';
+import type { Line } from './shared';
 
-const DEFAULT_WIDTH = '1ow';
+const DEFAULTS: Line = {
+  width: '1ow',
+  style: 'solid',
+  color: 'var(--outline-color)',
+};
+/** What `auto` leaves out is the browser's choice. */
+const AUTO_DEFAULTS: Line = { width: '', style: 'auto', color: '' };
+
 const OUTLINE_SYNTAX: ValueSyntax = {
   colors: 1,
   words: { ...LINE_WORDS, auto: 1 },
   slash: 'part',
 };
+// There is no default offset for `true` to stand for.
+const OFFSET_SYNTAX: ValueSyntax = { values: 1 };
 
 interface OutlineStyleProps {
   outline?: StyleValue;
@@ -38,7 +47,7 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
 
   const [group] = readGroups(
     'outline',
-    lineValue(outline, DEFAULT_WIDTH),
+    lineValue(outline, DEFAULTS.width),
     OUTLINE_SYNTAX,
   );
 
@@ -46,34 +55,41 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
     // The `input` of a group has no slash.
     const input = String(outline);
     const [first, offset] = group.parts;
-    let line: StyleDetailsPart = offset ? first : group;
-    let defaults = defaultLine(DEFAULT_WIDTH, 'var(--outline-color)');
+    const line = offset ? first : group;
 
     // The parser reads `auto` as a value, but here it is the line style of the
-    // browser's own focus ring. What it leaves out is the browser's choice too.
-    if (line.values.includes('auto')) {
-      line = {
-        ...line,
-        mods: ['auto', ...line.mods],
-        values: line.values.filter((value) => value !== 'auto'),
-      };
-      defaults = { width: '', style: '', color: '' };
+    // browser's own focus ring.
+    const isAuto = line.values.includes('auto');
+    const { css } = readLine(
+      'outline',
+      input,
+      isAuto
+        ? {
+            ...line,
+            mods: ['auto', ...line.mods],
+            values: line.values.filter((value) => value !== 'auto'),
+          }
+        : line,
+      isAuto ? AUTO_DEFAULTS : DEFAULTS,
+    );
+    // What `auto` leaves out is still a space in the text.
+    result.outline = isAuto ? css.trim() : css;
+
+    if (offset?.values.length) {
+      result['outline-offset'] = offset.values[0];
     }
-
-    result.outline = readLine('outline', input, line, defaults).css;
-
-    if (offset?.values[0]) result['outline-offset'] = offset.values[0];
-    checkInDevBuild(() => {
-      if (offset && offset.all.length > 1) {
-        warnValue('outline', input, 'only the offset goes after the slash.');
-      }
-    });
+    if (offset && offset.all.length > 1) {
+      checkInDevEnv(() =>
+        warnValue('outline', input, 'only the offset goes after the slash.'),
+      );
+    }
   }
 
-  // There is no default offset for `true` to stand for.
-  const [offsetGroup] = readGroups('outlineOffset', outlineOffset, {
-    values: 1,
-  });
+  const [offsetGroup] = readGroups(
+    'outlineOffset',
+    outlineOffset,
+    OFFSET_SYNTAX,
+  );
   if (offsetGroup) result['outline-offset'] = offsetGroup.values[0];
 
   return Object.keys(result).length ? result : null;

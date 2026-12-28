@@ -775,8 +775,9 @@ function readStateKey(
   // skip this scan). The regex catches both bare uses and references
   // inside `:is(...)` / `:has(...)` / `:not(...)` / `:where(...)`.
   //
-  // Behind `isDevEnv()`, because only a warning needs the scan.
-  if (isDevEnv()) {
+  // Behind `isDevEnv()`, because only a warning needs the scan. The text comes
+  // first, because reading the environment is slow.
+  if (trimmed.includes(':-internal-') && isDevEnv()) {
     INTERNAL_PSEUDO_PATTERN.lastIndex = 0;
     const internalMatches = trimmed.match(INTERNAL_PSEUDO_PATTERN);
     if (internalMatches && internalMatches.length > 0) {

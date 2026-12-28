@@ -6,7 +6,7 @@ import {
   warnExtraColors,
 } from '../utils/styles';
 import type { StyleValue } from '../utils/styles';
-import { checkInDevBuild, warnOnceInDevBuild } from '../utils/warnings';
+import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
 
 /**
  * What a style reads in its value. Everything else in it is a mistake: a word
@@ -56,6 +56,26 @@ function isDivided({ parts }: Pick<StyleDetails, 'parts'>): boolean {
 }
 
 /**
+ * Whether a group has a value, and only what the style takes. There is nothing
+ * to add to it, and nothing to warn about.
+ */
+function isComplete(
+  { mods, values, colors, parts }: StyleDetails,
+  { words = {}, values: maxValues = 1, colors: maxColors = 0 }: ValueSyntax,
+): boolean {
+  const count = values.length;
+
+  return (
+    parts.length === 1 &&
+    count > 0 &&
+    count <= maxValues &&
+    colors.length <= maxColors &&
+    // `dock` needs another word.
+    mods.every((mod) => mod !== 'dock' && count <= words[mod])
+  );
+}
+
+/**
  * The groups of a value that have a meaning for a style, and none for a style
  * without a value. The default stands in only where the author gave no value:
  *
@@ -78,6 +98,8 @@ export function readGroups(
         ? `${value}px`
         : value;
   const { groups } = parseStyle(text);
+
+  if (groups.length === 1 && isComplete(groups[0], syntax)) return groups;
 
   checkGroups(name, text, groups, syntax);
 
@@ -113,7 +135,7 @@ export function readGroups(
 
 /** Warns about a value with the name of its style, `padding-top` as `paddingTop`. */
 export function warnValue(name: string, value: string, problem: string): void {
-  checkInDevBuild(() => {
+  checkInDevEnv(() => {
     const key = name.replace(/-(\w)/g, (_, letter: string) =>
       letter.toUpperCase(),
     );
@@ -134,7 +156,7 @@ function checkGroups(
   groups: StyleDetails[],
   syntax: ValueSyntax,
 ): void {
-  checkInDevBuild(() => {
+  checkInDevEnv(() => {
     // The parser warns about this one.
     if (RE_SPACED_COMPOUND.test(value)) return;
 

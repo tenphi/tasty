@@ -1,35 +1,6 @@
-import { createHandler } from './create-handler';
-import { processDirectionalStyle } from './directional';
+import { directionalStyle } from './directional';
 
-const MARGIN_CONFIG = {
-  property: 'margin',
-  defaultValue: '1x',
-  defaultInit: '0',
-} as const;
-
-function handleMargin({
-  margin,
-  marginTop,
-  marginRight,
-  marginBottom,
-  marginLeft,
-}: {
-  margin?: string | number | boolean;
-  marginTop?: string | number | boolean;
-  marginRight?: string | number | boolean;
-  marginBottom?: string | number | boolean;
-  marginLeft?: string | number | boolean;
-}) {
-  return processDirectionalStyle(MARGIN_CONFIG, {
-    main: margin,
-    top: marginTop,
-    right: marginRight,
-    bottom: marginBottom,
-    left: marginLeft,
-  });
-}
-
-export const marginStyle = createHandler(
+export const marginStyle = directionalStyle(
   ['margin', 'marginTop', 'marginRight', 'marginBottom', 'marginLeft'],
-  handleMargin,
+  { defaultValue: '1x', defaultInit: '0' },
 );

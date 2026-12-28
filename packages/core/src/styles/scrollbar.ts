@@ -1,5 +1,5 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
-import { checkInDevBuild, warnOnceInDevBuild } from '../utils/warnings';
+import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
 import { effectiveOverflow } from './overflow';
@@ -67,7 +67,7 @@ function handleScrollbar({
     return style;
   }
 
-  checkInDevBuild(() => {
+  checkInDevEnv(() => {
     if (values.some((value) => value !== 'auto')) {
       warnValue('scrollbar', input, 'its width is "thin", "auto" or "none".');
     }

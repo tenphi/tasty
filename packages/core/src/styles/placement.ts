@@ -23,6 +23,25 @@ function str(val: string | boolean | undefined): string | null {
   return resolveCustomProperties(String(val));
 }
 
+/** The values that a style such as `place` has for `align` and `justify`. */
+function readPlace(
+  name: string,
+  value: string | boolean | undefined,
+): string[] | null {
+  const css = str(value);
+  if (!css) return null;
+
+  const [first, second = first, ...rest] = css.trim().split(/\s+/);
+
+  if (rest.length) {
+    warnOnceInDevBuild(
+      `value:${name}:${css}`,
+      `${name}="${css}": takes at most 2 values. The extra values are ignored.`,
+    );
+  }
+  return [first, second];
+}
+
 /**
  * Unified placement handler replacing align, justify, and place.
  *
@@ -44,27 +63,12 @@ function handlePlacement({
 }: PlacementStyleProps) {
   const result: Record<string, string> = {};
 
-  for (const [name, value, properties] of [
-    ['place', place, ['items', 'content']],
-    ['placeItems', placeItems, ['items']],
-    ['placeContent', placeContent, ['content']],
-  ] as const) {
-    const css = str(value);
-    if (!css) continue;
+  const both = readPlace('place', place);
+  const items = readPlace('placeItems', placeItems) ?? both;
+  const content = readPlace('placeContent', placeContent) ?? both;
 
-    const [first, second = first, ...rest] = css.trim().split(/\s+/);
-
-    if (rest.length) {
-      warnOnceInDevBuild(
-        `value:${name}:${css}`,
-        `${name}="${css}": takes at most 2 values. The extra values are ignored.`,
-      );
-    }
-    for (const property of properties) {
-      result[`align-${property}`] = first;
-      result[`justify-${property}`] = second;
-    }
-  }
+  if (items) [result['align-items'], result['justify-items']] = items;
+  if (content) [result['align-content'], result['justify-content']] = content;
 
   const alignVal = str(align);
 

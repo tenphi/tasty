@@ -1,6 +1,6 @@
 import type { ProcessedStyle } from '../parser/types';
 import { firstColorOf, parseStyle } from '../utils/styles';
-import { checkInDevBuild, warnOnceInDevBuild } from '../utils/warnings';
+import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
 
@@ -20,7 +20,7 @@ function isNotOneColor(
   const isMix = groups.length > 1;
   if (!isImage && !isMix && !(groups[0]?.colors.length > 1)) return false;
 
-  checkInDevBuild(() =>
+  checkInDevEnv(() =>
     warnOnceInDevBuild(
       `colors:${name}:${value}`,
       `${name}="${value}" is ignored: a background is one color. ` +

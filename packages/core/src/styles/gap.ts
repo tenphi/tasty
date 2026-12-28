@@ -1,20 +1,28 @@
 import { createHandler } from './create-handler';
 import { readGroups } from './read-groups';
+import type { ValueSyntax } from './read-groups';
 import { isKeyword, needsLonghands } from './shared';
 import type { NoType } from './types';
 
 type GapValue = string | number | boolean | NoType;
 
+const GAP_SYNTAX: ValueSyntax = {
+  default: '1x',
+  values: 2,
+  words: { normal: 0 },
+};
+const PART_SYNTAX: ValueSyntax = { ...GAP_SYNTAX, values: 1 };
+
 /**
  * The values a gap style gives, in `<row> <column>` order: up to two for `gap`,
  * one for a longhand. Empty when the style is unset.
  */
-function parseGapValues(name: string, value: GapValue, max: number): string[] {
-  const [group] = readGroups(name, value, {
-    default: '1x',
-    values: max,
-    words: { normal: 0 },
-  });
+function parseGapValues(
+  name: string,
+  value: GapValue,
+  syntax: ValueSyntax,
+): string[] {
+  const [group] = readGroups(name, value, syntax);
   if (!group) return [];
 
   // The parser takes `normal` for a modifier.
@@ -66,9 +74,9 @@ function handleGap({
   rowGap?: GapValue;
   columnGap?: GapValue;
 }) {
-  const values = parseGapValues('gap', gap, 2);
-  const rowValue = parseGapValues('rowGap', rowGap, 1)[0];
-  const columnValue = parseGapValues('columnGap', columnGap, 1)[0];
+  const values = parseGapValues('gap', gap, GAP_SYNTAX);
+  const rowValue = parseGapValues('rowGap', rowGap, PART_SYNTAX)[0];
+  const columnValue = parseGapValues('columnGap', columnGap, PART_SYNTAX)[0];
   const row = rowValue ?? values[0];
   const column = columnValue ?? values[1] ?? values[0];
 

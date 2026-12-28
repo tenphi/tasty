@@ -151,30 +151,34 @@ function handleTransition({ transition }: { transition?: string }) {
   for (const { all, parts } of processed.groups) {
     if (!all.length) continue;
 
-    // Only a custom property has a name with a case of its own.
-    const words = all.map((word) =>
-      word.includes('--') ? word : word.toLowerCase(),
-    );
-    const kinds = words.map(kindOf);
-    const nameIndex = kinds.indexOf('name');
+    const kinds: Kind[] = [];
+    // The first time is the duration and the second the delay, so the order of
+    // the words stays.
+    const timing: string[] = [];
+    let name: string | undefined;
+    let hasDuration = false;
+
+    for (const written of all) {
+      // Only a custom property has a name with a case of its own.
+      const word = written.includes('--') ? written : written.toLowerCase();
+      const kind = kindOf(word);
+      kinds.push(kind);
+
+      if (kind === 'name' && name === undefined) {
+        // `maxHeight` is `max-height`, as the name of a style is.
+        name =
+          word !== written && /[a-z][A-Z]/.test(written)
+            ? toSnakeCase(written)
+            : word;
+        continue;
+      }
+      if (kind !== 'easing' && kind !== 'behavior') hasDuration = true;
+      // CSS ignores a time without a unit, also a zero.
+      timing.push(word === '0' ? '0s' : word);
+    }
     checkTransition(transition, kinds, parts.length > 1);
 
-    if (nameIndex < 0) continue;
-
-    let name = words[nameIndex];
-    // `maxHeight` is `max-height`, as the name of a style is.
-    if (name !== all[nameIndex] && /[a-z][A-Z]/.test(all[nameIndex])) {
-      name = toSnakeCase(all[nameIndex]);
-    }
-
-    // The first time is the duration and the second the delay, so the order of
-    // the words stays. CSS ignores a time without a unit, also a zero.
-    const timing = words
-      .filter((_, i) => i !== nameIndex)
-      .map((word) => (word === '0' ? '0s' : word));
-    const hasDuration = kinds.some(
-      (kind, i) => i !== nameIndex && kind !== 'easing' && kind !== 'behavior',
-    );
+    if (name === undefined) continue;
     if (!hasDuration) timing.unshift(getTiming(name));
 
     const value = timing.join(' ');

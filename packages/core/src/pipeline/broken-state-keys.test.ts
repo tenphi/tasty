@@ -204,6 +204,11 @@ describe('a state map as the value of a state', () => {
       ],
     ]);
 
+    // "_" and "__" can't be combined with other states.
+    warn.mockClear();
+    render({ fill: { _: { _: '#b', focused: '#c' } } });
+    expect(warn.mock.calls[0][0]).toMatch(/own: "focused"\.$/);
+
     warn.mockRestore();
     vi.unstubAllEnvs();
   });

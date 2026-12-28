@@ -733,18 +733,26 @@ export interface SpecialStyleProperties {
   recipe?: StylesInterface['recipe'];
 }
 
+/**
+ * `Styles` again. TypeScript 5 and 6 explain an error in a sub-element by the
+ * type that they created last, which was the one of `@function` before.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+interface NestedStyles extends Styles {}
+
 /** Index signature for arbitrary style keys (sub-elements, CSS variables, etc.) */
 export interface StylesIndexSignature {
   [key: string]:
     | StyleValue<string | number | boolean | undefined>
     | StyleValueStateMap<string | number | boolean | undefined>
-    | Styles
     | false // Removes all styles for this sub-element when extending
     | StylesInterface['@keyframes']
     | StylesInterface['@property']
     | StylesInterface['@font-face']
     | StylesInterface['@counter-style']
-    | StylesInterface['@function'];
+    | StylesInterface['@function']
+    | Styles
+    | NestedStyles;
   /**
    * The selector of this sub-element inside the element, as in CSS. It ends with
    * a combinator to select this sub-element by its name: `'>'` for a child, or

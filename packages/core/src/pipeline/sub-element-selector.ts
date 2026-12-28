@@ -6,6 +6,7 @@
 import type { Styles } from '../styles/types';
 import {
   pseudoElementIndex,
+  pseudoElementName,
   splitSelectorsSafely,
   transformSelectorContent,
 } from '../utils/selector-transform';
@@ -80,11 +81,8 @@ export function warnSelectorKey(
       const state = states.map((item) => item?.join(' & ')).join(' | ');
       fix = `the state in a value: fill: { '${isInSubElement ? `@own(${state})` : state}': … }`;
     } else {
-      // `::-webkit-scrollbar` gives the name `WebkitScrollbar`.
-      const name = pseudoElement.replace(/[^a-z]+([a-z]?)/gi, (_, letter) =>
-        letter.toUpperCase(),
-      );
-      fix = `a sub-element: ${name || 'Name'}: { $: '${selector}', … }`;
+      const name = pseudoElementName(pseudoElement) || 'Name';
+      fix = `a sub-element: ${name}: { $: '${selector}', … }`;
     }
 
     emitWarning(

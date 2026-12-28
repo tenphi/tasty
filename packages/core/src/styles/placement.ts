@@ -1,8 +1,8 @@
-import { resolveCustomProperties } from '../utils/styles';
-
-import { warnOnceInDevBuild } from '../utils/warnings';
+import { parseStyle, resolveCustomProperties } from '../utils/styles';
+import { checkInDevEnv } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
+import { warnValue } from './read-groups';
 
 interface PlacementStyleProps {
   place?: string | boolean;
@@ -23,6 +23,9 @@ function str(val: string | boolean | undefined): string | null {
   return resolveCustomProperties(String(val));
 }
 
+/** A word that makes one value with the word after it, as in `safe center`. */
+const RE_FIRST_WORD = /\b(safe|unsafe|first|last|legacy)\n/gi;
+
 /** The values that a style such as `place` has for `align` and `justify`. */
 function readPlace(
   name: string,
@@ -31,15 +34,21 @@ function readPlace(
   const css = str(value);
   if (!css) return null;
 
-  const [first, second = first, ...rest] = css.trim().split(/\s+/);
+  const { groups } = parseStyle(css);
+  const [{ all, parts }] = groups;
+  const values = all.join('\n').replace(RE_FIRST_WORD, '$1 ').split('\n');
 
-  if (rest.length) {
-    warnOnceInDevBuild(
-      `value:${name}:${css}`,
-      `${name}="${css}": takes at most 2 values. The extra values are ignored.`,
-    );
-  }
-  return [first, second];
+  checkInDevEnv(() => {
+    const problem =
+      groups.length > 1
+        ? 'this style reads no comma. What is after it is ignored.'
+        : parts.length > 1
+          ? 'this style reads no slash. Write a space instead.'
+          : values.length > 2 &&
+            'takes at most 2 values. The extra values are ignored.';
+    if (problem) warnValue(name, css, problem);
+  });
+  return values[0] ? [values[0], values[1] ?? values[0]] : null;
 }
 
 /**

@@ -1952,9 +1952,6 @@ export const PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION = new Set([
   'letterSpacing',
   'lineHeight',
   'overflow',
-  'place',
-  'placeContent',
-  'placeItems',
   'textTransform',
   'whiteSpace',
 ]);

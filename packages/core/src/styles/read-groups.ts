@@ -105,7 +105,8 @@ export function readGroups(
   return result;
 }
 
-const quote = (words: string[]) => words.map((word) => `"${word}"`).join(', ');
+export const quote = (words: string[]): string =>
+  words.map((word) => `"${word}"`).join(', ');
 
 const RE_DIRECTION = /^(top|right|bottom|left|start|end)$/;
 const RE_MATH = /^[-+*]$|^[\d.(].*[-+*/]/;

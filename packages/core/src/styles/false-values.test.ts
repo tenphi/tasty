@@ -88,7 +88,9 @@ describe('an empty `content`', () => {
       resetConfig();
       resetStyleWarnings();
       vi.stubEnv('NODE_ENV', 'development');
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {
+        /* noop */
+      });
 
       renderStyles(styles, '.x');
 

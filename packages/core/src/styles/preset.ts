@@ -3,7 +3,9 @@ import { isColorKeyword } from '../utils/color-math';
 import { normalizeDslName } from '../utils/string';
 import { parseStyle, resolveCustomProperties } from '../utils/styles';
 import { PRESET_MODIFIERS } from '../utils/typography';
+import { checkInDevBuild } from '../utils/warnings';
 import { createHandler } from './create-handler';
+import { quote, warnValue } from './read-groups';
 import { isTokenNameReference } from './shared';
 import type { CSSMap } from '../utils/styles';
 
@@ -189,6 +191,24 @@ function handlePreset({
         : normalizeDslName(nameToken) || 'inherit';
 
     const mods = isModOnly ? nameMods : (modPart?.mods ?? []);
+
+    checkInDevBuild(() => {
+      if (
+        processed.groups.length > 1 ||
+        parts.length > (isModOnly ? 1 : 2) ||
+        (!isModOnly && nameTokens.length > 1) ||
+        modPart?.all.some((word) => !PRESET_MODIFIERS.has(word.toLowerCase()))
+      ) {
+        warnValue(
+          'preset',
+          presetValue,
+          'this style takes one name, then a slash and its modifiers, such as ' +
+            '"h1 / strong italic". The rest is ignored. The modifiers are ' +
+            `${quote([...PRESET_MODIFIERS])}.`,
+        );
+      }
+    });
+
     const isStrong = mods.includes('strong') || mods.includes('bold');
     const isItalic = mods.includes('italic');
     const isIcon = mods.includes('icon');

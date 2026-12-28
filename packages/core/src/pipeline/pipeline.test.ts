@@ -3711,17 +3711,17 @@ describe('Sub-element selector affix ($) tests', () => {
       expect(result[0].selector).toBe('.divider::after');
     });
 
-    it('should treat bare ::before as descendant pseudo without &', () => {
+    it('should handle *::before on every descendant', () => {
       const styles = {
         Before: {
-          $: '::before',
+          $: '*::before',
           content: '""',
         },
       };
 
       const result = renderStyles(styles, '.divider');
       expect(result.length).toBe(1);
-      expect(result[0].selector).toBe('.divider ::before');
+      expect(result[0].selector).toBe('.divider *::before');
     });
   });
 

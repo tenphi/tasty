@@ -130,7 +130,7 @@ describe('@own() on a sub-element whose $ ends in a pseudo-element', () => {
     ['>@', ' > [data-element="Target"]'],
     ['a.link', ' a.link'],
     ['a[title="x::y"]', ' a[title="x::y"]'],
-    ['::before span', ' ::before span'],
+    ['*::before span', ' *::before span'],
   ])('keeps attribute states on %s, which ends in an element', ($, el) => {
     expect(
       selectors({

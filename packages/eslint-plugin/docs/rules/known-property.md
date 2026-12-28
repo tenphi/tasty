@@ -57,10 +57,9 @@ The native logical spellings (`paddingBlock`, `insetInlineStart`, `borderBlockCo
 
 - A key that starts with an uppercase letter is a sub-element ([`tasty/valid-sub-element`](valid-sub-element.md)).
 - A key that starts with `@` is an at-rule key (`@keyframes`, `@property`, …) or a local state alias.
-- A key that starts with `$` or `$$` defines a custom property (`$name` is `--name`).
-- A key that starts with `#` or `##` defines a color token (`#name` is `--name-color`).
+- `$name` (`--name` in CSS), `#name` (`--name-color`) and `--name` define a token or a custom property. A key that is no name in CSS, such as `'$$name'` or `'#id > a'`, is reported.
 - A key that can only be a state, such as `':hover'`, `'theme=danger'` or `'hovered & pressed'`, is reported by [`tasty/valid-styles-structure`](valid-styles-structure.md).
-- `--name` custom properties and vendor-prefixed properties (`-webkit-…`).
+- Vendor-prefixed properties (`-webkit-…`).
 - A key that starts with `&` is a nested selector, which [`tasty/no-nested-selector`](no-nested-selector.md) reports.
 
 ## Options

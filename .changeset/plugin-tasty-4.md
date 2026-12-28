@@ -24,7 +24,7 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - Styles in more places: `configure({ recipes, globalStyles })`, `computeStyles()`, `renderStyles()`, keyframes steps, and objects with `satisfies Styles` or `as Styles`.
 - What Tasty ignores: an object at a key such as `'@media(…)'` or `'@fontFace'`, a keyframes step as a CSS string, a property name such as `--size`, and a preset modifier without a slash, such as `'h1 strong'`.
 - A media feature that CSS doesn't have, such as `'@media(dark)'`, also in a state alias.
-- An unknown property with a state map, and more invalid selectors in `tastyStatic()`.
+- An unknown property with a state map, a token with a name that CSS can't read, such as `'$$name'`, and more invalid selectors in `tastyStatic()`.
 - An invalid state in a JSX style prop, such as `<Box padding={{ _: '1x', 'hovered pressed': '2x' }} />`.
 - A `tasty.config` that does not load or exports no object, as a warning.
 

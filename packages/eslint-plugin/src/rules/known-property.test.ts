@@ -47,6 +47,14 @@ tester.run('known-property', rule, {
         tasty({ styles: { '#accent': 'purple' } });
       `,
     },
+    ...['$2x', '#text-é', '--Name', '---name', '$a\\\\.b', '-webkit-mask'].map(
+      (key) => ({
+        code: `
+          import { tasty } from '@tastyle/react';
+          tasty({ styles: { '${key}': '2x' } });
+        `,
+      }),
+    ),
     {
       code: `
         import { tasty } from '@tastyle/react';
@@ -195,6 +203,16 @@ tester.run('known-property', rule, {
       ],
     })),
     // A name with styles in it is a state or a sub-element in the wrong form.
+    // Not a token: `--$name` and `--name.a` are no names in CSS.
+    ...['$$name', '#name.a', '$name b', '#id > a', '--name:hover'].map(
+      (name) => ({
+        code: `
+          import { tasty } from '@tastyle/react';
+          tasty({ styles: { '${name}': '2x' } });
+        `,
+        errors: [{ messageId: 'unknownProperty' as const, data: { name } }],
+      }),
+    ),
     ...[
       `hovered: { fill: '#a' }`,
       `hovered: { colour: '#a', padding: '1x' }`,

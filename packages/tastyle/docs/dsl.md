@@ -10,6 +10,14 @@ To autocomplete your own token and preset names, see [TypeScript autocomplete](g
 
 ---
 
+## Warnings and Reserved Names
+
+In development, Tasty warns about what is not part of this language. A key or value that Tasty warns about has no defined result, and a 4.x release may change it.
+
+The form `@name(…)` belongs to Tasty, and a 4.x release can add a new one. Your own [aliases](#style-mapping) are written without parentheses. They can have any name except those of Tasty, such as `@own` and `@ancestor`, and those of CSS at-rules, such as `@layer` and `@container`.
+
+---
+
 ## Dictionary
 
 ### Style Mapping
@@ -40,14 +48,15 @@ configure({
 });
 
 styles: {
-  '@compact': '@collapsed | @media:print', // local, built on a global alias
+  '@compact': '@collapsed | @media(print)', // local, built on a global alias
   padding: { _: '4x', '@compact': '2x' },
 }
 ```
 
 - A local alias sees the component's aliases first, then the global ones. Aliases declared inside a sub-element also see the root-level ones.
 - A global alias sees only global aliases. It means the same thing in every component: if a component redefines `@mobile` locally, the global `@collapsed` keeps using the global `@mobile`.
-- A circular alias (`'@a': '@b'` with `'@b': '@a'`, or `'@a': '@a & hovered'`) never matches, and a warning in development names the loop.
+- Tasty ignores a key with an alias that is not defined, or that is circular, such as `'@a': '@b'` with `'@b': '@a'`. A warning in development names it.
+- Some names are [reserved](#warnings-and-reserved-names).
 
 #### State Key Types
 
@@ -94,7 +103,7 @@ fill: {
 
 Keep an XOR chain to 4 operands or fewer. A chain of _n_ operands expands to 2<sup>_n_-1</sup> branches, and Tasty warns above 4.
 
-Names of modifiers and classes start with a letter. Tasty warns in development about a key that it cannot fully read, and skips the parts it cannot read, so the key can apply in states you did not mean. Examples are `1st`, `@media (w < 600px)` with a space before the parenthesis, `hovered &` with a missing state, and `hovered focused` with no operator.
+Names of modifiers and classes start with a letter. Tasty ignores a key that it can't read, as if the key was not written, and warns in development. Examples are `1st`, `@media (w < 600px)` with a space before the parenthesis, `hovered &` with a missing state, and `hovered focused` with no operator.
 
 #### Default State Ordering
 
@@ -130,6 +139,8 @@ styles: {
 // Targets: <div data-element="Title">
 ```
 
+A sub-element can hold others: in `Title: { Icon: { color: '#accent' } }`, the styles are for an `Icon` inside a `Title`. There too, a plain state such as `hovered` is the root's, and `@own(hovered)` is the `Icon`'s own.
+
 To render sub-elements as typed components (`Card.Title`), declare them with `elements` — see [React API — Sub-element Styling](react-api.md#sub-element-styling).
 
 #### Selector Affix (`$`)
@@ -138,20 +149,24 @@ Control how a sub-element selector attaches to the root selector using the `$` p
 
 Examples below assume the sub-element key is **Cell** (i.e. `[data-element="Cell"]` in CSS):
 
-| Pattern     | Result                                            | Description                                                                                                                                      |
-| ----------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| _(none)_    | `[data-element="Cell"]`                           | Descendant (default)                                                                                                                             |
-| `>`         | `> [data-element="Cell"]`                         | Direct child                                                                                                                                     |
-| `>Body>`    | `> [data-element="Body"] > [data-element="Cell"]` | Chained elements                                                                                                                                 |
-| `> Cell`    | `> [data-element="Cell"]`                         | Self-name shorthand — when the trailing element name matches the sub-element's own key, it acts as the placeholder (same as `@`); no duplication |
-| `h1`        | `h1`                                              | Tag selector (no key injection)                                                                                                                  |
-| `h1 >`      | `h1 > [data-element="Cell"]`                      | Key is direct child of tag                                                                                                                       |
-| `h1 *`      | `h1 *`                                            | Any descendant of tag                                                                                                                            |
-| `*`         | `*`                                               | All descendants                                                                                                                                  |
-| `h1, h2`    | `h1`, `h2`                                        | A list: one rule for each selector                                                                                                               |
-| `&::before` | `::before`                                        | Root pseudo (no key); `&` is required                                                                                                            |
-| `@::before` | `[data-element="Cell"]::before`                   | Pseudo on the sub-element                                                                                                                        |
-| `>@.active` | `> [data-element="Cell"].active`                  | Class on the sub-element                                                                                                                         |
+| Pattern      | Result                                            | Description                                                                                                                                      |
+| ------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| _(none)_     | `[data-element="Cell"]`                           | Descendant (default)                                                                                                                             |
+| `>`          | `> [data-element="Cell"]`                         | Direct child                                                                                                                                     |
+| `>Body>`     | `> [data-element="Body"] > [data-element="Cell"]` | Chained elements                                                                                                                                 |
+| `> Cell`     | `> [data-element="Cell"]`                         | Self-name shorthand — when the trailing element name matches the sub-element's own key, it acts as the placeholder (same as `@`); no duplication |
+| `h1`         | `h1`                                              | Tag selector (no key injection)                                                                                                                  |
+| `h1 >`       | `h1 > [data-element="Cell"]`                      | Key is direct child of tag                                                                                                                       |
+| `h1 *`       | `h1 *`                                            | Any descendant of tag                                                                                                                            |
+| `*`          | `*`                                               | All descendants                                                                                                                                  |
+| `h1, h2`     | `h1`, `h2`                                        | A list: one rule for each selector                                                                                                               |
+| `h1.active`  | `h1.active`                                       | The tag with a class                                                                                                                             |
+| `h1 .active` | `h1 .active`                                      | A class inside the tag                                                                                                                           |
+| `&::before`  | `::before`                                        | [Pseudo-element](#pseudo-elements) of the element itself, which is `&`                                                                           |
+| `@::before`  | `[data-element="Cell"]::before`                   | Pseudo-element of the sub-element                                                                                                                |
+| `>@.active`  | `> [data-element="Cell"].active`                  | Class on the sub-element                                                                                                                         |
+
+Tasty reads `$` as CSS reads a selector. A space means "inside", and a name, a tag, `*` or `@` needs a space or a combinator before it. `&` can only come first. A pseudo-class or pseudo-element needs what it belongs to: `&::before`, `@::before` or `h1::before`, not `::before`.
 
 Rules for key injection (`[data-element="..."]`):
 
@@ -174,6 +189,29 @@ const List = tasty({
 });
 // → .t0.t0 > [data-element="Item"]::after { content: ""; }
 ```
+
+#### Pseudo-elements
+
+A pseudo-element is a sub-element, with a name of your choice:
+
+```jsx
+const Quote = tasty({
+  styles: {
+    Before: { $: '&::before', content: '"“"', color: '#accent' },
+    Author: {
+      Before: { $: '&::before', content: '"— "' },
+    },
+  },
+});
+// → .t0.t0::before { … }
+// → .t0.t0 [data-element="Author"]::before { … }
+```
+
+`&` is the element around it: the root in the first one, and the `Author` in the second.
+
+Don't write a selector as a key of a styles object: TypeScript rejects the common ones, and Tasty warns about all of them. A state goes into the value, `fill: { _: '#clear', ':hover': '#gray.05' }`, and another element is a sub-element with a `$`.
+
+#### Conditions in `$`
 
 Keep conditions such as `:last-child` out of `$` and write them as `@own(:last-child)` in a state map; `tasty/no-state-in-selector` warns otherwise. When `$` ends in a pseudo-element, `@own()` describes the pseudo-element instead (see [`@own(...)`](#own--sub-elements-own-state)), so a condition on the element it belongs to stays in `$`, before the pseudo-element: `$: 'a[rel="next"]::before'`.
 
@@ -199,6 +237,8 @@ border: '1bw $my-style'; // → 1px var(--my-style) var(--border-color)
 - Names keep their case, since CSS custom properties are case-sensitive: `$myVar` is `--myVar` and is referenced as `$myVar`. A leading capital is not supported and folds — `$Foo` and `#Purple` become `--foo` and `--purple-color` — so start names lowercase. A name that starts with a digit folds up to its first hyphen: `#2XL` is `--2xl-color`. Kebab-case (`$my-var`) remains the convention.
 - A `$name` reference is untyped: it fills the first free slot in a shorthand. Above, `$my-style` lands in the line style's slot, before the default color.
 - Write a color as `#name`. `$name-color` is only for pointing at a raw CSS custom property, one with no token behind it, that holds a color.
+- Nothing can join a `$name`. Write math in one pair of parentheses, with spaces: `($gap / 2)`, `(-1 * $gap)`, `((1x + $gap) / 2)`.
+- A value can have `;`, `{` and `}` only inside a string or `url()`, and `;` also in `if()`.
 - `preset` and `transition` take token _names_, not values, so a `$name` cannot stand in for one: Tasty warns in development and ignores it.
 - Inside `transition`, `$$name` and `##name` name the custom property itself, not its value: `$$angle` is `--angle`, and `##theme` is `--theme-color`.
 
@@ -225,7 +265,7 @@ image: 'url(/img/Hero.PNG)'; // → url(/img/Hero.PNG)
 
 This covers container names, grid areas and lines, counters, keyframes and view transitions. Font names keep their case too, but match in any case. A preset name follows the rule for [`$name`](#custom-property).
 
-Keywords, units and functions work in any case. A number with letters reads as a number with a unit, and becomes lower case: `$size: '2XL'` holds `2xl`, so query it as `@($size=2xl)`.
+Keywords, units and functions work in any case. A number with letters reads as a number with a unit, and becomes lower case: `$size: '2XL'` holds `2xl`. A [style query](#--container-queries) reads its value in the same way, so `@($size=2XL)` finds it.
 
 ---
 
@@ -530,7 +570,7 @@ const ElevatedCard = tasty({
 
 **Where recipes resolve:**
 
-The `recipe` property is resolved on the component root and independently inside each sub-element's styles:
+The `recipe` property works on the component root and in the styles of each sub-element, at any depth:
 
 ```jsx
 const CardWithPanel = tasty({
@@ -544,7 +584,7 @@ const CardWithPanel = tasty({
 });
 ```
 
-At each level, base recipes are collected in the order listed (later recipes replace earlier values for the same property), then local styles are merged, then post recipes are merged. The merges with local styles and post recipes follow the [state-map extension and replacement rules](#extending-vs-replacing-state-maps).
+Styles merge in this order: the recipes as listed, the local styles, then the recipes after `/`. Each one merges into those before it by the [rules for extending and replacing](#extending-vs-replacing-state-maps). So in `recipe: 'card elevated'`, a state map without `_` in `elevated` extends the one of `card`.
 
 A recipe definition can't apply other recipes ([Configuration — Recipes](configuration.md#recipes)), so compose names in the root or sub-element `recipe` property instead.
 
@@ -576,7 +616,7 @@ const Custom = tasty({
 
 ## Extending vs. Replacing State Maps
 
-When a style property uses a state map, the merge behavior depends on whether the child has the default state, `_`:
+When a style property uses a state map, the merge behavior depends on whether the child has the default state, `_`. The rules are the same in an extension, a variant, a recipe and the `styles` prop, and for sub-elements at any depth:
 
 - **Without `_`** — extend mode: parent states are preserved, child adds/overrides
 - **With `_`** — replace mode: child defines everything from scratch
@@ -605,7 +645,7 @@ const MyButton = tasty(Button, {
 });
 ```
 
-Use `'@inherit'` to pull a parent state value. In extend mode it repositions the state; in replace mode it cherry-picks it:
+Use `'@inherit'` to pull the value of a state that the parent has. In extend mode it repositions the state; in replace mode it cherry-picks it:
 
 ```jsx
 // Extend mode: reposition disabled to end (highest CSS priority)
@@ -623,35 +663,33 @@ fill: {
 
 To change only the default state, name every state you keep, as in the second map. A `__` doesn't do it: it extends the map, and the inherited `_` still covers it.
 
-Use `null` inside a state map to remove a state, or `false` to block it entirely (tombstone):
-
-```jsx
-const MyButton = tasty(Button, {
-  styles: {
-    fill: {
-      hovered: null, // removes the parent's hovered state
-      disabled: false, // tombstone — no CSS for disabled, blocks recipe too
-    },
-  },
-});
-```
-
 ### Resetting Properties with `null` and `false`
 
+`null` takes away what the parent has, and `false` says that there is no value:
+
 ```jsx
+// Parent has: fill: { _: '#white', hovered: '#blue' }, border: true
+
 const SimpleButton = tasty(Button, {
   styles: {
-    fill: null, // discard parent's fill, let recipe fill in
-    border: false, // no border at all (tombstone — blocks recipe too)
+    fill: { hovered: null }, // '#white' in every state
+    border: false, // no border
   },
 });
 ```
 
-| Value       | Meaning                              | Recipe fills in? |
-| ----------- | ------------------------------------ | ---------------- |
-| `undefined` | Not provided — parent preserved      | N/A              |
-| `null`      | Intentional unset — parent discarded | Yes              |
-| `false`     | Tombstone — blocks everything        | No               |
+The values with a meaning of their own:
+
+| Value           | As the value of a style                                                         | As the value of a state                                                           |
+| --------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `true`          | The default of the style, such as `1x` for `padding`. Without a default, no CSS | The same, in this state                                                           |
+| `false` or `''` | No value: no CSS, and no recipe fills it in                                     | The state has no value: no CSS in this state, only the floor `__` if there is one |
+| `null`          | Removes the parent's value. A recipe can fill it in                             | Removes the parent's state, so the map works as if it was never there             |
+| `undefined`     | As if the style was not written: the parent's value stays                       | As if the state was not written: the parent's state stays                         |
+| `'@inherit'`    | Not valid: it is for states                                                     | The parent's value for this state, at this place in the map                       |
+
+- **The default state** — `_: null` removes all states of the parent, so `fill: { _: null, hovered: '#blue' }` has a fill only on hover. `_: undefined` doesn't make a map replace the parent's.
+- **An empty box** — `content: ''` is no value either. Write `content: '""'`.
 
 ---
 
@@ -681,6 +719,8 @@ const SimpleButton = tasty(Button, {
 > lower-priority states first and higher-priority states last so the cascade
 > produces the intended winner.
 
+`@root()`, `@parent()` and `@own()` hold states of an element: modifiers, attributes, classes and pseudo-classes. Combine everything else outside of the parentheses: `@root(schema=dark) & @media(w < 600px)`, `@media(w < 600px) | @media(h < 400px)`, `!@media(print)`.
+
 ### `@media(...)` — Media Queries
 
 Media queries support dimension shorthands:
@@ -703,15 +743,17 @@ fill: {
 | ------------------------------------ | ------------------------------------- |
 | `@media(w < 768px)`                  | `@media (width < 768px)`              |
 | `@media(600px <= w < 1200px)`        | `@media (600px <= width < 1200px)`    |
-| `@media:print`                       | `@media print`                        |
-| `@media:screen`                      | `@media screen`                       |
-| `@media:all`                         | `@media all`                          |
-| `@media:speech`                      | `@media speech`                       |
+| `@media(print)`                      | `@media print`                        |
+| `@media(screen)`                     | `@media screen`                       |
+| `@media(all)`                        | `@media all`                          |
+| `@media(speech)`                     | `@media speech`                       |
 | `@media(prefers-color-scheme: dark)` | `@media (prefers-color-scheme: dark)` |
 | `@media(prefers-reduced-motion)`     | `@media (prefers-reduced-motion)`     |
 | `@media(aspect-ratio > 16/9)`        | `@media (aspect-ratio > 16/9)`        |
 
-Tasty units resolve to their literal length inside query conditions, built-in and configured units alike: `@media(w < 40x)` emits `@media (width < 320px)`. A query condition cannot read a custom property, so a unit configured as one (`units: { x: 'var(--gap)' }`) cannot be used there; write that length in `px`, `em`, or `rem`.
+`@media:print` is another way to write `@media(print)`.
+
+Tasty units resolve to their literal length inside query conditions, built-in and configured units alike: `@media(w < 40x)` emits `@media (width < 320px)`. A length needs its unit: `w < 600px`, not `w < 600`. A query condition cannot read a custom property, so a `$token`, or a unit configured as one (`units: { x: 'var(--gap)' }`), cannot be used there; write that length in `px`, `em`, or `rem`.
 
 Units are only converted in features that take a length: `width`, `height`, `inline-size`, and `block-size`, with or without `min-`/`max-` (`@media(min-width: 40x)` converts too). Every other feature keeps its value as written, so `@media(min-resolution: 2x)` and `@media(resolution >= 2x)` reach the browser unchanged: there `x` is CSS's own resolution unit, an alias of `dppx`.
 
@@ -751,14 +793,15 @@ const Panel = tasty({
 | `@(scroll-state(stuck: top))`      | `@container scroll-state(stuck: top)`        |
 | `@(nav, scroll-state(stuck: top))` | `@container nav scroll-state(stuck: top)`    |
 
-Container style queries use `$prop` (boolean) or `$prop=value` syntax, which maps to CSS `style(--prop)` or `style(--prop: value)`. The value is emitted unquoted, so it matches a custom property set to the identifier `danger`, not the string `"danger"`. In CSS, `style(--prop)` does not match a property that has its initial value, such as `$gap: '0px'`: Tasty registers it with the initial value `0px`. To match that value, name it: `@($gap=0px)`.
+Container style queries use `$prop` (boolean) or `$prop=value` syntax, which maps to CSS `style(--prop)` or `style(--prop: value)`. Tasty reads the value as the value of a style, so `@($size=2x)` is `style(--size: 16px)`, which `$size: '2x'` sets. A word is emitted unquoted, so it matches a custom property set to the identifier `danger`, not the string `"danger"`. In CSS, `style(--prop)` does not match a property that has its initial value, such as `$gap: '0px'`: Tasty registers it with the initial value `0px`. To match that value, name it: `@($gap=0px)`.
 
 Other size features pass through as written: `@(aspect-ratio > 1)` → `@container (aspect-ratio > 1)`, `@(orientation: portrait)` → `@container (orientation: portrait)`. They need a container with `containerType: 'size'`, since an `inline-size` container has no block size to compare against.
 
 ### `@supports(...)` — Feature Queries
 
 Feature queries test CSS property support and accept CSS support functions such
-as `at-rule()`. Use `$` as the first argument to test selector support:
+as `at-rule()`. What you test is plain CSS, without Tasty units and tokens. Use `$`
+as the first argument to test selector support:
 
 | Tasty syntax                  | CSS output                          |
 | ----------------------------- | ----------------------------------- |

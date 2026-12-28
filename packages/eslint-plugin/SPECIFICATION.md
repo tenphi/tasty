@@ -314,7 +314,7 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 | [`tasty/no-nested-selector`](docs/rules/no-nested-selector.md) | Selectors as style keys; use sub-elements and state maps |
 | [`tasty/prefer-element-selector`](docs/rules/prefer-element-selector.md) | Element names instead of exact `data-element` attributes in `$` selectors |
 | [`tasty/prefer-shorthand-property`](docs/rules/prefer-shorthand-property.md) | Tasty shorthands instead of native CSS longhands |
-| [`tasty/prefer-longhand-property`](docs/rules/prefer-longhand-property.md) | Lossy `flex` shorthand instead of its longhands |
+| [`tasty/prefer-longhand-property`](docs/rules/prefer-longhand-property.md) | `flex` with parts left out instead of its longhands |
 | [`tasty/prefer-hide`](docs/rules/prefer-hide.md) | `hide: true` instead of `display: 'none'` |
 
 ### Values

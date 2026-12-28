@@ -18,7 +18,7 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 
 **What is reported now**
 
-- What Tasty 4 warns about, in the same words. In a value: unknown words, values and parts that a style doesn't take, an empty string, and a state that does nothing. Also a selector as a style key, such as `'&:hover'`, a `$` that Tasty can't read, and a name that a state alias or a recipe can't have.
+- What Tasty 4 warns about, in the same words. In a value: unknown words, values and parts that a style doesn't take, an empty string, and a state that does nothing. Numbers are read too, such as `transition: 0.2`. Also a selector as a style key, such as `'&:hover'`, a `$` that Tasty can't read, and a name that a state alias or a recipe can't have.
 - The state key `''` of Tasty 3. The command renames it, not the linter.
 - Two colors in `fill`, as an error. The linter fixes most of them.
 - A second color in `color`, and wrong values of color tokens, such as `'#overlay': '#dark/50'`. Colors that Tasty 4 leaves out, such as `white+#dark.04`, are reported in every style.
@@ -31,9 +31,12 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 **What gets better**
 
 - `prefer-shorthand-property` no longer reports a style for one side or one limit alone, such as `paddingTop` or `maxWidth`, because it sets only that in Tasty 4. It reports `padding: '1x', paddingTop: '2x'`, which is `padding: '1x, 2x top'`.
+- `prefer-longhand-property` is a warning, and leaves a `flex` alone that has all three parts or is a keyword, such as `none`.
+- `no-unknown-state-alias` reports an alias only where it can see all of them: with `states` in the config, and not in styles that extend a component or have a spread.
+- A style that you list in `styles` has your own handler, also when Tasty has one of this name, so its values are not checked.
 - `no-nested-selector` writes `'&::before': { … }` as a sub-element.
-- Fixes no longer delete the spreads and comments of a state map, write a key twice, or turn `$current-color` into `#current`, which is another color.
-- No more false reports for a map without a default in `hide` or in a style that `variants` set too, `preset: '2XL'`, a variable as `recipe`, `okhsl()` and `okhst()`, `maxHeight` in `transition`, keywords with capitals, tokens in `light-dark()`, tokens that only keyframes or `'@property'` define, and `/* … */` in a string or a URL.
+- Fixes no longer delete the spreads and comments of a state map, write a key twice, turn `$current-color` into `#current`, which is another color, or `var(--Gap)` into `$Gap`, which is `--gap`.
+- No more false reports for inline styles of React in a variable named `*Styles`, `flexBasis: 'content'`, a map without a default in `hide` or in a style that `variants` set too, `preset: '2XL'`, a variable as `recipe`, `okhsl()` and `okhst()`, `maxHeight` in `transition`, keywords with capitals, tokens in `light-dark()`, tokens that only keyframes or `'@property'` define, and `/* … */` in a string or a URL.
 - For a state at the top level of styles, the message says where to put it. For `WebkitMask`, it says to write `-webkit-mask`.
 - The link of a rule opens the page for your version of the plugin.
 - Linting is faster. The search for `tasty.config` runs once for each file, not once for each rule.

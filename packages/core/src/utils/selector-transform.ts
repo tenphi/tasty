@@ -19,7 +19,8 @@ export function skipSelectorLiteral(source: string, index: number): number {
 }
 
 /**
- * Expand capitalized names only where an element selector can start.
+ * Expand capitalized names only where an element selector can start, and `@`
+ * to `self`, the selector of the sub-element that has the content.
  *
  * @example
  * transformSelectorContent('> Field + input:checked')
@@ -31,7 +32,7 @@ export function skipSelectorLiteral(source: string, index: number): number {
  * transformSelectorContent('button')
  * // → 'button'  (lowercase = HTML tag, unchanged)
  */
-export function transformSelectorContent(content: string): string {
+export function transformSelectorContent(content: string, self = '@'): string {
   let result = '';
   let start = 0;
   let inAttribute = false;
@@ -51,6 +52,10 @@ export function transformSelectorContent(content: string): string {
       result += content.slice(start, i) + `[data-element="${name}"]`;
       start = i + name.length;
       i = start - 1;
+    }
+    if (!inAttribute && char === '@') {
+      result += content.slice(start, i) + self;
+      start = i + 1;
     }
     canStart = /[\s>+~,(]/.test(char);
   }

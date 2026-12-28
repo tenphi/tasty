@@ -68,6 +68,16 @@ export function conditionToCSS(node: ConditionNode): CSSComponents {
 
   const result = conditionToCSSInner(node);
 
+  // `!@starting` has no CSS. It only had to rule out variants with `@starting`.
+  if (result.variants.some((v) => v.startingStyle === false)) {
+    result.variants = dedupeVariants(
+      result.variants.map((v) => ({
+        ...v,
+        startingStyle: v.startingStyle || undefined,
+      })),
+    );
+  }
+
   // Cache result
   conditionCache.set(key, result);
 
@@ -96,7 +106,7 @@ function emptyVariant(): SelectorVariant {
     supportsConditions: [],
     rootGroups: [],
     parentGroups: [],
-    startingStyle: false,
+    startingStyle: undefined,
   };
 }
 
@@ -980,6 +990,11 @@ function mergeVariants(
     return null; // Impossible variant
   }
 
+  const startingStyle = a.startingStyle ?? b.startingStyle;
+  if (startingStyle !== (b.startingStyle ?? startingStyle)) {
+    return null; // Impossible variant
+  }
+
   return {
     modifierConditions: mergedModifiers,
     pseudoConditions: mergedPseudos,
@@ -990,7 +1005,7 @@ function mergeVariants(
     supportsConditions: mergedSupports,
     rootGroups: mergedRootGroups,
     parentGroups: mergedParentGroups,
-    startingStyle: a.startingStyle || b.startingStyle,
+    startingStyle,
   };
 }
 
@@ -1044,7 +1059,7 @@ function getVariantContextKey(v: SelectorVariant): string {
     parentKey,
     ownKey,
     selectorGroupKey,
-    v.startingStyle ? '1' : '0',
+    v.startingStyle,
   ].join('###');
 }
 
@@ -1437,7 +1452,7 @@ export function branchesProduceDifferentContexts(
   const contextKeys = new Set<string>();
 
   for (const branch of branches) {
-    const css = conditionToCSSInner(branch);
+    const css = conditionToCSS(branch);
     if (css.isImpossible) continue;
 
     for (const v of css.variants) {

@@ -322,6 +322,10 @@ describeStatePriority(() => {
           '(alpha ^ d) & (theme=light | @root(night))': '4',
         },
       ],
+      [
+        'a key with `@starting` and its negation',
+        { _: '2', '(alpha | @starting) & (beta | !@starting)': '3' },
+      ],
     ];
 
     // Keys in a sub-element's map read the root's states; `@own()` reads the

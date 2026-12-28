@@ -1,4 +1,5 @@
 import {
+  STARTING_ATOMS,
   VALUE_ATOMS,
   checkPriority,
   describeStatePriority,
@@ -30,6 +31,14 @@ describeStatePriority(() => {
     it.each([17, 18, 19])('values of one attribute, seed %i', (seed) => {
       expect(
         checkPriority(randomMaps(seed, 150, true, [], VALUE_ATOMS), {
+          path: 'pipeline',
+        }),
+      ).toEqual([]);
+    });
+
+    it.each([31, 32, 33])('`@starting`, seed %i', (seed) => {
+      expect(
+        checkPriority(randomMaps(seed, 150, true, [], STARTING_ATOMS), {
           path: 'pipeline',
         }),
       ).toEqual([]);

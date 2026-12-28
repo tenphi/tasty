@@ -68,6 +68,8 @@ interface OrderRule {
   value: string;
   /** Whether every `@media` / `@supports` around the rule holds here. */
   active: boolean;
+  /** Whether the value is in `@starting-style`. */
+  starting: boolean;
 }
 
 /** How many failing states to report per map. */
@@ -89,8 +91,25 @@ function collectOrderRules(): OrderRule[] {
       } else if (rule instanceof CSSSupportsRule) {
         walk(rule.cssRules, active && CSS.supports(rule.conditionText));
       } else if (rule instanceof CSSStyleRule) {
-        const value = rule.style.getPropertyValue('order');
-        if (value) rules.push({ selector: rule.selectorText, value, active });
+        const add = (style: CSSStyleDeclaration, starting: boolean) => {
+          const value = style.getPropertyValue('order');
+          if (value) {
+            rules.push({
+              selector: rule.selectorText,
+              value,
+              active,
+              starting,
+            });
+          }
+        };
+        add(rule.style, false);
+        // `.t { @starting-style { order: 1 } }`
+        for (const nested of Array.from(rule.cssRules)) {
+          const { cssRules } = nested as CSSGroupingRule;
+          for (const { style } of Array.from(cssRules) as CSSStyleRule[]) {
+            add(style, true);
+          }
+        }
       }
     }
   };
@@ -138,6 +157,8 @@ function applyState(
     if (subElement) styled.toggleAttribute('data-epsilon', state.own);
   }
 }
+
+const isStarting = (key: string) => key.includes('@starting');
 
 /**
  * Render every map, apply each state to all of them at once, and return one
@@ -214,18 +235,40 @@ export function checkPriority(
           return;
         }
 
-        const floor = target.map.__ ?? undefined;
-        const applied = new Set(
-          rulesOf[index]
-            .filter((rule) => target.styled.matches(rule.selector))
-            .map((rule) => rule.value)
-            .filter((value) => value !== floor),
+        const matching = rulesOf[index].filter((rule) =>
+          target.styled.matches(rule.selector),
         );
+        const floor = target.map.__ ?? undefined;
 
-        if (applied.size > 1) {
-          mismatches[index].push(
-            `    ${describeState(state)}: overlapping rules set ${[...applied].join(' and ')}`,
-          );
+        for (const starting of [false, true]) {
+          const values = matching
+            .filter((rule) => rule.starting === starting)
+            .map((rule) => rule.value);
+          const at = describeState({ ...state, starting });
+
+          // No element shows its starting style, so the rules have to do. Where
+          // no key with a value holds, there is none, and the element starts
+          // with the style that it has. A floor is no starting style.
+          if (starting && Object.keys(target.map).some(isStarting)) {
+            const start =
+              resolveStateMap(
+                { ...target.map, __: null },
+                { ...state, starting },
+              ) ?? expected;
+            const started = values.at(-1) ?? expected;
+            if (started !== start) {
+              mismatches[index].push(
+                `    ${at}: expected ${start}, got ${started}`,
+              );
+            }
+          }
+
+          const applied = new Set(values.filter((value) => value !== floor));
+          if (applied.size > 1) {
+            mismatches[index].push(
+              `    ${at}: overlapping rules set ${[...applied].join(' and ')}`,
+            );
+          }
         }
       });
     }
@@ -403,6 +446,18 @@ export const VALUE_ATOMS = [
   'theme$=rk',
   'theme*=ar',
   'theme*=i',
+];
+
+/** `@starting` next to states that go into the selector or into an at-rule. */
+export const STARTING_ATOMS = [
+  '@starting',
+  '@starting',
+  'alpha',
+  'beta',
+  'theme=dark',
+  '@parent(open)',
+  '@media(w > 1px)',
+  '@media(print)',
 ];
 
 /** `count` random state maps, the same ones for the same `seed`. */

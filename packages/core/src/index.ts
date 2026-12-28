@@ -187,6 +187,7 @@ export type {
 export type {
   StylesInterface,
   Styles,
+  NestedStyles,
   StylesWithoutSelectors,
   RecipeStyles,
   ConfigTokens,

@@ -94,6 +94,7 @@ type       ModPropDef
 type       ModPropsInput
 type       Mods
 type       ModValue
+type       NestedStyles
 value      okhslPlugin
 value      okhstPlugin
 value      OUTER_STYLES
@@ -288,6 +289,7 @@ value      mergeStyles
 value      modAttrs
 type       Mods
 type       ModValue
+type       NestedStyles
 value      okhslPlugin
 value      okhstPlugin
 value      OUTER_STYLES

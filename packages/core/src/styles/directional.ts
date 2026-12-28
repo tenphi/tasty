@@ -47,41 +47,47 @@ function optimizeShorthand(
  */
 export function processDirectionalStyle(
   { property, defaultValue, defaultInit, isInset }: DirectionalConfig,
-  { main, ...sides }: Partial<Record<Direction | 'main', StyleValue>>,
+  props: Partial<Record<Direction | 'main', StyleValue>>,
 ): Record<string, string> | null {
-  const longhands = isInset
-    ? DIRECTIONS
-    : DIRECTIONS.map((direction) => `${property}-${direction}`);
+  const sideName = (i: number) =>
+    isInset ? DIRECTIONS[i] : `${property}-${DIRECTIONS[i]}`;
+  const writeSides = (values: (string | undefined)[]) => {
+    const result: Record<string, string> = {};
 
-  const groups = readGroups(property, main, {
+    values.forEach((value, i) => {
+      if (value) result[sideName(i)] = value;
+    });
+    return result;
+  };
+
+  const groups = readGroups(property, props.main, {
     default: defaultValue,
     values: 4,
     words: isInset ? DOCK_WORDS : DIRECTION_WORDS,
     groups: 'sides',
   });
-  const ownValues = DIRECTIONS.map(
-    (direction, i) =>
-      readGroups(longhands[i], sides[direction as Direction], {
-        default: defaultValue,
-        values: 1,
-      })[0]?.values[0],
-  );
+  const ownValues = DIRECTIONS.map((direction, i) => {
+    const value = props[direction as Direction];
+    if (value == null) return undefined;
 
-  const result: Record<string, string> = {};
+    return readGroups(sideName(i), value, {
+      default: defaultValue,
+      values: 1,
+    })[0]?.values[0];
+  });
 
-  if (!groups.length && (isInset || !ownValues.some(Boolean))) {
-    ownValues.forEach((value, i) => {
-      if (value) result[longhands[i]] = value;
-    });
-
-    return Object.keys(result).length ? result : null;
+  if (!groups.length) {
+    if (!ownValues.some(Boolean)) return null;
+    if (isInset) return writeSides(ownValues);
   }
 
-  let edges = DIRECTIONS.map(() => defaultInit);
+  let edges = [defaultInit, defaultInit, defaultInit, defaultInit];
 
   for (const { mods, values } of groups) {
     const [value, second = value, third = value, fourth = second] = values;
-    const named = [0, 1, 2, 3].filter((i) => mods.includes(DIRECTIONS[i]));
+    const named = mods
+      .map((mod) => DIRECTIONS.indexOf(mod))
+      .filter((i) => i !== -1);
 
     if (!named.length) {
       // No direction named — plain CSS shorthand order (1-4 values).
@@ -101,10 +107,7 @@ export function processDirectionalStyle(
 
   edges = edges.map((edge, i) => ownValues[i] ?? edge);
 
-  if (!needsLonghands(edges)) return optimizeShorthand(property, edges);
-
-  edges.forEach((edge, i) => {
-    result[longhands[i]] = edge;
-  });
-  return result;
+  return needsLonghands(edges)
+    ? writeSides(edges)
+    : optimizeShorthand(property, edges);
 }

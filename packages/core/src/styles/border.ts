@@ -62,6 +62,8 @@ function handleBorder({
   let result = mainBorderStyle(border);
 
   SIDE_STYLES.forEach((name, i) => {
+    if (sideValues[name] == null) return;
+
     const [line] = readBorder(name, sideValues[name], SIDE_SYNTAX);
     if (!line) return;
 

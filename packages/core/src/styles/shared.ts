@@ -20,12 +20,14 @@ export function resolveDefaultValue(value: string): string {
 /** The words that name a side, each for a group with one value. */
 export const DIRECTION_WORDS = { top: 1, right: 1, bottom: 1, left: 1 };
 
+const RE_WORD = /^[a-z-]+$/i;
+
 /**
  * Whether a value is a word that can only be the whole value of a declaration:
  * a CSS-wide keyword, or a word that Tasty doesn't know and prints as written.
  */
 export function isKeyword(value: string): boolean {
-  return !/^(auto|normal)$/.test(value) && /^[a-z-]+$/i.test(value);
+  return RE_WORD.test(value) && value !== 'auto' && value !== 'normal';
 }
 
 /**
@@ -33,9 +35,7 @@ export function isKeyword(value: string): boolean {
  * them is a keyword that a shorthand can't have next to other values.
  */
 export function needsLonghands(sides: string[]): boolean {
-  return sides.some(
-    (side) => isKeyword(side) && sides.some((other) => other !== side),
-  );
+  return sides.some(isKeyword) && sides.some((side) => side !== sides[0]);
 }
 
 /**

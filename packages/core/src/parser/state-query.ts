@@ -5,6 +5,8 @@
  * a query too, because browsers add new ones.
  */
 
+import { checkInDevBuild } from '../utils/warnings';
+
 import {
   expandDimensionShorthands,
   outlineOf,
@@ -227,48 +229,68 @@ function canHave(name: string, value: string): boolean {
   );
 }
 
-/** What is wrong with a state that {@link readStateQuery} can't read. */
-export function describeQueryProblem(state: string): string {
-  const type = stateType(state) as QueryState;
-  const { name, condition } = readArgument(state, type);
-  const outline = outlineOf(condition);
-  const query = `${type}…)`;
+/**
+ * Reports what is wrong with a state that {@link readStateQuery} can't read.
+ * Only in a development build, so that a production bundle has no texts.
+ */
+export function describeQueryProblem(
+  state: string,
+  report: (problem: string) => void,
+): void {
+  checkInDevBuild(() => {
+    const type = stateType(state) as QueryState;
+    const { name, condition } = readArgument(state, type);
+    const outline = outlineOf(condition);
+    const query = `${type}…)`;
 
-  if (!condition && name === undefined) return `"${state}" is empty`;
+    if (!condition && name === undefined) return report(`"${state}" is empty`);
 
-  if (name !== undefined && !CONTAINER_NAME.test(name)) {
-    return `"${name}" is not a container name. To combine queries, write ${query} & ${query}`;
-  }
-  if (type === '@(' && (!condition || (!name && NAME.test(condition)))) {
-    return `a container name needs a condition: @(${name ?? condition}, w < 400px)`;
-  }
+    if (name !== undefined && !CONTAINER_NAME.test(name)) {
+      return report(
+        `"${name}" is not a container name. To combine queries, write ${query} & ${query}`,
+      );
+    }
+    if (type === '@(' && (!condition || (!name && NAME.test(condition)))) {
+      return report(
+        `a container name needs a condition: @(${name ?? condition}, w < 400px)`,
+      );
+    }
 
-  const sign = /[&|!,]|^not\s|\s(?:and|or)\s/i.exec(outline)?.[0].trim();
-  if (sign === '!' || sign === 'not') return `write !${query} to negate it`;
-  if (sign) {
-    const operator = sign === '&' || sign === 'and' ? '&' : '|';
-    return `to combine queries, write ${query} ${operator} ${query}`;
-  }
+    const sign = /[&|!,]|^not\s|\s(?:and|or)\s/i.exec(outline)?.[0].trim();
+    if (sign === '!' || sign === 'not') {
+      return report(`write !${query} to negate it`);
+    }
+    if (sign) {
+      const operator = sign === '&' || sign === 'and' ? '&' : '|';
+      return report(`to combine queries, write ${query} ${operator} ${query}`);
+    }
 
-  if (outline.includes('==')) return 'write "=" instead of "=="';
-  if (/[<>=]$/.test(outline)) return `a value is missing after "${condition}"`;
-  if (type === '@(' && condition[0] === '$') {
-    return `a style query has only "=", as in @($size=2x)`;
-  }
-  const property = /\$[\w-]*/.exec(condition);
-  if (property) {
-    return `a query can't read "${property[0]}". Write its value`;
-  }
+    if (outline.includes('==')) return report('write "=" instead of "=="');
+    if (/[<>=]$/.test(outline)) {
+      return report(`a value is missing after "${condition}"`);
+    }
+    if (type === '@(' && condition[0] === '$') {
+      return report(`a style query has only "=", as in @($size=2x)`);
+    }
+    const property = /\$[\w-]*/.exec(condition);
+    if (property) {
+      return report(`a query can't read "${property[0]}". Write its value`);
+    }
 
-  const withUnits = condition.replace(/(?<![\w.])[\d.]+(?![\w.%])/g, '$&px');
-  if (readQuery(withUnits, type)) return `a length needs a unit: ${withUnits}`;
+    const withUnits = condition.replace(/(?<![\w.])[\d.]+(?![\w.%])/g, '$&px');
+    if (readQuery(withUnits, type)) {
+      return report(`a length needs a unit: ${withUnits}`);
+    }
 
-  const pair = /^([\w-]+)\s*=\s*([a-z][\w-]*)$/i.exec(condition);
-  if (pair) return `write "${pair[1]}: ${pair[2]}"`;
+    const pair = /^([\w-]+)\s*=\s*([a-z][\w-]*)$/i.exec(condition);
+    if (pair) return report(`write "${pair[1]}: ${pair[2]}"`);
 
-  if (type === '@supports(') {
-    if (condition[0] === ':') return `write @supports(selector(${condition}))`;
-    if (NAME.test(condition)) return `"${condition}" needs a value`;
-  }
-  return `cannot read "${condition}"`;
+    if (type === '@supports(') {
+      if (condition[0] === ':') {
+        return report(`write @supports(selector(${condition}))`);
+      }
+      if (NAME.test(condition)) return report(`"${condition}" needs a value`);
+    }
+    return report(`cannot read "${condition}"`);
+  });
 }

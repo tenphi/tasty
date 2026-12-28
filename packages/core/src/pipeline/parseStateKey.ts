@@ -226,19 +226,31 @@ function findNonElementState(node: ConditionNode): StateCondition | undefined {
     : undefined;
 }
 
-function describeUndefined(name: string): string {
-  if (!RESERVED_ALIASES.has(name)) {
-    return `"${name}" is not defined in configure({ states }) or in these styles`;
-  }
-  const state =
-    name === '@container'
-      ? '@(…)'
-      : name === '@starting-style'
-        ? '@starting'
-        : /^@(?:media|supports|root|parent|own)$/.test(name) && `${name}(…)`;
-  return state
-    ? `write ${state} instead of ${name}`
-    : `Tasty has no state "${name}"`;
+/** Takes the problem of a broken key. */
+type Report = (problem: string) => void;
+
+// The texts are inside of `checkInDevBuild()`, so that a production bundle
+// doesn't have them.
+
+function describeUndefined(name: string, report: Report): void {
+  checkInDevBuild(() => {
+    if (!RESERVED_ALIASES.has(name)) {
+      return report(
+        `"${name}" is not defined in configure({ states }) or in these styles`,
+      );
+    }
+    const state =
+      name === '@container'
+        ? '@(…)'
+        : name === '@starting-style'
+          ? '@starting'
+          : /^@(?:media|supports|root|parent|own)$/.test(name) && `${name}(…)`;
+    report(
+      state
+        ? `write ${state} instead of ${name}`
+        : `Tasty has no state "${name}"`,
+    );
+  });
 }
 
 /** What the text of a broken key alone tells about its problem. */
@@ -246,26 +258,30 @@ function describeText(
   source: string,
   tokens: StateToken[],
   unread: string,
-): string | undefined {
-  if (isMisusedReservedState(source)) {
-    return `"_" and "__" can't be combined with other states`;
-  }
-  const doubled = /&&|\|\||==/.exec(outlineOf(source))?.[0];
-  if (doubled) return `write "${doubled[0]}" instead of "${doubled}"`;
+  report: Report,
+): void {
+  checkInDevBuild(() => {
+    if (isMisusedReservedState(source)) {
+      return report(`"_" and "__" can't be combined with other states`);
+    }
+    const doubled = /&&|\|\||==/.exec(outlineOf(source))?.[0];
+    if (doubled) return report(`write "${doubled[0]}" instead of "${doubled}"`);
 
-  const spaced =
-    /(?:@(?:media|supports|root|parent|own)?|:(?:is|has|not|where))\s+\(/i.exec(
-      source,
-    )?.[0];
-  if (spaced) return `remove the space in "${spaced}"`;
+    const spaced =
+      /(?:@(?:media|supports|root|parent|own)?|:(?:is|has|not|where))\s+\(/i.exec(
+        source,
+      )?.[0];
+    if (spaced) return report(`remove the space in "${spaced}"`);
 
-  const count = (value: string) =>
-    tokens.filter((token) => token.value === value).length;
-  if (count('(') > count(')')) return 'a ")" is missing';
+    const count = (value: string) =>
+      tokens.filter((token) => token.value === value).length;
+    if (count('(') > count(')')) return report('a ")" is missing');
 
-  if (unread === '=') return '"=" needs a value right after it: size=large';
-  if (/[<>]/.test(unread)) return 'a query goes in @media(…) or @(…)';
-  return unread ? `cannot read "${excerpt(unread)}"` : undefined;
+    if (unread === '=')
+      return report('"=" needs a value right after it: size=large');
+    if (/[<>]/.test(unread)) return report('a query goes in @media(…) or @(…)');
+    if (unread) report(`cannot read "${excerpt(unread)}"`);
+  });
 }
 
 /**
@@ -289,8 +305,8 @@ class ConditionReader implements StateReader<ConditionNode> {
     const condition = readStateExpression(tokens, this);
     if (this.problem === undefined) return condition;
 
-    checkInDevBuild(() => {
-      this.problem = describeText(source, tokens, unread) ?? this.problem;
+    describeText(source, tokens, unread, (problem) => {
+      this.problem = problem;
     });
     return this.problem;
   }
@@ -466,7 +482,7 @@ class ConditionReader implements StateReader<ConditionNode> {
   private readQuery(raw: string): ReturnType<typeof readStateQuery> {
     const result = readStateQuery(raw);
     if (!result) {
-      checkInDevBuild(() => this.fail(describeQueryProblem(raw)));
+      describeQueryProblem(raw, (problem) => this.fail(problem));
       this.fail();
     }
     return result;
@@ -621,7 +637,7 @@ class ConditionReader implements StateReader<ConditionNode> {
       ? context.localPredefinedStates[raw]
       : context?.globalPredefinedStates[raw];
     if (!key) {
-      checkInDevBuild(() => this.fail(describeUndefined(raw)));
+      describeUndefined(raw, (problem) => this.fail(problem));
       return this.fail();
     }
 

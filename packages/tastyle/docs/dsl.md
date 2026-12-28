@@ -74,6 +74,8 @@ styles: {
 | Negated (NOT)      | `!disabled`              | `:not([data-disabled])`                                                  |
 | Exclusive (XOR)    | `hovered ^ focused`      | `[data-hovered]:not([data-focused]), :not([data-hovered])[data-focused]` |
 
+A name without brackets is a `data-*` attribute, so write `state=open` for `data-state`. Any other attribute, such as `aria-expanded`, needs the brackets.
+
 #### Automatic Native States
 
 `disabled`, `checked`, and `hidden` are built-in automatic states. A Tasty component sets `data-disabled`, `data-checked`, and `data-hidden` from the native `disabled`, `checked`, and `hidden` props (or `isDisabled`, `isChecked`, `isHidden`), so in its styles each pair below means the same:
@@ -408,8 +410,7 @@ later version can change it.
   to `#dark.04`.
 - A `+` joining anything but color tokens (`#surface+1x`, `white+#dark.04`) is
   not a compound: the token is dropped, with a development warning, and the
-  style renders as if that color were not there. In a function that needs the
-  color, such as `light-dark()`, the browser then drops the whole declaration.
+  style renders as if that color were not there.
 - A compound can be the fallback of a token, `(#brand, #surface+#dark.04)`, but
   not the first color in the parentheses.
 
@@ -517,7 +518,9 @@ recognized.
 
 Units compile to plain values. Change the scale with `configure({ units: { x: '4px' } })`, or point a unit at a custom property when it must change at runtime: with `units: { x: 'var(--gap)' }`, `2x` compiles to `calc(2 * var(--gap))`. Setting a `$gap` or `$radius` token does not change the units. Register additional units the same way via [`configure()`](configuration.md#options).
 
-These units, the units from `configure({ units })` and the CSS units are the only ones. Tasty passes any other unit (`2q`) to CSS as written, where the browser drops the declaration; the linter's `valid-custom-unit` reports it.
+These units, the units from `configure({ units })` and the CSS units are the only ones. Tasty passes any other unit (`2foo`) to CSS as written, where the browser drops the declaration; the linter's `valid-custom-unit` reports it.
+
+Write math in parentheses, with a space on both sides of each operator: `(100% - 2x)`, not `(100%-2x)`.
 
 ---
 
@@ -683,8 +686,8 @@ The values with a meaning of their own:
 | Value           | As the value of a style                                                         | As the value of a state                                                           |
 | --------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `true`          | The default of the style, such as `1x` for `padding`. Without a default, no CSS | The same, in this state                                                           |
-| `false` or `''` | No value: no CSS, and no recipe fills it in                                     | The state has no value: no CSS in this state, only the floor `__` if there is one |
-| `null`          | Removes the parent's value. A recipe can fill it in                             | Removes the parent's state, so the map works as if it was never there             |
+| `false` or `''` | No value: no CSS                                                                | The state has no value: no CSS in this state, only the floor `__` if there is one |
+| `null`          | Removes the value below it: the parent's, or that of a recipe                   | Removes the parent's state, so the map works as if it was never there             |
 | `undefined`     | As if the style was not written: the parent's value stays                       | As if the state was not written: the parent's state stays                         |
 | `'@inherit'`    | Not valid: it is for states                                                     | The parent's value for this state, at this place in the map                       |
 
@@ -751,11 +754,9 @@ fill: {
 | `@media(prefers-reduced-motion)`     | `@media (prefers-reduced-motion)`     |
 | `@media(aspect-ratio > 16/9)`        | `@media (aspect-ratio > 16/9)`        |
 
-`@media:print` is another way to write `@media(print)`.
-
 Tasty units resolve to their literal length inside query conditions, built-in and configured units alike: `@media(w < 40x)` emits `@media (width < 320px)`. A length needs its unit: `w < 600px`, not `w < 600`. A query condition cannot read a custom property, so a `$token`, or a unit configured as one (`units: { x: 'var(--gap)' }`), cannot be used there; write that length in `px`, `em`, or `rem`.
 
-Units are only converted in features that take a length: `width`, `height`, `inline-size`, and `block-size`, with or without `min-`/`max-` (`@media(min-width: 40x)` converts too). Every other feature keeps its value as written, so `@media(min-resolution: 2x)` and `@media(resolution >= 2x)` reach the browser unchanged: there `x` is CSS's own resolution unit, an alias of `dppx`.
+Units are only converted in features that take a length: `width` and `height`, with or without `min-`/`max-` (`@media(min-width: 40x)` converts too). Every other feature keeps its value as written, so `@media(min-resolution: 2x)` and `@media(resolution >= 2x)` reach the browser unchanged: there `x` is CSS's own resolution unit, an alias of `dppx`.
 
 When it combines or orders conditions, Tasty compares bounds only within one unit. `@media(w >= 600px) & @media(w < 40em)` keeps both bounds, because a query `em` follows the user's font size, so `600px` and `40em` cannot be ordered at build time.
 
@@ -763,7 +764,7 @@ In practice, define state aliases via `configure({ states })` and use `@mobile` 
 
 ### `@(...)` — Container Queries
 
-Container queries use the syntax `@(name, condition)` for named containers or `@(condition)` for the nearest ancestor container. Dimension shorthands (`w`, `h`, `is`, `bs`) are expanded the same way as `@media`.
+Container queries use the syntax `@(name, condition)` for named containers or `@(condition)` for the nearest ancestor container. Shorthands and units work as in `@media`. The logical sizes exist only here, because CSS has no such media features.
 
 | Shorthand | Expands to    |
 | --------- | ------------- |
@@ -1322,13 +1323,3 @@ A `FunctionParameter` is one of: `true` (bare param), a string CSS type shorthan
 Functions can also be registered with the [`useFunction`](react-api.md#usefunction) style function or globally via [`configure({ functions })`](configuration.md#functions) (the same map also accepts bare-key parse functions).
 
 > `@function` is permanent — injected once and never cleaned up, like `@counter-style`. It is an experimental CSS feature ([Chrome 139+](https://developer.mozilla.org/en-US/docs/Web/CSS/@function)); unsupported browsers safely ignore the native rule, so use it as progressive enhancement — or enable the [`configure({ polyfills: { functions: true } })`](configuration.md#polyfills) inline polyfill to expand `$$name(...)` calls into plain CSS for full cross-browser support.
-
----
-
-## Learn more
-
-- **[React API](react-api.md)** — `tasty()` factory, component props, variants, sub-elements, style functions
-- **[Methodology](methodology.md)** — Recommended patterns: root + sub-elements, styleProps, tokens, wrapping
-- **[Configuration](configuration.md)** — Tokens, recipes, custom units, style handlers, TypeScript extensions
-- **[Style Properties](styles.md)** — Complete reference for all enhanced style properties
-- **[Build-Time Extraction (`tastyStatic`)](tasty-static.md)** — Static styling, compiled during the build

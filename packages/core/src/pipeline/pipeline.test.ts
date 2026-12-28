@@ -6986,8 +6986,8 @@ it('prints no `recipe` that is not applied, and warns', async () => {
     { selector: '.t', declarations: 'order: 1;' },
   ]);
   expect(messages).toEqual([
-    'Recipe "card" is not applied. Define it in configure({ recipes: { … } }). In configure({ globalStyles }), write its styles instead.',
-    'Recipe "item" is not applied. Define it in configure({ recipes: { … } }). In configure({ globalStyles }), write its styles instead.',
+    'Recipe "card" is not applied. Define it in configure({ recipes: { … } }). renderStyles() applies none: give it resolveRecipes(styles). In configure({ globalStyles }), write its styles instead.',
+    'Recipe "item" is not applied. Define it in configure({ recipes: { … } }). renderStyles() applies none: give it resolveRecipes(styles). In configure({ globalStyles }), write its styles instead.',
   ]);
 });
 

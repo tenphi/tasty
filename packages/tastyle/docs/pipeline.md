@@ -737,15 +737,15 @@ No user ORs — three entries pass through unchanged.
 
 ### Stage 2b + 3: Exclusive conditions + De Morgan expansion
 
-Processing order (highest priority first): `hovered`, `@media(dark)`, default.
+Processing order (highest priority first): `hovered`, the media query, default. Below, `@dark` stands for the query.
 
 ```
 hovered: [data-hovered]
-@media(dark) & !hovered: @media(dark) & :not([data-hovered])
-!hovered & !@media(dark): :not([data-hovered]) & not @media(dark)
+@dark & !hovered: @dark & :not([data-hovered])
+!hovered & !@dark: :not([data-hovered]) & not @dark
 ```
 
-The default entry's exclusive is `!hovered & !@media(dark)` — no top-level OR, so Stage 3 expansion does nothing. If a higher-priority entry had been `@media(dark) & :has(foo)`, the default's exclusive would have expanded via De Morgan into two at-rule-aware branches (see Stage 3 for that scenario).
+The default entry's exclusive is `!hovered & !@dark` — no top-level OR, so Stage 3 expansion does nothing. If a higher-priority entry had been `@dark & :has(foo)`, the default's exclusive would have expanded via De Morgan into two at-rule-aware branches (see Stage 3 for that scenario).
 
 ### Stages 4–5: Compute combinations and call handler
 

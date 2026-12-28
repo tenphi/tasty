@@ -328,6 +328,7 @@ function processStyles(
           'RECIPE_NOT_APPLIED',
           `Recipe "${styles.recipe}" is not applied. ` +
             `Define it in configure({ recipes: { … } }). ` +
+            `renderStyles() applies none: give it resolveRecipes(styles). ` +
             `In configure({ globalStyles }), write its styles instead.`,
         );
       }

@@ -31,7 +31,7 @@ const { className, dispose } = inject(rules, { cacheKey: 'panel' });
 dispose();
 ```
 
-For a styles object, [`computeStyles()`](react-api.md#computestyles) is simpler: it also applies recipes and writes the `@keyframes` and other at-rules of the styles.
+For a styles object, [`computeStyles()`](react-api.md#computestyles) is simpler: it also applies recipes and writes the `@keyframes` and other at-rules of the styles. `renderStyles()` applies no recipes: give it `resolveRecipes(styles)`.
 
 The class name is a prefix and a hash, `t1a2b3c`, so the same styles get the same class on the server and in the browser. A second call with the same key returns the same class and writes nothing.
 

@@ -345,7 +345,7 @@ The reasons are in [Methodology — styles prop vs style prop](methodology.md#st
 
 Register the names you pass to `configure()` in two more places, so that a wrong name is found early:
 
-- **`tasty.config.ts`** lists the tokens, states, presets, and recipes for [`@tastyle/eslint-plugin`](getting-started.md#eslint-plugin), with `importSources` naming the module product code imports `tasty()` from. Unknown colors, presets, and recipes then fail lint (`valid-color-token`, `valid-preset`, `valid-recipe`), and `strict` adds checks for unknown `$` tokens and state aliases (`valid-custom-property`, `no-unknown-state-alias`). `npx tastyle config-sync` checks that the lists match `configure()`, so CI can run it.
+- **`tasty.config.ts`** lists the tokens, states, presets, and recipes for [`@tastyle/eslint-plugin`](getting-started.md#eslint-plugin), with `importSources` naming the module product code imports `tasty()` from. Unknown colors, states, presets, and recipes then fail lint, and `strict` adds a check for unknown `$` tokens (`valid-custom-property`). `npx tastyle config-sync` checks that the lists match `configure()`, so CI can run it.
 - **`tasty.d.ts`** registers the color and preset names (`TastyNamedColors`, `TastyPresetNames`), so they autocomplete in editors: [Registering your names](configuration.md#registering-your-names-and-extensions).
 
 Deriving both lists from the same token and recipe modules that `config.ts` imports keeps all three in sync.
@@ -381,12 +381,3 @@ ds/
 ```
 
 `config.ts` imports the tokens and recipes and calls `configure()`. Import it at the app's entry point, before any component renders. Components use tokens and recipes by name, so they import neither.
-
----
-
-## Learn more
-
-- **[Methodology](methodology.md)** — The recommended patterns for structuring Tasty components
-- **[Configuration](configuration.md)** — Full `configure()` API: tokens, recipes, custom units, style handlers
-- **[React API](react-api.md)** — `tasty()` factory, component props, variants, sub-elements, style functions
-- **[Adoption Guide](adoption.md)** — Who should adopt Tasty, incremental phases, what changes for product engineers

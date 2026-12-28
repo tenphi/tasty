@@ -23,7 +23,7 @@ Astro needs a package of its own, `@tastyle/astro`, next to `@astrojs/react`. It
 Components that render only on the server send their HTML and CSS, and no styling code:
 
 - **Astro without islands:** with `tastyIntegration({ islands: false })`, the page has no JavaScript of Tasty.
-- **Next.js Server Components:** the browser gets less than 1 kB, gzipped: `TastyRegistry`, and what keeps an element and its `<style>` tags together. But the module that renders `TastyRegistry` is a client component, so `configure()` in it adds the style engine, 35 to 60 kB. To leave the engine out, [configure only the server](#configure-only-the-server) there.
+- **Next.js Server Components:** the browser gets less than 1 kB, gzipped: `TastyRegistry`, and what keeps an element and its `<style>` tags together. But the module that renders `TastyRegistry` is a client component, so `configure()` in it adds the style engine, 35 to 65 kB. To leave the engine out, [configure only the server](#configure-only-the-server) there.
 
 To be sure, check which JavaScript your page loads. Next.js can also load the code of the pages that it links to.
 
@@ -309,7 +309,7 @@ Import the module that calls `configure()` before all that uses Tasty:
 
 - **In a `<script>` of a page or a component**, if it uses Tasty. The option `setup` is only for the server and for islands.
 - **With [your own middleware](#your-own-middleware)**, which has no option `setup`: first in each page or layout, in each `server:defer` component and in the file of each island.
-- **In a site where few islands use Tasty**, or where they wait, as with `client:visible`. The option loads the module, and with it the style engine, up to 60 kB gzipped, as soon as a page with any island opens. To avoid that, leave the option out and do the same as with your own middleware. An island that doesn't use Tasty needs no import.
+- **In a site where few islands use Tasty**, or where they wait, as with `client:visible`. The option loads the module, and with it the style engine, up to 65 kB gzipped, as soon as a page with any island opens. To avoid that, leave the option out and do the same as with your own middleware. An island that doesn't use Tasty needs no import.
 
 An island without the import looks right at first, because the server rendered it. Styles that it adds later in the browser have none of your states, recipes and units, and a production build shows no message.
 

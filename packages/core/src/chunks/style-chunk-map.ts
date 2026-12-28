@@ -111,7 +111,6 @@ export const FONT_CHUNK_STYLES = [
   'textAlign',
   'textDecoration',
   'wordBreak',
-  'boldFontWeight',
 ] as const;
 
 /**

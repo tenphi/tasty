@@ -35,4 +35,4 @@ A new key appends. Here `disabled: '@inherit'` moves the original disabled value
 
 Render `<OrderAction mods={{ pending: true }}>Save</OrderAction>`. Verify `#clear` at rest, `#current.12` on hover or keyboard focus and `#current.04` when disabled. Clear pending and check `#current.08` on hover. These fractions mix the current text color, which can itself be translucent.
 
-For intentional removals, `null` discards an inherited value or state, and a recipe can supply it. `false` means no value: no CSS, also with a recipe. `undefined` changes nothing. [All values](../dsl.md#resetting-properties-with-null-and-false)
+For intentional removals, `null` drops an inherited value or state. `false` means no value: no CSS. `undefined` changes nothing. [All values](../dsl.md#resetting-properties-with-null-and-false)

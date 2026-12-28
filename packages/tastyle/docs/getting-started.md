@@ -146,7 +146,7 @@ configure({
 });
 ```
 
-To change the scale at runtime, for example per theme or density, point the unit at a token: with `units: { x: 'var(--gap)' }` and `tokens: { $gap: '8px' }`, `2x` compiles to `calc(2 * var(--gap))`. See [Built-in Units](dsl.md#built-in-units) for the defaults.
+To change the scale at runtime, for example per theme or density, point the unit at a token: [Built-in Units](dsl.md#built-in-units).
 
 See [Configuration](configuration.md) for the full `configure()` API.
 
@@ -201,7 +201,7 @@ The plugin checks tokens, units and functions also without a list, against the n
 | ------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
 | Property validation | `known-property`, `valid-boolean-property`, `valid-sub-element`                                        | Flags typos like `pading` or invalid boolean usage                       |
 | Value validation    | `valid-value`, `valid-color-token`, `valid-custom-unit`                                                | Catches `#nonexistent` tokens, bad unit syntax                           |
-| State validation    | `valid-state-key`, `no-nested-state-map`, `require-default-state`                                      | Validates state key syntax, finds maps without a default state `_`       |
+| State validation    | `valid-state-key`, `no-unknown-state-alias`, `require-default-state`                                   | Catches wrong state keys, unknown aliases, maps without a default state  |
 | Structure           | `valid-styles-structure`, `no-important`, `no-nested-selector`                                         | Prevents `!important`, invalid nesting                                   |
 | Static mode         | `static-no-dynamic-values`, `static-valid-selector`                                                    | Enforces build-time constraints in `tastyStatic()`                       |
 | Style properties    | `valid-preset`, `valid-recipe`, `valid-transition`, `valid-directional-modifier`, `valid-radius-shape` | Validates preset names, recipe references, transition syntax             |
@@ -212,7 +212,7 @@ The plugin checks tokens, units and functions also without a list, against the n
 
 ### Strict config
 
-`tasty.configs.strict` also reports unknown `$` tokens and `@` state aliases, and wrong state definitions in `configure()` and `tasty.config.ts`:
+`tasty.configs.strict` also reports unknown `$` tokens:
 
 ```js
 export default [tasty.configs.strict];
@@ -293,18 +293,14 @@ Build-time extraction needs a plugin for Vite, Next.js or Babel, or a build scri
 ## Next steps
 
 - **[All the documentation](README.md)**, by role and by task
-- **[Methodology](methodology.md)** — How to structure Tasty components: sub-elements, `styleProps`, tokens, extension
 - **[Style DSL](dsl.md)** — State maps, tokens, units, extending semantics, keyframes, @property
-- **[React API](react-api.md)** — `tasty()` factory, component props, variants, sub-elements, style functions
+- **[Methodology](methodology.md)** — How to structure Tasty components: sub-elements, `styleProps`, tokens, extension
 - **[Building a Design System](design-system.md)** — Tokens, recipes, simple and compound components. [Glaze](../README.md#glaze) generates a whole palette with dark and high-contrast variants
-- **[Configuration](configuration.md)** — Full `configure()` API: tokens, recipes, custom units, style handlers, TypeScript extensions
-- **[Style Properties](styles.md)** — The style properties that Tasty adds to CSS
-- **[Debug Utilities](debug.md)** — Inspect the generated CSS
 
 ---
 
 ## Common issues
 
 - Tokens or aliases don't apply: import the file that calls `configure()` before any component renders. Then inspect the generated CSS with [Debug Utilities](debug.md).
-- Changing a `$gap` or `$radius` token does not change `2x` or `1r`: units compile to plain values. Point the unit at the token: `units: { x: 'var(--gap)' }`.
+- Changing a `$gap` or `$radius` token does not change `2x` or `1r`: [units compile to plain values](dsl.md#built-in-units).
 - The linter reports a token that you defined, or accepts an unknown preset or recipe: list your names in [`tasty.config.ts`](#tell-it-about-your-design-system).

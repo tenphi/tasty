@@ -452,6 +452,7 @@ value+type ServerStyleCollector
 
 ## @tastyle/core/internal/state-keys
 
+value      getWeakerNames
 value      pseudoElementIndex
 value      pseudoElementName
 value      readParentArgument

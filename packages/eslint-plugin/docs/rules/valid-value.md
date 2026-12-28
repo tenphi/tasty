@@ -57,6 +57,8 @@ svgFill: 'url(#gradient) currentColor' // a url() fallback is plain CSS
 - **`svgFill`** is the SVG `fill`, so it also takes `context-fill` and `context-stroke`. A `url()` can have one fallback. Tasty passes that value on as plain CSS, so a `#name` in it is reported.
 - **States with nothing to do.** `undefined` is reported in any state map. `null`, which removes a state, and `'@inherit'`, which takes the value of the styles below, are reported in the styles of a component without a base: there are no styles below these. A map or styles with a spread or a `recipe` are left alone.
 
+A prop in JSX with the name of a style can be another prop, such as `alt=""`. So an empty string, `undefined` and `null` are reported there only in an element that `tasty()` makes in the same file, or with [`typeAwareJSX`](../../README.md#type-aware-jsx-props).
+
 The result of a function that your `tasty.config` lists in `functions` is unknown, so the rule does not check how the parts of such a value go together.
 
 ## Related rules

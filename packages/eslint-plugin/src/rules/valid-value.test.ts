@@ -8,8 +8,22 @@ const tester = new RuleTester({
   },
 });
 
+const jsx = { parserOptions: { ecmaFeatures: { jsx: true } } };
+
 tester.run('valid-value', rule, {
   valid: [
+    // A prop with the name of a style can be another prop.
+    {
+      code: `
+        import { Image, Panel, Table } from './parts';
+        const view = [
+          <Image alt="" />,
+          <Panel content={isEmpty ? '' : text} />,
+          <Table columns={{ name: undefined, size: '' }} />,
+        ];
+      `,
+      languageOptions: jsx,
+    },
     // One value of a color token, in any form.
     ...[
       '#red.5',
@@ -382,6 +396,15 @@ tester.run('valid-value', rule, {
     })),
   ],
   invalid: [
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        const Box = tasty({ styleProps: ['margin'] });
+        const view = <Box margin="" />;
+      `,
+      languageOptions: jsx,
+      errors: [{ messageId: 'emptyString' }],
+    },
     // What Tasty itself says.
     ...[
       [

@@ -287,11 +287,25 @@ export default createRule<[], MessageIds>({
       }
     }
 
-    return styleValueListeners(ctx, (property, node, state) => {
+    /**
+     * Whether a prop is a style, and not another one with the name of a style,
+     * such as `alt=""` or `content=""`.
+     */
+    function isStyleProp({ parent }: TSESTree.JSXAttribute): boolean {
+      return (
+        ctx.typeAwareJSX ||
+        ctx.tastyElementStyleProps(parent as TSESTree.JSXOpeningElement) !==
+          null
+      );
+    }
+
+    return styleValueListeners(ctx, (property, node, state, prop) => {
       // `valid-recipe` checks the names of recipes.
       if (property === 'recipe') return;
 
       const value = getStringValue(node);
+      if (!value?.trim() && prop && !isStyleProp(prop)) return;
+
       if (value !== null) checkString(property, value, node, state);
       else if (state && (isUndefined(node) || isNullLiteral(node)))
         checkNoState(property, node, state);

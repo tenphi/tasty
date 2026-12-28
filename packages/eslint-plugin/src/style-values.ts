@@ -24,7 +24,8 @@ interface ValueListenerOptions {
 
 /**
  * Visit visible values without evaluating bindings, calls, or interpolations.
- * `state` is the entry of the state map that the value is in.
+ * `state` is the entry of the state map that the value is in, and `prop` the
+ * JSX prop.
  */
 export function styleValueListeners(
   ctx: TastyContext,
@@ -32,6 +33,7 @@ export function styleValueListeners(
     property: string,
     node: TSESTree.Node,
     state?: TSESTree.Property,
+    prop?: TSESTree.JSXAttribute,
   ) => void,
   options: ValueListenerOptions = {},
 ) {
@@ -88,7 +90,7 @@ export function styleValueListeners(
         (node.type === 'UnaryExpression' && node.argument.type === 'Literal');
       // Opaque values cannot produce a value diagnostic; avoid a compiler pass.
       if (attribute && visible && !ctx.checksJSXPropValue(attribute)) return;
-      check(property, node, state);
+      check(property, node, state, attribute);
     }
   }
 

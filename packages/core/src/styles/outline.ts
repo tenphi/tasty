@@ -43,13 +43,14 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
   );
 
   if (group) {
-    const { input, parts } = group;
-    const offset = parts[1];
+    // The `input` of a group has no slash.
+    const input = String(outline);
+    const [line, offset] = group.parts;
 
     result.outline = readLine(
       'outline',
       input,
-      offset ? parts[0] : group,
+      offset ? line : group,
       '1ow',
       'var(--outline-color)',
     ).css;

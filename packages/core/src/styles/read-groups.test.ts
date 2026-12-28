@@ -182,7 +182,7 @@ describe('a part that a style does not read', () => {
     ],
     [{ borderTop: '1bw 2bw' }, '', 'one width, one line style and one color'],
     [{ border: '1bw solid dashed' }, '', 'one width, one line style'],
-    [{ outline: '1ow / 1x 2x' }, '', 'only the offset'],
+    [{ outline: '1ow / 1x 2x' }, '', 'outline="1ow / 1x 2x": only the offset'],
     [{ inset: '1x dock' }, 'inset: 8px;', '"dock" needs a side'],
     [{ scrollbar: 'thin 2x' }, '', 'its width is "thin"'],
     [{ textOverflow: 'ellipsis 3' }, '', 'such as "ellipsis / 3"'],
@@ -193,6 +193,12 @@ describe('a part that a style does not read', () => {
     [{ preset: 'h1 / foo' }, '', 'one name'],
     [{ preset: 'h1 / strong / italic' }, '', 'one name'],
     [{ preset: 'bold / italic' }, '', 'one name'],
+    [{ radius: '1r 2r top' }, 'border-radius: 6px 6px 0 0;', 'at most 1 value'],
+    [
+      { width: '1x 2x 3x 4x' },
+      'width: 8px; min-width: initial; max-width: initial;',
+      'at most 3 values',
+    ],
     // A color.
     [{ padding: '#a' }, '', 'takes no color'],
     [{ padding: '2x #a' }, 'padding: 16px;', 'takes no color'],

@@ -163,11 +163,14 @@ function checkGroups(
           `"2x ${firstWord}". A decimal number has a dot: "1.5x".`
         );
       }
-      if (parts.length > (hasParts ? 2 : 1)) {
-        return !hasParts && isDivided({ parts })
+      if (hasParts && parts.length > 2) {
+        return 'this style reads one slash. What is after the second is ignored.';
+      }
+      if (!hasParts && parts.length > 1) {
+        return isDivided({ parts })
           ? 'it is ignored. Put the whole math in parentheses, such as ' +
               '"((1x + 2x) / 2)".'
-          : `this style reads ${hasParts ? 'one' : 'no'} slash. Write a space instead.`;
+          : 'this style reads no slash. Write a space instead.';
       }
 
       const unknown = mods.filter((mod) => words[mod] === undefined);
@@ -209,7 +212,7 @@ function checkGroups(
           'names, and one for the sides next to it. The extra values are ignored.'
         );
       }
-      if (max === 1 && isDirected) {
+      if (syntax.groups && isDirected) {
         return (
           'a group with a direction takes one value. The extra values are ' +
           'ignored. Write comma-separated groups, such as ' +

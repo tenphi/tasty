@@ -489,6 +489,8 @@ Invokes style handlers with computed value snapshots to produce CSS declarations
    - Handler may also return `$` (selector suffix) for pseudo-elements
 2. Create computed rules with the condition, declarations, and selector suffix
 
+A handler never gets an empty string. `''`, or only spaces, is no value, as `false` is: `dropEmptyValue` (`utils/empty-values.ts`) changes it to `false` when the pipeline reads the styles.
+
 ### Why
 
 A handler knows the value notation of its styles and the CSS properties that they need.

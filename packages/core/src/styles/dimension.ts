@@ -76,12 +76,10 @@ export function dimensionStyle(
       }
 
       if (!mods.some((mod) => SIZE_SYNTAX.words?.[mod])) {
-        if (values.length > 1) {
-          const isTriple = values.length > 2;
-
+        if (values.length === 2 || values.length === 3) {
           styles[minStyle] = values[0];
-          if (isTriple) styles[name] = values[1];
-          styles[maxStyle] = values[isTriple ? 2 : 1];
+          if (values.length === 3) styles[name] = values[1];
+          styles[maxStyle] = values[values.length - 1];
         } else {
           styles[name] = values[0];
 

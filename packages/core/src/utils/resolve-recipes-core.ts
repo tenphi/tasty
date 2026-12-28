@@ -132,9 +132,11 @@ export function resolveRecipesWith(
 
   let result = 'recipe' in styles ? applyRecipes(styles, recipes) : styles;
 
-  for (const key of Object.keys(styles)) {
+  // Every render comes here. `for…in` makes no array of the keys.
+  for (const key in styles) {
+    if (!isSelector(key)) continue;
     const nested = styles[key];
-    if (!isSelector(key) || !nested || typeof nested !== 'object') continue;
+    if (!nested || typeof nested !== 'object') continue;
 
     const resolved = resolveRecipesWith(nested as Styles, recipes);
     if (resolved === nested) continue;

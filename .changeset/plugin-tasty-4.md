@@ -37,7 +37,7 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - A style that you list in `styles` has your own handler, also when Tasty has one of this name, so its values are not checked.
 - `no-nested-selector` writes `'&::before': { … }` as a sub-element.
 - Fixes no longer delete the spreads and comments of a state map, write a key twice, turn `$current-color` into `#current`, which is another color, or `var(--Gap)` into `$Gap`, which is `--gap`.
-- No more false reports for inline styles of React in a variable named `*Styles`, `flexBasis: 'content'`, a map without a default in `hide` or in a style that `variants` set too, `preset: '2XL'`, a variable as `recipe`, `okhsl()` and `okhst()`, `maxHeight` in `transition`, keywords with capitals, tokens in `light-dark()`, tokens that only keyframes or `'@property'` define, and `/* … */` in a string or a URL.
+- No more false reports for inline styles of React in a variable named `*Styles`, `flexBasis: 'content'`, a map without a default in `hide` or in a style that `variants` set too, `preset: '2XL'`, a variable as `recipe`, `okhsl()` and `okhst()`, `maxHeight` in `transition`, keywords and units with capitals, tokens such as `$fill-transition`, tokens in `light-dark()`, tokens that only keyframes or `'@property'` define, and `/* … */` in a string or a URL.
 - For a state at the top level of styles, the message says where to put it. For `WebkitMask`, it says to write `-webkit-mask`.
 - The link of a rule opens the page for your version of the plugin.
 - Linting is faster. The search for `tasty.config` runs once for each file, not once for each rule.

@@ -1100,7 +1100,7 @@ export const BUILT_IN_CUSTOM_PROPERTIES = new Set([
 ]);
 
 /**
- * Standard CSS units (always valid).
+ * Standard CSS units (always valid), in lower case. CSS reads them in any.
  */
 export const CSS_UNITS = new Set([
   'px',
@@ -1119,7 +1119,7 @@ export const CSS_UNITS = new Set([
   'ric',
   'cm',
   'mm',
-  'Q',
+  'q',
   'in',
   'pt',
   'pc',

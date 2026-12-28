@@ -142,15 +142,15 @@ export function extractCustomUnit(token: string): string | null {
   return match[1];
 }
 
-/**
- * Checks if a unit is valid (built-in, CSS, or in config).
- */
+/** Whether a unit is one of Tasty, CSS or the config. All work in any case. */
 export function isValidUnit(unit: string, config: ResolvedConfig): boolean {
   if (config.units === false) return true;
-  if (BUILT_IN_UNITS.has(unit)) return true;
-  if (CSS_UNITS.has(unit)) return true;
-  if (Array.isArray(config.units) && config.units.includes(unit)) return true;
-  return false;
+  const name = unit.toLowerCase();
+  return (
+    BUILT_IN_UNITS.has(name) ||
+    CSS_UNITS.has(name) ||
+    !!config.units?.some((own) => own.toLowerCase() === name)
+  );
 }
 
 /**

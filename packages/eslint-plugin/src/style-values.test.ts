@@ -392,17 +392,14 @@ it('leaves zero, token definitions, quoted content, URLs and identifiers alone',
   }
 });
 
-it.each([
-  ['2X', '2x'],
-  ['10q', '10Q'],
-])('asks to write the unit of %s as %s', (value, usual) => {
-  const [error, ...others] = lint(
-    `<Box gap="${value}" />;`,
-    'valid-custom-unit',
-  );
-  expect(error.message).toContain(`Write it as '${usual}'.`);
-  expect(others).toEqual([]);
-});
+it.each(['2X', '2q', '10PX', '1.5Rem', '3COLS'])(
+  'takes the unit of %s in any case',
+  (value) => {
+    const code = `<Box gap="${value}" />;`;
+    expect(lint(code, 'valid-custom-unit')).toEqual([]);
+    expect(lint(code, 'valid-value')).toEqual([]);
+  },
+);
 
 it('takes a preset that starts with a digit for a name', () => {
   expect(lint(`<Box preset="2XL" />;`, 'valid-custom-unit')).toEqual([]);

@@ -4,7 +4,7 @@ Every CSS property works in Tasty. Write its name in camelCase. Its value can ha
 
 The properties on this page have a syntax of their own. **Prefer them** to the CSS properties they replace: they are shorter, and one property is easier to override in an extension than several. The others, such as `opacity`, `transform`, `cursor`, `position` and `zIndex`, are plain CSS.
 
-A number is in pixels where CSS needs a length, and stays a number where CSS takes one, as in the `style` of React: `width: 200` is `200px`, and `lineHeight: 1.5` is `1.5`. In a custom property, a number stays as it is.
+A number is in pixels where CSS needs a length, and stays a number where CSS takes one, as in the `style` of React: `width: 200` is `200px`, and `lineHeight: 1.5` is `1.5`. A length in a string needs its unit: `'200px'`, not `'200'`. In a custom property, a number stays as it is.
 
 `true` is the default of a style: `padding: true` is `1x`. Words alone take the default for the rest: `padding: 'top'` is `1x` at the top, and `border: 'dashed'` has the default width and color. For `false`, `''`, `null` and `undefined`, see [Resetting Properties](dsl.md#resetting-properties-with-null-and-false).
 
@@ -72,7 +72,7 @@ Standard CSS display values. Handled together with `hide`, `textOverflow`, and `
 
 Text truncation with optional multi-line clamping.
 
-**Syntax:** `[ellipsis|clip]` or `[ellipsis|clip] / [lines]`
+**Syntax:** `[ellipsis|clip]` or `[ellipsis|clip] / [lines]`, where the lines can be a `$name` or math in parentheses
 
 | Value            | Effect                                                                                       |
 | ---------------- | -------------------------------------------------------------------------------------------- |
@@ -547,7 +547,7 @@ justify: 'flex-end',
 
 ### `place`
 
-Shorthand that sets both `place-items` and `place-content`. It takes one value for both axes, or two: the first is `align`, the second is `justify`.
+Shorthand that sets both `place-items` and `place-content`. It takes one value for both axes, or two: the first is `align`, the second is `justify`. A value of two words, such as `safe center`, counts as one.
 
 ```jsx
 place: 'center',

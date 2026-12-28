@@ -87,7 +87,7 @@ import { button as baseButton } from '../components/button';
 const payButton = tastyStatic(baseButton, { fill: '#purple' });
 ```
 
-The plugin follows the import, through re-exports, tsconfig `paths` and packages. [Bases from other files](tasty-static-setup.md#bases-from-other-files) lists the imports it follows, the `resolve` option for other aliases, and why a dev server can keep old styles after you edit a base.
+The plugin follows the import, through re-exports, tsconfig `paths` and packages. [Bases from other files](tasty-static-setup.md#bases-from-other-files) lists the imports it follows, the `resolve` option for other aliases, and why a dev server can keep old styles after you edit a base. A base from a compiled package has the styles of its recipes in it, so a `recipe` of yours can't replace them.
 
 ### `tastyStatic(selector, styles)`
 

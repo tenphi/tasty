@@ -105,7 +105,7 @@ fill: {
 
 Keep an XOR chain to 4 operands or fewer. A chain of _n_ operands expands to 2<sup>_n_-1</sup> branches, and Tasty warns above 4.
 
-Names of modifiers and classes start with a letter. Tasty ignores a key that it can't read, as if the key was not written, and warns in development. Examples are `1st`, `@media (w < 600px)` with a space before the parenthesis, `hovered &` with a missing state, and `hovered focused` with no operator.
+The name of a modifier starts with a letter. Tasty ignores a key that it can't read, as if the key was not written, and warns in development. Examples are `1st`, `@media (w < 600px)` with a space before the parenthesis, `hovered &` with a missing state, and `hovered focused` with no operator.
 
 #### Default State Ordering
 
@@ -162,7 +162,7 @@ Examples below assume the sub-element key is **Cell** (i.e. `[data-element="Cell
 | `h1 *`       | `h1 *`                                            | Any descendant of tag                                                                                                                            |
 | `*`          | `*`                                               | All descendants                                                                                                                                  |
 | `h1, h2`     | `h1`, `h2`                                        | A list: one rule for each selector                                                                                                               |
-| `h1.active`  | `h1.active`                                       | The tag with a class                                                                                                                             |
+| `h1.active`  | `h1.active`                                       | The tag with a class. `h1#title` has an id                                                                                                       |
 | `h1 .active` | `h1 .active`                                      | A class inside the tag                                                                                                                           |
 | `&::before`  | `::before`                                        | [Pseudo-element](#pseudo-elements) of the element itself, which is `&`                                                                           |
 | `@::before`  | `[data-element="Cell"]::before`                   | Pseudo-element of the sub-element                                                                                                                |
@@ -518,7 +518,7 @@ recognized.
 
 Units compile to plain values. Change the scale with `configure({ units: { x: '4px' } })`, or point a unit at a custom property when it must change at runtime: with `units: { x: 'var(--gap)' }`, `2x` compiles to `calc(2 * var(--gap))`. Setting a `$gap` or `$radius` token does not change the units. Register additional units the same way via [`configure()`](configuration.md#options).
 
-These units, the units from `configure({ units })` and the CSS units are the only ones. Tasty passes any other unit (`2foo`) to CSS as written, where the browser drops the declaration; the linter's `valid-custom-unit` reports it.
+These units, the units from `configure({ units })` and the CSS units are the only ones. In `image-set()`, `2x` is a resolution, as in CSS. Tasty passes any other unit (`2foo`) to CSS as written, where the browser drops the declaration; the linter's `valid-custom-unit` reports it.
 
 Write math in parentheses, with a space on both sides of each operator: `(100% - 2x)`, not `(100%-2x)`.
 

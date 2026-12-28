@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { describeQueryProblem, readStateQuery } from './state-query';
 
@@ -190,8 +190,6 @@ describe('describeQueryProblem', () => {
     ['@supports($,)', undefined],
   ])('describes %s', (state, problem) => {
     expect(readStateQuery(state)).toBeUndefined();
-    const report = vi.fn();
-    describeQueryProblem(state, report);
-    if (problem) expect(report.mock.calls).toEqual([[problem]]);
+    if (problem) expect(describeQueryProblem(state)).toBe(problem);
   });
 });

@@ -1813,7 +1813,7 @@ describe('conditionToCSS()', () => {
   });
 
   it('should convert negated modifier to :not()', () => {
-    const mod = createModifierCondition('data-disabled', undefined, '=', true);
+    const mod = not(createModifierCondition('data-disabled'));
     const css = conditionToCSS(mod);
     expect(css.variants.length).toBe(1);
     expect(css.variants[0].modifierConditions).toHaveLength(1);
@@ -1965,37 +1965,13 @@ describe('conditionToCSS()', () => {
   });
 
   it('should produce single variant with multi-condition AND branches inside @parent OR', () => {
-    const hovered = createModifierCondition(
-      'data-hovered',
-      undefined,
-      '=',
-      false,
-      'hovered',
-    );
-    const pressed = createModifierCondition(
-      'data-pressed',
-      undefined,
-      '=',
-      false,
-      'pressed',
-    );
-    const focused = createModifierCondition(
-      'data-focused',
-      undefined,
-      '=',
-      false,
-      'focused',
-    );
-    const active = createModifierCondition(
-      'data-active',
-      undefined,
-      '=',
-      false,
-      'active',
-    );
+    const hovered = createModifierCondition('data-hovered');
+    const pressed = createModifierCondition('data-pressed');
+    const focused = createModifierCondition('data-focused');
+    const active = createModifierCondition('data-active');
 
     const inner = or(and(hovered, pressed), and(focused, active));
-    const parent = createParentCondition(inner, false, false, '@parent(...)');
+    const parent = createParentCondition(inner, false);
     const css = conditionToCSS(parent);
 
     expect(css.variants.length).toBe(1);
@@ -2018,37 +1994,13 @@ describe('conditionToCSS()', () => {
   });
 
   it('should render multi-condition AND branches inside @parent OR as comma-separated :is()', () => {
-    const hovered = createModifierCondition(
-      'data-hovered',
-      undefined,
-      '=',
-      false,
-      'hovered',
-    );
-    const pressed = createModifierCondition(
-      'data-pressed',
-      undefined,
-      '=',
-      false,
-      'pressed',
-    );
-    const focused = createModifierCondition(
-      'data-focused',
-      undefined,
-      '=',
-      false,
-      'focused',
-    );
-    const active = createModifierCondition(
-      'data-active',
-      undefined,
-      '=',
-      false,
-      'active',
-    );
+    const hovered = createModifierCondition('data-hovered');
+    const pressed = createModifierCondition('data-pressed');
+    const focused = createModifierCondition('data-focused');
+    const active = createModifierCondition('data-active');
 
     const inner = or(and(hovered, pressed), and(focused, active));
-    const parent = createParentCondition(inner, false, false, '@parent(...)');
+    const parent = createParentCondition(inner, false);
     const css = conditionToCSS(parent);
 
     const rendered = parentGroupsToCSS(css.variants[0].parentGroups);

@@ -17,27 +17,29 @@ import { Bucket, makeEmptyDetails, makeEmptyPart } from './types';
  * A `+` joins colors only within one token: `#a + #b.1`, `#a +#b.1` and
  * `#a+ #b.1` are not compound colors. Warn with the joined form.
  */
-function warnSpacedCompound(src: string, tokens: string[]): void {
-  for (let i = 1; i < tokens.length; i++) {
-    const prev = tokens[i - 1];
-    const tok = tokens[i];
-    const spaced =
-      prev[0] === '#' &&
-      (tok.startsWith('+#') ||
-        (tok === '+' && tokens[i + 1]?.[0] === '#') ||
-        (prev.endsWith('+') && tok[0] === '#'));
+function warnSpacedCompound(src: string): void {
+  checkInDevBuild(() => {
+    // Most values have none, and need only this test.
+    if (!/\s\+|\+\s/.test(src)) return;
 
-    if (spaced) {
-      checkInDevBuild(() =>
-        warnOnceInDevBuild(
-          `compound-color-spaced:${src}`,
-          `"${src}": a "+" joins colors only without spaces around it. Write ` +
-            `"${src.replace(/(#[^\s,()+#]+)\s*\+\s*(?=#)/g, '$1+')}".`,
-        ),
-      );
-      return;
-    }
-  }
+    const tokens: string[] = [];
+    scan(stripComments(src), (token) => tokens.push(token));
+    const isSpaced = tokens.some(
+      (tok, i) =>
+        i > 0 &&
+        tokens[i - 1][0] === '#' &&
+        (tok.startsWith('+#') ||
+          (tok === '+' && tokens[i + 1]?.[0] === '#') ||
+          (tokens[i - 1].endsWith('+') && tok[0] === '#')),
+    );
+    if (!isSpaced) return;
+
+    warnOnceInDevBuild(
+      `compound-color-spaced:${src}`,
+      `"${src}": a "+" joins colors only without spaces around it. Write ` +
+        `"${src.replace(/(#[^\s,()+#]+)\s*\+\s*(?=#)/g, '$1+')}".`,
+    );
+  });
 }
 
 /**
@@ -176,12 +178,8 @@ export class StyleParser {
       }
     };
 
-    const tokens: string[] = [];
-
     scan(stripped, (tok, isComma, isSlash) => {
       if (tok) {
-        tokens.push(tok);
-
         // Accumulate raw token into currentGroup.input
         if (currentGroup.input) {
           currentGroup.input += ` ${tok}`;
@@ -199,7 +197,7 @@ export class StyleParser {
     if (currentPart.all.length || parts.length || hasDropped || !groups.length)
       endGroup(false);
 
-    warnSpacedCompound(src, tokens);
+    warnSpacedCompound(src);
 
     let { output } = groups[0];
     if (groups.length > 1) {

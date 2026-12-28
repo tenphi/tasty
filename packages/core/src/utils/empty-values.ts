@@ -18,35 +18,30 @@ export function dropEmptyValue<T>(styleName: string, value: T): T | false {
     return false;
   }
 
-  if (value.trim()) {
-    if (styleName === 'content') {
-      checkInDevBuild(() => {
-        const text = value.trim();
-        // A string, a function, a `$name`, or a word that CSS knows.
-        if (
-          !/["'($]|-quote$|^(none|normal|contents|inherit|initial|unset|revert.*|-[a-z].*)$/i.test(
-            text,
-          )
-        ) {
-          warnOnceInDevBuild(
-            `content:${text}`,
-            `content="${text}": a text needs quotes of its own: ` +
-              `content: '"${text}"'.`,
-          );
-        }
-      });
-    }
-    return value;
-  }
+  checkInDevBuild(() => {
+    if (styleName !== 'content') return;
+    const text = value.trim();
 
-  if (styleName === 'content') {
-    warnOnceInDevBuild(
-      'empty-content',
-      `"content" has an empty string, which is no value. For an empty box, ` +
-        `write content: '""'.`,
-    );
-  }
-  return false;
+    if (!text) {
+      warnOnceInDevBuild(
+        'empty-content',
+        `"content" has an empty string, which is no value. For an empty box, ` +
+          `write content: '""'.`,
+      );
+    } else if (
+      // A string, a function, a `$name`, or a word that CSS knows.
+      !/["'($]|-quote$|^(none|normal|contents|inherit|initial|unset|revert.*|-[a-z].*)$/i.test(
+        text,
+      )
+    ) {
+      warnOnceInDevBuild(
+        `content:${text}`,
+        `content="${text}": a text needs quotes of its own: ` +
+          `content: '"${text}"'.`,
+      );
+    }
+  });
+  return value.trim() ? value : false;
 }
 
 /**

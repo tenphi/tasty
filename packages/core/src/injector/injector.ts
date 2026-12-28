@@ -8,8 +8,11 @@ import type { StyleResult } from '../pipeline';
 import { getEffectiveDefinition } from '../properties';
 import type { InferenceRule } from '../properties/infer-types';
 import { hashString } from '../utils/hash';
-import { isDevEnv } from '../utils/is-dev-env';
-import { warnNameConflict, warnOnceDev } from '../utils/warnings';
+import {
+  checkInDevEnv,
+  warnNameConflict,
+  warnOnceDev,
+} from '../utils/warnings';
 import {
   DEFAULT_NAME_PREFIX,
   makeClassName,
@@ -1117,7 +1120,7 @@ export class StyleInjector {
       if (isWeak) return;
       if (!existing.isWeak) {
         // Every render comes here, so only development compares the rules.
-        if (isDevEnv()) {
+        checkInDevEnv(() => {
           const { selector, declarations } = getRule();
           if (
             selector !== existing.rule.selector ||
@@ -1125,7 +1128,7 @@ export class StyleInjector {
           ) {
             warnNameConflict(selector, 'first');
           }
-        }
+        });
         return;
       }
       this.writeSheet(() => {

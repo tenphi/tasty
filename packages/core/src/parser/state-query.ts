@@ -230,70 +230,63 @@ function canHave(name: string, value: string): boolean {
 }
 
 /**
- * Reports what is wrong with a state that {@link readStateQuery} can't read.
- * Only in a development build, so that a production bundle has no texts.
+ * What is wrong with a state that {@link readStateQuery} can't read. Nothing in
+ * a production build.
  */
-export function describeQueryProblem(
-  state: string,
-  report: (problem: string) => void,
-): void {
-  checkInDevBuild(() => {
+export function describeQueryProblem(state: string): string | undefined {
+  return checkInDevBuild(() => {
     const type = stateType(state) as QueryState;
     const { name, condition } = readArgument(state, type);
     const outline = outlineOf(condition);
     const query = `${type}${name === undefined ? '' : `${name}, `}…)`;
 
-    if (!condition && name === undefined) return report(`"${state}" is empty`);
+    if (!condition && name === undefined) return `"${state}" is empty`;
 
     if (name !== undefined && !CONTAINER_NAME.test(name)) {
-      return report(
-        `"${name}" is not a container name. To combine queries, write @(…) & @(…)`,
-      );
+      return `"${name}" is not a container name. To combine queries, write @(…) & @(…)`;
     }
     if (type === '@(' && (!condition || (!name && NAME.test(condition)))) {
-      return report(
-        `a container name needs a condition: @(${name ?? condition}, w < 400px)`,
-      );
+      return `a container name needs a condition: @(${name ?? condition}, w < 400px)`;
     }
 
     const sign = /[&|!,]|^not\s|\s(?:and|or)\s/i.exec(outline)?.[0].trim();
     if (sign === '!' || sign === 'not') {
-      return report(`write !${query} to negate it`);
+      return `write !${query} to negate it`;
     }
     if (sign) {
       // Between media queries, a comma means "or".
       const isAnd =
         sign === '&' || sign === 'and' || (sign === ',' && type === '@(');
       const operator = isAnd ? '&' : '|';
-      return report(`to combine queries, write ${query} ${operator} ${query}`);
+      return `to combine queries, write ${query} ${operator} ${query}`;
     }
 
-    if (outline.includes('==')) return report('write "=" instead of "=="');
+    if (outline.includes('==')) return 'write "=" instead of "=="';
     if (/[<>=]$/.test(outline)) {
-      return report(`a value is missing after "${condition}"`);
+      return `a value is missing after "${condition}"`;
     }
     if (type === '@(' && condition[0] === '$') {
-      return report(`a style query has only "=", as in @($size=2x)`);
+      return `a style query has only "=", as in @($size=2x)`;
     }
     const property = /\$[\w-]*/.exec(condition);
     if (property) {
-      return report(`a query can't read "${property[0]}". Write its value`);
+      return `a query can't read "${property[0]}". Write its value`;
     }
 
     const withUnits = condition.replace(/(?<![\w.])[\d.]+(?![\w.%])/g, '$&px');
     if (readQuery(withUnits, type)) {
-      return report(`a length needs a unit: ${withUnits}`);
+      return `a length needs a unit: ${withUnits}`;
     }
 
     const pair = /^([\w-]+)\s*=\s*([a-z][\w-]*)$/i.exec(condition);
-    if (pair) return report(`write "${pair[1]}: ${pair[2]}"`);
+    if (pair) return `write "${pair[1]}: ${pair[2]}"`;
 
     if (type === '@supports(') {
       if (condition[0] === ':') {
-        return report(`write @supports($, ${condition})`);
+        return `write @supports($, ${condition})`;
       }
-      if (NAME.test(condition)) return report(`"${condition}" needs a value`);
+      if (NAME.test(condition)) return `"${condition}" needs a value`;
     }
-    return report(`cannot read "${condition}"`);
+    return `cannot read "${condition}"`;
   });
 }

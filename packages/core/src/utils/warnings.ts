@@ -60,17 +60,22 @@ export function warnOnceInDevBuild(
 }
 
 /**
- * Runs a check that can end in a warning. For a check with a cost of its own:
- * Vite and esbuild drop the whole call from a production bundle, as they do
- * with `warnOnceInDevBuild()`. Also for a text with a condition or a call in
- * it, which esbuild keeps otherwise.
+ * Runs a check that can end in a warning, and returns what it returns. For a
+ * check with a cost of its own: Vite and esbuild drop the whole call from a
+ * production bundle, as they do with `warnOnceInDevBuild()`. Also for a text
+ * with a condition or a call in it, which esbuild keeps otherwise.
+ *
+ * esbuild keeps every function and constant that has a name, also one that only
+ * a dropped call uses. So the body of such a function is in here too, and only
+ * an empty function stays.
  */
-export function checkInDevBuild(check: () => void): void {
+export function checkInDevBuild<T>(check: () => T): T | undefined {
   try {
-    if (process.env.NODE_ENV !== 'production') check();
+    if (process.env.NODE_ENV !== 'production') return check();
   } catch {
-    check();
+    return check();
   }
+  return undefined;
 }
 
 /**

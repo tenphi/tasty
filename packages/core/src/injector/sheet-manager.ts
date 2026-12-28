@@ -1,7 +1,10 @@
 import { formatKeyframesSteps } from '../ssr/format-keyframes';
-import { isDevEnv } from '../utils/is-dev-env';
 import { splitSelectorsSafely } from '../utils/selector-transform';
-import { warnOnceInDevBuild } from '../utils/warnings';
+import {
+  checkInDevBuild,
+  checkInDevEnv,
+  warnOnceInDevBuild,
+} from '../utils/warnings';
 
 import type {
   CacheMetrics,
@@ -27,9 +30,6 @@ const supportsConstructableSheets =
       return false;
     }
   })();
-
-/** A pseudo-class or pseudo-element of one browser, such as `::-moz-range-thumb`. */
-const RE_VENDOR_PSEUDO = /:-(?:moz|webkit|ms)-/;
 
 function wrapAtRules(css: string, atRules?: string[]): string {
   return (
@@ -75,6 +75,81 @@ function createMetrics(): CacheMetrics {
     cleanupHistory: [],
     startTime: Date.now(),
   };
+}
+
+/**
+ * Warns about a rule that the browser dropped, unless that is expected: the
+ * selector is for another browser, or the engine has no `@property`.
+ */
+function warnAboutRejectedRule(
+  registry: RootRegistry,
+  styleSheet: CSSStyleSheet,
+  selector: string,
+  css: string,
+  error: unknown,
+): void {
+  checkInDevEnv(() => {
+    if (
+      // Such as `::-moz-range-thumb`.
+      /:-(?:moz|webkit|ms)-/.test(selector) ||
+      (selector.startsWith('@property ') &&
+        !engineSupportsAtProperty(registry, styleSheet))
+    ) {
+      return;
+    }
+
+    warnOnceInDevBuild(`rejected-rule:${css}`, 'Browser rejected CSS rule:', [
+      css,
+      error,
+    ]);
+  });
+}
+
+/**
+ * Probe whether the underlying CSS engine supports `@property` at-rules, for
+ * the warning above. Result is cached per registry on
+ * `registry.atPropertySupported`.
+ *
+ * The probe inserts and immediately deletes a minimal known-valid rule
+ * (`@property --__tasty_probe__ { syntax: "*"; inherits: true; }`).
+ * Engines that lack `@property` support (jsdom, happy-dom) reject any
+ * `@property` rule including this one, so a probe failure is a reliable
+ * signal that further `@property` rejections are environmental noise and
+ * not user-authored bugs.
+ *
+ * The probe is intentionally a separate operation from the user's failing
+ * insertion: we don't want to leak `--__tasty_probe__` into the sheet, so
+ * on success we delete the probe rule immediately, leaving `ruleCount`
+ * and `cssRules.length` unchanged.
+ */
+function engineSupportsAtProperty(
+  registry: RootRegistry,
+  styleSheet: CSSStyleSheet,
+): boolean | undefined {
+  return checkInDevBuild(() => {
+    if (registry.atPropertySupported !== undefined) {
+      return registry.atPropertySupported;
+    }
+
+    const probeRule =
+      '@property --__tasty_probe__ { syntax: "*"; inherits: true; }';
+
+    try {
+      const probeIdx = styleSheet.cssRules.length;
+      styleSheet.insertRule(probeRule, probeIdx);
+      try {
+        styleSheet.deleteRule(probeIdx);
+      } catch {
+        // noop: unable to delete the probe; leaving it in is harmless
+        // (declares an unused CSS custom property scoped to documentElement)
+      }
+      registry.atPropertySupported = true;
+    } catch {
+      registry.atPropertySupported = false;
+    }
+
+    return registry.atPropertySupported;
+  });
 }
 
 export class SheetManager {
@@ -418,7 +493,7 @@ export class SheetManager {
                     this.appendRule(targetSheet, styleSheet, singleRule),
                   );
                 } catch (singleErr) {
-                  this.warnAboutRejectedRule(
+                  warnAboutRejectedRule(
                     registry,
                     styleSheet,
                     sel,
@@ -428,7 +503,7 @@ export class SheetManager {
                 }
               }
             } else {
-              this.warnAboutRejectedRule(
+              warnAboutRejectedRule(
                 registry,
                 styleSheet,
                 rule.selector,
@@ -593,78 +668,6 @@ export class SheetManager {
     }
 
     return null; // No available sheet found
-  }
-
-  /**
-   * Warns about a rule that the browser dropped, unless that is expected: the
-   * selector is for another browser, or the engine has no `@property`.
-   */
-  private warnAboutRejectedRule(
-    registry: RootRegistry,
-    styleSheet: CSSStyleSheet,
-    selector: string,
-    css: string,
-    error: unknown,
-  ): void {
-    // Here because of the probe: it writes to the sheet.
-    if (!isDevEnv()) return;
-
-    if (
-      RE_VENDOR_PSEUDO.test(selector) ||
-      (selector.startsWith('@property ') &&
-        !this.engineSupportsAtProperty(registry, styleSheet))
-    ) {
-      return;
-    }
-
-    warnOnceInDevBuild(`rejected-rule:${css}`, 'Browser rejected CSS rule:', [
-      css,
-      error,
-    ]);
-  }
-
-  /**
-   * Probe whether the underlying CSS engine supports `@property` at-rules.
-   * Result is cached per registry on `registry.atPropertySupported`.
-   *
-   * The probe inserts and immediately deletes a minimal known-valid rule
-   * (`@property --__tasty_probe__ { syntax: "*"; inherits: true; }`).
-   * Engines that lack `@property` support (jsdom, happy-dom) reject any
-   * `@property` rule including this one, so a probe failure is a reliable
-   * signal that further `@property` rejections are environmental noise and
-   * not user-authored bugs.
-   *
-   * The probe is intentionally a separate operation from the user's failing
-   * insertion: we don't want to leak `--__tasty_probe__` into the sheet, so
-   * on success we delete the probe rule immediately, leaving `ruleCount`
-   * and `cssRules.length` unchanged.
-   */
-  private engineSupportsAtProperty(
-    registry: RootRegistry,
-    styleSheet: CSSStyleSheet,
-  ): boolean {
-    if (registry.atPropertySupported !== undefined) {
-      return registry.atPropertySupported;
-    }
-
-    const probeRule =
-      '@property --__tasty_probe__ { syntax: "*"; inherits: true; }';
-
-    try {
-      const probeIdx = styleSheet.cssRules.length;
-      styleSheet.insertRule(probeRule, probeIdx);
-      try {
-        styleSheet.deleteRule(probeIdx);
-      } catch {
-        // noop: unable to delete the probe; leaving it in is harmless
-        // (declares an unused CSS custom property scoped to documentElement)
-      }
-      registry.atPropertySupported = true;
-    } catch {
-      registry.atPropertySupported = false;
-    }
-
-    return registry.atPropertySupported;
   }
 
   /**

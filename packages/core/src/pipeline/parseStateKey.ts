@@ -12,6 +12,7 @@ import {
   MAX_XOR_OPERANDS,
   RESERVED_ALIASES,
   isMisusedReservedState,
+  isStateOperator,
   outlineOf,
   readParentArgument,
   readStateExpression,
@@ -29,7 +30,6 @@ import {
 import type { StateParserContext } from '../states';
 import { expandTastyUnits } from '../states';
 import { camelToKebab } from '../utils/case-converter';
-import { isDevEnv } from '../utils/is-dev-env';
 import {
   pseudoElementName,
   transformSelectorContent,
@@ -38,7 +38,7 @@ import { normalizeDslName } from '../utils/string';
 import { parseStyle } from '../utils/styles';
 import { checkInDevBuild } from '../utils/warnings';
 
-import type { ConditionNode, NumericBound, StateCondition } from './conditions';
+import type { ConditionNode, NumericBound } from './conditions';
 import { emitWarning } from './warnings';
 import {
   and,
@@ -99,29 +99,17 @@ function toGlobalScope(options: ParseStateKeyOptions): ParseStateKeyOptions {
 }
 
 // ============================================================================
-// Internal-pseudo Detection
-// ============================================================================
-
-/**
- * Chrome-internal pseudo-classes (e.g. `:-internal-autofill-selected`,
- * `:-internal-autofill-previewed`) cannot be targeted from user CSS and
- * may invalidate the surrounding rule in Safari even when wrapped in
- * forgiving `:is(...)`. The regex matches both bare uses and references
- * inside enhanced pseudo arguments like `:is(:-webkit-autofill,
- * :-internal-autofill-selected)`.
- */
-const INTERNAL_PSEUDO_PATTERN = /:-internal-[a-z0-9-]+/g;
-
-// ============================================================================
 // Building Conditions
 // ============================================================================
 
 /** A key that is one modifier name, which needs no parsing. */
 const SIMPLE_MODIFIER_PATTERN = /^(?!aria-|data-)[a-z][a-z0-9-]*$/i;
 
-/** Quote at most `max` characters of `text` in a warning. */
-function excerpt(text: string, max = 60): string {
-  return text.length > max ? `${text.slice(0, max)}…` : text;
+/** Quote at most 60 characters of `text` in a warning. */
+function excerpt(text: string): string | undefined {
+  return checkInDevBuild(() =>
+    text.length > 60 ? `${text.slice(0, 60)}…` : text,
+  );
 }
 
 /** Remove the quotes around a value: `size="large"` is `size=large`. */
@@ -212,60 +200,13 @@ function readBounds(
   return [lower, upper];
 }
 
-/** The first state that `@own()`, `@root()` and `@parent()` can't contain. */
-function findNonElementState(node: ConditionNode): StateCondition | undefined {
-  if (node.kind === 'compound') {
-    for (const child of node.children) {
-      const found = findNonElementState(child);
-      if (found) return found;
-    }
-    return undefined;
-  }
-  return node.kind === 'state' &&
-    node.type !== 'modifier' &&
-    node.type !== 'pseudo'
-    ? node
-    : undefined;
-}
-
-/** Takes the problem of a broken key. */
-type Report = (problem: string) => void;
-
-// The texts are inside of `checkInDevBuild()`, so that a production bundle
-// doesn't have them.
-
-function describeUndefined(name: string, report: Report): void {
-  checkInDevBuild(() => {
-    if (!RESERVED_ALIASES.has(name)) {
-      return report(
-        `"${name}" is not defined in configure({ states }) or in these styles`,
-      );
-    }
-    const state =
-      name === '@container'
-        ? '@(…)'
-        : name === '@starting-style'
-          ? '@starting'
-          : /^@(?:media|supports|root|parent|own)$/.test(name) && `${name}(…)`;
-    report(
-      state
-        ? `write ${state} instead of ${name}`
-        : `Tasty has no state "${name}"`,
-    );
-  });
-}
-
-/** A modifier with the full name of its attribute. */
-function describeAttribute(raw: string, report: Report): void {
-  checkInDevBuild(() => {
-    const [, prefix, name, operator = '=', value = 'true'] =
-      /^(aria|data)-([\w-]*)(?:(\W?=)(.*))?$/.exec(raw)!;
-    const state =
-      prefix === 'data'
-        ? raw.slice('data-'.length)
-        : `[aria-${name}${operator}"${unquote(value)}"]`;
-    report(`write ${state} instead of ${raw}`);
-  });
+/** Whether `@own()`, `@root()` and `@parent()` can contain a condition. */
+function isOfElement(node: ConditionNode): boolean {
+  return node.kind === 'compound'
+    ? node.children.every(isOfElement)
+    : node.kind !== 'state' ||
+        node.type === 'modifier' ||
+        node.type === 'pseudo';
 }
 
 /** What the text of a broken key alone tells about its problem. */
@@ -273,31 +214,30 @@ function describeText(
   source: string,
   tokens: StateToken[],
   unread: string,
-  report: Report,
-): void {
-  checkInDevBuild(() => {
+): string | undefined {
+  return checkInDevBuild(() => {
     if (isMisusedReservedState(source)) {
-      return report(`"_" and "__" can't be combined with other states`);
+      return `"_" and "__" can't be combined with other states`;
     }
     const [unequal, name, value] =
       (unread.includes('=') &&
         /([\w-]+)\s*!=+\s*([\w-]+|"[^"]*"|'[^']*')/.exec(source)) ||
       [];
     if (unequal) {
-      return report(`write "!${name}=${value}" instead of "${unequal}"`);
+      return `write "!${name}=${value}" instead of "${unequal}"`;
     }
     const doubled = /&&|\|\||==/.exec(outlineOf(source))?.[0];
-    if (doubled) return report(`write "${doubled[0]}" instead of "${doubled}"`);
+    if (doubled) return `write "${doubled[0]}" instead of "${doubled}"`;
 
     const spaced =
       /(?:@(?:media|supports|root|parent|own)?|:(?:is|has|not|where))\s+\(/i.exec(
         source,
       )?.[0];
-    if (spaced) return report(`remove the space in "${spaced}"`);
+    if (spaced) return `remove the space in "${spaced}"`;
 
     const count = (value: string) =>
       tokens.filter((token) => token.value === value).length;
-    if (count('(') > count(')')) return report('a ")" is missing');
+    if (count('(') > count(')')) return 'a ")" is missing';
 
     const call = tokens.find(
       ({ value, start }, i) =>
@@ -308,41 +248,36 @@ function describeText(
     // The reader has said what to write instead of `@container`.
     if (call && RESERVED_ALIASES.has(call)) return;
     if (call) {
-      return report(
-        `Tasty has no state "${call}(…)", and an alias can't have parentheses`,
-      );
+      return `Tasty has no state "${call}(…)", and an alias can't have parentheses`;
     }
 
     // A selector, as nested CSS has it.
     if (/^&[:.[]/.test(source) && tokens[1]) {
       const state = tokens[1].value;
-      return report(
-        `write "${state}", or "@own(${state})" in a sub-element, instead of "&${state}"`,
-      );
+      return `write "${state}", or "@own(${state})" in a sub-element, instead of "&${state}"`;
     }
     if (/^[>+~]/.test(source)) {
-      return report('another element is a sub-element with a "$", not a state');
+      return 'another element is a sub-element with a "$", not a state';
     }
 
-    if (unread === '=')
-      return report('"=" needs a value right after it: size=large');
+    if (unread === '=') {
+      return '"=" needs a value right after it: size=large';
+    }
     const sign = /[<>]/.exec(unread)?.[0];
     if (sign) {
-      return report(
-        // Only a query has lengths.
-        /\d[a-z%]/i.test(source)
-          ? 'a query goes in @media(…) or @(…)'
-          : `a modifier has no "${sign}". Write each value: size=3 | size=4`,
-      );
+      // Only a query has lengths.
+      return /\d[a-z%]/i.test(source)
+        ? 'a query goes in @media(…) or @(…)'
+        : `a modifier has no "${sign}". Write each value: size=3 | size=4`;
     }
     const pseudoElement = /::[\w-]+(?:\([^)]*\))?/.exec(source)?.[0];
     if (pseudoElement) {
-      return report(
+      return (
         `a pseudo-element is a sub-element: ` +
-          `${pseudoElementName(pseudoElement)}: { $: '&${pseudoElement}', … }`,
+        `${pseudoElementName(pseudoElement)}: { $: '&${pseudoElement}', … }`
       );
     }
-    if (unread) report(`cannot read "${excerpt(unread)}"`);
+    return unread && `cannot read "${excerpt(unread)}"`;
   });
 }
 
@@ -370,8 +305,8 @@ class ConditionReader implements StateReader<ConditionNode> {
     const condition = readStateExpression(tokens, this);
     if (this.problem === undefined) return condition;
 
-    describeText(source, tokens, unread, (problem) => {
-      this.problem = problem;
+    checkInDevBuild(() => {
+      this.problem = describeText(source, tokens, unread) || this.problem;
     });
     return this.problem;
   }
@@ -440,13 +375,11 @@ class ConditionReader implements StateReader<ConditionNode> {
   state({ value }: StateToken): ConditionNode {
     switch (stateType(value)) {
       case '@starting':
-        return createStartingCondition(false, value);
+        return createStartingCondition();
 
       case '@media:':
         return createMediaTypeCondition(
           value.slice('@media:'.length) as MediaType,
-          false,
-          value,
         );
 
       case '@media(':
@@ -454,19 +387,11 @@ class ConditionReader implements StateReader<ConditionNode> {
       case '@supports(':
         return this.parseSupportsQuery(value);
       case '@root(':
-        return createRootCondition(
-          this.readInner(value, stateArgument(value)),
-          false,
-          value,
-        );
+        return createRootCondition(this.readInner(value, stateArgument(value)));
       case '@parent(':
         return this.parseParentState(value);
       case '@own(':
-        return createOwnCondition(
-          this.readInner(value, stateArgument(value)),
-          false,
-          value,
-        );
+        return createOwnCondition(this.readInner(value, stateArgument(value)));
       case '@(':
         return this.parseContainerQuery(value);
       case '@alias':
@@ -498,7 +423,7 @@ class ConditionReader implements StateReader<ConditionNode> {
    */
   private parseSelector(raw: string): ConditionNode {
     const fn = /^:(is|has|not|where)\(/.exec(raw)?.[1];
-    if (!fn) return createPseudoCondition(raw, false, raw);
+    if (!fn) return createPseudoCondition(raw);
 
     // Auto-complete trailing combinator: :has(Icon >) → :has(... > *)
     const content = transformSelectorContent(stateArgument(raw)).replace(
@@ -508,8 +433,8 @@ class ConditionReader implements StateReader<ConditionNode> {
     if (!content.trim()) return this.empty(raw);
 
     return fn === 'not'
-      ? createPseudoCondition(`:is(${content})`, true, raw)
-      : createPseudoCondition(`:${fn}(${content})`, false, raw);
+      ? not(createPseudoCondition(`:is(${content})`))
+      : createPseudoCondition(`:${fn}(${content})`);
   }
 
   /**
@@ -526,7 +451,7 @@ class ConditionReader implements StateReader<ConditionNode> {
       /^\[\s*([a-zA-Z_][\w-]*)(?:\s*(=|\^=|\$=|\*=)\s*(?:"([^"]*)"|'([^'"]*)'|([^\]\s"']+)))?\s*\]$/.exec(
         raw,
       );
-    if (!match) return createPseudoCondition(raw, false, raw);
+    if (!match) return createPseudoCondition(raw);
 
     const [, attribute, operator, dq, sq, bare] = match;
     // Without an operator it is a boolean attribute: [data-disabled]
@@ -534,15 +459,13 @@ class ConditionReader implements StateReader<ConditionNode> {
       attribute,
       operator === undefined ? undefined : (dq ?? sq ?? bare),
       (operator ?? '=') as '=' | '^=' | '$=' | '*=',
-      false,
-      raw,
     );
   }
 
   private readQuery(raw: string): ReturnType<typeof readStateQuery> {
     const result = readStateQuery(raw);
     if (!result) {
-      describeQueryProblem(raw, (problem) => this.fail(problem));
+      checkInDevBuild(() => this.fail(describeQueryProblem(raw)));
       this.fail();
     }
     return result;
@@ -557,29 +480,17 @@ class ConditionReader implements StateReader<ConditionNode> {
       return createMediaDimensionCondition(
         query.name as 'width' | 'height',
         ...readBounds(query),
-        false,
-        raw,
       );
     }
 
     if (query.type !== 'feature') {
-      return createMediaFeatureCondition(
-        queryToCSS(query),
-        undefined,
-        false,
-        raw,
-      );
+      return createMediaFeatureCondition(queryToCSS(query));
     }
 
     const { name, value } = query;
     return value === undefined && MEDIA_TYPES.has(name)
-      ? createMediaTypeCondition(name as MediaType, false, raw)
-      : createMediaFeatureCondition(
-          name,
-          value && expandValue(name, value),
-          false,
-          raw,
-        );
+      ? createMediaTypeCondition(name as MediaType)
+      : createMediaFeatureCondition(name, value && expandValue(name, value));
   }
 
   /** Read the states inside `@root(...)`, `@own(...)` or `@parent(...)`. */
@@ -598,15 +509,21 @@ class ConditionReader implements StateReader<ConditionNode> {
         : readStateKey(content, this.options);
     if (typeof inner === 'string') return this.fail(inner);
 
-    const other = findNonElementState(inner);
-    if (other) {
+    if (!isOfElement(inner)) {
       checkInDevBuild(() => {
         const name = raw.slice(0, raw.indexOf('('));
+        const other = tokenizeStateKey(content, () => {}).find(
+          (token) =>
+            !isStateOperator(token) &&
+            !isOfElement(
+              readStateKey(token.value, this.options) as ConditionNode,
+            ),
+        )!.value;
         const operator =
           inner.kind === 'compound' && inner.operator === 'OR' ? '|' : '&';
         this.fail(
-          `${name}() can't contain "${other.raw}". ` +
-            `Write ${name}(…) ${operator} ${other.raw}`,
+          `${name}() can't contain "${other}". ` +
+            `Write ${name}(…) ${operator} ${other}`,
         );
       });
       return this.fail();
@@ -637,8 +554,6 @@ class ConditionReader implements StateReader<ConditionNode> {
     return createParentCondition(
       this.readInner(raw, condition, 'parent'),
       direct,
-      false,
-      raw,
     );
   }
 
@@ -654,8 +569,8 @@ class ConditionReader implements StateReader<ConditionNode> {
     if (!query) return trueCondition();
 
     return query.type === 'selector'
-      ? createSupportsCondition('selector', query.selector, false, raw)
-      : createSupportsCondition('feature', queryToCSS(query), false, raw);
+      ? createSupportsCondition('selector', query.selector)
+      : createSupportsCondition('feature', queryToCSS(query));
   }
 
   /** Parse a `@(...)` container query. */
@@ -670,8 +585,6 @@ class ConditionReader implements StateReader<ConditionNode> {
         // Without a value, it checks that the property exists: @($variant)
         query.value === undefined ? undefined : toPropertyValue(query.value),
         container,
-        false,
-        raw,
       );
     }
 
@@ -680,8 +593,6 @@ class ConditionReader implements StateReader<ConditionNode> {
         query.name as 'width' | 'height',
         ...readBounds(query),
         container,
-        false,
-        raw,
       );
     }
 
@@ -689,8 +600,6 @@ class ConditionReader implements StateReader<ConditionNode> {
     return createContainerRawCondition(
       query.type === 'function' ? css : `(${css})`,
       container,
-      false,
-      raw,
     );
   }
 
@@ -701,7 +610,22 @@ class ConditionReader implements StateReader<ConditionNode> {
     const isLocal = local !== undefined;
     const key = local ?? context?.globalPredefinedStates[raw];
     if (key === undefined) {
-      describeUndefined(raw, (problem) => this.fail(problem));
+      checkInDevBuild(() => {
+        const state =
+          raw === '@container'
+            ? '@(…)'
+            : raw === '@starting-style'
+              ? '@starting'
+              : /^@(?:media|supports|root|parent|own)$/.test(raw) &&
+                `${raw}(…)`;
+        this.fail(
+          state
+            ? `write ${state} instead of ${raw}`
+            : RESERVED_ALIASES.has(raw)
+              ? `Tasty has no state "${raw}"`
+              : `"${raw}" is not defined in configure({ states }) or in these styles`,
+        );
+      });
       return this.fail();
     }
 
@@ -746,7 +670,15 @@ class ConditionReader implements StateReader<ConditionNode> {
   private parseModifier(raw: string): ConditionNode {
     // It would be `data-aria-expanded`, or `data-data-state`.
     if (/^(?:aria|data)-/.test(raw)) {
-      describeAttribute(raw, (problem) => this.fail(problem));
+      checkInDevBuild(() => {
+        const [, prefix, name, operator = '=', value = 'true'] =
+          /^(aria|data)-([\w-]*)(?:(\W?=)(.*))?$/.exec(raw)!;
+        const state =
+          prefix === 'data'
+            ? raw.slice('data-'.length)
+            : `[aria-${name}${operator}"${unquote(value)}"]`;
+        this.fail(`write ${state} instead of ${raw}`);
+      });
       return this.fail();
     }
 
@@ -755,7 +687,7 @@ class ConditionReader implements StateReader<ConditionNode> {
     if (!match) {
       // Inside @parent(), a bare Group is shorthand for element=Group.
       return this.scope === 'parent' && /^[A-Z]/.test(raw)
-        ? createModifierCondition('data-element', raw, '=', false, raw)
+        ? createModifierCondition('data-element', raw)
         : createBooleanModifier(raw);
     }
 
@@ -764,8 +696,6 @@ class ConditionReader implements StateReader<ConditionNode> {
       `data-${camelToKebab(key)}`,
       unquote(value),
       operator as '=' | '^=' | '$=' | '*=',
-      false,
-      raw,
     );
   }
 }
@@ -785,14 +715,8 @@ function parseNumericValue(value: string): number | null {
   return null;
 }
 
-function createBooleanModifier(raw: string, name = raw): ConditionNode {
-  return createModifierCondition(
-    `data-${camelToKebab(name)}`,
-    undefined,
-    '=',
-    false,
-    raw,
-  );
+function createBooleanModifier(name: string): ConditionNode {
+  return createModifierCondition(`data-${camelToKebab(name)}`);
 }
 
 // ============================================================================
@@ -841,27 +765,19 @@ function readStateKey(
   const cached = parseCache.get(cacheKey);
   if (cached !== undefined) return cached;
 
-  // Warn about `:-internal-*` pseudo-classes. The cache miss above
-  // means we only emit the warning the first time we encounter a
-  // given key (subsequent identical keys reuse the cached result and
-  // skip this scan). The regex catches both bare uses and references
-  // inside `:is(...)` / `:has(...)` / `:not(...)` / `:where(...)`.
-  //
-  // Behind `isDevEnv()`, because only a warning needs the scan. The text comes
-  // first, because reading the environment is slow.
-  if (trimmed.includes(':-internal-') && isDevEnv()) {
-    INTERNAL_PSEUDO_PATTERN.lastIndex = 0;
-    const internalMatches = trimmed.match(INTERNAL_PSEUDO_PATTERN);
-    if (internalMatches && internalMatches.length > 0) {
-      const unique = Array.from(new Set(internalMatches));
-      emitWarning(
-        'INTERNAL_PSEUDO_USED',
-        `State key "${trimmed}" references internal pseudo-class${unique.length > 1 ? 'es' : ''} ${unique.map((p) => `\`${p}\``).join(', ')}. ` +
-          `These are unmatchable from user CSS and can invalidate the surrounding rule in Safari (even inside \`:is(...)\`). ` +
-          `Use \`:-webkit-autofill | :autofill\` instead for autofill states.`,
-      );
-    }
-  }
+  checkInDevBuild(() => {
+    // The pseudo-classes of Chrome itself, such as
+    // `:-internal-autofill-selected`, alone or in `:is(…)`.
+    const internal = trimmed.match(/:-internal-[a-z0-9-]+/g);
+    if (!internal) return;
+    const unique = [...new Set(internal)];
+    emitWarning(
+      'INTERNAL_PSEUDO_USED',
+      `State key "${trimmed}" references internal pseudo-class${unique.length > 1 ? 'es' : ''} ${unique.map((p) => `\`${p}\``).join(', ')}. ` +
+        `These are unmatchable from user CSS and can invalidate the surrounding rule in Safari (even inside \`:is(...)\`). ` +
+        `Use \`:-webkit-autofill | :autofill\` instead for autofill states.`,
+    );
+  });
 
   const result = SIMPLE_MODIFIER_PATTERN.test(trimmed)
     ? createBooleanModifier(trimmed)

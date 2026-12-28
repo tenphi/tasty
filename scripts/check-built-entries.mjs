@@ -435,7 +435,8 @@ for (const [name, app, globals, expectedDevMode] of [
 
 // One text of `emitWarning()`, `warnOnceInDevBuild()` and `checkInDevBuild()`.
 for (const text of [
-  'is not valid state notation',
+  'Tasty ignores this key',
+  'a state is missing at the end',
   'Browser rejected CSS',
   'a background is one color',
 ]) {

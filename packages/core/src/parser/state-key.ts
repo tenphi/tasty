@@ -41,7 +41,7 @@ const FUNCTION_START =
  * renders.
  */
 const SIMPLE_STATE =
-  /@media:[a-z]+|@[a-z][a-z0-9-]*|[a-z][a-z0-9-]*(?:\^=|\$=|\*=|=)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,&|!^()]+)|[a-z][a-z0-9-]*|:[-a-z][a-z0-9-]*|\.[a-z][a-z0-9-]*/iy;
+  /@media:[a-z]+|@[a-z][a-z0-9-]*|[a-z][a-z0-9-]*(?:\^=|\$=|\*=|=)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,&|!^()=][^\s,&|!^()]*)|[a-z][a-z0-9-]*|:[-a-z][a-z0-9-]*|\.[a-z][a-z0-9-]*/iy;
 
 /**
  * Split a key into operators and states. Text that is neither is skipped, and
@@ -275,7 +275,7 @@ export function readContainerArgument(argument: string): {
   /** `$variant=primary`, `scroll-state(…)`, or a query of the size. */
   query: 'style' | 'function' | 'size';
 } {
-  const comma = findTopLevelComma(argument);
+  const comma = outlineOf(argument).indexOf(',');
   const condition = argument.slice(comma + 1).trim();
   return {
     name: comma === -1 ? undefined : argument.slice(0, comma).trim(),
@@ -288,15 +288,26 @@ export function readContainerArgument(argument: string): {
   };
 }
 
-/** The first comma outside parentheses, or -1. */
-export function findTopLevelComma(text: string): number {
+/**
+ * The text with `_` for everything inside its parentheses and quotes, so that a
+ * search finds only what is outside. It is as long as the text: an index in one
+ * is an index in the other.
+ */
+export function outlineOf(text: string): string {
+  let outline = '';
   let depth = 0;
   for (let i = 0; i < text.length; i++) {
+    const end = Math.min(skipSelectorLiteral(text, i), text.length - 1);
+    if (end !== i) {
+      outline += '_'.repeat(end - i + 1);
+      i = end;
+      continue;
+    }
+    if (text[i] === ')') depth--;
+    outline += depth > 0 ? '_' : text[i];
     if (text[i] === '(') depth++;
-    else if (text[i] === ')') depth--;
-    else if (text[i] === ',' && depth === 0) return i;
   }
-  return -1;
+  return outline;
 }
 
 const DIMENSION_SHORTHANDS: Record<string, string> = {

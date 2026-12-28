@@ -1022,10 +1022,8 @@ describe('Advanced State Mapping - CSS Output', () => {
 
     it('should handle predefined states with modifiers', () => {
       const Element = tasty({
-        states: {
-          '@compact': '@media(w < 600px)',
-        },
         styles: {
+          '@compact': '@media(w < 600px)',
           padding: {
             _: '4x',
             '@compact': '2x',

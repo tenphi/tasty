@@ -190,19 +190,10 @@ export function parseStyleEntries(
       return;
     }
 
-    // `_` and `__` must be on their own, not in `_ & hovered` or `__ | x`.
-    if (isMisusedReservedState(stateKey)) {
-      emitWarning(
-        'INVALID_FALLBACK_KEY',
-        `Style key "${stateKey}" (in "${styleKey}") combines "_" or "__" with ` +
-          `other states. "_" (the default state) and "__" (the fallback floor) ` +
-          `can only be used on their own. The key has been ignored.`,
-      );
-      return;
-    }
-
     const condition =
       stateKey === DEFAULT_STATE ? trueCondition() : parseCondition(stateKey);
+    // Such as a key that Tasty can't read: see `parseStateKey()`.
+    if (condition.kind === 'false') return;
 
     entries.push({
       styleKey,
@@ -532,8 +523,8 @@ export function extractCompoundStates(
 
   for (const key of keys) {
     // The `__` fallback floor is not part of the cascade (it always applies
-    // underneath it), and parseStyleEntries ignores a key that misuses `_` or
-    // `__`. Both are kept verbatim and never looked into.
+    // underneath it), and a key that misuses `_` or `__` never holds. Both are
+    // kept verbatim and never looked into.
     if (key === FLOOR_STATE || isMisusedReservedState(key)) {
       hasFloor ||= key === FLOOR_STATE;
       continue;
@@ -672,20 +663,6 @@ function splitTopLevelAnd(key: string): string[] | null {
   if (trimmed) parts.push(trimmed);
 
   return parts;
-}
-
-/**
- * Check if a value is a style value mapping (object with state keys)
- */
-export function isValueMapping(
-  value: StyleValue | Record<string, StyleValue>,
-): value is Record<string, StyleValue> {
-  return (
-    value !== null &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    !(value instanceof Date)
-  );
 }
 
 // ============================================================================

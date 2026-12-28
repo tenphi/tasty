@@ -10,22 +10,31 @@ import { Lru } from '../parser/lru';
 import type { StateReader, StateToken } from '../parser/state-key';
 import {
   MAX_XOR_OPERANDS,
-  expandDimensionShorthands,
-  readContainerArgument,
+  isMisusedReservedState,
+  outlineOf,
   readParentArgument,
   readStateExpression,
   stateArgument,
   stateType,
   tokenizeStateKey,
 } from '../parser/state-key';
+import type { Query, QueryBound } from '../parser/state-query';
+import {
+  MEDIA_TYPES,
+  describeQueryProblem,
+  isLengthFeature,
+  readStateQuery,
+} from '../parser/state-query';
 import type { StateParserContext } from '../states';
-import { expandQueryUnits, resolvePredefinedState } from '../states';
+import { expandTastyUnits } from '../states';
 import { camelToKebab } from '../utils/case-converter';
 import { isDevEnv } from '../utils/is-dev-env';
 import { transformSelectorContent } from '../utils/selector-transform';
 import { normalizeDslName } from '../utils/string';
+import { parseStyle } from '../utils/styles';
+import { checkInDevBuild } from '../utils/warnings';
 
-import type { ConditionNode, NumericBound } from './conditions';
+import type { ConditionNode, NumericBound, StateCondition } from './conditions';
 import { emitWarning } from './warnings';
 import {
   and,
@@ -61,12 +70,19 @@ export interface ParseStateKeyOptions {
 // Caching
 // ============================================================================
 
-// Cache for parsed state keys (key -> ConditionNode)
-const parseCache = new Lru<string, ConditionNode>(5000);
+/**
+ * A key as a condition. A key that Tasty can't read is the text of its problem,
+ * which is empty in a production bundle.
+ */
+type ReadResult = ConditionNode | string;
+
+const parseCache = new Lru<string, ReadResult>(5000);
 
 // Aliases being resolved right now, scope-prefixed ('l@x' / 'g@x'), to stop
 // a circular alias before it overflows the stack.
 const resolvingAliases: string[] = [];
+
+type MediaType = 'print' | 'screen' | 'all' | 'speech';
 
 const NO_LOCAL_STATES: Record<string, string> = {};
 
@@ -113,89 +129,160 @@ function unquote(value: string): string {
     : value;
 }
 
-/** Expand `w` to `width`, and Tasty's units, in a media or container query. */
-function expandQuery(condition: string): string {
-  return expandQueryUnits(expandDimensionShorthands(condition));
+const DIMENSION = /^(?:width|height|inline-size|block-size)$/;
+
+/** Tasty's units work only in lengths: in `resolution: 2x`, `x` is CSS. */
+function expandValue(feature: string, value: string): string {
+  return isLengthFeature(feature) ? expandTastyUnits(value) : value;
 }
 
-interface DimensionBounds {
-  dimension?: string;
-  lowerBound?: NumericBound;
-  upperBound?: NumericBound;
+/** The value as `$name: value` in styles writes it. A quoted one is raw text. */
+function toPropertyValue(value: string): string {
+  const raw = unquote(value);
+  return raw === value ? parseStyle(value).output : raw;
 }
 
-/**
- * Read a query of a size: `width < 768px`, `768px > width` or
- * `600px <= width < 1200px`. Any other query has no `dimension`.
- */
-function parseDimensionCondition(condition: string): DimensionBounds {
-  const range = condition.match(
-    /^(.+?)\s*(<=?)\s*(width|height|inline-size|block-size)\s*(<=?)\s*(.+)$/,
-  );
-  if (range) {
-    const [, lower, lowerOperator, dimension, upperOperator, upper] = range;
-    return {
-      dimension,
-      lowerBound: createBound(lower, lowerOperator),
-      upperBound: createBound(upper, upperOperator),
+function queryToCSS(query: Query): string {
+  switch (query.type) {
+    case 'feature':
+      return query.value === undefined
+        ? query.name
+        : `${query.name}: ${expandValue(query.name, query.value)}`;
+
+    case 'range': {
+      const { name, before, after } = query;
+      return [
+        before && `${expandValue(name, before.value)} ${before.operator}`,
+        name,
+        after && `${after.operator} ${expandValue(name, after.value)}`,
+      ]
+        .filter(Boolean)
+        .join(' ');
+    }
+
+    case 'style': {
+      const name = `--${normalizeDslName(query.name)}`;
+      return query.value === undefined
+        ? `style(${name})`
+        : `style(${name}: ${toPropertyValue(query.value)})`;
+    }
+
+    case 'function':
+    case 'declaration':
+      return query.text;
+
+    case 'selector':
+      return `selector(${query.selector})`;
+
+    case 'group': {
+      const parts = query.parts.map((part) => `(${queryToCSS(part)})`);
+      return query.join === 'not'
+        ? `not ${parts[0]}`
+        : parts.join(` ${query.join} `);
+    }
+  }
+}
+
+/** The lower and the upper bound of a range. `=` sets both. */
+function readBounds(
+  query: Query & { type: 'range' },
+): [lower?: NumericBound, upper?: NumericBound] {
+  const { name, before, after } = query;
+  let lower: NumericBound | undefined;
+  let upper: NumericBound | undefined;
+
+  const add = (bound: QueryBound | undefined, lowerSign: string) => {
+    if (!bound) return;
+    const value = expandValue(name, bound.value);
+    const result = {
+      value,
+      valueNumeric: parseNumericValue(value),
+      inclusive: bound.operator.endsWith('='),
     };
-  }
-
-  const simple = condition.match(
-    /^(width|height|inline-size|block-size)\s*([<>]=?|=)\s*(.+)$/,
-  );
-  if (simple) {
-    const [, dimension, operator, value] = simple;
-    const bound = createBound(value, operator);
-    return {
-      dimension,
-      lowerBound: operator[0] === '<' ? undefined : bound,
-      upperBound: operator[0] === '>' ? undefined : bound,
-    };
-  }
-
-  const reversed = condition.match(
-    /^(.+?)\s*([<>]=?)\s*(width|height|inline-size|block-size)$/,
-  );
-  if (reversed) {
-    const [, value, operator, dimension] = reversed;
-    const bound = createBound(value, operator);
-    return operator[0] === '<'
-      ? { dimension, lowerBound: bound }
-      : { dimension, upperBound: bound };
-  }
-
-  return {};
-}
-
-function createBound(source: string, operator: string): NumericBound {
-  const value = source.trim();
-  return {
-    value,
-    valueNumeric: parseNumericValue(value),
-    inclusive: operator.endsWith('='),
+    const sign = bound.operator[0];
+    if (sign === lowerSign || sign === '=') lower = result;
+    if (sign !== lowerSign) upper = result;
   };
+  add(before, '<');
+  add(after, '>');
+
+  return [lower, upper];
+}
+
+/** The first state that `@own()`, `@root()` and `@parent()` can't contain. */
+function findNonElementState(node: ConditionNode): StateCondition | undefined {
+  if (node.kind === 'compound') {
+    for (const child of node.children) {
+      const found = findNonElementState(child);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  return node.kind === 'state' &&
+    node.type !== 'modifier' &&
+    node.type !== 'pseudo'
+    ? node
+    : undefined;
+}
+
+/** What the text of a broken key alone tells about its problem. */
+function describeText(
+  source: string,
+  tokens: StateToken[],
+  unread: string,
+): string | undefined {
+  if (isMisusedReservedState(source)) {
+    return `"_" and "__" can't be combined with other states`;
+  }
+  const doubled = /&&|\|\||==/.exec(outlineOf(source))?.[0];
+  if (doubled) return `write "${doubled[0]}" instead of "${doubled}"`;
+
+  const spaced =
+    /(?:@(?:media|supports|root|parent|own)?|:(?:is|has|not|where))\s+\(/i.exec(
+      source,
+    )?.[0];
+  if (spaced) return `remove the space in "${spaced}"`;
+
+  const count = (value: string) =>
+    tokens.filter((token) => token.value === value).length;
+  if (count('(') > count(')')) return 'a ")" is missing';
+
+  if (unread === '=') return '"=" needs a value right after it: size=large';
+  if (/[<>]/.test(unread)) return 'a query goes in @media(…) or @(…)';
+  return unread ? `cannot read "${excerpt(unread)}"` : undefined;
 }
 
 /**
- * Builds the condition of a state expression. Text it cannot read is skipped
- * and described in `problems`.
+ * Builds the condition of a state expression, or finds out that Tasty can't
+ * read it.
  */
 class ConditionReader implements StateReader<ConditionNode> {
+  /** Set once the key is broken. Empty in a production bundle. */
+  private problem?: string;
+
   constructor(
     private readonly options: ParseStateKeyOptions,
-    private readonly problems: string[],
     private readonly scope: 'state' | 'parent' = 'state',
   ) {}
 
-  read(source: string): ConditionNode {
+  read(source: string): ReadResult {
     let unread = '';
     const tokens = tokenizeStateKey(source, (char) => (unread += char));
-    if (unread) this.problems.push(`cannot read "${excerpt(unread)}"`);
+    if (unread) this.fail();
 
-    return tokens.length > 0
-      ? readStateExpression(tokens, this)
-      : trueCondition();
+    const condition = readStateExpression(tokens, this);
+    if (this.problem === undefined) return condition;
+
+    checkInDevBuild(() => {
+      this.problem = describeText(source, tokens, unread) ?? this.problem;
+    });
+    return this.problem;
+  }
+
+  /** Marks the key as broken. What is read after that has no effect. */
+  private fail(problem = ''): ConditionNode {
+    this.problem ||= problem;
+    return trueCondition();
   }
 
   readonly and = and;
@@ -219,23 +306,30 @@ class ConditionReader implements StateReader<ConditionNode> {
     return or(and(left, not(right)), and(not(left), right));
   }
 
-  /** A missing operand (`a &`, `()`) reads as TRUE, leaving the rest intact. */
   missing(next?: StateToken): ConditionNode {
-    this.problems.push(
-      next
-        ? `missing a state before "${next.value}"`
-        : 'missing a state at the end',
+    checkInDevBuild(() =>
+      this.fail(
+        next
+          ? `a state is missing before "${next.value}"`
+          : 'a state is missing at the end',
+      ),
     );
-    return trueCondition();
+    return this.fail();
   }
 
   unclosed(): void {
-    // `(a` reads as `(a)`.
+    this.fail();
   }
 
-  unexpected(rest: StateToken[]): void {
-    const text = rest.map((token) => token.value).join(' ');
-    this.problems.push(`unexpected "${excerpt(text)}"`);
+  unexpected([{ value }]: StateToken[]): void {
+    checkInDevBuild(() =>
+      this.fail(
+        value === ')'
+          ? 'nothing opens the ")"'
+          : `there is no operator before "${excerpt(value)}"`,
+      ),
+    );
+    this.fail();
   }
 
   state({ value }: StateToken): ConditionNode {
@@ -245,8 +339,7 @@ class ConditionReader implements StateReader<ConditionNode> {
 
       case '@media:':
         return createMediaTypeCondition(
-          value.slice('@media:'.length) as
-            'print' | 'screen' | 'all' | 'speech',
+          value.slice('@media:'.length) as MediaType,
           false,
           value,
         );
@@ -256,11 +349,19 @@ class ConditionReader implements StateReader<ConditionNode> {
       case '@supports(':
         return this.parseSupportsQuery(value);
       case '@root(':
-        return this.parseInnerCondition(value, createRootCondition);
+        return createRootCondition(
+          this.readInner(value, stateArgument(value)),
+          false,
+          value,
+        );
       case '@parent(':
         return this.parseParentState(value);
       case '@own(':
-        return this.parseInnerCondition(value, createOwnCondition);
+        return createOwnCondition(
+          this.readInner(value, stateArgument(value)),
+          false,
+          value,
+        );
       case '@(':
         return this.parseContainerQuery(value);
       case '@alias':
@@ -273,7 +374,7 @@ class ConditionReader implements StateReader<ConditionNode> {
       case 'key=':
         return this.parseValueModifier(value);
 
-      default:
+      case 'key':
         // Inside @parent(), a bare Group is shorthand for element=Group.
         if (this.scope === 'parent' && /^[A-Z]/.test(value)) {
           return createModifierCondition(
@@ -287,6 +388,14 @@ class ConditionReader implements StateReader<ConditionNode> {
 
         // Boolean modifier (e.g., hovered, disabled)
         return createBooleanModifier(value);
+
+      default:
+        // Only an odd letter case is left: `@Media(…)`.
+        checkInDevBuild(() => {
+          const name = value.slice(0, value.indexOf('('));
+          this.fail(`write ${name.toLowerCase()}(…) instead of ${name}(…)`);
+        });
+        return this.fail();
     }
   }
 
@@ -338,62 +447,83 @@ class ConditionReader implements StateReader<ConditionNode> {
     );
   }
 
-  /**
-   * Parse @media(...) query
-   */
-  private parseMediaQuery(raw: string): ConditionNode {
-    const content = stateArgument(raw);
-    if (!content.trim()) {
-      this.problems.push(`empty "${raw}"`);
-      return trueCondition();
+  private readQuery(raw: string): ReturnType<typeof readStateQuery> {
+    const result = readStateQuery(raw);
+    if (!result) {
+      checkInDevBuild(() => this.fail(describeQueryProblem(raw)));
+      this.fail();
     }
+    return result;
+  }
 
-    const condition = expandQuery(content);
+  /** Parse a `@media(...)` query. */
+  private parseMediaQuery(raw: string): ConditionNode {
+    const query = this.readQuery(raw)?.query;
+    if (!query) return trueCondition();
 
-    if (!/[<>=]/.test(condition)) {
-      // A feature with a value, @media(prefers-contrast: high), or without one,
-      // @media(prefers-reduced-motion)
-      const colon = condition.indexOf(':');
-      return createMediaFeatureCondition(
-        (colon === -1 ? condition : condition.slice(0, colon)).trim(),
-        colon === -1 ? undefined : condition.slice(colon + 1).trim(),
+    if (query.type === 'range' && DIMENSION.test(query.name)) {
+      return createMediaDimensionCondition(
+        query.name as 'width' | 'height',
+        ...readBounds(query),
         false,
         raw,
       );
     }
 
-    // Dimension query - parse bounds
-    const { dimension, lowerBound, upperBound } =
-      parseDimensionCondition(condition);
-
-    if (!dimension) {
-      // Range over another feature: @media(resolution >= 2x),
-      // @media(aspect-ratio > 16/9). Passed through as written.
+    if (query.type !== 'feature') {
       return createMediaFeatureCondition(
-        condition.trim(),
+        queryToCSS(query),
         undefined,
         false,
         raw,
       );
     }
 
-    return createMediaDimensionCondition(
-      dimension as 'width' | 'height',
-      lowerBound,
-      upperBound,
-      false,
-      raw,
-    );
+    const { name, value } = query;
+    return value === undefined && MEDIA_TYPES.has(name)
+      ? createMediaTypeCondition(name as MediaType, false, raw)
+      : createMediaFeatureCondition(
+          name,
+          value && expandValue(name, value),
+          false,
+          raw,
+        );
   }
 
-  /** Parse the states inside @root(...) or @own(...) */
-  private parseInnerCondition(
+  /** Read the states inside `@root(...)`, `@own(...)` or `@parent(...)`. */
+  private readInner(
     raw: string,
-    create: typeof createRootCondition | typeof createOwnCondition,
+    content: string,
+    scope: 'state' | 'parent' = 'state',
   ): ConditionNode {
-    const content = stateArgument(raw);
-    if (!content.trim()) return trueCondition();
-    return create(parseStateKey(content, this.options), false, raw);
+    if (!content.trim()) {
+      checkInDevBuild(() => this.fail(`"${raw}" is empty`));
+      return this.fail();
+    }
+
+    // A key in @parent() has no place in the cache: a bare Group is an element
+    // there, and a modifier anywhere else.
+    const inner =
+      scope === 'parent'
+        ? new ConditionReader(this.options, scope).read(content)
+        : readStateKey(content, this.options);
+    if (typeof inner === 'string') return this.fail(inner);
+
+    const other = findNonElementState(inner);
+    if (other) {
+      checkInDevBuild(() => {
+        const name = raw.slice(0, raw.indexOf('('));
+        const operator =
+          inner.kind === 'compound' && inner.operator === 'OR' ? '|' : '&';
+        this.fail(
+          `${name}() can't contain "${other.raw}". ` +
+            `Write ${name}(…) ${operator} ${other.raw}`,
+        );
+      });
+      return this.fail();
+    }
+
+    return inner;
   }
 
   /**
@@ -407,12 +537,12 @@ class ConditionReader implements StateReader<ConditionNode> {
    */
   private parseParentState(raw: string): ConditionNode {
     const { condition, direct } = readParentArgument(stateArgument(raw));
-    if (!condition) return trueCondition();
-
-    // Cache the enclosing key only. The same text outside @parent() can
-    // describe a boolean modifier instead of an element.
-    const inner = new ConditionReader(this.options, this.problems, 'parent');
-    return createParentCondition(inner.read(condition), direct, false, raw);
+    return createParentCondition(
+      this.readInner(raw, condition, 'parent'),
+      direct,
+      false,
+      raw,
+    );
   }
 
   /**
@@ -423,122 +553,98 @@ class ConditionReader implements StateReader<ConditionNode> {
    *   @supports($, :has(*))        → @supports selector(:has(*))
    */
   private parseSupportsQuery(raw: string): ConditionNode {
-    const content = stateArgument(raw);
-    if (!content.trim()) {
-      return trueCondition();
-    }
+    const query = this.readQuery(raw)?.query;
+    if (!query) return trueCondition();
 
-    // Check for selector syntax: @supports($, :has(*))
-    if (content.startsWith('$,')) {
-      const selector = content.slice(2).trim(); // Remove '$,' prefix
-      return createSupportsCondition('selector', selector, false, raw);
-    }
-
-    // Feature syntax: @supports(display: grid)
-    return createSupportsCondition('feature', content, false, raw);
+    return query.type === 'selector'
+      ? createSupportsCondition('selector', query.selector, false, raw)
+      : createSupportsCondition('feature', queryToCSS(query), false, raw);
   }
 
-  /**
-   * Parse @(...) container query
-   */
+  /** Parse a `@(...)` container query. */
   private parseContainerQuery(raw: string): ConditionNode {
-    const content = stateArgument(raw);
-    if (!content.trim()) {
-      return trueCondition();
-    }
+    const result = this.readQuery(raw);
+    if (!result) return trueCondition();
+    const { container, query } = result;
 
-    const {
-      name: containerName,
-      condition,
-      query,
-    } = readContainerArgument(content);
-
-    // Style query shorthand: @($variant=primary)
-    if (query === 'style') {
-      const [property, ...value] = condition.slice(1).split('=');
+    if (query.type === 'style') {
       return createContainerStyleCondition(
-        normalizeDslName(property.trim()),
+        normalizeDslName(query.name),
         // Without a value, it checks that the property exists: @($variant)
-        value.length > 0 ? unquote(value.join('=').trim()) : undefined,
-        containerName,
+        query.value === undefined ? undefined : toPropertyValue(query.value),
+        container,
         false,
         raw,
       );
     }
 
-    // Function-like syntax: scroll-state(...), style(...), etc.
-    // Passes the condition through to CSS verbatim.
-    if (query === 'function') {
-      return createContainerRawCondition(condition, containerName, false, raw);
-    }
-
-    // Dimension query
-    const expandedCondition = expandQuery(condition);
-
-    const { dimension, lowerBound, upperBound } =
-      parseDimensionCondition(expandedCondition);
-
-    if (!dimension) {
-      // Another size feature: @(aspect-ratio > 1), @(orientation: portrait).
-      // Passed through as written.
-      return createContainerRawCondition(
-        `(${expandedCondition.trim()})`,
-        containerName,
+    if (query.type === 'range' && DIMENSION.test(query.name)) {
+      return createContainerDimensionCondition(
+        query.name as 'width' | 'height',
+        ...readBounds(query),
+        container,
         false,
         raw,
       );
     }
 
-    return createContainerDimensionCondition(
-      dimension as 'width' | 'height',
-      lowerBound,
-      upperBound,
-      containerName,
+    const css = queryToCSS(query);
+    return createContainerRawCondition(
+      query.type === 'function' ? css : `(${css})`,
+      container,
       false,
       raw,
     );
   }
 
-  /**
-   * Parse predefined state (@mobile, @dark, etc.)
-   */
+  /** Read the key that a name such as `@mobile` stands for. */
   private parsePredefinedState(raw: string): ConditionNode {
-    const ctx = this.options.context;
-    if (!ctx) {
-      // No context - can't resolve predefined states
-      return createPseudoCondition(raw, false, raw);
-    }
-
-    const resolved = resolvePredefinedState(raw, ctx);
-    if (!resolved) {
-      // Undefined predefined state - treat as modifier
-      return createBooleanModifier(raw, raw.slice(1));
+    const { context } = this.options;
+    const isLocal = !!context?.localPredefinedStates[raw];
+    const key = isLocal
+      ? context.localPredefinedStates[raw]
+      : context?.globalPredefinedStates[raw];
+    if (!key) {
+      checkInDevBuild(() =>
+        this.fail(
+          `"${raw}" is not defined in configure({ states }) or in these styles`,
+        ),
+      );
+      return this.fail();
     }
 
     // An alias may reference other aliases. A local alias resolves against
     // the local scope (falling back to global); a global alias resolves
     // against global aliases only, so it means the same in every component
     // and a local override never leaks into it.
-    const isLocal = !!ctx.localPredefinedStates[raw];
     const scopedName = (isLocal ? 'l' : 'g') + raw;
 
-    if (resolvingAliases.includes(scopedName)) {
-      const chain = [...resolvingAliases, scopedName]
-        .slice(resolvingAliases.indexOf(scopedName))
-        .map((name) => name.slice(1));
-      emitWarning(
-        'CIRCULAR_STATE_ALIAS',
-        `State alias '${raw}' is circular: ${chain.join(' → ')}. It never matches.`,
-      );
-      return falseCondition();
+    const start = resolvingAliases.indexOf(scopedName);
+    if (start !== -1) {
+      checkInDevBuild(() => {
+        const chain = [...resolvingAliases.slice(start), scopedName]
+          .map((name) => name.slice(1))
+          .join(' → ');
+        this.fail(`"${raw}" is circular: ${chain}`);
+      });
+      return this.fail();
     }
 
     resolvingAliases.push(scopedName);
     try {
-      return parseStateKey(
-        resolved,
+      const result = readStateKey(
+        key,
         isLocal ? this.options : toGlobalScope(this.options),
       );
+      if (typeof result !== 'string') return result;
+
+      checkInDevBuild(() =>
+        // A problem of an alias inside this one names that alias already.
+        this.fail(
+          result.startsWith('"@') ? result : `"${raw}" is "${key}": ${result}`,
+        ),
+      );
+      return this.fail();
     } finally {
       resolvingAliases.pop();
     }
@@ -593,7 +699,8 @@ function createBooleanModifier(raw: string, name = raw): ConditionNode {
 // ============================================================================
 
 /**
- * Parse a state key string into a ConditionNode
+ * Parse a state key into a condition. A key that Tasty can't read never holds,
+ * so the rest of its map works as if the key were not there.
  */
 export function parseStateKey(
   stateKey: string,
@@ -602,8 +709,24 @@ export function parseStateKey(
   // An empty key has no condition, so it always holds
   if (!stateKey) return trueCondition();
 
+  const result = readStateKey(stateKey, options);
+  if (typeof result !== 'string') return result;
+
+  checkInDevBuild(() =>
+    emitWarning(
+      'INVALID_STATE_KEY',
+      `State key "${excerpt(stateKey)}" is not valid: ${result}. ` +
+        `Tasty ignores this key.`,
+    ),
+  );
+  return falseCondition();
+}
+
+function readStateKey(
+  stateKey: string,
+  options: ParseStateKeyOptions,
+): ReadResult {
   const trimmed = stateKey.trim();
-  if (!trimmed) return trueCondition();
 
   // Build cache key including local predefined states (they affect parsing)
   // Global predefined states are set once at initialization and don't change
@@ -615,11 +738,8 @@ export function parseStateKey(
   const cacheKey =
     trimmed + '\0' + (options.isSubElement ? '1' : '0') + '\0' + localStatesKey;
 
-  // Check cache
   const cached = parseCache.get(cacheKey);
-  if (cached) {
-    return cached;
-  }
+  if (cached !== undefined) return cached;
 
   // Warn about `:-internal-*` pseudo-classes. The cache miss above
   // means we only emit the warning the first time we encounter a
@@ -642,21 +762,9 @@ export function parseStateKey(
     }
   }
 
-  const problems: string[] = [];
   const result = SIMPLE_MODIFIER_PATTERN.test(trimmed)
     ? createBooleanModifier(trimmed)
-    : new ConditionReader(options, problems).read(trimmed);
-
-  // Reported once per key: later lookups hit the cache above.
-  if (problems.length > 0) {
-    emitWarning(
-      'INVALID_STATE_KEY',
-      `State key "${excerpt(trimmed)}" is not valid state notation: ${problems.join(', ')}. ` +
-        `Tasty skips the parts it cannot read, so the key may apply in states you did not intend.`,
-    );
-  }
-
-  // Cache result
+    : new ConditionReader(options).read(trimmed);
   parseCache.set(cacheKey, result);
 
   return result;

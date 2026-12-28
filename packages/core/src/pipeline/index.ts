@@ -23,7 +23,6 @@
  */
 
 import { Lru } from '../parser/lru';
-import { isMisusedReservedState } from '../parser/state-key';
 import type { StateParserContext } from '../states';
 import {
   createStateParserContext,
@@ -34,7 +33,7 @@ import { handlerInputs } from '../styles/create-handler';
 import type { Styles } from '../styles/types';
 import { getWeakerNames } from '../styles/weaker-names';
 import { isSelector } from '../utils/is-selector';
-import { readStateMap } from '../utils/read-state-map';
+import { isStateMap, readStateMap } from '../utils/read-state-map';
 import {
   ELEMENT_REFERENCE,
   pseudoElementIndex,
@@ -61,7 +60,6 @@ import {
   expandExclusiveOrs,
   expandOrConditions,
   extractCompoundStates,
-  isValueMapping,
   mergeEntriesByValue,
   parseStyleEntries,
 } from './exclusive';
@@ -534,8 +532,11 @@ function buildExclusivesForHandler(
     const value = styleMap[styleName];
     if (value === undefined) continue;
 
-    if (isValueMapping(value)) {
-      const valueMap = readStateMap(value, styleName);
+    if (isStateMap(value)) {
+      const valueMap = readStateMap(
+        value as Record<string, StyleValue>,
+        styleName,
+      );
 
       // Stage 0: Eliminate redundant compound state dimensions before parsing.
       // E.g. { _: A, '@dark': B, '@hc': A, '@dark & @hc': B }
@@ -613,13 +614,7 @@ function dropPseudoElementMismatches(
   let kept: Record<string, StyleValue> | undefined;
 
   for (const stateKey of Object.keys(valueMap)) {
-    if (
-      stateKey === DEFAULT_STATE ||
-      stateKey === FLOOR_STATE ||
-      isMisusedReservedState(stateKey)
-    ) {
-      continue;
-    }
+    if (stateKey === DEFAULT_STATE || stateKey === FLOOR_STATE) continue;
 
     const mismatch = pseudoElementMismatch(
       parseStateKey(stateKey, { context: parserContext }),
@@ -1278,9 +1273,7 @@ function buildHandlerQueue(
           else queueByInput.set(name, [queued]);
 
           styleMap[name] = val as StyleValue | StyleValueStateMap;
-          if (isValueMapping(val as StyleValue | Record<string, StyleValue>)) {
-            queued.stateMaps++;
-          }
+          if (isStateMap(val)) queued.stateMaps++;
         }
       }
     }

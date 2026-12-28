@@ -1,7 +1,7 @@
 import type { Styles, StylesWithoutSelectors } from '../styles/types';
 
 import { isSelector } from './is-selector';
-import { readStateMap } from './read-state-map';
+import { isStateMap, readStateMap } from './read-state-map';
 import { DEFAULT_STATE } from './state-map';
 import { warnOnceDev } from './warnings';
 
@@ -12,13 +12,6 @@ function warnMissingInherit(key: string): void {
     `inherit:${key}`,
     `@inherit used for state '${key}' that does not exist in the parent style map. Entry skipped.`,
   );
-}
-
-/**
- * Check if a value is a state map (object, not array).
- */
-function isStateMap(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**

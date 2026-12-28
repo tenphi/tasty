@@ -140,13 +140,15 @@ Removing don't-care dimensions before parsing prevents combinatorial blowup in l
 
 ## Stage 1: Parse Conditions
 
-**Files:** `exclusive.ts` (`parseStyleEntries`), `parseStateKey.ts` (`parseStateKey`), `../parser/state-key.ts` (the notation itself: tokens, operators and kinds of state, which the ESLint plugin reads with too)
+**Files:** `exclusive.ts` (`parseStyleEntries`), `parseStateKey.ts` (`parseStateKey`), `../parser/state-key.ts` (the notation itself: tokens, operators and kinds of state, which the ESLint plugin reads with too), `../parser/state-query.ts` (what is inside `@media()`, `@()` and `@supports()`)
 
 ### What It Does
 
 Converts each state key in a style value map (like `'hovered & !disabled'`, `'@media(w < 768px)'`) into `ConditionNode` trees. `parseStyleEntries` walks the object keys in source order and assigns priorities; `parseStateKey` parses a single key string.
 
-`parseStyleEntries` also handles the default state `_` and the fallback floor `__` before the priority order is finalized. The default state only behaves correctly as the lowest-priority state, so a misplaced one is moved to the front (`MISPLACED_DEFAULT_STATE` warning). The `__` key is pulled out as a separate floor entry (`floor: true`, `TrueCondition`) and always assigned the lowest priority. If a map has only `__` and `_` (no other states), the default state is redundant — it is dropped in favor of the `__` value (`REDUNDANT_DEFAULT_STATE` warning). A `_` or `__` combined with state logic (`_ & hovered`, `__ | x`) is ignored (`INVALID_FALLBACK_KEY` warning).
+`parseStyleEntries` also handles the default state `_` and the fallback floor `__` before the priority order is finalized. The default state only behaves correctly as the lowest-priority state, so a misplaced one is moved to the front (`MISPLACED_DEFAULT_STATE` warning). The `__` key is pulled out as a separate floor entry (`floor: true`, `TrueCondition`) and always assigned the lowest priority. If a map has only `__` and `_` (no other states), the default state is redundant — it is dropped in favor of the `__` value (`REDUNDANT_DEFAULT_STATE` warning).
+
+A key that Tasty can't read is `FALSE` as a whole, with an `INVALID_STATE_KEY` warning, and its entry is dropped here. So the default state never gets its negation, and the map works as if the key were not there. That covers text that is no notation (`a b`, `(a`), a `_` or `__` combined with other states (`_ & hovered`), an alias that is not defined, is circular or is itself broken, a query of the wrong shape (`@media(w < 600)`), and a query inside `@own()`, `@root()` or `@parent()`, which hold only states of an element.
 
 ### How It Works
 
@@ -167,12 +169,13 @@ Converts each state key in a style value map (like `'hovered & !disabled'`, `'@m
    - `:hover` → `PseudoCondition`
    - `@media(w < 768px)` → `MediaCondition` (`subtype: 'dimension'`) with bounds
    - `@media(prefers-color-scheme: dark)` → `MediaCondition` (`subtype: 'feature'`, `feature` + `featureValue`)
+   - `@media(print)` or `@media:print` → `MediaCondition` (`subtype: 'type'`)
    - `@root(schema=dark)` → `RootCondition` wrapping the inner condition
    - `@parent(hovered)` → `ParentCondition` (optional `direct` for immediate parent)
    - `@own(hovered)` → `OwnCondition` wrapping the parsed inner condition
    - `@supports(display: grid)` → `SupportsCondition`
-   - `@(w < 600px)` → `ContainerCondition` (dimension, style, or raw subtypes)
-   - `@mobile` → Resolved via predefined states, then parsed recursively. A local alias resolves against local, then global aliases; a global alias resolves against global aliases only. A stack of the aliases being resolved stops a cycle: the repeated alias becomes `FALSE` and emits `CIRCULAR_STATE_ALIAS`
+   - `@(w < 600px)` → `ContainerCondition` (dimension, style, or raw subtypes). The value of a style query, `@($size=2x)`, is read by the parser of style values
+   - `@mobile` → Resolved via predefined states, then parsed recursively. A local alias resolves against local, then global aliases; a global alias resolves against global aliases only. A stack of the aliases being resolved stops a cycle
 
 `warnings.ts` has the codes of the warnings, and a way for a test to catch them.
 

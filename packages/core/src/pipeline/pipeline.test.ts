@@ -230,11 +230,7 @@ describe('parseStateKey()', () => {
   it('handles long malformed function input without regex backtracking', () => {
     const result = parseStateKey(`@supports((${"'".repeat(100_000)}`);
 
-    expect(result).toMatchObject({
-      kind: 'state',
-      type: 'pseudo',
-      pseudo: '@supports',
-    });
+    expect(result.kind).toBe('false');
   });
 
   it('should parse AND operator', () => {
@@ -682,7 +678,8 @@ describe('single-letter state names', () => {
   });
 });
 
-describe('INVALID_STATE_KEY warning', () => {
+// The keys with a warning are in `broken-state-keys.test.ts`.
+describe('valid state keys', () => {
   let warnings: { code: string; message: string }[];
   let restore: () => void;
 
@@ -699,33 +696,6 @@ describe('INVALID_STATE_KEY warning', () => {
     restore();
   });
 
-  const invalid = () => warnings.filter((w) => w.code === 'INVALID_STATE_KEY');
-
-  it.each([
-    ['1st', 'cannot read "1"'],
-    ['$x', 'cannot read "$"'],
-    ['alpha + beta', 'cannot read "+", unexpected "beta"'],
-    ['alpha beta', 'unexpected "beta"'],
-    ['alpha)', 'unexpected ")"'],
-    ['alpha &', 'missing a state at the end'],
-    ['& alpha', 'missing a state before "&"'],
-    ['!', 'missing a state at the end'],
-    ['()', 'missing a state before ")"'],
-    ['@media()', 'empty "@media()"'],
-    ['@media (w < 600px)', 'cannot read "<600", unexpected "( w px )"'],
-  ])('warns about %j', (key, problem) => {
-    parseStateKey(key);
-
-    expect(invalid()).toEqual([
-      {
-        code: 'INVALID_STATE_KEY',
-        message: expect.stringContaining(
-          `State key "${key}" is not valid state notation: ${problem}.`,
-        ),
-      },
-    ]);
-  });
-
   it.each([
     'x',
     '!x',
@@ -733,7 +703,6 @@ describe('INVALID_STATE_KEY warning', () => {
     'theme=dark | .x',
     'a, b',
     'alpha ^ beta',
-    'alpha & (beta',
     '[data-x="a b"]',
     '@media(w < 600px)',
     '@media:print',
@@ -750,22 +719,7 @@ describe('INVALID_STATE_KEY warning', () => {
   ])('does not warn about %j', (key) => {
     parseStateKey(key);
 
-    expect(invalid()).toEqual([]);
-  });
-
-  it('warns once per key', () => {
-    parseStateKey('alpha beta');
-    parseStateKey('alpha beta');
-
-    expect(invalid()).toHaveLength(1);
-  });
-
-  it('quotes at most a short excerpt of a long key', () => {
-    parseStateKey(`alpha & ${'$'.repeat(10_000)}`);
-
-    const [warning] = invalid();
-    expect(warning.message.length).toBeLessThan(400);
-    expect(warning.message).toContain(`cannot read "${'$'.repeat(60)}…"`);
+    expect(warnings).toEqual([]);
   });
 });
 
@@ -4870,42 +4824,6 @@ describe('__ fallback floor', () => {
       result.indexOf(hoveredRule!),
     );
   });
-
-  it.each(['_', '__'])(
-    'should warn and ignore "%s" combined with state logic',
-    async (reserved) => {
-      const { setWarningHandler } = await import('./warnings');
-      const warnings: { code: string; message: string }[] = [];
-      const restore = setWarningHandler((w) => {
-        warnings.push(w);
-      });
-
-      const orResult = renderStyles(
-        { color: { _: 'black', [`${reserved} | hovered`]: 'blue' } },
-        '.btn',
-      );
-      expect(warnings.some((w) => w.code === 'INVALID_FALLBACK_KEY')).toBe(
-        true,
-      );
-      // The misused entry is ignored, so its value never renders.
-      expect(orResult.some((r) => r.declarations.includes('blue'))).toBe(false);
-
-      clearPipelineCache();
-      warnings.length = 0;
-      const andResult = renderStyles(
-        { color: { _: 'black', [`${reserved} & hovered`]: 'green' } },
-        '.btn',
-      );
-      expect(warnings.some((w) => w.code === 'INVALID_FALLBACK_KEY')).toBe(
-        true,
-      );
-      expect(andResult.some((r) => r.declarations.includes('green'))).toBe(
-        false,
-      );
-
-      restore();
-    },
-  );
 
   it('cannot be redefined via configure({ states })', () => {
     resetConfig();

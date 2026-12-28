@@ -91,33 +91,25 @@ function simplifyInner(node: ConditionNode): ConditionNode {
   }
 
   // State conditions: most are leaves, but @root / @own / @parent wrap a
-  // nested condition that benefits from the same simplification (e.g.
-  // `@root(schema=dark & schema=light)` → inner is FALSE → wrapper is FALSE).
-  // Only descend on non-negated wrappers; negated wrappers would need
-  // additional reasoning (`!@root(FALSE)` = TRUE) that isn't worth the
-  // surface area for the current bug.
+  // nested condition that benefits from the same simplification: with
+  // `schema=dark & schema=light` inside, `@root()` is FALSE and `!@root()` TRUE.
   if (node.kind === 'state') {
-    if (
-      (node.type === 'root' || node.type === 'own' || node.type === 'parent') &&
-      !node.negated
-    ) {
-      const simplifiedInner = simplifyInner(node.innerCondition);
-      if (simplifiedInner.kind === 'false') return falseCondition();
-      if (simplifiedInner === node.innerCondition) return node;
-      if (node.type === 'root') {
-        return createRootCondition(simplifiedInner, false, node.raw);
-      }
-      if (node.type === 'own') {
-        return createOwnCondition(simplifiedInner, false, node.raw);
-      }
-      return createParentCondition(
-        simplifiedInner,
-        node.direct,
-        false,
-        node.raw,
-      );
+    if (node.type !== 'root' && node.type !== 'own' && node.type !== 'parent') {
+      return node;
     }
-    return node;
+
+    const inner = simplifyInner(node.innerCondition);
+    if (inner.kind === 'true' || inner.kind === 'false') {
+      return node.negated ? not(inner) : inner;
+    }
+    if (inner === node.innerCondition) return node;
+    if (node.type === 'root') {
+      return createRootCondition(inner, node.negated, node.raw);
+    }
+    if (node.type === 'own') {
+      return createOwnCondition(inner, node.negated, node.raw);
+    }
+    return createParentCondition(inner, node.direct, node.negated, node.raw);
   }
 
   // Compound conditions - recursively simplify.

@@ -1,0 +1,66 @@
+/** Queries that only a browser can tell to match. */
+
+import { computeStyles } from '../compute-styles';
+import { destroy } from '../injector';
+import type { Styles } from '../styles/types';
+
+function render(outer: Styles, key: string): string {
+  const [parent, child] = [
+    outer,
+    { color: { _: 'red', [key]: 'green' } } as Styles,
+  ].map((styles) => {
+    const element = document.createElement('div');
+    element.className = computeStyles(styles).className;
+    return element;
+  });
+  parent.append(child);
+  document.body.append(parent);
+  return getComputedStyle(child).color;
+}
+
+const RED = 'rgb(255, 0, 0)';
+const GREEN = 'rgb(0, 128, 0)';
+
+afterEach(() => {
+  destroy();
+  document.body.replaceChildren();
+});
+
+it.each([
+  ['$size', '2x'],
+  ['$size', '1x 2x'],
+  ['$size', '#purple'],
+  ['$size', '(2x + 1px)'],
+  ['$size', 'danger'],
+  ['$size', '2XL'],
+])('@(%s=%s) matches the same value of the property', (name, value) => {
+  const outer = {
+    [name]: value,
+    '#purple': 'rgb(1 2 3)',
+    $gap: '8px',
+  } as Styles;
+
+  expect(render(outer, `@(${name}=${value})`)).toBe(GREEN);
+  expect(render(outer, `!@(${name}=${value})`)).toBe(RED);
+  expect(render({ ...outer, [name]: '3x' }, `@(${name}=${value})`)).toBe(RED);
+});
+
+it.each([
+  ['@media(screen)', GREEN],
+  ['@media(print)', RED],
+  ['!@media(print)', GREEN],
+  ['@media((w > 1px) and (not (w > 99999px)))', GREEN],
+  ['@media(99999px > w >= 1px)', GREEN],
+  ['@((w > 1px) and ($kind=danger))', GREEN],
+  ['@((w > 1px) and ($kind=other))', RED],
+  ['!@((w > 1px) and ($kind=other))', GREEN],
+  ['@supports((display: grid) and ($, :has(*)))', GREEN],
+  ['@supports(not (display: grid))', RED],
+])('%s', (key, color) => {
+  expect(
+    render(
+      { containerType: 'inline-size', width: '200px', $kind: 'danger' },
+      key,
+    ),
+  ).toBe(color);
+});

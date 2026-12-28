@@ -145,20 +145,16 @@ describe('State aliases referencing other aliases', () => {
       expect(() => render(fillFor('@loop-a'))).not.toThrow();
       expect(render(fillFor('@loop-a'))).toEqual(render({ fill: '#a' }));
 
-      const circular = warnings.filter(
-        (warning) => warning.code === 'CIRCULAR_STATE_ALIAS',
+      expect(warnings.at(-1)?.message).toContain(
+        '"@loop-a" is circular: @loop-a → @loop-b → @loop-a',
       );
-      expect(circular).toHaveLength(1);
-      expect(circular[0].message).toContain('@loop-a → @loop-b → @loop-a');
     });
 
     it('stops a local cycle', () => {
       const styles = fillFor('@ping', { '@ping': '@pong', '@pong': '@ping' });
 
       expect(render(styles)).toEqual(render({ fill: '#a' }));
-      expect(warnings.map((warning) => warning.code)).toContain(
-        'CIRCULAR_STATE_ALIAS',
-      );
+      expect(warnings[0]?.message).toContain('"@ping" is circular');
     });
 
     it('stops a local alias that references itself', () => {
@@ -168,9 +164,9 @@ describe('State aliases referencing other aliases', () => {
       expect(warnings[0]?.message).toContain('@self → @self');
     });
 
-    it('keeps the rest of a compound key when one alias is circular', () => {
+    it('ignores a compound key when one alias is circular', () => {
       expect(render(fillFor('@loop-a | hovered'))).toEqual(
-        render(fillFor('hovered')),
+        render({ fill: '#a' }),
       );
     });
   });

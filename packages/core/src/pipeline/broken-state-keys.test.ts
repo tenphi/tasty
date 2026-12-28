@@ -1,0 +1,210 @@
+/**
+ * State keys that Tasty can't read. The rest of the map must work as if the key
+ * were not there.
+ */
+
+import { resetConfig } from '../config';
+import type { Styles } from '../styles/types';
+
+import { clearPipelineCache, renderStyles } from '.';
+import { clearParseCache } from './parseStateKey';
+import { setWarningHandler } from './warnings';
+import { setGlobalPredefinedStates } from '../states';
+import { resetStyleWarnings } from '../utils/warnings';
+
+let warnings: Set<string>;
+let restoreWarnings: () => void;
+
+beforeEach(() => {
+  setGlobalPredefinedStates({
+    '@mobile': '@media(w < 768px)',
+    '@odd': 'hovered focused',
+    '@outer': '@odd & pressed',
+    '@loop-a': '@loop-b | hovered',
+    '@loop-b': '@loop-a',
+  });
+  clearParseCache();
+  clearPipelineCache();
+  warnings = new Set();
+  restoreWarnings = setWarningHandler(({ message }) => {
+    warnings.add(message);
+  });
+});
+
+afterEach(() => {
+  restoreWarnings();
+  resetConfig();
+  clearParseCache();
+  clearPipelineCache();
+});
+
+function render(styles: Record<string, unknown>) {
+  return renderStyles(styles as Styles, '.t');
+}
+
+const CASES: [key: string, problem: string][] = [
+  // No notation
+  [' ', 'a state is missing at the end'],
+  ['1st', 'cannot read "1"'],
+  ['$x', 'cannot read "$"'],
+  ['alpha + beta', 'cannot read "+"'],
+  ['alpha beta', 'there is no operator before "beta"'],
+  ['alpha (beta)', 'there is no operator before "("'],
+  ['alpha)', 'nothing opens the ")"'],
+  ['size=', '"=" needs a value right after it: size=large'],
+  ['size = large', '"=" needs a value right after it: size=large'],
+  ['size==large', 'write "=" instead of "=="'],
+  ['w < 600px', 'a query goes in @media(…) or @(…)'],
+  // Operators
+  ['alpha &', 'a state is missing at the end'],
+  ['& alpha', 'a state is missing before "&"'],
+  ['alpha | & beta', 'a state is missing before "&"'],
+  ['!', 'a state is missing at the end'],
+  ['()', 'a state is missing before ")"'],
+  ['alpha || beta', 'write "|" instead of "||"'],
+  ['alpha && beta', 'write "&" instead of "&&"'],
+  ['_ & alpha', '"_" and "__" can\'t be combined with other states'],
+  ['__ | alpha', '"_" and "__" can\'t be combined with other states'],
+  // Parentheses
+  ['(alpha', 'a ")" is missing'],
+  ['alpha & (beta', 'a ")" is missing'],
+  [':is(.a', 'a ")" is missing'],
+  ['@own(:hover', 'a ")" is missing'],
+  ['@media(w < 600px', 'a ")" is missing'],
+  // Names
+  [
+    '@typo',
+    '"@typo" is not defined in configure({ states }) or in these styles',
+  ],
+  [
+    '!@typo',
+    '"@typo" is not defined in configure({ states }) or in these styles',
+  ],
+  [
+    'alpha | @typo',
+    '"@typo" is not defined in configure({ states }) or in these styles',
+  ],
+  [
+    '@odd',
+    '"@odd" is "hovered focused": there is no operator before "focused"',
+  ],
+  [
+    'alpha | @outer',
+    '"@odd" is "hovered focused": there is no operator before "focused"',
+  ],
+  ['@loop-a', '"@loop-a" is circular: @loop-a → @loop-b → @loop-a'],
+  ['alpha | @loop-a', '"@loop-a" is circular: @loop-a → @loop-b → @loop-a'],
+  // Queries
+  ['@media()', '"@media()" is empty'],
+  ['@supports( )', '"@supports( )" is empty'],
+  ['@()', '"@()" is empty'],
+  ['alpha & @media(w < 600)', 'a length needs a unit: w < 600px'],
+  ['@media (w < 600px)', 'remove the space in "@media ("'],
+  ['@ (w < 600px)', 'remove the space in "@ ("'],
+  ['alpha & :not (beta)', 'remove the space in ":not ("'],
+  ['@Media(w < 600px)', 'write @media(…) instead of @Media(…)'],
+  ['@(card)', 'a container name needs a condition: @(card, w < 400px)'],
+  // States of an element
+  ['@own()', '"@own()" is empty'],
+  ['@root( )', '"@root( )" is empty'],
+  ['@parent()', '"@parent()" is empty'],
+  ['@parent(, >)', '"@parent(, >)" is empty'],
+  ['@own(:hover &)', 'a state is missing at the end'],
+  ['@parent(alpha beta)', 'there is no operator before "beta"'],
+  [
+    '@own(:hover | @media(print))',
+    '@own() can\'t contain "@media(print)". Write @own(…) | @media(print)',
+  ],
+  [
+    '@root(alpha & !@mobile)',
+    '@root() can\'t contain "@media(w < 768px)". Write @root(…) & @media(w < 768px)',
+  ],
+  [
+    '@parent(@(w < 1px), >)',
+    '@parent() can\'t contain "@(w < 1px)". Write @parent(…) & @(w < 1px)',
+  ],
+  [
+    '@root(alpha & @parent(beta))',
+    '@root() can\'t contain "@parent(beta)". Write @root(…) & @parent(beta)',
+  ],
+  [
+    '@own(@starting)',
+    '@own() can\'t contain "@starting". Write @own(…) & @starting',
+  ],
+];
+
+describe('a state key that Tasty cannot read', () => {
+  it.each(CASES)('ignores %j', (key, problem) => {
+    expect(render({ fill: { _: '#a', gamma: '#b', [key]: '#c' } })).toEqual(
+      render({ fill: { _: '#a', gamma: '#b' } }),
+    );
+    expect([...warnings]).toEqual([
+      `State key "${key}" is not valid: ${problem}. Tasty ignores this key.`,
+    ]);
+  });
+
+  it('is ignored in a map without a default, and on a pseudo-element', () => {
+    expect(render({ fill: { gamma: '#b', '@typo': '#c' } })).toEqual(
+      render({ fill: { gamma: '#b' } }),
+    );
+    expect(render({ fill: { '@typo': '#c' } })).toEqual([]);
+    expect(render({ display: 'grid', hide: { '@typo': true } })).toEqual(
+      render({ display: 'grid' }),
+    );
+    expect(
+      render({ '&::before': { fill: { _: '#a', '@own(:hover': '#c' } } }),
+    ).toEqual(render({ '&::before': { fill: '#a' } }));
+  });
+
+  it('counts for nothing next to a floor', () => {
+    expect(render({ fill: { __: '#a', _: '#b', '@typo': '#c' } })).toEqual(
+      render({ fill: { __: '#a', _: '#b' } }),
+    );
+  });
+
+  it('quotes at most a short excerpt of a long key', () => {
+    render({ fill: { _: '#a', [`alpha & ${'$'.repeat(10_000)}`]: '#b' } });
+
+    const [warning] = warnings;
+    expect(warning.length).toBeLessThan(400);
+    expect(warning).toContain(`cannot read "${'$'.repeat(60)}…"`);
+  });
+});
+
+describe('a key that is never true in a part', () => {
+  it.each([
+    'alpha | @root(beta & !beta)',
+    'alpha | @own(beta & !beta)',
+    'alpha | @parent(beta & !beta)',
+    'alpha & !@root(beta & !beta)',
+    'alpha & @root(beta | !beta)',
+    'alpha | !@root(beta | !beta)',
+  ])('keeps the default next to %s', (key) => {
+    expect(render({ fill: { _: '#a', [key]: '#b' } })).toEqual(
+      render({ fill: { _: '#a', alpha: '#b' } }),
+    );
+  });
+});
+
+describe('a state map as the value of a state', () => {
+  it('is ignored', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    resetStyleWarnings();
+    const warn = vi.spyOn(console, 'warn').mockReturnValue();
+    const nested = { _: '#b', focused: '#c' };
+
+    expect(
+      render({ fill: { _: '#a', hovered: nested, pressed: '#d' } }),
+    ).toEqual(render({ fill: { _: '#a', pressed: '#d' } }));
+    expect(warn.mock.calls).toEqual([
+      [
+        '[Tasty] The state "hovered" of "fill" has a state map as its value. ' +
+          'Tasty ignores it. Write each state as a key of its own: ' +
+          '"hovered & focused".',
+      ],
+    ]);
+
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+  });
+});

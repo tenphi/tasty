@@ -389,9 +389,13 @@ exports[`Advanced State Mapping - CSS Output > complex combinations > should han
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should handle predefined states with modifiers 1`] = `
-".t1k7d0gh.t1k7d0gh:where(:not([data-compact]):not([data-hovered])) { padding: 32px; }
-.t1k7d0gh.t1k7d0gh:where([data-compact]:not([data-hovered])) { padding: 16px; }
-.t1k7d0gh.t1k7d0gh:where([data-hovered]) { padding: 40px; }"
+"@media (not (width < 600px)) {
+  .t1jhtbid.t1jhtbid:where(:not([data-hovered])) { padding: 32px; }
+}
+@media (width < 600px) {
+  .t1jhtbid.t1jhtbid:where(:not([data-hovered])) { padding: 16px; }
+}
+.t1jhtbid.t1jhtbid:where([data-hovered]) { padding: 40px; }"
 `;
 
 exports[`Advanced State Mapping - CSS Output > complex combinations > should handle root states with pseudo-class modifiers 1`] = `

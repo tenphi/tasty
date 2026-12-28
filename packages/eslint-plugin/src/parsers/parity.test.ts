@@ -49,7 +49,7 @@ describe('state keys', () => {
     '@media(600px <= w < 900px)',
     '@(card, $variant=primary)',
     '@supports(selector(:has(*)))',
-    '@root(theme=dark & !@parent(hovered, >))',
+    '@root(theme=dark) & !@parent(hovered, >)',
     '@starting',
     ':-webkit-autofill',
     '@media(1/1 < aspect-ratio < 2/1)',
@@ -75,6 +75,11 @@ describe('state keys', () => {
     'hovered ^',
     ':is(.a',
     '@own(:hover',
+    '(hovered',
+    '@supports()',
+    '@()',
+    '@parent()',
+    '@MEDIA(w < 600px)',
   ])('both report %s', (key) => {
     expect(verdicts(key)).toEqual({ tasty: 'invalid', lint: 'invalid' });
   });
@@ -87,11 +92,6 @@ describe('state keys', () => {
     ':hovr',
     '@media(1px < widht < 2px)',
     '@media:tv',
-    '@supports()',
-    '@()',
-    '@parent()',
-    '@MEDIA(w < 600px)',
-    '(hovered',
   ])('only lint reports %s', (key) => {
     expect(verdicts(key)).toEqual({ tasty: 'valid', lint: 'invalid' });
   });

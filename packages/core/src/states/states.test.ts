@@ -4,12 +4,12 @@
 
 import { resetConfig } from '../config';
 import { expandDimensionShorthands } from '../parser/state-key';
+import { renderStyles } from '../pipeline';
 import { CUSTOM_UNITS, getGlobalParser } from '../utils/styles';
 
 import {
   clearGlobalPredefinedStates,
   createStateParserContext,
-  expandQueryUnits,
   expandTastyUnits,
   extractLocalPredefinedStates,
   extractPredefinedStateRefs,
@@ -138,20 +138,28 @@ describe('Advanced State Mapping', () => {
       });
     });
 
-    describe('expandQueryUnits', () => {
+    describe('units in a query', () => {
+      const atRule = (condition: string) =>
+        renderStyles({ color: { [`@media(${condition})`]: 'red' } }, '.t')[0]
+          .atRules?.[0];
+
       it.each([
-        'width < 40x',
-        '40x <= width < 80x',
-        '40x > height',
-        'inline-size >= 2x',
-        'block-size = 10x',
-        'min-width: 40x',
-        'max-height: 12.5x',
-        'min-inline-size: 2x',
-      ])('should expand units in a length feature: %s', (condition) => {
-        const expanded = expandQueryUnits(condition);
-        expect(expanded).toBe(expandTastyUnits(condition));
-        expect(expanded).not.toBe(condition);
+        ['w < 40x', 'width < 320px'],
+        ['40x <= width < 80x', '320px <= width < 640px'],
+        ['40x > height', 'height < 320px'],
+        ['inline-size >= 2x', 'inline-size >= 16px'],
+        ['min-width: 40x', 'min-width: 320px'],
+        ['max-height: 12.5x', 'max-height: 100px'],
+        ['min-inline-size: 2x', 'min-inline-size: 16px'],
+        ['w < calc(40x - 1px)', 'width < calc(320px - 1px)'],
+      ])('should expand units in a length feature: %s', (condition, css) => {
+        expect(atRule(condition)).toBe(`@media (${css})`);
+      });
+
+      it('should expand units in each part of a group', () => {
+        expect(atRule('(w < 40x) and (not (min-resolution: 2x))')).toBe(
+          '@media ((width < 320px) and (not (min-resolution: 2x)))',
+        );
       });
 
       it.each([
@@ -163,7 +171,7 @@ describe('Advanced State Mapping', () => {
         '1x < resolution < 3x',
         'prefers-reduced-motion',
       ])('should leave a non-length feature alone: %s', (condition) => {
-        expect(expandQueryUnits(condition)).toBe(condition);
+        expect(atRule(condition)).toBe(`@media (${condition})`);
       });
     });
 

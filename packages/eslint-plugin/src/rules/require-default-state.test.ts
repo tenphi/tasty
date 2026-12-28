@@ -93,6 +93,17 @@ tester.run('require-default-state', rule, {
     `import { tasty } from '@tastyle/react';
       tasty({ styles: { fill: { _: undefined, __: '#white', hovered: '#blue' } } });`,
     `const CARD: Styles = { fill: { _: null, hovered: '#blue' } };`,
+    // The shorthand gives the default, which `_: false` would turn off.
+    ...[
+      `fill: '#white', backgroundColor: { _: null, hovered: '#blue' }`,
+      `backgroundColor: { hovered: '#blue' }, fill: { _: '#white' }`,
+      `preset: 'h1', fontWeight: { hovered: 700 }`,
+      `preset: 'h1', fontFamily: { _: null, hovered: 'serif' }`,
+      `padding: '1x', paddingTop: { hovered: '2x' }`,
+    ].map(
+      (styles) => `import { tasty } from '@tastyle/react';
+      tasty({ styles: { ${styles} } });`,
+    ),
     // `hide` needs no default: the element is shown.
     {
       code: `
@@ -141,6 +152,18 @@ tester.run('require-default-state', rule, {
         },
       ],
     })),
+    // No shorthand of it is here.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: {
+          padding: '1x',
+          backgroundColor: { _: null, hovered: '#blue' },
+          Title: { fill: '#white' },
+        } });
+      `,
+      errors: [{ messageId: 'emptyDefaultState' }],
+    },
     // No variant sets this style.
     {
       code: `

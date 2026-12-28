@@ -389,6 +389,8 @@ describe('a style key that is a selector', () => {
     ],
     ['@layer', ` Write a state in a value: fill: { '@media(w < 600px)': … }.`],
     ['@keyframes spin', ` Write '@keyframes': { name: … }.`],
+    ['@fontFace', ` Write '@font-face': { name: … }.`],
+    ['@properties', ` Write '@property': { name: … }.`],
   ])('ignores "%s" with styles, and warns', (key, fix) => {
     const warning = `Style key "${key}" can't have styles, so Tasty ignores it.${fix}`;
     expect(render({ order: 1, [key]: { order: 2 } })).toEqual({

@@ -2,7 +2,7 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
 import { getKeyName } from '../utils.js';
-import { isStateNotation } from '../parsers/state-key-parser.js';
+import { isSelectorKey, isStateNotation } from '../parsers/state-key-parser.js';
 
 type MessageIds = 'unknownProperty' | 'stateBlock';
 
@@ -37,7 +37,8 @@ export default createRule<[], MessageIds>({
 
         // `valid-styles-structure` reports a key that can only be a state, and
         // `no-nested-selector` a selector.
-        if (ctx.isStyleKey(key) || isStateNotation(key)) continue;
+        if (ctx.isStyleKey(key) || isStateNotation(key) || isSelectorKey(key))
+          continue;
 
         context.report({
           node: prop.key,

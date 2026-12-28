@@ -57,11 +57,16 @@ function elementSelector(name: string): string {
 /** Warns about a style key with styles that starts with `@` and is no at-rule. */
 export function warnAtKey(key: string, value: unknown): void {
   checkInDevBuild(() => {
-    const [, atRule, rest] =
-      /^(@(?:keyframes|property|font-face|counter-style|function))?(.*)/.exec(
-        key,
-      )!;
-    if (!isStateMap(value) || (atRule && !rest)) return;
+    // Also the one in `@keyframes spin`, `@fontFace` and `@properties`.
+    const start = key.toLowerCase().replace('-', '');
+    const atRule = [
+      '@keyframes',
+      '@property',
+      '@font-face',
+      '@counter-style',
+      '@function',
+    ].find((name) => start.startsWith(name.replace('-', '').slice(0, 8)));
+    if (!isStateMap(value) || key === atRule) return;
 
     const isState =
       /^@(?:media|supports|root|parent|own)?\(|^@starting$/.test(key) ||

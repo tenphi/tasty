@@ -1,7 +1,7 @@
 /**
  * What a value can have, for the styles that Tasty passes on to CSS as they
  * are. Tasty itself says what is wrong in the value of any other style, such as
- * `padding` and `border`: `tasty-warnings.ts` reads it.
+ * `padding` and `fill`: `tasty-warnings.ts` reads it.
  *
  * - `acceptsColor`: whether a color is valid
  * - `acceptsMods`: whether a word is valid, and if so which one
@@ -17,11 +17,6 @@ export interface PropertyExpectation {
   acceptsMods: boolean | string[];
   /** Whether an unspaced `<ratio>` token (`16/10`) is a value here. */
   acceptsRatio?: boolean;
-  /**
-   * Whether it is an SVG `<paint>`. Tasty passes a value led by `url()` through
-   * as plain CSS.
-   */
-  paint?: boolean;
 }
 
 const FLOW_MODS = [
@@ -110,15 +105,6 @@ const DISPLAY_MODS = [
 ];
 
 export const PROPERTY_EXPECTATIONS: Record<string, PropertyExpectation> = {
-  fill: { acceptsColor: true, acceptsMods: ['none', 'transparent'] },
-  // Tasty's `fill` is the background; `svgFill` is the native SVG `fill`, so it
-  // also takes the SVG paint keywords.
-  svgFill: {
-    acceptsColor: true,
-    acceptsMods: ['none', 'transparent', 'context-fill', 'context-stroke'],
-    paint: true,
-  },
-  color: { acceptsColor: true, acceptsMods: ['none', 'transparent'] },
   caretColor: COLOR_ONLY,
   accentColor: COLOR_ONLY,
 

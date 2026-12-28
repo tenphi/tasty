@@ -1,6 +1,6 @@
 # tasty/valid-value
 
-Reports what Tasty cannot read in the value of a style: unknown words, extra values, colors where none belong, an empty string, a state with nothing to do, unbalanced parentheses, comments, and names in an unusual letter case.
+Reports what Tasty cannot read in the value of a style: unknown words, extra values, colors where none belong, an empty string, a state with nothing to do, unbalanced parentheses, and comments.
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
@@ -23,8 +23,8 @@ color: '#dark #danger.5'
 // ❌ fill="url(/a.png)" is ignored: a background is one color. Write an image in the `image` style.
 fill: 'url(/a.png)'
 
-// ❌ Unknown function 'translatex()'. Write it as 'translateX()'.
-transform: 'translatex(1x)'
+// ❌ Unknown function 'translte()'.
+transform: 'translte(1x)'
 
 // ❌ fill="surface": "surface" is no color. A color token has a "#": "#surface".
 fill: 'surface'
@@ -55,8 +55,8 @@ svgFill: 'url(#gradient) currentColor' // a url() fallback is plain CSS
 ## What is checked
 
 - **Every style**, also `$name` and `#name`: what Tasty itself warns about, in text and in numbers.
-- **Styles that Tasty passes on to CSS**, such as `fill`, `color`, `display`, `flow`, `opacity`, `zIndex` and `aspectRatio`: words and colors that they do not take.
-- **Functions** in any value, except in the styles that hold names, such as `animation` and `gridArea`.
+- **Styles that Tasty passes on to CSS**, such as `display`, `flow`, `opacity`, `zIndex` and `aspectRatio`: words and colors that they do not take.
+- **Functions** in any value, except in the styles that hold names, such as `animation` and `gridArea`. A function works in any letter case.
 - **`svgFill`** is the SVG `fill`, so it also takes `context-fill` and `context-stroke`. A `url()` can have one fallback. Tasty passes that value on as plain CSS, so a `#name` in it is reported.
 - **States with nothing to do.** `undefined` is reported in any state map. For the default state of a component without a base, [`tasty/require-default-state`](require-default-state.md) does it. `null`, which removes a state, and `'@inherit'`, which takes the value of the styles below, are reported in the styles of a component without a base: there are no styles below these. A map or styles with a spread or a `recipe` are left alone.
 

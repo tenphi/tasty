@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   getStateAtoms,
+  isSelectorKey,
   isStateNotation,
   parseStateDefinition,
   parseStateKey,
@@ -387,7 +388,6 @@ describe('isStateNotation', () => {
     '@media(w < 600px)',
     '@media(dark)',
     '@mobile & hovered',
-    '::before',
   ])('takes %s for a state', (key) => {
     expect(isStateNotation(key)).toBe(true);
   });
@@ -408,5 +408,40 @@ describe('isStateNotation', () => {
     'input[type="text"]',
   ])('leaves %s alone', (key) => {
     expect(isStateNotation(key)).toBe(false);
+  });
+});
+
+describe('isSelectorKey', () => {
+  it.each([
+    '&:hover',
+    '.active',
+    ':hover',
+    '::before',
+    '[open] > a',
+    '> a',
+    '*',
+    'h1, h2',
+    'div p',
+    'a:hover',
+    '#id > a',
+  ])('takes %s for a selector', (key) => {
+    expect(isSelectorKey(key)).toBe(true);
+  });
+
+  it.each([
+    'colour',
+    '--gap',
+    '$gap',
+    '#accent',
+    'Title',
+    'Title > a',
+    '[open]',
+    'hovered & pressed',
+    '@media(w < 600px)',
+    '@media (w < 600px)',
+    '_',
+    '',
+  ])('leaves %s alone', (key) => {
+    expect(isSelectorKey(key)).toBe(false);
   });
 });

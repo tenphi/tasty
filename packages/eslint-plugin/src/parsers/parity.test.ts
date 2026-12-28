@@ -153,6 +153,9 @@ describe('values', () => {
     ['10svmin', 'value'],
     ['1.5', 'value'],
     ['calc(1x + 2px)', 'value'],
+    ['Calc(1x + 2px)', 'value'],
+    ['translatex(1x)', 'value'],
+    ['RGB(1 2 3)', 'color'],
     ['(100% - 2x)', 'value'],
     ['($x-color * 2)', 'value'],
     ['(var(--x-color) * 2)', 'value'],
@@ -206,14 +209,10 @@ describe('values', () => {
     ).toHaveLength(1);
   });
 
-  // They work, but lint asks for the usual letter case, and for no comments.
-  it.each([
-    ['translatex(1x)', 'value'],
-    ['RGB(1 2 3)', 'color'],
-    ['2x /* note */', 'value'],
-  ])('Tasty reads %s as a %s, and lint reports it', (value, kind) => {
+  it('Tasty reads a value with a comment, and lint reports it', () => {
+    const value = '2x /* note */';
     expect({ tasty: compiled(value), lint: linted(value) }).toEqual({
-      tasty: kind,
+      tasty: 'value',
       lint: 'error',
     });
   });

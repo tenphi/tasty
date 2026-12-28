@@ -44,6 +44,10 @@ tester.run('valid-styles-structure', rule, {
     wrap(`':hover': { padding: '1x' }`),
     wrap(`'.active': { padding: '1x' }`),
     wrap(`'[open] > span': { padding: '1x' }`),
+    wrap(`'> span': { padding: '1x' }`),
+
+    // These remove the styles of the key below.
+    wrap(`'hovered & pressed': null, '[open]': false`),
 
     // Ordinary styles are untouched.
     wrap(`padding: '2x'`),
@@ -69,53 +73,62 @@ tester.run('valid-styles-structure', rule, {
   invalid: [
     // A state goes into the value of a style.
     ...[
-      '[open]',
-      '!hovered',
-      'theme=danger',
-      'hovered & pressed',
-      '@media(w < 600px)',
-    ].flatMap((key) =>
+      ['[open]', 'is a selector, so Tasty ignores it. Write the state'],
+      ['!hovered', 'is a state, so Tasty ignores it. Write the state'],
+      ['theme=danger', 'is a state, so Tasty ignores it. Write the state'],
+      ['hovered & pressed', 'is a state, so Tasty ignores it. Write the state'],
       [
-        wrap(`'${key}': { padding: '1x' }`),
-        wrap(`Icon: { '${key}': { padding: '1x' } }`),
-      ].map((code) => ({
-        code,
-        errors: [
-          {
-            messageId: 'stateKeyAtTopLevel' as const,
-            data: { key, example: `_: '#white', '${key}': '#gray'` },
-          },
-        ],
-      })),
-    ),
+        '@media(w < 600px)',
+        "can't have styles, so Tasty ignores it. Write a state",
+      ],
+      ['@mobile', "can't have styles, so Tasty ignores it. Write a state"],
+    ].map(([key, text]) => ({
+      code: wrap(`'${key}': { padding: '1x' }`),
+      errors: [
+        {
+          message: `Style key "${key}" ${text} in a value: fill: { '${key}': … }.`,
+        },
+      ],
+    })),
+    {
+      code: wrap(`Icon: { '[open]': { padding: '1x' } }`),
+      errors: [
+        {
+          message: `Style key "[open]" is a selector, so Tasty ignores it. Write the state in a value: fill: { '@own([open])': … }.`,
+        },
+      ],
+    },
     ...['_', '__'].map((key) => ({
       code: wrap(`${key}: { padding: '1x' }`),
       errors: [
         {
           messageId: 'stateKeyAtTopLevel' as const,
-          data: { key, example: `_: '#white'` },
+          data: { key },
         },
       ],
     })),
 
     // Tasty ignores an object at any other `@` key.
     ...[
-      `'@fontFace': { Inter: { src: 'url(a.woff2)' } }`,
-      `'@keyframe': { fade: { from: { opacity: 0 } } }`,
-      `'@mobile': { padding: '1x' }`,
-      `'@media (max-width: 600px)': { padding: '1x' }`,
-      `Icon: { '@properties': { '$x': { syntax: '<number>' } } }`,
-    ].map((styles) => ({
-      code: wrap(styles),
-      errors: [{ messageId: 'unknownSpecialKey' as const }],
+      ['@fontFace', `{ Inter: { src: 'url(a.woff2)' } }`, '@font-face'],
+      ['@keyframe', `{ fade: { from: { opacity: 0 } } }`, '@keyframes'],
+      ['@properties', `{ $x: { syntax: '<number>' } } as const`, '@property'],
+    ].map(([key, value, atRule]) => ({
+      code: wrap(`'${key}': ${value}`),
+      filename: 'file.ts',
+      errors: [
+        {
+          message: `Style key "${key}" can't have styles, so Tasty ignores it. Write '${atRule}': { name: … }.`,
+        },
+      ],
     })),
     ...[
-      `'@fontFace': { Inter: { src: 'url(a.woff2)' } } as const`,
+      `'@media (max-width: 600px)': { padding: '1x' }`,
       `'@mobile': ({ padding: '1x' } satisfies Styles)`,
     ].map((styles) => ({
       code: wrap(styles),
       filename: 'file.ts',
-      errors: [{ messageId: 'unknownSpecialKey' as const }],
+      errors: [{ messageId: 'tastyWarning' as const }],
     })),
 
     // A step is a styles object, not a CSS string.

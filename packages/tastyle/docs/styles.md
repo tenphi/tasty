@@ -84,7 +84,7 @@ Text truncation with optional multi-line clamping.
 | `'"…"'`          | A text of your own, as in CSS. It sets only `text-overflow`                                  |
 | `"initial"`      | Reset text-overflow. The other CSS-wide keywords, such as `"inherit"`, work too              |
 
-Explicit `whiteSpace` overrides the default white-space set by `textOverflow`. The `overflow: hidden` comes from the `overflow` handler, which reads `textOverflow`, and wins over `overflow` and `scrollbar: 'always'`.
+Explicit `whiteSpace` overrides the default white-space set by `textOverflow`. The `overflow: hidden` wins over [`overflow` and `scrollbar: 'always'`](#scrollbar).
 
 ### `flow`
 

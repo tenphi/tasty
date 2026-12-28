@@ -130,6 +130,11 @@ tester.run('known-property', rule, {
         const BLOCKS: { [key: string]: Styles } = { header: { padding: '2x' } };
       `,
     },
+    // `no-nested-selector` reports a selector.
+    `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { '#id > a': { fill: '#a' }, '> a': { fill: '#a' }, '*': { fill: '#a' } } });
+      `,
     // `valid-styles-structure` reports a key that can only be a state.
     `
         import { tasty } from '@tastyle/react';
@@ -204,15 +209,13 @@ tester.run('known-property', rule, {
     })),
     // A name with styles in it is a state or a sub-element in the wrong form.
     // Not a token: `--$name` and `--name.a` are no names in CSS.
-    ...['$$name', '#name.a', '$name b', '#id > a', '--name:hover'].map(
-      (name) => ({
-        code: `
-          import { tasty } from '@tastyle/react';
-          tasty({ styles: { '${name}': '2x' } });
-        `,
-        errors: [{ messageId: 'unknownProperty' as const, data: { name } }],
-      }),
-    ),
+    ...['$$name', '#name.a'].map((name) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { '${name}': '2x' } });
+      `,
+      errors: [{ messageId: 'unknownProperty' as const, data: { name } }],
+    })),
     ...[
       `hovered: { fill: '#a' }`,
       `hovered: { colour: '#a', padding: '1x' }`,

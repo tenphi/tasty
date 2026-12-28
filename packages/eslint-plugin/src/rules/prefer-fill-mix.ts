@@ -37,7 +37,7 @@ function canBeColor(token: ValueToken): boolean {
     isColor(token) ||
     token.type === 'custom-prop' ||
     token.type === 'tasty-function' ||
-    (token.type === 'css-function' && token.name.toLowerCase() === 'var')
+    (token.type === 'css-function' && token.name === 'var')
   );
 }
 

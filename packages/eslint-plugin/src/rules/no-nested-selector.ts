@@ -9,19 +9,10 @@ import {
   pseudoElementName,
   splitSelectorsSafely,
 } from '../tasty-source.js';
-import { selectorKeyWarnings } from '../tasty-warnings.js';
-import { getKeyName, isUndefined, unwrapExpression } from '../utils.js';
+import { styleKeyWarnings } from '../tasty-warnings.js';
+import { getKeyName, isRemoval, unwrapExpression } from '../utils.js';
 
 type MessageIds = 'noNestedSelector';
-
-/** A value that removes the styles of the same key below it. */
-function isRemoval(value: TSESTree.Node): boolean {
-  return (
-    isUndefined(value) ||
-    (value.type === 'Literal' &&
-      (value.value === null || value.value === false))
-  );
-}
 
 /** The sub-element of a style key: for a pseudo-element, the one to write. */
 function subElementName(key: string): string {
@@ -94,10 +85,10 @@ export default createRule<[], MessageIds>({
 
         const key = getKeyName(prop.key);
         if (key === null || !isSelectorKey(key)) continue;
-        if (isRemoval(unwrapExpression(prop.value))) continue;
+        if (isRemoval(prop.value)) continue;
 
         const isInSubElement = ctx.getRootStyleObject(node) !== node;
-        for (const warning of selectorKeyWarnings(key, isInSubElement)) {
+        for (const warning of styleKeyWarnings(key, isInSubElement)) {
           context.report({
             node: prop.key,
             messageId: 'noNestedSelector',

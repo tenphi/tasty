@@ -60,7 +60,7 @@ export default [
     name: 'babel-plugin',
     path: 'packages/compiler/dist/zero/babel.js',
     import: '*',
-    limit: '52.5 kB',
+    limit: '52.6 kB',
   },
   {
     name: 'astro client',
@@ -84,7 +84,7 @@ export default [
     name: 'Next.js config',
     path: 'packages/compiler/dist/ssr/next-config.js',
     import: '{ withTastyNext }',
-    limit: '43.7 kB',
+    limit: '43.8 kB',
   },
 ].map((check) => ({
   ...check,

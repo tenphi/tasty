@@ -132,8 +132,8 @@ function applyState(
     for (const mod of ORACLE_MODS) {
       root.toggleAttribute(`data-${mod}`, state.mods.has(mod));
     }
-    if (state.theme) root.setAttribute('data-theme', state.theme);
-    else root.removeAttribute('data-theme');
+    if (state.theme === null) root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', state.theme);
     inner.toggleAttribute('data-inner', state.inner);
     if (subElement) styled.toggleAttribute('data-epsilon', state.own);
   }
@@ -388,17 +388,33 @@ export const ALL_ATOMS = [
   '@supports(display: frobnicate)',
 ];
 
+/** Everything a state can ask about one attribute. */
+export const VALUE_ATOMS = [
+  'alpha',
+  'theme',
+  'theme=dark',
+  'theme=light',
+  'theme=""',
+  'theme^=d',
+  'theme^=""',
+  'theme$=t',
+  'theme$=rk',
+  'theme*=ar',
+  'theme*=i',
+];
+
 /** `count` random state maps, the same ones for the same `seed`. */
 export function randomMaps(
   seed: number,
   count: number,
   operators: boolean,
   extraAtoms: string[] = [],
+  atoms = operators ? ALL_ATOMS : MOD_ATOMS,
 ): OracleMap[] {
   const random = createRandom(seed);
   return Array.from({ length: count }, () =>
     randomStateMap(random, {
-      atoms: [...(operators ? ALL_ATOMS : MOD_ATOMS), ...extraAtoms],
+      atoms: [...atoms, ...extraAtoms],
       maxKeys: operators ? 5 : 7,
       values: ['1', '2', '3', null],
       operators,

@@ -16,7 +16,6 @@ import type {
   ConditionNode,
   ContainerCondition,
   MediaCondition,
-  ModifierCondition,
   NumericBound,
   OwnCondition,
   RootCondition,
@@ -34,6 +33,8 @@ import {
   or,
   trueCondition,
 } from './conditions';
+import type { ValueTest } from './value-tests';
+import { isExactTest, testImplies, testsConflict } from './value-tests';
 
 // ============================================================================
 // Caching
@@ -202,11 +203,6 @@ function simplifyAnd(children: ConditionNode[]): ConditionNode {
 
   // Check for attribute value conflicts
   if (hasAttributeConflict(terms)) {
-    return falseCondition();
-  }
-
-  // Check for container style query conflicts
-  if (hasContainerStyleConflict(terms)) {
     return falseCondition();
   }
 
@@ -646,63 +642,70 @@ function boundsWithinExcludedRange(
 // Attribute Conflict Detection
 // ============================================================================
 
+/** A state that tests a value: of an attribute, or of a custom property. */
+interface ValueTerm extends ValueTest {
+  /** Terms with one subject test the same value. */
+  subject: string;
+  negated: boolean;
+  id: string;
+}
+
+function readValueTerm(term: ConditionNode): ValueTerm | null {
+  if (term.kind !== 'state') return null;
+
+  if (term.type === 'modifier') {
+    return {
+      subject: `m:${term.attribute}`,
+      value: term.value,
+      operator: term.operator,
+      negated: term.negated,
+      id: term.uniqueId,
+    };
+  }
+
+  // `style(--size)` says nothing about `style(--size: 0px)`: it is false for a
+  // property that has its initial value.
+  if (
+    term.type === 'container' &&
+    term.subtype === 'style' &&
+    term.propertyValue !== undefined
+  ) {
+    return {
+      subject: `c:${term.containerName || '_'}:${term.property}`,
+      value: term.propertyValue,
+      negated: term.negated,
+      id: term.uniqueId,
+    };
+  }
+
+  return null;
+}
+
 /**
- * Generic value-conflict checker for grouped conditions.
- *
- * Groups terms by a key, splits into positive/negated, then checks:
- *   1. Multiple distinct positive values → conflict
- *   2. Positive value + negated existence (value === undefined) → conflict
- *   3. Positive value + negated same value → conflict
+ * Whether the terms ask for a value that can't exist: no value passes two of
+ * the tests, or a value that passes one of them always passes a negated one.
  */
-function hasGroupedValueConflict<T extends { negated: boolean }>(
-  terms: ConditionNode[],
-  match: (term: ConditionNode) => T | null,
-  groupKey: (term: T) => string,
-  getValue: (term: T) => string | undefined,
-): boolean {
-  const groups = new Map<string, { positive: T[]; negated: T[] }>();
+function hasValueConflict(terms: ConditionNode[]): boolean {
+  const positive: ValueTerm[] = [];
+  const negated: ValueTerm[] = [];
 
   for (const term of terms) {
-    const matched = match(term);
-    if (!matched) continue;
-
-    const key = groupKey(matched);
-    let group = groups.get(key);
-    if (!group) {
-      group = { positive: [], negated: [] };
-      groups.set(key, group);
-    }
-
-    if (matched.negated) {
-      group.negated.push(matched);
-    } else {
-      group.positive.push(matched);
-    }
+    const test = readValueTerm(term);
+    if (test) (test.negated ? negated : positive).push(test);
   }
 
-  for (const [, group] of groups) {
-    const positiveValues = group.positive
-      .map(getValue)
-      .filter((v) => v !== undefined);
-    if (new Set(positiveValues).size > 1) return true;
-
-    const hasPositiveValue = positiveValues.length > 0;
-    const hasNegatedExistence = group.negated.some(
-      (t) => getValue(t) === undefined,
-    );
-    if (hasPositiveValue && hasNegatedExistence) return true;
-
-    for (const pos of group.positive) {
-      const posVal = getValue(pos);
-      if (posVal !== undefined) {
-        for (const neg of group.negated) {
-          if (getValue(neg) === posVal) return true;
-        }
-      }
-    }
-  }
-
-  return false;
+  return positive.some(
+    (test, index) =>
+      positive.some(
+        (other, otherIndex) =>
+          otherIndex > index &&
+          other.subject === test.subject &&
+          testsConflict(test, other),
+      ) ||
+      negated.some(
+        (other) => other.subject === test.subject && testImplies(test, other),
+      ),
+  );
 }
 
 /**
@@ -711,27 +714,19 @@ function hasGroupedValueConflict<T extends { negated: boolean }>(
  * e.g., [data-theme="dark"] & ![data-theme] → FALSE
  */
 function hasAttributeConflict(terms: ConditionNode[]): boolean {
-  // Top-level modifiers: `schema=dark & schema=light`.
-  if (
-    hasGroupedValueConflict<ModifierCondition>(
-      terms,
-      (t) => (t.kind === 'state' && t.type === 'modifier' ? t : null),
-      (t) => t.attribute,
-      (t) => t.value,
-    )
-  ) {
-    return true;
-  }
+  // The styled element, `schema=dark & schema=light`, and one container,
+  // `@($schema=dark) & @($schema=light)`.
+  if (hasValueConflict(terms)) return true;
 
   // @root scope (single :root element):
   // `@root(schema=dark) & @root(schema=light)` cannot match anything because
   // there is only one document root.
-  if (hasNestedModifierConflict(terms, 'root')) return true;
+  if (hasNestedValueConflict(terms, 'root')) return true;
 
   // @own scope (single sub-element / styled element under `&`):
   // `@own(schema=dark) & @own(schema=light)` is impossible for the same
   // reason — both refer to the same element.
-  if (hasNestedModifierConflict(terms, 'own')) return true;
+  if (hasNestedValueConflict(terms, 'own')) return true;
 
   // NOTE: @parent is intentionally NOT checked. Different ancestor elements
   // can hold different attribute values, so two `@parent(schema=...)` calls
@@ -741,14 +736,14 @@ function hasAttributeConflict(terms: ConditionNode[]): boolean {
 }
 
 /**
- * Collect modifier conditions inside non-negated state wrappers of `kind`
+ * Collect conditions inside non-negated state wrappers of `kind`
  * and check for the same value-conflict pattern as the top-level pass.
  *
  * Modifiers from multiple sibling wrappers are combined — both wrappers
  * scope to the same element (one :root, one own scope), so an attribute
  * conflict across wrappers is still impossible.
  */
-function hasNestedModifierConflict(
+function hasNestedValueConflict(
   terms: ConditionNode[],
   wrapperType: 'root' | 'own',
 ): boolean {
@@ -762,12 +757,7 @@ function hasNestedModifierConflict(
     }
   }
   if (innerTerms.length < 2) return false;
-  return hasGroupedValueConflict<ModifierCondition>(
-    innerTerms,
-    (t) => (t.kind === 'state' && t.type === 'modifier' ? t : null),
-    (t) => t.attribute,
-    (t) => t.value,
-  );
+  return hasValueConflict(innerTerms);
 }
 
 /**
@@ -782,78 +772,9 @@ function flattenAndIntoArray(node: ConditionNode, into: ConditionNode[]): void {
   }
 }
 
-function hasContainerStyleConflict(terms: ConditionNode[]): boolean {
-  return hasGroupedValueConflict<ContainerCondition>(
-    terms,
-    (t) =>
-      t.kind === 'state' && t.type === 'container' && t.subtype === 'style'
-        ? t
-        : null,
-    (t) => `${t.containerName || '_'}:${t.property}`,
-    (t) => t.propertyValue,
-  );
-}
-
 // ============================================================================
 // Implied Negation Removal
 // ============================================================================
-
-/**
- * Collect positive values from terms and build a "is this negation implied?" check.
- *
- * A negation is implied (redundant) when a positive term for the same group
- * already pins a specific value, making "NOT other-value" obvious.
- * e.g. style(--variant: danger) implies NOT style(--variant: success).
- */
-function buildImpliedNegationCheck(
-  terms: ConditionNode[],
-): (term: ConditionNode) => boolean {
-  const positiveValues = new Map<string, string>();
-  const negatedBooleanAttrs = new Set<string>();
-
-  for (const term of terms) {
-    if (term.kind !== 'state') continue;
-
-    if (!term.negated) {
-      if (term.type === 'container' && term.subtype === 'style') {
-        if (term.propertyValue !== undefined) {
-          positiveValues.set(
-            `c:${term.containerName || '_'}:${term.property}`,
-            term.propertyValue,
-          );
-        }
-      } else if (term.type === 'modifier' && term.value !== undefined) {
-        positiveValues.set(`m:${term.attribute}`, term.value);
-      }
-    } else {
-      // NOT [data-attr] (boolean negation) implies NOT [data-attr="val"]
-      if (term.type === 'modifier' && term.value === undefined) {
-        negatedBooleanAttrs.add(term.attribute);
-      }
-    }
-  }
-
-  return (term: ConditionNode): boolean => {
-    if (term.kind !== 'state' || !term.negated) return false;
-
-    if (term.type === 'container' && term.subtype === 'style') {
-      if (term.propertyValue === undefined) return false;
-      const pos = positiveValues.get(
-        `c:${term.containerName || '_'}:${term.property}`,
-      );
-      return pos !== undefined && term.propertyValue !== pos;
-    }
-
-    if (term.type === 'modifier' && term.value !== undefined) {
-      // :not([data-attr]) already present → :not([data-attr="val"]) is redundant
-      if (negatedBooleanAttrs.has(term.attribute)) return true;
-      const pos = positiveValues.get(`m:${term.attribute}`);
-      return pos !== undefined && term.value !== pos;
-    }
-
-    return false;
-  };
-}
 
 /**
  * Remove negations that are implied by positive terms.
@@ -871,8 +792,25 @@ function buildImpliedNegationCheck(
  *   After:  @container style(--variant: danger)
  */
 function removeImpliedNegations(terms: ConditionNode[]): ConditionNode[] {
-  const isImplied = buildImpliedNegationCheck(terms);
-  return terms.filter((t) => !isImplied(t));
+  const tests = terms.map(readValueTerm);
+  // What can imply a negated test: any other test, except a negated `=`.
+  const facts = tests.filter(
+    (test) => test !== null && !(test.negated && isExactTest(test)),
+  ) as ValueTerm[];
+  if (facts.length === 0) return terms;
+
+  return terms.filter((_, index) => {
+    const test = tests[index];
+    return (
+      !test?.negated ||
+      !facts.some(
+        (fact) =>
+          fact.subject === test.subject &&
+          fact.id !== test.id &&
+          (fact.negated ? testImplies(test, fact) : testsConflict(test, fact)),
+      )
+    );
+  });
 }
 
 // ============================================================================

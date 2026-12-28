@@ -665,10 +665,11 @@ Applies boolean algebra rules to reduce condition complexity and detect impossib
 
 7. **Range intersection**: For **media and container** dimension queries, impossible ranges simplify to `FALSE` (e.g. `@media(w > 400px) & @media(w < 300px)`). Ranges with compatible bounds are also merged in place (`w >= 400 & w <= 800` → a single bounded range); of two equal bounds, the exclusive one wins. Negated bounds stay as they are here: the exclusive pass and the boolean reductions find a term's complement by its unique id, and a merged range would hide it. Materialization merges them instead (`andToCSS`), where a negated single bound is the opposite bound: `not (w >= 640px) & w >= 480px` → `480px <= w < 640px`. A negated range with two bounds excludes a band and stays a term of its own. Only bounds in the same unit are compared: `600px` and `40em` are never merged or found contradictory, because a query `em` follows the user's default font size. A bound with no numeric value (`calc(…)`) and a range whose two bounds use different units are left as they are.
 
-8. **Container style queries**: Conflicting or redundant `@container` style conditions on the same property can be reduced (see `simplify.ts` around the container-style conflict pass).
+8. **Tests of one attribute** (`value-tests.ts` says which values pass each test):
+   - Conflicts: `size=big & size=small = FALSE`, `size^=b & !size = FALSE`
+   - Negations that say nothing new: `size=big & !size^=s = size=big`
 
-9. **Attribute conflict detection**:
-   - `[data-theme="dark"] & [data-theme="light"] = FALSE`
+9. **Style queries of one property and container**: the same rules, with one exception. `style(--size)` is false for a property that has its initial value, so it is independent of `style(--size: 0px)`.
 
 10. **Complementary factoring** (OR context): `(A & B) | (A & !B) = A`. Also works on **compound complements** — if two AND-clauses differ only by a child that is a compound negation of the other (e.g. `X` vs `!X` where X is itself `(P & Q)`), the clauses factor correctly.
 

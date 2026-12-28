@@ -50,6 +50,7 @@ Tasty 4 has new package names and clearer state keys. Most of the generated CSS 
 - **Hydration:** the server and the browser write the same `@property` rules and generated names. When two rules have one name, both keep the same rule.
 - **Values that did nothing now work:** `inherit` and `unset` in every style, `fill: 'none'`, `border: 1`, `transition: 'maxHeight 200ms'`, `[title='a"b']`, and capitals in keywords and in your own functions and units.
 - **Class names:** two different styles no longer get one class, as `width: '2rem'` and `width: '40em'` did.
+- **States about one value:** no rule is lost when a map has `size=big` and `size^=b`, or `@($gap=0px)` and `@($gap)`. `[data-size=""]` and `size` are two states, not one.
 - **`tastyStatic()`** keeps `@starting` values, `'@property'` rules and every call with the same selector. A file with a base you extend keeps its other rules. It takes `as const` and `satisfies Styles`, and you can import it under another name.
 - **`tastyVite()`** is a new plugin for `tastyStatic()` in Vite and Astro. A build has all the rules, and an edit of a style or of the config shows without a restart.
 - **Builds with only the Babel plugin** warn when a bundler can lose rules. In every build with `tastyStatic()`, an error points at the value that is not static.

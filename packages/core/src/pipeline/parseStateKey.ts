@@ -322,7 +322,7 @@ class ConditionReader implements StateReader<ConditionNode> {
    */
   private parseAttribute(raw: string): ConditionNode {
     const match =
-      /^\[\s*([a-zA-Z_][\w-]*)\s*(?:(=|\^=|\$=|\*=)\s*(?:"([^"]*)"|'([^'"]*)'|([^\]\s"']+)))?\s*\]$/.exec(
+      /^\[\s*([a-zA-Z_][\w-]*)(?:\s*(=|\^=|\$=|\*=)\s*(?:"([^"]*)"|'([^'"]*)'|([^\]\s"']+)))?\s*\]$/.exec(
         raw,
       );
     if (!match) return createPseudoCondition(raw, false, raw);

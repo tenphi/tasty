@@ -56,6 +56,7 @@ styles: {
 | Default state      | `_`                      | The negation of every other state                                        |
 | Boolean modifier   | `hovered`                | `[data-hovered]`                                                         |
 | Value modifier     | `theme=danger`           | `[data-theme="danger"]`                                                  |
+| Part of a value    | `size^=x`                | `[data-size^="x"]`, and `$=` or `*=` in the same way                     |
 | Pseudo-class       | `:hover`                 | `:hover`                                                                 |
 | Class selector     | `.active`                | `.active`                                                                |
 | Attribute selector | `[aria-expanded="true"]` | `[aria-expanded="true"]`                                                 |
@@ -750,7 +751,7 @@ const Panel = tasty({
 | `@(scroll-state(stuck: top))`      | `@container scroll-state(stuck: top)`        |
 | `@(nav, scroll-state(stuck: top))` | `@container nav scroll-state(stuck: top)`    |
 
-Container style queries use `$prop` (boolean) or `$prop=value` syntax, which maps to CSS `style(--prop)` or `style(--prop: value)`. The value is emitted unquoted, so it matches a custom property set to the identifier `danger`, not the string `"danger"`.
+Container style queries use `$prop` (boolean) or `$prop=value` syntax, which maps to CSS `style(--prop)` or `style(--prop: value)`. The value is emitted unquoted, so it matches a custom property set to the identifier `danger`, not the string `"danger"`. In CSS, `style(--prop)` does not match a property that has its initial value, such as `$gap: '0px'`: Tasty registers it with the initial value `0px`. To match that value, name it: `@($gap=0px)`.
 
 Other size features pass through as written: `@(aspect-ratio > 1)` → `@container (aspect-ratio > 1)`, `@(orientation: portrait)` → `@container (orientation: portrait)`. They need a container with `containerType: 'size'`, since an `inline-size` container has no block size to compare against.
 

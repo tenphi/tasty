@@ -45,7 +45,7 @@ export interface OracleState {
   /** Boolean modifiers set on the element. */
   mods: ReadonlySet<string>;
   /** Value of the element's `data-theme` attribute, if any. */
-  theme: 'dark' | 'light' | null;
+  theme: 'dark' | 'light' | '' | null;
   /** `@root(night)`: `data-night` on the document element. */
   night: boolean;
   /** `@parent(open)`: `data-open` on the element's parent. */
@@ -73,6 +73,11 @@ type Expr =
 
 const OPERATORS = new Set(['(', ')', '!', '&', '|', '^']);
 
+/** The `^` of `theme^=d` belongs to the atom. */
+function isOperator(key: string, index: number): boolean {
+  return OPERATORS.has(key[index]) && !key.startsWith('^=', index);
+}
+
 function tokenize(key: string): string[] {
   const tokens: string[] = [];
   let i = 0;
@@ -82,7 +87,7 @@ function tokenize(key: string): string[] {
 
     if (/\s/.test(ch)) {
       i++;
-    } else if (OPERATORS.has(ch)) {
+    } else if (isOperator(key, i)) {
       tokens.push(ch);
       i++;
     } else {
@@ -98,7 +103,7 @@ function tokenize(key: string): string[] {
             else if (key[j] === ')' && --depth === 0) break;
           }
           if (depth !== 0) throw new Error(`Oracle: bad parens in "${key}"`);
-        } else if (OPERATORS.has(key[j])) {
+        } else if (isOperator(key, j)) {
           break;
         }
         j++;
@@ -154,12 +159,6 @@ function evaluateAtom(atom: string, state: OracleState): boolean {
   }
 
   switch (atom) {
-    case 'theme':
-      return state.theme !== null;
-    case 'theme=dark':
-      return state.theme === 'dark';
-    case 'theme=light':
-      return state.theme === 'light';
     case '@root(night)':
       return state.night;
     case '@parent(open)':
@@ -170,7 +169,26 @@ function evaluateAtom(atom: string, state: OracleState): boolean {
       return state.own;
   }
 
+  const theme = /^theme(?:([\^$*]?=)"?([\w-]*)"?)?$/.exec(atom);
+  if (theme) return matchesTheme(state.theme, theme[1], theme[2]);
+
   throw new Error(`Oracle: unknown atom "${atom}"`);
+}
+
+/** What `[data-theme]` and `[data-theme^="value"]` match in CSS. */
+function matchesTheme(
+  theme: string | null,
+  operator: string | undefined,
+  value: string,
+): boolean {
+  if (theme === null) return false;
+  if (operator === undefined) return true;
+  if (operator === '=') return theme === value;
+  // Without a value, these match nothing.
+  if (value === '') return false;
+  if (operator === '^=') return theme.startsWith(value);
+  if (operator === '$=') return theme.endsWith(value);
+  return theme.includes(value);
 }
 
 function evaluate(expr: Expr, state: OracleState): boolean {
@@ -246,7 +264,7 @@ export function allOracleStates(withOwn = false): OracleState[] {
 
   for (let bits = 0; bits < 1 << ORACLE_MODS.length; bits++) {
     const mods = new Set(ORACLE_MODS.filter((_, i) => bits & (1 << i)));
-    for (const theme of [null, 'dark', 'light'] as const) {
+    for (const theme of [null, 'dark', 'light', ''] as const) {
       for (const night of bools) {
         for (const open of bools) {
           for (const inner of bools) {
@@ -265,7 +283,7 @@ export function allOracleStates(withOwn = false): OracleState[] {
 /** A short readable form of `state` for failure messages. */
 export function describeState(state: OracleState): string {
   const parts = [...state.mods];
-  if (state.theme) parts.push(`theme=${state.theme}`);
+  if (state.theme !== null) parts.push(`theme="${state.theme}"`);
   if (state.night) parts.push('@root(night)');
   if (state.open) parts.push('@parent(open)');
   if (state.inner) parts.push(':has(> [data-inner])');

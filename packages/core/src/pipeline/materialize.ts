@@ -379,11 +379,10 @@ function containerToParsed(
 
   if (state.subtype === 'style') {
     // Style query: style(--prop: value)
-    if (state.propertyValue) {
-      condition = `style(--${state.property}: ${state.propertyValue})`;
-    } else {
-      condition = `style(--${state.property})`;
-    }
+    condition =
+      state.propertyValue === undefined
+        ? `style(--${state.property})`
+        : `style(--${state.property}: ${state.propertyValue})`;
   } else if (state.subtype === 'raw') {
     // Raw function query: passed through verbatim (e.g., scroll-state(stuck: top))
     condition = state.rawCondition!;
@@ -747,13 +746,18 @@ function selectorConditionToCSS(cond: ParsedSelectorCondition): string {
   return pseudoToCSS(cond);
 }
 
+/** The key of the test itself, whether it is negated or not. */
+function getAttributeTestKey(mod: ParsedModifierCondition): string {
+  return mod.value === undefined
+    ? mod.attribute
+    : `${mod.attribute}${mod.operator || '='}${mod.value}`;
+}
+
 /**
  * Get unique key for a modifier condition
  */
 function getModifierKey(mod: ParsedModifierCondition): string {
-  const base = mod.value
-    ? `${mod.attribute}${mod.operator || '='}${mod.value}`
-    : mod.attribute;
+  const base = getAttributeTestKey(mod);
   return mod.negated ? `!${base}` : base;
 }
 
@@ -830,11 +834,7 @@ function hasSelectorConditionContradiction(
   for (const condition of conditions) {
     const key =
       'attribute' in condition
-        ? `mod:${
-            condition.value
-              ? `${condition.attribute}${condition.operator || '='}${condition.value}`
-              : condition.attribute
-          }`
+        ? `mod:${getAttributeTestKey(condition)}`
         : `pseudo:${condition.pseudo}`;
     const existing = byKey.get(key);
     if (existing !== undefined && existing !== !condition.negated) {

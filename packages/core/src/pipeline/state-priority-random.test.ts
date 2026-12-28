@@ -1,4 +1,5 @@
 import {
+  VALUE_ATOMS,
   checkPriority,
   describeStatePriority,
   randomMaps,
@@ -26,8 +27,20 @@ describeStatePriority(() => {
       },
     );
 
+    it.each([17, 18, 19])('values of one attribute, seed %i', (seed) => {
+      expect(
+        checkPriority(randomMaps(seed, 150, true, [], VALUE_ATOMS), {
+          path: 'pipeline',
+        }),
+      ).toEqual([]);
+    });
+
     it('the runtime path agrees with the oracle', () => {
-      const maps = [...randomMaps(21, 60, false), ...randomMaps(22, 60, true)];
+      const maps = [
+        ...randomMaps(21, 60, false),
+        ...randomMaps(22, 60, true),
+        ...randomMaps(23, 60, true, [], VALUE_ATOMS),
+      ];
       expect(checkPriority(maps, { path: 'runtime' })).toEqual([]);
     });
   });

@@ -116,6 +116,26 @@ describeStatePriority(() => {
         { _: '1', theme: '2', 'theme=dark': '1', 'theme=dark & alpha': '2' },
       ],
       [
+        'an attribute without a value, and one with an empty value',
+        { _: '1', theme: '2', 'theme=""': '3', 'theme & !theme=""': '4' },
+      ],
+      [
+        'the beginning and the end of a value',
+        { _: '1', 'theme^=d & theme$=k': '2', 'theme*=igh & theme$=t': '3' },
+      ],
+      [
+        'a part of a value without one of the values',
+        { _: '1', 'theme$=t & !theme=light': '2', 'theme^=d & !theme=x': '3' },
+      ],
+      [
+        'a value without a part of it',
+        {
+          _: '1',
+          'theme=dark & !theme^=d': '2',
+          'theme=light & !theme^=d': '3',
+        },
+      ],
+      [
         'the reported shape with @root',
         {
           _: '1',
@@ -434,6 +454,37 @@ describeStatePriority(() => {
     it.each(CASES)('%s', (_name, min, max) => {
       expect(checkSiblings([[min, max]], 'pipeline')).toEqual([]);
       expect(checkSiblings([[min, max]], 'runtime')).toEqual([]);
+    });
+  });
+
+  describe('a style query of a property that has its initial value', () => {
+    // `style(--level)` is false for `0`, and `style(--level: 0)` is true.
+    it.each([
+      [{ _: '1', '@($level=0)': '2', '@($level)': '3' }, '2', '3'],
+      [{ _: '1', '@($level)': '3', '@($level=0)': '2' }, '2', '3'],
+      [{ _: '1', '!@($level) & !@($level=0)': '2' }, '1', '1'],
+    ])('%j', (map, atInitial, elsewhere) => {
+      const container = document.createElement('div');
+      const element = document.createElement('div');
+      const sheet = document.createElement('style');
+
+      element.className = 'level';
+      sheet.textContent = [
+        '@property --level { syntax: "<integer>"; inherits: true; initial-value: 0 }',
+        formatRules(renderStyles({ order: map } as Styles).rules, 'level'),
+      ].join('\n');
+      container.append(element);
+      document.head.append(sheet);
+      document.body.append(container);
+
+      try {
+        expect(getComputedStyle(element).order).toBe(atInitial);
+        container.style.setProperty('--level', '1');
+        expect(getComputedStyle(element).order).toBe(elsewhere);
+      } finally {
+        container.remove();
+        sheet.remove();
+      }
     });
   });
 

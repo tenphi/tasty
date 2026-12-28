@@ -379,9 +379,11 @@ function modifierUniqueId(
   operator = '=',
   negated = false,
 ): string {
-  const base = value
-    ? `mod:${attribute}${operator}${value}`
-    : `mod:${attribute}`;
+  // An empty value is a value: `[data-size=""]` is not `[data-size]`.
+  const base =
+    value === undefined
+      ? `mod:${attribute}`
+      : `mod:${attribute}${operator}${value}`;
   return negated ? `!${base}` : base;
 }
 
@@ -465,9 +467,10 @@ function containerUniqueId(
   } else if (subtype === 'raw') {
     base = `container:raw:${name}:${props.rawCondition}`;
   } else {
-    base = props.propertyValue
-      ? `container:style:${name}:--${props.property}:${props.propertyValue}`
-      : `container:style:${name}:--${props.property}`;
+    base =
+      props.propertyValue === undefined
+        ? `container:style:${name}:--${props.property}`
+        : `container:style:${name}:--${props.property}:${props.propertyValue}`;
   }
 
   return negated ? `!${base}` : base;
@@ -538,11 +541,13 @@ export function createModifierCondition(
     kind: 'state',
     type: 'modifier',
     negated,
-    raw: raw || (value ? `${attribute}${operator}${value}` : attribute),
+    raw:
+      raw ||
+      (value === undefined ? attribute : `${attribute}${operator}${value}`),
     uniqueId: modifierUniqueId(attribute, value, operator, negated),
     attribute,
     value,
-    operator: value ? operator : undefined,
+    operator: value === undefined ? undefined : operator,
   };
 }
 
@@ -677,7 +682,7 @@ export function createContainerStyleCondition(
     negated,
     raw:
       raw ||
-      `@(${containerName ? containerName + ', ' : ''}$${property}${propertyValue ? '=' + propertyValue : ''})`,
+      `@(${containerName ? containerName + ', ' : ''}$${property}${propertyValue === undefined ? '' : '=' + propertyValue})`,
     uniqueId: containerUniqueId(
       'style',
       { containerName, property, propertyValue },

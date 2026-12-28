@@ -1443,6 +1443,25 @@ describe('attribute mutual-exclusivity optimization', () => {
       expect(unquoted.value).toBe('plain');
     });
 
+    it('keeps an empty value apart from no value', () => {
+      const empty = assertModifierCondition(parseStateKey('[data-x=""]'));
+      const any = assertModifierCondition(parseStateKey('[data-x]'));
+
+      expect(empty.value).toBe('');
+      expect(empty.operator).toBe('=');
+      expect(empty.uniqueId).not.toBe(any.uniqueId);
+      expect(parseStateKey('x=""')).toMatchObject({
+        uniqueId: empty.uniqueId,
+        value: '',
+      });
+    });
+
+    it('reads an attribute with many spaces in linear time', () => {
+      const start = performance.now();
+      assertPseudoCondition(parseStateKey(`[a${' '.repeat(50_000)}x]`));
+      expect(performance.now() - start).toBeLessThan(1000);
+    });
+
     it('keeps complex attribute selectors as opaque pseudos', () => {
       // ~= (whitespace-list) is not a modifier operator → stays pseudo.
       assertPseudoCondition(parseStateKey('[data-x~="a"]'));
@@ -1478,6 +1497,69 @@ describe('attribute mutual-exclusivity optimization', () => {
       );
       // Only the positive gray modifier should remain.
       expect(selectors).toEqual(['data-theme=gray']);
+    });
+  });
+
+  describe('tests of one value', () => {
+    const simplify = (key: string) =>
+      getConditionUniqueId(simplifyCondition(parseStateKey(key)));
+
+    it.each([
+      'x=big & x^=s',
+      'x=big & !x^=b',
+      'x=big & !x*=ig',
+      'x^=bi & !x^=b',
+      'x$=ig & !x*=g',
+      'x^=b & x^=s',
+      'x$=b & x$=s',
+      'x^=b & !x',
+      'x^="" & x',
+      'x=big & x=""',
+      '@root(x=big) & @root(!x^=b)',
+      '@($x=1) & @($x=2)',
+    ])('`%s` never holds', (key) => {
+      expect(simplify(key)).toBe('FALSE');
+    });
+
+    it.each([
+      ['x=big & !x^=s', 'x=big'],
+      ['x^=b & !x^=s', 'x^=b'],
+      ['!x^=b & !x^=big', '!x^=b'],
+      ['!x*=i & !x=big', '!x*=i'],
+      ['!x & !x=""', '!x'],
+      ['@($x=1) & !@($x=2)', '@($x=1)'],
+    ])('`%s` is `%s`', (key, simple) => {
+      expect(simplify(key)).toBe(simplify(simple));
+    });
+
+    it.each([
+      'x^=b & x$=g',
+      'x^=b & x*=s',
+      'x^=b & x^=bi',
+      'x^=b & !x=big',
+      'x*=b & !x^=b',
+      'x & !x=""',
+      '@parent(x=big) & @parent(x^=s)',
+      // `style(--x)` is false for a property that has its initial value.
+      '@($x=0px) & !@($x)',
+      '!@($x=0px) & !@($x)',
+      '@(a, $x=1) & @(b, $x=2)',
+    ])('`%s` keeps both parts', (key) => {
+      const parsed = parseStateKey(key);
+      expect(simplifyCondition(parsed)).toMatchObject({
+        kind: 'compound',
+        children: { length: 2 },
+      });
+      expect(conditionToCSS(simplifyCondition(parsed)).isImpossible).toBe(
+        false,
+      );
+    });
+
+    it('writes an empty value in a style query', () => {
+      const { rules } = renderStyles({ order: { '@($x="")': '1' } });
+      expect(rules.map((rule) => rule.atRules)).toEqual([
+        ['@container style(--x: )'],
+      ]);
     });
   });
 

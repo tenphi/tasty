@@ -418,12 +418,20 @@ function supportsToParsed(state: SupportsCondition): ParsedSupportsCondition {
 }
 
 /**
- * Collect all modifier and pseudo conditions from a variant as a flat array.
+ * All conditions of a variant about the element itself, as a flat array. A
+ * group is one of them, as an `:is()`: see `andToCSS()`.
  */
 function collectSelectorConditions(
   variant: SelectorVariant,
 ): ParsedSelectorCondition[] {
-  return [...variant.modifierConditions, ...variant.pseudoConditions];
+  return [
+    ...variant.modifierConditions,
+    ...variant.pseudoConditions,
+    ...variant.selectorGroups.map(({ branches, negated }) => ({
+      pseudo: `:is(${branches.map(branchToCSS).sort().join(', ')})`,
+      negated,
+    })),
+  ];
 }
 
 /**

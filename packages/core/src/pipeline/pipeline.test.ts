@@ -6958,6 +6958,25 @@ describe('many state keys with OR and XOR', () => {
     expect(selectorLength(4, key)).toBeGreaterThan(0);
   });
 
+  it.each([
+    ['@own', '.t:where(', ')'],
+    ['@root', ':where(:root', ') .t'],
+    ['@parent', '.t:where(', ' *)'],
+  ])('keeps all of them inside %s()', (type, start, end) => {
+    const selectorOf = (state: string) => {
+      clearPipelineCache();
+      const [rule, ...others] = renderStyles({ order: { [state]: '1' } }, '.t');
+      expect(others).toEqual([]);
+      return rule.selector;
+    };
+    // More combinations than one selector lists.
+    const key = '(a ^ !b ^ c ^ d) & e';
+    const compound = selectorOf(key).slice('.t:where('.length, -1);
+
+    expect(compound).toMatch(/^\[data-e\]:is\(.*\[data-a\]/);
+    expect(selectorOf(`${type}(${key})`)).toBe(start + compound + end);
+  });
+
   it('multiplies a few of them out, which drops what cannot match', () => {
     clearPipelineCache();
     const rules = renderStyles(

@@ -218,6 +218,10 @@ tester.run(
       // Logical radius has no enhanced counterpart — `radius` is physical, so
       // pointing a logical corner at it would be wrong advice.
       wrap(`borderStartStartRadius: '1r'`),
+
+      // An edge or a limit alone sets nothing else.
+      wrap(`paddingInlineStart: '1x'`),
+      wrap(`minBlockSize: '2x'`),
     ],
     invalid: [
       {
@@ -233,11 +237,10 @@ tester.run(
         errors: [{ messageId: 'preferShorthand' }],
       },
       {
-        // An edge longhand needs a `start`/`end` modifier added to the value,
-        // so it is reported without a fix.
-        code: wrap(`paddingInlineStart: '1x'`),
+        // An edge next to its axis is a part of the same style.
+        code: wrap(`inlinePadding: '2x', paddingInlineStart: '1x'`),
         output: null,
-        errors: [{ messageId: 'preferShorthand' }],
+        errors: [{ messageId: 'preferOneStyle' }],
       },
       {
         // `border-block: 1bw` renders nothing — the rename also gains the
@@ -252,9 +255,9 @@ tester.run(
         errors: [{ messageId: 'preferShorthand' }],
       },
       {
-        code: wrap(`minBlockSize: '2x'`),
+        code: wrap(`blockSize: '10x', minBlockSize: '2x'`),
         output: null,
-        errors: [{ messageId: 'preferShorthand' }],
+        errors: [{ messageId: 'preferOneStyle' }],
       },
     ],
   },

@@ -14,8 +14,11 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - Rules are still called `tasty/<rule>`. In an Oxlint config that lists the plugin as a plain string, `@tenphi/tasty/<rule>` is `@tastyle/<rule>` now.
 - In `tasty.config`, `requires` is a range of the new versions, such as `'>=4.0.0'`, and `funcs` is `functions`.
 
+- `no-unknown-state-alias` and `valid-state-definition` are errors in the recommended preset now, and `require-default-state` is a warning. List the states that your app defines in `states` of `tasty.config`.
+
 **What is reported now**
 
+- What Tasty 4 warns about, in the same words. In a value: unknown words, values and parts that a style doesn't take, an empty string, and a state that does nothing. Also a selector as a style key, such as `'&:hover'`, a `$` that Tasty can't read, and a name that a state alias or a recipe can't have.
 - The state key `''` of Tasty 3. The command renames it, not the linter.
 - Two colors in `fill`, as an error. The linter fixes most of them.
 - A second color in `color`, and wrong values of color tokens, such as `'#overlay': '#dark/50'`. Colors that Tasty 4 leaves out, such as `white+#dark.04`, are reported in every style.
@@ -27,6 +30,8 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 
 **What gets better**
 
+- `prefer-shorthand-property` no longer reports a style for one side or one limit alone, such as `paddingTop` or `maxWidth`, because it sets only that in Tasty 4. It reports `padding: '1x', paddingTop: '2x'`, which is `padding: '1x, 2x top'`.
+- `no-nested-selector` writes `'&::before': { … }` as a sub-element.
 - Fixes no longer delete the spreads and comments of a state map, write a key twice, or turn `$current-color` into `#current`, which is another color.
 - No more false reports for a map without a default in `hide` or in a style that `variants` set too, `preset: '2XL'`, a variable as `recipe`, `okhsl()` and `okhst()`, `maxHeight` in `transition`, keywords with capitals, tokens in `light-dark()`, tokens that only keyframes or `'@property'` define, and `/* … */` in a string or a URL.
 - For a state at the top level of styles, the message says where to put it. For `WebkitMask`, it says to write `-webkit-mask`.

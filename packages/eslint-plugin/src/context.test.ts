@@ -7,9 +7,9 @@ import rule from './rules/prefer-shorthand-property.js';
  * Style-object detection, exercised through `prefer-shorthand-property`.
  *
  * That rule is the right probe because it is the one that actually misfired:
- * it reports native CSS keys like `top` and `maxWidth`, which are exactly what
+ * it reports native CSS keys like `fontSize` and `flexDirection`, which are exactly what
  * a DOM inline-style object is full of. `known-property` cannot catch this
- * regression — `top` and `maxWidth` are perfectly *known*, so it stays silent
+ * regression — `fontSize` and `flexDirection` are perfectly *known*, so it stays silent
  * either way.
  */
 const tester = new RuleTester({
@@ -25,35 +25,35 @@ const NOT_STYLE_OBJECTS = [
   // DOM inline style passed to a helper — the exact ResizeSensor shape.
   `
     import { tasty } from '@tastyle/react';
-    const style = { position: 'absolute', top: '0px', maxWidth: '100%' };
+    const style = { position: 'absolute', fontSize: '14px', flexDirection: 'column' };
     setStyle(element, style);
   `,
   // Singular name holding CSSProperties.
   `
     import { tasty } from '@tastyle/react';
-    const hostStyle = { top: 0, left: 0, maxWidth: '100%' };
+    const hostStyle = { fontSize: 14, fontWeight: 600, flexDirection: 'column' };
   `,
   // Singular with a suffix.
   `
     import { tasty } from '@tastyle/react';
-    const styleChild = { top: '0px', left: '0px' };
+    const styleChild = { fontSize: '14px', fontWeight: 600 };
   `,
   // Mixed case, still singular.
   `
     import { tasty } from '@tastyle/react';
-    const baseSTYLE = { top: '0px' };
+    const baseSTYLE = { fontSize: '14px' };
   `,
   // The type of one value, which can be a state map.
   `
     import type { Styles } from '@tastyle/react';
-    const inset: Styles['inset'] = { top: '0px' };
-    const insets = { top: '0px' } satisfies Styles['inset'];
-    const host = { top: '0px' } as CSSProperties;
+    const font: Styles['font'] = { fontSize: '14px' };
+    const fonts = { fontSize: '14px' } satisfies Styles['font'];
+    const host = { fontSize: '14px' } as CSSProperties;
   `,
   // All-caps names were already excluded.
   `
     import { tasty } from '@tastyle/react';
-    const BASE_STYLES = { top: '0px' };
+    const BASE_STYLES = { fontSize: '14px' };
   `,
 ];
 
@@ -64,7 +64,7 @@ tester.run('style-object detection', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        const styles = { top: '0px' };
+        const styles = { fontSize: '14px' };
       `,
       errors: [{ messageId: 'preferShorthand' }],
     },
@@ -72,7 +72,7 @@ tester.run('style-object detection', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        const buttonStyles = { top: '0px' };
+        const buttonStyles = { fontSize: '14px' };
       `,
       errors: [{ messageId: 'preferShorthand' }],
     },
@@ -81,7 +81,7 @@ tester.run('style-object detection', rule, {
       code: `
         import { tasty } from '@tastyle/react';
         import type { Styles } from '@tastyle/react';
-        const hostStyle: Styles = { top: '0px' };
+        const hostStyle: Styles = { fontSize: '14px' };
       `,
       errors: [{ messageId: 'preferShorthand' }],
     },
@@ -89,9 +89,9 @@ tester.run('style-object detection', rule, {
     {
       code: `
         import type { Styles } from '@tastyle/react';
-        const HOST = { top: '0px' } satisfies Styles;
-        const HOSTS = { a: { top: '0px' } } satisfies Record<string, Styles>;
-        const host = () => wrap({ top: '0px' } as Styles);
+        const HOST = { fontSize: '14px' } satisfies Styles;
+        const HOSTS = { a: { fontSize: '14px' } } satisfies Record<string, Styles>;
+        const host = () => wrap({ fontSize: '14px' } as Styles);
       `,
       errors: [
         { messageId: 'preferShorthand' },
@@ -103,7 +103,7 @@ tester.run('style-object detection', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { top: '0px' } });
+        tasty({ styles: { fontSize: '14px' } });
       `,
       errors: [{ messageId: 'preferShorthand' }],
     },
@@ -113,7 +113,7 @@ tester.run('style-object detection', rule, {
       code: `
         import { configure } from '@tastyle/react';
         configure({
-          tokens: { top: '0px' },
+          tokens: { fontSize: '14px' },
           recipes: { card: { backgroundColor: '#surface' } },
           globalStyles: { body: { backgroundColor: '#surface' } },
         });
@@ -121,7 +121,7 @@ tester.run('style-object detection', rule, {
       output: `
         import { configure } from '@tastyle/react';
         configure({
-          tokens: { top: '0px' },
+          tokens: { fontSize: '14px' },
           recipes: { card: { backgroundColor: '#surface' } },
           globalStyles: { body: { fill: '#surface' } },
         });

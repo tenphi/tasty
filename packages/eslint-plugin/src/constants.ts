@@ -1310,34 +1310,97 @@ export const SEMANTIC_TRANSITIONS = new Set([
  */
 export const SHORTHAND_MAPPING: Record<
   string,
-  { property: string; hint: string; safeFix?: boolean; extensionOnly?: boolean }
+  {
+    property: string;
+    hint: string;
+    safeFix?: boolean;
+    extensionOnly?: boolean;
+    /** One side or one limit of `property`, which sets nothing else alone. */
+    part?: boolean;
+  }
 > = {
   backgroundColor: { property: 'fill', hint: "fill: '...'", safeFix: true },
   borderColor: { property: 'border', hint: "border: '...'" },
   borderWidth: { property: 'border', hint: "border: '...'" },
   borderStyle: { property: 'border', hint: "border: '...'" },
-  borderTop: { property: 'border', hint: "border: '... top'" },
-  borderRight: { property: 'border', hint: "border: '... right'" },
-  borderBottom: { property: 'border', hint: "border: '... bottom'" },
-  borderLeft: { property: 'border', hint: "border: '... left'" },
+  borderTop: { property: 'border', hint: "border: '..., ... top'", part: true },
+  borderRight: {
+    property: 'border',
+    hint: "border: '..., ... right'",
+    part: true,
+  },
+  borderBottom: {
+    property: 'border',
+    hint: "border: '..., ... bottom'",
+    part: true,
+  },
+  borderLeft: {
+    property: 'border',
+    hint: "border: '..., ... left'",
+    part: true,
+  },
   borderRadius: { property: 'radius', hint: "radius: '...'", safeFix: true },
-  maxWidth: { property: 'width', hint: "width: 'max ...'" },
-  minWidth: { property: 'width', hint: "width: 'min ...'" },
-  maxHeight: { property: 'height', hint: "height: 'max ...'" },
-  minHeight: { property: 'height', hint: "height: 'min ...'" },
+  maxWidth: {
+    property: 'width',
+    hint: "width: '{min} {size} {max}'",
+    part: true,
+  },
+  minWidth: {
+    property: 'width',
+    hint: "width: '{min} {size} {max}'",
+    part: true,
+  },
+  maxHeight: {
+    property: 'height',
+    hint: "height: '{min} {size} {max}'",
+    part: true,
+  },
+  minHeight: {
+    property: 'height',
+    hint: "height: '{min} {size} {max}'",
+    part: true,
+  },
   flexDirection: { property: 'flow', hint: "flow: '...'" },
   flexWrap: { property: 'flow', hint: "flow: '...'" },
   flexFlow: { property: 'flow', hint: "flow: '...'" },
   gridAutoFlow: { property: 'flow', hint: "flow: '...'" },
   outlineOffset: { property: 'outline', hint: "outline: '... / offset'" },
-  paddingTop: { property: 'padding', hint: "padding: '... top'" },
-  paddingRight: { property: 'padding', hint: "padding: '... right'" },
-  paddingBottom: { property: 'padding', hint: "padding: '... bottom'" },
-  paddingLeft: { property: 'padding', hint: "padding: '... left'" },
-  marginTop: { property: 'margin', hint: "margin: '... top'" },
-  marginRight: { property: 'margin', hint: "margin: '... right'" },
-  marginBottom: { property: 'margin', hint: "margin: '... bottom'" },
-  marginLeft: { property: 'margin', hint: "margin: '... left'" },
+  paddingTop: {
+    property: 'padding',
+    hint: "padding: '..., ... top'",
+    part: true,
+  },
+  paddingRight: {
+    property: 'padding',
+    hint: "padding: '..., ... right'",
+    part: true,
+  },
+  paddingBottom: {
+    property: 'padding',
+    hint: "padding: '..., ... bottom'",
+    part: true,
+  },
+  paddingLeft: {
+    property: 'padding',
+    hint: "padding: '..., ... left'",
+    part: true,
+  },
+  marginTop: { property: 'margin', hint: "margin: '..., ... top'", part: true },
+  marginRight: {
+    property: 'margin',
+    hint: "margin: '..., ... right'",
+    part: true,
+  },
+  marginBottom: {
+    property: 'margin',
+    hint: "margin: '..., ... bottom'",
+    part: true,
+  },
+  marginLeft: {
+    property: 'margin',
+    hint: "margin: '..., ... left'",
+    part: true,
+  },
   fontSize: { property: 'preset', hint: "preset: '...'" },
   fontWeight: {
     property: 'preset',
@@ -1376,10 +1439,10 @@ export const SHORTHAND_MAPPING: Record<
   },
   gridTemplateRows: { property: 'gridRows', hint: "gridRows: '...'" },
   gridTemplateAreas: { property: 'gridAreas', hint: "gridAreas: '...'" },
-  top: { property: 'inset', hint: "inset: '... top'" },
-  right: { property: 'inset', hint: "inset: '... right'" },
-  bottom: { property: 'inset', hint: "inset: '... bottom'" },
-  left: { property: 'inset', hint: "inset: '... left'" },
+  top: { property: 'inset', hint: "inset: '..., ... top'", part: true },
+  right: { property: 'inset', hint: "inset: '..., ... right'", part: true },
+  bottom: { property: 'inset', hint: "inset: '..., ... bottom'", part: true },
+  left: { property: 'inset', hint: "inset: '..., ... left'", part: true },
   outlineColor: { property: 'outline', hint: "outline: '...'" },
   outlineWidth: { property: 'outline', hint: "outline: '...'" },
   outlineStyle: { property: 'outline', hint: "outline: '...'" },
@@ -1409,11 +1472,13 @@ export const SHORTHAND_MAPPING: Record<
   },
   paddingBlockStart: {
     property: 'blockPadding',
-    hint: "blockPadding: '... start'",
+    hint: "blockPadding: '..., ... start'",
+    part: true,
   },
   paddingBlockEnd: {
     property: 'blockPadding',
-    hint: "blockPadding: '... end'",
+    hint: "blockPadding: '..., ... end'",
+    part: true,
   },
   paddingInline: {
     property: 'inlinePadding',
@@ -1422,11 +1487,13 @@ export const SHORTHAND_MAPPING: Record<
   },
   paddingInlineStart: {
     property: 'inlinePadding',
-    hint: "inlinePadding: '... start'",
+    hint: "inlinePadding: '..., ... start'",
+    part: true,
   },
   paddingInlineEnd: {
     property: 'inlinePadding',
-    hint: "inlinePadding: '... end'",
+    hint: "inlinePadding: '..., ... end'",
+    part: true,
   },
   marginBlock: {
     property: 'blockMargin',
@@ -1435,9 +1502,14 @@ export const SHORTHAND_MAPPING: Record<
   },
   marginBlockStart: {
     property: 'blockMargin',
-    hint: "blockMargin: '... start'",
+    hint: "blockMargin: '..., ... start'",
+    part: true,
   },
-  marginBlockEnd: { property: 'blockMargin', hint: "blockMargin: '... end'" },
+  marginBlockEnd: {
+    property: 'blockMargin',
+    hint: "blockMargin: '..., ... end'",
+    part: true,
+  },
   marginInline: {
     property: 'inlineMargin',
     hint: "inlineMargin: '...'",
@@ -1445,19 +1517,29 @@ export const SHORTHAND_MAPPING: Record<
   },
   marginInlineStart: {
     property: 'inlineMargin',
-    hint: "inlineMargin: '... start'",
+    hint: "inlineMargin: '..., ... start'",
+    part: true,
   },
   marginInlineEnd: {
     property: 'inlineMargin',
-    hint: "inlineMargin: '... end'",
+    hint: "inlineMargin: '..., ... end'",
+    part: true,
   },
   insetBlock: {
     property: 'blockInset',
     hint: "blockInset: '...'",
     safeFix: true,
   },
-  insetBlockStart: { property: 'blockInset', hint: "blockInset: '... start'" },
-  insetBlockEnd: { property: 'blockInset', hint: "blockInset: '... end'" },
+  insetBlockStart: {
+    property: 'blockInset',
+    hint: "blockInset: '..., ... start'",
+    part: true,
+  },
+  insetBlockEnd: {
+    property: 'blockInset',
+    hint: "blockInset: '..., ... end'",
+    part: true,
+  },
   insetInline: {
     property: 'inlineInset',
     hint: "inlineInset: '...'",
@@ -1465,9 +1547,14 @@ export const SHORTHAND_MAPPING: Record<
   },
   insetInlineStart: {
     property: 'inlineInset',
-    hint: "inlineInset: '... start'",
+    hint: "inlineInset: '..., ... start'",
+    part: true,
   },
-  insetInlineEnd: { property: 'inlineInset', hint: "inlineInset: '... end'" },
+  insetInlineEnd: {
+    property: 'inlineInset',
+    hint: "inlineInset: '..., ... end'",
+    part: true,
+  },
   scrollMarginBlock: {
     property: 'blockScrollMargin',
     hint: "blockScrollMargin: '...'",
@@ -1475,11 +1562,13 @@ export const SHORTHAND_MAPPING: Record<
   },
   scrollMarginBlockStart: {
     property: 'blockScrollMargin',
-    hint: "blockScrollMargin: '... start'",
+    hint: "blockScrollMargin: '..., ... start'",
+    part: true,
   },
   scrollMarginBlockEnd: {
     property: 'blockScrollMargin',
-    hint: "blockScrollMargin: '... end'",
+    hint: "blockScrollMargin: '..., ... end'",
+    part: true,
   },
   scrollMarginInline: {
     property: 'inlineScrollMargin',
@@ -1488,11 +1577,13 @@ export const SHORTHAND_MAPPING: Record<
   },
   scrollMarginInlineStart: {
     property: 'inlineScrollMargin',
-    hint: "inlineScrollMargin: '... start'",
+    hint: "inlineScrollMargin: '..., ... start'",
+    part: true,
   },
   scrollMarginInlineEnd: {
     property: 'inlineScrollMargin',
-    hint: "inlineScrollMargin: '... end'",
+    hint: "inlineScrollMargin: '..., ... end'",
+    part: true,
   },
   scrollPaddingBlock: {
     property: 'blockScrollPadding',
@@ -1501,11 +1592,13 @@ export const SHORTHAND_MAPPING: Record<
   },
   scrollPaddingBlockStart: {
     property: 'blockScrollPadding',
-    hint: "blockScrollPadding: '... start'",
+    hint: "blockScrollPadding: '..., ... start'",
+    part: true,
   },
   scrollPaddingBlockEnd: {
     property: 'blockScrollPadding',
-    hint: "blockScrollPadding: '... end'",
+    hint: "blockScrollPadding: '..., ... end'",
+    part: true,
   },
   scrollPaddingInline: {
     property: 'inlineScrollPadding',
@@ -1514,11 +1607,13 @@ export const SHORTHAND_MAPPING: Record<
   },
   scrollPaddingInlineStart: {
     property: 'inlineScrollPadding',
-    hint: "inlineScrollPadding: '... start'",
+    hint: "inlineScrollPadding: '..., ... start'",
+    part: true,
   },
   scrollPaddingInlineEnd: {
     property: 'inlineScrollPadding',
-    hint: "inlineScrollPadding: '... end'",
+    hint: "inlineScrollPadding: '..., ... end'",
+    part: true,
   },
   borderBlock: { property: 'blockBorder', hint: "blockBorder: '...'" },
   borderBlockColor: { property: 'blockBorder', hint: "blockBorder: '...'" },
@@ -1526,25 +1621,48 @@ export const SHORTHAND_MAPPING: Record<
   borderBlockStyle: { property: 'blockBorder', hint: "blockBorder: '...'" },
   borderBlockStart: {
     property: 'blockBorder',
-    hint: "blockBorder: '... start'",
+    hint: "blockBorder: '..., ... start'",
+    part: true,
   },
-  borderBlockEnd: { property: 'blockBorder', hint: "blockBorder: '... end'" },
+  borderBlockEnd: {
+    property: 'blockBorder',
+    hint: "blockBorder: '..., ... end'",
+    part: true,
+  },
   borderInline: { property: 'inlineBorder', hint: "inlineBorder: '...'" },
   borderInlineColor: { property: 'inlineBorder', hint: "inlineBorder: '...'" },
   borderInlineWidth: { property: 'inlineBorder', hint: "inlineBorder: '...'" },
   borderInlineStyle: { property: 'inlineBorder', hint: "inlineBorder: '...'" },
   borderInlineStart: {
     property: 'inlineBorder',
-    hint: "inlineBorder: '... start'",
+    hint: "inlineBorder: '..., ... start'",
+    part: true,
   },
   borderInlineEnd: {
     property: 'inlineBorder',
-    hint: "inlineBorder: '... end'",
+    hint: "inlineBorder: '..., ... end'",
+    part: true,
   },
-  minBlockSize: { property: 'blockSize', hint: "blockSize: 'min ...'" },
-  maxBlockSize: { property: 'blockSize', hint: "blockSize: 'max ...'" },
-  minInlineSize: { property: 'inlineSize', hint: "inlineSize: 'min ...'" },
-  maxInlineSize: { property: 'inlineSize', hint: "inlineSize: 'max ...'" },
+  minBlockSize: {
+    property: 'blockSize',
+    hint: "blockSize: '{min} {size} {max}'",
+    part: true,
+  },
+  maxBlockSize: {
+    property: 'blockSize',
+    hint: "blockSize: '{min} {size} {max}'",
+    part: true,
+  },
+  minInlineSize: {
+    property: 'inlineSize',
+    hint: "inlineSize: '{min} {size} {max}'",
+    part: true,
+  },
+  maxInlineSize: {
+    property: 'inlineSize',
+    hint: "inlineSize: '{min} {size} {max}'",
+    part: true,
+  },
 };
 
 /**

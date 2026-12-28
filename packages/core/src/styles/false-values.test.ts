@@ -80,6 +80,21 @@ describe('`true`', () => {
   });
 });
 
+describe('a value of the wrong kind', () => {
+  it.each(STYLE_NAMES)('is no error: %s', (name) => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    for (const value of [1, 0.2, -3, true, [], ['1x', 2], [{}]] as never[]) {
+      renderStyles({ [name]: value }, '.x');
+      renderStyles({ [name]: { _: value, hovered: '1x' } }, '.x');
+    }
+
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+  });
+});
+
 describe('an empty `content`', () => {
   it.each([{ content: '' }, { content: { _: '""', hovered: '' } }])(
     'has a warning with the right form: %o',

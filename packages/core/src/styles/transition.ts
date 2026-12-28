@@ -1,6 +1,8 @@
 import { CSS_WIDE_KEYWORDS, RE_NUMBER } from '../parser/const';
+import type { StyleDetails } from '../parser/types';
 import { toSnakeCase } from '../utils/string';
 import { parseStyle } from '../utils/styles';
+import type { StyleValue } from '../utils/styles';
 import { checkInDevEnv } from '../utils/warnings';
 import { createHandler } from './create-handler';
 import { warnValue } from './read-groups';
@@ -94,50 +96,45 @@ function getTiming(name: string): string {
   return `var(${varName}, var(--transition))`;
 }
 
-/** Warns about what CSS can't read as one transition. */
+/** Warns about what CSS can't read as one transition of a list. */
 function checkTransition(
-  value: string,
-  words: string[],
-  hasSlash: boolean,
+  value: StyleValue,
+  group: StyleDetails,
+  isInList: boolean,
 ): void {
   checkInDevEnv(() => {
+    const { all: words, parts } = group;
     const count = (kind: Kind) =>
       words.filter((word) => kindOf(word.toLowerCase()) === kind).length;
+    const whole = words.find((written) => {
+      const word = written.toLowerCase();
+      return CSS_WIDE_KEYWORDS.has(word) || (isInList && word === 'none');
+    });
+    let problem: string | undefined;
 
-    if (hasSlash) {
-      warnValue(
-        'transition',
-        value,
-        'this style reads no slash. Write a space instead.',
-      );
-    } else if (value.includes('!')) {
-      warnValue('transition', value, 'write it without "!important".');
+    if (parts.length > 1) {
+      problem = 'this style reads no slash. Write a space instead.';
+    } else if (words.some((word) => word.includes('!'))) {
+      problem = 'write it without "!important".';
+    } else if (whole) {
+      problem = `"${whole}" can only be the whole value.`;
     } else if (!count('name')) {
-      warnValue(
-        'transition',
-        value,
+      problem =
         'it needs the name of a style or a property, such as "fill 0.2s" or ' +
-          '"all 0.2s". A "$token" can\'t be the name.',
-      );
+        '"all 0.2s". A "$token" can\'t be the name.';
     } else if (count('name') > 1 || count('easing') > 1 || count('time') > 2) {
-      warnValue(
-        'transition',
-        value,
+      problem =
         'a transition has one name, one easing and two times: the duration, ' +
-          'then the delay. Write a comma before the next one, such as ' +
-          '"fill 0.2s, radius 0.2s".',
-      );
+        'then the delay. Write a comma before the next one, such as ' +
+        '"fill 0.2s, radius 0.2s".';
     } else if (words.some((word) => RE_NUMBER.test(word) && +word !== 0)) {
-      warnValue(
-        'transition',
-        value,
-        'a time needs a unit, such as "200ms" or "0.2s".',
-      );
+      problem = 'a time needs a unit, such as "200ms" or "0.2s".';
     }
+    if (problem) warnValue('transition', value, problem);
   });
 }
 
-function handleTransition({ transition }: { transition?: string }) {
+function handleTransition({ transition }: { transition?: StyleValue }) {
   if (!transition) return null;
 
   const processed = parseStyle(transition);
@@ -157,7 +154,8 @@ function handleTransition({ transition }: { transition?: string }) {
   // of the same kind still resolve last-wins, as CSS does.
   const named = new Set<string>();
 
-  for (const { all, parts } of processed.groups) {
+  for (const group of processed.groups) {
+    const { all } = group;
     if (!all.length) continue;
 
     // The first time is the duration and the second the delay, so the order of
@@ -183,7 +181,7 @@ function handleTransition({ transition }: { transition?: string }) {
       // CSS ignores a time without a unit, also a zero.
       timing.push(word === '0' ? '0s' : word);
     }
-    checkTransition(transition, all, parts.length > 1);
+    checkTransition(transition, group, processed.groups.length > 1);
 
     if (name === undefined) continue;
     if (!hasDuration) timing.unshift(getTiming(name));

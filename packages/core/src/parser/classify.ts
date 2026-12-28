@@ -106,13 +106,15 @@ function layerColors(
     if (isTransparent(color)) continue;
 
     if (rawAlpha === undefined) {
-      warnOnceInDevBuild(
-        `compound-color-opaque:${token}`,
-        `"${token}" is just "${name}": a layer without an opacity covers ` +
-          `everything before it. If "${name}" is solid, give it an opacity, ` +
-          `such as "${name}.04". If it is partly transparent, it can't be a ` +
-          `layer: paint it over the \`fill\` with ` +
-          `\`image: "linear-gradient(${name}, ${name})"\`.`,
+      checkInDevBuild(() =>
+        warnOnceInDevBuild(
+          `compound-color-opaque:${token}`,
+          `"${token}" is just "${name}": a layer without an opacity covers ` +
+            `everything before it. If "${name}" is solid, give it an opacity, ` +
+            `such as "${name}.04". If it is partly transparent, it can't be a ` +
+            `layer: paint it over the \`fill\` with ` +
+            `\`image: "linear-gradient(${name}, ${name})"\`.`,
+        ),
       );
       result = color;
       continue;
@@ -183,19 +185,101 @@ function classifyReplacement(
     : result;
 }
 
-/**
- * Whether a token is one function call. A string can join calls without a space,
- * `counter(a)"."counter(b)`, and such a token stays as it is.
- */
-function isOneCall(token: string, openIdx: number): boolean {
-  if (openIdx < 1 || !token.endsWith(')')) return false;
-  if (!/["']/.test(token)) return true;
-
-  let isOne = !/["']/.test(token.slice(0, openIdx));
-  countOpenParens(token.slice(openIdx + 1, -1), () => {
-    isOne = false;
+/** Where the parenthesis that opens at `openIdx` closes. */
+function closingParen(token: string, openIdx: number): number {
+  let end = -1;
+  countOpenParens(token.slice(openIdx + 1), (index) => {
+    if (end < 0) end = openIdx + 1 + index;
   });
-  return isOne;
+  return end;
+}
+
+/**
+ * Warns about math that CSS can't read: it needs a sign between two values, and
+ * spaces around `+` and `-`. A unit of Tasty needs them around `*` and `/` too,
+ * because it is only read in a token of its own.
+ *
+ * `token` is a function call or a group in parentheses, and `parsed` is what is
+ * in it.
+ */
+function checkMath(
+  token: string,
+  parsed: ProcessedStyle,
+  opts: ParserOptions,
+): void {
+  checkInDevBuild(() => {
+    const { groups } = parsed;
+    const { units = {} } = opts;
+    const prefix = token.slice(0, token.indexOf('('));
+    // `2*(1x + 2x)` is right in math, so the name of the function is after `2*`.
+    const name = prefix.replace(/^.*[*/]/, '');
+    // Another name can be a selector: `li:nth-child(2n+1)`.
+    if (/[^\w%.+-]/.test(name)) return;
+
+    const isMath = /^(calc|min|max|clamp|round|mod|rem|abs|hypot)?$/.test(name);
+    // In another function, a sign next to a number or a `)` is all that can be
+    // wrong.
+    if (!isMath && !/[\d)][\w%.]*[-+*/]|^[-+]/.test(token)) return;
+
+    // `1x+2x`, but not `1e-3` or `--a-1-b`.
+    const isSum = (text: string) =>
+      /(?:(?<![\w.]|[\w-]-)[\d.]+[a-z%]*|\))(?<!\de)[-+]/.test(text);
+    const isProduct = (text: string) =>
+      /[*/]/.test(text) &&
+      (text.includes('$') ||
+        [...text.matchAll(/(?<![\w-])[\d.]+([a-z]\w*)/g)].some(
+          ([, unit]) => unit in units,
+        ));
+    const withSpaces = (text: string) =>
+      text.replace(
+        /((?:[$a-z_]|--)[\w-]*|(?:\d*\.)?\d+[a-z%]*|\))(?:\s*(?<!\de)([-+*/])\s*(?=[-+]?[\w.$(]))?/gi,
+        (all, value: string, sign?: string) =>
+          sign ? `${value} ${sign} ` : all,
+      );
+
+    const joined = groups
+      .flatMap(({ mods }) => mods)
+      .find((mod) =>
+        isMath
+          ? isSum(mod) || isProduct(mod)
+          : /^[-+]?[\d.]/.test(mod) && isSum(mod),
+      );
+    let right: string | undefined;
+
+    if (/^[-+](calc|min|max|clamp|round|var)?$/.test(name)) {
+      right = `(${name[0]}1 * ${withSpaces(token.slice(1))})`;
+    } else if (isSum(prefix) || isProduct(prefix)) {
+      right = `(${withSpaces(token)})`;
+    } else if (!isMath) {
+      right =
+        joined && token.replace(joined, (text) => `(${withSpaces(text)})`);
+    } else if (
+      joined ||
+      groups.some(({ parts }) =>
+        parts.some(({ all }) =>
+          all.some(
+            (item, i) =>
+              i > 0 &&
+              !/[-+*/]$/.test(all[i - 1]) &&
+              !/^([-+]$|[*/])/.test(item),
+          ),
+        ),
+      )
+    ) {
+      right = withSpaces(token);
+      if (right === token) right = '(1x + 2x)';
+    }
+
+    if (right) {
+      checkInDevBuild(() =>
+        warnOnceInDevBuild(
+          `math:${token}`,
+          `"${token}": write math in parentheses, with a sign between two ` +
+            `values and spaces around it: "${right}".`,
+        ),
+      );
+    }
+  });
 }
 
 /**
@@ -256,14 +340,13 @@ export function classify(
   const token = raw.trim();
   if (!token) return DROPPED;
 
-  // Early-out: if the token contains unmatched parentheses treat it as invalid
-  // and skip it. This avoids cases like `drop-shadow(` that are missing a
-  // closing parenthesis (e.g., a user-typo in CSS).
+  // A `)` that is missing, as in `drop-shadow(`, would break the CSS after it.
   if (token.includes('(') && countOpenParens(token) !== 0) {
-    warnOnceInDevBuild(
-      `unmatched-parentheses:${token}`,
-      'skipped invalid function token with unmatched parentheses:',
-      [token],
+    checkInDevBuild(() =>
+      warnOnceInDevBuild(
+        `unmatched-parentheses:${token}`,
+        `"${token}" is ignored: a ")" is missing.`,
+      ),
     );
     return DROPPED;
   }
@@ -316,11 +399,13 @@ export function classify(
     const layered = layerColors(token, opts, recurse);
     if (layered !== null) return { bucket: Bucket.Color, processed: layered };
 
-    warnOnceInDevBuild(
-      `dropped-color:${token}`,
-      `"${token}" is ignored: every part joined by "+" must be a color token ` +
-        `with an optional opacity, such as "#surface+#dark.04". Write any ` +
-        `other mix as "color-mix(in srgb, #dark 4%, white)".`,
+    checkInDevBuild(() =>
+      warnOnceInDevBuild(
+        `dropped-color:${token}`,
+        `"${token}" is ignored: every part joined by "+" must be a color token ` +
+          `with an optional opacity, such as "#surface+#dark.04". Write any ` +
+          `other mix as "color-mix(in srgb, #dark 4%, white)".`,
+      ),
     );
     return DROPPED;
   }
@@ -398,10 +483,12 @@ export function classify(
               if (bucket !== Bucket.Color && bucket !== Bucket.ColorValue) {
                 // An empty value was dropped with a warning of its own.
                 if (processed) {
-                  warnOnceInDevBuild(
-                    `dropped-color:${token}`,
-                    `"${token}" is ignored: "${baseToken}" holds ` +
-                      `"${resolvedValue}", which is not a color.`,
+                  checkInDevBuild(() =>
+                    warnOnceInDevBuild(
+                      `dropped-color:${token}`,
+                      `"${token}" is ignored: "${baseToken}" holds ` +
+                        `"${resolvedValue}", which is not a color.`,
+                    ),
                   );
                 }
                 return DROPPED;
@@ -605,19 +692,25 @@ export function classify(
       };
     }
     if (token[1] === '#' && token.includes('(')) {
-      warnOnceInDevBuild(
-        `dropped-token:${token}`,
-        `"${token}" is ignored: "##" only names the property of a color, such ` +
-          `as "##accent". Call a CSS function as "$$name()".`,
+      checkInDevBuild(() =>
+        warnOnceInDevBuild(
+          `dropped-token:${token}`,
+          `"${token}" is ignored: "##" only names the property of a color, such ` +
+            `as "##accent". Call a CSS function as "$$name()".`,
+        ),
       );
       return BROKEN;
     }
     if (!RE_COLOR_NAME.test(token)) {
-      warnOnceInDevBuild(
-        `dropped-color:${token}`,
-        `"${token}" is ignored: it is not a color token. Write an opacity as ` +
-          `digits after a dot, such as "#dark.04" for 4%. Join a second color ` +
-          `with a plus: "#surface+#dark.04".`,
+      checkInDevBuild(() =>
+        warnOnceInDevBuild(
+          `dropped-color:${token}`,
+          `"${token}" is ignored: it is not a color token. Write an opacity as ` +
+            `digits after a dot, such as "#dark.04" for 4%. ` +
+            (token.includes('/')
+              ? 'A slash needs spaces around it.'
+              : 'Join a second color with a plus: "#surface+#dark.04".'),
+        ),
       );
       return DROPPED;
     }
@@ -643,9 +736,13 @@ export function classify(
 
   // 4 & 5. Functions
   const openIdx = token.indexOf('(');
-  if (isOneCall(token, openIdx)) {
+  const end = openIdx < 0 ? -1 : closingParen(token, openIdx);
+  const isWhole = end === token.length - 1;
+  // A string can join calls without a space, `counter(a)"."counter(b)`, and math
+  // can too, `var(--a)*var(--b)`. Such a token stays as it is.
+  if (isWhole && openIdx > 0) {
     const fname = token.slice(0, openIdx);
-    const inner = token.slice(openIdx + 1, -1); // without ()
+    const inner = token.slice(openIdx + 1, end);
 
     if (COLOR_FUNCS.has(fname)) {
       // Process inner to expand nested colors or units.
@@ -687,6 +784,7 @@ export function classify(
       recurse,
     );
     if (!parsedInner) return BROKEN;
+    checkMath(token, parsedInner, opts);
     return {
       // A reference with a color fallback is a color, as `(#name, fallback)` is.
       bucket:
@@ -700,10 +798,7 @@ export function classify(
   }
 
   if (token[0] === '(') {
-    const end = token.lastIndexOf(')');
-    const isWhole = end === token.length - 1;
     const inner = token.slice(1, end).trim();
-
     const fallbackMatch = isWhole && inner.match(RE_FALLBACK);
     if (fallbackMatch) {
       const name = fallbackMatch[1].slice(1);
@@ -737,17 +832,20 @@ export function classify(
     const parsedInner = parseInner(inner, recurse);
     if (!parsedInner) return BROKEN;
     if (holdsColor(parsedInner)) {
-      warnOnceInDevBuild(
-        `dropped-color:${token}`,
-        `"${token}" is ignored: parentheses around a color are only for a ` +
-          `fallback, such as "(#name, #other.5)", which starts with a token ` +
-          `without an opacity. For anything else, define a token first.`,
+      checkInDevBuild(() =>
+        warnOnceInDevBuild(
+          `dropped-color:${token}`,
+          `"${token}" is ignored: parentheses around a color are only for a ` +
+            `fallback, such as "(#name, #other.5)", which starts with a token ` +
+            `without an opacity. For anything else, define a token first.`,
+        ),
       );
       return DROPPED;
     }
 
     // 8. Auto-calc group
     if (isWhole) {
+      checkMath(token, parsedInner, opts);
       return { bucket: Bucket.Value, processed: `calc(${parsedInner.output})` };
     }
   }

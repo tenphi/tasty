@@ -2085,6 +2085,72 @@ describe('a value with a broken token', () => {
   });
 });
 
+describe('math without spaces or parentheses', () => {
+  let warn: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(async () => {
+    const { resetStyleWarnings } =
+      await vi.importActual<any>('../utils/warnings');
+    resetStyleWarnings();
+    vi.stubEnv('NODE_ENV', 'development');
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => {
+      /* noop */
+    });
+  });
+
+  afterEach(() => {
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+  });
+
+  test.each([
+    ['(1x+2x)', '(1x + 2x)'],
+    ['(100%-2x)', '(100% - 2x)'],
+    ['(1x +2x)', '(1x + 2x)'],
+    ['(1x/2)', '(1x / 2)'],
+    ['min(1x+2px, 3x)', 'min(1x + 2px, 3x)'],
+    ['calc(1x+2x)', 'calc(1x + 2x)'],
+    ['-(1x)', '(-1 * (1x))'],
+    ['100%-(1x)', '(100% - (1x))'],
+    ['translate(1x+2x)', 'translate((1x + 2x))'],
+  ])('%s warns with the right form', (value, right) => {
+    new StyleParser({ units: { x: '8px' } }).process(value);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `[Tasty] "${value}": write math in parentheses, with a sign between ` +
+        `two values and spaces around it: "${right}".`,
+    );
+
+    warn.mockClear();
+    new StyleParser({ units: { x: '8px' } }).process(right);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['calc(100%/3)', 'calc(100%/3)'],
+    ['calc(10px*2)', 'calc(10px*2)'],
+    ['calc(1e-3*10px)', 'calc(1e-3*10px)'],
+    ['calc(var(--a-1-2)*2)', 'calc(var(--a-1-2)*2)'],
+    ['calc(var(--a)*var(--b))', 'calc(var(--a)*var(--b))'],
+    ['calc((1px + 2px)*(3 + 1))', 'calc((1px + 2px)*(3 + 1))'],
+    ['(1x + -2x)', 'calc(8px + -16px)'],
+    ['if(style(--a: 1-2): 1px; else: 2px)', undefined],
+    ['if(supports(selector(li:nth-child(2n+1))): 1px)', undefined],
+    ['[a-1] repeat(2, 1fr) [b-2]', undefined],
+  ])('%s is valid', (value, output) => {
+    expect(new StyleParser({ units: { x: '8px' } }).process(value).output).toBe(
+      output ?? value,
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('a missing `)`', () => {
+    expect(new StyleParser().process('rgb(').output).toBe('');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      '[Tasty] "rgb(" is ignored: a ")" is missing.',
+    );
+  });
+});
+
 describe('broken color values', () => {
   let warn: ReturnType<typeof vi.spyOn>;
 
@@ -2161,6 +2227,13 @@ describe('broken color values', () => {
     '##a.5',
   ])('a `#` value that is not a token: %s', (value) => {
     expectDropped(value, 'it is not a color token');
+  });
+
+  test('a slash next to a `#` value', () => {
+    new StyleParser().process('2ow #a/1x');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^\[Tasty\] "#a\/1x" is .* A slash needs spaces/),
+    );
   });
 
   test.each([

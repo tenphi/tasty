@@ -47,26 +47,18 @@ function splitByVariant(
 
 /** Without a `default` variant, `default` is the base styles. */
 function buildVariantStylesMap(
-  defaultStyles: Styles | undefined,
+  defaultStyles: Styles,
   variants: Record<string, Styles>,
-): Record<string, Styles | undefined> {
-  const variantStylesMap: Record<string, Styles | undefined> = {};
+): Record<string, Styles> {
+  const variantStylesMap: Record<string, Styles> = { default: defaultStyles };
   for (const [variant, variantStyles] of Object.entries(variants)) {
-    const [under, over] = splitByVariant(
-      defaultStyles ?? {},
-      variantStyles ?? {},
-    );
+    const [under, over] = splitByVariant(defaultStyles, variantStyles ?? {});
     variantStylesMap[variant] = mergeStyles(
       under as Styles,
       variantStyles,
       over as Styles,
     );
   }
-  // Ensure 'default' variant always exists
-  if (!variantStylesMap['default']) {
-    variantStylesMap['default'] = defaultStyles;
-  }
-
   return variantStylesMap;
 }
 
@@ -82,8 +74,8 @@ export function createVariants(
 ): (variant: string | undefined) => Styles | undefined {
   if (!variants) return () => styles;
 
-  const stylesOf = buildVariantStylesMap(styles, variants);
-  const fallback = stylesOf[variantOption ?? 'default'] ?? stylesOf['default'];
+  const stylesOf = buildVariantStylesMap(styles ?? {}, variants);
+  const fallback = stylesOf[variantOption ?? 'default'] ?? stylesOf.default;
   return (variant) => (variant && stylesOf[variant]) || fallback;
 }
 

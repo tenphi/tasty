@@ -411,7 +411,7 @@ const Button = tasty({
 
 With `variant` omitted, or set to a key `variants` does not define, the `default` variant applies; without a `default` key only the base `styles` apply. `variant` is typed from the variant keys.
 
-To fall back to another variant instead, name it in the `variant` option:
+To fall back to another variant instead, name it in the `variant` option. `variant="default"` still means the `default` variant, or only the base `styles`:
 
 ```jsx
 const Button = tasty({

@@ -153,6 +153,12 @@ export const componentCases: ComponentCase[] = [
     out: { styles: { color: '#text' } },
   },
   {
+    name: "the 'default' variant, which is not the one of the option",
+    options: [{ variants: { a: { fill: '#a' } }, variant: 'a' }],
+    props: { variant: 'default' },
+    out: {},
+  },
+  {
     name: 'another variant with the same styles object',
     options: [{ variants }],
     before: { variant: 'danger', styles: margin },

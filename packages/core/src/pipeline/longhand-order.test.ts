@@ -230,8 +230,8 @@ describe('a plain CSS property next to a style of Tasty that writes it', () => {
       '& { padding: 0 0 0 1px; padding-block-end: 2px; }',
     ],
     [
-      { borderTop: '1px solid', borderColor: 'red' },
-      '& { border-top: 1px solid; border-color: red; }',
+      { borderTop: '1px solid blue', borderColor: 'red' },
+      '& { border-top: 1px solid blue; border-color: red; }',
     ],
     [
       { inlineBorder: '1px solid blue', borderColor: 'red' },

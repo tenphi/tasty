@@ -101,48 +101,6 @@ describe('borderStyle', () => {
     });
   });
 
-  describe('longhand modifier', () => {
-    it('expands single value to 4 individual border-* properties', () => {
-      const result = borderStyle({ border: '1bw longhand' });
-      expect(result['border-top']).toContain('1px');
-      expect(result['border-top']).toContain('solid');
-      expect(result['border-right']).toContain('1px');
-      expect(result['border-bottom']).toContain('1px');
-      expect(result['border-left']).toContain('1px');
-      expect(result).not.toHaveProperty('border');
-    });
-
-    it('expands border with style and color to longhands', () => {
-      const result = borderStyle({ border: '2bw dashed #purple longhand' });
-      expect(result['border-top']).toContain('2px');
-      expect(result['border-top']).toContain('dashed');
-      expect(result['border-top']).toContain('var(--purple-color)');
-      expect(result['border-right']).toEqual(result['border-top']);
-      expect(result['border-bottom']).toEqual(result['border-top']);
-      expect(result['border-left']).toEqual(result['border-top']);
-      expect(result).not.toHaveProperty('border');
-    });
-
-    it('expands CSS-wide keyword with longhand', () => {
-      const result = borderStyle({ border: 'inherit longhand' });
-      expect(result).toEqual({
-        'border-top': 'inherit',
-        'border-right': 'inherit',
-        'border-bottom': 'inherit',
-        'border-left': 'inherit',
-      });
-    });
-
-    it('expands multi-group with longhand to longhands', () => {
-      const result = borderStyle({ border: '1bw longhand, 2bw top' });
-      expect(result['border-top']).toContain('2px');
-      expect(result['border-right']).toContain('1px');
-      expect(result['border-bottom']).toContain('1px');
-      expect(result['border-left']).toContain('1px');
-      expect(result).not.toHaveProperty('border');
-    });
-  });
-
   describe('custom property references', () => {
     it('fills the style slot with a reference past the width', () => {
       // Colors are authored as `#name`, so a plain reference is a line style.
@@ -273,15 +231,36 @@ describe('borderStyle', () => {
     });
   });
   describe('side longhands', () => {
-    it('keeps a side alone as the plain property', () => {
+    it('has the defaults of `border`', () => {
       expect(borderStyle({ borderTop: '2px solid #red' })).toEqual({
         'border-top': '2px solid var(--red-color)',
       });
       expect(borderStyle({ borderLeft: 2 })).toEqual({
-        'border-left': '2px',
+        'border-left': '2px solid var(--border-color)',
       });
-      expect(borderStyle({ borderTop: true })).toBeNull();
+      expect(borderStyle({ borderTop: '#red' })).toEqual({
+        'border-top': '1px solid var(--red-color)',
+      });
+      expect(borderStyle({ borderRight: 'dashed' })).toEqual({
+        'border-right': '1px dashed var(--border-color)',
+      });
+      expect(borderStyle({ borderBottom: 'inherit' })).toEqual({
+        'border-bottom': 'inherit',
+      });
+      expect(borderStyle({ borderTop: 0 })).toEqual({
+        'border-top': '0 solid var(--border-color)',
+      });
       expect(borderStyle({ borderTop: false })).toBeNull();
+
+      const all = { borderTop: true, borderRight: true };
+      expect(
+        borderStyle({ ...all, borderBottom: true, borderLeft: true }),
+      ).toEqual({
+        'border-top': '1px solid var(--border-color)',
+        'border-right': '1px solid var(--border-color)',
+        'border-bottom': '1px solid var(--border-color)',
+        'border-left': '1px solid var(--border-color)',
+      });
     });
 
     it('comes after the border shorthand', () => {
@@ -303,7 +282,7 @@ describe('borderStyle', () => {
         'border-top': '1px solid var(--border-color)',
         'border-right': '0 solid var(--border-color)',
         'border-bottom': '0 solid var(--border-color)',
-        'border-left': '2px dashed',
+        'border-left': '2px dashed var(--border-color)',
       });
     });
 
@@ -341,7 +320,7 @@ describe('borderStyle', () => {
         ],
         [
           '.t:where([data-open])',
-          'border: 1px solid var(--333-color, #333); border-top: 0;',
+          'border: 1px solid var(--333-color, #333); border-top: 0 solid var(--border-color);',
         ],
       ]);
     });

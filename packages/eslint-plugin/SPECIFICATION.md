@@ -88,8 +88,8 @@ sub-elements in shared styles and JSX `styles`/`*Styles` props. Dynamic bindings
 calls, spreads, and interpolated templates are not evaluated. Token existence
 checks keep the existing configured/file-local declaration rules. Quoted strings
 and URLs are opaque to raw-color, token, and unit scanning. Function names such as
-`$$double(...)` / `##tint(...)` are excluded from token existence checks while
-their arguments are checked.
+`$$double(...)` are excluded from token existence checks while their arguments
+are checked.
 
 Automatic `var()`/`calc()` rewrites and semantic transition advice use a narrower
 JSX gate: a local `const` factory result (`tasty` or a configured options factory)

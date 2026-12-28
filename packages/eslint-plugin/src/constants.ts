@@ -1891,7 +1891,6 @@ export const PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION = new Set([
   'justifyItems',
   'letterSpacing',
   'lineHeight',
-  'outlineOffset',
   'overflow',
   'place',
   'placeContent',

@@ -1,10 +1,17 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
-import { makeEmptyDetails } from '../parser/types';
-import { parseStyle } from '../utils/styles';
-import { warnOnceInDevBuild } from '../utils/warnings';
+import { checkInDevBuild, warnOnceInDevBuild } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
 import { effectiveOverflow } from './overflow';
+import { readGroups, warnValue } from './read-groups';
+import type { ValueSyntax } from './read-groups';
+
+const SCROLLBAR_SYNTAX: ValueSyntax = {
+  default: 'thin',
+  colors: 2,
+  words: { thin: 0, auto: 0, none: 0, stable: 1, 'both-edges': 1, always: 1 },
+  isMacro: true,
+};
 
 interface ScrollbarStyleProps {
   scrollbar?: string | boolean;
@@ -31,20 +38,14 @@ function handleScrollbar({
   overflow,
   textOverflow,
 }: ScrollbarStyleProps): Record<string, string> | null {
-  if (!scrollbar) return null;
+  const [group] = readGroups('scrollbar', scrollbar, SCROLLBAR_SYNTAX);
+  if (!group) return null;
 
-  // `true` is treated as `thin` (empty string is falsy, caught by the guard above)
-  const value = scrollbar === true ? 'thin' : scrollbar;
-  const processed = parseStyle(String(value));
+  const { mods, colors, values, input, output } = group;
 
-  if (CSS_WIDE_KEYWORDS.has(processed.output)) {
-    return {
-      'scrollbar-width': processed.output,
-      'scrollbar-color': processed.output,
-    };
+  if (CSS_WIDE_KEYWORDS.has(output)) {
+    return { 'scrollbar-width': output, 'scrollbar-color': output };
   }
-
-  const { mods, colors, values } = processed.groups[0] ?? makeEmptyDetails();
 
   const defaultThumbColor = 'var(--scrollbar-thumb-color)';
   const defaultTrackColor = 'var(--scrollbar-track-color, transparent)';
@@ -65,6 +66,12 @@ function handleScrollbar({
 
     return style;
   }
+
+  checkInDevBuild(() => {
+    if (values.some((value) => value !== 'auto')) {
+      warnValue('scrollbar', input, 'its width is "thin", "auto" or "none".');
+    }
+  });
 
   // `thin` is the default — accepted as a value for readability but always
   // the fallback when neither `auto` nor `none` is specified.

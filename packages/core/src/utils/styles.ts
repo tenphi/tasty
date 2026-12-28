@@ -406,10 +406,12 @@ export function resolveCustomProperties(value: string): string {
   return RE_PARSED_SIGN.test(value) ? parseStyle(value).output : value;
 }
 
+/** A "+" with spaces that should join colors. The parser warns about it. */
+export const RE_SPACED_COMPOUND = /\s\+\s*#|\+\s+#/;
+
 function warnFirstColorOnly(value: string): void {
   checkInDevBuild(() => {
-    // The parser warns about a "+" with spaces, and shows the right form.
-    if (/\s\+\s*#|\+\s+#/.test(value)) return;
+    if (RE_SPACED_COMPOUND.test(value)) return;
 
     warnOnceInDevBuild(
       `first-color-only:${value}`,

@@ -1,0 +1,237 @@
+/**
+ * What a style does with a part of its value that it doesn't read. The default
+ * never stands in for a mistake, and every mistake has a warning.
+ */
+import { resetConfig } from '../config';
+import { renderStyles } from '../pipeline';
+import { resetStyleWarnings } from '../utils/warnings';
+
+import type { Styles } from './types';
+
+let warn: ReturnType<typeof vi.spyOn>;
+
+beforeEach(() => {
+  // Drops the cached rules, so that a style warns in each test that has it.
+  resetConfig();
+  resetStyleWarnings();
+  vi.stubEnv('NODE_ENV', 'development');
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => {
+    /* noop */
+  });
+});
+
+afterEach(() => {
+  warn.mockRestore();
+  vi.unstubAllEnvs();
+});
+
+/** The declarations of a styles object with one rule or none. */
+function declarationsOf(styles: Styles): string {
+  return renderStyles(styles, '.t')
+    .map((rule) => rule.declarations)
+    .join(' ');
+}
+
+describe('the default', () => {
+  it.each<[Styles, string]>([
+    [{ padding: 'top' }, 'padding: 8px 0 0 0;'],
+    [{ margin: 'left right' }, 'margin: 0 8px;'],
+    [{ inset: 'top' }, 'inset: 0 auto auto auto;'],
+    [{ scrollMargin: 'top' }, 'scroll-margin: 8px 0 0 0;'],
+    [{ scrollPadding: true }, 'scroll-padding: 8px;'],
+    [{ blockPadding: 'start' }, 'padding-block: 8px 0;'],
+    [{ inlineScrollMargin: 'end' }, 'scroll-margin-inline: 0 8px;'],
+    [
+      { inlineBorder: 'dashed' },
+      'border-inline: 1px dashed var(--border-color);',
+    ],
+    [
+      { radius: 'leaf' },
+      'border-radius: var(--sharp-radius) 6px var(--sharp-radius) 6px;',
+    ],
+    [{ border: 'dashed' }, 'border: 1px dashed var(--border-color);'],
+    [{ border: '#a' }, 'border: 1px solid var(--a-color);'],
+    [{ outline: 'dotted' }, 'outline: 3px dotted var(--outline-color);'],
+    [{ gap: true, display: 'flex' }, 'gap: 8px; display: flex;'],
+    [{ width: 'min' }, 'width: auto; min-width: 8px; max-width: initial;'],
+    [{ shadow: 'inset' }, 'box-shadow: inset var(--shadow) ;'],
+  ])('is for a value of known words: %o', (styles, css) => {
+    expect(declarationsOf(styles)).toBe(css);
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('a word that a style does not know', () => {
+  it.each<[Styles, string]>([
+    [{ padding: 'none' }, 'padding: none;'],
+    [{ padding: 'NaNpx' }, 'padding: NaNpx;'],
+    [{ margin: 'foo' }, 'margin: foo;'],
+    [{ inset: 'foo' }, 'inset: foo;'],
+    [{ left: 'foo' }, 'left: foo;'],
+    [{ scrollMargin: 'none' }, 'scroll-margin: none;'],
+    [{ scrollPadding: 'none' }, 'scroll-padding: none;'],
+    [{ blockPadding: 'none' }, 'padding-block: none;'],
+    [{ inlineBorder: 'foo' }, 'border-inline: foo;'],
+    [{ radius: 'none' }, 'border-radius: none;'],
+    [{ border: 'foo' }, 'border: foo;'],
+    [{ borderTop: 'foo' }, 'border-top: foo;'],
+    [{ outline: 'foo' }, 'outline: foo;'],
+    [{ outlineOffset: 'foo' }, 'outline-offset: foo;'],
+    [
+      { width: 'contain' },
+      'width: contain; min-width: initial; max-width: initial;',
+    ],
+    [
+      { minHeight: 'none' },
+      'height: auto; min-height: none; max-height: initial;',
+    ],
+    [{ gap: 'foo', display: 'grid' }, 'gap: foo; display: grid;'],
+    [{ shadow: 'foo' }, 'box-shadow:  foo ;'],
+  ])('is the value when it is alone: %o', (styles, css) => {
+    expect(declarationsOf(styles)).toBe(css);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(`this style doesn't know "`),
+    );
+  });
+
+  it.each<Styles>([
+    { fade: 'none' },
+    { scrollbar: 'styled' },
+    { padding: 'foo top' },
+    { border: 'foo top' },
+    { radius: 'foo bar' },
+  ])('writes nothing where it cannot be the value: %o', (styles) => {
+    expect(declarationsOf(styles)).toBe('');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(`this style doesn't know "`),
+    );
+  });
+
+  it.each<[Styles, string]>([
+    [{ padding: '2x foo' }, 'padding: 16px;'],
+    [{ padding: '2x longhand' }, 'padding: 16px;'],
+    [{ padding: '2x top, foo right' }, 'padding: 16px 0 0 0;'],
+    [{ radius: '2r foo' }, 'border-radius: 12px;'],
+    [{ border: '1bw foo #a' }, 'border: 1px solid var(--a-color);'],
+    [{ outline: 'foo #a' }, 'outline: 3px solid var(--a-color);'],
+    [{ gap: '2x foo', display: 'flex' }, 'gap: 16px; display: flex;'],
+    [{ blockMargin: '2x longhand' }, 'margin-block: 16px;'],
+  ])('is ignored next to a value: %o', (styles, css) => {
+    expect(declarationsOf(styles)).toBe(css);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(`this style doesn't know "`),
+    );
+  });
+
+  it('has a warning with the words of the style', () => {
+    declarationsOf({ paddingTop: '1x', padding: 'none' });
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      '[Tasty] padding="none": this style doesn\'t know "none". ' +
+        'Its words are "top", "right", "bottom", "left".',
+    );
+  });
+
+  it.each([
+    'inherit',
+    'initial',
+    'unset',
+    'revert',
+    'revert-layer',
+    'revert-rule',
+  ])('is not `%s`', (keyword) => {
+    expect(declarationsOf({ padding: keyword })).toBe(`padding: ${keyword};`);
+    expect(declarationsOf({ radius: `${keyword} top` })).toBe(
+      `border-top-left-radius: ${keyword}; border-top-right-radius: ${keyword};`,
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('a part that a style does not read', () => {
+  it.each<[Styles, string, string]>([
+    // A comma.
+    [{ radius: '1r, 0 top' }, 'border-radius: 6px;', 'reads no comma'],
+    [
+      { width: '50%, min 20x' },
+      'width: 50%; min-width: initial; max-width: initial;',
+      'reads no comma',
+    ],
+    [{ gap: '1x, 2x', display: 'flex' }, 'gap: 8px; display: flex;', 'comma'],
+    [{ padding: '1,5x' }, 'padding: 40px;', 'needs a direction'],
+    [{ blockPadding: '1,5x' }, 'padding-block: 40px;', '"2x start"'],
+    [{ fade: '3x, 1x' }, '', 'needs a direction'],
+    // A slash.
+    [{ padding: '1x / 2x' }, 'padding: 8px 16px;', 'reads no slash'],
+    [{ outline: '1ow #a / 1x / 2x' }, '', 'reads one slash'],
+    // Math without parentheses.
+    [{ padding: '(1x + 2x) / 2' }, '', 'Put the whole math in parentheses'],
+    [{ width: '100% / 3' }, '', 'Put the whole math in parentheses'],
+    [
+      { width: '10x - 2x' },
+      'width: auto; min-width: 80px; max-width: 16px;',
+      'write math in parentheses',
+    ],
+    // A value too many.
+    [{ padding: '1x 2x 3x 4x 5x' }, 'padding: 8px 16px 24px 32px;', 'most 4'],
+    [{ radius: '1r 2r 3r 4r 5r' }, 'border-radius: 6px 12px 18px 24px;', '4'],
+    [
+      { radius: '2r round' },
+      'border-radius: 9999rem;',
+      'write "round" without',
+    ],
+    [{ borderTop: '1bw 2bw' }, '', 'one width, one line style and one color'],
+    [{ border: '1bw solid dashed' }, '', 'one width, one line style'],
+    [{ outline: '1ow / 1x 2x' }, '', 'only the offset'],
+    [{ inset: '1x dock' }, 'inset: 8px;', '"dock" needs a side'],
+    [{ scrollbar: 'thin 2x' }, '', 'its width is "thin"'],
+    // A color.
+    [{ padding: '#a' }, '', 'takes no color'],
+    [{ padding: '2x #a' }, 'padding: 16px;', 'takes no color'],
+    [{ scrollbar: 'thin #a #b #c' }, '', 'at most 2 colors'],
+  ])('has a warning: %o', (styles, css, text) => {
+    const declarations = declarationsOf(styles);
+
+    if (css) expect(declarations).toBe(css);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(text));
+  });
+
+  it.each<Styles>([
+    { padding: '(1x + 2x) / 2' },
+    { width: '100% / 3' },
+    { padding: '#a' },
+  ])('leaves no CSS where nothing is left: %o', (styles) => {
+    expect(declarationsOf(styles)).toBe('');
+  });
+
+  it.each<Styles>([
+    { padding: '1x, 2x top' },
+    { inset: '2x 4x bottom dock' },
+    { fade: '3x top, 1x bottom' },
+    { border: '1bw solid #a, 2bw left' },
+    { border: '$w $s $c' },
+    { border: 'thick dashed #a' },
+    { outline: '1ow dashed #a / 1x' },
+    { radius: '1r 2r leaf' },
+    { radius: 'round top' },
+    { width: '1x 2x 3x' },
+    { width: 'fixed 10x' },
+    { width: 'max-content' },
+    { width: '(100% / 3)' },
+    { maxWidth: 'none' },
+    { shadow: 'inset 0 1x 2x #a, 0 1x 2x 3x #b' },
+    { shadow: 'none' },
+    { scrollbar: 'auto stable #a #b' },
+    { gap: 'normal', display: 'grid' },
+    { gridArea: '1 / 2 / 3 / 4' },
+    { translate: '1x, 2x' },
+  ])('has none in a right value: %o', (styles) => {
+    declarationsOf(styles);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('has no warning in production', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    declarationsOf({ padding: 'none', radius: '1r, 2r' });
+    expect(warn).not.toHaveBeenCalled();
+  });
+});

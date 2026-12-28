@@ -6,7 +6,7 @@ import { parseValue } from './value-parser.js';
  * so the call form has to be recognized before the bare-name validation runs —
  * otherwise `$$negative(10px)` is rejected as an invalid property name.
  */
-describe('$$name(...) / ##name(...) function calls', () => {
+describe('$$name(...) function calls', () => {
   const tokensOf = (src: string) =>
     parseValue(src).groups.flatMap((group) =>
       group.parts.flatMap((part) => part.tokens),
@@ -23,16 +23,13 @@ describe('$$name(...) / ##name(...) function calls', () => {
     });
   });
 
-  it('classifies a ## call as tasty-function', () => {
-    const [token] = tokensOf('##tint(#purple)');
-
-    expect(token).toMatchObject({ type: 'tasty-function', name: 'tint' });
+  it('reports a ## call', () => {
+    expect(parseValue('##tint(#purple)').errors).toHaveLength(1);
   });
 
   it('reports no errors for a well-formed call', () => {
     expect(parseValue('$$negative(10px)').errors).toEqual([]);
-    expect(parseValue('##tint(#purple)').errors).toEqual([]);
-    expect(parseValue('##tint(#surface+#dark.04)').errors).toEqual([]);
+    expect(parseValue('$$tint(#surface+#dark.04)').errors).toEqual([]);
   });
 
   it('keeps the bare $$name reference form that transition uses', () => {
@@ -52,7 +49,7 @@ describe('$$name(...) / ##name(...) function calls', () => {
   });
 
   it('rejects a malformed function name', () => {
-    const result = parseValue('$$9bad(10px)');
+    const result = parseValue('$$-bad(10px)');
 
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0].message).toContain('Invalid function name');

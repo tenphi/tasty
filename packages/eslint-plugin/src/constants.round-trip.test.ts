@@ -339,10 +339,9 @@ describe('the words the style handlers take', () => {
   });
 
   it('the radius shapes are the same', () => {
-    expect(
-      // Every box style takes `longhand`: it is no shape.
-      [...RADIUS_SHAPES, 'longhand'].sort(),
-    ).toEqual(words(source('radius'), /mods\.includes\('([\w-]+)'\)/g));
+    expect([...RADIUS_SHAPES].sort()).toEqual(
+      words(source('radius'), /mods\.includes\('([\w-]+)'\)/g),
+    );
   });
 
   it('the names of transitions are the same', () => {
@@ -378,11 +377,11 @@ describe('the words the style handlers take', () => {
         /'([\w-]+)'/g,
       );
     // `dock` spans the edge that another modifier names.
-    const spans = list(source('inset'), 'spanModifiers');
+    const spans = ['dock'];
     const directions = [
       ...DIRECTIONS,
       ...list(source('radius'), 'CORNERS'),
-      ...list(source('logical'), 'LOGICAL_DIRECTIONS'),
+      ...['start', 'end'],
       ...spans,
     ];
     // `preset` and `font` take any word for a name.

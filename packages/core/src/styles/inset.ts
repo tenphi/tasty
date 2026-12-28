@@ -4,11 +4,8 @@ import { type DirectionalConfig, processDirectionalStyle } from './directional';
 const INSET_CONFIG: DirectionalConfig = {
   property: 'inset',
   defaultValue: '0',
-  trueValue: '0',
   defaultInit: 'auto',
-  individualOnly: true,
-  spanModifiers: ['dock'],
-  directionProperty: (dir) => dir,
+  isInset: true,
 };
 
 function handleInset({

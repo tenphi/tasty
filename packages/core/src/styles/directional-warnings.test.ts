@@ -35,7 +35,7 @@ describe('ambiguous multi-value directional groups', () => {
       ['margin', () => marginStyle({ margin: '2x 4x top right' })],
       ['inset', () => insetStyle({ inset: '2x 4x top right' })],
       [
-        'scroll-margin',
+        'scrollMargin',
         () => scrollMarginStyle({ scrollMargin: '2x 4x top right' }),
       ],
     ])('warns for %s', (property, run) => {

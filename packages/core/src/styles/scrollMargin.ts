@@ -3,8 +3,7 @@ import { processDirectionalStyle } from './directional';
 
 const SCROLL_MARGIN_CONFIG = {
   property: 'scroll-margin',
-  defaultValue: '0',
-  trueValue: '1x',
+  defaultValue: '1x',
   defaultInit: '0',
 } as const;
 

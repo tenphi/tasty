@@ -130,24 +130,13 @@ describe('logical style handlers', () => {
     },
   );
 
-  it('supports longhand output without combining logical axes', () => {
-    expect(
-      logicalStyleHandlers.inlinePadding({
-        inlinePadding: '1x start, 2x end longhand',
-      }),
-    ).toEqual({
-      'padding-inline-start': '8px',
-      'padding-inline-end': '16px',
-    });
-  });
-
   it('supports CSS-wide keywords on a whole axis or one edge', () => {
     expect(
       logicalStyleHandlers.blockMargin({ blockMargin: 'inherit' }),
     ).toEqual({ 'margin-block': 'inherit' });
     expect(
       logicalStyleHandlers.inlinePadding({
-        inlinePadding: 'inherit start longhand',
+        inlinePadding: 'inherit start',
       }),
     ).toEqual({
       'padding-inline-start': 'inherit',

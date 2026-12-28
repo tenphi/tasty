@@ -191,22 +191,16 @@ describe('values', () => {
     '#b.4%',
     '#b.1.5',
     '#b.$',
+    'light-dark(#a/50, #b)',
+    'light-dark(#b, white+#a.04)',
+    'light-dark((#a), #b)',
+    '(#a, #b/50)',
+    '##tint(#a)',
   ])('Tasty drops %s, and lint reports it', (value) => {
     expect({ tasty: compiled(value), lint: linted(value) }).toEqual({
       tasty: 'nothing',
       lint: 'error',
     });
-  });
-
-  // The browser then drops the declaration, or the fallback.
-  it.each([
-    ['light-dark(#a/50, #b)', 'light-dark(,var(--b-color))'],
-    ['light-dark(#b, white+#a.04)', 'light-dark(var(--b-color))'],
-    ['light-dark((#a), #b)', 'light-dark(,var(--b-color))'],
-    ['(#a, #b/50)', 'var(--a-color, )'],
-  ])('Tasty drops a color in %s, and lint reports it', (value, output) => {
-    expect(parser.process(value).output).toBe(output);
-    expect(parseValue(value).errors).toHaveLength(1);
   });
 
   // They work, but lint asks for the usual letter case, and for no comments.

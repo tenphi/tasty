@@ -170,10 +170,8 @@ describe('outlineStyle', () => {
       });
     });
 
-    it('preserves an empty outlineOffset value', () => {
-      expect(outlineStyle({ outlineOffset: '' })).toEqual({
-        'outline-offset': '',
-      });
+    it('is unset with an empty value', () => {
+      expect(outlineStyle({ outlineOffset: '' })).toBeNull();
     });
 
     it('handles outlineOffset as number (converts to px)', () => {

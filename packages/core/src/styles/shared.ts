@@ -1,7 +1,8 @@
-import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import type { StyleDetails } from '../parser/types';
 import { parseStyle } from '../utils/styles';
-import { warnOnceDev } from '../utils/warnings';
+import { checkInDevBuild, warnOnceDev } from '../utils/warnings';
+
+import { warnValue } from './read-groups';
 
 /**
  * Resolve a handler's built-in default through the parser.
@@ -16,29 +17,24 @@ export function resolveDefaultValue(value: string): string {
   return parseStyle(value).groups[0]?.values[0] ?? value;
 }
 
+/** The words that name a side, each for a group with one value. */
+export const DIRECTION_WORDS = { top: 1, right: 1, bottom: 1, left: 1 };
+
 /**
- * If the group contains exactly one value that is a CSS-wide keyword
- * and no colors, return the keyword. Otherwise null.
- *
- * Direction mods (top/right/bottom/left) may coexist with the keyword
- * for directional application like `padding="inherit top"`.
+ * Whether a value is a word that can only be the whole value of a declaration:
+ * a CSS-wide keyword, or a word that Tasty doesn't know and prints as written.
  */
-export function extractCSSWideKeyword(
-  group: Pick<StyleDetails, 'values' | 'colors'>,
-): string | null {
-  if (group.values.length !== 1 || group.colors.length > 0) return null;
-  return CSS_WIDE_KEYWORDS.has(group.values[0]) ? group.values[0] : null;
+export function isKeyword(value: string): boolean {
+  return !/^(auto|normal)$/.test(value) && /^[a-z-]+$/i.test(value);
 }
 
 /**
  * Whether the sides of a box can't share a shorthand: they differ, and one of
- * them is a CSS-wide keyword, which is valid only as the whole value of a
- * declaration.
+ * them is a keyword that a shorthand can't have next to other values.
  */
 export function needsLonghands(sides: string[]): boolean {
   return sides.some(
-    (side) =>
-      CSS_WIDE_KEYWORDS.has(side) && sides.some((other) => other !== side),
+    (side) => isKeyword(side) && sides.some((other) => other !== side),
   );
 }
 
@@ -61,16 +57,6 @@ export function withUnit<T>(cssName: string, value: T): T | string {
 }
 
 /**
- * `false` sets nothing, exactly as `null` does: it is how a state map says a
- * state writes no declaration. Only `true` stands for a value.
- */
-export function isUnset(
-  value: string | number | boolean | undefined,
-): value is undefined | false {
-  return value == null || value === false;
-}
-
-/**
  * The values of a style without the one that is its color, the first of
  * `colors`. A `$name-color` is in both lists, so it would be written twice.
  */
@@ -88,9 +74,32 @@ export function valuesBesideColor({
 /** A resolved custom-property reference, i.e. `var(--name)` or `var(--name, …)`. */
 const RE_VAR_REFERENCE = /^var\(/;
 
+const LINE_WIDTHS = { thin: 0, medium: 0, thick: 0 };
+const LINE_STYLES = {
+  none: 1,
+  hidden: 1,
+  dotted: 1,
+  dashed: 1,
+  solid: 1,
+  double: 1,
+  groove: 1,
+  ridge: 1,
+  inset: 1,
+  outset: 1,
+};
+/** The words of a `<line-width> <line-style> <line-color>` shorthand. */
+export const LINE_WORDS = { ...LINE_WIDTHS, ...LINE_STYLES };
+
+/** A line of `border` or `outline`. */
+export interface Line {
+  css: string;
+  style: string;
+  color: string;
+}
+
 /**
- * Assign custom-property references to the style and color slots of a
- * `<line-width> <line-style> <line-color>` shorthand (`border`, `outline`).
+ * Read a `<line-width> <line-style> <line-color>` shorthand (`border`,
+ * `outline`), with the defaults for what is missing.
  *
  * The parser cannot type a reference, so it buckets `$name` as a plain value and
  * the handler has to place it. A reference fills the first slot still free, in
@@ -103,22 +112,49 @@ const RE_VAR_REFERENCE = /^var\(/;
  *
  * Lengths are left alone: a second length is not valid in these shorthands, and
  * promoting one would emit an invalid declaration instead of ignoring an extra
- * value. Callers supply their own slot defaults.
+ * value.
  */
-export function assignLineSlots(
-  values: string[],
-  styleKeyword: string | undefined,
-  colorToken: string | undefined,
-): { style: string | undefined; color: string | undefined } {
-  if (styleKeyword && colorToken) {
-    return { style: styleKeyword, color: colorToken };
-  }
-
+export function readLine(
+  name: string,
+  input: string,
+  part: Pick<StyleDetails, 'mods' | 'values' | 'colors'>,
+  defaultWidth: string,
+  defaultColor: string,
+): Line {
+  const { mods, colors } = part;
+  const values = valuesBesideColor(part);
   const spare = values.slice(1).filter((value) => RE_VAR_REFERENCE.test(value));
 
+  const width =
+    values[0] ??
+    mods.find((mod) => mod in LINE_WIDTHS) ??
+    // The same as for `true`, so `'dotted left'` follows the unit.
+    resolveDefaultValue(defaultWidth);
+  const style =
+    mods.find((mod) => mod in LINE_STYLES) ?? spare.shift() ?? 'solid';
+  const color = colors[0] ?? spare.shift() ?? defaultColor;
+
+  checkInDevBuild(() => {
+    if (
+      spare.length ||
+      values.slice(1).some((value) => !RE_VAR_REFERENCE.test(value)) ||
+      mods.filter((mod) => mod in LINE_STYLES).length > 1
+    ) {
+      warnValue(
+        name,
+        input,
+        'this style takes one width, one line style and one color. The rest is ignored.',
+      );
+    }
+  });
+
   return {
-    style: styleKeyword || spare.shift(),
-    color: colorToken || spare.shift(),
+    css:
+      values.length === 1 && !colors.length && isKeyword(width)
+        ? width
+        : `${width} ${style} ${color}`,
+    style,
+    color,
   };
 }
 
@@ -150,39 +186,4 @@ export function isTokenNameReference(property: string, name: string): boolean {
   );
 
   return true;
-}
-
-/**
- * Report a comma group that names direction modifiers together with more values
- * than the group can use.
- *
- * The parser buckets values and modifiers into separate arrays per comma group,
- * so `padding: '2x 4x top right'`, `padding: '2x top 4x right'` and
- * `padding: 'top 2x right 4x'` all reach a handler identically — the pairing a
- * reader infers from source order does not survive parsing. Such a group
- * therefore carries a single value, applied to every direction it names.
- *
- * `maxValues` is 2 only for a span modifier (`inset: '2x 4x bottom dock'`),
- * where the second value insets the sides the dock spans.
- *
- * Callers must guard on the count themselves so the valid path costs one integer
- * comparison; everything expensive happens here, on the misuse path only.
- */
-export function warnExtraGroupValues(
-  property: string,
-  input: string,
-  maxValues: 1 | 2,
-  directionExamples: readonly [string, string] = ['top', 'right'],
-): void {
-  const message =
-    maxValues === 2
-      ? `${property}="${input}": with a span modifier a group takes at most two ` +
-        `values — one for the named edge and one for the spanned sides. ` +
-        `The extra values are ignored.`
-      : `${property}="${input}": a group that names directions takes a single ` +
-        `value, applied to every direction it names. The extra values are ` +
-        `ignored — use comma-separated groups instead, ` +
-        `e.g. ${property}="2x ${directionExamples[0]}, 4x ${directionExamples[1]}".`;
-
-  warnOnceDev(`extra-values:${property}:${input}`, message);
 }

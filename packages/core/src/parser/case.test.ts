@@ -280,11 +280,11 @@ describe('DSL name case', () => {
      * handles. The CSS-wide keywords are tried with every style.
      */
     const SIZES = ['auto', 'stretch', 'min 2x', 'max 2x', 'fixed 2x'];
-    const SIDES = ['1x top', 'inherit left, 2x right', 'auto longhand'];
-    const EDGES = ['1x start', 'inherit end', 'auto longhand'];
+    const SIDES = ['1x top', 'inherit left, 2x right'];
+    const EDGES = ['1x start', 'inherit end'];
     const KEYWORDS: Record<keyof typeof styleHandlers, (string | Styles)[]> = {
       blockSize: SIZES,
-      border: ['2bw dashed red top', 'dotted left, inherit', 'none longhand'],
+      border: ['2bw dashed red top', 'dotted left, inherit', 'none'],
       color: ['red', 'transparent', 'currentcolor'],
       display: [
         'grid',
@@ -330,8 +330,8 @@ describe('DSL name case', () => {
       inlineScrollMargin: EDGES,
       blockScrollPadding: EDGES,
       inlineScrollPadding: EDGES,
-      blockBorder: ['2bw dashed red start', 'dotted longhand'],
-      inlineBorder: ['2bw dashed red start', 'dotted longhand'],
+      blockBorder: ['2bw dashed red start', 'dotted'],
+      inlineBorder: ['2bw dashed red start', 'dotted'],
       margin: SIDES,
       outline: ['2ow dashed red / 1x', 'none'],
       padding: SIDES,

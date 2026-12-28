@@ -1,21 +1,20 @@
-import {
-  parseStyle,
-  resolveCustomProperties,
-  warnExtraColors,
-} from '../utils/styles';
-import { BORDER_STYLES } from './const';
+import type { StyleValue } from '../utils/styles';
+import { checkInDevBuild } from '../utils/warnings';
 import { createHandler } from './create-handler';
-import {
-  assignLineSlots,
-  extractCSSWideKeyword,
-  resolveDefaultValue,
-  valuesBesideColor,
-  withUnit,
-} from './shared';
+import { readGroups, warnValue } from './read-groups';
+import type { ValueSyntax } from './read-groups';
+import { LINE_WORDS, readLine } from './shared';
+
+const OUTLINE_SYNTAX: ValueSyntax = {
+  default: '1ow',
+  colors: 1,
+  words: LINE_WORDS,
+  hasParts: true,
+};
 
 interface OutlineStyleProps {
-  outline?: string | boolean | number;
-  outlineOffset?: string | number | boolean;
+  outline?: StyleValue;
+  outlineOffset?: StyleValue;
 }
 
 /**
@@ -36,66 +35,40 @@ interface OutlineStyleProps {
 function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
   const result: Record<string, string> = {};
 
-  // Handle outline (0 is valid - means no outline)
-  if (outline != null && outline !== false) {
-    let outlineValue: string | boolean | number = outline;
-    if (outline === true) outlineValue = '1ow';
+  // `0` is a value: it means no outline.
+  const [group] = readGroups(
+    'outline',
+    outline === 0 ? '0' : outline,
+    OUTLINE_SYNTAX,
+  );
 
-    const group = parseStyle(String(withUnit('outline', outlineValue)))
-      .groups[0];
+  if (group) {
+    const { input, parts } = group;
+    const offset = parts[1];
 
-    if (group) {
-      const { parts } = group;
-      const outlinePart = parts[0] ?? { values: [], mods: [], colors: [] };
-      const offsetPart = parts[1];
-      const values = valuesBesideColor(outlinePart);
-      let lineStyle: string | undefined;
+    result.outline = readLine(
+      'outline',
+      input,
+      offset ? parts[0] : group,
+      '1ow',
+      'var(--outline-color)',
+    ).css;
 
-      warnExtraColors(group);
-
-      for (const mod of outlinePart.mods) {
-        if ((BORDER_STYLES as readonly string[]).includes(mod)) {
-          lineStyle = mod;
-          break;
-        }
+    if (offset?.values[0]) result['outline-offset'] = offset.values[0];
+    checkInDevBuild(() => {
+      if (offset && offset.all.length > 1) {
+        warnValue('outline', input, 'only the offset goes after the slash.');
       }
-
-      const slots = assignLineSlots(values, lineStyle, outlinePart.colors[0]);
-
-      // The same `1ow` as `outline: true`, so `'dotted'` follows the unit.
-      const value = values[0] || resolveDefaultValue('1ow');
-      const type = slots.style || 'solid';
-      const outlineColor = slots.color || 'var(--outline-color)';
-
-      result.outline =
-        extractCSSWideKeyword(outlinePart) ??
-        `${value} ${type} ${outlineColor}`;
-
-      if (offsetPart?.values[0]) {
-        result['outline-offset'] = offsetPart.values[0];
-      }
-    }
+    });
   }
 
-  // Handle outlineOffset prop: it wins over the offset of the slash syntax.
-  // A boolean names no offset: `false` sets nothing, as it does for `outline`,
-  // and there is no default offset for `true` to stand for. An empty string
-  // leaves a slash offset in place.
-  if (outlineOffset != null && typeof outlineOffset !== 'boolean') {
-    const offsetValue =
-      typeof outlineOffset === 'number' ? `${outlineOffset}px` : outlineOffset;
-    const processed = parseStyle(offsetValue);
-    const offset =
-      processed.groups[0]?.values[0] || resolveCustomProperties(offsetValue);
+  // There is no default offset for `true` to stand for.
+  const [offsetGroup] = readGroups('outlineOffset', outlineOffset, {
+    values: 1,
+  });
+  if (offsetGroup) result['outline-offset'] = offsetGroup.values[0];
 
-    if (offset.trim() || result['outline-offset'] === undefined) {
-      result['outline-offset'] = offset;
-    }
-  }
-
-  return result.outline === undefined && result['outline-offset'] === undefined
-    ? null
-    : result;
+  return Object.keys(result).length ? result : null;
 }
 
 export const outlineStyle = createHandler(

@@ -1,5 +1,5 @@
 /** A selector can reference a hyphenated data-element value as one name. */
-export const ELEMENT_REFERENCE = /^[A-Z][a-zA-Z0-9-]*/;
+const ELEMENT_REFERENCE = /^[A-Z][a-zA-Z0-9-]*/;
 
 /** Last index of an escape, string or comment, or the input index otherwise. */
 export function skipSelectorLiteral(source: string, index: number): number {

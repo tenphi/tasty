@@ -4,12 +4,12 @@
  * Resolves `recipe` style properties by looking up predefined recipe styles
  * from global configuration and merging them with the component's own styles.
  *
- * Resolution order per level (top-level and each sub-element independently):
+ * Resolution order per level (the top level and each sub-element, at any depth):
  * base_recipe_1 base_recipe_2 → component styles → post_recipe_1 post_recipe_2
  *
  * The `/` separator splits base recipes (before component styles)
- * from post recipes (after component styles). All merges use mergeStyles
- * semantics: primitives and state maps with a `_` key fully replace;
+ * from post recipes (after component styles). `mergeStyles()` merges all of
+ * them, in this order: primitives and state maps with a `_` key fully replace;
  * state maps without a `_` key extend the existing value.
  *
  * Returns the same object reference if no recipes are present (zero overhead).
@@ -66,107 +66,62 @@ function splitNames(s: string): string[] | null {
   return names.length > 0 ? names : null;
 }
 
-/**
- * Collect merged styles for a list of recipe names.
- * Each recipe is flat-spread on top of the previous.
- */
-function collectRecipeStyles(
-  names: string[],
+/** Returns the styles of the recipes with these names. */
+function getRecipes(
+  names: string[] | null,
   recipes: Record<string, RecipeStyles>,
-): Record<string, unknown> {
-  let merged: Record<string, unknown> = {};
+): Styles[] {
+  const found: Styles[] = [];
 
-  for (const name of names) {
+  for (const name of names ?? []) {
     const recipeStyles = recipes[name];
-
-    if (!recipeStyles) {
+    if (recipeStyles) {
+      found.push(recipeStyles as Styles);
+    } else {
       warnOnceDev(
         `recipe:${name}`,
         `Recipe "${name}" not found. ` +
           `Make sure it is defined in configure({ recipes: { ... } }).`,
       );
-      continue;
     }
-
-    merged = { ...merged, ...(recipeStyles as Record<string, unknown>) };
   }
 
-  return merged;
+  return found;
 }
 
-/**
- * Resolve recipe references in a flat styles object (no sub-elements).
- * Returns null if no `recipe` key is present.
- *
- * Resolution: base recipes → component styles → post recipes (all via mergeStyles)
- */
-function resolveRecipesForLevel(
-  styles: Record<string, unknown>,
+/** Merges the recipes that `styles` names with the other styles in it. */
+function applyRecipes(
+  styles: Styles,
   recipes: Record<string, RecipeStyles>,
-): Record<string, unknown> | null {
-  if (!('recipe' in styles)) return null;
+): Styles {
+  const { recipe, ...rest } = styles;
+  const { base, post } = parseRecipeNames(recipe);
+  if (!base && !post) return rest;
 
-  const { base, post } = parseRecipeNames(styles.recipe);
-
-  // Separate selector keys (sub-elements) from flat style properties.
-  // mergeStyles handles selectors with its own semantics (e.g. false = delete),
-  // but at this level we only want recipe merging on flat properties.
-
-  const { recipe: _recipe, ...allRest } = styles;
-  const flatStyles: Record<string, unknown> = {};
-  const selectorStyles: Record<string, unknown> = {};
-
-  for (const key of Object.keys(allRest)) {
-    if (isSelector(key)) {
-      selectorStyles[key] = allRest[key];
-    } else {
-      flatStyles[key] = allRest[key];
-    }
+  // A recipe has no sub-elements, so those of `styles` stay the same objects:
+  // the keys of the caches are kept by object.
+  const own: Styles = {};
+  const subElements: Styles = {};
+  for (const key of Object.keys(rest)) {
+    (isSelector(key) ? subElements : own)[key] = rest[key];
   }
 
-  if (!base && !post) {
-    return allRest;
-  }
-
-  // 1. Merge base recipes, then component styles on top (via mergeStyles)
-  let result: Record<string, unknown>;
-
-  if (base) {
-    const baseStyles = collectRecipeStyles(base, recipes);
-    result = mergeStyles(baseStyles as Styles, flatStyles as Styles) as Record<
-      string,
-      unknown
-    >;
-  } else {
-    result = { ...flatStyles };
-  }
-
-  // 2. Apply post recipes via mergeStyles (state map extend semantics)
-  if (post) {
-    const postStyles = collectRecipeStyles(post, recipes);
-    result = mergeStyles(result as Styles, postStyles as Styles) as Record<
-      string,
-      unknown
-    >;
-  }
-
-  // Re-attach selector keys unchanged
-  for (const key of Object.keys(selectorStyles)) {
-    result[key] = selectorStyles[key];
-  }
-
-  return result;
+  // A recipe can't apply another one.
+  const { recipe: _nested, ...merged } = mergeStyles(
+    ...getRecipes(base, recipes),
+    own,
+    ...getRecipes(post, recipes),
+  );
+  return { ...merged, ...subElements };
 }
 
 /**
- * Resolve all `recipe` style properties in a styles object.
- *
- * Handles both top-level and sub-element recipe references.
- * Returns the same object reference if no recipes are present anywhere
- * (zero overhead for the common case).
+ * Resolve all `recipe` style properties in a styles object, those of its
+ * sub-elements too.
  *
  * @param styles - The styles object potentially containing `recipe` keys
- * @returns Resolved styles with recipe values merged in, or the original object if unchanged
+ * @returns Resolved styles with recipe values merged in, or the original object
+ *   if it has no recipes (zero overhead for the common case)
  */
 export function resolveRecipesWith(
   styles: Styles,
@@ -175,62 +130,20 @@ export function resolveRecipesWith(
   // Fast path: no recipes configured
   if (!recipes) return styles;
 
-  let changed = false;
+  let result = 'recipe' in styles ? applyRecipes(styles, recipes) : styles;
 
-  // Resolve top-level recipe
-  const topResolved = resolveRecipesForLevel(
-    styles as Record<string, unknown>,
-    recipes,
-  );
-
-  let result: Record<string, unknown>;
-
-  if (topResolved) {
-    changed = true;
-    result = topResolved;
-  } else {
-    // Keep reference; a shallow copy is deferred until a sub-element actually changes
-    result = styles as Record<string, unknown>;
-  }
-
-  // Resolve sub-element recipes
-  const keys = Object.keys(result);
-
-  for (const key of keys) {
+  // Every render comes here. `for…in` makes no array of the keys.
+  for (const key in styles) {
     if (!isSelector(key)) continue;
+    const nested = styles[key];
+    if (!nested || typeof nested !== 'object') continue;
 
-    const subStyles = result[key];
+    const resolved = resolveRecipesWith(nested as Styles, recipes);
+    if (resolved === nested) continue;
 
-    if (
-      !subStyles ||
-      typeof subStyles !== 'object' ||
-      Array.isArray(subStyles)
-    ) {
-      continue;
-    }
-
-    const subRecord = subStyles as Record<string, unknown>;
-
-    if (!('recipe' in subRecord)) continue;
-
-    const subResolved = resolveRecipesForLevel(subRecord, recipes);
-
-    if (subResolved) {
-      if (!changed) {
-        // First change in sub-elements -- need to shallow-copy the top level
-        changed = true;
-        result = { ...(styles as Record<string, unknown>) };
-      }
-      // Define an own data property so even an untrusted key cannot invoke an
-      // inherited setter such as Object.prototype.__proto__.
-      Object.defineProperty(result, key, {
-        configurable: true,
-        enumerable: true,
-        value: subResolved,
-        writable: true,
-      });
-    }
+    if (result === styles) result = { ...styles };
+    result[key] = resolved;
   }
 
-  return changed ? (result as Styles) : styles;
+  return result;
 }

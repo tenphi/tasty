@@ -3654,17 +3654,17 @@ describe('Sub-element selector affix ($) tests', () => {
       expect(result[0].selector).toBe('.divider::after');
     });
 
-    it('should treat bare ::before as descendant pseudo without &', () => {
+    it('should handle *::before on every descendant', () => {
       const styles = {
         Before: {
-          $: '::before',
+          $: '*::before',
           content: '""',
         },
       };
 
       const result = renderStyles(styles, '.divider');
       expect(result.length).toBe(1);
-      expect(result[0].selector).toBe('.divider ::before');
+      expect(result[0].selector).toBe('.divider *::before');
     });
   });
 
@@ -5119,12 +5119,13 @@ describe('Sub-element scoped predefined states', () => {
     expect(labelHover).toBeUndefined();
   });
 
-  it('should inherit sub-element @name into deeper nesting via &', () => {
+  it('should inherit sub-element @name into deeper nesting', () => {
     const styles = {
       Label: {
         '@active': ':focus',
         color: { _: 'black', '@active': 'blue' },
-        '&::placeholder': {
+        Placeholder: {
+          $: '&::placeholder',
           color: { _: 'gray', '@active': 'lightblue' },
         },
       },
@@ -6991,6 +6992,32 @@ describe('many state keys with OR and XOR', () => {
   });
 });
 
+it('prints no `recipe` that is not applied, and warns', async () => {
+  const { setWarningHandler } = await import('./warnings');
+  const messages: string[] = [];
+  const restore = setWarningHandler(({ message }) => messages.push(message));
+  const rules = renderStyles(
+    {
+      recipe: 'card',
+      order: 1,
+      Title: { recipe: 'item', order: 2, Icon: { recipe: 'none' } },
+      Text: { recipe: undefined, order: 3 },
+    },
+    '.t',
+  );
+  restore();
+
+  expect(rules).toEqual([
+    { selector: '.t [data-element="Title"]', declarations: 'order: 2;' },
+    { selector: '.t [data-element="Text"]', declarations: 'order: 3;' },
+    { selector: '.t', declarations: 'order: 1;' },
+  ]);
+  expect(messages).toEqual([
+    'Recipe "card" is not applied. Define it in configure({ recipes: { … } }). In configure({ globalStyles }), write its styles instead.',
+    'Recipe "item" is not applied. Define it in configure({ recipes: { … } }). In configure({ globalStyles }), write its styles instead.',
+  ]);
+});
+
 describe('Top-level pseudo-class / pseudo-element keys', () => {
   it('should warn and ignore top-level keys starting with ":"', async () => {
     const { setWarningHandler } = await import('./warnings');
@@ -7029,14 +7056,12 @@ describe('Top-level pseudo-class / pseudo-element keys', () => {
       expect(r.declarations).not.toMatch(/(^|\s|;)::before\s*:/);
     }
 
-    const pseudoWarnings = warnings.filter(
-      (w) => w.code === 'INVALID_TOP_LEVEL_PSEUDO_KEY',
-    );
+    const pseudoWarnings = warnings.filter((w) => w.code === 'SELECTOR_KEY');
     expect(pseudoWarnings.length).toBe(2);
     expect(pseudoWarnings[0].message).toContain('":hover"');
-    expect(pseudoWarnings[0].message).toContain('"&:hover"');
+    expect(pseudoWarnings[0].message).toContain("{ ':hover': … }");
     expect(pseudoWarnings[1].message).toContain('"::before"');
-    expect(pseudoWarnings[1].message).toContain('"&::before"');
+    expect(pseudoWarnings[1].message).toContain("{ $: '&::before', … }");
   });
 
   it('should still accept "&:hover" nested-selector form', () => {

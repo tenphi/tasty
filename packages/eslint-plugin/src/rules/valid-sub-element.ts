@@ -35,24 +35,13 @@ const LEGACY_PSEUDO_ELEMENTS = new Set([
   ':first-letter',
 ]);
 
+/** `nodes` starts with `&`. A tag that is not next to it is another element. */
 function hasDescendantTarget(nodes: selectorParser.Node[]): boolean {
-  let lastCharacter = '';
-  for (const node of nodes.slice(1)) {
-    if (node.type === 'combinator') {
-      if (node.value.trim()) return true;
-      // The affix renderer skips authored whitespace. Tags insert their own
-      // separator; pseudos attach directly, and classes/attributes attach
-      // after a tag, class, attribute or placeholder.
-      continue;
-    }
-    if (node.type === 'tag' || node.type === 'universal') {
-      if (lastCharacter) return true;
-    } else if (node.type === 'class' || node.type === 'attribute') {
-      if (lastCharacter && !/[\]@a-zA-Z0-9-]/.test(lastCharacter)) return true;
-    }
-    lastCharacter = node.toString().trim().slice(-1);
-  }
-  return false;
+  return nodes.some(
+    (node, index) =>
+      node.type === 'combinator' ||
+      (index > 1 && (node.type === 'tag' || node.type === 'universal')),
+  );
 }
 
 function firstRootSelector(selector: string, key: string): string | null {
@@ -75,7 +64,6 @@ function firstRootSelector(selector: string, key: string): string | null {
         .trim()
         .match(/(?:^|[\s>+~\]:])([A-Z][a-zA-Z0-9-]*)$/);
       if (trailingElement && trailingElement[1] !== key) continue;
-      // Follow Tasty's affix normalization, rather than CSS whitespace alone.
       // Nested :is() arguments do not change the outer selector's target.
       if (hasDescendantTarget(nodes)) continue;
       const hasPseudoElement = nodes.some((node) => {

@@ -116,6 +116,20 @@ export const componentCases: ComponentCase[] = [
 
   // Variants
   {
+    name: 'an extension and a recipe in a sub-element of a sub-element',
+    config: { recipes: { card: { radius: '1r' } } },
+    options: [
+      { styles: { Title: { Icon: { fill: { _: '#a', hovered: '#b' } } } } },
+      { styles: { Title: { Icon: { recipe: 'card' } } } },
+    ],
+    props: { styles: { Title: { Icon: { fill: { hovered: '#c' } } } } },
+    out: {
+      styles: {
+        Title: { Icon: { radius: '1r', fill: { _: '#a', hovered: '#c' } } },
+      },
+    },
+  },
+  {
     name: 'the default variant',
     options: [{ styles: { color: '#text' }, variants }],
     out: { styles: { color: '#text', fill: '#a' } },

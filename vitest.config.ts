@@ -43,6 +43,8 @@ const BROWSER_TESTS = [
   'packages/core/src/chunks/longhands.test.ts',
   'packages/core/src/pipeline/state-priority*.test.ts',
   'packages/core/src/pipeline/queries-browser.test.ts',
+  // Compares `$` with a nested rule of CSS.
+  'packages/core/src/pipeline/sub-element-selector-browser.test.ts',
   'packages/core/src/compute-styles.test.ts',
   'packages/core/src/config.test.ts',
   'packages/core/src/rsc-cache.test.ts',

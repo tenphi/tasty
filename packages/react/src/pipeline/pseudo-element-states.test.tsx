@@ -46,7 +46,10 @@ const styles: Styles = {
   Field: { $: '@::placeholder', color },
   Summary: { $: 'summary::marker, summary::-webkit-details-marker', color },
   Dialog: { $: '@::backdrop', opacity: { _: '0.25', '@own([open])': '0.75' } },
-  '&::after': { content: { _: '"off"', '@own([data-root-on])': '"on"' } },
+  After: {
+    $: '&::after',
+    content: { _: '"off"', '@own([data-root-on])': '"on"' },
+  },
 };
 
 const FIXTURE = `

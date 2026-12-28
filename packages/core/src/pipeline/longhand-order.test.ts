@@ -194,8 +194,8 @@ describe('a style whose name starts with the name of another style', () => {
     // An element can have both classes. Then the later one wins, as in CSS.
     expect(
       cssOf({
-        '.a': { border: '1px solid red', borderColor: 'red' },
-        '.b': { borderColor: 'blue' },
+        A: { $: '.a', border: '1px solid red', borderColor: 'red' },
+        B: { $: '.b', borderColor: 'blue' },
       }),
     ).toEqual([
       '& .a { border: 1px solid red; border-color: red; }',
@@ -295,7 +295,8 @@ describe('a plain CSS property next to a style of Tasty that writes it', () => {
     // `content` comes first, and has the selector of `margin-inline`.
     const rules = renderStyles(
       {
-        '&::before': {
+        Before: {
+          $: '&::before',
           content: '"x"',
           marginTop: { _: '0', '@root(dark)': '1px' },
           marginInline: '2px',

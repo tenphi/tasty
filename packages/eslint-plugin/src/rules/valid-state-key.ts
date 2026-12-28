@@ -9,7 +9,7 @@ import {
 import { readStyleProp } from '../style-values.js';
 import { OLD_DEFAULT_STATE } from '../tasty-source.js';
 
-type MessageIds = 'invalidStateKey' | 'oldDefaultState' | 'unknownAlias';
+type MessageIds = 'invalidStateKey' | 'oldDefaultState';
 
 export default createRule<[], MessageIds>({
   name: 'valid-state-key',
@@ -22,8 +22,6 @@ export default createRule<[], MessageIds>({
       invalidStateKey: '{{reason}}',
       oldDefaultState:
         "The state key '' is from Tasty 3. The default state is '_' now, and the fallback floor, '_' before, is '__'. Run `npx tastyle migrate` to rename both in all your styles.",
-      unknownAlias:
-        "Unknown state alias '{{alias}}'. Configured aliases: {{known}}.",
     },
     schema: [],
   },
@@ -31,48 +29,20 @@ export default createRule<[], MessageIds>({
   create(context) {
     const ctx = new TastyContext(context);
 
-    /** `localAliases` is null where the styles that define them are unknown. */
-    function checkStateKey(
-      key: string,
-      keyNode: TSESTree.Node,
-      localAliases: string[] | null,
-    ): void {
+    function checkStateKey(key: string, node: TSESTree.Node): void {
       // No fix: with `''` renamed, a `_` next to it changes its meaning, and a
       // later run can't tell which maps are done.
       if (key === OLD_DEFAULT_STATE) {
-        context.report({ node: keyNode, messageId: 'oldDefaultState' });
+        context.report({ node, messageId: 'oldDefaultState' });
         return;
       }
 
-      const result = parseStateKey(key);
-
-      // Report all parse/validation errors
-      for (const error of result.errors) {
+      for (const { message: reason } of parseStateKey(key).errors)
         context.report({
-          node: keyNode,
+          node,
           messageId: 'invalidStateKey',
-          data: { reason: error.message },
+          data: { reason },
         });
-      }
-
-      if (!localAliases) return;
-
-      // Check aliases against config and local definitions
-      const allKnown = [...ctx.config.states, ...localAliases];
-      if (allKnown.length > 0) {
-        for (const alias of result.referencedAliases) {
-          if (!allKnown.includes(alias)) {
-            context.report({
-              node: keyNode,
-              messageId: 'unknownAlias',
-              data: {
-                alias,
-                known: allKnown.join(', '),
-              },
-            });
-          }
-        }
-      }
     }
 
     function stateKeysOf(map: TSESTree.ObjectExpression) {
@@ -99,8 +69,6 @@ export default createRule<[], MessageIds>({
     function handleStyleObject(node: TSESTree.ObjectExpression) {
       if (!ctx.isStyleObject(node)) return;
 
-      const localAliases = ctx.getLocalStateAliases(node);
-
       for (const prop of node.properties) {
         if (prop.type !== 'Property' || prop.computed) continue;
 
@@ -114,7 +82,7 @@ export default createRule<[], MessageIds>({
         if (ctx.isStateBlock(prop)) continue;
 
         for (const state of stateKeysOf(prop.value))
-          checkStateKey(state.key, state.node, localAliases);
+          checkStateKey(state.key, state.node);
       }
     }
 
@@ -131,8 +99,7 @@ export default createRule<[], MessageIds>({
           ctx.tastyElementStyleProps(node.parent as TSESTree.JSXOpeningElement);
         if (!isStateMap || !ctx.checksJSXPropValue(node)) continue;
 
-        // The styles of the component can define aliases of their own.
-        for (const state of states) checkStateKey(state.key, state.node, null);
+        for (const state of states) checkStateKey(state.key, state.node);
       }
     }
 

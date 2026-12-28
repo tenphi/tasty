@@ -9,6 +9,11 @@ export function isStateMap(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** Whether a key is a state, not the default state or the fallback floor. */
+function isNamed(key: string): boolean {
+  return /[^_]/.test(key);
+}
+
 /**
  * Returns the state map of the style `styleName` with the keys of Tasty 4, and
  * without the states that are not there: `undefined` is a state that isn't
@@ -24,12 +29,13 @@ export function readStateMap<T>(
     if (!isStateMap(value) || styleName[0] === '@') return false;
 
     checkInDevBuild(() => {
-      const state = Object.keys(value).find((name) => /[^_]/.test(name));
+      const nested = Object.keys(value).find(isNamed) ?? 'focused';
+      const states = isNamed(key) ? `${key} & ${nested}` : nested;
       warnOnceInDevBuild(
         `nested-state-map:${styleName}:${key}`,
         `The state "${key}" of "${styleName}" has a state map as its value. ` +
           `Tasty ignores it. Write each state as a key of its own: ` +
-          `"${key} & ${state ?? 'focused'}".`,
+          `"${states}".`,
       );
     });
     return true;

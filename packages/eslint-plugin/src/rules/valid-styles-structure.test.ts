@@ -40,6 +40,11 @@ tester.run('valid-styles-structure', rule, {
     wrap(`'@mobile': '@media(w < 600px)'`),
     wrap(`'@mobile': MOBILE`),
 
+    // `no-nested-selector` reports a selector.
+    wrap(`':hover': { padding: '1x' }`),
+    wrap(`'.active': { padding: '1x' }`),
+    wrap(`'[open] > span': { padding: '1x' }`),
+
     // Ordinary styles are untouched.
     wrap(`padding: '2x'`),
 
@@ -64,8 +69,6 @@ tester.run('valid-styles-structure', rule, {
   invalid: [
     // A state goes into the value of a style.
     ...[
-      ':hover',
-      '.active',
       '[open]',
       '!hovered',
       'theme=danger',
@@ -85,11 +88,6 @@ tester.run('valid-styles-structure', rule, {
         ],
       })),
     ),
-    // These are no states, so the advice is not to use them as one.
-    ...['::before', '.icon .label', ':hover > span'].map((key) => ({
-      code: wrap(`'${key}': { padding: '1x' }`),
-      errors: [{ messageId: 'selectorAtTopLevel' as const, data: { key } }],
-    })),
     ...['_', '__'].map((key) => ({
       code: wrap(`${key}: { padding: '1x' }`),
       errors: [

@@ -1630,23 +1630,6 @@ export const DEFAULT_IMPORT_SOURCES = [
 export const TASTY_MODULES = ['@tastyle/react', '@tastyle/core'];
 
 /**
- * Built-in state prefixes that are always valid (not aliases).
- */
-export const BUILT_IN_STATE_PREFIXES = new Set([
-  '@media',
-  '@root',
-  '@parent',
-  '@own',
-  '@supports',
-  '@starting',
-  '@keyframes',
-  '@property',
-  '@font-face',
-  '@counter-style',
-  '@function',
-]);
-
-/**
  * Known CSS pseudo-classes: every standard element pseudo-class in MDN's
  * browser-compat-data (`css.selectors`), plus the Selectors Level 4 ones it
  * does not list yet (`:local-link`, `:target-within`, `:blank`, `:current`).

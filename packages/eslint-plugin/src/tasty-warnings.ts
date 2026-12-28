@@ -11,12 +11,13 @@ import {
 } from './constants.js';
 import { isBuiltInFunction } from './parsers/value-parser.js';
 import {
+  clearParseCache,
   dropEmptyValue,
-  extractLocalPredefinedStates,
   extractPredefinedStateRefs,
   getGlobalParser,
   getNestedSelectors,
   getStyleHandlers,
+  isAliasName,
   isLostInherit,
   parseStateKey,
   readStateMap,
@@ -161,35 +162,47 @@ export function valueWarningsFor(
     .map(({ message }) => message);
 }
 
-const readStateKey = memoize((key) => collectStateKey(key, []));
-
-function collectStateKey(key: string, unknown: string[]): string[] {
-  const aliases = extractPredefinedStateRefs(key)
-    .filter((alias) => !unknown.includes(alias))
-    .map((alias) => [alias, 'alias']);
-  return collectTexts(() =>
-    parseStateKey(key, {
-      context: {
-        localPredefinedStates: Object.fromEntries(aliases),
-        globalPredefinedStates: {},
-      },
-    }),
+/** Takes each alias in the texts for one that is defined, as a modifier. */
+function definedAliases(...texts: string[]): Record<string, string> {
+  return Object.fromEntries(
+    texts.flatMap(extractPredefinedStateRefs).map((alias) => [alias, 'alias']),
   );
 }
 
-/** What Tasty says about a state key, where each alias in it is defined. */
-export function stateKeyWarnings(key: string): string[] {
-  return readStateKey(key);
+function readStateKey(key: string, aliases: Record<string, string>): string[] {
+  return collectTexts(() => {
+    clearParseCache();
+    parseStateKey(key, {
+      context: { localPredefinedStates: aliases, globalPredefinedStates: {} },
+    });
+  });
+}
+
+/** What Tasty says about a state key, if each alias in it is defined. */
+export const stateKeyWarnings = memoize((key) =>
+  readStateKey(key, definedAliases(key)),
+);
+
+/** What Tasty says about a key with an alias that stands for `definition`. */
+export function stateDefinitionWarnings(
+  alias: string,
+  definition: string,
+): string[] {
+  return readStateKey(alias, {
+    ...definedAliases(definition),
+    [alias]: definition,
+  });
 }
 
 /** What Tasty says about a state key with an alias that is not defined. */
 export function unknownAliasWarnings(key: string, alias: string): string[] {
-  return collectStateKey(key, [alias]);
+  const { [alias]: _unknown, ...aliases } = definedAliases(key);
+  return readStateKey(key, aliases);
 }
 
 /** What Tasty says about the name of a state alias. */
 export function aliasNameWarnings(name: string): string[] {
-  return collectTexts(() => extractLocalPredefinedStates({ [name]: 'alias' }));
+  return collectTexts(() => isAliasName(name));
 }
 
 /** What Tasty says about a state with another state map as its value. */

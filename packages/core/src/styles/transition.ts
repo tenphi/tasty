@@ -72,11 +72,10 @@ const EASINGS = new Set(
 );
 const RE_EASING_FUNCTION = /^(cubic-bezier|steps|linear)\(/;
 
-export type TransitionWordKind =
-  'time' | 'function' | 'easing' | 'behavior' | 'name';
+type Kind = 'time' | 'function' | 'easing' | 'behavior' | 'name';
 
 /** CSS tells the words of a transition apart by their kind, not their place. */
-export function transitionWordKind(word: string): TransitionWordKind {
+export function kindOf(word: string): Kind {
   if (EASINGS.has(word) || RE_EASING_FUNCTION.test(word)) return 'easing';
   if (word === 'allow-discrete' || word === 'normal') return 'behavior';
   if (/^[-+]?\.?\d/.test(word)) return 'time';
@@ -96,12 +95,11 @@ function getTiming(name: string): string {
 /** Warns about what CSS can't read as one transition. */
 function checkTransition(
   value: string,
-  kinds: TransitionWordKind[],
+  kinds: Kind[],
   hasSlash: boolean,
 ): void {
   checkInDevBuild(() => {
-    const count = (kind: TransitionWordKind) =>
-      kinds.filter((item) => item === kind).length;
+    const count = (kind: Kind) => kinds.filter((item) => item === kind).length;
 
     if (hasSlash) {
       warnValue(
@@ -155,7 +153,7 @@ function handleTransition({ transition }: { transition?: string }) {
     const words = all.map((word) =>
       word.includes('--') ? word : word.toLowerCase(),
     );
-    const kinds = words.map(transitionWordKind);
+    const kinds = words.map(kindOf);
     const nameIndex = kinds.indexOf('name');
     checkTransition(transition, kinds, parts.length > 1);
 

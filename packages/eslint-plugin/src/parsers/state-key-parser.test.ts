@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   getStateAtoms,
   isStateNotation,
+  parseStateDefinition,
   parseStateKey,
 } from './state-key-parser.js';
 
@@ -172,27 +173,39 @@ describe('state-key-parser', () => {
     );
 
     it.each([
-      ['hovered pressed', "Expected '&', '|' or '^' before 'pressed'."],
-      ['hovered!pressed', "Expected '&', '|' or '^' before '!pressed'."],
-      ['[a][b] & c', "Expected '&', '|' or '^' before '[b] & c'."],
-      ['hovered (a)', "Expected '&', '|' or '^' before '(a)'."],
-      ['hovered)', "Unexpected ')': nothing opens it."],
-      ['hovered ^', "Expected expression after '^' operator."],
-      ['a & :is(.a', "Missing closing ')' after ':is('."],
-      ['@own(:hover', "Missing closing ')' after '@own('."],
-      ['@card(hovered)', "Unexpected '(' after '@card'."],
-      [':nth-child()', "Unexpected '(' after ':nth-child'."],
-      ['@own(a b)', "Expected '&', '|' or '^' before 'b'."],
-    ])('reports %s, which Tasty reads in part', (key, message) => {
-      expect(parseStateKey(key).errors).toEqual([{ message }]);
+      ['hovered pressed', 'there is no operator before "pressed"'],
+      ['hovered || pressed', 'write "|" instead of "||"'],
+      ['hovered)', 'nothing opens the ")"'],
+      ['hovered ^', 'a state is missing at the end'],
+      ['a & :is(.a', 'a ")" is missing'],
+      ['@Media(w < 1px)', 'write @media(…) instead of @Media(…)'],
+      ['size=', '"=" needs a value right after it: size=large'],
+      [
+        '@root(@media(w < 1px))',
+        '@root() can\'t contain "@media(w < 1px)". Write @root(…) & @media(w < 1px)',
+      ],
+      ['_ & a', '"_" and "__" can\'t be combined with other states'],
+    ])('says about %s what Tasty says', (key, reason) => {
+      expect(parseStateKey(key).errors).toEqual([
+        {
+          message: `State key "${key}" is not valid: ${reason}. Tasty ignores this key.`,
+        },
+      ]);
     });
 
-    it.each([
-      [':HOVER', "Unknown pseudo-class ':HOVER'. Write it as ':hover'."],
-      [':IS(.a)', "Unknown pseudo-class ':IS'. Write it as ':is'."],
-      ['@Media(w < 1px)', "Unknown state '@Media()'. Write it as '@media()'."],
-    ])('says how to write %s', (key, message) => {
-      expect(parseStateKey(key).errors).toEqual([{ message }]);
+    it('says how to write a pseudo-class', () => {
+      expect(parseStateKey(':HOVER').errors).toEqual([
+        { message: "Unknown pseudo-class ':HOVER'. Write it as ':hover'." },
+      ]);
+    });
+
+    it('reports only the key that Tasty ignores, not the names in it', () => {
+      expect(parseStateKey(':hovr :focus').errors).toEqual([
+        {
+          message:
+            'State key ":hovr :focus" is not valid: there is no operator before ":focus". Tasty ignores this key.',
+        },
+      ]);
     });
 
     it.each([':-webkit-autofill', ':-moz-focusring', ':-moz-locale-dir(rtl)'])(
@@ -242,21 +255,29 @@ describe('state-key-parser', () => {
         parseStateKey(':nth-child(2n+1 of :is(.a)) | :hovr').errors,
       ).toEqual([{ message: "Unknown pseudo-class ':hovr'." }]);
     });
+  });
 
-    it('reports an operator with no state around it once', () => {
-      expect(parseStateKey('|').errors).toEqual([
-        { message: "Unexpected token '|'." },
-      ]);
-      expect(parseStateKey('a & | b').errors).toEqual([
-        { message: "Expected expression after '&' operator." },
+  describe('parseStateDefinition', () => {
+    it.each([
+      [
+        'hovered pressed',
+        '"@a" is "hovered pressed": there is no operator before "pressed"',
+      ],
+      ['_', '"@a" is "_": cannot read "_"'],
+      ['@a & hovered', '"@a" is circular: @a → @a'],
+    ])('says about the definition %s what Tasty says', (value, reason) => {
+      expect(parseStateDefinition('@a', value).errors).toEqual([
+        {
+          message: `State key "@a" is not valid: ${reason}. Tasty ignores this key.`,
+        },
       ]);
     });
 
-    it.each(['_', '__'])('reports "%s" combined with other states', (key) => {
-      expect(parseStateKey(`${key} & hovered`).errors).toHaveLength(1);
-      expect(parseStateKey(`${key} | hovered`).errors).toHaveLength(1);
-      expect(parseStateKey('hovered | _').errors.length).toBeGreaterThan(0);
-      expect(parseStateKey('(_) & focused').errors.length).toBeGreaterThan(0);
+    it('takes other aliases for defined ones, and checks the names', () => {
+      expect(parseStateDefinition('@a', '@b & :hover').errors).toEqual([]);
+      expect(parseStateDefinition('@a', '@b & :hovr').errors).toEqual([
+        { message: "Unknown pseudo-class ':hovr'." },
+      ]);
     });
   });
 

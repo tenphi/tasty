@@ -1,22 +1,27 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
-import { TastyContext, styleObjectListeners } from '../context.js';
-import { getKeyName, getStringValue, isKnownStateAlias } from '../utils.js';
+import {
+  TastyContext,
+  stateDefinitions,
+  styleObjectListeners,
+} from '../context.js';
+import { getKeyName, getStringValue } from '../utils.js';
 import { parseStateKey } from '../parsers/state-key-parser.js';
+import { RESERVED_ALIASES } from '../tasty-source.js';
+import { unknownAliasWarnings } from '../tasty-warnings.js';
 
 type MessageIds = 'unknownAlias';
 
 export default createRule<[], MessageIds>({
   name: 'no-unknown-state-alias',
   meta: {
-    type: 'suggestion',
+    type: 'problem',
     docs: {
-      description:
-        "Warn when a @name state alias is used that isn't in the config",
+      description: 'Report a state alias that nothing defines',
     },
     messages: {
       unknownAlias:
-        "Unknown state alias '{{alias}}'. Add it to 'states' in your tasty config, or define it locally as a '@name' key.",
+        "{{warning}} Lint knows {{known}}. If your app defines another one, add it to 'states' in your tasty config.",
     },
     schema: [],
   },
@@ -24,44 +29,37 @@ export default createRule<[], MessageIds>({
   create(context) {
     const ctx = new TastyContext(context);
 
-    function checkStateKeys(
-      obj: TSESTree.ObjectExpression,
-      localAliases: string[],
+    function checkState(
+      state: string,
+      node: TSESTree.Node,
+      known: string[],
     ): void {
-      for (const prop of obj.properties) {
-        if (prop.type !== 'Property') continue;
+      if (!state.includes('@')) return;
 
-        const key = !prop.computed
-          ? getKeyName(prop.key)
-          : getStringValue(prop.key);
-        if (key === null || !key.includes('@')) continue;
+      // An alias can be anywhere in a key: '@a | b', 'b & @a', '@root(@a)'.
+      for (const alias of new Set(parseStateKey(state).referencedAliases)) {
+        // `valid-state-key` reports a name that no alias can have.
+        if (known.includes(alias) || RESERVED_ALIASES.has(alias)) continue;
 
-        // Aliases can appear anywhere in a compound key ('@a | b', 'b & @a')
-        const { referencedAliases } = parseStateKey(key);
-        for (const alias of new Set(referencedAliases)) {
-          if (
-            isKnownStateAlias(alias, ctx.config) ||
-            localAliases.includes(alias)
-          ) {
-            continue;
-          }
-
-          context.report({
-            node: prop.key,
-            messageId: 'unknownAlias',
-            data: { alias },
-          });
-        }
+        const [warning] = unknownAliasWarnings(state, alias);
+        if (!warning) continue;
+        context.report({
+          node,
+          messageId: 'unknownAlias',
+          data: { warning, known: known.join(', ') },
+        });
       }
     }
 
     function handleStyleObject(node: TSESTree.ObjectExpression) {
       if (!ctx.isStyleObject(node)) return;
 
-      const localAliases = ctx.getLocalStateAliases(node);
+      const known = [...ctx.config.states, ...ctx.getLocalStateAliases(node)];
+      // The config can be without the aliases of the app, or there is none.
+      if (known.length === 0) return;
 
-      // Skip if no states configured and no local aliases
-      if (ctx.config.states.length === 0 && localAliases.length === 0) return;
+      for (const { value, valueNode } of stateDefinitions(node))
+        checkState(value, valueNode, known);
 
       for (const prop of node.properties) {
         if (prop.type !== 'Property' || prop.computed) continue;
@@ -69,10 +67,14 @@ export default createRule<[], MessageIds>({
         // Skip sub-elements and special keys
         const key = getKeyName(prop.key);
         if (key === null || /^[A-Z@&]/.test(key)) continue;
+        if (prop.value.type !== 'ObjectExpression') continue;
 
-        // Check state map objects for unknown aliases
-        if (prop.value.type === 'ObjectExpression') {
-          checkStateKeys(prop.value, localAliases);
+        for (const stateProp of prop.value.properties) {
+          if (stateProp.type !== 'Property') continue;
+          const state = stateProp.computed
+            ? getStringValue(stateProp.key)
+            : getKeyName(stateProp.key);
+          if (state !== null) checkState(state, stateProp.key, known);
         }
       }
     }

@@ -37,7 +37,31 @@ tester.run('no-nested-state-map', rule, {
           },
         }});
       `,
+      errors: [
+        {
+          message:
+            'The state "hovered" of "fill" has a state map as its value. Tasty ignores it. Write each state as a key of its own: "hovered & pressed".',
+        },
+      ],
+    },
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { [STATE]: { pressed: '#red' } } } });
+      `,
       errors: [{ messageId: 'nestedStateMap' }],
+    },
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { _: { _: '#white', '@dark': '#black' } } } });
+      `,
+      errors: [
+        {
+          message:
+            'The state "_" of "fill" has a state map as its value. Tasty ignores it. Write each state as a key of its own: "@dark".',
+        },
+      ],
     },
   ],
 });

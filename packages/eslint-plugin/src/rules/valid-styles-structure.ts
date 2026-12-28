@@ -9,15 +9,14 @@ import {
   unwrapExpression,
 } from '../utils.js';
 import {
+  isSelectorKey,
   isStateNotation,
   isUnconditionalState,
-  parseStateKey,
 } from '../parsers/state-key-parser.js';
 import { RE_NAME } from '../tasty-source.js';
 
 type MessageIds =
   | 'stateKeyAtTopLevel'
-  | 'selectorAtTopLevel'
   | 'invalidKeyframesStructure'
   | 'invalidPropertiesStructure'
   | 'invalidFontFaceStructure'
@@ -76,8 +75,6 @@ export default createRule<[], MessageIds>({
     messages: {
       stateKeyAtTopLevel:
         "The state '{{key}}' cannot be at the top level of the styles. It goes into the value of each style, such as fill: { {{example}} }.",
-      selectorAtTopLevel:
-        "Tasty ignores '{{key}}' at the top level of the styles. A state goes into the value of each style, such as fill: { _: '#white', ':hover': '#gray' }. To style another element or a pseudo-element, write a sub-element, such as Before: { $: '&::before', content: '\"\"' }.",
       invalidKeyframesStructure:
         '@keyframes value must be an object of { name: { step: styles } }.',
       invalidPropertiesStructure:
@@ -134,14 +131,14 @@ export default createRule<[], MessageIds>({
         const key = getKeyName(prop.key);
         if (key === null) continue;
 
-        // Check for state keys at top level (common mistake)
+        // `no-nested-selector` reports a selector, with what to write.
+        if (isSelectorKey(key)) continue;
+
         if (isStateNotation(key)) {
           const state = isUnconditionalState(key) ? '' : `, '${key}': '#gray'`;
           context.report({
             node: prop.key,
-            messageId: parseStateKey(key).errors.length
-              ? 'selectorAtTopLevel'
-              : 'stateKeyAtTopLevel',
+            messageId: 'stateKeyAtTopLevel',
             data: { key, example: `_: '#white'${state}` },
           });
           continue;

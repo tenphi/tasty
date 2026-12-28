@@ -1,11 +1,17 @@
 import type { TSESTree } from '@typescript-eslint/utils';
-import selectorParser from 'postcss-selector-parser';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
+import {
+  outlineOf,
+  pseudoElementIndex,
+  splitSelectorsSafely,
+} from '../tasty-source.js';
+import { affixWarnings } from '../tasty-warnings.js';
 import { getKeyName, getStringValue, unwrapExpression } from '../utils.js';
 
 type MessageIds =
   | 'invalidName'
+  | 'invalidAffix'
   | 'subElementNotObject'
   | 'subElementTargetsRoot'
   | 'vendorProperty';
@@ -28,62 +34,19 @@ const NON_OBJECT_EXPRESSIONS = new Map<string, string>([
   ['UpdateExpression', 'a number'],
 ]);
 
-const LEGACY_PSEUDO_ELEMENTS = new Set([
-  ':before',
-  ':after',
-  ':first-line',
-  ':first-letter',
-]);
-
-/** `nodes` starts with `&`. A tag that is not next to it is another element. */
-function hasDescendantTarget(nodes: selectorParser.Node[]): boolean {
-  return nodes.some(
-    (node, index) =>
-      node.type === 'combinator' ||
-      (index > 1 && (node.type === 'tag' || node.type === 'universal')),
-  );
-}
-
-function firstRootSelector(selector: string, key: string): string | null {
-  try {
-    const root = selectorParser().astSync(selector);
-    for (const branch of root.nodes) {
-      const nodes = branch.nodes.filter((node) => node.type !== 'comment');
-      if (nodes[0]?.type !== 'nesting' || nodes.length < 2) continue;
-      // An explicit placeholder creates a descendant selector even with an
-      // ampersand prefix. A different trailing uppercase name injects the key
-      // as its descendant; the sub-element's own name does not.
-      if (
-        nodes.some((node) => node.type === 'tag' && node.value.startsWith('@'))
-      )
-        continue;
-      const trailingElement = branch
-        .toString()
-        .trim()
-        .slice(1)
-        .trim()
-        .match(/(?:^|[\s>+~\]:])([A-Z][a-zA-Z0-9-]*)$/);
-      if (trailingElement && trailingElement[1] !== key) continue;
-      // Nested :is() arguments do not change the outer selector's target.
-      if (hasDescendantTarget(nodes)) continue;
-      const hasPseudoElement = nodes.some((node) => {
-        if (node.type !== 'pseudo') return false;
-        let name = node.value.toLowerCase();
-        if (name.startsWith('::')) return true;
-        if (name.includes('\\')) {
-          const identifier = selectorParser().astSync(name.slice(1)).first
-            ?.first;
-          if (identifier?.type === 'tag')
-            name = ':' + identifier.value.toLowerCase();
-        }
-        return LEGACY_PSEUDO_ELEMENTS.has(name);
-      });
-      if (!hasPseudoElement) return branch.toString().trim();
-    }
-  } catch {
-    // Invalid/incomplete selector text belongs to syntax validation.
-  }
-  return null;
+/**
+ * The item of a `$` that selects the containing element itself: `&:hover`, and
+ * not `& > a` or `&::before`.
+ */
+function rootItem(affix: string): string | undefined {
+  return splitSelectorsSafely(affix)
+    .map((item) => item.trim())
+    .find(
+      (item) =>
+        item[0] === '&' &&
+        pseudoElementIndex(item) === item.length &&
+        !/[\s>+~]/.test(outlineOf(item).replace(/\[[^\]]*\]/g, '')),
+    );
 }
 
 export default createRule<[], MessageIds>({
@@ -96,6 +59,7 @@ export default createRule<[], MessageIds>({
     messages: {
       invalidName:
         "Sub-element '{{name}}' must start with an uppercase letter and contain only letters and digits.",
+      invalidAffix: '{{warning}}',
       subElementNotObject:
         "Sub-element '{{name}}' value must be a style object, not {{type}}.",
       vendorProperty:
@@ -144,12 +108,21 @@ export default createRule<[], MessageIds>({
         if (prop.type !== 'Property' || staticKey(prop) !== '$') continue;
         const selector = getStringValue(unwrapExpression(prop.value));
         if (selector === null) continue;
-        const rootSelector = firstRootSelector(selector, name);
-        if (rootSelector === null) continue;
+        const [warning] = affixWarnings(name, selector);
+        if (warning) {
+          context.report({
+            node: prop.value,
+            messageId: 'invalidAffix',
+            data: { warning },
+          });
+          continue;
+        }
+        const item = rootItem(selector);
+        if (item === undefined) continue;
         context.report({
           node: prop.value,
           messageId: 'subElementTargetsRoot',
-          data: { name, selector: rootSelector },
+          data: { name, selector: item },
         });
       }
     }

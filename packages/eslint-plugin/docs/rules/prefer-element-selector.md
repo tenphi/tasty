@@ -30,8 +30,9 @@ const Component = tasty({
 The rule reports one warning per eligible `$` value and shortens all safe
 attributes in that value. It accepts exact, unnamespaced `data-element` equality
 selectors whose names match `[A-Z][a-zA-Z0-9]*`, including single-quoted,
-double-quoted and unquoted CSS values. Child and sibling combinators, selector
-lists and explicit `&` prefixes are supported.
+double-quoted and unquoted CSS values, at the start of a selector or after a space
+or a combinator. An attribute attached to another part, as in
+`&[data-element="Search"]`, remains explicit.
 
 ## Preserving the target
 
@@ -48,8 +49,8 @@ Other: {
 The final attribute remains explicit because `$: 'Primary > Search'` in that
 scope would select `Search`'s `Other` descendants instead of `Search` itself.
 
-Element names also insert a separator. Attributes inside compounds, including
-whitespace that the affix renderer ignores, remain explicit. For example,
+A name can't follow another part of the same element, so an attribute there
+remains explicit. For example,
 `'[data-element="Primary"][data-element="Search"]'` becomes
 `'Primary[data-element="Search"]'`, preserving the same-element requirement.
 

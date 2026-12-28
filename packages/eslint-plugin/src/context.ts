@@ -11,7 +11,6 @@ import {
   SPECIAL_STYLE_KEYS,
 } from './constants.js';
 import {
-  collectLocalStateAliases,
   findProperty,
   getKeyName,
   getStringValue,
@@ -36,6 +35,7 @@ import {
   isStateNotation,
   isUnconditionalState,
 } from './parsers/state-key-parser.js';
+import { aliasNameWarnings } from './tasty-warnings.js';
 
 /**
  * Every object is considered, then TastyContext gates it by its actual context.
@@ -186,6 +186,15 @@ function assertedStylesShape(node: TSESTree.Node): 'styles' | 'map' | null {
     if (shape) return shape;
   }
   return null;
+}
+
+/** The state aliases that a styles object defines: `@name` keys with a string. */
+export function stateDefinitions(node: TSESTree.ObjectExpression) {
+  return objectEntries(node).flatMap(({ name, key, value: valueNode }) => {
+    if (name[0] !== '@' || SPECIAL_STYLE_KEYS.has(name)) return [];
+    const value = getStringValue(valueNode);
+    return value === null ? [] : [{ name, key, value, valueNode }];
+  });
 }
 
 /**
@@ -975,8 +984,8 @@ export class TastyContext {
             )
         : [current];
       for (const object of scope) {
-        for (const alias of collectLocalStateAliases(object))
-          aliases.add(alias);
+        for (const { name } of stateDefinitions(object))
+          if (aliasNameWarnings(name).length === 0) aliases.add(name);
       }
 
       const parent = this.getSubElementParent(call ?? current);

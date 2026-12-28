@@ -48,7 +48,6 @@ tester.run('prefer-element-selector', rule, {
       'Primary[data-element="Search"]',
       '.primary[data-element="Search"]',
       '&[data-element="Search"]',
-      'Primary [data-element="Search"]',
       ':is([data-element="Search"])',
       '[data-element="Search"]:hover',
       '/* comment */ [data-element="Search"]',
@@ -93,10 +92,9 @@ tester.run('prefer-element-selector', rule, {
         '[data-element="Primary"][data-element="Search"]',
         'Primary[data-element="Search"]',
       ],
-      [
-        '[data-element="Primary"] [data-element="Search"]',
-        'Primary [data-element="Search"]',
-      ],
+      ['[data-element="Primary"] [data-element="Search"]', 'Primary Search'],
+      ['Primary  [data-element="Search"]', 'Primary  Search'],
+      ['& [data-element="Search"]', '& Search'],
       [
         '[data-element="Primary"].active > [data-element="Search"]',
         'Primary.active > Search',

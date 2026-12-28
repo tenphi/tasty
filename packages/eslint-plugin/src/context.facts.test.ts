@@ -126,7 +126,7 @@ describe('config files in a process that stays open', () => {
 tasty({ styles: { fill: { _: '#white', '@a': '#black', '@b': '#dark' } } });`;
   const unknownStates = (source: string | SourceCode = code) =>
     lint('src/file.jsx', source, rules).map(
-      ({ message }) => /'(@\w+)'/.exec(message)?.[1],
+      ({ message }) => /: "(@\w+)" is not defined/.exec(message)?.[1],
     );
 
   it('reads a changed config at once', () => {

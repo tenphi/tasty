@@ -6,6 +6,7 @@
 import type { Styles } from '../styles/types';
 import {
   pseudoElementIndex,
+  pseudoElementName,
   splitSelectorsSafely,
   transformSelectorContent,
 } from '../utils/selector-transform';
@@ -48,16 +49,6 @@ export function getNestedSelectors(
 
 function elementSelector(name: string): string {
   return `[data-element="${name}"]`;
-}
-
-/**
- * The name to give the sub-element of a pseudo-element: `WebkitScrollbar` for
- * `::-webkit-scrollbar`.
- */
-export function pseudoElementName(pseudoElement: string): string {
-  return pseudoElement.replace(/[^a-z]+([a-z]?)/gi, (_, letter) =>
-    letter.toUpperCase(),
-  );
 }
 
 /** The states of one element: `:hover`, `.active` and `[open]`. */

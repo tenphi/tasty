@@ -10,6 +10,8 @@ export const recommended: RulesRecord = {
   'tasty/valid-custom-unit': 'error',
   'tasty/valid-boolean-property': 'error',
   'tasty/valid-state-key': 'error',
+  'tasty/valid-state-definition': 'error',
+  'tasty/no-unknown-state-alias': 'error',
   'tasty/valid-styles-structure': 'error',
   'tasty/no-nested-state-map': 'error',
   'tasty/no-important': 'error',
@@ -24,7 +26,7 @@ export const recommended: RulesRecord = {
   'tasty/valid-preset': 'error',
   'tasty/valid-recipe': 'error',
   'tasty/valid-transition': 'warn',
-  'tasty/require-default-state': 'error',
+  'tasty/require-default-state': 'warn',
   'tasty/no-own-at-root': 'warn',
   'tasty/no-ignored-pseudo-element-state': 'error',
   'tasty/valid-default-state-order': 'warn',
@@ -51,6 +53,4 @@ export const recommended: RulesRecord = {
 export const strict: RulesRecord = {
   ...recommended,
   'tasty/valid-custom-property': 'warn',
-  'tasty/no-unknown-state-alias': 'warn',
-  'tasty/valid-state-definition': 'warn',
 };

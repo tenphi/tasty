@@ -1,7 +1,7 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext, styleObjectListeners } from '../context.js';
-import { getKeyName } from '../utils.js';
+import { getKeyName, unwrapExpression } from '../utils.js';
 import {
   DEFAULT_STATE,
   FLOOR_STATE,
@@ -10,12 +10,27 @@ import {
 import { removePropertyWithComma, movePropertyToIndex } from '../fix-utils.js';
 
 type MessageIds =
-  'misplacedDefaultState' | 'misplacedFloorState' | 'redundantDefaultState';
+  'misplacedDefaultState' | 'misplacedFloorState' | 'redundantFloorState';
 
 function getStateKeyName(key: TSESTree.Node): string | null {
   if (key.type === 'Identifier') return key.name;
   if (key.type === 'Literal' && typeof key.value === 'string') return key.value;
   return null;
+}
+
+/**
+ * Whether a state surely has a value. A `false` shows the floor below it, and
+ * so can a variable.
+ */
+function hasValue(state: TSESTree.Property): boolean {
+  const value = unwrapExpression(state.value);
+  return (
+    value.type === 'TemplateLiteral' ||
+    (value.type === 'Literal' &&
+      value.value !== null &&
+      value.value !== false &&
+      value.value !== '')
+  );
 }
 
 export default createRule<[], MessageIds>({
@@ -25,15 +40,15 @@ export default createRule<[], MessageIds>({
     fixable: 'code',
     docs: {
       description:
-        "Warn when the default state ('_') or fallback floor ('__') is misplaced or redundant",
+        "Warn when the default state ('_') or fallback floor ('__') is misplaced, or the floor never shows",
     },
     messages: {
       misplacedDefaultState:
-        "Default state ('_') in '{{property}}' must be the first key in the state map (or right after the '__' floor when present). Tasty moves it there itself, with a warning in development.",
+        'Style "{{property}}" defines the default state "_" after other states. Write it first, or right after "__". Tasty moves it there, because it applies only when no other state does.',
       misplacedFloorState:
-        "Fallback floor ('__') in '{{property}}' must be the first key in the state map, above the default state ('_'). Move it to the top — it is the lowest-priority cascade layer.",
-      redundantDefaultState:
-        "Default state ('_') in '{{property}}' is redundant when the fallback floor ('__') is the only other state. Remove '_': the floor's value already applies.",
+        'Style "{{property}}" defines the fallback floor "__" after other states. Write it first, because every other state covers it.',
+      redundantFloorState:
+        'Style "{{property}}" has no states except "_", so the fallback floor "__" never shows. Remove "__".',
     },
     schema: [],
   },
@@ -70,20 +85,21 @@ export default createRule<[], MessageIds>({
         (entry) => entry.key === FLOOR_STATE,
       );
 
-      // 1. Both '_' and '__' present with no other states → '_' is redundant.
+      // 1. Only '_' and '__', and '_' has a value → '__' never shows.
       if (
         defaultIndex !== -1 &&
         floorIndex !== -1 &&
-        stateMap.properties.length === 2
+        stateMap.properties.length === 2 &&
+        hasValue(stateKeys[defaultIndex].node)
       ) {
         context.report({
-          node: stateKeys[defaultIndex].node.key,
-          messageId: 'redundantDefaultState',
+          node: stateKeys[floorIndex].node.key,
+          messageId: 'redundantFloorState',
           data: { property },
           fix(fixer) {
             return removePropertyWithComma(
               fixer,
-              stateKeys[defaultIndex].node,
+              stateKeys[floorIndex].node,
               context.sourceCode,
             );
           },

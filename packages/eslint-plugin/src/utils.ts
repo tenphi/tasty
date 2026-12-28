@@ -1,10 +1,6 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import type { Scope } from '@typescript-eslint/utils/ts-eslint';
-import {
-  BUILT_IN_UNITS,
-  CSS_UNITS,
-  BUILT_IN_STATE_PREFIXES,
-} from './constants.js';
+import { BUILT_IN_UNITS, CSS_UNITS } from './constants.js';
 import type { ResolvedConfig } from './types.js';
 
 /** Strip TypeScript wrappers that do not change an expression's runtime value. */
@@ -164,23 +160,6 @@ export function findUsualCase(
 }
 
 /**
- * Checks if a state alias key (starting with @) is known.
- */
-export function isKnownStateAlias(
-  key: string,
-  config: ResolvedConfig,
-): boolean {
-  // Built-in prefixes
-  for (const prefix of BUILT_IN_STATE_PREFIXES) {
-    if (key === prefix || key.startsWith(prefix + '(')) return true;
-  }
-  // Container query shorthand
-  if (key.startsWith('@(')) return true;
-  // Config aliases
-  return config.states.includes(key);
-}
-
-/**
  * Finds a property by key name in an object expression.
  */
 export function findProperty(
@@ -210,33 +189,4 @@ export function objectEntries(
       ? []
       : [{ name, key: prop.key, value: unwrapExpression(prop.value) }];
   });
-}
-
-/**
- * Collects local predefined state alias names from a styles ObjectExpression.
- * Local states are top-level `@name` keys with string literal values,
- * mirroring the runtime's `extractLocalPredefinedStates()`.
- */
-export function collectLocalStateAliases(
-  node: TSESTree.ObjectExpression,
-): string[] {
-  const aliases: string[] = [];
-
-  for (const prop of node.properties) {
-    if (prop.type !== 'Property' || prop.computed) continue;
-
-    const key = getKeyName(prop.key);
-    if (key === null) continue;
-    if (!/^@[A-Za-z][A-Za-z0-9-]*$/.test(key)) continue;
-
-    // Skip built-in prefixes — they are not local state definitions
-    if (BUILT_IN_STATE_PREFIXES.has(key)) continue;
-
-    // Must have a string value to be a state definition
-    if (getStringValue(prop.value) !== null) {
-      aliases.push(key);
-    }
-  }
-
-  return aliases;
 }

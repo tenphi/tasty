@@ -21,7 +21,7 @@ export interface StateParserContext {
 const ALIAS_NAME = /^@[A-Za-z][A-Za-z0-9-]*$/;
 
 /** Whether an alias can have this name. Warns when it can't. */
-function isAliasName(name: string): boolean {
+export function isAliasName(name: string): boolean {
   if (!ALIAS_NAME.test(name)) {
     warnOnceInDevBuild(
       `alias-name:${name}`,

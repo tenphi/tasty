@@ -27,34 +27,32 @@ export {
   readNameToken,
 } from '../../core/src/parser/const.js';
 export {
-  MAX_XOR_OPERANDS,
+  RESERVED_ALIASES,
   expandDimensionShorthands,
-  isMisusedReservedState,
   isStateOperator,
+  outlineOf,
   readContainerArgument,
   readParentArgument,
-  readStateExpression,
   stateArgument,
   stateType,
   tokenizeStateKey,
 } from '../../core/src/parser/state-key.js';
-export type {
-  StateReader,
-  StateToken,
-} from '../../core/src/parser/state-key.js';
+export type { StateToken } from '../../core/src/parser/state-key.js';
 export { countOpenParens, scan } from '../../core/src/parser/tokenizer.js';
-export { parseStateKey } from '../../core/src/pipeline/parseStateKey.js';
+export {
+  clearParseCache,
+  parseStateKey,
+} from '../../core/src/pipeline/parseStateKey.js';
 export {
   getNestedSelectors,
-  pseudoElementName,
   warnSelectorKey,
 } from '../../core/src/pipeline/sub-element-selector.js';
 export {
-  extractLocalPredefinedStates,
   extractPredefinedStateRefs,
+  isAliasName,
 } from '../../core/src/states/index.js';
 export { getStyleHandlers } from '../../core/src/styles/predefined.js';
-export { transitionWordKind } from '../../core/src/styles/transition.js';
+export { kindOf as transitionWordKind } from '../../core/src/styles/transition.js';
 export {
   getNamedColorHex,
   isColorKeyword,
@@ -65,6 +63,11 @@ export {
   isLostInherit,
   readStateMap,
 } from '../../core/src/utils/read-state-map.js';
+export {
+  pseudoElementIndex,
+  pseudoElementName,
+  splitSelectorsSafely,
+} from '../../core/src/utils/selector-transform.js';
 export {
   DEFAULT_STATE,
   FLOOR_STATE,

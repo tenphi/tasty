@@ -1,7 +1,7 @@
 # tasty/valid-sub-element
 
 Use PascalCase names in `elements` and sub-element style keys. Values are style
-objects, `false` or `null`. A `$` selector must target a descendant or pseudo-element.
+objects, `false` or `null`. A `$` selector must be one that Tasty can read, and target a descendant or pseudo-element.
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
@@ -27,6 +27,17 @@ const Heading = tasty({
     Level2: { $: '&:is(h2)', preset: 'h2' },
   },
 });
+```
+
+A `$` that Tasty can't read is reported with Tasty's own words. The sub-element has no
+styles then:
+
+```js
+// ❌ Selector affix "::before" has no element before it. Write "&::before" for the element itself, "@::before" for this sub-element, or "*::before" for every descendant.
+Before: { $: '::before', content: '""' }
+
+// ❌ Selector affix "&Body>" needs a space or a combinator before "Body".
+Label: { $: '&Body>', preset: 'h3' }
 ```
 
 `&:is(h1)` attaches directly to the root selector. It selects a root `h1`,
@@ -95,7 +106,6 @@ statically computed sub-element and `$` keys are supported.
 
 Root `$` values, selector arguments to `tastyStatic()` or `useGlobalStyles()`,
 unrelated objects, and dynamic selectors are outside the selector check.
-Malformed selectors that cannot be parsed are left to syntax validation.
 
 There is no autofix or editor suggestion: choosing between a root state map and
 a descendant selector changes which elements receive the styles.

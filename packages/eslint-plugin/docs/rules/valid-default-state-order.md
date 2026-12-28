@@ -1,6 +1,6 @@
 # tasty/valid-default-state-order
 
-Reports a default state `_` that comes after other states, a fallback floor `__` that is not the first key, and a `_` that is redundant next to `__`.
+Reports a default state `_` that comes after other states, a fallback floor `__` that is not the first key, and a `__` that never shows.
 
 **Presets:** warning in recommended and strict. **Fix:** autofix.
 
@@ -8,33 +8,33 @@ Reports a default state `_` that comes after other states, a fallback floor `__`
 
 ## Why
 
-The order of a state map is its priority: the last key whose condition holds wins. The default state applies when no other state does, so it goes before them. Tasty moves a misplaced one to the front, with a warning in development. The floor is under every other state, so it goes first, above `_`.
+The order of a state map is its priority: the last key whose condition holds wins. The default state applies when no other state does, so it goes before them. Tasty moves a misplaced one to the front, with a warning in development. The floor is under every other state, `_` included, so it goes first. With no states except `_`, it never shows.
 
 ## Examples
 
 ```js
-// ❌ Default state ('_') in 'fill' must be the first key in the state map.
+// ❌ Style "fill" defines the default state "_" after other states.
 fill: { hovered: '#blue', _: '#white' }
 
 // ✅ After the autofix
 fill: { _: '#white', hovered: '#blue' }
 
-// ❌ Fallback floor ('__') in 'fill' must be the first key in the state map, above the default state ('_').
+// ❌ Style "fill" defines the fallback floor "__" after other states.
 fill: { _: '#white', __: '#gray', hovered: '#blue' }
 
 // ✅ After the autofix
 fill: { __: '#gray', _: '#white', hovered: '#blue' }
 
-// ❌ Default state ('_') in 'fill' is redundant when the fallback floor ('__') is the only other state.
+// ❌ Style "fill" has no states except "_", so the fallback floor "__" never shows.
 fill: { __: '#gray', _: '#white' }
 
 // ✅ After the autofix
-fill: { __: '#gray' }
+fill: { _: '#white' }
 ```
 
 ## Checks
 
-1. With `_` and `__` as the only keys, `_` is removed: the value of `__` always applies.
+1. With `_` and `__` as the only keys, `__` is removed. It stays when the value of `_` is `false`, `null`, `undefined` or a variable, because it can show then.
 2. A `__` that is not first moves to the top.
 3. With `__` first, a `_` moves right after it.
 4. Without `__`, a `_` that is not first moves to the top.

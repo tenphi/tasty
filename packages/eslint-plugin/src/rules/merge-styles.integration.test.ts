@@ -168,12 +168,7 @@ describe('local state aliases around mergeStyles()', () => {
         });
         mergeStyles({ '@other': ':hover' }, {});
       `).map((line) => line.split(':')[0]),
-    ).toEqual([
-      'tasty/no-unknown-state-alias',
-      'tasty/valid-state-key',
-      'tasty/no-unknown-state-alias',
-      'tasty/valid-state-key',
-    ]);
+    ).toEqual(['tasty/no-unknown-state-alias', 'tasty/no-unknown-state-alias']);
   });
 });
 

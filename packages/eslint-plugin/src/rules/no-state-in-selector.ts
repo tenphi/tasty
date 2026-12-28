@@ -8,6 +8,7 @@ import {
   pseudoName,
   splitAtPseudoElement,
 } from '../pseudo-elements.js';
+import { affixWarnings } from '../tasty-warnings.js';
 import { getKeyName, getStringValue, unwrapExpression } from '../utils.js';
 
 const STRUCTURAL_PSEUDOS = new Set([':is', ':where']);
@@ -115,7 +116,9 @@ export default createRule<[], 'stateInSelector'>({
         if (!isSubElement || key !== '$') continue;
 
         const selector = getStringValue(unwrapExpression(prop.value));
-        if (selector === null) continue;
+        // `valid-sub-element` reports a selector that Tasty can't read.
+        if (selector === null || affixWarnings('Name', selector).length > 0)
+          continue;
         const condition = firstStateCondition(selector);
         if (condition === null) continue;
 

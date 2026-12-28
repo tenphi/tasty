@@ -512,7 +512,9 @@ class ConditionReader implements StateReader<ConditionNode> {
     if (!isOfElement(inner)) {
       checkInDevBuild(() => {
         const name = raw.slice(0, raw.indexOf('('));
-        const other = tokenizeStateKey(content, () => {}).find(
+        const other = tokenizeStateKey(content, () => {
+          // The key was read above, so all of it can be read.
+        }).find(
           (token) =>
             !isStateOperator(token) &&
             !isOfElement(

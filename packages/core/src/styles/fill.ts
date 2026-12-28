@@ -1,5 +1,5 @@
 import type { ProcessedStyle } from '../parser/types';
-import { RE_SPACED_COMPOUND, firstColorOf, parseStyle } from '../utils/styles';
+import { firstColorOf, isSpacedCompound, parseStyle } from '../utils/styles';
 import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
@@ -23,7 +23,7 @@ function isNotOneColor(
 
   checkInDevEnv(() => {
     // The parser warns about this one.
-    if (RE_SPACED_COMPOUND.test(value)) return;
+    if (isSpacedCompound(value)) return;
 
     warnOnceInDevBuild(
       `colors:${name}:${value}`,
@@ -75,13 +75,14 @@ function handleFill({
   // `fill: true` names no color, and there is no default fill to stand in for
   // one. Passed through, it would become `background-color: true`, which the
   // browser drops, so it is skipped and reported instead.
-  if (fill === true) {
+  checkInDevEnv(() => {
+    if (fill !== true) return;
     warnOnceInDevBuild(
       'fill-true',
       'fill: true has no default color and is ignored. Write a color ' +
         "(fill: '#surface'), or false for no fill.",
     );
-  }
+  });
 
   // The plain CSS names win over `fill`, and `backgroundColor: false` is no
   // color at all.

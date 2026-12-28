@@ -60,18 +60,18 @@ export function createColorFunc(
   label?: string,
 ): (groups: StyleDetails[]) => string {
   const conversionCache = new Lru<string, string>(500);
-  const expected = label ? ` (${label})` : '';
-
-  const warn = (args: string, problem: string): void =>
-    warnOnceInDevBuild(`${name}:${args}`, `${name}(${args}): ${problem}`);
 
   return (groups: StyleDetails[]): string => {
     const group = groups[0];
 
     if (!group || group.all.length < 3) {
-      checkInDevEnv(() =>
-        warn(group?.output ?? '', `expected 3 values${expected}.`),
-      );
+      checkInDevEnv(() => {
+        const args = group?.output ?? '';
+        warnOnceInDevBuild(
+          `${name}:${args}`,
+          `${name}(${args}): expected 3 values${label ? ` (${label})` : ''}.`,
+        );
+      });
 
       return 'rgb(0% 0% 0%)';
     }
@@ -88,9 +88,9 @@ export function createColorFunc(
         .filter((raw) => !raw.includes('%') && parsePercentage(raw) > 1);
 
       if (misscaled.length) {
-        warn(
-          group.output,
-          `channels are factors (0-1) or percentages, so ` +
+        warnOnceInDevBuild(
+          `${name}:${group.output}`,
+          `${name}(${group.output}): channels are factors (0-1) or percentages, so ` +
             `${misscaled.map((v) => `"${v}"`).join(' and ')} ` +
             `${misscaled.length > 1 ? 'clamp' : 'clamps'} to 1. Add the ` +
             `missing "%", or write the value as a 0-1 number.`,

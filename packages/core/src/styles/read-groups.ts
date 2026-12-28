@@ -6,11 +6,7 @@ import {
 } from '../parser/const';
 import type { StyleDetails } from '../parser/types';
 import { dropVendorPrefix } from '../utils/string';
-import {
-  getGlobalParser,
-  RE_SPACED_COMPOUND,
-  parseStyle,
-} from '../utils/styles';
+import { getGlobalParser, isSpacedCompound, parseStyle } from '../utils/styles';
 import type { StyleValue } from '../utils/styles';
 import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
 
@@ -214,7 +210,7 @@ function checkGroups(
       return;
     }
     // The parser warns about this one.
-    if (RE_SPACED_COMPOUND.test(value)) return;
+    if (isSpacedCompound(value)) return;
 
     const { words = {}, colors: maxColors = 0, slash } = syntax;
     const quote = (list: string[]) =>

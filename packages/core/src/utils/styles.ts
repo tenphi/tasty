@@ -5,7 +5,7 @@ import type { ProcessedStyle, StyleDetails } from '../parser/types';
 
 import { isColorKeyword } from './color-math';
 import { parseAlphaMix } from './color-space';
-import { checkInDevEnv, warnOnceInDevBuild } from './warnings';
+import { checkInDevBuild, checkInDevEnv, warnOnceInDevBuild } from './warnings';
 
 export type StyleValue<T = string> = T | boolean | number | null | undefined;
 
@@ -409,8 +409,15 @@ export function resolveCustomProperties(value: string): string {
   return RE_PARSED_SIGN.test(value) ? parseStyle(value).output : value;
 }
 
-/** A "+" with spaces that should join colors. The parser warns about it. */
-export const RE_SPACED_COMPOUND = /(?<![^\s,(])#[^\s,()]*(\s+\+\s*|\+\s+)#/;
+/**
+ * Whether a value has a "+" with spaces that should join colors. The parser
+ * warns about it, so a style doesn't. Only for a check in development.
+ */
+export function isSpacedCompound(value: string): boolean | undefined {
+  return checkInDevBuild(() =>
+    /(?<![^\s,(])#[^\s,()]*(\s+\+\s*|\+\s+)#/.test(value),
+  );
+}
 
 /**
  * The color of a value that can be only a color, such as a color token. Warns
@@ -422,23 +429,21 @@ export function firstColorOf(
 ): string | undefined {
   const color = groups.find((group) => group.colors.length)?.colors[0];
 
-  if (color && (groups.length > 1 || groups[0].all.length > 1)) {
-    checkInDevEnv(() => {
-      if (RE_SPACED_COMPOUND.test(value)) return;
+  checkInDevEnv(() => {
+    if (!color || (groups.length === 1 && groups[0].all.length === 1)) return;
+    if (isSpacedCompound(value)) return;
 
-      const isMix =
-        groups.flatMap(({ colors }) => colors).length > 1 ||
-        value.includes('%');
-      warnOnceInDevBuild(
-        `first-color-only:${value}`,
-        `"${value}": ` +
-          (isMix
-            ? 'only the first color is used here. To paint a color over ' +
-              'another one, join them with a plus: "#surface+#dark.04".'
-            : 'only the color is used here. The rest is ignored.'),
-      );
-    });
-  }
+    const isMix =
+      groups.flatMap(({ colors }) => colors).length > 1 || value.includes('%');
+    warnOnceInDevBuild(
+      `first-color-only:${value}`,
+      `"${value}": ` +
+        (isMix
+          ? 'only the first color is used here. To paint a color over ' +
+            'another one, join them with a plus: "#surface+#dark.04".'
+          : 'only the color is used here. The rest is ignored.'),
+    );
+  });
   return color;
 }
 
@@ -467,10 +472,11 @@ export function parseColor(val: string, ignoreError = false): ParsedColor {
     const extractedColor = firstColorOf(val, processed);
 
     if (!extractedColor) {
-      // What the parser dropped has a warning already.
-      if (!ignoreError && processed.output) {
+      checkInDevBuild(() => {
+        // What the parser dropped has a warning already.
+        if (ignoreError || !processed.output) return;
         warnOnceInDevBuild(`color:${val}`, 'unable to parse color:', [val]);
-      }
+      });
       return {};
     }
 

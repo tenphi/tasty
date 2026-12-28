@@ -1080,10 +1080,10 @@ export const KNOWN_CSS_PROPERTIES = new Set([
 export const BUILT_IN_UNITS = new Set(['x', 'r', 'cr', 'bw', 'ow', 'sf']);
 
 /**
- * Custom properties Tasty registers as default `@property` rules, so they are
- * always defined whatever the config's `tokens` list says. The scale tokens
- * match their built-in units; style handlers read the rest as bare `var()`s
- * (`radius: 'leaf'`, `preset: 'h1 / strong'`, the font fallbacks, timings).
+ * Custom properties that Tasty defines, so they are known whatever the config's
+ * `tokens` list says. The scale tokens match their built-in units; style handlers
+ * read the rest as bare `var()`s (`radius: 'leaf'`, `preset: 'h1 / strong'`, the
+ * font fallbacks, timings).
  */
 export const BUILT_IN_CUSTOM_PROPERTIES = new Set([
   '$gap',
@@ -1095,6 +1095,8 @@ export const BUILT_IN_CUSTOM_PROPERTIES = new Set([
   '$bold-font-weight',
   '$font-sans-fallback',
   '$font-mono-fallback',
+  // Each `preset` sets it.
+  '$icon-size',
   // The color that `color` publishes. `#current` is the keyword instead.
   '$current-color',
 ]);
@@ -1748,8 +1750,6 @@ export const DEFAULT_IMPORT_SOURCES = [
 export const TASTY_MODULES = ['@tastyle/react', '@tastyle/core'];
 
 /**
- * Known CSS pseudo-classes: every standard element pseudo-class in MDN's
-/**
  * What `@media(…)` can ask about: the media features of `@webref/css`, and
  * `device-posture`, which only MDN has. A size can be compared, `w < 600px`,
  * and takes `min-` and `max-`. The others have a word as the value.
@@ -1817,6 +1817,8 @@ export const CONTAINER_FEATURES = {
   words: new Set(['orientation']),
 };
 
+/**
+ * Known CSS pseudo-classes: every standard element pseudo-class in MDN's
  * browser-compat-data (`css.selectors`), plus the Selectors Level 4 ones it
  * does not list yet (`:local-link`, `:target-within`, `:blank`, `:current`).
  * Functional pseudo-classes are listed by name, so `:dir` covers `:dir(rtl)`.

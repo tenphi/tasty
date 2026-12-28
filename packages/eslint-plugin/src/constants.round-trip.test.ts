@@ -280,10 +280,12 @@ describe('the names the engine takes', () => {
         ...Object.keys(DEFAULT_PROPERTIES).filter((name) =>
           name.startsWith('$'),
         ),
+        '$icon-size',
         // Registered as `#current`, a name that styles read as the keyword.
         '$current-color',
       ].sort(),
     );
+    expect(render('preset', 'h1')).toContain('--icon-size: ');
   });
 
   it('the built-in color tokens are the same', () => {

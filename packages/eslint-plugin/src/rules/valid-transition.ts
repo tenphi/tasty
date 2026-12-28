@@ -4,11 +4,10 @@ import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
 import {
   SEMANTIC_TRANSITIONS,
-  KNOWN_CSS_PROPERTIES,
   TRANSITION_SEMANTIC_MAPPING,
 } from '../constants.js';
 import { replaceInStringValue } from '../fix-utils.js';
-import { readTransition } from '../parsers/transition.js';
+import { isTransitionName, readTransition } from '../parsers/transition.js';
 import type { ScannedToken } from '../parsers/utils.js';
 import { CSS_WIDE_KEYWORDS } from '../tasty-source.js';
 import { valueWarningsFor } from '../tasty-warnings.js';
@@ -18,23 +17,6 @@ type MessageIds =
   | 'unknownTransition'
   | 'preferSemanticTransition'
   | 'useSemantic';
-
-/**
- * `KNOWN_CSS_PROPERTIES` is keyed by camelCase style keys, but a `transition`
- * value can also have the CSS name (`text-decoration-color`): normalize it
- * before the lookup.
- */
-function kebabToCamel(name: string): string {
-  return name.replace(/-([a-z])/g, (_, char: string) => char.toUpperCase());
-}
-
-/**
- * Tasty style names that `KNOWN_CSS_PROPERTIES` also lists, but that name no
- * property a browser implements. The `flow` style sets `flex-direction` /
- * `grid-auto-flow`, yet Tasty has no `flow` transition: it emits the name
- * verbatim (`transition: flow …`), which animates nothing.
- */
-const NON_TRANSITION_STYLE_NAMES = new Set(['flow']);
 
 export default createRule<[], MessageIds>({
   name: 'valid-transition',
@@ -95,16 +77,7 @@ export default createRule<[], MessageIds>({
         return;
       }
 
-      // Tasty and CSS read a name in any case, except for `--name`.
-      const lower = name.toLowerCase();
-      if (
-        NON_TRANSITION_STYLE_NAMES.has(lower) ||
-        (!SEMANTIC_TRANSITIONS.has(lower) &&
-          !KNOWN_CSS_PROPERTIES.has(name) &&
-          !KNOWN_CSS_PROPERTIES.has(kebabToCamel(lower)) &&
-          lower !== 'all' &&
-          lower !== 'none')
-      ) {
+      if (!isTransitionName(name)) {
         context.report({
           node,
           messageId: 'unknownTransition',

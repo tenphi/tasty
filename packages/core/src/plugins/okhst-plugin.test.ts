@@ -108,8 +108,7 @@ describe('okhstPlugin', () => {
         const result = okhstFunction([]);
         expect(result).toBe('rgb(0% 0% 0%)');
         expect(warnSpy).toHaveBeenCalledWith(
-          '[Tasty] okhst(): expected 3 values (H S T), got:',
-          [],
+          '[Tasty] okhst(): expected 3 values (H S T).',
         );
 
         warnSpy.mockRestore();

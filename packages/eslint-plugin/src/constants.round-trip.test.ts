@@ -189,12 +189,6 @@ describe('auto-fixable shorthand renames', () => {
  * for `place`, which has no CSS property of the same name to fall back on. A
  * name that is CSS too, such as `padding`, has to be there for
  * `no-protected-restyle`, which reads this list only.
- *
- * Deliberately reads the exported lists rather than the `STYLE_TO_CHUNK`
- * registry. That registry also carries chunk-routing entries with no user-facing
- * handler — `boldFontWeight` renders `bold-font-weight: 700`, the same dead
- * passthrough any unknown camelCase key gets — and adding those would suppress a
- * correct report.
  */
 const PUBLIC_STYLE_LISTS = [
   'BASE_STYLES',

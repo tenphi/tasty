@@ -206,7 +206,6 @@ export interface StylesInterface extends Omit<
    * - `fade="1x top"` // fade only top edge with 1x width
    * - `fade="3x 1x"` // all edges: top/bottom 3x, left/right 1x
    * - `fade="3x top, 1x bottom"` // top: 3x width, bottom: 1x width
-   * - `fade="2x #transparent #dark"` // custom colors for gradient mask
    * - `fade="1x top #clear #solid"` // top edge with custom mask colors
    * - `fade="top #red #blue, bottom #green #yellow"` // different colors per direction
    * - `fade="2x top #a #b, 1x bottom #c #d"` // different widths and colors per direction
@@ -229,10 +228,6 @@ export interface StylesInterface extends Omit<
    * - `scrollbar="thin stable #red #blue"`
    */
   scrollbar?: string | boolean;
-  /**
-   * Set font weight for bold texts.
-   */
-  boldFontWeight?: number;
   /**
    * The gap style is a powerful, cross-layout shorthand for spacing between child elements. Works with flex, grid, and block layouts.
    *
@@ -352,7 +347,7 @@ export interface StylesInterface extends Omit<
   /**
    * Powerful shorthand for CSS transitions using semantic names and design tokens. Supports grouped transitions for common UI effects.
    *
-   * Semantic names: `fade`, `fill`, `border`, `radius`, `shadow`, `preset`, `gap`, `theme`
+   * Semantic names, such as `fill`, `image`, `border`, `radius`, `shadow`, `preset`, `fade`, `gap` and `theme`. Any other name is a CSS property.
    * Multiple transitions: separated by commas
    *
    * Examples:
@@ -485,7 +480,7 @@ export interface StylesInterface extends Omit<
    */
   outlineOffset?: string | number;
   /**
-   * The preset style sets base text settings according to named presets. Affects `font-size`, `line-height`, `letter-spacing`, `font-weight`, and `text-transform`.
+   * The preset style sets base text settings according to named presets. It sets `font-size`, `line-height`, `letter-spacing`, `font-weight`, `font-style`, `text-transform`, and `font-family`, unless `font` or `fontFamily` is set.
    *
    * Syntax: `name`, `name / modifier...`, or `modifier...` (shorthand, name defaults to `inherit`).
    * Multiple modifiers are space-separated and combine freely (e.g. `strong italic tight`).

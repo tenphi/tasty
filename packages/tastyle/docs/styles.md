@@ -6,6 +6,10 @@ The properties on this page have a syntax of their own. **Prefer them** to the C
 
 A number is in pixels where CSS needs a length, and stays a number where CSS takes one, as in the `style` of React: `width: 200` is `200px`, and `lineHeight: 1.5` is `1.5`. In a custom property, a number stays as it is.
 
+`true` is the default of a style: `padding: true` is `1x`. Words alone take the default for the rest: `padding: 'top'` is `1x` at the top, and `border: 'dashed'` has the default width and color. For `false`, `''`, `null` and `undefined`, see [Resetting Properties](dsl.md#resetting-properties-with-null-and-false).
+
+Tasty warns in development about a word, a comma, a slash or an extra value that a style doesn't read. [Don't rely on what it gives](dsl.md#warnings-and-reserved-names).
+
 [`@tastyle/eslint-plugin`](getting-started.md#eslint-plugin) reports raw CSS properties that have a handler here (`prefer-shorthand-property`) and modifiers a property does not accept (`valid-directional-modifier`, `valid-radius-shape`).
 
 ---
@@ -14,31 +18,32 @@ A number is in pixels where CSS needs a length, and stays a number where CSS tak
 
 Use these instead of their raw CSS counterparts:
 
-| Use                                                                 | Instead of                                                                            |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `fill`                                                              | `backgroundColor`, `background`                                                       |
-| `image`                                                             | `backgroundImage`                                                                     |
-| `padding` (with physical direction modifiers)                       | `paddingTop`, `paddingRight`, `paddingBottom`, `paddingLeft`                          |
-| `margin` (with physical direction modifiers)                        | `marginTop`, `marginRight`, `marginBottom`, `marginLeft`                              |
-| Logical block/inline category styles (with `start`/`end` modifiers) | Native logical axis/edge declarations                                                 |
-| `width` / `blockSize` / `inlineSize` (with `min`/`max` modifiers)   | Their separate min/max declarations when one state map is sufficient                  |
-| `height` (with `min`/`max` modifiers)                               | `minHeight`, `maxHeight`                                                              |
-| `border`                                                            | `borderColor`, `borderWidth`, `borderStyle`                                           |
-| `radius`                                                            | `borderRadius`                                                                        |
-| `flow`                                                              | `flexDirection`, `flexWrap`, `flexFlow`, `gridAutoFlow`                               |
-| `flexGrow`, `flexShrink`, `flexBasis`                               | `flex` (see below)                                                                    |
-| `preset`                                                            | `fontSize`, `lineHeight`, `letterSpacing`, `fontWeight`, `fontStyle`, `textTransform` |
-| `font`                                                              | `fontFamily`                                                                          |
-| `inset` (with direction modifiers)                                  | `top`, `right`, `bottom`, `left`                                                      |
-| `gap`                                                               | `rowGap`, `columnGap`                                                                 |
-| `scrollbar`                                                         | Raw scrollbar CSS properties                                                          |
-| `userSelect`                                                        | `-webkit-user-select` (the prefix is emitted for you)                                 |
+| Use                                                                          | Instead of                                                                            |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `fill`                                                                       | `backgroundColor`, `background`                                                       |
+| `image`                                                                      | `backgroundImage`                                                                     |
+| `padding` (with physical direction modifiers)                                | Two or more of `paddingTop`, `paddingRight`, `paddingBottom`, `paddingLeft`           |
+| `margin` (with physical direction modifiers)                                 | Two or more of `marginTop`, `marginRight`, `marginBottom`, `marginLeft`               |
+| Logical block/inline category styles (with `start`/`end` modifiers)          | Native logical axis/edge declarations                                                 |
+| `width` / `height` / `blockSize` / `inlineSize` (with `min`/`max` modifiers) | Their separate min/max declarations when one state map is sufficient                  |
+| `border`                                                                     | `borderColor`, `borderWidth`, `borderStyle`                                           |
+| `radius`                                                                     | `borderRadius`                                                                        |
+| `flow`                                                                       | `flexDirection`, `flexWrap`, `flexFlow`, `gridAutoFlow`                               |
+| `flexGrow`, `flexShrink`, `flexBasis`                                        | `flex` (see below)                                                                    |
+| `preset`                                                                     | `fontSize`, `lineHeight`, `letterSpacing`, `fontWeight`, `fontStyle`, `textTransform` |
+| `font`                                                                       | `fontFamily`                                                                          |
+| `inset` (with direction modifiers)                                           | Two or more of `top`, `right`, `bottom`, `left`                                       |
+| `gap`                                                                        | `rowGap`, `columnGap`                                                                 |
+| `scrollbar`                                                                  | Raw scrollbar CSS properties                                                          |
+| `userSelect`                                                                 | `-webkit-user-select` (the prefix is emitted for you)                                 |
+
+To set one side or one limit and leave the rest as it is, use the style for it: `paddingTop`, `marginLeft`, `top`, `maxWidth`. It is the right form in an extension, where the base component can have a `padding` or a `width`.
 
 The `flex` row goes the other way, longhands over the shorthand, because `flex` resets the parts you leave out to values that are not their initial ones: `flex: '0'` sets `flex-basis: 0%`, and `flex` cannot say `flexShrink: 0` alone. The longhands also take separate state maps.
 
 A style whose name starts with the name of another style on the element wins over it, in every state and in any order: `overflowX` over `overflow`, `borderTopColor` over `borderTop` and `border`, `backgroundSize` over `background`. So an extension that sets only `overflow` keeps the `overflowX` of its base. `overflowX: null` drops it. Every style wins over `all`. A vendor prefix doesn't count: `-webkit-background-clip` wins over `background` too.
 
-A plain CSS property wins in the same way over a style of Tasty that writes it too: `borderRadius` over `radius`, `borderColor` over `borderTop`, `marginInline` over `marginTop`, which writes the whole `margin`. The [logical styles](#logical-properties) of Tasty win over the physical ones: `inlineMargin` over `margin` and `marginTop`.
+A plain CSS property wins in the same way over a style of Tasty that writes it too: `borderRadius` over `radius`, `borderColor` over `borderTop`, `marginInline` over `margin`. The [logical styles](#logical-properties) of Tasty win over the physical ones: `inlineMargin` over `margin` and `marginTop`.
 
 Some pairs have no fixed winner, because their names don't show that they set the same thing, such as `borderColor` and `borderTopColor`, or `gap` and `gridRowGap`. There, the winner can change with the states, so write one style for both: `borderColor: '#accent #border #border'`.
 
@@ -73,6 +78,8 @@ Text truncation with optional multi-line clamping.
 | `"ellipsis / 3"` | Multi-line clamp (3 lines) with ellipsis, sets `overflow: hidden` and `white-space: initial` |
 | `"clip"`         | Single-line truncation without ellipsis, sets `overflow: hidden` and `white-space: nowrap`   |
 | `"clip / 2"`     | Multi-line clip (2 lines), sets `overflow: hidden` and `white-space: initial`                |
+| `true`           | The same as `"ellipsis"`                                                                     |
+| `'"…"'`          | A text of your own, as in CSS. It sets only `text-overflow`                                  |
 | `"initial"`      | Reset text-overflow. The other CSS-wide keywords, such as `"inherit"`, work too              |
 
 Explicit `whiteSpace` overrides the default white-space set by `textOverflow`. The `overflow: hidden` comes from the `overflow` handler, which reads `textOverflow`, and wins over `overflow` and `scrollbar: 'always'`.
@@ -120,30 +127,32 @@ Element padding with directional modifiers and multi-group support. Use **comma-
 
 **Direction modifiers:** `top`, `right`, `bottom`, `left`
 
-**Output modifier:** `longhand` — forces output as individual CSS longhand properties (`padding-top`, `padding-right`, `padding-bottom`, `padding-left`) instead of the `padding` shorthand. Useful when children need to selectively inherit individual directions.
+**Inheriting a side.** A value can be `inherit` or another CSS-wide keyword: `padding: '2x inherit'` takes the left and the right padding of the parent element, also when a shorthand sets it there. Tasty then writes the four sides one by one, because CSS allows no such keyword inside a shorthand. The same works in `margin`, `inset`, `radius`, the scroll styles and the logical styles. In a `border`, the keyword is a group of its own: `'1bw, inherit top'`.
 
 **One value per directional group.** A group that names direction modifiers takes **exactly one** value, applied to every direction it names. For different values per side, use comma-separated groups: `padding: '2x top, 4x right'`. In `padding: '2x 4x top right'`, Tasty ignores `4x` and warns in development.
 
 A group that names _no_ direction has the order of the CSS shorthand.
 
-| Value                 | Effect                                                        |
-| --------------------- | ------------------------------------------------------------- |
-| `"2x"`                | All sides `2x`                                                |
-| `"2x 1x"`             | Top/bottom `2x`, left/right `1x`                              |
-| `"2x top"`            | Top `2x`, right/bottom/left `0`                               |
-| `"1x left right"`     | Left and right `1x`, top/bottom `0`                           |
-| `"2x top, 4x right"`  | Top `2x`, right `4x`, bottom/left `0`                         |
-| `"1x, 2x top"`        | All sides `1x`, then top overridden to `2x`                   |
-| `"1x, 2x top bottom"` | Left/right `1x`, top/bottom `2x`                              |
-| `"2x longhand"`       | All sides `2x`, output as 4 individual `padding-*` properties |
-| `true`                | All sides `1x`                                                |
-| Number                | Converted to `px`                                             |
+| Value                 | Effect                                               |
+| --------------------- | ---------------------------------------------------- |
+| `"2x"`                | All sides `2x`                                       |
+| `"2x 1x"`             | Top/bottom `2x`, left/right `1x`                     |
+| `"2x top"`            | Top `2x`, right/bottom/left `0`                      |
+| `"1x left right"`     | Left and right `1x`, top/bottom `0`                  |
+| `"2x top, 4x right"`  | Top `2x`, right `4x`, bottom/left `0`                |
+| `"1x, 2x top"`        | All sides `1x`, then top overridden to `2x`          |
+| `"1x, 2x top bottom"` | Left/right `1x`, top/bottom `2x`                     |
+| `"2x inherit"`        | Top/bottom `2x`, left/right as in the parent element |
+| `true`                | All sides `1x`                                       |
+| Number                | Converted to `px`                                    |
 
 Later comma-separated groups override earlier groups for conflicting directions.
 
 A group with directions but no value (`padding: 'top'`) uses `1x`, the same as `padding: true`, so it follows `configure({ units })`.
 
-Individual physical props `paddingTop`, `paddingRight`, `paddingBottom`, and `paddingLeft` are supported, but `padding` with modifiers is recommended. Use `blockPadding` or `inlinePadding` for an enhanced logical-axis shorthand; native declarations such as `paddingInlineStart` remain ordinary CSS properties. See [Logical properties](#logical-properties).
+`paddingTop`, `paddingRight`, `paddingBottom`, and `paddingLeft` set only their side. Next to a `padding`, each one overrides that side of it. `padding: '2x top'` is different: it resets the other sides to `0`.
+
+Use `blockPadding` or `inlinePadding` for an enhanced logical-axis shorthand; native declarations such as `paddingInlineStart` remain ordinary CSS properties. See [Logical properties](#logical-properties).
 
 ### `margin`
 
@@ -152,8 +161,6 @@ Element margin. Same syntax, modifiers, and multi-group support as `padding`.
 **Syntax:** `[value]` | `[block inline]` | `[top right bottom left]` | `[value direction...]` — comma-separated for multiple groups
 
 **Direction modifiers:** `top`, `right`, `bottom`, `left`
-
-**Output modifier:** `longhand` — forces output as individual CSS longhand properties (`margin-top`, etc.) instead of the `margin` shorthand.
 
 The [one-value-per-directional-group rule](#padding) from `padding` applies here too.
 
@@ -169,7 +176,7 @@ The [one-value-per-directional-group rule](#padding) from `padding` applies here
 
 Later comma-separated groups override earlier groups for conflicting directions.
 
-Individual physical props `marginTop`, `marginRight`, `marginBottom`, and `marginLeft` are supported, but `margin` with modifiers is recommended. Use `blockMargin` or `inlineMargin` for an enhanced logical-axis shorthand; native declarations such as `marginInlineStart` remain ordinary CSS properties. See [Logical properties](#logical-properties).
+`marginTop`, `marginRight`, `marginBottom`, and `marginLeft` set only their side, as [`paddingTop`](#padding) does. Use `blockMargin` or `inlineMargin` for an enhanced logical-axis shorthand; native declarations such as `marginInlineStart` remain ordinary CSS properties. See [Logical properties](#logical-properties).
 
 ### `width`
 
@@ -204,13 +211,13 @@ Element width with min/max control. One, two, or three values set `min-width`, `
 | `true`      | Reset to `auto` / `initial` / `initial`                                                                                                                   |
 | Number      | Converted to `px`                                                                                                                                         |
 
-Separate `minWidth` and `maxWidth` props are supported and override values from the `width` syntax.
+`minWidth` and `maxWidth` set only their limit. Next to a `width`, each one overrides that limit of it. `width: 'max 100%'` is different: it resets the width to `auto` and the other limit to `initial`.
 
 ### `height`
 
 Element height. Same syntax, modifiers, keywords, and positional patterns as `width`, including `stretch`. Firefox does not support `stretch` for a height yet, so give it another height there.
 
-Separate `minHeight` and `maxHeight` props are supported and override values from the `height` syntax.
+`minHeight` and `maxHeight` set only their limit, as `minWidth` and `maxWidth` do.
 
 ### `inset`
 
@@ -225,7 +232,7 @@ as the single exception.
 
 **`dock` modifier:** pins the named edge and spans its full length, by also applying the value
 to the two perpendicular sides. `inset: 'bottom dock'` gives `inset: auto 0 0 0` — anchored to
-the bottom, full width. Without a direction, `dock` fills every side.
+the bottom, full width.
 
 `dock` is the one place a directional group takes **two** values: the first insets the named
 edge, the second the sides it spans. `inset: '2x 4x bottom dock'` pins the bottom at `2x` and
@@ -233,25 +240,21 @@ insets the sides by `4x`. A third value, or a second value without `dock`, is ig
 in development. With several directions the first value applies to each named edge and the
 second to every side they span.
 
-**Output modifier:** `longhand` — forces output as individual CSS properties (`top`, `right`, `bottom`, `left`) instead of the `inset` shorthand.
-
-| Value                 | Effect                                                            |
-| --------------------- | ----------------------------------------------------------------- |
-| `"0"`                 | All sides `0`                                                     |
-| `"2x top"`            | Top `2x`, right/bottom/left `auto`                                |
-| `"1x left right"`     | Left and right `1x`, top/bottom `auto`                            |
-| `"0, 2x top"`         | All sides `0`, then top overridden to `2x`                        |
-| `"0 longhand"`        | All sides `0`, output as individual `top`/`right`/`bottom`/`left` |
-| `true`                | All sides `0`                                                     |
-| `"bottom dock"`       | Bottom/left/right `0`, top `auto` — bottom-anchored, full width   |
-| `"right dock"`        | Right/top/bottom `0`, left `auto` — right-anchored, full height   |
-| `"2x bottom dock"`    | Bottom/left/right `2x`, top `auto`                                |
-| `"2x 4x bottom dock"` | Bottom `2x`, left/right `4x`, top `auto`                          |
-| `"dock"`              | All sides `0`                                                     |
+| Value                 | Effect                                                          |
+| --------------------- | --------------------------------------------------------------- |
+| `"0"`                 | All sides `0`                                                   |
+| `"2x top"`            | Top `2x`, right/bottom/left `auto`                              |
+| `"1x left right"`     | Left and right `1x`, top/bottom `auto`                          |
+| `"0, 2x top"`         | All sides `0`, then top overridden to `2x`                      |
+| `true`                | All sides `0`                                                   |
+| `"bottom dock"`       | Bottom/left/right `0`, top `auto` — bottom-anchored, full width |
+| `"right dock"`        | Right/top/bottom `0`, left `auto` — right-anchored, full height |
+| `"2x bottom dock"`    | Bottom/left/right `2x`, top `auto`                              |
+| `"2x 4x bottom dock"` | Bottom `2x`, left/right `4x`, top `auto`                        |
 
 Later comma-separated groups override earlier groups for conflicting directions.
 
-Individual physical props `top`, `right`, `bottom`, and `left` are supported. When only those props are used (without `inset`), individual CSS properties are output for correct cascade behavior with state overrides. Use `blockInset` or `inlineInset` for logical axes; native declarations such as `insetInlineStart` remain ordinary CSS properties.
+`top`, `right`, `bottom`, and `left` set only their side, as [`paddingTop`](#padding) does. Use `blockInset` or `inlineInset` for logical axes; native declarations such as `insetInlineStart` remain ordinary CSS properties.
 
 ### Logical properties
 
@@ -266,7 +269,7 @@ styles: {
 }
 ```
 
-An axis style takes one value for both edges or two values in logical **start/end** order. Use `start` and `end` modifiers, with comma-separated groups for different edge values. Unspecified padding, margin, and scroll edges reset to `0`; unspecified inset edges reset to `auto`. The `longhand` modifier emits the two native start/end declarations.
+An axis style takes one value for both edges or two values in logical **start/end** order. Use `start` and `end` modifiers, with comma-separated groups for different edge values. Unspecified padding, margin, and scroll edges reset to `0`; unspecified inset edges reset to `auto`.
 
 | Category       | Block axis           | Inline axis           |
 | -------------- | -------------------- | --------------------- |
@@ -278,13 +281,13 @@ An axis style takes one value for both edges or two values in logical **start/en
 | Scroll padding | `blockScrollPadding` | `inlineScrollPadding` |
 | Border         | `blockBorder`        | `inlineBorder`        |
 
-`blockSize` and `inlineSize` use the same enhanced one/two/three-value and `min`/`max`/`fixed` syntax as `width`. Separate `minBlockSize`, `maxBlockSize`, `minInlineSize`, and `maxInlineSize` declarations override constraints produced by that shorthand.
+`blockSize` and `inlineSize` use the same enhanced one/two/three-value and `min`/`max`/`fixed` syntax as `width`. `minBlockSize`, `maxBlockSize`, `minInlineSize`, and `maxInlineSize` set only their limit, as [`minWidth`](#width) does.
 
 `blockBorder` and `inlineBorder` use the same width/style/color parsing and defaults as `border`, including `1bw`, color tokens, and `true`. Logical padding, margin, scroll margin, and scroll padding default to `1x` for `true`; logical inset defaults to `0`.
 
 Native logical CSS names—such as `paddingInlineStart`, `borderBlockColor`, and `borderStartStartRadius`—remain available as ordinary CSS properties. They support Tasty tokens and units through the normal value parser, but do not get category defaults or directional shorthand behavior.
 
-The physical `scrollMargin` and `scrollPadding` shorthands support the same values and physical direction modifiers as `padding`. Their logical counterparts stay in separate axis handlers.
+The physical `scrollMargin` and `scrollPadding` shorthands support the same values, defaults and physical direction modifiers as `padding`, and `scrollMarginTop` and the others set only their side. Their logical counterparts stay in separate axis handlers.
 
 `writingMode`, `direction`, and `textOrientation` are standard CSS control properties. They use Tasty's normal value parser and need no special handler.
 
@@ -387,13 +390,13 @@ Border shorthand with directional and multi-group support. Use **comma-separated
 
 **Syntax:** `[width] [style] [color] [directions...]` — comma-separated for multiple groups
 
+**Widths:** a length, `thin`, `medium` or `thick`
+
 **Defaults:** width = `1bw`, style = `solid`, color = `#border`, which is the text color (`currentColor`) until your tokens define `#border`
 
 **Styles:** `none`, `hidden`, `dotted`, `dashed`, `solid`, `double`, `groove`, `ridge`, `inset`, `outset`
 
 **Direction modifiers:** `top`, `right`, `bottom`, `left`
-
-**Output modifier:** `longhand` — forces output as individual CSS properties (`border-top`, `border-right`, `border-bottom`, `border-left`) instead of the `border` shorthand. Useful when children need to selectively inherit individual sides.
 
 | Value                                          | Effect                                                                                              |
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -401,22 +404,23 @@ Border shorthand with directional and multi-group support. Use **comma-separated
 | `"2bw dashed #purple"`                         | All sides: 2bw dashed purple                                                                        |
 | `"2bw top"`                                    | Top only: 2bw solid `#border`, others: 0                                                            |
 | `"dotted #danger left right"`                  | Left/right: 1bw dotted `#danger`, others: 0                                                         |
-| `"1bw longhand"`                               | All sides: 1bw solid `#border`, output as 4 individual `border-*` properties                        |
+| `"2bw dashed #purple, #danger top"`            | All sides: 2bw dashed `#purple`, top the same in `#danger`                                          |
+| `"1bw, inherit top"`                           | All sides: 1bw solid `#border`, top as in the parent element                                        |
 | `"1bw #red, 2bw #blue top"`                    | All sides: 1bw solid `#red`, top overridden to 2bw solid `#blue`                                    |
 | `"1bw, dashed top bottom, #purple left right"` | Base: 1bw solid `#border`, top/bottom: 1bw dashed `#border`, left/right: 1bw solid `#purple`        |
 | `"1bw CanvasText"`                             | All sides: 1bw solid in the system color `CanvasText` (see [Color keywords](dsl.md#color-keywords)) |
 
 Later comma-separated groups override earlier groups for conflicting directions.
 
-A directional group without a width (`'dotted left'`) uses `1bw`, the same as `border: true`, so it follows `configure({ units })`.
+A group with directions takes the width, the style and the color that it leaves out from the group without directions. If there is none, it takes the defaults: the left border of `'dotted left'` has `1bw`, which follows `configure({ units })`. A group that shows no border, such as `none` or `0`, gives only its color.
 
-The side props `borderTop`, `borderRight`, `borderBottom`, and `borderLeft` take a native CSS value and apply after `border` in every state, so they override that side of a `border` state map.
+`borderTop`, `borderRight`, `borderBottom`, and `borderLeft` take one group without directions, with the same defaults: `borderTop: '#purple'` is a solid line of `1bw`. They apply after `border` in every state, so they override that side of a `border` state map.
 
 ### `radius`
 
 Border radius with shape presets and directional modifiers.
 
-**Syntax:** `[value] [modifiers...]` | `[shape]` | `true`
+**Syntax:** `[value] [modifiers...]` | `[values] / [values]` | `[shape]` | `true`
 
 **Shapes:**
 
@@ -434,7 +438,7 @@ Border radius with shape presets and directional modifiers.
 Use these when an edge modifier would round one corner too many. Edge and corner modifiers combine
 (`radius: 'top bottom-right'`).
 
-**Output modifier:** `longhand` — forces output as individual CSS longhand properties (`border-top-left-radius`, `border-top-right-radius`, `border-bottom-right-radius`, `border-bottom-left-radius`) instead of the `border-radius` shorthand. Useful when children need to selectively inherit individual corners via `radius: 'inherit left'`.
+**Elliptical corners:** as in CSS, a slash separates the horizontal radii from the vertical ones, with one to four values on each side: `radius: '1r / 2r'`. Write spaces around the slash, and no shape or modifier.
 
 | Value                | Effect                                                                                             |
 | -------------------- | -------------------------------------------------------------------------------------------------- |
@@ -444,9 +448,9 @@ Use these when an edge modifier would round one corner too many. Edge and corner
 | `"1r top"`           | Top-left and top-right `1r`, bottom-left and bottom-right `0`                                      |
 | `"leaf"`             | Alternating sharp/round corners (top-left `0`, top-right `1r`, bottom-right `0`, bottom-left `1r`) |
 | `"backleaf"`         | Inverse leaf (top-left `1r`, top-right `0`, bottom-right `1r`, bottom-left `0`)                    |
-| `"1r longhand"`      | All corners `1r`, output as 4 individual `border-*-radius` properties                              |
+| `"1r / 2r"`          | All corners `1r` wide and `2r` high                                                                |
 | `"inherit"`          | All corners inherit from parent (`border-radius: inherit`)                                         |
-| `"inherit right"`    | Right corners inherit from parent (uses longhand properties)                                       |
+| `"inherit right"`    | Right corners inherit from the parent element, the others stay as they are                         |
 | `"top-right"`        | Top-right corner `1r`, every other corner `0`                                                      |
 | `"4px top-left"`     | Top-left corner `4px`, every other corner `0`                                                      |
 | `"top bottom-right"` | Both top corners and bottom-right `1r`, bottom-left `0`                                            |
@@ -461,7 +465,7 @@ Outline with inline offset support.
 
 **Defaults:** width = `1ow`, style = `solid`, color = `#outline`, which is the text color (`currentColor`) until your tokens define `#outline`
 
-**Styles:** Same as `border` (`none`, `dotted`, `dashed`, `solid`, etc.)
+**Styles:** Same as `border` (`none`, `dotted`, `dashed`, `solid`, etc.), and `auto`, the focus ring of the browser. `auto` takes no default width and color, so `'2px auto #purple'` names both.
 
 | Value                  | Effect                                     |
 | ---------------------- | ------------------------------------------ |
@@ -469,6 +473,7 @@ Outline with inline offset support.
 | `"2ow dashed #purple"` | 2ow dashed `#purple` outline               |
 | `"2ow #danger / 1x"`   | 2ow solid `#danger` outline with 1x offset |
 | `"2ow / 1x"`           | 2ow solid `#outline` with 1x offset        |
+| `"auto"`               | The focus ring of the browser              |
 | `0`                    | No outline                                 |
 
 The `/` separator separates outline from offset. A separate `outlineOffset` prop is also supported and takes precedence over the slash offset, as `minWidth` does over `width: 'min …'`: `styles={{ outlineOffset: 0 }}` changes only the offset of a component's `outline: '2ow #danger / 1x'`.
@@ -541,7 +546,7 @@ Font family with design-system fallback. Preferred over `fontFamily`.
 
 ## Alignment
 
-Use the individual CSS properties (`alignItems`, `alignContent`, `justifyItems`, `justifyContent`, `placeItems`, `placeContent`) for precise control. The shorthands below set both the `-items` and `-content` variants to the same value, which is convenient but less flexible.
+`true` is `center` in the three shorthands. Use the individual CSS properties (`alignItems`, `alignContent`, `justifyItems`, `justifyContent`, `placeItems`, `placeContent`) for precise control. The shorthands below set both the `-items` and `-content` variants to the same value, which is convenient but less flexible.
 
 ### `align`
 
@@ -582,7 +587,9 @@ Individual props `placeContent` and `placeItems` are also available for separate
 
 Semantic transition names that expand to groups of CSS properties.
 
-**Syntax:** `[name] [timing] [easing] [delay]` or `[name] [easing] [delay]` — comma-separated for multiple transitions.
+**Syntax:** `[name] [duration] [easing] [delay] [allow-discrete]` — comma-separated for multiple transitions.
+
+The parts can stand in any order, as in CSS: the first time is the duration, and the second is the delay. A `$name` counts as a time.
 
 **Semantic names:**
 
@@ -621,12 +628,13 @@ transition: 'theme',
 transition: 'fill, radius',
 transition: 'fade $transition ease-in',
 transition: 'fill ease-in', // easing without duration (uses default timing)
-transition: 'radius ease-in-out', // easing keyword only
+transition: 'radius ease-in-out $slow', // $slow is the duration
+transition: 'display $transition allow-discrete',
 transition: '$$custom-prop', // custom property transition
 transition: 'none', // no transition at all, e.g. under @media(prefers-reduced-motion: reduce)
 ```
 
-`none` and the CSS-wide keywords (`inherit`, `initial`, `unset`, `revert`, `revert-layer`) are the whole value, not a name to transition.
+`none` and the CSS-wide keywords (`inherit`, `initial`, `unset`, `revert`, `revert-layer`, `revert-rule`) are the whole value, not a name to transition.
 
 **Recognized easing keywords:** `ease`, `ease-in`, `ease-out`, `ease-in-out`, `linear`, `step-start`, `step-end`. CSS easing functions (`cubic-bezier(...)`, `steps(...)`, `linear(...)`) are also recognized.
 
@@ -643,8 +651,6 @@ longhands when changing just one part of an existing animation in a state or
 component extension. `animation` resets every part that has no longhand in the
 styles, including the timeline and the range. The same principle applies to `transitionDuration` and
 other transition longhands when a base `transition` is already defined.
-`transitionBehavior` remains a separate CSS longhand; Tasty's semantic
-`transition` syntax covers name, timing, easing, and delay.
 
 ---
 

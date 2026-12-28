@@ -164,11 +164,6 @@ The same styles can become CSS in three places:
 
 ## Learn more
 
-- [README](../README.md) — overview and quick start
+- [Getting Started](getting-started.md) — installation, first component, tooling setup
 - [Style DSL](dsl.md) — state maps, tokens, units, extending semantics, keyframes, @property
-- [React API](react-api.md) — `tasty()` factory, component props, variants, sub-elements, style functions
-- [Style Properties](styles.md) — the style properties that Tasty adds to CSS
-- [Configuration](configuration.md) — tokens, recipes, custom units, style handlers, and TypeScript extensions
-- [Build-Time Extraction (`tastyStatic`)](tasty-static.md) — static styling, compiled during the build
 - [Adoption Guide](adoption.md) — how to bring Tasty into existing components
-- [Server-Side Rendering](ssr.md) — SSR setup for Next.js, Astro, and generic frameworks

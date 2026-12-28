@@ -8,6 +8,8 @@ A number is in pixels where CSS needs a length, and stays a number where CSS tak
 
 `true` is the default of a style: `padding: true` is `1x`. Words alone take the default for the rest: `padding: 'top'` is `1x` at the top, and `border: 'dashed'` has the default width and color. For `false`, `''`, `null` and `undefined`, see [Resetting Properties](dsl.md#resetting-properties-with-null-and-false).
 
+Styles with directions, such as `padding`, `inset` and `border`, take several values with commas between them: `padding: '1x, 2x top'`. A later group wins over an earlier one for the sides that it names.
+
 Tasty warns in development about a word, a comma, a slash or an extra value that a style doesn't read. [Don't rely on what it gives](dsl.md#warnings-and-reserved-names).
 
 [`@tastyle/eslint-plugin`](getting-started.md#eslint-plugin) reports raw CSS properties that have a handler here (`prefer-shorthand-property`) and modifiers a property does not accept (`valid-directional-modifier`, `valid-radius-shape`).
@@ -146,8 +148,6 @@ A group that names _no_ direction has the order of the CSS shorthand.
 | `true`                | All sides `1x`                                       |
 | Number                | Converted to `px`                                    |
 
-Later comma-separated groups override earlier groups for conflicting directions.
-
 A group with directions but no value (`padding: 'top'`) uses `1x`, the same as `padding: true`, so it follows `configure({ units })`.
 
 `paddingTop`, `paddingRight`, `paddingBottom`, and `paddingLeft` set only their side. Next to a `padding`, each one overrides that side of it. `padding: '2x top'` is different: it resets the other sides to `0`.
@@ -156,25 +156,13 @@ Use `blockPadding` or `inlinePadding` for an enhanced logical-axis shorthand; na
 
 ### `margin`
 
-Element margin. Same syntax, modifiers, and multi-group support as `padding`.
+Element margin. Same syntax and defaults as [`padding`](#padding).
 
-**Syntax:** `[value]` | `[block inline]` | `[top right bottom left]` | `[value direction...]` — comma-separated for multiple groups
-
-**Direction modifiers:** `top`, `right`, `bottom`, `left`
-
-The [one-value-per-directional-group rule](#padding) from `padding` applies here too.
-
-| Value                              | Effect                                |
-| ---------------------------------- | ------------------------------------- |
-| `"2x"`                             | All sides `2x`                        |
-| `"2x 1x"`                          | Top/bottom `2x`, left/right `1x`      |
-| `"2x top"`                         | Top `2x`, right/bottom/left `0`       |
-| `"2x top, 4x right"`               | Top `2x`, right `4x`, bottom/left `0` |
-| `"auto left right, 1x top bottom"` | Left/right `auto`, top/bottom `1x`    |
-| `true`                             | All sides `1x`                        |
-| Number                             | Converted to `px`                     |
-
-Later comma-separated groups override earlier groups for conflicting directions.
+| Value                              | Effect                             |
+| ---------------------------------- | ---------------------------------- |
+| `"2x top"`                         | Top `2x`, right/bottom/left `0`    |
+| `"auto left right, 1x top bottom"` | Left/right `auto`, top/bottom `1x` |
+| `true`                             | All sides `1x`                     |
 
 `marginTop`, `marginRight`, `marginBottom`, and `marginLeft` set only their side, as [`paddingTop`](#padding) does. Use `blockMargin` or `inlineMargin` for an enhanced logical-axis shorthand; native declarations such as `marginInlineStart` remain ordinary CSS properties. See [Logical properties](#logical-properties).
 
@@ -221,20 +209,13 @@ Element height. Same syntax, modifiers, keywords, and positional patterns as `wi
 
 ### `inset`
 
-Positioning offsets with directional modifiers and multi-group support. Same directional syntax as `padding`.
-
-**Syntax:** `[value]` | `[block inline]` | `[top right bottom left]` | `[value direction...]` — comma-separated for multiple groups
-
-**Direction modifiers:** `top`, `right`, `bottom`, `left`
-
-The [one-value-per-directional-group rule](#padding) from `padding` applies here too, with `dock`
-as the single exception.
+Positioning offsets. Same syntax as [`padding`](#padding), with one more modifier, `dock`. The default is `0`, and a side that no group names is `auto`.
 
 **`dock` modifier:** pins the named edge and spans its full length, by also applying the value
 to the two perpendicular sides. `inset: 'bottom dock'` gives `inset: auto 0 0 0` — anchored to
 the bottom, full width.
 
-`dock` is the one place a directional group takes **two** values: the first insets the named
+With `dock`, a group with directions can take **two** values: the first insets the named
 edge, the second the sides it spans. `inset: '2x 4x bottom dock'` pins the bottom at `2x` and
 insets the sides by `4x`. A third value, or a second value without `dock`, is ignored and warns
 in development. With several directions the first value applies to each named edge and the
@@ -251,8 +232,6 @@ second to every side they span.
 | `"right dock"`        | Right/top/bottom `0`, left `auto` — right-anchored, full height |
 | `"2x bottom dock"`    | Bottom/left/right `2x`, top `auto`                              |
 | `"2x 4x bottom dock"` | Bottom `2x`, left/right `4x`, top `auto`                        |
-
-Later comma-separated groups override earlier groups for conflicting directions.
 
 `top`, `right`, `bottom`, and `left` set only their side, as [`paddingTop`](#padding) does. Use `blockInset` or `inlineInset` for logical axes; native declarations such as `insetInlineStart` remain ordinary CSS properties.
 
@@ -409,8 +388,6 @@ Border shorthand with directional and multi-group support. Use **comma-separated
 | `"1bw #red, 2bw #blue top"`                    | All sides: 1bw solid `#red`, top overridden to 2bw solid `#blue`                                    |
 | `"1bw, dashed top bottom, #purple left right"` | Base: 1bw solid `#border`, top/bottom: 1bw dashed `#border`, left/right: 1bw solid `#purple`        |
 | `"1bw CanvasText"`                             | All sides: 1bw solid in the system color `CanvasText` (see [Color keywords](dsl.md#color-keywords)) |
-
-Later comma-separated groups override earlier groups for conflicting directions.
 
 A group with directions takes the width, the style and the color that it leaves out from the group without directions. If there is none, it takes the defaults: the left border of `'dotted left'` has `1bw`, which follows `configure({ units })`. A group that shows no border, such as `none` or `0`, gives only its color.
 
@@ -570,11 +547,11 @@ justify: 'flex-end',
 
 ### `place`
 
-Shorthand that sets both `place-items` and `place-content` to the same value.
+Shorthand that sets both `place-items` and `place-content`. It takes one value for both axes, or two: the first is `align`, the second is `justify`.
 
 ```jsx
 place: 'center',
-place: 'stretch',
+place: 'center start', // the same as align: 'center', justify: 'start'
 ```
 
 Individual props `placeContent` and `placeItems` are also available for separate control.

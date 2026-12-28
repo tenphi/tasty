@@ -209,7 +209,7 @@ Use it only for a library that gives you inline styles, such as one that positio
 
 `tasty(Base, { styles })` creates a component that has the styles of `Base` with yours merged in. The extension can also declare its own `styleProps`, `modProps`, `tokenProps`, `variants`, and `elements`, and it keeps the base's sub-elements — see [React API — Extend an existing component](react-api.md#extend-an-existing-component).
 
-A state map without the default state `_` extends the base's map for that property (its states are kept, the child adds or overrides some); a map with `_` replaces it. See [Style DSL — Extending vs. Replacing State Maps](dsl.md#extending-vs-replacing-state-maps) for `'@inherit'`, and [Resetting Properties](dsl.md#resetting-properties-with-null-and-false) for `null` and `false`.
+How a state map merges with the base's, and what `'@inherit'`, `null` and `false` do: [Style DSL — Extending vs. Replacing State Maps](dsl.md#extending-vs-replacing-state-maps).
 
 ### Make your component extendable
 
@@ -337,7 +337,5 @@ Modifiers are compiled into exclusive selectors once. A `styles` object that sta
 
 ## Learn more
 
-- **[React API](react-api.md)** — `tasty()` factory, component props, variants, sub-elements, style functions
 - **[Components with Parts](component-parts.md)** — Sub-elements, part components, portals, restyling
 - **[Building a Design System](design-system.md)** — Practical guide to building a DS layer with Tasty
-- **[Style DSL](dsl.md)** — State maps, tokens, units, extending semantics

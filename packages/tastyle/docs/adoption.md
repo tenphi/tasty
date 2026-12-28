@@ -228,7 +228,7 @@ const Card = tasty({
 
 ### Phase 7 -- Expand to full DS coverage
 
-Move the remaining components, and switch the ESLint plugin to `tasty.configs.strict`, which also reports unknown `$` tokens and state aliases. For pages that should ship no Tasty code to the browser, see [Choosing a rendering mode](getting-started.md#choosing-a-rendering-mode).
+Move the remaining components, and switch the ESLint plugin to `tasty.configs.strict`, which also reports unknown `$` tokens. For pages that should ship no Tasty code to the browser, see [Choosing a rendering mode](getting-started.md#choosing-a-rendering-mode).
 
 ---
 
@@ -285,13 +285,6 @@ const LoadingButton = tasty(Button, {
 
 ## Learn more
 
-- [README](../README.md) -- overview and quick start
 - [Getting Started](getting-started.md) -- installation, first component, tooling setup
-- [Methodology](methodology.md) -- how to structure Tasty components
 - [Building a Design System](design-system.md) -- tokens, recipes, simple and compound components
-- [Style DSL](dsl.md) -- state maps, tokens, units, extending semantics, keyframes, @property
-- [React API](react-api.md) -- `tasty()` factory, component props, variants, sub-elements, style functions
-- [Configuration](configuration.md) -- tokens, recipes, custom units, style handlers, and TypeScript extensions
-- [Style Properties](styles.md) -- the style properties that Tasty adds to CSS
-- [Comparison](comparison.md) -- Tasty next to other styling tools
-- [Build-Time Extraction (`tastyStatic`)](tasty-static.md) -- static styling, compiled during the build
+- [Methodology](methodology.md) -- how to structure Tasty components

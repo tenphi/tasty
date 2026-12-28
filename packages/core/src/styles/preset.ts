@@ -3,7 +3,7 @@ import { isColorKeyword } from '../utils/color-math';
 import { normalizeDslName } from '../utils/string';
 import { parseStyle, resolveCustomProperties } from '../utils/styles';
 import { PRESET_MODIFIERS } from '../utils/typography';
-import { checkInDevBuild } from '../utils/warnings';
+import { checkInDevEnv } from '../utils/warnings';
 import { createHandler } from './create-handler';
 import { warnValue } from './read-groups';
 import type { CSSMap } from '../utils/styles';
@@ -191,7 +191,7 @@ function handlePreset({
 
     const mods = isModOnly ? nameMods : (modPart?.mods ?? []);
 
-    checkInDevBuild(() => {
+    checkInDevEnv(() => {
       if (isReference) {
         warnValue(
           'preset',

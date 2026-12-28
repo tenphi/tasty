@@ -1,7 +1,7 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { toSnakeCase } from '../utils/string';
 import { parseStyle } from '../utils/styles';
-import { checkInDevBuild } from '../utils/warnings';
+import { checkInDevEnv } from '../utils/warnings';
 import { createHandler } from './create-handler';
 import { warnValue } from './read-groups';
 
@@ -76,11 +76,13 @@ type Kind = 'time' | 'function' | 'easing' | 'behavior' | 'name';
 
 /** CSS tells the words of a transition apart by their kind, not their place. */
 function kindOf(word: string): Kind {
-  if (EASINGS.has(word) || RE_EASING_FUNCTION.test(word)) return 'easing';
-  if (word === 'allow-discrete' || word === 'normal') return 'behavior';
   if (/^[-+]?\.?\d/.test(word)) return 'time';
-  // `var()` of a `$token`, or another one that can give a time.
-  return word.includes('(') ? 'function' : 'name';
+  if (word.includes('(')) {
+    // `var()` of a `$token`, or another one that can give a time.
+    return RE_EASING_FUNCTION.test(word) ? 'easing' : 'function';
+  }
+  if (EASINGS.has(word)) return 'easing';
+  return word === 'allow-discrete' || word === 'normal' ? 'behavior' : 'name';
 }
 
 function getTiming(name: string): string {
@@ -98,7 +100,7 @@ function checkTransition(
   kinds: Kind[],
   hasSlash: boolean,
 ): void {
-  checkInDevBuild(() => {
+  checkInDevEnv(() => {
     const count = (kind: Kind) => kinds.filter((item) => item === kind).length;
 
     if (hasSlash) {

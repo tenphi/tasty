@@ -57,6 +57,18 @@ export function checkInDevBuild(check: () => void): void {
 }
 
 /**
+ * `checkInDevBuild()` for a check whose warnings all go through this file. It
+ * doesn't run where they are off, such as in tests.
+ */
+export function checkInDevEnv(check: () => void): void {
+  try {
+    if (process.env.NODE_ENV !== 'production' && isDevEnv()) check();
+  } catch {
+    if (isDevEnv()) check();
+  }
+}
+
+/**
  * Warns that a page has only one of two different rules with one name. Takes
  * the CSS of a rule, or its start up to the name.
  */

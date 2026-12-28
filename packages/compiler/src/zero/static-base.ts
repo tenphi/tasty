@@ -21,8 +21,8 @@ import * as path from 'path';
 
 import * as t from '@babel/types';
 
-import type { RecipeStyles, Styles } from '@tastyle/core';
-import { mergeStyles, resolveRecipesWith } from '@tastyle/core/internal/build';
+import type { Styles } from '@tastyle/core';
+import { mergeStyles } from '@tastyle/core/internal/build';
 
 import { resolveImport } from './module-resolver';
 import type { ResolveImportOption } from './module-resolver';
@@ -37,7 +37,11 @@ type Scope = NodePath['scope'];
 export class StaticBaseError extends Error {}
 
 export interface StaticBaseContext {
-  recipes: Record<string, RecipeStyles> | null;
+  /**
+   * The styles of each StaticStyle that the plugin wrote into the file, still
+   * with their `recipe`. The object in the file has the recipes resolved.
+   */
+  written: WeakMap<t.Node, Styles>;
   /** The plugin's `resolve` option */
   resolve?: ResolveImportOption;
   /** Parses a module the base lookup reads. */
@@ -104,8 +108,9 @@ export function isTastyStatic(callee: t.Node, site: Site): boolean {
 }
 
 /**
- * The styles of the base `node` names, as the base's own `tastyStatic()` call
- * compiles them. `scope` and `file` are where the extension call is.
+ * The styles of the base `node` names. Their `recipe` is not resolved: that
+ * comes after the extension is merged, as in a `tasty()` component. `scope` and
+ * `file` are where the extension call is.
  */
 export function resolveBaseStyles(
   node: t.Node,
@@ -147,10 +152,7 @@ function evaluateBase(
     const [first, second] = expression.arguments.map(unwrap);
 
     if (t.isObjectExpression(first)) {
-      return resolveRecipesWith(
-        evaluateObjectExpression(first, fail) as Styles,
-        context.recipes,
-      );
+      return evaluateObjectExpression(first, fail) as Styles;
     }
 
     if (
@@ -160,7 +162,7 @@ function evaluateBase(
       const base = evaluateBase(first, site, context, chain);
       const overrides = evaluateObjectExpression(second, fail) as Styles;
 
-      return resolveRecipesWith(mergeStyles(base, overrides), context.recipes);
+      return mergeStyles(base, overrides);
     }
 
     throw fail(
@@ -170,8 +172,11 @@ function evaluateBase(
     );
   }
 
-  // A StaticStyle the plugin already compiled.
+  // A StaticStyle the plugin already compiled, in this file or in a package.
   if (t.isObjectExpression(expression)) {
+    const written = context.written.get(expression);
+    if (written) return written;
+
     const styles = staticStyleProperty(expression, 'styles');
 
     if (

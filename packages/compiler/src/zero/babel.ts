@@ -347,7 +347,7 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
       this.staticBase = {
         // The Vite plugin reads it: these files change what this one compiles to.
         files: (this.file.metadata.tastyBaseFiles = new Set<string>()),
-        recipes: config.normalized.recipes,
+        written: new WeakMap(),
         resolve: options.resolve,
         parse: createModuleParser(
           api,
@@ -705,6 +705,7 @@ function handleStylesMode(
   const className =
     chunks.length > 0 ? chunks.map((c) => c.className).join(' ') : '';
   const staticStyleObject = createStaticStyleAST(className, styles);
+  state.staticBase.written.set(staticStyleObject, rawStyles);
 
   if (mode === 'inject') {
     const allCSS = collectAllCSS(
@@ -798,10 +799,8 @@ function handleExtensionMode(
   ) as Styles;
 
   // Merge styles using mergeStyles, then resolve recipes
-  const mergedStyles = resolveRecipesWith(
-    mergeStyles(baseStyles, overrideStyles),
-    globalRecipes ?? null,
-  );
+  const rawStyles = mergeStyles(baseStyles, overrideStyles);
+  const mergedStyles = resolveRecipesWith(rawStyles, globalRecipes ?? null);
 
   // Extract @function rules. With the polyfill, the values below need them.
   const functions = extractFunctionsFromStyles(mergedStyles, globalFunction);
@@ -830,6 +829,7 @@ function handleExtensionMode(
   const className =
     chunks.length > 0 ? chunks.map((c) => c.className).join(' ') : '';
   const staticStyleObject = createStaticStyleAST(className, mergedStyles);
+  state.staticBase.written.set(staticStyleObject, rawStyles);
 
   if (mode === 'inject') {
     const allCSS = collectAllCSS(

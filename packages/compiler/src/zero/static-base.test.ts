@@ -255,6 +255,56 @@ export const widerCard = tastyStatic(wideCard, { width: '120%' });\n`,
     });
   });
 
+  it('resolves recipes once, after the extension is merged', () => {
+    const card = `export const card = tastyStatic({
+  recipe: 'card', opacity: 1, Title: { recipe: 'off / card' },
+});\n`;
+    const extensions = [
+      `{ recipe: 'card raised' }`,
+      `{ recipe: 'raised' }`,
+      `{ recipe: 'none' }`,
+      `{ recipe: 'none / off', opacity: 0.8 }`,
+      `{ opacity: null, Title: { recipe: 'card', fill: '#text' } }`,
+    ];
+    const calls = extensions
+      .map((styles, i) => `export const s${i} = tastyStatic(card, ${styles});`)
+      .concat(`export const s5 = tastyStatic(s1, { recipe: 'off' });`)
+      .join('\n');
+    const dir = project({
+      'card.ts': IMPORT + card,
+      'other-file.ts': `${IMPORT}import { card } from './card';\n${calls}`,
+      'same-file.ts': IMPORT + card + calls,
+    });
+    const config = {
+      recipes: {
+        card: { fill: '#white', padding: '4x' },
+        raised: { shadow: true, padding: '6x' },
+        off: { opacity: 0.5 },
+      },
+    };
+    const Title = { fill: '#white', padding: '4x', opacity: 0.5 };
+
+    for (const mode of ['file', 'inject']) {
+      for (const file of ['other-file.ts', 'same-file.ts']) {
+        const code = transform(dir, file, { config, mode });
+        const styles = extensions.map((_, i) => exported(code, `s${i}`).styles);
+
+        expect([...styles, exported(code, 's5').styles]).toEqual([
+          { fill: '#white', padding: '6x', shadow: true, opacity: 1, Title },
+          { padding: '6x', shadow: true, opacity: 1, Title },
+          { opacity: 1, Title },
+          { opacity: 0.5, Title },
+          {
+            fill: '#white',
+            padding: '4x',
+            Title: { fill: '#text', padding: '4x' },
+          },
+          { opacity: 1, Title },
+        ]);
+      }
+    }
+  });
+
   it('reads TypeScript and TSX syntax in the base module', () => {
     const dir = project({
       'card.tsx': `${IMPORT}import type { StaticStyle } from '@tastyle/compiler/static';

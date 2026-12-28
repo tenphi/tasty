@@ -3,6 +3,7 @@ import { RE_SPACED_COMPOUND, firstColorOf, parseStyle } from '../utils/styles';
 import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
+import { warnValue } from './read-groups';
 
 /** A CSS function that gives an image. A custom one, `--name()`, can give a color. */
 const RE_IMAGE = /^(?!--)(url|[\w-]*(image-set|cross-fade|gradient))\(/;
@@ -37,6 +38,29 @@ function isNotOneColor(
     );
   });
   return true;
+}
+
+/** Warns about a word that is no color, such as `surface` for `#surface`. */
+export function checkColorWord(name: string, value: string): void {
+  checkInDevEnv(() => {
+    const [{ all, mods, colors }] = parseStyle(value).groups;
+    const word = all.find((item) => item.toLowerCase() === mods[0]);
+    // Next to a color, it has another warning.
+    if (!word || colors.length || !/^[a-z][\w.-]*$/i.test(word)) return;
+    // The words that an SVG paint can be.
+    if (name === 'svgFill' && /^(none|context-(fill|stroke))$/.test(mods[0])) {
+      return;
+    }
+
+    warnValue(
+      name,
+      value,
+      `"${word}" is no color. ` +
+        (mods[0] === 'none'
+          ? 'Write "transparent", or false for no value.'
+          : `A color token has a "#": "#${word}".`),
+    );
+  });
 }
 
 function handleFill({
@@ -77,6 +101,7 @@ function handleFill({
     return { 'background-color': 'transparent' };
   }
 
+  checkColorWord('fill', fill);
   // No color found: the value may still be a custom-property reference the
   // parser classified as a plain value (`$name` is a color only when the name
   // ends with `-color`). An empty output is a value that the parser dropped.
@@ -122,6 +147,25 @@ function handleImage({
 
   const { output } = parseStyle(image);
 
+  checkInDevEnv(() => {
+    if (
+      parseStyle(image).groups.some(
+        ({ all, colors }) =>
+          all.length > 1 ||
+          colors.length ||
+          // The parser joins what is after a `url()` to it.
+          /\([^]*[^)]$/.test(all[0]),
+      )
+    ) {
+      warnValue(
+        'image',
+        image,
+        'this style takes only images. Write a color in `fill`, and the rest ' +
+          'in `backgroundPosition`, `backgroundSize` or `backgroundRepeat`.',
+      );
+    }
+  });
+
   return output ? { 'background-image': output } : null;
 }
 
@@ -135,6 +179,8 @@ function handleSvgFill({ svgFill }: { svgFill?: string }) {
 
   const processed = parseStyle(svgFill);
   const color = firstColorOf(svgFill, processed) || processed.output;
+
+  checkColorWord('svgFill', svgFill);
 
   return color ? { fill: color } : null;
 }

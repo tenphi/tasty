@@ -5,7 +5,7 @@ import { parseStyle, resolveCustomProperties } from '../utils/styles';
 import { PRESET_MODIFIERS } from '../utils/typography';
 import { checkInDevEnv } from '../utils/warnings';
 import { createHandler } from './create-handler';
-import { warnValue } from './read-groups';
+import { isBareNumber, warnValue } from './read-groups';
 import type { CSSMap } from '../utils/styles';
 
 // `$font-sans-fallback` / `$font-mono-fallback` are Tasty default properties
@@ -198,6 +198,12 @@ function handlePreset({
           presetValue,
           'a "$token" can\'t name a preset. Write the name itself, such as "h1".',
         );
+      } else if (nameTokens.some((word) => word.includes('/'))) {
+        warnValue(
+          'preset',
+          presetValue,
+          'write spaces around the slash, such as "h1 / strong".',
+        );
       } else if (
         processed.groups.length > 1 ||
         parts.length > (isModOnly ? 1 : 2) ||
@@ -263,6 +269,14 @@ function handlePreset({
       styles['line-height'] = 'normal';
     }
   }
+
+  checkInDevEnv(() => {
+    for (const [name, value] of Object.entries({ fontSize, letterSpacing })) {
+      if (typeof value === 'string' && isBareNumber(value)) {
+        warnValue(name, value, 'a number needs a unit, such as "16px".');
+      }
+    }
+  });
 
   // Handle individual font properties (work with or without preset)
   const fontSizeVal = toCSS(fontSize, true);

@@ -1,6 +1,7 @@
 import { parseColor, parseStyle } from '../utils/styles';
 
 import { createHandler } from './create-handler';
+import { checkColorWord } from './fill';
 
 /** A `#` followed by hex digits only: a literal, but also a valid token name. */
 const RE_HEX_LITERAL = /^#[0-9a-f]+$/i;
@@ -17,6 +18,7 @@ function handleColor({ color }: { color?: string | boolean }) {
   if (!color) return null;
 
   if (color === true) color = 'currentColor';
+  checkColorWord('color', color);
 
   // Resolve whatever the parser recognizes as a color — a `#token`, a fallback
   // chain, a color function with tokens inside it — and whatever else it gives,

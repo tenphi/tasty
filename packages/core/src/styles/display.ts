@@ -8,7 +8,7 @@ import type { ValueSyntax } from './read-groups';
 
 interface DisplayStyleProps {
   display?: string;
-  hide?: boolean;
+  hide?: boolean | string;
   textOverflow?: string | boolean;
   whiteSpace?: string;
 }
@@ -136,6 +136,18 @@ function handleDisplay({
   }
 
   if (hide) {
+    checkInDevEnv(() => {
+      if (typeof hide === 'string') {
+        warnValue(
+          'hide',
+          hide,
+          /^(true|false)$/.test(hide)
+            ? `write ${hide} without quotes.`
+            : 'this style takes true or false. Write a state as a key: ' +
+                `hide: { '${hide}': true }.`,
+        );
+      }
+    });
     result['display'] = 'none';
   } else if (!result['display'] && display) {
     result['display'] = resolveCustomProperties(display);

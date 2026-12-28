@@ -1,11 +1,30 @@
-import { warnOnceInDevBuild } from './warnings';
+import { checkInDevBuild, warnOnceInDevBuild } from './warnings';
 
 /**
  * The value of a style as its handler gets it. An empty string, or only spaces,
  * is no value, as `false` is.
  */
 export function dropEmptyValue<T>(styleName: string, value: T): T | false {
-  if (typeof value !== 'string' || value.trim()) return value;
+  if (typeof value !== 'string') return value;
+  if (value.trim()) {
+    checkInDevBuild(() => {
+      const text = value.trim();
+      if (
+        styleName === 'content' &&
+        // A string, a function, a `$name`, or a word that CSS knows.
+        !/["'($]|-quote$|^(none|normal|contents|inherit|initial|unset|revert.*|-[a-z].*)$/i.test(
+          text,
+        )
+      ) {
+        warnOnceInDevBuild(
+          `content:${text}`,
+          `content="${text}": a text needs quotes of its own: ` +
+            `content: '"${text}"'.`,
+        );
+      }
+    });
+    return value;
+  }
 
   if (styleName === 'content') {
     warnOnceInDevBuild(

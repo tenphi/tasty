@@ -122,9 +122,9 @@ describe('a word that a style does not know', () => {
   });
 
   it('has a warning with the words of the style', () => {
-    declarationsOf({ paddingTop: '1x', padding: 'none' });
+    declarationsOf({ paddingTop: '1x', padding: 'foo' });
     expect(warn).toHaveBeenCalledExactlyOnceWith(
-      '[Tasty] padding="none": this style doesn\'t know "none". ' +
+      '[Tasty] padding="foo": this style doesn\'t know "foo". ' +
         'Its words are "top", "right", "bottom", "left".',
     );
   });
@@ -150,10 +150,14 @@ describe('a part that a style does not read', () => {
     // A comma.
     [{ radius: '1r, 0 top' }, 'border-radius: 6px;', 'reads no comma'],
     [
-      { width: '50%, min 20x' },
+      { width: '50%, 20x' },
       'width: 50%; min-width: initial; max-width: initial;',
       'reads no comma',
     ],
+    // A limit next to a value.
+    [{ width: '100% max 20x' }, '', '`minWidth` or `maxWidth`'],
+    [{ width: 'min 10x, max 20x' }, '', '`minWidth` or `maxWidth`'],
+    [{ blockSize: '1x min 2x' }, '', '`minBlockSize` or `maxBlockSize`'],
     [{ gap: '1x, 2x', display: 'flex' }, 'gap: 8px; display: flex;', 'comma'],
     [{ padding: '1,5x' }, 'padding: 40px;', 'needs a direction'],
     [{ blockPadding: '1,5x' }, 'padding-block: 40px;', '"2x start"'],
@@ -163,6 +167,11 @@ describe('a part that a style does not read', () => {
     [{ outline: '1ow #a / 1x / 2x' }, '', 'reads one slash'],
     [{ radius: '1r/2r' }, 'border-radius: 1r/2r;', 'spaces around the slash'],
     [{ outline: '1ow/1x #a' }, '', 'spaces around the slash'],
+    [{ outline: '/ 1x' }, '', 'a value is missing next to the slash'],
+    [{ outline: '1ow /' }, '', 'a value is missing next to the slash'],
+    [{ place: 'start / center' }, '', 'reads no slash'],
+    [{ place: 'start/center' }, '', 'reads no slash'],
+    [{ preset: 'h1/strong' }, '', 'write spaces around the slash'],
     [{ radius: '1r / 2r / 3r' }, 'border-radius: 6px / 12px;', 'one slash'],
     [{ radius: '1r / 2r top' }, 'border-radius: 6px 6px 0 0;', 'only between'],
     [{ radius: 'round / 2r' }, 'border-radius: 9999rem;', 'only between'],
@@ -180,6 +189,26 @@ describe('a part that a style does not read', () => {
       'width: auto; min-width: 80px; max-width: 16px;',
       'write math in parentheses',
     ],
+    [{ padding: '2*(1x)' }, '', 'write math in parentheses'],
+    [{ padding: 'var(--a)+1x' }, '', 'write math in parentheses'],
+    // A word that has a better form.
+    [{ width: 'none' }, '', 'Write "auto": only `maxWidth` takes "none"'],
+    [{ minHeight: 'none' }, '', 'only `maxHeight` takes "none"'],
+    [{ padding: 'none' }, '', 'Write "0", or false for no value.'],
+    [{ gap: '1x top' }, '', 'between rows, then between columns: "2x 1x"'],
+    [{ justify: 'between' }, '', 'justify="between": write "space-between".'],
+    [{ place: 'center evenly' }, '', 'write "space-evenly"'],
+    [{ hide: '@mobile' }, '', 'Write a state as a key'],
+    [{ hide: 'false' }, '', 'hide="false": write false without quotes.'],
+    [{ fill: 'surface' }, '', 'A color token has a "#": "#surface".'],
+    [{ color: 'surface' }, '', 'A color token has a "#": "#surface".'],
+    [{ svgFill: 'surface' }, '', 'A color token has a "#": "#surface".'],
+    [{ color: 'none' }, '', 'Write "transparent", or false for no value.'],
+    [{ content: 'Hello' }, '', `content: '"Hello"'`],
+    [{ content: '-' }, '', `content: '"-"'`],
+    [{ image: 'url(a.png) center' }, '', 'takes only images'],
+    [{ image: 'linear-gradient(#a, #b) center' }, '', 'takes only images'],
+    [{ image: '#a' }, '', 'takes only images'],
     // A value too many.
     [{ padding: '1x 2x 3x 4x 5x' }, 'padding: 8px 16px 24px 32px;', 'most 4'],
     [{ radius: '1r 2r 3r 4r 5r' }, 'border-radius: 6px 12px 18px 24px;', '4'],
@@ -189,6 +218,7 @@ describe('a part that a style does not read', () => {
       'write "round" without',
     ],
     [{ borderTop: '1bw 2bw' }, '', 'one width, one line style and one color'],
+    [{ border: '0 0 1bw 0' }, '', 'write its name: "1bw bottom"'],
     [{ border: '1bw solid dashed' }, '', 'one width, one line style'],
     [{ outline: '1ow / 1x 2x' }, '', 'outline="1ow / 1x 2x": only the offset'],
     [{ outline: 'auto dashed' }, 'outline: auto;', 'one line style'],
@@ -228,6 +258,8 @@ describe('a part that a style does not read', () => {
     ],
     // A number that is no length.
     [{ padding: '16' }, 'padding: 16;', 'a number needs a unit'],
+    [{ fontSize: '10' }, 'font-size: 10;', 'a number needs a unit'],
+    [{ letterSpacing: '1' }, '', 'a number needs a unit'],
     [{ border: '1 solid' }, '', 'a number needs a unit'],
     [{ width: '1x 20' }, '', 'a number needs a unit'],
     [{ outline: '1ow / 2' }, '', 'a number needs a unit'],
@@ -306,6 +338,23 @@ describe('a part that a style does not read', () => {
     { textOverflow: '"…"' },
     { gridArea: '1 / 2 / 3 / 4' },
     { translate: '1x, 2x' },
+    { justify: 'space-between', align: '$between' },
+    { hide: true },
+    { fill: 'Canvas', color: 'currentColor' },
+    { fill: 'none' },
+    { svgFill: 'none' },
+    { svgFill: 'context-stroke' },
+    { svgFill: 'url(#a) none' },
+    { content: 'none' },
+    { content: 'open-quote' },
+    { content: 'attr(title)' },
+    { content: '$text' },
+    { content: "'a' / 'b'" },
+    { content: 'inherit' },
+    { image: 'none' },
+    { image: '$image' },
+    { image: 'url("a (1) b.png"), linear-gradient(#a, #b)' },
+    { fontSize: '1x', letterSpacing: '0', lineHeight: '1.5' },
   ])('has none in a right value: %o', (styles) => {
     declarationsOf(styles);
     expect(warn).not.toHaveBeenCalled();

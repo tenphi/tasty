@@ -22,13 +22,14 @@ import {
   RE_STRAY_SIGN,
   RE_TOKEN_ALPHA,
   RE_UNIT_NUM,
+  RE_VENDOR_KEYWORD,
   VALUE_KEYWORDS,
   canonicalFuncName,
   isCompound,
   readNameToken,
 } from './const';
 import { StyleParser } from './parser';
-import { countOpenParens } from './tokenizer';
+import { countOpenParens, scan } from './tokenizer';
 import type {
   ClassifiedToken,
   ParserOptions,
@@ -195,6 +196,18 @@ function isOneCall(token: string, openIdx: number): boolean {
     isOne = false;
   });
   return isOne;
+}
+
+/**
+ * Marks each `2x` in the arguments of `image-set()`, where CSS reads a
+ * resolution, so that it isn't read as a length.
+ */
+function markResolutions(args: string): string {
+  const tokens: string[] = [];
+  scan(args, (token, isComma) =>
+    tokens.push(token.replace(/^([\d.]+)x$/, '$1\0x') + (isComma ? ',' : '')),
+  );
+  return tokens.join(' ');
 }
 
 /** Parse what is in parentheses. `null` when it lost a part. */
@@ -558,7 +571,7 @@ export function classify(
   }
 
   // 3. Hash colors (with optional alpha suffix e.g., #purple.5 or #purple.$disabled)
-  if (token[0] === '#' && token.length > 1) {
+  if (token[0] === '#') {
     // alpha form: #name.alpha or #name.$prop
     const alphaMatch = token.match(RE_TOKEN_ALPHA);
     if (alphaMatch) {
@@ -622,7 +635,7 @@ export function classify(
           (token.includes('$')
             ? 'nothing can join a "$name". Write math in parentheses, with ' +
               'spaces, such as "($gap / 2)" or "(-1 * $gap)".'
-            : 'only a string can have ";", "{" or "}" in it.'),
+            : 'a ";", "{" or "}" stands only in quotes or in parentheses.'),
       ),
     );
     return BROKEN;
@@ -666,7 +679,11 @@ export function classify(
     // generic: process inner and rebuild. The `;` that ends a branch of `if()`
     // is a token of its own here, so the value before it is read.
     const parsedInner = parseInner(
-      fname === 'if' ? inner.replaceAll(';', ' \0') : inner,
+      fname === 'if'
+        ? inner.replaceAll(';', ' \0')
+        : fname.endsWith('image-set')
+          ? markResolutions(inner)
+          : inner,
       recurse,
     );
     if (!parsedInner) return BROKEN;
@@ -678,7 +695,7 @@ export function classify(
         isSingleColor(parsedInner.groups[1])
           ? Bucket.Color
           : Bucket.Value,
-      processed: `${canonicalFuncName(fname)}(${parsedInner.output.replaceAll(' \0', ';')})`,
+      processed: `${canonicalFuncName(fname)}(${parsedInner.output.replaceAll(' \0', ';').replaceAll('\0', '')})`,
     };
   }
 
@@ -800,8 +817,10 @@ export function classify(
           word === 'currentcolor' ||
           isLowerColorKeyword(word)
         ? Bucket.Color
-        : // 11. Fallback modifier
-          Bucket.Mod;
+        : word[0] === '-' && RE_VENDOR_KEYWORD.test(word)
+          ? Bucket.Value
+          : // 11. Fallback modifier
+            Bucket.Mod;
 
   // Nothing to keep: it is in lower case, or a keyword that can't be a name.
   if (word === token || CSS_WIDE_KEYWORDS.has(word)) {

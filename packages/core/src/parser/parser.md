@@ -130,16 +130,16 @@ Each `StyleParser` instance maintains its own LRU cache.
 | 0a    | Compound color – `#a+#b.N(+#c.N…)`: every `+`-separated operand is a hash token, with an optional opacity suffix. Matched before `#current` and replace-token lookup; each operand then goes through them (and the rules below) on its own. Operands are folded left to right into `color-mix(in srgb, <layer> N%, <below>)`. A layer that is visibly transparent (`transparent`, a `0%` fade, a zero alpha) or at `.0` is skipped, a layer over a transparent base is its fade, and a layer without a suffix replaces what is below it (dev warning). A token that joins anything else (`#a+1x`, `rgb(…)+#b.04`: a `#` token with a `+`, or a `+#` outside parentheses, strings and escapes) is dropped (dev warning). | color    |
 | 1     | URL – `url(` opens `inUrl`; everything to its `)` is a single token.                       | value    |
 | 2     | Custom property – `$ident` → `var(--ident)`; `($ident,fallback)` → `var(--ident, <processed fallback>)`. A name has letters, digits, `-`, `_` and characters outside ASCII, and doesn't start with `-`. An ident ending in `-color` is filed under both buckets (see note below). | value / color+value |
-| 3     | Hash token – `#xxxxxx` if valid hex → `var(--xxxxxx-color, #xxxxxx)`; otherwise `var(--name-color)`. A name has letters, digits, `-`, `_`, characters outside ASCII and CSS escapes. Any other `#` token (`#a/50`, `#a#b.25`, `#a.5%`) is dropped (dev warning). | color    |
+| 3     | Hash token – `#xxxxxx` if valid hex → `var(--xxxxxx-color, #xxxxxx)`; otherwise `var(--name-color)`. A name has letters, digits, `-`, `_`, characters outside ASCII and CSS escapes. Any other `#` token (`#`, `#a/50`, `#a#b.25`, `#a.5%`) is dropped (dev warning). | color    |
 | 3a    | Stray sign – any other token with a `$`, `;`, `{` or `}` outside parentheses and quotes (`-$gap`, `$gap/2`, `$x.5`, `$fn(1x)`, `2x;`) is broken (dev warning). The `;` between the branches of `if()` is not one: `if(media(print): 2x; else: 1x)`. | –        |
 | 4     | Color function – name in list §12.2 followed by `(` (balanced). `light-dark()` is a color only when its arguments hold one, otherwise a value. | color / value |
-| 5     | User / other function – `ident(` not in color list; parse args recursively, hand off to `functions[name]` if provided; else rebuild with processed args. A `var()` whose fallback is a single color (`var(--accent, Highlight)`) is a color. | value / color |
+| 5     | User / other function – `ident(` not in color list; parse args recursively, hand off to `functions[name]` if provided; else rebuild with processed args. The `x` in `image-set()` is a resolution there, so `2x` stays. A `var()` whose fallback is a single color (`var(--accent, Highlight)`) is a color. | value / color |
 | 6     | Color fallback – `(#name, fallback)` → `var(--name-color, <processed fallback>)`. Supports unlimited nesting. Fallback can be another color token, nested color fallback, hex literal, or CSS color function. | color    |
 | 7     | Custom property fallback – `($ident, fallback)` → `var(--ident, <processed fallback>)`. If the ident ends with `-color` it is filed under **both** buckets (see §5 note), otherwise value. | color+value/value |
 | 8     | Auto-calc group – parentheses not preceded by identifier. See §6. One with a color in it (`(#a.5, #b)`, `(#a)`), or a fallback with something after it (`(#a, #b).5`), is dropped (dev warning): `calc()` takes no color. A reference with no `#name` in it, such as `$name-color`, is not a color here: it can hold a number. | value    |
 | 9     | Number, with or without a unit – `^[+-]?(\d*\.\d+\|\d+)([a-z][a-z0-9]*)?$`. A custom unit is replaced (see §6), any other is kept. | value    |
-| 10    | Value keyword – name in list §12.1.                                                        | value    |
-| 10b   | Color keyword – `transparent`, `currentcolor`, a CSS named color (`rebeccapurple`), or a non-deprecated system color (`canvas`, `highlight`, …). | color    |
+| 10    | Value keyword – name in list §12.1, or a word with a vendor prefix (`-webkit-fill-available`). | value    |
+| 10b   | Color keyword – `transparent`, `currentcolor`, a CSS named color (`rebeccapurple`), or a non-deprecated system color (`canvas`, `highlight`, …), or `-webkit-focus-ring-color`. | color    |
 | 11    | Fallback                                                                                   | modifier |
 
 Each processed string is inserted into its bucket and into `all` in source order.
@@ -319,5 +319,4 @@ With `x: 'var(--gap)'` in `units`:
 
 - Full CSS selector/at-rule parsing.
 - Constant-folding math inside `calc()`.
-- Vendor prefix quirks.
 - Generating an AST.

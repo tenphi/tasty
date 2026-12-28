@@ -124,7 +124,10 @@ function handleRadius({ radius }: { radius?: string | number | boolean }) {
   }
 
   return {
-    'border-radius': values.slice(0, 4).join(' '),
+    // Equal keywords are one: a shorthand can't have a second one.
+    'border-radius': isKeyword(topLeft)
+      ? topLeft
+      : values.slice(0, 4).join(' '),
   };
 }
 

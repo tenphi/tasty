@@ -3,6 +3,7 @@ import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
 import { BUILT_IN_CUSTOM_PROPERTIES } from '../constants.js';
+import { isTransitionName } from '../parsers/transition.js';
 import { getKeyName, getStringValue, unwrapExpression } from '../utils.js';
 import { scanValueWords } from '../value-words.js';
 
@@ -74,10 +75,20 @@ export default createRule<[], MessageIds>({
           continue;
         const baseName = token.startsWith('$$') ? '$' + token.slice(2) : token;
 
-        if (BUILT_IN_CUSTOM_PROPERTIES.has(baseName)) continue;
-
         pendingChecks.push({ token, baseName, node });
       }
+    }
+
+    function isKnown(name: string): boolean {
+      // A transition without a duration reads it from `$<its name>-transition`.
+      const transition = /^\$(.+)-transition$/.exec(name)?.[1];
+      return (
+        BUILT_IN_CUSTOM_PROPERTIES.has(name) ||
+        fileCustomProperties.has(name) ||
+        (ctx.config.tokens || []).includes(name) ||
+        (!!transition &&
+          (isTransitionName(transition) || isKnown('$' + transition)))
+      );
     }
 
     const listeners = stringStyleValueListeners(ctx, checkValue, {
@@ -93,8 +104,7 @@ export default createRule<[], MessageIds>({
         }
 
         for (const { token, baseName, node } of pendingChecks) {
-          if (fileCustomProperties.has(baseName)) continue;
-          if (ctx.config.tokens.includes(baseName)) continue;
+          if (isKnown(baseName)) continue;
 
           context.report({
             node,

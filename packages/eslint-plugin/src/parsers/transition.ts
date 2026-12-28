@@ -1,3 +1,4 @@
+import { KNOWN_CSS_PROPERTIES, SEMANTIC_TRANSITIONS } from '../constants.js';
 import { transitionWordKind } from '../tasty-source.js';
 import { scanTokens, type ScannedToken } from './utils.js';
 
@@ -38,4 +39,29 @@ export function readTransition(value: string): TransitionEntry[] {
         hasDelay: times.length > 1,
       };
     });
+}
+
+/**
+ * Styles of Tasty that are no property of CSS and have no transition: the name
+ * goes to CSS as it is, and animates nothing.
+ */
+const NON_TRANSITION_STYLE_NAMES = new Set(['flow']);
+
+/**
+ * Whether a transition can have this name: one of Tasty's, or a property, as a
+ * style key or as CSS writes it. All work in any case.
+ */
+export function isTransitionName(name: string): boolean {
+  const lower = name.toLowerCase();
+  const camelCase = lower.replace(/-([a-z])/g, (_, char: string) =>
+    char.toUpperCase(),
+  );
+  return (
+    !NON_TRANSITION_STYLE_NAMES.has(lower) &&
+    (SEMANTIC_TRANSITIONS.has(lower) ||
+      KNOWN_CSS_PROPERTIES.has(name) ||
+      KNOWN_CSS_PROPERTIES.has(camelCase) ||
+      lower === 'all' ||
+      lower === 'none')
+  );
 }

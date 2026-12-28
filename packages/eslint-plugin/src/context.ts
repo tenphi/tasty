@@ -214,6 +214,9 @@ export function stateDefinitions(node: TSESTree.ObjectExpression) {
   });
 }
 
+/** `$name`, `#name` and `--name`, with an escaped character as well. */
+const RE_TOKEN_KEY = /^(?:--|[$#])(?:[\w\u0080-\uffff-]|\\.)+$/;
+
 /**
  * Whether a key could plausibly be a tasty style key.
  *
@@ -1697,9 +1700,12 @@ export class TastyContext {
 
   /** Whether Tasty reads this key of a styles object, as a style or otherwise. */
   isStyleKey(key: string): boolean {
+    // A token or a custom property. `#id > a` is neither.
+    if (/^(?:--|[$#].)/.test(key)) return RE_TOKEN_KEY.test(key);
+
     return (
       isPlausibleStyleKey(key) ||
-      // A custom property or a vendor prefix: `--name`, `-webkit-mask`.
+      // A vendor prefix: `-webkit-mask`.
       key.startsWith('-') ||
       key in SHORTHAND_MAPPING ||
       this.config.styles.includes(key)

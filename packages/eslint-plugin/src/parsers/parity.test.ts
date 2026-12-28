@@ -92,6 +92,7 @@ describe('state keys', () => {
     // They never match, or are typos.
     ':hovr',
     '@media(1px < widht < 2px)',
+    '@media(dark)',
     '@media:tv',
   ])('only lint reports %s', (key) => {
     expect(verdicts(key)).toEqual({ tasty: 'valid', lint: 'invalid' });

@@ -1080,10 +1080,10 @@ export const KNOWN_CSS_PROPERTIES = new Set([
 export const BUILT_IN_UNITS = new Set(['x', 'r', 'cr', 'bw', 'ow', 'sf']);
 
 /**
- * Custom properties Tasty registers as default `@property` rules, so they are
- * always defined whatever the config's `tokens` list says. The scale tokens
- * match their built-in units; style handlers read the rest as bare `var()`s
- * (`radius: 'leaf'`, `preset: 'h1 / strong'`, the font fallbacks, timings).
+ * Custom properties that Tasty defines, so they are known whatever the config's
+ * `tokens` list says. The scale tokens match their built-in units; style handlers
+ * read the rest as bare `var()`s (`radius: 'leaf'`, `preset: 'h1 / strong'`, the
+ * font fallbacks, timings).
  */
 export const BUILT_IN_CUSTOM_PROPERTIES = new Set([
   '$gap',
@@ -1095,12 +1095,14 @@ export const BUILT_IN_CUSTOM_PROPERTIES = new Set([
   '$bold-font-weight',
   '$font-sans-fallback',
   '$font-mono-fallback',
+  // Each `preset` sets it.
+  '$icon-size',
   // The color that `color` publishes. `#current` is the keyword instead.
   '$current-color',
 ]);
 
 /**
- * Standard CSS units (always valid).
+ * Standard CSS units (always valid), in lower case. CSS reads them in any.
  */
 export const CSS_UNITS = new Set([
   'px',
@@ -1119,7 +1121,7 @@ export const CSS_UNITS = new Set([
   'ric',
   'cm',
   'mm',
-  'Q',
+  'q',
   'in',
   'pt',
   'pc',
@@ -1746,6 +1748,74 @@ export const DEFAULT_IMPORT_SOURCES = [
  * without React has the second.
  */
 export const TASTY_MODULES = ['@tastyle/react', '@tastyle/core'];
+
+/**
+ * What `@media(…)` can ask about: the media features of `@webref/css`, and
+ * `device-posture`, which only MDN has. A size can be compared, `w < 600px`,
+ * and takes `min-` and `max-`. The others have a word as the value.
+ */
+export const MEDIA_FEATURES = {
+  sizes: new Set([
+    'width',
+    'height',
+    'aspect-ratio',
+    'resolution',
+    'color',
+    'color-index',
+    'monochrome',
+    'horizontal-viewport-segments',
+    'vertical-viewport-segments',
+    'device-width',
+    'device-height',
+    'device-aspect-ratio',
+    'front-limit',
+  ]),
+  words: new Set([
+    'any-hover',
+    'any-pointer',
+    'color-gamut',
+    'device-posture',
+    'display-mode',
+    'display-state',
+    'dynamic-range',
+    'environment-blending',
+    'forced-colors',
+    'grid',
+    'hover',
+    'inverted-colors',
+    'nav-controls',
+    'orientation',
+    'overflow-block',
+    'overflow-inline',
+    'pointer',
+    'prefers-bold-text',
+    'prefers-color-scheme',
+    'prefers-contrast',
+    'prefers-reduced-data',
+    'prefers-reduced-motion',
+    'prefers-reduced-transparency',
+    'resizable',
+    'scan',
+    'scripting',
+    'shape',
+    'ua-color-scheme',
+    'update',
+    'video-color-gamut',
+    'video-dynamic-range',
+  ]),
+};
+
+/** What `@(…)` can ask about the size of a container. */
+export const CONTAINER_FEATURES = {
+  sizes: new Set([
+    'width',
+    'height',
+    'inline-size',
+    'block-size',
+    'aspect-ratio',
+  ]),
+  words: new Set(['orientation']),
+};
 
 /**
  * Known CSS pseudo-classes: every standard element pseudo-class in MDN's

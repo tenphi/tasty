@@ -13,7 +13,6 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - Rename the plugin and the imports of Tasty together. A file that imports from `@tenphi/tasty` is not checked.
 - Rules are still called `tasty/<rule>`. In an Oxlint config that lists the plugin as a plain string, `@tenphi/tasty/<rule>` is `@tastyle/<rule>` now.
 - In `tasty.config`, `requires` is a range of the new versions, such as `'>=4.0.0'`, and `funcs` is `functions`.
-
 - `no-unknown-state-alias` and `valid-state-definition` are errors in the recommended preset now, and `require-default-state` is a warning. List the states that your app defines in `states` of `tasty.config`.
 
 **What is reported now**
@@ -24,7 +23,8 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - A second color in `color`, and wrong values of color tokens, such as `'#overlay': '#dark/50'`. Colors that Tasty 4 leaves out, such as `white+#dark.04`, are reported in every style.
 - Styles in more places: `configure({ recipes, globalStyles })`, `computeStyles()`, `renderStyles()`, keyframes steps, and objects with `satisfies Styles` or `as Styles`.
 - What Tasty ignores: an object at a key such as `'@media(…)'` or `'@fontFace'`, a keyframes step as a CSS string, a property name such as `--size`, and a preset modifier without a slash, such as `'h1 strong'`.
-- An unknown property with a state map, and more invalid selectors in `tastyStatic()`.
+- A media feature that CSS doesn't have, such as `'@media(dark)'`, also in a state alias.
+- An unknown property with a state map, a token with a name that CSS can't read, such as `'$$name'`, and more invalid selectors in `tastyStatic()`.
 - An invalid state in a JSX style prop, such as `<Box padding={{ _: '1x', 'hovered pressed': '2x' }} />`.
 - A `tasty.config` that does not load or exports no object, as a warning.
 
@@ -36,7 +36,8 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - A style that you list in `styles` has your own handler, also when Tasty has one of this name, so its values are not checked.
 - `no-nested-selector` writes `'&::before': { … }` as a sub-element.
 - Fixes no longer delete the spreads and comments of a state map, write a key twice, turn `$current-color` into `#current`, which is another color, or `var(--Gap)` into `$Gap`, which is `--gap`.
-- No more false reports for inline styles of React in a variable named `*Styles`, `flexBasis: 'content'`, a map without a default in `hide` or in a style that `variants` set too, `preset: '2XL'`, a variable as `recipe`, `okhsl()` and `okhst()`, `maxHeight` in `transition`, keywords with capitals, tokens in `light-dark()`, tokens that only keyframes or `'@property'` define, and `/* … */` in a string or a URL.
+- No more false reports for inline styles of React in a variable named `*Styles`, `flexBasis: 'content'`, a map without a default in `hide` or in a style that `variants` set too, `preset: '2XL'`, a variable as `recipe`, `okhsl()` and `okhst()`, `maxHeight` in `transition`, keywords and units with capitals, tokens such as `$fill-transition`, tokens in `light-dark()`, tokens that only keyframes or `'@property'` define, and `/* … */` in a string or a URL.
+- A mistake in a value is no longer reported twice, such as `$name` as a preset.
 - For a state at the top level of styles, the message says where to put it. For `WebkitMask`, it says to write `-webkit-mask`.
 - The link of a rule opens the page for your version of the plugin.
 - Linting is faster. The search for `tasty.config` runs once for each file, not once for each rule.

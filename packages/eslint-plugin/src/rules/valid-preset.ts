@@ -58,21 +58,25 @@ export default createRule<[], MessageIds>({
       const [name, ...modifiers] = value.split(/[\s/]+/).filter(Boolean);
       if (!name) return;
 
-      checkName(name, node);
-
       // A component can have a `preset` prop of its own, with any words.
-      if (
+      const isOwnProp =
         isPropValue(node) &&
         !presets.includes(name) &&
-        !modifiers.some(isModifier)
-      )
-        return;
+        !modifiers.some(isModifier);
+      const [warning] = isOwnProp
+        ? []
+        : valueWarningsFor('valid-preset', property, text, ctx.config);
+
+      // What Tasty reports can be the name itself, such as `$name`.
+      if (!warning) checkName(name, node);
+      if (isOwnProp) return;
 
       const fixed = `${name} / ${modifiers.join(' ')}`;
       const canFix =
         modifiers.length > 0 &&
         modifiers.every(isModifier) &&
-        !value.includes(',');
+        // A slash doesn't help a list, or a `$token` as the name.
+        !/[,$]/.test(value);
       // The change is a suggestion, because it makes the text look different.
       const suggest: TSESLint.ReportSuggestionArray<MessageIds> = canFix
         ? [
@@ -84,12 +88,6 @@ export default createRule<[], MessageIds>({
           ]
         : [];
 
-      const [warning] = valueWarningsFor(
-        'valid-preset',
-        property,
-        text,
-        ctx.config,
-      );
       if (warning) {
         context.report({
           node,

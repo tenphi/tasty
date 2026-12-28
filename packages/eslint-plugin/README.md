@@ -252,7 +252,7 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | [`tasty/valid-color-token`](docs/rules/valid-color-token.md) | error | Invalid color token syntax or unknown tokens |
 | [`tasty/valid-custom-unit`](docs/rules/valid-custom-unit.md) | error | Unknown custom units |
 | [`tasty/valid-boolean-property`](docs/rules/valid-boolean-property.md) | error | `true` on properties that don't support it, in a state map as well as on a direct value. Includes `fill`, which has no default color |
-| [`tasty/valid-state-key`](docs/rules/valid-state-key.md) | error | State keys that Tasty can't read, unknown pseudo-classes, and the `''` of Tasty 3 |
+| [`tasty/valid-state-key`](docs/rules/valid-state-key.md) | error | State keys that Tasty can't read, unknown pseudo-classes and media features, and the `''` of Tasty 3 |
 | [`tasty/valid-state-definition`](docs/rules/valid-state-definition.md) | error | State aliases with a name that Tasty doesn't take or a value that is not a state, in `configure()` and in styles |
 | [`tasty/no-unknown-state-alias`](docs/rules/no-unknown-state-alias.md) | error | `@name` state aliases that nothing defines |
 | [`tasty/valid-styles-structure`](docs/rules/valid-styles-structure.md) | error | Invalid styles object structure, such as a state or an unknown `@` key at the top level, a keyframes step written as a CSS string, or a `@property` name without `$` or `#` |

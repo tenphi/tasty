@@ -83,7 +83,7 @@ export interface ValueParserOptions {
 // Constants
 // ============================================================================
 
-/** Tasty folds letter case, but lint asks for the usual one: `2x`, not `2X`. */
+/** Tasty reads a value in lower case: `2X` is `2x`. */
 const RE_UNIT_NUM_ANY_CASE = new RegExp(RE_UNIT_NUM, 'i');
 
 /** An unspaced `<ratio>`, such as `16/10`. */
@@ -496,7 +496,7 @@ function classifyToken(
   const unit = token.match(RE_UNIT_NUM_ANY_CASE)?.[1];
   if (unit) {
     return {
-      type: CSS_UNITS.has(unit) ? 'css-unit' : 'custom-unit',
+      type: CSS_UNITS.has(unit.toLowerCase()) ? 'css-unit' : 'custom-unit',
       value: parseFloat(token),
       unit,
       raw: token,

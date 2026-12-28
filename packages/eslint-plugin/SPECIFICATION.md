@@ -345,7 +345,7 @@ Every rule has its own page in [`docs/rules/`](docs/rules/): what it checks, why
 
 | Rule | Checks |
 | --- | --- |
-| [`tasty/valid-state-key`](docs/rules/valid-state-key.md) | State keys that Tasty can't read, and unknown pseudo-classes |
+| [`tasty/valid-state-key`](docs/rules/valid-state-key.md) | State keys that Tasty can't read, and unknown pseudo-classes and media features |
 | [`tasty/no-unknown-state-alias`](docs/rules/no-unknown-state-alias.md) | `@name` aliases that nothing defines |
 | [`tasty/valid-state-definition`](docs/rules/valid-state-definition.md) | The names and values of state aliases, in `configure({ states })` and in styles |
 | [`tasty/require-default-state`](docs/rules/require-default-state.md) | State maps without the default state `_` or the fallback floor `__` |
@@ -439,7 +439,7 @@ Splits a value with Tasty's `scan()` and gives each token a type, for the rules 
 
 #### State Key Parser (`src/parsers/state-key-parser.ts`)
 
-Splits a key with Tasty's `tokenizeStateKey()`. It reports what Tasty can't read, or else the names in the key that CSS doesn't have: pseudo-classes, media types and the features of ranges. It also lists the aliases in the key, for `no-unknown-state-alias`.
+Splits a key with Tasty's `tokenizeStateKey()`. It reports what Tasty can't read, or else the names in the key that CSS doesn't have: pseudo-classes, media types and the features of queries. It also lists the aliases in the key, for `no-unknown-state-alias`.
 
 ### Testing Strategy
 

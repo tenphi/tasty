@@ -467,6 +467,25 @@ tester.run('valid-state-key', rule, {
         },
       ],
     },
+    // A media feature that CSS doesn't have
+    {
+      code: `
+        import { Box, tasty } from '@tastyle/react';
+        tasty({ styles: { fill: { _: '#white', '@media(landscape)': '#blue' } } });
+        <Box fill={{ _: '#white', '@media(is < 600px)': '#blue' }} />;
+      `,
+      languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+      errors: [
+        {
+          message:
+            "Unknown feature 'landscape' in '@media(landscape)'. Write 'orientation: landscape'.",
+        },
+        {
+          message:
+            "Unknown feature 'inline-size' in '@media(is < 600px)'. Write 'width'.",
+        },
+      ],
+    },
     // Note: @own() at root is now handled by the 'no-own-at-root' rule
   ],
 });

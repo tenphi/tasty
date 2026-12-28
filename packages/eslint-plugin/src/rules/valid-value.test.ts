@@ -497,6 +497,22 @@ tester.run('valid-value', rule, {
       `,
       errors: [{ messageId: 'tastyWarning' as const, data: { warning } }],
     })),
+    // One mistake, one report: also for what lint alone would report, and for a
+    // word that is there twice.
+    ...(
+      [
+        ['padding', '1x foo bar(1x)', 'tastyWarning'],
+        ['order', 'foo 1 foo', 'unexpectedMod'],
+        ['overflow', 'foo foo', 'invalidMod'],
+        ['opacity', '#red #red', 'unexpectedColor'],
+      ] as const
+    ).map(([property, value, messageId]) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: '${value}' } });
+      `,
+      errors: [{ messageId }],
+    })),
     // A style for one color keeps the first one and drops the rest.
     ...['svgFill', 'color', '#brand'].flatMap((property) =>
       [

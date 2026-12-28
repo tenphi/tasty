@@ -54,6 +54,10 @@ tester.run('valid-custom-property', rule, {
     // Tasty registers these without configuration.
     ...[...BUILT_IN_CUSTOM_PROPERTIES].map((name) => style('gap', name)),
     style('transition', '$$radius 0.2s'),
+    // A transition reads its duration from these.
+    style('transition', 'fill ($fill-transition, $transition) ease 0.2s'),
+    style('transition', '$$space ($space-transition, $transition) ease'),
+    style('transitionDuration', '$max-height-transition'),
     style('width', 'calc($gap * 2 + $border-width)'),
     style('fontFamily', '"Inter", $font-sans-fallback'),
     // `tokens` props and options declare custom properties, as does a raw
@@ -138,6 +142,12 @@ tester.run('valid-custom-property', rule, {
     {
       ...style('transition', '$$radiuss 0.2s'),
       errors: [{ messageId: 'unknownProperty' }],
+    },
+    {
+      ...style('transition', 'fill ($fil-transition, $transition) ease'),
+      errors: [
+        { messageId: 'unknownProperty', data: { token: '$fil-transition' } },
+      ],
     },
     {
       ...style('fill', '#white.$fade'),

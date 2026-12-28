@@ -24,6 +24,7 @@ padding: '$spacign'
 1. **Syntax.** A name is `$` followed by letters, digits or hyphens, such as `$accent-color`. The fallback form `($name, fallback)` is checked too.
 2. **Existence.** A property is known when it is:
    - one of Tasty's built-in custom properties: `$gap`, `$radius`, `$border-width`, `$outline-width`, `$transition`, `$sharp-radius`, `$bold-font-weight`, `$icon-size`, `$font-sans-fallback`, `$font-mono-fallback`, `$current-color`;
+   - `$<name>-transition`, such as `$fill-transition`, from which [`transition`](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/styles.md#transition) reads the duration of `<name>`;
    - listed in `tokens`;
    - a `$name` key in any style object of the same file, including `tastyStatic(':root', { … })` and the steps of keyframes;
    - defined with `'@property'` in a style object or with `useProperty()` in the same file;

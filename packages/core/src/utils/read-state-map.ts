@@ -71,7 +71,7 @@ export function isLostInherit(
         ? `"${styleName}" has the value '@inherit'. It works only for a state ` +
             `in a state map. Tasty ignores the style.`
         : `The state "${stateKey}" of "${styleName}" has the value '@inherit', ` +
-            `but the styles below have no such state. Tasty ignores it.`,
+            `but the parent has no such state. Tasty ignores it.`,
     ),
   );
   return true;

@@ -45,7 +45,9 @@ tester.run('no-nested-selector', rule, {
     {
       code: wrap(`'[open] > a': { width: '100%' }`),
       errors: [
-        reported('[open] > a', `a sub-element: Name: { $: '[open] > a', … }`),
+        {
+          message: `Style key "[open] > a" is a selector, so Tasty ignores it. Write a sub-element: Name: { $: '&[open] > a', … }.`,
+        },
       ],
     },
     {
@@ -95,7 +97,7 @@ tester.run('no-nested-selector', rule, {
         `),
       output: wrap(`
           Title: {
-            WebkitScrollbar: {
+            HoverWebkitScrollbar: {
               $: "&:hover::-webkit-scrollbar",
               fill: { _: '#clear', ':hover': '#gray' },
               width: '1x',
@@ -109,11 +111,22 @@ tester.run('no-nested-selector', rule, {
       output: wrap(`After: { $: '&::after' }`),
       errors: [{ messageId: 'noNestedSelector' }],
     },
-    // Two keys for one name
+    // Two selectors for one pseudo-element
     {
       code: wrap(
         `'&::before': { opacity: 0 }, '&:hover::before': { opacity: 1 }`,
       ),
+      output: wrap(
+        `Before: { $: '&::before', opacity: 0 }, HoverBefore: { $: '&:hover::before', opacity: 1 }`,
+      ),
+      errors: [
+        { messageId: 'noNestedSelector' },
+        { messageId: 'noNestedSelector' },
+      ],
+    },
+    // Two keys for one name
+    {
+      code: wrap(`'&:before': { opacity: 0 }, '&::before': { opacity: 1 }`),
       output: null,
       errors: [
         { messageId: 'noNestedSelector' },

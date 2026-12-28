@@ -25,8 +25,8 @@ function isRemoval(value: TSESTree.Node): boolean {
 
 /** The sub-element of a style key: for a pseudo-element, the one to write. */
 function subElementName(key: string): string {
-  return key[0] === '&'
-    ? pseudoElementName(key.slice(pseudoElementIndex(key)))
+  return key[0] === '&' && pseudoElementIndex(key) < key.length
+    ? pseudoElementName(key)
     : key;
 }
 

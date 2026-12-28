@@ -649,6 +649,51 @@ export const componentCases: ComponentCase[] = [
     out: { styles: { border: '3bw', color: '#text' } },
   },
   {
+    name: 'null over two extensions, in styles, states, sub-elements and variants',
+    config: { recipes: { card: { border: '3bw', color: '#text' } } },
+    options: [
+      {
+        styles: {
+          recipe: 'card',
+          color: '#own',
+          padding: '1x',
+          order: { _: 1, hovered: 2 },
+          Title: { color: '#own', order: { _: 1, hovered: 2 } },
+          Icon: { color: '#own' },
+        },
+        variants: { danger: { fill: '#b', border: true } },
+      },
+      {
+        styles: {
+          order: { pressed: 3 },
+          Title: { order: { pressed: 3 } },
+          Icon: { padding: '1x' },
+        },
+      },
+      {
+        styles: {
+          color: null,
+          padding: null,
+          order: { hovered: null },
+          Title: { color: null, order: { hovered: null } },
+          Icon: null,
+        },
+        variants: { danger: { fill: null } },
+      },
+      { styles: { order: { focused: 4 }, Title: { gap: '1x' } } },
+    ],
+    props: { variant: 'danger', styles: { border: null, gap: '1x' } },
+    out: {
+      styles: {
+        border: '3bw',
+        color: '#text',
+        order: { _: 1, pressed: 3, focused: 4 },
+        Title: { order: { _: 1, pressed: 3 }, gap: '1x' },
+        gap: '1x',
+      },
+    },
+  },
+  {
     name: "'@inherit', which moves a state that an extension has too",
     options: [
       { styles: { order: { _: 1, disabled: 2 } } },

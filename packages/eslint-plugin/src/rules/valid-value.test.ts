@@ -557,7 +557,7 @@ tester.run('valid-value', rule, {
             {
               messageId: 'tastyWarning' as const,
               data: {
-                warning: `The state ":hover" of "fill" has the value '@inherit', but the styles below have no such state. Tasty ignores it.`,
+                warning: `The state ":hover" of "fill" has the value '@inherit', but the parent has no such state. Tasty ignores it.`,
               },
             },
           ],

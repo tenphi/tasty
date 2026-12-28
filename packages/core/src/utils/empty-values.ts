@@ -1,11 +1,23 @@
-import { warnOnceInDevBuild } from './warnings';
+import { checkInDevBuild, warnOnceInDevBuild } from './warnings';
 
 /**
  * The value of a style as its handler gets it. An empty string, or only spaces,
- * is no value, as `false` is.
+ * is no value, as `false` is. An array isn't one either.
  */
 export function dropEmptyValue<T>(styleName: string, value: T): T | false {
-  if (typeof value !== 'string' || value.trim()) return value;
+  if (typeof value !== 'string') {
+    if (!Array.isArray(value)) return value;
+
+    checkInDevBuild(() =>
+      warnOnceInDevBuild(
+        `array:${styleName}`,
+        `"${styleName}" has an array, [${value}], so Tasty ignores it. ` +
+          `Write one value, as a string or a number.`,
+      ),
+    );
+    return false;
+  }
+  if (value.trim()) return value;
 
   if (styleName === 'content') {
     warnOnceInDevBuild(

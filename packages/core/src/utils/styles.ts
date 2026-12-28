@@ -382,14 +382,6 @@ export function parseStyle(value: StyleValue): ProcessedStyle {
   } else {
     // boolean, null, undefined, objects etc. → empty string
     str = '';
-    checkInDevEnv(() => {
-      if (!Array.isArray(value)) return;
-
-      warnOnceInDevBuild(
-        `array:${value}`,
-        `[${value}]: a style takes one value, not an array.`,
-      );
-    });
   }
 
   return getOrCreateParser().process(str);

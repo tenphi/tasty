@@ -315,10 +315,32 @@ describe('a style key that is a selector', () => {
     });
   });
 
+  it('names a pseudo-element after its whole selector', () => {
+    const names = (key: string) =>
+      render({ [key]: { order: 1 } }).warnings[0].match(/\w+(?=: \{ \$)/)![0];
+
+    // Two selectors for one pseudo-element need two names.
+    expect(names('&:hover::before')).toBe('HoverBefore');
+    expect(names('& a.x::after')).toBe('AXAfter');
+    expect(names('&::before, &::after')).toBe('BeforeAfter');
+    expect(names('.dark &:hover::before')).toBe('HoverBefore');
+    expect(names('a::before')).toBe('ABefore');
+  });
+
   it.each([
     [':hover', `the state in a value: fill: { ':hover': … }`],
+    ['[open]', `the state in a value: fill: { '[open]': … }`],
+    [':hover, [open]', `the state in a value: fill: { ':hover | [open]': … }`],
     ['::before', `a sub-element: Before: { $: '&::before', … }`],
     [':hover > a', `a sub-element: Name: { $: '&:hover > a', … }`],
+    ['> a', `a sub-element: Name: { $: '> a', … }`],
+    ['+ a', `a sub-element: Name: { $: '& + a', … }`],
+    ['~ a, > b', `a sub-element: Name: { $: '& ~ a, > b', … }`],
+    ['*', `a sub-element: Name: { $: '*', … }`],
+    ['h1, h2', `a sub-element: Name: { $: 'h1, h2', … }`],
+    ['h1 a', `a sub-element: Name: { $: 'h1 a', … }`],
+    ['a:hover', `a sub-element: Name: { $: 'a:hover', … }`],
+    ['a[href="#x"]', `a sub-element: Name: { $: 'a[href="#x"]', … }`],
   ])('ignores "%s", and warns', (key, fix) => {
     expect(render({ order: 1, [key]: { order: 2 } })).toEqual({
       rules: ['.t { order: 1; }'],
@@ -326,6 +348,64 @@ describe('a style key that is a selector', () => {
         `Style key "${key}" is a selector, so Tasty ignores it. Write ${fix}.`,
       ],
     });
+  });
+
+  it.each(['theme=danger', '!disabled', 'hovered & pressed', 'a | b', 'a ^ b'])(
+    'ignores the state "%s", and warns',
+    (key) => {
+      expect(render({ order: 1, [key]: { order: 2 } })).toEqual({
+        rules: ['.t { order: 1; }'],
+        warnings: [
+          `Style key "${key}" is a state, so Tasty ignores it. Write the state in a value: fill: { '${key}': … }.`,
+        ],
+      });
+    },
+  );
+
+  it.each([
+    ['@mobile', ` Write a state in a value: fill: { '@mobile': … }.`],
+    [
+      '@media(w < 600px)',
+      ` Write a state in a value: fill: { '@media(w < 600px)': … }.`,
+    ],
+    ['@(w < 9px)', ` Write a state in a value: fill: { '@(w < 9px)': … }.`],
+    ['@starting', ` Write a state in a value: fill: { '@starting': … }.`],
+    // The key is no state as it is.
+    [
+      '@media (max-width: 600px)',
+      ` Write a state in a value: fill: { '@media(w < 600px)': … }.`,
+    ],
+    [
+      '@container (w < 9px)',
+      ` Write a state in a value: fill: { '@media(w < 600px)': … }.`,
+    ],
+    ['@layer', ` Write a state in a value: fill: { '@media(w < 600px)': … }.`],
+    ['@keyframes spin', ` Write '@keyframes': { name: … }.`],
+  ])('ignores "%s" with styles, and warns', (key, fix) => {
+    const warning = `Style key "${key}" can't have styles, so Tasty ignores it.${fix}`;
+    expect(render({ order: 1, [key]: { order: 2 } })).toEqual({
+      rules: ['.t { order: 1; }'],
+      warnings: [warning],
+    });
+    expect(render({ Title: { [key]: { order: 2 } } })).toEqual({
+      rules: [],
+      warnings: [warning],
+    });
+  });
+
+  it('says nothing about the other keys', () => {
+    expect(
+      render({
+        '@mobile': '@media(w < 600px)',
+        '@keyframes': { spin: { to: { rotate: '1turn' } } },
+        '@property': { $x: { syntax: '<number>' } },
+        '> a': null,
+        $größe: '1x',
+        '#own-1': 'red',
+        '--raw': 1,
+        '-webkit-line-clamp': 2,
+      }).warnings,
+    ).toEqual([]);
   });
 
   // The advice has to give the same CSS.

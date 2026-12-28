@@ -255,6 +255,42 @@ export const widerCard = tastyStatic(wideCard, { width: '120%' });\n`,
     });
   });
 
+  it('removes with `null` what a base two or three files away has', () => {
+    const extend = (file: string, name: string, styles: string) =>
+      `${IMPORT}import { ${file}Styles } from './${file}';
+export const ${name}Styles = tastyStatic(${file}Styles, ${styles});\n`;
+    const dir = project({
+      'card.ts': `${IMPORT}export const cardStyles = tastyStatic({
+  recipe: 'surface', fill: '#own', padding: '2x', order: { _: 1, hovered: 2 },
+  Title: { color: '#text', order: { _: 1, hovered: 2 } }, Icon: { color: '#text' },
+});\n`,
+      'wide.ts': extend(
+        'card',
+        'wide',
+        `{ order: { pressed: 3 }, Title: { order: { pressed: 3 } }, Icon: { gap: '1x' } }`,
+      ),
+      'flat.ts': extend(
+        'wide',
+        'flat',
+        `{ fill: null, order: { hovered: null }, Title: { color: null, order: { hovered: null } } }`,
+      ),
+      'last.ts': extend(
+        'flat',
+        'last',
+        `{ padding: null, order: { focused: 4 }, Icon: null }`,
+      ),
+    });
+    const config = { recipes: { surface: { fill: '#surface' } } };
+
+    expect(
+      exported(transform(dir, 'last.ts', { config }), 'lastStyles').styles,
+    ).toEqual({
+      fill: '#surface',
+      order: { _: 1, pressed: 3, focused: 4 },
+      Title: { order: { _: 1, pressed: 3 } },
+    });
+  });
+
   it('resolves recipes once, after the extension is merged', () => {
     const card = `export const card = tastyStatic({
   recipe: 'card', opacity: 1, Title: { recipe: 'off / card' },

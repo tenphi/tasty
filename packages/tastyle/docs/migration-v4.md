@@ -14,7 +14,7 @@ Tasty 4 has new package names, clearer state keys and fewer old forms. A command
 | An app that gets Tasty only from a UI library                                                     | Nothing until the library has a version for Tasty 4. **Before you install it**, read [A UI library and its apps](#a-ui-library-and-its-apps). |
 | A project with server rendering, `tastyStatic()`, custom handlers, or tools that read Tasty's CSS | The steps, and the matching parts of [Special cases](#special-cases).                                                                         |
 
-**What gets better:** state keys are easier to read, URLs and names keep their capitals, Server Components in Next.js keep their styles in a Suspense fallback and after a navigation, and `@starting` works in `tastyStatic()`. Most of the generated CSS is the same as before, so do not expect a faster or a smaller app. Only pages in Next.js that use Tasty in Server Components alone [load much less JavaScript](ssr.md#pages-without-tasty-in-the-browser). Both versions can run on one page, so a large project can move in parts.
+Most of the generated CSS is the same as before. Both versions can run on one page, so a large project can move in parts.
 
 ## The steps
 
@@ -48,7 +48,7 @@ npx tastyle migrate
 - **Commit the result on its own**, before you change anything else. This makes the review easier, and [open branches](#branches-with-tasty-3-code) need this commit.
 - **Do not use `--force`**, with one exception: the command says that your code looks like Tasty 4, and you are sure that it never ran on this code. Commit first then too, because `--force` turns off all checks.
 
-See also [what the command does for you](#what-the-command-does-for-you).
+[What the command does for you](#what-the-command-does-for-you) lists its changes.
 
 ### 3. Install
 
@@ -166,63 +166,43 @@ In a state map, the default state is `_` now. The key that applies under every s
 
 Five things are left to you.
 
-**1. Check the maps in the report.** The command is not sure about all of them:
+**1. Check the maps in the report.** An object of your own can look like a state map.
 
-- **Renamed.** An object of your own can look like a state map, such as a table that your code reads by `''`. Change it back:
-
-  ```diff
-  - const links = { _: '#top', about: '#about' };
-  + const links = { '': '#top', about: '#about' };
-  ```
-
+- **Renamed.** If your code reads the object by `''`, as in `links['']`, change its key back.
 - **"This may be a state map".** The command did not change these. If the keys are states of one style, such as `hovered` or `@mobile`, rename `_` to `__` first, then `''` to `_`. If your code looks something up by `''`, such as the styles for a status, leave the object as it is.
 
-**2. Change code that reads the keys.** The report lists it:
+**2. Change code that reads, tests or sorts the keys.** `key === ''` is never true now, and `if (key)` always is. The report lists the forms below, but not `if (key)`, and no sorted keys:
 
 ```diff
 - const base = map[''];
 - const order = ['', '@dark'];
-+ const base = map._;
-+ const order = ['_', '@dark'];
-```
-
-**3. Find code that tests or sorts the keys.** `key === ''` is never true now, and `if (key)` always is. The report lists the forms below, but not `if (key)`, and no sorted keys:
-
-```diff
-- const isDefault = key === '';
 - const label = state || 'default';
 - const selector = key ? `${parent} & ${key}` : parent;
-+ const isDefault = key === '_';
++ const base = map._;
++ const order = ['_', '@dark'];
 + const label = state === '_' ? 'default' : state;
 + const selector = key === '_' ? parent : `${parent} & ${key}`;
 ```
 
-Sorted keys get another order: `''` comes before `'@dark'`, and `'_'` comes after it. If the default has to stay first, say so:
+`''` comes before `'@dark'` when you sort the keys, and `'_'` comes after it. If the default has to stay first, say so in the function that compares them.
+
+**3. Finish the files that the command reads only in part**, such as MDX, Astro, Vue and JSON files. The report lists lines with old keys under "Not read". If a line is part of a state map, rename `_` to `__` first, then `''` to `_`. Change only these lines: the rest of the file can have the new keys already.
+
+**4. Check the variables that can be `undefined` or `null`.** For a state without a value, write `false`. `undefined` meant the same, and is now as if you did not write the state. So a map with `_: undefined` extends the one below it, and does not replace it. `null` removes a state from the styles below, as before, but in the first styles of an element it was the same as `false`. The command writes `false` where the old CSS needs it, also in `isWide ? '20x' : undefined`, and lists what it can't decide. It doesn't see what a variable holds:
 
 ```diff
-- keys.sort();
-+ keys.sort((a, b) => (a === '_' ? -1 : b === '_' ? 1 : a < b ? -1 : 1));
+- const Box = tasty({ styles: { width: { _: '10x', open: size } } });
++ const Box = tasty({ styles: { width: { _: '10x', open: size ?? false } } });
 ```
 
-**4. Finish the files that the command reads only in part**, such as MDX, Astro, Vue and JSON files. The report lists lines with old keys under "Not read". If a line is part of a state map, rename `_` to `__` first, then `''` to `_`. Change only these lines: the rest of the file can have the new keys already.
+[All values](dsl.md#resetting-properties-with-null-and-false) are in the reference.
 
-**5. Check the states without a value.** `false` is a state without a value, as before. `undefined` was the same, and is now as if you did not write it. `null` removes a state from the styles below it, such as those of `Card` in `<Card styles={…} />`. This is new only in the first styles of an element, where it was the same as `false`. The command writes `false` where the old CSS needs it, and lists what it can't decide:
-
-```diff
-- const Box = tasty({ styles: { width: { _: '10x', open: isWide ? '20x' : undefined } } });
-- <Card styles={{ order: { _: undefined, first: -1 } }} />
-+ const Box = tasty({ styles: { width: { _: '10x', open: isWide ? '20x' : false } } });
-+ <Card styles={{ order: { _: null, first: -1 } }} />
-```
-
-The second map replaced the one of `Card`. With `undefined`, it extends it now. [All values](dsl.md#resetting-properties-with-null-and-false) are in the reference.
-
-**6. Check the maps in sub-elements.** They follow the same rules as those of the element itself now:
+**5. Check the maps in sub-elements.** They follow the same rules as those of the element itself now:
 
 - In a sub-element of a sub-element, such as `Row: { Icon: { … } }`, a map without a default extends the one below it, and a `recipe` works. Before, the map replaced the other one, and the recipe did nothing. The command adds `_: false` to such a map, and lists the recipes.
 - In a sub-element, a map without a default in `styles` [applies over a variant](react-api.md#extending-variants-with-base-state-maps). Before, the variant applied over the map. The report lists these maps when the variants are in the same object.
 
-- **Find it:** the report, the type error "The default state is `_`, not an empty string" (not in a `Record<string, string>`), and the lint rule `tasty/valid-state-key`. For the third kind, the first two searches. Also read your helpers that work with state maps. For the fifth, the report misses a variable that can be `undefined`.
+- **Find it:** the report, the type error "The default state is `_`, not an empty string" (not in a `Record<string, string>`), and the lint rule `tasty/valid-state-key`. For the code in 2, the first two searches. Also read your helpers that work with state maps.
 - **If you miss it:** an old `''` still works in Tasty 4. In development, a warning names the first one. An old `_` in a map without `''` is dangerous, because the types, the linter and the console say nothing. Tasty 4 reads it as the default, so a state with an empty value has no value at all. In an extended component, the map also [replaces the inherited one](dsl.md#extending-vs-replacing-state-maps). So never use search and replace on whole files.
 
 ### Operators in a state
@@ -264,8 +244,6 @@ Two colors in `fill` give no background now. Write one color:
 | `'#surface #dark.04'`                                         | `'#surface+#dark.04'`                                                                                                                                                                                                        |
 | `'#dark 4%, #surface'`                                        | `'#surface+#dark.04'`                                                                                                                                                                                                        |
 | `'#dark, #surface'`                                           | `'color-mix(in srgb, #dark, #surface)'`                                                                                                                                                                                      |
-| `'#dark $weight, #surface'`                                   | `'color-mix(in srgb, #dark $weight, #surface)'`                                                                                                                                                                              |
-| `'#surface #clear'`                                           | `'#surface'`                                                                                                                                                                                                                 |
 | `'#surface #accent'`, where `#accent` is solid                | `'#accent'`                                                                                                                                                                                                                  |
 | `'#surface #overlay'`, where `#overlay` is partly transparent | `'#surface'`, with `image: 'linear-gradient(#overlay, #overlay)'` next to `fill`. Or `'#surface+#overlay.$overlay-alpha'`, if you can make `#overlay` solid everywhere and put its opacity in `$overlay-alpha`, as a number. |
 | `'#dark.04, #surface'`                                        | `'#surface+#dark.04'` if you wanted a light layer. This is another color than before. To keep the old one, write `'color-mix(in srgb, #dark.04, #surface)'`.                                                                 |
@@ -297,8 +275,6 @@ A component from `tasty()` is a plain function now. Before, it was an object. Re
 + <Row icon={() => <StarIcon />} />
 ```
 
-An element, `icon={<StarIcon />}`, works only if the other branch returns `icon` as it is.
-
 **Types that name `forwardRef`:**
 
 ```diff
@@ -306,7 +282,7 @@ An element, `icon={<StarIcon />}`, works only if the other branch returns `icon`
 + type Props = { icon: ComponentType<IconProps> };
 ```
 
-The type of the component itself is `TastyFunctionComponent<Props>`. In React DevTools, `tasty({ as: Link })` is `TastyComponent(Link)` now. `Button.render` does not exist anymore: render the component instead.
+The type of the component itself is `TastyFunctionComponent<Props>`.
 
 - **Find it:** TypeScript reports the types. It misses the second pattern, and the first one when the state has a type, such as `useState<ComponentType>(StarIcon)`. Use the searches.
 - **If you miss it:** the page fails with `Cannot destructure property 'as'`, or a component gets the wrong props.
@@ -323,6 +299,8 @@ These styles are valid in both versions, but they mean something else now. The c
 | `paddingTop: '1x'` or `maxWidth: '40x'`, without `padding` or `width` | The other sides are 0, the width is `auto` | Only this side or this limit  | `padding: 0` or `width: 'auto'` before it          |
 | `$: 'h1 .active'`                                                     | The `h1` has the class                     | An element in the `h1` has it | `'h1.active'`                                      |
 | `radius: '1r / 2r'`                                                   | Two different corners                      | Elliptical corners            | `'1r 2r'`                                          |
+| `textOverflow: true`                                                  | No ellipsis                                | The same as `'ellipsis'`      | `'initial'`                                        |
+| `borderTop: true`                                                     | No line                                    | A line, as `border: true`     | `false`                                            |
 
 Four things are left to you.
 
@@ -340,7 +318,7 @@ Four things are left to you.
 + <Card styles={{ padding: '1x top' }} />
 ```
 
-**3. Check the values from another place**, such as `transition: SLOW`. The report lists them for transitions and borders, and says what to look for. It also lists `'& h1'` in `$`, a value of Tasty in a style query, such as `@($size=2x)`, and two recipes that have states for the same style.
+**3. Check the values from another place**, such as `transition: SLOW`. The report lists them for transitions and borders, and says what to look for. It also lists the rarer changes, such as `'& h1'` in `$` or two recipes that have states for the same style.
 
 **4. Move the states out of selector keys.** A key such as `'&:hover'` still works, but it is a type error, and Tasty warns. Write the state in the value. For a pseudo-element, the command makes a sub-element. Its name has the whole selector in it, such as `HoverBefore: { $: '&:hover::before', … }`. Do the same by hand: two selectors with one name replace each other when styles go over others.
 
@@ -391,13 +369,13 @@ In a list such as `'fill 0.2s, theme 0.5s'`, `fill` keeps its own time now. Befo
 
 **In a sub-element and in global styles, the order no longer matters.** Before, the last style won. If you wrote a shorthand after its longhand to reset it, delete the longhand.
 
-**A plain CSS property wins over a style of Tasty that writes it too**, in every state: `borderRadius` over `radius`, `borderColor` over `borderTop`, `marginInline` over `marginTop`. On most pages it won before too.
+These win in the same way, in every state:
 
-**A logical style of Tasty wins over the physical ones**: `inlineMargin` over `margin` and `marginTop`, `blockPadding` over `padding`. Before, `margin` and `padding` won on the element itself, and the logical style did nothing. So an extension that sets only `padding` keeps the `inlinePadding` of its base. Set `inlinePadding: null` to drop it. Sizes are the exception: `width` wins over `inlineSize`, and `height` over `blockSize`.
+- **A plain CSS property over a style of Tasty that writes it too**: `borderRadius` over `radius`, `borderColor` over `borderTop`, `marginInline` over `marginTop`. On most pages it won before too.
+- **A logical style of Tasty over the physical ones**: `inlineMargin` over `margin` and `marginTop`, `blockPadding` over `padding`. Before, the logical style did nothing on the element itself. Sizes are the exception: `width` wins over `inlineSize`, and `height` over `blockSize`.
+- **Every style over `all`**: `{ all: 'unset', padding: '1x' }` has a padding.
 
-**Every style wins over `all`**, so `{ all: 'unset', padding: '1x' }` has a padding. Before, `all` reset most of the other styles.
-
-**Some pairs have no fixed winner**, because their names don't show that they set the same thing. `borderColor` and `borderTopColor` are one, `gap` and `gridRowGap` another. Write one style for both, such as `borderColor: '#accent #border #border'`.
+If the names don't show that two styles set the same thing, as for `borderColor` and `borderTopColor`, there is no fixed winner. Write one style for both, such as `borderColor: '#accent #border #border'`.
 
 - **Find it:** the report lists two such styles in one object, when the other one wins now. For styles that come together from two places, such as a component and its `styles` prop, compare screenshots. It is rare, because most elements have only one style of such a pair.
 - **If you miss it:** an element has the overflow, border or animation of the longhand where the shorthand won before. Tasty gives no message.
@@ -486,45 +464,39 @@ Tasty 3 guessed what they mean. Tasty 4 does not, so they do less than before. T
 
 ### Smaller changes
 
-The report and TypeScript name every [export and option that is gone](#removed-exports-and-options). One change gives no message: `gc.touchInterval` counts renders now. If you set it, use a lower number to clean up as often as before.
-
-`configure()` does nothing after `useGlobalStyles()` or `injectGlobal()`, as after any other style. Call it first. A warning in development tells you. The rules of these two functions now come after the `globalStyles` of `configure()`, so they win. Before, they lost if they were the first styles of the page.
-
-A token that refers to another one, as in `$a: '$b'`, gets its [type](dsl.md#properties-property) only from the styles and the keyframes of the same element. In Tasty 3, the names of the tokens and the order of the components decided. If such a token has to animate, define it with `@property`.
+- **Exports and options that are gone.** The report and TypeScript name [each one](#removed-exports-and-options). One option gives no message: `gc.touchInterval` counts renders now, so use a lower number to clean up as often as before.
+- **`boldFontWeight` as a style** is a type error. It never did anything: it is a field of a preset.
+- **`fill: null`** and the like remove the style of every base. Before, it did nothing if the component directly below did not set the style, but one further down did.
+- **`configure()` does nothing after `useGlobalStyles()` or `injectGlobal()`**, as after any other style. Call it first. A warning in development tells you. The rules of these two functions come after the `globalStyles` of `configure()`, so they win.
+- **A token that refers to another one**, as in `$a: '$b'`, gets its [type](dsl.md#properties-property) only from the styles and the keyframes of the same element. If such a token has to animate, define it with `@property`.
 
 Browsers ignored some values that work now, so a style that did nothing can change the page:
 
 - A number is in pixels in every style that needs a length, such as `border: 1`, `outline: 2` and `flexBasis: 200`, and also `fontSize: 16` in a preset.
 - `transition` takes names in camelCase, and a zero without a unit: `maxHeight 200ms`, `fill 0`.
 - `inherit`, `initial`, `unset`, `revert` and `revert-layer` work in every style, such as `paddingTop: 'inherit'`. In `border: 'inherit top'`, only the top inherits. Before, all four sides did.
-- `fill: 'none'` is a transparent background, and `outline: 'auto'` is the focus ring of the browser.
-- Keywords can have capitals in every style, such as `gap: 'Normal'`. So can your own functions and units, such as `toRem(24)`.
-- `radius: '1r 2r 3r 4r / 1r'` has elliptical corners, and `maxWidth: 'none'` removes the limit of `width: 'max 20x'`.
-- An attribute state can have a quote in its value: `[title='a"b']`.
-- `'@property'` in a style and `useProperty()` win over the type that Tasty guesses from a value, also when the value came to the page first. So `inherits: false` or another `initialValue` can start to work.
+- `fill: 'none'` is a transparent background, `outline: 'auto'` is the focus ring of the browser, and `maxWidth: 'none'` removes the limit of `width: 'max 20x'`.
+- `'@property'` in a style and `useProperty()` win over the type that Tasty guesses from a value. So `inherits: false` or another `initialValue` can start to work.
 
 ## What the command does for you
 
-| What                                                   | Tasty 3                       | Tasty 4                                                    |
-| ------------------------------------------------------ | ----------------------------- | ---------------------------------------------------------- |
-| Default state                                          | `''`                          | `_`                                                        |
-| Key that applies under every state                     | `_`                           | `__`                                                       |
-| A state with `&` next to `\|`, `,` or `^`              | `a \| b & c`                  | `(a \| b) & c`                                             |
-| A map with only the floor and the default              | `{ _: '1x', '': '2x' }`       | `{ _: '1x' }`, the one that Tasty 3 used                   |
-| A state without a value                                | `open: undefined`             | `open: false`                                              |
-| A style that means something else                      | `borderTop: '1bw #a'`         | [A form with that CSS](#styles-that-mean-something-else)   |
-| The key of a pseudo-element                            | `'&::before': { … }`          | `Before: { $: '&::before', … }`                            |
-| A `$` that starts with a pseudo-element or a state     | `$: '::before'`               | `$: '*::before'`                                           |
-| An empty or a `false` value that gave CSS              | `padding: ''`                 | `padding: '0'`                                             |
-| A side without a size, in the scroll styles            | `scrollMargin: 'top'`         | `scrollMargin: '0 top'`                                    |
-| A word that is gone, or had no meaning                 | `scrollbar: 'styled'`         | `scrollbar: 'thin'`                                        |
-| `import`, `require()`, `vi.mock()`, `declare module`   | `@tenphi/tasty`               | `@tastyle/react` and [the others](#packages-and-imports)   |
-| `package.json`, pnpm and Yarn catalogs, pnpm overrides | `@tenphi/tasty`               | The packages that your code imports                        |
-| Scripts in `package.json`                              | `tasty config-sync`           | `tastyle config-sync`, with `tastyle` in `devDependencies` |
-| ESLint and Oxlint config                               | `@tenphi/eslint-plugin-tasty` | `@tastyle/eslint-plugin`                                   |
-| `extends` in `tasty.config`                            | `@tenphi/tasty`               | `@tastyle/react`                                           |
-| `requires` and `funcs` in `tasty.config`               | `'^1.20.0'`, `funcs`          | `'>=4.0.0'`, `functions`                                   |
-| `trust` in `harnesspm.json`                            | `"@tenphi/tasty": true`       | `"tastyle": true`                                          |
+| What                                                   | Tasty 3                              | Tasty 4                                                    |
+| ------------------------------------------------------ | ------------------------------------ | ---------------------------------------------------------- |
+| Default state                                          | `''`                                 | `_`                                                        |
+| Key that applies under every state                     | `_`                                  | `__`                                                       |
+| A map with only these two                              | `{ _: '1x', '': '2x' }`              | `{ _: '1x' }`, the one that Tasty 3 used                   |
+| A state without a value                                | `undefined`                          | `false`                                                    |
+| A state with `&` next to `\|`, `,` or `^`              | `a \| b & c`                         | `(a \| b) & c`                                             |
+| A style that means something else                      | `borderTop: '1bw #a'`                | [A form with that CSS](#styles-that-mean-something-else)   |
+| Values that are gone, or that had an unexpected effect | `scrollbar: 'styled'`, `padding: ''` | `'thin'`, `'0'`                                            |
+| The key of a pseudo-element                            | `'&::before': { … }`                 | `Before: { $: '&::before', … }`                            |
+| A `$` that starts with a pseudo-element or a state     | `$: '::before'`                      | `$: '*::before'`                                           |
+| `import`, `require()`, `vi.mock()`, `declare module`   | `@tenphi/tasty`                      | `@tastyle/react` and [the others](#packages-and-imports)   |
+| `package.json`, pnpm and Yarn catalogs, pnpm overrides | `@tenphi/tasty`                      | The packages that your code imports                        |
+| Scripts in `package.json`                              | `tasty config-sync`                  | `tastyle config-sync`, with `tastyle` in `devDependencies` |
+| ESLint and Oxlint config                               | `@tenphi/eslint-plugin-tasty`        | `@tastyle/eslint-plugin`                                   |
+| `tasty.config`                                         | `extends: '@tenphi/tasty'`, `funcs`  | `extends: '@tastyle/react'`, `functions`                   |
+| `trust` in `harnesspm.json`                            | `"@tenphi/tasty": true`              | `"tastyle": true`                                          |
 
 It does not install packages, change lockfiles or format code. The ESLint plugin always gets the range `^4.0.0`, also in the place of an exact version. In a catalog or an override, it keeps an old entry that something still needs: delete it when the last package is on Tasty 4.
 
@@ -547,8 +519,6 @@ Read only the sections that are about your project.
 
 If you have code that removes the server style tags after hydration, delete that code. The page needs these tags.
 
-**More `@property` rules.** The server writes all the rules that the browser writes. So its CSS has one more short rule for each color token of `configure()`, and for each token with a value such as `10px`. A type that Tasty guesses is in a [cascade layer](dsl.md#properties-property): `@layer { @property … }`.
-
 **Next.js.** Take the newest patch of your version, because 15.1.0 has a known vulnerability. Call style functions such as `useGlobalStyles()` only while a component renders. After an `await`, in an event handler or at the top of a module they do nothing on the server. If a component calls `renderToString()` itself, [give that call its own collector](ssr.md#generic-framework-integration).
 
 **Values from data in Server Components.** Pass them in `tokens`, not in `styles`. Each new value in `styles` adds a style tag that stays, so a page that refreshes often gets slower:
@@ -563,8 +533,6 @@ If you have code that removes the server style tags after hydration, delete that
 **Other changes in Server Components:**
 
 - Styles are in the `<head>` now, except with a `nonce`. So a rule of yours with two classes, such as `.box.box`, can win over them: put its value in `styles` instead. And `:first-child`, `:nth-child()` and `+` do not count their tags anymore, so such a rule can match another element.
-- An element can get a style that was missing before. In Tasty 3 it had none if `computeStyles()` had returned the same style first, and nothing rendered that `css`.
-- A page that has styles only in Server Components gets the tokens and the global styles of `configure()`. In Tasty 3 they were missing until a client component rendered a style.
 - A `@property`, `@counter-style` or `@function` has one definition for the whole app. Give another definition another name.
 - A client component can't clone an element that is `as` a Server Component, such as `Link` of Next.js, for an `asChild` prop. Render it in a client component of your own, and pass that one.
 - Import `computeStyles()` from `@tastyle/react`, not from `@tastyle/core`.
@@ -574,11 +542,11 @@ Details are in [Using Tasty in Server Components](ssr.md#using-tasty-in-server-c
 ### Build-time extraction
 
 - Build the CSS again, and release it together with the app. All class names are new.
-- If you wrote a workaround for `@starting` in `tastyStatic()`, remove it.
-- In `tastyStatic()`, the build stops when a key is a variable, such as `{ [size]: '2x' }`. Tasty 3 used the name of the variable, `size`, as the key. Write the key itself.
-- The file in `configFile` needs a default export, `export default { … }`. The build stops without one. Tasty 3 took named exports such as `export const tokens`.
-- In Vite, replace the Babel plugin with [`tastyVite()`](tasty-static-setup.md#vite), and remove `output` and your import or `<link>` of the CSS file. With the Babel plugin, Vite, Rollup and webpack can lose rules. Tasty 3 lost them without a message, and now the build warns. [What to do in other bundlers](tasty-static-setup.md#the-css-file-in-a-bundler).
-- If two calls have the same selector, such as `tastyStatic('body', …)`, the rules of both apply. Before, only the last call stayed in the CSS file. In inject mode, both applied.
+- In `tastyStatic(base, styles)`, a `recipe` replaces that of the base, as in `tasty(Base)`. Before, the recipe of the base stayed.
+- In `tastyStatic()`, the build stops when a key is a variable, such as `{ [size]: '2x' }`. Write the key itself.
+- The file in `configFile` needs a default export, `export default { … }`. The build stops without one.
+- In Vite, replace the Babel plugin with [`tastyVite()`](tasty-static-setup.md#vite), and remove `output` and your import or `<link>` of the CSS file. With the Babel plugin, Vite, Rollup and webpack can lose rules, and now the build warns about it. [What to do in other bundlers](tasty-static-setup.md#the-css-file-in-a-bundler).
+- If two calls have the same selector, such as `tastyStatic('body', …)`, the rules of both apply. Before, only the last call stayed in the CSS file.
 - An Astro project needs `@tastyle/astro` and `@tastyle/react`.
 
 **Next.js with `withTastyZero()`** gives the CSS to Next.js now, and writes no `public/tasty.css`:
@@ -619,14 +587,10 @@ If your handler made CSS for `image`, register a second one for `image`. The `ba
 
 - States of the host work: `renderStyles(styles, ':host')` writes `:host([disabled])`. Remove your workarounds, and look at the styles that apply now.
 - `@property` and `@font-face` go to the document, because not every browser reads them in a shadow root. They can [change the page around it](injector.md#shadow-dom).
-- An element in a shadow root has its styles also when the server wrote the same styles for the page. Before, it had none.
 
 ### Tests
 
-- Class names and generated names of keyframes are different. Look through the diff of the snapshots, and update them if only names changed. In snapshots of Server Components, and of server rendering without a collector, the style tags changed too.
-- A test that looks for `data-tasty` in the HTML of `renderToString()` or `renderToStaticMarkup()` can fail: [the attributes of the style tags changed](#tools-that-read-tastys-css-or-attributes).
-- In snapshots of CSS, a keyword can keep its capitals, such as `currentColor`.
-- A component in `as` gets no `ref` prop when none is set. It was `null`, which a test of its props can see.
+- Class names and generated names of keyframes are different. Look through the diff of the snapshots, and update them if only names changed. In HTML from a server, [the attributes of the style tags](#tools-that-read-tastys-css-or-attributes) changed too, and the CSS has more `@property` rules.
 - A class name can have no digit now, such as `tzpaoq`. Change patterns such as `/^t\d+/`.
 - Tasty gives no warnings when `NODE_ENV` is `test`. If a test expects one, call `vi.stubEnv('NODE_ENV', 'development')` before the code runs. Each warning comes once, until you call `resetConfig()`.
 - `resetConfig()` also drops your state aliases and units, and styles that `batchInjection` has not written yet. Call `configure()` again after it. If the test needs the styles, call `flushStyles()` first.
@@ -668,10 +632,7 @@ Look for these in browser tests, CSP tools and scripts. The report lists only `d
 | A library's types can't find `@tastyle/core`                                                                                 | The library has to [list it](#a-ui-library-and-its-apps).                                                              |
 | `[Tasty] The style "…" has the state key "" of Tasty 3`                                                                      | Rename the key. If the style comes from a package, update the package.                                                 |
 | `[Tasty] Two copies of Tasty run on this page`                                                                               | Find them with `npm ls @tastyle/core`, and use one version.                                                            |
-| `[Tasty] Invalid handler definition`                                                                                         | Use [`defineHandler()`](#custom-handlers-and-plugins).                                                                 |
-| `Invalid typography preset name "normal"`                                                                                    | Rename the preset. `preset: 'normal'` has always been the modifier.                                                    |
 | `Cannot destructure property 'as'`                                                                                           | [Wrap the component](#components-are-functions) in a function.                                                         |
-| `requires @tastyle/eslint-plugin ^1.20.0, but 4.0.0 is installed`                                                            | Write `requires: '>=4.0.0'` in the config that it names.                                                               |
 | Two harnesses with the name `tasty` in harnesspm                                                                             | A package still brings Tasty 3. Add `"exclude": ["@tenphi/eslint-plugin-tasty", "@tenphi/tasty"]` to `harnesspm.json`. |
 
 ## Reference
@@ -698,38 +659,29 @@ Look for these in browser tests, CSP tools and scripts. The report lists only `d
 
 ### Removed exports and options
 
-| Removed                                                                                                                      | Use instead                                                                                                                    |
-| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `setGlobalPredefinedStates()`                                                                                                | `configure({ states })`, before the first style                                                                                |
-| `getGlobalPredefinedStates()`                                                                                                | `inspectConfig().states`                                                                                                       |
-| `getGlobalPredefinedTokens()`                                                                                                | `inspectConfig().replaceTokens`                                                                                                |
-| `getGlobalRecipes()`, `getGlobalKeyframes()`, `getGlobalFontFaces()`, `getGlobalCounterStyles()`                             | `inspectConfig().recipes`, `.keyframes`, `.fontFaces`, `.counterStyles`. They are `{}` where the old function returned `null`. |
-| `getGlobalFunctions()`                                                                                                       | `inspectConfig().cssFunctions`, also `{}` and not `null`. In Tasty 3, `cssFunctions` was a list of names.                      |
-| `hasGlobalRecipes()`, `hasGlobalKeyframes()`                                                                                 | `Object.keys(inspectConfig().recipes).length > 0`, and the same with `.keyframes`                                              |
-| `CUSTOM_UNITS`                                                                                                               | `inspectConfig().units`                                                                                                        |
-| `getNamePrefix()`                                                                                                            | `inspectConfig().namePrefix`                                                                                                   |
-| `DEFAULT_NAME_PREFIX`                                                                                                        | `'t'`                                                                                                                          |
-| `StyleParser`, `getGlobalParser()`                                                                                           | `parseStyle()`, with the units and functions in `configure()`                                                                  |
-| `color('name', 0.5)`, `resolveFunctionColor(value)`                                                                          | `parseColor('#name.5').color`, `parseColor(value).color`. For a color such as `'red'` it gives `'red'`, not `null`.            |
-| `processTokens()`                                                                                                            | The `tokens` prop                                                                                                              |
-| `okhslFunction`, `okhstFunction`                                                                                             | `configure({ plugins: [okhslPlugin()] })`, or `okhstPlugin()`                                                                  |
-| `injector`                                                                                                                   | Functions such as `inject()` and `cleanup()`. To look at styles, [`tastyDebug`](debug.md).                                     |
-| `new StyleInjector()`                                                                                                        | `createInjector()`. The type `StyleInjector` is still there.                                                                   |
-| `touch()`                                                                                                                    | `computeStyles()` in every render                                                                                              |
-| `resetStyleBatch()`                                                                                                          | `resetConfig()`                                                                                                                |
-| `isTestEnvironment()`                                                                                                        | `process.env.NODE_ENV === 'test'`                                                                                              |
-| `getDisplayName()`                                                                                                           | `Component.displayName \|\| Component.name`                                                                                    |
-| `colorSpace` in `configure()` with the type `ColorSpace`, `states` in `createInjector()`, `labelable` in `filterBaseProps()` | Nothing. These options had no effect.                                                                                          |
-| `ssrCollector` in `computeStyles()`                                                                                          | `runWithCollector(collector, () => computeStyles(styles))` from `@tastyle/react/ssr`                                           |
-| `stableStyles` in `computeStyles()`                                                                                          | Nothing. It only saved time.                                                                                                   |
-| `output` in `withTastyZero()`                                                                                                | Nothing. See [Build-time extraction](#build-time-extraction).                                                                  |
-| `mergeStyles()` from `/static`                                                                                               | `tastyStatic(base, styles)`                                                                                                    |
-| The types `UseFunctionOptions`, `UsePropertyOptions`                                                                         | `FunctionOptions`, `PropertyOptions`                                                                                           |
-| The type `AnyStyleHandler`                                                                                                   | `ReturnType<typeof defineHandler>`                                                                                             |
-| The types `InnerStyleProps`, `BlockInnerStyleProps`, `BlockOuterStyleProps`                                                  | `Pick<Styles, (typeof INNER_STYLES)[number]>`, and the same with `BLOCK_INNER_STYLES` and `BLOCK_OUTER_STYLES`                 |
-| The type `DisposeFunction`                                                                                                   | `() => void`                                                                                                                   |
+The report of the command says what to use for each one that your code imports. The most important ones:
 
-Other exports were internal and have no replacement, such as `SheetManager`, `hexToRgb()`, `stringifyStyles()`, `filterMods()`, `CHUNK_NAMES` and the type `StyleRule`. The report names each one that your code imports. `allocateKeyframeName()` and `allocateCounterStyleName()` of `ServerStyleCollector` are gone too.
+| Removed                                                                                                                                                               | Use instead                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `setGlobalPredefinedStates()`                                                                                                                                         | `configure({ states })`, before the first style                                                                     |
+| `getGlobalPredefinedStates()`, `getGlobalPredefinedTokens()`                                                                                                          | `inspectConfig().states`, `.replaceTokens`                                                                          |
+| `getGlobalRecipes()`, `getGlobalKeyframes()`, `getGlobalFontFaces()`, `getGlobalCounterStyles()`                                                                      | `inspectConfig().recipes`, `.keyframes`, `.fontFaces`, `.counterStyles`, which are `{}` and not `null`              |
+| `getGlobalFunctions()`                                                                                                                                                | `inspectConfig().cssFunctions`, which was a list of names                                                           |
+| `CUSTOM_UNITS`, `getNamePrefix()`                                                                                                                                     | `inspectConfig().units`, `.namePrefix`                                                                              |
+| `StyleParser`, `getGlobalParser()`                                                                                                                                    | `parseStyle()`, with the units and functions in `configure()`                                                       |
+| `color('name', 0.5)`, `resolveFunctionColor(value)`                                                                                                                   | `parseColor('#name.5').color`, `parseColor(value).color`. For a color such as `'red'` it gives `'red'`, not `null`. |
+| `processTokens()`                                                                                                                                                     | The `tokens` prop                                                                                                   |
+| `okhslFunction`, `okhstFunction`                                                                                                                                      | `configure({ plugins: [okhslPlugin()] })`, or `okhstPlugin()`                                                       |
+| `injector`                                                                                                                                                            | Functions such as `inject()` and `cleanup()`. To look at styles, [`tastyDebug`](debug.md).                          |
+| `new StyleInjector()`                                                                                                                                                 | `createInjector()`. The type `StyleInjector` is still there.                                                        |
+| `touch()`                                                                                                                                                             | `computeStyles()` in every render                                                                                   |
+| `ssrCollector` in `computeStyles()`                                                                                                                                   | `runWithCollector(collector, () => computeStyles(styles))` from `@tastyle/react/ssr`                                |
+| `mergeStyles()` from `/static`                                                                                                                                        | `tastyStatic(base, styles)`                                                                                         |
+| `colorSpace` in `configure()`, `states` in `createInjector()`, `labelable` in `filterBaseProps()`, `stableStyles` in `computeStyles()`, `output` in `withTastyZero()` | Nothing. Remove them.                                                                                               |
+| The types `UseFunctionOptions`, `UsePropertyOptions`, `AnyStyleHandler`                                                                                               | `FunctionOptions`, `PropertyOptions`, `ReturnType<typeof defineHandler>`                                            |
+| The types `InnerStyleProps`, `BlockInnerStyleProps`, `BlockOuterStyleProps`                                                                                           | `Pick<Styles, (typeof INNER_STYLES)[number]>`, and the same with `BLOCK_INNER_STYLES` and `BLOCK_OUTER_STYLES`      |
+
+Most of the others were internal, such as `SheetManager`, `hexToRgb()`, `stringifyStyles()` and the type `StyleRule`.
 
 ### Minimum versions
 
@@ -747,7 +699,7 @@ Other exports were internal and have no replacement, such as `SheetManager`, `he
 
 - The rest of the style language: tokens, units, presets, variants, and every style, state and selector that this guide does not name.
 - The props and options of components: `styles`, `mods`, `tokens`, `styleProps`, `modProps` and `tokenProps`.
-- `configure()`, how its calls merge, and the file name `tasty.config`.
+- `configure()`, and the file name `tasty.config`.
 - `background` still wins over `fill` and `image`.
 - Refs, and types such as `ComponentProps` and `ComponentRef`.
 - `data-tasty` on the style tags in the browser, `data-element`, `window.__TASTY__`, `localStorage.TASTY_DEBUG` and `tastyDebug`.

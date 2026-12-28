@@ -121,6 +121,10 @@ const REWRITES = [
     `{ transition: { '': 'inset 1s, ##tone linear $time', open: '$$size ease 1s 2s' } }`,
     `{ transition: { _: 'inset 1s, ##tone ($tone-color-transition, $transition) linear $time', open: '$$size ($size-transition, $transition) ease 1s' } }`,
   ],
+  [
+    `{ transition: 'opacity Ease allow-discrete 1s' }`,
+    `{ transition: 'opacity ($opacity-transition, $transition) Ease allow-discrete' }`,
+  ],
   // A group for some sides had the defaults of Tasty.
   [
     `{ border: '2bw dashed #a, 1bw top' }`,
@@ -134,6 +138,7 @@ const REWRITES = [
   [`{ border: 'thin dashed' }`, `{ border: '1bw dashed' }`],
   [`{ radius: '1r / 2r' }`, `{ radius: '1r 2r' }`],
   [`{ outline: '2px auto #a' }`, `{ outline: '2px solid #a' }`],
+  [`{ outline: 'thick #a' }`, `{ outline: '1ow #a' }`],
   [`{ scrollbar: 'styled' }`, `{ scrollbar: 'thin' }`],
   [`{ scrollbar: "tiny always" }`, `{ scrollbar: "always" }`],
   // A side without a size.
@@ -150,6 +155,10 @@ const REWRITES = [
     `{ opacity: { '': 1, hovered: null, open: undefined } }`,
     `{ opacity: { _: 1, hovered: false, open: false } }`,
   ],
+  [
+    `{ cursor: { hovered: 'pointer', disabled: null } }`,
+    `{ cursor: { hovered: 'pointer', disabled: false } }`,
+  ],
   [`{ fill: { _: '#a', '': '#b' } }`, `{ fill: { _: '#a' } }`],
   // A side or a limit had the other ones with it.
   [`{ paddingTop: '1x' }`, `{ padding: 0, paddingTop: '1x' }`],
@@ -161,10 +170,50 @@ const REWRITES = [
     `{ marginLeft: { '': '1x', open: 0 }, marginRight: '2x' }`,
     `{ margin: 0, marginLeft: { _: '1x', open: 0 }, marginRight: '2x' }`,
   ],
+  [
+    `{ width: { '': '9x', open: undefined }, maxWidth: '40x' }`,
+    `{ width: { _: '9x', open: 'auto' }, maxWidth: '40x' }`,
+  ],
+  [
+    `{ padding: { '': '1x', open: null }, paddingTop: '2x' }`,
+    `{ padding: { _: '1x', open: 0 }, paddingTop: '2x' }`,
+  ],
   // Selectors.
   [
     `{ Icon: { $: 'h1 .active, ::before, Body@', color: 'red' } }`,
     `{ Icon: { $: 'h1.active, *::before, Body @', color: 'red' } }`,
+  ],
+];
+
+/** Styles that go over others: the first ones, and what the command writes. */
+const EXTENSIONS = [
+  // A null removes the state in both versions.
+  [
+    `{ order: { '': 5, open: 6 } }`,
+    `{ order: { '': 1, open: null } }`,
+    `{ order: { _: 1, open: null } }`,
+  ],
+  [
+    `{ zIndex: { '': 1, open: 2 } }`,
+    `{ zIndex: { open: undefined } }`,
+    `{ zIndex: { open: false } }`,
+  ],
+  // A map in a sub-element of a sub-element replaced the one below.
+  [
+    `{ Row: { Icon: { order: { '': 1, open: 2 }, color: 'red' } } }`,
+    `{ Row: { Icon: { order: { hovered: 3 }, color: undefined } } }`,
+    `{ Row: { Icon: { order: { _: false, hovered: 3 }, color: null } } }`,
+  ],
+  // Each selector of a pseudo-element has its own styles.
+  [
+    `{ '&::before': { color: 'red' } }`,
+    `{ '&:hover::before': { color: 'blue' } }`,
+    `{ HoverBefore: { $: '&:hover::before', color: 'blue' } }`,
+  ],
+  [
+    `{ '&:nth-child(2)::before': { color: 'red' } }`,
+    `{ '&:nth-child(3)::before': { color: 'blue' } }`,
+    `{ NthChild3Before: { $: '&:nth-child(3)::before', color: 'blue' } }`,
   ],
 ];
 
@@ -195,6 +244,12 @@ const OTHER_TEXTS = [
     'transition: opacity 0s allow-discrete;',
   ],
   [
+    `{ scrollMargin: 'longhand' }`,
+    'scroll-margin-top: 0; scroll-margin-right: 0; scroll-margin-bottom: 0; scroll-margin-left: 0;',
+    `{ scrollMargin: '0' }`,
+    'scroll-margin: 0;',
+  ],
+  [
     `{ padding: '2x top longhand' }`,
     'padding-top: 16px; padding-right: 0; padding-bottom: 0; padding-left: 0;',
     `{ padding: '2x top' }`,
@@ -212,8 +267,13 @@ function codeOf(styles: string, name = '@tenphi/tasty'): string {
 }
 
 /** The CSS of the source of styles, without the forms that mean the same. */
-function cssOf({ renderStyles }: typeof v3 | typeof v4, source: string) {
-  const styles = new Function(`return ${source}`)() as v4.Styles;
+function cssOf(
+  { renderStyles, mergeStyles }: typeof v3 | typeof v4,
+  ...sources: string[]
+) {
+  const styles = (mergeStyles as typeof v4.mergeStyles)(
+    ...sources.map((source) => new Function(`return ${source}`)() as v4.Styles),
+  );
   return (renderStyles(styles, '.t') as v4.StyleResult[]).map(
     ({ selector, declarations }) => {
       const element = selector
@@ -300,6 +360,15 @@ describe('tastyle migrate and the CSS', () => {
     expect(cssOf(v4, after)).toEqual(css);
     // The new name of the default alone changes the CSS.
     expect(cssOf(v4, before.replace("'': ", '_: '))).not.toEqual(css);
+  });
+
+  it.each(EXTENSIONS)('extends %s with %s', (base, before, after) => {
+    const code = (styles: string[], name?: string) =>
+      `${codeOf(styles[0], name)}\ntasty(Base, { styles: ${styles[1]} });`;
+    const { text } = migrateSource(code([base, before]), 'app.tsx', PROJECT);
+    const [newBase] = /(?<=styles: ).*(?= \}\);)/.exec(text)!;
+    expect(text).toBe(code([newBase, after], '@tastyle/react'));
+    expect(cssOf(v4, newBase, after)).toEqual(cssOf(v3, base, before));
   });
 
   it.each(OTHER_TEXTS)('rewrites %s', (before, oldCss, after, css) => {

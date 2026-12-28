@@ -14,6 +14,7 @@ import {
   unwrap,
   walk,
 } from './syntax.mjs';
+import { readUses } from './uses.mjs';
 
 /** Names of variables, props, parameters and functions that hold styles. */
 const STYLES_NAME = /(styles|.style|^recipes)$/i;
@@ -22,6 +23,9 @@ const STYLES_TYPE = /Styles$/;
 /** Functions of Tasty that take all styles of an element. */
 const STYLES_FUNCTION =
   /^(tasty|tastyStatic|useStyles|useGlobalStyles|renderStyles|computeStyles)$/;
+
+/** What a sub-element or a selector has as its key in styles. */
+const SELECTOR_KEY = /^[A-Z&.]/;
 
 /** The styles that Tasty's components take as props. */
 const STYLE_PROPS = new Set([...CONTAINER_STYLES, ...TEXT_STYLES]);
@@ -87,6 +91,8 @@ export function readNames(trees, libraries) {
       if (makesComponent(node.init)) components.add(node.id.name);
     });
   }
+  /** What `readUses()` gives. Most files don't need it. */
+  let usesOf;
 
   /** What a call calls in Tasty. Undefined when it is not Tasty's. */
   function tastyName(callee) {
@@ -114,12 +120,79 @@ export function readNames(trees, libraries) {
     return identifiersIn(type).includes('CSSProperties');
   }
 
-  /** Whether a node is inside of a call, a prop or an object that holds styles. */
-  function isInStyles(node, parents) {
+  /**
+   * The uses of what is at `keys` in the value of a declaration, each with the
+   * keys that are left. Null for one that the file doesn't show.
+   */
+  function follow(declaration, keys) {
+    usesOf ??= readUses(trees);
+    return usesOf(declaration).flatMap((use) => {
+      const length = keys.length - (use?.path.length ?? 0);
+      if (!use || length < 0) return [null];
+      const isHere = use.path.every(
+        (key, i) => key === null || key === keys.at(-1 - i),
+      );
+      return isHere ? [{ ...use, keys: keys.slice(0, length) }] : [];
+    });
+  }
+
+  /** Whether a value goes to the `style` of an element, which is plain CSS. */
+  function isInlineStyle(node, parents, keys, seen = new Set()) {
+    let child = node;
+    for (const parent of [...parents].reverse()) {
+      if (keyOf(parent) === 'style') return true;
+      if (isDeclaration(parent)) {
+        if (seen.has(parent)) return false;
+        seen.add(parent);
+        return follow(parent, keys).some(
+          (use) => use && isInlineStyle(use.node, use.parents, use.keys, seen),
+        );
+      }
+      // Object.assign(element.style, styles)
+      if (!passes(parent, child)) {
+        return lastName(parent.arguments?.[0]) === 'style';
+      }
+      child = parent;
+    }
+    return false;
+  }
+
+  /** Whether what is at `keys` in the value of a declaration goes into styles. */
+  const isUsedInStyles = remember(false, (declaration, keys) =>
+    follow(declaration, keys).some(
+      (use) => use && isInStyles(use.node, use.parents, use.keys),
+    ),
+  );
+
+  /** What `placeOf()` says of all uses of a declaration together. */
+  const placeOfUses = remember({ depth: 0 }, (declaration, keys) => {
+    const [first = { depth: 0 }, ...others] = follow(declaration, keys).map(
+      (use) => (use ? placeOf(use.node, use.parents, use.keys) : { depth: 0 }),
+    );
+    return others.reduce(
+      (all, place) => ({
+        isOver: all.isOver === place.isOver ? all.isOver : undefined,
+        depth: Math.max(all.depth, place.depth),
+        isGlobal: all.isGlobal,
+        isSpread: all.isSpread || place.isSpread,
+      }),
+      first,
+    );
+  });
+
+  /**
+   * Whether a node is inside of a call, a prop or an object that holds styles.
+   * `keys` are those it has in objects around it, from the inside.
+   */
+  function isInStyles(node, parents, keys = []) {
+    keys = [...keys];
     let child = node;
     let isInFunction = false;
+    /** Whether the node is still a part of the value. */
+    let isPart = true;
     for (let i = parents.length - 1; i >= 0; i--) {
       const parent = parents[i];
+      isPart &&= isDeclaration(parent) || passes(parent, child);
       if (/CallExpression$|^NewExpression$/.test(parent.type)) {
         const name = lastName(parent.callee);
         // This matcher of tests takes plain CSS.
@@ -141,19 +214,28 @@ export function readNames(trees, libraries) {
         if (isStylesName(keyOf(parent))) return true;
         const hasObject = unwrap(parent.value)?.type === 'ObjectExpression';
         if (keyOf(parent) === 'style' && hasObject) return false;
+        keys.push(keyOf(parent));
       } else if (isCast(parent) || /Function|Method$/.test(parent.type)) {
         const type = parent.typeAnnotation ?? parent.returnType;
         if (type && isStylesType(type)) return true;
         if (type && isCssType(type)) return false;
         isInFunction ||= !isCast(parent);
-        if (isStylesName(parent.id?.name)) return true;
+        if (isStylesName(parent.id?.name)) {
+          return !(
+            isPart && isInlineStyle(child, parents.slice(0, i + 1), keys)
+          );
+        }
+        if (isPart && isDeclaration(parent) && isUsedInStyles(parent, keys)) {
+          return true;
+        }
       } else if (parent.type === 'VariableDeclarator') {
         const { name, typeAnnotation } = parent.id;
         if (typeAnnotation && isCssType(typeAnnotation)) return false;
-        return (
-          isStylesName(name) ||
-          Boolean(typeAnnotation && isStylesType(typeAnnotation))
-        );
+        if (typeAnnotation && isStylesType(typeAnnotation)) return true;
+        if (isPart && isInlineStyle(child, parents.slice(0, i + 1), keys)) {
+          return false;
+        }
+        return isStylesName(name) || (isPart && isUsedInStyles(parent, keys));
       } else if (/^Assignment/.test(parent.type)) {
         return identifiersIn(parent.left).some(isStylesName);
       }
@@ -163,34 +245,72 @@ export function readNames(trees, libraries) {
   }
 
   /**
-   * Whether an object has all styles of an element, or of one inside of it:
-   * those of `tasty({ styles })`, `useStyles()` or `globalStyles`. The others,
-   * such as a `styles` prop or a variant, go over styles that are elsewhere.
+   * What the styles in an object go over, as far as the file says it.
+   *
+   * - `isOver`: false when they are all styles of an element, or of one inside
+   *   of it: those of `tasty({ styles })`, `useStyles()` or `globalStyles`. True
+   *   when they go over styles that are elsewhere, as those of a `styles` prop, a
+   *   variant or `tasty(Base, { styles })`. Undefined when the file doesn't say.
+   * - `depth`: how many sub-elements and selectors are around the object.
+   * - `isGlobal`: whether it has the styles of a selector on the page.
+   * - `isSpread`: whether it is only a part of the styles.
    */
-  function isWhole(object, parents) {
+  function placeOf(object, parents, keys = []) {
+    keys = [...keys];
+    let isSpread = false;
+    const place = (isOver, inside = keys, isGlobal = false) => ({
+      isOver: inside.every((key) => SELECTOR_KEY.test(key))
+        ? isOver
+        : undefined,
+      depth: inside.filter((key) => SELECTOR_KEY.test(key)).length,
+      isGlobal,
+      isSpread,
+    });
+
     let child = object;
-    for (let i = parents.length - 1; i >= 0; i--) {
-      const parent = parents[i];
-      if (/CallExpression$/.test(parent.type)) {
-        const before = parent.arguments.slice(
-          0,
-          parent.arguments.indexOf(child),
-        );
-        return (
-          STYLES_FUNCTION.test(tastyName(parent.callee)) &&
-          before.every((argument) => textOf(argument) !== null)
-        );
+    for (const parent of [...parents].reverse()) {
+      const { type } = parent;
+      if (type === 'JSXAttribute') {
+        return place(isStylesName(keyOf(parent)) || undefined);
       }
-      if (parent.type === 'ObjectProperty') {
+      if (/CallExpression$/.test(type) && parent.callee !== child) {
+        const name = tastyName(parent.callee);
+        const index = parent.arguments.indexOf(child);
+        const isFirst = parent.arguments
+          .slice(0, index)
+          .every((argument) => textOf(argument) !== null);
+        if (name === 'mergeStyles') {
+          if (!isFirst) return place(true);
+        } else if (STYLES_FUNCTION.test(name)) {
+          if (name !== 'tasty') {
+            return place(!isFirst, keys, name === 'useGlobalStyles');
+          }
+          return keys.at(-1) === 'styles'
+            ? place(!isFirst, keys.slice(0, -1))
+            : place(undefined);
+        }
+      }
+      if (isDeclaration(parent)) {
+        const place = placeOfUses(parent, keys);
+        return { ...place, isSpread: isSpread || place.isSpread };
+      }
+      if (!passes(parent, child)) return place(undefined);
+      if (type === 'SpreadElement') isSpread = true;
+      if (type === 'ObjectProperty') {
         const key = keyOf(parent);
-        if (keyOf(parents[i - 2] ?? {}) === 'globalStyles') return true;
-        if (key !== 'styles' && !/^[A-Z&]/.test(key)) return false;
-      } else if (parent.type !== 'ObjectExpression' && !isCast(parent)) {
-        return false;
+        if (key === 'variants' && keys.length > 0) {
+          return place(true, keys.slice(0, -1));
+        }
+        if (key === 'globalStyles' && keys.length > 0) {
+          return place(false, keys.slice(0, -1), true);
+        }
+        // The tokens of `configure()` are styles of the page.
+        if (key === 'tokens' && keys.length === 0) return place(false);
+        keys.push(key);
       }
       child = parent;
     }
-    return false;
+    return place(undefined);
   }
 
   /**
@@ -221,14 +341,60 @@ export function readNames(trees, libraries) {
     tastyName,
     isNamespace: (local) => imported.get(local) === '*',
     isInStyles,
-    isWhole,
+    placeOf,
     libraryOf,
   };
 }
 
+/**
+ * Keeps the answers of a function on a declaration and keys. A name can lead
+ * back to itself, and gets `initial` then.
+ */
+function remember(initial, find) {
+  const answers = new Map();
+  const running = new Set();
+  return (declaration, keys) => {
+    if (running.has(declaration)) return initial;
+    if (!answers.has(declaration)) answers.set(declaration, new Map());
+    const found = answers.get(declaration);
+    const path = keys.join('\n');
+    if (!found.has(path)) {
+      running.add(declaration);
+      found.set(path, find(declaration, keys));
+      running.delete(declaration);
+    }
+    return found.get(path);
+  };
+}
+
+/** What `readUses()` has the uses of. */
+function isDeclaration({ type }) {
+  return type === 'VariableDeclarator' || type === 'FunctionDeclaration';
+}
+
+/** Whether the value of `parent` is that of `child`, or has it as a part. */
+function passes(parent, child) {
+  const { type } = parent;
+  if (/CallExpression$/.test(type)) {
+    // make(), useMemo(() => …), mergeStyles(a, b)
+    return (
+      parent.callee === child ||
+      /^(useMemo|mergeStyles)$/.test(lastName(parent.callee))
+    );
+  }
+  if (type === 'ConditionalExpression') return parent.test !== child;
+  return (
+    isCast(parent) ||
+    /^(ObjectExpression|ObjectProperty|SpreadElement|LogicalExpression|JSXExpressionContainer|ReturnStatement|BlockStatement|IfStatement|SwitchStatement|SwitchCase)$|Function/.test(
+      type,
+    )
+  );
+}
+
 /** Whether a name says that it holds styles: `cardStyles`, `recipes`. */
 export function isStylesName(name) {
-  return Boolean(name) && STYLES_NAME.test(name);
+  // `setStyle()` gives plain CSS to an element.
+  return Boolean(name) && name !== 'setStyle' && STYLES_NAME.test(name);
 }
 
 /** Every name in a type or in the target of an assignment. */

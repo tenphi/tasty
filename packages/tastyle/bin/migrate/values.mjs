@@ -10,14 +10,14 @@ const GROUP = new RegExp(String.raw`(?:[^,()]|${FUNCTION})+`, 'g');
 const WORD = new RegExp(String.raw`(?:[^\s,()]|${FUNCTION})+`, 'g');
 
 const EASING =
-  /^(ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end|(cubic-bezier|steps|linear)\(.*)$/;
+  /^(ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end|(cubic-bezier|steps|linear)\(.*)$/i;
 const TIME = /^[-+]?\.?\d|\(|^\$/;
 const SIDE = /^(top|right|bottom|left|start|end)$/;
 const LINE_STYLE =
   /^(none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset)$/;
 const LINE_WIDTH =
   /^([-+]?\.?\d|\$|\((?!#)|(calc|min|max|clamp|var)\(|(thin|medium|thick)$)/;
-const NAMED_WIDTH = /(?<![\w-])(thin|medium|thick)(?![\w-])/g;
+const NAMED_WIDTH = /(?<![\w$#-])(thin|medium|thick)(?![\w-])/g;
 const CSS_KEYWORD = /^(inherit|initial|unset|revert|revert-layer)$/;
 
 /** Styles in which `''` was a value, with that value. */
@@ -97,7 +97,8 @@ export function fixValue(name, value) {
     LONGHAND_STYLE.test(name) &&
     /(?<![\w-])longhand(?![\w-])/.test(value);
   const text = isLonghand
-    ? value.replace(/\s*(?<![\w-])longhand(?![\w-])/g, '').trim() || true
+    ? value.replace(/\s*(?<![\w-])longhand(?![\w-])/g, '').trim() ||
+      (/scroll/i.test(name) ? '0' : true)
     : value;
   const fix = Object.hasOwn(FIXES, name) ? FIXES[name](text) : null;
   return fix ?? (isLonghand ? { value: text } : null);
@@ -141,7 +142,7 @@ function fixTransition(value) {
     }
     if (!EASING.test(second))
       return words.length > 4 ? words.slice(0, 4) : null;
-    if (!TIME.test(words[2])) return null;
+    if (!rest.some((word) => TIME.test(word))) return null;
     const token = name
       .replace(/^##(.+)$/, '$1-color')
       .replace(/^(\$\$|--)/, '');
@@ -251,14 +252,20 @@ function fixRadius(value) {
   return { value: radii.join(' '), kind: 'oddValue' };
 }
 
-/** Next to a width, the `auto` in `outline` had no meaning. */
+/** `thin` had no meaning, and neither had `auto` after a width. */
 function fixOutline(value) {
   if (typeof value !== 'string') return null;
+  const sized = value.replace(NAMED_WIDTH, '1ow');
   const words = wordsOf(value);
-  const before = words.slice(0, Math.max(words.indexOf('auto'), 0));
-  if (!before.some((word) => LINE_WIDTH.test(word))) return null;
+  const autoAt = words.indexOf('auto');
+  if (autoAt === -1) return changeTo(value, sized, 'oddValue');
+  // `auto` was the width here, and browsers ignore that.
+  const hasWidth = words
+    .slice(0, autoAt)
+    .some((word) => LINE_WIDTH.test(word.replace(NAMED_WIDTH, '')));
+  if (!hasWidth) return null;
   return {
-    value: value.replace(/(?<=\s)auto(?=\s|$)/, 'solid'),
+    value: sized.replace(/(?<=\s)auto(?=\s|$)/, 'solid'),
     kind: 'oddValue',
   };
 }

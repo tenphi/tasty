@@ -32,6 +32,10 @@ export const STATE_KEY_NOTES = {
     'undefined says that there is no such key now. So this map adds its states to those of the component it goes to, and before it replaced them. If you need that, write null.',
   emptyState:
     'null and undefined say that there is no such state now, so the default applies. Before, the style had no value in that state. If you need that, write false.',
+  nullState:
+    'In styles that go over others, null removes a state, as before. In the first styles of an element, it gave the style no value in that state. If these are the first ones, write false.',
+  nestedMap:
+    'In a sub-element of a sub-element, a state map without a default extends the map that it goes over now, as elsewhere. Before, it replaced that map. If you want it to extend, remove the _: false.',
   floorUse:
     "The key of the floor, which applies under every state, is __ now. If '_' means it here, write '__'.",
 };
@@ -101,7 +105,7 @@ export function createStateKeyVisitor(file, out) {
     const reserved = object.properties.filter(
       (prop) => prop.type === 'ObjectProperty' && isReserved(keyOf(prop)),
     );
-    if (reserved.length === 0) return;
+    if (reserved.length === 0) return readStates(object, parents);
     const found = reserved.map(keyOf);
     const signs = signsOf(object, found, parents, names);
     if (!signs) return;
@@ -158,43 +162,102 @@ export function createStateKeyVisitor(file, out) {
     return true;
   }
 
+  /** Reads a state map without a reserved key. */
+  function readStates(object, parents) {
+    // The value of a state is never an object.
+    const canBeMap =
+      inTasty &&
+      object.properties.length > 0 &&
+      !object.properties.some(
+        ({ value }) => unwrap(value)?.type === 'ObjectExpression',
+      ) &&
+      /^(ObjectProperty|JSXAttribute)$/.test(holderOf(object, parents)?.type);
+    if (!canBeMap) return;
+    const signs = signsOf(object, [], parents, names);
+    if (signs?.isInStyles) readEmptyStates(object, parents, signs.node);
+  }
+
   /**
-   * In a map with a default, a state with `null` or `undefined` had no value.
-   * That is `false` now.
+   * What the styles with this map go over: `isOver` and `depth` as `placeOf()`
+   * gives them. Undefined for a map that may be another thing in styles, such as
+   * `elements`.
+   */
+  function placeOfMap(object, parents, holder) {
+    const key = keyOf(holder);
+    if (holder.type === 'JSXAttribute') {
+      return isStyleName(key) ? { isOver: true, depth: 0 } : undefined;
+    }
+    if (holder.type !== 'ObjectProperty') return { depth: 0 };
+    if (/^[A-Z&.@]/.test(key) || isStylesName(key)) return undefined;
+
+    const index = parents.indexOf(holder);
+    const styles = parents[index - 1];
+    const place = names.placeOf(styles, parents.slice(0, index - 1));
+    const isStyle =
+      place.isOver !== undefined ||
+      isStyleName(key) ||
+      object.properties.some((prop) => STATE_SYNTAX.test(keyOf(prop)));
+    if (!isStyle) return undefined;
+    // The styles next to a recipe go over it.
+    const recipe = styles.properties.find((prop) => keyOf(prop) === 'recipe');
+    const isOverRecipe =
+      recipe && !/^\s*(none\s*)?(\/|$)/.test(textOf(recipe.value));
+    return isOverRecipe && !place.isOver ? { isOver: true, depth: 0 } : place;
+  }
+
+  /**
+   * A state with `undefined` had no value, and so had one with `null` in the
+   * first styles of an element. That is `false` now. In styles that go over
+   * others, a `null` removes the state in both versions. A sub-element of a
+   * sub-element had no such rule: its map replaced the one below.
    */
   function readEmptyStates(object, parents, node) {
-    const base = object.properties.find((prop) => keyOf(prop) === '');
-    if (!base) return;
-    if (isUndefined(base.value)) {
-      const [styles, style] = [parents.at(-2), parents.at(-1)];
-      const isExtension =
-        style.type !== 'ObjectProperty' ||
-        !names.isWhole(styles, parents.slice(0, -2));
-      if (isExtension) note('emptyDefault', node, base, object);
-    }
-    if (isEmpty(base.value) || textOf(base.value) === '') return;
+    const { properties } = object;
+    const base = properties.find((prop) => keyOf(prop) === '');
+    const states = properties.filter((prop) => !isReserved(keyOf(prop)));
+    const has = (prop, test) => [...valuesIn(prop?.value)].some(test);
+    const isOpen = has(base, isUndefined);
+    const isRead =
+      isOpen ||
+      !base ||
+      states.some((s) => has(s, isNull) || has(s, isUndefined));
+    const place = isRead && placeOfMap(object, parents, node);
+    if (!place) return;
 
-    const siblings = parents.at(-2)?.properties?.map(keyOf) ?? [];
-    for (const prop of object.properties) {
-      const isState =
-        prop.type === 'ObjectProperty' && !isReserved(keyOf(prop));
-      if (!isState) continue;
-      const value = unwrap(prop.value);
-      if (/^(NullLiteral|Identifier)$/.test(value.type) && isEmpty(value)) {
-        // `backgroundColor: false` also turns off a fill, and null does not.
-        const isOver = siblings.includes(SHORTHANDS[keyOf(parents.at(-1))]);
-        if (isOver) {
-          note('emptyState', node, prop, object);
-          continue;
-        }
-        edits.push({ start: value.start, end: value.end, text: 'false' });
-        out.styles++;
-      } else if (
-        value.type === 'ConditionalExpression' &&
-        [...valuesIn(value)].some(isEmpty)
+    const { isOver, depth } = place;
+    const isRaw = isOver && depth > 1;
+    if (isOpen && isOver !== false) note('emptyDefault', node, base, object);
+    if (isRaw && !base && states.length > 0) {
+      const start = object.start + 1;
+      const space = /\s*/y.exec(text.slice(start))[0] || ' ';
+      edits.push({ start, end: start, text: `${space}_: false,` });
+      out.styles++;
+      notes.push({ kind: 'nestedMap', start: node.start, node, isFixed: true });
+    }
+
+    // `backgroundColor: false` also turns off a fill, and null does not.
+    const styles = parents[parents.indexOf(node) - 1]?.properties ?? [];
+    const isOverFill = styles.some(
+      (prop) => keyOf(prop) === SHORTHANDS[keyOf(node)],
+    );
+    // Whether there is a value that shows where a state is not there.
+    let isShown = Boolean(base) && !isEmpty(base.value);
+    for (const prop of states) {
+      const hasNull = has(prop, isNull);
+      const hasUndefined = has(prop, isUndefined);
+      if (
+        (hasUndefined && (isShown || isOver !== false)) ||
+        (hasNull && isShown && (isOver === false || isRaw))
       ) {
-        note('emptyState', node, prop, object);
+        if (isEmpty(prop.value) && !isOverFill) {
+          const { start, end } = unwrap(prop.value);
+          edits.push({ start, end, text: 'false' });
+          out.styles++;
+        } else note('emptyState', node, prop, object);
+      } else if (hasNull && isShown && isOver === undefined) {
+        note('nullState', node, prop, object);
       }
+      isShown ||= !prop.value || !isEmpty(prop.value);
     }
   }
 
@@ -355,10 +418,13 @@ function isUndefined(node) {
   return unwrap(node)?.name === 'undefined';
 }
 
+function isNull(node) {
+  return unwrap(node)?.type === 'NullLiteral';
+}
+
 /** Whether a value is `null`, `undefined` or `false`. */
 function isEmpty(node) {
-  const { type, value } = unwrap(node);
-  return type === 'NullLiteral' || value === false || isUndefined(node);
+  return isNull(node) || isUndefined(node) || unwrap(node).value === false;
 }
 
 function isReserved(key) {

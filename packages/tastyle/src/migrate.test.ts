@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { findLintConfigs } from '../bin/migrate/lint-config.mjs';
 import { readStateNames } from '../bin/migrate/operators.mjs';
 import { migrateSource } from '../bin/migrate/source.mjs';
+import { readElements } from '../bin/migrate/styles.mjs';
 
 const CORPUS = join(__dirname, '../../../tests/migrate-corpus');
 const corpora = readdirSync(CORPUS).filter((name) => name.endsWith('.json'));
@@ -16,16 +17,17 @@ interface Options {
   path?: string;
   inTasty?: boolean;
   states?: ReturnType<typeof readStateNames>;
+  elements?: ReturnType<typeof readElements>;
 }
 
 /** Runs it on a file of a package that has a UI library built on Tasty. */
 function migrate(text: string, options: Options = {}) {
-  const { path = 'src/App.tsx', inTasty = true, states } = options;
+  const { path = 'src/App.tsx', inTasty = true, ...project } = options;
   const result = migrateSource(text, path, {
     inTasty,
     libraries: new Set(['@acme/ui']),
     lintConfigs: findLintConfigs(new Map([[path, text]]), new Map()),
-    states,
+    ...project,
   });
   const line = (start: number) => text.slice(0, start).split('\n').length;
   return {
@@ -279,7 +281,7 @@ describe('styles that Tasty 4 reads in another way', () => {
     [
       'of a sub-element',
       `{ Icon: { ["&:hover::-moz-selection"]: { color: 'red' } } }`,
-      `{ Icon: { MozSelection: { $: "&:hover::-moz-selection", color: 'red' } } }`,
+      `{ Icon: { HoverMozSelection: { $: "&:hover::-moz-selection", color: 'red' } } }`,
     ],
     [
       'with an argument',
@@ -289,15 +291,32 @@ describe('styles that Tasty 4 reads in another way', () => {
     [
       'in a list',
       `{ '&:hover::after, &:focus::after': { color: 'red' } }`,
-      `{ After: { $: '&:hover::after, &:focus::after', color: 'red' } }`,
+      `{ HoverAfterFocusAfter: { $: '&:hover::after, &:focus::after', color: 'red' } }`,
+    ],
+    [
+      'with the name of an element',
+      `{ Marker: { order: 1 }, '&::marker': { color: 'red' } }`,
+      `{ Marker: { order: 1 }, PseudoMarker: { $: '&::marker', color: 'red' } }`,
     ],
   ])('gives a pseudo-element %s a name', (_name, before, after) => {
     const code = (styles: string) => `tasty({ styles: ${styles} });`;
     expect(converted(inTasty(code(before)))).toBe(inV4(code(after)));
   });
 
+  it('knows the elements of other files', () => {
+    const elements = readElements([
+      `tasty({ styles: { Marker: { order: 1 } } });`,
+      `<b data-element="After" />; const styles = { Before: { $: '&::before' } };`,
+    ]);
+    expect([...elements]).toEqual(['Marker', 'After']);
+    const code = `tasty({ styles: { '&::marker': {} } });`;
+    expect(converted(inTasty(code), { elements })).toBe(
+      inV4(`tasty({ styles: { PseudoMarker: { $: '&::marker',} } });`),
+    );
+  });
+
   it.each([
-    ['a name that is taken', `{ Before: {}, '&::before': {} }`],
+    ['a name that is taken', `{ Before: dot, '&::before': {} }`],
     ['a value from another place', `{ '&::before': dot }`],
     ['a sub-element in its selector', `{ '&:has(Icon)::before': {} }`],
   ])('leaves a pseudo-element with %s to a person', (_name, styles) => {
@@ -329,6 +348,11 @@ describe('styles that Tasty 4 reads in another way', () => {
         'with a value in every state',
         `useStyles({ minHeight: { '': '4x', big: a ? 1 : 2 } });`,
         `useStyles({ height: 'auto', minHeight: { _: '4x', big: a ? 1 : 2 } });`,
+      ],
+      [
+        'in the states without one',
+        `tasty({ styles: { padding: { '': '1x', a: null }, paddingTop: '2x', width: { a: '9x' }, maxWidth: '4x', height: null, minHeight: 0 } });`,
+        `tasty({ styles: { padding: { _: '1x', a: 0 }, paddingTop: '2x', width: { _: 'auto', a: '9x' }, maxWidth: '4x', height: 'auto', minHeight: 0 } });`,
       ],
       [
         'in static styles',
@@ -366,6 +390,10 @@ describe('styles that Tasty 4 reads in another way', () => {
       'a map without a default',
       `tasty({ styles: { maxWidth: { big: '9x' } } });`,
     ],
+    [
+      'a state in which the base has no value',
+      `tasty({ styles: { width: { big: '9x' }, maxWidth: { small: '4x' } } });`,
+    ],
   ])('asks about a side or a limit in %s', (_name, code) => {
     expect(migrate(inTasty(code))).toMatchObject({
       text: inV4(code),
@@ -375,6 +403,15 @@ describe('styles that Tasty 4 reads in another way', () => {
 
   it.each([
     ['a side with its base', `{ padding: '2x', paddingTop: '1x' }`],
+    [
+      'a side in the states of its base',
+      `{ padding: { a: '2x' }, paddingTop: { a: '1x' } }`,
+    ],
+    ['a side that browsers ignored', `{ paddingTop: 'inherit' }`],
+    [
+      'styles that keep their winner',
+      `{ padding: 0, paddingInline: 0, Icon: { border: 0, borderColor: 'red', outlineOffset: 0, outline: 0, paddingTop: 0, padding: 0 } }`,
+    ],
     ['a side without a value', `{ paddingTop: false, marginTop: undefined }`],
     ['a selector with an element', `{ '&:hover': {}, '& > a': {} }`],
     ['values that stay', `{ transition: 'fill 0.2s ease 1s', border: '1bw' }`],
@@ -391,6 +428,18 @@ describe('styles that Tasty 4 reads in another way', () => {
 
   it.each([
     ['a style prop', `<a style={{ paddingTop: 1, border: '' }} />;`],
+    [
+      'an object that goes to one',
+      `const aStyles = { border: '' }; <a style={aStyles} />;`,
+    ],
+    [
+      'a function that goes to one',
+      `function getStyles() { return { border: '' }; } <a style={{ ...getStyles(), top: 0 }} />;`,
+    ],
+    [
+      'styles of the DOM',
+      `const aStyles = { border: '' }; Object.assign(a.style, aStyles); setStyle(a, { border: '' });`,
+    ],
     ['an object with its type', `const a: CSSProperties = { marginTop: 1 };`],
     ['a style of plain CSS', `tasty({ style: { marginTop: 1 } });`],
     ['a test of the CSS', `expect(a).toHaveStyle({ marginTop: '1px' });`],
@@ -434,9 +483,107 @@ tasty({ styles: {
     });
   });
 
+  it.each([
+    ['styles', `const a = { border: '2bw, #a top' }; tasty({ styles: a });`],
+    [
+      'a spread',
+      `const a = { border: '2bw, #a top' }; tasty({ styles: { ...a } });`,
+    ],
+    [
+      'a prop',
+      `const a = { border: '2bw, #a top' }; <Card styles={b ? a : c} />;`,
+    ],
+    [
+      'a variant',
+      `const a = { border: '2bw, #a top' }; tasty({ variants: { a } });`,
+    ],
+    [
+      'variants',
+      `const a = { b: { border: '2bw, #a top' } }; tasty({ variants: a });`,
+    ],
+    [
+      'a part',
+      `const a = { b: { border: '2bw, #a top' } }; tasty({ styles: a.b });`,
+    ],
+    [
+      'a recipe',
+      `const a = { border: '2bw, #a top' }; configure({ recipes: { a } });`,
+    ],
+    [
+      'a function',
+      `const a = () => ({ border: '2bw, #a top' }); tasty({ styles: a() });`,
+    ],
+    [
+      'a declared function',
+      `function a() { return { border: '2bw, #a top' }; } tasty({ styles: a() });`,
+    ],
+  ])('reads an object that goes to %s', (_name, code) => {
+    expect(converted(inTasty(code))).toBe(
+      inV4(code.replace('#a top', '1bw #a top')),
+    );
+  });
+
+  it.each([
+    [
+      'of another function',
+      `const a = { border: '2bw, #a top' }; (a) => tasty({ styles: a });`,
+    ],
+    [
+      'of another key',
+      `const a = { b: { border: '2bw, #a top' }, c: {} }; tasty({ styles: a.c });`,
+    ],
+    [
+      'that calls itself',
+      `const a = () => ({ border: '2bw, #a top', b: a() });`,
+    ],
+  ])('does not take an object %s for styles', (_name, code) => {
+    expect(converted(inTasty(code))).toBe(inV4(code));
+  });
+
+  it('asks about two styles for the same thing', () => {
+    const code = `tasty({ styles: {
+  padding: 0, inlinePadding: 1,
+  Icon: {
+    borderColor: 'red', border: 0,
+    width: 1, inlineSize: 2,
+  },
+} });`;
+    expect(migrate(inTasty(code)).notes).toEqual([
+      '3 otherWinner inlinePadding over padding',
+      '5 otherWinner borderColor over border',
+      '6 otherWinner width over inlineSize',
+    ]);
+  });
+
+  it('keeps and reports a map in a sub-element of a sub-element', () => {
+    const code = `<Card styles={{ Row: { Icon: {
+  color: { a: 'red' },
+  order: undefined,
+  recipe: 'b',
+} } }} />;`;
+    expect(migrate(inTasty(code))).toMatchObject({
+      text: inV4(
+        code.replace('{ a:', '{ _: false, a:').replace('undefined', 'null'),
+      ),
+      notes: ['3 nestedMap', '5 nestedRecipe'],
+    });
+    const own = `tasty({ styles: { Row: { Icon: { order: undefined } } } });`;
+    expect(converted(inTasty(own))).toBe(inV4(own));
+  });
+
+  it('asks about a map in a sub-element that a variant sets too', () => {
+    const code = (base: string) =>
+      `tasty({ styles: ${base}, variants: { a: { order: 1, Icon: { order: 2 } } } });`;
+    const notesOf = (base: string) => migrate(inTasty(code(base))).notes;
+    expect(notesOf(`{ Icon: { order: { a: 1 } } }`)).toEqual(['2 overVariant']);
+    expect(notesOf(`{ order: { a: 1 }, Icon: { order: { '': 1 } } }`)).toEqual(
+      [],
+    );
+  });
+
   it('asks about a value of Tasty in a state', () => {
     const code = (value: string) =>
-      `tasty({ styles: { width: { '@($size=${value})': '1x' } } });`;
+      `tasty({ styles: { width: { '@(card, $size=${value})': '1x' } } });`;
     expect(migrate(inTasty(code('2x'))).notes).toEqual(['2 rawStateValue']);
     expect(migrate(inTasty(code('#a'))).notes).toEqual(['2 rawStateValue']);
     expect(migrate(inTasty(code('big'))).notes).toEqual([]);
@@ -474,19 +621,61 @@ describe('states without a value', () => {
     ['no default', `{ a: null }`, `{ a: null }`],
     ['an empty default', `{ '': null, a: null }`, `{ _: null, a: null }`],
     ['false', `{ '': 1, a: false }`, `{ _: 1, a: false }`],
+    ['a state below it', `{ b: 1, a: null }`, `{ b: 1, a: false }`],
+    ['a state above it', `{ a: null, b: 1 }`, `{ a: null, b: 1 }`],
   ])('keeps the CSS of a map with %s', (_name, before, after) => {
-    const code = (map: string) => `const styles = { opacity: ${map} };`;
-    expect(converted(code(before))).toBe(code(after));
+    const code = (map: string) => `tasty({ styles: { opacity: ${map} } });`;
+    expect(converted(TASTY + code(before))).toBe(TASTY_V4 + code(after));
+  });
+
+  // Here, null removes the state in both versions.
+  it.each([
+    ['an extension', (map) => `tasty(Card, { styles: { order: ${map} } });`],
+    ['a prop', (map) => `<Card styles={{ order: ${map} }} />;`],
+    ['a style prop', (map) => `<Card order={${map}} />;`],
+    ['a variant', (map) => `tasty({ variants: { a: { order: ${map} } } });`],
+    ['later styles', (map) => `mergeStyles(card, { order: ${map} });`],
+    [
+      'styles with a recipe',
+      (map) => `tasty({ styles: { recipe: 'a', order: ${map} } });`,
+    ],
+    [
+      'an object that goes to a prop',
+      (map) => `const a = { order: ${map} }; <Card styles={a} />;`,
+    ],
+  ] satisfies [string, (map: string) => string][])(
+    'keeps a null in %s',
+    (_name, code) => {
+      const names = 'Card, mergeStyles, tasty';
+      const file = (map: string, name: string) =>
+        `import { ${names} } from '${name}';\n${code(map)}`;
+      expect(
+        converted(file(`{ '': 1, a: null, b: undefined }`, '@tenphi/tasty')),
+      ).toBe(file(`{ _: 1, a: null, b: false }`, '@tastyle/react'));
+    },
+  );
+
+  it.each([
+    [
+      'a recipe',
+      `configure({ recipes: { a: { order: { '': 1, a: null } } } });`,
+    ],
+    ['an export', `export const styles = { order: { '': 1, a: null } };`],
+  ])('asks about a null in %s', (_name, code) => {
+    expect(migrate(code)).toMatchObject({
+      text: code.replace("''", '_'),
+      notes: ['1 nullState'],
+    });
   });
 
   it.each([
     ['a condition', `{ order: { '': 1, a: b ? 2 : undefined } }`],
     [
       'a style that applies over a shorthand',
-      `{ fill: '#a', backgroundColor: { '': '#b', a: null } }`,
+      `{ fill: '#a', backgroundColor: { '': '#b', a: undefined } }`,
     ],
   ])('asks about an empty state in %s', (_name, styles) => {
-    const code = `const styles = ${styles};`;
+    const code = `<Card styles={${styles}} />;`;
     expect(migrate(code)).toMatchObject({
       text: code.replace("''", '_'),
       notes: ['1 emptyState'],
@@ -638,11 +827,12 @@ describe('states with several operators', () => {
     ['[`a | ${SIZE} & c`]', '[`(a | ${SIZE}) & c`]'],
     ["['a | ' + SIZE + ' & c']", "['(a | ' + SIZE + ') & c']"],
   ])('get parentheses: %s', (before, after) => {
-    const { text, mixed, notes } = migrate(inKey(before));
-    expect({ text, mixed, notes }).toEqual({
+    const { text, mixed, notes, samples } = migrate(inKey(before));
+    expect({ text, mixed, notes, samples }).toEqual({
       text: inKey(after),
       mixed: [1],
       notes: [],
+      samples: [],
     });
     expect(migrate(text).mixed).toEqual([]);
   });

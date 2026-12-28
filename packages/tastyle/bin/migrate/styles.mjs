@@ -5,6 +5,7 @@
  * about, because the linter and the console name those places.
  */
 import {
+  getWeakerNames,
   pseudoElementIndex,
   pseudoElementName,
   splitSelectorsSafely,
@@ -30,7 +31,13 @@ export const STYLE_NOTES = {
   openBorderSide:
     'borderTop and the like take what they leave out from the defaults of Tasty now: 1bw, solid and #border. A token alone is the width. Check that this value has all three parts.',
   loneSide:
-    "A side or a limit alone sets only itself now. Before, paddingTop without padding set the other sides to 0, and maxWidth without width set width to auto. If the element needs that, add the base: padding: 0 or width: 'auto'.",
+    "A side or a limit sets only itself now, in each state in which its base has no value. Before, paddingTop without padding set the other sides to 0, and maxWidth without width set width to auto. If the element needs that, give the base that value: padding: 0 or width: 'auto'.",
+  otherWinner:
+    'These two set the same thing, and the first one wins now, in any order. Before, the second one won here. If you need that, delete the first one.',
+  nestedRecipe:
+    'A recipe works in a sub-element of a sub-element now. Before, it did nothing there. If you do not want its styles, delete it.',
+  overVariant:
+    'In a sub-element, a state map without a default applies over the value of a variant now, as on the element itself. Before, the variant applied over the map. If you need that, move the states to the variants.',
   lostElement:
     "'& h1' in $ is an h1 inside of the root now. Before, it matched nothing.",
   selectorKey:
@@ -45,16 +52,48 @@ export const STYLE_NOTES = {
 const SIDE =
   /^(padding|margin|scrollMargin|scrollPadding)(Top|Right|Bottom|Left)$/;
 const LIMIT = /^(?:min|max)(Width|Height|BlockSize|InlineSize)$/;
-/** A value that is more than its text in Tasty: 2x, #name, $name */
+/** A logical style of Tasty that lost to the physical ones on an element. */
+const LOGICAL =
+  /^((block|inline)(Padding|Margin|Inset|ScrollMargin|ScrollPadding)|blockBorder)$/;
+/**
+ * Two styles that look like a pair, `borderRadius border`, and set different
+ * things. Or Tasty 3 put them together in any order too, as it did for
+ * `paddingTop padding`.
+ */
+const NO_PAIR =
+  /^(\w+(Top|Right|Bottom|Left)|border(\w*Radius|Collapse|Spacing)|outlineOffset|(overflow|flex)Wrap|flex(Direction|Flow)|fill\w+|colorScheme|contentVisibility|(transform|perspective)\w+) (?!\w*radius$)| (all|top|right|bottom|left|font|flow|place|align|justify)$/i;
+/** The CSS of a side with one of these was not valid. */
+const CSS_KEYWORD = /^(inherit|initial|unset|revert|revert-layer)$/;
+/** `Icon: { … }`, but not `Before: { $: '&::before' }`, and `data-element="Icon"` */
+const ELEMENT =
+  /\b([A-Z]\w*)['"]?\s*:\s*\{(?!\s*\$\s*:\s*['"`]&)|data-element=[{'"`]+(\w+)/g;
+/** A value in a style query that is more than its text in Tasty: 2x, #name, $name */
 const RAW_STATE_VALUE =
-  /@\(\s*\$[\w-]+\s*=\s*([#$]|-?\d*\.?\d+(x|r|cr|bw|ow)\b)/;
+  /@\([^&|]*?\$[\w-]+\s*=\s*([#$]|-?\d*\.?\d+(x|r|cr|bw|ow)\b)/;
 
 /**
- * A visitor for `walk()`. It takes the same as the one in `state-keys.mjs`.
- * `out` also takes `styles`, the number of changes, and for the report on
- * lists of recipes `recipes` and `recipeLists`.
+ * The names of the sub-elements in some files, without those of a
+ * pseudo-element.
+ *
+ * @param {Iterable<string>} texts
  */
-export function createStyleVisitor({ text, names, inTasty }, out) {
+export function readElements(texts) {
+  const elements = new Set();
+  for (const text of texts) {
+    for (const [, key, name] of text.matchAll(ELEMENT)) {
+      elements.add(key ?? name);
+    }
+  }
+  return elements;
+}
+
+/**
+ * A visitor for `walk()`. It takes the same as the one in `state-keys.mjs`, and
+ * `elements`, what `readElements()` gives. `out` also takes `styles`, the number
+ * of changes, and for the report on lists of recipes `recipes` and `recipeLists`.
+ */
+export function createStyleVisitor(file, elements, out) {
+  const { text, names, inTasty } = file;
   const { edits, notes } = out;
   /** Name → its values in this file. */
   const values = new Map();
@@ -146,18 +185,49 @@ export function createStyleVisitor({ text, names, inTasty }, out) {
   }
 
   function readObject(object, parents) {
-    const keys = object.properties.map(keyOf);
-    const affix = object.properties[keys.indexOf('$')];
-    const selectors = object.properties.filter((prop) =>
-      keyOf(prop)?.startsWith('&'),
+    const { properties } = object;
+    const keys = properties.map(keyOf);
+    const affix = properties[keys.indexOf('$')];
+    const recipe = properties[keys.indexOf('recipe')];
+    const selectors = properties.filter((prop) => keyOf(prop)?.startsWith('&'));
+    const sides = properties.filter((prop) => baseOf(prop));
+    const pairs = pairsIn(properties);
+    const missing = properties.flatMap(({ value }) =>
+      [...valuesAt(value)].filter(isUndefined),
     );
-    const sides = object.properties.filter((prop) => baseOf(prop));
-    if (!affix && selectors.length + sides.length === 0) return;
-    if (!names.isInStyles(object, parents)) return;
+    const variants = objectAt(object, 'variants');
+    if (variants) readVariants(objectAt(object, 'styles'), variants);
+    const found = [affix, recipe, ...selectors, ...sides, ...pairs, ...missing];
+    if (!found.some(Boolean) || !names.isInStyles(object, parents)) return;
 
     if (affix) readAffix(affix);
     for (const prop of selectors) readSelectorKey(prop, keys);
-    readSides(sides, object, parents);
+    const place = names.placeOf(object, parents);
+    readSides(sides, properties, place);
+    readPairs(pairs, place);
+    if (place.depth < 2) return;
+    if (recipe) note('nestedRecipe', recipe);
+    // These styles replaced those they go over, and now they extend them.
+    if (place.isOver) for (const node of missing) change(node, 'null');
+  }
+
+  /** Reports the maps in the sub-elements of `styles` that a variant sets too. */
+  function readVariants(styles, variants) {
+    const compare = (base, over, isInside) => {
+      for (const prop of base?.properties ?? []) {
+        const key = keyOf(prop);
+        const map = objectAt(base, key);
+        const other = over?.properties.find((prop) => keyOf(prop) === key);
+        if (!map || !other) continue;
+        if (/^[A-Z&]/.test(key)) compare(map, objectAt(over, key), true);
+        else if (isInside && !map.properties.some((s) => keyOf(s) === '')) {
+          note('overVariant', prop);
+        }
+      }
+    };
+    for (const variant of variants.properties) {
+      compare(styles, objectAt(variants, keyOf(variant)), false);
+    }
   }
 
   function readAffix(prop) {
@@ -171,21 +241,34 @@ export function createStyleVisitor({ text, names, inTasty }, out) {
     }
   }
 
-  /** `'&::before': { … }` → `Before: { $: '&::before', … }` */
+  /**
+   * `'&::before': { … }` → `Before: { $: '&::before', … }`. The name has the
+   * whole selector in it: styles that go over these can have another selector
+   * for the same pseudo-element, and both have to stay.
+   */
   function readSelectorKey(prop, keys) {
-    const items = splitSelectorsSafely(keyOf(prop));
+    const key = keyOf(prop);
+    const items = splitSelectorsSafely(key);
     const [first] = items;
-    const name = pseudoElementName(first.slice(pseudoElementIndex(first)));
     // Tasty warns about the others, and says what to write.
-    if (!name || items.some((item) => item.lastIndexOf('&') !== 0)) return;
+    if (
+      pseudoElementIndex(first) === first.length ||
+      items.some((item) => item.lastIndexOf('&') !== 0)
+    ) {
+      return;
+    }
 
+    // Another element can have that name, also in a file with a part of these
+    // styles. So all files take the same other name then.
+    const ownName = pseudoElementName(key);
+    const name = elements.has(ownName) ? `Pseudo${ownName}` : ownName;
     const value = unwrap(prop.value);
     const isReady =
       value.type === 'ObjectExpression' &&
       !value.properties.some((inner) => keyOf(inner) === '$') &&
       !keys.includes(name) &&
       // In a `$`, `Icon` is a sub-element, and an id or an escape is an error.
-      !/[A-Z#\\]/.test(keyOf(prop).replace(/\[[^\]]*\]/g, ''));
+      !/[A-Z#\\]/.test(key.replace(/\[[^\]]*\]/g, ''));
     if (!isReady) return note('selectorKey', prop);
 
     keys.push(name);
@@ -203,30 +286,86 @@ export function createStyleVisitor({ text, names, inTasty }, out) {
   const endOfKey = (prop) => text.indexOf(']', prop.key.end) + 1;
 
   /**
-   * Adds the base that a side or a limit had by itself. The side stays, because
-   * it has to stay also where other styles set the base again.
+   * Adds the base that a side or a limit had by itself, also in the states in
+   * which the base has no value. The side stays, because it has to stay also
+   * where other styles set the base again.
    */
-  function readSides(sides, object, parents) {
-    const { properties } = object;
+  function readSides(sides, properties, { isOver, isSpread }) {
     const isWhole =
-      names.isWhole(object, parents) &&
+      isOver === false &&
+      !isSpread &&
       properties.every(
         (prop) => prop.type === 'ObjectProperty' && keyOf(prop) !== 'recipe',
       );
-    for (const [base, props] of Map.groupBy(sides, baseOf)) {
-      if (properties.some((prop) => keyOf(prop) === base)) continue;
+    for (const [base, all] of Map.groupBy(sides, baseOf)) {
+      // Browsers ignored a side such as `inherit`, with all others.
+      const props = all.filter((prop) =>
+        [...valuesIn(prop.value)].some(
+          (node) => !isEmpty(node) && !isKeyword(keyOf(prop), node),
+        ),
+      );
+      if (props.length === 0) continue;
       const [first] = props;
-      if (isWhole && props.some(({ value }) => hasValue(value))) {
+      const value = SIDE.test(keyOf(first)) ? '0' : "'auto'";
+      const baseProp = properties.findLast((prop) => keyOf(prop) === base);
+      const isSet =
+        baseProp &&
+        !isEmpty(unwrap(baseProp.value)) &&
+        (hasValue(baseProp.value, true) ||
+          props.every((prop) => isCovered(prop.value, baseProp.value)));
+      if (isSet) continue;
+
+      const canAdd =
+        isWhole &&
+        all.every((prop) =>
+          [...valuesIn(prop.value)].every(
+            (node) => !isKeyword(keyOf(prop), node),
+          ),
+        ) &&
+        props.some((prop) => hasValue(prop.value));
+      if (!canAdd) {
+        for (const prop of props) note('loneSide', prop);
+      } else if (baseProp) {
+        fillStates(baseProp.value, value);
+        out.styles++;
+      } else {
         const { start } = first;
         const line = text.slice(text.lastIndexOf('\n', start) + 1, start);
         const space = line.trim() === '' ? `\n${line}` : ' ';
-        const value = SIDE.test(keyOf(first)) ? '0' : "'auto'";
         edits.push({ start, end: start, text: `${base}: ${value},${space}` });
         out.styles++;
-      } else {
-        for (const prop of props) {
-          if (!isEmpty(unwrap(prop.value))) note('loneSide', prop);
-        }
+      }
+    }
+  }
+
+  /** Writes a value where a style has none: in a state, or as its default. */
+  function fillStates(node, value) {
+    for (const item of valuesIn(node)) {
+      if (!isEmpty(item)) continue;
+      edits.push({ start: item.start, end: item.end, text: value });
+    }
+    const map = unwrap(node);
+    if (map.type !== 'ObjectExpression') return;
+    if (map.properties.some((state) => keyOf(state) === '')) return;
+    const start = map.start + 1;
+    const space = /\s*/y.exec(text.slice(start))[0] || ' ';
+    edits.push({ start, end: start, text: `${space}_: ${value},` });
+  }
+
+  /**
+   * Reports two styles for the same thing, when the other one wins now. In a
+   * sub-element and in global styles, it was the last one in the code.
+   */
+  function readPairs(pairs, { depth, isGlobal }) {
+    for (const [winner, loser] of pairs) {
+      const isChanged =
+        depth > 0 || isGlobal
+          ? winner.start < loser.start
+          : LOGICAL.test(keyOf(winner));
+      if (isChanged) {
+        const detail = `${keyOf(winner)} over ${keyOf(loser)}`;
+        const { start } = winner;
+        notes.push({ kind: 'otherWinner', start, node: winner, detail });
       }
     }
   }
@@ -302,24 +441,84 @@ function baseOf(prop) {
     : SIDE.exec(key)?.[1];
 }
 
-/** Whether a style has a value in every state, as far as the code says it. */
-function hasValue(node) {
-  node = unwrap(node);
-  if (node.type === 'ConditionalExpression') {
-    return hasValue(node.consequent) && hasValue(node.alternate);
+/** Pairs of styles that set the same thing: the first one wins in Tasty 4. */
+function pairsIn(properties) {
+  const styles = new Map();
+  for (const prop of properties) {
+    if (prop.type !== 'ObjectProperty' || isEmpty(unwrap(prop.value))) continue;
+    if (keyOf(prop)) styles.set(keyOf(prop), prop);
   }
-  if (node.type === 'ObjectExpression') {
-    return (
-      node.properties.some((state) => /^_?$/.test(keyOf(state))) &&
-      node.properties.every(({ value }) => value && hasValue(value))
-    );
-  }
-  return (
-    /^(String|Template|Numeric|Boolean)Literal$/.test(node.type) &&
-    !isEmpty(node)
+  return [...styles].flatMap(([name, winner]) =>
+    getWeakerNames(name)
+      .filter((other) => styles.has(other) && !NO_PAIR.test(`${name} ${other}`))
+      .map((other) => [winner, styles.get(other)]),
   );
 }
 
-function isEmpty({ type, value, name }) {
-  return type === 'NullLiteral' || value === false || name === 'undefined';
+/** The object that is the value of a key. */
+function objectAt(object, key) {
+  const prop = object?.properties.find((prop) => keyOf(prop) === key);
+  const value = unwrap(prop?.value);
+  return value?.type === 'ObjectExpression' ? value : undefined;
+}
+
+/** The values of a style itself, and not those of its states. */
+function* valuesAt(node) {
+  if (unwrap(node)?.type !== 'ObjectExpression') yield* valuesIn(node);
+}
+
+/**
+ * Whether a style has a value in every state, as far as the code says it. An
+ * expression that the code doesn't show gives `isOpen`.
+ */
+function hasValue(node, isOpen = false) {
+  node = unwrap(node);
+  if (node.type === 'ConditionalExpression') {
+    return (
+      hasValue(node.consequent, isOpen) && hasValue(node.alternate, isOpen)
+    );
+  }
+  if (node.type === 'ObjectExpression') {
+    const { properties } = node;
+    if (properties.some(({ value }) => !value)) return isOpen;
+    const valueOf = (key) =>
+      properties.find((state) => keyOf(state) === key)?.value;
+    // A floor shows where no state has a value.
+    const floor = valueOf('_');
+    if (floor && hasValue(floor, isOpen)) return true;
+    return (
+      valueOf('') !== undefined &&
+      properties.every(({ value }) => hasValue(value, isOpen))
+    );
+  }
+  return /^(String|Template|Numeric|Boolean)Literal$/.test(node.type)
+    ? !isEmpty(node)
+    : isOpen && !isEmpty(node);
+}
+
+/** Whether a base has a value in every state in which its side has one. */
+function isCovered(side, base) {
+  const [states, others] = [unwrap(side), unwrap(base)].map((map) =>
+    map.type === 'ObjectExpression' ? map.properties : [],
+  );
+  const known = others.map(keyOf);
+  return (
+    states.length > 0 &&
+    states.every((state) => known.includes(keyOf(state))) &&
+    others.every(({ value }) => value && hasValue(value, true))
+  );
+}
+
+/** Whether a side has a word such as `inherit`, which a limit can have too. */
+function isKeyword(name, node) {
+  return SIDE.test(name) && CSS_KEYWORD.test(textOf(node)?.trim());
+}
+
+function isUndefined(node) {
+  return node?.name === 'undefined';
+}
+
+function isEmpty(node) {
+  const { type, value } = node;
+  return type === 'NullLiteral' || value === false || isUndefined(node);
 }

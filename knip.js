@@ -15,7 +15,13 @@ const packages = Object.fromEntries(
           ...Object.values(manifest.exports)
             .filter((target) => typeof target !== 'string')
             .map((target) => target.import)
-            .filter((file) => !file.includes('/internal/'))
+            .filter(
+              (file) =>
+                !file.includes('/internal/') ||
+                // For `tastyle migrate`, a `.mjs` file that knip sees using the
+                // built package.
+                file.endsWith('/state-keys.js'),
+            )
             .map((file) => file.replace(/^\.\/dist\/(.+)\.js$/, 'src/$1.ts')),
           'src/**/*.{test,bench}.{ts,tsx}',
         ],

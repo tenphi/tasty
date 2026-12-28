@@ -37,6 +37,11 @@
       "import": "./dist/internal/ssr.js",
       "default": "./dist/internal/ssr.js"
     },
+    "./internal/state-keys": {
+      "types": "./dist/internal/state-keys.d.ts",
+      "import": "./dist/internal/state-keys.js",
+      "default": "./dist/internal/state-keys.js"
+    },
     "./internal/utils": {
       "types": "./dist/internal/utils.d.ts",
       "import": "./dist/internal/utils.js",

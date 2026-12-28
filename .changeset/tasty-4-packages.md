@@ -23,6 +23,7 @@ Tasty 4 has new package names and clearer state keys. Most of the generated CSS 
 **What to change in your code**
 
 - The default state is `_`, not `''`: `fill: { _: '#white', hovered: '#gray' }`. The key for a value that always applies is `__`, not `_`. The command renames both, but not in code that reads the keys.
+- In a state, `&` comes before `|`, `^` and the comma, as in JavaScript: `a | b & c` is `a | (b & c)`. The command adds parentheses, so your states keep their meaning, but not in a state that your code joins, such as `` `${state} & open` ``.
 - `fill` takes one color: `'#surface+#dark.04'`, not `'#surface #dark.04'` or `'#dark 4%, #surface'`.
 - Components are functions: write `useState(() => Button)`, and check code such as `typeof icon === 'function'`.
 - `background` no longer removes the other `background*` styles.

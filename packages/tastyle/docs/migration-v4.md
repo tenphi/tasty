@@ -67,6 +67,9 @@ See also [what the command does for you](#what-the-command-does-for-you).
    rg "[!=]==? ?(''|\"\")|\b(key|state)(Key|Name)? (\?|&&|\|\|) |if \(!?(key|state)(Key|Name)?\)|\.sort\(" .
    # State keys: helpers that go through a map, whatever they call its keys
    rg "Object\.(keys|entries)\(" .
+   # Operators in a state: states that your code joins
+   rg "\} & | & \\$\{|['\"\`] & | & ['\"\`]" .
+   rg "\\$\{[^}]*\} [|^] | [|^] \\$\{|\+ ['\"\`] ?[|,^] |join\(['\"\`] ?[|,^] ?['\"\`]\)" .
    # fill takes one color: colors in a constant
    rg "['\"\`]#[^'\"\`+]*[ ,] *(#|\\$\{)|\},? #" .
    # Components are functions
@@ -103,7 +106,7 @@ Do not merge Tasty 3 code into Tasty 4 code: the command refuses mixed code. Mov
 3. Run `git merge -s ours <commit>` with the commit of `main` that has only the result of the command. This tells Git that the branch has these changes already. Without it, you get conflicts in files that the branch never changed.
 4. Merge `main`, and install.
 
-Step 3 works only if that commit is in `main`, so do not squash it. If Tasty 3 code gets into `main` anyway, change its maps by hand: `_` to `__` first, then `''` to `_`. The lint rule `tasty/valid-state-key` finds only the `''`.
+Step 3 works only if that commit is in `main`, so do not squash it. If Tasty 3 code gets into `main` anyway, change its maps by hand: `_` to `__` first, then `''` to `_`. The lint rule `tasty/valid-state-key` finds only the `''`. Then [add the parentheses](#operators-in-a-state) to states such as `a | b & c`.
 
 ### A UI library and its apps
 
@@ -199,6 +202,31 @@ Sorted keys get another order: `''` comes before `'@dark'`, and `'_'` comes afte
 
 - **Find it:** the report, the type error "The default state is `_`, not an empty string" (not in a `Record<string, string>`), and the lint rule `tasty/valid-state-key`. For the third kind, the first two searches. Also read your helpers that work with state maps.
 - **If you miss it:** an old `''` still works in Tasty 4. In development, a warning names the first one. An old `_` in a map without `''` is dangerous, because the types, the linter and the console say nothing. Tasty 4 reads it as the default, so a state with an empty value has no value at all. In an extended component, the map also [replaces the inherited one](dsl.md#extending-vs-replacing-state-maps). So never use search and replace on whole files.
+
+### Operators in a state
+
+`&` is read before `^`, `|` and the comma now, as in JavaScript and in most languages. In Tasty 3 it came last. The command adds parentheses, so a state keeps its meaning:
+
+```diff
+- 'hovered | focused & !disabled': '#purple',
++ '(hovered | focused) & !disabled': '#purple',
+```
+
+Three things are left to you.
+
+- **Read the states in the report**, under "Parentheses added". If you wrote one for the usual order, it was wrong until now: remove the parentheses.
+- **Add the parentheses yourself where the command only asks.** A string in a variable or in a call can be a state or a text. The report lists those that can be a state, such as `const active = 'hovered | focused & open'`.
+- **Check the states that your code joins.** The report lists the keys where the command can't see the parts. When a part can have an `|`, put it in parentheses:
+
+  ```diff
+  - const key = `${state} & selected`;
+  + const key = `(${state}) & selected`;
+  ```
+
+  A part with an `&` that is joined with `|` changes too. With `a & b` in `state`, `` `${state} | c` `` was `a & (b | c)`, and it is `(a & b) | c` now. Decide which one you need.
+
+- **Find it:** the report, and the two searches. In MDX, Astro, Vue and JSON files, the report lists such keys under "Not read".
+- **If you miss it:** nothing warns. `a | b & c` applies whenever `a` does, also without `c`.
 
 ### `fill` takes one color
 
@@ -401,6 +429,7 @@ Browsers ignored some values that work now, so a style that did nothing can chan
 | ------------------------------------------------------ | ----------------------------- | ---------------------------------------------------------- |
 | Default state                                          | `''`                          | `_`                                                        |
 | Key that applies under every state                     | `_`                           | `__`                                                       |
+| A state with `&` next to `\|`, `,` or `^`              | `a \| b & c`                  | `(a \| b) & c`                                             |
 | `import`, `require()`, `vi.mock()`, `declare module`   | `@tenphi/tasty`               | `@tastyle/react` and [the others](#packages-and-imports)   |
 | `package.json`, pnpm and Yarn catalogs, pnpm overrides | `@tenphi/tasty`               | The packages that your code imports                        |
 | Scripts in `package.json`                              | `tasty config-sync`           | `tastyle config-sync`, with `tastyle` in `devDependencies` |

@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { findLintConfigs } from '../bin/migrate/lint-config.mjs';
+import { readStateNames } from '../bin/migrate/operators.mjs';
 import { migrateSource } from '../bin/migrate/source.mjs';
 
 const CORPUS = join(__dirname, '../../../tests/migrate-corpus');
@@ -14,15 +15,17 @@ const corpora = readdirSync(CORPUS).filter((name) => name.endsWith('.json'));
 interface Options {
   path?: string;
   inTasty?: boolean;
+  states?: ReturnType<typeof readStateNames>;
 }
 
 /** Runs it on a file of a package that has a UI library built on Tasty. */
 function migrate(text: string, options: Options = {}) {
-  const { path = 'src/App.tsx', inTasty = true } = options;
+  const { path = 'src/App.tsx', inTasty = true, states } = options;
   const result = migrateSource(text, path, {
     inTasty,
     libraries: new Set(['@acme/ui']),
     lintConfigs: findLintConfigs(new Map([[path, text]]), new Map()),
+    states,
   });
   const line = (start: number) => text.slice(0, start).split('\n').length;
   return {
@@ -31,6 +34,7 @@ function migrate(text: string, options: Options = {}) {
       [`${line(start)} ${kind}`, detail].filter(Boolean).join(' '),
     ),
     unsure: result.keys.filter((key) => key.isUnsure).map((key) => key.key),
+    mixed: result.mixed.map(({ start }) => line(start)),
     samples: result.samples.map(line),
     unread: result.unread.map(line),
   };
@@ -38,7 +42,7 @@ function migrate(text: string, options: Options = {}) {
 
 /** The new text of code that leaves nothing to report. */
 function converted(text: string, options?: Options): string {
-  const { text: newText, ...report } = migrate(text, options);
+  const { text: newText, mixed: _, ...report } = migrate(text, options);
   expect(report).toEqual({ notes: [], unsure: [], samples: [], unread: [] });
   return newText;
 }
@@ -247,7 +251,7 @@ describe('other uses of the state keys', () => {
   it.each([
     "key || 'default';",
     'state || `the ${name}`;',
-    'key ? `${parent} & ${key}` : parent;',
+    'key ? `${parent} | ${key}` : parent;',
     'stateKey && map[stateKey];',
     'item.key ? map[item.key]! : null;',
   ])('reports a test whether a state key is empty: %s', (code) => {
@@ -312,6 +316,327 @@ setGlobalPredefinedStates({});
       notes: [expect.stringMatching(/^4 removedExport /)],
       samples: [1, 1, 5],
     });
+  });
+});
+
+// `&` is read before `^`, `|` and `,` in Tasty 4, and came last in Tasty 3.
+describe('states with several operators', () => {
+  const inKey = (key: string) =>
+    `const SIZE = 'size=big'; tasty({ styles: { fill: { ${key}: 1 } } });`;
+
+  it.each([
+    ["'a | b & c'", "'(a | b) & c'"],
+    ["'a, b & c'", "'(a, b) & c'"],
+    ["'a&b|c'", "'a&(b|c)'"],
+    ["'a & b | c ^ !d'", "'a & (b | c ^ !d)'"],
+    ["'a ^ b & c ^ d'", "'(a ^ b) & (c ^ d)'"],
+    ["'a & (b | c & d)'", "'a & ((b | c) & d)'"],
+    ["'@own(a | b & c)'", "'@own((a | b) & c)'"],
+    ["'@parent(a, b & c, >)'", "'@parent((a, b) & c, >)'"],
+    [
+      `':is(.a, .b) | [title="a & b"] & c'`,
+      `'(:is(.a, .b) | [title="a & b"]) & c'`,
+    ],
+    ['[`a | ${SIZE} & c`]', '[`(a | ${SIZE}) & c`]'],
+    ["['a | ' + SIZE + ' & c']", "['(a | ' + SIZE + ') & c']"],
+  ])('get parentheses: %s', (before, after) => {
+    const { text, mixed, notes } = migrate(inKey(before));
+    expect({ text, mixed, notes }).toEqual({
+      text: inKey(after),
+      mixed: [1],
+      notes: [],
+    });
+    expect(migrate(text).mixed).toEqual([]);
+  });
+
+  it.each([
+    "'(a | b) & c'",
+    "'a & b & !c'",
+    "'a | b, c ^ d'",
+    `'a & :is(.b, .c) & [title="a | b"]'`,
+    "'@media(w < 600px, print) & a'",
+    '[`size=${size} & a`]',
+  ])('stay as they are: %s', (key) => {
+    const { text, mixed, notes } = migrate(inKey(key));
+    expect({ text, mixed, notes }).toEqual({
+      text: inKey(key),
+      mixed: [],
+      notes: [],
+    });
+  });
+
+  it.each([
+    ['an alias in styles', `const styles = { '@x': 'a | b & c' };`],
+    ['an alias', `configure({ states: { '@x': on ? 'a | b & c' : '' } });`],
+    ['a map with a default', `const a = { '': '1x', 'a | b & c': '2x' };`],
+    [
+      'a constant that is a key',
+      `const ANY = 'a, b & c'; const a = { '': '1x', [ANY]: '2x' };`,
+    ],
+    ['the end of a sum', `const styles = { fill: { ['a' + ' | b & c']: 1 } };`],
+  ])('get parentheses in %s', (_name, code) => {
+    const { text, mixed, notes } = migrate(code);
+    expect(text).toMatch(/'\(a(' \+ ')?[ ,|]+b\) & c'/);
+    expect({ mixed, notes }).toEqual({ mixed: [1], notes: [] });
+  });
+
+  it('get each parenthesis once in a sum', () => {
+    const { text, mixed } = migrate(inKey("['!' + ':hover | a & @dark']"));
+    expect(text).toBe(inKey("['(!' + ':hover | a) & @dark']"));
+    expect(mixed).toEqual([1]);
+  });
+
+  it('knows what the constants in a key stand for', () => {
+    const code = (either: string) => `const ANY = ':hover | :focus';
+const BOTH = 'a & b';
+const styles = { fill: { [\`${either} & c\`]: 1, [\`\${BOTH} & c\`]: 2 } };`;
+    const { text, mixed, notes } = migrate(code('${ANY}'));
+    expect({ text, mixed, notes }).toEqual({
+      text: code('(${ANY})'),
+      mixed: [3],
+      notes: [],
+    });
+  });
+
+  it('knows the constants of other files', () => {
+    const states = readStateNames([
+      `export const ANY = 'a | b';`,
+      `export const STATES = { both: 'a & b', any: 'a, b' };`,
+    ]);
+    const code = (...parts: string[]) =>
+      `import { ANY as SOME, STATES } from './states';\n${parts
+        .map((part) => inKey(`[\`${part} & c\`]`))
+        .join('\n')}`;
+    const { text, notes } = migrate(
+      code('${SOME}', '${STATES.any}', '${STATES.both}'),
+      { states },
+    );
+    expect(text).toBe(code('(${SOME})', '(${STATES.any})', '${STATES.both}'));
+    expect(notes).toEqual([]);
+  });
+
+  it('looks at every value that a name has', () => {
+    const key = inKey('[`${state} & c`]');
+    const inFunctions = (...values: string[]) =>
+      values
+        .map((value, i) => `const f${i} = () => { ${value}; ${key} };`)
+        .join('\n');
+    const isEither = migrate(
+      inFunctions(`const state = 'a'`, `const state = 'a | b'`),
+    );
+    expect(isEither).toMatchObject({ mixed: [1, 2], notes: [] });
+
+    for (const unknown of ['let state', 'state = get()', 'state += rest']) {
+      const { mixed, notes } = migrate(
+        inFunctions(`const state = 'a | b'`, unknown),
+      );
+      expect({ mixed, notes }).toEqual({
+        mixed: [],
+        notes: ['1 joinedState', '2 joinedState'],
+      });
+    }
+    for (const isIn of ['(state)', '({ state })', '({ is: state = 0 })']) {
+      const code = `const state = 'a'; const f = ${isIn} => { ${key} };`;
+      expect(migrate(code).notes).toEqual(['1 joinedState']);
+    }
+  });
+
+  it('does not take the constant of another file for a name of this one', () => {
+    const states = readStateNames([
+      `const a = { open: 'Open', close: 'b' };`,
+      `const b = { close: ['a', 'b'].join(' | ') };`,
+    ]);
+    const code = `import { close } from './b';\n${inKey('[`${props.open} & c`]')}\n${inKey('[`${close} & c`]')}`;
+    expect(migrate(code, { states })).toMatchObject({
+      text: code,
+      notes: ['2 joinedState', '3 joinedState'],
+    });
+  });
+
+  it.each([
+    ['a part that it does not know', inKey('[`${state} & c`]'), 'joinedState'],
+    ['two of them', inKey('[`${a}${b} & c`]'), 'joinedState'],
+    ['a list', `const a = states.join(' & ');`, 'joinedState'],
+    ['a list in a key', inKey("[states.join('&')]"), 'joinedState'],
+    ['a list with a |', inKey("[states.join(' | ')]"), 'splitState'],
+    [
+      'a list in a constant that is a key',
+      `const any = states.join(); const styles = { fill: { [any]: 2 } };`,
+      'splitState',
+    ],
+    ['an addition', `if (isOpen) key += ' & open';`, 'joinedState'],
+    ['one of a template', 'key += ` & ${state}`;', 'joinedState'],
+    ['one of a sum', `key += ' & ' + state;`, 'joinedState'],
+    [
+      'one with a |',
+      `const styles = { fill: { [key]: 1 } };\nkey += ' | open';`,
+      'splitState',
+    ],
+    [
+      'an optional end',
+      inKey("[`a | b${isOpen ? ' & open' : ''}`]"),
+      'splitState',
+    ],
+    [
+      'an optional start',
+      `const DARK = '@dark & ';\n${inKey('[`${DARK}a | b`]')}`,
+      'splitState',
+    ],
+    [
+      'an end that a condition sets',
+      `let end = ''; if (isOpen) end = ' & open';\n${inKey('[`a | b${end}`]')}`,
+      'splitState',
+    ],
+    [
+      'an end from a table',
+      `const ENDS = { open: ' & open' };\n${inKey('[`a | b${ENDS.open}`]')}`,
+      'splitState',
+    ],
+    [
+      'a part before a state',
+      inKey("[`${isDark ? '' : '!'}@dark | a & b`]"),
+      'joinedState',
+    ],
+    [
+      'an optional middle',
+      inKey("[`a${isOpen ? ' | open' : ''} & c`]"),
+      'joinedState',
+    ],
+    [
+      'an end in a helper',
+      "f = () => `a | b${c ? ' & c' : ''}`;",
+      'splitState',
+    ],
+    ['a key of a helper', 'f = (a) => ({ [`${a} | open`]: 1 });', 'splitState'],
+    [
+      'a list of names in a call',
+      `const styles = { fill: map([['A, b & c', 1]]) };`,
+      'mixedState',
+    ],
+    [
+      'a list of states',
+      `const a = ['open, active & big', 'b'];`,
+      'mixedState',
+    ],
+    ['one in an enum', `enum A { Any = 'open, active & big' }`, 'mixedState'],
+    ['a parameter', `f = (a = 'open, active & big') => a;`, 'mixedState'],
+    [
+      'a map that only has the name of a style',
+      `const a = { b: { fill: { 'A, b & c': 'red' } } };`,
+      'mixedState',
+    ],
+    [
+      'a value that a spread can replace',
+      `const a = { state: 'b' }; const c = { ...a, ...props };\n${inKey('[`${c.state} & d`]')}`,
+      'joinedState',
+    ],
+    [
+      'what is only named as an alias',
+      `a = { '@x': 'a, b & c' };`,
+      'mixedState',
+    ],
+    ['a state in a constant', `const A = '@dark, b & c';`, 'mixedState'],
+    ['a state in a condition', `a(b ? ':hover | b & c' : '');`, 'mixedState'],
+    [
+      'a part outside of a string',
+      `const ANY = 'a | b';\n${inKey("[ANY + ' & c']")}`,
+      'joinedState',
+    ],
+    ['an escape', inKey(String.raw`'a |\u0020b & c'`), 'mixedState'],
+    [
+      'a part that Tasty 3 took apart',
+      `const BOTH = 'a & b';\n${inKey('[`${BOTH} | c`]')}`,
+      'splitState',
+    ],
+    [
+      'a part that Tasty 3 can have taken apart',
+      inKey('[`${state} | c`]'),
+      'splitState',
+    ],
+  ])('reports %s', (_name, code, kind) => {
+    const { text, mixed, notes } = migrate(code);
+    expect({ text, mixed }).toEqual({ text: code, mixed: [] });
+    expect(notes).toEqual([`${code.split('\n').length} ${kind}`]);
+  });
+
+  it.each([
+    ['a label', `const label = 'Docs, plans & pricing';`],
+    ['a URL', 'const url = `/list?sort=a,b&page=${page}`;'],
+    ['a query', `const query = 'sort=a|b&dir=asc';`],
+    ['a selector', `const css = '&:hover, &:focus';`],
+    ['a greeting', `const hello = 'Hello, '; const text = hello + name;`],
+    ['a row', `const head = 'id,name'; const text = \`\${head}\${rows}\`;`],
+    ['an address', `const api = '/list?a=1&page='; get(api + page);`],
+    ['an entity', `const empty = '&nbsp;'; html = empty + html;`],
+    ['numbers', `const { right } = box.of('a'); const x = right + 9;`],
+    ['a title', `const title = 'Docs | Plans & pricing';`],
+    ['a map of selectors', `const a = { '.a & b, .c & b': { color: 'red' } };`],
+    [
+      'a selector in styles',
+      `const styles = { fill: '#a', '.a, .b & c': { fill: '#b' } };`,
+    ],
+    [
+      'a map of texts',
+      `const a = { '': { lang: 'de' }, 'Terms, privacy & more': ['AGB'] };`,
+    ],
+    ['the parts of a name', inKey('[`size=${size} | card-${name}`]')],
+    [
+      'a part that is a number',
+      `const SIZES = { big: 10 };\n${inKey('[`size=${SIZES.big} & a`]')}`,
+    ],
+    ['the parts of a query', inKey("[`@media(w < ${isBig ? '1, 2' : 1})`]")],
+    ['code', `const isOpen = (a || b) && c; const bits = a | (b & c);`],
+  ])('says nothing about %s', (_name, code) => {
+    const { text, mixed, notes } = migrate(code);
+    expect({ text, mixed, notes }).toEqual({
+      text: code,
+      mixed: [],
+      notes: [],
+    });
+  });
+
+  it('lists the keys in a file that it does not read', () => {
+    const key = `{ 'a | b & c': 1 }`;
+    const text = `<Card :fill="${key}" />\n<p>'a | b & c'</p>\n<Card :map="{ '(a | b) & c': 1, 'Terms & more': 2 }" />\n`;
+    for (const path of ['Card.vue', 'Card.svelte', 'card.mdx']) {
+      expect(migrate(text, { path })).toMatchObject({ text, unread: [1] });
+    }
+    expect(
+      migrate(`{ "fill": { "a, b & c": 1 } }`, { path: 'a.json' }),
+    ).toMatchObject({ unread: [1] });
+  });
+
+  it('does not change the keys of a translation', () => {
+    const code = `const a = { '': 'x', 'Terms, conditions & privacy': 'AGB' };`;
+    const { text, mixed } = migrate(code);
+    expect(text).toContain("'Terms, conditions & privacy'");
+    expect(mixed).toEqual([]);
+  });
+
+  it('reads a minified file, where a few names stand for everything', () => {
+    const names = 'abcdefgh'.split('');
+    const code = names
+      .flatMap((a) => names.map((b) => `${a}=x?${b}:${a}+${b};`))
+      .join('')
+      .repeat(20);
+    expect(migrate(`${inKey("'a | b & c'")}\n${code}`).mixed).toEqual([1]);
+  });
+
+  it('reads a map with a lot of keys', () => {
+    const keys = Array.from({ length: 10_000 }, (_, i) => `'Tea ${i} & co': 1`);
+    expect(migrate(`const a = { ${keys.join()} };`).notes).toEqual([]);
+  });
+
+  it('reads a generated file with a lot of data', () => {
+    const code = `const bytes = [${'1,'.repeat(200_000)}];
+const text = '${'0a1b'.repeat(100_000)}', list = '${'1.5,2;'.repeat(50_000)}';
+${inKey("'a | b & c'")}`;
+    expect(migrate(code).mixed).toEqual([3]);
+  });
+
+  it('changes nothing in a package without Tasty', () => {
+    const code = `const styles = { '@x': 'a | b & c' };`;
+    expect(migrate(code, { inTasty: false }).text).toBe(code);
   });
 });
 
@@ -724,6 +1049,11 @@ describe('recorded styles', () => {
   const KEYS = new Map([
     ['', '_'],
     ['_', '__'],
+    ['alpha & beta | gamma', 'alpha & (beta | gamma)'],
+    [
+      '@selected & @unknown | @unknown & @other',
+      '@selected & (@unknown | @unknown) & @other',
+    ],
   ]);
 
   /**

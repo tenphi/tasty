@@ -78,7 +78,7 @@ Write the short form in the styles of a component. An element that you render yo
 
 #### Combining States
 
-Operator precedence (highest to lowest): `!` (NOT) > `^` (XOR) > `|` (OR) > `&` (AND). Use parentheses to override: `hovered & (pressed ^ focused)`.
+The operators bind as in JavaScript. From the tightest: `!` (NOT), `&` (AND), `^` (XOR), `|` (OR). So `hovered | focused & !disabled` is `hovered | (focused & !disabled)`. Use parentheses for another order: `(hovered | focused) & !disabled`.
 
 A comma between states means OR (`hovered, focused` = `hovered | focused`). Quoted values stay literal.
 

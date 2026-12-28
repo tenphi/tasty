@@ -450,6 +450,14 @@ value      findUnsafeCSSResource
 value      getRuntimeConfigState
 value+type ServerStyleCollector
 
+## @tastyle/core/internal/state-keys
+
+value      readParentArgument
+value      readStateExpression
+value      stateArgument
+value      stateType
+value      tokenizeStateKey
+
 ## @tastyle/core/internal/utils
 
 value      mergeStyles

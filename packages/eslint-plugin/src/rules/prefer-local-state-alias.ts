@@ -59,8 +59,8 @@ function isAtStateLevel(before: string): boolean {
 /**
  * Whether `@alias` can replace the interpolation at `index` of a template key
  * without changing what the key means. An alias resolves as one unit, while
- * Tasty's `|` binds tighter than `&`: with `X = 'a & b'`, `${X} | hovered` is
- * `a & (b | hovered)`, but `@x | hovered` is `(a & b) | hovered`. So the
+ * `&` binds tighter than `|`: with `X = 'a | b'`, `${X} & hovered` is
+ * `a | (b & hovered)`, but `@x & hovered` is `(a | b) & hovered`. So the
  * interpolation must be the whole key or sit in its own parentheses.
  */
 function isReplaceableInterpolation(

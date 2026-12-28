@@ -35,11 +35,12 @@ import { createServerStyleCollector, runWithCollector } from '@tenphi/tasty/ssr'
 import { renderToString } from 'react-dom/server';
 
 configure({
-  states: { '@phone': '@media(w < 600px)' },
+  states: { '@phone': '@media(w < 600px)', '@calm': '@root(quiet | slow & !fast)' },
   recipes: { panel: { radius: { '': '2r', '@phone': '1r' } } },
   tokens: { '$pad': { '': '2x', '@phone': '1x' } },
 });
 
+const ACTIVE = 'pressed, selected';
 const GAPS = { "": '2x', 'size=small': '1x' };
 
 const cardStyles: Styles = {
@@ -48,6 +49,8 @@ const cardStyles: Styles = {
   fill: { '': '#surface', hovered: '#surface+#dark.04', 'hovered & selected': '#purple' },
   // With a default below it, a state without a value has the default.
   padding: { '_': '1x', hovered: null, '@phone': '0' },
+  margin: { '': 0, 'hovered | :focus & !disabled': '1x', [\`\${ACTIVE} & @phone\`]: '2x' },
+  opacity: { '': 1, '@calm': 0.8 },
   inset: { _: 'auto', ['']: '0 auto', '@supports(position: sticky) & stuck': '1x' },
   Title: { color: { '': '#dark', ':hover': '#purple', '@own(focused)': '#text' } },
   '&::before': { content: '""', opacity: { '': 0, '@parent(hovered)': 1 } },
@@ -174,4 +177,59 @@ describe('tastyle migrate and the CSS', () => {
     expect(extractStyles(migrate(STATIC), v4Plugin)).toBe(before);
     expect(extractStyles(renamePackages(STATIC), v4Plugin)).not.toBe(before);
   });
+
+  it('keeps what a state with several operators means', () => {
+    const wrong: string[] = [];
+    let changed = 0;
+    for (const key of randomStates(500)) {
+      const code = `tasty({ styles: { fill: { '${key}': 'red' } } });`;
+      const { text } = migrateSource(code, 'app.tsx', {
+        inTasty: true,
+        libraries: new Set<string>(),
+        lintConfigs: new Set<string>(),
+      });
+      const newKey = /'(.*)': 'red'/.exec(text)![1];
+      const before = v3.renderStyles({ fill: { [key]: 'red' } }, '.t');
+      const after = v4.renderStyles({ fill: { [newKey]: 'red' } }, '.t');
+      if (JSON.stringify(after) !== JSON.stringify(before)) wrong.push(key);
+      if (newKey !== key) changed++;
+    }
+    expect(wrong).toEqual([]);
+    expect(changed).toBeGreaterThan(150);
+  });
 });
+
+/** States of all kinds and operators, always the same ones. */
+function* randomStates(count: number): Generator<string> {
+  let seed = 1;
+  const pick = <T>(items: readonly T[]): T => {
+    seed = (seed * 48271) % 2147483647;
+    return items[seed % items.length];
+  };
+  const state = (depth: number): string => {
+    let text = '';
+    for (let left = pick([1, 2, 2, 3, 3, 4]); left > 0; left--) {
+      text += pick(['', '', '', '!']) + term(depth);
+      if (left > 1) text += pick([' & ', ' & ', '&', ' | ', '|', ', ', ' ^ ']);
+    }
+    return text;
+  };
+  const term = (depth: number): string => {
+    const kind = depth > 0 ? pick(['', '', '', '(', '@own(', '@root(']) : '';
+    if (kind) return `${kind}${state(depth - 1)})`;
+    if (depth > 0 && pick([1, 2, 3, 4, 5, 6]) === 1) {
+      return `@parent(${state(depth - 1)}${pick(['', ', >'])})`;
+    }
+    return pick([
+      'open',
+      'hovered',
+      'size=big',
+      ':focus',
+      '.is-on',
+      '[data-a="b | c & d"]',
+      ':is(.x, .y)',
+      '@media(w < 600px)',
+    ]);
+  };
+  while (count-- > 0) yield state(2);
+}

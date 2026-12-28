@@ -144,8 +144,8 @@ export interface StateReader<T> {
 }
 
 /**
- * Read tokens as an expression. Operators bind in this order, the tightest
- * first: `!`, `^`, `|`, `&`.
+ * Read tokens as an expression. Operators bind in the order of C and
+ * JavaScript, the tightest first: `!`, `&`, `^`, `|`.
  */
 export function readStateExpression<T>(
   tokens: StateToken[],
@@ -159,12 +159,6 @@ export function readStateExpression<T>(
     return true;
   };
 
-  function and(): T {
-    let left = or();
-    while (match('&')) left = reader.and(left, or());
-    return left;
-  }
-
   function or(): T {
     let left = xor();
     while (match('|')) left = reader.or(left, xor());
@@ -172,9 +166,15 @@ export function readStateExpression<T>(
   }
 
   function xor(): T {
-    let left = unary();
+    let left = and();
     let operands = 1;
-    while (match('^')) left = reader.xor(left, unary(), ++operands);
+    while (match('^')) left = reader.xor(left, and(), ++operands);
+    return left;
+  }
+
+  function and(): T {
+    let left = unary();
+    while (match('&')) left = reader.and(left, unary());
     return left;
   }
 
@@ -186,7 +186,7 @@ export function readStateExpression<T>(
     const token = tokens[pos];
 
     if (match('(')) {
-      const inner = and();
+      const inner = or();
       if (!match(')')) reader.unclosed(token);
       return inner;
     }
@@ -199,7 +199,7 @@ export function readStateExpression<T>(
     return reader.missing(token, tokens[pos - 1]);
   }
 
-  const result = and();
+  const result = or();
   if (pos < tokens.length) reader.unexpected(tokens.slice(pos));
   return result;
 }

@@ -33,7 +33,8 @@ it.
 
 It renames the state keys (_ to __, then '' to _) and the packages: in imports,
 package.json, the catalogs of a workspace, tasty.config and the configs of other
-tools. Then it lists, with file and line, what it leaves to you. It reads the
+tools. It adds parentheses to a state such as a | b & c, which has another order
+now. Then it lists, with file and line, what it leaves to you. It reads the
 files that git does not ignore, changes only the characters that have to change,
 and does not install anything.
 
@@ -123,7 +124,7 @@ function refuse() {
       ...groups.flatMap(({ folder, reasons }) =>
         reasons.map((reason) => `  ${folder}: ${reason}`),
       ),
-      "If only a part of it has moved, rename the '' that are left to _ by hand. The lint rule tasty/valid-state-key finds them.",
+      "If only a part of it has moved, rename the '' that are left to _ by hand. The lint rule tasty/valid-state-key finds them. No rule finds a state such as 'a | b & c', which is '(a | b) & c' now.",
     );
   }
   if (packages.isUninstalled()) {
@@ -267,6 +268,7 @@ function collect() {
       'keys',
       ({ key, isUnsure }) => key === '' && isUnsure,
     ),
+    mixed: placesOf(files, 'mixed'),
     notes: [
       ...placesOf([...files, ...others], 'notes'),
       ...placesOf(files, 'constants', ({ name }) => keyNames.has(name)),

@@ -8,8 +8,10 @@ import { resolvePackageDir } from '../config-files.mjs';
 import { V3_PACKAGE } from './entries.mjs';
 import { findLintConfigs } from './lint-config.mjs';
 import { readVersions } from './manifest.mjs';
+import { readStateNames } from './operators.mjs';
 import { readText } from './project.mjs';
 import { migrateSource } from './source.mjs';
+import { hasCode } from './syntax.mjs';
 
 /** The engine and the ESLint plugin, of both versions. */
 const OWN_PACKAGE = /^@tenphi\/(eslint-plugin-)?tasty$|^@tastyle\//;
@@ -187,6 +189,10 @@ export function readGroups(texts, packages) {
     ),
   );
 
+  const states = readStateNames(
+    [...texts].flatMap(([path, text]) => (hasCode(path) ? [text] : [])),
+  );
+
   const groups = [...byFolder].map(([folder, paths]) => {
     const around = packages.around(join(folder, 'package.json'));
     const libraries = around.flatMap(packages.librariesOf);
@@ -211,6 +217,7 @@ export function readGroups(texts, packages) {
           inTasty,
           libraries: names,
           lintConfigs,
+          states,
         }),
       ]),
     );

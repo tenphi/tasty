@@ -115,7 +115,9 @@ export function walk(root, enter) {
     }
     enter(node, parents);
     parents.push(node);
-    rest.push(null, ...childrenOf(node).reverse());
+    rest.push(null);
+    // Not one call with all of them: a list in a generated file is too long.
+    for (const child of childrenOf(node).reverse()) rest.push(child);
   }
 }
 

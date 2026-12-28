@@ -143,13 +143,13 @@ tester.run('prefer-local-state-alias', rule, {
       const LIT = 'hovered & .on';
       const lookup = { fill: { _: 1, [LIT]: 2 } };
     `,
-    // An interpolation the alias could not replace as it is: '|' binds
-    // tighter than '&', and '!' tighter than both. The rule does not look
+    // An interpolation the alias could not replace as it is: '&' binds
+    // tighter than '|', and '!' tighter than both. The rule does not look
     // inside functions or attribute values.
     `
       import { tasty } from '@tastyle/react';
-      const LIT = 'hovered & .on';
-      tasty({ styles: { fill: { _: '#white', [\`\${LIT} | focused\`]: '#purple' } } });
+      const LIT = 'hovered | .on';
+      tasty({ styles: { fill: { _: '#white', [\`\${LIT} & focused\`]: '#purple' } } });
     `,
     `
       import { tasty } from '@tastyle/react';

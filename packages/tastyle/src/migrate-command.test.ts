@@ -121,6 +121,36 @@ ${GUIDE}`,
     });
   });
 
+  it('adds parentheses to states, and knows the constants of other files', () => {
+    const states = `export const LIT = 'hovered | focused';\n`;
+    const map = (lit: string, any: string) =>
+      `{ _: '#surface', [\`${lit} & big\`]: '#text', '${any} & c': '#dark' }`;
+    const card = (map: string) =>
+      `import { LIT } from './states';\n${APP.replace(/\{ '': .*? \}/, () => map)}`;
+    project({
+      'package.json': manifest({ '@tenphi/tasty': '^3.27.1' }),
+      'src/states.ts': states,
+      'src/Card.tsx': card(
+        map('${LIT}', 'a | b').replace("_: '#surface'", "'': '#surface'"),
+      ),
+    });
+    const { status, output } = migrate();
+    expect(status).toBe(0);
+    expect(output).toContain(
+      "Changed 2 files: 1 default ('' to _), 0 floors (_ to __), parentheses in 2 states, and the names of the packages.\n",
+    );
+    expect(output).toMatch(
+      /\nParentheses added \(2\), because & is read before \|.*:\n +src\/Card\.tsx:4 .*\n +src\/Card\.tsx:4 /,
+    );
+    expect(read('src/Card.tsx')).toBe(
+      card(map('(${LIT})', '(a | b)')).replace(
+        '@tenphi/tasty',
+        '@tastyle/react',
+      ),
+    );
+    expect(read('src/states.ts')).toBe(states);
+  });
+
   it('changes the files that tasty.config extends, and no others', () => {
     const base = { requires: '^1.20.0', funcs: ['a'] };
     project({

@@ -13,7 +13,7 @@
  * machinery, so a test can compare what the generated CSS does against it in
  * every state. It understands a fixed vocabulary of atoms — enough to cover
  * boolean and value modifiers, `:has()`, `@root`, `@parent`, `@own`, and
- * at-rules — and the key syntax: `!`, `^`, `|`, `&` (tightest to loosest, as
+ * at-rules — and the key syntax: `!`, `&`, `^`, `|` (tightest to loosest, as
  * in `parseStateKey`) and parentheses.
  */
 
@@ -128,7 +128,7 @@ function parseKey(key: string): Expr {
     const token = tokens[pos++];
     if (token === '!') return { kind: 'not', operand: unary() };
     if (token === '(') {
-      const inner = and();
+      const inner = or();
       if (tokens[pos++] !== ')') throw new Error(`Oracle: bad parens "${key}"`);
       return inner;
     }
@@ -138,11 +138,11 @@ function parseKey(key: string): Expr {
     return { kind: 'atom', atom: token };
   };
 
-  const xor = binary('^', unary);
+  const and = binary('&', unary);
+  const xor = binary('^', and);
   const or = binary('|', xor);
-  const and = binary('&', or);
 
-  const expr = and();
+  const expr = or();
   if (pos !== tokens.length) throw new Error(`Oracle: trailing "${key}"`);
   return expr;
 }
@@ -331,7 +331,9 @@ function randomTerm(
   const op = roll < 0.85 ? '|' : '&';
   const left = randomTerm(random, options, depth + 1);
   const right = randomTerm(random, options, depth + 1);
-  return `(${left} ${op} ${right})`;
+  const group = `${left} ${op} ${right}`;
+  // Half of the `|` have no parentheses, so the order of the operators counts.
+  return roll < 0.75 ? group : `(${group})`;
 }
 
 function randomAtom(random: () => number, options: RandomMapOptions): string {

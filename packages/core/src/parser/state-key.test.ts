@@ -77,8 +77,10 @@ describe('tokenizeStateKey', () => {
 
 describe('readStateExpression', () => {
   it.each([
-    ['a & b | c ^ !d', '(a & (b | (c ^ !d)))'],
-    ['a | b & c', '((a | b) & c)'],
+    ['a | b ^ c & !d', '(a | (b ^ (c & !d)))'],
+    ['a & b | c ^ !d', '((a & b) | (c ^ !d))'],
+    ['a ^ b & c ^ d', '((a ^ (b & c)) ^ d)'],
+    ['(a | b) & c', '((a | b) & c)'],
     ['!(a & b), c', '(!(a & b) | c)'],
   ])('binds the operators of %j', (key, result) => {
     expect(read(key)).toMatchObject({ result, notes: expect.any(Array) });

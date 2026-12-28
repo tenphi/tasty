@@ -4,9 +4,15 @@
  */
 import { LEGACY_NOTES } from './legacy.mjs';
 import { LINT_CONFIG_NOTES } from './lint-config.mjs';
+import { OPERATOR_NOTES } from './operators.mjs';
 import { STATE_KEY_NOTES } from './state-keys.mjs';
 
-const NOTES = { ...STATE_KEY_NOTES, ...LEGACY_NOTES, ...LINT_CONFIG_NOTES };
+const NOTES = {
+  ...STATE_KEY_NOTES,
+  ...OPERATOR_NOTES,
+  ...LEGACY_NOTES,
+  ...LINT_CONFIG_NOTES,
+};
 /** On the web: with Tasty 3 installed, there is no other way to find it. */
 const GUIDE =
   'https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/migration-v4.md';
@@ -20,6 +26,7 @@ export function formatReport(result) {
     defaults,
     floors,
     unsure,
+    mixed,
     notes,
     command,
   } = result;
@@ -75,9 +82,13 @@ export function formatReport(result) {
       `Renamed from '' to _ (${unsure.length}), though these may be no state maps. If your code looks one up by '', change it back:`,
       unsure.map(formatPlace),
     ),
+    section(
+      `Parentheses added (${mixed.length}), because & is read before |, a comma and ^ now, as in JavaScript. These states mean what they meant in Tasty 3. If one was written for the usual order, and was wrong until now, remove them:`,
+      mixed.map(formatPlace),
+    ),
     section(`Change by hand (${notes.length}):`, ['', ...byKind.slice(0, -1)]),
     section(
-      "Not read. If these are state keys, rename them by hand, _ to __ first, then '' to _:",
+      "Not read. If these are state keys, change them by hand: rename _ to __ first, then '' to _, and write '(a | b) & c' for 'a | b & c':",
       result.unread.map(
         ({ path, lines = [], reason }) =>
           formatLines({ path, lines }) + (reason ? `  (${reason})` : ''),
@@ -110,7 +121,14 @@ export function formatReport(result) {
     return ['No file to change.', ...sections, guide].join('\n\n');
   }
 
-  const summary = `${isDryRun ? 'Would change' : 'Changed'} ${count(files, 'file')}: ${count(defaults, 'default')} ('' to _)${hasNames ? ', ' : ' and '}${count(floors.length, 'floor')} (_ to __)${hasNames ? ', and the names of the packages' : ''}.`;
+  const changes = [
+    `${count(defaults, 'default')} ('' to _)`,
+    `${count(floors.length, 'floor')} (_ to __)`,
+    mixed.length > 0 && `parentheses in ${count(mixed.length, 'state')}`,
+    hasNames && 'the names of the packages',
+  ].filter(Boolean);
+  const last = changes.pop();
+  const summary = `${isDryRun ? 'Would change' : 'Changed'} ${count(files, 'file')}: ${changes.join(', ')}${changes.length > 1 ? ',' : ''} and ${last}.`;
   const next = isDryRun
     ? 'Next: run it without --dry-run.'
     : `Next: ${command}, then run your formatter, the type check, the linter with its fixes, and the tests. Class names in snapshots change.`;

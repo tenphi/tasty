@@ -7,19 +7,26 @@ import { findEntries, isTasty, TOOL, V3_TOOL } from './entries.mjs';
 import { createLegacyVisitor } from './legacy.mjs';
 import { createLintConfigVisitor } from './lint-config.mjs';
 import { readNames } from './names.mjs';
+import {
+  createOperatorVisitor,
+  readState,
+  readStateNames,
+} from './operators.mjs';
 import { REMOVED_NAME } from './removed-exports.mjs';
 import { createStateKeyVisitor } from './state-keys.mjs';
 import { hasCode, readTrees, walk } from './syntax.mjs';
 
 /** What the visitors look for. A file without any of it is not parsed. */
 const HAS_WORK =
-  /''|""|``|\b__?\b|fill|background|url\(|handlers|propert(y|ies)\b|@tenphi\/tasty|@tastyle\/|(from|to|%)['"]?\s*:|\b(key|state|stateKey)\s*(\?|&&|\|\|)/;
+  /(['"`])(?:(?!\1)[^\\]|\\.)*?(?<!&)&(?!&)|\}\s*[|^,]|[|^,]\s*\$\{|''|""|``|\b__?\b|fill|background|url\(|handlers|propert(y|ies)\b|@tenphi\/tasty|@tastyle\/|(from|to|%)['"]?\s*:|\b(key|state|stateKey)\s*(\?|&&|\|\|)/;
 /** An import of the engine of Tasty 4. Its ESLint plugin can come first. */
 const V4_IMPORT =
   /(?<=\b(from|import|require\()\s*)['"]@tastyle\/(?!eslint-plugin)/g;
 /** `'':` and `_:` as text. Not the end of `a ? '' : b` or `class="" :id="b"`. */
 const STATE_KEY =
   /(?<!\?\s*|case\s+|[\w='"\\])(?:''|"")\s*:(?!:)|(?<![\w$.'"])(['"]?)_\1\s*:/g;
+/** `'a | b & c':` as text. */
+const MIXED_KEY = /(['"])([^'"&\n]*&[^'"\n]*)\1\s*:(?!:)/g;
 /** The key alone in a sentence: `''`. With `null` next to it, it is a value. */
 const QUOTED_KEY =
   /(?<!`(?:undefined|null|false)`.*)`(''|"")`(?!.*`(?:undefined|null|false)`)/g;
@@ -31,6 +38,7 @@ const QUOTED_KEY =
  * @param {boolean} project.inTasty Whether the package of the file uses Tasty.
  * @param {Set<string>} project.libraries Packages that are built on Tasty.
  * @param {Set<string>} project.lintConfigs See `findLintConfigs()`.
+ * @param {Map} [project.states] See `readStateNames()`.
  * @returns The new text, and what the report needs, with offsets into the old
  *   text:
  *   - `entries`: the entries of Tasty 4 that its code imports, without the
@@ -39,6 +47,7 @@ const QUOTED_KEY =
  *     harness of Tasty
  *   - `v4Import`: where it imports Tasty 4 already, or -1
  *   - `keys`: the reserved keys of its state maps, as they were
+ *   - `mixed`: the states that got parentheses
  *   - `notes`: what a person has to do
  *   - `keyNames` and `constants`: see `createStateKeyVisitor()`
  *   - `samples`: state keys and removed names in a comment, a string or a guide
@@ -47,9 +56,11 @@ const QUOTED_KEY =
  */
 export function migrateSource(text, path, project) {
   const { inTasty, libraries, lintConfigs } = project;
+  const { states = readStateNames([text]) } = project;
   const out = {
     edits: [],
     keys: [],
+    mixed: [],
     notes: [],
     keyNames: new Set(),
     constants: [],
@@ -80,24 +91,27 @@ export function migrateSource(text, path, project) {
   const names = readNames(trees, libraries);
   const file = { text, path, names, inTasty };
   const stateKeys = createStateKeyVisitor(file, out);
+  const operators = createOperatorVisitor(file, states, out);
   const visitLegacy = createLegacyVisitor(file, out);
   const visitConfig = isConfig && createLintConfigVisitor(text, out);
   const texts = [];
   for (const tree of trees) {
     walk(tree, (node, parents) => {
       stateKeys.visit(node, parents);
+      operators.visit(node, parents);
       visitLegacy(node, parents);
       if (visitConfig) visitConfig(node, parents);
       if (isText(node)) texts.push(node);
     });
   }
   stateKeys.finish();
+  operators.finish();
 
   const isIn = (nodes, index) =>
     nodes.some((node) => node.start <= index && index < node.end);
   const samples = [];
   const unread = [];
-  for (const { index } of isRead(path) ? text.matchAll(STATE_KEY) : []) {
+  for (const index of isRead(path) ? findStateKeys(text) : []) {
     const block = blockAt(index);
     if (block?.tree) {
       if (isIn(texts, index)) samples.push(index);
@@ -130,6 +144,7 @@ export function migrateSource(text, path, project) {
     usesTool,
     v4Import: v4Import?.index ?? -1,
     keys: out.keys,
+    mixed: out.mixed.sort((a, b) => a.start - b.start),
     notes: out.notes.sort((a, b) => a.start - b.start),
     keyNames: out.keyNames,
     constants: out.constants,
@@ -137,6 +152,16 @@ export function migrateSource(text, path, project) {
     unread,
     error: code.find(({ error, isSnippet }) => error && !isSnippet)?.error,
   };
+}
+
+/** Where the text has a state key that means something else in Tasty 4. */
+function findStateKeys(text) {
+  const mixed = [...text.matchAll(MIXED_KEY)].filter(
+    ([, , key]) => readState(key)?.groups.length > 0,
+  );
+  return [...text.matchAll(STATE_KEY), ...mixed]
+    .map(({ index }) => index)
+    .sort((a, b) => a - b);
 }
 
 /** Whether a node can show code: a comment or a text, and not a key itself. */

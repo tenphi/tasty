@@ -82,9 +82,9 @@ export function createStateKeyVisitor(file, out) {
     const signs = signsOf(object, found, parents, names);
     if (!signs) return;
 
-    const { node, isInStyles, isLikely, isSure } = signs;
+    const { node, isLikely, isSure } = signs;
     const isLone = !found.includes('');
-    const isRenamed = inTasty && (isInStyles || (isLikely && !isLone));
+    const isRenamed = inTasty && isMap(signs, found);
     for (const prop of reserved) {
       const key = keyOf(prop);
       const { start } = prop;
@@ -99,7 +99,13 @@ export function createStateKeyVisitor(file, out) {
         if (key === '_') note('floorKey', node, prop, object);
       }
     }
-    if (isRenamed) for (const prop of object.properties) known.add(keyOf(prop));
+    if (!isRenamed) return;
+    for (const prop of object.properties) {
+      known.add(keyOf(prop));
+      if (prop.computed && lastName(prop.key)) {
+        out.keyNames.add(lastName(prop.key));
+      }
+    }
   }
 
   /** The edit of one key. `''` loses its quotes, and `_` keeps those it has. */
@@ -260,11 +266,39 @@ function isReserved(key) {
 }
 
 /**
+ * Whether the keys of an object are states: `isState` when they are, and
+ * `isLikely` when they can be. A key with an & is no sign of it. It can be the
+ * text of a translation, which has a '' too: `{ '': '', 'Terms & privacy': '' }`.
+ */
+export function readStateMap(object, parents, { names, inTasty }) {
+  const keys = object.properties
+    .filter(({ type }) => type === 'ObjectProperty')
+    .map(keyOf);
+  const reserved = keys.filter(isReserved);
+  const signs = signsOf(object, reserved, parents, names);
+  if (!inTasty || !signs) return {};
+  const hasSign =
+    signs.isNamed ||
+    signs.hasValue ||
+    keys.some((key) => STATE_STRING.test(key ?? ''));
+  return {
+    isState: hasSign && isMap(signs, reserved),
+    isLikely: signs.isNamed || isMap(signs, reserved),
+  };
+}
+
+function isMap({ isInStyles, isLikely }, reserved) {
+  return isInStyles || (isLikely && reserved.includes(''));
+}
+
+/**
  * What says that an object with a reserved key is a state map. Null when it is
  * none.
  *
  * - `node`: the property, prop or variable that has the object.
  * - `isInStyles`: it is a value inside of what is known to be styles.
+ * - `isNamed`: its name is that of a style, such as `padding`.
+ * - `hasValue`: it has a value as Tasty writes them.
  * - `isOwn`: it has a state or a value as Tasty writes them, or both keys.
  * - `isLikely`: there is a sign of any kind, such as the name `padding`.
  * - `isSure`: there is more than one. A single one can be a coincidence:
@@ -306,13 +340,16 @@ function signsOf(object, reserved, parents, names) {
     holder.type !== 'VariableDeclarator' &&
     !isStylesName(keyOf(holder));
   const hasBoth = reserved.includes('') && reserved.includes('_');
-  const isWritten =
-    others.some((key) => STATE_SYNTAX.test(key)) ||
-    object.properties.some((prop) => TASTY_VALUE.test(textOf(prop.value)));
+  const hasValue = object.properties.some((prop) =>
+    TASTY_VALUE.test(textOf(prop.value)),
+  );
+  const isWritten = hasValue || others.some((key) => STATE_SYNTAX.test(key));
   const isOwn = hasBoth || isWritten;
   return {
     node: holder ?? object,
     isInStyles: inStyles && !isTable,
+    isNamed: isNamed && !isTable,
+    hasValue,
     isOwn,
     isLikely: !isTable && (inStyles || isOwn || isNamed),
     isSure:

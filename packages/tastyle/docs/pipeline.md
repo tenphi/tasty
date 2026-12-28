@@ -158,7 +158,7 @@ Converts each state key in a style value map (like `'hovered & !disabled'`, `'@m
 2. **Parsing** (`readStateExpression`): The operators bind in this order, the tightest first:
 
    ```
-   ! (NOT) > ^ (XOR) > | (OR) > & (AND)
+   ! (NOT) > & (AND) > ^ (XOR) > | (OR)
    ```
 
 3. **State Token Interpretation**: Each state token is converted to a specific condition type:

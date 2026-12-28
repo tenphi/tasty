@@ -26,6 +26,7 @@ Each `src/internal/*.ts` is for one kind of consumer. The comment at its top say
 | `internal/ssr` | A server integration, such as the Astro middleware or the Next.js registry | A `node:` module, the hydration code |
 | `internal/async-storage` | A server integration that wraps a render, and has no component at the top of the tree | It imports `node:async_hooks`, so client code must not load it |
 | `internal/build` | The compiler | The injector, the runtime state, `computeStyles()` |
+| `internal/state-keys` | `tastyle migrate`, which only reads the text of a key | The style engine |
 | `internal/utils` | `tastyStatic()` at run time | The parser, the style engine |
 
 - **They are not public.** They can change in any release, because all packages except the ESLint plugin are released together. Export only what another package uses: `pnpm knip` reports the rest.

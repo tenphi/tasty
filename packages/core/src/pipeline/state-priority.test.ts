@@ -96,8 +96,12 @@ describeStatePriority(() => {
         { _: '1', 'alpha ^ beta': '2', 'alpha & gamma': '3', gamma: '2' },
       ],
       [
-        '`&` binds loosest: `alpha & beta | gamma` is `alpha & (beta | gamma)`',
+        '`&` binds tighter than `|`: `alpha & beta | gamma`',
         { _: '1', 'alpha & beta | gamma': '2', beta: '1' },
+      ],
+      [
+        '`&` binds tighter than `|`: `alpha | beta & gamma`',
+        { _: '1', 'alpha | beta & gamma': '2', beta: '1' },
       ],
       [
         '`!` binds tightest: `!alpha | beta`',

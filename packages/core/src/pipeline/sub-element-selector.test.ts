@@ -246,6 +246,27 @@ describe('a style key that is a selector', () => {
       '.t .dark &',
       `the state in a value: fill: { '@parent(.dark)': … }`,
     ],
+    ['&', '.t', 'the styles without it'],
+    [
+      '& + &',
+      '.t + &',
+      `a state that tells the elements apart: fill: { ':not(:first-child)': … }`,
+    ],
+    [
+      '.dark &:hover',
+      '.t .dark &:hover',
+      `the state in a value: fill: { '@parent(.dark) & :hover': … }`,
+    ],
+    [
+      '.dark & > a',
+      '.t .dark & > a',
+      `a sub-element: Name: { $: '& > a', fill: { '@parent(.dark)': … }, … }`,
+    ],
+    [
+      '.dark &::before',
+      '.t .dark &::before',
+      `a sub-element: Before: { $: '&::before', fill: { '@parent(.dark)': … }, … }`,
+    ],
     // Another element
     ['& > a', '.t > a', `a sub-element: Name: { $: '& > a', … }`],
     ['.x', '.t .x', `a sub-element: Name: { $: '.x', … }`],

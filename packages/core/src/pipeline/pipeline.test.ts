@@ -472,7 +472,7 @@ describe('parseStateKey()', () => {
   });
 
   it('should parse @own state', () => {
-    const result = parseStateKey('@own(hovered)', { isSubElement: true });
+    const result = parseStateKey('@own(hovered)');
     expect(result.kind).toBe('state');
     if (result.kind === 'state') {
       expect(result.type).toBe('own');
@@ -480,9 +480,7 @@ describe('parseStateKey()', () => {
   });
 
   it('should parse @own with nested :has()', () => {
-    const result = parseStateKey('@own(:has(input:checked))', {
-      isSubElement: true,
-    });
+    const result = parseStateKey('@own(:has(input:checked))');
     expect(result.kind).toBe('state');
     if (result.kind === 'state') {
       expect(result.type).toBe('own');
@@ -2069,9 +2067,7 @@ describe('conditionToCSS()', () => {
   });
 
   it('should preserve negated OR branches inside @own', () => {
-    const result = parseStateKey('!@own(hovered | focused)', {
-      isSubElement: true,
-    });
+    const result = parseStateKey('!@own(hovered | focused)');
     const css = conditionToCSS(result);
 
     expect(css.variants).toHaveLength(1);

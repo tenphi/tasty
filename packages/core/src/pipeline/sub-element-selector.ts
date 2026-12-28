@@ -58,6 +58,15 @@ function elementSelector(name: string): string {
  */
 const ELEMENT_STATES = /:[\w-]+(?:\(_*\))?|\.[\w\-\u0080-\uffff]+|\[[^\]]+\]/g;
 
+/** The states of `&:hover.x`, or null when the item has more than states. */
+function readElementStates(item: string): string[] | null {
+  const states = Array.from(
+    outlineOf(item).matchAll(ELEMENT_STATES),
+    ({ index, 0: { length } }) => item.slice(index, index + length),
+  );
+  return item === `&${states.join('')}` ? states : null;
+}
+
 /**
  * Warns about a style key that is a selector, and says what to write. One that
  * starts with `:` is ignored. The others still give their CSS.
@@ -71,23 +80,28 @@ export function warnSelectorKey(
     const selector = isIgnored ? `&${key}` : key;
     const items = splitSelectorsSafely(selector);
     const [first] = items;
+    // `.dark ` of `.dark & > a`, and the rest.
+    const parent = first.slice(0, Math.max(first.lastIndexOf('&'), 0));
+    const own = selector.slice(parent.length);
     const pseudoElement = first.slice(pseudoElementIndex(first));
-    const states = items.map((item) =>
-      Array.from(outlineOf(item).matchAll(ELEMENT_STATES), (match) =>
-        item.slice(match.index, match.index + match[0].length),
-      ),
-    );
-    const isState = items.every((item, i) => item === `&${states[i].join('')}`);
+    const states = (parent ? [own] : items).map(readElementStates);
     let fix: string;
 
-    if (first.lastIndexOf('&') > 0) {
-      fix = `the state in a value: fill: { '@parent(.dark)': … }`;
-    } else if (isState && !pseudoElement) {
-      const state = states.map((item) => item.join(' & ')).join(' | ');
-      fix = `the state in a value: fill: { '${isInSubElement ? `@own(${state})` : state}': … }`;
+    if (items.includes('&')) {
+      fix = 'the styles without it';
+    } else if (parent.includes('&')) {
+      fix = `a state that tells the elements apart: fill: { ':not(:first-child)': … }`;
+    } else if (!pseudoElement && !states.includes(null)) {
+      const state = states.map((item) => item!.join(' & ')).join(' | ');
+      const all = [
+        parent && '@parent(.dark)',
+        state && isInSubElement ? `@own(${state})` : state,
+      ];
+      fix = `the state in a value: fill: { '${all.filter(Boolean).join(' & ')}': … }`;
     } else {
       const name = pseudoElementName(pseudoElement) || 'Name';
-      fix = `a sub-element: ${name}: { $: '${selector}', … }`;
+      const state = parent && `fill: { '@parent(.dark)': … }, `;
+      fix = `a sub-element: ${name}: { $: '${own}', ${state}… }`;
     }
 
     emitWarning(

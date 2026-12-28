@@ -10,17 +10,13 @@
  */
 
 import type { PropertyDefinition } from '../injector/types';
-import { RE_NUMBER, RE_RAW_UNIT } from '../parser/const';
+import { RE_NAME, RE_NUMBER, RE_RAW_UNIT } from '../parser/const';
 import { normalizeDslName } from '../utils/string';
 import { warnOnceInDevBuild } from '../utils/warnings';
 
 // ============================================================================
 // Constants
 // ============================================================================
-
-/** `$name` or `#name`. A name starts with a letter or an underscore. */
-const PROPERTY_TOKEN_PATTERN =
-  /^([$#])([a-z_\u0080-\uffff][\w\u0080-\uffff-]*)$/i;
 
 interface ParsedPropertyToken {
   /** The CSS custom property name (e.g., '--my-prop') */
@@ -41,11 +37,11 @@ interface ParsedPropertyToken {
  * Returns `null` for any other name.
  */
 export function parsePropertyToken(token: string): ParsedPropertyToken | null {
-  const match = PROPERTY_TOKEN_PATTERN.exec(token);
-  if (!match) return null;
+  const isColor = token?.[0] === '#';
+  if (!isColor && token?.[0] !== '$') return null;
+  if (!RE_NAME.test(token.slice(1))) return null;
 
-  const isColor = match[1] === '#';
-  const name = normalizeDslName(match[2]);
+  const name = normalizeDslName(token.slice(1));
 
   return { cssName: isColor ? `--${name}-color` : `--${name}`, isColor };
 }
@@ -95,7 +91,7 @@ export function getEffectiveDefinition(
   if (!parsed) {
     warnOnceInDevBuild(
       `property-name:${token}`,
-      `The property name "${token}" is ignored. Write "$name" to register --name, or "#name" to register the color --name-color. A name starts with a letter or an underscore.`,
+      `The property name "${token}" is ignored. Write "$name" to register --name, or "#name" to register the color --name-color. A name starts with a letter, a digit or an underscore.`,
     );
     return null;
   }

@@ -14,7 +14,7 @@ describe('paddingStyle', () => {
 
     it('ignores a false shorthand next to a set side', () => {
       expect(paddingStyle({ padding: false, paddingTop: '2x' })).toEqual({
-        padding: '16px 0 0 0',
+        'padding-top': '16px',
       });
     });
 
@@ -114,7 +114,10 @@ describe('paddingStyle', () => {
         paddingLeft: '4x',
       });
       expect(result).toEqual({
-        padding: '8px 16px 24px 32px', // raw units
+        'padding-top': '8px',
+        'padding-right': '16px',
+        'padding-bottom': '24px',
+        'padding-left': '32px',
       });
     });
 
@@ -126,7 +129,9 @@ describe('paddingStyle', () => {
         paddingLeft: false,
       });
       expect(result).toEqual({
-        padding: '8px 12px 16px 0', // raw units
+        'padding-top': '8px',
+        'padding-right': '12px',
+        'padding-bottom': '16px',
       });
     });
   });
@@ -158,7 +163,7 @@ describe('paddingStyle', () => {
         paddingTop: '2x',
       });
       expect(result).toEqual({
-        padding: '16px 0 0 0', // raw unit: 2 * 8px
+        'padding-top': '16px',
       });
     });
 
@@ -216,64 +221,6 @@ describe('paddingStyle', () => {
 
       expect(paddingStyle({ padding: '2x left, 1x right' })).toEqual({
         padding: '0 8px 0 16px',
-      });
-    });
-  });
-
-  describe('longhand modifier', () => {
-    it('expands single value to 4 individual properties', () => {
-      expect(paddingStyle({ padding: '2x longhand' })).toEqual({
-        'padding-top': '16px',
-        'padding-right': '16px',
-        'padding-bottom': '16px',
-        'padding-left': '16px',
-      });
-    });
-
-    it('expands two-value string to 4 individual properties', () => {
-      expect(paddingStyle({ padding: '1x 2x longhand' })).toEqual({
-        'padding-top': '8px',
-        'padding-right': '16px',
-        'padding-bottom': '8px',
-        'padding-left': '16px',
-      });
-    });
-
-    it('expands directional value with longhand', () => {
-      expect(paddingStyle({ padding: '2x top longhand' })).toEqual({
-        'padding-top': '16px',
-        'padding-right': '0',
-        'padding-bottom': '0',
-        'padding-left': '0',
-      });
-    });
-
-    it('respects individual direction overrides with longhand', () => {
-      expect(
-        paddingStyle({ padding: '1x longhand', paddingTop: '3x' }),
-      ).toEqual({
-        'padding-top': '24px',
-        'padding-right': '8px',
-        'padding-bottom': '8px',
-        'padding-left': '8px',
-      });
-    });
-
-    it('expands CSS-wide keyword with longhand', () => {
-      expect(paddingStyle({ padding: 'inherit longhand' })).toEqual({
-        'padding-top': 'inherit',
-        'padding-right': 'inherit',
-        'padding-bottom': 'inherit',
-        'padding-left': 'inherit',
-      });
-    });
-
-    it('expands multi-group with longhand', () => {
-      expect(paddingStyle({ padding: '1x longhand, 2x top' })).toEqual({
-        'padding-top': '16px',
-        'padding-right': '8px',
-        'padding-bottom': '8px',
-        'padding-left': '8px',
       });
     });
   });

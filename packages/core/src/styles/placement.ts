@@ -1,5 +1,7 @@
 import { resolveCustomProperties } from '../utils/styles';
 
+import { warnOnceInDevBuild } from '../utils/warnings';
+
 import { createHandler } from './create-handler';
 
 interface PlacementStyleProps {
@@ -15,7 +17,7 @@ interface PlacementStyleProps {
 }
 
 function str(val: string | boolean | undefined): string | null {
-  if (val == null || val === false || val === '') return null;
+  if (val == null || val === false) return null;
   if (val === true) return 'center';
 
   return resolveCustomProperties(String(val));
@@ -42,35 +44,26 @@ function handlePlacement({
 }: PlacementStyleProps) {
   const result: Record<string, string> = {};
 
-  const placeVal = str(place);
+  for (const [name, value, properties] of [
+    ['place', place, ['items', 'content']],
+    ['placeItems', placeItems, ['items']],
+    ['placeContent', placeContent, ['content']],
+  ] as const) {
+    const css = str(value);
+    if (!css) continue;
 
-  if (placeVal) {
-    const parts = placeVal.split(/\s+/);
-    const first = parts[0];
-    const second = parts[1] || first;
+    const [first, second = first, ...rest] = css.trim().split(/\s+/);
 
-    result['align-items'] = first;
-    result['justify-items'] = second;
-    result['align-content'] = first;
-    result['justify-content'] = second;
-  }
-
-  const placeItemsVal = str(placeItems);
-
-  if (placeItemsVal) {
-    const parts = placeItemsVal.split(/\s+/);
-
-    result['align-items'] = parts[0];
-    result['justify-items'] = parts[1] || parts[0];
-  }
-
-  const placeContentVal = str(placeContent);
-
-  if (placeContentVal) {
-    const parts = placeContentVal.split(/\s+/);
-
-    result['align-content'] = parts[0];
-    result['justify-content'] = parts[1] || parts[0];
+    if (rest.length) {
+      warnOnceInDevBuild(
+        `value:${name}:${css}`,
+        `${name}="${css}": takes at most 2 values. The extra values are ignored.`,
+      );
+    }
+    for (const property of properties) {
+      result[`align-${property}`] = first;
+      result[`justify-${property}`] = second;
+    }
   }
 
   const alignVal = str(align);

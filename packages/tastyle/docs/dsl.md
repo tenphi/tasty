@@ -828,7 +828,7 @@ inset: {
 The floor is a rule without conditions. A state wins over it because its rule comes later, with the same specificity (see the note on `:where()` above).
 
 - Write `__` first, and `_` right after it if you need both. The floor has the lowest priority wherever you write it.
-- With no other states, a `_` next to `__` is redundant: Tasty uses the floor, with a warning in development.
+- With no other states, `_` covers `__` everywhere, so leave `__` out.
 - `_` and `__` stand alone. Tasty ignores a key that combines them with other states, such as `__ & hovered`, with a warning in development.
 
 #### `_` or `__`

@@ -17,7 +17,8 @@ describe('fontStyle', () => {
     ['oblique', 'oblique'],
     ['oblique 10deg', 'oblique 10deg'],
     [true, 'italic'],
-    [false, 'normal'],
+    // No value, so the text inherits.
+    [false, 'italic'],
   ] as const)(
     'renders %s over inherited italic text',
     (fontStyle, expected) => {

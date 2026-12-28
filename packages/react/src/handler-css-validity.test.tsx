@@ -87,6 +87,33 @@ describe.each<RenderPath>(['runtime', 'ssr'])(
         expect(computed(element, 'transition-property')).toBe('z-index');
         expect(computed(element, 'transition-duration')).toBe('0.08s');
       });
+
+      it('reads the times by their order, wherever the other words stand', () => {
+        const element = mount(
+          { transition: 'linear 0.2s maxWidth allow-discrete 1s' },
+          path,
+        );
+
+        expect(
+          ['property', 'duration', 'delay', 'timing-function', 'behavior'].map(
+            (part) => computed(element, `transition-${part}`),
+          ),
+        ).toEqual(['max-width', '0.2s', '1s', 'linear', 'allow-discrete']);
+      });
+    });
+
+    describe('forms that are the same in CSS', () => {
+      it.each<[Styles, string, string]>([
+        [{ outline: 'auto' }, 'outline-style', 'auto'],
+        [{ outline: '2px auto #black' }, 'outline-style', 'auto'],
+        [{ outline: '2px auto #black / 1x' }, 'outline-offset', '8px'],
+        [{ radius: '1r / 2r' }, 'border-top-left-radius', '6px 12px'],
+        [{ radius: '1r 2r / 3r' }, 'border-top-right-radius', '12px 18px'],
+      ])('%o', (styles, property, expected) => {
+        const element = mount({ display: 'block', ...styles }, path);
+
+        expect(computed(element, property)).toBe(expected);
+      });
     });
 
     describe('a group that names no value uses the unit default', () => {

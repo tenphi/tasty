@@ -7,6 +7,7 @@
  */
 
 import { isMisusedReservedState } from '../parser/state-key';
+import { dropEmptyValue } from '../utils/empty-values';
 import { DEFAULT_STATE, FLOOR_STATE } from '../utils/state-map';
 import type { StyleValue } from '../utils/styles';
 
@@ -164,21 +165,19 @@ export function buildExclusiveConditions(
  * @param styleKey The style key (e.g., 'padding')
  * @param valueMap The value mapping { _: '2x', compact: '1x', '@media(w < 768px)': '0.5x' }
  * @param parseCondition Function to parse state keys into conditions
- * @param authoredMap The map before states that are not there were dropped
  * @returns Parsed entries ordered by priority (highest first)
  */
 export function parseStyleEntries(
   styleKey: string,
   valueMap: Record<string, StyleValue>,
   parseCondition: (stateKey: string) => ConditionNode,
-  authoredMap: object = valueMap,
 ): ParsedStyleEntry[] {
   const entries: ParsedStyleEntry[] = [];
   let floorEntry: ParsedStyleEntry | null = null;
   const keys = Object.keys(valueMap);
 
   keys.forEach((stateKey) => {
-    const value = valueMap[stateKey];
+    const value = dropEmptyValue(styleKey, valueMap[stateKey]);
 
     if (stateKey === FLOOR_STATE) {
       floorEntry = {
@@ -206,25 +205,12 @@ export function parseStyleEntries(
     });
   });
 
-  // With a floor and no other states, the default is redundant: the floor
-  // applies wherever the default does. Drop the default and warn.
-  if (floorEntry !== null) {
-    const hasOtherStates = entries.some((e) => e.condition.kind !== 'true');
-    const hasDefault = entries.some((e) => e.condition.kind === 'true');
-    const isRedundant = hasDefault && !hasOtherStates;
-    if (isRedundant && Object.keys(authoredMap).length > 2) {
-      // The map has other states, but not now: one is `undefined`, or Tasty
-      // can't read it. The default covers the floor, as it does next to them.
-      floorEntry = null;
-    } else if (isRedundant) {
-      emitWarning(
-        'REDUNDANT_DEFAULT_STATE',
-        `Style "${styleKey}" has a fallback floor ("__") and a default state ("_"), ` +
-          `and no other states. The default is redundant: the "__" value is used ` +
-          `and the "_" value is ignored.`,
-      );
-      entries.length = 0;
-    }
+  // A default with no other states applies everywhere, so its floor never shows.
+  if (
+    entries.length &&
+    entries.every((e) => e.condition.kind === 'true' && e.value !== false)
+  ) {
+    floorEntry = null;
   }
 
   const normalized = normalizeDefaultStates(entries, styleKey);
@@ -526,16 +512,12 @@ export function extractCompoundStates(
   const masks = new Map<string, number>();
   // Lowest priority first.
   const cascade: CascadeKey[] = [];
-  let hasFloor = false;
 
   for (const key of keys) {
     // The `__` fallback floor is not part of the cascade (it always applies
     // underneath it), and a key that misuses `_` or `__` never holds. Both are
     // kept verbatim and never looked into.
-    if (key === FLOOR_STATE || isMisusedReservedState(key)) {
-      hasFloor ||= key === FLOOR_STATE;
-      continue;
-    }
+    if (key === FLOOR_STATE || isMisusedReservedState(key)) continue;
 
     let mask = 0;
     for (const atom of splitTopLevelAnd(key) ?? [key]) {
@@ -564,18 +546,11 @@ export function extractCompoundStates(
   if (dropMask === 0) return valueMap;
 
   const newMap: Record<string, StyleValue> = {};
-  let keptStates = false;
   for (const key of keys) {
     const mask = masks.get(key);
     if (mask !== undefined && mask & dropMask) continue;
     newMap[key] = valueMap[key];
-    keptStates ||= mask !== undefined && key !== DEFAULT_STATE;
   }
-
-  // `{ __: F, _: A }` means "use the floor" (see parseStyleEntries), so a
-  // reduction must not leave a floor alone with the default: that would
-  // replace `A` with `F`. Keep the original states instead.
-  if (hasFloor && !keptStates && DEFAULT_STATE in newMap) return valueMap;
 
   return newMap;
 }

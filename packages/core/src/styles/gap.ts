@@ -1,62 +1,43 @@
-import { CSS_WIDE_KEYWORDS } from '../parser/const';
-import { makeEmptyDetails } from '../parser/types';
-import { parseStyle } from '../utils/styles';
-import { warnOnceDev } from '../utils/warnings';
 import { createHandler } from './create-handler';
+import { readGroups } from './read-groups';
+import { isKeyword, needsLonghands } from './shared';
 import type { NoType } from './types';
 
 type GapValue = string | number | boolean | NoType;
-
-/**
- * A part that margins cannot stand in for: a CSS-wide keyword, which defers to
- * the cascade, or `normal`.
- */
-function isKeyword(value: string): boolean {
-  return value === 'normal' || CSS_WIDE_KEYWORDS.has(value);
-}
 
 /**
  * The values a gap style gives, in `<row> <column>` order: up to two for `gap`,
  * one for a longhand. Empty when the style is unset.
  */
 function parseGapValues(name: string, value: GapValue, max: number): string[] {
-  if (value == null || value === false || value === '') return [];
-  if (typeof value === 'number') return [`${value}px`];
-
-  const str = value === true ? '1x' : String(value);
-
-  const { values, mods } = parseStyle(str).groups[0] ?? makeEmptyDetails();
+  const [group] = readGroups(name, value, {
+    default: '1x',
+    values: max,
+    words: { normal: 0 },
+  });
+  if (!group) return [];
 
   // The parser takes `normal` for a modifier.
-  if (!values.length && mods.includes('normal')) return ['normal'];
-
-  if (values.length > max) {
-    warnOnceDev(
-      `extra-values:${name}:${str}`,
-      `${name}="${str}": takes at most ${max} value${max > 1 ? 's' : ''}. ` +
-        `The extra values are ignored.`,
-    );
-  }
-
-  return values;
+  return group.values.length ? group.values : ['normal'];
 }
 
 /**
  * The native properties for the parts. With `gap` set, both parts go in one
  * `gap` declaration; with only longhands, each sets its own property, as `top`
- * alone does for `inset`. A CSS-wide keyword cannot share the shorthand.
+ * alone does for `inset`. A keyword doesn't share the shorthand.
  */
 function nativeGap(
   row: string | undefined,
   column: string | undefined,
   shorthand: boolean,
 ): Record<string, string> {
-  if (shorthand && row != null && column != null) {
-    if (row === column) return { gap: row };
-
-    if (!CSS_WIDE_KEYWORDS.has(row) && !CSS_WIDE_KEYWORDS.has(column)) {
-      return { gap: `${row} ${column}` };
-    }
+  if (
+    shorthand &&
+    row != null &&
+    column != null &&
+    !needsLonghands([row, column])
+  ) {
+    return { gap: row === column ? row : `${row} ${column}` };
   }
 
   const result: Record<string, string> = {};
@@ -108,9 +89,10 @@ function handleGap({
 
   // A block has no gap: `gap` spaces the children with margins, its longhands
   // included. A column (the default flow) uses the row part, a row the column
-  // part, and a wrapping flow both. A keyword part, and a longhand the flow
-  // doesn't use (`columnGap` in a multi-column layout), render as their own
-  // property; the unused part of `gap` renders nothing.
+  // part, and a wrapping flow both. A keyword part, which margins can't stand in
+  // for, and a longhand the flow doesn't use (`columnGap` in a multi-column
+  // layout), render as their own property; the unused part of `gap` renders
+  // nothing.
   const isWrap = flow ? /wrap/i.test(flow) && !/nowrap/i.test(flow) : false;
   const isRow = flow ? /row/i.test(flow) : false;
   const margins: Record<string, string> = {};
@@ -122,9 +104,11 @@ function handleGap({
   ] as const) {
     if (value == null) continue;
 
-    if (isUsed && !isKeyword(value)) {
+    const isWord = value === 'normal' || isKeyword(value);
+
+    if (isUsed && !isWord) {
       margins[`margin-${side}`] = value;
-    } else if (isLonghand || isKeyword(value)) {
+    } else if (isLonghand || isWord) {
       native[part] = value;
     }
   }

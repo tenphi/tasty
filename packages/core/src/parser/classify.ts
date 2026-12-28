@@ -2,7 +2,7 @@ import { isLowerColorKeyword } from '../utils/color-math';
 import { isTransparent, mixColorAlpha } from '../utils/color-space';
 import { getGlobalPredefinedTokens } from '../utils/styles';
 import { foldDslCase } from '../utils/string';
-import { warnOnceInDevBuild } from '../utils/warnings';
+import { checkInDevBuild, warnOnceInDevBuild } from '../utils/warnings';
 
 import {
   COLOR_FUNCS,
@@ -16,8 +16,10 @@ import {
   RE_FALLBACK,
   RE_FUNC_CALL,
   RE_HEX,
+  RE_NAME,
   RE_NUMBER,
   RE_RAW_UNIT,
+  RE_STRAY_SIGN,
   RE_TOKEN_ALPHA,
   RE_UNIT_NUM,
   VALUE_KEYWORDS,
@@ -37,6 +39,8 @@ import { Bucket } from './types';
 
 /** A token that is left out: there is nothing in it, or it would be broken CSS. */
 const DROPPED: ClassifiedToken = { bucket: Bucket.Mod, processed: '' };
+/** A dropped token that leaves its group without a meaning. */
+const BROKEN: ClassifiedToken = { ...DROPPED, isBroken: true };
 
 /**
  * Convert an opacity suffix to the percentage `color-mix()` needs, by shifting
@@ -230,6 +234,12 @@ export function classify(
   const token = raw.trim();
   if (!token) return DROPPED;
 
+  /** Parse what is in parentheses. `null` when it lost a part. */
+  const parseInner = (inner: string): ProcessedStyle | null => {
+    const parsed = recurse(inner);
+    return parsed.output || !inner.trim() ? parsed : null;
+  };
+
   // Early-out: if the token contains unmatched parentheses treat it as invalid
   // and skip it. This avoids cases like `drop-shadow(` that are missing a
   // closing parenthesis (e.g., a user-typo in CSS).
@@ -263,6 +273,9 @@ export function classify(
     }
 
     const inner = nameToken.args.trim();
+    const parsedInner = parseInner(inner);
+    if (!parsedInner) return BROKEN;
+
     // @function polyfill: when a compiled closure is registered for this
     // function, inline the call into plain CSS instead of emitting the
     // (limited-support) native `--name(...)` call.
@@ -274,8 +287,10 @@ export function classify(
         return classify(funcResult, { ...opts, functions: undefined }, recurse);
       }
     }
-    const args = inner ? recurse(inner).output : '';
-    return { bucket: Bucket.Value, processed: `${cssName}(${args})` };
+    return {
+      bucket: Bucket.Value,
+      processed: `${cssName}(${parsedInner.output})`,
+    };
   }
 
   // 0a. Compound color: `#surface+#dark.04` paints `#dark` at 4% over
@@ -526,9 +541,8 @@ export function classify(
 
   // 2. Custom property
   if (token[0] === '$') {
-    const identMatch = token.match(/^\$([a-z_][a-zA-Z0-9-_]*)$/);
-    if (identMatch) {
-      const name = identMatch[1];
+    const name = token.slice(1);
+    if (RE_NAME.test(name)) {
       const processed = `var(--${name})`;
       const bucketType = name.endsWith('-color')
         ? Bucket.ColorValue
@@ -538,7 +552,6 @@ export function classify(
         processed,
       };
     }
-    // invalid custom property → modifier
   }
 
   // 3. Hash colors (with optional alpha suffix e.g., #purple.5 or #purple.$disabled)
@@ -575,6 +588,14 @@ export function classify(
         processed: `var(--${name}-color, #${name})`,
       };
     }
+    if (token[1] === '#' && token.includes('(')) {
+      warnOnceInDevBuild(
+        `dropped-token:${token}`,
+        `"${token}" is ignored: "##" only names the property of a color, such ` +
+          `as "##accent". Call a CSS function as "$$name()".`,
+      );
+      return BROKEN;
+    }
     if (!RE_COLOR_NAME.test(token)) {
       warnOnceInDevBuild(
         `dropped-color:${token}`,
@@ -588,6 +609,22 @@ export function classify(
     return { bucket: Bucket.Color, processed: `var(--${name}-color)` };
   }
 
+  // CSS gives these signs no meaning, so a value with one is a mistake: `-$gap`,
+  // `$gap/2`, `$x.5`, `2x;`.
+  if (RE_STRAY_SIGN.test(token)) {
+    checkInDevBuild(() =>
+      warnOnceInDevBuild(
+        `dropped-token:${token}`,
+        `"${token}" is ignored: ` +
+          (token.includes('$')
+            ? 'nothing can join a "$name". Write math in parentheses, with ' +
+              'spaces, such as "($gap / 2)" or "(-1 * $gap)".'
+            : 'only a string can have ";", "{" or "}" in it.'),
+      ),
+    );
+    return BROKEN;
+  }
+
   // 4 & 5. Functions
   const openIdx = token.indexOf('(');
   if (isOneCall(token, openIdx)) {
@@ -596,7 +633,8 @@ export function classify(
 
     if (COLOR_FUNCS.has(fname)) {
       // Process inner to expand nested colors or units.
-      const parsedInner = recurse(inner);
+      const parsedInner = parseInner(inner);
+      if (!parsedInner) return BROKEN;
       const argProcessed = parsedInner.output.replace(/,\s+/g, ','); // color funcs expect no spaces after commas
       const processed = `${canonicalFuncName(fname)}(${argProcessed})`;
       // `light-dark()` is not color-only — CSS lets it pick between values of
@@ -615,14 +653,19 @@ export function classify(
     if (opts.functions && fname in opts.functions) {
       // split by top-level commas within inner
       const tmp = new StyleParser(opts).process(inner); // fresh parser w/ same opts but no cache share issues
+      if (!tmp.output && inner.trim()) return BROKEN;
       const funcResult = opts.functions[fname](tmp.groups);
       // Re-classify the result to determine proper bucket (e.g., if it returns a color)
       // Pass functions: undefined to prevent infinite recursion if result matches a function pattern
       return classify(funcResult, { ...opts, functions: undefined }, recurse);
     }
 
-    // generic: process inner and rebuild
-    const parsedInner = recurse(inner);
+    // generic: process inner and rebuild. The `;` that ends a branch of `if()`
+    // is a token of its own here, so the value before it is read.
+    const parsedInner = parseInner(
+      fname === 'if' ? inner.replaceAll(';', ' \0') : inner,
+    );
+    if (!parsedInner) return BROKEN;
     return {
       // A reference with a color fallback is a color, as `(#name, fallback)` is.
       bucket:
@@ -631,7 +674,7 @@ export function classify(
         isSingleColor(parsedInner.groups[1])
           ? Bucket.Color
           : Bucket.Value,
-      processed: `${canonicalFuncName(fname)}(${parsedInner.output})`,
+      processed: `${canonicalFuncName(fname)}(${parsedInner.output.replaceAll(' \0', ';')})`,
     };
   }
 
@@ -643,7 +686,8 @@ export function classify(
     const fallbackMatch = isWhole && inner.match(RE_FALLBACK);
     if (fallbackMatch) {
       const name = fallbackMatch[1].slice(1);
-      const parsedFallback = recurse(fallbackMatch[2]);
+      const parsedFallback = parseInner(fallbackMatch[2]);
+      if (!parsedFallback) return BROKEN;
 
       // 6. Color fallback syntax: (#name, fallback)
       if (inner[0] === '#') {
@@ -669,7 +713,8 @@ export function classify(
 
     // `calc()` takes no color, so this is a fallback that is written wrong:
     // `(#a.5, #b)`, `(#a, #b).5`.
-    const parsedInner = recurse(inner);
+    const parsedInner = parseInner(inner);
+    if (!parsedInner) return BROKEN;
     if (holdsColor(parsedInner)) {
       warnOnceInDevBuild(
         `dropped-color:${token}`,

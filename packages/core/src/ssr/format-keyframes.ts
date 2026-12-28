@@ -8,6 +8,7 @@ import { emitWarning } from '../pipeline/warnings';
 import type { InferenceRule } from '../properties/infer-types';
 import { getStyleHandlers } from '../styles';
 import { handlerInputs } from '../styles/create-handler';
+import { dropEmptyValue, isDeclarationValue } from '../utils/empty-values';
 import type { CSSMap, StyleHandler, StyleValueStateMap } from '../utils/styles';
 
 /**
@@ -45,7 +46,7 @@ export function formatKeyframesSteps(steps: KeyframesSteps): {
         ignored.push(`${key} { ${styleName}: ${JSON.stringify(style)} }`);
         return;
       }
-      styleMap[styleName] = style;
+      styleMap[styleName] = dropEmptyValue(styleName, style);
       getStyleHandlers(styleName).forEach((handler) => {
         if (!seenHandlers.has(handler)) {
           seenHandlers.add(handler);
@@ -72,16 +73,10 @@ export function formatKeyframesSteps(steps: KeyframesSteps): {
         const { $: _$, ...props } = cssMap as CSSMap;
 
         Object.entries(props).forEach(([prop, val]) => {
-          if (val == null || val === '') return;
-
-          if (Array.isArray(val)) {
-            val.forEach((v) => {
-              if (v != null && v !== '') {
-                declarationPairs.push({ prop, value: String(v) });
-              }
-            });
-          } else {
-            declarationPairs.push({ prop, value: String(val) });
+          for (const v of Array.isArray(val) ? val : [val]) {
+            if (isDeclarationValue(v)) {
+              declarationPairs.push({ prop, value: String(v) });
+            }
           }
         });
       });

@@ -130,24 +130,13 @@ describe('logical style handlers', () => {
     },
   );
 
-  it('supports longhand output without combining logical axes', () => {
-    expect(
-      logicalStyleHandlers.inlinePadding({
-        inlinePadding: '1x start, 2x end longhand',
-      }),
-    ).toEqual({
-      'padding-inline-start': '8px',
-      'padding-inline-end': '16px',
-    });
-  });
-
   it('supports CSS-wide keywords on a whole axis or one edge', () => {
     expect(
       logicalStyleHandlers.blockMargin({ blockMargin: 'inherit' }),
     ).toEqual({ 'margin-block': 'inherit' });
     expect(
       logicalStyleHandlers.inlinePadding({
-        inlinePadding: 'inherit start longhand',
+        inlinePadding: 'inherit start',
       }),
     ).toEqual({
       'padding-inline-start': 'inherit',
@@ -170,6 +159,27 @@ describe('logical style handlers', () => {
     ).toEqual({
       'border-block-start': '1px solid var(--red-color)',
       'border-block-end': '2px dashed var(--blue-color)',
+    });
+    // A group with an edge takes what it leaves out from the one without.
+    expect(
+      logicalStyleHandlers.blockBorder({
+        blockBorder: '2bw dashed #red, 3bw end',
+      }),
+    ).toEqual({
+      'border-block-start': '2px dashed var(--red-color)',
+      'border-block-end': '3px dashed var(--red-color)',
+    });
+    expect(
+      logicalStyleHandlers.blockBorder({ blockBorder: '2bw dashed, #red end' }),
+    ).toEqual({
+      'border-block-start': '2px dashed var(--border-color)',
+      'border-block-end': '2px dashed var(--red-color)',
+    });
+    expect(
+      logicalStyleHandlers.blockBorder({ blockBorder: '2bw dotted start' }),
+    ).toEqual({
+      'border-block-start': '2px dotted var(--border-color)',
+      'border-block-end': '0 dotted var(--border-color)',
     });
     expect(logicalStyleHandlers.inlineBorder({ inlineBorder: true })).toEqual({
       'border-inline': '1px solid var(--border-color)',

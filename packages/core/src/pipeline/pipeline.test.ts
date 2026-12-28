@@ -1299,11 +1299,8 @@ describe('misplaced default state reordering', () => {
     );
 
     // Both the floor and the default survive (other states exist), and
-    // neither triggers a misplacement or redundancy warning.
+    // neither triggers a misplacement warning.
     expect(warnings.some((w) => w.code === 'MISPLACED_DEFAULT_STATE')).toBe(
-      false,
-    );
-    expect(warnings.some((w) => w.code === 'REDUNDANT_DEFAULT_STATE')).toBe(
       false,
     );
     // Highest-priority-first after reverse: pressed, "_" default, then the
@@ -1316,51 +1313,17 @@ describe('misplaced default state reordering', () => {
   });
 });
 
-describe('redundant default state ("__" and "_")', () => {
-  beforeEach(() => {
-    clearPipelineCache();
+describe('a `__` floor and a `_` default with no other states', () => {
+  it('uses the default, because it covers the floor', () => {
+    expect(renderStyles({ order: { __: 1, _: 2 } }, '.btn')).toMatchObject([
+      { selector: '.btn', declarations: 'order: 2;' },
+    ]);
   });
 
-  it('drops the "_" default and keeps the "__" floor', () => {
-    const entries = parseStyleEntries(
-      'color',
-      {
-        _: 'red',
-        __: 'green',
-      },
-      parseStateKey,
-    );
-
-    const stateKeys = entries.map((e) => e.stateKey);
-    expect(stateKeys).toContain('__');
-    expect(stateKeys).not.toContain('_');
-  });
-
-  it('emits REDUNDANT_DEFAULT_STATE', async () => {
-    const { setWarningHandler } = await import('./warnings');
-    const warnings: { code: string; message: string }[] = [];
-    const restore = setWarningHandler((w) => {
-      warnings.push(w);
-    });
-
-    parseStyleEntries('color', { _: 'red', __: 'green' }, parseStateKey);
-
-    expect(warnings.some((w) => w.code === 'REDUNDANT_DEFAULT_STATE')).toBe(
-      true,
-    );
-
-    restore();
-  });
-
-  it('renders only the "__" floor value', () => {
-    const result = renderStyles({ color: { _: 'red', __: 'green' } }, '.btn');
-
-    // The dropped "_" value must not appear at all.
-    expect(result.some((r) => r.declarations.includes('red'))).toBe(false);
-    // The "__" floor renders as a bare rule.
-    const floorRule = result.find((r) => r.declarations.includes('green'));
-    expect(floorRule).toBeDefined();
-    expect(floorRule!.selector).not.toContain(':not');
+  it('shows the floor when the default has no value', () => {
+    expect(renderStyles({ order: { __: 1, _: false } }, '.btn')).toMatchObject([
+      { selector: '.btn', declarations: 'order: 1;' },
+    ]);
   });
 });
 
@@ -2711,8 +2674,8 @@ describe('renderStyles integration', () => {
             maxWidth: { _: '10px', d: '20px' },
           }),
         ).toEqual([
-          '.t:where(:not([data-d])) { width: auto; min-width: 20px; max-width: 10px; }',
-          '.t:where([data-d]) { width: auto; min-width: 20px; max-width: 20px; }',
+          '.t:where(:not([data-d])) { min-width: 20px; max-width: 10px; }',
+          '.t:where([data-d]) { min-width: 20px; max-width: 20px; }',
         ]);
       });
 
@@ -2740,8 +2703,8 @@ describe('renderStyles integration', () => {
         expect(
           render({ minWidth: { __: false, a: '30px' }, maxWidth: '20px' }),
         ).toEqual([
-          '.t { width: auto; min-width: initial; max-width: 20px; }',
-          '.t:where([data-a]) { width: auto; min-width: 30px; max-width: 20px; }',
+          '.t { max-width: 20px; }',
+          '.t:where([data-a]) { min-width: 30px; max-width: 20px; }',
         ]);
       });
 
@@ -2842,10 +2805,10 @@ describe('renderStyles integration', () => {
             maxWidth: { _: '20px', beta: '40px' },
           }),
         ).toEqual([
-          '.t:where(:not([data-beta])) { width: auto; min-width: 10px; max-width: 20px; }',
-          '.t:where([data-beta]) { width: auto; min-width: 10px; max-width: 40px; }',
-          '.t:where([data-alpha][data-beta]) { width: auto; min-width: 30px; max-width: 40px; }',
-          '.t:where([data-alpha]:not([data-beta])) { width: auto; min-width: 30px; max-width: 20px; }',
+          '.t:where(:not([data-beta])) { min-width: 10px; max-width: 20px; }',
+          '.t:where([data-beta]) { min-width: 10px; max-width: 40px; }',
+          '.t:where([data-alpha][data-beta]) { min-width: 30px; max-width: 40px; }',
+          '.t:where([data-alpha]:not([data-beta])) { min-width: 30px; max-width: 20px; }',
         ]);
       });
 

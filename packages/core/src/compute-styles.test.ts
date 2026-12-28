@@ -275,7 +275,6 @@ describe('computeStyles @function handling', () => {
     expect(css).toContain(
       '@function --negative(--value) { result: calc(-1 * var(--value)); }',
     );
-    // marginTop is expanded into the `margin` shorthand by the margin handler.
     expect(css).toContain('--negative(10px)');
   });
 

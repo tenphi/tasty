@@ -111,6 +111,17 @@ describe('processTokens', () => {
       expect(processTokens({ $flag: true })).toEqual({ '--flag': '' });
     });
 
+    it('declares nothing for an empty value and for one the parser drops', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {
+        /* noop */
+      });
+
+      expect(
+        processTokens({ $a: '', $b: ' ', $c: '-$gap', '#d': '', '#e': '#f/5' }),
+      ).toBeUndefined();
+      warn.mockRestore();
+    });
+
     it('keeps a numeric 0 as `0` rather than giving it a unit', () => {
       expect(processTokens({ $gap: 0 })).toEqual({ '--gap': '0' });
     });

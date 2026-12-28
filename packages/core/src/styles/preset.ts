@@ -3,8 +3,9 @@ import { isColorKeyword } from '../utils/color-math';
 import { normalizeDslName } from '../utils/string';
 import { parseStyle, resolveCustomProperties } from '../utils/styles';
 import { PRESET_MODIFIERS } from '../utils/typography';
+import { checkInDevBuild } from '../utils/warnings';
 import { createHandler } from './create-handler';
-import { isTokenNameReference } from './shared';
+import { warnValue } from './read-groups';
 import type { CSSMap } from '../utils/styles';
 
 // `$font-sans-fallback` / `$font-mono-fallback` are Tasty default properties
@@ -179,16 +180,40 @@ function handlePreset({
       ) ??
       namePart?.values[0] ??
       '';
-    // A reference cannot name a preset; fall back to `inherit`, the same name an
-    // absent preset resolves to, rather than emitting `var(--var(--x)-font-size)`.
-    // Any other name is a part of a custom property name, so it follows the
-    // same rule as a `$name`.
+    // The name becomes a part of the names of properties, so it follows the same
+    // rule as a `$name`. The browser can't build a name from a value, so with a
+    // reference there is none: `var(--var(--x)-font-size)` is invalid.
+    const isReference = nameToken.includes('var(');
     const name =
-      isModOnly || isTokenNameReference('preset', nameToken)
+      isModOnly || isReference
         ? 'inherit'
         : normalizeDslName(nameToken) || 'inherit';
 
     const mods = isModOnly ? nameMods : (modPart?.mods ?? []);
+
+    checkInDevBuild(() => {
+      if (isReference) {
+        warnValue(
+          'preset',
+          presetValue,
+          'a "$token" can\'t name a preset. Write the name itself, such as "h1".',
+        );
+      } else if (
+        processed.groups.length > 1 ||
+        parts.length > (isModOnly ? 1 : 2) ||
+        (!isModOnly && nameTokens.length > 1) ||
+        modPart?.all.some((word) => !PRESET_MODIFIERS.has(word.toLowerCase()))
+      ) {
+        warnValue(
+          'preset',
+          presetValue,
+          'this style takes one name, then a slash and its modifiers, such as ' +
+            '"h1 / strong italic". The rest is ignored. The modifiers are ' +
+            `${[...PRESET_MODIFIERS].join(', ')}.`,
+        );
+      }
+    });
+
     const isStrong = mods.includes('strong') || mods.includes('bold');
     const isItalic = mods.includes('italic');
     const isIcon = mods.includes('icon');
@@ -262,12 +287,9 @@ function handlePreset({
     styles['font-weight'] = fontWeightVal;
   }
 
-  if (fontStyle != null) {
-    if (typeof fontStyle === 'string') {
-      styles['font-style'] = resolveCustomProperties(fontStyle);
-    } else {
-      styles['font-style'] = fontStyle ? 'italic' : 'normal';
-    }
+  if (fontStyle) {
+    styles['font-style'] =
+      fontStyle === true ? 'italic' : resolveCustomProperties(fontStyle);
   }
 
   if (textTransform) {

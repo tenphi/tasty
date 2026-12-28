@@ -90,3 +90,68 @@ it.each<[Styles, string[]]>([
 ])('in a part of a value: %o', (styles, properties) => {
   expect(propertiesWith('inherit', styles)).toEqual(properties);
 });
+
+// `padding: 16px inherit` is invalid CSS, so each side is a declaration.
+it.each<[Styles, string]>([
+  [
+    { padding: '2x inherit' },
+    'padding-top: 16px; padding-right: inherit; padding-bottom: 16px; padding-left: inherit;',
+  ],
+  [
+    { margin: '1x, inherit left right' },
+    'margin-top: 8px; margin-right: inherit; margin-bottom: 8px; margin-left: inherit;',
+  ],
+  [
+    { margin: '1x', marginTop: 'inherit' },
+    'margin-top: inherit; margin-right: 8px; margin-bottom: 8px; margin-left: 8px;',
+  ],
+  [{ inset: '0 inherit' }, 'top: 0; right: inherit; bottom: 0; left: inherit;'],
+  [
+    { scrollMargin: '2x inherit' },
+    'scroll-margin-top: 16px; scroll-margin-right: inherit; scroll-margin-bottom: 16px; scroll-margin-left: inherit;',
+  ],
+  [
+    { scrollPadding: 'inherit top' },
+    'scroll-padding-top: inherit; scroll-padding-right: 0; scroll-padding-bottom: 0; scroll-padding-left: 0;',
+  ],
+  [
+    { radius: '1r inherit' },
+    'border-top-left-radius: 6px; border-top-right-radius: inherit; border-bottom-right-radius: 6px; border-bottom-left-radius: inherit;',
+  ],
+  [
+    { border: '1bw #a, inherit top' },
+    'border-top: inherit; border-right: 1px solid var(--a-color); border-bottom: 1px solid var(--a-color); border-left: 1px solid var(--a-color);',
+  ],
+  [
+    { border: '1bw #a', borderTop: 'inherit' },
+    'border: 1px solid var(--a-color); border-top: inherit;',
+  ],
+  [
+    { blockPadding: '2x inherit' },
+    'padding-block-start: 16px; padding-block-end: inherit;',
+  ],
+  [
+    { inlineMargin: '2x, inherit end' },
+    'margin-inline-start: 16px; margin-inline-end: inherit;',
+  ],
+  [
+    { blockInset: 'inherit start' },
+    'inset-block-start: inherit; inset-block-end: auto;',
+  ],
+  [
+    { inlineScrollMargin: '2x inherit' },
+    'scroll-margin-inline-start: 16px; scroll-margin-inline-end: inherit;',
+  ],
+  [
+    { blockScrollPadding: '2x inherit' },
+    'scroll-padding-block-start: 16px; scroll-padding-block-end: inherit;',
+  ],
+  [
+    { inlineBorder: '1bw #a, inherit end' },
+    'border-inline-start: 1px solid var(--a-color); border-inline-end: inherit;',
+  ],
+])('next to another value, on its own side: %o', (styles, css) => {
+  expect(renderStyles(styles, '.t').map((rule) => rule.declarations)).toEqual([
+    css,
+  ]);
+});

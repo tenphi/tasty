@@ -28,20 +28,24 @@ describe('properties', () => {
       expect(result?.isColor).toBe(true);
     });
 
-    it.each(['my-prop', 'myProp', 'my_prop', '_private', 'a', 'prop123'])(
-      'should accept the name %s',
-      (name) => {
-        expect(parsePropertyToken(`$${name}`)?.cssName).toBe(`--${name}`);
-        expect(parsePropertyToken(`#${name}`)?.cssName).toBe(`--${name}-color`);
-      },
-    );
+    it.each([
+      'my-prop',
+      'myProp',
+      'my_prop',
+      '_private',
+      'a',
+      'prop123',
+      '2xl',
+    ])('should accept the name %s', (name) => {
+      expect(parsePropertyToken(`$${name}`)?.cssName).toBe(`--${name}`);
+      expect(parsePropertyToken(`#${name}`)?.cssName).toBe(`--${name}-color`);
+    });
 
     it.each([
       undefined as never,
       '',
       '$',
       '#',
-      '$123invalid',
       '$-starts-with-dash',
       '$has space',
       '#has.dot',
@@ -130,7 +134,7 @@ describe('properties', () => {
 
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn).toHaveBeenCalledWith(
-        '[Tasty] The property name "--angle" is ignored. Write "$name" to register --name, or "#name" to register the color --name-color. A name starts with a letter or an underscore.',
+        '[Tasty] The property name "--angle" is ignored. Write "$name" to register --name, or "#name" to register the color --name-color. A name starts with a letter, a digit or an underscore.',
       );
     });
   });

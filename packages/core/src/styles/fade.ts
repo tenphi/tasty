@@ -1,9 +1,20 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import type { StyleDetails } from '../parser/types';
-import { DIRECTIONS, parseStyle } from '../utils/styles';
+import { DIRECTIONS } from '../utils/styles';
 
 import { createHandler } from './create-handler';
-import { resolveDefaultValue, warnExtraGroupValues, withUnit } from './shared';
+import { readGroups } from './read-groups';
+import type { ValueSyntax } from './read-groups';
+import { DIRECTION_WORDS } from './shared';
+
+const FADE_SYNTAX: ValueSyntax = {
+  default: '2x',
+  values: 4,
+  colors: 2,
+  words: DIRECTION_WORDS,
+  groups: 'sides',
+  isMacro: true,
+};
 
 // Positional counterparts to DIRECTIONS: top, right, bottom, left.
 const GRADIENT_DIRECTIONS = ['to bottom', 'to left', 'to top', 'to right'];
@@ -20,13 +31,13 @@ function processGroup(
   isOnlyGroup: boolean,
   gradients: string[],
 ): void {
-  const { input, values, mods, colors } = group;
+  const { values, mods, colors } = group;
 
   // Extract colors: first = transparent mask color, second = opaque mask color
   const transparentColor = colors[0] || DEFAULT_TRANSPARENT_COLOR;
   const opaqueColor = colors[1] || DEFAULT_OPAQUE_COLOR;
-  const firstSize = values.length ? values[0] : resolveDefaultValue('2x');
-  let namedCount = 0;
+  const [firstSize] = values;
+  let isNamed = false;
 
   // A group that names edges takes a single width, applied to every edge it
   // names — different widths per edge come from comma groups
@@ -37,23 +48,18 @@ function processGroup(
     const directionIndex = DIRECTIONS.indexOf(mod);
     if (directionIndex === -1) continue;
 
-    if (namedCount++ === 0 && values.length > 1) {
-      warnExtraGroupValues('fade', input, 1);
-    }
-
+    isNamed = true;
     gradients.push(
       `linear-gradient(${GRADIENT_DIRECTIONS[directionIndex]}, ${transparentColor} 0%, ${opaqueColor} ${firstSize})`,
     );
   }
 
-  if (namedCount || !isOnlyGroup) return;
+  if (isNamed || !isOnlyGroup) return;
 
   // If this is the only group and no directions are specified, apply it to
   // every edge in CSS shorthand order.
   for (let i = 0; i < DIRECTIONS.length; i++) {
-    const size = values.length
-      ? values[i] || values[i % 2] || values[0]
-      : firstSize;
+    const size = values[i] || values[i % 2] || firstSize;
 
     gradients.push(
       `linear-gradient(${GRADIENT_DIRECTIONS[i]}, ${transparentColor} 0%, ${opaqueColor} ${size})`,
@@ -61,18 +67,16 @@ function processGroup(
   }
 }
 
-function handleFade({ fade }: { fade?: string }) {
+function handleFade({ fade }: { fade?: string | boolean }) {
   if (!fade) return null;
 
-  const { groups, output } = parseStyle(withUnit('fade', fade));
+  const groups = readGroups('fade', fade, FADE_SYNTAX);
+  const isOnlyGroup = groups.length === 1;
 
-  if (CSS_WIDE_KEYWORDS.has(output)) {
+  if (isOnlyGroup && CSS_WIDE_KEYWORDS.has(groups[0].output)) {
+    const { output } = groups[0];
     return { mask: output, 'mask-composite': output };
   }
-
-  if (!groups.length) return null;
-
-  const isOnlyGroup = groups.length === 1;
 
   // Process all groups and collect gradients
   const gradients: string[] = [];

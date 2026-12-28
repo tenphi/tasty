@@ -19,6 +19,8 @@ export interface ClassifiedToken {
   processed: string;
   /** The same as `all` and `output` hold it, when that differs. */
   written?: string;
+  /** For a dropped token: its group has no meaning without it. */
+  isBroken?: boolean;
 }
 
 /**

@@ -74,6 +74,31 @@ describe('outlineStyle', () => {
     });
   });
 
+  describe("`auto`, the browser's own focus ring", () => {
+    it.each([
+      // The browser chooses what is left out.
+      ['auto', 'auto'],
+      ['2px auto', '2px auto'],
+      ['auto thick', 'thick auto'],
+      ['auto #a', 'auto var(--a-color)'],
+      ['2px auto #a', '2px auto var(--a-color)'],
+      ['auto $w', 'var(--w) auto'],
+    ])('%s', (outline, css) => {
+      expect(outlineStyle({ outline })).toEqual({ outline: css });
+      expect(outlineStyle({ outline: `${outline} / 1x` })).toEqual({
+        outline: css,
+        'outline-offset': '8px',
+      });
+    });
+
+    it('can have an offset of its own', () => {
+      expect(outlineStyle({ outline: 'auto', outlineOffset: '2px' })).toEqual({
+        outline: 'auto',
+        'outline-offset': '2px',
+      });
+    });
+  });
+
   describe('CSS-wide keywords', () => {
     it('passes through outline: inherit', () => {
       expect(outlineStyle({ outline: 'inherit' })).toEqual({
@@ -170,10 +195,8 @@ describe('outlineStyle', () => {
       });
     });
 
-    it('preserves an empty outlineOffset value', () => {
-      expect(outlineStyle({ outlineOffset: '' })).toEqual({
-        'outline-offset': '',
-      });
+    it('is unset with an empty value', () => {
+      expect(outlineStyle({ outlineOffset: '' })).toBeNull();
     });
 
     it('handles outlineOffset as number (converts to px)', () => {

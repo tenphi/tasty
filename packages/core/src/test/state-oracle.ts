@@ -225,8 +225,7 @@ export function evaluateKey(key: string, state: OracleState): boolean {
  *
  * The last authored key that holds wins. The default state `_` applies only
  * when no other key holds, and the `__` floor applies wherever nothing else puts
- * a value (including under a winning key whose value is `false`). A map of only
- * `__` and `_` uses the floor, matching `REDUNDANT_DEFAULT_STATE`. A key whose
+ * a value (including under a winning key whose value is `false`). A key whose
  * value is `null` never holds.
  */
 export function resolveStateMap(
@@ -241,17 +240,7 @@ export function resolveStateMap(
     if (evaluateKey(key, state)) winner = { value: map[key] };
   }
 
-  const onlyDefaultAndFloor = Object.keys(map).every(
-    (key) => key === '_' || key === '__',
-  );
-
-  if (
-    !winner &&
-    keys.includes('_') &&
-    !(onlyDefaultAndFloor && keys.includes('__'))
-  ) {
-    winner = { value: map._ };
-  }
+  if (!winner && keys.includes('_')) winner = { value: map._ };
 
   return winner?.value || map.__ || null;
 }

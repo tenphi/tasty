@@ -220,18 +220,22 @@ describe('a style whose name starts with the name of another style', () => {
 
 describe('a plain CSS property next to a style of Tasty that writes it', () => {
   it.each<[Styles, string]>([
-    // One side writes all of them.
     [
       { marginTop: '16px', marginInline: 'auto' },
-      '& { margin: 16px 0 0 0; margin-inline: auto; }',
+      '& { margin-top: 16px; margin-inline: auto; }',
+    ],
+    // Next to `margin`, the style of a side writes all of them.
+    [
+      { margin: '1px', marginTop: '16px', marginInline: 'auto' },
+      '& { margin: 16px 1px 1px 1px; margin-inline: auto; }',
     ],
     [
       { paddingLeft: '1px', paddingBlockEnd: '2px' },
-      '& { padding: 0 0 0 1px; padding-block-end: 2px; }',
+      '& { padding-left: 1px; padding-block-end: 2px; }',
     ],
     [
-      { borderTop: '1px solid', borderColor: 'red' },
-      '& { border-top: 1px solid; border-color: red; }',
+      { borderTop: '1px solid blue', borderColor: 'red' },
+      '& { border-top: 1px solid blue; border-color: red; }',
     ],
     [
       { inlineBorder: '1px solid blue', borderColor: 'red' },
@@ -274,8 +278,8 @@ describe('a plain CSS property next to a style of Tasty that writes it', () => {
         marginTop: { _: '0', hovered: '1px' },
       }),
     ).toEqual([
-      '&:where(:not([data-hovered])) { margin: 0; }',
-      '&:where([data-hovered]) { margin: 1px 0 0 0; }',
+      '&:where(:not([data-hovered])) { margin-top: 0; }',
+      '&:where([data-hovered]) { margin-top: 1px; }',
       '& { margin-inline: auto; }',
     ]);
     // Its own states need no more rules.
@@ -285,7 +289,7 @@ describe('a plain CSS property next to a style of Tasty that writes it', () => {
         marginTop: '1px',
       }),
     ).toEqual([
-      '& { margin: 1px 0 0 0; }',
+      '& { margin-top: 1px; }',
       '&:where(:not([data-hovered])) { margin-inline: auto; }',
       '&:where([data-hovered]) { margin-inline: 2px; }',
     ]);
@@ -309,8 +313,8 @@ describe('a plain CSS property next to a style of Tasty that writes it', () => {
       rules.map(({ declarations, layer }) => [declarations, layer]),
     ).toEqual([
       ['content: "x";', undefined],
-      ['margin: 0;', undefined],
-      ['margin: 1px 0 0 0;', undefined],
+      ['margin-top: 0;', undefined],
+      ['margin-top: 1px;', undefined],
       ['margin-inline: 2px;', 1],
     ]);
   });

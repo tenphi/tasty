@@ -364,12 +364,10 @@ describe('extractCompoundStates', () => {
     expect(extractCompoundStates(map)).toEqual(map);
   });
 
-  it('does not leave the `__` floor alone with the default', () => {
-    // Every state equals the default, but `{ __, _ }` alone would mean "use
-    // the floor" (REDUNDANT_DEFAULT_STATE), so the map is kept as written.
+  it("drops the states that have the default's value above a floor", () => {
     const map = { __: 'F', _: 'A', alpha: 'A', 'alpha & beta': 'A' };
 
-    expect(extractCompoundStates(map)).toBe(map);
+    expect(extractCompoundStates(map)).toEqual({ __: 'F', _: 'A' });
   });
 
   it('leaves a map with more atoms than it can track unchanged', () => {

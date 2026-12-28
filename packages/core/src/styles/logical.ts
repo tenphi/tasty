@@ -1,7 +1,5 @@
-import { parseStyle } from '../utils/styles';
 import type { StyleHandler } from '../utils/styles';
-import { warnOnceDev } from '../utils/warnings';
-import { parseBorderValue } from './border';
+import { readBorder } from './border';
 import { createHandler } from './create-handler';
 import {
   LOGICAL_BORDER_STYLES,
@@ -11,40 +9,35 @@ import {
   LOGICAL_SCROLL_MARGIN_STYLES,
   LOGICAL_SCROLL_PADDING_STYLES,
 } from './logical-list';
-import {
-  extractCSSWideKeyword,
-  needsLonghands,
-  resolveDefaultValue,
-  warnExtraGroupValues,
-} from './shared';
+import { readGroups } from './read-groups';
+import type { ValueSyntax } from './read-groups';
+import { LINE_WORDS, needsLonghands } from './shared';
 
 type LogicalValue = string | number | boolean | undefined;
 
-const LOGICAL_DIRECTIONS = ['start', 'end'] as const;
-type LogicalDirection = (typeof LOGICAL_DIRECTIONS)[number];
-
-const LOGICAL_START = 1;
-const LOGICAL_END = 2;
-const LOGICAL_LONGHAND = 4;
-
-function logicalModFlags(mods: string[]): number {
-  let flags = 0;
-
-  for (const mod of mods) {
-    if (mod === 'start') flags |= LOGICAL_START;
-    else if (mod === 'end') flags |= LOGICAL_END;
-    else if (mod === 'longhand') flags |= LOGICAL_LONGHAND;
-  }
-
-  return flags;
-}
+/** The words that name an edge, each for a group with one value. */
+const EDGE_WORDS = { start: 1, end: 1 };
+const EDGES = Object.keys(EDGE_WORDS);
 
 interface LogicalAxisConfig<Name extends string> {
   styleName: Name;
   cssProperty: string;
+  /** The value of `true`, and of a group without a value. */
   defaultValue: string;
-  trueValue: string;
+  /** The value of an edge that no group names. */
   defaultInit: string;
+}
+
+/** Two edges as one axis shorthand, or as longhands when they can't share it. */
+function writeEdges(
+  cssProperty: string,
+  start: string,
+  end: string,
+  canShare: boolean,
+): Record<string, string> {
+  return start === end || canShare
+    ? { [cssProperty]: start === end ? start : `${start} ${end}` }
+    : { [`${cssProperty}-start`]: start, [`${cssProperty}-end`]: end };
 }
 
 type LogicalHandlerMap<Names extends readonly string[]> = {
@@ -62,78 +55,40 @@ function logicalAxisStyle<const Name extends string>({
   styleName,
   cssProperty,
   defaultValue,
-  trueValue,
   defaultInit,
 }: LogicalAxisConfig<Name>): StyleHandler<Partial<Record<Name, LogicalValue>>> {
   const handler = (styles: Partial<Record<Name, LogicalValue>>) => {
-    let value = styles[styleName];
-
-    if (value == null || value === false || value === '') return null;
-    if (value === true) value = trueValue;
-    if (typeof value === 'number') value = `${value}px`;
-
-    const groups = parseStyle(String(value)).groups ?? [];
+    const groups = readGroups(styleName, styles[styleName], {
+      default: defaultValue,
+      values: 2,
+      words: EDGE_WORDS,
+      groups: 'sides',
+    });
     if (!groups.length) return null;
 
-    const edges: Record<LogicalDirection, string> = {
-      start: defaultInit,
-      end: defaultInit,
-    };
-    let useLonghand = false;
+    let start = defaultInit;
+    let end = defaultInit;
 
-    for (const group of groups) {
-      const modFlags = logicalModFlags(group.mods);
-      const hasDirection = modFlags & (LOGICAL_START | LOGICAL_END);
-      const keyword = extractCSSWideKeyword(group);
-      const values = keyword
-        ? [keyword]
-        : group.values.length
-          ? group.values
-          : [resolveDefaultValue(defaultValue)];
-      if (hasDirection && values.length > 1) {
-        warnExtraGroupValues(styleName, group.input, 1, LOGICAL_DIRECTIONS);
-      } else if (!hasDirection && values.length > 2) {
-        warnOnceDev(
-          `extra-logical-axis-values:${styleName}:${group.input}`,
-          `${styleName}="${group.input}": a logical axis takes at most two ` +
-            'values in start/end order. The extra values are ignored.',
-        );
-      }
+    for (const { mods, values } of groups) {
+      const isStart = mods.includes('start');
+      const isEnd = mods.includes('end');
 
-      if (modFlags & LOGICAL_LONGHAND) useLonghand = true;
-
-      if (!hasDirection) {
-        edges.start = values[0];
-        edges.end = values[1] ?? values[0];
-      } else {
-        if (modFlags & LOGICAL_START) edges.start = values[0];
-        if (modFlags & LOGICAL_END) edges.end = values[0];
-      }
+      if (isStart || !isEnd) start = values[0];
+      if (isEnd) end = values[0];
+      else if (!isStart) end = values[1] ?? values[0];
     }
 
-    if (useLonghand || needsLonghands([edges.start, edges.end])) {
-      return {
-        [`${cssProperty}-start`]: edges.start,
-        [`${cssProperty}-end`]: edges.end,
-      };
-    }
-
-    return {
-      [cssProperty]:
-        edges.start === edges.end ? edges.start : `${edges.start} ${edges.end}`,
-    };
+    return writeEdges(cssProperty, start, end, !needsLonghands([start, end]));
   };
 
   return createHandler([styleName], handler);
 }
 
-function zeroBorderValue(value: string): string {
-  const firstSpace = value.indexOf(' ');
-
-  return firstSpace === -1
-    ? '0 solid var(--border-color)'
-    : `0${value.slice(firstSpace)}`;
-}
+const BORDER_SYNTAX: ValueSyntax = {
+  colors: 1,
+  words: { ...EDGE_WORDS, ...LINE_WORDS },
+  groups: 'sides',
+};
 
 /** Create one enhanced border handler for one logical axis. */
 function logicalBorderStyle<const Name extends string>(
@@ -141,52 +96,14 @@ function logicalBorderStyle<const Name extends string>(
   cssProperty: string,
 ): StyleHandler<Partial<Record<Name, LogicalValue>>> {
   const handler = (styles: Partial<Record<Name, LogicalValue>>) => {
-    let value = styles[styleName];
+    const lines = readBorder(
+      styleName,
+      styles[styleName],
+      BORDER_SYNTAX,
+      EDGES,
+    );
 
-    if (value == null || value === false || value === '') return null;
-    if (value === true) value = '1bw';
-    if (typeof value === 'number') value = `${value}px`;
-
-    const groups = parseStyle(String(value)).groups ?? [];
-    if (!groups.length) return null;
-
-    const edges: Record<LogicalDirection, string | null> = {
-      start: null,
-      end: null,
-    };
-    let fallback = '0 solid var(--border-color)';
-    let useLonghand = false;
-
-    for (const group of groups) {
-      const borderValue = parseBorderValue(group.input);
-      if (borderValue == null) continue;
-
-      const modFlags = logicalModFlags(group.mods);
-      const hasDirection = modFlags & (LOGICAL_START | LOGICAL_END);
-
-      if (modFlags & LOGICAL_LONGHAND) useLonghand = true;
-
-      if (!hasDirection) {
-        edges.start = borderValue;
-        edges.end = borderValue;
-      } else {
-        fallback = zeroBorderValue(borderValue);
-        if (modFlags & LOGICAL_START) edges.start = borderValue;
-        if (modFlags & LOGICAL_END) edges.end = borderValue;
-      }
-    }
-
-    const start = edges.start ?? fallback;
-    const end = edges.end ?? fallback;
-
-    if (!useLonghand && start === end) {
-      return { [cssProperty]: start };
-    }
-
-    return {
-      [`${cssProperty}-start`]: start,
-      [`${cssProperty}-end`]: end,
-    };
+    return lines && writeEdges(cssProperty, lines[0], lines[1], false);
   };
 
   return createHandler([styleName], handler);
@@ -196,7 +113,6 @@ function logicalAxisStyles<const Names extends readonly [string, string]>(
   styleNames: Names,
   cssProperty: string,
   defaultValue: string,
-  trueValue: string,
   defaultInit: string,
 ): LogicalHandlerMap<Names> {
   return Object.fromEntries(
@@ -206,7 +122,6 @@ function logicalAxisStyles<const Names extends readonly [string, string]>(
         styleName,
         cssProperty: `${cssProperty}-${index ? 'inline' : 'block'}`,
         defaultValue,
-        trueValue,
         defaultInit,
       }),
     ]),
@@ -226,20 +141,18 @@ function logicalBorderStyles<const Names extends readonly [string, string]>(
 
 /** One handler per logical axis/category; native CSS longhands stay ordinary. */
 export const logicalStyleHandlers = {
-  ...logicalAxisStyles(LOGICAL_PADDING_STYLES, 'padding', '1x', '1x', '0'),
-  ...logicalAxisStyles(LOGICAL_MARGIN_STYLES, 'margin', '1x', '1x', '0'),
-  ...logicalAxisStyles(LOGICAL_INSET_STYLES, 'inset', '0', '0', 'auto'),
+  ...logicalAxisStyles(LOGICAL_PADDING_STYLES, 'padding', '1x', '0'),
+  ...logicalAxisStyles(LOGICAL_MARGIN_STYLES, 'margin', '1x', '0'),
+  ...logicalAxisStyles(LOGICAL_INSET_STYLES, 'inset', '0', 'auto'),
   ...logicalAxisStyles(
     LOGICAL_SCROLL_MARGIN_STYLES,
     'scroll-margin',
-    '0',
     '1x',
     '0',
   ),
   ...logicalAxisStyles(
     LOGICAL_SCROLL_PADDING_STYLES,
     'scroll-padding',
-    '0',
     '1x',
     '0',
   ),

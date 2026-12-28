@@ -1,10 +1,5 @@
 import type { ProcessedStyle } from '../parser/types';
-import {
-  firstColorOf,
-  isDroppedValue,
-  parseStyle,
-  resolveCustomProperties,
-} from '../utils/styles';
+import { firstColorOf, parseStyle } from '../utils/styles';
 import { checkInDevBuild, warnOnceInDevBuild } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
@@ -81,10 +76,8 @@ function handleFill({
 
   // No color found: the value may still be a custom-property reference the
   // parser classified as a plain value (`$name` is a color only when the name
-  // ends with `-color`), so substitute before falling back to the raw input.
-  if (isDroppedValue(fill)) return null;
-
-  return { 'background-color': resolveCustomProperties(fill) };
+  // ends with `-color`). An empty output is a value that the parser dropped.
+  return processed.output ? { 'background-color': processed.output } : null;
 }
 
 export const fillStyle = createHandler(['fill'], handleFill, [
@@ -125,9 +118,8 @@ function handleImage({
   if (!image || backgroundImage != null || background) return null;
 
   const { output } = parseStyle(image);
-  if (!output && isDroppedValue(image)) return null;
 
-  return { 'background-image': output || image };
+  return output ? { 'background-image': output } : null;
 }
 
 export const imageStyle = createHandler(['image'], handleImage, [
@@ -138,10 +130,10 @@ export const imageStyle = createHandler(['image'], handleImage, [
 function handleSvgFill({ svgFill }: { svgFill?: string }) {
   if (!svgFill) return null;
 
-  const color = firstColorOf(svgFill, parseStyle(svgFill));
-  if (!color && isDroppedValue(svgFill)) return null;
+  const processed = parseStyle(svgFill);
+  const color = firstColorOf(svgFill, processed) || processed.output;
 
-  return { fill: color || resolveCustomProperties(svgFill) };
+  return color ? { fill: color } : null;
 }
 
 export const svgFillStyle = createHandler(['svgFill'], handleSvgFill);

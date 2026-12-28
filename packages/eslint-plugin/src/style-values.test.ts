@@ -397,14 +397,14 @@ it('takes a preset that starts with a digit for a name', () => {
 });
 
 it('skips CSS function names while validating their token arguments', () => {
-  expect(lint(`<Box fill="##tint(#surface)" />;`, 'valid-color-token')).toEqual(
+  expect(lint(`<Box fill="$$tint(#surface)" />;`, 'valid-color-token')).toEqual(
     [],
   );
   expect(
     lint(`<Box gap="$$double($gap)" />;`, 'valid-custom-property'),
   ).toEqual([]);
   expect(
-    lint(`<Box fill="##tint(#missing-color)" />;`, 'valid-color-token'),
+    lint(`<Box fill="$$tint(#missing-color)" />;`, 'valid-color-token'),
   ).toHaveLength(1);
   expect(
     lint(`<Box gap="$$double($missing-gap)" />;`, 'valid-custom-property'),

@@ -57,7 +57,6 @@ describe('a state without a value', () => {
   });
 
   it('keeps the default over the floor', () => {
-    // `{ __, _ }` as it is written means the floor.
     for (const hovered of [undefined, null]) {
       expect(css({ order: { __: 1, _: 2, hovered } })).toEqual([
         '.t { order: 2; }',

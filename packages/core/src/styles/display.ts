@@ -1,7 +1,10 @@
-import { CSS_WIDE_KEYWORDS } from '../parser/const';
-import { parseStyle, resolveCustomProperties } from '../utils/styles';
+import { resolveCustomProperties } from '../utils/styles';
+import type { StyleValue } from '../utils/styles';
+import { warnOnceInDevBuild } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
+import { readGroups } from './read-groups';
+import type { ValueSyntax } from './read-groups';
 
 interface DisplayStyleProps {
   display?: string;
@@ -10,23 +13,40 @@ interface DisplayStyleProps {
   whiteSpace?: string;
 }
 
-/** The truncation mode a `textOverflow` value asks for, if any. */
-function textOverflowMode(
-  textOverflow: unknown,
-): { mode: 'ellipsis' | 'clip'; clampPart?: { values: string[] } } | null {
-  if (textOverflow == null || typeof textOverflow === 'boolean') return null;
+const TEXT_OVERFLOW_SYNTAX: ValueSyntax = {
+  default: 'ellipsis',
+  words: { ellipsis: 0, clip: 0 },
+  slash: 'part',
+};
 
-  const group = parseStyle(String(textOverflow)).groups[0];
-  const modePart = group?.parts[0];
+/**
+ * The value for `text-overflow`, and how many lines it leaves when it truncates:
+ * with `ellipsis` or `clip`. The number is after a slash: `ellipsis / 3`.
+ */
+function readTextOverflow(
+  textOverflow: StyleValue,
+): { css: string; lines?: number } | null {
+  const [group] = readGroups(
+    'textOverflow',
+    textOverflow,
+    TEXT_OVERFLOW_SYNTAX,
+  );
+  if (!group) return null;
 
-  if (modePart?.mods.includes('ellipsis')) {
-    return { mode: 'ellipsis', clampPart: group.parts[1] };
+  const [{ mods, values, output }, clampPart] = group.parts;
+  const mode = mods.find((mod) => mod === 'ellipsis' || mod === 'clip');
+  if (!mode) return { css: output };
+
+  if (values.length) {
+    warnOnceInDevBuild(
+      `text-overflow:${group.input}`,
+      `textOverflow="${group.input}": write the number of lines after a ` +
+        `slash, such as "ellipsis / 3".`,
+    );
   }
-  if (modePart?.mods.includes('clip')) {
-    return { mode: 'clip', clampPart: group.parts[1] };
-  }
 
-  return null;
+  const lines = parseInt(clampPart?.values[0], 10);
+  return { css: mode, lines: lines > 0 ? lines : 1 };
 }
 
 /**
@@ -34,58 +54,39 @@ function textOverflowMode(
  * without a line clamp), and so needs `overflow: hidden`. The overflow handler
  * (`overflowStyle`) reads it: it writes `overflow`, this handler doesn't.
  */
-export function textOverflowTruncates(textOverflow: unknown): boolean {
-  return textOverflowMode(textOverflow) !== null;
+export function textOverflowTruncates(textOverflow: StyleValue): boolean {
+  return !!readTextOverflow(textOverflow)?.lines;
 }
 
 /**
  * Process textOverflow into CSS properties for truncation/clamping.
  *
- * - `ellipsis` — single-line truncation with ellipsis
+ * - `ellipsis`, or `true` — single-line truncation with ellipsis
  * - `ellipsis / 3` — multi-line clamping (3 lines) with ellipsis
  * - `clip` — single-line truncation with clip
  * - `clip / 2` — multi-line clip (2 lines)
- * - a CSS-wide keyword, such as `inherit` — as it is, and `true` is `initial`
+ * - a CSS-wide keyword, such as `inherit`, or a string — as it is
  *
  * The `overflow: hidden` truncation needs comes from the overflow handler.
  */
 function applyTextOverflow(
   result: Record<string, string | number>,
-  textOverflow: string | boolean,
+  textOverflow: StyleValue,
   whiteSpace?: string,
 ): void {
-  const truncation = textOverflowMode(textOverflow);
+  const parsed = readTextOverflow(textOverflow);
+  if (!parsed) return;
 
-  if (!truncation) {
-    const keyword =
-      textOverflow === true ? 'initial' : parseStyle(textOverflow).output;
+  const { css, lines } = parsed;
+  result['text-overflow'] = css;
 
-    if (CSS_WIDE_KEYWORDS.has(keyword)) result['text-overflow'] = keyword;
-
-    return;
-  }
-
-  const { mode, clampPart } = truncation;
-
-  let clamp = 1;
-
-  if (clampPart?.values[0]) {
-    const parsed = parseInt(clampPart.values[0], 10);
-
-    if (!isNaN(parsed) && parsed > 0) {
-      clamp = parsed;
-    }
-  }
-
-  result['text-overflow'] = mode;
-
-  if (clamp === 1) {
+  if (lines === 1) {
     result['white-space'] = whiteSpace || 'nowrap';
-  } else {
+  } else if (lines) {
     result['display'] = '-webkit-box';
     result['-webkit-box-orient'] = 'vertical';
-    result['-webkit-line-clamp'] = clamp;
-    result['line-clamp'] = clamp;
+    result['-webkit-line-clamp'] = lines;
+    result['line-clamp'] = lines;
     result['white-space'] = whiteSpace || 'initial';
   }
 }
@@ -117,9 +118,7 @@ function handleDisplay({
     ? resolveCustomProperties(whiteSpace)
     : whiteSpace;
 
-  if (textOverflow != null && textOverflow !== false) {
-    applyTextOverflow(result, textOverflow, whiteSpaceValue);
-  }
+  applyTextOverflow(result, textOverflow, whiteSpaceValue);
 
   if (whiteSpaceValue && !result['white-space']) {
     result['white-space'] = whiteSpaceValue;

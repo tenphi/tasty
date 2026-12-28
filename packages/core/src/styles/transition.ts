@@ -1,8 +1,9 @@
 import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { toSnakeCase } from '../utils/string';
 import { parseStyle } from '../utils/styles';
+import { checkInDevBuild } from '../utils/warnings';
 import { createHandler } from './create-handler';
-import { isTokenNameReference } from './shared';
+import { warnValue } from './read-groups';
 
 const MAP: Record<string, string[]> = {
   fade: ['mask', 'mask-composite'],
@@ -66,19 +67,20 @@ const MAP: Record<string, string[]> = {
   inset: ['inset', 'top', 'right', 'bottom', 'left'],
 };
 
-const DEFAULT_EASING = 'linear';
-
-const EASING_KEYWORDS = new Set(
+const EASINGS = new Set(
   'ease ease-in ease-out ease-in-out linear step-start step-end'.split(' '),
 );
+const RE_EASING_FUNCTION = /^(cubic-bezier|steps|linear)\(/;
 
-function isEasing(token: string): boolean {
-  return (
-    EASING_KEYWORDS.has(token) ||
-    token.startsWith('cubic-bezier(') ||
-    token.startsWith('steps(') ||
-    token.startsWith('linear(')
-  );
+type Kind = 'time' | 'function' | 'easing' | 'behavior' | 'name';
+
+/** CSS tells the words of a transition apart by their kind, not their place. */
+function kindOf(word: string): Kind {
+  if (EASINGS.has(word) || RE_EASING_FUNCTION.test(word)) return 'easing';
+  if (word === 'allow-discrete' || word === 'normal') return 'behavior';
+  if (/^[-+]?\.?\d/.test(word)) return 'time';
+  // `var()` of a `$token`, or another one that can give a time.
+  return word.includes('(') ? 'function' : 'name';
 }
 
 function getTiming(name: string): string {
@@ -88,6 +90,40 @@ function getTiming(name: string): string {
   // `$transition` is one of Tasty's default properties, so it always has a
   // value: no fallback of its own is needed.
   return `var(${varName}, var(--transition))`;
+}
+
+/** Warns about what CSS can't read as one transition. */
+function checkTransition(
+  value: string,
+  kinds: Kind[],
+  hasSlash: boolean,
+): void {
+  checkInDevBuild(() => {
+    const count = (kind: Kind) => kinds.filter((item) => item === kind).length;
+
+    if (hasSlash) {
+      warnValue(
+        'transition',
+        value,
+        'this style reads no slash. Write a space instead.',
+      );
+    } else if (!count('name')) {
+      warnValue(
+        'transition',
+        value,
+        'it needs the name of a style or a property, such as "fill 0.2s" or ' +
+          '"all 0.2s". A "$token" can\'t be the name.',
+      );
+    } else if (count('name') > 1 || count('easing') > 1 || count('time') > 2) {
+      warnValue(
+        'transition',
+        value,
+        'a transition has one name, one easing and two times: the duration, ' +
+          'then the delay. Write a comma before the next one, such as ' +
+          '"fill 0.2s, radius 0.2s".',
+      );
+    }
+  });
 }
 
 function handleTransition({ transition }: { transition?: string }) {
@@ -110,38 +146,36 @@ function handleTransition({ transition }: { transition?: string }) {
   // of the same kind still resolve last-wins, as CSS does.
   const named = new Set<string>();
 
-  for (const group of processed.groups) {
-    const [name, ...tokens] = group.all.map((token, index) => {
-      // Only a custom property has a name with a case of its own.
-      if (token.includes('--')) return token;
-      // `maxHeight` is `max-height`, as the name of a style is.
-      if (!index && /[a-z][A-Z]/.test(token)) return toSnakeCase(token);
-      // CSS ignores a time without a unit, also a zero.
-      return token === '0' ? '0s' : token.toLowerCase();
-    });
+  for (const { all, parts } of processed.groups) {
+    if (!all.length) continue;
 
-    // The name doubles as the property to transition and as the timing token, so
-    // a reference cannot stand in for it.
-    if (!name || isTokenNameReference('transition', name)) continue;
+    // Only a custom property has a name with a case of its own.
+    const words = all.map((word) =>
+      word.includes('--') ? word : word.toLowerCase(),
+    );
+    const kinds = words.map(kindOf);
+    const nameIndex = kinds.indexOf('name');
+    checkTransition(transition, kinds, parts.length > 1);
 
-    let timing: string | undefined;
-    let easing: string | undefined;
-    let delay: string | undefined;
+    if (nameIndex < 0) continue;
 
-    if (tokens[0] && isEasing(tokens[0])) {
-      [easing, delay] = tokens;
-    } else {
-      [timing, easing, delay] = tokens;
+    let name = words[nameIndex];
+    // `maxHeight` is `max-height`, as the name of a style is.
+    if (name !== all[nameIndex] && /[a-z][A-Z]/.test(all[nameIndex])) {
+      name = toSnakeCase(all[nameIndex]);
     }
 
-    let value = timing || getTiming(name);
-    if (easing || delay) {
-      value += ` ${easing || DEFAULT_EASING}`;
-    }
-    if (delay) {
-      value += ` ${delay}`;
-    }
+    // The first time is the duration and the second the delay, so the order of
+    // the words stays. CSS ignores a time without a unit, also a zero.
+    const timing = words
+      .filter((_, i) => i !== nameIndex)
+      .map((word) => (word === '0' ? '0s' : word));
+    const hasDuration = kinds.some(
+      (kind, i) => i !== nameIndex && kind !== 'easing' && kind !== 'behavior',
+    );
+    if (!hasDuration) timing.unshift(getTiming(name));
 
+    const value = timing.join(' ');
     const styles = MAP[name] ?? [name];
     const isGroup = styles.length > 1;
 
@@ -152,7 +186,7 @@ function handleTransition({ transition }: { transition?: string }) {
     }
   }
 
-  // Every entry may have been rejected as a reference-named transition.
+  // Maybe no group has a name.
   const result = Object.keys(map)
     .map((style) => `${style} ${map[style]}`)
     .join(', ');

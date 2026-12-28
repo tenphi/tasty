@@ -4,7 +4,7 @@ describe('overflowStyle', () => {
   it('returns null with nothing to write', () => {
     expect(overflowStyle({})).toBeNull();
     expect(overflowStyle({ scrollbar: 'thin' })).toBeNull();
-    expect(overflowStyle({ textOverflow: true })).toBeNull();
+    expect(overflowStyle({ textOverflow: 'inherit' })).toBeNull();
   });
 
   it('writes overflow as given', () => {
@@ -18,7 +18,7 @@ describe('overflowStyle', () => {
   });
 
   it('writes hidden when text overflow truncates', () => {
-    for (const textOverflow of ['ellipsis', 'clip', 'ellipsis / 2']) {
+    for (const textOverflow of ['ellipsis', 'clip', 'ellipsis / 2', true]) {
       expect(overflowStyle({ textOverflow })).toEqual({ overflow: 'hidden' });
     }
   });
@@ -34,9 +34,6 @@ describe('overflowStyle', () => {
   });
 
   it('a text overflow reset keeps overflow', () => {
-    expect(overflowStyle({ overflow: 'auto', textOverflow: true })).toEqual({
-      overflow: 'auto',
-    });
     expect(
       overflowStyle({ overflow: 'auto', textOverflow: 'initial' }),
     ).toEqual({ overflow: 'auto' });

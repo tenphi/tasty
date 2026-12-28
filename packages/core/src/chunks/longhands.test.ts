@@ -145,7 +145,7 @@ const SAMPLES: Record<string, Styles[]> = {
   image: [{ image: 'url(a.png)' }],
   color: [{ color: 'red' }],
   transition: [{ transition: 'fill 1s' }],
-  radius: [{ radius: '1px' }, { radius: '1px top longhand' }],
+  radius: [{ radius: '1px' }, { radius: '1px inherit' }],
   shadow: [{ shadow: true }],
   fade: [{ fade: '1px' }],
   preset: [{ preset: 't3 / strong italic' }],
@@ -159,21 +159,20 @@ const SAMPLES: Record<string, Styles[]> = {
   gridAreas: [{ gridAreas: '"a"' }],
 };
 
-/** The styles that write their longhands with the `longhand` modifier. */
+/** The styles that write their longhands when one side is a CSS-wide keyword. */
 const WITH_LONGHAND = [
-  ...['padding', 'margin', 'inset', 'scrollMargin', 'scrollPadding', 'border'],
-  ...[
-    'Padding',
-    'Margin',
-    'Inset',
-    'ScrollMargin',
-    'ScrollPadding',
-    'Border',
-  ].flatMap((part) => [`block${part}`, `inline${part}`]),
+  ...['padding', 'margin', 'inset', 'scrollMargin', 'scrollPadding'],
+  ...['Padding', 'Margin', 'Inset', 'ScrollMargin', 'ScrollPadding'].flatMap(
+    (part) => [`block${part}`, `inline${part}`],
+  ),
 ];
 
 for (const name of WITH_LONGHAND) {
-  SAMPLES[name] = [{ [name]: '1px' }, { [name]: '1px longhand' }];
+  SAMPLES[name] = [{ [name]: '1px' }, { [name]: '1px inherit' }];
+}
+SAMPLES.border = [{ border: '1px' }, { border: '1px, inherit top' }];
+for (const name of ['blockBorder', 'inlineBorder']) {
+  SAMPLES[name] = [{ [name]: '1px' }, { [name]: '1px, inherit start' }];
 }
 
 const HANDLERS = new Set(Object.values(predefine()).flat());

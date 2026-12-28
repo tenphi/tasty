@@ -1,14 +1,9 @@
-import { makeEmptyDetails } from '../parser/types';
-import { DIRECTIONS, parseStyle } from '../utils/styles';
+import { DIRECTIONS } from '../utils/styles';
 import { createHandler } from './create-handler';
-import {
-  extractCSSWideKeyword,
-  needsLonghands,
-  resolveDefaultValue,
-} from './shared';
+import { readGroups } from './read-groups';
+import type { ValueSyntax } from './read-groups';
+import { DIRECTION_WORDS, isKeyword, needsLonghands } from './shared';
 
-/** Radius for a group that names no value; the same `1r` as `radius: true`. */
-const DEFAULT_RADIUS = '1r';
 const SHARP = 'var(--sharp-radius)';
 
 const RADIUS_LONGHANDS = [
@@ -53,26 +48,44 @@ function cornerIndices(mods: string[]): number[] {
   return [...out];
 }
 
+const RADIUS_WORDS = {
+  ...DIRECTION_WORDS,
+  'top-left': 1,
+  'top-right': 1,
+  'bottom-right': 1,
+  'bottom-left': 1,
+  leaf: 2,
+  backleaf: 2,
+  round: 0,
+  ellipse: 0,
+};
+const RADIUS_SYNTAX: ValueSyntax = {
+  default: '1r',
+  values: 4,
+  words: RADIUS_WORDS,
+  slash: 'axis',
+};
+
 function handleRadius({ radius }: { radius?: string | number | boolean }) {
-  if (typeof radius === 'number') {
-    radius = `${radius}px`;
-  }
+  const [group] = readGroups('radius', radius, RADIUS_SYNTAX);
+  if (!group) return null;
 
-  if (!radius) return null;
-
-  if (radius === true) radius = '1r';
-
-  const processed = parseStyle(radius);
-  const group = processed.groups[0] ?? makeEmptyDetails();
   const { mods } = group;
   let { values } = group;
 
-  const keyword = extractCSSWideKeyword(group);
+  // `1r / 2r`, as in CSS: the horizontal radii, then the vertical ones.
+  const axes = group.parts
+    .map((part) => part.values.slice(0, 4).join(' '))
+    .filter(Boolean);
+  if (axes.length > 1 && !mods.some((mod) => mod in RADIUS_WORDS)) {
+    return { 'border-radius': axes.slice(0, 2).join(' / ') };
+  }
+
   const corners = mods.length ? cornerIndices(mods) : [];
 
-  if (keyword && corners.length) {
+  if (corners.length && values.length === 1 && isKeyword(values[0])) {
     return Object.fromEntries(
-      corners.map((i) => [RADIUS_LONGHANDS[i], keyword]),
+      corners.map((i) => [RADIUS_LONGHANDS[i], values[0]]),
     );
   }
 
@@ -80,8 +93,6 @@ function handleRadius({ radius }: { radius?: string | number | boolean }) {
     values = ['9999rem'];
   } else if (mods.includes('ellipse')) {
     values = ['50%'];
-  } else if (!values.length) {
-    values = [resolveDefaultValue(DEFAULT_RADIUS)];
   }
 
   const [round, sharp = SHARP] = values;
@@ -104,14 +115,14 @@ function handleRadius({ radius }: { radius?: string | number | boolean }) {
   ] = values;
   const all = [topLeft, topRight, bottomRight, bottomLeft];
 
-  if (mods.includes('longhand') || needsLonghands(all)) {
+  if (needsLonghands(all)) {
     return Object.fromEntries(
       RADIUS_LONGHANDS.map((prop, i) => [prop, all[i]]),
     );
   }
 
   return {
-    'border-radius': values.join(' '),
+    'border-radius': values.slice(0, 4).join(' '),
   };
 }
 

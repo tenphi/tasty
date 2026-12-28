@@ -80,8 +80,8 @@ function getWriters(name: string, starts: string[]): readonly string[] {
  *
  * - The names that its name starts with, and `all`: `overflow` for `overflowX`.
  * - For a plain CSS property, the styles of Tasty that write it: `radius` for
- *   `borderRadius`, and `marginTop`, which writes all of `margin`, for
- *   `marginInline`.
+ *   `borderRadius`, and `marginTop`, which writes all of `margin` when both are
+ *   set, for `marginInline`.
  * - For a logical style of Tasty, the physical ones: `margin` and `marginTop`
  *   for `inlineMargin`. For `width` and `height`, `inlineSize` and `blockSize`.
  * - For each of these sizes, the CSS shorthand `size`, and `minSize`.

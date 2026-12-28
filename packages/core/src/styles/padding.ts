@@ -4,7 +4,6 @@ import { processDirectionalStyle } from './directional';
 const PADDING_CONFIG = {
   property: 'padding',
   defaultValue: '1x',
-  trueValue: '1x',
   defaultInit: '0',
 } as const;
 

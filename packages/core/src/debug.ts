@@ -4,6 +4,7 @@ import { getGlobalInjector, getNamePrefix } from './config';
 import { flushStyles, getCSSTextForNode } from './injector';
 import type { CacheMetrics, RootRegistry } from './injector/types';
 import { tastyClassRegex } from './utils/name-prefix';
+import { RE_COMMENT_OR_TEXT } from './utils/string';
 
 declare global {
   interface Window {
@@ -104,7 +105,9 @@ function fmtSize(bytes: number): string {
 }
 
 function countRules(css: string): number {
-  return (css.match(/\{[^{}]*\}/g) || []).length;
+  // A string can have braces too.
+  const blocks = css.replace(RE_COMMENT_OR_TEXT, '').match(/\{[^{}]*\}/g);
+  return blocks?.length ?? 0;
 }
 
 function sortTastyClasses(classes: Iterable<string>): string[] {
@@ -240,7 +243,10 @@ function prettifyCSS(css: string): string {
   const out: string[] = [];
   let depth = 0;
 
+  // Strings, addresses and comments stay as they are, so they wait outside.
+  const texts: string[] = [];
   const lines = css
+    .replace(RE_COMMENT_OR_TEXT, (text) => `\0${texts.push(text) - 1}\0`)
     .replace(/\s+/g, ' ')
     .trim()
     .replaceAll(' {', '{')
@@ -264,7 +270,7 @@ function prettifyCSS(css: string): string {
     if (line.endsWith('{')) depth++;
   }
 
-  return out.join('\n');
+  return out.join('\n').replace(/\0(\d+)\0/g, (_, index) => texts[index]);
 }
 
 // ---------------------------------------------------------------------------

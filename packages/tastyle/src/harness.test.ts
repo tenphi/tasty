@@ -241,6 +241,39 @@ describe('tasty:styles issues', () => {
     expect(findIssues(t, styles, renderCss(t, styles).css)).toEqual([]);
   });
 
+  it('knows the arguments and the variables of a function, only inside it', async () => {
+    const t = await freshTasty();
+    t.configure({ tokens: { $gap: '8px' } });
+    const inside = {
+      '@function': {
+        $$shift: {
+          args: { $value: { syntax: '<length>', default: '$gap' }, $by: true },
+          $offset: '2px',
+          $sum: '($by + $offset)',
+          result: '($value + $sum)',
+        },
+        $$negative: { args: ['$size'], result: '(-1 * $size)' },
+      },
+      margin: '$$shift(1x, $gap) top, $$negative(1x) bottom',
+    };
+    expect(findIssues(t, inside, renderCss(t, inside).css)).toEqual([]);
+
+    const outside = { ...inside, padding: '$value $offset', width: '$by' };
+    expect(findIssues(t, outside, renderCss(t, outside).css)).toEqual([
+      expect.stringContaining('Token "$by"'),
+      expect.stringContaining('Token "$offset"'),
+      expect.stringContaining('Token "$value"'),
+    ]);
+
+    const typo = {
+      '@function': { $$half: { args: ['$size'], result: '($sise / 2)' } },
+      margin: '$$half(1x)',
+    };
+    expect(findIssues(t, typo, renderCss(t, typo).css)).toEqual([
+      expect.stringContaining('Token "$sise"'),
+    ]);
+  });
+
   it('ignores references inside strings and native CSS variable syntax', async () => {
     const t = await freshTasty();
     t.configure({ tokens: { $gap: '8px' } });

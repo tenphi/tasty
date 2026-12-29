@@ -30,12 +30,7 @@ import {
   warnBatchProviderMissing,
 } from './batch';
 import type { QueuedWrite } from './batch';
-import {
-  getDocument,
-  getServerSheets,
-  isServerRule,
-  SheetManager,
-} from './sheet-manager';
+import { getDocument, SheetManager } from './sheet-manager';
 import { fontFaceContentHash, formatFontFaceDeclarations } from '../font-face';
 import { formatCounterStyleDeclarations } from '../counter-style';
 import {
@@ -174,7 +169,10 @@ function hasServerProperty(
   cssName: string,
   isInferred: boolean,
 ): boolean {
-  for (const sheet of getServerSheets(root)) {
+  for (const sheet of root.styleSheets) {
+    const owner = sheet.ownerNode as Element | null;
+    if (!owner?.hasAttribute?.('data-tastyle-ssr')) continue;
+
     try {
       for (const rule of sheet.cssRules) {
         const layer = (rule as Partial<CSSLayerBlockRule>).cssRules;
@@ -313,18 +311,6 @@ export class StyleInjector {
     }
     const info = this.sheetManager.insertGlobalRule(registry, rules, key, root);
     if (info) onApplied?.();
-  }
-
-  /** `writeGlobalRule()`, unless the server wrote the same rule. */
-  private writeNewRule(
-    registry: RootRegistry,
-    rule: StyleRule,
-    key: string,
-    root: Document | ShadowRoot,
-    onApplied: () => void,
-  ): void {
-    if (isServerRule(root, rule)) onApplied();
-    else this.writeGlobalRule(registry, [rule], key, root, onApplied);
   }
 
   constructor(config: StyleInjectorConfig = {}) {
@@ -1068,7 +1054,7 @@ export class StyleInjector {
       declarations: formatFontFaceDeclarations(family, descriptors),
     } as StyleRule;
 
-    this.writeNewRule(registry, rule, `fontface:${hash}`, root, () => {
+    this.writeGlobalRule(registry, [rule], `fontface:${hash}`, root, () => {
       registry.injectedFontFaces.add(hash);
     });
   }
@@ -1151,7 +1137,7 @@ export class StyleInjector {
     }
 
     const rule = getRule();
-    this.writeNewRule(registry, rule, key, root, () => {
+    this.writeGlobalRule(registry, [rule], key, root, () => {
       registry.namedRules.set(key, { rule, isWeak });
     });
   }

@@ -22,7 +22,7 @@ const Outer = tasty(Button, {
       ':hover': '70%',
       ':active': '40%',
       '@dark & :hover': '80%',
-      '@dark &:active': '0%',
+      '@dark & :active': '0%',
     },
     border: 'none',
     fill: '#white.5',

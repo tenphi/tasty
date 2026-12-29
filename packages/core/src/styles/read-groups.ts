@@ -8,7 +8,11 @@ import type { StyleDetails } from '../parser/types';
 import { dropVendorPrefix } from '../utils/string';
 import { getGlobalParser, isSpacedCompound, parseStyle } from '../utils/styles';
 import type { StyleValue } from '../utils/styles';
-import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
+import {
+  checkInDevBuild,
+  checkInDevEnv,
+  warnOnceInDevBuild,
+} from '../utils/warnings';
 
 /**
  * What a style reads in its value. Everything else in it is a mistake: a word
@@ -182,6 +186,21 @@ export function warnValue(
 }
 
 /**
+ * What is wrong with values such as `--gap`, which `$$gap` gives. Only styles
+ * that take the name of a property, such as `transition`, can have one.
+ */
+export function describePropertyName(values: string[]): string | undefined {
+  return checkInDevBuild(() => {
+    const name = values.find((item) => /^--[^(]+$/.test(item))?.slice(2);
+    if (!name) return;
+
+    const color = name.replace(/-color$/, '');
+    const token = color === name ? `$${name}` : `#${color}`;
+    return `"--${name}" is the name of a property. For its value, write "${token}".`;
+  });
+}
+
+/**
  * Warns about the first thing in a value that the style doesn't read. All of it
  * is in one closure: a bundler drops that, and would keep a function next to it.
  */
@@ -204,7 +223,11 @@ function checkGroups(
       groups.length === 1 &&
       isComplete(groups[0], syntax) &&
       !groups[0].values.some(
-        (item) => isBareNumber(item) || isKeyword(item) || isProduct(item),
+        (item) =>
+          isBareNumber(item) ||
+          isKeyword(item) ||
+          isProduct(item) ||
+          item.startsWith('--'),
       )
     ) {
       return;
@@ -243,6 +266,9 @@ function checkGroups(
     ): string | undefined => {
       // An empty group, or one that the parser emptied with a warning of its own.
       if (!all.length) return;
+
+      const property = describePropertyName(values);
+      if (property) return property;
 
       const [firstWord, secondWord] = Object.keys(words);
       const isDirected = mods.some((mod) =>

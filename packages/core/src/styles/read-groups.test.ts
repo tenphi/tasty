@@ -61,6 +61,42 @@ describe('the default', () => {
   });
 });
 
+describe('the name of a property', () => {
+  it.each<[Styles, string, string]>([
+    [{ fill: '##dark' }, '--dark-color', '#dark'],
+    [{ fill: '$$size' }, '--size', '$size'],
+    [{ fill: '--dark-color' }, '--dark-color', '#dark'],
+    [{ backgroundColor: '##dark' }, '--dark-color', '#dark'],
+    [{ color: '##dark' }, '--dark-color', '#dark'],
+    [{ svgFill: '##dark' }, '--dark-color', '#dark'],
+    [{ border: '##dark' }, '--dark-color', '#dark'],
+    [{ border: '1bw ##dark' }, '--dark-color', '#dark'],
+    [{ shadow: '0 0 1x ##dark' }, '--dark-color', '#dark'],
+    [{ padding: '$$size' }, '--size', '$size'],
+    [{ width: '$$size' }, '--size', '$size'],
+    [{ gap: '1x $$size' }, '--size', '$size'],
+  ])('is not its value: %o', (styles, name, token) => {
+    const [[style, value]] = Object.entries(styles);
+    declarationsOf(styles);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `[Tasty] ${style}="${value}": "${name}" is the name of a property. For its value, write "${token}".`,
+    );
+  });
+
+  it('is right where a property is named', () => {
+    declarationsOf({
+      transition: '$$size 1s, ##dark',
+      willChange: '$$size',
+      transitionProperty: '##dark',
+      $other: '$$size',
+      anchorName: '$$size',
+    });
+    declarationsOf({ width: '$$double(1x)', fill: '$$tint(#dark)' });
+    declarationsOf({ width: '$size', fill: '#dark', color: '$size' });
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
+
 describe('a word that a style does not know', () => {
   it.each<[Styles, string]>([
     [{ padding: 'none' }, 'padding: none;'],

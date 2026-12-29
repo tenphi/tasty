@@ -3,7 +3,7 @@ import { firstColorOf, isSpacedCompound, parseStyle } from '../utils/styles';
 import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
-import { warnValue } from './read-groups';
+import { describePropertyName, warnValue } from './read-groups';
 
 /** A CSS function that gives an image. A custom one, `--name()`, can give a color. */
 const RE_IMAGE = /^(?!--)(url|[\w-]*(image-set|cross-fade|gradient))\(/;
@@ -44,6 +44,9 @@ function isNotOneColor(
 export function checkColorWord(name: string, value: string): void {
   checkInDevEnv(() => {
     const [{ all, mods, colors }] = parseStyle(value).groups;
+    const property = describePropertyName(all);
+    if (property) return warnValue(name, value, property);
+
     const word = all.find((item) => item.toLowerCase() === mods[0]);
     // Next to a color, it has another warning.
     if (!word || colors.length || !/^[a-z][\w.-]*$/i.test(word)) return;
@@ -125,6 +128,7 @@ function handleBackgroundColor({
   if (isNotOneColor('backgroundColor', backgroundColor, processed)) {
     return null;
   }
+  checkColorWord('backgroundColor', backgroundColor);
 
   return { 'background-color': processed.output };
 }

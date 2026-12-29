@@ -377,7 +377,7 @@ describe('a style key that is a selector', () => {
     });
   });
 
-  it.each(['h1', 'a', 'svg', 'button'])(
+  it.each(['h1', 'a', 'svg', 'g', 'button'])(
     'warns about "%s", the name of an element',
     (key) => {
       const warning = `Style key "${key}" is the name of an element, and Tasty reads it as a CSS property. Write a sub-element: Name: { $: '${key}', … }.`;

@@ -123,7 +123,7 @@ export function warnElementKey(key: string, value: unknown): void {
     // Only names that no CSS property has. A project can have a style `label`.
     if (
       !isStateMap(value) ||
-      !/^(h[1-6]|[abipqsu]|abbr|address|article|aside|audio|blockquote|body|br|button|canvas|caption|circle|cite|code|col|colgroup|dd|del|details|dfn|dialog|div|dl|dt|ellipse|em|fieldset|figcaption|figure|footer|form|header|hgroup|hr|html|iframe|img|input|ins|kbd|label|legend|li|line|main|mark|menu|meter|nav|ol|optgroup|option|output|path|picture|polygon|polyline|pre|progress|rect|samp|search|section|select|small|span|strong|sub|summary|sup|svg|table|tbody|td|template|textarea|tfoot|th|thead|time|tr|tspan|ul|use|var|video)$/.test(
+      !/^(h[1-6]|[abgipqsu]|abbr|address|article|aside|audio|blockquote|body|br|button|canvas|caption|circle|cite|code|col|colgroup|dd|del|details|dfn|dialog|div|dl|dt|ellipse|em|fieldset|figcaption|figure|footer|form|header|hgroup|hr|html|iframe|img|input|ins|kbd|label|legend|li|line|main|mark|menu|meter|nav|ol|optgroup|option|output|path|picture|polygon|polyline|pre|progress|rect|samp|search|section|select|small|span|strong|sub|summary|sup|svg|table|tbody|td|template|textarea|tfoot|th|thead|time|tr|tspan|ul|use|var|video)$/.test(
         key,
       ) ||
       getStyleHandlers(key).some((handler) => handler !== createStyle(key))

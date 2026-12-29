@@ -147,6 +147,8 @@ describe('describeQueryProblem', () => {
       '@media(min-inline-size: 40x)',
       '"inline-size" is the size of a container: @(inline-size < 40x). For the screen, write "w"',
     ],
+    ['@media(w < $is)', 'a query can\'t read "$is". Write its value'],
+    ['@media(w is 40x)', 'cannot read "w is 40x"'],
     ['@media(w == 600px)', 'write "=" instead of "=="'],
     ['@media(w < $bp)', 'a query can\'t read "$bp". Write its value'],
     [

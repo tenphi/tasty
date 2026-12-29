@@ -258,7 +258,11 @@ export function describeQueryProblem(state: string): string | undefined {
       return `a container name needs a condition: @(${name ?? condition}, w < 400px)`;
     }
 
-    const size = /\b(?:(inline-size|is)|block-size|bs)\b/i.exec(condition);
+    // Not in a `$is`, and not the verb of `w is 40x`.
+    const size =
+      /(?<!\$[\w-]*|\w\s+)\b(?:(inline-size|is)|block-size|bs)\b/i.exec(
+        condition,
+      );
     if (type === '@media(' && size) {
       return (
         `"${size[0]}" is the size of a container: @(${size[0]} < 40x). ` +

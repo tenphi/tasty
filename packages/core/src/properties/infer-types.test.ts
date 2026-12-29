@@ -55,6 +55,7 @@ describe('inferPropertyTypes', () => {
       '--a: 1em',
       '--a: -.5EM',
       '--a: 1e2ex',
+      '--a: 1.5e-2ch',
       '--a: 2ch',
       '--a: 1cap',
       '--a: 1ic',
@@ -91,6 +92,11 @@ describe('inferPropertyTypes', () => {
       ['--a-color: var(--size-1em)', '<color>'],
       ['--a-color: var(--x1em)', '<color>'],
       ['--a-color: #1ec0ca', '<color>'],
+      [
+        '--a-line-height: var(--normal-line-height)',
+        '<number> | <length-percentage>',
+      ],
+      ['--a-line-height: var(--size-2rem)', '<number> | <length-percentage>'],
     ])('is not "%s"', (declarations, syntax) => {
       expect(Object.values(syntaxes(declarations))).toEqual([syntax]);
     });

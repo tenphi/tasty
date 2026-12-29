@@ -23,12 +23,12 @@ const VAR_REF = /var\(\s*(--[\w\u0080-\uffff-]+)/gi;
  * no value, such as `--a-1em` or `--canvas-color`.
  */
 const RELATIVE = new RegExp(
-  `(?:^|[^\\w-])(?:[-+]?[\\d.]+(?:e[-+]?\\d+)?(?:em|ex|ch|cap|ic|lh|cq(?:[whib]|min|max)|[sld]?v[ib])|light-dark|sibling-\\w+|${SYSTEM_COLOR_NAMES})(?![\\w-])`,
+  `(?:^|[^\\w-])(?:-?\\d[\\de+-]*(?:em|ex|ch|cap|ic|lh|cq(?:[whib]|min|max)|[sld]?v[ib])|light-dark|sibling-\\w+|${SYSTEM_COLOR_NAMES})(?![\\w-])`,
   'i',
 );
 /** The root element can use these names, and `rem` is `em` there. */
-const FONT_NAME = /-(?:font-size|line-height)$/;
-const FONT_RELATIVE = /\dr(?:em|ex|ch|cap|ic|lh)\b|\bnormal\b/i;
+const FONT_RELATIVE =
+  /-(?:font-size|line-height)\s*:(?:.*[^\w-])?(?:-?\d[\de+-]*r(?:em|ex|ch|cap|ic|lh)|normal)(?![\w-])/i;
 
 /** The type that a name stands for. The first one is for `#name` tokens. */
 function inferTypeFromName(name: string): PropertyDefinition | null {
@@ -105,10 +105,7 @@ export function inferPropertyTypes(rules: readonly InferenceRule[]): Types {
 
       const [, name, value] = match;
       declared.push(match);
-      if (
-        RELATIVE.test(value) ||
-        (FONT_NAME.test(name) && FONT_RELATIVE.test(value))
-      ) {
+      if (RELATIVE.test(value) || FONT_RELATIVE.test(declaration)) {
         untyped.add(name);
         continue;
       }
@@ -140,6 +137,7 @@ export function inferPropertyTypes(rules: readonly InferenceRule[]): Types {
     for (const args of found) add(...args);
   } while (found.length > 0);
 
+  // Each pass follows one more reference.
   for (let size = 0; size < untyped.size;) {
     size = untyped.size;
     for (const [, name, value] of declared) {

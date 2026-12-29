@@ -100,10 +100,9 @@ export function formatConfiguredStyles(
   const styles = renderConfiguredStyles(config);
   const infer = (rules: readonly InferenceRule[]) => {
     for (const [name, type] of inferPropertyTypes(rules)) {
-      const css = formatPropertyRule(name, type);
-      if (!propertyRules.has(name) && !hasPropertyType(types, name, css)) {
-        types.set(name, css);
-      }
+      if (propertyRules.has(name)) continue;
+      if (hasPropertyType(types, name, type.syntax!)) continue;
+      types.set(name, formatPropertyRule(name, type));
     }
   };
 

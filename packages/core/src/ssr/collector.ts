@@ -174,12 +174,17 @@ export class ServerStyleCollector {
 
   /** Record a @property rule for a type, unless the property has a rule. */
   private collectPropertyType(name: string, css: string): void {
-    if (this.propertyRules.has(name)) return;
-    if (hasPropertyType(this.typeRules, name, css)) return;
-
+    if (this.hasProperty(name, css)) return;
     this.typeRules.set(name, css);
     // Streaming can have sent the type that this rule replaces.
     this.flushedTypeKeys.delete(name);
+  }
+
+  private hasProperty(name: string, type: string): boolean {
+    return (
+      this.propertyRules.has(name) ||
+      hasPropertyType(this.typeRules, name, type)
+    );
   }
 
   /**
@@ -192,7 +197,7 @@ export class ServerStyleCollector {
 
     inferProperties(
       rules,
-      (name) => this.propertyRules.has(name),
+      (name, syntax) => this.hasProperty(name, syntax),
       (name, definition, isInferred) => {
         const css = formatPropertyRule(name, definition);
         if (isInferred) this.collectPropertyType(name, css);

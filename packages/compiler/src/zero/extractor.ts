@@ -447,14 +447,16 @@ export function extractPropertiesFromStyles(
     },
   );
 
-  const inferred = new Map(types);
-
   if (options?.autoPropertyTypes !== false) {
+    const defined = new Set(rules.keys());
+    const inferred = new Map(types);
     const infer = (sources: Parameters<typeof inferPropertyTypes>[0]) => {
       for (const [name, type] of inferPropertyTypes(sources)) {
+        if (defined.has(name) || properties?.has(name)) continue;
+        if (hasPropertyType(inferred, name, type.syntax!)) continue;
         const css = formatPropertyRule(name, type);
-        if (rules.has(name) || properties?.has(name)) continue;
-        if (!hasPropertyType(inferred, name, css)) inferred.set(name, css);
+        inferred.set(name, css);
+        rules.set(name, { name, css: formatPropertyTypes([css]) });
       }
     };
 
@@ -471,12 +473,6 @@ export function extractPropertiesFromStyles(
         );
     chunks.forEach(infer);
     getAnimatedRules(keyframes, chunks).forEach(infer);
-  }
-
-  for (const [name, css] of inferred) {
-    // The CSS of the configuration has its own.
-    if (types?.get(name) === css) continue;
-    rules.set(name, { name, css: formatPropertyTypes([css]) });
   }
 
   return [...rules.values()];

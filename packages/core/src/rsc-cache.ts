@@ -238,16 +238,19 @@ export function rscPropertyTypes(
   const types = new Set<CachedStyle>();
   inferProperties(
     rules,
-    (name) => {
+    (name, syntax) => {
       const first =
         rscCache.styles.get(`__property:${name}`) ??
         rscCache.styles.get(`__untyped:${name}`);
       if (first) types.add(first);
-      return !!first || configured.properties.has(name);
+      return (
+        !!first ||
+        configured.properties.has(name) ||
+        hasPropertyType(configured.types, name, syntax)
+      );
     },
     (name, definition) => {
       const css = formatPropertyRule(name, definition);
-      if (hasPropertyType(configured.types, name, css)) return;
       const kind = definition.syntax === '*' ? 'untyped' : 'type';
       types.add(
         rscAtRuleStyle(rscCache, `__${kind}:${name}`, () =>

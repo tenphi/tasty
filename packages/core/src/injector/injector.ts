@@ -24,6 +24,7 @@ import {
 import {
   formatPropertyDeclarations,
   getPropertyLayer,
+  hasPropertyType,
 } from '../ssr/format-property';
 
 import {
@@ -251,7 +252,8 @@ export class StyleInjector {
     this.writeSheet(() => {
       inferProperties(
         rules,
-        (name) => registry.injectedProperties.get(name) === 'definition',
+        (name, syntax) =>
+          hasPropertyType(registry.injectedProperties, name, syntax),
         (name, definition, isInferred) =>
           this.insertProperty(doc, name, definition, isInferred),
       );
@@ -992,9 +994,7 @@ export class StyleInjector {
     const registry = this.sheetManager.getRegistry(root);
     const existing = registry.injectedProperties.get(cssName);
     const kind = isInferred ? definition.syntax! : 'definition';
-    // The first type stays, but `*` replaces it.
-    if (existing === 'definition' || existing === kind) return;
-    if (existing && isInferred && kind !== '*') return;
+    if (existing === 'definition') return;
 
     // Mark as attempted BEFORE inserting so repeated calls bail early even
     // when the insertion ultimately fails (e.g., engines like jsdom that

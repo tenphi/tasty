@@ -20,6 +20,36 @@ const { version } = JSON.parse(
   readFileSync(new URL(`${reference}/package.json`, import.meta.url), 'utf8'),
 );
 
+/**
+ * The sections about `tastyDebug`, which is gone. A page can't have a redirect
+ * and a heading of the same ID, and the site can run a version that still has
+ * them.
+ */
+const debugRedirects: Record<string, string> = readFileSync(
+  new URL(`${reference}/docs/debug.md`, import.meta.url),
+  'utf8',
+).includes('## API Reference')
+  ? { '/debug#environments-without-a-dom': '/debug#without-a-dom' }
+  : {
+      '/debug#quick-start': '/debug',
+      '/debug#options': '/debug',
+      '/debug#environments-without-a-dom': '/ssr#serverstylecollector',
+      '/debug#api-reference': '/migration-v4#tastydebug',
+      '/debug#csstarget-opts-string': '/debug#get-the-css-as-text',
+      '/debug#inspecttarget-opts-inspectresult': '/debug#look-at-the-element',
+      '/debug#summaryopts-summary': '/migration-v4#tastydebug',
+      '/debug#chunksopts-chunkbreakdown': '/migration-v4#tastydebug',
+      '/debug#cacheopts-cachestatus': '/migration-v4#tastydebug',
+      '/debug#cleanupopts-void': '/injector#unused-styles',
+      '/debug#help-void': '/migration-v4#tastydebug',
+      '/debug#install-void': '/migration-v4#tastydebug',
+      '/debug#shadow-dom-support': '/injector#shadow-dom',
+      '/debug#common-workflows': '/debug',
+      '/debug#debugging-a-components-styles': '/debug#look-at-the-element',
+      '/debug#checking-cache-efficiency': '/migration-v4#tastydebug',
+      '/debug#monitoring-css-growth': '/debug#get-the-css-as-text',
+    };
+
 const navigation = {
   tabs: [
     {
@@ -149,7 +179,7 @@ const navigation = {
         { label: 'Missing tokens or styles', link: '/missing' },
         { label: 'Build and hydration', link: '/shipping' },
         { label: 'Upgrade to Tasty 4', link: '/upgrade' },
-        { label: 'Debug utilities', link: '/debug' },
+        { label: 'Debugging styles', link: '/debug' },
       ],
     },
     {
@@ -339,7 +369,7 @@ const config = defineDocsConfig({
     '/configuration#migrating-off-the-channel-companions':
       '/dsl#color-tokens--opacity',
     '/debug#overview': '/debug',
-    '/debug#environments-without-a-dom': '/debug#without-a-dom',
+    ...debugRedirects,
     '/design-system#what-product-engineers-can-do':
       '/design-system#what-to-use',
     '/design-system#learn-more': '/docs-hub',
@@ -374,10 +404,10 @@ const config = defineDocsConfig({
     '/injector#server-side-rendering': '/ssr',
     '/injector#test-environment-detection': '/injector#tests',
     '/injector#memory-management-in-tests': '/injector#tests',
-    '/injector#development-features': '/injector#metrics',
-    '/injector#performance-metrics': '/injector#metrics',
+    '/injector#development-features': '/debug',
+    '/injector#performance-metrics': '/debug',
     '/injector#debug-information': '/debug',
-    '/injector#cleanup-history': '/injector#metrics',
+    '/injector#cleanup-history': '/debug',
     '/injector#performance-optimizations': '/injector#unused-styles',
     '/injector#best-practices': '/injector#unused-styles',
     '/injector#memory-management': '/injector#unused-styles',

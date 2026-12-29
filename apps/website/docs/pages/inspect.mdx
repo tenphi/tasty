@@ -20,20 +20,19 @@ Open [The last scoop](/#one-line), leave **Sold out** on and check **Add the def
 ## Bring evidence to review
 
 ```ts
-import { tastyDebug } from '@tastyle/react';
+import { getCSSTextForNode } from '@tastyle/react';
 
 export function inspectFill(node: HTMLElement) {
-  const { classes, css } = tastyDebug.inspect(node, { raw: true });
   const computed = getComputedStyle(node);
   return {
-    classes,
-    css,
+    className: node.className,
+    css: getCSSTextForNode(node),
     accent: computed.getPropertyValue('--accent-color'),
     fill: computed.backgroundColor,
   };
 }
 ```
 
-Use this temporarily in development. Hydrated rules can live in the original server stylesheet even if this probe returns empty CSS. If an external rule wins in DevTools, fix the competing declaration where it originates.
+Use this temporarily in development. The CSS has the rules of every state, and those of the elements inside of this one. A part alone gives an empty text, so pass its root. Hydrated rules live in the original server stylesheet, so the text is empty for them too. If an external rule wins in DevTools, fix the competing declaration where it originates.
 
-[Debug utilities](/debug) · [Missing token](/missing) · [First paint only](/shipping)
+[Debugging styles](/debug) · [Missing token](/missing) · [First paint only](/shipping)

@@ -52,21 +52,21 @@ Open the diff of a component. You should recognize every rule.
 
 ## The change a command can't make {#by-hand #the-change-a-search-cant-make}
 
-Install, and add the [command line](/cli) to the project.
+If the report has the heading “Upgrade these in the same change”, update what it lists. Then install, and add the [command line](/cli) to the project.
 
 ```sh
 pnpm install
 pnpm add -D tastyle
 ```
 
-Work through the report. It names the file and line of each place, such as code that read the old empty key.
+Run your formatter, and commit. Then work through the report. It names the file and line of each place, such as code that read the old empty key.
 
 ```diff
 -keys.map((key) => key || 'default');
 +keys.map((key) => (key === '_' ? 'default' : key));
 ```
 
-Next, run the type check and the linter with its fixes. The linter finds keys and values that the report leaves out. A few changes give no message at all, such as a state name that your code puts together. [Changes that need a person](/migration-v4#changes-that-need-a-person) starts with the most common ones and says how to find each.
+Next, run the type check and the linter with its fixes. The linter finds keys and values that the report leaves out. A few changes give no message at all, such as a state name that your code puts together. [Search for them](/migration-v4#4-fix-the-rest), and read [what to change](/migration-v4#changes-that-need-a-person).
 
 ## Compare the control sample {#test #rerun-the-control-sample}
 

@@ -1,5 +1,5 @@
 // Switch from numbers to moon phases. See @counter-style under CSS → Utility.
-// Replace the four symbols to invent a new counting system.
+// Replace the four symbols, then reload the preview to count your own way.
 import { useState } from 'react';
 import { tasty } from '@tastyle/react';
 import { useToggleButton } from '@uniaria/react/toggle-button';

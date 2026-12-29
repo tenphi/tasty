@@ -70,7 +70,7 @@ export function App() {
         />
         <Riddle
           title="How much is 3x?"
-          answer="Three times $gap. In this playground that’s 3 × 8px, or 24px."
+          answer="Three spacing steps. The step is 8px by default, so 3x is 24px."
         />
         <Riddle
           title="What does #accent-text.12 mean?"

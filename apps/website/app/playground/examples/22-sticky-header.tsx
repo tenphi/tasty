@@ -1,5 +1,5 @@
 // Scroll the departures. Watch each platform push the last one away.
-// Turn off pinning, then change the top inset to 1x.
+// Change the top inset to 1x, then turn off pinning.
 import { useState } from 'react';
 import { tasty } from '@tastyle/react';
 import { useToggleButton } from '@uniaria/react/toggle-button';

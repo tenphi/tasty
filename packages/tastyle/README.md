@@ -120,7 +120,7 @@ export default {
 
 Run `npx eslint Flavor.tsx`. In an existing app, point [`setup`](docs/configuration.md#setup-the-module-that-calls-configure) at your [shared configuration](docs/getting-started.md) and list the names it defines.
 
-[Oxlint](https://github.com/tenphi/tasty/blob/main/packages/eslint-plugin/README.md#oxlint) · [Type-aware JSX props](docs/getting-started.md#type-aware-jsx-props) · [VS Code](https://github.com/tenphi/tasty-vscode-extension) · [Inspect generated styles](docs/debug.md) · [Compiler](docs/pipeline.md) · [Injector](docs/injector.md)
+[Oxlint](https://github.com/tenphi/tasty/blob/main/packages/eslint-plugin/README.md#oxlint) · [Type-aware JSX props](docs/getting-started.md#type-aware-jsx-props) · [VS Code](https://github.com/tenphi/tasty-vscode-extension) · [Debugging styles](docs/debug.md) · [Compiler](docs/pipeline.md) · [Injector](docs/injector.md)
 
 ## AI coding agents
 

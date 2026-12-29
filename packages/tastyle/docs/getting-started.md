@@ -301,6 +301,6 @@ Build-time extraction needs a plugin for Vite, Next.js or Babel, or a build scri
 
 ## Common issues
 
-- Tokens or aliases don't apply: import the file that calls `configure()` before any component renders. Then inspect the generated CSS with [Debug Utilities](debug.md).
+- Tokens or aliases don't apply: import the file that calls `configure()` before any component renders. Then [look at the generated CSS](debug.md).
 - Changing a `$gap` or `$radius` token does not change `2x` or `1r`: [units compile to plain values](dsl.md#built-in-units).
 - The linter reports a token that you defined, or accepts an unknown preset or recipe: list your names in [`tasty.config.ts`](#tell-it-about-your-design-system).

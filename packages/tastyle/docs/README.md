@@ -14,7 +14,7 @@ This page is a directory of the reference pages, written for people. For lessons
 
 - **Application developer using an existing design system**: [Getting Started](getting-started.md), then [React API](react-api.md).
 - **Design-system author**: [Methodology](methodology.md), [Building a Design System](design-system.md), [Configuration](configuration.md), and [Adoption Guide](adoption.md).
-- **Platform or tooling engineer**: [Configuration](configuration.md), [Plugins & Extension Points](plugins.md), [Setting Up Build-Time Extraction](tasty-static-setup.md), [Server-Side Rendering](ssr.md), and [Debug Utilities](debug.md).
+- **Platform or tooling engineer**: [Configuration](configuration.md), [Plugins & Extension Points](plugins.md), [Setting Up Build-Time Extraction](tasty-static-setup.md), [Server-Side Rendering](ssr.md), and [Debugging Styles](debug.md).
 
 ## By Styling Approach
 
@@ -39,7 +39,7 @@ This page is a directory of the reference pages, written for people. For lessons
 - **Look up a property handler**: [Style Properties](styles.md)
 - **Define tokens, units, recipes, keyframes, properties, functions, or polyfills globally**: [Configuration](configuration.md)
 - **Extend Tasty with a plugin, custom handler, or custom prop**: [Plugins & Extension Points](plugins.md)
-- **Debug generated CSS or cache behavior**: [Debug Utilities](debug.md)
+- **Find out why a style looks wrong**: [Debugging Styles](debug.md)
 - **Understand how selector generation works internally**: [Style rendering pipeline](pipeline.md)
 - **Understand runtime injection internals**: [Style Injector](injector.md)
 - **Reproduce and interpret performance measurements**: [Runtime Benchmarks](runtime-benchmarks.md)

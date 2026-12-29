@@ -44,7 +44,6 @@ configure({
 | `nonce` | `string` | - | CSP nonce for the `<style>` elements Tasty creates. On a server, see [Server-Side Rendering](ssr.md#csp-nonce) |
 | `maxRulesPerSheet` | `number` | `8192` | Maximum rules per injected stylesheet |
 | `forceTextInjection` | `boolean` | `false` | Write rules as the text of a `<style>` element, not with `insertRule()`. Set it in the setup of tests that run in jsdom, which rejects many modern at-rules |
-| `devMode` | `boolean` | auto | Performance metrics and debug information, on by default outside production and tests. It does not turn on development warnings: those follow `NODE_ENV`. In a browser, `localStorage.TASTY_DEBUG = 'true'` turns them on too, but a production build has only some of them |
 | `states` | `Record<string, string>` | - | Global state aliases for advanced state mapping. See [Style Mapping](dsl.md#style-mapping). Some names are [reserved](dsl.md#warnings-and-reserved-names) |
 | `parserCacheSize` | `number` | `1000` | Parser LRU cache size |
 | `units` | `Record<string, string \| UnitHandler>` | Built-in | Custom units (merged with built-in). See [built-in units](dsl.md#built-in-units) |

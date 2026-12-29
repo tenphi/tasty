@@ -9,7 +9,6 @@ The injector writes the CSS of `tasty()` and the [style functions](react-api.md#
 - [Reading the CSS](#reading-the-css)
 - [How rules are written](#how-rules-are-written)
 - [Tests](#tests)
-- [Metrics](#metrics)
 
 All functions come from `@tastyle/react`. They need a DOM: on a server, collect the CSS with a [`ServerStyleCollector`](ssr.md#serverstylecollector).
 
@@ -85,7 +84,7 @@ In a component, use [`useRawCSS()`](react-api.md#userawcss).
 
 ### `createInjector(config?)`
 
-Returns a separate `StyleInjector` with its own `<style>` elements, for example for a test. It has the functions of this page as methods, except `getCSSTextForNode()`. `config` takes `nonce`, `maxRulesPerSheet`, `forceTextInjection`, `devMode`, `autoPropertyTypes`, `gc`, `namePrefix` and `batchInjection`, and falls back to the [configuration](configuration.md#options). `forceTextInjection` is on in a test environment.
+Returns a separate `StyleInjector` with its own `<style>` elements, for example for a test. It has the functions of this page as methods, except `getCSSTextForNode()`. `config` takes `nonce`, `maxRulesPerSheet`, `forceTextInjection`, `autoPropertyTypes`, `gc`, `namePrefix` and `batchInjection`, and falls back to the [configuration](configuration.md#options). `forceTextInjection` is on in a test environment.
 
 ```ts
 import { createInjector } from '@tastyle/react';
@@ -195,7 +194,7 @@ injectGlobal(
 | `getRawCSSText(options?)` | The CSS of `injectRawCSS()` and `useRawCSS()` |
 | `isPropertyDefined(name, options?)` | Whether a custom property has an `@property` rule. `name` is a token, `$name` or `#name` |
 
-`options` takes a `root`. All of them write [batched rules](configuration.md#batched-injection) first, so the result is complete. To look at the CSS of a page by hand, use [`tastyDebug`](debug.md).
+`options` takes a `root`. All of them write [batched rules](configuration.md#batched-injection) first, so the result is complete. To find out why a style looks wrong, see [Debugging Styles](debug.md).
 
 ---
 
@@ -239,25 +238,3 @@ it('has padding', () => {
 ```
 
 `resetConfig()` starts a new injector with the default configuration. It leaves the `<style>` elements of the old one in the page; `destroy()` before it removes them.
-
----
-
-## Metrics
-
-With `devMode`, which is on in development, the injector counts what it does:
-
-```ts
-import { tastyDebug } from '@tastyle/react';
-
-const { metrics } = tastyDebug.cache({ raw: true }); // null without `devMode`
-```
-
-| Field | Meaning |
-| --- | --- |
-| `hits`, `misses` | Calls that found their class, and calls that wrote rules |
-| `totalInsertions` | Rules written, by call |
-| `totalUnused` | How many times a style lost its last pin |
-| `unusedHits` | Unused styles that `gc({ force: true })` would delete now |
-| `bulkCleanups`, `stylesCleanedUp` | Collections that deleted something, and the styles they deleted |
-| `cleanupHistory` | For each collection: `timestamp`, `classesDeleted`, `rulesDeleted` and `cssSize`, the length of the deleted CSS |
-| `startTime` | When the counting started |

@@ -1,311 +1,89 @@
-# Tasty Debug Utilities
+# Debugging Styles
 
-`tastyDebug` shows the CSS that Tasty wrote to a page: for an element, for a class, or all of it, with sizes and cache metrics. Use it in the browser console during development.
+How to find out why a style looks wrong. Start with your question:
 
-Every method logs its result and returns it. With `{ raw: true }` it only returns it.
+| Question | Use |
+| --- | --- |
+| Which CSS do these styles give? | [`tastyle styles`](#see-the-css-of-a-style) |
+| Which rule wins on this element? Does this token have a value here? | [The browser's DevTools](#look-at-the-element) |
+| What is the CSS of this element as text, for a test, a script or an agent? | [`getCSSTextForNode(element)`](#get-the-css-as-text) |
+| What is all the CSS that Tasty wrote? | [`getCSSText()`](#get-the-css-as-text) |
 
----
+Look at the console first. In development, Tasty warns about what it can't read, such as a state key with a mistake or a recipe that doesn't exist. To see warnings in another mode, run `localStorage.TASTY_DEBUG = 'true'` in the console and reload the page. A production build has only some of them.
 
-## Quick Start
+## See the CSS of a style
 
-Add this to your entry file, for development only:
+`tastyle styles`, from the package [`tastyle`](getting-started.md#install), prints the CSS of a styles object. It needs no page:
 
-```typescript
-import { tastyDebug } from '@tastyle/react';
-
-tastyDebug.install(); // sets `window.tastyDebug`
+```sh
+npx tastyle styles '{"fill":{"_":"#surface","hovered":"#surface-hover","disabled":"#disabled"}}'
 ```
 
-Then, in the console:
+```css
+.tt3hk5s.tt3hk5s:where(:not([data-disabled]):not([data-hovered])) {
+  background-color: var(--surface-color);
+}
 
-```typescript
-tastyDebug.help(); // the list of commands
-tastyDebug.inspect('.my-button'); // one element: classes and CSS
-tastyDebug.css('active'); // the CSS of all classes in the page
-tastyDebug.summary(); // an overview
-```
+.tt3hk5s.tt3hk5s:where([data-hovered]:not([data-disabled])) {
+  background-color: var(--surface-hover-color);
+}
 
----
-
-## Options
-
-All methods accept a shared options object:
-
-```typescript
-interface DebugOptions {
-  root?: Document | ShadowRoot; // Target root (default: document)
-  raw?: boolean;                // Suppress console logging (default: false)
+.tt3hk5s.tt3hk5s:where([data-disabled]) {
+  background-color: var(--disabled-color);
 }
 ```
 
-### Without a DOM
+- **`.tt3hk5s.tt3hk5s`** is one class, written twice so that it wins over a single class in other CSS. An element has a few such classes, one for each group of styles.
+- **`:where(…)`** has the state. `[data-hovered]` is the key `hovered`. `:not([data-disabled])` is there because `disabled` comes later in the map, so it wins over `hovered`.
 
-On a server, every method returns an empty result, with one warning unless `raw` is on. Read the `ServerStyleCollector` there: `collector.getCSS()` and `collector.getRenderedClassNames()`. See [SSR](./ssr.md).
+## Look at the element
 
-### Server-rendered pages
+Select the element in the DevTools of your browser and look at its rules. What do you see?
 
-`tastyDebug` reads the rules that Tasty wrote in the browser. For a class that came with the HTML, `inspect()` and `css()` give its name but no CSS. Use `css('page')`, or look at the `<style data-tastyle-ssr>` and `<style data-precedence="tasty">` elements.
+- **No class such as `tt3hk5s`.** The component doesn't pass `className` on to the element.
+- **The rule is there, but struck out.** Another one wins, such as a `style` attribute or CSS that isn't Tasty's.
+- **The rule isn't there.** Its [state is off](#a-state-that-is-off), or it is a [container query without a container](#a-container-query-without-a-container).
+- **The rule is there, but does nothing.** Its [token has no value](#a-token-without-a-value).
 
----
+### A state that is off
 
-## API Reference
+In other CSS, DevTools shows the rule that lost, struck out. In Tasty, only one state of a map matches at a time. The rules of the others don't match at all, so DevTools doesn't show them. If you miss the rule of `hovered`, the element isn't in that state, or a later key of the map wins.
 
-### `css(target, opts?): string`
+Compare the attributes of the element with the key: `hovered` needs `data-hovered`, and `:hover` is the pseudo-class. See [where a state comes from](interactive-states.md#1-where-a-state-comes-from). To try a state:
 
-Returns the CSS of a target, and logs it with its number of rules and its size.
+- **A pseudo-class**, such as `:hover`: turn it on in DevTools. In Chrome, that is `:hov` above the rules.
+- **A key**, such as `hovered`: add the attribute `data-hovered` to the element by hand.
 
-**Targets:**
+### A sub-element
 
-| Target | Description |
-|---|---|
-| `'all'` | All tasty CSS (component + global + raw) |
-| `'active'` | CSS for classes currently in the DOM |
-| `'unused'` | CSS for classes `gc({ force: true })` would delete now — not rendered, not pinned, past the `gc.grace` window |
-| `'global'` | Only the CSS of `globalStyles`, `useGlobalStyles()` and `injectGlobal()` |
-| `'page'` | All CSS on the page (including non-tasty) |
-| `'t3a5f'` | CSS for a specific tasty class (class names are `t` + base36 hash) |
-| `['t3a5f', 't9k2']` | CSS for multiple tasty classes |
-| `'.my-button'` | CSS affecting a DOM element (by selector) |
-| `element` | CSS affecting a DOM element (by reference) |
+A sub-element has no class of its own. The class of the root styles it: `.tkdfn75.tkdfn75:where([data-hovered]) [data-element="Title"]`. So `hovered` is a state of the root, and you set its attribute there. Only [`@own()`](dsl.md#own--sub-elements-own-state) reads a state of the sub-element.
 
-**Extra options:**
+### A token without a value
 
-```typescript
-interface CSSOptions extends DebugOptions {
-  prettify?: boolean; // Format output (default: true)
-  source?: boolean;   // Read original CSS instead of live CSSOM (default: false, dev-mode only)
-}
+`var(--surface-color)` is empty when nothing gives `#surface` a value for this element. Look for `--surface-color` in the computed styles. If it isn't there, set it in [`configure({ tokens })`](configuration.md#design-tokens) or in the styles of an element around this one. A portal is not inside of that element.
+
+If a style on another part of the page sets the token, it isn't empty here: a color is `transparent`, and a length is `0px`. See [Auto Property Types](configuration.md#auto-property-types).
+
+### A container query without a container
+
+`@(w < 400px)` asks the closest element around this one that has a `containerType`. Without such an element, neither this key nor `_` matches, and the style has no value at all. Set `containerType: 'inline-size'` on an element around it, or add a [`__` value](dsl.md#__--fallback-floor), which always applies.
+
+## Get the CSS as text
+
+```ts
+import { gc, getCSSText, getCSSTextForNode } from '@tastyle/react';
+
+const card = document.querySelector('.card')!;
+
+getCSSTextForNode(card); // the rules of the card and of everything in it
+getCSSText(); // all the rules that Tasty wrote, without raw CSS
+gc({ force: true }); // deletes the rules that no element uses
 ```
 
-```typescript
-// Active CSS with stats
-tastyDebug.css('active');
+- **You get the rules of every state**, not only those that match now. For the value that an element has, call `getComputedStyle(element)`.
+- **Pass the root of a component.** For a sub-element alone, the text is empty.
+- **CSS from a server isn't in the text.** It is in the elements `<style data-tastyle-ssr>` and `<style data-precedence="tasty">`. On the server, read [`collector.getCSS()`](ssr.md#serverstylecollector).
+- **`<style data-tasty>` looks empty in DevTools**, because Tasty adds the rules with `insertRule()`. `getCSSText()` shows them.
+- **In a shadow root**, pass it: `getCSSTextForNode(element, { root })`.
 
-// Specific class, silent
-const css = tastyDebug.css('t3a5f', { raw: true });
-
-// As the browser reads it, and as Tasty wrote it
-tastyDebug.css('t3a5f');
-tastyDebug.css('t3a5f', { source: true });
-
-// Shadow DOM
-tastyDebug.css('all', { root: shadowRoot });
-```
-
-`source` works for a class or a list of classes. Tasty keeps that text only with [`devMode`](configuration.md#options), which is on in development, and on any page that loads with `localStorage.TASTY_DEBUG = 'true'`. Without it, you get the CSS of the browser, with a warning.
-
----
-
-### `inspect(target, opts?): InspectResult`
-
-Returns the Tasty classes of an element and their CSS. Tasty splits the styles of an element into chunks, one class for each, so the result also names the chunk of each class.
-
-```typescript
-interface InspectResult {
-  element?: Element | null;
-  classes: string[];          // Tasty classes on the element
-  chunks: DebugChunkInfo[];   // Chunk assignment per class
-  css: string;                // Prettified CSS
-  size: number;               // CSS size in characters
-  rules: number;              // Number of CSS rule blocks
-}
-
-interface DebugChunkInfo {
-  className: string;
-  chunkName: string | null; // e.g., 'appearance', 'font', 'dimension'
-}
-```
-
-```typescript
-tastyDebug.inspect('.my-card');
-// Logs: inspect div — 3 classes, 5 rules, 1.2KB
-//       Chunks: t3a5f→appearance, t9k2→font, tb71→dimension
-
-// Silent
-const result = tastyDebug.inspect('.my-card', { raw: true });
-console.log(result.classes);  // ['t3a5f', 't9k2', 'tb71']
-console.log(result.rules);    // 5
-```
-
----
-
-### `summary(opts?): Summary`
-
-Returns an overview of all the CSS that Tasty wrote.
-
-```typescript
-interface Summary {
-  activeClasses: string[];
-  unusedClasses: string[]; // classes gc({ force: true }) would delete now
-  hotClasses: string[]; // not rendered, but pinned or inside gc.grace — not yet collectable
-  totalStyledClasses: string[];
-
-  activeCSSSize: number;
-  unusedCSSSize: number;
-  globalCSSSize: number;
-  rawCSSSize: number;
-  keyframesCSSSize: number;
-  propertyCSSSize: number;
-  totalCSSSize: number;
-
-  activeRuleCount: number;
-  unusedRuleCount: number;
-  globalRuleCount: number;
-  rawRuleCount: number;
-  keyframesRuleCount: number;
-  propertyRuleCount: number;
-  totalRuleCount: number;
-
-  metrics: CacheMetrics | null;
-  definedProperties: string[];
-  definedKeyframes: { name: string; refCount: number }[];
-  chunkBreakdown: ChunkBreakdown;
-}
-```
-
-```typescript
-tastyDebug.summary();
-// Output:
-//   Active:   42 classes, 186 rules, 12.4KB
-//   Unused:   3 classes, 8 rules, 0.5KB
-//   Global:   12 rules, 1.1KB
-//   @property: 14 rules, 1.4KB
-//   Total:    45 classes, 220 rules, 15.4KB
-//   Cache:    94.2% hit rate (312 lookups)
-// and, when there are any: held classes, raw CSS, keyframes and chunks
-
-// Silent
-const s = tastyDebug.summary({ raw: true });
-console.log(s.totalRuleCount); // 220
-```
-
----
-
-### `chunks(opts?): ChunkBreakdown`
-
-Returns the number of classes, rules and characters of each chunk.
-
-```typescript
-interface ChunkBreakdown {
-  byChunk: Record<string, {
-    classes: string[];
-    cssSize: number;
-    ruleCount: number;
-  }>;
-  totalChunkTypes: number;
-  totalClasses: number;
-}
-```
-
-```typescript
-tastyDebug.chunks();
-// Output:
-//   appearance: 24 cls, 48 rules, 3.2KB
-//   font: 18 cls, 18 rules, 1.1KB
-//   dimension: 31 cls, 45 rules, 2.4KB
-```
-
-Chunk types: `combined`, `appearance`, `font`, `dimension`, `display`, `layout`, `position`, `misc`, `subcomponents`.
-
----
-
-### `cache(opts?): CacheStatus`
-
-Returns the classes and the [metrics](injector.md#metrics) of the injector. `metrics` is `null` without `devMode`.
-
-```typescript
-interface CacheStatus {
-  classes: {
-    active: string[];
-    unused: string[];
-    all: string[];
-  };
-  metrics: CacheMetrics | null;
-}
-```
-
-```typescript
-tastyDebug.cache();
-// Output:
-//   Active: 42, Unused: 3
-//   Hits: 294, Misses: 18, Rate: 94.2%
-```
-
----
-
-### `cleanup(opts?): void`
-
-Deletes the unused styles, the ones that `summary()` reports as unused. It is the same as [`gc({ force: true })`](injector.md#unused-styles).
-
-```typescript
-tastyDebug.cleanup();
-tastyDebug.cleanup({ root: shadowRoot });
-```
-
----
-
-### `help(): void`
-
-Prints the list of commands.
-
-```typescript
-tastyDebug.help();
-```
-
----
-
-### `install(): void`
-
-Sets `window.tastyDebug`.
-
----
-
-## Shadow DOM Support
-
-Pass the shadow root as `root`:
-
-```typescript
-const shadowRoot = host.shadowRoot;
-tastyDebug.css('all', { root: shadowRoot });
-tastyDebug.inspect('.shadow-component', { root: shadowRoot });
-tastyDebug.summary({ root: shadowRoot });
-```
-
-The `@property` and `@font-face` rules of a shadow root are in the document. To see them, leave out `root`.
-
----
-
-## Common Workflows
-
-### Debugging a component's styles
-
-```typescript
-// 1. Inspect the element
-tastyDebug.inspect('.my-button');
-
-// 2. See CSS for a specific class
-tastyDebug.css('t3a5f');
-
-// 3. Compare original vs browser-parsed (dev mode)
-tastyDebug.css('t3a5f', { source: true });
-```
-
-### Checking cache efficiency
-
-```typescript
-const { metrics } = tastyDebug.cache({ raw: true });
-if (metrics) {
-  const total = metrics.hits + metrics.misses;
-  const rate = total > 0 ? ((metrics.hits / total) * 100).toFixed(1) : 0;
-  console.log(`Cache hit rate: ${rate}%`);
-}
-```
-
-### Monitoring CSS growth
-
-```typescript
-const s = tastyDebug.summary({ raw: true });
-console.log(`Total: ${s.totalRuleCount} rules, ${(s.totalCSSSize / 1024).toFixed(1)}KB`);
-console.log(`Active: ${s.activeRuleCount} rules`);
-console.log(`Unused: ${s.unusedRuleCount} rules`);
-```
+`gc()` keeps a rule that went out of use a moment ago: [Unused styles](injector.md#unused-styles). For a snapshot of the CSS in a test, see [Tests](injector.md#tests).

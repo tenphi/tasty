@@ -810,7 +810,7 @@ The definition takes the descriptor shape of the [`@function` style key](dsl.md#
 
 ### Troubleshooting
 
-- Styles are not updating: make sure `configure()` runs before first render, and verify the generated class name or global rule with [Debug Utilities](debug.md).
+- Styles are not updating: make sure `configure()` runs before first render, and [look at the element and its rules](debug.md).
 - SSR output looks wrong: check the [SSR guide](ssr.md) for collector setup. All style functions write to the nearest `TastyRegistry`, or else to the collector that `runWithCollector()` bound.
 - "Server rendering without a style collector" in development: add `tastyIntegration()` (Astro), `TastyRegistry` (Next.js), or `runWithCollector()` ([why](ssr.md#server-rendering-without-a-style-collector-warning)).
 - No CSS from the style functions in a React Server Component tree: render a `tasty()` component after them in each RSC tree; it emits their CSS ([Using Tasty in Server Components](ssr.md#using-tasty-in-server-components)).

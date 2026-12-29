@@ -133,7 +133,7 @@ The tree is small, and the styles are resolved once for each sample. In a large 
 - **runtime**: Tasty generates the CSS in the browser.
 - **prewarm**: the same, after one `computeStyles()` call before the first component renders.
 
-The files are compressed with Brotli, as a static host sends them. The bundle is 51.5 KB compressed and 180 KB decoded, and has only what the page imports. First contentful paint, the median of three full runs with 5 loads each:
+The files are compressed with Brotli, as a static host sends them. The bundle is 51.5 KB compressed and 180 KB decoded, and has only what the page imports. The same bundle of Tasty 4 is 57 KB compressed and 185 KB decoded, so its transfer takes a little longer than measured here. First contentful paint, the median of three full runs with 5 loads each:
 
 | Link / CPU | baseline | runtime | prewarm | Cost of Tasty | Noise |
 | --- | ---: | ---: | ---: | ---: | ---: |

@@ -4,7 +4,7 @@ Tasty works without upfront configuration. Use `configure()` when your app or de
 
 Call it **before any styles are generated**: at module scope in your entry file, or in a design-system module that every component imports. Once the page has a generated style, also a global one from `useGlobalStyles()` or `injectGlobal()`, the configuration is locked: `configure()` does nothing, and warns in development. `resetConfig()` reopens it, but only for tests. `useRawCSS()`, `useKeyframes()` and the functions for other at-rules don't lock the configuration. Call them after `configure()` too: what they write before it stays on the page.
 
-Repeated `configure()` calls merge. Each call adds to what earlier calls registered, key by key, in every registry (`states`, `units`, `functions`, `handlers`, `propHandlers`, `baseStyleProps`, `tokens`, `replaceTokens`, `recipes`, `keyframes`, `properties`, `fontFaces`, `counterStyles`); `globalStyles` merges per selector. A later value for the same key wins.
+Repeated `configure()` calls merge. Each call adds to what earlier calls registered, key by key, in every registry (`states`, `units`, `functions`, `handlers`, `propHandlers`, `baseStyleProps`, `tokens`, `replaceTokens`, `recipes`, `presets`, `keyframes`, `properties`, `fontFaces`, `counterStyles`); `globalStyles` merges per selector. A later value for the same key wins.
 
 `configure()` reaches only the copy of `@tastyle/core` it comes from. When a page loads two, a warning in development says so: check that every package that uses Tasty resolves `@tastyle/core` to the same files, for example with `npm ls @tastyle/core`.
 
@@ -66,7 +66,7 @@ configure({
 | `plugins` | `TastyPlugin[]` | - | Plugins that bundle `functions`, `units`, `states`, `handlers`, `propHandlers`, `baseStyleProps`, `tokens`, `replaceTokens`, `recipes`, `presets`, `globalStyles`, `properties`, `keyframes`, `fontFaces`, and `counterStyles` (processed in order; later override earlier, and direct config wins over all). See [Plugins](plugins.md) |
 | `gc` | `GCConfig` | - | Turns on automatic collection of unused styles: `{ touchInterval?, capacity?, grace? }` (defaults `1000`, `1000`, `10000` ms). Without it nothing is collected automatically; call `gc()` yourself |
 | `batchInjection` | `boolean \| 'always'` | `false` | Defer stylesheet writes and apply them in one batch. See [Batched injection](#batched-injection) |
-| `namePrefix` | `string` | `'t'` (`tasty`) / `'ts'` (build-time) | Prefix prepended to every generated identifier (class, keyframe, counter-style names). Must match `^[a-zA-Z_][a-zA-Z0-9_-]{0,31}$`. See [Name prefix](#name-prefix). |
+| `namePrefix` | `string` | `'t'` (`tasty`) / `'ts'` (build-time) | Prefix of the names that Tasty generates (classes, and keyframes and counter styles without a name of their own). Must match `^[a-zA-Z_][a-zA-Z0-9_-]{0,31}$`. See [Name prefix](#name-prefix). |
 
 ---
 
@@ -138,7 +138,7 @@ useLayoutEffect(() => {
 
 ## Name Prefix
 
-Every name that Tasty generates, for a class, keyframes or a counter style, starts with a prefix. The default is `'t'` in the browser and on a server, and `'ts'` in the CSS that `tastyStatic()` extracts, so their classes never collide on one page.
+The name of every class starts with a prefix. So do the names that Tasty makes for keyframes and counter styles that have none, as in `useKeyframes(steps)`. The default is `'t'` in the browser and on a server, and `'ts'` in the CSS that `tastyStatic()` extracts, so their classes never collide on one page.
 
 ```jsx
 configure({
@@ -551,7 +551,7 @@ declare module '@tastyle/react' {
 
 ### `tasty.config.ts`
 
-TypeScript augmentation does not reach the linter or the editor. [`@tastyle/eslint-plugin`](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme) and the Tasty VS Code extension read a `tasty.config.ts` (or `.js`, `.json`) next to your `package.json` instead. It only lists names: it is not passed to `configure()`, and it is unrelated to the `configFile` of the plugins for `tastyStatic()` (such as `tasty-zero.config.ts`).
+TypeScript augmentation does not reach the linter or the editor. [`@tastyle/eslint-plugin`](https://github.com/tenphi/tasty/tree/main/packages/eslint-plugin#readme) and the Tasty VS Code extension read a `tasty.config.ts` (or `.js`, `.mjs`, `.json`) next to your `package.json` instead. It only lists names: it is not passed to `configure()`, and it is unrelated to the `configFile` of the plugins for `tastyStatic()` (such as `tasty-zero.config.ts`).
 
 ```ts
 // tasty.config.ts

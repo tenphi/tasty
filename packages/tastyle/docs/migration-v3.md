@@ -57,10 +57,10 @@ At-rule keys now match the real CSS at-rule names Tasty already emits, so they a
 ```diff
   const Card = tasty({
     styles: {
--     '@properties': { '$elevation': { syntax: '<number>' } },
+-     '@properties': { '$elevation': { syntax: '<number>', initialValue: 0 } },
 -     '@fontFace': { Inter: { src: 'url(/inter.woff2)' } },
 -     '@counterStyle': { dashes: { system: 'cyclic', symbols: '"—"' } },
-+     '@property': { '$elevation': { syntax: '<number>' } },
++     '@property': { '$elevation': { syntax: '<number>', initialValue: 0 } },
 +     '@font-face': { Inter: { src: 'url(/inter.woff2)' } },
 +     '@counter-style': { dashes: { system: 'cyclic', symbols: '"—"' } },
     },

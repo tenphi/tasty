@@ -19,7 +19,7 @@ fill: { _: '#white', ':hover': '#gray.05' }
 fill: { _: '#white', '@mobile': '#gray' }
 
 // ✅ The fallback floor '__'
-inset: { __: 'auto', '@(scroll-state(stuck: top))': '0 auto auto auto' }
+inset: { __: 'auto', '@(scroll-state(stuck: top))': '0 top' }
 
 // ✅ The fallback floor and the default state together
 fill: { __: '#white', _: '#gray', hovered: '#blue' }

@@ -8,7 +8,7 @@ Reports `display: 'none'`. Use `hide: true` instead.
 
 ## Why
 
-Tasty resolves `display` together with `hide`, `textOverflow`, `overflow` and `whiteSpace`, and `hide` has the highest priority. `hide: true` hides the element whatever `display` a state, a recipe or an extension sets. `display: 'none'` is one more `display` value that another one can override.
+Tasty resolves `display` together with `hide`, `textOverflow` and `whiteSpace`, and `hide` has the highest priority. `hide: true` hides the element whatever `display` a state, a recipe or an extension sets. `display: 'none'` is one more `display` value that another one can override.
 
 ## Examples
 

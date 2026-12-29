@@ -78,8 +78,10 @@ at-rule conditions describe other elements and are not reported.
   compound. Each item of a `$` list is judged on its own. With
   `$: 'summary::marker, summary'`, Tasty ignores `@own([open])` only on
   `summary::marker`, and the message names that item.
-- `&` keys and `&`-prefixed `$` values extend their owner's selector. `'&::before'`
-  at the root, and `'&:hover'` under `$: 'a::before'`, are pseudo-element targets.
+- A `$` that starts with `&` extends the selector of its owner. `$: '&::before'`
+  at the root, and `$: '&:hover'` under `$: 'a::before'`, are pseudo-element
+  targets. So are the same selectors as keys, which
+  [`tasty/no-nested-selector`](no-nested-selector.md) reports.
 - A selector-mode call whose literal selector ends in a pseudo-element, such as
   `useGlobalStyles('.card::before', styles)` or `tastyStatic('.card::before',
   styles)`. There, root states describe the pseudo-element too, so

@@ -428,48 +428,43 @@ describe('the entries the engine is imported from', () => {
 /**
  * The sync guard for `BOOLEAN_TRUE_PROPERTIES`.
  *
- * `true` means "use the design-system default", which only works if the handler
- * actually resolves it. When one does not, the boolean reaches CSS verbatim —
- * `background-color: true` — and the browser drops the declaration, so the style
- * silently disappears. That is indistinguishable from a typo at lint time, which
- * is why the list has to be checked against the runtime rather than the docs.
+ * `true` means "use the default", so it needs one. Without a default, Tasty
+ * writes no CSS, and the style silently disappears. That is indistinguishable
+ * from a typo at lint time, which is why the list has to be checked against the
+ * runtime rather than the docs.
  */
-function swallowsTrue(property: string): boolean {
-  return /(^|[^-\w])true([^-\w]|$)/.test(render(property, true as never) ?? '');
+function hasDefault(property: string): boolean {
+  return render(property, true as never) !== null;
 }
 
 describe('`true` support', () => {
   it('is real for every property the plugin accepts it on', () => {
-    expect([...BOOLEAN_TRUE_PROPERTIES].filter(swallowsTrue).sort()).toEqual(
-      [],
-    );
+    expect(
+      [...BOOLEAN_TRUE_PROPERTIES].filter((name) => !hasDefault(name)),
+    ).toEqual([]);
   });
 
   it('is left out only where the docs name no default', () => {
     // Their handlers read `true`: as `center`, as no limit…
     expect(
-      [...KNOWN_TASTY_PROPERTIES]
-        .filter(
-          (name) =>
-            !BOOLEAN_TRUE_PROPERTIES.has(name) &&
-            render(name, true as never) !== null &&
-            !swallowsTrue(name),
-        )
-        .sort(),
+      ALL_PROPERTIES.filter(
+        (name) => !BOOLEAN_TRUE_PROPERTIES.has(name) && hasDefault(name),
+      ),
     ).toEqual([
-      'align',
       'alignContent',
       'alignItems',
       'columnGap',
       'fontStyle',
-      'justify',
       'justifyContent',
       'justifyItems',
       'maxBlockSize',
+      'maxHeight',
       'maxInlineSize',
+      'maxWidth',
       'minBlockSize',
+      'minHeight',
       'minInlineSize',
-      'place',
+      'minWidth',
       'placeContent',
       'placeItems',
       'rowGap',

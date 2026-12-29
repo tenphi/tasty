@@ -23,6 +23,19 @@ tester.run('valid-boolean-property', rule, {
       `,
     },
     {
+      // One side has the default of its shorthand.
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { paddingTop: true, marginLeft: true, scrollMarginTop: true, top: true } });
+      `,
+    },
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { align: true, justify: true, place: { _: 'start', wide: true } } });
+      `,
+    },
+    {
       // `false` is a tombstone on every property, `fill` included — only `true`
       // is restricted.
       code: `
@@ -55,7 +68,7 @@ tester.run('valid-boolean-property', rule, {
       errors: [{ messageId: 'invalidBooleanTrue' }],
     },
     {
-      // Unlike `color: true`, `svgFill: true` emits `fill: true`.
+      // Unlike `color`, `svgFill` has no default color.
       code: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: { svgFill: true } });

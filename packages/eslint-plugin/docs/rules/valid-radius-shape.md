@@ -6,7 +6,7 @@ Reports a `radius` of one word that Tasty does not know, such as `'circle'`.
 
 ## Why
 
-A `radius` of one word is a shape: `round`, `ellipse`, `leaf` or `backleaf`. Tasty ignores a word that it does not know, and warns about it during development.
+A `radius` of one word is a shape: `round`, `ellipse`, `leaf` or `backleaf`. Tasty passes a word that it does not know on to CSS, where it is not valid, and warns about it during development.
 
 ## Examples
 

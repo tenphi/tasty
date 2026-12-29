@@ -675,9 +675,9 @@ them by hand:
 
 | Native CSS | Suggested | Why no auto-fix |
 |---|---|---|
-| `paddingBlockStart`, `insetInlineEnd`, … | `blockPadding: '... start'` | The axis handler resets the edge you do not name, so the rewrite zeroes the opposite edge |
+| `paddingBlockStart`, `insetInlineEnd`, … next to `blockPadding`, `inlineInset`, … | `blockPadding: '..., ... start'` | The edge becomes a part of the value next to it. Alone, it sets only its edge and is not reported |
 | `borderBlock`, `borderInlineColor`, … | `blockBorder` | Fills in the style and colour defaults `border-block` never had (`border-block: 1bw` renders nothing) |
-| `minBlockSize`, `maxInlineSize`, … | `blockSize: 'min ...'` | Replaces a `blockSize` next to it or in the base, with its whole state map |
+| `minBlockSize`, `maxInlineSize`, … next to `blockSize`, `inlineSize` | `blockSize: '{min} {size} {max}'` | The limit becomes a part of the value next to it. Alone, it sets only its limit and is not reported |
 
 ## AI agents
 

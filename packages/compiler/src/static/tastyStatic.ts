@@ -14,7 +14,7 @@ import { createStaticStyle, isStaticStyle } from './types';
  *   fill: '#blue',
  *   padding: '2x',
  * });
- * // After build: { className: 'ts3f2a1b', styles: {...}, toString() }
+ * // After build: { className: 'tsd27c8481 tsa481701f', styles: {...}, toString() }
  *
  * <div className={button.className} />
  * ```
@@ -29,7 +29,7 @@ export function tastyStatic(styles: Styles): StaticStyle;
  * ```typescript
  * const button = tastyStatic({ fill: '#blue' });
  * const primary = tastyStatic(button, { fill: '#purple' });
- * // After build: { className: 'ts8c4d2e', styles: {...merged...}, toString() }
+ * // After build: { className: 'tsa903d61e', styles: {...merged...}, toString() }
  * ```
  */
 export function tastyStatic(base: StaticStyle, styles: Styles): StaticStyle;

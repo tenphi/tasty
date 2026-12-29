@@ -12,7 +12,10 @@
  *     glaze: (props) => {
  *       const { glaze, ...rest } = props;
  *       if (!glaze) return rest;
- *       return { ...rest, styles: mergeStyles(glazeStyles(glaze), rest.styles) };
+ *       return {
+ *         ...rest,
+ *         styles: mergeStyles(glazeStyles(glaze), rest.styles as Styles),
+ *       };
  *     },
  *   },
  * });

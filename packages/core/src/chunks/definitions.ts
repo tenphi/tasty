@@ -8,8 +8,6 @@
  *    page depends on what was rendered first
  * 3. Logical grouping - related styles grouped for better cache reuse
  *
- * See STYLE_CHUNKING_SPEC.md for detailed rationale.
- *
  * ============================================================================
  * ⚠️  CRITICAL ARCHITECTURAL CONSTRAINT: NO CROSS-CHUNK HANDLER DEPENDENCIES
  * ============================================================================

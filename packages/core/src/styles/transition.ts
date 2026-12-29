@@ -206,7 +206,7 @@ function handleTransition({ transition }: { transition?: StyleValue }) {
       const kind = kindOf(word);
 
       if (kind === 'name' && name === undefined) {
-        name = transitionName(written);
+        name = word === written ? word : transitionName(written);
         continue;
       }
       if (kind !== 'easing' && kind !== 'behavior') hasDuration = true;

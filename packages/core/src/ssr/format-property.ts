@@ -14,14 +14,42 @@ export function formatPropertyRule(
   return `@property ${cssName} { ${formatPropertyDeclarations(definition)} }`;
 }
 
+const TYPE_LAYER = '@layer tastyle.types';
+
 /**
- * Puts the `@property` rules for the types that values show into a cascade
- * layer without a name. A rule outside a layer wins over them, wherever it
- * comes, and every definition is outside.
+ * The cascade layer of an inferred `@property` rule. A rule outside a layer wins
+ * over it, wherever it comes, and every definition is outside. In the same way,
+ * a rule without a type (`syntax: "*"`) wins over the types, which are in a layer
+ * inside.
  */
+export const getPropertyLayer = (css: string): string =>
+  css.includes('syntax: "*"') ? '@layer tastyle' : TYPE_LAYER;
+
+/** Puts inferred `@property` rules into their layers, with one block for each. */
 export function formatPropertyTypes(rules: Iterable<string>): string {
-  const css = [...rules].join('\n');
-  return css && `@layer { ${css} }`;
+  const layers: Record<string, string[]> = {};
+  for (const rule of rules) (layers[getPropertyLayer(rule)] ??= []).push(rule);
+
+  return Object.entries(layers)
+    .map(([layer, css]) => `${layer} { ${css.join('\n')} }`)
+    .join('\n');
+}
+
+/**
+ * Whether a property needs no other inferred rule: the first type stays, and a
+ * rule without a type takes its place.
+ *
+ * @param types - The inferred rules so far, by CSS name
+ */
+export function hasPropertyType(
+  types: ReadonlyMap<string, string>,
+  name: string,
+  css: string,
+): boolean {
+  const known = types.get(name);
+  return (
+    known === css || (known != null && getPropertyLayer(css) === TYPE_LAYER)
+  );
 }
 
 export function formatPropertyDeclarations(

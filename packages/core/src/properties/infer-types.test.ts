@@ -50,6 +50,78 @@ describe('inferPropertyTypes', () => {
     expect(syntaxes(declarations)).toEqual({});
   });
 
+  describe('a value that depends on the element that uses it', () => {
+    it.each([
+      '--a: 1em',
+      '--a: -.5EM',
+      '--a: 1e2ex',
+      '--a: 2ch',
+      '--a: 1cap',
+      '--a: 1ic',
+      '--a: 1.5lh',
+      '--a: 10cqw',
+      '--a: 10cqmin',
+      '--a: 1vi',
+      '--a: 1svb',
+      '--a: calc(1px + 2em)',
+      '--a: calc(100%*-1em)',
+      '--a: 0 1px 2em red',
+      '--a: calc(1px * sibling-index())',
+      '--a: var(--b, 1em)',
+      '--a-color: light-dark(red, blue)',
+      '--a-color: Canvas',
+      '--a-color: color-mix(in srgb,buttontext 50%,red)',
+      '--a-line-height: 1.5em',
+      '--a-line-height: normal',
+      '--a-line-height: 1.5rlh',
+      '--a-font-size: 1.25rem',
+      '--a-font-size: calc(1rem + 1vw)',
+    ])('has no type: "%s"', (declarations) => {
+      expect(Object.values(syntaxes(declarations))).toEqual(['*']);
+    });
+
+    it.each([
+      ['--a: 1rem', '<length-percentage>'],
+      ['--a: 1rlh', '<length-percentage>'],
+      ['--a: 1vw', '<length-percentage>'],
+      ['--a-line-height: 1.5', '<number> | <length-percentage>'],
+      ['--a-font-size: 20px', '<length-percentage>'],
+      // Parts of a name or of a color.
+      ['--a-color: var(--canvas-color)', '<color>'],
+      ['--a-color: var(--size-1em)', '<color>'],
+      ['--a-color: var(--x1em)', '<color>'],
+      ['--a-color: #1ec0ca', '<color>'],
+    ])('is not "%s"', (declarations, syntax) => {
+      expect(Object.values(syntaxes(declarations))).toEqual([syntax]);
+    });
+
+    it('wins over the other values of the property, in any order', () => {
+      expect(syntaxes('--a: 1px; --b: 1em', '--a: 1em; --b: 1px')).toEqual({
+        '--a': '*',
+        '--b': '*',
+      });
+    });
+
+    it('takes the type of each property that refers to it', () => {
+      expect(
+        syntaxes(
+          '--a: var(--b); --b: calc(var( --c ) * 2); --c: 1em; --d: 1px',
+          '--e-color: rgb(from var(--f-color) r g b / .5); --f-color: Canvas',
+          '--g-line-height: var(--h, var(--c)); --i: var(--d)',
+        ),
+      ).toEqual({
+        '--a': '*',
+        '--b': '*',
+        '--c': '*',
+        '--d': '<length-percentage>',
+        '--e-color': '*',
+        '--f-color': '*',
+        '--g-line-height': '*',
+        '--i': '<length-percentage>',
+      });
+    });
+  });
+
   it('reads every declaration of every rule, and the first type wins', () => {
     // The last declaration of a block can end with a line break.
     expect(

@@ -194,9 +194,10 @@ export interface RootRegistry {
   keyframesNameToContent: Map<string, string>;
   /**
    * The custom properties that already have an `@property` rule: a definition,
-   * or only the type that a value shows. A definition can still follow a type.
+   * or only the type that a value shows, by its syntax. A definition can still
+   * follow a type, and so can `*`, for a property without one.
    */
-  injectedProperties: Map<string, 'definition' | 'type'>;
+  injectedProperties: Map<string, string>;
   /** Content hashes of injected @font-face rules for deduplication */
   injectedFontFaces: Set<string>;
   /**

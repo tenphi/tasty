@@ -1386,8 +1386,27 @@ export const card = tastyStatic({ rotate: '$lean', '@property': { $lean: { synta
       );
       const css = fs.readFileSync(outputPath, 'utf-8');
 
-      expect(css).toMatch(/^@layer \{ @property --lean .*0deg; \} \}$/m);
+      expect(css).toMatch(
+        /^@layer tastyle\.types \{ @property --lean .*0deg; \} \}$/m,
+      );
       expect(css).toMatch(/^@property --lean .*initial-value: 5deg; \}$/m);
+    });
+
+    it('writes a type and the rule that removes it, for two modules', () => {
+      for (const value of ['10px', '1em']) {
+        transformCode(
+          `
+import { tastyStatic } from '@tastyle/compiler/static';
+
+export const card = tastyStatic({ $pad: '${value}' });
+`,
+          { output: outputPath },
+        );
+      }
+      const css = fs.readFileSync(outputPath, 'utf-8');
+
+      expect(css).toMatch(/^@layer tastyle\.types \{ @property --pad /m);
+      expect(css).toMatch(/^@layer tastyle \{ @property --pad .*"\*"/m);
     });
 
     describe('from configured tokens, keyframes and global styles', () => {
@@ -1397,6 +1416,8 @@ export const card = tastyStatic({ rotate: '$lean', '@property': { $lean: { synta
           '#brand': 'purple',
           $copy: '$lean',
           $other: '$size',
+          $track: '1em',
+          '#surface': 'Canvas',
         },
         keyframes: {
           spin: { to: { $turn: '1turn' } },

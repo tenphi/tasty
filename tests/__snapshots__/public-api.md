@@ -422,6 +422,7 @@ value      getEffectiveDefinition
 value      getFunctionsKey
 value      getGlobalParser
 value      getUsedKeyframes
+value      hasPropertyType
 value      hasStylesGenerated
 value      indexPropertiesByName
 value      inferPropertyTypes

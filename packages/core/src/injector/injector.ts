@@ -21,7 +21,10 @@ import {
   tastyClassRegex,
   validateNamePrefix,
 } from '../utils/name-prefix';
-import { formatPropertyDeclarations } from '../ssr/format-property';
+import {
+  formatPropertyDeclarations,
+  getPropertyLayer,
+} from '../ssr/format-property';
 
 import {
   enqueueStyleWrite,
@@ -162,12 +165,13 @@ function registerHydratedClass(
  * know it otherwise: it doesn't read the styles of a hydrated class, and a part
  * of the page can have no component in the browser.
  *
- * @param isInferred - Whether a rule for an inferred type counts too
+ * @param kind - What the browser would write, as in `injectedProperties`. A type
+ *   needs no rule next to any other one, and `*` none next to a definition.
  */
 function hasServerProperty(
   root: Document,
   cssName: string,
-  isInferred: boolean,
+  kind: string,
 ): boolean {
   for (const sheet of root.styleSheets) {
     const owner = sheet.ownerNode as Element | null;
@@ -179,10 +183,11 @@ function hasServerProperty(
         const first = layer?.[0] ?? rule;
         // The collector writes them before the other rules.
         if (!('inherits' in first)) break;
-        if (layer && !isInferred) continue;
+        if (layer && kind === 'definition') continue;
 
-        for (const property of layer ?? [rule]) {
-          if ((property as CSSPropertyRule).name === cssName) return true;
+        for (const property of (layer ?? [rule]) as Iterable<CSSPropertyRule>) {
+          if (property.name !== cssName) continue;
+          if (!layer || kind !== '*' || property.syntax === '*') return true;
         }
       }
     } catch {
@@ -246,7 +251,7 @@ export class StyleInjector {
     this.writeSheet(() => {
       inferProperties(
         rules,
-        (name) => registry.injectedProperties.has(name),
+        (name) => registry.injectedProperties.get(name) === 'definition',
         (name, definition, isInferred) =>
           this.insertProperty(doc, name, definition, isInferred),
       );
@@ -974,7 +979,7 @@ export class StyleInjector {
   /**
    * Write the `@property` rule for a CSS name, unless the document has one. The
    * one for an inferred type goes into a layer, as in `formatPropertyTypes()`,
-   * so a definition wins over it.
+   * so a definition wins over it, and a property without a type over a type.
    *
    * @internal
    */
@@ -986,27 +991,28 @@ export class StyleInjector {
   ): void {
     const registry = this.sheetManager.getRegistry(root);
     const existing = registry.injectedProperties.get(cssName);
-    if (existing === 'definition' || (existing && isInferred)) return;
+    const kind = isInferred ? definition.syntax! : 'definition';
+    // The first type stays, but `*` replaces it.
+    if (existing === 'definition' || existing === kind) return;
+    if (existing && isInferred && kind !== '*') return;
 
     // Mark as attempted BEFORE inserting so repeated calls bail early even
     // when the insertion ultimately fails (e.g., engines like jsdom that
     // don't support @property reject every @property rule unconditionally).
     // Without this, every render's auto-property scan would re-attempt the
     // same rejected rules and flood the console with warnings.
-    registry.injectedProperties.set(
-      cssName,
-      isInferred ? 'type' : 'definition',
-    );
+    registry.injectedProperties.set(cssName, kind);
 
     // A second one of the same kind would win on the page.
-    if (hasServerProperty(root, cssName, isInferred)) return;
+    if (hasServerProperty(root, cssName, kind)) return;
 
+    const declarations = formatPropertyDeclarations(definition);
     const rule: StyleRule = {
       selector: `@property ${cssName}`,
-      declarations: formatPropertyDeclarations(definition),
-      atRules: isInferred ? ['@layer'] : undefined,
+      declarations,
+      atRules: isInferred ? [getPropertyLayer(declarations)] : undefined,
     };
-    const key = `property:${cssName}${isInferred ? ':type' : ''}`;
+    const key = `property:${cssName}:${kind}`;
     this.writeGlobalRule(registry, [rule], key, root);
   }
 

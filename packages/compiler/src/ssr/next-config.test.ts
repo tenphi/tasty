@@ -37,7 +37,11 @@ describe('withTastyNext', () => {
       outputDir,
       publicPath: '/assets/tasty',
       config: {
-        tokens: { '$brand-gap': '12px', '#brand': 'purple' },
+        tokens: {
+          '$brand-gap': '12px',
+          '$brand-track': '0.1em',
+          '#brand': 'purple',
+        },
         properties: {
           $rotation: {
             syntax: '<angle>',
@@ -73,7 +77,7 @@ describe('withTastyNext', () => {
 
     // Pin the full CSS byte stream: rule ordering and formatting feed the
     // content-addressed filename and must remain collector-compatible.
-    expect(href).toBe('/docs/assets/tasty/tasty.shared.85390b4881f9.css');
+    expect(href).toBe('/docs/assets/tasty/tasty.shared.5fcbc125ca56.css');
     expect(result.env?.EXISTING).toBe('yes');
     expect(result.webpack).toBe(existingWebpack);
     expect(await result.headers!()).toEqual([
@@ -98,6 +102,8 @@ describe('withTastyNext', () => {
     expect(css).toContain('@property --rotation');
     expect(css).not.toContain('@property --clear-color');
     expect(css).toContain('--brand-gap: 12px');
+    expect(css).toMatch(/^@layer tastyle \{ @property --brand-track .* \}$/m);
+    expect(css).toMatch(/^@layer tastyle\.types \{ @property --brand-gap /m);
     expect(css).toContain('@font-face');
     expect(css).toContain('font-family: "Brand"');
     expect(css).toContain('@counter-style thumbs');

@@ -122,19 +122,14 @@ interface InferredSyntax {
 
 const UNIT_TO_SYNTAX: Record<string, InferredSyntax> = {};
 
+/** The ones that are the same for every element. */
 const LENGTH_UNITS = [
   'px',
-  'em',
   'rem',
   'vw',
   'vh',
   'vmin',
   'vmax',
-  'ch',
-  'ex',
-  'cap',
-  'ic',
-  'lh',
   'rlh',
   'svw',
   'svh',
@@ -142,12 +137,6 @@ const LENGTH_UNITS = [
   'lvh',
   'dvw',
   'dvh',
-  'cqw',
-  'cqh',
-  'cqi',
-  'cqb',
-  'cqmin',
-  'cqmax',
 ];
 
 const ANGLE_UNITS = ['deg', 'rad', 'grad', 'turn'];

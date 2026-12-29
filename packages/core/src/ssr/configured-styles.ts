@@ -16,7 +16,7 @@ import type { ConfigTokens, Styles } from '../styles/types';
 import { formatAtRules } from './format-at-rules';
 import type { WriteAtRule } from './format-at-rules';
 import { formatKeyframesSteps, getAnimatedRules } from './format-keyframes';
-import { formatPropertyRule } from './format-property';
+import { formatPropertyRule, hasPropertyType } from './format-property';
 
 export interface StyleConfiguration {
   tokens: Styles | ConfigTokens;
@@ -100,8 +100,9 @@ export function formatConfiguredStyles(
   const styles = renderConfiguredStyles(config);
   const infer = (rules: readonly InferenceRule[]) => {
     for (const [name, type] of inferPropertyTypes(rules)) {
-      if (!propertyRules.has(name) && !types.has(name)) {
-        types.set(name, formatPropertyRule(name, type));
+      const css = formatPropertyRule(name, type);
+      if (!propertyRules.has(name) && !hasPropertyType(types, name, css)) {
+        types.set(name, css);
       }
     }
   };

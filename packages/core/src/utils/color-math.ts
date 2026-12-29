@@ -560,11 +560,9 @@ export function getNamedColorHex(): Map<string, string> {
  * out: they name nothing a current style should reach for, and as keywords they
  * would collide with names authors pick for presets and handlers.
  */
-const SYSTEM_COLORS = new Set(
-  '-webkit-focus-ring-color accentcolor accentcolortext activetext buttonborder buttonface buttontext canvas canvastext field fieldtext graytext highlight highlighttext linktext mark marktext selecteditem selecteditemtext visitedtext'.split(
-    ' ',
-  ),
-);
+export const SYSTEM_COLOR_NAMES =
+  '-webkit-focus-ring-color|accentcolor|accentcolortext|activetext|buttonborder|buttonface|buttontext|canvas|canvastext|field|fieldtext|graytext|highlight|highlighttext|linktext|mark|marktext|selecteditem|selecteditemtext|visitedtext';
+const SYSTEM_COLORS = new Set(SYSTEM_COLOR_NAMES.split('|'));
 
 /**
  * Whether an identifier is a color keyword the parser has no token syntax for:

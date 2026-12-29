@@ -321,7 +321,7 @@ function renamePackages(code: string): string {
  * styles with their keys. The built-in properties differ in v4 on purpose.
  */
 function rulesOf({ css, names }: { css: string; names: string[] }): string {
-  const rules = css.replace(/^(@layer \{ )?(@property|\/\*).*\n+/gm, '');
+  const rules = css.replace(/^(@layer [\w.]+ \{ )?(@property|\/\*).*\n+/gm, '');
   return [...new Set(names)].reduce(
     (text, name, index) => text.replaceAll(name, `class-${index}`),
     rules,

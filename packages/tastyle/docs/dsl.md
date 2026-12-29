@@ -211,7 +211,7 @@ const Quote = tasty({
 
 `&` is the element around it: the root in the first one, and the `Author` in the second.
 
-Don't write a selector as a key of a styles object: TypeScript rejects the common ones, and Tasty warns about all of them. A state goes into the value, `fill: { _: '#clear', ':hover': '#gray.05' }`, and another element is a sub-element with a `$`.
+Don't write a selector as a key of a styles object: TypeScript rejects the common ones, and Tasty warns about all of them, except a tag name such as `h1`, which it reads as a style. The linter reports that one too. A state goes into the value, `fill: { _: '#clear', ':hover': '#gray.05' }`, and another element is a sub-element with a `$`.
 
 #### Conditions in `$`
 
@@ -1046,8 +1046,8 @@ const Card = tasty({
 | `:has(> Icon)`       | `:has(> [data-element="Icon"])`       | Has Icon as direct child                |
 | `:has(+ Icon)`       | `:has(+ [data-element="Icon"])`       | Immediately followed by an Icon sibling |
 | `:has(~ Icon)`       | `:has(~ [data-element="Icon"])`       | Has an Icon sibling somewhere after     |
-| `:has(Icon +)`       | `:has([data-element="Icon"] + *)`     | Immediately preceded by an Icon sibling |
-| `:has(Icon ~)`       | `:has([data-element="Icon"] ~ *)`     | Has an Icon sibling somewhere before    |
+| `:is(Icon +)`        | `:is([data-element="Icon"] + *)`      | Immediately preceded by an Icon sibling |
+| `:is(Icon ~)`        | `:is([data-element="Icon"] ~ *)`      | Has an Icon sibling somewhere before    |
 | `:has(>)`            | `:has(> *)`                           | Has any direct child                    |
 | `:is(Field + input)` | `:is([data-element="Field"] + input)` | Is an input right after a Field sibling |
 | `:has(button)`       | `:has(button)`                        | HTML tag (lowercase, unchanged)         |
@@ -1131,7 +1131,7 @@ Use explicit `@property` when you need non-default settings like `inherits: fals
 },
 ```
 
-Keys are tokens: `$name` registers `--name`, and `#name` registers `--name-color`, with the `<color>` syntax and, unless you give one, a `transparent` initial value. To register a property for the whole app, use [`configure({ properties })`](configuration.md#auto-property-types), or from a component, [`useProperty()`](react-api.md#useproperty).
+Keys are tokens: `$name` registers `--name`, and `#name` registers `--name-color`, with the `<color>` syntax and, unless you give one, a `transparent` initial value. A `$name` with a `syntax` other than `'*'` needs an `initialValue`, or the browser drops the rule. To register a property for the whole app, use [`configure({ properties })`](configuration.md#auto-property-types), or from a component, [`useProperty()`](react-api.md#useproperty).
 
 A property has one definition for the whole page. The one in `configure({ properties })`, or in the [default properties](#default-properties) of Tasty, always wins. Without one, the first that renders wins.
 
@@ -1279,12 +1279,11 @@ const Box = tasty({
       // simplest: one bare param + result (auto-calc, no explicit calc())
       $$negative: { args: ['$value'], result: '(-1 * $value)' },
 
-      // typed param + default + return type + local variable
+      // typed param + default + local variable
       $$shadow: {
-        args: { '$shadow-color': { syntax: '<color>', default: 'inherit' } },
-        returns: '<color>',
+        args: { '$shadow-color': { syntax: '<color>', default: '#dark' } },
         $offset: '2px', // local variable
-        result: '$offset $offset ($shadow-color, black)',
+        result: '$offset $offset $shadow-color',
       },
     },
     margin: '$$negative(10px) top', // → margin: --negative(10px) 0 0 0
@@ -1299,9 +1298,9 @@ Generated CSS:
 @function --negative(--value) {
   result: calc(-1 * var(--value));
 }
-@function --shadow(--shadow-color <color>: inherit) returns <color> {
+@function --shadow(--shadow-color <color>: var(--dark-color)) {
   --offset: 2px;
-  result: var(--offset) var(--offset) var(--shadow-color, black);
+  result: var(--offset) var(--offset) var(--shadow-color);
 }
 .t0.t0 {
   margin: --negative(10px) 0 0 0;
@@ -1315,10 +1314,10 @@ Generated CSS:
 | ------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `result` (required) | `string`                                          | The `result:` value, parsed through the Tasty DSL.                                       |
 | `args`              | `string[]` \| `Record<string, FunctionParameter>` | Ordered parameters. Array form lists bare names; object form maps names to type/default. |
-| `returns`           | `string`                                          | Optional return type, e.g. `'<color>'`.                                                  |
+| `returns`           | `string`                                          | Optional type of the whole result, e.g. `'<length>'`. Another result is invalid.         |
 | `$name` keys        | `string \| number`                                | Any `$name` key declares a local variable `--name` (value parsed).                       |
 
-A `FunctionParameter` is one of: `true` (bare param), a string CSS type shorthand (`'<length>'`), or `{ syntax?: string; default?: string | number }`.
+A `FunctionParameter` is one of: `true` (bare param), a string CSS type shorthand (`'<length>'`), or `{ syntax?: string; default?: string | number }`. A `default` must have the type of its `syntax`: the browser drops a function with `default: 'inherit'` for a `<color>`.
 
 Functions can also be registered with the [`useFunction`](react-api.md#usefunction) style function or globally via [`configure({ functions })`](configuration.md#functions) (the same map also accepts bare-key parse functions).
 

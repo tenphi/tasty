@@ -182,7 +182,8 @@ export function predefine(): StyleHandlerMap {
     'gridTemplate',
     'grid-template',
     (val: string | boolean | number | undefined) => {
-      if (typeof val !== 'string') return;
+      // One number is the count of rows, as in `'3'`.
+      if (typeof val !== 'string') return rowsConverter(val);
 
       // Each side converts independently, and a side that isn't a track count
       // (`auto`, `1fr`, an areas string) is kept verbatim.

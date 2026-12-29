@@ -124,6 +124,15 @@ describe('grid track shorthands', () => {
       );
     });
 
+    it('takes a number for the count of rows', () => {
+      expect(declarationsFor({ gridTemplate: 3 })).toBe(
+        declarationsFor({ gridTemplate: '3' }),
+      );
+      expect(declarationsFor({ gridTemplate: 3 })).toContain(
+        'grid-template: auto auto auto',
+      );
+    });
+
     it('expands one side while keeping the other verbatim', () => {
       expect(declarationsFor({ gridTemplate: '2 / 1fr auto' })).toContain(
         'grid-template: auto auto/ 1fr auto',

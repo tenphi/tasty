@@ -134,6 +134,8 @@ jobs:
       contents: write
       pull-requests: write
       id-token: write
+    outputs:
+      published: ${{ steps.changesets.outputs.published }}
 
     steps:
       - name: Checkout
@@ -194,3 +196,22 @@ jobs:
             const { default: createReleases } = await import('${{ github.workspace }}/scripts/ci/create-releases.mjs');
 
             await createReleases({ github, repo: context.repo, sha: context.sha });
+
+  # The website runs published versions, and this moves it to the new ones. Its
+  # own job, so that nothing here can fail a release, and only this may start
+  # workflows. Without it, the website moves with the next daily run.
+  website:
+    name: Move the website
+    needs: release
+    if: ${{ !cancelled() && needs.release.outputs.published == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+
+    steps:
+      - name: Start website-bump.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run website-bump.yml --ref main -f package=tasty

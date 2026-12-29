@@ -66,6 +66,7 @@ export default {
   ignoreDependencies: ['tastyle'],
   ignoreExportsUsedInFile: true,
   // The code asks for optional peers on purpose, and says so when one is
-  // missing.
-  exclude: ['optionalPeerDependencies'],
+  // missing. The website uses a catalog of its own, and knip doesn't read its
+  // package.json.
+  exclude: ['optionalPeerDependencies', 'catalog'],
 };

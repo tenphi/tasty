@@ -13,7 +13,7 @@ Open [Mood dial](https://tasty.style/playground#mood-ring). Inspect the element,
 
 ## Let go of the last copy
 
-The injector looks at the page to see which classes are in use. Removing one of ten copies doesn't break the other nine. Removing the last one leaves its rule in the stylesheet, ready for the next copy. To delete unused rules, call `gc()` or [turn on automatic collection](/injector#unused-styles). Some definitions, such as CSS functions, stay even then.
+The injector looks at the page to see which classes are in use. Removing one of ten copies doesn't break the other nine. Removing the last one leaves its rule in the stylesheet, ready for the next copy. To delete unused rules, call `gc({ force: true })` or [turn on automatic collection](/injector#unused-styles). A rule written less than ten seconds ago stays. Some definitions, such as CSS functions, stay even then.
 
 ## Know the root
 

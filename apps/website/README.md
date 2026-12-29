@@ -2,15 +2,15 @@
 
 Official website and interactive showcase for [`@tastyle/react`](https://github.com/tenphi/tasty) — a styling engine for design systems. Tasty can generate CSS for any framework at build time and offers a component API for React.
 
-This project serves as both the public-facing landing page for Tasty and a production-grade demonstration of its capabilities: SSR with streaming, OKHST color theming via [`@tenphi/glaze`](https://github.com/tenphi/glaze), responsive state maps, sub-element styling, and more.
+This project serves as both the public-facing landing page for Tasty and a production-grade demonstration of its capabilities: a static export with extracted CSS, OKHST color theming via [`@tenphi/glaze`](https://github.com/tenphi/glaze), responsive state maps, sub-element styling, and more.
 
 ## Tech Stack
 
-- **[Next.js 16](https://nextjs.org/)** — App Router, React Server Components
-- **[React 19](https://react.dev/)** — concurrent features, streaming SSR
+- **[Next.js 16](https://nextjs.org/)** — App Router, exported as static pages
+- **[React 19](https://react.dev/)** — server and client components
 - **[@tastyle/react](https://github.com/tenphi/tasty)** — styling engine (runtime + SSR)
 - **[@tenphi/glaze](https://github.com/tenphi/glaze)** — OKHST color theme generator with WCAG contrast solving
-- **[UniAria](https://github.com/tenphi/uniaria)** — Select behavior and accessible popovers for the homepage and playground
+- **[UniAria](https://github.com/tenphi/uniaria)** — the behavior of selects, tabs, sliders and other controls on the homepage and in the playground
 - **[Shiki](https://shiki.style/)** — syntax highlighting with a custom Tasty DSL grammar
 - **[Cookbook](https://cookbook.tenphi.me)** — the `/docs` site, built with Astro from the local lessons and installed Tasty reference
 - **TypeScript**, **ESLint**, **Prettier**
@@ -23,8 +23,7 @@ This project serves as both the public-facing landing page for Tasty and a produ
 - **Theme & contrast switching** — runtime toggle via `data-schema` and `data-contrast` root attributes, with `prefers-color-scheme` / `prefers-contrast` fallback
 - **Sub-element styling** — nested element selectors via `$` key (e.g., `Logo`, `LogoMark`)
 - **Responsive state maps** — per-breakpoint value overrides in style objects
-- **Variants & recipes** — component variants with `variants` key, global recipes via config
-- **UI primitives library** — reusable `Button`, `Card`, `Badge`, `Tabs`, `Grid`, `Text`, and more in `app/ui/`
+- **Variants** — looks of one component with the `variants` key, as in `app/ui/Button.tsx`
 - **Custom Shiki grammar** — Tasty DSL syntax highlighting in code examples
 
 ## Getting Started
@@ -71,7 +70,7 @@ pnpm exec cookbook doctor --root docs
 pnpm check:harness
 ```
 
-The check verifies the committed HarnessPM files, runs strict Tasty lint and the Glaze color audit, then checks all three Tasty configurations and the contrast floors for the app, homepage, playground examples and Cookbook docs. The examples and docs each have a package boundary so their validation uses their own theme and presets. The overrides in `pnpm-workspace.yaml` keep Cookbook on the same Glaze version as the app. Cookbook brings its own Tasty and ESLint plugin.
+The check verifies the committed HarnessPM files, runs strict Tasty lint and the Glaze color audit, then checks the Tasty configurations of the app and the playground examples, and the contrast floors for the app, homepage, playground examples and Cookbook docs. The examples and docs each have a package boundary so their validation uses their own theme and presets. The overrides in `pnpm-workspace.yaml` keep Cookbook on the same Glaze version as the app. Cookbook brings its own Tasty and ESLint plugin.
 
 ## Scripts
 
@@ -83,7 +82,7 @@ The check verifies the committed HarnessPM files, runs strict Tasty lint and the
 | `pnpm validate`      | Typecheck, run Cookbook doctor, build and check the exported docs |
 | `pnpm dev:docs`      | Start docs dev server                                             |
 | `pnpm build:docs`    | Build docs only                                                   |
-| `pnpm start`         | Start production server                                           |
+| `pnpm start`         | Serve the exported site from `out`                                |
 | `pnpm lint`          | Run ESLint                                                        |
 | `pnpm lint:fix`      | Run ESLint with auto-fix                                          |
 | `pnpm format`        | Format with Prettier                                              |
@@ -118,6 +117,7 @@ app/
     TastyLogo.tsx         # Soft serve mark using the current accent and ink
     ThemeSwitcher.tsx     # Light/dark toggle
     ContrastSwitcher.tsx  # Normal/high-contrast toggle
+  playground/             # Playground and its examples
   ui/                     # Reusable UI primitives
     Button.tsx, Card.tsx, Badge.tsx, Tabs.tsx, Grid.tsx,
     Text.tsx, Link.tsx, Space.tsx, CodeBlock.tsx, Switcher.tsx, ...
@@ -125,6 +125,7 @@ app/
     shiki.ts              # Shiki highlighter setup
     shiki-theme.ts        # Custom theme using Tasty color tokens
     tasty.tmLanguage.json # TextMate grammar for Tasty DSL
+docs/                     # Cookbook site: guides, previews and settings
 public/
   tasty.svg               # Light logo for the docs
   tasty-dark.svg          # Dark logo for the docs

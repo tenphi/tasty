@@ -10,7 +10,10 @@
  */
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { ServerStyleCollector, runWithCollector } from '@tastyle/react/ssr';
+import {
+  createServerStyleCollector,
+  runWithCollector,
+} from '@tastyle/react/ssr';
 
 import '../examples/default-config';
 import { exampleSlugs, exampleModules } from './example-map';
@@ -26,7 +29,7 @@ export interface RenderResult {
   /** Full generated CSS (tokens + element rules + @property + @keyframes). */
   css: string;
   /** Class names rendered on the server — crossed to the client via
-   *  window.__TASTY__ for hydration (see @tenphi/tasty/ssr/astro-client). */
+   *  window.__TASTY__, where hydrateTastyClasses() reads them. */
   classList: string[];
   cssSections: CssSections;
   htmlOutput: string;
@@ -44,7 +47,7 @@ export async function renderAll(): Promise<Record<string, RenderResult>> {
         throw new Error(`No App export found for example "${slug}"`);
       }
 
-      const collector = new ServerStyleCollector();
+      const collector = createServerStyleCollector();
       const html = await runWithCollector(collector, () =>
         renderToString(createElement(App)),
       );

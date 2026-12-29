@@ -4,74 +4,75 @@ export interface CssSections {
   utility: string;
 }
 
+/** Definitions that rules use by name. */
+const UTILITY = /^@(property|keyframes|counter-style|font-face|function)\b/;
+/** The types that Tasty infers, one or many in a layer. */
+const INFERRED = /^@layer\s*\{\s*(@property\b[^]*)\}$/;
+
 /**
  * Split generated CSS into three categories:
- * - elements: component class rules (.t0, .t1, …), newest first so a
- *   user editing the example sees their fresh styles immediately at the
- *   top of the panel instead of buried under HMR leftovers
+ * - elements: component class rules (.t0, .t1, …)
  * - tokens: :root and body declarations (design tokens)
- * - utility: @property, @keyframes and @counter-style at-rules
+ * - utility: @property, @keyframes and other definitions
+ *
+ * Elements and utility come newest first, so a user editing the example sees
+ * their fresh styles at the top of the panel, not under those of the config and
+ * HMR leftovers.
  */
 export function splitCSS(css: string): CssSections {
-  if (!css) return { elements: '', tokens: '', utility: '' };
-
   const elements: string[] = [];
   const tokens: string[] = [];
   const utility: string[] = [];
+  const inferred: string[] = [];
+  let newestInferred = 0;
 
-  let i = 0;
-  while (i < css.length) {
-    while (i < css.length && /\s/.test(css[i])) i++;
-    if (i >= css.length) break;
+  for (const block of splitBlocks(css)) {
+    const types = INFERRED.exec(block)?.[1];
 
-    const blockEnd = findBlockEnd(css, i);
-    const chunk = css.slice(i, blockEnd).trim();
-    i = blockEnd;
-
-    if (!chunk) continue;
-
-    if (
-      // Tasty 4 has inferred types in a layer.
-      /^(@layer\s*\{\s*)?@property /.test(chunk) ||
-      chunk.startsWith('@keyframes ') ||
-      chunk.startsWith('@counter-style ')
-    ) {
-      utility.push(chunk);
+    if (types) {
+      // The server writes one layer, and the browser one for each type.
+      inferred.push(...splitBlocks(types));
+      newestInferred = utility.length;
+    } else if (UTILITY.test(block)) {
+      utility.push(block);
     } else if (
-      chunk.startsWith(':root') ||
-      chunk.startsWith('body') ||
-      chunk.startsWith('html') ||
-      (chunk.startsWith('@media') && /\s:root[\s:{[)]/m.test(chunk))
+      block.startsWith(':root') ||
+      block.startsWith('body') ||
+      block.startsWith('html') ||
+      (block.startsWith('@media') && /\s:root[\s:{[)]/m.test(block))
     ) {
-      tokens.push(chunk);
+      tokens.push(block);
     } else {
-      elements.push(chunk);
+      elements.push(block);
     }
   }
 
-  elements.reverse();
+  if (inferred.length) {
+    const types = inferred.reverse().join('\n  ');
+    utility.splice(newestInferred, 0, `@layer {\n  ${types}\n}`);
+  }
 
   return {
-    elements: elements.join('\n'),
+    elements: elements.reverse().join('\n'),
     tokens: tokens.join('\n'),
-    utility: utility.join('\n'),
+    utility: utility.reverse().join('\n'),
   };
 }
 
-function findBlockEnd(css: string, start: number): number {
+function splitBlocks(css: string): string[] {
+  const blocks: string[] = [];
   let depth = 0;
-  let i = start;
+  let start = 0;
 
-  while (i < css.length) {
-    const ch = css[i];
-    if (ch === '{') {
-      depth++;
-    } else if (ch === '}') {
-      depth--;
-      if (depth === 0) return i + 1;
+  for (let i = 0; i < css.length; i++) {
+    if (css[i] === '{') depth++;
+    if (css[i] === '}' && --depth === 0) {
+      blocks.push(css.slice(start, i + 1).trim());
+      start = i + 1;
     }
-    i++;
   }
 
-  return css.length;
+  const rest = css.slice(start).trim();
+
+  return rest ? [...blocks, rest] : blocks;
 }

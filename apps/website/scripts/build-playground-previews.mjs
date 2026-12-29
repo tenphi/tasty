@@ -3,7 +3,7 @@
  * example so the playground can show it instantly without booting WebContainer.
  *
  * For every example in app/playground/examples/*.tsx:
- *   1. SSR-render it (ServerStyleCollector + renderToString) in an isolated
+ *   1. SSR-render it (a style collector + renderToString) in an isolated
  *      Node realm configured with the playground's default-config.ts tokens.
  *   2. Emit public/playground/preview/<slug>.html containing the SSR HTML,
  *      the full CSS in <style data-tastyle-ssr>, and the rendered class list in
@@ -88,7 +88,7 @@ rmSync(OUT_DIR, { recursive: true, force: true });
 mkdirSync(OUT_DIR, { recursive: true });
 
 // 3. Build the SSR bundle into a cache dir under node_modules (platform=node,
-//    node_modules external so @tenphi/tasty / @tenphi/glaze / react resolve
+//    node_modules external so @tastyle/react / @tenphi/glaze / react resolve
 //    from node_modules at runtime; only local TS/TSX is bundled). The cache
 //    dir lives under node_modules so externalized bare imports resolve, and
 //    it's excluded from tsconfig/eslint.
@@ -103,7 +103,7 @@ try {
     bundle: true,
     format: 'esm',
     platform: 'node',
-    target: 'node20',
+    target: 'node22',
     packages: 'external',
     jsx: 'automatic',
     outfile: ssrOut,

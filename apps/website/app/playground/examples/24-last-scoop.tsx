@@ -1,5 +1,5 @@
-// Hover both fields. Try adding '': '#surface' before hovered on Checkout.
-// What happens to the sold-out warning? Undo it and change focus instead.
+// Hover both fields. Checkout changes one state and inherits the others.
+// Set invalid to null there. Undo it and add _: '#surface'. What is left?
 import { useState } from 'react';
 import { tasty } from '@tastyle/react';
 import { useToggleButton } from '@uniaria/react/toggle-button';

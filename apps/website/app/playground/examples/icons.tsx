@@ -1,16 +1,16 @@
 /**
  * Curated subset of @tabler/icons-react (outline style only).
- * Replicates the Tabler API: forwardRef components accepting
- * color, size, stroke, title, className, and any extra SVG props.
+ * Replicates the Tabler API: components accepting color, size, stroke,
+ * title, className, ref, and any extra SVG props.
  *
  * Examples import from './icons' instead of the full 5 000-icon package.
  * To add more icons, copy the SVG path data from @tabler/icons-react
  * and add a new `icon(...)` call below.
  */
-import { forwardRef, createElement } from 'react';
-import type { SVGAttributes, ReactNode, Ref } from 'react';
+import { createElement } from 'react';
+import type { ComponentProps, ReactNode, SVGAttributes } from 'react';
 
-interface IconProps extends Omit<SVGAttributes<SVGSVGElement>, 'stroke'> {
+interface IconProps extends Omit<ComponentProps<'svg'>, 'stroke'> {
   color?: string;
   size?: number | string;
   stroke?: number;
@@ -33,40 +33,34 @@ const SVG_DEFAULTS: SVGAttributes<SVGSVGElement> = {
 };
 
 function icon(name: string, node: IconNode) {
-  const C = forwardRef(
-    (
+  const C = ({
+    color = 'currentColor',
+    size = 24,
+    stroke = 2,
+    title,
+    className,
+    children,
+    ...rest
+  }: IconProps) =>
+    createElement(
+      'svg',
       {
-        color = 'currentColor',
-        size = 24,
-        stroke = 2,
-        title,
-        className,
-        children,
-        ...rest
-      }: IconProps,
-      ref: Ref<SVGSVGElement>,
-    ) =>
-      createElement(
-        'svg',
-        {
-          ref,
-          ...SVG_DEFAULTS,
-          width: size,
-          height: size,
-          className: ['tabler-icon', 'tabler-icon-' + name, className]
-            .filter(Boolean)
-            .join(' '),
-          strokeWidth: stroke,
-          stroke: color,
-          ...rest,
-        },
-        [
-          title && createElement('title', { key: 'svg-title' }, title),
-          ...node.map(([tag, attrs]) => createElement(tag, attrs)),
-          ...(Array.isArray(children) ? children : [children]),
-        ],
-      ),
-  );
+        ...SVG_DEFAULTS,
+        width: size,
+        height: size,
+        className: ['tabler-icon', 'tabler-icon-' + name, className]
+          .filter(Boolean)
+          .join(' '),
+        strokeWidth: stroke,
+        stroke: color,
+        ...rest,
+      },
+      [
+        title && createElement('title', { key: 'svg-title' }, title),
+        ...node.map(([tag, attrs]) => createElement(tag, attrs)),
+        ...(Array.isArray(children) ? children : [children]),
+      ],
+    );
   C.displayName = name
     .split('-')
     .map((s) => s[0].toUpperCase() + s.slice(1))

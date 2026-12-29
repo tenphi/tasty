@@ -1,9 +1,9 @@
 /**
  * Extract Tasty's inline Next.js SSR styles into cacheable stylesheets.
  *
- * Tasty 3.6 ships build-wide shared/page extraction for Astro, but its Next.js
- * registry still emits inline styles. Since this site uses Next's static export,
- * the same cascade contract can be applied after `next build`:
+ * The Astro integration of Tasty extracts the CSS of a site into shared and page
+ * files, but its Next.js registry emits inline styles. Since this site uses
+ * Next's static export, the same can be done after `next build`:
  *
  *   1. CSS present on every styled Next page becomes the shared base.
  *   2. Each page's strict remainder becomes its override stylesheet.
@@ -126,6 +126,19 @@ export function splitTopLevelCSS(css) {
   return artifacts;
 }
 
+/**
+ * Tasty writes the types that it infers in one layer: `@layer { @property … }`.
+ * Each page has its own set of them, so give every type a layer of its own. The
+ * types that all pages have then go to the shared file.
+ */
+function splitTypes(artifact) {
+  const types = artifact.match(/^@layer\s*\{\s*(@property\b[\s\S]*)\}$/)?.[1];
+
+  return types
+    ? splitTopLevelCSS(types).map((type) => `@layer { ${type} }`)
+    : [artifact];
+}
+
 function skipCSSString(css, start, quote) {
   for (let index = start + 1; index < css.length; index++) {
     if (css[index] === '\\') {
@@ -215,7 +228,7 @@ function relativeCSSResource(rawURL) {
 
 /**
  * Find URLs whose target would change when CSS moves from a page to /_next/.
- * This follows the resource-bearing syntax covered by Tasty 3.6's Astro pass.
+ * It reads the same syntax as the Astro integration of Tasty does.
  */
 function findRelativeCSSResource(css) {
   const functionStack = [];
@@ -344,7 +357,9 @@ function parsePage(path, html) {
 
   if (styleTags.length === 0) return null;
 
-  const artifacts = styleTags.flatMap(({ css }) => splitTopLevelCSS(css));
+  const artifacts = styleTags
+    .flatMap(({ css }) => splitTopLevelCSS(css))
+    .flatMap(splitTypes);
   const relativeResource = artifacts.map(findRelativeCSSResource).find(Boolean);
 
   if (relativeResource) {

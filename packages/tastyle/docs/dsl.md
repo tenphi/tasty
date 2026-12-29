@@ -211,7 +211,7 @@ const Quote = tasty({
 
 `&` is the element around it: the root in the first one, and the `Author` in the second.
 
-Don't write a selector as a key of a styles object: TypeScript rejects the common ones, and Tasty warns about all of them, except a tag name such as `h1`, which it reads as a style. The linter reports that one too. A state goes into the value, `fill: { _: '#clear', ':hover': '#gray.05' }`, and another element is a sub-element with a `$`.
+Don't write a selector as a key of a styles object: TypeScript rejects the common ones, and Tasty and the linter warn about all of them, also about a tag name such as `h1`. A state goes into the value, `fill: { _: '#clear', ':hover': '#gray.05' }`, and another element is a sub-element with a `$`.
 
 #### Conditions in `$`
 

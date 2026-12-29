@@ -17,7 +17,8 @@ const Pint = tasty({
     fill: '#syrup',
     color: '#accent-surface-text',
     border: 'none',
-    Label: { $: '> Label', preset: 'label' },
+    // Only the Label right inside: each Choice has one too.
+    Label: { $: '>', preset: 'label' },
     Name: { preset: 'display', margin: '2x 0' },
     Choices: { recipe: 'row', border: '#current.5 top', padding: '2x top' },
   },

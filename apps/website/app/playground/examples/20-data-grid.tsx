@@ -7,7 +7,7 @@ import { useButton } from '@uniaria/react/button';
 const Board = tasty({
   as: 'table',
   styles: {
-    width: '100% auto 48x',
+    width: 'min(100%, 48x)',
     margin: '0 auto',
     borderCollapse: 'collapse',
     textAlign: 'left',

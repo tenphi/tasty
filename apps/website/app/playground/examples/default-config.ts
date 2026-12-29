@@ -107,7 +107,6 @@ configure({
       shadow: '0 0.75x 2x #shadow',
     },
     action: {
-      font: true,
       preset: 'control',
       cursor: 'pointer',
       padding: '1x 1.75x',
@@ -116,10 +115,11 @@ configure({
       border: '#current.22',
       color: '#text',
       fill: {
+        // A tint painted over the surface, so the button stays opaque.
         _: '#surface',
-        'hovered | :hover': '#accent-text.07',
-        selected: '#accent-text.14',
-        'pressed | :active': '#accent-text.2',
+        'hovered | :hover': '#surface+#accent-text.07',
+        selected: '#surface+#accent-text.14',
+        'pressed | :active': '#surface+#accent-text.2',
       },
       outline: {
         _: 'none',
@@ -159,7 +159,6 @@ configure({
   globalStyles: {
     '*, *::before, *::after': { boxSizing: 'border-box' },
     body: {
-      fontFamily: 'system-ui, sans-serif',
       display: 'grid',
       alignItems: 'center',
       height: 'min 100dvh',

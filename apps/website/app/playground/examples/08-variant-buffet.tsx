@@ -24,12 +24,13 @@ const Chip = tasty({
 const Piece = tasty(Chip, {
   as: 'span',
   styles: {
-    cursor: 'default',
-    padding: 0,
+    // A piece is not a button: turn off what Chip and its recipe set.
+    cursor: false,
+    padding: false,
+    border: false,
     height: '4x',
     width: '4x',
     fill: '#flavor',
-    border: 'none',
   },
 });
 

@@ -1114,10 +1114,13 @@ Here `$gradient-angle: '0deg'` is detected as `<angle>` and `#theme` as `<color>
 | `10px`, `2rem`, `50%` (lengths, percentages)   | `<length-percentage>` |
 | `45deg`, `0.5turn` (angles)                    | `<angle>`             |
 | `300ms`, `1s` (times)                          | `<time>`              |
-| Any value of a `#name` token                   | `<color>`             |
+| Any value of a `#name`, except in the last row | `<color>`             |
 | `0`, `calc(…)`, words, several values          | none                  |
+| `1em`, `10cqw`, `light-dark(…)`, `Canvas`      | none                  |
 
 A bare `0` could be of any type, so write it with a unit: `'$offset': '0px'`.
+
+A value that depends on the element that uses it, as in the last row, leaves its property without a type on the whole page. The browser computes a property with a type where you set it, so `$pad: '1em'` on `:root` would be one length everywhere. If such a property has to animate, define its type with `@property` as below: an `em` length is then computed where you set it. For names that end in `-font-size` or `-line-height`, `rem` and `normal` count too.
 
 A token that refers to another one (`$a: '$b'`) gets the type of `$b` only when `$b` is set in the styles of the same element or in the keyframes that they animate. A sub-element is another element. Otherwise, define `$a` with `@property` if it has to animate. The reason is that a property with a type always has a value: where no style sets it, it has its initial value, such as `0px`, and a fallback as in `($a, 4x)` does not apply.
 
@@ -1135,7 +1138,7 @@ Keys are tokens: `$name` registers `--name`, and `#name` registers `--name-color
 
 A property has one definition for the whole page. The one in `configure({ properties })`, or in the [default properties](#default-properties) of Tasty, always wins. Without one, the first that renders wins.
 
-A definition also wins over an inferred type, wherever the two come from. The reason is that Tasty writes inferred types into a cascade layer, `@layer { @property … }`. Chrome and Edge 85–98 have no layers, so inferred types do nothing there.
+A definition also wins over an inferred type, wherever the two come from. The reason is that Tasty writes inferred types into a cascade layer, `@layer tastyle.types { @property … }`. Chrome and Edge 85–98 have no layers, so inferred types do nothing there.
 
 Two definitions don't always know each other, and neither do two inferred types. Then the one that comes last on the page applies:
 

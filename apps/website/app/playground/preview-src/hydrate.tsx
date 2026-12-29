@@ -9,12 +9,7 @@
  */
 import { createElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
-
-// Browser-safe hydration: importing the astro-client entry auto-populates the
-// injector cache from window.__TASTY__ (the class list emitted in the prebuilt
-// HTML), so computeStyles() hits the cache during hydration. This path does
-// NOT import node:async_hooks, unlike the main @tenphi/tasty/ssr entry.
-import '@tastyle/astro/client';
+import { hydrateTastyClasses } from '@tastyle/react/ssr/client';
 
 import '../examples/default-config';
 import { exampleModules } from './example-map';
@@ -44,8 +39,9 @@ window.parent.postMessage(
   '*',
 );
 
-// hydrateTastyClasses() ran on import of @tenphi/tasty/ssr/astro-client,
-// reading the class list from window.__TASTY__ set in the prebuilt HTML.
+// The prebuilt HTML has the CSS, and its class names in window.__TASTY__. Read
+// them before the first render, so Tasty doesn't inject their styles again.
+hydrateTastyClasses();
 
 const slug = window.__PLAYGROUND_SLUG__ ?? '';
 const App = exampleModules[slug]?.App;

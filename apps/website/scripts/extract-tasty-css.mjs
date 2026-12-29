@@ -1,9 +1,9 @@
 /**
  * Extract Tasty's inline Next.js SSR styles into cacheable stylesheets.
  *
- * Tasty 3.6 ships build-wide shared/page extraction for Astro, but its Next.js
- * registry still emits inline styles. Since this site uses Next's static export,
- * the same cascade contract can be applied after `next build`:
+ * The Astro integration of Tasty extracts the CSS of a site into shared and page
+ * files, but its Next.js registry emits inline styles. Since this site uses
+ * Next's static export, the same can be done after `next build`:
  *
  *   1. CSS present on every styled Next page becomes the shared base.
  *   2. Each page's strict remainder becomes its override stylesheet.
@@ -215,7 +215,7 @@ function relativeCSSResource(rawURL) {
 
 /**
  * Find URLs whose target would change when CSS moves from a page to /_next/.
- * This follows the resource-bearing syntax covered by Tasty 3.6's Astro pass.
+ * It reads the same syntax as the Astro integration of Tasty does.
  */
 function findRelativeCSSResource(css) {
   const functionStack = [];

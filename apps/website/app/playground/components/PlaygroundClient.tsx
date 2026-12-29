@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { tasty, useKeyframes } from '@tenphi/tasty';
+import { tasty, useKeyframes } from '@tastyle/react';
 import type { WebContainer } from '@webcontainer/api';
 import { useToggleButton } from '@uniaria/react/toggle-button';
 import { useButton } from '@uniaria/react/button';
@@ -74,14 +74,14 @@ const PlaygroundWrap = tasty({
 
 const OutputToggleButton = tasty(ToolbarButton, {
   styles: {
-    hide: { '': false, '@mobile': true },
+    hide: { _: false, '@mobile': true },
     fill: {
-      '': '#clear',
+      _: '#clear',
       hovered: '#surface-3',
       selected: '#accent-text.10',
       'selected & hovered': '#accent-text.15',
     },
-    color: { '': '#text-soft', hovered: '#text', selected: '#accent-text-3' },
+    color: { _: '#text-soft', hovered: '#text', selected: '#accent-text-3' },
   },
 });
 
@@ -105,7 +105,7 @@ function Reload({ onPress }: { onPress: () => void }) {
 const Overlay = tasty({
   styles: {
     position: 'absolute',
-    inset: { '': '0, $panel-header-height top', '@mobile': 0 },
+    inset: { _: '0, $panel-header-height top', '@mobile': 0 },
     display: 'flex',
     flow: 'column',
     placeItems: 'center',
@@ -126,7 +126,7 @@ const Spinner = tasty({
     radius: 'round',
     '$spin-duration': '0.8s',
     animation: {
-      '': 'spin $spin-duration linear infinite',
+      _: 'spin $spin-duration linear infinite',
       '@reduce-motion': 'none',
     },
   },
@@ -214,7 +214,7 @@ const LessonNumber = tasty({
 const LessonTopic = tasty({
   as: 'span',
   styles: {
-    hide: { '': false, '@tablet': true },
+    hide: { _: false, '@tablet': true },
     margin: '1x left',
     color: '#text-soft',
     preset: 't3',

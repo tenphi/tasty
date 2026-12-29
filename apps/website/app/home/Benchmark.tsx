@@ -1,4 +1,4 @@
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { Copy, Heading, Label, Link, Row } from './ui';
 
 const Experiment = tasty({
@@ -15,7 +15,7 @@ const Question = tasty(Heading, { styles: { preset: 'home-question' } });
 const Report = tasty({
   styles: {
     display: 'grid',
-    gridColumns: { '': '55fr 36fr', '@mobile': '1fr' },
+    gridColumns: { _: '55fr 36fr', '@mobile': '1fr' },
     alignItems: 'center',
     gap: 'min(7vw, 10x)',
     margin: 'min(4vw, 6x) 0',
@@ -25,9 +25,9 @@ const Report = tasty({
 const Result = tasty(Row, {
   styles: {
     preset: 'home-result',
-    flow: { '': 'column', '@mobile': 'row' },
-    alignItems: { '': 'start', '@mobile': 'center' },
-    gap: { '': '0.75em', '@mobile': '5vw' },
+    flow: { _: 'column', '@mobile': 'row' },
+    alignItems: { _: 'start', '@mobile': 'center' },
+    gap: { _: '0.75em', '@mobile': '5vw' },
     Figure: { preset: 'home-stat', color: '#highlight' },
   },
   elements: { Figure: 'span' },
@@ -39,8 +39,8 @@ const Method = tasty(Row, {
     padding: 'min(4vw, 4x) top',
     gap: 'min(4vw, 6x)',
     justifyContent: 'space-between',
-    flow: { '': 'row', '@mobile': 'column' },
-    alignItems: { '': 'center', '@mobile': 'start' },
+    flow: { _: 'row', '@mobile': 'column' },
+    alignItems: { _: 'center', '@mobile': 'start' },
     Note: {
       preset: 'home-note',
       width: 'max 50em',
@@ -53,7 +53,7 @@ const Method = tasty(Row, {
 
 const ResultsLink = tasty(Link, {
   styles: {
-    color: { '': '#paper', ':hover': '#highlight' },
+    color: { _: '#paper', ':hover': '#highlight' },
     preset: 'home-link',
     flexShrink: 0,
   },

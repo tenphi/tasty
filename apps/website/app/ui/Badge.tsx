@@ -4,7 +4,7 @@ import {
   OUTER_STYLES,
   BLOCK_STYLES,
   COLOR_STYLES,
-} from '@tenphi/tasty';
+} from '@tastyle/react';
 
 const Badge = tasty({
   as: 'span',

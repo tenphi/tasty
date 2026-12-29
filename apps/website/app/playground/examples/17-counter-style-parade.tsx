@@ -1,7 +1,7 @@
 // Switch from numbers to moon phases. See @counter-style under CSS → Utility.
 // Replace the four symbols to invent a new counting system.
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useToggleButton } from '@uniaria/react/toggle-button';
 
 const Log = tasty({
@@ -14,7 +14,7 @@ const Log = tasty({
         suffix: '"  "',
       },
     },
-    listStyleType: { '': 'decimal', phases: 'lunar' },
+    listStyleType: { _: 'decimal', phases: 'lunar' },
     margin: 0,
     padding: '4x left',
     color: '#accent-text',

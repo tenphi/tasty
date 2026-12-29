@@ -1,7 +1,7 @@
 // Start the visualizer. Each bar starts partway through the same beat.
 // Change $beat to 2s or enable reduced motion in your system settings.
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useToggleButton } from '@uniaria/react/toggle-button';
 
 const Bar = tasty({
@@ -16,7 +16,7 @@ const Bar = tasty({
     $delay: '0ms',
     $level: '50%',
     animation: {
-      '': 'none',
+      _: 'none',
       '@parent(playing) & !@reduce-motion':
         'bounce $beat ease-in-out $delay infinite',
     },
@@ -24,7 +24,7 @@ const Bar = tasty({
     height: '$level',
     radius: 'round',
     fill: {
-      '': '#accent-text.35',
+      _: '#accent-text.35',
       '@parent(playing)': '#accent-surface',
       '@parent(playing) & :nth-child(3n)': '#danger-accent-surface',
     },

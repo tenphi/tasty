@@ -1,4 +1,4 @@
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import NextLink from 'next/link';
 import TastyLogo from '../components/TastyLogo';
 import ThemeSwitcher from '../components/ThemeSwitcher';
@@ -40,12 +40,12 @@ const Nav = tasty(Row, {
 const NavLink = tasty({
   as: 'a',
   styles: {
-    color: { '': '#ink', ':hover': '#paint' },
-    textDecoration: { '': 'none', ':hover': 'underline' },
+    color: { _: '#ink', ':hover': '#paint' },
+    textDecoration: { _: 'none', ':hover': 'underline' },
     textUnderlineOffset: '0.22em',
     whiteSpace: 'nowrap',
     hide: {
-      '': false,
+      _: false,
       'optional & @tablet': true,
       'compact & @media(w < 380px)': true,
     },
@@ -53,7 +53,7 @@ const NavLink = tasty({
 });
 
 const Appearance = tasty(Row, {
-  styles: { gap: '0.5x', hide: { '': false, '@mobile': true } },
+  styles: { gap: '0.5x', hide: { _: false, '@mobile': true } },
 });
 
 function Preferences() {
@@ -108,7 +108,7 @@ const Bottom = tasty(Bar, {
 
 const MobileAppearance = tasty(Appearance, {
   styles: {
-    hide: { '': true, '@mobile': false },
+    hide: { _: true, '@mobile': false },
     width: '100%',
     justifyContent: 'center',
   },

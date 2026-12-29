@@ -14,7 +14,7 @@ const red = {
   from: { h: brandRed.hue, s: brandRed.saturation / 100, t: 0.52 },
 };
 
-const reference = '../node_modules/@tenphi/tasty';
+const reference = '../node_modules/tastyle';
 
 const { version } = JSON.parse(
   readFileSync(new URL(`${reference}/package.json`, import.meta.url), 'utf8'),

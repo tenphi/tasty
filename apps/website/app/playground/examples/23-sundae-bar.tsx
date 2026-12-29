@@ -1,6 +1,6 @@
 // Use the arrow keys to explore toppings. Press Enter to choose.
 // Change focused and selected separately. Which one moves with the keys?
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useSelect } from '@uniaria/react/select';
 
 const Option = tasty({
@@ -9,10 +9,10 @@ const Option = tasty({
     padding: '1x 1.5x',
     radius: '1r',
     cursor: 'pointer',
-    fill: { '': '#clear', focused: '#accent-text.1' },
-    color: { '': '#text', selected: '#accent-text' },
-    outline: { '': 'none', 'focus-visible': '1ow #accent-text / -1ow' },
-    Check: { visibility: { '': 'hidden', selected: 'visible' } },
+    fill: { _: '#clear', focused: '#accent-text.1' },
+    color: { _: '#text', selected: '#accent-text' },
+    outline: { _: 'none', 'focus-visible': '1ow #accent-text / -1ow' },
+    Check: { visibility: { _: 'hidden', selected: 'visible' } },
   },
   elements: { Check: 'span' },
 });
@@ -25,10 +25,10 @@ const Sundae = tasty({
     Trigger: {
       recipe: 'action row',
       justifyContent: 'space-between',
-      border: { '': '#border', '@own(open)': '#accent-text' },
-      fill: { '': '#surface', '@own(hovered)': '#accent-text.06' },
+      border: { _: '#border', '@own(open)': '#accent-text' },
+      fill: { _: '#surface', '@own(hovered)': '#accent-text.06' },
       outline: {
-        '': 'none',
+        _: 'none',
         '@own(focus-visible)': '1ow #accent-text / 0.375x',
       },
     },

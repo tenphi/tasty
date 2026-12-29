@@ -1,4 +1,4 @@
-import { tasty, BASE_STYLES, OUTER_STYLES } from '@tenphi/tasty';
+import { tasty, BASE_STYLES, OUTER_STYLES } from '@tastyle/react';
 
 const Text = tasty({
   as: 'p',

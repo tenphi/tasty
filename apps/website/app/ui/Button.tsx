@@ -1,4 +1,4 @@
-import { tasty, BASE_STYLES, OUTER_STYLES, BLOCK_STYLES } from '@tenphi/tasty';
+import { tasty, BASE_STYLES, OUTER_STYLES, BLOCK_STYLES } from '@tastyle/react';
 
 const Button = tasty({
   as: 'button',
@@ -15,26 +15,26 @@ const Button = tasty({
     textDecoration: 'none',
     whiteSpace: 'nowrap',
     shadow: {
-      '': 'inset 0 0 2x #shadow-inset-2.0',
+      _: 'inset 0 0 2x #shadow-inset-2.0',
       ':active': 'inset 0 0 2x #shadow-inset-2',
     },
   },
   variants: {
     default: {
       fill: {
-        '': '#accent-surface',
+        _: '#accent-surface',
         ':hover': '#accent-surface-2',
         ':active': '#accent-surface-3',
       },
       color: '#accent-surface-text',
       shadow: {
-        '': 'inset 0 0 2x #shadow-accent-inset-2.0',
+        _: 'inset 0 0 2x #shadow-accent-inset-2.0',
         ':active': 'inset 0 0 2x #shadow-accent-inset-2',
       },
     },
     secondary: {
       fill: {
-        '': '#surface-2',
+        _: '#surface-2',
         ':hover': '#surface-3',
         ':active': '#surface-3',
       },
@@ -43,7 +43,7 @@ const Button = tasty({
     },
     ghost: {
       fill: {
-        '': '#clear',
+        _: '#clear',
         ':hover': '#surface-2',
         ':active': '#surface-3',
       },

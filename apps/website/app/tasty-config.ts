@@ -1,4 +1,4 @@
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 
 import { tokens, presets } from './design-system';
 import { codeMirrorStyles } from './playground/lib/codemirror-styles';
@@ -14,10 +14,11 @@ configure({
       boxSizing: 'border-box',
     },
     html: {
+      scrollPadding: 0,
       scrollPaddingTop: '$header-height',
     },
     body: {
-      WebkitTextSizeAdjust: '100%',
+      '-webkit-text-size-adjust': '100%',
       textSizeAdjust: '100%',
       margin: 0,
       padding: 0,
@@ -28,8 +29,8 @@ configure({
     },
     // Scope the mobile scroll lock to this route, including its loading screen.
     'html:has([data-playground]), body:has([data-playground])': {
-      overflow: { '': 'visible', '@mobile': 'hidden' },
-      overscrollBehavior: { '': 'auto', '@mobile': 'none' },
+      overflow: { _: 'visible', '@mobile': 'hidden' },
+      overscrollBehavior: { _: 'auto', '@mobile': 'none' },
     },
     'code, pre, kbd': {
       preset: 'code',

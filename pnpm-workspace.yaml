@@ -20,21 +20,20 @@ catalogs:
   # What the website runs: always published versions, never this repository's
   # code. website-bump.yml moves Tasty and Glaze here after each release.
   website:
-    '@tenphi/eslint-plugin-tasty': 1.28.0
+    '@tastyle/astro': 0.0.0-snapshot.17aeda6
+    '@tastyle/compiler': 0.0.0-snapshot.17aeda6
+    '@tastyle/eslint-plugin': 0.0.0-snapshot.17aeda6
+    '@tastyle/react': 0.0.0-snapshot.17aeda6
+    tastyle: 0.0.0-snapshot.17aeda6
     '@tenphi/glaze': 3.6.0
-    '@tenphi/tasty': 3.27.1
 
 # Cookbook, which builds the website's docs, pins its own versions. These keep
-# the docs on the same ones as the rest of the website.
+# the docs on the same Glaze as the rest of the website. Cookbook itself runs on
+# Tasty 3, in the version that it pins.
 overrides:
-  '@tenphi/cookbook>@tenphi/eslint-plugin-tasty': 'catalog:website'
   '@tenphi/cookbook>@tenphi/glaze': 'catalog:website'
-  '@tenphi/cookbook>@tenphi/tasty': 'catalog:website'
   '@tenphi/docs>@tenphi/glaze': 'catalog:website'
-  '@tenphi/docs>@tenphi/tasty': 'catalog:website'
-  '@tenphi/renderer>@tenphi/eslint-plugin-tasty': 'catalog:website'
   '@tenphi/renderer>@tenphi/glaze': 'catalog:website'
-  '@tenphi/renderer>@tenphi/tasty': 'catalog:website'
 
 minimumReleaseAge: 20160 # 14 days, in minutes
 minimumReleaseAgeStrict: true

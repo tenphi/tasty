@@ -1,7 +1,7 @@
 // #region field
 export const field = {
   fill: {
-    '': '#surface',
+    _: '#surface',
     hovered: '#text.08',
     'focus-within': '#focus.16',
     invalid: '#danger.16',
@@ -18,7 +18,7 @@ export const tint = {
 
 // #region replace
 export const replacement = {
-  fill: { '': '#surface', hovered: '#blue.12' },
+  fill: { _: '#surface', hovered: '#blue.12' },
 };
 // #endregion replace
 

@@ -1,14 +1,14 @@
 // Print a tiny poster. Toggle both styles at once.
 // Replace "display / italic" with "label" and compare the spacing.
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useToggleButton } from '@uniaria/react/toggle-button';
 
 const Poster = tasty({
   styles: {
-    preset: { '': 'display', slant: 'display / italic' },
-    fill: { '': '#accent-text.1', reverse: '#accent-surface' },
-    color: { '': '#accent-text', reverse: '#accent-surface-text' },
+    preset: { _: 'display', slant: 'display / italic' },
+    fill: { _: '#accent-text.1', reverse: '#accent-surface' },
+    color: { _: '#accent-text', reverse: '#accent-surface-text' },
     padding: '4x 2x',
     radius: '2r',
     textAlign: 'center',

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import Button from './Button';
 
 const Outer = tasty(Button, {
@@ -11,14 +11,14 @@ const Outer = tasty(Button, {
       'size=small': 't3m',
     },
     $angle: {
-      '': '30deg',
+      _: '30deg',
       ':hover': '60deg',
       ':active': '90deg',
     },
     transition: 'image, $$angle, $$fill-opacity',
     $transition: '.3s',
     '$fill-opacity': {
-      '': '100%',
+      _: '100%',
       ':hover': '70%',
       ':active': '40%',
       '@dark & :hover': '80%',
@@ -47,7 +47,7 @@ const Outer = tasty(Button, {
       inset: 0,
       radius: 'round',
       shadow: {
-        '': 'inset 0 0 2x #shadow-accent-inset-2.0, inset 0 0 0 1bw #accent-surface-text.2',
+        _: 'inset 0 0 2x #shadow-accent-inset-2.0, inset 0 0 0 1bw #accent-surface-text.2',
         ':active':
           'inset 0 0 2x #shadow-accent-inset-2, inset 0 0 0 1bw #accent-surface-text.2',
       },
@@ -64,7 +64,7 @@ const Content = tasty({
     placeItems: 'center',
     gap: '1x',
     padding: {
-      '': '1.5x 3x',
+      _: '1.5x 3x',
       '@parent(size=small)': '1x 2x',
     },
   },

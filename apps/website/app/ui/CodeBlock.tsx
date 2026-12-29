@@ -1,4 +1,4 @@
-import { tasty, BASE_STYLES, OUTER_STYLES, BLOCK_STYLES } from '@tenphi/tasty';
+import { tasty, BASE_STYLES, OUTER_STYLES, BLOCK_STYLES } from '@tastyle/react';
 
 const CodeBlockElement = tasty({
   as: 'pre',

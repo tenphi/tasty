@@ -10,7 +10,7 @@
  */
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { ServerStyleCollector, runWithCollector } from '@tenphi/tasty/ssr';
+import { ServerStyleCollector, runWithCollector } from '@tastyle/react/ssr';
 
 import '../examples/default-config';
 import { exampleSlugs, exampleModules } from './example-map';

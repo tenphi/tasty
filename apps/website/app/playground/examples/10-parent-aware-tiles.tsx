@@ -1,7 +1,7 @@
 // Pick a locker. Each tile reads the result from its parent.
 // Remove !prize from the opacity rule. What happens to the star?
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useButton } from '@uniaria/react/button';
 
 const Locker = tasty({
@@ -11,18 +11,18 @@ const Locker = tasty({
     aspectRatio: '1',
     padding: 0,
     preset: 'title',
-    opacity: { '': 1, '@parent(solved) & !prize': 0.45 },
+    opacity: { _: 1, '@parent(solved) & !prize': 0.45 },
     fill: {
-      '': '#accent-text.08',
+      _: '#accent-text.08',
       hovered: '#accent-text.15',
       tried: '#text.08',
       '@parent(solved) & prize': '#success-accent-surface',
     },
     color: {
-      '': '#accent-text',
+      _: '#accent-text',
       '@parent(solved) & prize': '#accent-surface-text',
     },
-    transform: { '': 'none', '@parent(solved) & prize': 'rotate(-8deg)' },
+    transform: { _: 'none', '@parent(solved) & prize': 'rotate(-8deg)' },
   },
 });
 

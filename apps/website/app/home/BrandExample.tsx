@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import Switcher from '../ui/Switcher';
 import Checkbox from './Checkbox';
 import FlavorField from './FlavorField';
@@ -30,39 +30,39 @@ const brandOptions = Object.entries(brands).map(([value, brand]) => ({
 }));
 
 const System = tasty(Spread, { styles: { border: '#line top' } });
-const Designer = tasty({ styles: { order: { '': -1, '@mobile': 0 } } });
+const Designer = tasty({ styles: { order: { _: -1, '@mobile': 0 } } });
 
 const Menu = tasty({
   styles: {
     '#wrapper': {
-      '': '#sundae-wrapper',
+      _: '#sundae-wrapper',
       'brand=night': '#night-wrapper',
       'brand=soft': '#soft-wrapper',
     },
     '#print': {
-      '': '#sundae-print',
+      _: '#sundae-print',
       'brand=night': '#night-print',
       'brand=soft': '#soft-print',
     },
     '#stock': {
-      '': '#sundae-stock',
+      _: '#sundae-stock',
       'brand=night': '#night-stock',
       'brand=soft': '#soft-stock',
     },
     color: '#print',
     fill: '#wrapper',
     '@scoop': '@supports(corner-shape: scoop)',
-    radius: { '': '2r', '@scoop & scooped': '4r' },
-    cornerShape: { '': 'round', '@scoop & scooped': 'scoop' },
-    padding: { '': 'min(4vw, 6x) min(5vw, 7.5x)', '@mobile': '6vw 10vw' },
-    transition: { '': 'theme', '@reduce-motion': 'none' },
+    radius: { _: '2r', '@scoop & scooped': '4r' },
+    cornerShape: { _: 'round', '@scoop & scooped': 'scoop' },
+    padding: { _: 'min(4vw, 6x) min(5vw, 7.5x)', '@mobile': '6vw 10vw' },
+    transition: { _: 'theme', '@reduce-motion': 'none' },
     preset: 'home-name',
     Shop: {
       display: 'flex',
       alignItems: 'start',
       justifyContent: 'space-between',
       preset: {
-        '': 'home-sundae',
+        _: 'home-sundae',
         'brand=night': 'home-night',
         'brand=soft': 'home-soft',
       },
@@ -74,7 +74,7 @@ const Menu = tasty({
       transform: 'rotate(12deg) translateY(-0.2em)',
     },
     Field: {
-      radius: { '': '4em', 'brand=night': '0.25x', 'brand=soft': '0.5em' },
+      radius: { _: '4em', 'brand=night': '0.25x', 'brand=soft': '0.5em' },
       border: '#print',
       fill: '#stock',
       color: '#print',
@@ -82,14 +82,14 @@ const Menu = tasty({
       preset: 'home-menu',
     },
     Popover: {
-      radius: { '': '2r', 'brand=night': '0.25x', 'brand=soft': '1r' },
-      font: { '': true, 'brand=night': 'Georgia', 'brand=soft': 'monospace' },
+      radius: { _: '2r', 'brand=night': '0.25x', 'brand=soft': '1r' },
+      font: { _: true, 'brand=night': 'Georgia', 'brand=soft': 'monospace' },
       fill: '#stock',
       color: '#print',
       border: '#print',
     },
     Trigger: {
-      font: { '': true, 'brand=night': 'Georgia', 'brand=soft': 'monospace' },
+      font: { _: true, 'brand=night': 'Georgia', 'brand=soft': 'monospace' },
     },
   },
   elements: { Shop: 'div', Stamp: 'span' },

@@ -6,7 +6,7 @@
  *   1. SSR-render it (ServerStyleCollector + renderToString) in an isolated
  *      Node realm configured with the playground's default-config.ts tokens.
  *   2. Emit public/playground/preview/<slug>.html containing the SSR HTML,
- *      the full CSS in <style data-tasty-ssr>, and the rendered class list in
+ *      the full CSS in <style data-tastyle-ssr>, and the rendered class list in
  *      window.__TASTY__ for client hydration.
  *   3. Emit a browser hydration bundle (hydrate.js) that re-uses the Tasty
  *      runtime + the example component to hydrate the iframe interactively.
@@ -150,7 +150,7 @@ try {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="light dark" />
 <script>${APPEARANCE_SCRIPT}</script>
-<style data-tasty-ssr>${r.css}</style>
+<style data-tastyle-ssr>${r.css}</style>
 <script>window.__TASTY__ = ${classListJson};</script>
 <script>window.__PLAYGROUND_SLUG__ = ${JSON.stringify(r.slug)};</script>
 <script type="module" src="/playground/preview/hydrate.js"></script>

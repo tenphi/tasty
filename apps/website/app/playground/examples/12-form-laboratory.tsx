@@ -1,6 +1,6 @@
 // Crack the code. A partial match is both focused and invalid.
 // Change the red border rule to just @wrong. Now leave the field.
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Vault = tasty({
   as: 'label',
@@ -10,12 +10,12 @@ const Vault = tasty({
     '@open': ':has(input:valid)',
     '$border-width': '2px',
     border: {
-      '': '#border',
+      _: '#border',
       ':focus-within': '#accent-text',
       '@wrong & :focus-within': '#danger-accent-text',
       '@open': '#success-accent-text',
     },
-    fill: { '': '#surface', '@open': '#success-accent-text.06' },
+    fill: { _: '#surface', '@open': '#success-accent-text.06' },
     Title: { preset: 'title' },
     Input: {
       preset: 'display',
@@ -26,12 +26,12 @@ const Vault = tasty({
       color: '#text',
       fill: '#text.05',
       border: 'none',
-      outline: { '': 'none', ':focus-within': '1ow #accent-text / 0.25x' },
+      outline: { _: 'none', ':focus-within': '1ow #accent-text / 0.25x' },
     },
-    Hint: { color: '#text-soft', hide: { '': false, '@open': true } },
+    Hint: { color: '#text-soft', hide: { _: false, '@open': true } },
     Secret: {
       color: '#success-accent-text',
-      hide: { '': true, '@open': false },
+      hide: { _: true, '@open': false },
     },
   },
   elements: { Title: 'strong', Input: 'input', Hint: 'span', Secret: 'span' },

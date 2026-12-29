@@ -4,7 +4,7 @@ import {
   OUTER_STYLES,
   BLOCK_STYLES,
   FLOW_STYLES,
-} from '@tenphi/tasty';
+} from '@tastyle/react';
 
 const Grid = tasty({
   styles: {

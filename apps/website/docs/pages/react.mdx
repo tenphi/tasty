@@ -11,7 +11,7 @@ Order history needs the same receipt you printed, plus a little pin so the custo
 
 ```tsx
 import './setup.mjs';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 export const Receipt = tasty({
   as: 'article',
@@ -36,7 +36,7 @@ Use your existing behavior library. This example uses `pnpm add @uniaria/react`.
 'use client';
 
 import './setup.mjs';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useToggleButton } from '@uniaria/react/toggle-button';
 
 const Pin = tasty({
@@ -45,8 +45,8 @@ const Pin = tasty({
     padding: '1x',
     border: '#accent',
     radius: '1r',
-    fill: { '': '#clear', selected: '#accent.12' },
-    outline: { '': 'none', ':focus-visible': '1ow #accent / .5x' },
+    fill: { _: '#clear', selected: '#accent.12' },
+    outline: { _: 'none', ':focus-visible': '1ow #accent / .5x' },
   },
 });
 

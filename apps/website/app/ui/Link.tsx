@@ -1,16 +1,16 @@
 import NextLink from 'next/link';
-import { tasty, BASE_STYLES, OUTER_STYLES, BLOCK_STYLES } from '@tenphi/tasty';
+import { tasty, BASE_STYLES, OUTER_STYLES, BLOCK_STYLES } from '@tastyle/react';
 
 const Link = tasty({
   as: NextLink,
   styles: {
     color: {
-      '': '#accent-text',
+      _: '#accent-text',
       ':hover': '#icon',
     },
     textDecoration: 'underline',
     textDecorationColor: {
-      '': '#accent-text.40',
+      _: '#accent-text.40',
       ':hover': '#accent-text',
     },
     textUnderlineOffset: '0.25x',

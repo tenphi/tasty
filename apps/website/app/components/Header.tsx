@@ -1,7 +1,7 @@
 'use client';
 
 import NextLink from 'next/link';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { IconBrandGithub } from '@tabler/icons-react';
 import Button from '@/app/ui/Button';
 import TastyLogo from './TastyLogo';
@@ -40,7 +40,7 @@ const HeaderElement = tasty({
       preset: 'h3',
       color: '#text',
       hide: {
-        '': false,
+        _: false,
         '@mobile': true,
       },
     },
@@ -71,7 +71,7 @@ const LogoLink = tasty({
     color: '#text',
     transition: 'opacity',
     opacity: {
-      '': 1,
+      _: 1,
       ':hover': 0.8,
     },
   },

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { tasty, BASE_STYLES, OUTER_STYLES, BLOCK_STYLES } from '@tenphi/tasty';
+import { tasty, BASE_STYLES, OUTER_STYLES, BLOCK_STYLES } from '@tastyle/react';
 
 const TabButton = tasty({
   as: 'button',
@@ -16,16 +16,16 @@ const TabButton = tasty({
     transition: 'theme',
     whiteSpace: 'nowrap',
     fill: {
-      '': '#clear',
+      _: '#clear',
       active: '#accent-surface',
     },
     color: {
-      '': '#text-soft',
+      _: '#text-soft',
       ':hover & !active': '#text',
       active: '#accent-surface-text',
     },
     border: {
-      '': true,
+      _: true,
       active: '1bw solid #accent-surface',
     },
   },
@@ -40,15 +40,15 @@ const TabsElement = tasty({
     Bar: {
       $: '>',
       display: {
-        '': 'flex',
+        _: 'flex',
         '@mobile': 'grid',
       },
-      gridColumns: { '': 'initial', '@mobile': '1sf 1sf' },
+      gridColumns: { _: 'initial', '@mobile': '1sf 1sf' },
       flow: 'row',
       gap: '1x',
       placeContent: 'center',
       overflow: {
-        '': 'auto hidden',
+        _: 'auto hidden',
         '@mobile': 'hidden',
       },
       scrollbar: 'none',
@@ -66,7 +66,7 @@ const TabsElement = tasty({
       flow: 'column',
       width: '0 100% initial',
       visibility: {
-        '': 'hidden',
+        _: 'hidden',
         '@own(active)': 'visible',
       },
     },

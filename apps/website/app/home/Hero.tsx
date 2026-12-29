@@ -1,11 +1,11 @@
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { Copy, Heading } from './ui';
 
 const Billboard = tasty({
   as: 'section',
   styles: {
     padding: {
-      '': 'min(4.5vw, clamp(4x, 15vh - 11x, 7x)) $edge min(4vw, clamp(3.5x, 12vh - 8.5x, 6x))',
+      _: 'min(4.5vw, clamp(4x, 15vh - 11x, 7x)) $edge min(4vw, clamp(3.5x, 12vh - 8.5x, 6x))',
       '@phone': '7vw $edge 6vw',
     },
   },
@@ -28,8 +28,8 @@ const Title = tasty(Heading, {
     Decision: {
       display: 'block',
       preset: 'home-decision',
-      whiteSpace: { '': 'nowrap', '@phone': 'normal' },
-      width: { '': 'auto', '@phone': '62vw' },
+      whiteSpace: { _: 'nowrap', '@phone': 'normal' },
+      width: { _: 'auto', '@phone': '62vw' },
     },
     AI: { color: '#paint' },
     Wins: { position: 'relative' },
@@ -54,8 +54,8 @@ const Title = tasty(Heading, {
 const Drawing = tasty({
   styles: {
     position: 'absolute',
-    inset: { '': '-0.05em top, 0 right', '@phone': '0 bottom, -1vw right' },
-    width: { '': 'min(26.3vw, clamp(33x, 36vh, 40x))', '@phone': '27vw' },
+    inset: { _: '-0.05em top, 0 right', '@phone': '0 bottom, -1vw right' },
+    width: { _: 'min(26.3vw, clamp(33x, 36vh, 40x))', '@phone': '27vw' },
     pointerEvents: 'none',
     Artwork: { overflow: 'visible' },
     Paper: { svgFill: '#paper' },
@@ -68,11 +68,11 @@ const Drawing = tasty({
     Shine: { stroke: '#knockout' },
     // Each nested step adds the same movement, so the tip travels farthest.
     Step: {
-      $spread: { '': '-4.4%', '@phone': '-2.9%' },
+      $spread: { _: '-4.4%', '@phone': '-2.9%' },
       transition:
         'transform ($transition * 5) cubic-bezier(0.2, 0.9, 0.26, 1.15)',
       transform: {
-        '': 'none',
+        _: 'none',
         '@root(:has([data-element="HoverColor"] [data-hovered])) & !@reduce-motion':
           'translate($spread, -1.6%) rotate(-1.25deg)',
       },
@@ -85,10 +85,10 @@ const Deck = tasty(Copy, {
     preset: 'home-deck',
     textWrap: 'pretty',
     width: {
-      '': 'max min(62vw, 96x)',
+      _: 'max min(62vw, 96x)',
       '@phone': '100%',
     },
-    margin: { '': 'min(3.35vw, 4.3vh, 5x) top', '@phone': '5vw top' },
+    margin: { _: 'min(3.35vw, 4.3vh, 5x) top', '@phone': '5vw top' },
     Intro: { color: '#ink' },
   },
   elements: { Intro: 'strong' },

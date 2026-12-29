@@ -4,7 +4,7 @@ import {
   OUTER_STYLES,
   BLOCK_STYLES,
   COLOR_STYLES,
-} from '@tenphi/tasty';
+} from '@tastyle/react';
 
 const Card = tasty({
   styles: {
@@ -20,11 +20,11 @@ const Card = tasty({
     textDecoration: 'none',
     transition: 'shadow, translate',
     shadow: {
-      '': 'none',
+      _: 'none',
       ':hover': '0 1x 2x #tint-shadow',
     },
     translate: {
-      '': '0 0',
+      _: '0 0',
       ':hover & !@reduce-motion': '0 -0.375x',
     },
     Header: {

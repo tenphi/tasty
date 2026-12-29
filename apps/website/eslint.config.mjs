@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
 import reactHooks from 'eslint-plugin-react-hooks';
 import nextPlugin from '@next/eslint-plugin-next';
-import tasty from '@tenphi/eslint-plugin-tasty';
+import tasty from '@tastyle/eslint-plugin';
 
 export default defineConfig(
   {

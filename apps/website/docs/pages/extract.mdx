@@ -8,12 +8,12 @@ Your printable receipt worked. Now the order page needs a small “Pending” st
 ## Write something the build can see
 
 ```js title="src/stamp.js"
-import { tastyStatic } from '@tenphi/tasty/static';
+import { tastyStatic } from '@tastyle/compiler/static';
 
 export const stamp = tastyStatic({
   padding: '1x 2x',
   radius: '1r',
-  opacity: { '': '1', pending: '.6' },
+  opacity: { _: '1', pending: '.6' },
 });
 ```
 
@@ -21,7 +21,7 @@ Use `stamp.className` for the class and `data-pending` by presence on the elemen
 
 ## Pick the transform
 
-Install `@tenphi/tasty` in the package and add the three Babel peers from the same supported major. Check [Node and peer requirements](/tasty-static-setup#requirements) first.
+Install `@tastyle/react` in the package and add the three Babel peers from the same supported major. Check [Node and peer requirements](/tasty-static-setup#requirements) first.
 
 ```sh
 pnpm add -D @babel/core @babel/helper-plugin-utils @babel/types
@@ -31,7 +31,7 @@ For a Babel pipeline, merge this plugin into the config that transforms the stam
 
 ```js title="babel.config.cjs"
 module.exports = {
-  plugins: [['@tenphi/tasty/babel-plugin', { output: 'src/tasty.css' }]],
+  plugins: [['@tastyle/compiler/babel-plugin', { output: 'src/tasty.css' }]],
 };
 ```
 
@@ -46,7 +46,9 @@ export default defineConfig({
   plugins: [
     react(),
     babel({
-      plugins: [['@tenphi/tasty/babel-plugin', { output: 'src/tasty.css' }]],
+      plugins: [
+        ['@tastyle/compiler/babel-plugin', { output: 'src/tasty.css' }],
+      ],
     }),
   ],
 });

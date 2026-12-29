@@ -1,4 +1,4 @@
-import type { Styles } from '@tenphi/tasty';
+import type { Styles } from '@tastyle/react';
 
 // CodeMirror owns this DOM. Scope its chrome to the class on our editor views.
 export const codeMirrorStyles = {
@@ -42,15 +42,15 @@ export const codeMirrorStyles = {
   '.tasty-editor .cm-search .cm-textfield': {
     fill: '#surface',
     color: '#text',
-    border: { '': '#border', ':focus': '#accent-surface' },
+    border: { _: '#border', ':focus': '#accent-surface' },
     radius: '$button-radius',
     padding: '0.5x 1x',
     font: 'monospace',
     preset: 't4',
-    outline: { '': 'none', ':focus': '1ow #accent-surface' },
+    outline: { _: 'none', ':focus': '1ow #accent-surface' },
   },
   '.tasty-editor .cm-search .cm-button': {
-    fill: { '': '#surface-3', ':hover': '#surface' },
+    fill: { _: '#surface-3', ':hover': '#surface' },
     image: 'none',
     color: '#text',
     border: '#border',
@@ -62,7 +62,7 @@ export const codeMirrorStyles = {
   },
   '.tasty-editor .cm-search button[name="close"]': {
     fill: '#clear',
-    color: { '': '#text-soft', ':hover': '#text' },
+    color: { _: '#text-soft', ':hover': '#text' },
     border: 0,
     cursor: 'pointer',
     padding: '0 1x',

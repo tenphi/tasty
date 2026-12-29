@@ -1,6 +1,6 @@
 # Tasty Website & Showcase
 
-Official website and interactive showcase for [`@tenphi/tasty`](https://github.com/tenphi/tasty) — a styling engine for design systems. Tasty can generate CSS for any framework at build time and offers a component API for React.
+Official website and interactive showcase for [`@tastyle/react`](https://github.com/tenphi/tasty) — a styling engine for design systems. Tasty can generate CSS for any framework at build time and offers a component API for React.
 
 This project serves as both the public-facing landing page for Tasty and a production-grade demonstration of its capabilities: SSR with streaming, OKHST color theming via [`@tenphi/glaze`](https://github.com/tenphi/glaze), responsive state maps, sub-element styling, and more.
 
@@ -17,7 +17,7 @@ This project serves as both the public-facing landing page for Tasty and a produ
 
 ## Features Demonstrated
 
-- **SSR hydration** — `TastyRegistry` from `@tenphi/tasty/ssr/next` collects and inlines dynamic styles during server rendering
+- **SSR hydration** — `TastyRegistry` from `@tastyle/react/ssr/next` collects and inlines dynamic styles during server rendering
 - **Custom state aliases** — `@mobile`, `@tablet`, `@desktop`, `@dark`, `@high-contrast`, `@reduce-motion` mapped to media/container/root queries
 - **OKHST color palette** — light, dark, and high-contrast schemes generated with `@tenphi/glaze`, including WCAG AA/AAA contrast solving
 - **Theme & contrast switching** — runtime toggle via `data-schema` and `data-contrast` root attributes, with `prefers-color-scheme` / `prefers-contrast` fallback
@@ -47,12 +47,12 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 The website runs **published** versions of Tasty, Glaze and the ESLint plugin, never the code in this repository: the playground's downloads pin what the site runs, and the docs describe what people can install. The versions are in the `website` catalog of [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml).
 
 - [`website.yml`](../../.github/workflows/website.yml) checks pull requests that touch the website or the lockfile, and deploys to GitHub Pages from `main`.
-- [`website-bump.yml`](../../.github/workflows/website-bump.yml) runs every day for `@tenphi/tasty` and Glaze, after a release of Glaze, and when a person starts it. It updates the catalog, checks and builds the site, commits to `main` and deploys. A new major version is left for a person.
+- [`website-bump.yml`](../../.github/workflows/website-bump.yml) runs every day for `@tastyle/react` and Glaze, after a release of Glaze, and when a person starts it. It updates the catalog, checks and builds the site, commits to `main` and deploys. A new major version is left for a person.
 - Dependabot updates everything else, the ESLint plugin included. After one of its pull requests changes a package with a harness, run `pnpm website exec harnesspm sync` and commit the result.
 
 ## Editing the docs
 
-Run `pnpm dev:docs` for the Cookbook site. The human guides live in `docs/pages/`. Add a navigation entry in `docs/docs.config.ts` and preserve existing heading IDs with aliases or section redirects. Use file-backed fences for runnable examples. The package README, directory and reference come from the published `@tenphi/tasty`. Edit those in [`packages/tastyle/docs`](../../packages/tastyle/docs) and the [README](../../packages/tastyle/README.md) next to it: they reach the site when it moves to the release that has them. The installed task index and the public `/docs/llms.txt` have separate audiences.
+Run `pnpm dev:docs` for the Cookbook site. The human guides live in `docs/pages/`. Add a navigation entry in `docs/docs.config.ts` and preserve existing heading IDs with aliases or section redirects. Use file-backed fences for runnable examples. The package README, directory and reference come from the published `@tastyle/react`. Edit those in [`packages/tastyle/docs`](../../packages/tastyle/docs) and the [README](../../packages/tastyle/README.md) next to it: they reach the site when it moves to the release that has them. The installed task index and the public `/docs/llms.txt` have separate audiences.
 
 Edit the sandbox examples in `docs/examples/`. Run `pnpm build:docs-examples` after changing their source during development. A separate Node process compiles Tasty styles with Glaze palettes so the demos cannot overwrite Cookbook's theme. Both docs commands generate `docs/previews.mjs` before starting Astro.
 

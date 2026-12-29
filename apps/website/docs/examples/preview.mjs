@@ -3,7 +3,7 @@ import {
   configure,
   extractStylesForSelector,
   mergeStyles,
-} from '@tenphi/tasty/zero';
+} from '@tastyle/compiler/zero';
 import { brandBlue, brandRed, ink, surface } from '../../app/brand.mjs';
 import { field, tint, replacement, focus } from './order.mjs';
 
@@ -106,7 +106,7 @@ function checkout(challenge) {
         padding: '2x',
         radius: '2r',
         border: '#text.4',
-        outline: { '': 'none', 'focus-within': '1ow #blue / 1ow' },
+        outline: { _: 'none', 'focus-within': '1ow #blue / 1ow' },
       },
       '.order.changed': alternative,
       '#flavor': {

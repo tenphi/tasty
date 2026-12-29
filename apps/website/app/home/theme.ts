@@ -119,13 +119,13 @@ function type(
 
 export const homePresets = {
   'home-question': type(
-    { '': 'min(6.42vw, 78px)', '@mobile': '8vw' },
+    { _: 'min(6.42vw, 78px)', '@mobile': '8vw' },
     '800',
     '1.02',
     '-0.04em',
   ),
   'home-stat': type(
-    { '': 'min(13vw, 158px)', '@mobile': '17vw' },
+    { _: 'min(13vw, 158px)', '@mobile': '17vw' },
     '800',
     '0.9',
     '-0.04em',
@@ -133,7 +133,7 @@ export const homePresets = {
   'home-result': type('clamp(16px, 1.8vw, 21px)', '600', '1.28', '-0.03em'),
   'home-summary': type('clamp(17px, 2.1vw, 23px)', '600', '1.25', '-0.035em'),
   'home-close': type(
-    { '': 'min(7.8vw, 94px)', '@mobile': '9.4vw' },
+    { _: 'min(7.8vw, 94px)', '@mobile': '9.4vw' },
     '800',
     '0.98',
     '-0.041em',
@@ -149,7 +149,7 @@ export const homePresets = {
   },
   'home-sundae': {
     ...type(
-      { '': 'min(6.25vw, 76px)', '@mobile': '12vw' },
+      { _: 'min(6.25vw, 76px)', '@mobile': '12vw' },
       '700',
       '0.96',
       '-0.055em',
@@ -159,7 +159,7 @@ export const homePresets = {
   },
   'home-night': {
     ...type(
-      { '': 'min(3.8vw, 46px)', '@mobile': '7.29vw' },
+      { _: 'min(3.8vw, 46px)', '@mobile': '7.29vw' },
       '500',
       '1.58',
       '-0.045em',
@@ -167,22 +167,18 @@ export const homePresets = {
     fontFamily: 'Georgia',
   },
   'home-soft': type(
-    { '': 'min(4.3vw, 52px)', '@mobile': '8.23vw' },
+    { _: 'min(4.3vw, 52px)', '@mobile': '8.23vw' },
     '800',
     '1.395',
     '-0.04em',
   ),
-  'home-stamp': type(
-    { '': 'min(5.3vw, 64px)', '@mobile': '9.9vw' },
-    '500',
-    '1',
-  ),
+  'home-stamp': type({ _: 'min(5.3vw, 64px)', '@mobile': '9.9vw' }, '500', '1'),
   'home-menu': type('clamp(16px, 1.95vw, 21px)', '600'),
   'home-nav': type('clamp(13px, 1.58vw, 16px)', '600'),
   'home-logo': type('clamp(25px, 3.55vw, 38px)', '800', '1', '-0.015em'),
   'home-deck': type(
     {
-      '': 'clamp(16px, min(1.98vw, 2.72vh), 23px)',
+      _: 'clamp(16px, min(1.98vw, 2.72vh), 23px)',
       '@phone': 'clamp(14px, 3.65vw, 17px)',
     },
     '400',
@@ -202,7 +198,7 @@ export const homePresets = {
     textTransform: 'uppercase',
   },
   'home-request': type(
-    { '': 'min(4.28vw, clamp(44px, 6vh, 52px))', '@phone': '6.45vw' },
+    { _: 'min(4.28vw, clamp(44px, 6vh, 52px))', '@phone': '6.45vw' },
     '800',
     '1.18',
     '-0.041em',
@@ -210,7 +206,7 @@ export const homePresets = {
   'home-response': {
     ...type(
       {
-        '': 'clamp(14px, 1.96vw, 21px)',
+        _: 'clamp(14px, 1.96vw, 21px)',
         '@phone': 'clamp(11px, 3.48vw, 16px)',
       },
       '500',
@@ -236,7 +232,7 @@ export const homePresets = {
   },
   'home-title': {
     fontSize: {
-      '': 'min(8.35vw, clamp(90px, 11.6vh, 102px))',
+      _: 'min(8.35vw, clamp(90px, 11.6vh, 102px))',
       '@phone': '12.8vw',
     },
     fontWeight: '800',
@@ -244,13 +240,13 @@ export const homePresets = {
     letterSpacing: '-0.041em',
   },
   'home-decision': type(
-    { '': '0.73em', '@phone': '0.9em' },
+    { _: '0.73em', '@phone': '0.9em' },
     '800',
     '1.04',
     '-0.041em',
   ),
   'home-heading': {
-    fontSize: { '': 'min(5.02vw, 62px)', '@mobile': '8.4vw' },
+    fontSize: { _: 'min(5.02vw, 62px)', '@mobile': '8.4vw' },
     fontWeight: '800',
     lineHeight: '1.02',
     letterSpacing: '-0.041em',
@@ -277,7 +273,7 @@ export const homePresets = {
   },
   'home-code': {
     fontSize: {
-      '': 'clamp(12px, 1.39vw, 16px)',
+      _: 'clamp(12px, 1.39vw, 16px)',
       '@mobile': 'clamp(11px, 3.2vw, 16px)',
     },
     fontFamily: '$font-mono',

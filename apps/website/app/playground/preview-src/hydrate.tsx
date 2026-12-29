@@ -14,7 +14,7 @@ import { hydrateRoot } from 'react-dom/client';
 // injector cache from window.__TASTY__ (the class list emitted in the prebuilt
 // HTML), so computeStyles() hits the cache during hydration. This path does
 // NOT import node:async_hooks, unlike the main @tenphi/tasty/ssr entry.
-import '@tenphi/tasty/ssr/astro-client';
+import '@tastyle/astro/client';
 
 import '../examples/default-config';
 import { exampleModules } from './example-map';

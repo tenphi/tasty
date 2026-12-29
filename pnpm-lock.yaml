@@ -40,25 +40,29 @@ catalogs:
       specifier: ^5.0.3
       version: 5.1.2
   website:
-    '@tenphi/eslint-plugin-tasty':
-      specifier: 1.28.0
-      version: 1.28.0
+    '@tastyle/astro':
+      specifier: 0.0.0-snapshot.17aeda6
+      version: 0.0.0-snapshot.17aeda6
+    '@tastyle/compiler':
+      specifier: 0.0.0-snapshot.17aeda6
+      version: 0.0.0-snapshot.17aeda6
+    '@tastyle/eslint-plugin':
+      specifier: 0.0.0-snapshot.17aeda6
+      version: 0.0.0-snapshot.17aeda6
+    '@tastyle/react':
+      specifier: 0.0.0-snapshot.17aeda6
+      version: 0.0.0-snapshot.17aeda6
     '@tenphi/glaze':
       specifier: 3.6.0
       version: 3.6.0
-    '@tenphi/tasty':
-      specifier: 3.27.1
-      version: 3.27.1
+    tastyle:
+      specifier: 0.0.0-snapshot.17aeda6
+      version: 0.0.0-snapshot.17aeda6
 
 overrides:
-  '@tenphi/cookbook>@tenphi/eslint-plugin-tasty': 1.28.0
   '@tenphi/cookbook>@tenphi/glaze': 3.6.0
-  '@tenphi/cookbook>@tenphi/tasty': 3.27.1
   '@tenphi/docs>@tenphi/glaze': 3.6.0
-  '@tenphi/docs>@tenphi/tasty': 3.27.1
-  '@tenphi/renderer>@tenphi/eslint-plugin-tasty': 1.28.0
   '@tenphi/renderer>@tenphi/glaze': 3.6.0
-  '@tenphi/renderer>@tenphi/tasty': 3.27.1
 
 packageExtensionsChecksum: sha256-G7J0BiKqGRY2qj3dOmBHTMBIe/ZlQ/1oFTRNrtH5kPM=
 
@@ -207,15 +211,21 @@ importers:
       '@tabler/icons-react':
         specifier: ^3.40.0
         version: 3.56.0(react@19.3.0)
+      '@tastyle/astro':
+        specifier: catalog:website
+        version: 0.0.0-snapshot.17aeda6
+      '@tastyle/compiler':
+        specifier: catalog:website
+        version: 0.0.0-snapshot.17aeda6(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(vite@8.4.2(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@tastyle/react':
+        specifier: catalog:website
+        version: 0.0.0-snapshot.17aeda6(@types/react@19.3.0)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
       '@tenphi/cookbook':
         specifier: 0.35.3
         version: 0.35.3(@astrojs/markdown-satteri@0.4.10)(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(@types/node@24.19.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(astro@7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(esbuild@0.28.2)(eslint@10.15.0(jiti@2.7.0))(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(typescript@5.9.3)(yaml@2.9.1)
       '@tenphi/glaze':
         specifier: catalog:website
         version: 3.6.0
-      '@tenphi/tasty':
-        specifier: catalog:website
-        version: 3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
       '@uniaria/core':
         specifier: 0.18.1
         version: 0.18.1
@@ -262,9 +272,9 @@ importers:
       '@next/eslint-plugin-next':
         specifier: ^16.1.6
         version: 16.5.1(eslint@10.15.0(jiti@2.7.0))
-      '@tenphi/eslint-plugin-tasty':
+      '@tastyle/eslint-plugin':
         specifier: catalog:website
-        version: 1.28.0(@tenphi/tasty@3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0))(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)
+        version: 0.0.0-snapshot.17aeda6(@tastyle/core@0.0.0-snapshot.17aeda6)(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.1
@@ -292,6 +302,9 @@ importers:
       prettier:
         specifier: 'catalog:'
         version: 3.10.1
+      tastyle:
+        specifier: catalog:website
+        version: 0.0.0-snapshot.17aeda6(jiti@2.7.0)
       typescript:
         specifier: ^5.8.3
         version: 5.9.3
@@ -2679,6 +2692,64 @@ packages:
   '@tabler/icons@3.56.0':
     resolution: {integrity: sha512-kQ5lou/qy7PxE6DekLxGWC/DV9F2OXEwDBQ/RhSc7NbB/XvZijZBLFGLHvPJRcKabqjKgCkR3VhbasZe1eaM9w==}
 
+  '@tastyle/astro@0.0.0-snapshot.17aeda6':
+    resolution: {integrity: sha512-L5Sb0QYEI+OBDCBkWX9p4LtgG722284HJe6yMlAgHuQ8GbsEshESWxD0C/X3B4AheaZpVY6CPVxVGYAOvqE1Jw==}
+    engines: {node: '>=22'}
+
+  '@tastyle/compiler@0.0.0-snapshot.17aeda6':
+    resolution: {integrity: sha512-n4nx+moXSy7DzmuP6oxMQQGCT39yrU5vlJhooYsUQWgOQTll4KVXQnQ54q3yyQ/CWyISGL0+jtpGJgimz9GUXw==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@babel/core': ^7.24.0 || ^8.0.0
+      '@babel/helper-plugin-utils': ^7.24.0 || ^8.0.0
+      '@babel/types': ^7.24.0 || ^8.0.0
+      jiti: ^2.6.1
+      next: '>=15.1.0'
+      vite: '>=6.3.0'
+    peerDependenciesMeta:
+      '@babel/core':
+        optional: true
+      '@babel/helper-plugin-utils':
+        optional: true
+      '@babel/types':
+        optional: true
+      jiti:
+        optional: true
+      next:
+        optional: true
+      vite:
+        optional: true
+
+  '@tastyle/core@0.0.0-snapshot.17aeda6':
+    resolution: {integrity: sha512-si+7WgoWM8kQoPov+B6pdtujH7+BKkL/ANd5PGRk0A3Wk1kuNyPOW9ias8Bo/Q2j7zJzfqRXg1iePAwL2IRNhg==}
+    engines: {node: '>=22'}
+
+  '@tastyle/eslint-plugin@0.0.0-snapshot.17aeda6':
+    resolution: {integrity: sha512-mF+l4Y7MPRTQVvKypGG3uPbZXyL4VYgKF+IMI7ucgkjJ2MVUuRC0ud6eqY3eE1DAx3X21WTd9u+Qptnu6So0fQ==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@tastyle/core': 0.0.0-snapshot.17aeda6
+      eslint: '>=9.0.0'
+      typescript: '>=5.6.3'
+    peerDependenciesMeta:
+      '@tastyle/core':
+        optional: true
+      typescript:
+        optional: true
+
+  '@tastyle/react@0.0.0-snapshot.17aeda6':
+    resolution: {integrity: sha512-VtlgKmRhP9DYbKRt0ySdzyuKuxr51G5xX6tDm0AMG3/wAhLKQEUK/YCmtlx0kRVAcfDJDx4cbULfgWkXAUTSiw==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@types/react': ^19.0.0
+      next: '>=15.1.0'
+      react: ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      next:
+        optional: true
+
   '@tenphi/cookbook@0.35.3':
     resolution: {integrity: sha512-nNfm/N/x3ODQCLCX576zWHhF07IkdqToTOVcRa0uRsoIuLhIH7P7KVX7b0E/dhCyfDH3CS0FFm6KNYst7D2WEA==}
     engines: {node: '>=22.19'}
@@ -2690,8 +2761,8 @@ packages:
     resolution: {integrity: sha512-eQmZbHQS2b0T2VqJWD3csj05xoUbGgSVVlNu+dBMYBE64PUZ8hxk/p+8AHG3tXmQ1U0VG7sVWkfiWr24VYxxNw==}
     engines: {node: '>=22.19'}
 
-  '@tenphi/eslint-plugin-tasty@1.28.0':
-    resolution: {integrity: sha512-yeriH/f0CDcOrRkEWnL5yY33uO1eo9lG0b+yz1sgAHkm7x8f9w9JMMxG2ZgA+bKAGDOfkXrBB4a+KjuilSeK/A==}
+  '@tenphi/eslint-plugin-tasty@1.26.0':
+    resolution: {integrity: sha512-KDn/P0U55+pmQ+tcH06lbQ/v/IroW+8pBLtkKhvC4SV0pynfKwHS+/9qas13wXBGxdctXKZx/1FyPYK58Nf9pg==}
     engines: {node: '>=20'}
     peerDependencies:
       '@tenphi/tasty': '>=3.8.0'
@@ -2713,6 +2784,31 @@ packages:
     engines: {node: '>=22.19'}
     peerDependencies:
       astro: ^7.3.2
+
+  '@tenphi/tasty@3.26.1':
+    resolution: {integrity: sha512-mG0MTb/VnFwH7SNQMfuFt6HQHFOyH8uE2i1hC26ZW8pTfeOFxdNm/rc/h4yYatkRYoCoyfdGIWaddrAv902Wpg==}
+    engines: {node: '>=20'}
+    hasBin: true
+    peerDependencies:
+      '@babel/core': ^7.24.0 || ^8.0.0
+      '@babel/helper-plugin-utils': ^7.24.0 || ^8.0.0
+      '@babel/types': ^7.24.0 || ^8.0.0
+      jiti: ^2.6.1
+      next: '>=14.0.0'
+      react: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@babel/core':
+        optional: true
+      '@babel/helper-plugin-utils':
+        optional: true
+      '@babel/types':
+        optional: true
+      jiti:
+        optional: true
+      next:
+        optional: true
+      react:
+        optional: true
 
   '@tenphi/tasty@3.27.1':
     resolution: {integrity: sha512-bxvixMaAHiJOOLL5+AuhRRLX/85IO10SwoNzql3l53I9psjFtst4AgdHBW7EFBREkII/4hpSAA4Sk0s3mkJtZg==}
@@ -5156,6 +5252,16 @@ packages:
     resolution: {integrity: sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w==}
     engines: {node: '>=18'}
 
+  tastyle@0.0.0-snapshot.17aeda6:
+    resolution: {integrity: sha512-9EtxeX437J5aCQXhCP4QBumnHOwK4K4cMZ4hmRQ0kvKrdRO9VGNxMUhtSIiH8niA0v/gZGLiY+kaKXZfPg73AA==}
+    engines: {node: '>=22'}
+    hasBin: true
+    peerDependencies:
+      jiti: ^2.6.1
+    peerDependenciesMeta:
+      jiti:
+        optional: true
+
   tiny-inflate@1.0.3:
     resolution: {integrity: sha512-pkY1fj1cKHb2seWDy0B16HeWyczlJA9/WW3u3c4z/NiWDsO3DOU5D7nhTLE9CF0yXv/QZFY7sEJmj24dK+Rrqw==}
 
@@ -7545,13 +7651,55 @@ snapshots:
 
   '@tabler/icons@3.56.0': {}
 
+  '@tastyle/astro@0.0.0-snapshot.17aeda6':
+    dependencies:
+      '@tastyle/core': 0.0.0-snapshot.17aeda6
+
+  '@tastyle/compiler@0.0.0-snapshot.17aeda6(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(vite@8.4.2(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
+    dependencies:
+      '@tastyle/core': 0.0.0-snapshot.17aeda6
+    optionalDependencies:
+      '@babel/core': 7.29.17
+      '@babel/helper-plugin-utils': 8.0.1(@babel/core@7.29.17)
+      '@babel/types': 8.0.6
+      jiti: 2.7.0
+      next: 16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      vite: 8.4.2(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+
+  '@tastyle/core@0.0.0-snapshot.17aeda6':
+    dependencies:
+      csstype: 3.2.4
+
+  '@tastyle/eslint-plugin@0.0.0-snapshot.17aeda6(@tastyle/core@0.0.0-snapshot.17aeda6)(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)':
+    dependencies:
+      eslint: 10.15.0(jiti@2.7.0)
+      jiti: 2.7.0
+      postcss-selector-parser: 7.2.1
+      semver: 7.8.6
+    optionalDependencies:
+      '@tastyle/core': 0.0.0-snapshot.17aeda6
+      '@typescript-eslint/scope-manager': 8.75.0
+      oxc-parser: 0.159.0
+      typescript: 5.9.3
+
+  '@tastyle/react@0.0.0-snapshot.17aeda6(@types/react@19.3.0)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)':
+    dependencies:
+      '@tastyle/core': 0.0.0-snapshot.17aeda6
+      react: 19.3.0
+      tastyle: 0.0.0-snapshot.17aeda6(jiti@2.7.0)
+    optionalDependencies:
+      '@types/react': 19.3.0
+      next: 16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+    transitivePeerDependencies:
+      - jiti
+
   '@tenphi/cookbook@0.35.3(@astrojs/markdown-satteri@0.4.10)(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(@types/node@24.19.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(astro@7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(esbuild@0.28.2)(eslint@10.15.0(jiti@2.7.0))(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(typescript@5.9.3)(yaml@2.9.1)':
     dependencies:
       '@tenphi/docs': 0.35.3(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))
-      '@tenphi/eslint-plugin-tasty': 1.28.0(@tenphi/tasty@3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0))(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)
+      '@tenphi/eslint-plugin-tasty': 1.26.0(@tenphi/tasty@3.26.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0))(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)
       '@tenphi/glaze': 3.6.0
       '@tenphi/renderer': 0.35.3(@astrojs/markdown-satteri@0.4.10)(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(@types/node@24.19.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(astro@7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(esbuild@0.28.2)(eslint@10.15.0(jiti@2.7.0))(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(typescript@5.9.3)(yaml@2.9.1)
-      '@tenphi/tasty': 3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
+      '@tenphi/tasty': 3.26.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
       astro: 7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@astrojs/markdown-satteri'
@@ -7581,7 +7729,7 @@ snapshots:
   '@tenphi/docs@0.35.3(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))':
     dependencies:
       '@tenphi/glaze': 3.6.0
-      '@tenphi/tasty': 3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
+      '@tenphi/tasty': 3.26.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
       github-slugger: 2.0.0
       hast-util-from-html: 2.1.0
       hast-util-sanitize: 5.0.2
@@ -7606,14 +7754,14 @@ snapshots:
       - next
       - supports-color
 
-  '@tenphi/eslint-plugin-tasty@1.28.0(@tenphi/tasty@3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0))(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)':
+  '@tenphi/eslint-plugin-tasty@1.26.0(@tenphi/tasty@3.26.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0))(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)':
     dependencies:
       eslint: 10.15.0(jiti@2.7.0)
       jiti: 2.7.0
       postcss-selector-parser: 7.2.1
       semver: 7.8.6
     optionalDependencies:
-      '@tenphi/tasty': 3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
+      '@tenphi/tasty': 3.26.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
       '@typescript-eslint/scope-manager': 8.75.0
       oxc-parser: 0.159.0
       typescript: 5.9.3
@@ -7630,9 +7778,9 @@ snapshots:
       '@fontsource-variable/onest': 5.3.2
       '@pagefind/default-ui': 1.5.2
       '@tenphi/docs': 0.35.3(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))
-      '@tenphi/eslint-plugin-tasty': 1.28.0(@tenphi/tasty@3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0))(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)
+      '@tenphi/eslint-plugin-tasty': 1.26.0(@tenphi/tasty@3.26.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0))(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)
       '@tenphi/glaze': 3.6.0
-      '@tenphi/tasty': 3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
+      '@tenphi/tasty': 3.26.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
       '@uniaria/core': 0.18.1
       '@uniaria/elements': 0.18.1
       astro: 7.4.14(@astrojs/markdown-remark@7.3.10)(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
@@ -7667,7 +7815,7 @@ snapshots:
       - typescript
       - yaml
 
-  '@tenphi/tasty@3.27.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)':
+  '@tenphi/tasty@3.26.1(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)':
     dependencies:
       csstype: 3.2.4
     optionalDependencies:
@@ -10874,6 +11022,13 @@ snapshots:
       minipass: 7.1.3
       minizlib: 3.1.0
       yallist: 5.0.0
+
+  tastyle@0.0.0-snapshot.17aeda6(jiti@2.7.0):
+    dependencies:
+      '@babel/parser': 7.29.18
+      '@tastyle/core': 0.0.0-snapshot.17aeda6
+    optionalDependencies:
+      jiti: 2.7.0
 
   tiny-inflate@1.0.3: {}
 

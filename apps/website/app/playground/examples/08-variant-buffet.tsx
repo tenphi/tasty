@@ -1,7 +1,7 @@
 // Mix six candies, then add one more to replace the first.
 // Change the hovered fill in Candy. Pressed still comes from Chip.
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useButton } from '@uniaria/react/button';
 
 const Chip = tasty({
@@ -12,7 +12,7 @@ const Chip = tasty({
     '#flavor': '#accent-text',
     color: '#flavor',
     border: '#flavor',
-    fill: { '': '#flavor.06', hovered: '#flavor.1', pressed: '#flavor.3' },
+    fill: { _: '#flavor.06', hovered: '#flavor.1', pressed: '#flavor.3' },
   },
   variants: {
     sour: { '#flavor': '#success-accent-text' },

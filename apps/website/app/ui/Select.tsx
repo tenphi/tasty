@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { IconCheck } from '@tabler/icons-react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useSelect } from '@uniaria/react/select';
 
 const Root = tasty({
@@ -17,7 +17,7 @@ const Popover = tasty({
     '$anchor-width': '0x',
     '$available-width': '94vw',
     '$available-height': '60dvh',
-    '$list-width': { '': '27x', detailed: '40x' },
+    '$list-width': { _: '27x', detailed: '40x' },
     width:
       'min($available-width, 94vw, max($anchor-width, $list-width)) auto min(94vw, $available-width)',
     height: 'max min(44x, $available-height)',
@@ -26,15 +26,15 @@ const Popover = tasty({
     overscrollBehavior: 'contain',
     padding: '0.625x',
     radius: '1.5r',
-    '$border-width': { '': '2px', playground: '1px' },
-    border: { '': '#ink', playground: '#border' },
-    fill: { '': '#field', playground: '#surface' },
-    color: { '': '#ink', playground: '#text' },
+    '$border-width': { _: '2px', playground: '1px' },
+    border: { _: '#ink', playground: '#border' },
+    fill: { _: '#field', playground: '#surface' },
+    color: { _: '#ink', playground: '#text' },
     shadow: {
-      '': '0 0.5x 0 #control-shadow',
+      _: '0 0.5x 0 #control-shadow',
       playground: '0 1x 3x #shadow-md',
     },
-    preset: { '': 'home-option', playground: 't3m' },
+    preset: { _: 'home-option', playground: 't3m' },
     textAlign: 'left',
     whiteSpace: 'normal',
     List: { display: 'grid', gap: '0.25x', outline: 'none' },
@@ -64,13 +64,13 @@ const Option = tasty({
     padding: '1x 1.5x',
     radius: '0.85r',
     cursor: 'pointer',
-    outline: { '': 'none', 'focus-visible': '1ow #current / -1ow' },
-    fill: { '': '#clear', focused: '#current.09', pressed: '#current.16' },
+    outline: { _: 'none', 'focus-visible': '1ow #current / -1ow' },
+    fill: { _: '#clear', focused: '#current.09', pressed: '#current.16' },
     Detail: { display: 'block', color: '#text-soft', preset: 't4' },
     Check: {
       display: 'flex',
       margin: 'auto left',
-      visibility: { '': 'hidden', selected: 'visible' },
+      visibility: { _: 'hidden', selected: 'visible' },
     },
   },
   elements: { Check: 'span', Detail: 'span' },

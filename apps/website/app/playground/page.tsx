@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 
 const Loading = tasty({
   styles: {

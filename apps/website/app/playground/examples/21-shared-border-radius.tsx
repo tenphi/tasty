@@ -1,7 +1,7 @@
 // Use ← and → to move between tracks. Space toggles a track.
 // Move the radius slider, then try "inherit" on every key.
 import { useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useToggleButton } from '@uniaria/react/toggle-button';
 import { useToolbar } from '@uniaria/react/toolbar';
 
@@ -10,17 +10,17 @@ const Key = tasty({
   styles: {
     recipe: 'action',
     radius: {
-      '': '1r',
+      _: '1r',
       '@parent(Group, >)': '0',
       '@parent(Group, >) & :first-child': 'inherit left',
       '@parent(Group, >) & :last-child': 'inherit right',
     },
     height: '7x',
     padding: 0,
-    border: { '': '#text', '!:first-child': '#text right top bottom' },
-    color: { '': '#text', selected: '#accent-surface-text' },
+    border: { _: '#text', '!:first-child': '#text right top bottom' },
+    color: { _: '#text', selected: '#accent-surface-text' },
     fill: {
-      '': '#surface',
+      _: '#surface',
       hovered: '#accent-text.08',
       selected: '#accent-surface',
     },

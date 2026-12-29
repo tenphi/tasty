@@ -84,7 +84,7 @@ export const PREVIEW_SCRIPT = `
 `;
 
 const MAIN_TSX = `import './config';
-import { configure, tastyDebug } from '@tenphi/tasty';
+import { configure, tastyDebug } from '@tastyle/react';
 import { App } from './App';
 import { createRoot } from 'react-dom/client';
 

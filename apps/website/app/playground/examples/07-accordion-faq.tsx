@@ -1,6 +1,6 @@
 // Guess first, then open a question. Notice which answer closes.
 // Change the expanded color in Trigger. What else inherits it?
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { OwnerProvider } from '@uniaria/react';
 import { useDisclosure } from '@uniaria/react/disclosure';
 import { useDisclosureGroup } from '@uniaria/react/disclosure-group';
@@ -27,15 +27,15 @@ const Question = tasty({
       padding: '1.5x 0',
       preset: 'control',
       textAlign: 'left',
-      color: { '': '#text', expanded: '#accent-text' },
-      fill: { '': '#clear', '@own(hovered)': '#accent-text.06' },
+      color: { _: '#text', expanded: '#accent-text' },
+      fill: { _: '#clear', '@own(hovered)': '#accent-text.06' },
       outline: {
-        '': 'none',
+        _: 'none',
         '@own(focus-visible)': '1ow #accent-text / 0.25x',
       },
     },
     Plus: {
-      transform: { '': 'none', expanded: 'rotate(45deg)' },
+      transform: { _: 'none', expanded: 'rotate(45deg)' },
       preset: 't1m',
     },
     Panel: { preset: 't3', color: '#text-soft' },

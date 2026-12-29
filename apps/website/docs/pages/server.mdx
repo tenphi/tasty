@@ -15,7 +15,7 @@ import type { ReactElement } from 'react';
 import {
   createServerStyleCollector,
   runWithCollector,
-} from '@tenphi/tasty/ssr';
+} from '@tastyle/react/ssr';
 
 export function renderPage(app: ReactElement) {
   const collector = createServerStyleCollector();
@@ -35,7 +35,7 @@ Put `html` in the mount node. Put `css` in a `<style data-tasty-ssr>` in the hea
 ```tsx title="client.tsx"
 import type { ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
-import { hydrateTastyClasses } from '@tenphi/tasty/ssr/client';
+import { hydrateTastyClasses } from '@tastyle/react/ssr/client';
 
 export function start(root: HTMLElement, app: ReactElement, classes: string[]) {
   hydrateTastyClasses(classes);

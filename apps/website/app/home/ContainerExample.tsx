@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useSlider } from '@uniaria/react/slider';
 import { useToggleButton } from '@uniaria/react/toggle-button';
 import FlavorField, { type Flavor } from './FlavorField';
@@ -38,7 +38,7 @@ const Controls = tasty(Row, {
   styles: {
     justifyContent: 'space-between',
     gap: 'min(1.7vw, 2.5x)',
-    flow: { '': 'row', '@mobile': 'row wrap' },
+    flow: { _: 'row', '@mobile': 'row wrap' },
     preset: 'home-name',
     Measure: { color: '#paint', preset: 'home-output' },
     '$slider-end': '0%',
@@ -47,8 +47,8 @@ const Controls = tasty(Row, {
       display: 'flex',
       alignItems: 'center',
       flexGrow: 1,
-      flexBasis: { '': 'auto', '@mobile': '100%' },
-      order: { '': 0, '@mobile': 1 },
+      flexBasis: { _: 'auto', '@mobile': '100%' },
+      order: { _: 0, '@mobile': 1 },
       height: '4x',
       margin: '0 1.25x',
       cursor: 'pointer',
@@ -74,7 +74,7 @@ const Controls = tasty(Row, {
       border: '#paper',
       shadow: '0 0.25x 0 #control-shadow',
       outline: {
-        '': 'none',
+        _: 'none',
         '@own(hovered | dragging)': '1ow #paint.3',
         '@own(focus-visible)': '1ow #ink / 0.25x',
       },
@@ -142,13 +142,13 @@ const Layout = tasty({
   styles: {
     '@roomy': '@(w >= 640px)',
     display: 'flex',
-    flow: { '': 'column', '@roomy': 'row' },
-    gap: { '': '1.5x', '@roomy': '3x' },
+    flow: { _: 'column', '@roomy': 'row' },
+    gap: { _: '1.5x', '@roomy': '3x' },
     justifyContent: 'center',
     alignItems: 'center',
     preset: 'home-name',
     Field: {
-      width: { '': '(100% - 2x)', '@(w >= 480px)': '40x' },
+      width: { _: '(100% - 2x)', '@(w >= 480px)': '40x' },
       flexShrink: 0,
       radius: '4em',
       border: '#paint',
@@ -185,9 +185,9 @@ const Motion = tasty({
       whiteSpace: 'pre-wrap',
       overflowWrap: 'anywhere',
       preset: 'home-code',
-      opacity: { '': '1', '@starting': '0' },
+      opacity: { _: '1', '@starting': '0' },
       transition: {
-        '': 'opacity',
+        _: 'opacity',
         '@media(prefers-reduced-motion: reduce)': 'none',
       },
     },

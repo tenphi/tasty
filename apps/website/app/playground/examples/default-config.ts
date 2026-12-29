@@ -1,4 +1,4 @@
-import { configure } from '@tenphi/tasty';
+import { configure } from '@tastyle/react';
 import { glaze } from '@tenphi/glaze';
 
 const primary = glaze(271, 84);
@@ -70,7 +70,7 @@ configure({
     $radius: '8px',
     '$border-width': '1px',
     '$outline-width': '2px',
-    $transition: { '': '80ms', '@reduce-motion': '0s' },
+    $transition: { _: '80ms', '@reduce-motion': '0s' },
   },
   // Recipes keep the stage and controls consistent across examples.
   recipes: {
@@ -83,7 +83,7 @@ configure({
     },
     syrup: {
       image: 'linear-gradient(115deg, #clear 35%, #text.4 35% 51%, #clear 51%)',
-      transform: { '': 'none', ':nth-child(even)': 'translateX(1x)' },
+      transform: { _: 'none', ':nth-child(even)': 'translateX(1x)' },
     },
     stage: {
       display: 'grid',
@@ -116,13 +116,13 @@ configure({
       border: '#current.22',
       color: '#text',
       fill: {
-        '': '#surface',
+        _: '#surface',
         'hovered | :hover': '#accent-text.07',
         selected: '#accent-text.14',
         'pressed | :active': '#accent-text.2',
       },
       outline: {
-        '': 'none',
+        _: 'none',
         'focus-visible | :focus-visible': '1ow #accent-text / 0.375x',
       },
       transition: 'theme',

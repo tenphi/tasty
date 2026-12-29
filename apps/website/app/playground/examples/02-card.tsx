@@ -1,6 +1,6 @@
 // Flip open the pass. The parent styles its named parts.
 // Change the Stub border from dashed to dotted.
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useDisclosure } from '@uniaria/react/disclosure';
 
 const Pass = tasty({
@@ -27,11 +27,11 @@ const Pass = tasty({
     Trigger: {
       recipe: 'action',
       color: '#accent-text',
-      fill: { '': '#surface', '@own(hovered)': '#surface.9' },
-      outline: { '': 'none', '@own(focus-visible)': '1ow #current / -0.5x' },
+      fill: { _: '#surface', '@own(hovered)': '#surface.9' },
+      outline: { _: 'none', '@own(focus-visible)': '1ow #current / -0.5x' },
     },
     Panel: {
-      padding: { '': '0', expanded: '3x' },
+      padding: { _: '0', expanded: '3x' },
       fill: '#text',
       color: '#surface',
       preset: 'label',

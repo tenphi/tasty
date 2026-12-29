@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 // The live sandbox and downloaded Vite projects support the same imports.
 const packages = [
-  '@tenphi/tasty',
+  '@tastyle/react',
   '@tenphi/glaze',
   '@uniaria/core',
   '@uniaria/react',

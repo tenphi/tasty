@@ -23,7 +23,7 @@ const ASSET_DIR = join(OUTPUT_DIR, ASSET_PATH);
 const ASSET_HREF = `/${ASSET_PATH}`;
 const NEXT_PAGE_MARKER = 'self.__next_f';
 const TASTY_ATTRIBUTE_PATTERN =
-  /\bdata-tasty-ssr(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?(?=\s|>)/i;
+  /\bdata-tastyle-ssr(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?(?=\s|>)/i;
 const STYLE_TAG_PATTERN = /<style\b[^>]*>[\s\S]*?<\/style>/gi;
 const GENERATED_ASSET_PATTERN = /^tasty\.(?:shared|page)\.[a-f\d]{12}\.css$/;
 
@@ -376,7 +376,7 @@ function stylesheetLink(page, filename) {
     /\snonce=(?:"[^"]*"|'[^']*')/i,
   )?.[0];
 
-  return `<link rel="stylesheet" href="${ASSET_HREF}/${filename}" data-tasty-ssr=""${nonce ?? ''}>`;
+  return `<link rel="stylesheet" href="${ASSET_HREF}/${filename}" data-tastyle-ssr=""${nonce ?? ''}>`;
 }
 
 /** Links to the stylesheets take the place of the first inline style. */

@@ -1,7 +1,7 @@
 // Swipe through the islands or press Next. Stop between two cards.
 // Switch scrollSnapAlign to "start" to change the landing point.
 import { useRef } from 'react';
-import { tasty } from '@tenphi/tasty';
+import { tasty } from '@tastyle/react';
 import { useButton } from '@uniaria/react/button';
 
 const Ferry = tasty({
@@ -10,7 +10,7 @@ const Ferry = tasty({
     overflow: 'auto hidden',
     gap: '1.5x',
     scrollSnapType: 'x mandatory',
-    scrollBehavior: { '': 'smooth', '@reduce-motion': 'auto' },
+    scrollBehavior: { _: 'smooth', '@reduce-motion': 'auto' },
     overscrollBehavior: 'contain',
     padding: '1x bottom',
     Island: {
@@ -23,7 +23,7 @@ const Ferry = tasty({
       preset: 'title',
       color: '#accent-surface-text',
       fill: {
-        '': '#accent-surface',
+        _: '#accent-surface',
         '@own(:nth-child(2))': '#success-accent-surface',
         '@own(:last-child)': '#danger-accent-surface',
       },

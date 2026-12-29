@@ -44,7 +44,6 @@ import {
   PLACEHOLDER_RULE_INDEX,
 } from './types';
 import type {
-  CacheMetrics,
   CounterStyleDescriptors,
   FontFaceDescriptors,
   FunctionDefinition,
@@ -223,7 +222,7 @@ export class StyleInjector {
    */
   page = {};
 
-  /** @internal — exposed for debug utilities only */
+  /** @internal — for the modules of core that read or write a registry */
   get _sheetManager(): SheetManager {
     return this.sheetManager;
   }
@@ -435,11 +434,6 @@ export class StyleInjector {
       registry.pinCounts.set(className, pins + 1);
     }
 
-    // Update metrics
-    if (registry.metrics) {
-      registry.metrics.hits++;
-    }
-
     return {
       className,
       dispose: pin ? () => this.unpin(className, registry) : noop,
@@ -493,10 +487,6 @@ export class StyleInjector {
             className,
             (registry.pinCounts.get(className) || 0) + 1,
           );
-        }
-
-        if (registry.metrics) {
-          registry.metrics.hits++;
         }
 
         return {
@@ -567,10 +557,6 @@ export class StyleInjector {
       );
 
       if (!ruleInfo) {
-        // Update metrics
-        if (registry.metrics) {
-          registry.metrics.misses++;
-        }
         return null;
       }
 
@@ -579,12 +565,6 @@ export class StyleInjector {
       registry.rules.set(className, ruleInfo);
       if (cacheKey) {
         registry.cacheKeyToClassName.set(cacheKey, className);
-      }
-
-      // Update metrics
-      if (registry.metrics) {
-        registry.metrics.totalInsertions++;
-        registry.metrics.misses++;
       }
 
       return ruleInfo;
@@ -701,10 +681,6 @@ export class StyleInjector {
         key,
         root,
       );
-
-      if (registry.metrics) {
-        registry.metrics.totalInsertions++;
-      }
 
       return inserted;
     };
@@ -844,12 +820,7 @@ export class StyleInjector {
       return;
     }
 
-    const remaining = pins - 1;
-    registry.pinCounts.set(className, remaining);
-
-    if (remaining === 0 && registry.metrics) {
-      registry.metrics.totalUnused++;
-    }
+    registry.pinCounts.set(className, pins - 1);
   }
 
   /**
@@ -905,41 +876,10 @@ export class StyleInjector {
               if (rule) cssChunks.push(rule.cssText);
             }
           }
-        } else if (info.cssText && info.cssText.length) {
-          // Fallback in environments without CSSOM access
-          cssChunks.push(...info.cssText);
         }
       }
     }
     return cssChunks.join('\n');
-  }
-
-  /**
-   * Get cache performance metrics
-   */
-  getMetrics(options?: { root?: Document | ShadowRoot }): CacheMetrics | null {
-    // Batched insertions only count themselves once they reach a sheet, so a read
-    // taken mid-window would report a torn picture: `hits` already advanced,
-    // `totalInsertions` not yet.
-    flushStyles();
-    const root = options?.root || document;
-    const registry = this.sheetManager.getRegistry(root);
-    const metrics = this.sheetManager.getMetrics(registry);
-
-    if (metrics && typeof document !== 'undefined') {
-      metrics.unusedHits = this.collectUnused(registry, root).length;
-    }
-
-    return metrics;
-  }
-
-  /**
-   * Reset cache performance metrics
-   */
-  resetMetrics(options?: { root?: Document | ShadowRoot }): void {
-    const root = options?.root || document;
-    const registry = this.sheetManager.getRegistry(root);
-    this.sheetManager.resetMetrics(registry);
   }
 
   /**
@@ -1230,12 +1170,6 @@ export class StyleInjector {
         });
       }
 
-      // Update metrics
-      if (registry.metrics) {
-        registry.metrics.totalInsertions++;
-        registry.metrics.misses++;
-      }
-
       return true;
     };
 
@@ -1304,12 +1238,6 @@ export class StyleInjector {
       if (registry.keyframesNameToContent.get(entry.name) === cacheKey) {
         registry.keyframesNameToContent.delete(entry.name);
       }
-
-      // Update metrics
-      if (registry.metrics) {
-        registry.metrics.totalUnused++;
-        registry.metrics.stylesCleanedUp++;
-      }
     }
   }
 
@@ -1360,8 +1288,7 @@ export class StyleInjector {
 
   /**
    * The one definition of "unused": this injector owns the class's rules, no
-   * element in `root` carries it, and nobody pinned it. `gc()`, `getMetrics()`
-   * and `tastyDebug` all read it from here, so they never disagree.
+   * element in `root` carries it, and nobody pinned it.
    *
    * Everything the injector holds falls into one of five bands, and only the
    * last of them is ever deleted:
@@ -1428,20 +1355,6 @@ export class StyleInjector {
     );
 
     return unused;
-  }
-
-  /**
-   * Class names this injector holds CSS for that nothing renders and nobody
-   * pinned — exactly what `gc({ force: true })` would delete. Unordered.
-   */
-  getUnusedClasses(options?: { root?: Document | ShadowRoot }): string[] {
-    flushStyles();
-    if (typeof document === 'undefined') return [];
-
-    const root = options?.root || document;
-    const registry = this.sheetManager.getRegistry(root);
-
-    return this.collectUnused(registry, root);
   }
 
   /**

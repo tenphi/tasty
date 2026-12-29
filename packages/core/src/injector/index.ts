@@ -319,8 +319,6 @@ export type {
   GlobalInjectResult,
   KeyframesResult,
   KeyframesSteps,
-  CacheMetrics,
-  CleanupStats,
   RawCSSResult,
   PropertyDefinition,
   PropertyOptions,

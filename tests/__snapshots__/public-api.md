@@ -17,11 +17,7 @@ value      BLOCK_INNER_STYLES
 value      BLOCK_OUTER_STYLES
 value      BLOCK_STYLES
 type       BlockStyleProps
-type       CacheMetrics
-type       CacheStatus
-type       ChunkBreakdown
 value      cleanup
-type       CleanupStats
 value      COLOR_STYLES
 type       ColorStyleProps
 type       ComponentStatics
@@ -39,10 +35,7 @@ type       CounterStyleOptions
 value      createColorFunc
 value      createInjector
 type       CSSMap
-type       CSSOptions
 type       CSSProperties
-type       DebugChunkInfo
-type       DebugOptions
 value      defineHandler
 value      destroy
 value      DIMENSION_STYLES
@@ -81,7 +74,6 @@ value      injectRawCSS
 type       InjectResult
 value      INNER_STYLES
 value      inspectConfig
-type       InspectResult
 value      isPropertyDefined
 value      isSelector
 value      keyframes
@@ -147,7 +139,6 @@ type       StyleValue
 type       StyleValueStateMap
 type       SubElementDefinition
 type       SubElementProps
-type       Summary
 type       TagName
 value      tasty
 type       TastyBaseStylePropNames
@@ -157,7 +148,6 @@ type       TastyComponentPropsWithDefaults
 type       TastyConfig
 type       TastyConfigInspection
 type       TastyCustomProps
-value      tastyDebug
 type       TastyElementOptions
 type       TastyElementProps
 type       TastyExtensionConfig
@@ -217,11 +207,7 @@ value      BLOCK_INNER_STYLES
 value      BLOCK_OUTER_STYLES
 value      BLOCK_STYLES
 type       BlockStyleProps
-type       CacheMetrics
-type       CacheStatus
-type       ChunkBreakdown
 value      cleanup
-type       CleanupStats
 value      COLOR_STYLES
 type       ColorStyleProps
 value      computeStyles
@@ -238,10 +224,7 @@ type       CounterStyleOptions
 value      createColorFunc
 value      createInjector
 type       CSSMap
-type       CSSOptions
 type       CSSProperties
-type       DebugChunkInfo
-type       DebugOptions
 value      defineHandler
 value      destroy
 value      DIMENSION_STYLES
@@ -278,7 +261,6 @@ value      injectRawCSS
 type       InjectResult
 value      INNER_STYLES
 value      inspectConfig
-type       InspectResult
 value      isPropertyDefined
 value      isSelector
 value      keyframes
@@ -336,13 +318,11 @@ type       StylesInterface
 type       StylesWithoutSelectors
 type       StyleValue
 type       StyleValueStateMap
-type       Summary
 type       TagName
 type       TastyBaseStylePropNames
 type       TastyConfig
 type       TastyConfigInspection
 type       TastyCustomProps
-value      tastyDebug
 type       TastyExtensionConfig
 type       TastyNamedColors
 type       TastyPlugin

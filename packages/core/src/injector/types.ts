@@ -22,8 +22,6 @@ export interface StyleInjectorConfig {
   nonce?: string;
   maxRulesPerSheet?: number; // default: 8192
   forceTextInjection?: boolean; // default: auto-detected (true in test environments, false otherwise)
-  /** Enable development mode features: performance metrics and debug information storage */
-  devMode?: boolean; // default: auto-detected (true in development, false in production)
   /**
    * Automatically infer and register CSS @property declarations
    * from custom property values. When false, only explicit @property are used.
@@ -125,8 +123,6 @@ export interface RuleInfo {
   className: string;
   ruleIndex: number;
   sheetIndex: number;
-  /** Dev-only: full CSS texts inserted for this class; omitted in production */
-  cssText?: string[];
   /** Inclusive end index of the contiguous block of inserted rules for this className */
   endRuleIndex?: number;
   /**
@@ -157,27 +153,6 @@ export interface SheetInfo {
   textRules?: string[];
 }
 
-export interface CleanupStats {
-  timestamp: number;
-  classesDeleted: number;
-  cssSize: number;
-  rulesDeleted: number;
-}
-
-export interface CacheMetrics {
-  hits: number;
-  misses: number;
-  bulkCleanups: number; // number of bulk cleanup operations
-  totalInsertions: number;
-  totalUnused: number; // total styles marked as unused
-  stylesCleanedUp: number; // total number of styles cleaned up in bulk operations
-  cleanupHistory: CleanupStats[]; // detailed history of each cleanup operation
-  startTime: number;
-
-  // Calculated getters
-  unusedHits?: number; // calculated as classes eligible for eviction (see gc())
-}
-
 export interface RootRegistry {
   root: WeakRef<Document | ShadowRoot>;
   sheets: SheetInfo[];
@@ -186,8 +161,6 @@ export interface RootRegistry {
   rules: Map<string, RuleInfo>; // className -> rule info (includes both active and unused)
   /** Cache key to className mapping to avoid dual storage of RuleInfo objects */
   cacheKeyToClassName: Map<string, string>; // cacheKey -> className
-  /** Performance metrics (optional) */
-  metrics?: CacheMetrics;
   /** Keyframes cache by name and content -> entry */
   keyframesCache: Map<string, KeyframesCacheEntry>;
   /** Keyframes name -> its key in `keyframesCache`, for collision detection */
@@ -260,8 +233,6 @@ export interface KeyframesInfo {
   name: string;
   sheetIndex: number;
   ruleIndex: number;
-  /** Dev-only: full CSS text of the @keyframes rule; omitted in production */
-  cssText?: string;
 }
 
 /** The styles of each step, by its selector: `from`, `to` or a percentage. */

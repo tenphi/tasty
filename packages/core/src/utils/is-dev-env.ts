@@ -1,6 +1,6 @@
 /**
- * Whether development warnings and debug information are on: outside
- * production and tests, or where `localStorage.TASTY_DEBUG` is `'true'`.
+ * Whether development warnings are on: outside production and tests, or where
+ * `localStorage.TASTY_DEBUG` is `'true'`.
  */
 export function isDevEnv(): boolean {
   // Inside `try`: where storage is denied, such as in a sandboxed iframe, the

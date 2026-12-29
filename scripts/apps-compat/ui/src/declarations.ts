@@ -44,6 +44,3 @@ export const injectGlobal = wrap(tasty.injectGlobal);
 export const injectRawCSS = () => tasty.createInjector().injectRawCSS('');
 export const keyframes = wrap(tasty.keyframes);
 export const property = wrap(tasty.property);
-export const debug = { ...tasty.tastyDebug };
-export const cleanupHistory = () =>
-  tasty.tastyDebug.cache().metrics?.cleanupHistory;

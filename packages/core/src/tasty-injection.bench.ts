@@ -320,7 +320,6 @@ function registerWorkload(workload: Workload) {
 resetConfig();
 configure({
   batchInjection: false,
-  devMode: false,
   forceTextInjection: false,
 });
 validateBenchmarkContract();

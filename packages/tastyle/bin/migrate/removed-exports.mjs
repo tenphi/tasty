@@ -42,8 +42,11 @@ const BY_REPLACEMENT = {
   'use the tokens prop': ['processTokens'],
   'use configure({ plugins: [okhslPlugin()] })': ['okhslFunction'],
   'use configure({ plugins: [okhstPlugin()] })': ['okhstFunction'],
-  'use the functions, such as inject() and cleanup(), or tastyDebug: cache({ raw: true }) has the metrics and the unused classes, css(classNames, { raw: true }) the CSS of classes':
-    ['injector'],
+  'use the functions, such as inject(), getCSSText() and cleanup()': [
+    'injector',
+  ],
+  "use the browser's DevTools, getCSSTextForNode(element) for the CSS of an element, getCSSText() for all of it and gc({ force: true }) in place of cleanup()":
+    ['tastyDebug'],
   'use computeStyles() in every render': ['touch'],
   'use resetConfig()': ['resetStyleBatch'],
   "check process.env.NODE_ENV === 'test'": ['isTestEnvironment'],
@@ -94,10 +97,17 @@ const BY_REPLACEMENT = {
     'STYLE_TO_CHUNK',
     // Types
     'AtRuleContext',
+    'CacheMetrics',
+    'CacheStatus',
+    'ChunkBreakdown',
     'ChunkInfo',
     'ChunkName',
     'ConditionNode',
+    'CSSOptions',
+    'DebugChunkInfo',
+    'DebugOptions',
     'InjectionMode',
+    'InspectResult',
     'KeyframesCacheEntry',
     'KeyframesInfo',
     'NotSelector',
@@ -115,6 +125,7 @@ const BY_REPLACEMENT = {
     'StyleRule',
     'StyleUsage',
     'SuffixForSelector',
+    'Summary',
   ],
 };
 

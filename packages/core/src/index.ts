@@ -90,8 +90,6 @@ export {
 export type {
   // Only the type: `createInjector()` makes one.
   StyleInjector,
-  CacheMetrics,
-  CleanupStats,
   CounterStyleDescriptors,
   FontFaceDescriptors,
   FontFaceInput,
@@ -146,18 +144,6 @@ export type {
 
 // CSS type utilities
 export type { CSSProperties } from './utils/css-types';
-
-// Debug
-export { tastyDebug } from './debug';
-export type {
-  CacheStatus,
-  ChunkBreakdown,
-  CSSOptions,
-  DebugChunkInfo,
-  DebugOptions,
-  InspectResult,
-  Summary,
-} from './debug';
 
 // Framework-agnostic types
 export type {

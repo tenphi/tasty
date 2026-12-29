@@ -11,12 +11,11 @@ import type { TastyConfig } from '@tastyle/core';
 /**
  * Build-time configuration for zero-runtime mode.
  * Subset of TastyConfig excluding runtime-only DOM options
- * (`nonce`, `maxRulesPerSheet`, `forceTextInjection`, `gc`)
- * and overriding `devMode` default to `false`.
+ * (`nonce`, `maxRulesPerSheet`, `forceTextInjection`, `gc`), with `devMode`.
  */
 export type TastyZeroConfig = Omit<
   TastyConfig,
-  'nonce' | 'maxRulesPerSheet' | 'forceTextInjection' | 'gc' | 'devMode'
+  'nonce' | 'maxRulesPerSheet' | 'forceTextInjection' | 'gc'
 > & {
   /**
    * Enable development mode features: source comments in generated CSS.

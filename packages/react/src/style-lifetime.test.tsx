@@ -6,7 +6,6 @@ import {
   getGlobalInjector,
   resetConfig,
 } from '@tastyle/core/src/config';
-import { tastyDebug } from '@tastyle/core/src/debug';
 import {
   cleanup,
   destroy,
@@ -25,16 +24,12 @@ import { tasty } from './tasty';
  *
  * The render path keeps no dispose handle — a hook-free render has no unmount
  * signal — so the DOM is the only record that a class is in use, and a pin from
- * `inject()` overrides that. Three consumers read this: `gc()` evicts on it,
- * `getMetrics()` counts it, `tastyDebug` reports it.
+ * `inject()` overrides that, and `gc()` evicts on both.
  *
- * They all went quietly dead once, when the render path stopped disposing and
- * every one of them kept reading "unused" off the pin counts. Nothing failed —
- * GC swept zero, `cleanup()` deleted nothing, and `tastyDebug` printed
- * `Unused: 0 classes` on a page holding hundreds of stale rules. The suites
- * below are written to fail loudly if any part of that contract slips again:
- * the "every reporter agrees" block in particular exists so the three can never
- * drift apart in silence.
+ * Collection went quietly dead once, when the render path stopped disposing and
+ * `gc()` kept reading "unused" off the pin counts. Nothing failed: it swept
+ * zero, and `cleanup()` deleted nothing. The suites below fail loudly if any
+ * part of that contract slips again.
  */
 
 const RICH_STYLES = {
@@ -177,17 +172,6 @@ describe('style lifetime', () => {
     expect(getRegistry().rules.has(className)).toBe(true);
   });
 
-  it('never reports a pinned class as unused', () => {
-    const { className } = inject([styleRule('.held.held', 'color: red')]);
-
-    // Not merely undeleted — a pinned class must not be *counted* as unused
-    // either, or it eats into the GC capacity and shows up in debug output.
-    expect(getGlobalInjector().getUnusedClasses()).not.toContain(className);
-    expect(tastyDebug.summary({ raw: true }).unusedClasses).not.toContain(
-      className,
-    );
-  });
-
   it('collects an unpinned inject() once nothing renders it', () => {
     const { className } = inject([styleRule('.loose.loose', 'color: red')], {
       pin: false,
@@ -208,9 +192,6 @@ describe('style lifetime', () => {
 
     expect(gc({ force: true })).toBe(0);
     expect(registry.rules.has('t-hydrated')).toBe(true);
-    // And not merely undeleted: the CSS lives in the server's <style> tag, so
-    // this injector must not claim it as unused either.
-    expect(getGlobalInjector().getUnusedClasses()).not.toContain('t-hydrated');
   });
 
   it('leaves a class alone while it was in use recently', async () => {
@@ -544,123 +525,5 @@ describe('local keyframes', () => {
     cleanup();
 
     expect(keyframesInSheet()).toBe(1);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// The anti-drift suite: gc(), getMetrics() and tastyDebug must never disagree
-// about which classes are unused. Each of them broke independently last time.
-// ---------------------------------------------------------------------------
-
-describe('every reporter agrees on what is unused', () => {
-  beforeEach(() => {
-    configure({ gc: { grace: 0 } });
-  });
-
-  afterEach(() => {
-    unmountAll();
-    destroy();
-    resetConfig();
-  });
-
-  function renderThenDetachSome() {
-    const view = render(
-      <>
-        <Box color="#red" />
-        <Box color="#blue" />
-        <Box color="#green" />
-      </>,
-    );
-
-    view.rerender(<Box color="#red" />);
-
-    return view;
-  }
-
-  it('tastyDebug reports exactly what the injector calls unused', () => {
-    renderThenDetachSome();
-
-    const debugUnused = tastyDebug.summary({ raw: true }).unusedClasses;
-    const injectorUnused = getGlobalInjector().getUnusedClasses();
-
-    expect(debugUnused.length).toBeGreaterThan(0);
-    expect([...debugUnused].sort()).toEqual([...injectorUnused].sort());
-  });
-
-  it('tastyDebug reports exactly what a forced gc() then deletes', () => {
-    renderThenDetachSome();
-
-    const before = tastyDebug.summary({ raw: true });
-
-    // Guard the assertion below against passing on two empty lists.
-    expect(before.unusedClasses.length).toBeGreaterThan(0);
-    expect(gc({ force: true })).toBe(before.unusedClasses.length);
-
-    const after = tastyDebug.summary({ raw: true });
-
-    expect(after.unusedClasses).toEqual([]);
-    // Collection must not disturb what is still on screen.
-    expect(after.activeClasses).toEqual(before.activeClasses);
-  });
-
-  it('accounts for a class that went cold but is not collectable yet', () => {
-    // The default grace leaves a just-detached class in neither the active nor
-    // the unused list. Dropping it from the total is the accounting failure
-    // this whole change started from.
-    resetConfig();
-    configure({ gc: {} });
-
-    const { container, rerender } = render(<Box color="#salmon" />);
-    const detached = domClasses(container)[0];
-
-    rerender(<div />);
-
-    const summary = tastyDebug.summary({ raw: true });
-
-    expect(summary.activeClasses).not.toContain(detached);
-    expect(summary.unusedClasses).not.toContain(detached);
-    expect(summary.hotClasses).toContain(detached);
-    expect(summary.totalStyledClasses).toContain(detached);
-    expect([...summary.totalStyledClasses].sort()).toEqual(ownedClasses());
-  });
-
-  it('accounts for every class the injector holds', () => {
-    renderThenDetachSome();
-
-    const summary = tastyDebug.summary({ raw: true });
-
-    // This is the invariant the reported bug violated: the summary claimed 271
-    // classes while the chunk breakdown listed 379, and nothing noticed.
-    expect([...summary.totalStyledClasses].sort()).toEqual(ownedClasses());
-
-    const chunked = Object.values(summary.chunkBreakdown.byChunk)
-      .flatMap((chunk) => chunk.classes)
-      .sort();
-
-    expect(chunked).toEqual(ownedClasses());
-  });
-
-  it('counts the same classes in metrics as it lists in the summary', () => {
-    configure({ devMode: true, gc: { grace: 0 } });
-    renderThenDetachSome();
-
-    const summary = tastyDebug.summary({ raw: true });
-
-    expect(summary.unusedClasses.length).toBeGreaterThan(0);
-    expect(summary.metrics?.unusedHits).toBe(summary.unusedClasses.length);
-  });
-
-  it('reports nothing unused once everything is detached and collected', () => {
-    const { rerender } = renderThenDetachSome();
-
-    rerender(<div />);
-    tastyDebug.cleanup();
-
-    const summary = tastyDebug.summary({ raw: true });
-
-    expect(summary.activeClasses).toEqual([]);
-    expect(summary.unusedClasses).toEqual([]);
-    expect(summary.totalStyledClasses).toEqual([]);
-    expect(ownedClasses()).toEqual([]);
   });
 });

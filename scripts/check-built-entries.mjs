@@ -89,7 +89,6 @@ const expectedChunks = {
     'config-engine-',
     'css-definitions-',
     'css-resources-',
-    'debug-',
     'dsl-',
     'hydration-',
     'runtime-engine-',
@@ -295,7 +294,7 @@ assert.match(
 
 // Source tests cannot catch NODE_ENV being folded to "development" while the
 // package is built. Load the emitted runtime in fresh consumer processes.
-for (const [mode, debug, expectedDevMode] of [
+for (const [mode, debug, expectWarning] of [
   ['production', false, false],
   ['test', false, false],
   ['development', false, true],
@@ -315,7 +314,7 @@ for (const [mode, debug, expectedDevMode] of [
               localStorage: { getItem: () => 'true' },
             };
           }
-          const { configure, getConfig, computeStyles } =
+          const { configure, computeStyles } =
             await import(${JSON.stringify(pathToFileURL(resolveEntry('@tastyle/core')).href)});
           configure({ recipes: { existing: { display: 'block' } } });
           computeStyles({ recipe: 'missing-recipe' });
@@ -325,7 +324,6 @@ for (const [mode, debug, expectedDevMode] of [
             await import(${JSON.stringify(pathToFileURL(resolveEntry('@tastyle/compiler/static')).href)});
           tastyStatic({ display: 'block' });
           console.log(JSON.stringify({
-            devMode: getConfig().devMode,
             recipeWarnings,
             staticWarnings: warnings,
           }));
@@ -336,15 +334,14 @@ for (const [mode, debug, expectedDevMode] of [
   );
 
   const context = `NODE_ENV=${mode}, TASTY_DEBUG=${debug}`;
-  assert.equal(result.devMode, expectedDevMode, context);
-  assert.equal(result.recipeWarnings.length, expectedDevMode ? 1 : 0, context);
+  assert.equal(result.recipeWarnings.length, expectWarning ? 1 : 0, context);
   // `TASTY_DEBUG` can't show what a production bundle leaves out.
   assert.equal(
     result.staticWarnings.length,
     mode === 'development' ? 1 : 0,
     context,
   );
-  if (expectedDevMode) {
+  if (expectWarning) {
     assert.match(
       result.recipeWarnings[0],
       /Recipe "missing-recipe" not found/,
@@ -358,10 +355,9 @@ async function bundleApp(nodeEnv) {
   const { outputFiles } = await build({
     stdin: {
       contents: `
-        import { configure, getConfig, computeStyles } from '@tastyle/react';
+        import { configure, computeStyles } from '@tastyle/react';
         configure({ recipes: { existing: { display: 'block' } } });
         computeStyles({ recipe: 'missing-recipe' });
-        globalThis.tastyConfig = getConfig();
       `,
       // The packages are not in the node_modules of the root.
       resolveDir: join(root, 'packages/compiler'),
@@ -395,7 +391,7 @@ const deniedStorage = {
 };
 const processShim = { env: { NODE_ENV: 'production' } };
 
-for (const [name, app, globals, expectedDevMode] of [
+for (const [name, app, globals, expectWarning] of [
   ['production', productionApp, { window: emptyStorage }, false],
   [
     'production, denied storage',
@@ -429,8 +425,7 @@ for (const [name, app, globals, expectedDevMode] of [
     console: { warn: (...args) => warnings.push(args.join(' ')) },
   };
   runInNewContext(app, sandbox);
-  assert.equal(sandbox.tastyConfig.devMode, expectedDevMode, name);
-  assert.equal(warnings.length, expectedDevMode ? 1 : 0, name);
+  assert.equal(warnings.length, expectWarning ? 1 : 0, name);
 }
 
 // One text of `emitWarning()`, `warnOnceInDevBuild()` and `checkInDevBuild()`.
@@ -448,7 +443,6 @@ for (const text of [
 }
 
 assertGraphExcludes('@tastyle/compiler/static', [
-  'debug-',
   'dsl-',
   'runtime-engine-',
   'runtime-state-',
@@ -458,24 +452,19 @@ for (const entry of [
   '@tastyle/compiler/zero',
   '@tastyle/compiler/babel-plugin',
 ]) {
-  assertGraphExcludes(entry, ['debug-', 'runtime-engine-', 'runtime-state-']);
+  assertGraphExcludes(entry, ['runtime-engine-', 'runtime-state-']);
 }
 assertGraphExcludes('@tastyle/compiler/ssr/next-config', [
   'collector-',
-  'debug-',
   'hydration-',
   'runtime-engine-',
   'runtime-state-',
   'zero-engine-',
 ]);
-assertGraphExcludes('@tastyle/core/ssr', ['debug-', 'runtime-engine-']);
-assertGraphExcludes('@tastyle/astro', [
-  'debug-',
-  'hydration-',
-  'runtime-engine-',
-]);
-assertGraphSizeAtMost('@tastyle/react', 559_600);
-assertGraphSizeAtMost('@tastyle/core', 522_650);
+assertGraphExcludes('@tastyle/core/ssr', ['runtime-engine-']);
+assertGraphExcludes('@tastyle/astro', ['hydration-', 'runtime-engine-']);
+assertGraphSizeAtMost('@tastyle/react', 440_000);
+assertGraphSizeAtMost('@tastyle/core', 420_000);
 assertGraphSizeAtMost('@tastyle/core/ssr', 375_350);
 assertGraphSizeAtMost('@tastyle/astro', 389_750);
 // `client.js` is one line that re-exports the chunk.

@@ -79,7 +79,7 @@ export async function buildAssets({ components }) {
   // which is the column that dominates the result.
   await writeFile(
     `${OUT}tasty.src.js`,
-    `export { tasty, configure, computeStyles, tastyDebug } from '${ROOT}packages/react/dist/index.js';\n`,
+    `export { tasty, configure, computeStyles, getCSSText } from '${ROOT}packages/react/dist/index.js';\n`,
   );
   await build({
     ...MINIFY,
@@ -135,21 +135,8 @@ function appSource(components, mode) {
   L.push('');
 
   if (!isBaseline) {
-    L.push(
-      "// devMode turns on the injector's hit/miss counters, the only way the",
-    );
-    L.push(
-      '// untimed correctness pass can see whether the page generated its CSS at',
-    );
-    L.push(
-      '// runtime. It is kept off the measured runs — it costs bookkeeping on',
-    );
-    L.push('// every lookup.');
     L.push("performance.mark('configure:start');");
-    L.push('T.configure({');
-    L.push('  tokens: TOKENS,');
-    L.push("  devMode: new URLSearchParams(location.search).has('dev'),");
-    L.push('});');
+    L.push('T.configure({ tokens: TOKENS });');
     L.push("performance.mark('configure:end');");
     L.push('');
   }
@@ -238,10 +225,11 @@ function appSource(components, mode) {
   L.push("      return props.map((name) => computed[name]).join('|');");
   L.push('    }),');
   L.push('  };');
+  // Only the rules of classes: the tokens are in this CSS too.
   L.push(
     isBaseline
-      ? '  window.__benchMetrics = null;'
-      : '  window.__benchMetrics = T.tastyDebug.summary({ raw: true }).metrics ?? null;',
+      ? '  window.__benchGenerated = 0;'
+      : '  window.__benchGenerated = T.getCSSText().match(/^\\.t/gm)?.length ?? 0;',
   );
   L.push('  window.__benchDone = true;');
   L.push('}');

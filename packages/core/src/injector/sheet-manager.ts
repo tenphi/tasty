@@ -7,7 +7,6 @@ import {
 } from '../utils/warnings';
 
 import type {
-  CacheMetrics,
   InjectionMode,
   KeyframesInfo,
   KeyframesSteps,
@@ -62,19 +61,6 @@ export function getDocument(root?: Document | ShadowRoot): Document {
  */
 function createAdoptedSheet(root: ShadowRoot): CSSStyleSheet {
   return new root.ownerDocument.defaultView!.CSSStyleSheet();
-}
-
-function createMetrics(): CacheMetrics {
-  return {
-    hits: 0,
-    misses: 0,
-    bulkCleanups: 0,
-    totalInsertions: 0,
-    totalUnused: 0,
-    stylesCleanedUp: 0,
-    cleanupHistory: [],
-    startTime: Date.now(),
-  };
 }
 
 /**
@@ -269,7 +255,6 @@ export class SheetManager {
         pinCounts: new Map(),
         rules: new Map(),
         cacheKeyToClassName: new Map(),
-        metrics: this.config.devMode ? createMetrics() : undefined,
         keyframesCache: new Map(),
         keyframesNameToContent: new Map(),
         injectedProperties: new Map(),
@@ -456,7 +441,6 @@ export class SheetManager {
       }
 
       // Insert grouped rules
-      const insertedRuleTexts: string[] = [];
       const indices: number[] = [];
 
       const recordInsertion = (index: number): void => {
@@ -527,9 +511,6 @@ export class SheetManager {
             { className },
           );
         }
-
-        // Dev-only: store cssText for debugging tools
-        if (this.config.devMode) insertedRuleTexts.push(fullRule);
       }
 
       if (indices.length === 0) {
@@ -540,7 +521,6 @@ export class SheetManager {
         className,
         ruleIndex: indices[0],
         sheetIndex,
-        cssText: this.config.devMode ? insertedRuleTexts : undefined,
         endRuleIndex: indices[indices.length - 1],
         indices,
       };
@@ -684,8 +664,6 @@ export class SheetManager {
     registry: RootRegistry,
     classNames: Iterable<string>,
   ): number {
-    const cleanupStartTime = Date.now();
-
     const selected = Array.from(classNames)
       .map((className) => {
         const ruleInfo = registry.rules.get(className);
@@ -696,8 +674,6 @@ export class SheetManager {
     if (selected.length === 0) return 0;
 
     const deleted = new Set<string>();
-    let totalCssSize = 0;
-    let totalRulesDeleted = 0;
 
     // Group by sheet for efficient deletion
     const rulesBySheet = new Map<
@@ -708,16 +684,6 @@ export class SheetManager {
     // Calculate CSS size before deletion and group rules
     for (const { className, ruleInfo } of selected) {
       const sheetIndex = ruleInfo.sheetIndex;
-
-      // Dev-only metrics: estimate CSS size and rule count if available
-      if (this.config.devMode && Array.isArray(ruleInfo.cssText)) {
-        const cssSize = ruleInfo.cssText.reduce(
-          (total, css) => total + css.length,
-          0,
-        );
-        totalCssSize += cssSize;
-        totalRulesDeleted += ruleInfo.cssText.length;
-      }
 
       const rules = rulesBySheet.get(sheetIndex);
       if (rules) rules.push({ className, ruleInfo });
@@ -802,37 +768,7 @@ export class SheetManager {
       }
     }
 
-    // Update metrics
-    if (registry.metrics) {
-      registry.metrics.bulkCleanups++;
-      registry.metrics.stylesCleanedUp += deleted.size;
-
-      // Add detailed cleanup stats to history
-      registry.metrics.cleanupHistory.push({
-        timestamp: cleanupStartTime,
-        classesDeleted: deleted.size,
-        cssSize: totalCssSize,
-        rulesDeleted: totalRulesDeleted,
-      });
-    }
-
     return deleted.size;
-  }
-
-  /**
-   * The CSS of one managed sheet, or `null` when it holds none this can read —
-   * an empty style element, or a sheet the engine refuses to hand over.
-   */
-  private readSheetCSS(sheetInfo: SheetInfo): string | null {
-    try {
-      if (sheetInfo.sheet?.textContent) return sheetInfo.sheet.textContent;
-      const sheet = this.getCSSSheet(sheetInfo);
-      if (sheet) return rulesToCSS(sheet);
-    } catch (error) {
-      console.warn('[Tasty] Failed to read CSS from sheet:', error);
-    }
-
-    return null;
   }
 
   /**
@@ -842,32 +778,17 @@ export class SheetManager {
     const cssChunks: string[] = [];
 
     for (const sheetInfo of registry.sheets) {
-      const css = this.readSheetCSS(sheetInfo);
-      if (css !== null) cssChunks.push(css);
+      try {
+        const text = sheetInfo.sheet?.textContent;
+        const sheet = text ? null : this.getCSSSheet(sheetInfo);
+        if (text) cssChunks.push(text);
+        else if (sheet) cssChunks.push(rulesToCSS(sheet));
+      } catch (error) {
+        console.warn('[Tasty] Failed to read CSS from sheet:', error);
+      }
     }
 
     return cssChunks.join('\n');
-  }
-
-  /**
-   * Get cache performance metrics
-   */
-  getMetrics(registry: RootRegistry): CacheMetrics | null {
-    if (!registry.metrics) return null;
-
-    // `unusedHits` needs a DOM scan to be meaningful, so `StyleInjector.getMetrics()`
-    // fills it in; a registry on its own cannot tell which classes are still rendered.
-    return {
-      ...registry.metrics,
-      unusedHits: 0,
-    };
-  }
-
-  /**
-   * Reset cache performance metrics
-   */
-  resetMetrics(registry: RootRegistry): void {
-    if (registry.metrics) registry.metrics = createMetrics();
   }
 
   /**
@@ -904,7 +825,6 @@ export class SheetManager {
           name,
           ruleIndex,
           sheetIndex,
-          cssText: this.config.devMode ? fullRule : undefined,
         },
         declarations,
       };
@@ -1131,80 +1051,6 @@ export class SheetManager {
         block.endOffset = offset + block.css.length;
         offset = block.endOffset + 1; // +1 for newline
       }
-    }
-  }
-
-  /**
-   * The CSS this injector owns in `root`, one entry per sheet, in the order the
-   * engine applies them.
-   *
-   * `getCSSText()` walks the managed sheets only, and raw CSS has its own —
-   * which sits before, after, or *between* them depending on how it got there:
-   * prepended to `adoptedStyleSheets`, or wherever in `<head>` the first raw
-   * injection happened to land, with every managed sheet opened afterwards
-   * following it. Reporting a fixed order would describe the opposite winner
-   * from the live page whenever two rules of equal specificity meet, so the raw
-   * sheet is spliced in at the position the DOM actually gives it.
-   */
-  getOwnedCSSInOrder(
-    registry: RootRegistry,
-    root: Document | ShadowRoot,
-  ): string[] {
-    const raw = this.getRawCSSText(root);
-    // Adopted mode prepends the raw sheet to `adoptedStyleSheets`, always, so
-    // there is nothing to compare positions against.
-    const rawElement = this.isAdoptedMode(root)
-      ? null
-      : this.rawStyleElements.get(root);
-
-    let rawIndex = raw && !rawElement ? 0 : -1;
-    const chunks: string[] = [];
-
-    for (const sheetInfo of registry.sheets) {
-      const css = this.readSheetCSS(sheetInfo);
-      if (css === null) continue;
-
-      if (
-        rawIndex < 0 &&
-        rawElement &&
-        sheetInfo.sheet &&
-        // DOCUMENT_POSITION_FOLLOWING: this managed sheet comes after the raw
-        // one, so the raw CSS belongs in front of it.
-        rawElement.compareDocumentPosition(sheetInfo.sheet) &
-          Node.DOCUMENT_POSITION_FOLLOWING
-      ) {
-        rawIndex = chunks.length;
-      }
-
-      chunks.push(css);
-    }
-
-    if (!raw) return chunks;
-
-    // No managed sheet follows it: the raw CSS is last.
-    chunks.splice(rawIndex < 0 ? chunks.length : rawIndex, 0, raw);
-
-    return chunks;
-  }
-
-  /**
-   * Top-level rules in the raw sheet.
-   *
-   * Read from the sheet the engine parsed, not from the text: a raw block is
-   * one string but any number of rules, and one rule — `@keyframes`, `@media` —
-   * can contain any number of blocks, so counting braces answers neither
-   * question.
-   */
-  getRawRuleCount(root: Document | ShadowRoot): number {
-    const sheet = this.isAdoptedMode(root)
-      ? this.rawConstructableSheets.get(root as ShadowRoot)
-      : this.rawStyleElements.get(root)?.sheet;
-
-    try {
-      return sheet?.cssRules.length ?? 0;
-    } catch {
-      // Sheet not readable (not yet attached, or cross-origin).
-      return 0;
     }
   }
 

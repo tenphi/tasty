@@ -83,7 +83,6 @@ const STYLE_SETS = Array.from({ length: COLD_STYLE_SET_COUNT }, (_, setIndex) =>
 resetConfig();
 configure({
   batchInjection: true,
-  devMode: false,
   forceTextInjection: false,
 });
 

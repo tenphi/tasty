@@ -18,13 +18,13 @@ export default [
     name: 'react (import *)',
     path: 'packages/react/dist/index.js',
     import: '*',
-    limit: '62.2 kB',
+    limit: '58.75 kB',
   },
   {
     name: 'react (tasty)',
     path: 'packages/react/dist/index.js',
     import: '{ tasty }',
-    limit: '56.3 kB',
+    limit: '55.55 kB',
   },
   {
     name: 'react (parseColor)',
@@ -36,13 +36,13 @@ export default [
     name: 'react (useRawCSS)',
     path: 'packages/react/dist/index.js',
     import: '{ useRawCSS }',
-    limit: '33.35 kB',
+    limit: '32.6 kB',
   },
   {
     name: 'core (import *)',
     path: 'packages/core/dist/index.js',
     import: '*',
-    limit: '57.4 kB',
+    limit: '53.9 kB',
   },
   {
     name: 'static',

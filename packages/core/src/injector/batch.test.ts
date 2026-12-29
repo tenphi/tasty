@@ -449,7 +449,6 @@ describe('batched injection', () => {
       ['getCSSTextForClasses', (i) => i.getCSSTextForClasses(['t0'])],
       ['getRawCSSText', (i) => i.getRawCSSText()],
       ['isPropertyDefined', (i) => i.isPropertyDefined('$x')],
-      ['getMetrics', (i) => i.getMetrics()],
       ['cleanup', (i) => i.cleanup()],
       ['gc', (i) => i.gc()],
       ['destroy', (i) => i.destroy()],

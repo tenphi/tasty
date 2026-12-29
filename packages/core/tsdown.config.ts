@@ -1,7 +1,6 @@
 import { definePackage } from '../../tsdown.shared.ts';
 
 export default definePackage(import.meta.dirname, {
-  debug: /[\\/]debug\.ts$/,
   'runtime-state':
     /[\\/](?:config-resources|ssr[\\/](?:collect-at-rules|ssr-collector-ref))\.ts$/,
   hydration:

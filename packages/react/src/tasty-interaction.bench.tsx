@@ -8,8 +8,11 @@ import { test } from 'vitest';
 
 import { TastyBatchProvider } from './batch-provider';
 import { configure, resetConfig } from '@tastyle/core/src/config';
-import { tastyDebug } from '@tastyle/core/src/debug';
-import { destroy, resetStyleBatch } from '@tastyle/core/src/injector';
+import {
+  destroy,
+  getCSSText,
+  resetStyleBatch,
+} from '@tastyle/core/src/injector';
 import { tasty } from './tasty';
 
 /**
@@ -62,7 +65,7 @@ const REST_FILL = 'rgb(255, 255, 255)';
 const HOVER_FILL = 'rgb(240, 238, 255)';
 
 resetConfig();
-configure({ batchInjection: true, devMode: false });
+configure({ batchInjection: true });
 
 const Row = tasty({
   styles: {
@@ -216,7 +219,7 @@ function validateBenchmarkContract(): void {
     // toggle: if the hovered rule arrived lazily instead, the first sample
     // would pay for injection and the rest would not.
     if (kind === 'tasty') {
-      const injected = tastyDebug.css('active', { raw: true });
+      const injected = getCSSText();
       if (!injected.includes(HOVER_COLOR)) {
         throw new Error(
           'The hovered state was not injected until it was used, so this ' +

@@ -31,7 +31,7 @@ export function getShorterNames(name: string): string[] {
 const TEXT = String.raw`"(?:\\[^]|[^"\\]+)*"?|'(?:\\[^]|[^'\\]+)*'?|(?<![\w-])(url\((?:\\[^]|[^"'()\\]+)*)`;
 
 /** A comment, or what {@link TEXT} matches. An escaped quote starts no text. */
-export const RE_COMMENT_OR_TEXT = new RegExp(
+const RE_COMMENT_OR_TEXT = new RegExp(
   String.raw`\\[^]|${TEXT}|(\/\*[^]*?\*\/)|\/\*[^]*`,
   'gi',
 );

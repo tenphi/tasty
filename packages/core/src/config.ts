@@ -93,8 +93,6 @@ export interface TastyConfig {
   maxRulesPerSheet?: number;
   /** Write rules as the text of a `<style>` element, not with `insertRule()` (default: false) */
   forceTextInjection?: boolean;
-  /** Enable development mode features: performance metrics and debug info (default: auto) */
-  devMode?: boolean;
   /**
    * Global predefined states for advanced state mapping.
    * These are state aliases that can be used in any component.
@@ -615,7 +613,6 @@ function createDefaultConfig(isTest?: boolean): TastyConfig {
   return {
     maxRulesPerSheet: 8192,
     forceTextInjection: isTest ?? false,
-    devMode: isDevEnv(),
     namePrefix: DEFAULT_NAME_PREFIX,
   };
 }

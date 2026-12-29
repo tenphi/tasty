@@ -50,6 +50,7 @@ These changes are less common:
 - With `withTastyZero()`, remove the option `output` and the file `public/tasty.css`, and start each path in `url()` from the root. A page gets only the rules of the files it uses.
 - `tastyStatic()` stops the build when a key is a variable, or when the file in `configFile` has no default export.
 - HTML that your own server writes needs the attribute `data-tastyle-ssr`, not `data-tasty-ssr`.
+- `tastyDebug`, its types and `configure({ devMode })` are gone. To see CSS, use the browser's DevTools, `getCSSTextForNode(element)` or `tastyle styles`: [why a style looks wrong](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/debug.md).
 - Some options and exports are gone: [what to use instead](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/migration-v4.md#removed-exports-and-options).
 
 **What gets better**
@@ -66,5 +67,5 @@ These changes are less common:
 - **React Aria:** a function as `className` works together with `styles`.
 - **TypeScript:** the types pass with `skipLibCheck: false`, and a library can publish types made of any documented function.
 - **Warnings in development** also show in Vite apps, and there are more of them: for a color that CSS can't read, such as `#dark/50`, for a second color in a style that takes one, for the name of a property in place of its value, such as `fill: '##purple'`, for keys such as `h1` or `WebkitMask`, which are no styles, and for two `useGlobalStyles()` calls with one selector on the server.
-- **Tools:** `tastyDebug.css()` keeps the text in CSS strings, and `tastyle styles` knows the arguments and variables of a `@function`.
+- **Tools:** `tastyle styles` knows the arguments and variables of a `@function`.
 - **Restricted pages:** Tasty loads where `localStorage` is blocked, as in a sandboxed iframe. With a CSP nonce, client components keep their styles after a navigation.

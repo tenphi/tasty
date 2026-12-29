@@ -237,7 +237,7 @@ PRs that touch the pipeline or SSR collectors will usually take an extra round o
 - **Packed packages:** with React, with Babel, and in small apps (`check:react-compat`, `check:babel-compat`, `check:apps-compat`).
 - **ESLint plugin:** its own checks against the Tasty of the same commit, with TypeScript 5.9 and the newest ESLint. Its tests also run on TypeScript 5.6 and 6.0, and on ESLint 9.0.
 
-[`website.yml`](.github/workflows/website.yml) checks the website when a pull request touches it, the lockfile or the workspace file, and deploys it from `main`. [`website-bump.yml`](.github/workflows/website-bump.yml) moves it to new releases of `@tenphi/tasty` 3 and Glaze, every day or when started.
+[`website.yml`](.github/workflows/website.yml) checks the website when a pull request touches it, the lockfile or the workspace file, and deploys it from `main`, except while the `website` catalog of `pnpm-workspace.yaml` names a snapshot. [`website-bump.yml`](.github/workflows/website-bump.yml) moves it to the newest Tasty, ESLint plugin and Glaze, after each release and once a day.
 
 ## Releases
 
@@ -245,6 +245,7 @@ Releases are automated via the [release workflow](.github/workflows/release.yml)
 
 - Merging changesets to `main` opens a PR, **chore: version packages**, that sets the versions and adds the changesets to the `CHANGELOG.md` of each package.
 - Merging that PR publishes each changed package to npm via OIDC trusted publishing. Then it creates the GitHub Releases: one `v<version>` for the packages that always share a version (`fixed` in `.changeset/config.json`: all except the ESLint plugin), and `<package>@<version>` for each other package. If the job fails, run it again: it does only what is missing.
+- After that, the website moves to the published versions by itself.
 - To try a PR before its release, a maintainer gives it the `snapshot` label. The current commit and every later push then publish snapshots of all packages under the `pr_<number>` dist-tag. PRs from forks can't publish one.
 
 Maintainers merge that PR. Contributors only add changesets.

@@ -89,7 +89,9 @@ import {
   getNestedSelectors,
   isIgnoredKey,
   warnAtKey,
+  warnElementKey,
   warnSelectorKey,
+  warnSubElement,
 } from './sub-element-selector';
 import { emitWarning } from './warnings';
 
@@ -350,6 +352,7 @@ function processStyles(
       if (styles[key]) warnSelectorKey(key, parserContext.isSubElement);
       continue;
     }
+    warnElementKey(key, styles[key]);
 
     styleKeys.push(key);
   }
@@ -390,6 +393,7 @@ function processNestedSelectors(
 ): void {
   for (const key of selectorKeys) {
     const nestedStyles = dropEmptyValue(key, styles[key]) as Styles;
+    warnSubElement(key, nestedStyles);
     if (!nestedStyles || typeof nestedStyles !== 'object') continue;
 
     // Get all selectors (handles comma-separated patterns)

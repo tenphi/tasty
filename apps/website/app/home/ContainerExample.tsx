@@ -151,7 +151,7 @@ const Layout = tasty({
       width: { _: '(100% - 2x)', '@(w >= 480px)': '40x' },
       flexShrink: 0,
       radius: '4em',
-      border: '#paint',
+      border: '2bw #paint',
       fill: '#field',
     },
   },

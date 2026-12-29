@@ -332,13 +332,16 @@ function removalIn(text, node, list) {
   return list.length > 1 ? removalOf(node, list) : { start, end, text: '' };
 }
 
-/** Whether nothing else is on the lines of a statement, and no comment above. */
+/**
+ * Whether nothing else is on the lines of a statement, and no comment above. Nor
+ * a line below that would continue the statement above, such as `(run)()`.
+ */
 function hasOwnLines(text, { start, end }) {
   const [above = '', indent] = text.slice(0, start).split('\n').slice(-2);
   return (
     (indent ?? above) === '' &&
     !/^\s*\/\/|\*\/\s*$/.test(above) &&
-    /^[ \t]*(\r?\n|$)/.test(text.slice(end))
+    /^[ \t]*(\r?\n(?!\s*[([`])|$)/.test(text.slice(end))
   );
 }
 

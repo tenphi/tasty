@@ -1458,6 +1458,10 @@ debug.install();`,
       'a comment after it',
       `tastyDebug.install(); // for the console\nrender();`,
     ],
+    [
+      'a line below that starts with (',
+      `run()\ntastyDebug.install();\n(run)();`,
+    ],
     ['no call', `export { tastyDebug };`],
     ['nothing else in the file', `tastyDebug.install();`],
   ])('reports tastyDebug with %s', (_name, code) => {

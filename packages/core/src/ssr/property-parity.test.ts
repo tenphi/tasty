@@ -39,7 +39,10 @@ function valuesIn(css: string, name: string): string[] {
 
 /** The same without the types, which are in a layer. */
 const definitionsIn = (css: string, name: string) =>
-  valuesIn(css.replaceAll(/@layer \{\s*@property [^{}]*\{[^{}]*\}/g, ''), name);
+  valuesIn(
+    css.replaceAll(/@layer [\w.]+ \{\s*@property [^{}]*\{[^{}]*\}/g, ''),
+    name,
+  );
 
 /** The value that a property has where nothing sets it. */
 function valueOnPage(name: string): string {

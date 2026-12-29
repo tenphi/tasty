@@ -34,7 +34,11 @@ import type { ServerStyleArtifact, ServerStyleArtifactKind } from './artifacts';
 import { collectAtRule, getConfiguredStyles } from './collect-at-rules';
 import { formatGlobalRules } from './format-global-rules';
 import { formatKeyframesCSS } from './format-keyframes';
-import { formatPropertyRule, formatPropertyTypes } from './format-property';
+import {
+  formatPropertyRule,
+  formatPropertyTypes,
+  hasPropertyType,
+} from './format-property';
 import { formatRules } from './format-rules';
 
 export type { ServerStyleArtifact, ServerStyleArtifactKind } from './artifacts';
@@ -170,11 +174,17 @@ export class ServerStyleCollector {
 
   /** Record a @property rule for a type, unless the property has a rule. */
   private collectPropertyType(name: string, css: string): void {
-    if (!this.hasProperty(name)) this.typeRules.set(name, css);
+    if (this.hasProperty(name, css)) return;
+    this.typeRules.set(name, css);
+    // Streaming can have sent the type that this rule replaces.
+    this.flushedTypeKeys.delete(name);
   }
 
-  private hasProperty(name: string): boolean {
-    return this.propertyRules.has(name) || this.typeRules.has(name);
+  private hasProperty(name: string, type: string): boolean {
+    return (
+      this.propertyRules.has(name) ||
+      hasPropertyType(this.typeRules, name, type)
+    );
   }
 
   /**
@@ -187,7 +197,7 @@ export class ServerStyleCollector {
 
     inferProperties(
       rules,
-      (name) => this.hasProperty(name),
+      (name, syntax) => this.hasProperty(name, syntax),
       (name, definition, isInferred) => {
         const css = formatPropertyRule(name, definition);
         if (isInferred) this.collectPropertyType(name, css);
@@ -393,7 +403,7 @@ export class ServerStyleCollector {
     });
   }
 
-  /** The CSS of the rules that `isIncluded` takes, with one layer for types. */
+  /** The CSS of the rules that `isIncluded` takes, with the types together. */
   private joinRules(
     isIncluded: (key: string, flushed: Set<string>) => boolean,
   ): string {

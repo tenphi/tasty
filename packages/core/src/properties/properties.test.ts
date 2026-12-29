@@ -164,10 +164,6 @@ describe('properties', () => {
         syntax: '<length-percentage>',
         initialValue: '0px',
       });
-      expect(inferSyntaxFromValue('1em')).toEqual({
-        syntax: '<length-percentage>',
-        initialValue: '0px',
-      });
       expect(inferSyntaxFromValue('100vw')).toEqual({
         syntax: '<length-percentage>',
         initialValue: '0px',

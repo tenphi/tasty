@@ -61,7 +61,9 @@ const other = element({ order: 1 });
 const defined = (initialValue: string, name = '--rot') =>
   `@property ${name} { syntax: "<angle>"; inherits: false; initial-value: ${initialValue}; }`;
 const typed = (syntax: string, initialValue: string, name = '--rot') =>
-  `@layer { @property ${name} { syntax: "${syntax}"; inherits: true; initial-value: ${initialValue}; } }`;
+  `@layer tastyle.types { @property ${name} { syntax: "${syntax}"; inherits: true; initial-value: ${initialValue}; } }`;
+const untyped = (name: string) =>
+  `@layer tastyle { @property ${name} { syntax: "*"; inherits: true; } }`;
 const angleType = typed('<angle>', '0deg');
 const lengthType = typed('<length-percentage>', '0px');
 
@@ -318,6 +320,67 @@ export const atRuleCases: AtRuleCase[] = [
     rules: [lengthType],
   },
 
+  // A value that depends on the element that uses it.
+  {
+    title: 'values that depend on the element',
+    config: { tokens: { $a: '1em' } },
+    renders: [
+      element({ $b: '2lh', $c: { _: '1px', hovered: '1cqw' } }),
+      element({
+        '#d': 'light-dark(#purple, #dark)',
+        '@keyframes': { grow: { to: { $e: '1em' } } },
+        animation: 'grow 1s',
+      }),
+      globalStyles({ $f: '0 1ex', Icon: { $g: '1ch' } }),
+    ],
+    rules: ['--a', '--b', '--c', '--d-color', '--e', '--f', '--g'].map(untyped),
+  },
+  {
+    title: 'a value that depends on the element, after one with a type',
+    config: { tokens: { $a: '1px' } },
+    renders: [
+      element({ $b: '1px' }),
+      element({ $a: '1em', $b: '1em', order: 1 }),
+    ],
+    rules: ['--a', '--b'].map(untyped),
+  },
+  {
+    title: 'a value that depends on the element, before one with a type',
+    config: { tokens: { $a: '1em' } },
+    renders: [
+      element({ $b: '1em' }),
+      element({ $a: '1px', $b: '1px', order: 1 }),
+    ],
+    rules: ['--a', '--b'].map(untyped),
+  },
+  {
+    title: 'a value that depends on the element, with a definition',
+    config: { properties: { $rot: angle('45deg') } },
+    renders: [
+      element({ $rot: '1em' }),
+      element({ '@property': { $a: angle('10deg') }, $a: '1em' }),
+      element({ $b: '1em' }),
+      useProperty('$b', angle('10deg')),
+    ],
+    rules: [
+      defined('45deg'),
+      ...['--a', '--b'].map((name) => defined('10deg', name)),
+    ],
+  },
+  {
+    title: 'references to a value that depends on the element',
+    renders: [
+      element({
+        $a: '1em',
+        $b: '($a * 2)',
+        $c: '$b',
+        '#d': '#e.5',
+        '#e': 'Canvas',
+      }),
+    ],
+    rules: ['--a', '--b', '--c', '--d-color', '--e-color'].map(untyped),
+  },
+
   // A reference to another property.
   {
     title: 'references before and after the property that they refer to',
@@ -451,29 +514,31 @@ export const atRuleCases: AtRuleCase[] = [
 ];
 
 const AT_RULE =
-  /@(?:property|type|font-face|counter-style|function)[^{}]*\{[^{}]*\}/g;
-const TYPE_LAYER = /@layer \{((?:\s*@property[^{}]*\{[^{}]*\})+)\s*\}/g;
+  /@(?:property|type|untype|font-face|counter-style|function)[^{}]*\{[^{}]*\}/g;
+const TYPE_LAYER =
+  /@layer tastyle(\.types)? \{((?:\s*@property[^{}]*\{[^{}]*\})+)\s*\}/g;
 const nameOf = (rule: string) => /^@\w+ (--[\w-]+)/.exec(rule)?.[1];
 
 /**
  * The at-rules in a CSS text that apply, the same ones as in `AtRuleCase`,
- * sorted. The `@property` rules in a layer are types, named `@type` here. One
- * does not apply when the text also defines its property.
+ * sorted. The `@property` rules in a layer are types, named `@type` here, or
+ * `@untype` for a property without one. A definition wins over both, and
+ * `@untype` over `@type`.
  */
 export function atRulesIn(css: string, defaults?: ReadonlySet<string>) {
   const rules =
     css
-      .replace(TYPE_LAYER, (_, types: string) =>
-        types.replaceAll('@property', '@type'),
+      .replace(TYPE_LAYER, (_, isType: string | undefined, types: string) =>
+        types.replaceAll('@property', isType ? '@type' : '@untype'),
       )
       .match(AT_RULE) ?? [];
-  const defined = new Set(
-    rules.filter((rule) => rule.startsWith('@property')).map(nameOf),
-  );
+  const has = (rule: string, kind: string) =>
+    rules.some((other) => other.startsWith(`@${kind} ${nameOf(rule)} `));
 
   return rules
     .filter((rule) => !defaults?.has(rule))
-    .filter((rule) => !rule.startsWith('@type') || !defined.has(nameOf(rule)))
+    .filter((rule) => !/^@(un)?type/.test(rule) || !has(rule, 'property'))
+    .filter((rule) => !rule.startsWith('@type') || !has(rule, 'untype'))
     .map((rule) =>
       // The browser writes the quotes of `@font-face` in its own way.
       rule.startsWith('@font-face') ? rule.replaceAll('"', '') : rule,

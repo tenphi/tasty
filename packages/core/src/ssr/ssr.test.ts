@@ -947,10 +947,12 @@ describe('collectPropertyTypes', () => {
     collect('--turn: 5deg;');
     collect('--size: 1px;');
 
-    expect(collector.getCSS()).toBe(`@layer { ${turn}\n${size} }`);
+    expect(collector.getCSS()).toBe(
+      `@layer tastyle.types { ${turn}\n${size} }`,
+    );
     expect(collector.getArtifacts().map(({ css }) => css)).toEqual([
-      `@layer { ${turn} }`,
-      `@layer { ${size} }`,
+      `@layer tastyle.types { ${turn} }`,
+      `@layer tastyle.types { ${size} }`,
     ]);
     collector.flushCSS();
     expect(collector.flushCSS()).toBe('');
@@ -959,6 +961,27 @@ describe('collectPropertyTypes', () => {
     collector.collectProperty('--turn', '@property --turn {}');
     collect('--turn: 5deg; --size: 1px;');
     expect(collector.flushCSS()).toBe('@property --turn {}');
+  });
+
+  it('removes a type that streaming has sent', () => {
+    const collector = new ServerStyleCollector();
+    const collect = (declarations: string) =>
+      collector.collectPropertyTypes([{ selector: '.a', declarations }]);
+    const untyped = (name: string) =>
+      `@property ${name} { syntax: "*"; inherits: true; }`;
+
+    collect('--size: 1px; --turn: 5deg;');
+    expect(collector.flushCSS()).toContain('@property --size');
+
+    collect('--size: 1em; --pad: 2em; --gutter: 1px;');
+    const [first, second] = collector.flushCSS().split('\n@layer ');
+    expect(first).toBe(
+      `@layer tastyle { ${untyped('--size')}\n${untyped('--pad')} }`,
+    );
+    expect(second).toMatch(/^tastyle\.types \{ @property --gutter [^\n]* \}$/);
+
+    collect('--size: 1px;');
+    expect(collector.flushCSS()).toBe('');
   });
 
   it('deduplicates properties across multiple rules', () => {

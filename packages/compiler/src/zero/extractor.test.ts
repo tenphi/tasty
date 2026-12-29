@@ -518,6 +518,26 @@ describe('extractPropertiesFromStyles', () => {
     ).toEqual([]);
   });
 
+  it('removes the type of a value that depends on the element', () => {
+    const untyped = '@property --turn { syntax: "*"; inherits: true; }';
+    const extract = ($turn: string, css: string) =>
+      extractPropertiesFromStyles(
+        { $turn },
+        {
+          configured: {
+            properties: new Map(),
+            types: new Map([['--turn', css]]),
+          },
+        },
+      );
+
+    expect(extract('1em', '')).toEqual([
+      { name: '--turn', css: `@layer tastyle { ${untyped} }` },
+    ]);
+    expect(extract('1em', untyped)).toEqual([]);
+    expect(extract('1px', untyped)).toEqual([]);
+  });
+
   it.each([undefined, '.page'])(
     'reads a sub-element as another element, with the selector %s',
     (selector) => {
@@ -548,7 +568,7 @@ describe('extractPropertiesFromStyles', () => {
     expect(properties).toEqual([
       {
         name: '--turn',
-        css: '@layer { @property --turn { syntax: "<angle>"; inherits: true; initial-value: 0deg; } }',
+        css: '@layer tastyle.types { @property --turn { syntax: "<angle>"; inherits: true; initial-value: 0deg; } }',
       },
     ]);
   });

@@ -127,15 +127,17 @@ export function splitTopLevelCSS(css) {
 }
 
 /**
- * Tasty writes the types that it infers in one layer: `@layer { @property … }`.
- * Each page has its own set of them, so give every type a layer of its own. The
- * types that all pages have then go to the shared file.
+ * Tasty writes the types that it infers together, in a block for each layer:
+ * `@layer tastyle.types { @property … }`. Each page has its own set of them, so
+ * give every type a block of its own. The types that all pages have then go to
+ * the shared file.
  */
 function splitTypes(artifact) {
-  const types = artifact.match(/^@layer\s*\{\s*(@property\b[\s\S]*)\}$/)?.[1];
+  const [, layer, types] =
+    artifact.match(/^(@layer[^{;]*?)\s*\{\s*(@property\b[\s\S]*)\}$/) ?? [];
 
   return types
-    ? splitTopLevelCSS(types).map((type) => `@layer { ${type} }`)
+    ? splitTopLevelCSS(types).map((type) => `${layer} { ${type} }`)
     : [artifact];
 }
 

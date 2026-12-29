@@ -151,7 +151,7 @@ export function resolveProperty(
  */
 export function inferProperties(
   rules: readonly InferenceRule[],
-  isDefined: (cssName: string) => boolean,
+  isDefined: (cssName: string, syntax: string) => boolean,
   define: (
     cssName: string,
     definition: PropertyDefinition,
@@ -159,7 +159,7 @@ export function inferProperties(
   ) => void,
 ): void {
   for (const [name, type] of inferPropertyTypes(rules)) {
-    if (isDefined(name)) continue;
+    if (isDefined(name, type.syntax!)) continue;
     const configured = getEffectivePropertiesByName().get(name);
     define(name, configured ?? type, !configured);
   }

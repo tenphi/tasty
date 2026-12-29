@@ -22,7 +22,11 @@ import { getConfiguredStyles } from './ssr/collect-at-rules';
 import type { ServerStyleCollector } from './ssr/collector';
 import { formatAtRules } from './ssr/format-at-rules';
 import { formatKeyframesSteps } from './ssr/format-keyframes';
-import { formatPropertyRule, formatPropertyTypes } from './ssr/format-property';
+import {
+  formatPropertyRule,
+  formatPropertyTypes,
+  hasPropertyType,
+} from './ssr/format-property';
 import { formatRules } from './ssr/format-rules';
 import { getRegisteredSSRCollector } from './ssr/ssr-collector-ref';
 import type { Styles } from './styles/types';
@@ -234,19 +238,22 @@ export function rscPropertyTypes(
   const types = new Set<CachedStyle>();
   inferProperties(
     rules,
-    (name) => {
+    (name, syntax) => {
       const first =
         rscCache.styles.get(`__property:${name}`) ??
-        rscCache.styles.get(`__type:${name}`);
+        rscCache.styles.get(`__untyped:${name}`);
       if (first) types.add(first);
       return (
-        !!first || configured.properties.has(name) || configured.types.has(name)
+        !!first ||
+        configured.properties.has(name) ||
+        hasPropertyType(configured.types, name, syntax)
       );
     },
     (name, definition) => {
       const css = formatPropertyRule(name, definition);
+      const kind = definition.syntax === '*' ? 'untyped' : 'type';
       types.add(
-        rscAtRuleStyle(rscCache, `__type:${name}`, () =>
+        rscAtRuleStyle(rscCache, `__${kind}:${name}`, () =>
           formatPropertyTypes([css]),
         ),
       );

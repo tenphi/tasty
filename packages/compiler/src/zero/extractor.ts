@@ -24,6 +24,7 @@ import {
   getEffectiveDefinition,
   getFunctionsKey,
   getUsedKeyframes,
+  hasPropertyType,
   indexPropertiesByName,
   inferPropertyTypes,
   makeClassName,
@@ -447,13 +448,15 @@ export function extractPropertiesFromStyles(
   );
 
   if (options?.autoPropertyTypes !== false) {
+    const defined = new Set(rules.keys());
+    const inferred = new Map(types);
     const infer = (sources: Parameters<typeof inferPropertyTypes>[0]) => {
       for (const [name, type] of inferPropertyTypes(sources)) {
-        if (rules.has(name) || properties?.has(name) || types?.has(name)) {
-          continue;
-        }
-        const css = formatPropertyTypes([formatPropertyRule(name, type)]);
-        rules.set(name, { name, css });
+        if (defined.has(name) || properties?.has(name)) continue;
+        if (hasPropertyType(inferred, name, type.syntax!)) continue;
+        const css = formatPropertyRule(name, type);
+        inferred.set(name, css);
+        rules.set(name, { name, css: formatPropertyTypes([css]) });
       }
     };
 

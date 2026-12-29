@@ -3,6 +3,7 @@
  */
 
 import type { PropertyDefinition } from '../injector/types';
+import { SYSTEM_COLOR_NAMES } from '../utils/color-math';
 
 import { inferSyntaxFromValue } from './index';
 
@@ -14,6 +15,20 @@ import { inferSyntaxFromValue } from './index';
  */
 const CUSTOM_PROP_DECL = /^\s*(--[\w\u0080-\uffff-]+)\s*:\s*(\S|\S.*\S)\s*$/;
 const SINGLE_VAR_REF = /^var\((--[\w\u0080-\uffff-]+)\)$/i;
+const VAR_REF = /var\(\s*(--[\w\u0080-\uffff-]+)/gi;
+
+/**
+ * A value that depends on the element that uses it. The browser would compute it
+ * for the element that sets it, if the property had a type. A part of a name is
+ * no value, such as `--a-1em` or `--canvas-color`.
+ */
+const RELATIVE = new RegExp(
+  `(?:^|[^\\w-])(?:-?\\d[\\de+-]*(?:em|ex|ch|cap|ic|lh|cq(?:[whib]|min|max)|[sld]?v[ib])|light-dark|sibling-\\w+|${SYSTEM_COLOR_NAMES})(?![\\w-])`,
+  'i',
+);
+/** The root element can use these names, and `rem` is `em` there. */
+const FONT_RELATIVE =
+  /-(?:font-size|line-height)\s*:(?:.*[^\w-])?(?:-?\d[\de+-]*r(?:em|ex|ch|cap|ic|lh)|normal)(?![\w-])/i;
 
 /** The type that a name stands for. The first one is for `#name` tokens. */
 function inferTypeFromName(name: string): PropertyDefinition | null {
@@ -52,7 +67,8 @@ type Types = Map<string, PropertyDefinition>;
 
 /**
  * The types that the values in `rules` show, by CSS name. The first value with
- * a type decides.
+ * a type decides, unless a value depends on the element that uses it, itself or
+ * through another property. Such a property has the syntax `*`.
  *
  * A property that refers to another one gets its type only from the rules of
  * the same element. A property with a type has a value everywhere, so a
@@ -68,6 +84,8 @@ export function inferPropertyTypes(rules: readonly InferenceRule[]): Types {
   const types: Types = new Map();
   const typesByElement = new Map<string, Types>();
   const references: [element: string, name: string, target: string][] = [];
+  const declared: string[][] = [];
+  const untyped = new Set<string>();
 
   const add = (element: string, name: string, type: PropertyDefinition) => {
     let own = typesByElement.get(element);
@@ -86,6 +104,12 @@ export function inferPropertyTypes(rules: readonly InferenceRule[]): Types {
       if (!match) continue;
 
       const [, name, value] = match;
+      declared.push(match);
+      if (RELATIVE.test(value) || FONT_RELATIVE.test(declaration)) {
+        untyped.add(name);
+        continue;
+      }
+
       const type = inferTypeFromName(name) ?? inferSyntaxFromValue(value);
       if (type) {
         add(element, name, type);
@@ -112,6 +136,17 @@ export function inferPropertyTypes(rules: readonly InferenceRule[]): Types {
     }
     for (const args of found) add(...args);
   } while (found.length > 0);
+
+  // Each pass follows one more reference.
+  for (let size = 0; size < untyped.size;) {
+    size = untyped.size;
+    for (const [, name, value] of declared) {
+      for (const [, target] of value.matchAll(VAR_REF)) {
+        if (untyped.has(target)) untyped.add(name);
+      }
+    }
+  }
+  for (const name of untyped) types.set(name, { syntax: '*' });
 
   return types;
 }

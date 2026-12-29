@@ -1,17 +1,6 @@
 /**
- * Tasty Plugins
- *
- * This module exports official tasty plugins that extend the style system.
- *
- * @example
- * ```ts
- * import { configure } from '@tastyle/react';
- * import { okhslPlugin } from '@tastyle/react';
- *
- * configure({
- *   plugins: [okhslPlugin()],
- * });
- * ```
+ * The plugin types, the color functions of Tasty as plugins, and the helper to
+ * make another one.
  */
 
 // Types

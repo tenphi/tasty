@@ -25,26 +25,8 @@ import type { TastyPlugin, TastyPluginFactory } from './types';
 const okhstFunction = createColorFunc('okhst', okhstToSrgb, 'H S T');
 
 /**
- * OKHST Plugin for Tasty.
- *
- * Adds support for the `okhst()` color function in tasty styles.
- *
- * @example
- * ```ts
- * import { configure } from '@tastyle/react';
- * import { okhstPlugin } from '@tastyle/react';
- *
- * configure({
- *   plugins: [okhstPlugin()],
- * });
- *
- * // Now you can use okhst in styles:
- * const Box = tasty({
- *   styles: {
- *     fill: 'okhst(240 50% 50%)',
- *   },
- * });
- * ```
+ * The `okhst()` color function as a plugin. You rarely need it: Tasty has this
+ * function already, so `fill: 'okhst(240 50% 50%)'` works without a plugin.
  */
 export const okhstPlugin: TastyPluginFactory = (): TastyPlugin => ({
   name: 'okhst',

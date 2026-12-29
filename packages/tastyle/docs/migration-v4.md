@@ -138,7 +138,7 @@ You need `@tastyle/core` here if you publish types that use Tasty, such as the t
 
 **If the library has no version for Tasty 4**, wait with the app. Or move the app, and keep `''` and `_` in the maps that you pass to the library:
 
-- Tasty 3 reads `padding={{ _: '2x' }}` as the floor, so the component keeps its own padding, and no message tells you. Values without states work as before.
+- Tasty 3 reads the `_` in `padding={{ _: '2x', hovered: '3x' }}` as the floor, so the component keeps its own padding until it is hovered, and no message tells you. Values without states work as before.
 - The report lists the maps that go straight to the library, but not a map in a variable.
 - Where `tasty()` extends a component of the library, keep importing it from `@tenphi/tasty`. The types and the linter of Tasty 4 report `''`.
 - To change a map that the library exports, use `mergeStyles()`, not a spread: next to a `''`, your `_` is the floor.
@@ -468,6 +468,7 @@ Tasty 3 guessed what they mean. Tasty 4 does not, so they do less than before. T
 - **`boldFontWeight` as a style** is a type error. It never did anything: it is a field of a preset.
 - **`fill: null`** and the like remove the style of every base. Before, it did nothing if the component directly below did not set the style, but one further down did.
 - **`configure()` does nothing after `useGlobalStyles()` or `injectGlobal()`**, as after any other style. Call it first. A warning in development tells you. The rules of these two functions come after the `globalStyles` of `configure()`, so they win.
+- **A preset named `normal`** makes `configure()` throw an error: the word is a [modifier](styles.md#preset) of `preset`. Tasty 3 never applied such a preset. Give it another name.
 - **A token that refers to another one**, as in `$a: '$b'`, gets its [type](dsl.md#properties-property) only from the styles and the keyframes of the same element. If such a token has to animate, define it with `@property`.
 - **A preset or a token in `em`** looks as you wrote it: `letterSpacing: '-0.045em'` in a preset is relative to the font size of the element. In the browser, Tasty 3 computed it on `:root`. The same is true for [other values that depend on the element](dsl.md#properties-property), such as `light-dark()`. To animate such a token, define it with `@property`.
 

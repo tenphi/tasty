@@ -225,10 +225,8 @@ export interface TastyConfig {
    * Plugins are processed in order, with later plugins overriding earlier ones.
    * @example
    * ```ts
-   * import { okhslPlugin } from '@tastyle/react';
-   *
    * configure({
-   *   plugins: [okhslPlugin()],
+   *   plugins: [{ name: 'columns', units: { cols: '80px' } }],
    * });
    * ```
    */

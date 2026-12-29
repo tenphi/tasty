@@ -627,7 +627,7 @@ The styles take everything that a component's do: states, sub-elements, `@starti
 
 - It can be a list, such as `'.card, my-card'`. Every item gets the states and sub-elements.
 - On `:root` or `html`, `@root(...)` states apply to that element.
-- On a selector that ends in a pseudo-element, a state such as `:hover` applies to the pseudo-element (`.card::before:where(:hover)`), and `@parent()` to the element before it. A pseudo-element can't have modifiers or attributes, so those states are ignored, with a warning.
+- On a selector that ends in a pseudo-element, a state such as `:hover` applies to the pseudo-element (`.card::part(label):where(:hover)`), and `@parent()` to the element before it. A pseudo-element can't have modifiers or attributes, so those states are ignored, with a warning.
 
 In the browser, two calls with one selector share one place, and the last render wins. Give each its own `id` to keep both: `useGlobalStyles('.card', styles, { id: 'theme' })`. Styles without CSS, such as `{}`, remove what is there. With `{ root }`, each shadow root has its own.
 

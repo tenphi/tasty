@@ -93,7 +93,7 @@ configure({
   handlers: {
     // A plain function: handles `elevation`
     elevation: ({ elevation }) => {
-      const level = parseInt(elevation) || 1;
+      const level = parseInt(String(elevation)) || 1;
       return {
         'box-shadow': `0 ${level * 2}px ${level * 4}px rgba(0,0,0,0.1)`,
         'z-index': String(level * 100),

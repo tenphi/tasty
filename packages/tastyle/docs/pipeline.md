@@ -597,8 +597,8 @@ interface CSSRule {
   layer?: number; // Rules with this selector merge only within a layer
   // Internal, for the post-pass:
   order?: number; // Cascade order hint (ascending source priority)
-  floors?: number; // How many `__` floors the rule carries
-  source?: number; // Which handler emitted it
+  level?: number; // Of two rules with one source, the higher level has to win
+  source?: number; // The handler, or the shorthands and longhands of a selector
 }
 ```
 

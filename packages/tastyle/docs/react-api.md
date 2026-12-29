@@ -548,7 +548,7 @@ Functions that `tasty()` is made of, for a component that you write yourself:
 
 | Function | What it returns |
 | --- | --- |
-| `filterBaseProps(props, { propNames, eventProps })` | The props to pass on to the Tasty element inside your component: `id`, `aria-*`, `data-*`, and the ones that every Tasty component takes, such as `className`, `mods` and `qa`, but not `styles` and `ref`. `propNames` is a `Set` of more names. `eventProps: true` adds handlers such as `onClick` |
+| `filterBaseProps(props, { propNames, eventProps })` | The props to pass on to the Tasty element inside your component: `id`, `aria-*`, `data-*`, and the ones that every Tasty component takes, such as `className`, `mods` and `qa`, but not `styles`, `ref` and the [style props](#always-available-style-props). `propNames` is a `Set` of more names. `eventProps: true` adds handlers such as `onClick` |
 | `modAttrs(mods)` | The attributes for `mods`, on an element that is not a Tasty component: `{ isLoading: true, size: 'large' }` gives `data-is-loading=""` and `data-size="large"` |
 | `resolveRecipes(styles)` | The same styles, with each `recipe` replaced by its styles |
 | `mergeStyles(styles, …)` | One styles object: each goes over the ones before it, as in an extension. A `null` in them still works in the component that gets the result, but not in a copy of the result, such as `{ ...merged }` |

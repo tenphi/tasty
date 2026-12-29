@@ -2,10 +2,7 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
-import {
-  SEMANTIC_TRANSITIONS,
-  TRANSITION_SEMANTIC_MAPPING,
-} from '../constants.js';
+import { TRANSITION_SEMANTIC_MAPPING } from '../constants.js';
 import { replaceInStringValue } from '../fix-utils.js';
 import { isTransitionName, readTransition } from '../parsers/transition.js';
 import type { ScannedToken } from '../parsers/utils.js';
@@ -30,7 +27,7 @@ export default createRule<[], MessageIds>({
     messages: {
       tastyWarning: '{{warning}}',
       unknownTransition:
-        "Unknown transition name '{{name}}'. Use a semantic name ({{known}}) or a CSS property name.",
+        "Unknown transition name '{{name}}'. Use the name of a style, such as 'fill', of a CSS property, or 'theme' or 'text'.",
       preferSemanticTransition:
         "Transition '{{native}}' has a Tasty semantic equivalent — use '{{semantic}}' instead.",
       useSemantic: "Use '{{semantic}}' instead of '{{native}}'",
@@ -81,7 +78,7 @@ export default createRule<[], MessageIds>({
         context.report({
           node,
           messageId: 'unknownTransition',
-          data: { name, known: [...SEMANTIC_TRANSITIONS].join(', ') },
+          data: { name },
         });
       }
     }

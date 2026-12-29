@@ -24,12 +24,12 @@ import {
   PRESET_MODIFIERS,
   PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION,
   RADIUS_SHAPES,
-  SEMANTIC_TRANSITIONS,
   SHORTHAND_MAPPING,
   SPECIAL_STYLE_KEYS,
   TRANSITION_SEMANTIC_MAPPING,
 } from './constants.js';
 import { TASTY_FUNCTION_NAMES } from './context.js';
+import { isTransitionName } from './parsers/transition.js';
 import { importsFrom } from '../harness/dev.harnesspm/scripts/lint.mjs';
 
 /**
@@ -340,11 +340,9 @@ describe('the words the style handlers take', () => {
     );
   });
 
-  it('the names of transitions are the same', () => {
-    const [, map] = source('transition').split(/const MAP\b.*|\n};/);
-    expect([...SEMANTIC_TRANSITIONS].sort()).toEqual(
-      words(map, /^ {2}(\w+): \[/gm),
-    );
+  it('every style of Tasty is a name of a transition', () => {
+    const names = [...Object.keys(predefine()), 'theme', 'text'];
+    expect(names.filter((name) => !isTransitionName(name))).toEqual([]);
   });
 
   it.each(Object.entries(TRANSITION_SEMANTIC_MAPPING))(

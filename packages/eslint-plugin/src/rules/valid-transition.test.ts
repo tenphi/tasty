@@ -1,8 +1,5 @@
 import { RuleTester } from '@typescript-eslint/rule-tester';
 import rule from './valid-transition.js';
-import { SEMANTIC_TRANSITIONS } from '../constants.js';
-
-const known = [...SEMANTIC_TRANSITIONS].join(', ');
 
 const tester = new RuleTester({
   languageOptions: {
@@ -88,8 +85,14 @@ tester.run('valid-transition', rule, {
         tasty({ styles: { transition: 'z-index 0.2s, mask-size 0.3s, maxHeight, gridTemplateColumns 0.3s' } });
       `,
     },
-    // No Tasty transition name covers these, so the CSS name is the answer:
-    // no `flow` / `gridColumns` / `gridRows` suggestion.
+    // The styles of Tasty that CSS writes in another way.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { transition: 'svgFill 0.2s, flow, gridColumns, grid-rows, inlinePadding, place, scrollbar' } });
+      `,
+    },
+    // Their CSS names are right too, and get no suggestion.
     {
       code: `
         import { tasty } from '@tastyle/react';
@@ -132,9 +135,7 @@ tester.run('valid-transition', rule, {
         import { tasty } from '@tastyle/react';
         tasty({ styles: { transition: '0.2s fil' } });
       `,
-      errors: [
-        { messageId: 'unknownTransition', data: { name: 'fil', known } },
-      ],
+      errors: [{ messageId: 'unknownTransition', data: { name: 'fil' } }],
     },
     {
       code: `
@@ -151,48 +152,13 @@ tester.run('valid-transition', rule, {
       `,
       errors: [{ messageId: 'tastyWarning' }],
     },
-    // Not Tasty transition names: Tasty emits them verbatim as CSS properties.
-    // `flow` is in the CSS property dataset, but no browser implements it.
-    {
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { transition: 'flow 0.2s' } });
-      `,
-      errors: [
-        { messageId: 'unknownTransition', data: { name: 'flow', known } },
-      ],
-    },
+    // The name of a style in another library.
     {
       code: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: { transition: 'dimension 0.2s' } });
       `,
-      errors: [
-        { messageId: 'unknownTransition', data: { name: 'dimension', known } },
-      ],
-    },
-    // A Tasty style, but not a transition name: it comes out as `svg-fill`.
-    {
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { transition: 'svgFill 0.2s' } });
-      `,
-      errors: [
-        { messageId: 'unknownTransition', data: { name: 'svgFill', known } },
-      ],
-    },
-    {
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { transition: 'gridColumns 0.3s, gridRows 0.3s' } });
-      `,
-      errors: [
-        {
-          messageId: 'unknownTransition',
-          data: { name: 'gridColumns', known },
-        },
-        { messageId: 'unknownTransition', data: { name: 'gridRows', known } },
-      ],
+      errors: [{ messageId: 'unknownTransition', data: { name: 'dimension' } }],
     },
     {
       code: `

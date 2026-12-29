@@ -367,10 +367,8 @@ export function resetGlobalPredefinedTokens(): void {
 }
 
 /**
- *
- * @param {String} value
- * @param {Number} mode
- * @returns {Object<String,String|Array>}
+ * Parses a value of the style language, such as `'2x #purple.5'`. `output` is
+ * the CSS of the whole value, and `groups` has its parts between the commas.
  */
 export function parseStyle(value: StyleValue): ProcessedStyle {
   let str: string;

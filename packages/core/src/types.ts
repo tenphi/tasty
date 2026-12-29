@@ -144,7 +144,7 @@ export type TagName = keyof HTMLElementTagNameMap;
  *
  * const config: TastyExtensionConfig = {
  *   tokens: ['#primary', '#danger', '$spacing'],
- *   units: ['x', 'r', 'bw'],
+ *   units: ['cols'],
  *   states: ['@mobile', '@tablet', '@dark'],
  *   presets: ['h1', 'h2', 't1', 't2'],
  * };
@@ -182,14 +182,14 @@ export interface TastyExtensionConfig {
   /**
    * Valid custom unit names.
    * Set to `false` to disable unit validation (overrides parent).
-   * @example ['x', 'r', 'bw', 'cols']
+   * @example ['cols']
    */
   units?: false | string[];
 
   /**
    * Valid custom function names.
    * Set to `false` to disable function validation (overrides parent).
-   * @example ['clamp', 'double']
+   * @example ['double']
    */
   functions?: false | string[];
 

@@ -54,8 +54,8 @@ export function tastyStatic(selector: string, styles: Styles): void;
  * - `tastyStatic(base, styles)` → StaticStyle object with merged styles
  * - `tastyStatic(selector, styles)` → removed entirely
  *
- * At runtime (during development/build), this function returns a placeholder.
- * In production, all calls are replaced/removed by the build plugin.
+ * The plugin does this in development and in production. This body runs only in
+ * a file that the plugin did not compile: it warns and returns a placeholder.
  */
 export function tastyStatic(
   stylesOrBaseOrSelector: Styles | StaticStyle | string,

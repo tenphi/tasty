@@ -201,8 +201,8 @@ export interface TastyConfig {
    */
   gc?: GCConfig;
   /**
-   * Prefix prepended to every generated identifier (class names,
-   * keyframe names, counter-style names). The hash is appended verbatim,
+   * Prefix prepended to every generated class name, and to the name of a
+   * keyframes block or counter style that has no name of its own. The hash is appended verbatim,
    * so include any separator inside the prefix itself (e.g. `'myapp-'`).
    *
    * Discriminator letters are inserted between the prefix and the hash

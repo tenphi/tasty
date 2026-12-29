@@ -654,7 +654,7 @@ export interface StylesInterface extends Omit<
    *
    * Examples:
    * - `'@function': { '$$negative': { args: ['$value'], result: '(-1 * $value)' } }`
-   * - `'@function': { '$$shadow': { args: { '$color': { syntax: '<color>', default: 'inherit' } }, returns: '<color>', '$offset': '2px', result: '$offset $offset ($color, black)' } }`
+   * - `'@function': { '$$shadow': { args: { '$color': { syntax: '<color>', default: '#dark' } }, '$offset': '2px', result: '$offset $offset $color' } }`
    */
   '@function'?: Record<string, FunctionDefinition>;
   /**

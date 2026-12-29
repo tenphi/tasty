@@ -65,9 +65,9 @@ export function tastyStatic(
   // it missed.
   warnOnceInDevBuild(
     'tasty-static-runtime',
-    'tastyStatic() was called at runtime, so its styles have no CSS. The Babel ' +
-      'plugin did not compile this file: add @tastyle/compiler/babel-plugin to ' +
-      'your Babel config.',
+    'tastyStatic() was called at runtime, so its styles have no CSS. Nothing ' +
+      'compiled this file: add tastyVite() to a Vite config, withTastyZero() ' +
+      'to a Next.js config, or @tastyle/compiler/babel-plugin to a Babel config.',
   );
 
   if (typeof stylesOrBaseOrSelector === 'string') return;

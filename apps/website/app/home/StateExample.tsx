@@ -200,7 +200,7 @@ function Inspector({ accent, winners, className }: InspectorProps) {
                 state !== 'hovered' && winners.includes(state),
               )}
             >
-              {`  ${state === '_' || state === 'focus-within' ? `'${state}'` : state}: `}
+              {`  ${state === 'focus-within' ? `'${state}'` : state}: `}
               <Line.Value>{`'${fill[state]}'`}</Line.Value>,
             </Line>
           ))}

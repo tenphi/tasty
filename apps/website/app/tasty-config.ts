@@ -14,7 +14,6 @@ configure({
       boxSizing: 'border-box',
     },
     html: {
-      scrollPadding: 0,
       scrollPaddingTop: '$header-height',
     },
     body: {

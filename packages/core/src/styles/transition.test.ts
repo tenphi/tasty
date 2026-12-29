@@ -426,7 +426,6 @@ describe('transitionStyle', () => {
         transitionStyle({ transition: 'opacity 120ms ease-in-out, theme' }),
       ).toEqual({
         transition: [
-          'opacity 120ms ease-in-out',
           'color var(--theme-transition, var(--transition))',
           'background-color var(--theme-transition, var(--transition))',
           'background-image var(--theme-transition, var(--transition))',
@@ -434,6 +433,7 @@ describe('transitionStyle', () => {
           'border var(--theme-transition, var(--transition))',
           'border-radius var(--theme-transition, var(--transition))',
           'outline var(--theme-transition, var(--transition))',
+          'opacity 120ms ease-in-out',
         ].join(', '),
       });
     });
@@ -464,8 +464,8 @@ describe('transitionStyle', () => {
     it('keeps the timing of `fill` before `theme`', () => {
       expect(transitionStyle({ transition: 'fill 0.2s, theme 0.5s' })).toEqual({
         transition: [
-          'background-color 0.2s',
           'color 0.5s',
+          'background-color 0.2s',
           'background-image 0.5s',
           'box-shadow 0.5s',
           'border 0.5s',
@@ -476,21 +476,18 @@ describe('transitionStyle', () => {
       });
     });
 
-    it('preserves first insertion order when a later semantic overlaps', () => {
-      expect(
-        transitionStyle({ transition: 'image 0.2s, background 0.5s' }),
-      ).toEqual({
-        transition: [
-          'background-image 0.5s',
-          'background-position 0.5s',
-          'background-size 0.5s',
-          'background-repeat 0.5s',
-          'background-attachment 0.5s',
-          'background-origin 0.5s',
-          'background-clip 0.5s',
-          'background-color 0.5s',
-        ].join(', '),
-      });
+    // In CSS, `border` covers `border-top` too, so it has to come first.
+    it.each([
+      [
+        'border 1s, theme 2s',
+        'border-top 1s, border-right 1s, border-bottom 1s, border-left 1s, color 2s, background-color 2s, background-image 2s, box-shadow 2s, border 2s, border-radius 2s, outline 2s, opacity 2s',
+      ],
+      [
+        'borderTop 1s, border 2s',
+        'border 2s, border-top 1s, border-right 2s, border-bottom 2s, border-left 2s',
+      ],
+    ])('puts what wins last in `%s`', (transition, expected) => {
+      expect(transitionStyle({ transition })).toEqual({ transition: expected });
     });
   });
 });

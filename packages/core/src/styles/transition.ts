@@ -184,7 +184,7 @@ function handleTransition({ transition }: { transition?: StyleValue }) {
 
   const map: Record<string, string> = {};
   // Properties set by an entry that names exactly one property. A group such
-  // as `theme` that also covers one of them leaves it alone, whatever the
+  // as `theme` that also covers one of them keeps its timing, whatever the
   // order: in `opacity 120ms ease-in-out, theme`, the opacity entry is the
   // author's intent, not something `theme` should silently overwrite. Entries
   // of the same kind still resolve last-wins, as CSS does.
@@ -223,8 +223,11 @@ function handleTransition({ transition }: { transition?: StyleValue }) {
     const isGroup = styles.length > 1;
 
     for (const style of styles) {
-      if (isGroup && named.has(style)) continue;
-      map[style] = value;
+      const earlier = map[style];
+      // To the end: in CSS the last one wins, and `border` also covers the
+      // `border-top` of an earlier entry.
+      if (earlier) delete map[style];
+      map[style] = isGroup && named.has(style) ? earlier : value;
       if (!isGroup) named.add(style);
     }
   }

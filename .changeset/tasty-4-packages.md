@@ -28,7 +28,7 @@ Tasty 4 has new package names and clearer state keys. Most of the generated CSS 
 - A selector is not a key of a styles object. In place of `'&::before': { … }`, write `Before: { $: '&::before', … }`. In `$`, a space means "inside", as in CSS: for an `h1` with a class, write `h1.active`, not `h1 .active`.
 - `paddingTop`, `maxWidth` and the like set only their side or limit. To reset the others too, write `padding: '2x top'` or `width: 'max 10x'`.
 - `fill` takes one color: `'#surface+#dark.04'`, not `'#surface #dark.04'` or `'#dark 4%, #surface'`.
-- In `transition`, the first time is the duration and the second is the delay: `'fill ease-in 0.1s'` takes 0.1 seconds. `transition: 'fill'` is only the color: for the image, add `image`.
+- In `transition`, the first time is the duration and the second is the delay: `'fill ease-in 0.1s'` takes 0.1 seconds. `transition: 'fill'` is only the color: for the image, add `image`. In `'border 1s, theme 2s'`, the border takes 2 seconds.
 - In `border: '2bw dashed, #red top'`, the top side is `2bw dashed` too.
 - A style wins over the one that its name starts with, in any order: `overflowX` over `overflow`. To drop the `overflowX` of any component below, write `overflowX: null`. In the same way, a plain CSS property and a logical style win over the style that also sets them: `borderRadius` over `radius`, `inlinePadding` over `padding`.
 - A number in `lineHeight` is a ratio. Write `'20px'`, not `20`.

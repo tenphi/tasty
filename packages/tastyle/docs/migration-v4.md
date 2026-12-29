@@ -138,7 +138,7 @@ You need `@tastyle/core` here if you publish types that use Tasty, such as the t
 
 **If the library has no version for Tasty 4**, wait with the app. Or move the app, and keep `''` and `_` in the maps that you pass to the library:
 
-- Tasty 3 reads `padding={{ _: '2x' }}` as the floor, so the component keeps its own padding, and no message tells you. Values without states work as before.
+- Tasty 3 reads the `_` in `padding={{ _: '2x', hovered: '3x' }}` as the floor, so the component keeps its own padding until it is hovered, and no message tells you. Values without states work as before.
 - The report lists the maps that go straight to the library, but not a map in a variable.
 - Where `tasty()` extends a component of the library, keep importing it from `@tenphi/tasty`. The types and the linter of Tasty 4 report `''`.
 - To change a map that the library exports, use `mergeStyles()`, not a spread: next to a `''`, your `_` is the floor.

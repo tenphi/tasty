@@ -15,7 +15,7 @@ Open [The last scoop](/#one-line), leave **Sold out** on and check **Add the def
 2. **Find the class.** A wrapper might drop `className`, or a component might drop a forwarded `styles` override.
 3. **Read the selector.** Does `data-invalid` exist? A selector looking for `data-hovered` cannot see a native hover by itself. Check negations, container size and ancestors.
 4. **Read the variable.** A matching rule can still lack a color. Inspect the resolved custom property on that node.
-5. **Compare the final map.** An unexpected `''` in a child fill resets inherited states. Remove it here, then test invalid plus hover again.
+5. **Compare the final map.** An unexpected `_` in a child fill resets inherited states. Remove it here, then test invalid plus hover again.
 
 ## Bring evidence to review
 

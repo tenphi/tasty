@@ -11,8 +11,6 @@ export const tokens = {
   ...colorTokens,
   '#scrollbar-thumb': '#border',
   '#scrollbar-track': '#border.4',
-  $gap: '8px',
-  $radius: '10px',
   '$button-radius': '6px',
   '$card-radius': '20px',
   '$border-width': '1px',

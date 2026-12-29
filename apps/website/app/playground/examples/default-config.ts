@@ -66,8 +66,6 @@ configure({
         highContrast: '@high-contrast-root',
       },
     }),
-    $gap: '8px',
-    $radius: '8px',
     '$border-width': '1px',
     '$outline-width': '2px',
     $transition: { _: '80ms', '@reduce-motion': '0s' },

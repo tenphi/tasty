@@ -39,7 +39,7 @@ tasty({
 // ✅ The fallback floor '__' gives a value in the normal state too
 tasty({
   styles: {
-    inset: { __: 'auto', '@(scroll-state(stuck: top))': '0 auto auto auto' },
+    inset: { __: 'auto', '@(scroll-state(stuck: top))': '0 top' },
   },
 });
 

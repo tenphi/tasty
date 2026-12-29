@@ -135,6 +135,7 @@ const navigation = {
             '/getting-started',
             '/comparison',
             '/adoption',
+            { label: 'v3 to v4 changes', link: '/migration-v4' },
             { label: 'v2 to v3 changes', link: '/migration-v3' },
           ],
         },
@@ -147,7 +148,7 @@ const navigation = {
         { label: 'Find the winning rule', link: '/inspect' },
         { label: 'Missing tokens or styles', link: '/missing' },
         { label: 'Build and hydration', link: '/shipping' },
-        { label: 'Upgrade from v2', link: '/upgrade' },
+        { label: 'Upgrade to Tasty 4', link: '/upgrade' },
         { label: 'Debug utilities', link: '/debug' },
       ],
     },
@@ -316,6 +317,94 @@ const config = defineDocsConfig({
     '/#cube-cloud-for-excel-and-google-sheets': '/in-use#projects',
     '/#cube-ui-kit-storybook': '/in-use#projects',
     '/#license': '/in-use#license',
+    // Sections of the reference that Tasty 4 renamed, merged or removed. The
+    // two phases point to their parent: Cookbook checks a heading with a dash
+    // under another ID than the page has.
+    '/adoption#phase-1--pilot-one-state-heavy-component':
+      '/adoption#incremental-adoption',
+    '/adoption#phase-5--expand-state-resolution':
+      '/adoption#incremental-adoption',
+    '/comparison#tasty-vs-stitches-deprecated--emotion':
+      '/comparison#tasty-vs-emotion',
+    '/comparison#comparison-by-abstraction-level':
+      '/comparison#high-level-positioning',
+    '/comparison#direct-styling-tools': '/comparison#high-level-positioning',
+    '/comparison#typed-styling-engines': '/comparison#high-level-positioning',
+    '/comparison#design-system-language-engines':
+      '/comparison#what-makes-tasty-different',
+    '/comparison#summary': '/comparison#when-tasty-is-a-strong-fit',
+    '/configuration#color-space': '/migration-v4#removed-exports-and-options',
+    '/configuration#migrating-off-colorspace':
+      '/migration-v4#removed-exports-and-options',
+    '/configuration#migrating-off-the-channel-companions':
+      '/dsl#color-tokens--opacity',
+    '/debug#overview': '/debug',
+    '/debug#environments-without-a-dom': '/debug#without-a-dom',
+    '/design-system#what-product-engineers-can-do':
+      '/design-system#what-to-use',
+    '/design-system#learn-more': '/docs-hub',
+    '/dsl#_--fallback-floor': '/dsl#__--fallback-floor',
+    '/dsl#_-vs-the--default': '/dsl#_-or-__',
+    '/dsl#learn-more': '/docs-hub',
+    '/injector#overview': '/injector',
+    '/injector#architecture': '/injector#how-rules-are-written',
+    '/injector#core-api': '/injector#rules',
+    '/injector#injectrules-options-injectresult':
+      '/injector#injectrules-options',
+    '/injector#injectglobalrules-options--dispose---void-':
+      '/injector#injectglobalrules-options',
+    '/injector#injectrawcsscss-options--dispose---void-':
+      '/injector#injectrawcsscss-options',
+    '/injector#userawcsscss-options-or-userawcssfactory-deps-options':
+      '/react-api#userawcss',
+    '/injector#createinjectorconfig-styleinjector':
+      '/injector#createinjectorconfig',
+    '/injector#keyframessteps-nameoroptions-keyframesresult':
+      '/injector#at-rules',
+    '/injector#configureconfig-void': '/configuration#options',
+    '/injector#at-rule-injection': '/injector#at-rules',
+    '/injector#advanced-features': '/injector#how-rules-are-written',
+    '/injector#style-result-format': '/injector#injectrules-options',
+    '/injector#batched-injection': '/configuration#batched-injection',
+    '/injector#deduplication--performance': '/injector#injectrules-options',
+    '/injector#pinning': '/injector#injectrules-options',
+    '/injector#garbage-collection': '/injector#unused-styles',
+    '/injector#shadow-dom-support': '/injector#shadow-dom',
+    '/injector#ssr--testing': '/injector#tests',
+    '/injector#server-side-rendering': '/ssr',
+    '/injector#test-environment-detection': '/injector#tests',
+    '/injector#memory-management-in-tests': '/injector#tests',
+    '/injector#development-features': '/injector#metrics',
+    '/injector#performance-metrics': '/injector#metrics',
+    '/injector#debug-information': '/debug',
+    '/injector#cleanup-history': '/injector#metrics',
+    '/injector#performance-optimizations': '/injector#unused-styles',
+    '/injector#best-practices': '/injector#unused-styles',
+    '/injector#memory-management': '/injector#unused-styles',
+    '/injector#integration-with-tasty': '/react-api',
+    '/injector#when-to-use-direct-injection': '/injector',
+    '/pipeline#_-fallback-floor': '/pipeline#__-fallback-floor',
+    '/pipeline#3-early-contradiction-detection': '/pipeline#simplification',
+    '/pipeline#4-aggressive-caching': '/pipeline#caching-strategy',
+    '/react-api#learn-more': '/docs-hub',
+    '/runtime-benchmarks#reading-the-results-together': '/runtime-benchmarks',
+    '/ssr#zero-runtime-terminology': '/ssr#pages-without-tasty-in-the-browser',
+    '/ssr#options': '/ssr#2-add-to-root-layout',
+    '/ssr#tastyregistry': '/ssr#2-add-to-root-layout',
+    '/ssr#withtastynextoptions': '/ssr#optional-shared-globals-stylesheet',
+    '/ssr#zero-setup-static-pages': '/ssr#without-the-integration',
+    '/ssr#astro-integration-recommended': '/ssr#astro',
+    '/ssr#with-islands-default': '/ssr#astro',
+    '/ssr#static-only-no-client-js': '/ssr#pages-without-tasty-in-the-browser',
+    '/ssr#how-it-works-2': '/ssr#astro',
+    '/ssr#tastyintegrationoptions': '/ssr#astro',
+    '/ssr#manual-middleware-advanced': '/ssr#your-own-middleware',
+    '/ssr#options-1': '/ssr#your-own-middleware',
+    '/ssr#tastymiddlewareoptions': '/ssr#your-own-middleware',
+    '/ssr#asynclocalstorage-not-available':
+      '/ssr#runwithcollector-needs-asynclocalstorage',
+    '/styles#two-colors-separated-by-a-space-deprecated': '/styles#one-color',
+    '/styles#two-colors-mixed-with-a-comma-deprecated': '/styles#one-color',
   },
   content: {
     allowOutsideRoot: true,

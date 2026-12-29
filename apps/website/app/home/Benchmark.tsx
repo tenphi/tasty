@@ -45,7 +45,7 @@ const Method = tasty(Row, {
       preset: 'home-note',
       width: 'max 50em',
       margin: 0,
-      textWrap: 'pretty',
+      textWrap: 'balance',
     },
   },
   elements: { Note: 'p' },
@@ -84,8 +84,8 @@ export default function Benchmark() {
       </Report>
       <Method>
         <Method.Note>
-          Preliminary results from Tasty’s author, December 2026. One component,
-          two models, 30 runs.
+          Preliminary results from Tasty’s author, December 2026, with Tasty
+          3.24.2. One component, two models, 30 runs.
         </Method.Note>
         <ResultsLink href="https://github.com/tenphi/styling-engine-benchmark/blob/main/RESULTS.md">
           Read the full results ↗

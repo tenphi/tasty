@@ -167,7 +167,7 @@ export function Shipping() {
           </Summary>
           <Copy>
             Generate a stylesheet and class names in Node with{' '}
-            <InlineCode>@tenphi/tasty/zero</InlineCode>, or let your bundler
+            <InlineCode>@tastyle/compiler/zero</InlineCode>, or let your bundler
             extract CSS with{' '}
             <Link href="/docs/tasty-static">
               <InlineCode>tastyStatic()</InlineCode>
@@ -263,7 +263,7 @@ export function CallToAction() {
       </Actions>
       <Install>
         <Install.Prompt aria-hidden="true">$</Install.Prompt>
-        <Install.Command>pnpm add @tenphi/tasty</Install.Command>
+        <Install.Command>pnpm add @tastyle/react</Install.Command>
       </Install>
     </Closing>
   );

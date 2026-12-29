@@ -300,7 +300,7 @@ export default function ContainerExample() {
             </Line>
             <Line>{'flow: {'}</Line>
             <Line mods={{ active: !roomy }}>
-              {"  '': "}
+              {'  _: '}
               <Line.Value>'column'</Line.Value>,
             </Line>
             <Line mods={{ active: roomy }}>
@@ -310,7 +310,7 @@ export default function ContainerExample() {
             <Line>{'},'}</Line>
             <Line>{'Field: { width: {'}</Line>
             <Line mods={{ active: !fixed }}>
-              {"  '': "}
+              {'  _: '}
               <Line.Value>'(100% - 2x)'</Line.Value>,
             </Line>
             <Line mods={{ active: fixed }}>
@@ -334,9 +334,9 @@ export default function ContainerExample() {
           </Copy>
           <Motion>
             <Motion.Summary>Respect reduced motion</Motion.Summary>
-            <Motion.Example>{`opacity: { '': '1', '@starting': '0' },
+            <Motion.Example>{`opacity: { _: '1', '@starting': '0' },
 transition: {
-  '': 'opacity',
+  _: 'opacity',
   '@media(prefers-reduced-motion: reduce)':
     'none',
 },`}</Motion.Example>

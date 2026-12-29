@@ -179,8 +179,8 @@ export default function BrandExample() {
             Same state map.
           </Heading>
           <Copy>
-            The default state <InlineCode>{"''"}</InlineCode> gives the menu
-            rounded corners. When the browser supports{' '}
+            The default state <InlineCode>_</InlineCode> gives the menu rounded
+            corners. When the browser supports{' '}
             <InlineCode>corner-shape: scoop</InlineCode>, the{' '}
             <InlineCode>@scoop</InlineCode> query and the{' '}
             <InlineCode>scooped</InlineCode> toggle together change the shape
@@ -205,7 +205,7 @@ export default function BrandExample() {
             </Line>
             <Line>{'radius: {'}</Line>
             <Line mods={{ active: !active }}>
-              {"  '': "}
+              {'  _: '}
               <Line.Value>'2r'</Line.Value>,
             </Line>
             <Line mods={{ active }}>
@@ -215,7 +215,7 @@ export default function BrandExample() {
             <Line>{'},'}</Line>
             <Line>{'cornerShape: {'}</Line>
             <Line mods={{ active: !active }}>
-              {"  '': "}
+              {'  _: '}
               <Line.Value>'round'</Line.Value>,
             </Line>
             <Line mods={{ active }}>

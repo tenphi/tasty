@@ -470,7 +470,7 @@ Tasty 3 guessed what they mean. Tasty 4 does not, so they do less than before. T
 - **`configure()` does nothing after `useGlobalStyles()` or `injectGlobal()`**, as after any other style. Call it first. A warning in development tells you. The rules of these two functions come after the `globalStyles` of `configure()`, so they win.
 - **A preset named `normal`** makes `configure()` throw an error, because the word is a [modifier](styles.md#preset). Tasty 3 never applied such a preset. Give it another name.
 - **A token that refers to another one**, as in `$a: '$b'`, gets its [type](dsl.md#properties-property) only from the styles and the keyframes of the same element. If such a token has to animate, define it with `@property`.
-- **A preset or a token in `em`** looks as you wrote it: `letterSpacing: '-0.045em'` in a preset is relative to the font size of the element. In the browser, Tasty 3 computed it on `:root`. The same is true for [other values that depend on the element](dsl.md#properties-property), such as `light-dark()`. To animate such a token, define it with `@property`.
+- **A preset or a token in `em`** looks as you wrote it: `letterSpacing: '-0.045em'` in a preset is relative to the font size of the element. In the browser, Tasty 3 computed it on `:root`. The same is true for [other values that depend on the element](dsl.md#properties-property), such as `light-dark()`. Code that reads the token with `getComputedStyle()` gets `-0.045em` too, not a length in pixels. To animate such a token, define it with `@property`.
 
 Browsers ignored some values that work now, so a style that did nothing can change the page:
 

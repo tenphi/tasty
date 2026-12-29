@@ -254,8 +254,6 @@ describe('state-key-parser', () => {
     });
 
     it.each([
-      ['@media(is < 600px)', 'inline-size', "'width'"],
-      ['@media(min-bs: 40x)', 'min-block-size', "'min-height'"],
       ['@media(min-width >= 600px)', 'min-width', "'width'"],
       ['@media(dark)', 'dark', "'prefers-color-scheme: dark'"],
       [

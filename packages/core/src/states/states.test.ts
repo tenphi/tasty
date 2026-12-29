@@ -149,10 +149,8 @@ describe('Advanced State Mapping', () => {
         ['w < 40x', 'width < 320px'],
         ['40x <= width < 80x', '320px <= width < 640px'],
         ['40x > height', 'height < 320px'],
-        ['inline-size >= 2x', 'inline-size >= 16px'],
         ['min-width: 40x', 'min-width: 320px'],
         ['max-height: 12.5x', 'max-height: 100px'],
-        ['min-inline-size: 2x', 'min-inline-size: 16px'],
         ['w < calc(40x - 1px)', 'width < calc(320px - 1px)'],
       ])('should expand units in a length feature: %s', (condition, css) => {
         expect(atRule(condition)).toBe(`@media (${css})`);

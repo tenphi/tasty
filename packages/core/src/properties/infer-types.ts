@@ -27,8 +27,9 @@ const RELATIVE = new RegExp(
   'i',
 );
 /** The root element can use these names, and `rem` is `em` there. */
-const FONT_RELATIVE =
-  /-(?:font-size|line-height)\s*:(?:.*[^\w-])?(?:-?\d[\de+-]*r(?:em|ex|ch|cap|ic|lh)|normal)(?![\w-])/i;
+const FONT_NAME = /-(?:font-size|line-height)$/i;
+const ROOT_RELATIVE =
+  /(?:^|[^\w-])(?:-?\d+r(?:em|ex|ch|cap|ic|lh)|normal)(?![\w-])/i;
 
 /** The type that a name stands for. The first one is for `#name` tokens. */
 function inferTypeFromName(name: string): PropertyDefinition | null {
@@ -105,7 +106,10 @@ export function inferPropertyTypes(rules: readonly InferenceRule[]): Types {
 
       const [, name, value] = match;
       declared.push(match);
-      if (RELATIVE.test(value) || FONT_RELATIVE.test(declaration)) {
+      if (
+        RELATIVE.test(value) ||
+        (FONT_NAME.test(name) && ROOT_RELATIVE.test(value))
+      ) {
         untyped.add(name);
         continue;
       }

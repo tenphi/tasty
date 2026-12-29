@@ -52,7 +52,7 @@
 
 Marketing site, documentation and interactive playground for `@tastyle/react`. The landing page and playground are built with Next.js (App Router) and statically exported; `/docs` is a separate [Cookbook](https://cookbook.tenphi.me) build. Hosted at [https://tasty.style](https://tasty.style).
 
-It is a private package of the [Tasty repository](../../AGENTS.md), and it runs **published** versions of Tasty, Glaze and the ESLint plugin, never the code next to it. Their versions are in the `website` catalog of `pnpm-workspace.yaml`. A change to Tasty or its docs reaches the site with a release of the major version it uses: `website-bump.yml` moves the catalog, and `website.yml` deploys. Don't bump Tasty or Glaze by hand, except to a new major version.
+It is a private package of the [Tasty repository](../../AGENTS.md), and it runs **published** versions of Tasty, Glaze and the ESLint plugin, never the code next to it. Their versions are in the `website` catalog of `pnpm-workspace.yaml`. A change to Tasty or its docs reaches the site when a person moves the catalog to the release that has it. `website-bump.yml` moves Glaze, and `website.yml` deploys. Don't bump Glaze by hand, except to a new major version.
 
 The site never needs a changeset. Its commits and pull requests follow the repository's rules.
 
@@ -78,7 +78,7 @@ Run these in `apps/website`, or as `pnpm website <script>` from the repository's
 
 ## Styling the site
 
-Use Tasty for all site styles, including SVG colors, loading states, and CodeMirror. Use Glaze for palettes and contrast. Apply dynamic values with Tasty tokens and mods. Use `''` for the default style in Tasty 3. The `_` key is the fallback.
+Use Tasty for all site styles, including SVG colors, loading states, and CodeMirror. Use Glaze for palettes and contrast. Apply dynamic values with Tasty tokens and mods. Use the `_` key for the default state. The `__` key is the fallback that applies under every state.
 
 Keep Glaze’s default tone windows. Use UniAria for Select behavior and style its parts with Tasty. Set `$border-width` on the component when the default thickness changes, then use color-only borders. Use `1ow` for outlines.
 
@@ -124,7 +124,7 @@ docs/                 Cookbook documentation site (Astro root)
 
 ## Documentation
 
-Cookbook builds `/docs` from local guides in `docs/pages/` and the installed `@tastyle/react` reference. Package guidance goes in [`packages/tastyle/docs`](../../packages/tastyle/docs). `pnpm build` runs Next.js first because it recreates `out/`, then builds extensionless docs into `out/docs`. The examples in `docs/examples/` compile separately with `pnpm build:docs-examples`. Do not edit the generated `docs/previews.mjs`.
+Cookbook builds `/docs` from local guides in `docs/pages/` and the reference in the installed `tastyle` package. Package guidance goes in [`packages/tastyle/docs`](../../packages/tastyle/docs). `pnpm build` runs Next.js first because it recreates `out/`, then builds extensionless docs into `out/docs`. The examples in `docs/examples/` compile separately with `pnpm build:docs-examples`. Do not edit the generated `docs/previews.mjs`.
 
 List new pages in `docs/docs.config.ts`. Preserve existing route and heading links. The package README and directory remain available for old links outside the guide navigation. Links from the Next.js app to `/docs` must be plain `<a>` elements because the docs are a separate site.
 

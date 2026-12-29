@@ -3,8 +3,8 @@ import { tasty } from '@tastyle/react';
 import { IconChevronDown } from '@tabler/icons-react';
 import Select from '../ui/Select';
 
-// The page prints this value. `2bw` is 2px with any config, while a color alone
-// takes `$border-width` only where a config ties `bw` to it, as this site does.
+// The page prints this value, so it doesn't use `$border-width`: that works only
+// where a config ties `bw` to it, as this site does.
 export const fieldBorder = '2bw #ink';
 
 const Field = tasty({

@@ -80,7 +80,7 @@ Run these in `apps/website`, or as `pnpm website <script>` from the repository's
 
 Use Tasty for all site styles, including SVG colors, loading states, and CodeMirror. Use Glaze for palettes and contrast. Apply dynamic values with Tasty tokens and mods. Use the `_` key for the default state. The `__` key is the fallback that applies under every state.
 
-Keep Glaze’s default tone windows. Use UniAria for the behavior of controls and style its parts with Tasty. Set `$border-width` on the component when the default thickness changes, then use color-only borders. Use `1ow` for outlines.
+Keep Glaze’s default tone windows. Use UniAria for the behavior of controls and style its parts with Tasty. Set `$border-width` on the component when the default thickness changes, then use color-only borders. Only the homepage's flavor field writes `2bw`, because the page prints its border for readers with another config. Use `1ow` for outlines.
 
 Run `pnpm check:harness` after changing dependencies, themes or Tasty configuration. The playground examples and Cookbook docs have separate package boundaries so validation stops at their own configs. Run the Cookbook theme tools from `docs/`. Regenerate the examples and previews after editing them.
 

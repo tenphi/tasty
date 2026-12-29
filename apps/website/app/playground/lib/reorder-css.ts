@@ -4,13 +4,19 @@ export interface CssSections {
   utility: string;
 }
 
+/** Definitions that rules use by name. Inferred `@property` rules have a layer. */
+const UTILITY =
+  /^(@layer\s*\{\s*)?@(property|keyframes|counter-style|font-face|function)\b/;
+
 /**
  * Split generated CSS into three categories:
- * - elements: component class rules (.t0, .t1, …), newest first so a
- *   user editing the example sees their fresh styles immediately at the
- *   top of the panel instead of buried under HMR leftovers
+ * - elements: component class rules (.t0, .t1, …)
  * - tokens: :root and body declarations (design tokens)
- * - utility: @property, @keyframes and @counter-style at-rules
+ * - utility: @property, @keyframes and other definitions
+ *
+ * Elements and utility come newest first, so a user editing the example sees
+ * their fresh styles at the top of the panel, not under those of the config and
+ * HMR leftovers.
  */
 export function splitCSS(css: string): CssSections {
   if (!css) return { elements: '', tokens: '', utility: '' };
@@ -30,12 +36,7 @@ export function splitCSS(css: string): CssSections {
 
     if (!chunk) continue;
 
-    if (
-      // Tasty 4 has inferred types in a layer.
-      /^(@layer\s*\{\s*)?@property /.test(chunk) ||
-      chunk.startsWith('@keyframes ') ||
-      chunk.startsWith('@counter-style ')
-    ) {
+    if (UTILITY.test(chunk)) {
       utility.push(chunk);
     } else if (
       chunk.startsWith(':root') ||
@@ -49,12 +50,10 @@ export function splitCSS(css: string): CssSections {
     }
   }
 
-  elements.reverse();
-
   return {
-    elements: elements.join('\n'),
+    elements: elements.reverse().join('\n'),
     tokens: tokens.join('\n'),
-    utility: utility.join('\n'),
+    utility: utility.reverse().join('\n'),
   };
 }
 

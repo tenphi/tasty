@@ -121,6 +121,21 @@ describe('style lifetime', () => {
     expect(getCSSText()).not.toContain(className);
   });
 
+  it('deletes what left the page and keeps the rest', () => {
+    const { container, rerender } = render(
+      <>
+        <Box color="#red" />
+        <Box color="#blue" />
+        <Box color="#green" />
+      </>,
+    );
+
+    rerender(<Box color="#red" />);
+
+    expect(gc({ force: true })).toBe(2);
+    expect(ownedClasses()).toEqual(domClasses(container));
+  });
+
   it('drops the cache key so the class can be re-injected later', () => {
     const { container, rerender } = render(<Box color="#red" />);
     const className = container.firstElementChild!.className;

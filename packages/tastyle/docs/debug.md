@@ -9,7 +9,7 @@ How to find out why a style looks wrong. Start with your question:
 | What is the CSS of this element as text, for a test, a script or an agent? | [`getCSSTextForNode(element)`](#get-the-css-as-text) |
 | What is all the CSS that Tasty wrote? | [`getCSSText()`](#get-the-css-as-text) |
 
-Look at the console first. In development, Tasty warns about what it can't read, such as a state key with a mistake or a recipe that doesn't exist. To see warnings in another mode, run `localStorage.TASTY_DEBUG = 'true'` in the console and reload the page. A production build has only some of them.
+Look at the console first. In development, Tasty warns about what it can't read, such as a state key with a mistake or the color `#dark/50`. To see warnings in another mode, run `localStorage.TASTY_DEBUG = 'true'` in the console and reload the page. A production build has only some of them.
 
 ## See the CSS of a style
 
@@ -44,6 +44,7 @@ Select the element in the DevTools of your browser and look at its rules. What d
 - **The rule is there, but struck out.** Another one wins, such as a `style` attribute or CSS that isn't Tasty's.
 - **The rule isn't there.** Its [state is off](#a-state-that-is-off), or it is a [container query without a container](#a-container-query-without-a-container).
 - **The rule is there, but does nothing.** Its [token has no value](#a-token-without-a-value).
+- **The rule is there, but your style isn't in it.** The browser can't read the value, so it drops it. [`tastyle styles`](#see-the-css-of-a-style) prints the value.
 
 ### A state that is off
 

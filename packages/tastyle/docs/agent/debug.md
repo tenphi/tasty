@@ -20,7 +20,7 @@ Use a temporary development probe. Replace the token and CSS property with the o
 
 1. **Class missing** — Check that the component forwards `className`, or `styles` for a Tasty extension. For [static CSS](static.md) inspect the transformed file.
 2. **Selector misses** — A state that is off matches nothing, so its rule is not among the matched ones. Compare real attributes, parent relationship, pseudo-class and active queries. Check higher-priority exclusions. A portal changes ancestry.
-3. **Rule matches but loses** — Inspect the winning declaration, inline overrides and CSS order in DevTools. Check that the custom property resolves on this node.
+3. **Rule matches but loses** — Inspect the winning declaration, inline overrides and CSS order in DevTools. Check that the custom property resolves on this node. A rule without your property had a value that the browser can't read.
 4. **Only the first response fails** — Compare [SSR output](hydrate.md). `getCSSTextForNode()` needs a DOM. Use the collector on the server.
 
 Retest with the state on and off, then remove the probe. For shadow roots pass `{ root }` as the second argument. [Debugging styles](../debug.md)

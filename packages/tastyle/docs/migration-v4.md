@@ -80,7 +80,7 @@ npx tastyle migrate
    rg "([pP]adding|[mM]argin)(Top|Right|Bottom|Left)\b|\b(min|max)(Width|Height|BlockSize|InlineSize)\b" .
    # Styles that mean something else: borders and corners, then selectors, empty values and scroll sides
    rg "\bborder(Top|Right|Bottom|Left)['\"]?: |[bB]order['\"]?: .*['\"\`][^'\"\`]+,|radius['\"]?: .*/|outline.*\b(thin|medium|thick)\b" .
-   rg "\\$['\"]?: ?['\"\`](:|.*\w [.:\[])|\w['\"]?: ?(''|\"\")[, ]|scroll\w+['\"]?: ?['\"\`](top|right|bottom|left)" .
+   rg "\\\$['\"]?: ?['\"\`](:|.*\w [.:\[])|\w['\"]?: ?(''|\"\")[, ]|scroll\w+['\"]?: ?['\"\`](top|right|bottom|left)" .
    # Backgrounds and transitions
    rg "\bbackground['\"]?\]?[:=]" .
    rg "transition.*(fill|image)" .

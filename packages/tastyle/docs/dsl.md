@@ -1120,7 +1120,7 @@ Here `$gradient-angle: '0deg'` is detected as `<angle>` and `#theme` as `<color>
 
 A bare `0` could be of any type, so write it with a unit: `'$offset': '0px'`.
 
-A value that depends on the element that uses it, as in the last row, leaves its property without a type on the whole page. The browser computes a property with a type where you set it, so `$pad: '1em'` on `:root` would be one length everywhere. If such a property has to animate, define its type with `@property` as below: an `em` length is then computed where you set it. For names that end in `-font-size` or `-line-height`, `rem` and `normal` count too.
+A value that depends on the element that uses it, as in the last row, leaves its property without a type on the whole page, because the browser computes a property with a type where you set it: `$pad: '1em'` on `:root` would be one length everywhere. If such a property has to animate, define its type with `@property` as below: an `em` length is then computed where you set it.
 
 A token that refers to another one (`$a: '$b'`) gets the type of `$b` only when `$b` is set in the styles of the same element or in the keyframes that they animate. A sub-element is another element. Otherwise, define `$a` with `@property` if it has to animate. The reason is that a property with a type always has a value: where no style sets it, it has its initial value, such as `0px`, and a fallback as in `($a, 4x)` does not apply.
 

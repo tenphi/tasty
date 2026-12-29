@@ -23,6 +23,24 @@ interface CompactPayload {
   k?: string;
 }
 
+const TASTY_3_IMPORT = /(['"])@tenphi\/tasty\1/;
+/** `'':` and `_:` as the keys of an object, not the end of `a ? '' : b`. */
+const STATE_KEYS =
+  /(?<!\?\s*|case\s+|[\w='"\\])(?:''|"")(?=\s*:)|(?<![\w$.'"])(['"]?)_\1(?=\s*:)/g;
+
+/**
+ * Links that people shared before Tasty 4 have code for Tasty 3. Its package is
+ * not in the sandbox, and its state keys have other names: `''` was the default
+ * state, which is `_` now, and `_` was the fallback, which is `__` now.
+ */
+function upgradeTasty3(source: string): string {
+  if (!TASTY_3_IMPORT.test(source)) return source;
+
+  return source
+    .replace(new RegExp(TASTY_3_IMPORT, 'g'), '$1@tastyle/react$1')
+    .replace(STATE_KEYS, (key) => (key.includes('_') ? '__' : '_'));
+}
+
 export function getDefaultState(): PlaygroundState {
   return {
     slug: DEFAULT_EXAMPLE.slug,
@@ -82,8 +100,8 @@ export function decodeHash(hash: string): PlaygroundState {
 
     const state: PlaygroundState = {
       slug: baseExample.slug,
-      code: payload.c ?? baseExample.code,
-      config: payload.k ?? DEFAULT_CONFIG,
+      code: upgradeTasty3(payload.c ?? baseExample.code),
+      config: upgradeTasty3(payload.k ?? DEFAULT_CONFIG),
       isModified: false,
     };
 

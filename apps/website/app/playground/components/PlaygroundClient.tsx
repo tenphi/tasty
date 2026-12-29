@@ -39,6 +39,7 @@ import {
   SETUP_BINS_SCRIPT,
 } from '../lib/project-files';
 import { downloadProject } from '../lib/download-project';
+import { prettifyCSS } from '../lib/prettify-css';
 import { prettifyHTML } from '../lib/prettify-html';
 import { splitCSS, type CssSections } from '../lib/reorder-css';
 import {
@@ -507,7 +508,7 @@ export default function PlaygroundClient() {
       if (!frame || event.source !== frame.contentWindow) return;
       if (event.data?.type === 'tasty-playground-update') {
         if (previewModeRef.current === 'live') {
-          setCssSections(splitCSS(event.data.css || ''));
+          setCssSections(splitCSS(prettifyCSS(event.data.css || '')));
         } else if (
           frame.getAttribute('src') !==
           `/playground/preview/${event.data.slug}.html`

@@ -1,3 +1,5 @@
+import { CSS_TEXT } from './prettify-css';
+
 export interface CssSections {
   elements: string;
   tokens: string;
@@ -8,6 +10,8 @@ export interface CssSections {
 const UTILITY = /^@(property|keyframes|counter-style|font-face|function)\b/;
 /** The types that Tasty infers, one or many in a layer. */
 const INFERRED = /^@layer\s*\{\s*(@property\b[^]*)\}$/;
+/** A brace, or what can have one that is not of a rule. */
+const PIECE = new RegExp(`${CSS_TEXT}|[{}]`, 'gi');
 
 /**
  * Split generated CSS into three categories:
@@ -64,11 +68,11 @@ function splitBlocks(css: string): string[] {
   let depth = 0;
   let start = 0;
 
-  for (let i = 0; i < css.length; i++) {
-    if (css[i] === '{') depth++;
-    if (css[i] === '}' && --depth === 0) {
-      blocks.push(css.slice(start, i + 1).trim());
-      start = i + 1;
+  for (const { 0: piece, index } of css.matchAll(PIECE)) {
+    if (piece === '{') depth++;
+    if (piece === '}' && --depth === 0) {
+      blocks.push(css.slice(start, index + 1).trim());
+      start = index + 1;
     }
   }
 

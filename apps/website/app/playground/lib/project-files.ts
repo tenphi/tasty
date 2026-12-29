@@ -84,7 +84,7 @@ export const PREVIEW_SCRIPT = `
 `;
 
 const MAIN_TSX = `import './config';
-import { configure, tastyDebug } from '@tastyle/react';
+import { configure, getCSSText, getRawCSSText } from '@tastyle/react';
 import { App } from './App';
 import { createRoot } from 'react-dom/client';
 
@@ -95,7 +95,7 @@ root.render(<App />);
 
 (window as any).__getPlaygroundCSS = () => {
   try {
-    return tastyDebug.css('all', { raw: true, prettify: true });
+    return getCSSText() + '\\n' + getRawCSSText();
   } catch {
     return '';
   }

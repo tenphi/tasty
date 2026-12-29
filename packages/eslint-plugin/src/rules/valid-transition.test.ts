@@ -92,6 +92,13 @@ tester.run('valid-transition', rule, {
         tasty({ styles: { transition: 'svgFill 0.2s, flow, gridColumns, grid-rows, inlinePadding, place, scrollbar' } });
       `,
     },
+    // The property of a browser.
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { transition: '-webkit-mask 0.2s, WebkitTextFillColor 0.2s, -moz-appearance 0.2s' } });
+      `,
+    },
     // Their CSS names are right too, and get no suggestion.
     {
       code: `
@@ -160,6 +167,14 @@ tester.run('valid-transition', rule, {
       `,
       errors: [{ messageId: 'unknownTransition', data: { name: 'dimension' } }],
     },
+    // Neither is a property, and every object has a `constructor`.
+    ...['MaxHeight', 'constructor'].map((name) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { transition: '${name} 0.2s' } });
+      `,
+      errors: [{ messageId: 'unknownTransition' as const, data: { name } }],
+    })),
     {
       code: `
         import { tasty } from '@tastyle/react';

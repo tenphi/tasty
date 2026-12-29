@@ -50,8 +50,10 @@ export function readTransition(value: string): TransitionEntry[] {
  * property, as a style key or as CSS writes it. All work in any case.
  */
 export function isTransitionName(name: string): boolean {
-  if (/^(all|none)$/i.test(name)) return true;
-  return transitionProperties(transitionName(name)).every((property) =>
+  const written = transitionName(name);
+  // `-webkit-mask` belongs to a browser.
+  if (/^(all$|none$|-(webkit|moz|ms|o)-)/.test(written)) return true;
+  return transitionProperties(written).every((property) =>
     KNOWN_CSS_PROPERTIES.has(
       property.replace(/-([a-z])/g, (_, char: string) => char.toUpperCase()),
     ),

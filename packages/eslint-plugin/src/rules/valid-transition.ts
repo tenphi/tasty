@@ -45,8 +45,9 @@ export default createRule<[], MessageIds>({
       // `$$name` and `##name` are custom properties.
       if (/^(?:\$\$|##|--)/.test(name)) return;
 
-      const semantic = TRANSITION_SEMANTIC_MAPPING[name];
-      if (semantic) {
+      // A name from `Object.prototype`, such as `constructor`, is not in it.
+      if (Object.hasOwn(TRANSITION_SEMANTIC_MAPPING, name)) {
+        const semantic = TRANSITION_SEMANTIC_MAPPING[name];
         context.report({
           node,
           messageId: 'preferSemanticTransition',

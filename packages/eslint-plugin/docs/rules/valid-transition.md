@@ -37,7 +37,7 @@ transition: 'background-color 0.2s'
 A transition value is a comma-separated list. Each entry has a name and, if needed, a duration, an easing and a delay. They can stand in any order, as in CSS: the first time is the duration, and the second is the delay.
 
 1. An entry must have one name, at most one easing and at most two times. Tasty warns about the rest, and so does this rule.
-2. The name must be a style of Tasty (`fill`, `svgFill`), a group (`theme` or `text`), a CSS property (`max-height` or `maxHeight`), or a `$$name` custom property reference.
+2. The name must be a style of Tasty (`fill`, `svgFill`), a group (`theme` or `text`), a CSS property (`max-height` or `maxHeight`), a property of one browser (`-webkit-mask`), or a `$$name` custom property reference.
 3. A CSS property with a semantic equivalent (`background-color`, `box-shadow`) gets a suggestion to use the semantic name.
 
 The [`transition` style](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/styles.md#transition) lists what each name stands for.

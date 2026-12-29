@@ -357,7 +357,7 @@ export interface TastyConfig {
    *     ),
    *     // Add new custom style
    *     elevation: ({ elevation }) => {
-   *       const level = parseInt(elevation) || 1;
+   *       const level = parseInt(String(elevation)) || 1;
    *       return {
    *         'box-shadow': `0 ${level * 2}px ${level * 4}px rgba(0,0,0,0.1)`,
    *         'z-index': String(level * 100),
@@ -392,7 +392,10 @@ export interface TastyConfig {
    *     glaze: (props) => {
    *       const { glaze, ...rest } = props;
    *       if (!glaze) return rest;
-   *       return { ...rest, styles: mergeStyles(glazeStyles(glaze), rest.styles) };
+   *       return {
+   *         ...rest,
+   *         styles: mergeStyles(glazeStyles(glaze), rest.styles as Styles),
+   *       };
    *     },
    *   },
    * });

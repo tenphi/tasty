@@ -34,7 +34,8 @@ export interface TastyPlugin {
    * ```ts
    * handlers: {
    *   // A plain function handles its key
-   *   fill: ({ fill }) => fill ? { 'background-color': fill } : undefined,
+   *   fill: ({ fill }) =>
+   *     fill ? { 'background-color': String(fill) } : undefined,
    *   // `defineHandler()` handles the styles it lists
    *   spacing: defineHandler(['gap', 'padding'], ({ gap, padding }) => ({ ... })),
    * }
@@ -55,7 +56,10 @@ export interface TastyPlugin {
    *   glaze: (props) => {
    *     const { glaze, ...rest } = props;
    *     if (!glaze) return rest;
-   *     return { ...rest, styles: mergeStyles(glazeStyles(glaze), rest.styles) };
+   *     return {
+   *       ...rest,
+   *       styles: mergeStyles(glazeStyles(glaze), rest.styles as Styles),
+   *     };
    *   },
    * }
    * ```
@@ -75,7 +79,10 @@ export interface TastyPlugin {
    */
   tokens?: ConfigTokens;
   /** Predefined tokens replaced during style parsing (`$name` or `#name`) */
-  replaceTokens?: Record<`$${string}` | `#${string}`, string | number>;
+  replaceTokens?: Record<
+    `$${string}` | `#${string}`,
+    string | number | boolean
+  >;
   /**
    * Predefined style recipes -- named style bundles that can be applied via `recipe` style property.
    * Recipe values are flat tasty styles (no sub-element keys).

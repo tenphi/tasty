@@ -108,7 +108,7 @@ export function migrateSource(text, path, project) {
   const stateKeys = createStateKeyVisitor(file, out);
   const operators = createOperatorVisitor(file, states, out);
   const styles = createStyleVisitor(file, elements, out);
-  const visitLegacy = createLegacyVisitor(file, out);
+  const legacy = createLegacyVisitor(file, out);
   const visitConfig = isConfig && createLintConfigVisitor(text, out);
   const texts = [];
   for (const tree of trees) {
@@ -116,7 +116,7 @@ export function migrateSource(text, path, project) {
       stateKeys.visit(node, parents);
       operators.visit(node, parents);
       styles.visit(node, parents);
-      visitLegacy(node, parents);
+      legacy.visit(node, parents);
       if (visitConfig) visitConfig(node, parents);
       if (isText(node)) texts.push(node);
     });
@@ -124,6 +124,7 @@ export function migrateSource(text, path, project) {
   stateKeys.finish();
   operators.finish();
   styles.finish();
+  legacy.finish();
 
   const isIn = (nodes, index) =>
     nodes.some((node) => node.start <= index && index < node.end);

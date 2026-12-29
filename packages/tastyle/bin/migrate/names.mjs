@@ -41,6 +41,8 @@ export function readNames(trees, libraries) {
   const components = new Set();
   /** Local name → the UI library it comes from. */
   const origins = new Map();
+  /** Local name → the entry of Tasty it comes from. */
+  const entries = new Map();
   /** What the file takes from Tasty itself: `{ name, entry, node }`. */
   const taken = [];
 
@@ -52,7 +54,8 @@ export function readNames(trees, libraries) {
       if (fromTasty) taken.push({ name, entry: source, node });
       if (!local) continue;
       components.add(local);
-      if (!fromTasty) origins.set(local, packageOf(source));
+      if (fromTasty) entries.set(local, source);
+      else origins.set(local, packageOf(source));
       if (fromTasty || name === 'tasty') imported.set(local, name);
     }
   };
@@ -339,6 +342,7 @@ export function readNames(trees, libraries) {
   return {
     taken,
     tastyName,
+    entryOf: (callee) => entries.get(rootName(callee)),
     isNamespace: (local) => imported.get(local) === '*',
     isInStyles,
     placeOf,

@@ -4,7 +4,14 @@
  * gives an error, so the type check is not enough to find it.
  */
 import { replacementOf } from './removed-exports.mjs';
-import { keyOf, lastName, textOf, unwrap, valuesIn } from './syntax.mjs';
+import {
+  keyOf,
+  lastName,
+  removalOf,
+  textOf,
+  unwrap,
+  valuesIn,
+} from './syntax.mjs';
 
 export const LEGACY_NOTES = {
   removedExport: 'These are not exported any more:',
@@ -36,8 +43,14 @@ const REMOVED_OPTIONS = {
       'use runWithCollector(collector, () => computeStyles(styles)) from @tastyle/react/ssr',
     stableStyles: 'remove it, it only saved time',
   },
-  configure: { colorSpace: 'remove it, it did nothing' },
-  createInjector: { states: 'remove it, it did nothing' },
+  configure: {
+    colorSpace: 'remove it, it did nothing',
+    devMode: 'remove it, it only counted for tastyDebug',
+  },
+  createInjector: {
+    devMode: 'remove it, it only counted for tastyDebug',
+    states: 'remove it, it did nothing',
+  },
   filterBaseProps: { labelable: 'remove it, it did nothing' },
 };
 
@@ -57,22 +70,41 @@ const URL_CASE = /url\((?!\s*["']?data:)[^)]*[A-Z]/;
  * Keyframes, properties and handlers often have a file of their own that does
  * not import Tasty, so it reads all files of a package that uses Tasty.
  */
-export function createLegacyVisitor({ names, inTasty }, { notes }) {
+export function createLegacyVisitor(
+  { text, names, inTasty },
+  { edits, notes },
+) {
   const note = (kind, node, detail) =>
     notes.push({ kind, start: node.start, node, detail });
 
+  /** `tastyDebug` in an import, and that import. */
+  let debugName;
+  let debugImport;
+  /** Its `tastyDebug.install();`, and how many times it has the name. */
+  const installs = [];
+  let debugUses = 0;
+
   for (const { name, entry, node } of inTasty ? names.taken : []) {
-    noteRemoved(node, name, entry);
+    if (
+      name === 'tastyDebug' &&
+      node.type === 'ImportSpecifier' &&
+      !debugName
+    ) {
+      debugName = node;
+    } else {
+      noteRemoved(node, name, entry);
+    }
     if (name === 'withTastyZero') note('nextStatic', node);
   }
 
-  /** Whether the node is inside the arguments of a call of a Tasty function. */
-  const isInCallOf = (name, parents) =>
-    parents.some(
+  /** The call of a Tasty function that has the node inside its arguments. */
+  const callOf = (name, parents) =>
+    parents.findLast(
       (parent) =>
         parent.type === 'CallExpression' &&
         names.tastyName(parent.callee) === name,
     );
+  const isInCallOf = (name, parents) => Boolean(callOf(name, parents));
 
   function noteRemoved(node, name, entry) {
     const replacement = replacementOf(name, entry);
@@ -97,10 +129,58 @@ export function createLegacyVisitor({ names, inTasty }, { notes }) {
     }
     for (const [name, options] of Object.entries(REMOVED_OPTIONS)) {
       if (Object.hasOwn(options, key) && isInCallOf(name, parents)) {
-        note('removedOption', prop, `${key}: ${options[key]}`);
+        readRemovedOption(prop, parents, callOf(name, parents), options[key]);
       }
     }
     readRegistry(key, value, parents);
+  }
+
+  function readRemovedOption(prop, parents, call, advice) {
+    const key = keyOf(prop);
+    if (key === 'devMode') {
+      // That of the compiler is still there: it adds comments to the CSS.
+      if (names.entryOf(call.callee) === '@tenphi/tasty/zero') return;
+      const object = parents.at(-1);
+      if (object === unwrap(call.arguments[0])) {
+        edits.push(removalOf(prop, object.properties));
+        return;
+      }
+    }
+    note('removedOption', prop, `${key}: ${advice}`);
+  }
+
+  function readDebug(node, parents) {
+    const { name } = debugName.local;
+    if (node.type === 'ImportDeclaration') {
+      if (node.specifiers.includes(debugName)) debugImport = node;
+    } else if (node.type === 'ExpressionStatement') {
+      const { callee } = node.expression;
+      const isInstall =
+        callee?.object?.name === name && lastName(callee) === 'install';
+      if (isInstall && parents.at(-1).type === 'Program') installs.push(node);
+    } else if (node.type === 'Identifier' && node.name === name) {
+      if (!parents.includes(debugName)) debugUses++;
+    }
+  }
+
+  /** `install()` alone only made the tools ready for the console, so it goes. */
+  function finish() {
+    if (!debugName) return;
+    const { specifiers } = debugImport;
+    const lines = specifiers.length > 1 ? installs : [...installs, debugImport];
+    if (
+      installs.length === 0 ||
+      installs.length < debugUses ||
+      !lines.every((line) => hasOwnLines(text, line))
+    ) {
+      noteRemoved(debugName, 'tastyDebug');
+      return;
+    }
+    for (const { start, end } of lines) {
+      const next = text.indexOf('\n', end) + 1 || text.length;
+      edits.push({ start, end: next, text: '' });
+    }
+    if (specifiers.length > 1) edits.push(removalOf(debugName, specifiers));
   }
 
   /** In a preset, a number in `lineHeight` was a ratio in Tasty 3 too. */
@@ -192,16 +272,18 @@ export function createLegacyVisitor({ names, inTasty }, { notes }) {
     }
   }
 
-  return function visit(node, parents) {
+  function visit(node, parents) {
     if (!inTasty) return;
+    if (debugName) readDebug(node, parents);
     if (node.type === 'ObjectProperty' || node.type === 'JSXAttribute') {
       readProperty(node, parents);
     } else if (node.type === 'VariableDeclarator') {
       readRegistry(node.id.name, unwrap(node.init), parents);
     } else if (/MemberExpression$/.test(node.type)) {
-      // Tasty.strToRgb, after `import * as Tasty`
-      if (names.isNamespace(node.object.name)) {
-        noteRemoved(node, lastName(node));
+      // Tasty.strToRgb, after `import * as Tasty`. Or window.tastyDebug
+      const name = lastName(node);
+      if (names.isNamespace(node.object.name) || name === 'tastyDebug') {
+        noteRemoved(node, name);
       }
     } else if (node.type === 'ObjectExpression') {
       readObject(node, parents);
@@ -221,7 +303,19 @@ export function createLegacyVisitor({ names, inTasty }, { notes }) {
     ) {
       readUrl(node, parents);
     }
-  };
+  }
+
+  return { visit, finish };
+}
+
+/** Whether nothing else is on the lines of a statement, and no comment above. */
+function hasOwnLines(text, { start, end }) {
+  const [above = '', indent] = text.slice(0, start).split('\n').slice(-2);
+  return (
+    (indent ?? above) === '' &&
+    !/^\s*\/\/|\*\/\s*$/.test(above) &&
+    /^[ \t]*(\r?\n|$)/.test(text.slice(end))
+  );
 }
 
 /** `['a', fn]` or `[['a', 'b'], fn]`, and not a list of functions. */

@@ -14,6 +14,7 @@ import {
   isCast,
   keyOf,
   lastName,
+  removalOf,
   textOf,
   unwrap,
   valuesIn,
@@ -151,17 +152,12 @@ export function createStateKeyVisitor(file, out) {
    */
   function dropDefault(object, node) {
     const props = object.properties.filter(({ value }) => !isUndefined(value));
-    const index = object.properties.findIndex((prop) => keyOf(prop) === '');
+    const isDefault = (prop) => keyOf(prop) === '';
+    const prop = object.properties.find(isDefault);
     if (props.map(keyOf).sort().join() !== ',_') return false;
 
-    const { start, end } = object.properties[index];
-    const next = object.properties[index + 1];
-    const before = object.properties[index - 1];
-    edits.push(
-      next
-        ? { start, end: next.start, text: '' }
-        : { start: before.end, end, text: '' },
-    );
+    edits.push(removalOf(prop, object.properties));
+    const { start } = prop;
     notes.push({ kind: 'ignoredDefault', start, node, isFixed: true });
     out.styles++;
     return true;

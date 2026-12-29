@@ -1293,6 +1293,11 @@ describe('what Tasty 4 does not read', () => {
       `computeStyles(styles, { ssrCollector });`,
       'removedOption ssrCollector: use runWithCollector(collector, () => computeStyles(styles)) from @tastyle/react/ssr',
     ],
+    [
+      'devMode in an object that it cannot change',
+      `configure({ ...(isDev && { devMode: true }) });`,
+      'removedOption devMode: remove it, it only counted for tastyDebug',
+    ],
   ])('reports %s', (_name, code, note) => {
     const imports = `import { computeStyles, configure, filterBaseProps, isPropertyDefined, useProperty } from '@tenphi/tasty';\n`;
     expect(migrate(imports + code).notes).toEqual([`2 ${note}`]);
@@ -1369,6 +1374,104 @@ const { okhslFunction } = require('@tenphi/tasty/core');`;
       '5 removedExport getGlobalPredefinedStates: read inspectConfig().states',
       '6 removedExport okhslFunction: use configure({ plugins: [okhslPlugin()] })',
     ]);
+  });
+
+  it.each([
+    [`configure({ devMode: true, tokens });`, `configure({ tokens });`],
+    [
+      `configure({\n  tokens,\n  devMode: isDev,\n});`,
+      `configure({\n  tokens,\n});`,
+    ],
+    [
+      `configure({ devMode } as TastyConfig);`,
+      `configure({  } as TastyConfig);`,
+    ],
+    [`createInjector({ gc, devMode: false });`, `createInjector({ gc });`],
+  ])('removes devMode: %s', (before, after) => {
+    const imports = (name: string) =>
+      `import { configure, createInjector } from '${name}';\n`;
+    expect(converted(imports('@tenphi/tasty') + before)).toBe(
+      imports('@tastyle/react') + after,
+    );
+  });
+
+  it.each([
+    [
+      `import { configure } from '@tenphi/tasty/zero';`,
+      `import { configure } from '@tastyle/compiler/zero';`,
+    ],
+    [
+      `import { configure } from './chart';`,
+      `import { configure } from './chart';`,
+    ],
+  ])('keeps the devMode of others: %s', (before, after) => {
+    const code = `\nconfigure({ devMode: true });`;
+    expect(converted(before + code)).toBe(after + code);
+  });
+
+  it.each([
+    [
+      'with its import',
+      `import { tastyDebug } from '@tenphi/tasty';
+import { App } from './App';
+
+tastyDebug.install();
+render(<App />);`,
+      `import { App } from './App';
+
+render(<App />);`,
+    ],
+    [
+      'and keeps the other imports',
+      `import { configure, tastyDebug } from '@tenphi/tasty';
+configure({ tokens });
+tastyDebug.install();
+`,
+      `import { configure } from '@tastyle/react';
+configure({ tokens });
+`,
+    ],
+    [
+      'under another name',
+      `import { tastyDebug as debug, configure } from '@tenphi/tasty';
+debug.install();`,
+      `import { configure } from '@tastyle/react';
+`,
+    ],
+  ])('removes tastyDebug.install() %s', (_name, before, after) => {
+    expect(converted(before)).toBe(after);
+  });
+
+  it.each([
+    ['another method', `tastyDebug.install();\ntastyDebug.css('all');`],
+    ['a call in a block', `if (isDev) {\n  tastyDebug.install();\n}`],
+    ['a comment on it', `// For the console\ntastyDebug.install();`],
+    ['a comment after it', `tastyDebug.install(); // for the console`],
+    ['no call', `export { tastyDebug };`],
+  ])('reports tastyDebug with %s', (_name, code) => {
+    const { text, notes } = migrate(
+      `import { tastyDebug } from '@tenphi/tasty';\n${code}`,
+    );
+    expect(text).toBe(`import { tastyDebug } from '@tastyle/react';\n${code}`);
+    expect(notes).toEqual([
+      expect.stringMatching(
+        /^1 removedExport tastyDebug: use the browser's DevTools or getCSSTextForNode/,
+      ),
+    ]);
+  });
+
+  it('reports what else names tastyDebug, and its types', () => {
+    const code = `import type { Summary } from '@tenphi/tasty';
+const { tastyDebug } = require('@tenphi/tasty');
+// tastyDebug.summary() counts the rules.
+page.evaluate(() => window.tastyDebug.css('active'));`;
+    const { notes, samples } = migrate(code);
+    expect(notes).toEqual([
+      '1 removedExport Summary: was a type of tastyDebug and has no replacement',
+      expect.stringMatching(/^2 removedExport tastyDebug: use /),
+      expect.stringMatching(/^4 removedExport tastyDebug: use /),
+    ]);
+    expect(samples).toEqual([3]);
   });
 
   it('reports mergeStyles only from the entry that lost it', () => {

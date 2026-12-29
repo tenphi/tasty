@@ -3,6 +3,7 @@
  * `tests/migrate-exports.test.ts` compares it with both.
  */
 const INTERNAL = 'was internal and has no replacement';
+const OF_DEBUG = 'was a type of tastyDebug and has no replacement';
 
 const BY_REPLACEMENT = {
   'call configure({ states }) before the first styles are made': [
@@ -45,8 +46,18 @@ const BY_REPLACEMENT = {
   'use the functions, such as inject(), getCSSText() and cleanup()': [
     'injector',
   ],
-  "use the browser's DevTools, getCSSTextForNode(element) for the CSS of an element, getCSSText() for all of it and gc({ force: true }) in place of cleanup()":
+  "use the browser's DevTools or getCSSTextForNode(element) for inspect() and css(element), getCSSText() for css('all') and gc({ force: true }) for cleanup(). The others have no replacement, so remove install(), summary(), chunks(), cache() and help()":
     ['tastyDebug'],
+  [OF_DEBUG]: [
+    'CacheMetrics',
+    'CacheStatus',
+    'ChunkBreakdown',
+    'CSSOptions',
+    'DebugChunkInfo',
+    'DebugOptions',
+    'InspectResult',
+    'Summary',
+  ],
   'use computeStyles() in every render': ['touch'],
   'use resetConfig()': ['resetStyleBatch'],
   "check process.env.NODE_ENV === 'test'": ['isTestEnvironment'],
@@ -97,17 +108,10 @@ const BY_REPLACEMENT = {
     'STYLE_TO_CHUNK',
     // Types
     'AtRuleContext',
-    'CacheMetrics',
-    'CacheStatus',
-    'ChunkBreakdown',
     'ChunkInfo',
     'ChunkName',
     'ConditionNode',
-    'CSSOptions',
-    'DebugChunkInfo',
-    'DebugOptions',
     'InjectionMode',
-    'InspectResult',
     'KeyframesCacheEntry',
     'KeyframesInfo',
     'NotSelector',
@@ -125,7 +129,6 @@ const BY_REPLACEMENT = {
     'StyleRule',
     'StyleUsage',
     'SuffixForSelector',
-    'Summary',
   ],
 };
 
@@ -143,7 +146,10 @@ const COMMON =
 /** The names that a text can only have from Tasty, and that have a replacement. */
 export const REMOVED_NAME = new RegExp(
   `\\b(${[...REMOVED_EXPORTS]
-    .filter(([name, use]) => use !== INTERNAL && !COMMON.test(name))
+    .filter(
+      ([name, use]) =>
+        ![INTERNAL, OF_DEBUG].includes(use) && !COMMON.test(name),
+    )
     .map(([name]) => name)
     .join('|')})\\b`,
   'g',

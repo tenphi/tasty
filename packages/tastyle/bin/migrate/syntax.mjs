@@ -133,6 +133,15 @@ function childrenOf(node) {
   return children;
 }
 
+/** The edit that removes one of a list, such as a property of an object. */
+export function removalOf(node, list) {
+  const index = list.indexOf(node);
+  const next = list[index + 1];
+  const before = list[index - 1];
+  if (next) return { start: node.start, end: next.start, text: '' };
+  return { start: before?.end ?? node.start, end: node.end, text: '' };
+}
+
 /** The node without `as`, `satisfies`, `!` and Flow's casts around it. */
 export function unwrap(node) {
   while (node && isCast(node)) node = node.expression;

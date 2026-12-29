@@ -442,7 +442,7 @@ Outline with inline offset support.
 
 **Defaults:** width = `1ow`, style = `solid`, color = `#outline`, which is the text color (`currentColor`) until your tokens define `#outline`
 
-**Styles:** Same as `border` (`none`, `dotted`, `dashed`, `solid`, etc.), and `auto`, the focus ring of the browser. `auto` takes no default width and color, so `'2px auto #purple'` names both.
+**Styles:** the ones of `border` except `hidden`, and `auto`, the focus ring of the browser. `auto` takes no default width and color, so `'2px auto #purple'` names both.
 
 | Value                  | Effect                                     |
 | ---------------------- | ------------------------------------------ |
@@ -482,7 +482,7 @@ Typography preset that sets font-size, line-height, letter-spacing, font-weight,
 
 Preset names are project-specific (e.g. `h1`–`h6`, `t1`–`t4`, `p1`–`p4`). Register them for autocomplete by augmenting `TastyPresetNames`. A preset is a name, never a `$name`: Tasty ignores a custom property there and warns. `preset: true` inherits every font value from the parent. To define presets, see [Typography](typography.md).
 
-Use `/` to separate the preset name from one or more space-separated modifiers. When modifiers are used alone (without a name), the preset name defaults to `inherit`. Modifiers can be combined freely because they target different properties.
+Use `/` to separate the preset name from one or more space-separated modifiers. When modifiers are used alone (without a name), the preset name defaults to `inherit`.
 
 **Modifiers:**
 

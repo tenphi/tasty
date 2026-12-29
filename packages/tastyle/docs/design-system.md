@@ -244,6 +244,7 @@ const Button = tasty({
       color: '#on-danger',
     },
   },
+  styleProps: POSITION_STYLES,
 });
 
 <Button variant="danger" size="lg">

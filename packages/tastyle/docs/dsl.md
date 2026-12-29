@@ -211,7 +211,7 @@ const Quote = tasty({
 
 `&` is the element around it: the root in the first one, and the `Author` in the second.
 
-Don't write a selector as a key of a styles object: TypeScript rejects the common ones, and Tasty warns about all of them, except a tag name such as `h1`, which it reads as a style. The linter reports that one too. A state goes into the value, `fill: { _: '#clear', ':hover': '#gray.05' }`, and another element is a sub-element with a `$`.
+Don't write a selector as a key of a styles object: TypeScript rejects the common ones, and Tasty and the linter warn about all of them, also about a tag name such as `h1`. A state goes into the value, `fill: { _: '#clear', ':hover': '#gray.05' }`, and another element is a sub-element with a `$`.
 
 #### Conditions in `$`
 
@@ -260,7 +260,7 @@ Modifiers can also be exposed as top-level component props via `modProps` — se
 URLs, strings and names keep the case you write. CSS compares most names with their case, so write a name the same way in every place:
 
 ```jsx
-gridTemplateAreas: '"Header Main"'; // → "Header Main"
+gridAreas: '"Header Main"'; // → "Header Main"
 gridArea: 'Header'; // → Header, not header
 image: 'url(/img/Hero.PNG)'; // → url(/img/Hero.PNG)
 ```
@@ -653,7 +653,7 @@ Use `'@inherit'` to pull the value of a state that the parent has. In extend mod
 ```jsx
 // Extend mode: reposition disabled to end (highest CSS priority)
 fill: {
-  'loading': '#yellow',
+  loading: '#yellow',
   disabled: '@inherit',
 }
 

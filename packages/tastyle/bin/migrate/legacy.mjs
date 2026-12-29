@@ -182,7 +182,8 @@ export function createLegacyVisitor(
       // A file with nothing else has to go too, with what imports it.
       debugBody.length === lines.length ||
       (isShared && !edit) ||
-      !lines.every((line) => hasOwnLines(text, line))
+      !lines.every((line) => hasOwnLines(text, line)) ||
+      lines.some(isBeforeJoiner)
     ) {
       noteRemoved(debugName, 'tastyDebug');
       return;
@@ -192,6 +193,12 @@ export function createLegacyVisitor(
       edits.push({ start, end: next, text: '' });
     }
     if (edit) edits.push(edit);
+  }
+
+  /** Without the line, `(run)()` below it would continue the statement above. */
+  function isBeforeJoiner(line) {
+    const next = debugBody[debugBody.indexOf(line) + 1];
+    return /^[([`/<+-]/.test(text.slice(next?.start ?? text.length));
   }
 
   /** In a preset, a number in `lineHeight` was a ratio in Tasty 3 too. */
@@ -332,16 +339,13 @@ function removalIn(text, node, list) {
   return list.length > 1 ? removalOf(node, list) : { start, end, text: '' };
 }
 
-/**
- * Whether nothing else is on the lines of a statement, and no comment above. Nor
- * a line below that would continue the statement above, such as `(run)()`.
- */
+/** Whether nothing else is on the lines of a statement, and no comment above. */
 function hasOwnLines(text, { start, end }) {
   const [above = '', indent] = text.slice(0, start).split('\n').slice(-2);
   return (
     (indent ?? above) === '' &&
     !/^\s*\/\/|\*\/\s*$/.test(above) &&
-    /^[ \t]*(\r?\n(?!\s*[([`])|$)/.test(text.slice(end))
+    /^[ \t]*(\r?\n|$)/.test(text.slice(end))
   );
 }
 

@@ -3,15 +3,15 @@ title: 'CLI and harnesspm'
 description: 'Run Tasty commands to discover project vocabulary, inspect generated CSS and detect drift with or without harnesspm.'
 ---
 
-Run from the package that owns the component. Use the installed binary and a trusted setup. The commands load project code. Without React, use Node 20.6+ and keep setup free of React imports.
+The commands come from the `tastyle` package. [Install it](/install) as a dev dependency, and run them from the package that owns the component. They load project code, so use a trusted setup. Without React, let the setup module export its options as the default. It then needs no import from `@tastyle/react`.
 
 ## Three questions
 
 ```sh
-pnpm exec tasty config
-pnpm exec tasty config tokens --search accent
-pnpm exec tasty styles '{"fill":{"":"#clear",":hover":"#accent.12"}}'
-pnpm exec tasty config-sync
+pnpm exec tastyle config
+pnpm exec tastyle config tokens --search accent
+pnpm exec tastyle styles '{"fill":{"_":"#clear",":hover":"#accent.12"}}'
+pnpm exec tastyle config-sync
 ```
 
 1. **Which names exist?** Check the version and setup path first. An empty vocabulary can mean the tool never found your setup.
@@ -28,6 +28,6 @@ pnpm exec harnesspm run tasty:styles '{"border":"#accent"}'
 pnpm exec harnesspm run tasty:config-sync
 ```
 
-The tools stay off until a person trusts the package with `pnpm exec harnesspm approve`. Until then, and in a repo without harnesspm, the agent uses the `pnpm exec tasty` commands above.
+The tools stay off until a person trusts the package with `pnpm exec harnesspm approve`. Until then, and in a repo without harnesspm, the agent uses the `pnpm exec tastyle` commands above.
 
 [Setup paths](/configuration#setup-the-module-that-calls-configure) · [Troubleshoot missing names](/missing)

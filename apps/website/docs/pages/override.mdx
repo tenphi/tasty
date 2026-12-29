@@ -34,11 +34,11 @@ The field supplies `data-focus-within`. The key already exists, so it keeps its 
 
 ## Three different requests
 
-| Request                           | What to change                                                 |
-| --------------------------------- | -------------------------------------------------------------- |
-| Change focus here                 | Use the existing key on the child.                             |
-| Change focus everywhere           | Edit the base field or its semantic token.                     |
-| Give the child its own priorities | Include `''` and write the complete map in the order you want. |
+| Request                           | What to change                                                |
+| --------------------------------- | ------------------------------------------------------------- |
+| Change focus here                 | Use the existing key on the child.                            |
+| Change focus everywhere           | Edit the base field or its semantic token.                    |
+| Give the child its own priorities | Include `_` and write the complete map in the order you want. |
 
 A **new** key appends. Adding `':focus-within'` with a colon would ask the browser a different question and could put focus after invalid. Check which attributes your behavior supplies before changing the spelling.
 

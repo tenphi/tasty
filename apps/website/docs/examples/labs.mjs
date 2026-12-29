@@ -38,7 +38,7 @@ const gift = {
   gap: '1x',
   border: {
     __: '#text',
-    '@supports($, :has(*)) & :has(:checked)': '#blue',
+    ':has(:checked)': '#blue',
   },
 };
 // #endregion wrap

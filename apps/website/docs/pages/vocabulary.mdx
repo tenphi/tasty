@@ -31,10 +31,10 @@ Presets collect typography. Recipes contribute flat styles. Use multiple recipe 
 ```
 
 ```sh
-pnpm exec tasty config-sync
-pnpm exec tasty styles '{"recipe":"receipt","preset":"price"}'
+pnpm exec tastyle config-sync
+pnpm exec tastyle styles '{"recipe":"receipt","preset":"price"}'
 ```
 
-Look for the inset and color variables in the CSS and check that all lists match. Remove `price` from the validation config. The app still has a preset, yet a tool has lost the name. Restore it and run `config-sync` again.
+Look for the inset and color variables in the CSS and check that all lists match. Misspell `price` in the validation config and run `config-sync` again. It names the preset that the list lacks and the one that nothing defines. Restore it. An empty list is not checked.
 
 [See a component use this setup](/react) · [Typography details](/typography) · [Configuration](/configuration)

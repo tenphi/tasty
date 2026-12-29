@@ -129,7 +129,7 @@ describe('grid track shorthands', () => {
         declarationsFor({ gridTemplate: '3' }),
       );
       expect(declarationsFor({ gridTemplate: 3 })).toContain(
-        'grid-template: auto auto auto',
+        'grid-template: auto auto auto / none',
       );
     });
 

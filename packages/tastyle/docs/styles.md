@@ -763,4 +763,4 @@ Alias for `grid-template-areas`. Pass-through string value.
 
 ### `gridTemplate`
 
-Alias for `grid-template`. Slash-separated rows/columns with number conversion.
+Alias for `grid-template`. Slash-separated rows/columns with number conversion. A number alone is the count of rows.

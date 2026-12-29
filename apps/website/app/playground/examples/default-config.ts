@@ -115,8 +115,8 @@ configure({
       border: '#current.22',
       color: '#text',
       fill: {
-        // A tint painted over the surface, so the button stays opaque.
         _: '#surface',
+        // A tint painted over the surface, so the button stays opaque.
         'hovered | :hover': '#surface+#accent-text.07',
         selected: '#surface+#accent-text.14',
         'pressed | :active': '#surface+#accent-text.2',

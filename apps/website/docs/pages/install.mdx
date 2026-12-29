@@ -11,11 +11,13 @@ Choose where to generate CSS, then [set up ESLint](#eslint) and [connect your ag
 
 ## A stylesheet for any framework {#stylesheet #zero-runtime}
 
-Use Node 20+ in a package that builds your assets. In an empty folder run `pnpm init` first.
+Use Node 22+ in a package that builds your assets. In an empty folder run `pnpm init` first.
 
 ```sh
-pnpm add -D @tenphi/tasty
+pnpm add -D @tastyle/compiler tastyle
 ```
+
+`tastyle` brings the [command line](/cli) and the guides for your agent.
 
 [Build the receipt](/node). You get a `.css` file, a class and ordinary selectors. Change a data attribute in HTML and the browser applies another branch. No Tasty or React script needs to reach the page.
 
@@ -23,10 +25,11 @@ Already have a Babel or Vite build? [Extract static calls](/tasty-static-setup) 
 
 ## A button in a React app {#components #react}
 
-With Node 20+ and React 18 or 19, add Tasty to the app that renders the button. Save the example as `src/Order.tsx`.
+With Node 22+ and React 19, add Tasty to the app that renders the button. Save the example as `src/Order.tsx`.
 
 ```sh
-pnpm add @tenphi/tasty
+pnpm add @tastyle/react
+pnpm add -D tastyle
 ```
 
 ```tsx title="src/Order.tsx"
@@ -57,7 +60,7 @@ The [Tasty ESLint plugin](https://github.com/tenphi/tasty/tree/main/packages/esl
   <Tab label="Existing config">
 
 ```sh
-pnpm add -D @tenphi/eslint-plugin-tasty
+pnpm add -D @tastyle/eslint-plugin
 ```
 
 Add the import and preset to your ESLint 9+ flat config (for example, `eslint.config.mjs`). Keep your existing file patterns and TypeScript parser.
@@ -74,10 +77,10 @@ export default [
   </Tab>
   <Tab label="New config">
 
-For a TypeScript app, install ESLint and the TypeScript parser alongside the plugin. Create `eslint.config.mjs` at the package root.
+For a TypeScript app, install ESLint and the TypeScript parser alongside the plugin. The parser needs TypeScript 6 or earlier. Create `eslint.config.mjs` at the package root.
 
 ```sh
-pnpm add -D eslint typescript typescript-eslint @tenphi/eslint-plugin-tasty
+pnpm add -D eslint typescript@6 typescript-eslint @tastyle/eslint-plugin
 ```
 
 ```js title="eslint.config.mjs"
@@ -109,12 +112,12 @@ Run these commands at the repository root. Skip the first one if you already use
 ```sh
 npx -y @harnesspm/cli init
 pnpm exec harnesspm sync
-pnpm exec harnesspm help @tenphi/tasty
-pnpm exec harnesspm help @tenphi/eslint-plugin-tasty
+pnpm exec harnesspm help tastyle
+pnpm exec harnesspm help @tastyle/eslint-plugin
 ```
 
 Look for `tasty:styles` and `tasty-lint:check`. Run `pnpm exec harnesspm approve` in your terminal to review which packages may run scripts. Then [give your agent its first edit](/agents#brief).
 
 ## Check the version
 
-Run `pnpm list @tenphi/tasty` in the package you changed. These lessons teach Tasty 3. The reference for the exact version you have installs with it, in `node_modules/@tenphi/tasty/docs/`. [Full setup options](/getting-started)
+Run `pnpm exec tastyle --version` in the package you changed. These lessons teach Tasty 4. If you have an older version, [upgrade first](/upgrade). The reference for the version you have is in `node_modules/tastyle/docs/`. [Full setup options](/getting-started)

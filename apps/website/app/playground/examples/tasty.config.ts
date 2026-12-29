@@ -17,8 +17,6 @@ export default {
   tokens: [
     ...COLORS.map((c) => `#${c}`),
     ...THEMES.flatMap((t) => COLORS.map((c) => `#${t}-${c}`)),
-    '$gap',
-    '$radius',
     '$border-width',
     '$transition',
     '$outline-width',

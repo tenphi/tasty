@@ -75,7 +75,7 @@ const Menu = tasty({
     },
     Field: {
       radius: { _: '4em', 'brand=night': '0.25x', 'brand=soft': '0.5em' },
-      border: '#print',
+      border: '2bw #print',
       fill: '#stock',
       color: '#print',
       margin: '0.5em top',

@@ -5,7 +5,7 @@ import { useTabs } from '@uniaria/react/tabs';
 import { renderStyles, mergeStyles, tasty, useStyles } from '@tastyle/react';
 import Handoff, { edits, type Accent, type BriefProps } from './Brief';
 import Checkbox from './Checkbox';
-import FlavorField, { fieldBorderWidth, type Flavor } from './FlavorField';
+import FlavorField, { fieldBorder, type Flavor } from './FlavorField';
 import {
   Button,
   Caption,
@@ -187,10 +187,9 @@ function Inspector({ accent, winners, className }: InspectorProps) {
         </Caption>
         <Lines>
           <Line>
-            {"'$border-width': "}
-            <Line.Value>{`'${fieldBorderWidth}'`}</Line.Value>,
+            {'border: '}
+            <Line.Value>{`'${fieldBorder}'`}</Line.Value>,
           </Line>
-          <Line>{"border: '#ink',"}</Line>
           <Line>{'fill: {'}</Line>
           {states.map((state) => (
             <Line

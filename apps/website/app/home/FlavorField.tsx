@@ -3,16 +3,17 @@ import { tasty } from '@tastyle/react';
 import { IconChevronDown } from '@tabler/icons-react';
 import Select from '../ui/Select';
 
-export const fieldBorderWidth = '2px';
+// The page prints this value. `2bw` is 2px with any config, while a color alone
+// takes `$border-width` only where a config ties `bw` to it, as this site does.
+export const fieldBorder = '2bw #ink';
 
 const Field = tasty({
   element: 'Field',
   styles: {
-    '$border-width': fieldBorderWidth,
     position: 'relative',
     display: 'flex',
     alignItems: 'center',
-    border: '#ink',
+    border: fieldBorder,
     color: {
       _: '#ink',
       'invalid | focus-within': '#knockout',
@@ -23,7 +24,7 @@ const Field = tasty({
     outline: {
       _: 'none',
       'focus-within': '1ow #focus / 0.5x',
-      ':has([data-element="Trigger"][data-focus-visible])': '1ow #ink / 0.5x',
+      ':has(Trigger[data-focus-visible])': '1ow #ink / 0.5x',
     },
     opacity: { _: 1, disabled: 0.75 },
     Trigger: {

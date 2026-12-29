@@ -10,7 +10,6 @@ import {
   getCSSText,
   injectGlobal,
   injectRawCSS,
-  keyframes,
   property,
 } from './index';
 
@@ -64,15 +63,6 @@ describe('shadow roots', () => {
 
     expect(list.offsetWidth).toBeGreaterThan(pageList.clientWidth);
     pageList.remove();
-  });
-
-  it('gets its at-rules in jsdom, which gives a root no `styleSheets`', () => {
-    Object.defineProperty(root, 'styleSheets', { value: undefined });
-    const name = keyframes({ to: { opacity: 0 } }, { root }).toString();
-    counterStyle('root-mark', { system: 'cyclic', symbols: '"-"' }, { root });
-
-    expect(getCSSText({ root })).toContain(`@keyframes ${name} {`);
-    expect(getCSSText({ root })).toContain('@counter-style root-mark {');
   });
 
   it('infers the type of a token, so that it can transition', async () => {

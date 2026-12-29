@@ -34,8 +34,7 @@ const supportsConstructableSheets =
 
 /** The sheets that the server wrote, without the ones of Server Components. */
 export function getServerSheets(root: Document | ShadowRoot): CSSStyleSheet[] {
-  // In jsdom, a shadow root has no list of its sheets.
-  return [...(root.styleSheets ?? [])].filter((sheet) =>
+  return [...root.styleSheets].filter((sheet) =>
     (sheet.ownerNode as Element | null)?.hasAttribute?.('data-tastyle-ssr'),
   );
 }

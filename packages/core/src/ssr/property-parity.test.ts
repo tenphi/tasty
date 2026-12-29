@@ -260,7 +260,9 @@ describe.each(atRuleCases)(
 
       receive(css, collector);
       for (const render of renders) render();
-      expect(getCSSText()).not.toContain('@property');
+      expect(getCSSText()).not.toMatch(
+        /@(property|font-face|counter-style|function|keyframes)/,
+      );
     });
   },
 );
@@ -366,6 +368,41 @@ it('hydration keeps the definition of an extracted stylesheet', async () => {
 
   expect(valueOnPage('--rot')).toBe('10deg');
   URL.revokeObjectURL(href);
+});
+
+it('hydration writes named keyframes only while they differ from the server', () => {
+  const pulse = (opacity: number) =>
+    emitKeyframes({ to: { opacity } }, { name: 'pulse' });
+  const collector = new ServerStyleCollector();
+  receive(serverRender([() => pulse(0.1)], collector), collector);
+  const p = document.createElement('p');
+  p.style.animation = 'pulse 1s linear infinite both';
+  document.body.append(p);
+  const end = () => {
+    const effect = p.getAnimations()[0].effect as KeyframeEffect;
+    return effect.getKeyframes().at(-1)!.opacity;
+  };
+
+  for (const opacity of [0.1, 0.2, 0.1]) {
+    pulse(opacity);
+
+    expect(getCSSText().includes('@keyframes')).toBe(opacity === 0.2);
+    expect(end()).toBe(String(opacity));
+  }
+  p.remove();
+});
+
+it('hydration writes a counter style that wins over the configured one', () => {
+  const mark = (symbols: string) => ({ system: 'cyclic', symbols });
+  configure({ counterStyles: { mark: mark('"."') } });
+  const collector = new ServerStyleCollector();
+  receive(serverRender([other], collector), collector);
+  other();
+  expect(getCSSText()).not.toContain('@counter-style');
+
+  // Only the browser renders this one.
+  style({ '@counter-style': { mark: mark('"-"') }, order: 2 })();
+  expect(getCSSText()).toContain('symbols: "-"');
 });
 
 it('another document gets the configured definitions too', () => {

@@ -6,6 +6,7 @@ import {
   warnOnceInDevBuild,
 } from '../utils/warnings';
 
+import { HYDRATED_RULE_INDEX } from './types';
 import type {
   CacheMetrics,
   InjectionMode,
@@ -30,6 +31,27 @@ const supportsConstructableSheets =
       return false;
     }
   })();
+
+/** The sheets that the server wrote, without the ones of Server Components. */
+export function getServerSheets(root: Document | ShadowRoot): CSSStyleSheet[] {
+  return [...root.styleSheets].filter((sheet) =>
+    (sheet.ownerNode as Element | null)?.hasAttribute?.('data-tastyle-ssr'),
+  );
+}
+
+/**
+ * Whether the server wrote this very rule, in a `<style>`. For at-rules: the
+ * browser has no list of them, as it has of the classes.
+ */
+export function isServerRule(
+  root: Document | ShadowRoot,
+  { selector, declarations }: StyleRule,
+): boolean {
+  const css = `${selector} { ${declarations} }`;
+  return getServerSheets(root).some((sheet) =>
+    sheet.ownerNode?.textContent?.includes(css),
+  );
+}
 
 function wrapAtRules(css: string, atRules?: string[]): string {
   return (
@@ -871,7 +893,7 @@ export class SheetManager {
   }
 
   /**
-   * Insert keyframes rule.
+   * Insert keyframes rule, unless the server wrote it.
    * Returns the KeyframesInfo and the raw declarations string for property type scanning.
    */
   insertKeyframes(
@@ -880,16 +902,25 @@ export class SheetManager {
     name: string,
     root: Document | ShadowRoot,
   ): { info: KeyframesInfo; declarations: string } | null {
-    let targetSheet = this.findAvailableSheet(registry);
-    if (!targetSheet) {
-      targetSheet = this.createSheet(registry, root);
-    }
-
-    const sheetIndex = registry.sheets.indexOf(targetSheet);
-
     try {
       const { css: cssSteps, declarations } = formatKeyframesSteps(steps);
-      const fullRule = `@keyframes ${name} { ${cssSteps} }`;
+      const selector = `@keyframes ${name}`;
+
+      if (isServerRule(root, { selector, declarations: cssSteps })) {
+        const index = HYDRATED_RULE_INDEX;
+        return {
+          info: { name, ruleIndex: index, sheetIndex: index },
+          declarations,
+        };
+      }
+
+      let targetSheet = this.findAvailableSheet(registry);
+      if (!targetSheet) {
+        targetSheet = this.createSheet(registry, root);
+      }
+
+      const sheetIndex = registry.sheets.indexOf(targetSheet);
+      const fullRule = `${selector} { ${cssSteps} }`;
 
       const styleSheet = this.getCSSSheet(targetSheet);
       const ruleIndex =

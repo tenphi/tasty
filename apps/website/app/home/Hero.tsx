@@ -73,7 +73,7 @@ const Drawing = tasty({
         'transform ($transition * 5) cubic-bezier(0.2, 0.9, 0.26, 1.15)',
       transform: {
         _: 'none',
-        '@root(:has([data-element="HoverColor"] [data-hovered])) & !@reduce-motion':
+        '@root(:has(HoverColor [data-hovered])) & !@reduce-motion':
           'translate($spread, -1.6%) rotate(-1.25deg)',
       },
     },

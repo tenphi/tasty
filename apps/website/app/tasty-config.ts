@@ -35,12 +35,12 @@ configure({
       preset: 'code',
     },
     'b, strong': {
-      fontWeight: '$bold-font-weight',
+      preset: 'strong',
     },
     ...codeMirrorStyles,
     '.sh-c.sh-c.sh-c': {
       color: '#syntax-comment',
-      fontStyle: 'italic',
+      preset: 'italic',
     },
     '.sh-p.sh-p.sh-p': { color: '#syntax-punctuation' },
     '.sh-k.sh-k.sh-k': { color: '#syntax-keyword' },

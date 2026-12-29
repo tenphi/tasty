@@ -18,7 +18,8 @@ catalog:
 
 catalogs:
   # What the website runs: always published versions, never this repository's
-  # code. website-bump.yml moves Tasty and Glaze here after each release.
+  # code. website-bump.yml moves them after each release. While one of them is a
+  # snapshot, website.yml doesn't deploy the website.
   website:
     '@tastyle/astro': 0.0.0-snapshot.17aeda6
     '@tastyle/compiler': 0.0.0-snapshot.17aeda6

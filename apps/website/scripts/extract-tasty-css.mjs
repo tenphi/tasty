@@ -126,6 +126,19 @@ export function splitTopLevelCSS(css) {
   return artifacts;
 }
 
+/**
+ * Tasty writes the types that it infers in one layer: `@layer { @property … }`.
+ * Each page has its own set of them, so give every type a layer of its own. The
+ * types that all pages have then go to the shared file.
+ */
+function splitTypes(artifact) {
+  const types = artifact.match(/^@layer\s*\{\s*(@property\b[\s\S]*)\}$/)?.[1];
+
+  return types
+    ? splitTopLevelCSS(types).map((type) => `@layer { ${type} }`)
+    : [artifact];
+}
+
 function skipCSSString(css, start, quote) {
   for (let index = start + 1; index < css.length; index++) {
     if (css[index] === '\\') {
@@ -344,7 +357,9 @@ function parsePage(path, html) {
 
   if (styleTags.length === 0) return null;
 
-  const artifacts = styleTags.flatMap(({ css }) => splitTopLevelCSS(css));
+  const artifacts = styleTags
+    .flatMap(({ css }) => splitTopLevelCSS(css))
+    .flatMap(splitTypes);
   const relativeResource = artifacts.map(findRelativeCSSResource).find(Boolean);
 
   if (relativeResource) {

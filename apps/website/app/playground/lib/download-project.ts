@@ -7,7 +7,11 @@ const PACKAGE_JSON = JSON.stringify(
     name: 'tasty-playground',
     private: true,
     type: 'module',
-    scripts: { dev: 'vite' },
+    scripts: {
+      dev: 'vite',
+      build: 'vite build',
+      typecheck: 'tsc --noEmit',
+    },
     dependencies: {
       react: '^19.1.0',
       'react-dom': '^19.1.0',
@@ -72,6 +76,8 @@ Exported from the [Tasty Playground](https://tasty.style/playground).
 
 ## Getting Started
 
+You need Node.js 22 or later.
+
 \`\`\`bash
 npm install
 npm run dev
@@ -80,9 +86,30 @@ npm run dev
 Then open the URL shown in the terminal. Edit \`src/App.tsx\` to change the
 example and \`src/config.ts\` to change Tasty recipes, presets and Glaze colors.
 
+\`npm run build\` writes the app to \`dist\`, and \`npm run typecheck\` checks the
+types.
+
 UniAria is available for keyboard, pointer and accessibility behavior.
 Import only the hooks you use, such as \`useButton\` from \`@uniaria/react/button\`.
 `;
+
+/** The files of a project that runs an example, by path. */
+export function getProjectFiles(
+  code: string,
+  config: string,
+): Record<string, string> {
+  return {
+    'package.json': PACKAGE_JSON,
+    'index.html': INDEX_HTML,
+    'vite.config.ts': VITE_CONFIG,
+    'tsconfig.json': TSCONFIG_JSON,
+    'README.md': README_MD,
+    'src/main.tsx': MAIN_TSX,
+    'src/App.tsx': code,
+    'src/config.ts': config,
+    'src/icons.tsx': ICONS_CODE,
+  };
+}
 
 export function downloadProject(
   code: string,
@@ -91,17 +118,12 @@ export function downloadProject(
 ): void {
   const dirName = `tasty-playground-${slug}`;
 
-  const files: Record<string, Uint8Array> = {
-    [`${dirName}/package.json`]: strToU8(PACKAGE_JSON),
-    [`${dirName}/index.html`]: strToU8(INDEX_HTML),
-    [`${dirName}/vite.config.ts`]: strToU8(VITE_CONFIG),
-    [`${dirName}/tsconfig.json`]: strToU8(TSCONFIG_JSON),
-    [`${dirName}/README.md`]: strToU8(README_MD),
-    [`${dirName}/src/main.tsx`]: strToU8(MAIN_TSX),
-    [`${dirName}/src/App.tsx`]: strToU8(code),
-    [`${dirName}/src/config.ts`]: strToU8(config),
-    [`${dirName}/src/icons.tsx`]: strToU8(ICONS_CODE),
-  };
+  const files = Object.fromEntries(
+    Object.entries(getProjectFiles(code, config)).map(([path, text]) => [
+      `${dirName}/${path}`,
+      strToU8(text),
+    ]),
+  );
 
   const zipped = zipSync(files, { level: 6 });
   const blob = new Blob([zipped.buffer as ArrayBuffer], {

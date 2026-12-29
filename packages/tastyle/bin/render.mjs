@@ -221,19 +221,35 @@ export function formatCss(css) {
   return lines.join('\n');
 }
 
-/** Declarations and @property names at any depth. */
+/** The arguments and the variables of a `@function`, which only it can read. */
+function functionLocals({ prelude, children }) {
+  // `(--a <length>: var(--b), --c)` has the arguments `--a` and `--c`.
+  const args = prelude.matchAll(/(?<!var)[(,]\s*(--[\w-]+)/gi);
+  return new Set([
+    ...[...args].map(([, name]) => name),
+    ...children.map(({ property }) => property),
+  ]);
+}
+
+/**
+ * Declarations and @property names at any depth. A declaration in a `@function`
+ * comes with the `locals` of the function.
+ */
 function inspectCss(css) {
   const declarations = [];
   const properties = new Set();
-  const walk = (nodes) => {
+  const walk = (nodes, locals) => {
     for (const node of nodes) {
       if ('prelude' in node) {
         const registration = /^@property\s+(--[\w-]+)$/.exec(node.prelude);
         if (registration) properties.add(registration[1]);
-        walk(node.children);
+        const isFunction = node.prelude.startsWith('@function ');
+        walk(node.children, isFunction ? functionLocals(node) : locals);
       } else if (node.property) {
-        declarations.push(node);
-        if (node.property.startsWith('--')) properties.add(node.property);
+        declarations.push({ ...node, locals });
+        if (!locals && node.property.startsWith('--')) {
+          properties.add(node.property);
+        }
       }
     }
   };
@@ -296,11 +312,11 @@ function withoutLiterals(value) {
 function findTokenIssues(t, styles, config, { declarations, properties }) {
   const tokens = Object.keys(config.tokens);
   const references = new Set();
-  for (const { value } of declarations) {
+  for (const { value, locals } of declarations) {
     for (const [, name] of withoutLiterals(value).matchAll(
       /(?<![\w-])var\(\s*(--[\w-]+)\s*\)/gi,
     )) {
-      references.add(name);
+      if (!locals?.has(name)) references.add(name);
     }
   }
   if (references.size === 0) return [];

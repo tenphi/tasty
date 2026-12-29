@@ -57,8 +57,6 @@ const MEANT_FEATURES = new Map([
   ['prefers-light', 'prefers-color-scheme: light'],
   ['landscape', 'orientation: landscape'],
   ['portrait', 'orientation: portrait'],
-  ['inline-size', 'width'],
-  ['block-size', 'height'],
 ]);
 
 /**

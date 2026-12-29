@@ -42,7 +42,7 @@ fill: { _: '#white', ':HOVER': '#gray' }
 // ❌ Unknown feature 'dark' in '@media(dark)'. Write 'prefers-color-scheme: dark'.
 fill: { _: '#white', '@media(dark)': '#gray' }
 
-// ❌ Unknown feature 'inline-size' in '@media(is < 600px)'. Write 'width'.
+// ❌ State key "@media(is < 600px)" is not valid: "is" is the size of a container: @(is < 40x). For the screen, write "w". Tasty ignores this key.
 fill: { _: '#white', '@media(is < 600px)': '#gray' }
 
 // ❌ The state key '' is from Tasty 3. The default state is '_' now.

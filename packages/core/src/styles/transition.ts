@@ -67,7 +67,43 @@ const MAP: Record<string, string[]> = {
   height: ['max-height', 'min-height', 'height'],
   gap: ['gap', 'margin'],
   inset: ['inset', 'top', 'right', 'bottom', 'left'],
+  'block-size': ['max-block-size', 'min-block-size', 'block-size'],
+  'inline-size': ['max-inline-size', 'min-inline-size', 'inline-size'],
+  'svg-fill': ['fill'],
+  hide: ['display'],
+  flow: ['flex-flow', 'grid-auto-flow'],
+  align: ['align-items', 'align-content'],
+  justify: ['justify-items', 'justify-content'],
+  place: ['align-items', 'align-content', 'justify-items', 'justify-content'],
+  'grid-areas': ['grid-template-areas'],
+  'grid-columns': ['grid-template-columns'],
+  'grid-rows': ['grid-template-rows'],
+  scrollbar: ['scrollbar-color', 'scrollbar-width', 'scrollbar-gutter'],
 };
+
+/** `inline-padding`, which CSS calls `padding-inline`. */
+const RE_AXIS_STYLE =
+  /^(block|inline)-(padding|margin|inset|border|scroll-margin|scroll-padding)$/;
+
+/** The name in a transition as CSS writes it: `max-height` for `maxHeight`. */
+export function transitionName(written: string): string {
+  // Only a custom property has a name with a case of its own.
+  if (written.includes('--')) return written;
+  return /[a-z][A-Z]/.test(written)
+    ? toSnakeCase(written)
+    : written.toLowerCase();
+}
+
+/**
+ * The CSS properties behind a name that `transitionName()` gives. Any name that
+ * is no style of Tasty is a property itself.
+ */
+export function transitionProperties(name: string): string[] {
+  // A name from `Object.prototype`, such as `constructor`, is not in the map.
+  return Object.hasOwn(MAP, name)
+    ? MAP[name]
+    : [name.replace(RE_AXIS_STYLE, '$2-$1')];
+}
 
 const EASINGS = new Set(
   'ease ease-in ease-out ease-in-out linear step-start step-end'.split(' '),
@@ -170,11 +206,7 @@ function handleTransition({ transition }: { transition?: StyleValue }) {
       const kind = kindOf(word);
 
       if (kind === 'name' && name === undefined) {
-        // `maxHeight` is `max-height`, as the name of a style is.
-        name =
-          word !== written && /[a-z][A-Z]/.test(written)
-            ? toSnakeCase(written)
-            : word;
+        name = word === written ? word : transitionName(written);
         continue;
       }
       if (kind !== 'easing' && kind !== 'behavior') hasDuration = true;
@@ -187,8 +219,7 @@ function handleTransition({ transition }: { transition?: StyleValue }) {
     if (!hasDuration) timing.unshift(getTiming(name));
 
     const value = timing.join(' ');
-    // A name from `Object.prototype`, such as `constructor`, is not in the map.
-    const styles = Object.hasOwn(MAP, name) ? MAP[name] : [name];
+    const styles = transitionProperties(name);
     const isGroup = styles.length > 1;
 
     for (const style of styles) {

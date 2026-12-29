@@ -16,6 +16,7 @@ describe('stripComments', () => {
     ['URL(/a/*b*/c.png)/* d */ 1x', 'URL(/a/*b*/c.png) 1x'],
     ['url("/*a*/"/* b */)', 'url("/*a*/")'],
     ['"/* open', '"/* open'],
+    [String.raw`a\"b /* c */ d`, String.raw`a\"b  d`],
     ['curl(/* ) */ 2x)', 'curl( 2x)'],
   ])('reads %s as %s', (value, expected) => {
     expect(stripComments(value)).toBe(expected);

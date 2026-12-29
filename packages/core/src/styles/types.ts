@@ -81,6 +81,7 @@ export interface StylesInterface extends Omit<
   | 'inlineSize'
   | 'border'
   | 'transition'
+  | 'gridTemplate'
   | 'placeContent'
   | 'placeItems'
   | 'scrollMargin'
@@ -347,7 +348,7 @@ export interface StylesInterface extends Omit<
   /**
    * Powerful shorthand for CSS transitions using semantic names and design tokens. Supports grouped transitions for common UI effects.
    *
-   * Semantic names, such as `fill`, `image`, `border`, `radius`, `shadow`, `preset`, `fade`, `gap` and `theme`. Any other name is a CSS property.
+   * A name is a style, such as `fill`, `image`, `radius`, `preset` or `gridColumns`, or the group `theme` or `text`. Any other name is a CSS property.
    * Multiple transitions: separated by commas
    *
    * Examples:
@@ -444,7 +445,7 @@ export interface StylesInterface extends Omit<
    * Examples:
    * - `gridTemplate='"header header" auto "content sidebar" 1fr / 2fr 1fr'`
    */
-  gridTemplate?: CSSProperties['gridTemplate'];
+  gridTemplate?: CSSProperties['gridTemplate'] | number;
   /**
    * The font style specifies a prioritized list of font family names with design-system-driven defaults and fallbacks.
    *

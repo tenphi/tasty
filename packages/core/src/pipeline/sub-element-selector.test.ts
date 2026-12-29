@@ -1,3 +1,4 @@
+import { configure, resetConfig } from '../config';
 import type { Styles } from '../styles/types';
 
 import { clearPipelineCache, renderStyles } from './index';
@@ -359,17 +360,44 @@ describe('a style key that is a selector', () => {
     });
   });
 
-  it.each(['theme=danger', '!disabled', 'hovered & pressed', 'a | b', 'a ^ b'])(
-    'ignores the state "%s", and warns',
+  it.each([
+    'theme=danger',
+    '!disabled',
+    'hovered & pressed',
+    'a | b',
+    'a ^ b',
+    '_',
+    '__',
+  ])('ignores the state "%s", and warns', (key) => {
+    expect(render({ order: 1, [key]: { order: 2 } })).toEqual({
+      rules: ['.t { order: 1; }'],
+      warnings: [
+        `Style key "${key}" is a state, so Tasty ignores it. Write the state in a value: fill: { '${key}': … }.`,
+      ],
+    });
+  });
+
+  it.each(['h1', 'a', 'svg', 'g', 'button'])(
+    'warns about "%s", the name of an element',
     (key) => {
-      expect(render({ order: 1, [key]: { order: 2 } })).toEqual({
-        rules: ['.t { order: 1; }'],
-        warnings: [
-          `Style key "${key}" is a state, so Tasty ignores it. Write the state in a value: fill: { '${key}': … }.`,
-        ],
-      });
+      const warning = `Style key "${key}" is the name of an element, and Tasty reads it as a CSS property. Write a sub-element: Name: { $: '${key}', … }.`;
+      expect(render({ [key]: { color: 'red' } }).warnings).toEqual([warning]);
+      expect(render({ Title: { [key]: { color: 'red' } } }).warnings).toEqual([
+        warning,
+      ]);
     },
   );
+
+  it('says nothing about a style of the project with such a name', () => {
+    configure({
+      handlers: { label: ({ label }) => ({ order: String(label) }) },
+    });
+    expect(render({ label: { _: 1 } })).toEqual({
+      rules: ['.t { order: 1; }'],
+      warnings: [],
+    });
+    resetConfig();
+  });
 
   it.each([
     ['@mobile', ` Write a state in a value: fill: { '@mobile': … }.`],
@@ -415,6 +443,13 @@ describe('a style key that is a selector', () => {
         '#own-1': 'red',
         '--raw': 1,
         '-webkit-line-clamp': 2,
+        // Properties of CSS that are elements too.
+        ...Object.fromEntries(
+          ['content', 'cursor', 'filter', 'font', 'marker', 'mask', 'r'].map(
+            (name) => [name, { _: 'none' }],
+          ),
+        ),
+        h1: 'red',
       }).warnings,
     ).toEqual([]);
   });
@@ -443,6 +478,46 @@ describe('a style key that is a selector', () => {
         rules: [`.t:where(${state}) { order: 1; }`],
         warnings: [],
       });
+    },
+  );
+});
+
+describe('a key with a capital letter', () => {
+  function warningsOf(styles: Record<string, unknown>): string[] {
+    const warnings: string[] = [];
+    clearPipelineCache();
+    const restore = setWarningHandler(({ message }) => {
+      warnings.push(message);
+    });
+    renderStyles(styles as Styles, '.t');
+    restore();
+    return warnings;
+  }
+
+  it.each(['red', 5, true])('needs styles, not %j', (value) => {
+    expect(warningsOf({ Title: value })).toEqual([
+      `Style key "Title" starts with a capital letter, so it is a sub-element. It needs an object with styles, so Tasty ignores "${value}".`,
+    ]);
+    expect(warningsOf({ '&:hover': value })).toEqual([
+      `Style key "&:hover" is a selector. It needs an object with styles, so Tasty ignores "${value}".`,
+    ]);
+  });
+
+  it.each([
+    ['WebkitTextSizeAdjust', '-webkit-text-size-adjust'],
+    ['MozOsxFontSmoothing', '-moz-osx-font-smoothing'],
+  ])('is no property of CSS: %s', (key, property) => {
+    const warning = `Style key "${key}" starts with a capital letter, so it is a sub-element. For the CSS property, write "${property}".`;
+    expect(warningsOf({ [key]: 'none' })).toEqual([warning]);
+    expect(warningsOf({ [key]: { _: 'none' } })[0]).toBe(warning);
+    expect(warningsOf({ [property]: { _: 'none' } })).toEqual([]);
+  });
+
+  it.each([null, undefined, false, 0, '', {}, { order: 1 }])(
+    'can have the value %j',
+    (value) => {
+      expect(warningsOf({ Title: value, '&:hover': null })).toEqual([]);
+      expect(warningsOf({ WebkitScrollbar: value })).toEqual([]);
     },
   );
 });

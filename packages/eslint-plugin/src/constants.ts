@@ -1289,34 +1289,6 @@ export const DOCK_PROPERTIES = new Set(['inset']);
 export const RADIUS_SHAPES = new Set(['round', 'ellipse', 'leaf', 'backleaf']);
 
 /**
- * Known semantic transition names — the keys of Tasty's transition map. Any
- * other name is a CSS property.
- */
-export const SEMANTIC_TRANSITIONS = new Set([
-  'fade',
-  'fill',
-  'border',
-  'radius',
-  'shadow',
-  'preset',
-  'gap',
-  'theme',
-  'color',
-  'outline',
-  'inset',
-  'text',
-  'opacity',
-  'translate',
-  'rotate',
-  'scale',
-  'filter',
-  'image',
-  'background',
-  'width',
-  'height',
-]);
-
-/**
  * Mapping of native CSS properties to tasty shorthand alternatives.
  * `extensionOnly` reports the key only in an extension layer, where it changes
  * one part of the base: in a complete style the longhand is the intended form.

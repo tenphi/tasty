@@ -482,7 +482,7 @@ tester.run('valid-state-key', rule, {
         },
         {
           message:
-            "Unknown feature 'inline-size' in '@media(is < 600px)'. Write 'width'.",
+            'State key "@media(is < 600px)" is not valid: "is" is the size of a container: @(is < 40x). For the screen, write "w". Tasty ignores this key.',
         },
       ],
     },

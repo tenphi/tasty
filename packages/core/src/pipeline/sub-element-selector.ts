@@ -4,9 +4,12 @@
  */
 
 import { RESERVED_ALIASES, outlineOf } from '../parser/state-key';
+import { createStyle } from '../styles/createStyle';
+import { getStyleHandlers } from '../styles/predefined';
 import type { Styles } from '../styles/types';
 import { isSelector } from '../utils/is-selector';
 import { isStateMap } from '../utils/read-state-map';
+import { toSnakeCase } from '../utils/string';
 import {
   pseudoElementIndex,
   pseudoElementName,
@@ -84,10 +87,55 @@ export function warnAtKey(key: string, value: unknown): void {
 
 /**
  * Whether a style key that is not one of `isSelector()` is a selector or a state
- * all the same: it has a sign that no name of a style has.
+ * all the same: it has a sign that no name of a style has, or is `_` or `__`.
  */
 export function isIgnoredKey(key: string): boolean {
-  return /[\s:>*[,+~=|!^]/.test(key);
+  return /[\s:>*[,+~=|!^]|^__?$/.test(key);
+}
+
+/**
+ * Warns about the key of a sub-element or a selector that has a value instead of
+ * styles, such as `WebkitTextSizeAdjust: '100%'`.
+ */
+export function warnSubElement(key: string, value: unknown): void {
+  checkInDevBuild(() => {
+    const isProperty = /^(Webkit|Moz)[A-Z]/.test(key);
+    // `false`, as in `condition && { … }`, is no sub-element. With styles,
+    // `WebkitScrollbar` is one, and with a state map it can't be.
+    if (!value || (isStateMap(value) && !(isProperty && '_' in value))) return;
+
+    emitWarning(
+      'SELECTOR_KEY',
+      `Style key "${key}" ` +
+        (/^[A-Z]/.test(key)
+          ? 'starts with a capital letter, so it is a sub-element'
+          : 'is a selector') +
+        (isProperty
+          ? `. For the CSS property, write "${toSnakeCase(key)}".`
+          : `. It needs an object with styles, so Tasty ignores "${value}".`),
+    );
+  });
+}
+
+/** Warns about a style key that is the name of an element, such as `h1`. */
+export function warnElementKey(key: string, value: unknown): void {
+  checkInDevBuild(() => {
+    // Only names that no CSS property has. A project can have a style `label`.
+    if (
+      !isStateMap(value) ||
+      !/^(h[1-6]|[abgipqsu]|abbr|address|article|aside|audio|blockquote|body|br|button|canvas|caption|circle|cite|code|col|colgroup|dd|del|details|dfn|dialog|div|dl|dt|ellipse|em|fieldset|figcaption|figure|footer|form|header|hgroup|hr|html|iframe|img|input|ins|kbd|label|legend|li|line|main|mark|menu|meter|nav|ol|optgroup|option|output|path|picture|polygon|polyline|pre|progress|rect|samp|search|section|select|small|span|strong|sub|summary|sup|svg|table|tbody|td|template|textarea|tfoot|th|thead|time|tr|tspan|ul|use|var|video)$/.test(
+        key,
+      ) ||
+      getStyleHandlers(key).some((handler) => handler !== createStyle(key))
+    ) {
+      return;
+    }
+    emitWarning(
+      'SELECTOR_KEY',
+      `Style key "${key}" is the name of an element, and Tasty reads it as a ` +
+        `CSS property. Write a sub-element: Name: { $: '${key}', … }.`,
+    );
+  });
 }
 
 /**
@@ -112,8 +160,8 @@ export function warnSelectorKey(
     };
 
     const isIgnored = !isSelector(key);
-    // These have an operator that only states have.
-    const isState = isIgnored && /^[^:[(]*[=|!^]| & /.test(key);
+    // `_`, and what has an operator that only states have.
+    const isState = isIgnored && /^_|^[^:[(]*[=|!^]| & /.test(key);
     // `:hover` and `[open]` are the element itself, and `+ a` is next to it.
     const items = splitSelectorsSafely(key).map((item) =>
       item.replace(/^(?=[:[])/, '&').replace(/^(?=[+~])/, '& '),

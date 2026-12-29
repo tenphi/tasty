@@ -21,11 +21,14 @@ export interface QueryBound {
   value: string;
 }
 
-export type Query =
+type FeatureQuery =
   /** `hover` or `orientation: portrait`. */
   | { type: 'feature'; name: string; value?: string }
   /** `width < 600px`, `600px > width` or `400px <= width < 600px`. */
-  | { type: 'range'; name: string; before?: QueryBound; after?: QueryBound }
+  | { type: 'range'; name: string; before?: QueryBound; after?: QueryBound };
+
+export type Query =
+  | FeatureQuery
   /** `$variant` or `$variant=danger`, only in `@(…)`. */
   | { type: 'style'; name: string; value?: string }
   /** `scroll-state(stuck: top)` or `selector(:has(*))`. */
@@ -47,6 +50,8 @@ const SIZE_FEATURE =
   /^(?:width|height|inline-size|block-size|aspect-ratio|orientation)$/i;
 const LENGTH_FEATURE =
   /^(?:min-|max-)?(?:width|height|inline-size|block-size)$/i;
+/** Only a container has them: CSS has no such media feature. */
+const ELEMENT_SIZE = /^(?:min-|max-)?(?:inline|block)-size$/i;
 
 const NAME = /^-{0,2}[a-z][\w-]*$/i;
 const CONTAINER_NAME = /^[a-z_\-\u0080-\uffff][\w\-\u0080-\uffff]*$/i;
@@ -109,9 +114,13 @@ function readQuery(
   if (GROUP_OUTLINE.test(outline)) return readGroup(text, outline, type);
 
   if (type === '@supports(') return readDeclaration(text, outline);
-  if (/[<>=]/.test(outline)) return readRange(text, outline);
 
-  return readFeature(text, outline, type, isPart);
+  const query = /[<>=]/.test(outline)
+    ? readRange(text, outline)
+    : readFeature(text, outline, type, isPart);
+  return query && type === '@media(' && ELEMENT_SIZE.test(query.name)
+    ? undefined
+    : query;
 }
 
 function readDeclaration(text: string, outline: string): Query | undefined {
@@ -148,7 +157,7 @@ function readStyleQuery(text: string, outline: string): Query | undefined {
     : undefined;
 }
 
-function readRange(text: string, outline: string): Query | undefined {
+function readRange(text: string, outline: string): FeatureQuery | undefined {
   const [first, second, ...rest] = outline.matchAll(/[<>]=?|=/g);
   const start = text.slice(0, first.index).trim();
   const next = text.slice(first.index + first[0].length, second?.index).trim();
@@ -177,7 +186,7 @@ function createRange(
   written: string,
   before?: QueryBound,
   after?: QueryBound,
-): Query | undefined {
+): FeatureQuery | undefined {
   const name = expandDimensionShorthands(written);
   const isBound = (bound?: QueryBound) => {
     if (!bound) return true;
@@ -198,7 +207,7 @@ function readFeature(
   outline: string,
   type: QueryState,
   isPart: boolean,
-): Query | undefined {
+): FeatureQuery | undefined {
   const colon = outline.indexOf(':');
   const name = expandDimensionShorthands(
     (colon === -1 ? text : text.slice(0, colon)).trim(),
@@ -247,6 +256,18 @@ export function describeQueryProblem(state: string): string | undefined {
     }
     if (type === '@(' && (!condition || (!name && NAME.test(condition)))) {
       return `a container name needs a condition: @(${name ?? condition}, w < 400px)`;
+    }
+
+    // Not in a `$is`, and not the verb of `w is 40x`.
+    const size =
+      /(?<!\$[\w-]*|\w\s+)\b(?:(inline-size|is)|block-size|bs)\b/i.exec(
+        condition,
+      );
+    if (type === '@media(' && size) {
+      return (
+        `"${size[0]}" is the size of a container: @(${size[0]} < 40x). ` +
+        `For the screen, write "${size[1] ? 'w' : 'h'}"`
+      );
     }
 
     const sign = /[&|!,]|^not\s|\s(?:and|or)\s/i.exec(outline)?.[0].trim();

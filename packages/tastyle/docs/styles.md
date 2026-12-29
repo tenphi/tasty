@@ -594,6 +594,8 @@ The parts can stand in any order, as in CSS: the first time is the duration, and
 | `gap`        | `gap`, `margin`                                                                                                |
 | `inset`      | `inset`, `top`, `right`, `bottom`, `left`                                                                      |
 
+The other styles of Tasty stand for the properties that they set. For example, `svgFill` is `fill`, `gridColumns` is `grid-template-columns`, `inlinePadding` is `padding-inline`, `align` is `align-items` and `align-content`, and `hide` is `display`.
+
 Any other name is a CSS property: `max-height` or `maxHeight`. A name is never a `$name`: Tasty ignores a custom property there and warns. To transition a custom property, name it with `$$name` (`--name`) or `##name` (`--name-color`).
 
 When two entries cover the same property, an entry that names that one property wins over a group such as `theme`, in either order: `opacity 120ms ease-in-out, theme` keeps the opacity timing. Otherwise the later entry wins, as in CSS.
@@ -761,4 +763,4 @@ Alias for `grid-template-areas`. Pass-through string value.
 
 ### `gridTemplate`
 
-Alias for `grid-template`. Slash-separated rows/columns with number conversion.
+Alias for `grid-template`. Slash-separated rows/columns with number conversion. A number alone is the count of rows.

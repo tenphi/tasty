@@ -135,6 +135,20 @@ describe('describeQueryProblem', () => {
     ['@media(w < 600)', 'a length needs a unit: w < 600px'],
     ['@media(400 < w < 600px)', 'a length needs a unit: 400px < w < 600px'],
     ['@media(min-width: 600)', 'a length needs a unit: min-width: 600px'],
+    [
+      '@media(is < 40x)',
+      '"is" is the size of a container: @(is < 40x). For the screen, write "w"',
+    ],
+    [
+      '@media((bs < 40x) and (hover))',
+      '"bs" is the size of a container: @(bs < 40x). For the screen, write "h"',
+    ],
+    [
+      '@media(min-inline-size: 40x)',
+      '"inline-size" is the size of a container: @(inline-size < 40x). For the screen, write "w"',
+    ],
+    ['@media(w < $is)', 'a query can\'t read "$is". Write its value'],
+    ['@media(w is 40x)', 'cannot read "w is 40x"'],
     ['@media(w == 600px)', 'write "=" instead of "=="'],
     ['@media(w < $bp)', 'a query can\'t read "$bp". Write its value'],
     [

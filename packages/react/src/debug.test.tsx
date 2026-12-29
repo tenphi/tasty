@@ -349,5 +349,35 @@ describe('tastyDebug', () => {
         '.format-compact {\n  color:red;\n}',
       );
     });
+
+    it('leaves strings, addresses and comments as they are', () => {
+      const group = vi.spyOn(console, 'group').mockReturnValue(undefined);
+      vi.spyOn(console, 'log').mockReturnValue(undefined);
+      const { className } = computeStyles({
+        Before: { $: '&::before', content: '"}{;  \\"a"' },
+      });
+      injectRawCSS(
+        "/* it's  one */.format-text{background:url(data:a;b,c);color:red}" +
+          '.format-\\"{order:1}',
+      );
+      counterStyle('format-counter', {
+        system: 'cyclic',
+        symbols: '"a"',
+        suffix: '"  "',
+      });
+
+      expect(tastyDebug.css(className)).toMatch(
+        / \{\n {2}content: "\}\{; {2}\\"a";\n\}$/,
+      );
+      expect(group).toHaveBeenCalledWith(
+        expect.stringContaining(`CSS for ${className} (1 rules,`),
+      );
+      const css = tastyDebug.css('all', { raw: true });
+      expect(css).toContain("/* it's  one */.format-text {\n");
+      expect(css).toContain('\n  background:url(data:a;b,c);\n  color:red;\n}');
+      expect(css).toContain('.format-\\" {\n  order:1;\n}');
+      expect(css).toContain('suffix: "  ";');
+      vi.restoreAllMocks();
+    });
   });
 });

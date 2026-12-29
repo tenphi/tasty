@@ -182,6 +182,9 @@ export function predefine(): StyleHandlerMap {
     'gridTemplate',
     'grid-template',
     (val: string | boolean | number | undefined) => {
+      // A count alone is for the rows. CSS takes no rows without columns.
+      const rows = rowsConverter(val);
+      if (rows) return `${rows} / none`;
       if (typeof val !== 'string') return;
 
       // Each side converts independently, and a side that isn't a track count

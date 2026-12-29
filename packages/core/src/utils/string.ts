@@ -30,8 +30,9 @@ export function getShorterNames(name: string): string[] {
  */
 const TEXT = String.raw`"(?:\\[^]|[^"\\]+)*"?|'(?:\\[^]|[^'\\]+)*'?|(?<![\w-])(url\((?:\\[^]|[^"'()\\]+)*)`;
 
-const RE_COMMENT = new RegExp(
-  String.raw`${TEXT}|(\/\*[^]*?\*\/)|\/\*[^]*`,
+/** A comment, or what {@link TEXT} matches. An escaped quote starts no text. */
+export const RE_COMMENT_OR_TEXT = new RegExp(
+  String.raw`\\[^]|${TEXT}|(\/\*[^]*?\*\/)|\/\*[^]*`,
   'gi',
 );
 
@@ -42,7 +43,7 @@ const RE_COMMENT = new RegExp(
 export function stripComments(src: string): string {
   if (!src.includes('/*')) return src;
 
-  return src.replace(RE_COMMENT, (piece, _url, comment) =>
+  return src.replace(RE_COMMENT_OR_TEXT, (piece, _url, comment) =>
     comment ? '' : piece,
   );
 }

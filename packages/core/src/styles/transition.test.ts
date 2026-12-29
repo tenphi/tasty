@@ -279,6 +279,44 @@ describe('transitionStyle', () => {
     });
   });
 
+  describe('names of styles that CSS writes in another way', () => {
+    it.each([
+      ['svgFill', ['fill']],
+      ['hide', ['display']],
+      ['flow', ['flex-flow', 'grid-auto-flow']],
+      ['align', ['align-items', 'align-content']],
+      ['justify', ['justify-items', 'justify-content']],
+      [
+        'place',
+        ['align-items', 'align-content', 'justify-items', 'justify-content'],
+      ],
+      ['gridAreas', ['grid-template-areas']],
+      ['gridColumns', ['grid-template-columns']],
+      ['gridRows', ['grid-template-rows']],
+      ['scrollbar', ['scrollbar-color', 'scrollbar-width', 'scrollbar-gutter']],
+      ['inlineSize', ['max-inline-size', 'min-inline-size', 'inline-size']],
+      ['blockSize', ['max-block-size', 'min-block-size', 'block-size']],
+      ['inlinePadding', ['padding-inline']],
+      ['block-margin', ['margin-block']],
+      ['blockInset', ['inset-block']],
+      ['inlineBorder', ['border-inline']],
+      ['blockScrollMargin', ['scroll-margin-block']],
+      ['inlineScrollPadding', ['scroll-padding-inline']],
+    ])('reads %s', (name, properties) => {
+      expect(transitionStyle({ transition: `${name} 1s` })).toEqual({
+        transition: properties.map((property) => `${property} 1s`).join(', '),
+      });
+    });
+
+    it('keeps the name of the style in the timing token', () => {
+      expect(transitionStyle({ transition: 'svgFill, fill' })).toEqual({
+        transition:
+          'fill var(--svg-fill-transition, var(--transition)), ' +
+          'background-color var(--fill-transition, var(--transition))',
+      });
+    });
+  });
+
   describe('names in camelCase', () => {
     it('gives the CSS name, timing token included', () => {
       expect(transitionStyle({ transition: 'zIndex' })).toEqual({

@@ -2297,7 +2297,7 @@ describe('Tasty units in query conditions', () => {
   it.each([
     ['@media(w >= 40x)', '@media (width >= 40x)'],
     ['@media(40x <= w < 80x)', '@media (40x <= width < 80x)'],
-    ['@media(is < 40x)', '@media (inline-size < 40x)'],
+    ['@(is < 40x)', '@container (inline-size < 40x)'],
     ['@(w < 40x)', '@container (width < 40x)'],
     ['@(layout, bs > 40x)', '@container layout (block-size > 40x)'],
   ])('expands units in the dimension query %s', (stateKey, expected) => {

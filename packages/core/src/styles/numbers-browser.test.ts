@@ -57,3 +57,16 @@ it('gives a number the unit that the property needs', () => {
   expect(STYLE_NAMES.length).toBeGreaterThan(500);
   expect(wrong).toEqual({});
 });
+
+it.each<[string, string | number]>([
+  ['gridColumns', 3],
+  ['gridRows', 3],
+  ['gridTemplate', 3],
+  ['gridTemplate', '3'],
+  ['gridTemplate', '3 / 2'],
+])('gives a count of tracks that the browser reads: %s: %j', (name, value) => {
+  const css = getStyleHandlers(name)[0]({ [name]: value }) as CSSMap;
+  const [[cssName, tracks]] = Object.entries(css);
+
+  expect(CSS.supports(cssName, String(tracks))).toBe(true);
+});

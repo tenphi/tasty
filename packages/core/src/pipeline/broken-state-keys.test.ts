@@ -138,6 +138,10 @@ const CASES: [key: string, problem: string][] = [
   ['@supports( )', '"@supports( )" is empty'],
   ['@()', '"@()" is empty'],
   ['alpha & @media(w < 600)', 'a length needs a unit: w < 600px'],
+  [
+    'alpha & @media(is < 40x)',
+    '"is" is the size of a container: @(is < 40x). For the screen, write "w"',
+  ],
   ['@media (w < 600px)', 'remove the space in "@media ("'],
   ['@ (w < 600px)', 'remove the space in "@ ("'],
   ['alpha & :not (beta)', 'remove the space in ":not ("'],

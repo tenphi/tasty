@@ -57,7 +57,11 @@ export {
   isAliasName,
 } from '../../core/src/states/index.js';
 export { getStyleHandlers } from '../../core/src/styles/predefined.js';
-export { kindOf as transitionWordKind } from '../../core/src/styles/transition.js';
+export {
+  kindOf as transitionWordKind,
+  transitionName,
+  transitionProperties,
+} from '../../core/src/styles/transition.js';
 export {
   getNamedColorHex,
   isColorKeyword,

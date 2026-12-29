@@ -83,6 +83,16 @@ export function readNames(trees, libraries) {
       } else if (node.type === 'VariableDeclarator') {
         const source = requiredModule(node.init);
         if (source) addImport(source, patternNames(node.id));
+      } else if (
+        node.type === 'CallExpression' &&
+        lastName(node.callee) === 'then'
+      ) {
+        // import('…').then(({ name }) => …)
+        const source = requiredModule(node.callee.object);
+        const pattern = node.arguments[0]?.params?.[0];
+        if (source && pattern?.type === 'ObjectPattern') {
+          addImport(source, patternNames(pattern));
+        }
       }
     });
   }

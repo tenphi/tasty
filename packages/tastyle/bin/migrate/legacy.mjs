@@ -77,9 +77,10 @@ export function createLegacyVisitor(
   const note = (kind, node, detail) =>
     notes.push({ kind, start: node.start, node, detail });
 
-  /** `tastyDebug` in an import, and that import. */
+  /** `tastyDebug` in an import, that import, and the statements next to it. */
   let debugName;
   let debugImport;
+  let debugBody;
   /** Its `tastyDebug.install();`, and how many times it has the name. */
   const installs = [];
   let debugUses = 0;
@@ -141,8 +142,11 @@ export function createLegacyVisitor(
       // That of the compiler is still there: it adds comments to the CSS.
       if (names.entryOf(call.callee) === '@tenphi/tasty/zero') return;
       const object = parents.at(-1);
-      if (object === unwrap(call.arguments[0])) {
-        edits.push(removalOf(prop, object.properties));
+      const edit =
+        object === unwrap(call.arguments[0]) &&
+        removalIn(text, prop, object.properties);
+      if (edit) {
+        edits.push(edit);
         return;
       }
     }
@@ -152,7 +156,9 @@ export function createLegacyVisitor(
   function readDebug(node, parents) {
     const { name } = debugName.local;
     if (node.type === 'ImportDeclaration') {
-      if (node.specifiers.includes(debugName)) debugImport = node;
+      if (!node.specifiers.includes(debugName)) return;
+      debugImport = node;
+      debugBody = parents.at(-1).body;
     } else if (node.type === 'ExpressionStatement') {
       const { callee } = node.expression;
       const isInstall =
@@ -167,10 +173,15 @@ export function createLegacyVisitor(
   function finish() {
     if (!debugName) return;
     const { specifiers } = debugImport;
-    const lines = specifiers.length > 1 ? installs : [...installs, debugImport];
+    const isShared = specifiers.length > 1;
+    const lines = isShared ? installs : [...installs, debugImport];
+    const edit = isShared && removalIn(text, debugName, specifiers);
     if (
       installs.length === 0 ||
       installs.length < debugUses ||
+      // A file with nothing else has to go too, with what imports it.
+      debugBody.length === lines.length ||
+      (isShared && !edit) ||
       !lines.every((line) => hasOwnLines(text, line))
     ) {
       noteRemoved(debugName, 'tastyDebug');
@@ -180,7 +191,7 @@ export function createLegacyVisitor(
       const next = text.indexOf('\n', end) + 1 || text.length;
       edits.push({ start, end: next, text: '' });
     }
-    if (specifiers.length > 1) edits.push(removalOf(debugName, specifiers));
+    if (edit) edits.push(edit);
   }
 
   /** In a preset, a number in `lineHeight` was a ratio in Tasty 3 too. */
@@ -306,6 +317,19 @@ export function createLegacyVisitor(
   }
 
   return { visit, finish };
+}
+
+/**
+ * The edit that removes one of a list in braces. Null when a comment is next to
+ * it, which can be about another one of the list.
+ */
+function removalIn(text, node, list) {
+  const index = list.indexOf(node);
+  const start = list[index - 1]?.end ?? text.lastIndexOf('{', node.start) + 1;
+  const end = list[index + 1]?.start ?? text.indexOf('}', node.end);
+  const around = text.slice(start, node.start) + text.slice(node.end, end);
+  if (/[^\s,]/.test(around)) return null;
+  return list.length > 1 ? removalOf(node, list) : { start, end, text: '' };
 }
 
 /** Whether nothing else is on the lines of a statement, and no comment above. */

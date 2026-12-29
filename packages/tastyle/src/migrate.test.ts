@@ -1298,6 +1298,11 @@ describe('what Tasty 4 does not read', () => {
       `configure({ ...(isDev && { devMode: true }) });`,
       'removedOption devMode: remove it, it only counted for tastyDebug',
     ],
+    [
+      'devMode with a comment, which can be about the next option',
+      `configure({ devMode: true, /* the brand */ tokens });`,
+      'removedOption devMode: remove it, it only counted for tastyDebug',
+    ],
   ])('reports %s', (_name, code, note) => {
     const imports = `import { computeStyles, configure, filterBaseProps, isPropertyDefined, useProperty } from '@tenphi/tasty';\n`;
     expect(migrate(imports + code).notes).toEqual([`2 ${note}`]);
@@ -1382,10 +1387,8 @@ const { okhslFunction } = require('@tenphi/tasty/core');`;
       `configure({\n  tokens,\n  devMode: isDev,\n});`,
       `configure({\n  tokens,\n});`,
     ],
-    [
-      `configure({ devMode } as TastyConfig);`,
-      `configure({  } as TastyConfig);`,
-    ],
+    [`configure({ devMode } as TastyConfig);`, `configure({} as TastyConfig);`],
+    [`configure({\n  devMode: true,\n});`, `configure({});`],
     [`createInjector({ gc, devMode: false });`, `createInjector({ gc });`],
   ])('removes devMode: %s', (before, after) => {
     const imports = (name: string) =>
@@ -1433,9 +1436,14 @@ configure({ tokens });
     ],
     [
       'under another name',
-      `import { tastyDebug as debug, configure } from '@tenphi/tasty';
+      `import {
+  configure,
+  tastyDebug as debug,
+} from '@tenphi/tasty';
 debug.install();`,
-      `import { configure } from '@tastyle/react';
+      `import {
+  configure,
+} from '@tastyle/react';
 `,
     ],
   ])('removes tastyDebug.install() %s', (_name, before, after) => {
@@ -1445,9 +1453,13 @@ debug.install();`,
   it.each([
     ['another method', `tastyDebug.install();\ntastyDebug.css('all');`],
     ['a call in a block', `if (isDev) {\n  tastyDebug.install();\n}`],
-    ['a comment on it', `// For the console\ntastyDebug.install();`],
-    ['a comment after it', `tastyDebug.install(); // for the console`],
+    ['a comment on it', `// For the console\ntastyDebug.install();\nrender();`],
+    [
+      'a comment after it',
+      `tastyDebug.install(); // for the console\nrender();`,
+    ],
     ['no call', `export { tastyDebug };`],
+    ['nothing else in the file', `tastyDebug.install();`],
   ])('reports tastyDebug with %s', (_name, code) => {
     const { text, notes } = migrate(
       `import { tastyDebug } from '@tenphi/tasty';\n${code}`,
@@ -1464,12 +1476,14 @@ debug.install();`,
     const code = `import type { Summary } from '@tenphi/tasty';
 const { tastyDebug } = require('@tenphi/tasty');
 // tastyDebug.summary() counts the rules.
-page.evaluate(() => window.tastyDebug.css('active'));`;
+page.evaluate(() => window.tastyDebug.css('active'));
+import('@tenphi/tasty').then(({ tastyDebug }) => tastyDebug.install());`;
     const { notes, samples } = migrate(code);
     expect(notes).toEqual([
       '1 removedExport Summary: was a type of tastyDebug and has no replacement',
       expect.stringMatching(/^2 removedExport tastyDebug: use /),
       expect.stringMatching(/^4 removedExport tastyDebug: use /),
+      expect.stringMatching(/^5 removedExport tastyDebug: use /),
     ]);
     expect(samples).toEqual([3]);
   });

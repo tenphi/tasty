@@ -679,7 +679,7 @@ The report of the command says what to use for each one that your code imports. 
 | `ssrCollector` in `computeStyles()`                                                                                                                                   | `runWithCollector(collector, () => computeStyles(styles))` from `@tastyle/react/ssr`                                |
 | `mergeStyles()` from `/static`                                                                                                                                        | `tastyStatic(base, styles)`                                                                                         |
 | `colorSpace` in `configure()`, `states` in `createInjector()`, `labelable` in `filterBaseProps()`, `stableStyles` in `computeStyles()`, `output` in `withTastyZero()` | Nothing. Remove them.                                                                                               |
-| `devMode` in `configure()` and `createInjector()`                                                                                                                     | Nothing. It counted for `tastyDebug`, and the command removes it. The compiler still has its own `devMode`.         |
+| `devMode` in `configure()` and `createInjector()`                                                                                                                     | Nothing. It counted for `tastyDebug`. The command removes or lists it. The compiler still has its own `devMode`.    |
 | The types `UseFunctionOptions`, `UsePropertyOptions`, `AnyStyleHandler`                                                                                               | `FunctionOptions`, `PropertyOptions`, `ReturnType<typeof defineHandler>`                                            |
 | The types `InnerStyleProps`, `BlockInnerStyleProps`, `BlockOuterStyleProps`                                                                                           | `Pick<Styles, (typeof INNER_STYLES)[number]>`, and the same with `BLOCK_INNER_STYLES` and `BLOCK_OUTER_STYLES`      |
 
@@ -691,12 +691,13 @@ The debug tools are gone, and `window.tastyDebug` with them. To find out why a s
 
 | Tasty 3 | Tasty 4 |
 | --- | --- |
-| `tastyDebug.install()` | Nothing. The command removes it, if the file does nothing else with `tastyDebug`. To call a function in the console, set it on `window` yourself: `Object.assign(window, { getCSSText })`. |
+| `tastyDebug.install()` | Nothing. The command removes the call, or lists it when it is in a condition or next to a comment. To call a function in the console, set it on `window` yourself: `Object.assign(window, { getCSSText })`. |
 | `tastyDebug.inspect(element)`, `.css(element)` | The browser's DevTools, or `getCSSTextForNode(element)`. It has the CSS of the children too. |
 | `tastyDebug.css('all')` | `getCSSText()`, and `getRawCSSText()` for raw CSS |
 | `tastyDebug.css()` with a class, `'active'`, `'unused'`, `'global'` or `'page'` | No replacement. Look in the text of `getCSSText()`. |
 | `tastyDebug.cleanup()` | `gc({ force: true })` |
 | `tastyDebug.summary()`, `.chunks()`, `.cache()`, `.help()` | No replacement |
+| `getMetrics()`, `resetMetrics()` and `getUnusedClasses()` of an injector | No replacement |
 | The types `DebugOptions`, `CSSOptions`, `DebugChunkInfo`, `InspectResult`, `CacheStatus`, `ChunkBreakdown`, `Summary`, `CacheMetrics` | No replacement |
 
 The text of these functions has one line for each rule. `tastyDebug.css()` put each declaration on a line of its own.

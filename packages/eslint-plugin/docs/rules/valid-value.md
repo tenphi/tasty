@@ -32,8 +32,8 @@ fill: 'surface'
 // ❌ Modifier 'columns' is not valid for 'flow'.
 flow: 'columns'
 
-// ❌ '#purple' is not expanded after url()
-svgFill: 'url(#gradient) #purple'
+// ❌ 'svgFill' takes one paint, but 'url(#gradient) #purple #danger' has more than one value.
+svgFill: 'url(#gradient) #purple #danger'
 
 // ❌ 'margin' has an empty string, which is no value. Write a value, or false for none.
 margin: ''
@@ -49,7 +49,7 @@ width: 'min 200px'
 display: '-webkit-box' // with -webkit-line-clamp; also -webkit-inline-box
 aspectRatio: '16/10' // <ratio> allows optional whitespace: same as '16 / 10'
 svgFill: 'context-stroke'
-svgFill: 'url(#gradient) currentColor' // a url() fallback is plain CSS
+svgFill: 'url(#gradient) #purple' // a fallback after a url()
 ```
 
 ## What is checked
@@ -57,7 +57,7 @@ svgFill: 'url(#gradient) currentColor' // a url() fallback is plain CSS
 - **Every style**, also `$name` and `#name`: what Tasty itself warns about, in text and in numbers.
 - **Styles that Tasty passes on to CSS**, such as `display`, `flow`, `opacity`, `zIndex` and `aspectRatio`: words and colors that they do not take.
 - **Functions** in any value, except in the styles that hold names, such as `animation` and `gridArea`. A function works in any letter case.
-- **`svgFill`** is the SVG `fill`, so it also takes `context-fill` and `context-stroke`. A `url()` can have one fallback. Tasty passes that value on as plain CSS, so a `#name` in it is reported.
+- **`svgFill`** is the SVG `fill`, so it also takes `context-fill` and `context-stroke`. A `url()` can have one fallback, without a comma.
 - **States with nothing to do.** `undefined` is reported in any state map. For the default state of a component without a base, [`tasty/require-default-state`](require-default-state.md) does it. `null`, which removes a state, and `'@inherit'`, which takes the value of the styles below, are reported in the styles of a component without a base: there are no styles below these. A map or styles with a spread or a `recipe` are left alone.
 
 A prop in JSX with the name of a style can be another prop, such as `alt=""`. So an empty string, a number, `undefined`, `null` and the text of `content` are reported there only in an element that `tasty()` makes in the same file, or where the types say that the prop is a style, with [`typeAwareJSX`](../../README.md#type-aware-jsx-props).

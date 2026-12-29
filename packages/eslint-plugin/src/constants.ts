@@ -1178,6 +1178,17 @@ export const BOOLEAN_TRUE_PROPERTIES = new Set([
   'scrollbar',
   'scrollMargin',
   'scrollPadding',
+  // One side has the default of its shorthand.
+  ...['padding', 'margin', 'scrollMargin', 'scrollPadding'].flatMap((name) =>
+    ['Top', 'Right', 'Bottom', 'Left'].map((side) => name + side),
+  ),
+  'top',
+  'right',
+  'bottom',
+  'left',
+  'align',
+  'justify',
+  'place',
   // Every enhanced logical *category* carries the same design-system default as
   // its physical counterpart: `1x` for spacing and scroll edges, `0` for inset,
   // `1bw` for border, a reset for the sizes. The limits, such as `minWidth` and

@@ -31,10 +31,9 @@ function isIdentity(token: string, identity: string): boolean {
  * no equivalent form exists.
  *
  * The value is always carried into the suggestion, never dropped in favour of
- * the property default. Whether an explicit value *equals* the default is
- * project-dependent: `margin` defaults to `var(--gap)` (4px out of the box)
- * while `1x` is 8px, so `margin: '0 0 1x 0'` -> `margin: 'bottom'` would
- * silently change the spacing.
+ * the property default. A default is another value for each style, `1x` for
+ * `margin` and `0` for `inset`, so `margin: '0 0 2x 0'` -> `margin: 'bottom'`
+ * would silently change the spacing.
  */
 function suggestDirectional(
   value: string,

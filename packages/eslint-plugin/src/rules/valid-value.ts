@@ -21,7 +21,6 @@ import {
   getNumberValue,
   getStringValue,
   isNullLiteral,
-  isRawHexColor,
   isUndefined,
   outermostExpression,
   unwrapExpression,
@@ -72,7 +71,6 @@ type MessageIds =
   | 'unexpectedColor'
   | 'invalidMod'
   | 'multiplePaints'
-  | 'unexpandedPaintToken'
   | 'parseError';
 
 export default createRule<[], MessageIds>({
@@ -98,9 +96,7 @@ export default createRule<[], MessageIds>({
       invalidMod:
         "Modifier '{{mod}}' is not valid for '{{property}}'. Accepted: {{accepted}}.",
       multiplePaints:
-        "'{{property}}' takes one paint, but '{{value}}' has more than one value. A url() can have one color after it, without a comma: 'url(#gradient) red'.",
-      unexpandedPaintToken:
-        "'{{token}}' is not expanded after url(): Tasty passes a url() paint through as plain CSS. Use a CSS color or a $custom-property for the fallback.",
+        "'{{property}}' takes one paint, but '{{value}}' has more than one value. A url() can have one color after it, without a comma: 'url(#gradient) #purple'.",
       parseError: '{{message}}',
     },
     schema: [],
@@ -279,7 +275,7 @@ export default createRule<[], MessageIds>({
       }
     }
 
-    /** CSS allows one fallback after a `url()`, and Tasty doesn't read it. */
+    /** CSS allows one fallback after a `url()`, and Tasty doesn't count them. */
     function checkPaint(
       result: ValueParseResult,
       value: string,
@@ -298,19 +294,6 @@ export default createRule<[], MessageIds>({
           messageId: 'multiplePaints',
           data: { property, value },
         });
-      }
-      for (const token of tokens) {
-        if (
-          (token.type === 'color-token' &&
-            (token.opacity !== undefined || !isRawHexColor(token.raw))) ||
-          token.type === 'color-ref'
-        ) {
-          context.report({
-            node,
-            messageId: 'unexpandedPaintToken',
-            data: { token: token.raw },
-          });
-        }
       }
     }
 

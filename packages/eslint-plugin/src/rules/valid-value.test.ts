@@ -121,10 +121,13 @@ tester.run('valid-value', rule, {
       'context-stroke',
       'light-dark(#dark, #light)',
       'url(#gradient)',
-      // A url() paint's fallback is plain CSS.
+      // A url() paint can have a fallback.
       'url(#gradient) none',
       'url(#gradient) currentColor',
       'url(#gradient) #fff',
+      'url(#gradient) #purple',
+      'url(#gradient) #purple.5',
+      'url(#gradient) #current',
       'url(#gradient) $icon-color',
     ].map((value) => ({
       code: `
@@ -759,13 +762,5 @@ tester.run('valid-value', rule, {
         },
       ],
     },
-    // A `url()` paint is passed on as it is, so a token after it is invalid CSS.
-    ...['#purple', '##purple', '#fff.5'].map((token) => ({
-      code: `
-        import { tasty } from '@tastyle/react';
-        tasty({ styles: { svgFill: 'url(#gradient) ${token}' } });
-      `,
-      errors: [{ messageId: 'unexpandedPaintToken' as const, data: { token } }],
-    })),
   ],
 });

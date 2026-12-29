@@ -7,7 +7,7 @@ export interface CssSections {
 /** Definitions that rules use by name. */
 const UTILITY = /^@(property|keyframes|counter-style|font-face|function)\b/;
 /** The types that Tasty infers, one or many in a layer. */
-const INFERRED = /^@layer\s*\{\s*(@property\b[^]*)\}$/;
+const INFERRED = /^(@layer[^{;]*?)\s*\{\s*(@property\b[^]*)\}$/;
 
 /**
  * Split generated CSS into three categories:
@@ -23,15 +23,18 @@ export function splitCSS(css: string): CssSections {
   const elements: string[] = [];
   const tokens: string[] = [];
   const utility: string[] = [];
-  const inferred: string[] = [];
+  const inferred = new Map<string, string[]>();
   let newestInferred = 0;
 
   for (const block of splitBlocks(css)) {
-    const types = INFERRED.exec(block)?.[1];
+    const [, layer, types] = INFERRED.exec(block) ?? [];
 
     if (types) {
-      // The server writes one layer, and the browser one for each type.
-      inferred.push(...splitBlocks(types));
+      // The server writes one block for a layer, the browser one for each type.
+      inferred.set(layer, [
+        ...(inferred.get(layer) ?? []),
+        ...splitBlocks(types),
+      ]);
       newestInferred = utility.length;
     } else if (UTILITY.test(block)) {
       utility.push(block);
@@ -47,10 +50,11 @@ export function splitCSS(css: string): CssSections {
     }
   }
 
-  if (inferred.length) {
-    const types = inferred.reverse().join('\n  ');
-    utility.splice(newestInferred, 0, `@layer {\n  ${types}\n}`);
-  }
+  const layers = Array.from(
+    inferred,
+    ([layer, types]) => `${layer} {\n  ${types.reverse().join('\n  ')}\n}`,
+  );
+  utility.splice(newestInferred, 0, ...layers);
 
   return {
     elements: elements.reverse().join('\n'),

@@ -357,7 +357,8 @@ describe('tastyDebug', () => {
         Before: { $: '&::before', content: '"}{;  \\"a"' },
       });
       injectRawCSS(
-        "/* it's  one */.format-text{background:url(data:a;b,c);color:red}",
+        "/* it's  one */.format-text{background:url(data:a;b,c);color:red}" +
+          '.format-\\"{order:1}',
       );
       counterStyle('format-counter', {
         system: 'cyclic',
@@ -374,6 +375,7 @@ describe('tastyDebug', () => {
       const css = tastyDebug.css('all', { raw: true });
       expect(css).toContain("/* it's  one */.format-text {\n");
       expect(css).toContain('\n  background:url(data:a;b,c);\n  color:red;\n}');
+      expect(css).toContain('.format-\\" {\n  order:1;\n}');
       expect(css).toContain('suffix: "  ";');
       vi.restoreAllMocks();
     });

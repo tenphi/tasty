@@ -104,4 +104,5 @@ These changes are less common:
   - for keys such as `h1` or `WebkitMask`, which are no styles, and for a size in `font`.
   - for two `useGlobalStyles()` calls with one selector on the server.
 - **`tastyle styles`** knows the arguments and variables of a `@function`.
+- **The functions polyfill** inlines a fallback with parentheses, such as `($size, $gap)`, and a default that uses another parameter.
 - **Restricted pages:** Tasty loads where `localStorage` is blocked, as in a sandboxed iframe.

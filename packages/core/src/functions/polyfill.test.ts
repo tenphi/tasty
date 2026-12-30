@@ -154,6 +154,51 @@ describe('functions unification + @function polyfill', () => {
       );
     });
 
+    it.each<[string, FunctionDefinition, string, string]>([
+      [
+        'a fallback with parentheses',
+        { args: ['$v'], result: '($v, ($gap, (1x + 2px)))' },
+        '$$fn(3px)',
+        '3px',
+      ],
+      [
+        'a variable in the fallback of another property',
+        { args: ['$v'], result: '($gap, $v)' },
+        '$$fn(3px)',
+        'var(--gap, 3px)',
+      ],
+      [
+        'a default that uses another parameter',
+        { args: { $v: true, $w: { default: '(2 * $v)' } }, result: '$v $w' },
+        '$$fn(3px)',
+        '3px calc(2 * 3px)',
+      ],
+      [
+        'a local variable that uses a later one',
+        { args: ['$v'], $a: '($b, $gap)', $b: '(2 * $v)', result: '$a' },
+        '$$fn($b)',
+        'calc(2 * var(--b))',
+      ],
+      [
+        'a local variable with the name of a parameter',
+        { args: ['$v'], $v: '5px', result: '$v' },
+        '$$fn(3px)',
+        '5px',
+      ],
+      [
+        'a variable that refers to itself',
+        { $a: '$b $b', $b: '$a $a', result: '$a 1px' },
+        '$$fn()',
+        '1px',
+      ],
+    ])('inlines %s', (_, definition, value, expected) => {
+      configure({
+        polyfills: { functions: true },
+        functions: { $$fn: definition },
+      });
+      expect(parseStyle(value).output).toBe(expected);
+    });
+
     it('expands a function that calls another function', () => {
       configure({
         polyfills: { functions: true },

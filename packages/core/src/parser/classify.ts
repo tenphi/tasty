@@ -257,7 +257,7 @@ function fadeReplacement(
 }
 
 /** Where the parenthesis that opens at `openIdx` closes. */
-function closingParen(token: string, openIdx: number): number {
+export function closingParen(token: string, openIdx: number): number {
   let end = -1;
   readSigns(token.slice(openIdx + 1), (ch, index) => {
     if (ch === ')' && end < 0) end = openIdx + 1 + index;

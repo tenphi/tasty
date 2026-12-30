@@ -15,6 +15,7 @@
 
 import { isFunctionsPolyfillEnabled } from '../config-state';
 import type { FunctionDefinition, FunctionParameter } from '../injector/types';
+import { closingParen } from '../parser/classify';
 import type { StyleDetails } from '../parser/types';
 import type { Styles } from '../styles/types';
 import { checkTokenKey } from '../utils/check-token-key';
@@ -212,59 +213,29 @@ export function splitFunctions(
 // Polyfill: compile a declarative @function into a parse-function closure
 // ============================================================================
 
-function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-const paramBareName = (token: string): string => parseParamName(token).slice(2);
-
 /**
- * Rewrite `var(--name)` references for declared parameter/local names to a
- * collision-resistant, function-scoped prefix. This guarantees that later
- * value substitution only ever targets the function's own variables and can
- * never accidentally match a real element-level `var(--name)` introduced by an
- * argument value (e.g. the `--gap` used by Tasty units). Blanket prefix — no
- * exact-collision detection.
+ * Puts the values of a function's variables into a text of its definition. A
+ * value stays as it is: `var(--gap)` in an argument is the property of the
+ * element, also when the function has a `$gap` of its own.
  */
-function prefixDeclaredVars(
-  template: string,
-  declared: string[],
-  prefixOf: (bare: string) => string,
+function inlineVars(
+  text: string,
+  valueOf: (name: string) => string | undefined,
 ): string {
-  let out = template;
-  for (const bare of declared) {
-    const re = new RegExp(`var\\(\\s*--${escapeRegExp(bare)}(?![\\w-])`, 'g');
-    out = out.replace(re, `var(--${prefixOf(bare)}`);
-  }
-  return out;
-}
+  const vars = /var\(\s*(--[^\s,)]+)/g;
+  let out = '';
+  let from = 0;
 
-/**
- * Replace the prefixed `var(--<prefixed>)` / `var(--<prefixed>, fallback)`
- * references with their mapped values, iterating so that local variables that
- * reference parameters (or other locals) resolve fully.
- */
-function substituteVars(
-  template: string,
-  valueMap: Map<string, string>,
-): string {
-  let out = template;
-  for (let iter = 0; iter < 30; iter++) {
-    let changed = false;
-    for (const [name, value] of valueMap) {
-      const re = new RegExp(
-        `var\\(\\s*--${escapeRegExp(name)}\\s*(?:,[^)]*)?\\)`,
-        'g',
-      );
-      const next = out.replace(re, () => {
-        changed = true;
-        return value;
-      });
-      out = next;
-    }
-    if (!changed) break;
+  for (let match; (match = vars.exec(text));) {
+    const value = valueOf(match[1]);
+    const end = closingParen(text, match.index + 3);
+    // The search goes on in the fallback of another property.
+    if (value === undefined || end < 0) continue;
+    out += text.slice(from, match.index) + value;
+    from = vars.lastIndex = end + 1;
   }
-  return out;
+
+  return out + text.slice(from);
 }
 
 /** Function names currently being expanded, to guard against recursion cycles. */
@@ -284,61 +255,33 @@ export function compileFunctionClosure(
   def: FunctionDefinition,
 ): ParseFunction {
   const cssName = parseFunctionName(name);
-  // Function-scoped, collision-resistant prefix for this function's variables.
-  const prefixOf = (bare: string): string => `tf-${cssName.slice(2)}-${bare}`;
-
+  const args: [string, FunctionParameter][] = Array.isArray(def.args)
+    ? def.args.map((token) => [token, true])
+    : Object.entries(def.args ?? {});
+  const params = args.map(([token]) => parseParamName(token));
   const localKeys = Object.keys(def).filter(
     (key) => !RESERVED_KEYS.has(key) && key.startsWith('$'),
   );
 
-  const declared = [
-    ...(Array.isArray(def.args)
-      ? def.args.map(paramBareName)
-      : def.args
-        ? Object.keys(def.args).map(paramBareName)
-        : []),
-    ...localKeys.map(paramBareName),
-  ];
-
   // The definition can call other functions. So it is built when it is called,
   // and again after one of them got another definition.
   let builtVersion = -1;
-  let resultTemplate = '';
-  let params: { prefixed: string; default?: string }[] = [];
-  let localTemplates: { prefixed: string; value: string }[] = [];
+  let result = '';
+  /** The defaults and the local variables. */
+  const texts = new Map<string, string>();
 
   const build = () => {
     builtVersion = registryVersion;
-    params = [];
-    localTemplates = [];
-    if (Array.isArray(def.args)) {
-      for (const token of def.args) {
-        params.push({ prefixed: prefixOf(paramBareName(token)) });
+    result = parseStyle(def.result).output;
+    args.forEach(([, param], index) => {
+      if (typeof param === 'object' && param.default !== undefined) {
+        texts.set(params[index], parseStyle(param.default).output);
       }
-    } else if (def.args) {
-      for (const [token, param] of Object.entries(def.args)) {
-        let dflt: string | undefined;
-        if (param && typeof param === 'object' && param.default !== undefined) {
-          dflt = parseStyle(param.default).output;
-        }
-        params.push({
-          prefixed: prefixOf(paramBareName(token)),
-          default: dflt,
-        });
-      }
-    }
-    resultTemplate = prefixDeclaredVars(
-      parseStyle(def.result).output,
-      declared,
-      prefixOf,
-    );
+    });
     for (const key of localKeys) {
       const value = def[key as `$${string}`];
       if (value === undefined) continue;
-      localTemplates.push({
-        prefixed: prefixOf(paramBareName(key)),
-        value: prefixDeclaredVars(parseStyle(value).output, declared, prefixOf),
-      });
+      texts.set(parseParamName(key), parseStyle(value).output);
     }
   };
 
@@ -348,16 +291,24 @@ export function compileFunctionClosure(
     try {
       if (builtVersion !== registryVersion) build();
 
-      const valueMap = new Map<string, string>();
+      const values = new Map<string, string>();
       params.forEach((param, index) => {
         const arg = groups[index]?.output?.trim();
-        valueMap.set(param.prefixed, arg || param.default || '');
+        if (arg || !texts.has(param)) values.set(param, arg || '');
       });
-      for (const local of localTemplates) {
-        valueMap.set(local.prefixed, local.value);
-      }
+      for (const key of localKeys) values.delete(parseParamName(key));
 
-      return substituteVars(resultTemplate, valueMap);
+      const valueOf = (variable: string): string | undefined => {
+        const text = texts.get(variable);
+        if (text !== undefined && !values.has(variable)) {
+          // A variable that refers to itself has no value.
+          values.set(variable, '');
+          values.set(variable, inlineVars(text, valueOf));
+        }
+        return values.get(variable);
+      };
+
+      return inlineVars(result, valueOf);
     } finally {
       inProgress.delete(cssName);
     }

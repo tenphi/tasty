@@ -71,15 +71,9 @@ const CSS_UNITS = new Set([
   'fr',
 ]);
 
-/** Words in a `preset` value that are modifiers, not preset names. */
-const PRESET_MODIFIERS = new Set([
-  'strong',
-  'bold',
-  'italic',
-  'icon',
-  'tight',
-  'normal',
-]);
+/** `var(--h1-font-size, var(--default-font-size))`: the preset `h1`. */
+const PRESET_REFERENCE =
+  /var\(--([^\s,()]+)-([a-z]+-[a-z]+), var\(--default-\2\b/g;
 
 /** The parts of the configuration that a setup module changes. */
 export function configSummary(t) {
@@ -370,6 +364,7 @@ function findTokenIssues(t, styles, config, { declarations, properties }) {
 export function findIssues(t, styles, css) {
   const issues = [];
   const config = t.inspectConfig();
+  const rendered = inspectCss(css);
 
   // Once any recipe is configured, Tasty warns about an unknown one itself.
   // With none configured, it drops every recipe silently.
@@ -390,36 +385,32 @@ export function findIssues(t, styles, css) {
   const presets = new Set(
     tokens
       .filter((token) => token.endsWith('-font-size'))
-      .map((token) => token.slice(1, -'-font-size'.length)),
+      .map((token) => cssNameOf(token).slice(2, -'-font-size'.length)),
   );
   // Without typography tokens in the config, presets come from CSS this tool
   // cannot see, so their names are not checked.
   if (presets.size > 0) {
-    const missingPresets = new Set();
-    for (const value of valuesOf(styles, 'preset')) {
-      const name = value
-        .split(/[\s/]+/)
-        .find((word) => word && !PRESET_MODIFIERS.has(word));
-      if (name && name !== 'inherit' && !presets.has(name)) {
-        missingPresets.add(name);
-      }
-    }
-    for (const name of missingPresets) {
+    const names = new Set(
+      rendered.declarations.flatMap(({ value }) =>
+        [...value.matchAll(PRESET_REFERENCE)].map(([, name]) => name),
+      ),
+    );
+    for (const name of names) {
+      if (presets.has(name)) continue;
       issues.push(
         `Preset "${name}" is not in the loaded config, so its font falls back to the default preset. Known presets: ${[...presets].join(', ')}.`,
       );
     }
   }
 
-  const rendered = inspectCss(css);
   if (tokens.length > 0) {
     issues.push(...findTokenIssues(t, styles, config, rendered));
   }
 
   const rawUnits = new Map();
   for (const { property, value } of rendered.declarations) {
-    if (property.startsWith('--')) continue;
-    for (const match of value.matchAll(
+    if (property.startsWith('--') || property === 'unicode-range') continue;
+    for (const match of withoutLiterals(value).matchAll(
       /(?<![\w#.$-])(-?(?:\d+\.?\d*|\.\d+))([a-zA-Z]+)(?![\w(-])/g,
     )) {
       if (!CSS_UNITS.has(match[2].toLowerCase())) {

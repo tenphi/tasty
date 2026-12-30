@@ -23,23 +23,7 @@ interface CompactPayload {
   k?: string;
 }
 
-const TASTY_3_IMPORT = /(['"])@tenphi\/tasty\1/;
-/** `'':` and `_:` as the keys of an object, not the end of `a ? '' : b`. */
-const STATE_KEYS =
-  /(?<!\?\s*|case\s+|[\w='"\\])(?:''|"")(?=\s*:)|(?<![\w$.'"])(['"]?)_\1(?=\s*:)/g;
-
-/**
- * Links that people shared before Tasty 4 have code for Tasty 3. Its package is
- * not in the sandbox, and its state keys have other names: `''` was the default
- * state, which is `_` now, and `_` was the fallback, which is `__` now.
- */
-function upgradeTasty3(source: string): string {
-  if (!TASTY_3_IMPORT.test(source)) return source;
-
-  return source
-    .replace(new RegExp(TASTY_3_IMPORT, 'g'), '$1@tastyle/react$1')
-    .replace(STATE_KEYS, (key) => (key.includes('_') ? '__' : '_'));
-}
+const TASTY_3_IMPORT = /['"]@tenphi\/tasty['"/]/;
 
 export function getDefaultState(): PlaygroundState {
   return {
@@ -100,8 +84,8 @@ export function decodeHash(hash: string): PlaygroundState {
 
     const state: PlaygroundState = {
       slug: baseExample.slug,
-      code: upgradeTasty3(payload.c ?? baseExample.code),
-      config: upgradeTasty3(payload.k ?? DEFAULT_CONFIG),
+      code: payload.c ?? baseExample.code,
+      config: payload.k ?? DEFAULT_CONFIG,
       isModified: false,
     };
 
@@ -113,17 +97,37 @@ export function decodeHash(hash: string): PlaygroundState {
   }
 }
 
-let hashUpdateTimer: ReturnType<typeof setTimeout> | undefined;
+/**
+ * Links that people shared before Tasty 4 have code for Tasty 3, whose package is
+ * not in the sandbox. This puts the code for Tasty 4 into the address.
+ */
+export async function upgradeHash(): Promise<void> {
+  const state = decodeHash(window.location.hash);
+  const files = (['code', 'config'] as const).filter((file) =>
+    TASTY_3_IMPORT.test(state[file]),
+  );
 
-export function updateHashDebounced(state: PlaygroundState, delay = 500) {
-  clearTimeout(hashUpdateTimer);
-  hashUpdateTimer = setTimeout(() => {
-    const hash = encodeHash(state);
-    const url = new URL(window.location.href);
+  if (files.length === 0) return;
 
-    url.hash = hash;
-    window.history.replaceState(null, '', url.toString());
-  }, delay);
+  try {
+    const { migrateTasty3 } = await import('./migrate-tasty-3.mjs');
+    const sources = migrateTasty3(files.map((file) => state[file]));
+
+    files.forEach((file, i) => {
+      state[file] = sources[i];
+    });
+    replaceHash(encodeHash(state));
+  } catch (error) {
+    // The page opens also with code that is not changed.
+    console.error('The code of this link stays that of Tasty 3:', error);
+  }
+}
+
+export function replaceHash(hash: string) {
+  const url = new URL(window.location.href);
+
+  url.hash = hash;
+  window.history.replaceState(null, '', url.toString());
 }
 
 export { EXAMPLES, DEFAULT_EXAMPLE, findExample };

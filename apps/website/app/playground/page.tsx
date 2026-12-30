@@ -16,7 +16,15 @@ const Loading = tasty({
 });
 
 const PlaygroundClient = dynamic(
-  () => import('./components/PlaygroundClient'),
+  async () => {
+    const [client, { upgradeHash }] = await Promise.all([
+      import('./components/PlaygroundClient'),
+      import('./lib/hash-state'),
+    ]);
+
+    await upgradeHash();
+    return client;
+  },
   {
     ssr: false,
     loading: () => <Loading data-playground>Loading playground…</Loading>,

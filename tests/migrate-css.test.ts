@@ -168,7 +168,15 @@ const REWRITES = [
     `{ cursor: { hovered: 'pointer', disabled: null } }`,
     `{ cursor: { hovered: 'pointer', disabled: false } }`,
   ],
+  [
+    `{ listStyle: { '': 'disc', open: 'circle', 'open & big': undefined } }`,
+    `{ listStyle: { _: 'disc', open: 'circle', 'open & big': false } }`,
+  ],
   [`{ fill: { _: '#a', '': '#b' } }`, `{ fill: { _: '#a' } }`],
+  [
+    `{ color: { '': '#a', _: '#b', open: undefined } }`,
+    `{ color: { _: '#a', __: '#b', open: false } }`,
+  ],
   // A side or a limit had the other ones with it.
   [`{ paddingTop: '1x' }`, `{ padding: 0, paddingTop: '1x' }`],
   [
@@ -408,6 +416,19 @@ describe('tastyle migrate and the CSS', () => {
     expect(cssOf(v3, before)).toEqual([`.t { ${oldCss} }`]);
     expect(migrateStyles(before)).toBe(codeOf(after, '@tastyle/react'));
     expect(cssOf(v4, after)).toEqual([`.t { ${css} }`]);
+  });
+
+  it('shows an element with hide: false as before', () => {
+    const styles = `{ display: 'grid', hide: { _: true, shown: false } }`;
+    expect(cssOf(v3, styles)).toEqual([
+      '.t { display: none; }',
+      '.t:where([data-shown]) { display: grid; }',
+    ]);
+    expect(migrateStyles(styles)).toBe(codeOf(styles, '@tastyle/react'));
+    expect(cssOf(v4, styles)).toEqual([
+      '.t:where(:not([data-shown])) { display: none; }',
+      '.t:where([data-shown]) { display: grid; }',
+    ]);
   });
 
   it('keeps what the selector of a sub-element means', () => {

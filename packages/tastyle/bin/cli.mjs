@@ -67,6 +67,10 @@ export function parseArgs(argv, { flags = [], strings = [] } = {}) {
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
+    if (arg === '-h') {
+      values.help = true;
+      continue;
+    }
     if (arg === '-' || !arg.startsWith('--')) {
       positional.push(arg);
       continue;

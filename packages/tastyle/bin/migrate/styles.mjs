@@ -121,12 +121,7 @@ export function createStyleVisitor(file, elements, out) {
   function readStyle(prop, parents) {
     const name = keyOf(prop);
     if (!canChange(name)) return;
-    // The name of a prop says that it is a style, and that of a key does not.
-    const isInStyles =
-      prop.type === 'JSXAttribute'
-        ? names.isInStyles(prop.value, [...parents, prop])
-        : names.isInStyles(prop, parents);
-    if (!isInStyles) return;
+    if (!names.isStyle(prop, parents)) return;
     for (const node of valuesIn(prop.value)) readValue(name, node);
   }
 
@@ -319,7 +314,8 @@ export function createStyleVisitor(file, elements, out) {
       properties.every(
         (prop) => prop.type === 'ObjectProperty' && keyOf(prop) !== 'recipe',
       );
-    for (const [base, all] of Map.groupBy(sides, baseOf)) {
+    for (const base of new Set(sides.map(baseOf))) {
+      const all = sides.filter((prop) => baseOf(prop) === base);
       // Browsers ignored a side such as `inherit`, with all others.
       const props = all.filter((prop) =>
         [...valuesIn(prop.value)].some(
@@ -352,8 +348,8 @@ export function createStyleVisitor(file, elements, out) {
         out.styles++;
       } else {
         const { start } = first;
-        const line = text.slice(text.lastIndexOf('\n', start) + 1, start);
-        const space = line.trim() === '' ? `\n${line}` : ' ';
+        const before = text.slice(text.slice(0, start).trimEnd().length, start);
+        const space = /\r?\n[^\n]*$/.exec(before)?.[0] ?? ' ';
         edits.push({ start, end: start, text: `${base}: ${value},${space}` });
         out.styles++;
       }

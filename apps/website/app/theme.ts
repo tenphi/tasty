@@ -160,16 +160,6 @@ blue.colors({
 
 const coral = blue.extend(brandRed);
 
-const teal = blue.extend({ hue: 163 });
-
-const amber = blue.extend({ hue: 70 });
-
-const violet = blue.extend({ hue: 299 });
-
-const rose = blue.extend({ hue: 352 });
-
-const lime = blue.extend({ hue: 125 });
-
 const syntax = glaze(brandBlue);
 syntax.colors({
   bg: surface,
@@ -240,7 +230,7 @@ syntax.colors({
 });
 
 export const palette = glaze.palette(
-  { violet, coral, teal, amber, blue, rose, lime, syntax },
+  { coral, blue, syntax },
   { primary: 'blue' },
 );
 
@@ -252,15 +242,3 @@ export const colorTokens = palette.tasty({
     highContrast: '@high-contrast-root',
   },
 });
-
-export const TINT_NAMES = [
-  'coral',
-  'teal',
-  'amber',
-  'blue',
-  'rose',
-  'lime',
-  'violet',
-] as const;
-
-export type TintName = (typeof TINT_NAMES)[number];

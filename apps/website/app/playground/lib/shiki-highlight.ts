@@ -9,7 +9,9 @@ import type { Extension, Range } from '@codemirror/state';
 import { tokenizeCode } from '@/app/lib/shiki';
 import { SYNTAX_COLOR_CLASSES } from '@/app/lib/shiki-theme';
 
-function buildDecorations(view: EditorView, lang: string): DecorationSet {
+type Language = Parameters<typeof tokenizeCode>[1];
+
+function buildDecorations(view: EditorView, lang: Language): DecorationSet {
   const doc = view.state.doc;
   const code = doc.toString();
   const { tokens } = tokenizeCode(code, lang);
@@ -52,7 +54,7 @@ class ShikiHighlightPlugin {
 
   constructor(
     view: EditorView,
-    private lang: string,
+    private lang: Language,
   ) {
     this.decorations = buildDecorations(view, this.lang);
   }
@@ -64,7 +66,7 @@ class ShikiHighlightPlugin {
   }
 }
 
-export function shikiHighlight(lang: string): Extension {
+export function shikiHighlight(lang: Language): Extension {
   return ViewPlugin.define((view) => new ShikiHighlightPlugin(view, lang), {
     decorations: (v) => v.decorations,
   });

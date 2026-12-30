@@ -345,6 +345,11 @@ describe('styles that Tasty 4 reads in another way', () => {
 } });`,
       ],
       [
+        'with the line break of the file',
+        `useStyles({\r\n  paddingTop: '1x',\r\n});\r\n`,
+        `useStyles({\r\n  padding: 0,\r\n  paddingTop: '1x',\r\n});\r\n`,
+      ],
+      [
         'with a value in every state',
         `useStyles({ minHeight: { '': '4x', big: a ? 1 : 2 } });`,
         `useStyles({ height: 'auto', minHeight: { _: '4x', big: a ? 1 : 2 } });`,
@@ -598,7 +603,6 @@ describe('states without a value', () => {
   color: {
     '': '#b',
     _: '#a',
-    open: undefined,
   },
 };`),
     ).toMatchObject({
@@ -606,7 +610,6 @@ describe('states without a value', () => {
   fill: { _: '#a' },
   color: {
     _: '#a',
-    open: undefined,
   },
 };`,
       notes: ['2 ignoredDefault', '4 ignoredDefault'],
@@ -618,6 +621,11 @@ describe('states without a value', () => {
     ['null', `{ '': 1, a: null }`, `{ _: 1, a: false }`],
     ['undefined', `{ '': 1, a: undefined }`, `{ _: 1, a: false }`],
     ['a floor', `{ '': 1, a: null, _: 2 }`, `{ _: 1, a: false, __: 2 }`],
+    [
+      'a floor that shows only in a state',
+      `{ '': 1, a: undefined, _: 2 }`,
+      `{ _: 1, a: false, __: 2 }`,
+    ],
     ['no default', `{ a: null }`, `{ a: null }`],
     ['an empty default', `{ '': null, a: null }`, `{ _: null, a: null }`],
     ['false', `{ '': 1, a: false }`, `{ _: 1, a: false }`],
@@ -632,6 +640,56 @@ describe('states without a value', () => {
   ])('keeps the CSS of a map with %s', (_name, before, after) => {
     const code = (map: string) => `tasty({ styles: { opacity: ${map} } });`;
     expect(converted(TASTY + code(before))).toBe(TASTY_V4 + code(after));
+  });
+
+  // Their names end as those of objects with styles do.
+  it.each(['fontStyle', 'listStyle', 'borderBlockStartStyle'])(
+    'reads a map of %s as that of a style',
+    (name) => {
+      const code = (map: string) => `tasty({ styles: { ${name}: ${map} } });`;
+      expect(
+        converted(TASTY + code(`{ '': a, open: b, 'open & big': undefined }`)),
+      ).toBe(TASTY_V4 + code(`{ _: a, open: b, 'open & big': false }`));
+    },
+  );
+
+  it('leaves the styles in a prop that is named like a style', () => {
+    const props = `<List listStyle={{ padding: undefined }} />;`;
+    expect(converted(TASTY + props)).toBe(TASTY_V4 + props);
+  });
+
+  it.each([
+    [
+      'keeps a floor alone, which is the default then',
+      `{ _: true, '@(w > 40x)': false }`,
+      `{ _: true, '@(w > 40x)': false }`,
+    ],
+    [
+      'keeps a state without a value',
+      `{ _: a, b: null, c: undefined, d: !e }`,
+      `{ _: a, b: null, c: undefined, d: !e }`,
+    ],
+    [
+      'removes a floor next to a default',
+      `{ _: true, '': false, a: true }`,
+      `{ _: false, a: true }`,
+    ],
+  ])('%s, where hide: false shows the element', (_name, before, after) => {
+    const code = (map: string) => `tasty({ styles: { hide: ${map} } });`;
+    expect(migrate(TASTY + code(before))).toMatchObject({
+      text: TASTY_V4 + code(after),
+      notes: ['2 hideFloor'],
+    });
+  });
+
+  it('renames a floor of hide that nothing shows', () => {
+    const code = (map: string) => `tasty({ styles: { hide: ${map} } });`;
+    expect(converted(TASTY + code(`{ _: true, a: null }`))).toBe(
+      TASTY_V4 + code(`{ __: true, a: null }`),
+    );
+    expect(converted(TASTY + code(`{ _: false, a: true, b: false }`))).toBe(
+      TASTY_V4 + code(`{ __: false, a: true, b: false }`),
+    );
   });
 
   // Here, null removes the state in both versions.
@@ -870,6 +928,12 @@ describe('states with several operators', () => {
     ],
     ['[`a | ${SIZE} & c`]', '[`(a | ${SIZE}) & c`]'],
     ["['a | ' + SIZE + ' & c']", "['(a | ' + SIZE + ') & c']"],
+    ['[`${`a | b & c`}`]', '[`${`(a | b) & c`}`]'],
+    [
+      '[`${`a | ${SIZE}` as const} & c`]',
+      '[`${`(a | ${SIZE})` as const} & c`]',
+    ],
+    ["['c & ' + (`a | ` + 'b')]", "['c & ' + (`(a | ` + 'b)')]"],
   ])('get parentheses: %s', (before, after) => {
     const { text, mixed, notes, samples } = migrate(inKey(before));
     expect({ text, mixed, notes, samples }).toEqual({
@@ -1085,6 +1149,7 @@ const styles = { fill: { [\`${either} & c\`]: 1, [\`\${BOTH} & c\`]: 2 } };`;
       inKey('[`${state} | c`]'),
       'splitState',
     ],
+    ['one in another template', inKey('[`${`${state} | c`}`]'), 'splitState'],
   ])('reports %s', (_name, code, kind) => {
     const { text, mixed, notes } = migrate(code);
     expect({ text, mixed }).toEqual({ text: code, mixed: [] });
@@ -1316,9 +1381,53 @@ describe('what Tasty 4 does not read', () => {
     expect(migrate(code).notes).toEqual(['1 nextStatic']);
   });
 
-  it('reads files that do not import Tasty', () => {
-    const code = `export const keyframes = { spin: { to: 'rotate: 1turn' } };`;
-    expect(migrate(code).notes).toEqual(['1 keyframesString']);
+  it.each([
+    [
+      `export const keyframes = { spin: { to: 'rotate: 1turn' } };`,
+      'keyframesString',
+    ],
+    [`export const cardStyles = { lineHeight: 20 };`, 'lineHeight'],
+    [
+      `export const styles = { Row: { overflowX: 'auto', overflow: 'clip' } };`,
+      'otherWinner overflowX over overflow',
+    ],
+    [
+      `export const presets = { Normal: { fontSize: 16, lineHeight: 1.5 } };`,
+      'presetName',
+    ],
+    [
+      `import { Card } from '@acme/ui'; <Card lineHeight={20} />;`,
+      'lineHeight',
+    ],
+  ])('reads files that do not import Tasty: %s', (code, note) => {
+    expect(migrate(code).notes).toEqual([`1 ${note}`]);
+  });
+
+  it('changes styles in files that do not import Tasty', () => {
+    expect(
+      converted(`export const cardStyles = { width: { hovered: undefined } };`),
+    ).toBe(`export const cardStyles = { width: { hovered: false } };`);
+  });
+
+  it('reads all styles that a component can take as a prop', () => {
+    const code = (side: string, width: string) =>
+      `import { Card } from '@acme/ui';\n<Card borderTop="${side}" minWidth={{ hovered: ${width} }} />;`;
+    expect(migrate(code('1bw #a', 'undefined'))).toMatchObject({
+      text: code('1bw #a none', 'false'),
+      notes: ['2 borderSide borderTop: "1bw #a" → "1bw #a none"'],
+    });
+  });
+
+  it('reports a preset only with the name of a modifier', () => {
+    const presets = `{ normal: { fontSize: 16 }, 'Bold': { lineHeight: 1 }, body: { fontSize: 14 } }`;
+    for (const code of [
+      `configure({ presets: ${presets} });`,
+      `import { generateTypographyTokens as generate } from '@tenphi/tasty'; generate(${presets});`,
+    ]) {
+      expect(migrate(code).notes).toEqual(['1 presetName', '1 presetName']);
+    }
+    const others = `const presets = { normal: { title: 'Normal' } };`;
+    expect(migrate(others).notes).toEqual([]);
   });
 
   it.each([
@@ -1378,6 +1487,15 @@ const { okhslFunction } = require('@tenphi/tasty/core');`;
       '2 removedExport getGlobalRecipes: read inspectConfig().recipes, which is {} where this was null',
       '5 removedExport getGlobalPredefinedStates: read inspectConfig().states',
       '6 removedExport okhslFunction: use configure({ plugins: [okhslPlugin()] })',
+    ]);
+  });
+
+  it('reports the class of an injector, but not its type', () => {
+    const code = `import { StyleInjector } from '@tenphi/tasty';
+let injector: StyleInjector;
+injector = new StyleInjector({});`;
+    expect(migrate(code).notes).toEqual([
+      '3 removedExport new StyleInjector(): use createInjector()',
     ]);
   });
 
@@ -1730,11 +1848,14 @@ describe('recorded styles', () => {
     const wrong: unknown[] = [];
     for (const item of styles) {
       const code = `useStyles(${JSON.stringify(item, null, 2)})`;
-      const { text, styles: changes } = migrate(
-        `import { useStyles } from '@tenphi/tasty';\n${code}`,
-      );
-      // This is about the keys. A change of a value has tests of its own.
-      if (changes > 0) continue;
+      const {
+        text,
+        styles: changes,
+        notes,
+      } = migrate(`import { useStyles } from '@tenphi/tasty';\n${code}`);
+      // This is about the keys. A change of a value has tests of its own, and
+      // so does the one style whose floor keeps its key.
+      if (changes > 0 || notes.includes('5 hideFloor')) continue;
       const result = new Function(
         'useStyles',
         text.split('\n').slice(1).join('\n').replace(/^/, 'return '),

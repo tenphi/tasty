@@ -40,9 +40,6 @@ catalogs:
       specifier: ^5.0.3
       version: 5.1.2
   website:
-    '@tastyle/astro':
-      specifier: 0.0.0-snapshot.e42c89f
-      version: 0.0.0-snapshot.e42c89f
     '@tastyle/compiler':
       specifier: 0.0.0-snapshot.e42c89f
       version: 0.0.0-snapshot.e42c89f
@@ -211,9 +208,6 @@ importers:
       '@tabler/icons-react':
         specifier: ^3.40.0
         version: 3.56.0(react@19.3.0)
-      '@tastyle/astro':
-        specifier: catalog:website
-        version: 0.0.0-snapshot.e42c89f
       '@tastyle/compiler':
         specifier: catalog:website
         version: 0.0.0-snapshot.e42c89f(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(vite@8.4.2(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -241,9 +235,6 @@ importers:
       codemirror:
         specifier: ^6.0.2
         version: 6.0.2
-      coi-serviceworker:
-        specifier: ^0.1.7
-        version: 0.1.7
       fflate:
         specifier: ^0.8.2
         version: 0.8.3
@@ -2692,10 +2683,6 @@ packages:
   '@tabler/icons@3.56.0':
     resolution: {integrity: sha512-kQ5lou/qy7PxE6DekLxGWC/DV9F2OXEwDBQ/RhSc7NbB/XvZijZBLFGLHvPJRcKabqjKgCkR3VhbasZe1eaM9w==}
 
-  '@tastyle/astro@0.0.0-snapshot.e42c89f':
-    resolution: {integrity: sha512-rIDy5gGZ4EhTwACiimducEwBb1ZBMbuiQH9dUMcvylxiEg4/9IOUDuyIy7P+7+fiI7/vGV8uc1U48gso9tfgXA==}
-    engines: {node: '>=22'}
-
   '@tastyle/compiler@0.0.0-snapshot.e42c89f':
     resolution: {integrity: sha512-/ohbdcX1r1zPxnfDK0iikhHzUnR/G0n1kj2u0JN0Uij8GQqvawyBg8caTjszFe5lFdgYGDqpIuaPW8tHLC393g==}
     engines: {node: '>=22'}
@@ -3637,9 +3624,6 @@ packages:
 
   codemirror@6.0.2:
     resolution: {integrity: sha512-VhydHotNW5w1UGK0Qj96BwSk/Zqbp9WbnyK2W/eVMv4QyF41INRGpjUhFJY7/uDNuudSc33a/PKr4iDqRduvHw==}
-
-  coi-serviceworker@0.1.7:
-    resolution: {integrity: sha512-bjSUqEngCPOkErY2vbyWsaIGCNRODYzlNycaREVw5s12/C8SM+RnRUUeX6pZbTtov6C52ZLY/+tvHK+BDxuUuA==}
 
   collapse-white-space@2.1.0:
     resolution: {integrity: sha512-loKTxY1zCOuG4j9f6EPnuyyYkf58RnhhWTvRoZEokgB+WbdXehfjFviyOVYkqzEWz1Q5kRiZdBYS5SwxbQYwzw==}
@@ -7651,10 +7635,6 @@ snapshots:
 
   '@tabler/icons@3.56.0': {}
 
-  '@tastyle/astro@0.0.0-snapshot.e42c89f':
-    dependencies:
-      '@tastyle/core': 0.0.0-snapshot.e42c89f
-
   '@tastyle/compiler@0.0.0-snapshot.e42c89f(@babel/core@7.29.17)(@babel/helper-plugin-utils@8.0.1(@babel/core@7.29.17))(@babel/types@8.0.6)(jiti@2.7.0)(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(vite@8.4.2(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
       '@tastyle/core': 0.0.0-snapshot.e42c89f
@@ -8764,8 +8744,6 @@ snapshots:
       '@codemirror/search': 6.7.3
       '@codemirror/state': 6.7.6
       '@codemirror/view': 6.44.2
-
-  coi-serviceworker@0.1.7: {}
 
   collapse-white-space@2.1.0: {}
 

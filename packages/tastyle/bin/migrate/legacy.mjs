@@ -31,6 +31,8 @@ export const LEGACY_NOTES = {
     'A style handler is a function now, or defineHandler(names, fn) for several names. A list is an error.',
   backgroundHandler:
     "A handler for fill, image or a background* style replaces only the names it lists, and no longer all of them. List the one it makes, and pass those it gives way to: defineHandler(['fill'], fn, { reads: styleHandlers.fill.reads }).",
+  presetName:
+    'No preset can have the name of a modifier, and normal is one now, in any case. configure() throws an error. Tasty 3 never applied this preset: give it another name.',
   removedOption: 'These options are gone:',
   nextStatic:
     'Next.js puts the CSS of tastyStatic() on the pages that use it, and no public/tasty.css is written. Remove the option output, and delete that file, its line in .gitignore and any link to it. Import the files with rules for every page in the root layout. Start a path in url() from the root.',
@@ -62,6 +64,8 @@ const PROPERTY_FUNCTION = /^(useProperty|property|isPropertyDefined)$/;
 const PROPERTY_NAME = /^(--)?([a-z_][\w-]*)$/i;
 /** The styles that had one handler together in Tasty 3. */
 const BACKGROUND_STYLE = /^(fill|image|background([A-Z]\w*)?)$/;
+/** The modifiers of `preset`. Tasty 3 took the others in lower case for one too. */
+const PRESET_MODIFIER = /^(strong|bold|italic|icon|tight|normal)$/i;
 /** An address with capitals. Data in a URL names no file. */
 const URL_CASE = /url\((?!\s*["']?data:)[^)]*[A-Z]/;
 
@@ -123,7 +127,7 @@ export function createLegacyVisitor(
     if (key === 'lineHeight' && !isInPresets(parents)) {
       for (const item of valuesIn(value)) {
         const isNumber = item.type === 'NumericLiteral' && item.value > 0;
-        if (isNumber && names.isInStyles(prop, parents)) {
+        if (isNumber && names.isStyle(prop, parents)) {
           note('lineHeight', item);
         }
       }
@@ -208,9 +212,13 @@ export function createLegacyVisitor(
       /presets$/i.test(keyOf(parent) ?? parent.id?.name),
     );
 
-  /** `properties` and `handlers`, as an option of `configure()` or a variable. */
+  /**
+   * `properties`, `handlers` and `presets`, as an option of `configure()` or a
+   * variable.
+   */
   function readRegistry(key, value, parents) {
     if (value?.type !== 'ObjectExpression') return;
+    if (/presets$/i.test(key)) value.properties.forEach(readPreset);
     if (key === 'handlers') value.properties.forEach(readHandler);
     if (key === '@property' || key === 'properties') {
       // `properties` is a common name. `--size` in it is a sign, `size` is none.
@@ -219,6 +227,14 @@ export function createLegacyVisitor(
         const name = keyOf(entry);
         if (isTastys || name?.startsWith('--')) readPropertyName(entry, name);
       }
+    }
+  }
+
+  function readPreset(entry) {
+    const fields = unwrap(entry.value)?.properties?.map(keyOf) ?? [];
+    const isPreset = fields.some((key) => /^(font|line)[A-Z]/.test(key));
+    if (isPreset && PRESET_MODIFIER.test(keyOf(entry))) {
+      note('presetName', entry);
     }
   }
 
@@ -305,6 +321,17 @@ export function createLegacyVisitor(
       }
     } else if (node.type === 'ObjectExpression') {
       readObject(node, parents);
+    } else if (
+      node.type === 'NewExpression' &&
+      names.tastyName(node.callee) === 'StyleInjector'
+    ) {
+      // The type has the same name in Tasty 4, so an import says nothing.
+      note('removedExport', node, 'new StyleInjector(): use createInjector()');
+    } else if (
+      node.type === 'CallExpression' &&
+      names.tastyName(node.callee) === 'generateTypographyTokens'
+    ) {
+      readRegistry('presets', unwrap(node.arguments[0]), parents);
     } else if (
       node.type === 'CallExpression' &&
       PROPERTY_FUNCTION.test(lastName(node.callee)) &&

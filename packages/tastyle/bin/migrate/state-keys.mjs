@@ -9,7 +9,7 @@
  * single sign, and listed then, while a `_` without a `''` next to it is renamed
  * only inside of styles, and always listed.
  */
-import { isOverRecipe, isStyleName, isStylesName } from './names.mjs';
+import { isOverRecipe, isStyleName } from './names.mjs';
 import {
   isCast,
   keyOf,
@@ -29,6 +29,8 @@ export const STATE_KEY_NOTES = {
     "The key of the default state is _ now, which is not empty. If this tests the key of a state, compare it with '_'.",
   ignoredDefault:
     "Tasty 3 took the value of _ here, because there was no other state, and never that of ''. If you meant the other one, take that.",
+  hideFloor:
+    "hide: false showed the element, also over a _. No state turns off the floor __, so the _ is the default here now. In a container query without a container, a default has no value, and the element shows. If it has to be hidden there, move the states to display, with __: 'none'.",
   emptyState:
     'null and undefined say that there is no such value now, so that of the default or of the recipe applies. Before, the fill, image or preset of the element did. If you need that, write its value here.',
   nullState:
@@ -84,8 +86,8 @@ const STRING_METHOD =
  *   the `node` that shows a person what it is about, and one in a map has the
  *   `object` too: the report leaves out what is before the key. The `library`
  *   of a key is the UI library that the map is for. It also takes `keyNames`,
- *   the names of computed keys, and `constants`, notes on names for a ''. The
- *   two can be in different files.
+ *   the names of computed keys, and `constants`, notes on names for a '' or on
+ *   functions that join a key. The two can be in different files.
  */
 export function createStateKeyVisitor(file, out) {
   const { text, names, inTasty } = file;
@@ -114,11 +116,15 @@ export function createStateKeyVisitor(file, out) {
     const { node, isLikely, isSure } = signs;
     const isLone = !found.includes('');
     const isRenamed = inTasty && isMap(signs, found);
+    let floor;
     if (isRenamed && (signs.isInStyles || signs.isNamed)) {
       if (dropDefault(object, node)) return;
-      readEmptyStates(object, parents, node);
+      floor = dropFloor(object, node);
+      // Over a default, a state without a value is not there, as over a floor.
+      if (!floor) readEmptyStates(object, parents, node);
     }
     for (const prop of reserved) {
+      if (prop === floor) continue;
       const key = keyOf(prop);
       const { start } = prop;
       if (isRenamed || (key === '__' && isLikely)) {
@@ -140,9 +146,7 @@ export function createStateKeyVisitor(file, out) {
     if (!isRenamed) return;
     for (const prop of object.properties) {
       known.add(keyOf(prop));
-      if (prop.computed && lastName(prop.key)) {
-        out.keyNames.add(lastName(prop.key));
-      }
+      if (prop.computed && nameIn(prop.key)) out.keyNames.add(nameIn(prop.key));
     }
   }
 
@@ -151,16 +155,41 @@ export function createStateKeyVisitor(file, out) {
    * `_` is the default.
    */
   function dropDefault(object, node) {
-    const props = object.properties.filter(({ value }) => !isUndefined(value));
-    const isDefault = (prop) => keyOf(prop) === '';
-    const prop = object.properties.find(isDefault);
-    if (props.map(keyOf).sort().join() !== ',_') return false;
+    const { properties } = object;
+    if (properties.map(keyOf).sort().join() !== ',_') return false;
 
-    edits.push(removalOf(prop, object.properties));
+    const prop = properties.find((prop) => keyOf(prop) === '');
+    edits.push(removalOf(prop, properties));
     const { start } = prop;
     notes.push({ kind: 'ignoredDefault', start, node, isFixed: true });
     out.styles++;
     return true;
+  }
+
+  /**
+   * `hide: false` showed the element also over a floor that hides it, and no
+   * state turns off a floor now. So the `_` stays, as the default, or goes when
+   * there is one. Returns that `_`.
+   */
+  function dropFloor({ properties }, node) {
+    if (keyOf(node) !== 'hide') return undefined;
+    const floor = properties.find((prop) => keyOf(prop) === '_');
+    const canShow = ({ value }) =>
+      [...valuesIn(value)].some(
+        (item) => !isNull(item) && !isUndefined(item) && item.value !== true,
+      );
+    const states = properties.filter((prop) => prop !== floor);
+    if (!floor || isEmpty(floor.value) || !states.some(canShow)) {
+      return undefined;
+    }
+
+    if (states.some((prop) => keyOf(prop) === '')) {
+      edits.push(removalOf(floor, properties));
+      out.styles++;
+    }
+    const { start } = floor;
+    notes.push({ kind: 'hideFloor', start, node, isFixed: true });
+    return floor;
   }
 
   /** Reads a state map without a reserved key. */
@@ -189,15 +218,19 @@ export function createStateKeyVisitor(file, out) {
       return isStyleName(key) ? { isOver: true, depth: 0 } : undefined;
     }
     if (holder.type !== 'ObjectProperty') return { depth: 0 };
-    if (/^[A-Z&.@]/.test(key) || isStylesName(key)) return undefined;
+    const around = parents.slice(0, parents.indexOf(holder));
+    if (/^[A-Z&.@]/.test(key) || names.holdsStyles(holder, around)) {
+      return undefined;
+    }
 
-    const index = parents.indexOf(holder);
-    const styles = parents[index - 1];
-    const place = names.placeOf(styles, parents.slice(0, index - 1));
+    const styles = around.pop();
+    const place = names.placeOf(styles, around);
     const isStyle =
       place.isOver !== undefined ||
       isStyleName(key) ||
-      object.properties.some((prop) => STATE_SYNTAX.test(keyOf(prop)));
+      object.properties
+        .map(keyOf)
+        .some((state) => isReserved(state) || STATE_SYNTAX.test(state));
     if (!isStyle) return undefined;
     return isOverRecipe(styles) && !place.isOver
       ? { isOver: true, depth: 0 }
@@ -273,18 +306,19 @@ export function createStateKeyVisitor(file, out) {
   }
 
   /**
-   * Keeps the names of computed keys, such as `[BASE]` and `[STATE.base]`, and
-   * those that stand for a '': `BASE = ''`, `{ base: '' }`, `enum { Base = '' }`.
+   * Keeps the names of computed keys, such as `[BASE]`, `[STATE.base]` and
+   * `[or(a, b)]`, and those that stand for a '': `BASE = ''`, `{ base: '' }`,
+   * `enum { Base = '' }`.
    */
   function readName(node, parents) {
     if (
       node.type === 'ObjectProperty' &&
       node.computed &&
-      lastName(node.key) &&
+      nameIn(node.key) &&
       node.value.type !== 'ObjectExpression' &&
       names.isInStyles(node, parents)
     ) {
-      out.keyNames.add(lastName(node.key));
+      out.keyNames.add(nameIn(node.key));
     }
     if (/^(ObjectProperty|VariableDeclarator|TSEnumMember)$/.test(node.type)) {
       const value = node.value ?? node.init ?? node.initializer;
@@ -504,7 +538,7 @@ function signsOf(object, reserved, parents, names) {
   const isStyle =
     holder !== null &&
     holder.type !== 'VariableDeclarator' &&
-    !isStylesName(keyOf(holder));
+    !names.holdsStyles(holder, parents.slice(0, parents.indexOf(holder)));
   const hasBoth = reserved.includes('') && reserved.includes('_');
   const hasValue = object.properties.some((prop) =>
     TASTY_VALUE.test(textOf(prop.value)),
@@ -546,6 +580,11 @@ function holderOf(object, parents) {
     child = node;
   }
   return null;
+}
+
+/** The name in a computed key: that of a constant, or of the function it calls. */
+function nameIn(key) {
+  return lastName(/CallExpression$/.test(key.type) ? key.callee : key);
 }
 
 function isKey(node, parent) {

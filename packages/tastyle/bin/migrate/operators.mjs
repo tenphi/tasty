@@ -107,8 +107,8 @@ export function createOperatorVisitor(file, states, out) {
         found.push({ node, separator, ...placeOf(node, parents) });
       }
     } else if (
-      (/^(String|Template)Literal$/.test(type) || isSum(node)) &&
-      !isSum(parent) &&
+      isText(node) &&
+      !isPartOfText(parents) &&
       parent.type !== 'TaggedTemplateExpression'
     ) {
       const written = readText(node, text);
@@ -133,6 +133,7 @@ export function createOperatorVisitor(file, states, out) {
       ) {
         note('joinedState', node, holder);
       } else if (isState) note('splitState', node, holder);
+      else noteHelper(/&/.test(separator) ? 'joinedState' : 'splitState', item);
     }
     for (const node of additions) {
       const added = readText(node.right, text).text;
@@ -192,7 +193,7 @@ export function createOperatorVisitor(file, states, out) {
     const kind = parts.size > 0 ? 'joinedState' : 'mixedState';
     const places = state.groups.flatMap(({ start, end }) => [
       { at: written.placeOf(start), text: '(' },
-      { at: written.placeOf(end), text: ')' },
+      { at: written.placeOf(end, true), text: ')' },
     ]);
     if (state.isRegrouped) {
       // Parentheses would give it a meaning that it never had.
@@ -205,8 +206,10 @@ export function createOperatorVisitor(file, states, out) {
     } else if (places.length > 0 && canBeState) {
       note(kind, node, holder);
     }
-    if (state.isJoined && (isState || hasJoint || (place.isKey && hasBar))) {
-      note('splitState', node, holder);
+    if (state.isJoined) {
+      if (isState || hasJoint || (place.isKey && hasBar)) {
+        note('splitState', node, holder);
+      } else noteHelper('splitState', { node, holder, ...place });
     }
     if (
       (state.isUnknown && (isState || isSpaced)) ||
@@ -214,6 +217,12 @@ export function createOperatorVisitor(file, states, out) {
     ) {
       note('joinedState', node, holder);
     }
+  }
+
+  /** `or = (a, b) => `${a} | ${b}``: a state when a key calls `or()`. */
+  function noteHelper(kind, { node, holder, helper }) {
+    const { start } = node;
+    if (helper) out.constants.push({ kind, name: helper, start, node: holder });
   }
 
   function note(kind, { start }, node) {
@@ -231,6 +240,7 @@ export function createOperatorVisitor(file, states, out) {
    *   map, or an alias in styles or in `states`.
    * - `isLikely`: a state can stand there, such as in a map that is named like a
    *   style, in `{ '@name': … }` or in a call inside of styles.
+   * - `helper`: the name of the function that returns it.
    */
   function placeOf(node, parents) {
     let index = parents.length - 1;
@@ -245,7 +255,11 @@ export function createOperatorVisitor(file, states, out) {
       holder.type !== 'ObjectProperty' ||
       object.type !== 'ObjectExpression'
     ) {
-      return { holder: node, isLikely: file.names.isInStyles(node, parents) };
+      return {
+        holder: node,
+        isLikely: file.names.isInStyles(node, parents),
+        helper: functionWith(child, parents.slice(0, index + 1)),
+      };
     }
 
     const around = parents.slice(0, index - 1);
@@ -297,7 +311,7 @@ export function createOperatorVisitor(file, states, out) {
    */
   const endsOf = remember((node, depth) => {
     const { type } = node;
-    if (/^(String|Template)Literal$/.test(type) || isSum(node)) {
+    if (isText(node)) {
       const { text: string } = readText(node, text);
       return JOINT.test(string) ? 2 : Number(OPERATOR.test(string));
     }
@@ -506,21 +520,29 @@ function readText(node, source) {
     text += value;
   };
 
-  for (const item of itemsOf(node)) {
-    if (item.type === 'StringLiteral') {
-      addPiece(item.value, item.start + 1, item.end - 1);
-    } else if (item.type === 'TemplateLiteral') {
-      item.quasis.forEach(({ value, start, end }, i) => {
-        addPiece(value.cooked ?? '', start, end);
-        if (item.expressions[i]) addPart(item.expressions[i]);
-      });
-    } else {
-      addPart(item);
+  /** A template can hold another one: `${`${a} | b`} & c` */
+  function add(node) {
+    for (const item of itemsOf(node).map(unwrap)) {
+      if (item.type === 'StringLiteral') {
+        addPiece(item.value, item.start + 1, item.end - 1);
+      } else if (item.type === 'TemplateLiteral') {
+        item.quasis.forEach(({ value, start, end }, i) => {
+          addPiece(value.cooked ?? '', start, end);
+          if (item.expressions[i]) add(item.expressions[i]);
+        });
+      } else if (isSum(item)) {
+        add(item);
+      } else {
+        addPart(item);
+      }
     }
   }
+  add(node);
 
-  function placeOf(offset) {
-    const piece = pieces.find(({ from, to }) => from <= offset && offset <= to);
+  /** At the edge of two strings, the place is in the one with the group. */
+  function placeOf(offset, isEnd) {
+    const has = ({ from, to }) => from <= offset && offset <= to;
+    const piece = isEnd ? pieces.find(has) : pieces.findLast(has);
     return piece && piece.start !== null
       ? piece.start + offset - piece.from
       : null;
@@ -539,6 +561,22 @@ function isSum(node) {
   return node.type === 'BinaryExpression' && node.operator === '+';
 }
 
+/** Whether `readText()` reads the text of a node, and not only a part of it. */
+function isText(node) {
+  return /^(String|Template)Literal$/.test(node.type) || isSum(node);
+}
+
+/** Whether a node belongs to the text around it, which is read as a whole. */
+function isPartOfText(parents) {
+  const index = parents.findLastIndex((parent) => !isCast(parent));
+  const parent = parents[index];
+  return (
+    isSum(parent) ||
+    (parent.type === 'TemplateLiteral' &&
+      parents[index - 1].type !== 'TaggedTemplateExpression')
+  );
+}
+
 function hasPlace({ at }) {
   return at !== null;
 }
@@ -550,6 +588,17 @@ function isTransparent(parent, node) {
     (parent.type === 'ConditionalExpression' && parent.test !== node) ||
     parent.type === 'LogicalExpression'
   );
+}
+
+/** The name of the function that returns a node: `or` of `or = () => node`. */
+function functionWith(node, parents) {
+  const parent = parents.at(-1);
+  if (parent.type !== 'ReturnStatement' && parent.body !== node) return null;
+  const index = parents.findLastIndex(({ type }) =>
+    /Function|Method$/.test(type),
+  );
+  const [holder, fn] = parents.slice(index - 1);
+  return fn.id?.name ?? keyOf(fn) ?? holder.id?.name ?? keyOf(holder);
 }
 
 /** Whether a name gets a value that this file does not show. */

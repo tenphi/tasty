@@ -110,7 +110,7 @@ app/
   fonts.ts            Font definitions (Onest, JetBrains Mono)
 
   components/         Shared appearance controls and playground header
-  ui/                 Reusable UI primitives (Button, Badge, etc.)
+  ui/                 Reusable UI primitives (Button, Select, Switcher)
   playground/         Interactive playground
     examples/         Source example files (.tsx) + config files
     lib/              Playground runtime (examples bundle, CodeMirror, WebContainer)

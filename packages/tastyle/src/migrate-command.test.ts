@@ -1060,6 +1060,28 @@ const styles = {
     );
   });
 
+  it('lists a function that joins the states of a key in another file', () => {
+    project({
+      'package.json': manifest({ '@tenphi/tasty': '^3.27.1' }),
+      'src/states.ts': `export const any = (a: string, b: string) => \`\${a} | \${b}\`;
+export function some(...states: string[]) {
+  return states.join(' | ');
+}
+export const title = (a: string, b: string) => \`\${a} | \${b}\`;
+`,
+      'src/Card.tsx': `${APP}
+const styles = {
+  gap: { [any('open & big', 'wide')]: '1x' },
+  width: { [states.some('a & b', 'c')]: '1x' },
+};
+`,
+    });
+    const { output } = migrate();
+    expect(output).toMatch(
+      /check which of them you need\.\n {4}src\/states\.ts:1 .*\n {4}src\/states\.ts:3 .*\n\n/,
+    );
+  });
+
   it('has nothing to do in a project without Tasty', () => {
     project({
       'package.json': manifest({}),

@@ -1,9 +1,7 @@
 import type { FileSystemTree } from '@webcontainer/api';
-import { DEFAULT_EXAMPLE, DEFAULT_CONFIG, ICONS_CODE } from './examples';
+import { DEFAULT_CONFIG, ICONS_CODE } from './examples';
 
 export { DEFAULT_CONFIG };
-
-export const DEFAULT_CODE = DEFAULT_EXAMPLE.code;
 
 export const PREVIEW_SCRIPT = `
 (function() {

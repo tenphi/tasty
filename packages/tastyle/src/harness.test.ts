@@ -143,6 +143,33 @@ describe('tasty:styles issues', () => {
     expect(issues[0]).toContain('"10foo" in width');
   });
 
+  it('reads no unit in a string, a URL or a range of characters', async () => {
+    const t = await freshTasty();
+    const styles = {
+      '@font-face': {
+        Inter: { src: 'url(a.woff2)', unicodeRange: 'U+0000-00FF, U+02DA' },
+      },
+      content: '"2nd item"',
+      gridAreas: '"1a 2b"',
+      image: 'url(data:image/png;base64,iVBO/8B=)',
+    };
+
+    expect(findIssues(t, styles, renderCss(t, styles).css)).toEqual([]);
+  });
+
+  it.each(['T3', 'Bold', 't3 / Strong', 'default', 'unset'])(
+    'accepts preset: %j as Tasty does',
+    async (preset) => {
+      const t = await freshTasty();
+      t.configure({
+        presets: { t3: { fontSize: '14px', lineHeight: 1, fontWeight: 400 } },
+      });
+      const styles = { preset };
+
+      expect(findIssues(t, styles, renderCss(t, styles).css)).toEqual([]);
+    },
+  );
+
   it('checks preset names only when the config defines presets', async () => {
     const t = await freshTasty();
     const styles = {
@@ -549,6 +576,16 @@ describe('tastyle command line', () => {
       }
     }
   });
+
+  it.each(['styles', 'config', 'config-sync', 'migrate'])(
+    'prints how to use %s with -h',
+    (command) => {
+      const { status, stdout } = run(command, '-h');
+
+      expect(status).toBe(0);
+      expect(stdout).toContain(`Usage: tastyle ${command} `);
+    },
+  );
 
   it("prints the package's version", () => {
     const { status, stdout } = run('--version');

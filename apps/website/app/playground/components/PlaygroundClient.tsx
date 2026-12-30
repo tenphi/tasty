@@ -44,7 +44,9 @@ import { prettifyHTML } from '../lib/prettify-html';
 import { splitCSS, type CssSections } from '../lib/reorder-css';
 import {
   decodeHash,
-  updateHashDebounced,
+  encodeHash,
+  replaceHash,
+  upgradeHash,
   isStateModified,
   EXAMPLES,
   findExample,
@@ -307,7 +309,7 @@ export default function PlaygroundClient() {
     };
 
     setIsModified(state.isModified);
-    updateHashDebounced(state);
+    replaceHash(encodeHash(state));
   }, [currentSlug]);
 
   const writeAllFilesToWC = useCallback(
@@ -537,7 +539,9 @@ export default function PlaygroundClient() {
   }, []);
 
   useEffect(() => {
-    function handleHashChange() {
+    async function handleHashChange() {
+      await upgradeHash();
+
       const state = decodeHash(window.location.hash);
 
       codeRef.current = state.code;
@@ -613,8 +617,6 @@ export default function PlaygroundClient() {
 
       if (!example) return;
 
-      editorRef.current?.flushPending();
-
       codeRef.current = example.code;
       configRef.current = DEFAULT_CONFIG;
       setCurrentSlug(slug);
@@ -632,10 +634,7 @@ export default function PlaygroundClient() {
         void bootWebContainer();
       }
 
-      const url = new URL(window.location.href);
-
-      url.hash = slug;
-      window.history.replaceState(null, '', url.toString());
+      replaceHash(slug);
     },
     [bootWebContainer, showHydrated, writeAllFilesToWC],
   );
@@ -644,8 +643,6 @@ export default function PlaygroundClient() {
     const example = findExample(currentSlug);
 
     if (!example) return;
-
-    editorRef.current?.flushPending();
 
     codeRef.current = example.code;
     configRef.current = DEFAULT_CONFIG;
@@ -664,13 +661,11 @@ export default function PlaygroundClient() {
       void writeAllFilesToWC(example.code, DEFAULT_CONFIG);
     }
 
-    const url = new URL(window.location.href);
-
-    url.hash = example.slug;
-    window.history.replaceState(null, '', url.toString());
+    replaceHash(example.slug);
   }, [currentSlug, showHydrated, writeAllFilesToWC]);
 
   const handleCopyLink = useCallback(() => {
+    editorRef.current?.applyEdits();
     navigator.clipboard.writeText(window.location.href).then(() => {
       setShowCopied(true);
       clearTimeout(copiedTimerRef.current);
@@ -679,6 +674,7 @@ export default function PlaygroundClient() {
   }, []);
 
   const handleDownload = useCallback(() => {
+    editorRef.current?.applyEdits();
     downloadProject(codeRef.current, configRef.current, currentSlug);
   }, [currentSlug]);
 

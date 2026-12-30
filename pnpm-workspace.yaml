@@ -21,7 +21,6 @@ catalogs:
   # code. website-bump.yml moves them after each release. While one of them is a
   # snapshot, website.yml doesn't deploy the website.
   website:
-    '@tastyle/astro': 0.0.0-snapshot.e42c89f
     '@tastyle/compiler': 0.0.0-snapshot.e42c89f
     '@tastyle/eslint-plugin': 0.0.0-snapshot.e42c89f
     '@tastyle/react': 0.0.0-snapshot.e42c89f

@@ -83,9 +83,9 @@ With `mode: 'file'`, all modules share one CSS file, and each of them imports it
 In Vite, use [`tastyVite()`](#vite), and in Next.js [`withTastyZero()`](#nextjs). There each module has its own CSS, so no rule gets lost. For other bundlers, such as webpack without Next.js, Rollup or Rolldown, Tasty has no plugin of its own. Use the Babel plugin with one of these:
 
 - **`mode: 'inject'`** puts the CSS in the JavaScript. It works in development and in a build. See [its limits](#inject-mode).
-- **`injectImport: false`** and a `<link>` to the file. The file is complete when the build ends. In development, a page can show old styles until you reload it.
+- **`injectImport: false`** and a `<link>` to the file. The file is complete when the build ends. In development, a page can show old styles until you reload it, and the rules of a selector that you rename or remove, such as `tastyStatic('.card', { … })`, stay in the file until you restart. Write it to a folder that the bundler doesn't empty, such as `public`, and turn off each cache that stays between builds, such as `cacheDirectory` of `babel-loader`: a file from the cache isn't compiled, so its rules are missing.
 
-A tool that compiles each file by itself, such as `@babel/cli`, has no such problem.
+A tool that compiles each file by itself, such as `@babel/cli`, has no such problem. The import is the path from the source file to the CSS file. So write the code to a folder at the depth of the source: `dist` for `src`, and not `dist/esm`.
 
 ### The Build Config
 

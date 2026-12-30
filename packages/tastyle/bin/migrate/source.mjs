@@ -20,10 +20,9 @@ import { hasCode, readTrees, walk } from './syntax.mjs';
 
 /** What the visitors look for. A file without any of it is not parsed. */
 const HAS_WORK =
-  /(['"`])(?:(?!\1)[^\\]|\\.)*?(?<!&)&(?!&)|\}\s*[|^,]|[|^,]\s*\$\{|''|""|``|\b__?\b|fill|background|url\(|handlers|propert(y|ies)\b|@tenphi\/tasty|@tastyle\/|(from|to|%)['"]?\s*:|\b(key|state|stateKey)\s*(\?|&&|\|\|)/;
-/** The same for `createStyleVisitor()`, which reads only code around Tasty. */
-const HAS_STYLES =
-  /transition|[bB]order|radius|outline|[sS]croll|longhand|recipe|fontStyle|textOverflow|\$['"]?\s*:|@\(\s*\$|(padding|margin)(Top|Right|Bottom|Left)|(min|max)(Width|Height|BlockSize|InlineSize)/;
+  /(['"`])(?:(?!\1)[^\\]|\\.)*?(?<!&)&(?!&)|\}\s*[|^,]|[|^,]\s*\$\{|''|""|``|\b__?\b|fill|background|url\(|handlers|[pP]resets\b|propert(y|ies)\b|@tenphi\/tasty|@tastyle\/|(from|to|%)['"]?\s*:|\b(key|state|stateKey)\s*(\?|&&|\|\|)/;
+/** Names that say that code holds styles, for what is wrong only in styles. */
+const HAS_STYLES = /styles|\wstyle\b|recipes|@\(\s*\$/i;
 /** An import of the engine of Tasty 4. Its ESLint plugin can come first. */
 const V4_IMPORT =
   /(?<=\b(from|import|require\()\s*)['"]@tastyle\/(?!eslint-plugin)/g;
@@ -80,7 +79,9 @@ export function migrateSource(text, path, project) {
   const isConfig = lintConfigs.has(path);
   const hasWork =
     HAS_WORK.test(text) ||
-    (inTasty && HAS_STYLES.test(text)) ||
+    (inTasty &&
+      (HAS_STYLES.test(text) ||
+        [...libraries].some((name) => text.includes(name)))) ||
     text.search(REMOVED_NAME) !== -1;
   const code =
     isConfig || (hasCode(path) && hasWork) ? [...readTrees(text, path)] : [];

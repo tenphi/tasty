@@ -26,6 +26,8 @@ export default [
 ];
 ```
 
+In a CommonJS config, write `const tasty = require('@tastyle/eslint-plugin').default;`. It needs Node 22.12 or later.
+
 For stricter checks:
 
 ```js
@@ -107,6 +109,9 @@ export default {
 A config in a subfolder adds to the ones above it, up to the nearest
 `package.json`. Below them all is the config that `@tastyle/core` ships, with
 Tasty's built-in tokens.
+
+`eslint --cache` doesn't notice a change of this config, and repeats the old
+reports. Delete `.eslintcache` after one.
 
 List a module in `importSources` when it re-exports `tasty()`. The plugin checks a
 call only when `tasty` comes from a `@tastyle` package or from a listed module.

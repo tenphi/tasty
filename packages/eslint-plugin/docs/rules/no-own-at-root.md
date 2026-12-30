@@ -53,7 +53,7 @@ The rule reports without a fix when the new key already exists in the map, or wh
 ## Not reported
 
 - Sub-element styles, at any depth.
-- Shared style objects, such as a `const CELL_STYLES: Styles = { … }` that may be spread into a sub-element, where `@own(...)` matters.
+- Shared style objects, such as a `const CELL_STYLES: Styles = { … }` that may be spread into a sub-element, where `@own(...)` matters. The same goes for a prop such as `inputStyles`, because its component can put it into a sub-element.
 - Recipes in `configure({ recipes })`, which a sub-element can name.
 
 ## Options

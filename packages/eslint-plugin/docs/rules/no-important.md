@@ -2,7 +2,7 @@
 
 Reports `!important` in a style value.
 
-**Presets:** error in recommended and strict. **Fix:** autofix (removes `!important`).
+**Presets:** error in recommended and strict. **Fix:** an editor suggestion, which removes `!important`.
 
 ## Why
 
@@ -14,11 +14,11 @@ Tasty manages specificity itself, through doubled class selectors and the order 
 // ❌ Do not use !important in tasty styles.
 fill: '#red !important'
 
-// ✅ After the autofix
+// ✅ After the suggestion
 fill: '#red'
 ```
 
-To make a state win, give it a later place in the state map, or combine conditions in its key.
+`--fix` leaves it, because another style can win without it, and the page changes then. To make a state win, give it a later place in the state map, or combine conditions in its key.
 
 ## Options
 

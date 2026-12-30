@@ -82,9 +82,10 @@ const expected = [
   'prefer-shorthand-property',
   'require-default-state',
 ].sort();
-const expectedFixed = invalid
-  .replace(' !important', '')
-  .replace("backgroundColor: '#surface'", "fill: '#surface'");
+const expectedFixed = invalid.replace(
+  "backgroundColor: '#surface'",
+  "fill: '#surface'",
+);
 
 const presetValid =
   imports +
@@ -133,7 +134,7 @@ export default [{ files: ['**/*.{ts,tsx}'], languageOptions: { parser, parserOpt
       result.diagnostics.map((diagnostic) =>
         diagnostic.code.replace(/^tasty[(/]/, '').replace(/\)$/, ''),
       ),
-    fix: '--fix-suggestions',
+    fix: '--fix',
   },
 ];
 
@@ -193,6 +194,7 @@ for (const linter of linters) {
         'known-property',
         'known-property',
         'known-property',
+        'no-important',
         'prefer-shorthand-property',
         'require-default-state',
       ].sort(),
@@ -353,14 +355,15 @@ import { Box } from '@my/ds';
     );
 
     const rewriteRules = Object.fromEntries(
-      ['no-important', 'prefer-auto-calc', 'prefer-custom-property-syntax'].map(
-        (name) => [`tasty/${name}`, 'error'],
-      ),
+      ['prefer-auto-calc', 'prefer-custom-property-syntax'].map((name) => [
+        `tasty/${name}`,
+        'error',
+      ]),
     );
     writeFileSync(join(dir, linter.configName), linter.config(rewriteRules));
     const rewrites = `import { Box } from '@my/ds';
-<Box gap={'var(--gap)'} width={'calc(100% - 1x)'} fill="#surface !important" />;
-<Box content={'"var(--gap) !important transparent"'} />;
+<Box gap={'var(--gap)'} width={'calc(100% - 1x)'} />;
+<Box content={'"var(--gap) transparent"'} />;
 `;
     writeFileSync(join(dir, 'rewrites.tsx'), rewrites);
     assert.deepEqual(run('rewrites.tsx', [linter.fix]), {
@@ -371,8 +374,7 @@ import { Box } from '@my/ds';
       readFileSync(join(dir, 'rewrites.tsx'), 'utf8'),
       rewrites
         .replace("{'var(--gap)'}", "{'$gap'}")
-        .replace("{'calc(100% - 1x)'}", "{'(100% - 1x)'}")
-        .replace('#surface !important', '#surface'),
+        .replace("{'calc(100% - 1x)'}", "{'(100% - 1x)'}"),
       `${linter.name}: JSX rewrites preserve syntax and quoted content`,
     );
     const propUsage = `import { tasty } from '@tastyle/react';
@@ -684,7 +686,11 @@ tasty({ styles: { fill: { _: '#white', '@a': '#dark', '@b': '#black' } } });
       ],
       { cwd: dir, encoding: 'utf8', timeout: 30_000 },
     );
-    assert.notEqual(outdated.status, 0, `${linter.name}: requires fails the run`);
+    assert.notEqual(
+      outdated.status,
+      0,
+      `${linter.name}: requires fails the run`,
+    );
     assert.match(
       outdated.stdout + outdated.stderr,
       /tasty\.config\.json requires @tastyle\/eslint-plugin >=99\.0\.0, but \d+\.\d+\.\d+\S* is installed/,

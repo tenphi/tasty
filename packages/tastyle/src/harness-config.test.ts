@@ -16,8 +16,9 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { resolveTasty } from '../bin/config-files.mjs';
 import {
@@ -567,6 +568,8 @@ describe.runIf(runBuilt)(
           cwd: project,
           encoding: 'utf8',
           env: { ...process.env, HARNESSPM_PROJECT_DIR: project },
+          // A command that never ends fails its test.
+          timeout: 20_000,
         },
       );
       return {
@@ -646,6 +649,17 @@ describe.runIf(runBuilt)(
       expect(stderr).toContain('hello from the app');
     });
 
+    it('ends when the setup leaves a timer running', () => {
+      write(
+        'src/setup.mjs',
+        "import { configure } from '@tastyle/core';\nconfigure({ tokens: { '#primary': '#fff' } });\nsetInterval(() => {}, 1000);\n",
+      );
+      const { code, stdout } = run('config-sync');
+
+      expect(code).toBe(1);
+      expect(stdout).toContain('recipes: not defined at runtime: card');
+    });
+
     it('exits with 0 when tasty.config matches, and 1 when it drifts', () => {
       const inSync = run('config-sync');
       write(
@@ -708,6 +722,32 @@ describe.runIf(runBuilt)(
       expect(code).toBe(0);
       expect(JSON.parse(stdout).setup).toMatchObject([
         { module: './src/tasty-setup.ts', configured: 'on import' },
+      ]);
+    });
+
+    it.each(['tsx', 'jsx'])('loads a .%s setup with components', (ext) => {
+      symlinkSync(
+        dirname(createRequire(import.meta.url).resolve('react/package.json')),
+        join(project, 'node_modules/react'),
+        'dir',
+      );
+      write('src/Mark.jsx', 'export const Mark = () => <b>new</b>;\n');
+      write(
+        `src/App.${ext}`,
+        "import { configure } from '@tastyle/react';\nimport { Mark } from './Mark';\nconfigure({ tokens: { '#primary': '#7a4cff' }, recipes: { card: { padding: '4x' } } });\nexport const app = <Mark />;\n",
+      );
+      const setup = `./src/App.${ext}`;
+      const { code, stdout, stderr } = run(
+        'config-sync',
+        '--setup',
+        setup,
+        '--json',
+      );
+
+      expect(stderr).toBe('');
+      expect(code).toBe(0);
+      expect(JSON.parse(stdout).setup).toMatchObject([
+        { module: setup, configured: 'on import' },
       ]);
     });
 

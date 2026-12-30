@@ -35,6 +35,7 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - `no-unknown-state-alias` reports an alias only where it can see all of them: with `states` in the config, and not in styles that extend a component or have a spread.
 - A style that you list in `styles` has your own handler, also when Tasty has one of this name, so its values are not checked.
 - `no-nested-selector` writes `'&::before': { … }` as a sub-element.
+- `--fix` no longer removes `!important` or writes `display: 'none'` as `hide: true`, because another style can win then. An editor offers both changes.
 - Fixes no longer delete the spreads and comments of a state map, write a key twice, turn `$current-color` into `#current`, which is another color, or `var(--Gap)` into `$Gap`, which is `--gap`. They no longer write a color token where a style takes no color, such as `#a` for `padding: '$a-color'`.
 - No more false reports:
   - for values: `true` in `align`, `justify`, `place`, their longhands, `rowGap`, `fontStyle` and one side such as `paddingTop`, `flexBasis: 'content'`, `preset: '2XL'`, `svgFill: 'url(#g) #purple'`, which Tasty 4 reads, `position: '-webkit-sticky'`, keywords, units and functions with capitals, and `/* … */` in a string or a URL.
@@ -44,10 +45,11 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
   - for tokens such as `$fill-transition`, tokens in `light-dark()`, and those that only keyframes or `'@property'` define.
   - for a map without a default in `hide`, in a style that `variants` set too, and in a longhand next to its shorthand.
   - for a variable as `recipe`, and for inline styles of React in a variable named `*Styles`.
+  - for `@own()` in a prop such as `inputStyles` and in more shared styles, such as `const CELL = mergeStyles(…)`. They can go into a sub-element, where the fix changed the page.
 - A mistake in a value is no longer reported twice, such as `$name` as a preset.
 - For a state at the top level of styles, the message says where to put it. For `WebkitMask`, it says to write `-webkit-mask`.
 - The link of a rule opens the page for your version of the plugin.
 - Linting is faster. The search for `tasty.config` runs once for each file, not once for each rule.
 - An editor sees an edit of each file that `tasty.config` imports, also through an import on several lines, a re-export or another file.
 - `extends` in `tasty.config` finds packages with Yarn Plug'n'Play, and those that a package linked by pnpm extends.
-- A CommonJS config can load the plugin with `require()`.
+- A CommonJS config can load the plugin with `require('@tastyle/eslint-plugin').default`.

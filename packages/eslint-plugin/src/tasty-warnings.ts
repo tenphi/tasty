@@ -170,7 +170,7 @@ export function valueWarnings(
 ): ValueWarning[] {
   // The project gave this style another handler.
   if (styles.includes(style)) return [];
-  // `no-important` removes it, and the rest is checked then.
+  // `no-important` reports it, and the rest is checked once it is gone.
   if (/!important/i.test(String(value))) return [];
 
   const warnings = readValue(JSON.stringify([style, value]));

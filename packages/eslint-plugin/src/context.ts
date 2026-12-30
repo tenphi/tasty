@@ -1095,24 +1095,38 @@ export class TastyContext {
   }
 
   /**
-   * Whether the style object this node belongs to is declared on its own — a
-   * `const CELL_STYLES: Styles` or a value of a `Record<K, Styles>` — rather
-   * than handed to a call or prop, or is a recipe of `configure()`. Such styles
-   * can go anywhere, including into a sub-element, so their root is not
-   * necessarily the component's root.
+   * Whether the style object this node belongs to can go anywhere, including
+   * into a sub-element, so that its root is not necessarily the component's
+   * root. That is one declared on its own (a `const CELL_STYLES: Styles`, a
+   * value of a `Record<K, Styles>`, what a function returns), one in a prop such
+   * as `inputStyles`, and a recipe of `configure()`.
    */
   isSharedStyleObject(node: TSESTree.ObjectExpression): boolean {
     const styleCtx = this.getStyleContext(node);
     if (styleCtx?.type === 'configure' && !styleCtx.isSelectorMode) return true;
 
-    let parent = outermostExpression(this.getRootStyleObject(node)).parent;
+    const holder = (value: TSESTree.Node) =>
+      outermostExpression(conditionalFlowRoot(value)).parent;
+    let parent = holder(this.getRootStyleObject(node));
+    while (parent?.type === 'CallExpression' && this.isMergeStylesCall(parent))
+      parent = holder(parent);
     if (
       parent?.type === 'Property' &&
       parent.parent.type === 'ObjectExpression'
     ) {
       parent = outermostExpression(parent.parent).parent;
     }
-    return parent?.type === 'VariableDeclarator';
+    if (parent?.type === 'JSXExpressionContainer') {
+      return (
+        parent.parent.type === 'JSXAttribute' &&
+        parent.parent.name.name !== 'styles'
+      );
+    }
+    return (
+      parent?.type === 'VariableDeclarator' ||
+      parent?.type === 'ReturnStatement' ||
+      parent?.type === 'ArrowFunctionExpression'
+    );
   }
 
   /** Include helper calls nested inside a real sub-element, but not variant names. */

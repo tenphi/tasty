@@ -521,10 +521,11 @@ it('does not rewrite token-like text or quoted CSS-variable fallbacks', () => {
   expect(lint(code, 'no-important')).toEqual([]);
 });
 
-it('removes a real important suffix while preserving quoted text', () => {
+it('suggests to remove a real important suffix and keeps quoted text', () => {
   const code = `<Box content={'"!important" !IMPORTANT'} />;`;
   const [message] = lint(code, 'no-important');
-  const fix = message.fix!;
+  expect(message.fix).toBeUndefined();
+  const { fix } = message.suggestions![0];
   expect(
     code.slice(0, fix.range[0]) + fix.text + code.slice(fix.range[1]),
   ).toBe(`<Box content={'"!important"'} />;`);

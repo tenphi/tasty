@@ -5,6 +5,7 @@ const tester = new RuleTester({
   languageOptions: {
     ecmaVersion: 2024,
     sourceType: 'module',
+    parserOptions: { ecmaFeatures: { jsx: true } },
   },
 });
 
@@ -57,6 +58,27 @@ tester.run('no-own-at-root', rule, {
         });
       `,
     },
+    {
+      code: `
+        import { tasty, mergeStyles, type Styles } from '@tastyle/react';
+        const CELL = mergeStyles(BASE, { fill: { _: '#white', '@own(:hover)': '#blue' } });
+        const ROW: Styles = wide ? { fill: { _: '#white', '@own(:hover)': '#blue' } } : {};
+        const head = () => ({ fill: { _: '#white', '@own(:hover)': '#blue' } }) satisfies Styles;
+        function foot() {
+          return { fill: { _: '#white', '@own(:hover)': '#blue' } } satisfies Styles;
+        }
+        tasty({ styles: { Cell: CELL, Row: ROW, Head: head(), Foot: foot() } });
+      `,
+    },
+    // A component decides where a prop such as inputStyles goes.
+    {
+      code: `
+        import { mergeStyles } from '@tastyle/react';
+        const a = <Field inputStyles={{ fill: { _: '#white', '@own(:hover)': '#blue' } }} />;
+        const b = <Field inputStyles={wide ? { fill: { _: '#white', '@own(:hover)': '#blue' } } : null} />;
+        const c = <Field inputStyles={mergeStyles(base, { fill: { _: '#white', '@own(:hover)': '#blue' } })} />;
+      `,
+    },
     // So may a recipe, which a sub-element can name.
     {
       code: `
@@ -74,6 +96,19 @@ tester.run('no-own-at-root', rule, {
     },
   ],
   invalid: [
+    {
+      code: `
+        import { mergeStyles } from '@tastyle/react';
+        const a = <Field styles={wide ? { fill: { _: '#white', '@own(:hover)': '#blue' } } : null} />;
+        const b = <Field styles={mergeStyles(base, { fill: { _: '#white', '@own(:hover)': '#blue' } })} />;
+      `,
+      errors: [{ messageId: 'ownAtRoot' }, { messageId: 'ownAtRoot' }],
+      output: `
+        import { mergeStyles } from '@tastyle/react';
+        const a = <Field styles={wide ? { fill: { _: '#white', ':hover': '#blue' } } : null} />;
+        const b = <Field styles={mergeStyles(base, { fill: { _: '#white', ':hover': '#blue' } })} />;
+      `,
+    },
     // @own() at root level
     {
       code: `

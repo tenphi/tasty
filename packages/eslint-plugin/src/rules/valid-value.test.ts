@@ -284,7 +284,7 @@ tester.run('valid-value', rule, {
         import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: { ':hover': isOn ? '#red' : undefined }, color: undefined } });
       `,
-    // `no-important` reports it, and removes it.
+    // `no-important` reports it.
     `
         import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: '#red !important' } });

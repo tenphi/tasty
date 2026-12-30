@@ -30,3 +30,49 @@ tasty(Card, {
   // @ts-expect-error -- `height` is not one of the style props
   height: { _: '1x' },
 });
+
+// The lists need no `as const`. The names of one that is a variable are unknown.
+const names: string[] = ['isRaised'];
+
+const Raised = tasty(Card, {
+  styles: { padding: '1x' },
+  variants: { big: { padding: '2x' } },
+  elements: { Title: 'h2' },
+  modProps: ['isRaised'],
+  tokenProps: ['gap'],
+  styleProps: ['width'],
+  isRaised: true,
+  gap: '2x',
+  width: '2x',
+});
+
+export const raised = [
+  <Raised isRaised={false} gap="1x" width="1x" variant="big" id="a" />,
+  // @ts-expect-error -- not one of the mod props
+  <Raised isRised />,
+  <Raised.Title />,
+];
+
+const Named = tasty(Card, {
+  styles: { padding: '1x' },
+  modProps: names,
+  tokenProps: names,
+});
+
+export const named = [
+  <Named id="a" styles={{ padding: '1x' }} isRaised />,
+  // @ts-expect-error -- `styles` has its type
+  <Named styles={5} />,
+];
+
+const NamedElement = tasty({ modProps: names, tokenProps: names });
+
+export const namedElement = [
+  <NamedElement id="a" styles={{ padding: '1x' }} isRaised />,
+  // @ts-expect-error -- `styles` has its type
+  <NamedElement styles={5} />,
+];
+
+// An attribute can have a default in both forms.
+tasty({ 'data-testid': 'x', 'aria-label': 'x' });
+tasty(Card, { 'data-testid': 'x', 'aria-label': 'x' });

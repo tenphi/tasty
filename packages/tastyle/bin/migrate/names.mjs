@@ -18,6 +18,9 @@ import { readUses } from './uses.mjs';
 
 /** Names of variables, props, parameters and functions that hold styles. */
 const STYLES_NAME = /(styles|.style|^recipes)$/i;
+/** Styles whose own names look like that. */
+const STYLE_OF_STYLES =
+  /^(border(Top|Right|Bottom|Left|(Block|Inline)(Start|End)?)?|columnRule|font|list|outline|text(Decoration|Emphasis)|transform)Style$/;
 /** Names of types that describe styles: `Styles`, `CardStyles`, … */
 const STYLES_TYPE = /Styles$/;
 /** Functions of Tasty that take all styles of an element. */
@@ -263,6 +266,18 @@ export function readNames(trees, libraries) {
     return false;
   }
 
+  /**
+   * Whether the name of a property or a prop says that it holds styles:
+   * `rowStyles`, and also `listStyle` where it is not one of the styles.
+   */
+  function holdsStyles(prop, parents) {
+    const name = keyOf(prop);
+    return (
+      isStylesName(name) &&
+      !(STYLE_OF_STYLES.test(name) && isInStyles(prop, parents))
+    );
+  }
+
   /** Whether a property or a prop, such as `width`, is a style. */
   function isStyle(prop, parents) {
     // The name of a prop says that it is a style, and that of a key does not.
@@ -369,6 +384,7 @@ export function readNames(trees, libraries) {
     entryOf: (callee) => entries.get(rootName(callee)),
     isNamespace: (local) => imported.get(local) === '*',
     isInStyles,
+    holdsStyles,
     isStyle,
     placeOf,
     libraryOf,

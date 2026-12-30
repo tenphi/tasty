@@ -195,6 +195,8 @@ Five things are left to you.
 + const Box = tasty({ styles: { width: { _: '10x', open: size ?? false } } });
 ```
 
+A state with `false` has the value of the floor `__` now. In Tasty 3, that depended on the style: `hide: { _: true, shown: false }` showed the element, and `paddingTop: { _: '2x', open: false }` went back to the `padding` next to it. In `hide`, the command keeps the `_`, which is the default now, so the element shows as before. The report lists these places. In another style, do the same if you need the old CSS.
+
 [All values](dsl.md#resetting-properties-with-null-and-false) are in the reference.
 
 **5. Check the maps in sub-elements.** They follow the same rules as those of the element itself now:

@@ -542,6 +542,8 @@ With a Content Security Policy, add the `nonce` to the tag.
 
 `computeStyles(styles, { root })` writes to a shadow root.
 
+**With the React Compiler, or in `useMemo()`,** the component keeps the class name and doesn't call the function again. If you also [delete unused styles](injector.md#unused-styles), an element that comes back with that name has no styles. In a component, call [`useStyles()`](#usestyles) instead, outside `useMemo()`: the compiler calls a hook in each render. Or use [`inject()`](injector.md#injectrules-options), which keeps its rules until `dispose()`.
+
 ---
 
 ## Helpers for Component Libraries
@@ -589,6 +591,8 @@ function Cell({ styles, isSelected, children }) {
 
 The style functions work in client components, in a server render with a collector, and in React Server Components, with no `'use client'` directive. They are plain functions, not React hooks, so the rules of hooks don't apply, in spite of the `use` prefix. On the server, call them while a component renders: that is how they find the `TastyRegistry` of the request. A server-only tree that uses them ships no Tasty styling runtime: see [Choosing a rendering mode](getting-started.md#choosing-a-rendering-mode).
 
+They write the CSS during the render, and it stays when the component unmounts. So in a React transition, global styles change before the rest of the update, and also when React drops that update.
+
 ### useStyles
 
 Returns the class names for a styles object. It is `computeStyles()`, except in a Server Component: there the CSS goes to the next `tasty()` element, as for the other style functions.
@@ -609,7 +613,7 @@ function MyComponent() {
 
 ### useGlobalStyles
 
-Styles a CSS selector. When the styles change, the new ones replace the old ones:
+Styles a CSS selector. When the styles change, the new ones take the place of the old ones:
 
 ```tsx
 import { useGlobalStyles } from '@tastyle/react';
@@ -631,9 +635,13 @@ The styles take everything that a component's do: states, sub-elements, `@starti
 - `@root(...)` states work on every selector, also on `:root` and `html`, and in `'.compact .card'` with the class on `<html>`. Only a selector with nothing but classes, such as `'.card'`, doesn't work for a class of `<html>` itself.
 - On a selector that ends in a pseudo-element, a state such as `:hover` applies to the pseudo-element (`.card::part(label):where(:hover)`), and `@parent()` tests the ancestors of the element before it. A state of that element goes in the selector: `.card[data-open]::before`. A pseudo-element can't have modifiers or attributes, so those states are ignored, with a warning.
 
-In the browser, two calls with one selector share one place, and the last render wins. Give each its own `id` to keep both: `useGlobalStyles('.card', styles, { id: 'theme' })`. Styles without CSS, such as `{}`, remove what is there. With `{ root }`, each shadow root has its own.
+In the browser, two calls with one selector share one place, and the last render wins. Give each its own `id` to keep both: `useGlobalStyles('.card', styles, { id: 'theme' })`. Where both set the same style, the one that rendered later on this page wins, also after the first one changes. Styles without CSS, such as `{}`, remove what is there, and `undefined` leaves it as it is. With `{ root }`, each shadow root has its own.
 
 On a server, only calls with the same `id` replace each other, and `{}` removes nothing. So on a page that a server renders, use one call for each selector, or give each call its own `id`. In development, the server warns about two calls that have neither.
+
+On a page that streams, call `useGlobalStyles()` and `useRawCSS()` outside the `<Suspense>` boundaries. The CSS of a boundary that resolves late is in the `<body>`, after all rules in the `<head>`. So where a selector counts the same, it wins over them, also over what the browser writes later.
+
+The styles of a component count as two classes, and those of its sub-elements as three. To change them from outside, pass `styles` to the component, or use a selector that counts more, such as `.card.card.card`. With one that counts the same, the order of the rules decides, and it is not the same on every page.
 
 ### useRawCSS
 
@@ -651,7 +659,15 @@ function GlobalReset() {
 }
 ```
 
-Without an `id` the CSS is permanent, and the same text is injected once. With an `id`, as in `useRawCSS(css, { id: 'theme' })`, new CSS replaces the old. `useRawCSS(() => css, [deps], { id })` calls the function only when the deps change.
+Raw CSS comes after all other styles, so it wins over a rule with the same weight, such as one in the [`globalStyles`](configuration.md#global-styles) of the configuration. A rule of a component weighs as much as two classes. On a page from a server, some styles still come later:
+
+- A part that the server streams later, such as a [`<Suspense>` boundary](#useglobalstyles).
+- In Next.js, the global styles of a Server Component, which are next to its element, and all its styles [with a CSP nonce](ssr.md#csp-nonce).
+- A component that mounts in the browser, if only the server renders the raw CSS, as in a Server Component or outside of an Astro island.
+
+An `@import` works in each call. On a server, it comes before all other styles, so give the rules that it loads more weight.
+
+Without an `id` the CSS is permanent, and the same text is injected once. With an `id`, as in `useRawCSS(css, { id: 'theme' })`, new CSS takes the place of the old, and an empty string removes it. `useRawCSS(() => css, [deps], { id })` calls the function only when the deps change.
 
 ### useKeyframes
 

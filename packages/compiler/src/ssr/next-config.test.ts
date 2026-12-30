@@ -2,10 +2,11 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { configure, resetConfig } from '@tastyle/core/src/config';
 import { createServerStyleCollector } from '@tastyle/core/src/ssr/collector';
+import { withTastyZero } from '../zero/next';
 import { withTastyNext } from './next-config';
 
 const tempDirs: string[] = [];
@@ -17,6 +18,7 @@ async function makeTempDir(): Promise<string> {
 }
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   resetConfig();
   await Promise.all(
     tempDirs.splice(0).map((path) => rm(path, { recursive: true })),
@@ -308,10 +310,38 @@ describe('withTastyNext', () => {
     ).toBe(true);
   });
 
+  // Next.js would get an object without the config.
+  it.each<[string, unknown]>([
+    ['a function', () => ({ basePath: '/docs' })],
+    ['a promise', Promise.resolve({ basePath: '/docs' })],
+  ])('refuses %s, also in development', (_, nextConfig) => {
+    vi.stubEnv('NODE_ENV', 'development');
+    expect(() => withTastyNext({ config: {} })(nextConfig as object)).toThrow(
+      '(phase) => withTastyNext(options)(getConfig(phase))',
+    );
+    expect(() => withTastyZero()(nextConfig as object)).toThrow(
+      '(phase) => withTastyZero(options)(getConfig(phase))',
+    );
+  });
+
   it('returns the original config unchanged when disabled', () => {
     const nextConfig = { env: { EXISTING: 'yes' } };
 
     expect(withTastyNext({ enabled: false })(nextConfig)).toBe(nextConfig);
+  });
+
+  it('writes no file in development, where an edit would not change it', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const outputDir = await makeTempDir();
+    const nextConfig = {};
+    const wrapped = withTastyNext({
+      outputDir,
+      publicPath: '/assets/tasty',
+      config: { tokens: { $gap: '8px' } },
+    });
+
+    expect(wrapped(nextConfig)).toBe(nextConfig);
+    expect(await readdir(outputDir)).toEqual([]);
   });
 
   it('does not add an unsupported headers hook to static exports', async () => {

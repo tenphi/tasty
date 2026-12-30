@@ -97,7 +97,8 @@ it('style functions and computeStylesWith() collect for the framework', () => {
 
   expect(nearest.getCSS()).toContain('.raw { top: 0; }');
   expect(nearest.getCSS()).toContain('order: 3');
-  expect(bound.getCSS()).toBe('.late { top: 0; }');
+  expect(bound.getCSS()).toContain('.late { top: 0; }');
+  expect(bound.getCSS()).not.toMatch(/\.raw|order: 3/);
 });
 
 it('style functions share the request cache with computeStylesWith()', () => {
@@ -112,7 +113,7 @@ it('style functions share the request cache with computeStylesWith()', () => {
   );
   // The rules of a selector have no name to share one tag by.
   expect(inlineStyles).toEqual([
-    { css: '.raw { top: 0; }' },
+    { css: '.raw { top: 0; }', isRaw: true },
     { href: className, css: `.${className}.${className} { order: 3; }` },
   ]);
 });

@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { computeStyles } from '../compute-styles';
 import { configure, getGlobalInjector, resetConfig } from '../config';
 import { inject } from '../injector';
 import { setWarningHandler } from '../pipeline/warnings';
+import { emitCounterStyle } from '../style-functions/counter-style';
+import { emitFontFace } from '../style-functions/font-face';
+import { emitKeyframes } from '../style-functions/keyframes';
+import { emitRawCSS } from '../style-functions/raw-css';
 
 import { ServerStyleCollector } from './collector';
 import { formatRules } from './format-rules';
@@ -10,6 +15,7 @@ import { formatKeyframesCSS } from './format-keyframes';
 import { formatPropertyRule } from './format-property';
 import { hashString } from '../utils/hash';
 import { hydrateTastyClasses } from './hydrate';
+import { registerSSRCollectorGetterGlobal } from './ssr-collector-ref';
 
 // ============================================================================
 // formatRules
@@ -281,6 +287,7 @@ describe('ServerStyleCollector', () => {
     for (const collector of [first, second]) {
       collector.collectProperty('color', '@property --color {}');
       collector.collectRawCSS('raw', '.raw {\n  color: red;\n}');
+      collector.collectGlobalStyles('global', '.raw { color: green; }');
       const { className } = collector.allocateClassName('shared');
       collector.collectChunk('shared', className, [
         { selector: '', declarations: 'display: flex', needsClassName: true },
@@ -290,15 +297,45 @@ describe('ServerStyleCollector', () => {
     const artifacts = first.getArtifacts();
     expect(artifacts.map(({ kind }) => kind)).toEqual([
       'property',
-      'raw',
+      'global',
       'chunk',
+      'raw',
     ]);
-    expect(artifacts.map(({ order }) => order)).toEqual([0, 1, 2]);
-    expect(artifacts[1].css).toBe('.raw {\n  color: red;\n}');
+    expect(artifacts.map(({ order }) => order)).toEqual([0, 1, 2, 3]);
+    expect(artifacts[3].css).toBe('.raw {\n  color: red;\n}');
     expect(second.getArtifacts()).toEqual(artifacts);
 
     second.collectRawCSS('raw', '.raw { color: blue; }', true);
-    expect(second.getArtifacts()[1].id).not.toBe(artifacts[1].id);
+    expect(second.getArtifacts()[3].id).not.toBe(artifacts[3].id);
+  });
+
+  it('starts each part of a stream with its imports', () => {
+    const collector = new ServerStyleCollector();
+    collector.collectProperty('--a', '@property --a {}');
+    collector.collectRawCSS('a', '.a {}');
+    collector.collectRawCSS('b', '@import "b.css"; .b {}');
+    collector.collectRawCSS('c', '@import "c.css"');
+    collector.collectGlobalStyles('d', '.d {}');
+
+    expect(collector.flushCSS().split(/\n\s*/)).toEqual([
+      '@import "b.css";',
+      '@import "c.css";',
+      '@property --a {}',
+      '.d {}',
+      '.a {}',
+      '.b {}',
+    ]);
+
+    collector.collectGlobalStyles('e', '.e {}');
+    collector.collectRawCSS('b', '@import "b.css"; .b { top: 0 }', true);
+    collector.collectRawCSS('f', '@import "f.css"; .f {}');
+    expect(collector.flushCSS().split(/\n\s*/)).toEqual([
+      '@import "f.css";',
+      '.e {}',
+      '.b { top: 0 }',
+      '.f {}',
+    ]);
+    expect(collector.flushCSS()).toBe('');
   });
 
   it('deduplicates chunks by cacheKey', () => {
@@ -344,6 +381,20 @@ describe('ServerStyleCollector', () => {
 
     expect(collector.getCSS()).toBe('third\nsecond');
   });
+
+  it.each(['collectGlobalStyles', 'collectRawCSS'] as const)(
+    'sends the CSS of an id again when it changes between two flushes: %s',
+    (method) => {
+      const collector = new ServerStyleCollector();
+
+      collector[method]('theme', 'first', true);
+      expect(collector.flushCSS()).toBe('first');
+      collector[method]('theme', 'first', true);
+      expect(collector.flushCSS()).toBe('');
+      collector[method]('theme', 'second', true);
+      expect(collector.flushCSS()).toBe('second');
+    },
+  );
 
   it('sends keyframes again when they change between two flushes', () => {
     const collector = new ServerStyleCollector();
@@ -677,6 +728,35 @@ describe('SSR internals emission', () => {
     expect(css).toContain('body');
     expect(css).toContain('red');
   });
+
+  // The browser takes any CSS of a server for the one with the tokens.
+  it.each<[string, () => unknown]>([
+    ['nothing', () => undefined],
+    ['useRawCSS()', () => emitRawCSS('.a {}')],
+    ['useKeyframes()', () => emitKeyframes({ to: { opacity: 0 } })],
+    ['useFontFace()', () => emitFontFace('A', { src: 'local(A)' })],
+    [
+      'useCounterStyle()',
+      () => emitCounterStyle({ system: 'cyclic', symbols: '"-"' }),
+    ],
+  ])('a page has the tokens when its server only rendered %s', (_, render) => {
+    configure({ tokens: { $side: '7px' } });
+    const collector = new ServerStyleCollector();
+    registerSSRCollectorGetterGlobal(() => collector);
+    render();
+    registerSSRCollectorGetterGlobal(null as never);
+
+    const tag = document.createElement('style');
+    tag.setAttribute('data-tastyle-ssr', '');
+    tag.textContent = collector.getCSS();
+    document.head.append(tag);
+    computeStyles({ padding: '$side' });
+
+    expect(
+      getComputedStyle(document.documentElement).getPropertyValue('--side'),
+    ).toBe('7px');
+    tag.remove();
+  });
 });
 
 // ============================================================================
@@ -815,6 +895,16 @@ describe('hydrateTastyClasses', () => {
     const instance = getGlobalInjector();
 
     hydrateTastyClasses(['t-ready']);
+
+    const registry = instance._sheetManager.getRegistry(document);
+    expect(registry.rules.get('t-ready')?.ruleIndex).toBe(-2);
+  });
+
+  it('keeps them for the time after destroy()', () => {
+    const instance = getGlobalInjector();
+    hydrateTastyClasses(['t-ready']);
+    instance.destroy();
+    instance.allocateClassName('any');
 
     const registry = instance._sheetManager.getRegistry(document);
     expect(registry.rules.get('t-ready')?.ruleIndex).toBe(-2);

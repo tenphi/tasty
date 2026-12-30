@@ -100,7 +100,7 @@ If you call `configure()`, import the module that calls it in both files. Server
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `children` | `ReactNode` | - | The app |
-| `transferCache` | `boolean` | `true` | Sends the class names and the keys of at-rules to the browser. With `false`, the HTML is smaller, but hydration writes the CSS again |
+| `transferCache` | `boolean` | `true` | Sends the class names and the keys of at-rules to the browser. With `false`, the HTML is smaller, but hydration writes the CSS again, and what the server wrote for `useGlobalStyles()`, `useRawCSS()` and a named `useKeyframes()` stays when they change |
 | `sharedStylesheet` | `string \| false` | From `withTastyNext()` | The URL of the [shared stylesheet](#optional-shared-globals-stylesheet). `false` keeps the global CSS in the page |
 
 ### Configure only the server
@@ -193,24 +193,27 @@ The file has the built-in and configured `@property` rules, tokens and presets, 
 | `publicPath` | From `outputDir` | The URL of that folder, such as `/assets/tasty`. Required when `outputDir` is not in `public` |
 | `enabled` | `true` | `false` writes no file and leaves the Next.js config as it is |
 
+- In `next dev`, there is no file, and the CSS stays in the page. So an edit of the configuration shows after a reload.
 - The name of the file has a hash of its content: `tasty.shared.1a2b3c4d5e6f.css`. A Next.js server sends it with a cache time of one year. For a static export, set the cache headers at your host.
 - Files of older builds stay in the folder, so pages of the last build work during a deployment. Delete the folder when you don't need them.
 - `url()` in this CSS must be absolute, root-relative or a data URL. The build fails for a URL relative to the page, such as `url(../fonts/brand.woff2)`.
+- If your Next.js config is a function, call the wrapper inside of it: `export default (phase) => withTastyNext({ config })(getConfig(phase))`.
 
 ### How it works
 
 - `TastyRegistry` is a client component only because `useServerInsertedHTML` needs one. It still renders on the server, and Server Components can be inside it. The code that only the server needs stays out of the browser.
-- It writes the CSS to the stream as `<style data-tastyle-ssr>`, before the HTML that needs it, also for each `<Suspense>` boundary that resolves later. A `<script>` next to it adds the class names to `window.__TASTY__`, and a short key such as `@1kreuzn` for each `@keyframes`, `@font-face`, `@counter-style` and `@function` rule.
+- It writes the CSS to the stream as `<style data-tastyle-ssr>`, before the HTML that needs it, also for each `<Suspense>` boundary that resolves later. A `<script>` next to it adds the class names to `window.__TASTY__`, and a short key such as `@1kreuzn` for each `@keyframes`, `@font-face`, `@counter-style` and `@function` rule, and for the CSS of each `useGlobalStyles()` and `useRawCSS()` call.
 - In the browser, importing `@tastyle/react/ssr/next` reads this list. There is nothing to call.
-- Call the style functions and `computeStyles()` while a component renders. At the top of a module, in an event handler or after an `await` there is no registry to find: on the server, `computeStyles()` then returns its CSS as `css`, and the CSS of a style function is lost. They are plain functions, so a condition, a loop or the callback of `useMemo()` is fine.
-- One registry is enough for an app. With nested ones, the nearest collects.
+- Call the style functions and `computeStyles()` while a component renders. At the top of a module, in an event handler or after an `await` there is no registry to find: on the server, `computeStyles()` then returns its CSS as `css`, and the CSS of a style function is lost. They are plain functions, so a condition or a loop is fine. So is the callback of `useMemo()`, if you don't [delete unused styles](react-api.md#computestyles) in the browser.
+- The CSS of `configure()` comes first, in a tag of its own, so the rules of a page win over it. With `cacheComponents`, it is in the static shell, and a request adds only the CSS of its own part.
+- One registry is enough for an app. If a page has more of them, they write to one collector.
 
 ### Using Tasty in Server Components
 
 `tasty()`, `computeStyles()` and all style functions work in Server Components, without `'use client'`. Next.js renders these in a separate module graph, without React context, so their CSS does not reach `TastyRegistry`. It goes into `<style>` tags of the elements instead:
 
 - **A `tasty()` element renders the styles of its own classes**, as `<style href precedence="tasty">`. React [moves these tags to the `<head>`](https://react.dev/reference/react-dom/components/style#special-rendering-behavior), keeps one for each class and leaves it in the page. So an element has its styles wherever it renders: in a `<Suspense>` fallback, in the content that replaces it, and after a navigation. Inside an `<svg>`, React leaves the tags where they are, so every shape repeats its own. Style many shapes as a sub-element of the `<svg>`, not as `tasty()` elements.
-- **An element and its tags are one client component.** So another client component can clone the element, with other props, a `ref` or other children, as component libraries do with an `asChild` or `render` prop. The `type` of the element is that component, not the HTML tag. An element that is `as` a Server Component, such as `Link` of Next.js, can't be cloned: it has its tags next to it. Render it in a client component of your own, and pass that one.
+- **An element and its tags are one client component.** So another client component can clone the element, with other props, a `ref` or other children, as component libraries do with an `asChild` or `render` prop. The class names of Tasty are in the `className` of the element, so a clone with another `className` has to include them, as these libraries do. The `type` of the element is that component, not the HTML tag. An element that is `as` a Server Component, such as `Link` of Next.js, can't be cloned: it has its tags next to it. Render it in a client component of your own, and pass that one.
 - **Pass a value that comes from data through `tokens`**, not `styles`. React never removes a tag that it moved. So a dashboard that sets a new `width` in `styles` on each refresh adds a tag each time, and every refresh takes longer than the one before. New steps in `useKeyframes()` without a `name` do the same. A token is a custom property on the element and needs no new CSS: see [`tokens` prop for dynamic values](methodology.md#tokens-prop-for-dynamic-values).
 - **A custom property, a counter style, a CSS function and the font faces of a family have one definition for the whole app**, also in `@property` and the like in `styles`, and when Tasty infers a type. CSS knows them by their name, and the tags stay after a navigation. Give another definition another name.
 - **A style function has no element**, so the next `tasty()` element in the tree renders its CSS. That is true of `useStyles()` too. Render one after the call. If a `computeStyles()` call comes first, its `css` has these rules: render it.
@@ -289,6 +292,10 @@ No page and no island has to import that module then. It runs on the server befo
 
 The integration adds a middleware, which collects the CSS of all components of a page into one `<style data-tastyle-ssr>` before `</head>`. All style functions work. For [islands](https://docs.astro.build/en/concepts/islands/), it also sends the class names and the keys of at-rules, and adds a script that reads them before hydration.
 
+The CSS is in the head, so the middleware sends a page when all of it has rendered. Astro's HTML streaming has no effect then. Put a slow part of an on-demand page in a `server:defer` component.
+
+A partial (`export const partial = true`) brings the CSS of the configuration with it, because the page may not have it. If the page has it too, a configured global style then wins over one of the page with an equal selector. Use a more specific selector in the page.
+
 After a navigation with [`<ClientRouter />`](https://docs.astro.build/en/guides/view-transitions/), the browser reads the list of the new page. An island with `transition:persist` writes its styles again in its next render. Until then, it has only the styles that the server rendered for the new page.
 
 `tastyIntegration()` options:
@@ -337,9 +344,10 @@ export default defineConfig({
 ```
 
 - **Files:** what all pages have in common goes to `tasty.shared.<hash>.css`, and the rest of each page to `tasty.page.<hash>.css`, in Astro's `build.assets` folder. The links respect Astro's `base` and `build.assetsPrefix`.
-- **Order:** the shared file comes first, so the styles of a page win over it. In the inline mode, a rule that only one page has can come before a shared one. Use shared styles for defaults, and the styles of a page to override them.
+- **Order:** the shared file comes first, so the styles of a page win over it. `useRawCSS()` comes last, so it is always in the file of the page. In the inline mode, a rule that only one page has can come before a shared one. Use shared styles for defaults, and the styles of a page to override them.
 - **Other pages:** development, and pages that render on demand, keep the inline `<style>`.
 - **URLs in CSS:** use absolute URLs, data URLs, or root-relative ones such as `url(/fonts/brand.woff2)`. The build fails for a URL that is relative to the page or only a fragment, because it would point to another place from a file. With a `build.assetsPrefix` on another origin, it fails for a root-relative URL too. Set Astro's `site`, or Tasty takes every absolute prefix for another origin.
+- **Styles that change, with files on another origin:** the browser can't delete a rule from such a file. When the styles of `useGlobalStyles()` or `useRawCSS()` change in an island, the new ones win, but what only the old ones set stays. Set the same properties each time.
 
 ### Your own middleware
 
@@ -360,6 +368,13 @@ export const onRequest = sequence(tastyMiddleware(), myOtherMiddleware);
 ### CSP nonce
 
 Call `configure({ nonce: '...' })` in the module that you name in `setup`. The `<style>` and `<script>` tags get it, and the links of the extraction too.
+
+Astro's own option [`security.csp`](https://docs.astro.build/en/reference/configuration-reference/#securitycsp), or `experimental.csp` in Astro 5, allows inline tags by their hash. It doesn't know the tags of Tasty, so the page loses their styles. Do one of these:
+
+- Add the nonce to the policy, as `'nonce-...'` next to `'self'`, in `resources` of both `styleDirective` and `scriptDirective`.
+- In a prerendered site without islands, set `islands: false` and `css: { mode: 'extract' }`. The CSS is in files then, and needs no nonce.
+
+Neither allows `style` attributes, which the `tokens` prop writes.
 
 ---
 
@@ -411,37 +426,51 @@ In a module that the browser loads too, import from `@tastyle/react/ssr/client`,
 
 ### Streaming SSR
 
-Use `flushCSS()`, which returns only the CSS that is new since its last call:
+`flushCSS()` and `getRenderedClassNames()` return only what is new since their last call. Write both before each part of the page, or a `<Suspense>` boundary that resolves early shows without its styles:
 
 ```tsx
-import { PassThrough } from 'node:stream';
+import { Writable } from 'node:stream';
 import { renderToPipeableStream } from 'react-dom/server';
 
 const collector = createServerStyleCollector();
 
-// React ends the stream it pipes into, so pipe into a PassThrough and
-// append the remaining styles and the class list after it ends.
-const body = new PassThrough();
-body.pipe(res, { end: false });
-body.on('end', () => {
-  // Styles collected after the shell (Suspense boundaries) + class list
+const writeStyles = () => {
   const css = collector.flushCSS();
   if (css) res.write(`<style data-tastyle-ssr>${css}</style>`);
 
   const classNames = collector.getRenderedClassNames();
-  res.end(
-    `</div><script>(window.__TASTY__=window.__TASTY__||[]).push(...${JSON.stringify(classNames)})</script></body></html>`,
-  );
+  if (classNames.length) {
+    res.write(
+      `<script>(window.__TASTY__=window.__TASTY__||[]).push(...${JSON.stringify(classNames)})</script>`,
+    );
+  }
+};
+
+// React writes a part of the page at once, but in several chunks, and a chunk
+// can end inside of a tag. So collect the chunks, and write them together.
+const chunks: Buffer[] = [];
+const writePart = () => {
+  writeStyles();
+  for (const chunk of chunks.splice(0)) res.write(chunk);
+};
+const body = new Writable({
+  write(chunk, _encoding, done) {
+    if (chunks.push(chunk) === 1) setImmediate(writePart);
+    done();
+  },
+  final(done) {
+    writePart();
+    res.end('</div></body></html>');
+    done();
+  },
 });
 
 runWithCollector(collector, () => {
   const { pipe } = renderToPipeableStream(<App />, {
     onShellReady() {
-      // Styles collected for the shell
-      const css = collector.flushCSS();
-      res.write(
-        `<!DOCTYPE html><html><head><style data-tastyle-ssr>${css}</style></head><body><div id="root">`,
-      );
+      res.write('<!DOCTYPE html><html><head>');
+      writeStyles();
+      res.write('</head><body><div id="root">');
       pipe(body);
     },
   });
@@ -473,7 +502,7 @@ Collects the CSS of one request. Create it with `createServerStyleCollector(name
 | --- | --- |
 | `getCSS()` | All the CSS, as a string |
 | `flushCSS()` | The CSS that is new since the last call, for streaming |
-| `getRenderedClassNames()` | What is new since the last call: the class names, and a key that starts with `@` for each at-rule except `@property`. Push each batch to `window.__TASTY__` |
+| `getRenderedClassNames()` | What is new since the last call: the class names, and a key that starts with `@` for each at-rule except `@property`, and for the CSS of each `useGlobalStyles()` and `useRawCSS()` call. Push each batch to `window.__TASTY__` |
 | `getArtifacts()` | The same rules as `getCSS()`, as a list of objects with an `id`, an `order`, a `kind` and the `css`. A `kind` is `property`, `font-face`, `counter-style`, `function`, `raw`, `global`, `chunk` or `keyframes` |
 
 Tasty calls the methods that add CSS. An integration of your own seldom needs them:
@@ -488,8 +517,8 @@ Tasty calls the methods that add CSS. An integration of your own seldom needs th
 | `collectFontFace(key, css)` | A `@font-face` rule. Once for each key |
 | `collectCounterStyle(name, css, options?)` | A `@counter-style` rule. The first one stays, and a different one gives a warning in development. With `{ weak: true }`, as for `configure()`, it gives way to another one |
 | `collectFunction(name, css, options?)` | A CSS `@function` rule, in the same way |
-| `collectGlobalStyles(key, css, replace?)` | The CSS of `useGlobalStyles()`. The first one with a key stays, unless `replace` is on |
-| `collectRawCSS(key, css, replace?)` | The CSS of `useRawCSS()`, in the same way |
+| `collectGlobalStyles(key, css, replace?)` | The CSS of `useGlobalStyles()`. The first one with a key stays, unless `replace` is on: then the last one does |
+| `collectRawCSS(key, css, replace?)` | The CSS of `useRawCSS()`, in the same way. It comes last, and its `@import` rules come first |
 | `collectInternals(options?)` | The styles of `configure()`: `@property`, the `:root` tokens and presets, `@font-face`, `@counter-style`, `@function` and `globalStyles`. Once for each request, with the first style. `{ defer: true }` waits for that style, or until the CSS is read |
 
 ### `runWithCollector(collector, fn)`
@@ -518,7 +547,7 @@ It is safe to pass the full configuration on both sides: global CSS that the ser
 
 - **All classes are written again.** The browser didn't get the class names. In a setup of your own, call `hydrateTastyClasses()` before `hydrateRoot()`, and check the script: `push(...classNames)` adds each name, and `push(classNames)` adds one list that matches no class. In Astro with your own middleware, import `@tastyle/astro/client` in the islands.
 - **The global CSS of `configure()` is written again.** Tasty skips it when the page has a `<style>` or `<link>` with the attribute `data-tastyle-ssr`. Add the attribute to your own tag.
-- **A second `<style>` element is normal.** It has the styles that only the browser rendered. It also has the client components' own copy of a rule that a Server Component defines under a name you chose, such as `@font-face`, because another rule with that name can come after the one from the server. It also has the rules of `useGlobalStyles()` and `useRawCSS()` again. Don't remove the server's tags after hydration, nor the `<style data-precedence="tasty">` tags of [Server Components](#using-tasty-in-server-components): the browser doesn't write the classes again that are there before its first style.
+- **A second `<style>` element is normal.** It has the styles that only the browser rendered, and `useRawCSS()` has one of its own, after all others. The first one also has the client components' own copy of a rule that a Server Component defines under a name you chose, such as `@font-face`, because another rule with that name can come after the one from the server. Don't remove the server's tags after hydration, nor the `<style data-precedence="tasty">` tags of [Server Components](#using-tasty-in-server-components): the browser doesn't write the classes again that are there before its first style.
 
 ### `runWithCollector() needs AsyncLocalStorage`
 

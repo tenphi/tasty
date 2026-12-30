@@ -52,7 +52,7 @@
  *    API (`getCSSText`, `cleanup`, `gc`, `destroy`, ...).
  */
 
-import { warnOnceDev } from '../utils/warnings';
+import { checkInDevEnv, warnOnceDev } from '../utils/warnings';
 
 export interface QueuedWrite {
   /** Perform the deferred sheet write. */
@@ -141,6 +141,9 @@ export function openBatchWindow(): void {
   if (typeof document === 'undefined') return;
   windowOpen = true;
   everOpened = true;
+  // Also for a render that writes nothing and is thrown away: the window would
+  // stay open, and the next commit without a provider would batch.
+  scheduleMicrotaskFlush();
 }
 
 /**
@@ -212,10 +215,16 @@ export function flushStyles(): void {
 export function warnBatchProviderMissing(): void {
   if (everOpened || warnedNoProvider) return;
   warnedNoProvider = true;
-  warnOnceDev(
-    'batch-provider',
-    'batchInjection needs <TastyBatchProvider> mounted to batch.',
-  );
+  checkInDevEnv(() => {
+    // The provider can be below or after the component that writes now.
+    setTimeout(() => {
+      if (everOpened) return;
+      warnOnceDev(
+        'batch-provider',
+        'batchInjection needs <TastyBatchProvider> mounted to batch.',
+      );
+    });
+  });
 }
 
 /**

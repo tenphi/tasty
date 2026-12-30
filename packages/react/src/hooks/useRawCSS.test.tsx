@@ -1,8 +1,10 @@
+import { computeStyles } from '@tastyle/core/src/compute-styles';
 import { configure, resetConfig } from '@tastyle/core/src/config';
 import { getRawCSSText } from '@tastyle/core/src/injector';
 import { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
 import { registerSSRCollectorGetterGlobal } from '@tastyle/core/src/ssr/ssr-collector-ref';
 
+import { useGlobalStyles } from './useGlobalStyles';
 import { useRawCSS } from './useRawCSS';
 
 describe('useRawCSS', () => {
@@ -54,6 +56,76 @@ describe('useRawCSS', () => {
     expect(getRawCSSText()).toContain('--call: 2');
   });
 
+  describe('wins over all other rules of the same weight', () => {
+    const RAW = 'rgb(2, 0, 0)';
+    const css = `.tie-global, .tie-parent .tie-component { color: ${RAW}; }`;
+    const styles = { color: 'rgb(1 0 0)' };
+    let host: HTMLElement;
+
+    beforeEach(() => {
+      resetConfig();
+      configure({ globalStyles: { '.tie-global': styles } });
+      host = document.body.appendChild(document.createElement('div'));
+    });
+
+    afterEach(() => host.remove());
+
+    const renderStyle = (root?: ShadowRoot) => {
+      // The configured ones are only in the document.
+      if (root) useGlobalStyles('.tie-global', styles, { root });
+      return computeStyles(styles, { root }).className;
+    };
+
+    /** The color of an element with global styles, and of a component. */
+    const colors = (className: string, root: HTMLElement | ShadowRoot) => {
+      root.innerHTML = `<p class="tie-global"></p>
+        <div class="tie-parent"><p class="tie-component ${className}"></p></div>`;
+      return Array.from(
+        root.querySelectorAll('p'),
+        (element) => getComputedStyle(element).color,
+      );
+    };
+
+    it.each(['document', 'shadow root'])('in a %s', (kind) => {
+      const root =
+        kind === 'document' ? undefined : host.attachShadow({ mode: 'open' });
+
+      const className = renderStyle(root);
+      expect(colors(className, root ?? host)).toEqual([
+        'rgb(1, 0, 0)',
+        'rgb(1, 0, 0)',
+      ]);
+      useRawCSS(css, { root });
+
+      expect(colors(className, root ?? host)).toEqual([RAW, RAW]);
+    });
+
+    it.each(['document', 'shadow root'])(
+      'in a %s, before the first style',
+      (kind) => {
+        const root =
+          kind === 'document' ? undefined : host.attachShadow({ mode: 'open' });
+        useRawCSS(css, { root });
+
+        expect(colors(renderStyle(root), root ?? host)).toEqual([RAW, RAW]);
+      },
+    );
+
+    it('on a server', () => {
+      const collector = new ServerStyleCollector();
+      registerSSRCollectorGetterGlobal(() => collector);
+      useRawCSS(css);
+      const className = renderStyle();
+
+      const root = host.attachShadow({ mode: 'open' });
+      const page = root.appendChild(document.createElement('div'));
+      root.appendChild(document.createElement('style')).textContent =
+        collector.getCSS();
+
+      expect(colors(className, page)).toEqual([RAW, RAW]);
+    });
+  });
+
   it('preserves replacement semantics for SSR slots', () => {
     const collector = new ServerStyleCollector();
     registerSSRCollectorGetterGlobal(() => collector);
@@ -61,6 +133,8 @@ describe('useRawCSS', () => {
     useRawCSS('.ssr-raw { color: red; }', { id: 'theme' });
     useRawCSS('.ssr-raw { color: blue; }', { id: 'theme' });
 
-    expect(collector.getCSS()).toBe('.ssr-raw { color: blue; }');
+    expect(collector.getCSS().match(/^\.ssr-raw .*$/gm)).toEqual([
+      '.ssr-raw { color: blue; }',
+    ]);
   });
 });

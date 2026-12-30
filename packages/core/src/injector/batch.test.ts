@@ -11,7 +11,7 @@ import {
 } from './batch';
 import { StyleInjector } from './injector';
 import { PENDING_RULE_INDEX } from './types';
-import type { StyleRule } from './types';
+import type { StyleInjectorConfig, StyleRule } from './types';
 
 function rule(selector: string, declarations: string): StyleRule {
   return { selector, declarations } as StyleRule;
@@ -24,8 +24,13 @@ function classRule(declarations: string, selector = ''): StyleRule {
 
 function makeInjector(
   batchInjection: boolean | 'always' | undefined,
+  config?: StyleInjectorConfig,
 ): StyleInjector {
-  return new StyleInjector({ forceTextInjection: true, batchInjection });
+  return new StyleInjector({
+    forceTextInjection: true,
+    batchInjection,
+    ...config,
+  });
 }
 
 function cleanDom() {
@@ -113,6 +118,13 @@ describe('batched injection', () => {
       // The stale window is gone, so later injections are synchronous again.
       injector.inject([rule('.b.b', 'color: blue')]);
       expect(hasPendingStyleWrites()).toBe(false);
+    });
+
+    it('closes the window of an aborted render that wrote nothing', async () => {
+      openBatchWindow();
+      await Promise.resolve();
+
+      expect(isBatchWindowOpen()).toBe(false);
     });
   });
 
@@ -342,18 +354,21 @@ describe('batched injection', () => {
   // -------------------------------------------------------------------------
 
   describe('dispose before flush', () => {
-    it('cancels a queued component rule', () => {
-      injector = makeInjector('always');
-      const { className, dispose } = injector.inject([rule('', 'color: red')], {
-        cacheKey: 'k1',
-      });
-      dispose();
-      flushStyles();
+    it.each(['always', false] as const)(
+      'leaves a class to a collection (batching: %s)',
+      (mode) => {
+        injector = makeInjector(mode, { gc: { grace: 0 } });
+        const rules = [classRule('color: red')];
+        const { className, dispose } = injector.inject(rules);
+        // It takes no pin, so nothing says that it needs the class.
+        injector.inject(rules, { pin: false });
+        dispose();
 
-      const registry = injector['sheetManager'].getRegistry(document);
-      expect(registry.rules.has(className)).toBe(false);
-      expect(injector.getCSSText()).not.toContain('color: red');
-    });
+        expect(injector.getCSSText()).toContain(`.${className}`);
+        injector.cleanup();
+        expect(injector.getCSSText()).toBe('');
+      },
+    );
 
     it('keeps the rule when another owner still holds it', () => {
       injector = makeInjector('always');

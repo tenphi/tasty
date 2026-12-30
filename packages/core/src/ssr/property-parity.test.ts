@@ -11,6 +11,7 @@ import {
   createInjector,
   destroy,
   getCSSText,
+  isPropertyDefined,
   property,
 } from '../injector';
 import { SheetManager } from '../injector/sheet-manager';
@@ -385,6 +386,16 @@ it('hydration keeps a definition that only the server rendered', () => {
   expect(valueOnPage('--rot')).toBe('10deg');
 });
 
+it('isPropertyDefined() knows what only the server rendered', () => {
+  const collector = new ServerStyleCollector();
+  const renders = [define('$turn', angle('90deg')), style({ $size: '4px' })];
+  receive(serverRender(renders, collector), collector);
+
+  expect(isPropertyDefined('$turn')).toBe(true);
+  expect(isPropertyDefined('$size')).toBe(true);
+  expect(isPropertyDefined('$other')).toBe(false);
+});
+
 it('hydration keeps the definition of an extracted stylesheet', async () => {
   const renders = [style({ $rot: '30deg' }), define('$rot', angle('10deg'))];
   const collector = new ServerStyleCollector();
@@ -542,7 +553,7 @@ describe('the at-rules of the server after hydration', () => {
     receive(serverRender(renders, collector), collector);
   }
 
-  it('named keyframes are written only while they differ', () => {
+  it('named keyframes are written after a change', () => {
     hydrate(() => pulse(0.1));
     const p = document.createElement('p');
     p.style.animation = 'pulse 1s linear infinite both';
@@ -552,10 +563,10 @@ describe('the at-rules of the server after hydration', () => {
       return effect.getKeyframes().at(-1)!.opacity;
     };
 
-    for (const opacity of [0.1, 0.2, 0.3, 0.1]) {
+    for (const [i, opacity] of [0.1, 0.2, 0.3, 0.1].entries()) {
       expect(pulse(opacity)).toBe('pulse');
 
-      expect(written()).toEqual(opacity === 0.1 ? [] : ['@keyframes']);
+      expect(written()).toEqual(i === 0 ? [] : ['@keyframes']);
       expect(end()).toBe(String(opacity));
     }
     p.remove();

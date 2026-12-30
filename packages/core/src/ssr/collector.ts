@@ -25,6 +25,7 @@ import {
   makeClassName,
   validateNamePrefix,
 } from '../utils/name-prefix';
+import { splitImports } from '../utils/raw-css';
 import {
   checkInDevBuild,
   warnNameConflict,
@@ -309,6 +310,10 @@ export class ServerStyleCollector {
   collectGlobalStyles(key: string, css: string, replace?: boolean): void {
     if (replace || !this.globalStyles.has(key)) {
       if (!replace) checkInDevBuild(() => this.warnAboutSharedSelector(key));
+      // Streaming can have sent the other one. The later rule wins on the page.
+      if (this.globalStyles.get(key) !== css) {
+        this.flushedGlobalKeys.delete(key);
+      }
       this.globalStyles.set(key, css);
     }
   }
@@ -342,6 +347,7 @@ export class ServerStyleCollector {
    */
   collectRawCSS(key: string, css: string, replace?: boolean): void {
     if (replace || !this.rawCSS.has(key)) {
+      if (this.rawCSS.get(key) !== css) this.flushedRawKeys.delete(key);
       this.rawCSS.set(key, css);
     }
   }
@@ -350,16 +356,27 @@ export class ServerStyleCollector {
   private getSections(): Section[] {
     if (this.internals === 'deferred') this.collectInternals();
 
+    const imports = new Map<string, string>();
+    const raw = new Map<string, string>();
+    for (const [key, css] of this.rawCSS) {
+      const [start, rest] = splitImports(css);
+      if (start) imports.set(start, start);
+      if (rest.trim()) raw.set(key, rest);
+    }
+
     return [
+      // A browser ignores an `@import` after another rule.
+      ['raw', imports, this.flushedRawKeys],
       ['property', this.propertyRules, this.flushedPropertyKeys],
       ['property', this.typeRules, this.flushedTypeKeys],
       ['font-face', this.fontFaceRules, this.flushedFontFaceKeys],
       ['counter-style', this.counterStyleRules, this.flushedCounterStyleKeys],
       ['function', this.functionRules, this.flushedFunctionKeys],
-      ['raw', this.rawCSS, this.flushedRawKeys],
       ['global', this.globalStyles, this.flushedGlobalKeys],
       ['chunk', this.chunks, this.flushedKeys],
       ['keyframes', this.keyframeRules, this.flushedKeyframeKeys],
+      // As in the browser, which keeps raw CSS in the last sheet.
+      ['raw', raw, this.flushedRawKeys],
     ];
   }
 
@@ -439,24 +456,32 @@ export class ServerStyleCollector {
 
   /**
    * Return what is new since the last call (for streaming): the class names,
-   * and a key for each at-rule. With this list, the browser doesn't write their
-   * CSS again. It finds the `@property` rules in the sheets.
+   * and a key for each at-rule and for the CSS of each place of
+   * `useGlobalStyles()` and `useRawCSS()`. With this list, the browser doesn't
+   * write their CSS again. It finds the `@property` rules in the sheets.
    */
   getRenderedClassNames(): string[] {
     const names: string[] = [];
+    const list = (item: string, isClass?: boolean) => {
+      // Only a new rule is hashed: a font in a data URL is long.
+      if (this.listed.has(item)) return;
+      this.listed.add(item);
+      names.push(isClass ? item : hashAtRule(item));
+    };
 
-    for (const items of [
-      this.cacheKeyToClassName,
+    for (const name of this.cacheKeyToClassName.values()) list(name, true);
+    for (const rules of [
       this.fontFaceRules,
       this.counterStyleRules,
       this.functionRules,
       this.keyframeRules,
     ]) {
-      for (const item of items.values()) {
-        // Only a new rule is hashed: a font in a data URL is long.
-        if (this.listed.has(item)) continue;
-        this.listed.add(item);
-        names.push(item[0] === '@' ? hashAtRule(item) : item);
+      for (const css of rules.values()) list(css);
+    }
+    for (const places of [this.rawCSS, this.globalStyles]) {
+      for (const [key, css] of places) {
+        // The browser doesn't ask for the configured ones.
+        if (!key.startsWith('__')) list(key + css);
       }
     }
     return names;

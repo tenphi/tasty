@@ -49,22 +49,22 @@ describe('Astro production extraction fixture', () => {
     const sharedAsset = assets.find((name) =>
       /^tasty\.shared\.[a-f0-9]+\.css$/.test(name),
     );
-    const pageAsset = assets.find((name) =>
-      /^tasty\.page\.[a-f0-9]+\.css$/.test(name),
-    );
+    const pageFile = /tasty\.page\.[a-f0-9]+\.css/;
+    const pageAsset = index.match(pageFile)?.[0];
+    const aboutAsset = about.match(pageFile)?.[0];
 
     expect(sharedAsset).toBeDefined();
     expect(pageAsset).toBeDefined();
     expect(index).toContain(`href="/_astro/${sharedAsset}"`);
     expect(index).toContain(`href="/_astro/${pageAsset}"`);
     expect(about).toContain(`href="/_astro/${sharedAsset}"`);
-    expect(about).not.toContain(`href="/_astro/${pageAsset}"`);
+    expect(aboutAsset).not.toBe(pageAsset);
     expect(index.indexOf(sharedAsset!)).toBeLessThan(index.indexOf(pageAsset!));
     expect(index.match(/tasty\.(?:shared|page)\.[a-f0-9]+\.css/g)).toHaveLength(
       2,
     );
     expect(about.match(/tasty\.(?:shared|page)\.[a-f0-9]+\.css/g)).toHaveLength(
-      1,
+      2,
     );
     expect(index).not.toContain('<style data-tastyle-ssr');
     expect(about).not.toContain('<style data-tastyle-ssr');
@@ -79,7 +79,6 @@ describe('Astro production extraction fixture', () => {
       '@font-face',
       '@counter-style extract-counter',
       '@function --extract-double',
-      '.extract-raw',
       '.extract-global',
       'display: block',
       '@keyframes extract-fade',
@@ -87,13 +86,20 @@ describe('Astro production extraction fixture', () => {
       expect(css).toContain(expected);
     }
     expect(css).not.toContain('page-only-fade');
-    expect(css).toContain('.cascade-probe { color: blue; }');
+    expect(css).toContain('.cascade-probe { color: blue;');
     const pageCSS = await readFile(
       resolve(output, '_astro', pageAsset!),
       'utf8',
     );
     expect(pageCSS).toContain('page-only-fade');
-    expect(pageCSS).toContain('.cascade-probe { color: red; }');
+    expect(pageCSS).toContain('.cascade-probe { color: red;');
+    // Raw CSS comes last, so it isn't in the shared file.
+    const raw = '.extract-raw { --extract-raw: 1; }';
+    expect(css).not.toContain(raw);
+    expect(pageCSS.trimEnd().endsWith(raw)).toBe(true);
+    expect(await readFile(resolve(output, '_astro', aboutAsset!), 'utf8')).toBe(
+      raw,
+    );
   }, 30_000);
 });
 

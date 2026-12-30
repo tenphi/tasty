@@ -29,6 +29,7 @@ import { getRegisteredSSRCollector } from './ssr/ssr-collector-ref';
 import type { Styles } from './styles/types';
 import { hashAtRule, hashString } from './utils/hash';
 import { makeClassName } from './utils/name-prefix';
+import { joinCSS } from './utils/raw-css';
 import { warnNameConflict, warnOnceDev } from './utils/warnings';
 
 /** CSS for a `<style>` tag. */
@@ -47,6 +48,8 @@ export interface InlineStyle {
   css: string;
   /** The `@property` rules for the types that its values show. */
   types?: readonly InlineStyle[];
+  /** Raw CSS, which comes last in its tag. */
+  isRaw?: boolean;
 }
 
 /** One that stays in the cache of a request. */
@@ -341,16 +344,17 @@ export function takeInlineCSS(
 ): string | undefined {
   const { taken } = getInlineCache(scope);
   const parts: string[] = [];
+  const raw: string[] = [];
 
   for (const style of styles) {
     if (style.href) {
       if (taken.has(style)) continue;
       taken.add(style);
     }
-    parts.push(style.css);
+    (style.isRaw ? raw : parts).push(style.css);
   }
 
-  return parts.join('\n') || undefined;
+  return joinCSS([...parts, ...raw]) || undefined;
 }
 
 /**
@@ -382,11 +386,12 @@ export function pushRSCCSS(
   css: string,
   replace?: boolean,
 ): boolean {
+  const style = { css, isRaw: key.startsWith('raw:') || undefined };
   if (replace) {
     const pendingIndex = rscCache.keyToIndex.get(key);
 
     if (pendingIndex !== undefined) {
-      rscCache.queue[pendingIndex] = { css };
+      rscCache.queue[pendingIndex] = style;
       return true;
     }
   } else if (rscCache.emittedKeys.has(key)) {
@@ -395,7 +400,7 @@ export function pushRSCCSS(
 
   rscCache.emittedKeys.add(key);
   rscCache.keyToIndex.set(key, rscCache.queue.length);
-  rscCache.queue.push({ css });
+  rscCache.queue.push(style);
   return true;
 }
 

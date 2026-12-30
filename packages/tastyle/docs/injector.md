@@ -72,7 +72,7 @@ In a component, use [`useGlobalStyles()`](react-api.md#useglobalstyles).
 
 ### `injectRawCSS(css, options?)`
 
-Writes CSS as it is, into a `<style>` element of its own. `dispose()` deletes it:
+Writes CSS as it is, into a `<style>` element of its own, after the other ones. `dispose()` deletes it:
 
 ```ts
 import { injectRawCSS } from '@tastyle/react';
@@ -153,8 +153,9 @@ configure({
 
 - `gc: {}` turns automatic collection on with the defaults. It needs `requestIdleCallback`: a browser without it collects nothing by itself.
 - `grace` protects a render that has its class names but isn't on the page yet. It starts when a collection first finds the style unused, or when the style was written. `gc({ force: true })` and `cleanup()` respect it too, so they don't delete a style that went out of use a moment ago.
-- The CSS that the server rendered is never deleted. Neither are global styles, raw CSS and permanent at-rules, until you call `dispose()` or `destroy()`.
-- A component whose styles were deleted writes them again in its next render. After `destroy()`, that render also writes the configured styles.
+- Global styles, raw CSS and permanent at-rules stay until you call `dispose()` or `destroy()`.
+- The CSS that the server rendered is never deleted. A style function can replace its own part of it, and `destroy()` puts that back.
+- A component whose styles were deleted writes them again in its next render. After `destroy()`, that render also writes the configured styles. A class name of `computeStyles()` that you keep between renders, also through `useMemo()` or the React Compiler, stays without styles: [use `useStyles()` or `inject()`](react-api.md#computestyles).
 - `gc()`, `cleanup()` and `destroy()` work on the document. For a shadow root, call `gc({ root })`, `cleanup(root)` or `destroy(root)`. Automatic collection covers every root.
 
 ---
@@ -180,10 +181,10 @@ injectGlobal(
 - The type that Tasty registers for a custom property, and its initial value, are for the whole page, also when only a shadow root uses the property. So are the fonts of `@font-face`. They can change a page that uses the same name: `var(--icon, 40px)` then has a value and ignores its fallback. In a page that is not yours, set `configure({ autoPropertyTypes: false })`.
 - `@root()` in a shadow root and `@parent()` on the host give no value, not even the default: a selector doesn't see what is outside the root. Use a token, or a style query such as `@($schema=dark)`.
 - `:has()` on the host looks into the shadow tree. It needs `:host:has()`, which Chrome 131 and Safari 27 have, and Firefox not yet. Give such a style a [`__` value](dsl.md#__--fallback-floor), which applies in every browser.
-- A root keeps its styles while its host is out of the page. They go away together with the root.
+- A root keeps its styles while its host is out of the page. They go away together with the root. When the host moves to another document, such as that of an iframe, the browser drops them: call `destroy(root)`, and write them again.
 - Which style sheets Tasty makes in a root is not part of the API.
 
-The document of an iframe or a popup can be the `root` too. It has only the styles that you write to it, without the tokens, global styles and fonts of `configure()` and the default values of `#border` and others. Set the tokens that your styles use on its `:root` with `injectGlobal()`.
+`root` can also be another document, such as that of an iframe or a popup. It has only the styles that you write to it: the tokens, presets, `@property` rules, fonts and `globalStyles` of `configure()`, and the default values of `#border` and others, are only in the main document. Set the ones you need, as in `useGlobalStyles(':root', { '#brand': '#purple' }, { root })`.
 
 ---
 
@@ -191,8 +192,8 @@ The document of an iframe or a popup can be the `root` too. It has only the styl
 
 | Function | Returns |
 | --- | --- |
-| `getCSSText(options?)` | All the CSS of the injector, without raw CSS |
-| `getCSSTextForNode(node, options?)` | The CSS of the classes in a part of the page, for example for a snapshot |
+| `getCSSText(options?)` | All the CSS of the injector, without raw CSS and without what the server wrote |
+| `getCSSTextForNode(node, options?)` | The CSS of the classes in a part of the page, without what the server wrote, for example for a snapshot |
 | `getRawCSSText(options?)` | The CSS of `injectRawCSS()` and `useRawCSS()` |
 | `isPropertyDefined(name, options?)` | Whether a custom property has an `@property` rule. `name` is a token, `$name` or `#name` |
 

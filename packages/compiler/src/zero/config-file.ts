@@ -101,3 +101,15 @@ export function loadConfigFile<T>(
     ? (loaded.default as T)
     : (loaded as T);
 }
+
+/**
+ * Stops at a Next.js config that a wrapper would lose, because it adds to an
+ * object. TypeScript reports it too, but a `next.config.js` has no types.
+ */
+export function assertNextConfig(wrapper: string, nextConfig: object): void {
+  if (typeof nextConfig === 'function' || 'then' in nextConfig) {
+    throw new Error(
+      `[Tasty] ${wrapper}() takes a config object, not a function or a promise. Write \`(phase) => ${wrapper}(options)(getConfig(phase))\`, and \`await\` a promise first.`,
+    );
+  }
+}

@@ -44,6 +44,7 @@ export function emitCounterStyle(
       name,
       formatCounterStyleRule(name, descriptors),
     );
+    target.collector.collectInternals({ defer: true });
   } else if (target.mode === 'rsc') {
     if (options?.name) {
       const key = `__counter-style:${name}`;

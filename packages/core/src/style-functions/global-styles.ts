@@ -1,6 +1,5 @@
 import { getGlobalInjector, markStylesGenerated } from '../config';
 import { getGlobalKeyframes } from '../config-resources';
-import { injectGlobal } from '../injector';
 import { injectAtRules } from '../injector/at-rules';
 import type { KeyframesSteps } from '../injector/types';
 import { resolveSelectorKeyframes } from '../keyframes';
@@ -38,10 +37,11 @@ export interface GlobalStylesOptions {
 
 interface ClientGlobalEntry {
   stylesKey: string;
-  dispose: () => void;
+  releaseKeyframes: () => void;
 }
 
 const getClientGlobalSlots = /* @__PURE__ */ createClientState(
+  'global',
   () => new Map<string, ClientGlobalEntry>(),
 );
 
@@ -103,15 +103,8 @@ export function emitGlobalStyles(
 
   const rendered = renderStyles(resolvedStyles, selector) as StyleResult[];
 
-  if (rendered.length === 0) {
-    // An update that renders no CSS must still clear the slot's previous
-    // injection, otherwise the stale rules keep applying to the selector.
-    if (slots) {
-      existing?.dispose();
-      slots.set(slotKey, { stylesKey, dispose: noop });
-    }
-    return;
-  }
+  // In the browser, styles without CSS can take the place of others.
+  if (rendered.length === 0 && !slots) return;
 
   // Animated rules name keyframes that have to exist: emit them under the
   // resolved names the class path uses, and point the rules at those names.
@@ -121,19 +114,17 @@ export function emitGlobalStyles(
     getGlobalKeyframes(),
   );
   const animatedRules = getAnimatedRules(keyframes.values(), [styleResults]);
+  const css = formatGlobalRules(styleResults);
+  // A slot key (explicit `id`) replaces, matching client update tracking;
+  // content-hashed keys only dedup.
+  const key = `global:${options?.id || `${selector}:${hashString(css)}`}`;
 
   if (target.mode === 'ssr') {
     target.collector.collectInternals();
 
     collectUsedKeyframes(target.collector, keyframes);
 
-    const css = formatGlobalRules(styleResults);
     if (css) {
-      // A slot key (explicit `id`) replaces, matching client update tracking;
-      // content-hashed keys only dedup.
-      const key = options?.id
-        ? `global:${options.id}`
-        : `global:${selector}:${hashString(css)}`;
       target.collector.collectGlobalStyles(key, css, options?.id != null);
     }
 
@@ -148,13 +139,7 @@ export function emitGlobalStyles(
       target.cache.queue.push(rscHashedKeyframes(target.cache, name, steps));
     }
 
-    const css = formatGlobalRules(styleResults);
-    if (css) {
-      const key = options?.id
-        ? `__global:${options.id}`
-        : `__global:${selector}:${hashString(css)}`;
-      pushRSCCSS(target.cache, key, css, options?.id != null);
-    }
+    if (css) pushRSCCSS(target.cache, key, css, options?.id != null);
 
     for (const rules of [styleResults, ...animatedRules]) {
       for (const type of rscPropertyTypes(target.cache, rules) ?? []) {
@@ -170,19 +155,19 @@ export function emitGlobalStyles(
     // ones that survive the update are not deleted and re-inserted.
     const releaseKeyframes = holdKeyframes(keyframes, options?.root);
 
-    existing?.dispose();
-
-    const { dispose } = injectGlobal(styleResults, { root: options?.root });
-    for (const rules of animatedRules) {
-      getGlobalInjector().inferProperties(rules, options);
-    }
-    slots.set(slotKey, {
-      stylesKey,
-      dispose: () => {
-        dispose();
-        releaseKeyframes();
-      },
+    const injector = getGlobalInjector();
+    markStylesGenerated();
+    injector.injectGlobal(styleResults, options, {
+      key: `global:${slotKey}`,
+      text: key + css,
+      css,
     });
+    for (const rules of animatedRules) {
+      injector.inferProperties(rules, options);
+    }
+
+    existing?.releaseKeyframes();
+    slots.set(slotKey, { stylesKey, releaseKeyframes });
   }
 }
 

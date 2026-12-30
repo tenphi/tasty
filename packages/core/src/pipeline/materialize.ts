@@ -1784,6 +1784,20 @@ function tryFactorIntoDimensions(
 // ============================================================================
 
 /**
+ * A band gets its two bounds apart. Next.js with webpack writes one as
+ * `(min-width: …) and (max-width: …)`, which is not valid right after a `not`,
+ * so a browser would drop the rule.
+ */
+function negateMediaFeature(condition: ParsedMediaCondition): string {
+  const { dimension, lowerBound, upperBound } = condition;
+  const css =
+    lowerBound && upperBound
+      ? `(${buildDimensionCondition(dimension!, lowerBound)} and ${buildDimensionCondition(dimension!, undefined, upperBound)})`
+      : condition.condition;
+  return `(not ${css})`;
+}
+
+/**
  * Build at-rules array from a variant
  */
 export function buildAtRulesFromVariant(variant: SelectorVariant): string[] {
@@ -1796,7 +1810,7 @@ export function buildAtRulesFromVariant(variant: SelectorVariant): string[] {
     if (c.subtype === 'type') {
       atRules.push(`@media ${c.negated ? 'not ' : ''}${c.condition}`);
     } else {
-      mediaFeatures.push(c.negated ? `(not ${c.condition})` : c.condition);
+      mediaFeatures.push(c.negated ? negateMediaFeature(c) : c.condition);
     }
   }
   if (mediaFeatures.length > 0) {

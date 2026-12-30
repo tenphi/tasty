@@ -104,13 +104,10 @@ export function tastyMiddleware(options?: TastyMiddlewareOptions) {
     // Run the entire request — including body stream consumption — inside
     // the ALS context so that components rendering lazily during stream
     // reads can still find the collector via getSSRCollector().
-    type Rendered =
-      | { response: Response }
-      | { html: string | null; status: number; headers: Headers };
-
-    const rendered = await runWithCollector<Promise<Rendered>>(
+    let html: string | undefined;
+    const response = await runWithCollector(
       collector,
-      async (): Promise<Rendered> => {
+      async (): Promise<Response> => {
         const response = await next();
         const body = response.body;
 
@@ -119,9 +116,7 @@ export function tastyMiddleware(options?: TastyMiddlewareOptions) {
         // payloads: every byte >= 0x80 is decoded to U+FFFD and re-encoded
         // as EF BF BD. Pass anything that isn't HTML straight through.
         const contentType = response.headers.get('content-type') ?? '';
-        if (!body || !contentType.includes('text/html')) {
-          return { response };
-        }
+        if (!body || !contentType.includes('text/html')) return response;
 
         const reader = body.pipeThrough(new TextDecoderStream()).getReader();
         const parts: string[] = [];
@@ -130,39 +125,20 @@ export function tastyMiddleware(options?: TastyMiddlewareOptions) {
           if (done) break;
           parts.push(value);
         }
-        return {
-          html: parts.join(''),
-          status: response.status,
-          headers: response.headers,
-        };
+        html = parts.join('');
+        return response;
       },
     );
 
-    // Non-HTML responses are returned untouched to avoid corrupting
-    // binary payloads.
-    if ('response' in rendered) {
-      return rendered.response;
-    }
-
-    if (!rendered.html) {
-      return new Response(null, {
-        status: rendered.status,
-        headers: rendered.headers,
-      });
-    }
-
-    let { html } = rendered;
+    if (html === undefined) return response;
+    // The status, its text and the headers come from the response of the page.
+    if (!html) return new Response(null, response);
 
     // So the page has that CSS, also when none of its own components has styles.
     if (html.includes(SERVER_ISLANDS)) collector.collectInternals();
 
     const css = collector.flushCSS();
-    if (!css) {
-      return new Response(html, {
-        status: rendered.status,
-        headers: rendered.headers,
-      });
-    }
+    if (!css) return new Response(html, response);
 
     const nonce = getRuntimeConfigState()?.nonce;
     const nonceAttr = nonce ? ` nonce="${nonce}"` : '';
@@ -190,13 +166,9 @@ export function tastyMiddleware(options?: TastyMiddlewareOptions) {
       html = injection + html;
     }
 
-    const headers = new Headers(rendered.headers);
-    headers.delete('content-length');
-
-    return new Response(html, {
-      status: rendered.status,
-      headers,
-    });
+    const result = new Response(html, response);
+    result.headers.delete('content-length');
+    return result;
   };
 }
 
@@ -227,6 +199,9 @@ const MIDDLEWARE_ENTRYPOINT_STATIC = '@tastyle/astro/middleware-static';
 const MIDDLEWARE_ENTRYPOINT_EXTRACT = '@tastyle/astro/middleware-extract';
 const MIDDLEWARE_ENTRYPOINT_EXTRACT_STATIC =
   '@tastyle/astro/middleware-extract-static';
+
+/** Reads the list of the server before the first island hydrates. */
+const CLIENT_MODULE = '@tastyle/astro/client';
 
 export interface TastyIntegrationCSSOptions {
   /**
@@ -373,7 +348,13 @@ export function tastyIntegration(options?: TastyIntegrationOptions) {
         });
 
         if (islands) {
-          injectScript('before-hydration', `import "@tastyle/astro/client";`);
+          injectScript('before-hydration', `import "${CLIENT_MODULE}";`);
+          // The dev server finds an injected import only when a page runs it.
+          // It then optimizes the packages again, and until a reload the page
+          // can have two copies of Tasty.
+          updateConfig({
+            vite: { optimizeDeps: { include: [CLIENT_MODULE] } },
+          });
           if (setup) {
             injectScript('before-hydration', `import "${SETUP_MODULE}";`);
           }

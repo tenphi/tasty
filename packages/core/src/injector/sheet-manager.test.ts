@@ -103,7 +103,7 @@ describe('SheetManager', () => {
       });
       manager.getRegistry(document);
 
-      const result = manager.injectRawCSS('.raw { color: red; }', document);
+      manager.setRawCSS(document, 'a', '.raw { color: red; }');
       const style = document.head.querySelector<HTMLStyleElement>(
         'style[data-tasty-raw]',
       );
@@ -111,7 +111,8 @@ describe('SheetManager', () => {
       expect(style?.nonce).toBe('raw-nonce');
       expect(style?.textContent).toContain('.raw { color: red; }');
 
-      result.dispose();
+      manager.setRawCSS(document, 'a');
+      expect(style?.textContent).toBe('');
       manager.cleanup(document);
     });
   });
@@ -187,7 +188,7 @@ describe('SheetManager', () => {
 
       const registry = manager.getRegistry(document);
 
-      manager.insertRule(
+      const first = manager.insertRule(
         registry,
         [createStyleRule('.rule1', 'color: red;')],
         'rule1',
@@ -210,6 +211,16 @@ describe('SheetManager', () => {
       );
 
       expect(registry.sheets.length).toBe(2);
+
+      // The first sheet has room again, but its rules come before `.rule3`.
+      manager.deleteRule(registry, first!);
+      const last = manager.insertRule(
+        registry,
+        [createStyleRule('.rule4', 'color: gray;')],
+        'rule4',
+        document,
+      );
+      expect(last!.sheetIndex).toBe(1);
     });
 
     it('should append rules sequentially', () => {
@@ -763,34 +774,36 @@ describe('SheetManager (adopted mode)', () => {
   it('raw CSS injects into a separate constructable sheet in adopted mode', () => {
     manager.getRegistry(shadowRoot);
 
-    const result = manager.injectRawCSS('body { margin: 0; }', shadowRoot);
+    manager.setRawCSS(shadowRoot, 'a', 'body { margin: 0; }');
 
     expect(shadowRoot.adoptedStyleSheets.length).toBe(1);
     const rawSheet = shadowRoot.adoptedStyleSheets[0];
     expect(rawSheet.cssRules.length).toBeGreaterThan(0);
 
-    result.dispose();
+    manager.setRawCSS(shadowRoot, 'a');
 
     expect(rawSheet.cssRules.length).toBe(0);
   });
 
   it('getRawCSSText returns raw content in adopted mode', () => {
     manager.getRegistry(shadowRoot);
-    manager.injectRawCSS('.reset { padding: 0; }', shadowRoot);
+    manager.setRawCSS(shadowRoot, 'a', '.reset { padding: 0; }');
 
     const text = manager.getRawCSSText(shadowRoot);
     expect(text).toContain('.reset { padding: 0; }');
   });
 
-  it('raw CSS sheet precedes main tasty sheets in adoptedStyleSheets', () => {
+  it('keeps the raw CSS sheet after the ones before and after it', () => {
     const registry = manager.getRegistry(shadowRoot);
 
-    manager.createSheet(registry, shadowRoot);
+    const first = manager.createSheet(registry, shadowRoot);
+    manager.setRawCSS(shadowRoot, 'a', '.raw { color: red; }');
+    const second = manager.createSheet(registry, shadowRoot);
 
-    manager.injectRawCSS('.raw { color: red; }', shadowRoot);
-
-    expect(shadowRoot.adoptedStyleSheets.length).toBe(2);
-    const firstSheet = shadowRoot.adoptedStyleSheets[0];
-    expect(firstSheet.cssRules[0]?.cssText).toContain('.raw');
+    const sheets = shadowRoot.adoptedStyleSheets;
+    expect(sheets).toHaveLength(3);
+    expect(sheets[0]).toBe(first.constructableSheet);
+    expect(sheets[1]).toBe(second.constructableSheet);
+    expect(sheets[2].cssRules[0]?.cssText).toContain('.raw');
   });
 });

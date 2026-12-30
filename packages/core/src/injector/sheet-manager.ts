@@ -2,6 +2,7 @@ import { createPropertyGraph } from '../properties/infer-types';
 import type { PropertyGraph } from '../properties/infer-types';
 import { formatKeyframesSteps } from '../ssr/format-keyframes';
 import { hashAtRule } from '../utils/hash';
+import { joinCSS } from '../utils/raw-css';
 import { splitSelectorsSafely } from '../utils/selector-transform';
 import {
   checkInDevBuild,
@@ -9,13 +10,13 @@ import {
   warnOnceInDevBuild,
 } from '../utils/warnings';
 
+import { getSheetParent, replaceServerRules } from './server-sheets';
+import type { ServerPlace } from './server-sheets';
 import { HYDRATED_RULE_INDEX } from './types';
 import type {
   InjectionMode,
   KeyframesInfo,
   KeyframesSteps,
-  RawCSSInfo,
-  RawCSSResult,
   RootRegistry,
   RuleInfo,
   SheetInfo,
@@ -44,27 +45,12 @@ function rulesToCSS(sheet: CSSStyleSheet): string {
   return Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n');
 }
 
-function rawBlocksToCSS(blocks: Map<string, RawCSSInfo>): string {
-  return [...blocks.values()]
-    .sort((a, b) => a.startOffset - b.startOffset)
-    .map((block) => block.css)
-    .join('\n');
-}
-
 /**
  * Where the rules go that a browser reads only from the document: in a shadow
  * root, `@property` and `@font-face` have no effect.
  */
 export function getDocument(root?: Document | ShadowRoot): Document {
   return root ? (root.ownerDocument ?? (root as Document)) : document;
-}
-
-/**
- * A sheet that `root` can adopt. It has to come from the window of the root,
- * which can be the one of an iframe.
- */
-function createAdoptedSheet(root: ShadowRoot): CSSStyleSheet {
-  return new root.ownerDocument.defaultView!.CSSStyleSheet();
 }
 
 /**
@@ -142,6 +128,13 @@ function engineSupportsAtProperty(
   });
 }
 
+interface RawCSS {
+  /** The last one of the root */
+  sheet: HTMLStyleElement | CSSStyleSheet;
+  /** By key, in the order of the page */
+  texts: Map<string, string>;
+}
+
 export class SheetManager {
   /**
    * What the configured styles say about the properties. The first style sets
@@ -157,20 +150,10 @@ export class SheetManager {
    */
   private activeRoots = new Set<WeakRef<Document | ShadowRoot>>();
   private config: StyleInjectorConfig;
-  /** Dedicated style elements for raw CSS per root */
-  private rawStyleElements = new WeakMap<
-    Document | ShadowRoot,
-    HTMLStyleElement
-  >();
-  /** Constructable sheets for raw CSS in adopted mode */
-  private rawConstructableSheets = new WeakMap<ShadowRoot, CSSStyleSheet>();
-  /** Tracking for raw CSS blocks per root */
-  private rawCSSBlocks = new WeakMap<
-    Document | ShadowRoot,
-    Map<string, RawCSSInfo>
-  >();
-  /** Counter for generating unique raw CSS IDs */
-  private rawCSSCounter = 0;
+  /** The raw CSS of each root */
+  private rawCSS = new WeakMap<Document | ShadowRoot, RawCSS>();
+  /** By the key of the place. `destroy()` leaves the CSS of the server. */
+  serverPlaces = new Map<string, ServerPlace>();
 
   constructor(config: StyleInjectorConfig) {
     this.config = config;
@@ -201,9 +184,7 @@ export class SheetManager {
       rules.splice(idx, 1);
     }
 
-    if (removed.length > 0 && sheet.sheet) {
-      sheet.sheet.textContent = rules.length ? '\n' + rules.join('\n') : '';
-    }
+    if (removed.length > 0) this.writeText(sheet);
 
     return removed;
   }
@@ -276,6 +257,7 @@ export class SheetManager {
         globalRules: new Map(),
         unusedSince: new Map(),
         localKeyframes: new Map(),
+        clientState: {},
         touchCount: 0,
         serverAtRules: new Set(),
         serverNamesRead: 0,
@@ -311,13 +293,7 @@ export class SheetManager {
    */
   createSheet(registry: RootRegistry, root: Document | ShadowRoot): SheetInfo {
     if (registry.injectionMode === 'adopted') {
-      const constructableSheet = createAdoptedSheet(root as ShadowRoot);
-
-      // Append after any existing raw CSS sheet
-      (root as ShadowRoot).adoptedStyleSheets = [
-        ...(root as ShadowRoot).adoptedStyleSheets,
-        constructableSheet,
-      ];
+      const constructableSheet = this.adoptSheet(root as ShadowRoot);
 
       const sheetInfo: SheetInfo = {
         sheet: null,
@@ -349,8 +325,19 @@ export class SheetManager {
   }
 
   /**
-   * Create a style element and append to document
+   * Add a sheet to a shadow root, before the one with raw CSS. It has to come
+   * from the window of the root, which can be the one of an iframe.
    */
+  private adoptSheet(root: ShadowRoot): CSSStyleSheet {
+    const sheet = new root.ownerDocument.defaultView!.CSSStyleSheet();
+    const sheets = [...root.adoptedStyleSheets];
+    const raw = sheets.indexOf(this.rawCSS.get(root)?.sheet as CSSStyleSheet);
+    sheets.splice(raw < 0 ? sheets.length : raw, 0, sheet);
+    root.adoptedStyleSheets = sheets;
+    return sheet;
+  }
+
+  /** Create a style element and add it to the document. */
   private createStyleElement(
     root: Document | ShadowRoot,
     attribute = 'data-tasty',
@@ -365,8 +352,12 @@ export class SheetManager {
 
     style.setAttribute(attribute, '');
 
-    // Documents inject into their head; shadow roots accept the style directly.
-    ('head' in root && root.head ? root.head : root).appendChild(style);
+    // Raw CSS stays after all other rules, as on the server. The page can have
+    // it before the first style, and from an injector before `configure()`.
+    const raw =
+      attribute === 'data-tasty' && root.querySelector('[data-tasty-raw]');
+    if (raw) raw.before(style);
+    else getSheetParent(root).appendChild(style);
 
     // Verify it was actually added - log only if there's a problem and we're not using forceTextInjection
     if (
@@ -386,43 +377,57 @@ export class SheetManager {
     return style;
   }
 
-  /** Insert a rule after the others of its sheet. Returns its index. */
-  private appendRule(
+  /** Insert a rule, after the others of its sheet by default. Returns its index. */
+  private addRule(
     sheet: SheetInfo,
     styleSheet: CSSStyleSheet,
     css: string,
+    index = sheet.ruleCount,
   ): number {
     return styleSheet.insertRule(
       css,
-      Math.min(sheet.ruleCount, styleSheet.cssRules.length),
+      Math.min(index, styleSheet.cssRules.length),
     );
   }
 
   /**
-   * Append a rule to the text of a style element. Returns its index.
+   * The same for the text of a style element.
    *
    * `textContent` cannot be edited rule by rule, so a text-mode sheet keeps the
-   * texts in `textRules`: a deletion rebuilds the element from them.
+   * texts in `textRules`: a change before the end rebuilds the element from them.
    */
-  private appendTextRule(sheet: SheetInfo, css: string): number {
+  private addTextRule(
+    sheet: SheetInfo,
+    css: string,
+    index = sheet.ruleCount,
+  ): number {
     const style = sheet.sheet!;
-    style.textContent = (style.textContent || '') + '\n' + css;
-    sheet.textRules?.push(css);
+    sheet.textRules?.splice(index, 0, css);
+    if (index < sheet.ruleCount) this.writeText(sheet);
+    else style.textContent = (style.textContent || '') + '\n' + css;
 
-    return sheet.ruleCount;
+    return index;
+  }
+
+  private writeText({ sheet, textRules }: SheetInfo): void {
+    if (!sheet || !textRules) return;
+    sheet.textContent = textRules.length ? '\n' + textRules.join('\n') : '';
   }
 
   /**
-   * Insert CSS rules as a single block
+   * Insert CSS rules as a single block, before other rules or at the end
    */
   insertRule(
     registry: RootRegistry,
     flattenedRules: StyleRule[],
     className: string,
     root: Document | ShadowRoot,
+    before?: RuleInfo,
   ): RuleInfo | null {
     // Find or create a sheet with available space
-    let targetSheet = this.findAvailableSheet(registry);
+    let targetSheet = before
+      ? registry.sheets[before.sheetIndex]
+      : this.findAvailableSheet(registry);
 
     if (!targetSheet) {
       targetSheet = this.createSheet(registry, root);
@@ -461,6 +466,7 @@ export class SheetManager {
         targetSheet.ruleCount++;
         indices.push(index);
       };
+      const nextIndex = () => before && before.ruleIndex + indices.length;
 
       for (const rule of groupedRules.values()) {
         const declarations = rule.declarations;
@@ -476,7 +482,9 @@ export class SheetManager {
 
         if (!targetSheet.textMode && styleSheet) {
           try {
-            recordInsertion(this.appendRule(targetSheet, styleSheet, fullRule));
+            recordInsertion(
+              this.addRule(targetSheet, styleSheet, fullRule, nextIndex()),
+            );
           } catch (e) {
             // If the browser rejects the combined selector (e.g., vendor pseudo-elements),
             // try to split and insert each selector independently. Skip unsupported ones.
@@ -488,7 +496,12 @@ export class SheetManager {
 
                 try {
                   recordInsertion(
-                    this.appendRule(targetSheet, styleSheet, singleRule),
+                    this.addRule(
+                      targetSheet,
+                      styleSheet,
+                      singleRule,
+                      nextIndex(),
+                    ),
                   );
                 } catch (singleErr) {
                   warnAboutRejectedRule(
@@ -511,7 +524,7 @@ export class SheetManager {
             }
           }
         } else if (styleElement) {
-          recordInsertion(this.appendTextRule(targetSheet, fullRule));
+          recordInsertion(this.addTextRule(targetSheet, fullRule, nextIndex()));
         }
 
         // Report a detached style element only if there are issues and we're not using forceTextInjection
@@ -531,6 +544,13 @@ export class SheetManager {
         return null;
       }
 
+      if (before) {
+        const start = before.ruleIndex;
+        this.moveIndices(registry, sheetIndex, (index) =>
+          index < start ? index : index + indices.length,
+        );
+      }
+
       return {
         className,
         ruleIndex: indices[0],
@@ -548,7 +568,7 @@ export class SheetManager {
   }
 
   /**
-   * Insert global CSS rules
+   * Insert global CSS rules, in the place of those that the key had
    */
   insertGlobalRule(
     registry: RootRegistry,
@@ -556,30 +576,29 @@ export class SheetManager {
     globalKey: string,
     root: Document | ShadowRoot,
   ): RuleInfo | null {
-    // Insert the rule using the same mechanism as regular rules
-    const ruleInfo = this.insertRule(registry, flattenedRules, globalKey, root);
+    const old = registry.globalRules.get(globalKey);
+    const ruleInfo = this.insertRule(
+      registry,
+      // A rule without an effect keeps the place for the next ones.
+      flattenedRules.length
+        ? flattenedRules
+        : [{ selector: ':not(*)', declarations: '' }],
+      globalKey,
+      root,
+      old,
+    );
+    if (old) this.deleteGlobalRule(registry, globalKey);
 
-    // Track global rules for index adjustment
-    if (ruleInfo) {
-      registry.globalRules.set(globalKey, ruleInfo);
-    }
-
+    if (ruleInfo) registry.globalRules.set(globalKey, ruleInfo);
     return ruleInfo;
   }
 
   /**
    * Delete a global CSS rule by key
    */
-  public deleteGlobalRule(registry: RootRegistry, globalKey: string): void {
+  deleteGlobalRule(registry: RootRegistry, globalKey: string): void {
     const ruleInfo = registry.globalRules.get(globalKey);
-    if (!ruleInfo) {
-      return;
-    }
-
-    // Delete the rule using the standard deletion mechanism
-    this.deleteRule(registry, ruleInfo);
-
-    // Remove from global rules tracking
+    if (ruleInfo) this.deleteRule(registry, ruleInfo);
     registry.globalRules.delete(globalKey);
   }
 
@@ -604,16 +623,23 @@ export class SheetManager {
 
     deleted.sort((a, b) => a - b);
 
-    const shifted = (index: number): number => {
+    this.moveIndices(registry, sheetIndex, (index) => {
       let before = 0;
       while (before < deleted.length && deleted[before] < index) before++;
       return index - before;
-    };
+    });
+  }
 
+  /** Keeps the indices of the rules of a sheet right after a change in it. */
+  private moveIndices(
+    registry: RootRegistry,
+    sheetIndex: number,
+    moved: (index: number) => number,
+  ): void {
     const shiftRuleInfo = (info: RuleInfo): void => {
       if (info.sheetIndex !== sheetIndex || !info.indices?.length) return;
 
-      info.indices = info.indices.map(shifted);
+      info.indices = info.indices.map(moved);
       info.ruleIndex = info.indices[0];
       info.endRuleIndex = info.indices[info.indices.length - 1];
     };
@@ -623,7 +649,7 @@ export class SheetManager {
 
     for (const { info } of registry.keyframesCache.values()) {
       if (info.sheetIndex === sheetIndex) {
-        info.ruleIndex = shifted(info.ruleIndex);
+        info.ruleIndex = moved(info.ruleIndex);
       }
     }
   }
@@ -643,25 +669,13 @@ export class SheetManager {
   }
 
   /**
-   * Find a sheet with available space or return null
+   * The last sheet, if it has space. The ones before it can have space too, but
+   * a new rule comes after all others.
    */
-  private findAvailableSheet(registry: RootRegistry): SheetInfo | null {
-    const maxRules = this.config.maxRulesPerSheet;
-
-    if (!maxRules) {
-      // No limit, use the last sheet if it exists
-      const lastSheet = registry.sheets[registry.sheets.length - 1];
-      return lastSheet || null;
-    }
-
-    // Find sheet with space
-    for (const sheet of registry.sheets) {
-      if (sheet.ruleCount < maxRules) {
-        return sheet;
-      }
-    }
-
-    return null; // No available sheet found
+  private findAvailableSheet(registry: RootRegistry): SheetInfo | undefined {
+    const sheet = registry.sheets.at(-1);
+    const max = this.config.maxRulesPerSheet || Infinity;
+    return sheet && sheet.ruleCount < max ? sheet : undefined;
   }
 
   /**
@@ -834,8 +848,8 @@ export class SheetManager {
       const styleSheet = this.getCSSSheet(targetSheet);
       const ruleIndex =
         !targetSheet.textMode && styleSheet
-          ? this.appendRule(targetSheet, styleSheet, fullRule)
-          : this.appendTextRule(targetSheet, fullRule);
+          ? this.addRule(targetSheet, styleSheet, fullRule)
+          : this.addTextRule(targetSheet, fullRule);
 
       targetSheet.ruleCount++;
 
@@ -874,217 +888,69 @@ export class SheetManager {
       return;
     }
 
+    const raw = this.rawCSS.get(root)?.sheet;
+    this.rawCSS.delete(root);
+
     if (registry.injectionMode === 'adopted') {
-      // Remove all adopted stylesheets from the shadow root
+      // Leave the sheets that the page adopted itself
       const shadowRoot = root as ShadowRoot;
-
-      // Collect all constructable sheets owned by this registry
-      const ownedSheets = new Set<CSSStyleSheet>();
-      for (const sheetInfo of registry.sheets) {
-        if (sheetInfo.constructableSheet) {
-          ownedSheets.add(sheetInfo.constructableSheet);
-        }
-      }
-
-      // Also include the raw CSS constructable sheet
-      const rawSheet = this.rawConstructableSheets.get(shadowRoot);
-      if (rawSheet) {
-        ownedSheets.add(rawSheet);
-        this.rawConstructableSheets.delete(shadowRoot);
-      }
-
-      // Remove owned sheets from adoptedStyleSheets
-      if (ownedSheets.size > 0) {
-        shadowRoot.adoptedStyleSheets = shadowRoot.adoptedStyleSheets.filter(
-          (s) => !ownedSheets.has(s),
-        );
-      }
+      const ownedSheets = new Set(
+        registry.sheets.map((sheetInfo) => sheetInfo.constructableSheet),
+      ).add(raw as CSSStyleSheet);
+      shadowRoot.adoptedStyleSheets = shadowRoot.adoptedStyleSheets.filter(
+        (sheet) => !ownedSheets.has(sheet),
+      );
     } else {
       // Remove all <style> elements
-      for (const sheet of registry.sheets) {
-        try {
-          const styleElement = sheet.sheet;
-          if (styleElement?.parentNode) {
-            styleElement.parentNode.removeChild(styleElement);
-          }
-        } catch (error) {
-          console.warn('[Tasty] Failed to cleanup sheet:', error);
-        }
-      }
+      for (const { sheet } of registry.sheets) sheet?.remove();
+      (raw as HTMLStyleElement | undefined)?.remove();
+    }
 
-      // Clean up raw CSS style element
-      const rawStyleElement = this.rawStyleElements.get(root);
-      if (rawStyleElement?.parentNode) {
-        rawStyleElement.parentNode.removeChild(rawStyleElement);
+    // The rules of the server come back.
+    if (root === document) {
+      for (const place of this.serverPlaces.values()) {
+        if (!replaceServerRules(place, place.css)) place.rules = undefined;
       }
-      this.rawStyleElements.delete(root);
     }
 
     // Clear registry
     this.rootRegistries.delete(root);
     this.activeRoots.delete(registry.root);
-    this.rawCSSBlocks.delete(root);
   }
 
   /**
-   * Check if a root uses adopted injection mode.
+   * Write the raw CSS of a key. It stays where the key had other CSS before.
+   * Without `css`, delete it.
    */
-  private isAdoptedMode(root: Document | ShadowRoot): boolean {
-    const registry = this.rootRegistries.get(root);
-    if (registry) return registry.injectionMode === 'adopted';
-    return this.detectInjectionMode(root) === 'adopted';
-  }
+  setRawCSS(root: Document | ShadowRoot, key: string, css?: string): void {
+    let raw = this.rawCSS.get(root);
 
-  /**
-   * Get or create a constructable CSSStyleSheet for raw CSS in adopted mode.
-   * The raw sheet is prepended to adoptedStyleSheets so it precedes tasty rules.
-   */
-  private getOrCreateRawAdoptedSheet(root: ShadowRoot): CSSStyleSheet {
-    let sheet = this.rawConstructableSheets.get(root);
-
-    if (!sheet) {
-      sheet = createAdoptedSheet(root);
-      // Prepend raw sheet before any tasty-managed sheets for cascade ordering
-      root.adoptedStyleSheets = [sheet, ...root.adoptedStyleSheets];
-      this.rawConstructableSheets.set(root, sheet);
-      if (!this.rawCSSBlocks.has(root)) {
-        this.rawCSSBlocks.set(root, new Map());
+    if (css !== undefined) {
+      if (!raw) {
+        const isAdopted = this.getRegistry(root).injectionMode === 'adopted';
+        raw = {
+          sheet: isAdopted
+            ? this.adoptSheet(root as ShadowRoot)
+            : this.createStyleElement(root, 'data-tasty-raw'),
+          texts: new Map(),
+        };
+        this.rawCSS.set(root, raw);
       }
-    }
-
-    return sheet;
-  }
-
-  /**
-   * Get or create a dedicated style element for raw CSS
-   * Raw CSS is kept separate from tasty-managed sheets to avoid index conflicts
-   */
-  private getOrCreateRawStyleElement(
-    root: Document | ShadowRoot,
-  ): HTMLStyleElement {
-    let styleElement = this.rawStyleElements.get(root);
-
-    if (!styleElement) {
-      styleElement = this.createStyleElement(root, 'data-tasty-raw');
-
-      this.rawStyleElements.set(root, styleElement);
-      this.rawCSSBlocks.set(root, new Map());
-    }
-
-    return styleElement;
-  }
-
-  /**
-   * Inject raw CSS text directly without parsing
-   * Returns a dispose function to remove the injected CSS
-   */
-  injectRawCSS(css: string, root: Document | ShadowRoot): RawCSSResult {
-    if (!css.trim()) {
-      return {
-        dispose: () => {
-          /* noop */
-        },
-      };
-    }
-
-    // Generate unique ID for this block
-    const id = `raw_${this.rawCSSCounter++}`;
-
-    if (this.isAdoptedMode(root)) {
-      this.getOrCreateRawAdoptedSheet(root as ShadowRoot);
-      const blocksMap = this.rawCSSBlocks.get(root)!;
-
-      const info: RawCSSInfo = {
-        id,
-        css,
-        startOffset: 0,
-        endOffset: css.length,
-      };
-      blocksMap.set(id, info);
-
-      // Rebuild full text and apply via replaceSync
-      this.rebuildRawAdoptedSheet(root as ShadowRoot);
-    } else {
-      const styleElement = this.getOrCreateRawStyleElement(root);
-      const blocksMap = this.rawCSSBlocks.get(root)!;
-      const currentContent = styleElement.textContent || '';
-      const cssWithNewline = (currentContent ? '\n' : '') + css;
-
-      styleElement.textContent = currentContent + cssWithNewline;
-      blocksMap.set(id, {
-        id,
-        css,
-        startOffset: currentContent.length,
-        endOffset: currentContent.length + cssWithNewline.length,
-      });
-    }
-
-    return {
-      dispose: () => {
-        this.disposeRawCSS(id, root);
-      },
-    };
-  }
-
-  /**
-   * Rebuild the raw CSS constructable sheet from all tracked blocks.
-   */
-  private rebuildRawAdoptedSheet(root: ShadowRoot): void {
-    const sheet = this.rawConstructableSheets.get(root);
-    const blocksMap = this.rawCSSBlocks.get(root);
-    if (!sheet || !blocksMap) return;
-
-    sheet.replaceSync(rawBlocksToCSS(blocksMap));
-  }
-
-  /**
-   * Remove a raw CSS block by ID
-   */
-  private disposeRawCSS(id: string, root: Document | ShadowRoot): void {
-    const blocksMap = this.rawCSSBlocks.get(root);
-    if (!blocksMap?.delete(id)) return;
-
-    // Adopted mode: rebuild via replaceSync
-    if (this.isAdoptedMode(root)) {
-      this.rebuildRawAdoptedSheet(root as ShadowRoot);
+      raw.texts.set(key, css);
+    } else if (!raw?.texts.delete(key)) {
       return;
     }
 
-    // Style-element mode: rebuild textContent
-    const styleElement = this.rawStyleElements.get(root);
-    if (!styleElement) return;
-
-    const remainingBlocks = Array.from(blocksMap.values());
-
-    if (remainingBlocks.length === 0) {
-      styleElement.textContent = '';
-    } else {
-      remainingBlocks.sort((a, b) => a.startOffset - b.startOffset);
-      const newContent = remainingBlocks.map((block) => block.css).join('\n');
-      styleElement.textContent = newContent;
-
-      // Update offsets for remaining blocks
-      let offset = 0;
-      for (const block of remainingBlocks) {
-        block.startOffset = offset;
-        block.endOffset = offset + block.css.length;
-        offset = block.endOffset + 1; // +1 for newline
-      }
-    }
+    const text = this.getRawCSSText(root);
+    const { sheet } = raw;
+    if ('replaceSync' in sheet) sheet.replaceSync(text);
+    else sheet.textContent = text;
   }
 
   /**
    * Get the raw CSS content
    */
   getRawCSSText(root: Document | ShadowRoot): string {
-    // In adopted mode, read from the blocks map (source of truth)
-    if (this.isAdoptedMode(root)) {
-      const blocksMap = this.rawCSSBlocks.get(root);
-      if (!blocksMap || blocksMap.size === 0) return '';
-      return rawBlocksToCSS(blocksMap);
-    }
-
-    const styleElement = this.rawStyleElements.get(root);
-    return styleElement?.textContent || '';
+    return joinCSS(this.rawCSS.get(root)?.texts.values() ?? []);
   }
 }

@@ -2,7 +2,7 @@ import { definePackage } from '../../tsdown.shared.ts';
 
 export default definePackage(import.meta.dirname, {
   'runtime-state':
-    /[\\/](?:config-resources|ssr[\\/](?:collect-at-rules|ssr-collector-ref))\.ts$/,
+    /[\\/](?:config-resources|ssr[\\/](?:collect-at-rules|ssr-collector-ref)|utils[\\/]raw-css)\.ts$/,
   hydration:
     /[\\/](?:injector[\\/](?:global-state|types)|ssr[\\/]hydrate)\.ts$/,
   'config-engine':

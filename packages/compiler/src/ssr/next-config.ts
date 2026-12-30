@@ -15,7 +15,6 @@ import {
   formatGlobalRules,
   formatKeyframesCSS,
   formatPropertyTypes,
-  formatWeakRule,
 } from '@tastyle/core/internal/build';
 import type { ServerStyleArtifactKind } from '@tastyle/core/ssr';
 
@@ -24,7 +23,7 @@ import {
   configureZero,
   resetZeroConfig,
 } from '../zero/config';
-import { loadConfigFile } from '../zero/config-file';
+import { assertNextConfig, loadConfigFile } from '../zero/config-file';
 
 const ENV_KEY = 'TASTYLE_NEXT_SHARED_CSS_HREF';
 
@@ -83,7 +82,12 @@ export interface TastyNextOptions {
    */
   publicPath?: string;
 
-  /** Whether to generate and register the shared stylesheet. @default true */
+  /**
+   * Whether to generate and register the shared stylesheet. `next dev` never
+   * does.
+   *
+   * @default true
+   */
   enabled?: boolean;
 }
 
@@ -111,7 +115,6 @@ function collectSharedCSS(config: TastyConfig): string {
       configureZero(config),
     );
 
-    // The first rule with a name stays, as at run time.
     const cssById = new Map<string, string>();
     const append = (
       kind: ServerStyleArtifactKind,
@@ -133,10 +136,7 @@ function collectSharedCSS(config: TastyConfig): string {
     // The browser looks for the `@property` rules at the top.
     for (const [name, css] of properties) append('property', name, css);
     append('property', 'types', formatPropertyTypes(types.values()));
-    for (const [kind, name, css] of atRules) {
-      const isWeak = kind === 'counter-style' || kind === 'function';
-      append(kind, name, isWeak ? formatWeakRule(css) : css);
-    }
+    for (const rule of atRules) append(...rule);
     for (const { key, rules, keyframes } of styles) {
       for (const [name, steps] of keyframes) {
         append('keyframes', name, formatKeyframesCSS(name, steps));
@@ -205,8 +205,14 @@ function writeSharedCSS(outputDir: string, css: string): string {
  * `TastyRegistry` so App Router navigation and Suspense remain correct.
  */
 export function withTastyNext(options: TastyNextOptions) {
-  return (nextConfig: NextConfig = {}): NextConfig => {
-    if (options.enabled === false) return nextConfig;
+  const wrap = (nextConfig: NextConfig = {}): NextConfig => {
+    assertNextConfig('withTastyNext', nextConfig);
+
+    // A dev server reads its config once, so the file would keep the CSS from
+    // before an edit. The registry writes it to the page instead.
+    if (options.enabled === false || process.env.NODE_ENV === 'development') {
+      return nextConfig;
+    }
 
     const projectDir = resolve(process.cwd(), options.rootDir ?? '.');
     const outputDir = resolve(projectDir, options.outputDir ?? 'public/_tasty');
@@ -262,4 +268,12 @@ export function withTastyNext(options: TastyNextOptions) {
       },
     };
   };
+
+  // The type of a config is different in each version of Next.js. A function or a
+  // promise is not one, because this adds to an object.
+  return wrap as <
+    T extends object & { length?: never; then?: never } = NextConfig,
+  >(
+    nextConfig?: T,
+  ) => T;
 }

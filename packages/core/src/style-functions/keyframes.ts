@@ -1,9 +1,11 @@
-import { getNamePrefix } from '../config';
+import { getGlobalInjector, getNamePrefix } from '../config';
 import { keyframes } from '../injector';
+import { setServerCSS } from '../injector/server-sheets';
 import type { KeyframesSteps } from '../injector/types';
 import { getStyleTarget, rscHashedKeyframes, rscKeyframes } from '../rsc-cache';
 import type { RequestScope, StyleTarget } from '../rsc-cache';
 import { collectUsedKeyframes } from '../ssr/collect-at-rules';
+import { formatKeyframesCSS } from '../ssr/format-keyframes';
 import { createClientState } from '../utils/client-state';
 import { hashString } from '../utils/hash';
 import { makeKeyframeName } from '../utils/name-prefix';
@@ -29,6 +31,7 @@ interface ClientKeyframesState {
 }
 
 const getClientState = /* @__PURE__ */ createClientState(
+  'keyframes',
   (): ClientKeyframesState => ({
     contentToName: new Map(),
     namedSlots: new Map(),
@@ -87,6 +90,7 @@ function writeKeyframes(
 
   if (target.mode === 'ssr') {
     collectUsedKeyframes(target.collector, [[requestedName, steps]]);
+    target.collector.collectInternals({ defer: true });
     return requestedName;
   }
 
@@ -129,6 +133,14 @@ function writeKeyframes(
       state.contentToName.delete(slot.cacheKey);
       state.namedSlots.delete(providedName);
     }
+
+    // The injector leaves a rule of the server on the page, where it can win.
+    setServerCSS(
+      getGlobalInjector()._sheetManager,
+      options?.root ?? document,
+      providedName,
+      formatKeyframesCSS(providedName, steps),
+    );
   }
 
   const result = keyframes(steps, {

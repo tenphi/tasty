@@ -32,7 +32,11 @@ import {
   warnBatchProviderMissing,
 } from './batch';
 import type { QueuedWrite } from './batch';
-import { registerServerStyle } from './global-state';
+import {
+  hasServerProperty,
+  setServerCSS,
+  syncServerStyles,
+} from './server-sheets';
 import { getDocument, SheetManager } from './sheet-manager';
 import { fontFaceContentHash, formatFontFaceDeclarations } from '../font-face';
 import { formatCounterStyleDeclarations } from '../counter-style';
@@ -72,9 +76,23 @@ import type {
  */
 const DEFAULT_GC_GRACE = 10_000;
 
-/** Dispose handle handed back for injections that took no pin. */
+/** The dispose handle when there is nothing to release. */
 const noop = () => {
   /* nothing to release */
+};
+
+/** The handle of a write, which can still be in the queue. */
+const undoable = (queued: QueuedWrite | null, undo: () => void) => ({
+  dispose: () => {
+    if (queued && !queued.done) queued.cancelled = true;
+    else undo();
+  },
+});
+
+/** Of two calls, the second one would release what another owner holds. */
+const once = (release: () => void) => () => {
+  release();
+  release = noop;
 };
 
 /**
@@ -87,69 +105,6 @@ const EMPTY_KEYFRAMES_INFO = {
   ruleIndex: PENDING_RULE_INDEX,
   sheetIndex: PENDING_RULE_INDEX,
 } as unknown as KeyframesInfo;
-
-/**
- * Which `@property` rule replaces which: a definition any type, and `*` any
- * other type. The kinds are those of `injectedProperties`.
- */
-const rankOf = (kind: string) =>
-  kind === 'definition' ? 2 : kind === '*' ? 1 : 0;
-
-interface ServerProperties {
-  /** How many rules the sheet had. The browser can still be loading it. */
-  size: number;
-  /** The highest rank for each property */
-  ranks: Map<string, number>;
-}
-
-/** Each sheet is read once, because every new property asks for it. */
-const serverProperties = new WeakMap<CSSStyleSheet, ServerProperties>();
-
-function readServerProperties(sheet: CSSStyleSheet): ServerProperties['ranks'] {
-  const { cssRules } = sheet;
-  const known = serverProperties.get(sheet);
-  if (known?.size === cssRules.length) return known.ranks;
-
-  const ranks: ServerProperties['ranks'] = new Map();
-  for (const rule of cssRules) {
-    const layer = (rule as Partial<CSSLayerBlockRule>).cssRules;
-    // The collector writes them before the other rules.
-    if (!('inherits' in (layer?.[0] ?? rule))) break;
-
-    for (const property of (layer ?? [rule]) as Iterable<CSSPropertyRule>) {
-      const { name, syntax } = property;
-      const rank = rankOf(layer ? syntax : 'definition');
-      ranks.set(name, Math.max(rank, ranks.get(name) ?? 0));
-    }
-  }
-  serverProperties.set(sheet, { size: cssRules.length, ranks });
-  return ranks;
-}
-
-/**
- * Whether the CSS of the server has a rule for a property that the new one
- * wouldn't replace. The browser can't know it otherwise: it doesn't read the
- * styles of a hydrated class, and a part of the page can have no component in
- * the browser.
- */
-function hasServerProperty(
-  root: Document,
-  cssName: string,
-  kind: string,
-): boolean {
-  for (const sheet of root.styleSheets) {
-    const owner = sheet.ownerNode as Element | null;
-    if (!owner?.hasAttribute?.('data-tastyle-ssr')) continue;
-
-    try {
-      const rank = readServerProperties(sheet).get(cssName);
-      if (rank !== undefined && rank >= rankOf(kind)) return true;
-    } catch {
-      // The sheet comes from another origin.
-    }
-  }
-  return false;
-}
 
 /** A class name reserved by `allocateClassName()` whose CSS was never injected. */
 function isPreAllocated(ruleInfo: RuleInfo): boolean {
@@ -246,39 +201,6 @@ export class StyleInjector {
   }
 
   /**
-   * Read what the server wrote since the last call. Streaming adds to it, so
-   * this runs before each new class and at-rule.
-   */
-  private syncServerStyles(registry: RootRegistry): void {
-    // The CSS of the server is in the page, where a shadow root doesn't see it.
-    if (
-      typeof window === 'undefined' ||
-      registry !== this.sheetManager.getRegistry(document)
-    ) {
-      return;
-    }
-
-    const names = window.__TASTY__ ?? [];
-    while (registry.serverNamesRead < names.length) {
-      registerServerStyle(registry, names[registry.serverNamesRead++]);
-    }
-
-    // React moves the `<style>` tags of Server Components to the head, where
-    // they stay, and lists every `href` in an attribute. The ones next to an
-    // element, which a page with a nonce has, leave with it, so they don't count.
-    if (!registry.rscStylesScanned) {
-      registry.rscStylesScanned = true;
-      for (const { dataset } of document.querySelectorAll<HTMLElement>(
-        'style[data-precedence="tasty"][data-href]',
-      )) {
-        for (const name of dataset.href!.split(' ')) {
-          registerServerStyle(registry, name);
-        }
-      }
-    }
-  }
-
-  /**
    * Insert an at-rule, honouring batching, unless the server wrote the same.
    *
    * `onApplied` records the caller's dedupe bookkeeping. When the write is
@@ -298,7 +220,7 @@ export class StyleInjector {
       this.sheetManager.insertGlobalRule(registry, [rule], key, root);
     const css = `${rule.selector} { ${rule.declarations} }`;
 
-    this.syncServerStyles(registry);
+    syncServerStyles(this.sheetManager, registry);
     if (registry.serverAtRules.has(hashAtRule(css))) {
       onApplied?.();
     } else if (this.batching) {
@@ -337,7 +259,7 @@ export class StyleInjector {
     cacheKey: string,
     className: string,
   ): boolean {
-    this.syncServerStyles(registry);
+    syncServerStyles(this.sheetManager, registry);
     const rule = registry.rules.get(className);
     if (
       rule &&
@@ -422,15 +344,7 @@ export class StyleInjector {
     // live case costs, which is nothing.
     registry.unusedSince.delete(className);
 
-    if (pin) {
-      const pins = registry.pinCounts.get(className) || 0;
-      registry.pinCounts.set(className, pins + 1);
-    }
-
-    return {
-      className,
-      dispose: pin ? () => this.unpin(className, registry) : noop,
-    };
+    return this.hold(registry, className, pin);
   }
 
   /**
@@ -446,9 +360,7 @@ export class StyleInjector {
     if (rules.length === 0) {
       return {
         className: '',
-        dispose: () => {
-          /* noop */
-        },
+        dispose: noop,
       };
     }
 
@@ -475,17 +387,7 @@ export class StyleInjector {
 
       // Check if this className was hydrated from server-rendered styles
       if (this.tryHydratedHit(registry, cacheKey, className)) {
-        if (pin) {
-          registry.pinCounts.set(
-            className,
-            (registry.pinCounts.get(className) || 0) + 1,
-          );
-        }
-
-        return {
-          className,
-          dispose: pin ? () => this.unpin(className, registry) : noop,
-        };
+        return this.hold(registry, className, pin);
       }
     } else {
       // No cache key — generate from the whole rules. Two of them can differ
@@ -575,12 +477,9 @@ export class StyleInjector {
       if (cacheKey) {
         registry.cacheKeyToClassName.set(cacheKey, className);
       }
-      if (pin) {
-        registry.pinCounts.set(className, 1);
-      }
       registry.unusedSince.set(className, Date.now());
 
-      const queued = enqueueStyleWrite(() => {
+      enqueueStyleWrite(() => {
         if (applySheetWrite()) return;
         // Insertion failed. Fall back to the "allocated but not injected"
         // state so a later render retries, matching the unbatched path.
@@ -591,151 +490,94 @@ export class StyleInjector {
         });
       });
 
-      return {
-        className,
-        dispose: pin
-          ? () => {
-              // Still queued and this was the only owner: drop the write and the
-              // reservation rather than leaving an orphan rule for GC to find.
-              if (
-                !queued.done &&
-                registry.pinCounts.get(className) === 1 &&
-                registry.rules.get(className)?.ruleIndex === PENDING_RULE_INDEX
-              ) {
-                queued.cancelled = true;
-                registry.rules.delete(className);
-                if (cacheKey) {
-                  registry.cacheKeyToClassName.delete(cacheKey);
-                }
-                registry.pinCounts.set(className, 0);
-                return;
-              }
-              this.unpin(className, registry);
-            }
-          : noop,
-      };
+      return this.hold(registry, className, pin);
     }
 
     if (!applySheetWrite()) {
       return {
         className,
-        dispose: () => {
-          /* noop */
-        },
+        dispose: noop,
       };
     }
 
-    if (pin) {
-      registry.pinCounts.set(className, 1);
-    }
     registry.unusedSince.set(className, Date.now());
-
-    return {
-      className,
-      dispose: pin ? () => this.unpin(className, registry) : noop,
-    };
+    return this.hold(registry, className, pin);
   }
 
   /**
    * Inject global styles (rules without a generated tasty class selector)
-   * This ensures we don't reserve a tasty class name (t{number}) for global rules,
-   * which could otherwise collide with element-level styles and break lookups.
+   *
+   * @param place - Its rules take the place of the last ones with the same key.
+   *   `css` and `text` are those of `setServerCSS()`.
    */
   injectGlobal(
     rules: StyleResult[],
     options?: { root?: Document | ShadowRoot },
+    place?: { key: string; text: string; css: string },
   ): GlobalInjectResult {
     const root = options?.root || document;
     const registry = this.sheetManager.getRegistry(root);
+    // Not the name of a class: it could collide with the one of an element.
+    const key = place?.key ?? `${this.globalRuleCounter++}`;
 
-    if (!rules || rules.length === 0) {
-      return {
-        dispose: () => {
-          /* noop */
-        },
-      };
-    }
-
-    // Use a non-tasty identifier to avoid any collisions with .t{number} classes
-    const key = `global:${this.globalRuleCounter++}`;
+    if (!place && !rules?.length) return { dispose: noop };
 
     // The `@property` auto-registration inserts rules of its own, so it stays in
     // the same queue slot as the rules that triggered it. Global rules are style
     // rules and do take part in the cascade, so they share the one FIFO with
     // component rules — that is what keeps sheet order identical to unbatched
     // output, and equal-specificity rules resolve by document order.
-    const applyWrite = (): RuleInfo | null => {
+    const queued = this.writeSheet(() => {
       // Auto-register @property for custom properties in global rules
       this.inferProperties(rules, { root });
 
-      const inserted = this.sheetManager.insertGlobalRule(
+      if (place) {
+        const { css, text } = place;
+        if (setServerCSS(this.sheetManager, root, key, css, text, css)) {
+          this.sheetManager.deleteGlobalRule(registry, key);
+          return;
+        }
+        // Without rules now and before, it has no place yet, as on a server.
+        if (!rules.length && !registry.globalRules.has(key)) return;
+      }
+
+      this.sheetManager.insertGlobalRule(
         registry,
         rules as unknown as StyleRule[],
         key,
         root,
       );
+    });
 
-      return inserted;
-    };
-
-    if (this.batching) {
-      let info: RuleInfo | null = null;
-      const queued = enqueueStyleWrite(() => {
-        info = applyWrite();
-      });
-
-      return {
-        dispose: () => {
-          // Cancel instead of deleting a rule that never made it into a sheet.
-          if (!queued.done) {
-            queued.cancelled = true;
-            return;
-          }
-          if (info) this.sheetManager.deleteGlobalRule(registry, key);
-        },
-      };
-    }
-
-    const info = applyWrite();
-
-    return {
-      dispose: () => {
-        if (info) this.sheetManager.deleteGlobalRule(registry, key);
-      },
-    };
+    return undoable(queued, () =>
+      this.sheetManager.deleteGlobalRule(registry, key),
+    );
   }
 
   /**
    * Inject raw CSS text directly without parsing
    * This is a low-overhead alternative to createGlobalStyle for raw CSS
    * The CSS is inserted into a separate style element to avoid conflicts with tasty's chunking
+   *
+   * @param key - CSS takes the place of the last one with the same key
    */
   injectRawCSS(
     css: string,
     options?: { root?: Document | ShadowRoot },
+    key = `${this.globalRuleCounter++}`,
   ): RawCSSResult {
     const root = options?.root || document;
 
-    if (!this.batching) {
-      return this.sheetManager.injectRawCSS(css, root);
-    }
-
     // Raw CSS is arbitrary and does take part in the cascade, so it goes through
     // the same FIFO as component and global rules.
-    let result: RawCSSResult | null = null;
-    const queued = enqueueStyleWrite(() => {
-      result = this.sheetManager.injectRawCSS(css, root);
+    const queued = this.writeSheet(() => {
+      // The browser has its own copy, also of what the server wrote: it comes
+      // after the components that mount later.
+      setServerCSS(this.sheetManager, root, key, css, key + css);
+      this.sheetManager.setRawCSS(root, key, css);
     });
 
-    return {
-      dispose: () => {
-        if (!queued.done) {
-          queued.cancelled = true;
-          return;
-        }
-        result?.dispose();
-      },
-    };
+    return undoable(queued, () => this.sheetManager.setRawCSS(root, key));
   }
 
   /**
@@ -804,16 +646,20 @@ export class StyleInjector {
   }
 
   /**
-   * Release one pin on a className. At zero pins the class is not deleted — it
+   * Count a caller that holds the class. At zero the class is not deleted: it
    * stays cached and collectible, and `gc()` decides when it actually goes.
    */
-  private unpin(className: string, registry: RootRegistry): void {
-    const pins = registry.pinCounts.get(className);
-    if (pins == null || pins <= 0) {
-      return;
-    }
+  private hold(
+    { pinCounts }: RootRegistry,
+    className: string,
+    pin: boolean,
+  ): InjectResult {
+    if (!pin) return { className, dispose: noop };
 
-    registry.pinCounts.set(className, pins - 1);
+    const count = (change: number) =>
+      pinCounts.set(className, (pinCounts.get(className) ?? 0) + change);
+    count(1);
+    return { className, dispose: once(() => count(-1)) };
   }
 
   /**
@@ -848,28 +694,14 @@ export class StyleInjector {
     const cssChunks: string[] = [];
     for (const cls of classNames) {
       const info = registry.rules.get(cls);
-      if (info) {
-        // Always prefer reading from the live stylesheet, since indices can change
-        const sheet = registry.sheets[info.sheetIndex];
-        const styleSheet = sheet ? this.sheetManager.getCSSSheet(sheet) : null;
-        if (styleSheet) {
-          const start = Math.max(0, info.ruleIndex);
-          const end = Math.min(
-            styleSheet.cssRules.length - 1,
-            (info.endRuleIndex as number) ?? info.ruleIndex,
-          );
-          // Additional validation: ensure indices are valid and in correct order
-          if (
-            start >= 0 &&
-            end >= start &&
-            start < styleSheet.cssRules.length
-          ) {
-            for (let i = start; i <= end; i++) {
-              const rule = styleSheet.cssRules[i] as CSSRule | undefined;
-              if (rule) cssChunks.push(rule.cssText);
-            }
-          }
-        }
+      // Not for a class of the server: it has no sheet here.
+      const sheet = info && registry.sheets[info.sheetIndex];
+      if (!sheet) continue;
+
+      const cssRules = this.sheetManager.getCSSSheet(sheet)?.cssRules;
+      const end = info.endRuleIndex ?? info.ruleIndex;
+      for (let i = info.ruleIndex; i <= end; i++) {
+        if (cssRules?.[i]) cssChunks.push(cssRules[i].cssText);
       }
     }
     return cssChunks.join('\n');
@@ -943,7 +775,8 @@ export class StyleInjector {
   }
 
   /**
-   * Check whether a given @property name was already injected by this injector.
+   * Check whether the page has a `@property` rule of Tasty for a name, from this
+   * injector or from the server.
    *
    * The name is a token: `$name` checks `--name`, and `#name` checks
    * `--name-color`.
@@ -958,7 +791,11 @@ export class StyleInjector {
 
     const property = getEffectiveDefinition(name, {});
 
-    return !!property && registry.injectedProperties.has(property.cssName);
+    return (
+      !!property &&
+      (registry.injectedProperties.has(property.cssName) ||
+        hasServerProperty(root, property.cssName, ''))
+    );
   }
 
   /**
@@ -1101,9 +938,7 @@ export class StyleInjector {
     if (Object.keys(steps).length === 0) {
       return {
         toString: () => '',
-        dispose: () => {
-          /* noop */
-        },
+        dispose: noop,
       };
     }
 
@@ -1119,7 +954,7 @@ export class StyleInjector {
       existing.refCount++;
       return {
         toString: () => existing.name,
-        dispose: () => this.disposeKeyframes(cacheKey, registry),
+        dispose: once(() => this.disposeKeyframes(cacheKey, registry)),
       };
     }
 
@@ -1137,7 +972,7 @@ export class StyleInjector {
     // Returns false when the sheet rejected the rule, so the caller can leave
     // the cache untouched and let a later call retry.
     const applyWrite = (): boolean => {
-      this.syncServerStyles(registry);
+      syncServerStyles(this.sheetManager, registry);
       const result = this.sheetManager.insertKeyframes(
         registry,
         steps,
@@ -1189,22 +1024,20 @@ export class StyleInjector {
 
       return {
         toString: () => actualName,
-        dispose: () => this.disposeKeyframes(cacheKey, registry),
+        dispose: once(() => this.disposeKeyframes(cacheKey, registry)),
       };
     }
 
     if (!applyWrite()) {
       return {
         toString: () => '',
-        dispose: () => {
-          /* noop */
-        },
+        dispose: noop,
       };
     }
 
     return {
       toString: () => actualName,
-      dispose: () => this.disposeKeyframes(cacheKey, registry),
+      dispose: once(() => this.disposeKeyframes(cacheKey, registry)),
     };
   }
 

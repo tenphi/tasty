@@ -12,21 +12,16 @@ import { getGlobalInjector } from '../config';
  * - `configure()` replaces the injector, and `destroy()` drops the registry.
  *   The handles and names we cache go away with them, so the next call writes
  *   its rules again.
+ * - Two copies of Tasty on a page share the injector. With a state of its own,
+ *   a copy wouldn't know that the other one has replaced its rules.
+ *
+ * @param name - The same in each copy
  */
 export function createClientState<T extends object>(
+  name: string,
   create: () => T,
 ): (root: Document | ShadowRoot) => T {
-  const states = new WeakMap<object, T>();
-
-  return (root: Document | ShadowRoot): T => {
-    const registry = getGlobalInjector()._sheetManager.getRegistry(root);
-
-    let state = states.get(registry);
-    if (!state) {
-      state = create();
-      states.set(registry, state);
-    }
-
-    return state;
-  };
+  return (root) =>
+    (getGlobalInjector()._sheetManager.getRegistry(root).clientState[name] ??=
+      create()) as T;
 }

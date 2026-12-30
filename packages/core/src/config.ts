@@ -41,6 +41,7 @@ import { registerPropHandler, resetPropHandlers } from './prop-handlers';
 import { injectAtRules } from './injector/at-rules';
 import { resetStyleBatch } from './injector/batch';
 import { StyleInjector } from './injector/injector';
+import { hasServerStyles } from './injector/server-sheets';
 import { SheetManager } from './injector/sheet-manager';
 import { clearPipelineCache } from './pipeline';
 import { clearParseCache } from './pipeline/parseStateKey';
@@ -652,11 +653,6 @@ function warnAboutSecondCopy(): void {
     }
   });
 }
-
-/** Whether the page has the CSS of the server, with the configured styles. */
-const hasServerStyles = () =>
-  typeof document !== 'undefined' &&
-  document.querySelector('[data-tastyle-ssr]') !== null;
 
 /**
  * What refers to a configured property asks the configuration whether it has a

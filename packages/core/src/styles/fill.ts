@@ -47,14 +47,10 @@ function isNotOneColor(
 }
 
 /**
- * Warns about a word that is no color, such as `surface` for `#surface`. A word
- * next to a color has another warning, except in a plain CSS property.
+ * Warns about a word that is no color, such as `surface` for `#surface`. Where
+ * `firstColorOf()` finds a color, it warns about the rest.
  */
-export function checkColorWord(
-  name: string,
-  value: string,
-  isPlain?: boolean,
-): void {
+export function checkColorWord(name: string, value: string): void {
   checkInDevEnv(() => {
     const { groups } = parseStyle(value);
     const all = groups.flatMap((group) => group.all);
@@ -64,7 +60,6 @@ export function checkColorWord(
     const [mod] = groups.flatMap(({ mods }) => mods);
     const word = all.find((item) => item.toLowerCase() === mod);
     if (!word || !/^[a-z][\w.-]*$/i.test(word)) return;
-    if (!isPlain && groups.some(({ colors }) => colors.length)) return;
     // The words that an SVG paint can be.
     if (
       /^(svgFill|stroke)$/.test(name) &&
@@ -99,7 +94,7 @@ export function checkPlainColors(
     if (isSpacedCompound(value)) return;
 
     // After a warning here, the one below doesn't show: a value has only one.
-    checkColorWord(name, value, true);
+    checkColorWord(name, value);
 
     const { groups } = parseStyle(value.replace(/\s*!important\s*$/i, ''));
     const colors = groups.flatMap((group) => group.colors);
@@ -116,16 +111,16 @@ export function checkPlainColors(
 
     if (hasComma && colors.length <= max) {
       problem = 'this style reads no comma.';
+    } else if (!hasComma && groups.some(({ parts }) => parts.length > 1)) {
+      problem = 'this style reads no slash. Write a space instead.';
+    } else if (!hasComma && length) {
+      problem = `this style doesn't take "${length}".`;
     } else if (
       // Two colors with a comma can be a mix, such as `#dark 4%, #surface`.
       hasComma ||
       groups.some((group) => group.colors.length && group.all.length > max)
     ) {
       problem = describeExtraColors(max);
-    } else if (groups.some(({ parts }) => parts.length > 1)) {
-      problem = 'this style reads no slash. Write a space instead.';
-    } else if (length) {
-      problem = `this style doesn't take "${length}".`;
     }
     if (problem) warnValue(name, value, problem);
   });
@@ -193,7 +188,7 @@ function handleBackgroundColor({
   if (isNotOneColor('backgroundColor', backgroundColor, processed)) {
     return null;
   }
-  checkColorWord('backgroundColor', backgroundColor);
+  checkPlainColors('backgroundColor', 'background-color', backgroundColor);
 
   return { 'background-color': processed.output };
 }
@@ -248,9 +243,11 @@ function handleSvgFill({ svgFill }: { svgFill?: string }) {
   if (!svgFill) return null;
 
   const processed = parseStyle(svgFill);
-  const color = firstColorOf(svgFill, processed) || processed.output;
-
-  checkColorWord('svgFill', svgFill);
+  let color = firstColorOf(svgFill, processed);
+  if (!color) {
+    checkColorWord('svgFill', svgFill);
+    color = processed.output;
+  }
 
   return color ? { fill: color } : null;
 }

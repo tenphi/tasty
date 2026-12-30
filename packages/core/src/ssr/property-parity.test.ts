@@ -444,33 +444,21 @@ describe('a reference to a token that depends on the element', () => {
     }
   });
 
-  it('has no type in another document', () => {
-    configure({ tokens: { '#text': text } });
-    const frame = document.createElement('iframe');
-    document.body.append(frame);
-    const root = frame.contentDocument!;
+  it.each([true, false])(
+    'has no type in keyframes before the first style (server CSS: %s)',
+    (hasServer) => {
+      configure({ tokens: { '#text': text } });
+      const collector = new ServerStyleCollector();
+      if (hasServer) receive(serverRender([other], collector), collector);
 
-    computeStyles({ '#label': '#text' }, { root });
+      emitKeyframes({ to: { '#label': '#text' } });
+      other();
 
-    expect(syntaxesIn(getCSSText({ root }), '--label-color')).toBe('*');
-    // The page has its own references.
-    style({ '#text': 'red' })();
-    expect(syntaxesIn(getCSSText(), '--label-color')).toBe('');
-    frame.remove();
-  });
-
-  it('has no type in another injector', () => {
-    configure({ tokens: { '#text': text } });
-    other();
-    const injector = createInjector();
-    const rule = {
-      selector: 'p',
-      declarations: '--a-color: var(--text-color)',
-    };
-    injector.injectGlobal([rule]);
-
-    expect(syntaxesIn(injector.getCSSText(), '--a-color')).toBe('*');
-  });
+      expect(syntaxesIn(getCSSText(), '--label-color')).toBe(
+        hasServer ? '*' : '<color>,*',
+      );
+    },
+  );
 
   it('has no type for a shadow root', () => {
     const host = document.createElement('div');

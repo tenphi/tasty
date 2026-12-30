@@ -61,7 +61,6 @@ export class ServerStyleCollector {
   private flushedTypeKeys = new Set<string>();
   private propertyGraph = createPropertyGraph(
     () => getConfiguredStyles().graph,
-    true,
   );
   private keyframeRules = new Map<string, string>();
   private flushedKeyframeKeys = new Set<string>();
@@ -437,11 +436,10 @@ export class ServerStyleCollector {
    * CSS again. It finds the `@property` rules in the sheets.
    */
   getRenderedClassNames(): string[] {
-    const classNames = this.cacheKeyToClassName;
     const names: string[] = [];
 
     for (const items of [
-      classNames,
+      this.cacheKeyToClassName,
       this.fontFaceRules,
       this.counterStyleRules,
       this.functionRules,
@@ -451,7 +449,7 @@ export class ServerStyleCollector {
         // Only a new rule is hashed: a font in a data URL is long.
         if (this.listed.has(item)) continue;
         this.listed.add(item);
-        names.push(items === classNames ? item : hashAtRule(item));
+        names.push(item[0] === '@' ? hashAtRule(item) : item);
       }
     }
     return names;

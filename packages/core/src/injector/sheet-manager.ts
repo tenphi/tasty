@@ -1,5 +1,4 @@
 import { createPropertyGraph } from '../properties/infer-types';
-import type { PropertyGraph } from '../properties/infer-types';
 import { formatKeyframesSteps } from '../ssr/format-keyframes';
 import { hashAtRule } from '../utils/hash';
 import { splitSelectorsSafely } from '../utils/selector-transform';
@@ -143,12 +142,6 @@ function engineSupportsAtProperty(
 }
 
 export class SheetManager {
-  /**
-   * What the configured styles say about the properties. The first style sets
-   * it, because an app with only raw CSS doesn't load the style engine.
-   */
-  static getConfiguredGraph: () => PropertyGraph = createPropertyGraph;
-
   private rootRegistries = new WeakMap<Document | ShadowRoot, RootRegistry>();
   /**
    * The roots with a registry, so that background GC can iterate them all. The
@@ -268,10 +261,7 @@ export class SheetManager {
         keyframesCache: new Map(),
         keyframesNameToContent: new Map(),
         injectedProperties: new Map(),
-        propertyGraph: createPropertyGraph(
-          () => SheetManager.getConfiguredGraph(),
-          true,
-        ),
+        propertyGraph: createPropertyGraph(),
         injectedFontFaces: new Set<string>(),
         namedRules: new Map(),
         globalRules: new Map(),
@@ -279,7 +269,7 @@ export class SheetManager {
         localKeyframes: new Map(),
         touchCount: 0,
         serverAtRules: new Set(),
-        serverClassSyncIndex: 0,
+        serverNamesRead: 0,
         rscStylesScanned: false,
         injectionMode: this.detectInjectionMode(root),
       };

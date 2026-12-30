@@ -114,11 +114,8 @@ describe('a plain CSS property for a color', () => {
       { outlineColor: '#a 4%, #b' },
       'outline-color: var(--a-color) 4%, var(--b-color);',
     ],
-    [{ caretColor: '#a 4%' }, 'caret-color: var(--a-color) 4%;'],
-    [{ caretColor: '#a / 50%' }, 'caret-color: var(--a-color) / 50%;'],
     [{ caretColor: '#a $b' }, 'caret-color: var(--a-color) var(--b);'],
     [{ accentColor: 'red auto' }, 'accent-color: red auto;'],
-    [{ outlineColor: '1bw #a' }, 'outline-color: 1px var(--a-color);'],
     [{ borderTopColor: 'red blue' }, 'border-top-color: red blue;'],
     [
       { '-webkit-text-fill-color': 'red blue' },
@@ -146,6 +143,13 @@ describe('a plain CSS property for a color', () => {
       { borderColor: '#a / #b' },
       'this style reads no slash. Write a space instead.',
     ],
+    [
+      { caretColor: '#a / 50%' },
+      'this style reads no slash. Write a space instead.',
+    ],
+    [{ caretColor: '#a 4%' }, 'this style doesn\'t take "4%".'],
+    [{ backgroundColor: '#a 4%' }, 'this style doesn\'t take "4%".'],
+    [{ outlineColor: '1bw #a' }, 'this style doesn\'t take "1px".'],
     [{ borderColor: '#a 4%' }, 'this style doesn\'t take "4%".'],
     [{ columnRuleColor: '#a, 1px' }, 'this style doesn\'t take "1px".'],
     [
@@ -154,6 +158,10 @@ describe('a plain CSS property for a color', () => {
     ],
     [
       { borderColor: '#a top' },
+      '"top" is no color. A color token has a "#": "#top".',
+    ],
+    [
+      { backgroundColor: '#a top' },
       '"top" is no color. A color token has a "#": "#top".',
     ],
     [

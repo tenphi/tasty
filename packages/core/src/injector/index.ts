@@ -2,6 +2,7 @@ import {
   getConfig,
   getGlobalInjector,
   getNamePrefix,
+  connectServerStyles,
   isTestEnvironment,
   markStylesGenerated,
 } from '../config';
@@ -90,6 +91,9 @@ export function keyframes(
   steps: KeyframesSteps,
   nameOrOptions?: string | { root?: Document | ShadowRoot; name?: string },
 ): KeyframesResult {
+  // They can come before the first style, and refer to a configured token.
+  connectServerStyles();
+
   return getGlobalInjector().keyframes(steps, nameOrOptions);
 }
 

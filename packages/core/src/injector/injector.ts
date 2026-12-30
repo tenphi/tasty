@@ -89,12 +89,48 @@ const EMPTY_KEYFRAMES_INFO = {
 } as unknown as KeyframesInfo;
 
 /**
- * Whether the CSS of the server has a rule for a property. The browser can't
- * know it otherwise: it doesn't read the styles of a hydrated class, and a part
- * of the page can have no component in the browser.
- *
- * @param kind - What the browser would write, as in `injectedProperties`. A type
- *   needs no rule next to any other one, and `*` none next to a definition.
+ * Which `@property` rule replaces which: a definition any type, and `*` any
+ * other type. The kinds are those of `injectedProperties`.
+ */
+const rankOf = (kind: string) =>
+  kind === 'definition' ? 2 : kind === '*' ? 1 : 0;
+
+interface ServerProperties {
+  /** How many rules the sheet had. The browser can still be loading it. */
+  size: number;
+  /** The highest rank for each property */
+  ranks: Map<string, number>;
+}
+
+/** Each sheet is read once, because every new property asks for it. */
+const serverProperties = new WeakMap<CSSStyleSheet, ServerProperties>();
+
+function readServerProperties(sheet: CSSStyleSheet): ServerProperties['ranks'] {
+  const { cssRules } = sheet;
+  const known = serverProperties.get(sheet);
+  if (known?.size === cssRules.length) return known.ranks;
+
+  const ranks: ServerProperties['ranks'] = new Map();
+  for (const rule of cssRules) {
+    const layer = (rule as Partial<CSSLayerBlockRule>).cssRules;
+    // The collector writes them before the other rules.
+    if (!('inherits' in (layer?.[0] ?? rule))) break;
+
+    for (const property of (layer ?? [rule]) as Iterable<CSSPropertyRule>) {
+      const { name, syntax } = property;
+      const rank = rankOf(layer ? syntax : 'definition');
+      ranks.set(name, Math.max(rank, ranks.get(name) ?? 0));
+    }
+  }
+  serverProperties.set(sheet, { size: cssRules.length, ranks });
+  return ranks;
+}
+
+/**
+ * Whether the CSS of the server has a rule for a property that the new one
+ * wouldn't replace. The browser can't know it otherwise: it doesn't read the
+ * styles of a hydrated class, and a part of the page can have no component in
+ * the browser.
  */
 function hasServerProperty(
   root: Document,
@@ -106,18 +142,8 @@ function hasServerProperty(
     if (!owner?.hasAttribute?.('data-tastyle-ssr')) continue;
 
     try {
-      for (const rule of sheet.cssRules) {
-        const layer = (rule as Partial<CSSLayerBlockRule>).cssRules;
-        const first = layer?.[0] ?? rule;
-        // The collector writes them before the other rules.
-        if (!('inherits' in first)) break;
-        if (layer && kind === 'definition') continue;
-
-        for (const property of (layer ?? [rule]) as Iterable<CSSPropertyRule>) {
-          if (property.name !== cssName) continue;
-          if (!layer || kind !== '*' || property.syntax === '*') return true;
-        }
-      }
+      const rank = readServerProperties(sheet).get(cssName);
+      if (rank !== undefined && rank >= rankOf(kind)) return true;
     } catch {
       // The sheet comes from another origin.
     }
@@ -233,8 +259,8 @@ export class StyleInjector {
     }
 
     const names = window.__TASTY__ ?? [];
-    while (registry.serverClassSyncIndex < names.length) {
-      registerServerStyle(registry, names[registry.serverClassSyncIndex++]);
+    while (registry.serverNamesRead < names.length) {
+      registerServerStyle(registry, names[registry.serverNamesRead++]);
     }
 
     // React moves the `<style>` tags of Server Components to the head, where

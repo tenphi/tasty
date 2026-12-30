@@ -216,8 +216,8 @@ export interface RootRegistry {
   touchCount: number;
   /** The at-rules that the server wrote, by their `hashAtRule()` */
   serverAtRules: Set<string>;
-  /** How many entries from `window.__TASTY__` have been synced into this registry */
-  serverClassSyncIndex: number;
+  /** How many entries of `window.__TASTY__` this registry has read */
+  serverNamesRead: number;
   /** Whether the names of the `<style>` tags of Server Components have been read */
   rscStylesScanned: boolean;
   /** Whether this root uses adoptedStyleSheets or <style> elements */

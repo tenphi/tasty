@@ -5,8 +5,8 @@
  * Exposed as a package subpath only so Astro can resolve it — use
  * `tastyMiddleware()` directly if you need manual middleware composition.
  *
- * This is the islands variant: the rendered class list is transferred to the
- * client so hydrating islands skip the style pipeline. See
+ * This is the islands variant: the page lists its classes and at-rules, so that
+ * hydrating islands don't write them again. See
  * `./astro-middleware-static` for the variant used by
  * `tastyIntegration({ islands: false })`.
  */

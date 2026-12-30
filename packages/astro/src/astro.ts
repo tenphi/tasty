@@ -245,7 +245,7 @@ export interface TastyIntegrationOptions {
    *
    * When `true` (default): injects a client hydration script via
    * `injectScript('before-hydration')` and sets `transferCache: true`
-   * on the middleware. Islands skip the style pipeline during hydration.
+   * on the middleware. Islands don't write the CSS of the page again.
    *
    * When `false`: no client JS is shipped and `transferCache` is set
    * to `false`. Use this for fully static sites without `client:*`

@@ -23,7 +23,7 @@ if (typeof window !== 'undefined') {
   hydrateTastyClasses();
 
   // `<ClientRouter />` replaces the head, so what the browser wrote there is
-  // gone. The script with the class names starts a new list by itself.
+  // gone. The script with the list starts a new one by itself.
   document.addEventListener('astro:after-swap', () => {
     (window as PageStorage).__tastyle_injector__?.destroy();
   });

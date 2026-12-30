@@ -1,6 +1,6 @@
 # Server-Side Rendering (SSR)
 
-Tasty renders on a server with the same components and the same CSS as in the browser. An integration adds what a component can't do by itself: it puts the CSS of a page into the HTML once, and tells the browser which classes are already there, so hydration writes nothing again.
+Tasty renders on a server with the same components and the same CSS as in the browser. An integration adds what a component can't do by itself: it puts the CSS of a page into the HTML once, and tells the browser which classes and at-rules are already there, so that hydration doesn't write them again.
 
 | Where the HTML comes from | Use |
 | --- | --- |
@@ -41,7 +41,7 @@ tasty() renders                         hydrateTastyClasses() reads window.__TAS
        └─ writes to the collector
                                         tasty() renders
 After the render:                         └─ computeStyles()
-  <style data-tastyle-ssr>                     └─ all is there: writes nothing
+  <style data-tastyle-ssr>                     └─ already there: not written again
   <script> adds to window.__TASTY__
 ```
 
@@ -289,7 +289,7 @@ No page and no island has to import that module then. It runs on the server befo
 
 The integration adds a middleware, which collects the CSS of all components of a page into one `<style data-tastyle-ssr>` before `</head>`. All style functions work. For [islands](https://docs.astro.build/en/concepts/islands/), it also sends the class names and the keys of at-rules, and adds a script that reads them before hydration.
 
-After a navigation with [`<ClientRouter />`](https://docs.astro.build/en/guides/view-transitions/), the islands of the new page write their styles again. An island with `transition:persist` does so in its next render. Until then, it has only the styles that the server rendered for the new page.
+After a navigation with [`<ClientRouter />`](https://docs.astro.build/en/guides/view-transitions/), the browser reads the list of the new page. An island with `transition:persist` writes its styles again in its next render. Until then, it has only the styles that the server rendered for the new page.
 
 `tastyIntegration()` options:
 
@@ -458,10 +458,10 @@ runWithCollector(collector, () => {
 | --- | --- |
 | `@tastyle/react/ssr` | `ServerStyleCollector`, `createServerStyleCollector()`, `runWithCollector()`, `getSSRCollector()`, `hydrateTastyClasses()`, and the types `ServerStyleArtifact` and `ServerStyleArtifactKind` |
 | `@tastyle/react/ssr/client` | `hydrateTastyClasses()` |
-| `@tastyle/react/ssr/next` | `TastyRegistry`. In the browser, importing it hydrates the class names |
+| `@tastyle/react/ssr/next` | `TastyRegistry`. In the browser, importing it reads `window.__TASTY__` |
 | `@tastyle/compiler/ssr/next-config` | `withTastyNext()` |
 | `@tastyle/astro` | `tastyIntegration()`, `tastyMiddleware()` |
-| `@tastyle/astro/client` | Nothing to call: importing it hydrates the class names |
+| `@tastyle/astro/client` | Nothing to call: importing it reads `window.__TASTY__` |
 
 `@tastyle/astro/middleware` and the entries that begin with that name are for Astro, which loads the one that `tastyIntegration()` chooses. Don't import them.
 
@@ -518,7 +518,7 @@ It is safe to pass the full configuration on both sides: global CSS that the ser
 
 - **All classes are written again.** The browser didn't get the class names. In a setup of your own, call `hydrateTastyClasses()` before `hydrateRoot()`, and check the script: `push(...classNames)` adds each name, and `push(classNames)` adds one list that matches no class. In Astro with your own middleware, import `@tastyle/astro/client` in the islands.
 - **Global CSS is written again.** Tasty skips it when the page has a `<style>` or `<link>` with the attribute `data-tastyle-ssr`. Add the attribute to your own tag.
-- **A second `<style>` element is normal.** It has the styles that only the browser rendered. It also has the client components' own copy of a rule that a Server Component defines under a name you chose, such as `@font-face`, because another rule with that name can come after the one from the server. Don't remove the server's tags after hydration, nor the `<style data-precedence="tasty">` tags of [Server Components](#using-tasty-in-server-components): the browser doesn't write their classes again.
+- **A second `<style>` element is normal.** It has the styles that only the browser rendered. It also has the client components' own copy of a rule that a Server Component defines under a name you chose, such as `@font-face`, because another rule with that name can come after the one from the server. For the same reason, it has the rules of `useGlobalStyles()` and `useRawCSS()` again. Don't remove the server's tags after hydration, nor the `<style data-precedence="tasty">` tags of [Server Components](#using-tasty-in-server-components): the browser doesn't write the classes again that are there before its first style.
 
 ### `runWithCollector() needs AsyncLocalStorage`
 

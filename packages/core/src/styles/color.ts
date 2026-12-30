@@ -18,7 +18,6 @@ function handleColor({ color }: { color?: string | boolean }) {
   if (!color) return null;
 
   if (color === true) color = 'currentColor';
-  checkColorWord('color', color);
 
   // Resolve whatever the parser recognizes as a color — a `#token`, a fallback
   // chain, a color function with tokens inside it — and whatever else it gives,
@@ -34,6 +33,7 @@ function handleColor({ color }: { color?: string | boolean }) {
     ? parseStyle(color).groups[0]?.colors[0]
     : parseColor(color, true).color;
 
+  if (!resolved) checkColorWord('color', color);
   color = resolved || parseStyle(color).output;
   if (!color) return null;
 

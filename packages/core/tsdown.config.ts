@@ -11,7 +11,7 @@ export default definePackage(import.meta.dirname, {
     /[\\/]utils[\\/](?:check-token-key|empty-values|has-keys|is-dev-env|is-selector|merge-styles|read-state-map|state-map|warnings)\.ts$/,
   dsl: /[\\/](?:parser[\\/].+|plugins[\\/].+|utils[\\/](?:color-math|color-space|selector-transform|string|styles)\.ts)$/,
   'css-definitions':
-    /[\\/](?:(?:functions|keyframes|properties|font-face|counter-style)[\\/].+|ssr[\\/](?:artifacts|format-global-rules|format-keyframes|format-property|format-rules)\.ts|utils[\\/](?:format-descriptors|hash|name-prefix)\.ts)$/,
+    /[\\/](?:(?:functions|keyframes|properties|font-face|counter-style)[\\/].+|ssr[\\/](?:artifacts|format-keyframes|format-property|format-rules)\.ts|utils[\\/](?:format-descriptors|hash|name-prefix)\.ts)$/,
   'style-engine':
     /[\\/](?:config-state\.ts|ssr[\\/](?:configured-styles|format-at-rules)\.ts|(?:styles|chunks|pipeline|states)[\\/].+|utils[\\/]case-converter\.ts)$/,
   // Hook-free computation and prop helpers belong with the core runtime.

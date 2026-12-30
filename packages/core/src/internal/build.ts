@@ -38,7 +38,6 @@ export { formatConfiguredStyles } from '../ssr/configured-styles';
 export type { Configured } from '../ssr/configured-styles';
 export { findUnsafeCSSResource } from '../ssr/css-resources';
 export { formatAtRules, formatWeakRule } from '../ssr/format-at-rules';
-export { formatGlobalRules } from '../ssr/format-global-rules';
 export {
   formatKeyframesCSS,
   formatKeyframesSteps,

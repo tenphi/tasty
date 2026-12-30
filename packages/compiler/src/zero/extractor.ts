@@ -222,18 +222,16 @@ export function renderSelectorCSS(
   styles: Styles,
   nameMap: Map<string, string>,
 ): string {
-  // renderStyles with selector returns StyleResult[] with selectors already applied
-  const rules = renderStyles(styles, selector);
-  // Format without re-prefixing - rules already have the full selector
-  return formatRulesDirectly(applyKeyframeNames(rules, nameMap).rules);
+  const { rules } = applyKeyframeNames(renderStyles(styles, selector), nameMap);
+  return rules.map(formatRule).join('\n\n');
 }
 
-/** The CSS of one rule for its full selector, inside its at-rules. */
-function formatRule(selector: string, rule: StyleResult): string {
+/** The CSS of a rule that has its full selector, inside its at-rules. */
+function formatRule(rule: StyleResult): string {
   const declarations = rule.startingStyle
     ? `@starting-style { ${rule.declarations} }`
     : rule.declarations;
-  let css = `${selector} { ${declarations} }`;
+  let css = `${rule.selector} { ${declarations} }`;
 
   // The first at-rule is the outer one.
   for (const atRule of [...(rule.atRules ?? [])].reverse()) {
@@ -241,23 +239,6 @@ function formatRule(selector: string, rule: StyleResult): string {
   }
 
   return css;
-}
-
-/**
- * Format StyleResult[] to CSS string directly without prefixing.
- * Used for global styles where rules already have the full selector.
- */
-function formatRulesDirectly(rules: StyleResult[]): string {
-  return rules
-    .map((rule) => {
-      // Prepend rootPrefix if present (for @root() states)
-      const selector = rule.rootPrefix
-        ? `${rule.rootPrefix} ${rule.selector}`
-        : rule.selector;
-
-      return formatRule(selector, rule);
-    })
-    .join('\n\n');
 }
 
 /**

@@ -35,7 +35,6 @@ import { createServerStyleArtifact } from './artifacts';
 import type { ServerStyleArtifact, ServerStyleArtifactKind } from './artifacts';
 import { collectAtRule, getConfiguredStyles } from './collect-at-rules';
 import { formatWeakRule } from './format-at-rules';
-import { formatGlobalRules } from './format-global-rules';
 import { formatKeyframesCSS } from './format-keyframes';
 import {
   formatPropertyRule,
@@ -128,7 +127,7 @@ export class ServerStyleCollector {
       for (const [name, steps] of keyframes) {
         this.collectKeyframes(name, formatKeyframesCSS(name, steps));
       }
-      const css = formatGlobalRules(rules);
+      const css = formatRules(rules);
       if (css) this.collectGlobalStyles(key, css);
     }
 

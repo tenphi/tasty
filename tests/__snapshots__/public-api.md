@@ -392,7 +392,6 @@ value      DEFAULT_ZERO_NAME_PREFIX
 value      findUnsafeCSSResource
 value      formatAtRules
 value      formatConfiguredStyles
-value      formatGlobalRules
 value      formatKeyframesCSS
 value      formatKeyframesSteps
 value      formatPropertyRule

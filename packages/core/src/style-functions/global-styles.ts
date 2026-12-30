@@ -15,8 +15,8 @@ import {
 } from '../rsc-cache';
 import type { RequestScope } from '../rsc-cache';
 import { collectAtRules, collectUsedKeyframes } from '../ssr/collect-at-rules';
-import { formatGlobalRules } from '../ssr/format-global-rules';
 import { getAnimatedRules } from '../ssr/format-keyframes';
+import { formatRules } from '../ssr/format-rules';
 import type { Styles } from '../styles/types';
 import { createClientState } from '../utils/client-state';
 import { hashString } from '../utils/hash';
@@ -114,7 +114,7 @@ export function emitGlobalStyles(
     getGlobalKeyframes(),
   );
   const animatedRules = getAnimatedRules(keyframes.values(), [styleResults]);
-  const css = formatGlobalRules(styleResults);
+  const css = formatRules(styleResults);
   // A slot key (explicit `id`) replaces, matching client update tracking;
   // content-hashed keys only dedup.
   const key = `global:${options?.id || `${selector}:${hashString(css)}`}`;

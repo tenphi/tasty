@@ -242,7 +242,8 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
           ...existingTurbopack,
           rules: {
             ...existingRules,
-            '*.{ts,tsx,js,jsx}': isNext16
+            // In an unusual order: a rule of the app can have the usual key.
+            '*.{tsx,ts,jsx,js}': isNext16
               ? { condition: { not: 'foreign' }, loaders }
               : { foreign: false, default: { loaders } },
             [CSS_FILE]: {

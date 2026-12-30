@@ -77,7 +77,7 @@ Text truncation with optional multi-line clamping.
 | `"ellipsis"`     | Single-line truncation with ellipsis, sets `overflow: hidden` and `white-space: nowrap`      |
 | `"ellipsis / 3"` | Multi-line clamp (3 lines) with ellipsis, sets `overflow: hidden` and `white-space: initial` |
 | `"clip"`         | Single-line truncation without ellipsis, sets `overflow: hidden` and `white-space: nowrap`   |
-| `"clip / 2"`     | Multi-line clip (2 lines), sets `overflow: hidden` and `white-space: initial`                |
+| `"clip / 2"`     | The same as `"ellipsis / 2"`: browsers end a clamped text with an ellipsis in any case       |
 | `true`           | The same as `"ellipsis"`                                                                     |
 | `'"…"'`          | A text of your own, as in CSS. It sets only `text-overflow`                                  |
 | `"initial"`      | Reset text-overflow. The other CSS-wide keywords, such as `"inherit"`, work too              |
@@ -367,7 +367,7 @@ Border shorthand with directional and multi-group support. Use **comma-separated
 
 **Syntax:** `[width] [style] [color] [directions...]` — comma-separated for multiple groups
 
-**Widths:** a length, `thin`, `medium` or `thick`
+**Widths:** a length, `thin`, `medium` or `thick`. A `$token` is a width too. To give a whole line a name, as in `border: '$line'` with `'$line': '2bw dashed #purple'`, define it in [`replaceTokens`](configuration.md#replace-tokens-parse-time-substitution), not in `tokens`. `outline` works the same way
 
 **Defaults:** width = `1bw`, style = `solid`, color = `#border`, which is the text color (`currentColor`) until your tokens define `#border`
 

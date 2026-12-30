@@ -694,6 +694,12 @@ export type StylesWithoutSelectors = {
     StyleValue<StylesInterface[key]> | StyleValueStateMap<StylesInterface[key]>;
 };
 
+/** The at-rules that styles can define next to their properties. */
+type AtRuleStyles = Pick<
+  StylesInterface,
+  '@keyframes' | '@property' | '@font-face' | '@counter-style' | '@function'
+>;
+
 /**
  * Index signature for recipe-specific arbitrary keys.
  * Supports local predefined states (`@name`), vendor-prefixed CSS properties (`-webkit-*`),
@@ -704,23 +710,20 @@ export type RecipeIndexSignature = Record<
   string,
   | StyleValue<string | number | boolean | undefined>
   | StyleValueStateMap<string | number | boolean | undefined>
+  // An index signature covers the at-rules too.
+  | AtRuleStyles[keyof AtRuleStyles]
 >;
 
 /**
  * Style type for recipe definitions.
- * Like StylesWithoutSelectors but also allows `@keyframes`, `@property`,
- * local predefined states, and vendor-prefixed CSS properties.
+ * Like StylesWithoutSelectors but also allows the at-rules, local predefined
+ * states, and vendor-prefixed CSS properties.
  * Excludes `recipe` to prevent recursive references.
  */
 export type RecipeStyles = StylesWithoutSelectors &
   RecipeIndexSignature &
-  NoSelectorKeys & {
-    '@keyframes'?: StylesInterface['@keyframes'];
-    '@property'?: StylesInterface['@property'];
-    '@font-face'?: StylesInterface['@font-face'];
-    '@counter-style'?: StylesInterface['@counter-style'];
-    '@function'?: StylesInterface['@function'];
-  };
+  NoSelectorKeys &
+  AtRuleStyles;
 
 /** Special properties that are not regular style values */
 export interface SpecialStyleProperties {

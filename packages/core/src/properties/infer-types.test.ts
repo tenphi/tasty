@@ -48,6 +48,9 @@ describe('inferPropertyTypes', () => {
     '--gap: 10px\nnonsense',
     // An empty custom property is no color, whatever its name says.
     '--brand-color:   ',
+    '--heading-color: inherit',
+    '--heading-line-height: unset',
+    '--bg-opacity: initial',
   ])('finds no type in "%s"', (declarations) => {
     expect(syntaxes(declarations)).toEqual({});
   });
@@ -224,6 +227,19 @@ describe('inferPropertyTypes', () => {
         '--b': '*',
       });
     });
+  });
+
+  it('has no type when the root element inherits it', () => {
+    const root = {
+      selector: ':root',
+      declarations: '--heading-color: inherit',
+    };
+    const card = { selector: '.card', declarations: '--heading-color: red' };
+    const untyped = { syntax: '*' };
+
+    for (const rules of [[root], [root, card], [card, root]]) {
+      expect(inferPropertyTypes(rules).get('--heading-color')).toEqual(untyped);
+    }
   });
 
   describe('a reference to another property', () => {

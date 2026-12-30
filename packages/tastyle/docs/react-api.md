@@ -216,6 +216,8 @@ interface PanelProps extends OuterStyleProps {
 
 Every `tasty()` component takes `display`, `font`, `preset`, `hide`, `whiteSpace`, `opacity` and `transition` (`BASE_STYLES`) as style props, also without `styleProps`: `<Card display="grid" />`. A `styleProps` list adds to them. [`configure({ baseStyleProps })`](configuration.md#base-style-props) adds more for the whole app.
 
+These props are always styles, so a component in `as` doesn't get them. For example, `transition` on `tasty({ as: motion.div })` is the CSS style and not the one of Motion: write `animate={{ x: 100, transition: { duration: 0.2 } }}`. For another component, wrap it and give the prop a new name.
+
 ---
 
 ## `Element`

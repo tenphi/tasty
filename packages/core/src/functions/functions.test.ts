@@ -56,6 +56,27 @@ describe('Function Utilities', () => {
       );
     });
 
+    it('puts a type with several options in type()', () => {
+      const prelude = formatFunctionPrelude(
+        '$$f',
+        {
+          $a: '<number> | <percentage>',
+          $b: { syntax: 'small | big', default: 'big' },
+          $c: '*',
+          $d: 'type(<length> | auto)',
+          $e: '<length>#',
+        },
+        '<length> | auto',
+      );
+      expect(prelude).toBe(
+        '@function --f(--a type(<number> | <percentage>), --b type(small | big): big, --c type(*), --d type(<length> | auto), --e <length>#) returns type(<length> | auto)',
+      );
+
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(`${prelude} { result: 1px; }`);
+      expect(sheet.cssRules).toHaveLength(1);
+    });
+
     it('preserves parameter order from objects', () => {
       const prelude = formatFunctionPrelude('$$f', {
         $a: true,

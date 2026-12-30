@@ -36,12 +36,12 @@ const ROOT_RELATIVE =
 const RE_MATH_FUNC = /^(?:calc|min|max|clamp|round)\(/;
 
 /**
- * Whether a value fits a property of any type: a zero, a CSS-wide keyword, or a
- * function whose result has a type that it doesn't show.
+ * Whether a value fits a property of any type: a zero, or a function whose
+ * result has a type that it doesn't show.
  */
 function fitsAnyType(value: string): boolean {
   if (!RE_MATH_FUNC.test(value) && !RE_ANY_VALUE_FUNC.test(value)) {
-    return +value === 0 || CSS_WIDE_KEYWORDS.has(value);
+    return +value === 0;
   }
   let tokens = 0;
   scan(value, () => tokens++);
@@ -215,6 +215,13 @@ export function inferPropertyTypes(
           referrers.add(name);
           follow(element, name, target);
         }
+      }
+
+      if (CSS_WIDE_KEYWORDS.has(value)) {
+        // On the root element, `inherit` is no value, so a `color` that reads
+        // the property inherits too. With a type, it would be `transparent`.
+        if (selector?.startsWith(':root')) addUntyped(name);
+        continue;
       }
 
       const type = inferTypeFromName(name) ?? inferSyntaxFromValue(value);

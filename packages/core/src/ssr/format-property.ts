@@ -5,13 +5,17 @@
 import type { PropertyDefinition } from '../injector/types';
 import type { StyleValue } from '../utils/styles';
 import { parseStyle } from '../utils/styles';
+import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
+
+/** A hex color as the parser writes it: a token first, and then the color. */
+const RE_HEX_COLOR = /var\(--[\da-f]+-color,\s?(#[\da-f]+)\)/g;
 
 /** The rule for a custom property, by its CSS name (`--name`). */
 export function formatPropertyRule(
   cssName: string,
   definition: PropertyDefinition,
 ): string {
-  return `@property ${cssName} { ${formatPropertyDeclarations(definition)} }`;
+  return `@property ${cssName} { ${formatPropertyDeclarations(cssName, definition)} }`;
 }
 
 /** Whether an inferred rule, or only its syntax, is the one without a type. */
@@ -54,6 +58,7 @@ export function hasPropertyType(
 }
 
 export function formatPropertyDeclarations(
+  cssName: string,
   definition: PropertyDefinition,
 ): string {
   const parts: string[] = [];
@@ -71,10 +76,34 @@ export function formatPropertyDeclarations(
     const initialValue =
       typeof definition.initialValue === 'number'
         ? definition.initialValue
-        : // The parser resolves custom units and functions.
-          parseStyle(definition.initialValue as StyleValue).output;
+        : // The parser resolves custom units and functions. CSS takes no
+          // `var()` here, so a hex color is only the color.
+          parseStyle(definition.initialValue as StyleValue).output.replace(
+            RE_HEX_COLOR,
+            '$1',
+          );
     parts.push(`initial-value: ${initialValue};`);
   }
 
-  return parts.join(' ');
+  const css = parts.join(' ');
+  checkInDevEnv(() => {
+    const isTyped = !/^syntax: ['"]\*/.test(css);
+    const [, value = ''] = /initial-value: (.+);$/s.exec(css) ?? [];
+    const mistake = !css.startsWith('syntax')
+      ? 'it has no `syntax`'
+      : !value
+        ? isTyped && 'it has no `initialValue`'
+        : (value.includes('var(') ||
+            (isTyped &&
+              /\d(?:r?(?:em|ex|ch|cap|ic|lh)|cq\w+)\b/.test(value))) &&
+          'its `initialValue` can be no token and no relative length, such as `1em`';
+
+    if (mistake) {
+      warnOnceInDevBuild(
+        `property:${cssName}:${css}`,
+        `Browsers ignore "@property ${cssName} { ${css} }": ${mistake}.`,
+      );
+    }
+  });
+  return css;
 }

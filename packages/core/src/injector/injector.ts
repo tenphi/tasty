@@ -572,7 +572,7 @@ export class StyleInjector {
     // A second one of the same kind would win on the page.
     if (hasServerProperty(root, cssName, kind)) return;
 
-    const declarations = formatPropertyDeclarations(definition);
+    const declarations = formatPropertyDeclarations(cssName, definition);
     const rule: StyleRule = {
       selector: `@property ${cssName}`,
       declarations,

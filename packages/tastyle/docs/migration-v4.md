@@ -469,7 +469,7 @@ Tasty 3 guessed what they mean. Tasty 4 does not, so they do less than before. T
 
 - **Exports and options that are gone.** The report and TypeScript name [each one](#removed-exports-and-options). One option gives no message: `gc.touchInterval` counts renders now, so use a lower number to clean up as often as before.
 - **`cleanup()` and `gc()`** delete a style only when an earlier call has found it unused too, at least [`grace`](injector.md#unused-styles) before. Tasty 3 counted from when it wrote the style, so the first call could delete it.
-- **`boldFontWeight` as a style** is a type error. It never did anything: it is a field of a preset.
+- **`boldFontWeight` is no style.** It never did anything: it is a field of a preset. The linter finds it, and TypeScript only in `styleProps`.
 - **`fill: null`** and the like remove the style of every base. Before, it did nothing if the component directly below did not set the style, but one further down did.
 - **`configure()` does nothing after `useGlobalStyles()` or `injectGlobal()`**, as after any other style. Call it first. A warning in development tells you. The rules of these two functions come after the `globalStyles` of `configure()`, so they win.
 - **Raw CSS comes last.** A rule of `useRawCSS()` or `injectRawCSS()` wins over any other with the same weight. For example, `.menu .item` wins over the styles of a component, which weigh as much as two classes. In Tasty 3, that depended on which one the page had first, and the server and the browser could differ. [Some styles from a server](react-api.md#userawcss) still come after it. With an `id`, an empty string removes the CSS. Before, it did nothing.

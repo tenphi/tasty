@@ -1128,7 +1128,7 @@ Here `$gradient-angle: '0deg'` is detected as `<angle>` and `#theme` as `<color>
 
 A bare `0` could be of any type, so write it with a unit: `'$offset': '0px'`.
 
-All values of a property count, on the whole page. When two have different types, or one is a word or several values, as in `$w: { _: '200px', wide: 'auto' }`, the property has no type: every value works, but none can animate. For an animation, keep to one type, such as `'100%'` in place of `'auto'`. A bare `0`, `calc(…)` and `inherit` go with any type, and so does a reference to another property, unless that one is a word or several values.
+All values of a property count, on the whole page. When two have different types, or one is a word or several values, as in `$w: { _: '200px', wide: 'auto' }`, the property has no type: every value works, but none can animate. For an animation, keep to one type, such as `'100%'` in place of `'auto'`. A bare `0`, `calc(…)` and `inherit` go with any type, and so does a reference to another property, unless that one is a word or several values. On `:root`, `inherit` means that no value is set, so the property has no type: with `'#heading': 'inherit'` in the tokens of `configure()`, `color: '#heading'` is the color of the parent.
 
 A value that depends on the element that uses it, as in the last row, leaves its property without a type on the whole page, because the browser computes a property with a type where you set it: `$pad: '1em'` on `:root` would be one length everywhere. A property that refers to it, anywhere in its value and in any component, has no type either: `'#label': '#text'` follows each element when `#text` is a `light-dark(…)`. If such a property has to animate, define its type with `@property` as below: an `em` length is then computed where you set it. Do the same for a property that refers to it.
 
@@ -1146,7 +1146,7 @@ Use explicit `@property` when you need non-default settings like `inherits: fals
 },
 ```
 
-Keys are tokens: `$name` registers `--name`, and `#name` registers `--name-color`, with the `<color>` syntax and, unless you give one, a `transparent` initial value. A `$name` with a `syntax` other than `'*'` needs an `initialValue`, or the browser drops the rule. To register a property for the whole app, use [`configure({ properties })`](configuration.md#auto-property-types), or from a component, [`useProperty()`](react-api.md#useproperty).
+Keys are tokens: `$name` registers `--name`, and `#name` registers `--name-color`, with the `<color>` syntax and, unless you give one, a `transparent` initial value. A `$name` with a `syntax` other than `'*'` needs an `initialValue`, or the browser drops the rule. The value can be no token and no relative length: write `'#fff'` or `'16px'`, not `'#surface'` or `'1em'`. To register a property for the whole app, use [`configure({ properties })`](configuration.md#auto-property-types), or from a component, [`useProperty()`](react-api.md#useproperty).
 
 A property has one definition for the whole page. The one in `configure({ properties })`, or in the [default properties](#default-properties) of Tasty, always wins. Without one, the first that renders wins.
 
@@ -1334,7 +1334,7 @@ Generated CSS:
 | `returns`           | `string`                                          | Optional type of the whole result, e.g. `'<length>'`. Another result is invalid.         |
 | `$name` keys        | `string \| number`                                | Any `$name` key declares a local variable `--name` (value parsed).                       |
 
-A `FunctionParameter` is one of: `true` (bare param), a string CSS type shorthand (`'<length>'`), or `{ syntax?: string; default?: string | number }`. A `default` must have the type of its `syntax`: the browser drops a function with `default: 'inherit'` for a `<color>`.
+A `FunctionParameter` is one of: `true` (bare param), a string CSS type shorthand (`'<length>'` or `'<length> | auto'`), or `{ syntax?: string; default?: string | number }`. A `default` must have the type of its `syntax`: the browser drops a function with `default: 'inherit'` for a `<color>`.
 
 Functions can also be registered with the [`useFunction`](react-api.md#usefunction) style function or globally via [`configure({ functions })`](configuration.md#functions) (the same map also accepts bare-key parse functions).
 

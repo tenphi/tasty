@@ -495,6 +495,24 @@ describe('two styles that set the same property', () => {
     expect(pairs.length).toBeGreaterThan(80);
   });
 
+  it('have a winner when both are styles of Tasty', () => {
+    const isTasty = (name: string) =>
+      [...HANDLERS].some(({ handles }) => handles.includes(name));
+
+    const open = PAIRS.map((pair) => pair.map(({ name }) => name)).filter(
+      ([one, two]) =>
+        isTasty(one) &&
+        isTasty(two) &&
+        !isOneHandler(one, two) &&
+        // `fill` and `image` give way to the plain CSS properties.
+        !['fill', 'image'].some((name) => name === one || name === two) &&
+        !getWeakerNames(one).includes(two) &&
+        !getWeakerNames(two).includes(one),
+    );
+
+    expect(open).toEqual([]);
+  });
+
   it('have a winner when only one of them is plain CSS', () => {
     // `fill` and `image` give way to them, so they need no order.
     const isPlain = ({ name }: Style) =>

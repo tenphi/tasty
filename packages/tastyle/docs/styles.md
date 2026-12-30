@@ -119,7 +119,7 @@ Spacing between child elements. Adapts to layout type.
 | `true`    | Default gap (`1x`)            |
 | Number    | Converted to `px`             |
 
-For flex/grid layouts, outputs native `gap`. For block layouts, emulates gap using `margin` on children based on `flow` direction: the row gap spaces a column (`margin-bottom`), the column gap spaces a row (`margin-right`), and a wrapping flow uses both.
+For flex/grid layouts, outputs native `gap`. For block layouts, emulates gap using `margin` on children based on `flow` direction: the row gap spaces a column (`margin-bottom`), the column gap spaces a row (`margin-right`), and a wrapping flow uses both, with a negative margin on the element itself. So in a block layout, don't set a `margin` on the children, or on an element that wraps: use `display: 'flex'` there.
 
 ### `padding`
 
@@ -657,7 +657,7 @@ Scrollbar styling using CSS standard properties (`scrollbar-width`, `scrollbar-c
 | `both-edges` | Reserve space on both sides (`scrollbar-gutter: stable both-edges`)        |
 | `always`     | Force scrollbars visible (`overflow: scroll` + `scrollbar-gutter: stable`) |
 
-**Overflow:** one handler writes the `overflow` property: the `overflow` handler, which reads `textOverflow` and `scrollbar`. Truncating `textOverflow` (`ellipsis`, `clip`, with or without lines) sets `hidden`; otherwise `overflow` applies as written; otherwise `always` sets `scroll`. `always` reserves the gutter only when the result is `scroll` or `auto`.
+**Overflow:** one handler writes the `overflow` property: the `overflow` handler, which reads `textOverflow` and `scrollbar`. Truncating `textOverflow` (`ellipsis`, `clip`, with or without lines) sets `hidden`; otherwise `overflow` applies as written; otherwise `always` sets `scroll`. `always` reserves the gutter only when the result is `scroll` or `auto`. It doesn't look at `overflowX` and `overflowY`: next to `overflow: 'hidden'`, write `overflow: 'hidden auto'` in place of `overflowY: 'auto'`, or add `stable`.
 
 **Colors:** Up to 2 color values for thumb and track (optional), applied via `scrollbar-color`.
 
@@ -763,4 +763,4 @@ Alias for `grid-template-areas`. Pass-through string value.
 
 ### `gridTemplate`
 
-Alias for `grid-template`. Slash-separated rows/columns with number conversion. A number alone is the count of rows.
+Alias for `grid-template`. Slash-separated rows/columns with number conversion. A number alone is the count of rows. `gridColumns`, `gridRows` and `gridAreas` win over it, in any order.

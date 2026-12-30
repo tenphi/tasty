@@ -5,8 +5,8 @@ import { CSS_SIZE_STYLES, LOGICAL_SIZE_HANDLER_STYLES } from './logical-list';
 const OVERFLOWS = ['overflowX', 'overflowY', 'overflowBlock', 'overflowInline'];
 
 /**
- * The styles of Tasty that write plain CSS properties with other names. The
- * names here have no vendor prefix.
+ * The styles that write what another style or a plain CSS property sets, when the
+ * names don't show it. The names here have no vendor prefix.
  */
 const WRITES: Record<string, string[]> = {
   shadow: ['boxShadow'],
@@ -22,6 +22,7 @@ const WRITES: Record<string, string[]> = {
   scrollbar: OVERFLOWS,
   flow: ['flexFlow', 'flexDirection', 'flexWrap', 'gridAutoFlow'],
   gridArea: ['gridColumn', 'gridRow'],
+  gridTemplate: ['gridColumns', 'gridRows', 'gridAreas'],
   gridColumns: ['gridTemplateColumns'],
   gridRows: ['gridTemplateRows'],
   gridAreas: ['gridTemplateAreas'],
@@ -82,6 +83,7 @@ function getWriters(name: string, starts: string[]): readonly string[] {
  * - For a plain CSS property, the styles of Tasty that write it: `radius` for
  *   `borderRadius`, and `marginTop`, which writes all of `margin` when both are
  *   set, for `marginInline`.
+ * - `gridTemplate` for `gridColumns`, `gridRows` and `gridAreas`.
  * - For a logical style of Tasty, the physical ones: `margin` and `marginTop`
  *   for `inlineMargin`. For `width` and `height`, `inlineSize` and `blockSize`.
  * - For each of these sizes, the CSS shorthand `size`, and `minSize`.

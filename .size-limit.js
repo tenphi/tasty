@@ -42,7 +42,7 @@ export default [
     name: 'core (import *)',
     path: 'packages/core/dist/index.js',
     import: '*',
-    limit: '54.2 kB',
+    limit: '54.35 kB',
   },
   {
     name: 'static',

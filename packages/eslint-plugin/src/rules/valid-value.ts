@@ -262,7 +262,7 @@ export default createRule<[], MessageIds>({
             messageId: 'unexpectedMod',
             data: { property, mod: token.raw },
           });
-        } else if (!acceptsMods.includes(token.raw)) {
+        } else if (!acceptsMods.includes(token.raw.toLowerCase())) {
           context.report({
             node,
             messageId: 'invalidMod',

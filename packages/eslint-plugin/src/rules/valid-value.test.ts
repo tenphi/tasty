@@ -429,6 +429,7 @@ tester.run('valid-value', rule, {
       'block flow-root',
       'list-item block',
       'inline flow list-item',
+      'TABLE-CAPTION',
     ].map((value) => ({
       code: `
         import { tasty } from '@tastyle/react';

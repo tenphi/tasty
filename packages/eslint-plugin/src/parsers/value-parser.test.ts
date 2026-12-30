@@ -93,6 +93,8 @@ describe('value-parser', () => {
         '--Tint(#a)',
         '-webkit-image-set(url(a) 1x)',
         'shape(from 0 0, close)',
+        'reversed(section)',
+        'add(1)',
       ])
         expect(errorsOf(value)).toEqual([]);
       expect(errorsOf('tint(#a)')).toEqual(["Unknown function 'tint()'."]);

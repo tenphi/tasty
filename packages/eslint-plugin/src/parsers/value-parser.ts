@@ -200,6 +200,8 @@ const CSS_FUNCS = new Set([
   'swash',
   'ornaments',
   'annotation',
+  'add',
+  'reversed',
 ]);
 
 const VALUE_KEYWORDS = new Set([

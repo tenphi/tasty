@@ -27,7 +27,7 @@ import { formatPropertyRule, formatPropertyTypes } from './ssr/format-property';
 import { formatRules } from './ssr/format-rules';
 import { getRegisteredSSRCollector } from './ssr/ssr-collector-ref';
 import type { Styles } from './styles/types';
-import { hashString } from './utils/hash';
+import { hashAtRule, hashString } from './utils/hash';
 import { makeClassName } from './utils/name-prefix';
 import { warnNameConflict, warnOnceDev } from './utils/warnings';
 
@@ -173,17 +173,25 @@ export function rscClassStyle(
   return style;
 }
 
-/** An at-rule that can stay, such as `@keyframes`. The first one of a key wins. */
+/**
+ * An at-rule that can stay, such as `@keyframes`. The first one of a key wins.
+ *
+ * @param isNameHashed - Whether its name stands for its content. The browser
+ *   then finds its own rule by the `href` and doesn't write it again. Another
+ *   name can have a rule that comes later on the page, so the `href` gets a
+ *   second `@`, which the browser doesn't look for.
+ */
 export function rscAtRuleStyle(
   rscCache: RSCStyleCache,
   key: string,
   getCSS: () => string,
+  isNameHashed = false,
 ): CachedStyle {
   let style = rscCache.styles.get(key);
 
   if (!style) {
     const css = getCSS();
-    style = { href: `@${hashString(css)}`, css };
+    style = { href: (isNameHashed ? '' : '@') + hashAtRule(css), css };
     rscCache.styles.set(key, style);
   }
 
@@ -214,7 +222,7 @@ export function rscHashedKeyframes(
 
   if (!style) {
     const { css, types } = rscKeyframes(rscCache, name, steps);
-    style = rscAtRuleStyle(rscCache, key, () => css);
+    style = rscAtRuleStyle(rscCache, key, () => css, true);
     style.types = types;
   }
 
@@ -354,8 +362,9 @@ export function queueAtRule(
   rscCache: RSCStyleCache,
   key: string,
   getCSS: () => string,
+  isNameHashed?: boolean,
 ): void {
-  rscCache.queue.push(rscAtRuleStyle(rscCache, key, getCSS));
+  rscCache.queue.push(rscAtRuleStyle(rscCache, key, getCSS, isNameHashed));
 }
 
 /**

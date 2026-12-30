@@ -37,8 +37,9 @@ registerSSRCollectorGetterGlobal(getSSRCollector);
 
 export interface TastyMiddlewareOptions {
   /**
-   * Whether to embed the class-list script for client hydration.
-   * Set to false to skip class transfer (e.g. for CSP restrictions).
+   * Whether to embed the script that lists the classes and the at-rules of the
+   * page for client hydration. Set to false to skip it (e.g. for CSP
+   * restrictions).
    * Without it, client components may re-inject CSS that already exists
    * in server-rendered `<style>` tags. Default: true.
    */
@@ -172,11 +173,11 @@ export function tastyMiddleware(options?: TastyMiddlewareOptions) {
 
     let cacheTag = '';
     if (transferCache) {
-      const classNames = collector.getRenderedClassNames();
-      if (classNames.length > 0) {
-        const list = classNames.map((name) => `"${name}"`).join(',');
+      const names = collector.getRenderedClassNames();
+      if (names.length > 0) {
+        const list = names.map((name) => `"${name}"`).join(',');
         // The router of Astro runs a script again only with the attribute, and
-        // the last page can have the same classes.
+        // the last page can have the same names.
         cacheTag = `<script data-astro-rerun${nonceAttr}>${CLASS_LIST}.push(${list})</script>`;
       }
     }

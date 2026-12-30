@@ -7,7 +7,9 @@ import { computeStyles, computeStylesWith } from '../compute-styles';
 import { configure, resetConfig } from '../config';
 import { createRSCCache } from '../rsc-cache';
 import type { InlineStyle } from '../rsc-cache';
+import { emitCounterStyle } from '../style-functions/counter-style';
 import { emitGlobalStyles } from '../style-functions/global-styles';
+import { emitKeyframes } from '../style-functions/keyframes';
 import { atRuleCases, atRulesIn } from '../test/at-rule-cases';
 import type { Render } from '../test/at-rule-cases';
 import {
@@ -16,6 +18,7 @@ import {
   functionConfig,
   growing,
 } from '../test/function-cases';
+import { hashAtRule } from '../utils/hash';
 
 import { createServerStyleCollector } from './collector';
 
@@ -62,6 +65,36 @@ it.each(atRuleCases)(
     );
   },
 );
+
+it('the browser finds a rule by its href only if the name is a hash', () => {
+  const steps = { to: { $rot: '1turn' } };
+  const mark = { system: 'cyclic', symbols: '"-"' };
+  const styles = renderInline([
+    (scope) => emitKeyframes(steps, undefined, undefined, scope),
+    (scope) => emitCounterStyle(mark, undefined, scope),
+    (scope) =>
+      computeStylesWith(
+        {
+          animation: 'spin 1s',
+          '@keyframes': { spin: steps },
+          '@counter-style': { mark },
+          '@font-face': { Brand: { src: 'local("Arial")' } },
+          '@function': { $$same: { args: ['$value'], result: '$value' } },
+          '@property': { $lean: { syntax: '<angle>', initialValue: '0deg' } },
+        },
+        undefined,
+        scope,
+      ),
+  ]).flat();
+
+  const found = styles.filter(({ href, css }) => href === hashAtRule(css));
+  const names = found.map(({ css }) => /^@\S+ \S+/.exec(css)?.[0]);
+  expect([...new Set(names)]).toEqual([
+    expect.stringMatching(/^@keyframes tk\w+$/),
+    expect.stringMatching(/^@counter-style tcs\w+$/),
+    expect.stringMatching(/^@keyframes spin-\w+$/),
+  ]);
+});
 
 describe('the @property rules of Server Components', () => {
   const rotated =

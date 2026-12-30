@@ -1,5 +1,6 @@
 import type { StyleInjector } from './injector';
 import { HYDRATED_RULE_INDEX } from './types';
+import type { RootRegistry } from './types';
 
 const GLOBAL_INJECTOR_KEY = '__tastyle_injector__';
 
@@ -14,22 +15,20 @@ function getStorage(): TastyGlobalStorage {
   ) as TastyGlobalStorage;
 }
 
-function registerHydratedClasses(
-  injector: StyleInjector,
-  classes: string[],
+/** Marks what the server wrote: a class, or an at-rule by its `hashAtRule()`. */
+export function registerServerStyle(
+  registry: RootRegistry,
+  name: string,
 ): void {
-  if (typeof document === 'undefined') return;
-
-  const registry = injector._sheetManager.getRegistry(document);
-  for (const className of classes) {
-    if (registry.rules.has(className)) continue;
-
-    registry.rules.set(className, {
-      className,
+  if (name[0] === '@') {
+    registry.serverAtRules.add(name);
+  } else if (!registry.rules.has(name)) {
+    registry.rules.set(name, {
+      className: name,
       ruleIndex: HYDRATED_RULE_INDEX,
       sheetIndex: HYDRATED_RULE_INDEX,
     });
-    registry.pinCounts.set(className, 0);
+    registry.pinCounts.set(name, 0);
   }
 }
 
@@ -39,7 +38,8 @@ export function hydrateStoredGlobalInjector(classes: string[]): void {
   const injector = storage[GLOBAL_INJECTOR_KEY];
 
   if (injector) {
-    registerHydratedClasses(injector, classes);
+    const registry = injector._sheetManager.getRegistry(document);
+    for (const name of classes) registerServerStyle(registry, name);
     return;
   }
 

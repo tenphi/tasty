@@ -1,6 +1,13 @@
 import './astro-client';
 
-import { computeStyles, configure, destroy, resetConfig } from '@tastyle/core';
+import {
+  computeStyles,
+  configure,
+  counterStyle,
+  destroy,
+  resetConfig,
+} from '@tastyle/core';
+import { hashAtRule } from '@tastyle/core/src/utils/hash';
 
 import { CLASS_LIST } from './class-list';
 
@@ -10,9 +17,9 @@ function navigate(): void {
   document.dispatchEvent(new Event('astro:after-swap'));
 }
 
-/** Runs the script of a page with server CSS for these classes. */
-function runPageScript(...classNames: string[]): void {
-  const list = classNames.map((name) => `"${name}"`).join(',');
+/** Runs the script of a page with server CSS for these classes and at-rules. */
+function runPageScript(...names: string[]): void {
+  const list = names.map((name) => `"${name}"`).join(',');
   const script = document.createElement('script');
   script.textContent = `${CLASS_LIST}.push(${list})`;
   document.head.append(script);
@@ -65,5 +72,20 @@ describe('@tastyle/astro/client after a navigation of <ClientRouter />', () => {
     computeStyles({ padding: '10px' });
     expect(getPageCSS()).toContain(`.${last}.${last}`);
     expect(getPageCSS()).not.toContain(`.${next}.${next}`);
+  });
+
+  it('only the at-rules of the new page have CSS of the server', () => {
+    const rules = ['last', 'next'].map(
+      (name) => `@counter-style ${name} { system: cyclic; symbols: "-"; }`,
+    );
+    runPageScript(hashAtRule(rules[0]));
+    navigate();
+    runPageScript(hashAtRule(rules[1]));
+
+    for (const name of ['last', 'next']) {
+      counterStyle(name, { system: 'cyclic', symbols: '"-"' });
+    }
+    expect(getPageCSS()).toContain(rules[0]);
+    expect(getPageCSS()).not.toContain(rules[1]);
   });
 });

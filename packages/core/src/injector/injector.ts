@@ -7,7 +7,7 @@ import { inferProperties, resolveProperty } from '../config-resources';
 import type { StyleResult } from '../pipeline';
 import { getEffectiveDefinition } from '../properties';
 import type { InferenceRule } from '../properties/infer-types';
-import { hashString } from '../utils/hash';
+import { hashAtRule, hashString } from '../utils/hash';
 import {
   checkInDevEnv,
   warnNameConflict,
@@ -17,7 +17,6 @@ import {
   DEFAULT_NAME_PREFIX,
   makeClassName,
   makeKeyframeName,
-  rscClassRegexGlobal,
   tastyClassRegex,
   validateNamePrefix,
 } from '../utils/name-prefix';
@@ -33,6 +32,7 @@ import {
   warnBatchProviderMissing,
 } from './batch';
 import type { QueuedWrite } from './batch';
+import { registerServerStyle } from './global-state';
 import { getDocument, SheetManager } from './sheet-manager';
 import { fontFaceContentHash, formatFontFaceDeclarations } from '../font-face';
 import { formatCounterStyleDeclarations } from '../counter-style';
@@ -89,77 +89,6 @@ const EMPTY_KEYFRAMES_INFO = {
 } as unknown as KeyframesInfo;
 
 /**
- * Extract class names from the `<style>` tags of Server Components that React
- * moved to the head, where they stay. The ones next to an element, which a page
- * with a nonce has, leave with it, so a class there can lose its rules.
- * The doubled-specificity pattern `.tXXX.tXXX` makes extraction reliable.
- */
-function extractRSCClassNames(rscClassRegex: RegExp): string[] {
-  if (typeof document === 'undefined') return [];
-  const styles = document.querySelectorAll('style[data-precedence="tasty"]');
-  if (styles.length === 0) return [];
-
-  const classSet = new Set<string>();
-  for (const style of styles) {
-    const text = style.textContent;
-    if (!text) continue;
-    let match: RegExpExecArray | null;
-    rscClassRegex.lastIndex = 0;
-    while ((match = rscClassRegex.exec(text)) !== null) {
-      classSet.add(match[1]);
-    }
-  }
-  return Array.from(classSet);
-}
-
-/**
- * Lazily sync server-rendered class names into the client registry.
- *
- * Sources:
- * 1. `window.__TASTY__` — pushed by SSR/RSC streaming scripts
- * 2. The `<style>` tags of Server Components in the head
- *
- * Called inside `inject()` / `allocateClassName()` to pick up
- * class names rendered on the server (including during SPA navigation).
- */
-function syncServerClasses(
-  registry: RootRegistry,
-  rscClassRegex: RegExp,
-): void {
-  if (typeof window === 'undefined') return;
-
-  // Source 1: window.__TASTY__ (SSR streaming scripts)
-  const classes = window.__TASTY__;
-  if (classes && classes.length > registry.serverClassSyncIndex) {
-    for (let i = registry.serverClassSyncIndex; i < classes.length; i++) {
-      registerHydratedClass(registry, classes[i]);
-    }
-    registry.serverClassSyncIndex = classes.length;
-  }
-
-  // Source 2: the <style> tags of Server Components
-  if (!registry.rscStylesScanned) {
-    registry.rscStylesScanned = true;
-    for (const cls of extractRSCClassNames(rscClassRegex)) {
-      registerHydratedClass(registry, cls);
-    }
-  }
-}
-
-function registerHydratedClass(
-  registry: RootRegistry,
-  className: string,
-): void {
-  if (registry.rules.has(className)) return;
-  registry.rules.set(className, {
-    className,
-    ruleIndex: HYDRATED_RULE_INDEX,
-    sheetIndex: HYDRATED_RULE_INDEX,
-  });
-  registry.pinCounts.set(className, 0);
-}
-
-/**
  * Whether the CSS of the server has a rule for a property. The browser can't
  * know it otherwise: it doesn't read the styles of a hydrated class, and a part
  * of the page can have no component in the browser.
@@ -212,7 +141,6 @@ export class StyleInjector {
   private cancelPendingGC: (() => void) | null = null;
   private namePrefix: string;
   private classRegex: RegExp;
-  private rscClassRegex: RegExp;
 
   /**
    * Bumped whenever class rules are deleted — by `gc()`, `cleanup()` or
@@ -292,7 +220,40 @@ export class StyleInjector {
   }
 
   /**
-   * Insert a global (non-class) rule, honouring batching.
+   * Read what the server wrote since the last call. Streaming adds to it, so
+   * this runs before each new class and at-rule.
+   */
+  private syncServerStyles(registry: RootRegistry): void {
+    // The CSS of the server is in the page, where a shadow root doesn't see it.
+    if (
+      typeof window === 'undefined' ||
+      registry !== this.sheetManager.getRegistry(document)
+    ) {
+      return;
+    }
+
+    const names = window.__TASTY__ ?? [];
+    while (registry.serverClassSyncIndex < names.length) {
+      registerServerStyle(registry, names[registry.serverClassSyncIndex++]);
+    }
+
+    // React moves the `<style>` tags of Server Components to the head, where
+    // they stay, and lists every `href` in an attribute. The ones next to an
+    // element, which a page with a nonce has, leave with it, so they don't count.
+    if (!registry.rscStylesScanned) {
+      registry.rscStylesScanned = true;
+      for (const { dataset } of document.querySelectorAll<HTMLElement>(
+        'style[data-precedence="tasty"][data-href]',
+      )) {
+        for (const name of dataset.href!.split(' ')) {
+          registerServerStyle(registry, name);
+        }
+      }
+    }
+  }
+
+  /**
+   * Insert an at-rule, honouring batching, unless the server wrote the same.
    *
    * `onApplied` records the caller's dedupe bookkeeping. When the write is
    * queued it runs eagerly, so a repeat call before the flush bails out instead
@@ -302,20 +263,24 @@ export class StyleInjector {
    */
   private writeGlobalRule(
     registry: RootRegistry,
-    rules: StyleRule[],
+    rule: StyleRule,
     key: string,
     root: Document | ShadowRoot,
     onApplied?: () => void,
   ): void {
-    if (this.batching) {
+    const insert = () =>
+      this.sheetManager.insertGlobalRule(registry, [rule], key, root);
+    const css = `${rule.selector} { ${rule.declarations} }`;
+
+    this.syncServerStyles(registry);
+    if (registry.serverAtRules.has(hashAtRule(css))) {
       onApplied?.();
-      enqueueStyleWrite(() => {
-        this.sheetManager.insertGlobalRule(registry, rules, key, root);
-      });
-      return;
+    } else if (this.batching) {
+      onApplied?.();
+      enqueueStyleWrite(insert);
+    } else if (insert()) {
+      onApplied?.();
     }
-    const info = this.sheetManager.insertGlobalRule(registry, rules, key, root);
-    if (info) onApplied?.();
   }
 
   constructor(config: StyleInjectorConfig = {}) {
@@ -326,7 +291,6 @@ export class StyleInjector {
     this.sheetManager = new SheetManager(config);
     this.namePrefix = config.namePrefix ?? DEFAULT_NAME_PREFIX;
     this.classRegex = tastyClassRegex(this.namePrefix);
-    this.rscClassRegex = rscClassRegexGlobal(this.namePrefix);
   }
 
   /**
@@ -347,10 +311,7 @@ export class StyleInjector {
     cacheKey: string,
     className: string,
   ): boolean {
-    // The CSS of the server is in the page, where a shadow root doesn't see it.
-    if (registry !== this.sheetManager.getRegistry(document)) return false;
-
-    syncServerClasses(registry, this.rscClassRegex);
+    this.syncServerStyles(registry);
     const rule = registry.rules.get(className);
     if (
       rule &&
@@ -952,7 +913,7 @@ export class StyleInjector {
       atRules: isInferred ? [getPropertyLayer(declarations)] : undefined,
     };
     const key = `property:${cssName}:${kind}`;
-    this.writeGlobalRule(registry, [rule], key, root);
+    this.writeGlobalRule(registry, rule, key, root);
   }
 
   /**
@@ -999,7 +960,7 @@ export class StyleInjector {
       declarations: formatFontFaceDeclarations(family, descriptors),
     } as StyleRule;
 
-    this.writeGlobalRule(registry, [rule], `fontface:${hash}`, root, () => {
+    this.writeGlobalRule(registry, rule, `fontface:${hash}`, root, () => {
       registry.injectedFontFaces.add(hash);
     });
   }
@@ -1082,7 +1043,7 @@ export class StyleInjector {
     }
 
     const rule = getRule();
-    this.writeGlobalRule(registry, [rule], key, root, () => {
+    this.writeGlobalRule(registry, rule, key, root, () => {
       registry.namedRules.set(key, { rule, isWeak });
     });
   }
@@ -1150,6 +1111,7 @@ export class StyleInjector {
     // Returns false when the sheet rejected the rule, so the caller can leave
     // the cache untouched and let a later call retry.
     const applyWrite = (): boolean => {
+      this.syncServerStyles(registry);
       const result = this.sheetManager.insertKeyframes(
         registry,
         steps,

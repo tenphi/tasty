@@ -71,7 +71,7 @@ describe('computeStyles RSC ancillary resources', () => {
     expect(second.inlineStyles).toHaveLength(first.inlineStyles.length);
     for (const [index, style] of second.inlineStyles.entries()) {
       expect(style).toBe(first.inlineStyles[index]);
-      expect(style.href).toMatch(/^[t@][a-z0-9]+$/);
+      expect(style.href).toMatch(/^(?:t|@@?)[a-z0-9]+$/);
     }
   });
 

@@ -12,3 +12,9 @@ export function hashString(str: string): string {
   }
   return (hash >>> 0).toString(36);
 }
+
+/**
+ * What stands for an at-rule next to the class names, in the list of what the
+ * server wrote and in the `href` of a `<style>`. A class name has no `@`.
+ */
+export const hashAtRule = (css: string): string => `@${hashString(css)}`;

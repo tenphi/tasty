@@ -19,7 +19,7 @@ import {
 import type { StyleResult } from '../pipeline';
 import { createPropertyGraph } from '../properties/infer-types';
 import type { InferenceRule } from '../properties/infer-types';
-import { hashString } from '../utils/hash';
+import { hashAtRule, hashString } from '../utils/hash';
 import {
   DEFAULT_NAME_PREFIX,
   makeClassName,
@@ -428,18 +428,30 @@ export class ServerStyleCollector {
     return parts.join('\n');
   }
 
-  private flushedClassNames = new Set<string>();
+  /** The class names and at-rules that `getRenderedClassNames()` returned. */
+  private listed = new Set<string>();
 
   /**
-   * Return class names rendered since the last call (for streaming).
-   * Used to emit lightweight class-list scripts for client hydration.
+   * Return what is new since the last call (for streaming): the class names,
+   * and a key for each at-rule. With this list, the browser doesn't write their
+   * CSS again. It finds the `@property` rules in the sheets.
    */
   getRenderedClassNames(): string[] {
+    const classNames = this.cacheKeyToClassName;
     const names: string[] = [];
-    for (const className of this.cacheKeyToClassName.values()) {
-      if (!this.flushedClassNames.has(className)) {
-        this.flushedClassNames.add(className);
-        names.push(className);
+
+    for (const items of [
+      classNames,
+      this.fontFaceRules,
+      this.counterStyleRules,
+      this.functionRules,
+      this.keyframeRules,
+    ]) {
+      for (const item of items.values()) {
+        // Only a new rule is hashed: a font in a data URL is long.
+        if (this.listed.has(item)) continue;
+        this.listed.add(item);
+        names.push(items === classNames ? item : hashAtRule(item));
       }
     }
     return names;

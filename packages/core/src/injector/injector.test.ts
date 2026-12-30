@@ -1161,12 +1161,18 @@ describe('StyleInjector namePrefix', () => {
 
   it.each([
     // What React makes of a <style href precedence>
-    { attribute: 'data-precedence', value: 'tasty', isHydrated: true },
+    {
+      attributes: {
+        'data-precedence': 'tasty',
+        'data-href': '@face mbabc123 @frames',
+      },
+      isHydrated: true,
+    },
     // This one leaves with its element.
-    { attribute: 'data-tasty-rsc', value: '', isHydrated: false },
+    { attributes: { 'data-tasty-rsc': '' }, isHydrated: false },
   ])(
-    'extracts class names from <style $attribute="$value">: $isHydrated',
-    ({ attribute, value, isHydrated }) => {
+    'reads the names of <style> with $attributes: $isHydrated',
+    ({ attributes, isHydrated }) => {
       const rscInjector = new StyleInjector({
         forceTextInjection: true,
         namePrefix: 'mb',
@@ -1175,21 +1181,26 @@ describe('StyleInjector namePrefix', () => {
       // Simulate an RSC inline style block: doubled-specificity selector for
       // an `mb`-prefixed class, plus an unrelated keyframe (must not match).
       const rscStyle = document.createElement('style');
-      rscStyle.setAttribute(attribute, value);
+      for (const [name, value] of Object.entries(attributes)) {
+        rscStyle.setAttribute(name, value);
+      }
       rscStyle.textContent =
         '.mbabc123.mbabc123 { color: red } @keyframes mbkf0 { 0%{opacity:0} }';
       document.head.appendChild(rscStyle);
 
       try {
-        // Injecting any cacheKey triggers syncServerClasses → RSC scan.
+        // The first new class reads the tags.
         rscInjector.inject(cssToStyleResults('&{ color: blue; }'), {
           cacheKey: 'force-rsc-sync',
         });
 
         const registry = rscInjector['sheetManager'].getRegistry(document);
         expect(registry.rules.has('mbabc123')).toBe(isHydrated);
-        // Keyframe name must not be picked up as a hydrated class
-        expect(registry.rules.has('mbkf0')).toBe(false);
+        expect([...registry.serverAtRules]).toEqual(
+          isHydrated ? ['@face', '@frames'] : [],
+        );
+        // An at-rule is no class.
+        expect([...registry.rules.keys()].join()).not.toMatch(/@|mbkf0/);
       } finally {
         rscStyle.remove();
         rscInjector.destroy();

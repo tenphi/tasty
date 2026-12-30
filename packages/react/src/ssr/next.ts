@@ -22,7 +22,7 @@ import { hydrateTastyClasses } from '@tastyle/core/ssr/client';
 import { getTastySSRContext } from './context';
 
 // Auto-hydrate on module load (client only).
-// Reads the class name list from `window.__TASTY__` populated by streaming scripts.
+// Reads the list in `window.__TASTY__` that the streaming scripts fill.
 if (typeof window !== 'undefined') {
   hydrateTastyClasses();
 }
@@ -30,8 +30,9 @@ if (typeof window !== 'undefined') {
 export interface TastyRegistryProps {
   children: ReactNode;
   /**
-   * Whether to embed the class-list script for client hydration.
-   * Set to false to skip class transfer (e.g. for CSP restrictions).
+   * Whether to embed the script that lists the classes and the at-rules of the
+   * page for client hydration. Set to false to skip it (e.g. for CSP
+   * restrictions).
    * Without it, client components may re-inject CSS that already exists
    * in server-rendered `<style>` tags. Default: true.
    */
@@ -107,7 +108,7 @@ export function TastyRegistry({
     // and the other globals of `configure()`. A page can have no other styles.
     collector.collectInternals();
     const css = collector.flushCSS();
-    const classNames = collector.getRenderedClassNames();
+    const names = transferCache ? collector.getRenderedClassNames() : [];
 
     let linkEl = null;
     if (server.isLinkMissing) {
@@ -121,28 +122,25 @@ export function TastyRegistry({
       });
     }
 
-    if (!css) return linkEl;
+    const styleEl =
+      css &&
+      createElement('style', {
+        key: 'tasty-ssr-styles',
+        'data-tastyle-ssr': '',
+        nonce,
+        dangerouslySetInnerHTML: { __html: css },
+      });
 
-    const styleEl = createElement('style', {
-      key: 'tasty-ssr-styles',
-      'data-tastyle-ssr': '',
-      nonce,
-      dangerouslySetInnerHTML: { __html: css },
-    });
-
-    if (!transferCache || classNames.length === 0) {
-      return linkEl ? createElement(Fragment, null, linkEl, styleEl) : styleEl;
-    }
-
-    const classListJSON = classNames.map((n) => `"${n}"`).join(',');
-
-    const scriptEl = createElement('script', {
-      key: 'tasty-ssr-cache',
-      nonce,
-      dangerouslySetInnerHTML: {
-        __html: `(window.__TASTY__=window.__TASTY__||[]).push(${classListJSON})`,
-      },
-    });
+    // Without new CSS, it can list what is in the linked stylesheet.
+    const scriptEl =
+      names.length > 0 &&
+      createElement('script', {
+        key: 'tasty-ssr-cache',
+        nonce,
+        dangerouslySetInnerHTML: {
+          __html: `(window.__TASTY__=window.__TASTY__||[]).push(${names.map((name) => `"${name}"`).join(',')})`,
+        },
+      });
 
     return createElement(Fragment, null, linkEl, styleEl, scriptEl);
   });

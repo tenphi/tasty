@@ -70,28 +70,28 @@ function writeRawCSS(
   options?: RawCSSOptions,
 ): string {
   const id = options?.id;
+
+  if (target.mode === 'client') {
+    const slots = getClientSlots(options?.root ?? document);
+    // Not the hash, because a render that changes nothing doesn't need it.
+    const slot = id || css;
+    if (slots.get(slot) === css) return css;
+    slots.set(slot, css);
+  } else if (!css.trim()) return css;
+
   // A slot key (explicit `id`) replaces, matching client update tracking;
   // content-hashed keys only dedup.
   const key = `raw:${id || hashString(css)}`;
+  const replace = id != null;
 
-  if (target.mode !== 'client') {
-    if (!css.trim()) return css;
-
-    const replace = id != null;
-    if (target.mode === 'ssr') {
-      target.collector.collectRawCSS(key, css, replace);
-      target.collector.collectInternals({ defer: true });
-    } else {
-      pushRSCCSS(target.cache, key, css, replace);
-    }
-    return css;
+  if (target.mode === 'client') {
+    // Also empty CSS: it can take the place of what the server wrote.
+    getGlobalInjector().injectRawCSS(css, options, key);
+  } else if (target.mode === 'ssr') {
+    target.collector.collectRawCSS(key, css, replace);
+    target.collector.collectInternals({ defer: true });
+  } else {
+    pushRSCCSS(target.cache, key, css, replace);
   }
-
-  const slots = getClientSlots(options?.root ?? document);
-  if (slots.get(key) === css) return css;
-
-  slots.set(key, css);
-  // Also empty CSS: it can take the place of what the server wrote.
-  getGlobalInjector().injectRawCSS(css, options, key);
   return css;
 }

@@ -174,10 +174,19 @@ export function layerStyle(option: unknown, instance: unknown): unknown {
     : (instance ?? option);
 }
 
-/** An inline style over the custom properties of `tokens`. */
-export function joinStyle(tokenStyle: object | undefined, style: unknown) {
-  if (!tokenStyle) return style || undefined;
-  return style ? { ...tokenStyle, ...(style as object) } : tokenStyle;
+/**
+ * An inline style over the custom properties of `tokens`. It can be a function,
+ * as in {@link joinClassName}.
+ */
+export function joinStyle(
+  tokenStyle: object | undefined,
+  style: unknown,
+): unknown {
+  if (!tokenStyle || !style) return style || tokenStyle;
+  if (typeof style === 'function') {
+    return (state: unknown) => joinStyle(tokenStyle, style(state));
+  }
+  return { ...tokenStyle, ...(style as object) };
 }
 
 /**

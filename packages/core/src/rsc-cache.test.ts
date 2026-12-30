@@ -1,4 +1,9 @@
-import { createRSCCache, flushQueue, pushRSCCSS } from './rsc-cache';
+import {
+  createRSCCache,
+  flushQueue,
+  pushRSCCSS,
+  queueInlineStyles,
+} from './rsc-cache';
 
 describe('pushRSCCSS', () => {
   it('dedupes by key', () => {
@@ -25,6 +30,21 @@ describe('pushRSCCSS', () => {
       { css: '.first {}' },
       { css: '.slot { color: blue; }' },
       { css: '.last {}' },
+    ]);
+  });
+
+  it('replaces a slot-keyed entry that useStyles() has queued again', () => {
+    const cache = createRSCCache();
+
+    pushRSCCSS(cache, 'slot', '.slot { color: red; }', true);
+    queueInlineStyles([...flushQueue(cache), { href: 't1', css: '.t1 {}' }], {
+      getInlineCache: () => cache,
+    });
+    pushRSCCSS(cache, 'slot', '.slot { color: blue; }', true);
+
+    expect(cache.queue).toEqual([
+      { css: '.slot { color: blue; }' },
+      { href: 't1', css: '.t1 {}' },
     ]);
   });
 

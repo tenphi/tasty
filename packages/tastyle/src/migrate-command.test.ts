@@ -806,6 +806,34 @@ packageExtensions:
 `);
   });
 
+  it('gives one package of a workspace versions, and leaves its catalog', () => {
+    const catalog = `catalog:
+  '@tenphi/tasty': 3.27.1
+  react: ^19.0.0
+`;
+    const dependencies = { '@tenphi/tasty': 'catalog:', react: 'catalog:' };
+    project({
+      'pnpm-lock.yaml': '',
+      'pnpm-workspace.yaml': catalog,
+      'app/package.json': manifest(dependencies, {
+        devDependencies: { '@tenphi/eslint-plugin-tasty': 'catalog:lint' },
+        scripts: { check: 'tasty config-sync' },
+      }),
+      'app/Card.tsx': APP,
+      'site/package.json': manifest(dependencies),
+      'site/Card.tsx': APP,
+    });
+    expect(migrate('app')).toMatchObject({ status: 0 });
+    expect(JSON.parse(read('app/package.json'))).toMatchObject({
+      dependencies: { '@tastyle/react': `^${version}`, react: 'catalog:' },
+      devDependencies: {
+        '@tastyle/eslint-plugin': `^${version.split('.')[0]}.0.0`,
+        tastyle: `^${version}`,
+      },
+    });
+    expect(read('pnpm-workspace.yaml')).toBe(catalog);
+  });
+
   describe('the package tastyle', () => {
     it.each<[string, Files]>([
       ['harnesspm.json', { 'harnesspm.json': { trust: ['@tenphi/tasty'] } }],

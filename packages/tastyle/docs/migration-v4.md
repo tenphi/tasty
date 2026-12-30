@@ -510,7 +510,7 @@ Browsers ignored some values that work now, so a style that did nothing can chan
 | `tasty.config`                                         | `extends: '@tenphi/tasty'`, `funcs`  | `extends: '@tastyle/react'`, `functions`                   |
 | `trust` in `harnesspm.json`                            | `"@tenphi/tasty": true`              | `"tastyle": true`                                          |
 
-It does not install packages, change lockfiles or format code. The ESLint plugin always gets the range `^4.0.0`, also in the place of an exact version. In a catalog or an override, it keeps an old entry that something still needs: delete it when the last package is on Tasty 4.
+It does not install packages, change lockfiles or format code. The ESLint plugin always gets the range `^4.0.0`, also in the place of an exact version. In a catalog or an override, it keeps an old entry that something still needs: delete it when the last package is on Tasty 4. If you run it on one package of a workspace, that package gets versions in the place of `catalog:`.
 
 It only lists CI files, other scripts, paths and patterns that still have the old name. Change these by hand: `/@tenphi\/tasty/` in a test config is `/@tastyle\//`, and `npx tasty config-sync` is `npx tastyle config-sync`. With pnpm, first run `pnpm add -D tastyle`: the command does that only if a script in `package.json` uses it.
 

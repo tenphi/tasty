@@ -10,6 +10,8 @@ import { basename, join, posix, relative, resolve } from 'node:path';
 import { fail, messageOf, parseArgs } from './cli.mjs';
 import { TOOL, V3_PACKAGE, V3_SETTING } from './migrate/entries.mjs';
 import {
+  hasCatalog,
+  leaveCatalog,
   migrateCatalogs,
   migrateManifest,
   readNeeds,
@@ -171,6 +173,9 @@ function rewrite() {
     ),
   ].sort();
 
+  // A catalog outside of the folder does not get the new packages.
+  const isInCatalog = [...texts].some(hasCatalog);
+
   for (const { folder, files } of active) {
     for (const [path, file] of files) {
       const text = texts.get(path);
@@ -178,7 +183,12 @@ function rewrite() {
       if (basename(path) === 'package.json') {
         const own = needs.get(folder) ?? { packages: allPackages };
         try {
-          newText = migrateManifest(text, own, allPackages, version);
+          newText = migrateManifest(
+            isInCatalog ? text : leaveCatalog(text),
+            own,
+            allPackages,
+            version,
+          );
         } catch ({ message }) {
           unread.push({ path, reason: message });
           continue;

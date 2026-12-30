@@ -118,18 +118,11 @@ export async function upgradeHash(): Promise<void> {
   replaceHash(encodeHash(state));
 }
 
-function replaceHash(hash: string) {
+export function replaceHash(hash: string) {
   const url = new URL(window.location.href);
 
   url.hash = hash;
   window.history.replaceState(null, '', url.toString());
-}
-
-let hashUpdateTimer: ReturnType<typeof setTimeout> | undefined;
-
-export function updateHashDebounced(state: PlaygroundState, delay = 500) {
-  clearTimeout(hashUpdateTimer);
-  hashUpdateTimer = setTimeout(() => replaceHash(encodeHash(state)), delay);
 }
 
 export { EXAMPLES, DEFAULT_EXAMPLE, findExample };

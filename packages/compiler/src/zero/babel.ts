@@ -445,7 +445,7 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
 
         const isEntry = source === '@tastyle/compiler/static';
         checkUses(nodePath, isEntry, state.sourcePath);
-        if (!isEntry) return;
+        if (!isEntry || nodePath.node.importKind === 'type') return;
 
         const outputImport = takeOutputImport(state);
         if (outputImport) {
@@ -455,6 +455,8 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
           nodePath.node.specifiers = [];
           nodePath.remove();
         }
+        // A file can import it only for the CSS of the configuration.
+        if (mode === 'inject') prepareFile(nodePath, state);
       },
 
       ExportNamedDeclaration(nodePath: NodePath<t.ExportNamedDeclaration>) {

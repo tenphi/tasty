@@ -373,6 +373,7 @@ Each file that calls `tastyStatic()` starts with Tasty's default `@property` rul
 **Limits:**
 
 - **Only in the browser**: server-rendered HTML has none of this CSS. For an app that renders on a server, use `mode: 'file'` or `tasty()`.
+- **No relative URLs**: `url(./hero.svg)` starts at the address of the page, not at the folder of your file. Use a path from the root or a data URL.
 - **Larger JavaScript**: the CSS is part of it, and each file that calls `tastyStatic()` has the tokens and global styles of your config again. An app with many such files or tokens can load [a CSS file with a `<link>`](#the-css-file-in-a-bundler) instead.
 
 ---

@@ -478,6 +478,23 @@ const button = tastyStatic({
       expect(result).not.toContain('":root"');
     });
 
+    it('writes the CSS of the config for an import without a call', () => {
+      const compile = (code: string) =>
+        transformCode(code, {
+          mode: 'inject',
+          config: { globalStyles: { body: { margin: '5px' } } },
+        })!;
+
+      const result = compile(
+        `import '@tastyle/compiler/static';\nimport './app';`,
+      );
+      expect(result.match(/margin: 5px/g)).toHaveLength(1);
+      expect(result.indexOf('./app')).toBeLessThan(result.indexOf('_$i("'));
+
+      const types = `import type { StaticStyle } from '@tastyle/compiler/static';`;
+      expect(compile(types)).toBe(types);
+    });
+
     it('writes every call before a plugin for CommonJS renames the import', () => {
       const code = `
 import { tastyStatic } from '@tastyle/compiler/static';

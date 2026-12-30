@@ -518,7 +518,7 @@ recognized.
 | `ow` | Outline width      | `3px`            | `1ow`   | `3px`            |
 | `sf` | Stable fraction    | `minmax(0, Nfr)` | `1sf`   | `minmax(0, 1fr)` |
 
-Units compile to plain values. Change the scale with `configure({ units: { x: '4px' } })`, or point a unit at a custom property when it must change at runtime: with `units: { x: 'var(--gap)' }`, `2x` compiles to `calc(2 * var(--gap))`. Setting a `$gap` or `$radius` token does not change the units. Register additional units the same way via [`configure()`](configuration.md#options). A unit can use tokens and other units: `m: '(1x + 2px)'`.
+Units compile to plain values. Change the scale with `configure({ units: { x: '4px' } })`, or point a unit at a custom property when it must change at runtime: with `units: { x: 'var(--gap)' }`, `2x` compiles to `calc(2 * var(--gap))`. Setting a `$gap` or `$radius` token does not change the units. Register additional units the same way via [`configure()`](configuration.md#options). A unit can use tokens and other units: `m: '(1x + 2px)'`. In its own definition, a name is the unit of CSS, so you can change one: `` fr: (n) => `minmax(0, ${n}fr)` ``.
 
 These units, the units from `configure({ units })` and the CSS units are the only ones. In `image-set()`, `2x` is a resolution, as in CSS. Tasty passes any other unit (`2foo`) to CSS as written, where the browser drops the declaration; the linter's `valid-custom-unit` reports it.
 

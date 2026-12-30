@@ -112,7 +112,7 @@ Each `StyleParser` instance maintains its own LRU cache.
    - Lower-case what can't be a name: functions, units, hex colors (see §10).
 2. **Single-pass state machine**
    - Track depth (parentheses and brackets) and `inQuote`. A character after a `\` is a letter.
-   - A replace token is scanned in its place: its spaces, commas and slashes end parts and groups as if its text stood there. Inside its own text the name is broken (dev warning), and so is a unit inside its own definition.
+   - A replace token is scanned in its place: its spaces, commas and slashes end parts and groups as if its text stood there. Inside its own text the name is broken (dev warning).
    - At depth 0 & outside quotes/url:
      - `,` → flush current token & end group.
      - Whitespace → flush token, collapse spaces.
@@ -173,7 +173,7 @@ group (`border`, `outline`) must place such a reference once, not in both slots.
 
 | Situation                | Replacement                                                                                  |
 |--------------------------|---------------------------------------------------------------------------------------------|
-| Custom unit (`2x`, `.75r`, `-3cr`) | `units[unit]`: • a length such as `8px` → the product (`2x` → `16px`) • another string → the replacement for `1x`, and `calc(n * replacement)` for any other number, `0x` included • a function → what it returns for the number.<br>What a unit stands for is parsed too, so it can use tokens and other units: `$gap`, `(1x + 2px)`. |
+| Custom unit (`2x`, `.75r`, `-3cr`) | `units[unit]`: • a length such as `8px` → the product (`2x` → `16px`) • another string → the replacement for `1x`, and `calc(n * replacement)` for any other number, `0x` included • a function → what it returns for the number.<br>What a unit stands for is parsed too, so it can use tokens and other units: `$gap`, `(1x + 2px)`. There, its own name is the unit of CSS. |
 | Replace token (`$pad`, `#brand`) | The parts of its text, each one classified as if it stood in the value: `$pad: '1x 2x'` → two values. The text of a `#name` is a color, so an untyped reference in it goes into both buckets (`Bucket.ColorValue`). With an opacity suffix, see below. |
 | Auto-calc parentheses    | Applies anywhere, nesting allowed.<br>Trigger = `(` whose previous non-space char is not `[a-z0-9_-]` and not `l` in `url(`.<br>Algorithm:<br>1. Strip outer parens.<br>2. Recursively parse inner text (so `2r`, `#fff`, nested auto-calc, etc., all expand).<br>3. Wrap in `calc( … )`. |
 | Color fallback           | `(#name, fallback)` → `var(--name-color, <processed fallback>)`<br>Fallback is recursively processed, supporting unlimited nesting: `(#a, (#b, #c))` → `var(--a-color, var(--b-color, var(--c-color)))`. |

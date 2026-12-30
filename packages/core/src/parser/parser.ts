@@ -3,6 +3,7 @@ import { getGlobalPredefinedTokens } from '../utils/styles';
 import { checkInDevBuild, warnOnceInDevBuild } from '../utils/warnings';
 
 import { BROKEN, classify } from './classify';
+import type { Recurse } from './classify';
 import { RE_ANY_VALUE_FUNC } from './const';
 import { Lru } from './lru';
 import { scan } from './tokenizer';
@@ -74,14 +75,15 @@ export class StyleParser {
    * Reads a value, or what is in parentheses: there, every token counts.
    *
    * @param parents - The tokens that it is a part of
-   * @param isOwn - Whether the caller can change the groups, so that they can't
-   *   be the ones in the cache
+   * @param isOwn - Whether the caller can change the groups, or `opts` are not
+   *   those of the parser, so that the result can't be one in the cache
    */
   private parse(
     src: string,
     isInner: boolean,
     parents: readonly string[] = [],
     isOwn = false,
+    opts = this.opts,
   ): ProcessedStyle {
     const key = isInner ? `\0${src}` : src;
     const hit = isOwn ? undefined : this.cache.get(key);
@@ -200,23 +202,30 @@ export class StyleParser {
     let token = '';
     /** Whether the tokens are what a `#name` stands for. */
     let isColor = false;
-    const recurse = (sub: string, own?: boolean) =>
-      this.parse(sub, true, [...parents, token], own);
+    const recurse: Recurse = (sub, own, options = opts) =>
+      this.parse(
+        sub,
+        true,
+        [...parents, token],
+        own || options !== this.opts,
+        options,
+      );
 
     const read = (tok: string, isComma: boolean, isSlash: boolean) => {
       if (tok) {
         token = tok;
+        const isName = tok[0] === '$' || tok[0] === '#';
         const replacement =
-          (tok[0] === '$' || tok[0] === '#') && tok !== '#current'
+          isName && tok !== '#current'
             ? getGlobalPredefinedTokens()[tok.toLowerCase()]
             : undefined;
 
-        if (parents.includes(tok)) {
+        if (isName && parents.includes(tok)) {
           checkInDevBuild(() =>
             warnOnceInDevBuild(
               `circular:${tok}`,
-              `"${tok}" is ignored: a replace token or a unit can't stand for ` +
-                `itself, also not through another one.`,
+              `"${tok}" is ignored: a replace token can't stand for itself, ` +
+                `also not through another one.`,
             ),
           );
           pushToken(BROKEN);
@@ -228,7 +237,7 @@ export class StyleParser {
             currentGroup.input = tok;
           }
 
-          const result = classify(tok, this.opts, recurse);
+          const result = classify(tok, opts, recurse);
           // What a `#name` stands for is a color, also a `var(--brand)`, which
           // has no type of its own.
           pushToken(

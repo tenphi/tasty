@@ -2607,21 +2607,42 @@ describe('what a replace token or a unit stands for', () => {
     expect(read(value, tokens as any).output).toBe('');
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining(
-        `"${name}" is ignored: a replace token or a unit`,
+        `"${name}" is ignored: a replace token can't stand for itself`,
       ),
     );
   });
 
-  test('ignores a unit that stands for itself', () => {
-    const units = { a: '1b', b: '1a', c: '1c', d: (n: number) => `${n}d` };
+  // An app can change a unit of CSS, or scale it.
+  test.each([
+    ['2fr', 'minmax(0, 2fr)'],
+    ['16px', 'calc(19.2px * var(--zoom))'],
+    ['1x', 'calc(9.6px * var(--zoom))'],
+    ['2rem', '2.5rem'],
+    // Units that stand for each other end in one of CSS too.
+    ['1a', '2a'],
+  ])(
+    'reads a unit in its own definition as the one of CSS: %s',
+    (value, css) => {
+      const own = new StyleParser({
+        units: {
+          x: '8px',
+          fr: (n) => `minmax(0, ${n}fr)`,
+          px: (n) => `(${n * 1.2}px * $zoom)`,
+          rem: '1.25rem',
+          a: '1b',
+          b: '2a',
+        },
+      });
 
-    for (const value of ['1a', '2b', '1c', '2d']) {
-      expect(new StyleParser({ units }).process(value).output).toBe('');
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining(`"${value}" is ignored`),
+      expect(own.process(value).output).toBe(css);
+      // The units in it are read again in another place.
+      expect(own.process(`max(0, ${value})`).output).toBe(`max(0, ${css})`);
+      expect(own.process(`minmax(0, ${value})`).output).toBe(
+        `minmax(0, ${css})`,
       );
-    }
-  });
+      expect(warn).not.toHaveBeenCalled();
+    },
+  );
 
   test('takes a name twice when it is not inside itself', () => {
     expect(read('$a $a max($a, $b)', { $a: '1x', $b: '$a' }).output).toBe(

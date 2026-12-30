@@ -36,8 +36,15 @@ import type {
 } from './types';
 import { Bucket } from './types';
 
-/** Parses a part of a token. With `isOwn`, the caller can change the groups. */
-type Recurse = (str: string, isOwn?: boolean) => ProcessedStyle;
+/**
+ * Parses a part of a token. With `isOwn`, the caller can change the groups.
+ * `opts` replaces the options for this part and what is in it.
+ */
+export type Recurse = (
+  str: string,
+  isOwn?: boolean,
+  opts?: ParserOptions,
+) => ProcessedStyle;
 
 /** A token that is left out: there is nothing in it, or it would be broken CSS. */
 const DROPPED: ClassifiedToken = { bucket: Bucket.Mod, processed: '' };
@@ -740,17 +747,24 @@ export function classify(
   if (handler) {
     const number = parseFloat(token);
     let processed: string;
+    // In its own definition, a unit is the one of CSS, as in
+    // `fr: (n) => `minmax(0, ${n}fr)``. This also ends a circle of units.
+    const read = (value: string) =>
+      recurse(value, true, {
+        ...opts,
+        units: { ...opts.units, [um[1]]: '' },
+      }).output;
 
     if (typeof handler !== 'string') {
-      processed = recurse(handler(number)).output;
+      processed = read(`${handler(number)}`);
     } else {
       const [, scale, unit] = handler.match(RE_RAW_UNIT) ?? [];
       if (unit) {
         processed = `${number * parseFloat(scale)}${unit}`;
         // Most units stand for one of CSS.
-        if (unit in opts.units!) processed = recurse(processed).output;
+        if (opts.units![unit]) processed = read(processed);
       } else {
-        const { output } = recurse(handler);
+        const output = read(handler);
         processed =
           number === 1 || !output ? output : `calc(${number} * ${output})`;
       }

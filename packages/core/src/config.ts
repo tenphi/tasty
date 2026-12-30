@@ -61,6 +61,7 @@ import {
   resetStyleWarnings,
   warnOnceDev,
   warnOnceInDevBuild,
+  withoutWarnings,
 } from './utils/warnings';
 import {
   CUSTOM_UNITS,
@@ -663,7 +664,12 @@ const hasServerStyles = () =>
  * the CSS of the server, and in another document.
  */
 function connectConfiguredStyles(): void {
-  SheetManager.getConfiguredGraph = () => getConfiguredStyles().graph;
+  SheetManager.getConfiguredGraph = () =>
+    // Until the first style, another configure() can define what is missing.
+    (hasStylesGenerated()
+      ? getConfiguredStyles()
+      : withoutWarnings(getConfiguredStyles)
+    ).graph;
 }
 
 /**

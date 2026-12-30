@@ -463,6 +463,24 @@ describe('a reference to a token that depends on the element', () => {
     },
   );
 
+  it('gives no warning about what a later configure() defines', () => {
+    enableDevWarnings();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    receive('', new ServerStyleCollector());
+
+    configure({
+      tokens: { '#text': text },
+      globalStyles: { main: { padding: { _: '2x', '@late': '1x' } } },
+    });
+    emitKeyframes({ to: { '#label': '#text' } });
+    expect(warn).not.toHaveBeenCalled();
+
+    configure({ states: { '@late': '@media(print)' } });
+    emitKeyframes({ to: { '#label': '#text' } });
+    other();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('has no type in another document', () => {
     configure({ tokens: { '#text': text } });
     const frame = document.createElement('iframe');

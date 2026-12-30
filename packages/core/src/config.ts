@@ -609,13 +609,10 @@ export function isTestEnvironment(): boolean {
   return Boolean(vitest || mocha);
 }
 
-/**
- * Create default configuration with optional test environment detection
- */
-function createDefaultConfig(isTest?: boolean): TastyConfig {
+function createDefaultConfig(): TastyConfig {
   return {
     maxRulesPerSheet: 8192,
-    forceTextInjection: isTest ?? false,
+    forceTextInjection: false,
     namePrefix: DEFAULT_NAME_PREFIX,
   };
 }
@@ -980,10 +977,9 @@ export function configure(config: Partial<TastyConfig> = {}): void {
 export function getConfig(): TastyConfig {
   if (currentConfig) return currentConfig;
 
-  const defaultConfig = createDefaultConfig(isTestEnvironment());
-  currentConfig = defaultConfig;
-  setRuntimeConfigState(defaultConfig);
-  return defaultConfig;
+  currentConfig = createDefaultConfig();
+  setRuntimeConfigState(currentConfig);
+  return currentConfig;
 }
 
 /**

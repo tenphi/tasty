@@ -22,7 +22,7 @@ import {
 } from '@tastyle/core/internal/ssr';
 import { hydrateTastyClasses } from '@tastyle/core/ssr/client';
 
-import { getTastySSRContext } from './context';
+import { getTastySSRContext, nonceStyles } from './context';
 
 // Auto-hydrate on module load (client only).
 // Reads the list in `window.__TASTY__` that the streaming scripts fill.
@@ -36,6 +36,9 @@ interface RegistryServer {
   /** The CSS of `configure()`, for the page that doesn't have it yet. */
   configuredCSS: string;
   isPageStart: boolean;
+  /** What `NonceStyle` adds, by `href`, and how many of them are written. */
+  nonceStyles: Map<string, string>;
+  written: number;
 }
 
 /**
@@ -122,7 +125,10 @@ export function TastyRegistry({
         nonce: getRuntimeConfigState()?.nonce,
         configuredCSS: collector.flushCSS(),
         isPageStart: false,
+        nonceStyles: new Map(),
+        written: 0,
       };
+      nonceStyles.set(collector, created.nonceStyles);
       if (response) servers.set(response, created);
 
       return {
@@ -135,7 +141,8 @@ export function TastyRegistry({
   });
 
   useServerInsertedHTML(() => {
-    if (!server) return null;
+    // The bundlers of Next.js drop the rest for the browser, as above.
+    if (process.env.NEXT_RUNTIME === '' || !server) return null;
 
     const { collector, nonce } = server;
     const css = collector.flushCSS();
@@ -154,6 +161,20 @@ export function TastyRegistry({
         : createStyle(server.configuredCSS, nonce);
     }
 
+    let nonceEl = null;
+    if (server.nonceStyles.size > server.written) {
+      const added = [...server.nonceStyles].slice(server.written);
+      const hrefs = added.map(([href]) => href);
+      server.written = server.nonceStyles.size;
+      // By this attribute, `NonceStyle` finds them in the browser.
+      nonceEl = createStyle(
+        added.map(([, text]) => text).join('\n'),
+        nonce,
+        hrefs.join(' '),
+      );
+      if (transferCache) names.push(...hrefs);
+    }
+
     // Without new CSS, it can list what is in the configured CSS.
     const scriptEl =
       names.length > 0 &&
@@ -168,6 +189,7 @@ export function TastyRegistry({
       Fragment,
       null,
       configuredEl,
+      nonceEl,
       css && createStyle(css, nonce),
       scriptEl,
     );
@@ -181,10 +203,11 @@ export function TastyRegistry({
   );
 }
 
-function createStyle(css: string, nonce?: string): ReactNode {
-  return createElement('style', {
-    'data-tastyle-ssr': '',
-    nonce,
-    dangerouslySetInnerHTML: { __html: css },
-  });
+/** React escapes a `</style` in the CSS, such as one in an SVG in a data URL. */
+function createStyle(css: string, nonce?: string, hrefs?: string): ReactNode {
+  return createElement(
+    'style',
+    { 'data-tastyle-ssr': '', 'data-href': hrefs, nonce },
+    css,
+  );
 }

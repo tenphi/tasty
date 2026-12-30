@@ -397,16 +397,15 @@ describe('tastyVite in a dev server', () => {
     // A build in an earlier test has changed it.
     vi.stubEnv('NODE_ENV', 'development');
     const warn = vi.spyOn(console, 'warn').mockReturnValue();
-    // A server that renders `tasty()` runs an edited configuration again.
-    configure({ states: { '@app': '@media(w > 7px)' } });
-    configure({ states: { '@app': '@media(w > 8px)' } });
+    // What the app configured is applied again after each file.
+    configure({ tokens: { $app: '1px' }, replaceTokens: { $app: '1px' } });
     await start({
       configFile: undefined,
       config: { tokens: { $twice: '1px' }, replaceTokens: { $twice: '1px' } },
     });
 
     await markPage('/second.ts');
-    expect(warn.mock.calls.join()).toMatch(/state '@app'.*Token "\$twice"/);
+    expect(warn.mock.calls.join()).toMatch(/Token "\$app".*Token "\$twice"/);
     warn.mockClear();
     await markPage();
     expect(warn).not.toHaveBeenCalled();

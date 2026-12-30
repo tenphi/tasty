@@ -15,6 +15,15 @@ import type { ServerStyleCollector } from '@tastyle/core/ssr';
 
 let context: Context<ServerStyleCollector | null> | undefined;
 
+/**
+ * The styles of Server Components on a page with a nonce, by their `href`.
+ * `NonceStyle` adds them, and the registry of the collector writes them.
+ */
+export const nonceStyles = new WeakMap<
+  ServerStyleCollector,
+  Map<string, string>
+>();
+
 /** Whether React is its development build, which it also decides only once. */
 let isDev: boolean | undefined;
 

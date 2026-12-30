@@ -207,6 +207,7 @@ The file has the built-in and configured `@property` rules, tokens and presets, 
 - Call the style functions and `computeStyles()` while a component renders. At the top of a module, in an event handler or after an `await` there is no registry to find: on the server, `computeStyles()` then returns its CSS as `css`, and the CSS of a style function is lost. They are plain functions, so a condition or a loop is fine. So is the callback of `useMemo()`, if you don't [delete unused styles](react-api.md#computestyles) in the browser.
 - The CSS of `configure()` comes first, in a tag of its own, so the rules of a page win over it. With `cacheComponents`, it is in the static shell, and a request adds only the CSS of its own part.
 - One registry is enough for an app. If a page has more of them, they write to one collector.
+- In `next dev`, an edit of the configuration shows after a reload. After you remove something from it, restart the server.
 
 ### Using Tasty in Server Components
 
@@ -217,7 +218,7 @@ The file has the built-in and configured `@property` rules, tokens and presets, 
 - **Pass a value that comes from data through `tokens`**, not `styles`. React never removes a tag that it moved. So a dashboard that sets a new `width` in `styles` on each refresh adds a tag each time, and every refresh takes longer than the one before. New steps in `useKeyframes()` without a `name` do the same. A token is a custom property on the element and needs no new CSS: see [`tokens` prop for dynamic values](methodology.md#tokens-prop-for-dynamic-values).
 - **A custom property, a counter style, a CSS function and the font faces of a family have one definition for the whole app**, also in `@property` and the like in `styles`, and when Tasty infers a type. CSS knows them by their name, and the tags stay after a navigation. Give another definition another name.
 - **A style function has no element**, so the next `tasty()` element in the tree renders its CSS. That is true of `useStyles()` too. Render one after the call. If a `computeStyles()` call comes first, its `css` has these rules: render it.
-- **Global rules stay before that element**, in a `<style data-tasty-rsc>`, so the rules of a page leave with it. These are the rules of `useGlobalStyles()`, `useRawCSS()`, `useProperty()` and `useFunction()`, and of `useKeyframes()` and `useCounterStyle()` with a `name`. In the parent, `:first-child` and `+` see that tag. With `cacheComponents`, Next.js keeps the last pages in the document, hidden, and their global rules still apply: begin the selector with a class that only that page has.
+- **Global rules stay before that element**, in a `<style data-tasty-rsc>`, so the rules of a page leave with it. These are the rules of `useGlobalStyles()`, `useRawCSS()`, `useProperty()` and `useFunction()`, and of `useKeyframes()` and `useCounterStyle()` with a `name`. That element must not be `<html>` or `<body>`, because React reports the tag there: if yours are `tasty()` elements, call the function in a component inside the `<body>`. In the parent, `:first-child` and `+` see that tag. With `cacheComponents`, Next.js keeps the last pages in the document, hidden, and their global rules still apply: begin the selector with a class that only that page has.
 - **Call the functions with global rules outside a `<Suspense>` boundary.** A rule is in the page once, where it was first. If that is a fallback, the rule goes away with it, also when the content calls the function again.
 - **Configured globals** (tokens, `@property`, `globalStyles`) are not in these tags. They come from `TastyRegistry`, also on a page without client components, or from the `withTastyNext()` shared stylesheet.
 
@@ -233,12 +234,7 @@ configure({ nonce: 'your-nonce-value' });
 
 Every `<style>`, `<link>` and `<script>` tag that Tasty renders gets it. The nonce belongs to the server process, like the rest of the configuration, not to one request.
 
-With a nonce, all styles of Server Components stay in a `<style data-tasty-rsc>` before the element, because React leaves the nonce out of a tag that it moves. So:
-
-- `:first-child` and `+` in the parent see that tag.
-- Each class is before the first element that needs it. If that element is in a `<Suspense>` fallback, its styles go away with it: render an element with the same styles before the boundary.
-- No element repeats a style that `computeStyles()` returned, so render its `css`.
-- Client components need a `TastyRegistry` above them. Without one, their tags are only in the HTML of the server, and hydration fails.
+With a nonce, the elements need a `TastyRegistry` above them, also in a page without client components. On the server, React leaves the nonce out of a tag that it moves, so the browser would block it. The registry writes these styles instead, in its own `<style data-tastyle-ssr>` tags.
 
 ---
 
@@ -475,6 +471,21 @@ runWithCollector(collector, () => {
     },
   });
 });
+```
+
+Here, the server writes `<html>`. If React renders it, as in React Router, nothing may come before the `<!DOCTYPE html>` of the first part. Put the first styles at the end of its `<head>`, and write no other HTML yourself:
+
+```tsx
+let isFirst = true;
+const writePart = () => {
+  const part = Buffer.concat(chunks.splice(0)).toString();
+  const start = isFirst ? part.indexOf('</head>') : 0;
+  isFirst = false;
+
+  res.write(part.slice(0, start));
+  writeStyles();
+  res.write(part.slice(start));
+};
 ```
 
 ---

@@ -76,7 +76,7 @@ These changes are less common:
   - A page keeps its `Astro.response.statusText`.
   - The first page that you open in `astro dev` after an install no longer gets two copies of Tasty.
 - **An SVG with its own `<style>`** in a data URL no longer ends the CSS of the page.
-- **With a CSP nonce**, client components keep their styles after a navigation.
+- **With a CSP nonce**, all components keep their styles after a navigation and when the content of a `<Suspense>` boundary arrives. In Next.js, the styles of Server Components need a `TastyRegistry` above them then.
 
 **What gets better at build time**
 

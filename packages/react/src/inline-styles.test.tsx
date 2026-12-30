@@ -6,6 +6,7 @@ import type {
   ReactNode,
 } from 'react';
 import { act, render } from '@testing-library/react';
+import { hydrateRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { computeStyles, configure, resetConfig } from '@tastyle/core';
@@ -69,6 +70,52 @@ describe('createStyledElement', () => {
     );
     expect(document.getElementById('wait')).toBeNull();
     expect(styleOf('content').display).toBe('flex');
+  });
+
+  it('keeps them with a nonce too', () => {
+    configure({ nonce: 'abc' });
+    const css = '.tinonce.tinonce { display: grid; }';
+    const props = { id: 'nonce', className: 'tinonce' };
+    const { rerender } = render(
+      createStyledElement('p', props, [{ href: 'tinonce', css }]),
+    );
+    rerender(<div {...props} />);
+    resetConfig();
+
+    expect(styleOf('nonce').display).toBe('grid');
+    expect(
+      [...document.querySelectorAll('style')]
+        .filter((style) => style.textContent === css)
+        .map((style) => style.nonce),
+    ).toEqual(['abc']);
+  });
+
+  it('hydrates in an <svg> with a nonce, where React moves no tags', async () => {
+    configure({ nonce: 'abc' });
+    const onRecoverableError = vi.fn();
+    const container = document.body.appendChild(document.createElement('div'));
+    // `TastyRegistry` writes the styles outside of the element.
+    container.innerHTML =
+      '<svg><path id="svg-nonce" class="tisvg"></path></svg>';
+    const root = await act(async () =>
+      hydrateRoot(
+        container,
+        <svg>
+          {createStyledElement(
+            'path',
+            { id: 'svg-nonce', className: 'tisvg' },
+            [{ href: 'tisvg', css: '.tisvg.tisvg { order: 7; }' }],
+          )}
+        </svg>,
+        { onRecoverableError },
+      ),
+    );
+    resetConfig();
+
+    expect(styleOf('svg-nonce').order).toBe('7');
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    act(() => root.unmount());
+    container.remove();
   });
 
   it('has one tag of a class for the page, and global rules only while their element is there', () => {
@@ -261,11 +308,5 @@ describe('the at-rules of Server Components', () => {
       '@counter-style',
       '@function',
     ]);
-  });
-
-  it('are all written with a nonce, because the tags leave with the element', () => {
-    configure({ nonce: 'abc' });
-
-    expect(hydrate().match(AT_RULES)).toHaveLength(5);
   });
 });

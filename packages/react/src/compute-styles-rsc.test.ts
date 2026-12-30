@@ -8,6 +8,7 @@ import { emitGlobalStyles } from '@tastyle/core/src/style-functions/global-style
 import { emitRawCSS } from '@tastyle/core/src/style-functions/raw-css';
 import type { Styles } from '@tastyle/core/src/styles/types';
 import { tasty } from './tasty';
+import { renderStream } from './test/render-stream';
 
 const styles: Styles = {
   '@property': {
@@ -111,13 +112,15 @@ describe('computeStyles RSC ancillary resources', () => {
     );
   });
 
-  it('keeps the tag next to the element with a nonce, which React would drop', () => {
+  it('passes the nonce on to React, which needs it for styles too', async () => {
     configure({ nonce: 'abc' });
     const Box = tasty({ styles: { display: 'flex' } });
-    const html = renderToStaticMarkup(createElement(Box));
+    const html = await renderStream(createElement(Box), {
+      nonce: { style: 'abc' },
+    });
 
     expect(html).toMatch(
-      /^<style data-tasty-rsc="" nonce="abc">[^<]*display:\s*flex[^<]*<\/style><div class="t[a-z0-9]+"><\/div>$/,
+      /^<style nonce="abc" data-precedence="tasty" data-href="(t[a-z0-9]+)">[^<]*display:\s*flex[^<]*<\/style><div class="\1"><\/div>$/,
     );
   });
 });

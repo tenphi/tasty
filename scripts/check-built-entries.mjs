@@ -96,7 +96,7 @@ const expectedChunks = {
     'shared-utils-',
     'style-engine-',
   ],
-  '@tastyle/react': ['context-', 'styled-element.js'],
+  '@tastyle/react': ['context-', 'nonce-style.js', 'styled-element.js'],
   '@tastyle/compiler': [
     'build-config-',
     'build-css-',
@@ -270,14 +270,22 @@ for (const entry of ['@tastyle/react', '@tastyle/core', '@tastyle/core/ssr']) {
   );
 }
 
-// Next.js finds the client component of Server Components by this directive. The
-// browser loads the file on their pages, where Tasty has no other code.
-const styledElement = join(
+// Next.js finds the client components of Server Components by this directive.
+// The browser loads the files on their pages, where Tasty has no other code.
+const reactDist = join(
   packages.find(({ name }) => name === '@tastyle/react').dir,
-  'dist/styled-element.js',
+  'dist',
 );
-assert.match(readFileSync(styledElement, 'utf8'), /^["']use client["'];/);
-assert.deepEqual(readImports(styledElement), ['react']);
+for (const [file, imports] of [
+  ['styled-element.js', [/^react$/]],
+  ['nonce-style.js', [/^\.\/chunks\/context-/, /^react$/]],
+]) {
+  const path = join(reactDist, file);
+  assert.match(readFileSync(path, 'utf8'), /^["']use client["'];/);
+  const found = readImports(path).sort();
+  assert.equal(found.length, imports.length, `${file} imports ${found}`);
+  imports.forEach((name, i) => assert.match(found[i], name));
+}
 
 // `withTastyZero()` gives Next.js the paths of these two files.
 const compilerDir = packages.find(

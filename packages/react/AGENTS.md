@@ -22,6 +22,7 @@ src/
   request-scope.ts      How core finds the collector and the cache of the request, and computeStyles() bound to it
   inline-styles.ts      The <style> tags of tasty() elements in Server Components
   styled-element.ts     An element with those tags, the one file of Server Components that the browser loads
+  nonce-style.ts        What replaces a tag on a page with a nonce, which then loads this file too
   batch-provider.tsx    TastyBatchProvider: when batched styles reach the page
   hooks/                useStyles(), and the style functions: names, overloads and docs for the ones in core
   ssr/                  The registry for Next.js, the context it uses, and core's entries exported again

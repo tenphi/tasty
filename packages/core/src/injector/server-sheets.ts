@@ -155,7 +155,7 @@ export function syncServerStyles(page: Page, registry: RootRegistry): void {
 
   // React moves the `<style>` tags of Server Components to the head, where
   // they stay, and lists every `href` in an attribute. The ones next to an
-  // element, which a page with a nonce has, leave with it, so they don't count.
+  // element have global rules and leave with it, so they don't count.
   if (!registry.rscStylesScanned) {
     registry.rscStylesScanned = true;
     for (const { dataset } of document.querySelectorAll<HTMLElement>(

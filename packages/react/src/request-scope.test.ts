@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { build } from 'esbuild';
 import type { BuildOptions, Plugin } from 'esbuild';
-import { createElement, use } from 'react';
+import { createElement, isValidElement, use } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { createFromReadableStream } from 'react-server-dom-webpack/client.node';
 
@@ -85,11 +85,13 @@ const clientFiles: Plugin = {
 };
 /** What the server says about each of those files. */
 const clientManifest = Object.fromEntries(
-  ['styled-element', 'link', 'image'].map((id) => [
+  ['styled-element', 'link', 'image', 'slow'].map((id) => [
     id,
-    { id, chunks: [], name: '' },
+    { id, chunks: id === 'slow' ? ['slow', 'slow.js'] : [], name: '' },
   ]),
 );
+/** A script that is still loading. */
+vi.stubGlobal('__webpack_chunk_load__', () => new Promise(vi.fn()));
 vi.stubGlobal(
   '__webpack_require__',
   (id: string) =>
@@ -99,7 +101,11 @@ vi.stubGlobal(
 /** What the browser gets from the output of Server Components. */
 function parse<T>(output: string): Promise<T> {
   return createFromReadableStream<T>(new Response(output).body!, {
-    serverConsumerManifest: { moduleMap: null, serverModuleMap: null },
+    serverConsumerManifest: {
+      moduleLoading: null,
+      moduleMap: null,
+      serverModuleMap: null,
+    },
   });
 }
 
@@ -136,6 +142,7 @@ describe('the request cache in Server Components', () => {
     renderFallback(): Promise<string>;
     renderDeep(depth: number): Promise<string>;
     renderKinds(): Promise<string>;
+    renderSlow(): Promise<string>;
     computeOutsideRequest(): (string | undefined)[];
   };
 
@@ -251,6 +258,15 @@ describe('the request cache in Server Components', () => {
           );
         }
 
+        const Slow = tasty({
+          as: registerClientReference(() => {}, 'slow', 'Slow'),
+          styles,
+        });
+
+        export function renderSlow() {
+          return toText(createElement('main', null, createElement(Slow)));
+        }
+
         export function computeOutsideRequest() {
           return [1, 2].map(() => computeStyles({ display: 'grid' }).css);
         }
@@ -318,6 +334,14 @@ describe('the request cache in Server Components', () => {
       'commonjs',
       'part',
     ]);
+  });
+
+  it('does not hold up an element until the script of a client component loads', async () => {
+    const main = await parse<ReactElement<{ children: ReactNode }>>(
+      await page.renderSlow(),
+    );
+    // React makes a lazy child of an element that has to wait.
+    expect(isValidElement(main.props.children)).toBe(true);
   });
 
   it('sends no word for a prop that nobody set', async () => {

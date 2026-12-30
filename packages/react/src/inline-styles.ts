@@ -12,6 +12,7 @@ import {
 } from '@tastyle/core/internal/runtime';
 import type { InlineStyle } from '@tastyle/core/internal/runtime';
 
+import { NonceStyle } from './nonce-style';
 import { requestScope } from './request-scope';
 import { StyledElement } from './styled-element';
 
@@ -43,7 +44,13 @@ export function createStyledElement(
 
   // The tags come before the children, which refer to them in the payload.
   return isClient
-    ? createElement(StyledElement, { tastyType: type, tastyTags, ...props })
+    ? createElement(StyledElement, {
+        // As a prop, a client component would hold up this element until its
+        // script has loaded. As the type of an element, it doesn't.
+        tastyType: typeof type === 'string' ? type : createElement(type),
+        tastyTags,
+        ...props,
+      })
     : createElement(Fragment, null, tastyTags, createElement(type, props));
 }
 
@@ -53,8 +60,7 @@ export function createStyledElement(
  * of its classes, and none depends on another one to stay in the page.
  *
  * Global rules stay next to the element. They apply to the page that it is on,
- * and have to go away with it. With a nonce everything stays there: React leaves
- * the nonce out of a tag that it moves, unless the server gave it one for styles.
+ * and have to go away with it.
  */
 function renderInlineStyles(styles: readonly InlineStyle[]): ReactNode[] {
   checkRequestScope(requestScope);
@@ -67,16 +73,14 @@ function renderInlineStyles(styles: readonly InlineStyle[]): ReactNode[] {
   for (const style of styles) {
     const { href, css } = style;
 
-    if (nonce || !href) {
+    if (!href) {
       inPlace.push(style);
     } else if (tags.has(style)) {
       styleTags.push(tags.get(style));
     } else {
-      const tag = createElement(
-        'style',
-        { key: href, href, precedence: 'tasty' },
-        css,
-      );
+      const tag = nonce
+        ? createElement(NonceStyle, { key: href, href, nonce }, css)
+        : createElement('style', { key: href, href, precedence: 'tasty' }, css);
       tags.set(style, tag);
       fresh.add(tag);
     }

@@ -22,9 +22,9 @@ describe('a transition of a style', () => {
 });
 
 /**
- * An entry that names one property wins over a group that covers it, in either
- * order. Otherwise the later entry wins. The browser runs each list, and says
- * which properties a shorthand sets.
+ * An entry that names one property wins over a group, in either order. For the
+ * rest, and for `all`, the later entry wins. The browser runs each list, and
+ * says which properties a shorthand sets.
  */
 describe('the times of a list', () => {
   const NAMES = [
@@ -34,7 +34,10 @@ describe('the times of a list', () => {
     ...['radius', 'borderTopLeftRadius', 'outline', 'outlineColor'],
     ...['outlineOffset', 'gap', 'rowGap', 'margin', 'marginTop'],
     ...['marginInline', 'preset', 'font', 'fontSize', 'letterSpacing'],
-    ...['flow', 'flex', 'flexFlow', 'flexDirection'],
+    ...['lineHeight', 'flow', 'flex', 'flexFlow', 'flexDirection'],
+    ...['align', 'alignItems', 'justify', 'place', 'placeItems'],
+    ...['width', 'min-width', 'inlineSize', 'min-inline-size'],
+    ...['-webkit-box-shadow', 'fade', '-webkit-mask-image', 'inset', 'top'],
   ];
   /** Every property that the names set, with a value that can change. */
   const stylesAt = (n: number) => {
@@ -47,7 +50,11 @@ describe('the times of a list', () => {
       outline: ${n}px solid ${color}; outline-offset: ${n}px;
       gap: ${n}px; margin: ${n}px;
       font: ${n}00 ${n}px / ${n} serif; letter-spacing: ${n}px;
-      flex: ${n}; flex-flow: ${n === 1 ? 'row nowrap' : 'column wrap'};`;
+      flex: ${n}; flex-flow: ${n === 1 ? 'row nowrap' : 'column wrap'};
+      place-items: ${n === 1 ? 'start' : 'end'};
+      place-content: ${n === 1 ? 'start' : 'end'};
+      width: ${n}px; min-width: ${n}px; max-width: ${n}px;
+      mask: linear-gradient(${color}, red); inset: ${n}px;`;
   };
   const element = document.createElement('div');
   document.body.append(element);
@@ -56,7 +63,7 @@ describe('the times of a list', () => {
   function run(transition: string): Map<string, number> {
     element.style.cssText = stylesAt(1);
     element.getBoundingClientRect();
-    // The words of `flex-flow` change only with `allow-discrete`.
+    // Words, such as those of `flex-flow`, change only with `allow-discrete`.
     element.style.cssText = `${stylesAt(9)}
       transition: ${transition}; transition-behavior: allow-discrete`;
 
@@ -88,15 +95,15 @@ describe('the times of a list', () => {
     const times = new Map<string, number>();
 
     for (const longhand of longhands) {
-      let winner: Set<string>[] = [];
+      let hasNamed = false;
       names.forEach((name, i) => {
         const entry = entries.get(name)!;
-        const isNamed = winner.length === 1 && entry.length > 1;
+        const isNamed = entry.length === 1 && name !== 'all';
         if (
           entry.some((property) => property.has(longhand)) &&
-          !(isNamed && entry.some((property) => winner[0].isSubsetOf(property)))
+          (isNamed || name === 'all' || !hasNamed)
         ) {
-          winner = entry;
+          hasNamed = isNamed;
           times.set(longhand, i + 1);
         }
       });
@@ -132,8 +139,8 @@ describe('the times of a list', () => {
     const lists = Array.from({ length: 600 }, (_, i) =>
       Array.from({ length: 3 + (i % 3) }, pick),
     );
-    // `flex` is no shorthand of `flex-flow`, so it takes nothing from it.
-    lists.push(['flexFlow', 'flex', 'flow']);
+    lists.push(['alignItems', 'placeItems', 'place']);
+    lists.push(['lineHeight', 'font', 'preset']);
     expect(findWrong(lists)).toEqual([]);
   });
 });

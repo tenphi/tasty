@@ -577,7 +577,7 @@ CSS has different mechanisms for different condition types:
 
 - Modifiers → attribute selectors
 - Media queries → `@media` blocks
-- Container queries → `@container` blocks
+- Container queries → `@container` blocks, one for each container name, and without a name one for each feature, because a browser takes the nearest container that can answer everything in a query
 - Root state → `:root` / root groups
 - Supports → `@supports` blocks
 

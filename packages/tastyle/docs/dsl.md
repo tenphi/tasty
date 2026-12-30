@@ -796,6 +796,8 @@ const Panel = tasty({
 
 Container style queries use `$prop` (boolean) or `$prop=value` syntax, which maps to CSS `style(--prop)` or `style(--prop: value)`. Tasty reads the value as the value of a style, so `@($size=2x)` is `style(--size: 16px)`, which `$size: '2x'` sets. A word is emitted unquoted, so it matches a custom property set to the identifier `danger`, not the string `"danger"`. In CSS, `style(--prop)` does not match a property that has its initial value, such as `$gap: '0px'`: Tasty registers it with the initial value `0px`. To match that value, name it: `@($gap=0px)`.
 
+Without a name, each `@(…)` looks for the nearest container that can answer it, also when you combine several: in `@($compact) & @(w < 600px)`, the parent can answer the first, and only a container with a `containerType` the second. Queries with one name ask one container, and so does a single query: `@(($compact) and (w < 600px))`.
+
 Other size features pass through as written: `@(aspect-ratio > 1)` → `@container (aspect-ratio > 1)`, `@(orientation: portrait)` → `@container (orientation: portrait)`. They need a container with `containerType: 'size'`, since an `inline-size` container has no block size to compare against.
 
 ### `@supports(...)` — Feature Queries

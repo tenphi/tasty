@@ -386,6 +386,7 @@ function containerToParsed(
   state: ContainerCondition,
 ): ParsedContainerCondition {
   let condition: string;
+  let feature: string = state.subtype;
 
   if (state.subtype === 'style') {
     // Style query: style(--prop: value)
@@ -396,10 +397,12 @@ function containerToParsed(
   } else if (state.subtype === 'raw') {
     // Raw function query: passed through verbatim (e.g., scroll-state(stuck: top))
     condition = state.rawCondition!;
+    feature = condition;
   } else {
     // Dimension query
+    feature = state.dimension || 'width';
     condition = buildDimensionCondition(
-      state.dimension || 'width',
+      feature,
       state.lowerBound,
       state.upperBound,
       'width',
@@ -411,6 +414,7 @@ function containerToParsed(
     condition,
     negated: state.negated ?? false,
     subtype: state.subtype,
+    feature,
     property: state.property,
     propertyValue: state.propertyValue,
   };
@@ -1821,26 +1825,20 @@ export function buildAtRulesFromVariant(variant: SelectorVariant): string[] {
     atRules.push(`@media ${mediaFeatures.sort().join(' and ')}`);
   }
 
-  // Add container rules - group by container name and combine with "and"
-  if (variant.containerConditions.length > 0) {
-    // Group conditions by container name (undefined = unnamed/nearest)
-    const byName = new Map<string | undefined, ParsedContainerCondition[]>();
-    for (const cond of variant.containerConditions) {
-      const group = byName.get(cond.name) || [];
-      group.push(cond);
-      byName.set(cond.name, group);
-    }
-
-    // Build one @container rule per container name
-    for (const [name, conditions] of byName) {
-      // CSS Container Query syntax requires parentheses around negated conditions:
-      // @container (not style(--x)) and style(--y) - NOT @container not style(--x) and style(--y)
-      const conditionParts = conditions.map((c) =>
-        c.negated ? `(not ${c.condition})` : c.condition,
-      );
-      const namePrefix = name ? `${name} ` : '';
-      atRules.push(`@container ${namePrefix}${conditionParts.join(' and ')}`);
-    }
+  // One rule for each container name, and without a name for each feature. A
+  // browser takes the nearest container that can answer everything in a query,
+  // so `(width < 200px) and style(--a)` would look for `--a` on a farther
+  // element than `style(--a)`.
+  const containers = new Map<string, string[]>();
+  for (const c of variant.containerConditions) {
+    const key = c.name ?? `|${c.feature}`;
+    const condition = c.negated ? `(not ${c.condition})` : c.condition;
+    const query = containers.get(key);
+    if (query) query.push(condition);
+    else containers.set(key, [(c.name ? `${c.name} ` : '') + condition]);
+  }
+  for (const query of containers.values()) {
+    atRules.push(`@container ${query.join(' and ')}`);
   }
 
   // Add supports rules - combine all conditions with "and"

@@ -51,6 +51,8 @@ export interface ParsedContainerCondition {
   negated: boolean;
   /** Subtype for structured analysis */
   subtype: 'dimension' | 'style' | 'raw';
+  /** What it asks about: a dimension, `style`, or a raw query itself */
+  feature: string;
   /** For style queries: property name (without --) */
   property?: string;
   /** For style queries: property value (undefined = existence check) */

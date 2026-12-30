@@ -238,7 +238,7 @@ border: '1bw $my-style'; // → 1px var(--my-style) var(--border-color)
 
 - Names keep their case, since CSS custom properties are case-sensitive: `$myVar` is `--myVar` and is referenced as `$myVar`. A leading capital is not supported and folds — `$Foo` and `#Purple` become `--foo` and `--purple-color` — so start names lowercase. A name that starts with a digit folds up to its first hyphen: `#2XL` is `--2xl-color`. Kebab-case (`$my-var`) remains the convention.
 - A `$name` reference is untyped: it fills the first free slot in a shorthand. Above, `$my-style` lands in the line style's slot, before the default color.
-- Write a color as `#name`. `$name-color` is only for pointing at a raw CSS custom property, one with no token behind it, that holds a color.
+- Write a color as `#name`. `$name-color` is only for pointing at a raw CSS custom property, one with no token behind it, that holds a color. A token can take its color from one: `'#brand': '$app-brand'`.
 - Nothing can join a `$name`. Write math in one pair of parentheses, with spaces: `($gap / 2)`, `(-1 * $gap)`, `((1x + $gap) / 2)`.
 - A value can have `;`, `{` and `}` only inside a string or `url()`, and `;` also in `if()`.
 - `preset` and `transition` take token _names_, not values, so a `$name` cannot stand in for one: Tasty warns in development and ignores it.
@@ -797,6 +797,8 @@ const Panel = tasty({
 
 Container style queries use `$prop` (boolean) or `$prop=value` syntax, which maps to CSS `style(--prop)` or `style(--prop: value)`. Tasty reads the value as the value of a style, so `@($size=2x)` is `style(--size: 16px)`, which `$size: '2x'` sets. A word is emitted unquoted, so it matches a custom property set to the identifier `danger`, not the string `"danger"`. In CSS, `style(--prop)` does not match a property that has its initial value, such as `$gap: '0px'`: Tasty registers it with the initial value `0px`. To match that value, name it: `@($gap=0px)`.
 
+Without a name, each `@(…)` looks for the nearest container that can answer it, also when you combine several: in `@($compact) & @(w < 600px)`, the parent can answer the first, and only a container with a `containerType` the second. Queries with one name ask one container, and so does a single query: `@(($compact) and (w < 600px))`.
+
 Other size features pass through as written: `@(aspect-ratio > 1)` → `@container (aspect-ratio > 1)`, `@(orientation: portrait)` → `@container (orientation: portrait)`. They need a container with `containerType: 'size'`, since an `inline-size` container has no block size to compare against.
 
 ### `@supports(...)` — Feature Queries
@@ -917,6 +919,8 @@ color: {
 | `!@root(schema=dark)`  | `:root:not([data-schema="dark"])` |
 
 Root conditions are prepended to the component selector inside `:where()`: `:where(:root[data-schema="dark"]) .t0.t0 { ... }`.
+
+So `@root()` works for what is inside of `<html>`. In the styles of `<html>` itself, such as `<html className={className}>`, a map with `@root()` gives no value, not even the default. Write the state without it there: `schema=dark`.
 
 ### `@own(...)` — Sub-element's Own State
 
@@ -1088,7 +1092,7 @@ Each step is a styles object, so tokens and units work in it. A step has no stat
 
 Keyframes names are case-sensitive: `animation: 'fadeIn 1s'` matches `fadeIn`, and not `fadein`, defined here, in `configure({ keyframes })`, or in plain CSS.
 
-Tasty emits each keyframes block under its name plus a hash of its steps (`pulse` becomes `pulse-zx5e87`) and rewrites `animation` and `animationName` to match, so a local name works only in the styles object that declares it. Keyframes for the whole app go in [`configure({ keyframes })`](configuration.md#options); a local definition with the same name wins over the global one. Only the keyframes an `animation` or `animationName` references are injected. Names that match neither, such as `@keyframes` from plain CSS, pass through unchanged. So does a name inside a function, as in `($enter, pulse 1s)` or `if(…)`: Tasty doesn't look for keyframes there. To inject keyframes outside a styles object, [`useKeyframes()`](react-api.md#usekeyframes) returns the name it generates.
+Tasty emits each keyframes block under its name plus a hash of its steps (`pulse` becomes `pulse-zx5e87`) and rewrites `animation` and `animationName` to match, so a local name works only in the component that declares it. Keyframes for the whole app go in [`configure({ keyframes })`](configuration.md#options); a local definition with the same name wins over the global one. Only the keyframes an `animation` or `animationName` references are injected. Names that match neither, such as `@keyframes` from plain CSS, pass through unchanged. So does a name inside a function, as in `($enter, pulse 1s)` or `if(…)`: Tasty doesn't look for keyframes there. At-rules can also stand in the styles of a sub-element. A component has one definition for each name, so give two animations two names. To inject keyframes outside a styles object, [`useKeyframes()`](react-api.md#usekeyframes) returns the name it generates.
 
 ---
 

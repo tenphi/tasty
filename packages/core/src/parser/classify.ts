@@ -9,6 +9,7 @@ import {
   CSS_WIDE_KEYWORDS,
   DERIVED_COLOR_FUNCS,
   POLYMORPHIC_COLOR_FUNC,
+  RE_ANY_VALUE_FUNC,
   RE_COLOR_LAYER,
   RE_COLOR_NAME,
   RE_COLOR_VAR,
@@ -22,7 +23,6 @@ import {
   RE_STRAY_SIGN,
   RE_TOKEN_ALPHA,
   RE_UNIT_NUM,
-  RE_UNTYPED_CALL,
   RE_VENDOR_KEYWORD,
   VALUE_KEYWORDS,
   canonicalFuncName,
@@ -168,7 +168,8 @@ function isSingleColor(group: StyleDetails | undefined): boolean {
 
 /**
  * Classify the value of a replace token. An untyped reference in a `#name`, such
- * as `var(--brand)`, is meant as a color, so it can be read as one too.
+ * as `var(--brand)` or `if(…)`, is meant as a color, so it can be read as one
+ * too.
  */
 function classifyReplacement(
   name: string,
@@ -181,7 +182,7 @@ function classifyReplacement(
 
   return name[0] === '#' &&
     result.bucket === Bucket.Value &&
-    RE_UNTYPED_CALL.test(result.processed)
+    RE_ANY_VALUE_FUNC.test(result.processed)
     ? { ...result, bucket: Bucket.ColorValue }
     : result;
 }
@@ -393,7 +394,15 @@ export function classify(
       const funcResult = opts.functions[cssName](groups);
       // Empty result signals a recursion-cycle bail: leave the call as-is.
       if (funcResult !== '') {
-        return classify(funcResult, { ...opts, functions: undefined }, recurse);
+        const result = classify(
+          funcResult,
+          { ...opts, functions: undefined },
+          recurse,
+        );
+        // Several values, such as `0 1px red`, are not a word.
+        return result.bucket === Bucket.Mod && result.processed.includes(' ')
+          ? { ...result, bucket: Bucket.Value }
+          : result;
       }
     }
     return {

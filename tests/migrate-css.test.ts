@@ -318,13 +318,14 @@ function renamePackages(code: string): string {
 
 /**
  * What has to stay the same. The name of a class does not: it is a hash of the
- * styles with their keys. The built-in properties differ in v4 on purpose.
+ * styles with their keys. The built-in properties differ in v4 on purpose, and
+ * so do the spaces and line breaks around a rule of `tastyStatic()`.
  */
 function rulesOf({ css, names }: { css: string; names: string[] }): string {
   const rules = css.replace(/^(@layer [\w.]+ \{ )?(@property|\/\*).*\n+/gm, '');
   return [...new Set(names)].reduce(
     (text, name, index) => text.replaceAll(name, `class-${index}`),
-    rules,
+    rules.replace(/\s+/g, ' ').trim(),
   );
 }
 

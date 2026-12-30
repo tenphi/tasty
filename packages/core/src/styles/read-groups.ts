@@ -47,7 +47,8 @@ export interface ValueSyntax {
   isMacro?: boolean;
 }
 
-const RE_LENGTH = /^[-+]?\.?\d|^(calc|min|max|clamp|round|mod|rem|abs|hypot)\(/;
+const RE_LENGTH =
+  /^[-+]?\.?\d\S*$|^(calc|min|max|clamp|round|mod|rem|abs|hypot)\(/;
 
 /**
  * Whether a value can only be a length: a number, a function of math, or what a

@@ -30,7 +30,8 @@ function splitByVariant(
 
   for (const key of Object.keys(base)) {
     const value = base[key];
-    if (!isStateMap(value)) continue;
+    // Not the rules of `@keyframes`, which have names and no states.
+    if (!isStateMap(value) || key[0] === '@') continue;
 
     if (isSelector(key)) {
       const other = variant[key];

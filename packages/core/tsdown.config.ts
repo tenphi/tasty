@@ -6,7 +6,7 @@ export default definePackage(import.meta.dirname, {
   hydration:
     /[\\/](?:injector[\\/](?:global-state|types)|ssr[\\/]hydrate)\.ts$/,
   'config-engine':
-    /[\\/](?:config-normalize|utils[\\/](?:resolve-recipes-core|typography))\.ts$/,
+    /[\\/](?:config-normalize|utils[\\/](?:lift-at-rules|resolve-recipes-core|typography))\.ts$/,
   'shared-utils':
     /[\\/]utils[\\/](?:check-token-key|empty-values|has-keys|is-dev-env|is-selector|merge-styles|read-state-map|state-map|warnings)\.ts$/,
   dsl: /[\\/](?:parser[\\/].+|plugins[\\/].+|utils[\\/](?:color-math|color-space|selector-transform|string|styles)\.ts)$/,

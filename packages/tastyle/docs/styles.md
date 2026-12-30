@@ -119,7 +119,7 @@ Spacing between child elements. Adapts to layout type.
 | `true`    | Default gap (`1x`)            |
 | Number    | Converted to `px`             |
 
-For flex/grid layouts, outputs native `gap`. For block layouts, emulates gap using `margin` on children based on `flow` direction: the row gap spaces a column (`margin-bottom`), the column gap spaces a row (`margin-right`), and a wrapping flow uses both, with a negative margin on the element itself. So in a block layout, don't set a `margin` on the children, or on an element that wraps: use `display: 'flex'` there.
+For flex/grid layouts, outputs native `gap`. For block layouts, emulates gap using `margin` on children based on `flow` direction: the row gap spaces a column (`margin-bottom`), the column gap spaces a row (`margin-right`), and a wrapping flow uses both, with a negative margin on the same sides of the element itself. When the children, or an element that wraps, need a `margin` of their own on these sides, use `display: 'flex'`.
 
 ### `padding`
 

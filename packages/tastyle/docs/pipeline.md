@@ -567,7 +567,7 @@ Converts condition trees into actual CSS selectors and at-rules.
    - the flat root modifiers + pseudos and the root element's `:is()`/`:not()` groups are combined into one `:where(...)` (`buildSelectorFromVariant`);
    - the sub-element (`@own`) groups are wrapped in a **separate** `:where(...)` so the sub-element's structural `[data-element="X"]` specificity is preserved while its states are zeroed. When the suffix ends in a pseudo-element, these are the pseudo-element's own states and stay after it (`::part(label):where(:hover)`). States a pseudo-element can't have (attributes, modifiers, classes, tree-structural pseudo-classes) are dropped with a `PSEUDO_ELEMENT_STATE_IGNORED` warning before Stage 0, using the CSS language alone, never per-browser support (`pseudo-element-states.ts`). A direct selector that ends in a pseudo-element (`.card::before`) is rendered separately: its root states are checked the same way and go after the pseudo-element, its `@parent` segments before it, at the `pseudoElementAt` each `CSSRule` records;
    - `@parent` ancestors (`parentGroupsToCSS`) become `:where(... *)` / `:where(:not(... *))`;
-   - the `@root` context prefix (`rootStateToPrefix`) becomes `:where(:root...)` (zeroing the `:root` pseudo too). When a direct selector can only match the root itself (`:root`, `html`, `:where(:root)`), the state segment joins it instead — `:root:where([data-schema="dark"])` — since an ancestor prefix would ask for a `:root` inside the root.
+   - the `@root` context prefix (`rootStateToPrefix`) becomes `:where(:root...)` (zeroing the `:root` pseudo too). A part of a direct selector can be the root itself, as in `html .card` or `[data-schema]`, and an ancestor prefix would ask for a `:root` around it. So the state is a test next to it, `html .card:where(:root[data-schema="dark"], :root[data-schema="dark"] *)`, and just `:root:where([data-schema="dark"])` for `:root`. Only tags and classes, such as `body` or `.card`, take the prefix.
 
    The only specificity anchors that remain are the doubled component class (`.tXX.tXX`, added by the injector) and sub-element `[data-element]` attributes. Because Stage 2b already makes ordinary rules mutually exclusive, zeroing specificity never changes _which_ rule matches — it only makes additive layering (`__` fallback floor, `@starting-style`) resolve deterministically by source order (see the post-pass). Canonical sorting/dedup/subsumption still run first; `:where()` is only the final wrapper, and both output paths (injector and direct-selector / SSR) consume the same wrapped fragments.
 
@@ -577,7 +577,7 @@ CSS has different mechanisms for different condition types:
 
 - Modifiers → attribute selectors
 - Media queries → `@media` blocks
-- Container queries → `@container` blocks
+- Container queries → `@container` blocks, one for each container name, and without a name one for each feature, because a browser takes the nearest container that can answer everything in a query
 - Root state → `:root` / root groups
 - Supports → `@supports` blocks
 
@@ -591,7 +591,7 @@ interface CSSRule {
   declarations: string; // CSS declarations (e.g. 'color: red;')
   atRules?: string[]; // Wrapping at-rules
   rootPrefix?: string; // Root state prefix
-  rootState?: string; // Root-state segment without its :root anchor; lets a root selector take states directly
+  rootState?: string; // Root-state segment without its :root anchor, for a direct selector that can be the root
   pseudoElementAt?: number[]; // Per selector fragment, where a direct selector's pseudo-element goes
   startingStyle?: boolean; // Wrap declarations in @starting-style
   layer?: number; // Rules with this selector merge only within a layer

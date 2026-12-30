@@ -1,4 +1,4 @@
-import { CSS_WIDE_KEYWORDS, RE_UNTYPED_CALL } from '../parser/const';
+import { CSS_WIDE_KEYWORDS, RE_ANY_VALUE_FUNC } from '../parser/const';
 import { normalizeDslName, toSnakeCase } from '../utils/string';
 import {
   normalizeColorTokenValue,
@@ -68,7 +68,7 @@ export function createStyle(
         }
       }
 
-      const processed = parseStyle(
+      const { groups, output } = parseStyle(
         withUnit(finalCssStyle, styleValue as StyleValue),
       );
 
@@ -76,7 +76,14 @@ export function createStyle(
         typeof styleValue === 'string' &&
         finalCssStyle.startsWith('--') &&
         finalCssStyle.endsWith('-color') &&
-        !CSS_WIDE_KEYWORDS.has(processed.output)
+        !CSS_WIDE_KEYWORDS.has(output) &&
+        // One value that only the browser can read. It can be a color.
+        !(
+          groups.length === 1 &&
+          groups[0].all.length === 1 &&
+          !groups[0].colors.length &&
+          RE_ANY_VALUE_FUNC.test(output)
+        )
       ) {
         styleValue = styleValue.trim();
 
@@ -85,17 +92,9 @@ export function createStyle(
         // tokens, a literal or keyword passes through as authored. Nothing needs
         // rewriting into a particular color space — opacity is applied with
         // `color-mix()`, which the browser resolves against whatever the value
-        // turns out to be. The parser can't tell if a `var()` holds a color, so
-        // it is taken for one.
-        const { groups, output } = processed;
-        const isUntyped =
-          groups.length === 1 &&
-          groups[0].all.length === 1 &&
-          RE_UNTYPED_CALL.test(output);
+        // turns out to be.
         return {
-          [finalCssStyle]:
-            parseColor(styleValue as string, isUntyped).color ??
-            (isUntyped ? output : ''),
+          [finalCssStyle]: parseColor(styleValue as string).color ?? '',
         };
       }
 
@@ -107,7 +106,7 @@ export function createStyle(
         }
       });
 
-      return { [finalCssStyle]: processed.output };
+      return { [finalCssStyle]: output };
     };
 
     CACHE[key] = createHandler([styleName], styleHandler);

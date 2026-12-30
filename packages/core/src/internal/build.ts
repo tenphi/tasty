@@ -49,6 +49,7 @@ export {
   formatPropertyTypes,
   hasPropertyType,
 } from '../ssr/format-property';
+export { formatRules } from '../ssr/format-rules';
 export { clearGlobalPredefinedStates } from '../states';
 export { resetHandlers } from '../styles/predefined';
 export { mergeStyles } from '../utils/merge-styles';

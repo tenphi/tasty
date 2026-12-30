@@ -7,14 +7,20 @@ import { Lru } from '../parser/lru';
 import { camelToKebab } from './case-converter';
 import { warnOnceInDevBuild } from './warnings';
 
-const cache = new Lru<string, Record<string, string>>();
+/** The names of the attributes. To make one takes longer than all the rest. */
+const attrNames = new Lru<string, string>();
+
+function getAttrName(key: string): string {
+  let name = attrNames.get(key);
+  if (!name) {
+    name = `data-${camelToKebab(key)}`;
+    attrNames.set(key, name);
+  }
+  return name;
+}
 
 export function modAttrs(map: Mods | undefined): Record<string, string> | null {
   if (!map) return null;
-
-  const cacheKey = JSON.stringify(map);
-  const cached = cache.get(cacheKey);
-  if (cached) return cached;
 
   const attrs: Record<string, string> = {};
 
@@ -24,7 +30,7 @@ export function modAttrs(map: Mods | undefined): Record<string, string> | null {
     // Skip null, undefined, false
     if (value == null || value === false) continue;
 
-    const attrName = `data-${camelToKebab(key)}`;
+    const attrName = getAttrName(key);
 
     if (value === true) {
       // Boolean true: data-{name}=""
@@ -44,6 +50,5 @@ export function modAttrs(map: Mods | undefined): Record<string, string> | null {
     }
   }
 
-  cache.set(cacheKey, attrs);
   return attrs;
 }

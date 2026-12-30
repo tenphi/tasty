@@ -64,10 +64,12 @@ export const COLOR_FUNCS = new Set([
 export const POLYMORPHIC_COLOR_FUNC = 'light-dark';
 
 /**
- * A call that can give a value of any type. In the value of a `#name`, it is
- * meant as a color.
+ * A function that the browser replaces with a value of any type, such as
+ * `var()`, `if()` or a call of a `@function`. Where a color has to be, it is
+ * taken for one.
  */
-export const RE_UNTYPED_CALL = /^(var|attr|env|if|light-dark|--[^\s(]+)\(/;
+export const RE_ANY_VALUE_FUNC =
+  /^(var|light-dark|env|if|attr|inherit|--[^(]+)\(/;
 
 const NAME = String.raw`[\w\u0080-\uffff][\w\u0080-\uffff-]*`;
 /** A name after `$`, `$$` or `##`. */

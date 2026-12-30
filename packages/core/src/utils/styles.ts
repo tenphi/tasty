@@ -514,17 +514,39 @@ export function parseColor(val: string, ignoreError = false): ParsedColor {
 const stringified = new WeakMap<object, string>();
 
 /**
- * A string that identifies a styles object: the key of its rules in the cache
- * of `renderStyles()`. It keeps the order of the names, because the rules follow
- * it: after `borderTopColor`, a `borderColor` sets the same thing again.
+ * A string that identifies styles or one value of them, for the keys of the
+ * caches. An object keeps its string, so it is not read again.
+ *
+ * The order of the keys is significant. A state map resolves by it (later keys
+ * win), so `{ _: A, checked: B, disabled: C }` and
+ * `{ _: A, disabled: C, checked: B }` style a checked, disabled element
+ * differently and must not share a key. The rules of an element follow it:
+ * after `borderTopColor`, a `borderColor` sets the same thing again.
+ *
+ * A key that is `undefined` is left out, as if it was not written. `NaN` is not
+ * `null`, as it is in JSON.
  */
-export function stringifyStyles(styles: unknown): string {
-  if (styles == null || typeof styles !== 'object') return '';
+export function stringifyStyles(value: unknown): string {
+  if (typeof value === 'string') return JSON.stringify(value);
+  if (value === null || typeof value !== 'object') return String(value);
 
-  let result = stringified.get(styles);
-  if (result === undefined) {
-    result = JSON.stringify(styles);
-    stringified.set(styles, result);
+  const cached = stringified.get(value);
+  if (cached !== undefined) return cached;
+
+  let result: string;
+  if (Array.isArray(value)) {
+    result = '[' + value.map(stringifyStyles).join(',') + ']';
+  } else {
+    const obj = value as Record<string, unknown>;
+    result = '{';
+    for (const key of Object.keys(obj)) {
+      if (obj[key] === undefined) continue;
+      if (result.length > 1) result += ',';
+      result += `${JSON.stringify(key)}:${stringifyStyles(obj[key])}`;
+    }
+    result += '}';
   }
+
+  stringified.set(value, result);
   return result;
 }

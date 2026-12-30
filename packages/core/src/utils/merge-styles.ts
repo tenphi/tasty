@@ -123,7 +123,11 @@ function mergeSubElement(
   const merged = layOver(isStateMap(parent) ? parent : {}, child);
   const inside = removals;
   removals = outer;
-  if (inside) removeBelow(name, inside);
+  if (inside) {
+    removeBelow(name, inside);
+    // A recipe of the sub-element goes under it later.
+    removalsOf.set(merged, inside);
+  }
 
   return merged;
 }
@@ -198,6 +202,22 @@ export function mergeStyles(...objects: (Styles | undefined | null)[]): Styles {
   if (removals) removalsOf.set(styles, removals);
   removals = outer;
   return styles as Styles;
+}
+
+/**
+ * Lets `own`, which has the values of some of `styles`, go over a recipe: a
+ * state that `styles` removes or moves, it removes or moves in the recipe too.
+ * A style that it removes as a whole stays, because a recipe is no parent.
+ */
+export function keepRemovedStates(styles: Styles, own: Styles): void {
+  const removed = removalsOf.get(styles);
+  if (!removed) return;
+
+  const states: Removals = {};
+  for (const key of Object.keys(own)) {
+    if (removed[key]) states[key] = removed[key];
+  }
+  removalsOf.set(own, states);
 }
 
 /** Whether these styles change what is below them. */

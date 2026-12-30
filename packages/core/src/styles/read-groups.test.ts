@@ -374,6 +374,7 @@ describe('a part that a style does not read', () => {
     { shadow: 'inset 0 1x 2x #a, 0 1x 2x 3x #b' },
     { shadow: 'none' },
     { scrollbar: 'auto stable #a #b' },
+    { scrollbar: 'thin $thumb-color $track-color' },
     { gap: 'normal', display: 'grid' },
     { gap: 'normal 1x', display: 'grid' },
     { padding: 16 },
@@ -422,6 +423,18 @@ describe('a part that a style does not read', () => {
     { font: String.raw`Exo\ 2, Bob\'s` },
   ])('has none in a right value: %o', (styles) => {
     declarationsOf(styles);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('has none for the result of a function', () => {
+    configure({
+      polyfills: { functions: true },
+      functions: { $$glow: { args: ['$color'], result: '0 0 1x $color' } },
+    });
+
+    expect(declarationsOf({ shadow: '$$glow(red), $$glow(blue)' })).toBe(
+      'box-shadow:  0 0 8px red , 0 0 8px blue ;',
+    );
     expect(warn).not.toHaveBeenCalled();
   });
 

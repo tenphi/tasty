@@ -663,6 +663,49 @@ describe('Tasty style tests', () => {
       });
     });
 
+    it('takes a value that only the browser can read as a color', () => {
+      vi.stubEnv('NODE_ENV', 'development');
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {
+        /* noop */
+      });
+      const handler = createStyle('#brand');
+
+      for (const [value, css] of [
+        ['$app-brand', 'var(--app-brand)'],
+        ['var(--app-brand)', 'var(--app-brand)'],
+        ['$$tint(#purple)', '--tint(var(--purple-color))'],
+        ['if(style(--on: 1): blue; else: red)'],
+        ['attr(data-color type(<color>), red)'],
+        ['env(brand, red)'],
+        ['inherit(--brand)'],
+        ['--tint(red)'],
+        ['light-dark($a, $b)', 'light-dark(var(--a),var(--b))'],
+      ]) {
+        expect(handler({ '#brand': value })).toEqual({
+          '--brand-color': css ?? value,
+        });
+      }
+      expect(warn).not.toHaveBeenCalled();
+
+      for (const value of [
+        'calc(1px)',
+        'var(--a) var(--b)',
+        'rbg(255 0 0)',
+        'linear-gradient(red, blue)',
+        'url(a.png)',
+        'scale(2)',
+      ]) {
+        expect(handler({ '#brand': value })).toEqual({ '--brand-color': '' });
+        expect(warn).toHaveBeenLastCalledWith(
+          '[Tasty] unable to parse color:',
+          value,
+        );
+      }
+
+      warn.mockRestore();
+      vi.unstubAllEnvs();
+    });
+
     it('declares an empty value for something that is not a color', () => {
       vi.stubEnv('NODE_ENV', 'development');
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {

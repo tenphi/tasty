@@ -124,7 +124,7 @@ A `ref` in the options of `tasty()` does nothing.
 Both forms take them, and the instance's values go on top:
 
 - **`theme`** sets a default `theme` mod: `tasty({ theme: 'dark' })` renders `data-theme="dark"`, so `theme=dark` states match. The instance's `theme`, `mods`, and mod props override it.
-- **`className` and `style`** are for a third-party library that targets a class or needs inline styles. The option's class comes before the instance's, and its style merges under the instance's, key by key. Where the component takes a function as `className`, as React Aria's do, the option and the prop can both be functions, and Tasty adds the other classes to what they return. Put your own CSS in `styles` and dynamic values in `tokens`: a class or an inline style skips states, tokens, and the extension merge. `tasty/no-classname-prop` and `tasty/no-style-prop` flag these options, as they flag the props ([`style` as an escape hatch](methodology.md#style--react-inline-styles-escape-hatch)).
+- **`className` and `style`** are for a third-party library that targets a class or needs inline styles. The option's class comes before the instance's, and its style merges under the instance's, key by key. Where the component takes a function as `className`, as React Aria's do, the option and the prop can both be functions, and Tasty adds the other classes to what they return. A function as the `style` prop goes over the tokens, and replaces the `style` option. Put your own CSS in `styles` and dynamic values in `tokens`: a class or an inline style skips states, tokens, and the extension merge. `tasty/no-classname-prop` and `tasty/no-style-prop` flag these options, as they flag the props ([`style` as an escape hatch](methodology.md#style--react-inline-styles-escape-hatch)).
 
 ### Other options are default props
 
@@ -137,6 +137,8 @@ function Field({ type }) {
   return <Submit type={type} />; // `type="submit"` while `type` is unset
 }
 ```
+
+A style prop, a mod prop or a token prop that the component lists can have a default too: `tasty({ modProps: ['size'], size: 'large' })`. It counts as one of the `styles`, `mods` or `tokens` of the options, so `<Box size="small" />` and `<Box mods={{ size: 'small' }} />` both replace it.
 
 ---
 
@@ -626,8 +628,8 @@ function ThemeStyles() {
 The styles take everything that a component's do: states, sub-elements, `@starting`, `@keyframes`, `@property` and the other at-rules. The selector:
 
 - It can be a list, such as `'.card, my-card'`. Every item gets the states and sub-elements.
-- On `:root` or `html`, `@root(...)` states apply to that element.
-- On a selector that ends in a pseudo-element, a state such as `:hover` applies to the pseudo-element (`.card::part(label):where(:hover)`), and `@parent()` to the element before it. A pseudo-element can't have modifiers or attributes, so those states are ignored, with a warning.
+- `@root(...)` states work on every selector, also on `:root` and `html`, and in `'.compact .card'` with the class on `<html>`. Only a selector with nothing but classes, such as `'.card'`, doesn't work for a class of `<html>` itself.
+- On a selector that ends in a pseudo-element, a state such as `:hover` applies to the pseudo-element (`.card::part(label):where(:hover)`), and `@parent()` tests the ancestors of the element before it. A state of that element goes in the selector: `.card[data-open]::before`. A pseudo-element can't have modifiers or attributes, so those states are ignored, with a warning.
 
 In the browser, two calls with one selector share one place, and the last render wins. Give each its own `id` to keep both: `useGlobalStyles('.card', styles, { id: 'theme' })`. Styles without CSS, such as `{}`, remove what is there. With `{ root }`, each shadow root has its own.
 

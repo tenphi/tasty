@@ -76,6 +76,19 @@ it.each([
   expect(atRules(key)).toEqual(expected);
 });
 
+it('joins queries with one name, and unnamed ones about one feature', () => {
+  expect(
+    atRules(
+      '@(w > 1x) & !@(w > 40x) & !@($kind=a) & !@($size) & ' +
+        '@(card, w > 1x) & @(card, $kind=a)',
+    ),
+  ).toEqual([
+    '@container (8px < width <= 320px)',
+    '@container (not style(--kind: a)) and (not style(--size))',
+    '@container card (width > 8px) and style(--kind: a)',
+  ]);
+});
+
 it('compares style queries by the value they read', () => {
   // `2x` and `16px` are one state, so nothing is left of the first key.
   const rules = renderStyles(

@@ -209,6 +209,14 @@ describe('generateChunkCacheKey', () => {
     ).toBe(generateChunkCacheKey({ Icon: missing }, 'subcomponents', ['Icon']));
   });
 
+  it('distinguishes NaN and Infinity from null', () => {
+    const keys = [NaN, Infinity, null].map((value) =>
+      generateChunkCacheKey({ $x: value } as Styles, 'x', ['$x']),
+    );
+
+    expect(new Set(keys).size).toBe(3);
+  });
+
   it('distinguishes a state without a value from no such state', () => {
     expect(
       generateChunkCacheKey({ gap: { _: '1x', hovered: false } }, 'layout', [

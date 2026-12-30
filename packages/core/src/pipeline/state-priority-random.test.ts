@@ -1,4 +1,6 @@
+import { SELECTOR_ATOMS } from '../test/state-oracle';
 import {
+  MOD_ATOMS,
   STARTING_ATOMS,
   VALUE_ATOMS,
   checkPriority,
@@ -39,6 +41,15 @@ describeStatePriority(() => {
     it.each([31, 32, 33])('`@starting`, seed %i', (seed) => {
       expect(
         checkPriority(randomMaps(seed, 150, true, [], STARTING_ATOMS), {
+          path: 'pipeline',
+        }),
+      ).toEqual([]);
+    });
+
+    it.each([41, 42])('a tag or a combinator in `:is()`, seed %i', (seed) => {
+      const atoms = [...MOD_ATOMS, ...Object.keys(SELECTOR_ATOMS)];
+      expect(
+        checkPriority(randomMaps(seed, 150, true, [], atoms), {
           path: 'pipeline',
         }),
       ).toEqual([]);

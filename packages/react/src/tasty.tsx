@@ -367,8 +367,15 @@ export type TastyProps<
       | 'tokenProps'
       | 'tokens'
       | 'variant'
+      | K[number]
+      | ModPropsKeys<M>
+      | TokenPropsKeys<TP>
     >
-  >;
+  > &
+  // Defaults for the props that this component adds.
+  Pick<Styles, K[number]> &
+  ResolveModProps<M> &
+  ResolveTokenProps<TP>;
 
 /**
  * Resolves the props of a polymorphic `as` value (intrinsic tag or component).
@@ -578,11 +585,11 @@ export type TastyExtensionProps<
   : Omit<
       TastyComponentPropsWithDefaults<Props, DefaultProps>,
       ExtensionClaimedKeys<K, V, M, TP>
-    > & {
-      [key in K[number]]?:
-        | StyleValue<StylesInterface[key]>
-        | StyleValueStateMap<StylesInterface[key]>;
-    } & ResolveModProps<M> &
+    > &
+      // `Pick` stays in the types that a library publishes. A mapped type
+      // becomes types of `csstype`, which the library may not be able to import.
+      Pick<Styles, K[number]> &
+      ResolveModProps<M> &
       ResolveTokenProps<TP> &
       (string extends keyof V
         ? unknown

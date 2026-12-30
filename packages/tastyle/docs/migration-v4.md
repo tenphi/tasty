@@ -471,6 +471,7 @@ Tasty 3 guessed what they mean. Tasty 4 does not, so they do less than before. T
 - **A preset named `normal`** makes `configure()` throw an error, because the word is a [modifier](styles.md#preset). Tasty 3 never applied such a preset. Give it another name.
 - **A token that refers to another one**, as in `$a: '$b'`, gets its [type](dsl.md#properties-property) only from the styles and the keyframes of the same element. If such a token has to animate, define it with `@property`.
 - **A preset or a token in `em`** looks as you wrote it: `letterSpacing: '-0.045em'` in a preset is relative to the font size of the element. In the browser, Tasty 3 computed it on `:root`. The same is true for [other values that depend on the element](dsl.md#properties-property), such as `light-dark()`. Code that reads the token with `getComputedStyle()` gets `-0.045em` too, not a length in pixels. To animate such a token, define it with `@property`.
+- **Container queries without a name** each take the nearest container that can answer them, when `&` joins them or one map has them: `@(w < 600px) & @(h > 200px)`. Tasty 3 looked for one container that can answer both. It makes a difference only with a container in another one, such as an `inline-size` container, which knows no height, in a `size` container. To ask one container, write one query, `@((w < 600px) and (h > 200px))`, or name the container in both: `@(card, w < 600px) & @(card, h > 200px)`.
 
 Browsers ignored some values that work now, so a style that did nothing can change the page:
 

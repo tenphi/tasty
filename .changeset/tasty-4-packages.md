@@ -67,7 +67,14 @@ These changes are less common:
 - **Raw CSS** comes last on the server too, so a `body { margin: 0 }` no longer moves the page after it loads. An `@import` works in each `useRawCSS()` call.
 - **Your tokens** are on the page also when the server rendered only raw CSS, or no styles.
 - **Global styles for a list** with a pseudo-element that a browser doesn't know, such as `'input::-moz-range-thumb, input::-webkit-slider-thumb'`, work on a page from a server and with `tastyStatic()` too.
-- **Astro:** islands keep their styles after a navigation with `<ClientRouter />`. With `tastyIntegration({ setup: './src/tasty-setup.ts' })`, no page and no island has to import the module that calls `configure()`. A `server:defer` component no longer resets the page's `useGlobalStyles()` to your configuration when it arrives. The first page that you open in `astro dev` after an install no longer gets two copies of Tasty. A page keeps its `Astro.response.statusText`. A page without components has your tokens and global styles too. A page without a `<head>` keeps its doctype first, so the browser doesn't render it in quirks mode.
+- **Astro:**
+  - With `tastyIntegration({ setup: './src/tasty-setup.ts' })`, no page and no island has to import the module that calls `configure()`.
+  - Islands keep their styles after a navigation with `<ClientRouter />`.
+  - A page without components has your tokens and global styles too.
+  - A page without a `<head>` keeps its doctype first, so the browser doesn't render it in quirks mode.
+  - A `server:defer` component no longer resets the page's `useGlobalStyles()` to your configuration when it arrives.
+  - A page keeps its `Astro.response.statusText`.
+  - The first page that you open in `astro dev` after an install no longer gets two copies of Tasty.
 - **An SVG with its own `<style>`** in a data URL no longer ends the CSS of the page.
 - **With a CSP nonce**, client components keep their styles after a navigation.
 
@@ -89,7 +96,11 @@ These changes are less common:
 - **At-rules in more places:** `@keyframes`, `@property` and the others work in the styles of a sub-element, also from a recipe, and a variant can replace the ones of the component.
 - **No mixed-up styles:** a map with `size=big` and `size^=b`, or `@($gap=0px)` and `@($gap)`, loses no rule. `[data-size=""]` and `size` are two states. A map with `:is(a) & hovered` keeps its default value. `width: '2rem'` and `width: '40em'` get two classes.
 - **Container queries without a name:** `@($compact)` and `@(w < 600px)` in one map each take their nearest container, not the nearest one that has both.
-- **Types of custom properties:** `'@property'` and `useProperty()` win over a type that Tasty guessed from a value. A token that refers to another one, as in `$a: '$b'`, gets its type from the styles and the keyframes of the same element, not from the order of components. A property with values of different types, or with `auto` or `none` next to a length, has no type, so `$h: { _: '0px', open: 'none' }` works. A value such as `1em` or `light-dark()` has no type, so in a preset or a token it follows the element that uses it, and so does a token that refers to it, in any component.
+- **Types of custom properties:**
+  - `'@property'` and `useProperty()` win over a type that Tasty guessed from a value.
+  - A property with values of different types, or with `auto` or `none` next to a length, has no type, so `$h: { _: '0px', open: 'none' }` works.
+  - A value such as `1em` or `light-dark()` has no type, so in a preset or a token it follows the element that uses it. So does a token that refers to it, in any component.
+  - A token that refers to another one, as in `$a: '$b'`, gets its type from the styles and the keyframes of the same element, not from the order of components.
 - **Global styles:** a map with `@root()` works in `useGlobalStyles('html .card', …)`, and in `'.compact .card'` with the class on `<html>`. It gave no value there, not even the default.
 - **Shadow DOM:** states of the host work, custom properties can transition, and a root keeps its styles while its host is out of the page.
 

@@ -78,7 +78,7 @@ const card = document.querySelector('.card')!;
 
 getCSSTextForNode(card); // the rules of the card and of everything in it
 getCSSText(); // all the rules that Tasty wrote, without raw CSS
-gc({ force: true }); // deletes the rules that no element uses
+gc({ force: true }); // the second call deletes the rules that no element uses
 ```
 
 - **You get the rules of every state**, not only those that match now. For the value that an element has, call `getComputedStyle(element)`.

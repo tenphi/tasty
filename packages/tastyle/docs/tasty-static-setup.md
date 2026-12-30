@@ -361,7 +361,7 @@ const button =
 _$i('.heading { font-size: var(--h1-font-size, …); … }');
 ```
 
-Each file that calls `tastyStatic()` starts with Tasty's default `@property` rules, and with the at-rules, tokens and global styles of your config. `injectCSS()` skips CSS that it has written already, so the page gets them once.
+Each file that imports `@tastyle/compiler/static` starts with Tasty's default `@property` rules, and with the at-rules, tokens and global styles of your config. `injectCSS()` skips CSS that it has written already, so the page gets them once.
 
 **Publishing a library:** list `@tastyle/compiler` in its `dependencies`. The built code imports `@tastyle/compiler/static/inject`, so the apps that install the library need it. Set [`namePrefix`](#the-build-config) in its `config`, or its classes can be those of the app or of another library.
 

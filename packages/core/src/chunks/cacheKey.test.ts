@@ -241,10 +241,10 @@ describe('generateChunkCacheKey', () => {
   it("keeps the order of a sub-element's style keys", () => {
     // The rules follow it, so these two are different styles.
     const blue = {
-      Icon: { borderTopColor: 'red', borderColor: 'blue' },
+      Icon: { borderTopColor: 'red', borderBlockColor: 'blue' },
     } as unknown as Styles;
     const red = {
-      Icon: { borderColor: 'blue', borderTopColor: 'red' },
+      Icon: { borderBlockColor: 'blue', borderTopColor: 'red' },
     } as unknown as Styles;
 
     expect(generateChunkCacheKey(red, 'subcomponents', ['Icon'])).not.toBe(

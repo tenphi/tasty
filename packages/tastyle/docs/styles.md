@@ -43,11 +43,9 @@ To set one side or one limit and leave the rest as it is, use the style for it: 
 
 The `flex` row goes the other way, longhands over the shorthand, because `flex` resets the parts you leave out to values that are not their initial ones: `flex: '0'` sets `flex-basis: 0%`, and `flex` cannot say `flexShrink: 0` alone. The longhands also take separate state maps.
 
-A style whose name starts with the name of another style on the element wins over it, in every state and in any order: `overflowX` over `overflow`, `borderTopColor` over `borderTop` and `border`, `backgroundSize` over `background`. So an extension that sets only `overflow` keeps the `overflowX` of its base. `overflowX: null` drops it. Every style wins over `all`. A vendor prefix doesn't count: `-webkit-background-clip` wins over `background` too.
+A style whose name starts with the name of another style on the element wins over it, in every state and in any order: `overflowX` over `overflow`, `borderTopColor` over `borderTop` and `border`, `backgroundSize` over `background`. A CSS longhand wins over each of its shorthands in the same way: `borderTopColor` over `borderColor`, `alignSelf` over `placeSelf`. So an extension that sets only `overflow` keeps the `overflowX` of its base. `overflowX: null` drops it. Every style wins over `all`. A vendor prefix doesn't count: `-webkit-background-clip` wins over `background` too.
 
 A plain CSS property wins in the same way over a style of Tasty that writes it too: `borderRadius` over `radius`, `borderColor` over `borderTop`, `marginInline` over `margin`. The [logical styles](#logical-properties) of Tasty win over the physical ones: `inlineMargin` over `margin` and `marginTop`.
-
-Some pairs have no fixed winner, because their names don't show that they set the same thing, such as `borderColor` and `borderTopColor`, or `gap` and `gridRowGap`. There, the winner can change with the states, so write one style for both: `borderColor: '#accent #border #border'`.
 
 Some properties take one kind of value:
 
@@ -270,7 +268,7 @@ The physical `scrollMargin` and `scrollPadding` shorthands support the same valu
 
 `writingMode`, `direction`, and `textOrientation` are standard CSS control properties. They use Tasty's normal value parser and need no special handler.
 
-A logical style wins over a physical one for the same edge, in every state: `{ padding: '2x', inlinePadding: '1x' }` is `1x` on the inline edges. Which edges these are depends on writing mode and direction. Sizes are the exception: `width` and `height` win over `inlineSize` and `blockSize`. So a component with an `inlineSize` of its own takes the `width` that you give it. Each of them sets the limits too, so use `minInlineSize` with `inlineSize`, not `minWidth`.
+A logical style wins over a physical one for the same edge, in every state: `{ padding: '2x', inlinePadding: '1x' }` is `1x` on the inline edges. Two plain CSS properties for one edge, such as `borderTopColor` and `borderBlockColor`, have no fixed winner, so write one of them. Which edges these are depends on writing mode and direction. Sizes are the exception: `width` and `height` win over `inlineSize` and `blockSize`. So a component with an `inlineSize` of its own takes the `width` that you give it. Each of them sets the limits too, so use `minInlineSize` with `inlineSize`, not `minWidth`.
 
 ---
 

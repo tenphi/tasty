@@ -8,6 +8,7 @@ import type { Styles } from '../styles/types';
 import { getWeakerNames } from '../styles/weaker-names';
 import { dropEmptyValue } from '../utils/empty-values';
 import { isLostInherit, isStateMap } from '../utils/read-state-map';
+import { dropVendorPrefix } from '../utils/string';
 import type {
   AnyStyleHandler,
   StyleMap,
@@ -44,6 +45,7 @@ export function buildHandlerQueue(
 ): QueuedHandler[] {
   const queue: QueuedHandler[] = [];
   const seenHandlers = new Set<AnyStyleHandler>();
+  /** By the names of the styles without a vendor prefix. */
   const queueByInput = new Map<string, QueuedHandler[]>();
 
   for (const styleName of styleKeys) {
@@ -59,9 +61,10 @@ export function buildHandlerQueue(
       for (const name of inputs) {
         const val = styles[name];
         if (val !== undefined && !isLostInherit(val, name)) {
-          const others = queueByInput.get(name);
+          const key = name[0] === '-' ? dropVendorPrefix(name) : name;
+          const others = queueByInput.get(key);
           if (others) others.push(queued);
-          else queueByInput.set(name, [queued]);
+          else queueByInput.set(key, [queued]);
 
           styleMap[name] = dropEmptyValue(
             name,

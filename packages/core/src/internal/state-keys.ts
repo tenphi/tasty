@@ -18,3 +18,4 @@ export {
   pseudoElementName,
   splitSelectorsSafely,
 } from '../utils/selector-transform';
+export { dropVendorPrefix } from '../utils/string';

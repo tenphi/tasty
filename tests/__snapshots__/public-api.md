@@ -439,6 +439,7 @@ value+type ServerStyleCollector
 
 ## @tastyle/core/internal/state-keys
 
+value      dropVendorPrefix
 value      getWeakerNames
 value      pseudoElementIndex
 value      pseudoElementName

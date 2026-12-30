@@ -5,6 +5,7 @@
  * about, because the linter and the console name those places.
  */
 import {
+  dropVendorPrefix,
   getWeakerNames,
   pseudoElementIndex,
   pseudoElementName,
@@ -58,12 +59,18 @@ const LIMIT = /^(?:min|max)(Width|Height|BlockSize|InlineSize)$/;
 const LOGICAL =
   /^((block|inline)(Padding|Margin|Inset|ScrollMargin|ScrollPadding)|blockBorder)$/;
 /**
+ * The shorthands that shared a class with their longhands, or came after them.
+ * Tasty 3 sorted the styles of an element by name, so the last name won there.
+ */
+const SORTED =
+  /^(border(Block|Inline)?(Color|Style|Width|Radius)|columns|containIntrinsicSize|corner\w+|flexFlow|grid(Gap|Template)?|lineClamp|mask\w*|placeSelf|rule\w*|scroll(Margin|Padding)\w+|userSelect)$/;
+/**
  * Two styles that look like a pair, `borderRadius border`, and set different
  * things. Or Tasty 3 put them together in any order too, as it did for
  * `paddingTop padding`.
  */
 const NO_PAIR =
-  /^(\w+(Top|Right|Bottom|Left)|border(\w*Radius|Collapse|Spacing)|outlineOffset|(overflow|flex)Wrap|flex(Direction|Flow)|fill\w+|colorScheme|contentVisibility|(transform|perspective)\w+) (?!\w*radius$)| (all|top|right|bottom|left|font|flow|place|align|justify)$/i;
+  /^(\w+(Top|Right|Bottom|Left)|border(\w*Radius|Collapse|Spacing)|outlineOffset|overflow(Wrap|Clip\w+)|(maskBorder|fontSynthesis)\w+|fill\w+|colorScheme|contentVisibility|(transform|perspective)\w+) (?!\w*radius$)|^flex(Direction|Flow|Wrap) flex$| (all|top|right|bottom|left|font|flow|place|align|justify)$/i;
 /** The CSS of a side with one of these was not valid. */
 const CSS_KEYWORD = /^(inherit|initial|unset|revert|revert-layer)$/;
 /** `Icon: { … }`, but not `Before: { $: '&::before' }`, and `data-element="Icon"` */
@@ -380,12 +387,13 @@ export function createStyleVisitor(file, elements, out) {
    */
   function readPairs(pairs, { depth, isGlobal }) {
     for (const [winner, loser] of pairs) {
+      const [name, other] = [keyOf(winner), keyOf(loser)];
       const isChanged =
         depth > 0 || isGlobal
           ? winner.start < loser.start
-          : LOGICAL.test(keyOf(winner));
+          : LOGICAL.test(name) || (SORTED.test(other) && name < other);
       if (isChanged) {
-        const detail = `${keyOf(winner)} over ${keyOf(loser)}`;
+        const detail = `${name} over ${other}`;
         const { start } = winner;
         notes.push({ kind: 'otherWinner', start, node: winner, detail });
       }
@@ -470,9 +478,16 @@ function pairsIn(properties) {
     if (prop.type !== 'ObjectProperty' || isEmpty(unwrap(prop.value))) continue;
     if (keyOf(prop)) styles.set(keyOf(prop), prop);
   }
+  /** `mask` → the names `mask` and `-webkit-mask`, if they are there. */
+  const written = new Map();
+  for (const name of styles.keys()) {
+    const plainName = dropVendorPrefix(name);
+    written.set(plainName, [...(written.get(plainName) ?? []), name]);
+  }
   return [...styles].flatMap(([name, winner]) =>
-    getWeakerNames(name)
-      .filter((other) => styles.has(other) && !NO_PAIR.test(`${name} ${other}`))
+    [...new Set(getWeakerNames(name))]
+      .flatMap((weaker) => written.get(weaker) ?? [])
+      .filter((other) => !NO_PAIR.test(`${name} ${other}`))
       .map((other) => [winner, styles.get(other)]),
   );
 }

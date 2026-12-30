@@ -207,13 +207,81 @@ describe('a style whose name starts with the name of another style', () => {
     expect(
       cssOf({
         Title: { overflowX: 'auto', overflow: 'hidden' },
-        Text: { borderTopColor: 'red', borderColor: 'blue' },
-        Icon: { borderColor: 'blue', borderTopColor: 'red' },
+        // An edge has a physical and a logical name, and none is narrower.
+        Text: { borderTopColor: 'red', borderBlockColor: 'blue' },
+        Icon: { borderBlockColor: 'blue', borderTopColor: 'red' },
       }),
     ).toEqual([
       '& [data-element="Title"] { overflow: hidden; overflow-x: auto; }',
-      '& [data-element="Text"] { border-top-color: red; border-color: blue; }',
-      '& [data-element="Icon"] { border-color: blue; border-top-color: red; }',
+      '& [data-element="Text"] { border-top-color: red; border-block-color: blue; }',
+      '& [data-element="Icon"] { border-block-color: blue; border-top-color: red; }',
+    ]);
+  });
+});
+
+describe('a CSS longhand next to a shorthand with another name', () => {
+  it.each<[Styles, string]>([
+    [
+      { borderColor: 'red', borderBottomColor: 'blue' },
+      'border-color: red; border-bottom-color: blue;',
+    ],
+    [
+      { borderStyle: 'solid', borderBlockStartStyle: 'none' },
+      'border-style: solid; border-block-start-style: none;',
+    ],
+    [
+      { placeSelf: 'end', alignSelf: 'start' },
+      'place-self: end; align-self: start;',
+    ],
+    [{ columns: 'auto', columnCount: '2' }, 'columns: auto; column-count: 2;'],
+    [
+      { flexFlow: 'row wrap', flexDirection: 'column' },
+      'flex-flow: row wrap; flex-direction: column;',
+    ],
+    [{ gridGap: '1px', columnGap: '2px' }, 'grid-gap: 1px; column-gap: 2px;'],
+    [
+      { ruleColor: 'red', columnRuleColor: 'blue' },
+      'rule-color: red; column-rule-color: blue;',
+    ],
+    [
+      { containIntrinsicSize: '1px', containIntrinsicHeight: '2px' },
+      'contain-intrinsic-size: 1px; contain-intrinsic-height: 2px;',
+    ],
+    [
+      { cornerLeftShape: 'bevel', cornerTopLeftShape: 'round' },
+      'corner-left-shape: bevel; corner-top-left-shape: round;',
+    ],
+    [
+      { '-webkit-mask': 'none', maskSize: '1px' },
+      '-webkit-mask: none; mask-size: 1px;',
+    ],
+  ])('comes after it, in any order and place: %o', (styles, css) => {
+    for (const own of [styles, reversed(styles)]) {
+      expect(cssOf(own)).toEqual([`& { ${css} }`]);
+      expect(cssOf({ Icon: own })).toEqual([
+        `& [data-element="Icon"] { ${css} }`,
+      ]);
+    }
+  });
+
+  it('comes after every state of it', () => {
+    expect(
+      cssOf({
+        borderBottomColor: 'red',
+        borderColor: { _: 'blue', hovered: 'green' },
+      }),
+    ).toEqual([
+      '&:where(:not([data-hovered])) { border-color: blue; }',
+      '&:where([data-hovered]) { border-color: green; }',
+      '& { border-bottom-color: red; }',
+    ]);
+  });
+
+  it('is not one with a word that makes it another thing', () => {
+    const styles: Styles = { borderImageWidth: '1', borderWidth: '2px' };
+
+    expect(cssOf({ Icon: styles })).toEqual([
+      '& [data-element="Icon"] { border-image-width: 1; border-width: 2px; }',
     ]);
   });
 });

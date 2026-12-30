@@ -521,7 +521,7 @@ const stringified = new WeakMap<object, string>();
  * win), so `{ _: A, checked: B, disabled: C }` and
  * `{ _: A, disabled: C, checked: B }` style a checked, disabled element
  * differently and must not share a key. The rules of an element follow it:
- * after `borderTopColor`, a `borderColor` sets the same thing again.
+ * after `borderTopColor`, a `borderBlockColor` sets the same edge again.
  *
  * A key that is `undefined` is left out, as if it was not written. `NaN` is not
  * `null`, as it is in JSON.

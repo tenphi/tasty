@@ -356,7 +356,7 @@ In a list such as `'fill 0.2s, theme 0.5s'`, `fill` keeps its own time now. Befo
 
 ### A longhand wins over its shorthand
 
-`overflowX` wins over `overflow` now, in every state and in any order. This is so for every style whose name starts with the name of another style on the element, such as `borderTopColor` next to `borderTop` or `border`. Before, the winner could depend on which component the page rendered first.
+`overflowX` wins over `overflow` now, in every state and in any order. This is so for every style whose name starts with the name of another style on the element, such as `borderTopColor` next to `borderTop` or `border`, and for every CSS longhand next to its shorthand, such as `borderTopColor` next to `borderColor`, or `alignSelf` next to `placeSelf`. Before, the winner could depend on which component the page rendered first.
 
 **An extension that sets only the shorthand keeps the longhand of its base.** To drop the longhand, set it to `null`:
 
@@ -374,8 +374,6 @@ These win in the same way, in every state:
 - **A plain CSS property over a style of Tasty that writes it too**: `borderRadius` over `radius`, `borderColor` over `borderTop`, `marginInline` over `marginTop`. On most pages it won before too.
 - **A logical style of Tasty over the physical ones**: `inlineMargin` over `margin` and `marginTop`, `blockPadding` over `padding`. Before, the logical style did nothing on the element itself. Sizes are the exception: `width` wins over `inlineSize`, and `height` over `blockSize`.
 - **Every style over `all`**: `{ all: 'unset', padding: '1x' }` has a padding.
-
-If the names don't show that two styles set the same thing, as for `borderColor` and `borderTopColor`, there is no fixed winner. Write one style for both, such as `borderColor: '#accent #border #border'`.
 
 - **Find it:** the report lists two such styles in one object, when the other one wins now. For styles that come together from two places, such as a component and its `styles` prop, compare screenshots. It is rare, because most elements have only one style of such a pair.
 - **If you miss it:** an element has the overflow, border or animation of the longhand where the shorthand won before. Tasty gives no message.

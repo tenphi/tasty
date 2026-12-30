@@ -144,8 +144,7 @@ describe('formatKeyframesCSS', () => {
   it('orders the styles of a step as those of an element', () => {
     const css = formatKeyframesCSS('order', {
       from: { inlinePadding: '1x', padding: '2x' },
-      // The names say nothing here, so the last one wins, as in CSS.
-      to: { columns: 2, columnCount: 3, borderRadius: 0, radius: '1r' },
+      to: { columnCount: 3, columns: 2, borderRadius: 0, radius: '1r' },
     });
     expect(css).toBe(
       '@keyframes order { from { padding: 16px; padding-inline: 8px } to { columns: 2; column-count: 3; border-radius: 6px; border-radius: 0 } }',

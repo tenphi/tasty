@@ -960,12 +960,12 @@ describe('style order consistency', () => {
     // The last one of these two wins there, so the styles are different.
     const { container: container1 } = render(
       <Space
-        styles={{ Test: { borderColor: 'red', borderTopColor: 'blue' } }}
+        styles={{ Test: { borderBlockColor: 'red', borderTopColor: 'blue' } }}
       />,
     );
     const { container: container2 } = render(
       <Space
-        styles={{ Test: { borderTopColor: 'blue', borderColor: 'red' } }}
+        styles={{ Test: { borderTopColor: 'blue', borderBlockColor: 'red' } }}
       />,
     );
 

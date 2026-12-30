@@ -1,6 +1,7 @@
 import type { StyleValue } from '../utils/styles';
+import { checkInDevEnv } from '../utils/warnings';
 import { createHandler } from './create-handler';
-import { readGroups } from './read-groups';
+import { readGroups, warnValue } from './read-groups';
 import type { ValueSyntax } from './read-groups';
 import { LINE_WORDS, lineValue, readLine } from './shared';
 import type { Line } from './shared';
@@ -53,6 +54,12 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
   if (group) {
     const [first, offset] = group.parts;
     const line = offset ? first : group;
+    checkInDevEnv(() => {
+      if (line.mods.includes('hidden')) {
+        const problem = 'CSS has no "hidden" outline. Write "none".';
+        warnValue('outline', outline, problem);
+      }
+    });
 
     // The parser reads `auto` as a value, but here it is the line style of the
     // browser's own focus ring.

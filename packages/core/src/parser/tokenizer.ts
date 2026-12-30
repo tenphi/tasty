@@ -47,7 +47,7 @@ export function readSigns(
       ends = ']' + ends;
     } else if (!end) {
       // In parentheses, it can be the address of a `url()`.
-      if (ch === '/' && src[i + 1] === '*') return '*/';
+      if (src.startsWith('/*', i) && !src.includes('*/', i + 2)) return '*/';
       onSign?.(ch, i);
     }
   }

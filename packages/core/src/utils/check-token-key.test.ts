@@ -37,7 +37,7 @@ const PLACES: [string, (key: string) => void][] = [
 describe.each(PLACES)('a key in %s', (_, use) => {
   it.each([
     ['$$size', 'Write "$size".'],
-    ['$a.b', 'A name has letters, digits, "-" and "_".'],
+    ['$a.b', 'Use letters, digits, "-" and "_".'],
   ])('has a warning when CSS has no name for it: %s', (key, advice) => {
     use(key);
     expect(warn).toHaveBeenCalledExactlyOnceWith(

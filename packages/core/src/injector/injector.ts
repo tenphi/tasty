@@ -631,60 +631,32 @@ export class StyleInjector {
     // Not the name of a class: it could collide with the one of an element.
     const key = place ?? `${this.globalRuleCounter++}`;
 
-    if (!place && !rules?.length) {
-      return {
-        dispose: () => {
-          /* noop */
-        },
-      };
-    }
+    if (!place && !rules?.length) return { dispose: noop };
 
     // The `@property` auto-registration inserts rules of its own, so it stays in
     // the same queue slot as the rules that triggered it. Global rules are style
     // rules and do take part in the cascade, so they share the one FIFO with
     // component rules — that is what keeps sheet order identical to unbatched
     // output, and equal-specificity rules resolve by document order.
-    const applyWrite = (): RuleInfo | null => {
+    const queued = this.writeSheet(() => {
       // Auto-register @property for custom properties in global rules
       this.inferProperties(rules, { root });
 
-      if (this.replaceServerCSS(key, formatGlobalRules(rules), root)) {
-        return null;
+      if (!this.replaceServerCSS(key, formatGlobalRules(rules), root)) {
+        this.sheetManager.insertGlobalRule(
+          registry,
+          rules as unknown as StyleRule[],
+          key,
+          root,
+        );
       }
-
-      const inserted = this.sheetManager.insertGlobalRule(
-        registry,
-        rules as unknown as StyleRule[],
-        key,
-        root,
-      );
-
-      return inserted;
-    };
-
-    if (this.batching) {
-      let info: RuleInfo | null = null;
-      const queued = enqueueStyleWrite(() => {
-        info = applyWrite();
-      });
-
-      return {
-        dispose: () => {
-          // Cancel instead of deleting a rule that never made it into a sheet.
-          if (!queued.done) {
-            queued.cancelled = true;
-            return;
-          }
-          if (info) this.sheetManager.deleteGlobalRule(registry, key);
-        },
-      };
-    }
-
-    const info = applyWrite();
+    });
 
     return {
       dispose: () => {
-        if (info) this.sheetManager.deleteGlobalRule(registry, key);
+        // Cancel instead of deleting a rule that never made it into a sheet.
+        if (queued && !queued.done) queued.cancelled = true;
+        else this.sheetManager.deleteGlobalRule(registry, key);
       },
     };
   }
@@ -829,28 +801,14 @@ export class StyleInjector {
     const cssChunks: string[] = [];
     for (const cls of classNames) {
       const info = registry.rules.get(cls);
-      if (info) {
-        // Always prefer reading from the live stylesheet, since indices can change
-        const sheet = registry.sheets[info.sheetIndex];
-        const styleSheet = sheet ? this.sheetManager.getCSSSheet(sheet) : null;
-        if (styleSheet) {
-          const start = Math.max(0, info.ruleIndex);
-          const end = Math.min(
-            styleSheet.cssRules.length - 1,
-            (info.endRuleIndex as number) ?? info.ruleIndex,
-          );
-          // Additional validation: ensure indices are valid and in correct order
-          if (
-            start >= 0 &&
-            end >= start &&
-            start < styleSheet.cssRules.length
-          ) {
-            for (let i = start; i <= end; i++) {
-              const rule = styleSheet.cssRules[i] as CSSRule | undefined;
-              if (rule) cssChunks.push(rule.cssText);
-            }
-          }
-        }
+      // Not for a class of the server: it has no sheet here.
+      const sheet = info && registry.sheets[info.sheetIndex];
+      if (!sheet) continue;
+
+      const cssRules = this.sheetManager.getCSSSheet(sheet)?.cssRules;
+      const end = info.endRuleIndex ?? info.ruleIndex;
+      for (let i = info.ruleIndex; i <= end; i++) {
+        if (cssRules?.[i]) cssChunks.push(cssRules[i].cssText);
       }
     }
     return cssChunks.join('\n');

@@ -576,7 +576,6 @@ export class SheetManager {
     globalKey: string,
     root: Document | ShadowRoot,
   ): RuleInfo | null {
-    // Insert the rule using the same mechanism as regular rules
     const old = registry.globalRules.get(globalKey);
     const ruleInfo = this.insertRule(
       registry,
@@ -590,27 +589,16 @@ export class SheetManager {
     );
     if (old) this.deleteGlobalRule(registry, globalKey);
 
-    // Track global rules for index adjustment
-    if (ruleInfo) {
-      registry.globalRules.set(globalKey, ruleInfo);
-    }
-
+    if (ruleInfo) registry.globalRules.set(globalKey, ruleInfo);
     return ruleInfo;
   }
 
   /**
    * Delete a global CSS rule by key
    */
-  public deleteGlobalRule(registry: RootRegistry, globalKey: string): void {
+  deleteGlobalRule(registry: RootRegistry, globalKey: string): void {
     const ruleInfo = registry.globalRules.get(globalKey);
-    if (!ruleInfo) {
-      return;
-    }
-
-    // Delete the rule using the standard deletion mechanism
-    this.deleteRule(registry, ruleInfo);
-
-    // Remove from global rules tracking
+    if (ruleInfo) this.deleteRule(registry, ruleInfo);
     registry.globalRules.delete(globalKey);
   }
 
@@ -913,48 +901,19 @@ export class SheetManager {
     }
 
     if (registry.injectionMode === 'adopted') {
-      // Remove all adopted stylesheets from the shadow root
+      // Leave the sheets that the page adopted itself
       const shadowRoot = root as ShadowRoot;
-
-      // Collect all constructable sheets owned by this registry
-      const ownedSheets = new Set<CSSStyleSheet>();
-      for (const sheetInfo of registry.sheets) {
-        if (sheetInfo.constructableSheet) {
-          ownedSheets.add(sheetInfo.constructableSheet);
-        }
-      }
-
-      // Also include the raw CSS constructable sheet
-      const rawSheet = this.rawConstructableSheets.get(shadowRoot);
-      if (rawSheet) {
-        ownedSheets.add(rawSheet);
-        this.rawConstructableSheets.delete(shadowRoot);
-      }
-
-      // Remove owned sheets from adoptedStyleSheets
-      if (ownedSheets.size > 0) {
-        shadowRoot.adoptedStyleSheets = shadowRoot.adoptedStyleSheets.filter(
-          (s) => !ownedSheets.has(s),
-        );
-      }
+      const ownedSheets = new Set(
+        registry.sheets.map((sheetInfo) => sheetInfo.constructableSheet),
+      ).add(this.rawConstructableSheets.get(shadowRoot));
+      shadowRoot.adoptedStyleSheets = shadowRoot.adoptedStyleSheets.filter(
+        (sheet) => !ownedSheets.has(sheet),
+      );
+      this.rawConstructableSheets.delete(shadowRoot);
     } else {
       // Remove all <style> elements
-      for (const sheet of registry.sheets) {
-        try {
-          const styleElement = sheet.sheet;
-          if (styleElement?.parentNode) {
-            styleElement.parentNode.removeChild(styleElement);
-          }
-        } catch (error) {
-          console.warn('[Tasty] Failed to cleanup sheet:', error);
-        }
-      }
-
-      // Clean up raw CSS style element
-      const rawStyleElement = this.rawStyleElements.get(root);
-      if (rawStyleElement?.parentNode) {
-        rawStyleElement.parentNode.removeChild(rawStyleElement);
-      }
+      for (const { sheet } of registry.sheets) sheet?.remove();
+      this.rawStyleElements.get(root)?.remove();
       this.rawStyleElements.delete(root);
     }
 

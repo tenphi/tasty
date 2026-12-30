@@ -1,4 +1,4 @@
-import { CSS_WIDE_KEYWORDS } from '../parser/const';
+import { CSS_WIDE_KEYWORDS, RE_UNTYPED_CALL } from '../parser/const';
 import { normalizeDslName, toSnakeCase } from '../utils/string';
 import {
   normalizeColorTokenValue,
@@ -82,9 +82,17 @@ export function createStyle(
         // tokens, a literal or keyword passes through as authored. Nothing needs
         // rewriting into a particular color space — opacity is applied with
         // `color-mix()`, which the browser resolves against whatever the value
-        // turns out to be.
+        // turns out to be. The parser can't tell if a `var()` holds a color, so
+        // it is taken for one.
+        const { groups, output } = processed;
+        const isUntyped =
+          groups.length === 1 &&
+          groups[0].all.length === 1 &&
+          RE_UNTYPED_CALL.test(output);
         return {
-          [finalCssStyle]: parseColor(styleValue as string).color ?? '',
+          [finalCssStyle]:
+            parseColor(styleValue as string, isUntyped).color ??
+            (isUntyped ? output : ''),
         };
       }
 

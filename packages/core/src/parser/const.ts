@@ -63,6 +63,12 @@ export const COLOR_FUNCS = new Set([
  */
 export const POLYMORPHIC_COLOR_FUNC = 'light-dark';
 
+/**
+ * A call that can give a value of any type. In the value of a `#name`, it is
+ * meant as a color.
+ */
+export const RE_UNTYPED_CALL = /^(var|attr|env|if|light-dark|--[^\s(]+)\(/;
+
 const NAME = String.raw`[\w\u0080-\uffff][\w\u0080-\uffff-]*`;
 /** A name after `$`, `$$` or `##`. */
 export const RE_NAME = new RegExp(`^${NAME}$`);

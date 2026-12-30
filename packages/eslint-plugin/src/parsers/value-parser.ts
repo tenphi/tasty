@@ -184,6 +184,22 @@ const CSS_FUNCS = new Set([
   'scroll',
   'view',
   'symbols',
+  'if',
+  'progress',
+  'random',
+  'sibling-index',
+  'sibling-count',
+  'shape',
+  'superellipse',
+  'alpha',
+  'palette-mix',
+  'dynamic-range-limit-mix',
+  'stylistic',
+  'styleset',
+  'character-variant',
+  'swash',
+  'ornaments',
+  'annotation',
 ]);
 
 const VALUE_KEYWORDS = new Set([
@@ -562,7 +578,8 @@ function classifyCompoundColor(token: string): ValueToken {
  * name in lower case.
  */
 export function isBuiltInFunction(name: string): boolean {
-  return CSS_FUNCS.has(name) || isColorFunction(name);
+  // `--name()` is a function of the CSS, and `-webkit-name()` of a browser.
+  return name[0] === '-' || CSS_FUNCS.has(name) || isColorFunction(name);
 }
 
 /** Whether a function gives a color, by its name in lower case. */

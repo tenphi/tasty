@@ -704,6 +704,13 @@ describe('Tasty style tests', () => {
             '(#purple, #red)',
             '#purple.5',
             'color-mix(in oklab, #purple 50%, #red)',
+            // What these hold is known only on the page.
+            '$brand',
+            'attr(data-color type(<color>), #red)',
+            'env(brand, #red)',
+            'if(style(--x: 1): #red; else: blue)',
+            '$$tint(#red)',
+            'light-dark($a, $b)',
           ].map((v) => [v, handler({ '#brand': v })!['--brand-color']]),
         ),
       ).toEqual({
@@ -720,6 +727,14 @@ describe('Tasty style tests', () => {
           'color-mix(in oklab, var(--purple-color) 50%, transparent)',
         'color-mix(in oklab, #purple 50%, #red)':
           'color-mix(in oklab,var(--purple-color) 50%,var(--red-color))',
+        $brand: 'var(--brand)',
+        'attr(data-color type(<color>), #red)':
+          'attr(data-color type(<color>), var(--red-color))',
+        'env(brand, #red)': 'env(brand, var(--red-color))',
+        'if(style(--x: 1): #red; else: blue)':
+          'if(style(--x: 1): var(--red-color); else: blue)',
+        '$$tint(#red)': '--tint(var(--red-color))',
+        'light-dark($a, $b)': 'light-dark(var(--a),var(--b))',
       });
       expect(warn).not.toHaveBeenCalled();
 

@@ -2360,6 +2360,8 @@ describe('an opacity on a replace token', () => {
   test.each([
     ['var(--brand)', 'var(--brand)'],
     ['light-dark(var(--a), var(--b))', 'light-dark(var(--a),var(--b))'],
+    ['attr(data-a type(<color>))', 'attr(data-a type(<color>))'],
+    ['$$tint(#b)', '--tint(var(--b-color))'],
   ])('takes a reference of any name for a color: %s', (held, color) => {
     setGlobalPredefinedTokens({ '#o': held });
     const parse = (value: string) => new StyleParser().process(value).groups[0];

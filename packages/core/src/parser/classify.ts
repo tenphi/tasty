@@ -22,6 +22,7 @@ import {
   RE_STRAY_SIGN,
   RE_TOKEN_ALPHA,
   RE_UNIT_NUM,
+  RE_UNTYPED_CALL,
   RE_VENDOR_KEYWORD,
   VALUE_KEYWORDS,
   canonicalFuncName,
@@ -180,7 +181,7 @@ function classifyReplacement(
 
   return name[0] === '#' &&
     result.bucket === Bucket.Value &&
-    /^(var|light-dark)\(/.test(result.processed)
+    RE_UNTYPED_CALL.test(result.processed)
     ? { ...result, bucket: Bucket.ColorValue }
     : result;
 }

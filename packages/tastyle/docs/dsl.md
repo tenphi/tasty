@@ -919,6 +919,8 @@ color: {
 
 Root conditions are prepended to the component selector inside `:where()`: `:where(:root[data-schema="dark"]) .t0.t0 { ... }`.
 
+So `@root()` works for what is inside of `<html>`. In the styles of `<html>` itself, such as `<html className={className}>`, a map with `@root()` gives no value, not even the default. Write the state without it there: `schema=dark`.
+
 ### `@own(...)` — Sub-element's Own State
 
 By default, state keys in sub-element styles refer to the root component's state context. Use `@own(...)` when the sub-element should react to its own state:

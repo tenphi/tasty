@@ -249,6 +249,38 @@ describe('useGlobalStyles in the CSS engine', () => {
     expect(gap()).toBe('2px');
   });
 
+  it.each([
+    'html .gs-card',
+    ':root > body .gs-card',
+    'html:not(.a, .b) .gs-card',
+    '[data-gs-page] .gs-card',
+    '.gs-page .gs-card',
+    ':is(html, .c) .gs-card',
+    'body .gs-card',
+    '.gs-card',
+    'html/**/.gs-page',
+    '*:root',
+    '[data-gs-page]',
+    ':where(:root, .c)',
+  ])('takes the states of the root in %s', (selector) => {
+    const page = document.documentElement;
+    page.setAttribute('data-gs-page', '');
+    page.classList.add('gs-page');
+    const card = element('<div class="gs-card"></div>');
+    const target = selector.endsWith('.gs-card') ? card : page;
+    const order = () => getComputedStyle(target).order;
+
+    useGlobalStyles(selector, {
+      order: { _: 1, '@root(gs-scheme=dark)': 2 },
+    });
+    expect(order()).toBe('1');
+    page.setAttribute('data-gs-scheme', 'dark');
+    expect(order()).toBe('2');
+
+    page.classList.remove('gs-page');
+    page.removeAttribute('data-gs-page');
+  });
+
   it('keeps @starting-style when a rejected list is split', () => {
     // Blink rejects the `-moz-` item, which sends the rule down the split path.
     useGlobalStyles('.gs-fade::-moz-placeholder, .gs-fade', {

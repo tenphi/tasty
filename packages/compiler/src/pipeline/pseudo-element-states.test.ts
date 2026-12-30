@@ -221,9 +221,9 @@ describe('a direct selector that ends in a pseudo-element', () => {
         'html::before',
       ),
     ).toEqual([
-      'html:where(:not(.dark))::before:where(:not(:hover))',
-      'html:where(:not(.dark))::before:where(:hover)',
-      'html:where(.dark)::before',
+      'html:where(:root:not(.dark), :root:not(.dark) *)::before:where(:not(:hover))',
+      'html:where(:root:not(.dark), :root:not(.dark) *)::before:where(:hover)',
+      'html:where(:root.dark, :root.dark *)::before',
     ]);
   });
 

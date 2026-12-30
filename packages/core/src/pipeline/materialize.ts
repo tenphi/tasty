@@ -693,9 +693,7 @@ export function optimizeGroups(groups: SelectorGroup[]): SelectorGroup[] {
 
 /**
  * Convert root groups to the state segment they put on the root element
- * (e.g. `[data-schema="dark"]`), without the `:root` anchor. Used where the
- * styled selector is the root itself, so the states join it instead of
- * becoming its ancestor.
+ * (e.g. `[data-schema="dark"]`), without the `:root` anchor.
  */
 export function rootGroupsToStateCSS(
   groups: SelectorGroup[],

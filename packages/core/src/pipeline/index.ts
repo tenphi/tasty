@@ -41,7 +41,6 @@ import {
 } from '../utils/read-state-map';
 import {
   pseudoElementIndex,
-  rootStateIndex,
   skipSelectorLiteral,
   splitSelectorsSafely,
 } from '../utils/selector-transform';
@@ -1387,12 +1386,12 @@ export function renderStyles(
     const items = splitSelectorsSafely(classNameOrSelector);
     const bases = (items.length > 0 ? items : [classNameOrSelector]).map(
       (base) => {
-        // `rootAt`, when set, is never past the pseudo-element.
         const at = pseudoElementIndex(base);
         return {
           head: base.slice(0, at),
           pseudoElement: base.slice(at),
-          rootAt: rootStateIndex(base),
+          // Tags and classes, such as `body` or `.card`: below the root.
+          isBelowRoot: /^(?!html\b)[\w.-]+$/i.test(base.slice(0, at)),
           isHost:
             base.startsWith(':host') &&
             splitCompound(base).every((item) => /^:host(\(.*\))?$/.test(item)),
@@ -1414,13 +1413,18 @@ export function renderStyles(
 
         const finalSelector = selectorParts
           .flatMap((part, index) =>
-            group.map(({ head, pseudoElement, rootAt, isHost }) => {
-              // A selector that is itself the root takes root states directly:
-              // as an ancestor prefix they would ask for a root inside the root.
-              const joinsRoot = rule.rootState !== undefined && rootAt !== -1;
-              const base = joinsRoot
-                ? `${head.slice(0, rootAt)}${wrapWhere(rule.rootState!)}${head.slice(rootAt)}`
-                : head;
+            group.map(({ head, pseudoElement, isBelowRoot, isHost }) => {
+              const { rootState } = rule;
+              let base = head;
+              if (rootState !== undefined && !isBelowRoot) {
+                // The root can be any part of `html .card` or `.dark .card`, so
+                // the state is a test of its own, not an ancestor in front.
+                base += wrapWhere(
+                  head === ':root'
+                    ? rootState
+                    : `:root${rootState}, :root${rootState} *`,
+                );
+              }
               // Ancestor context before the base's pseudo-element, its own
               // states and the selector suffix after it.
               const at = rule.pseudoElementAt?.[index] ?? 0;
@@ -1441,7 +1445,7 @@ export function renderStyles(
               }
 
               // Handle root prefix for this selector
-              if (rule.rootPrefix && !joinsRoot) {
+              if (rule.rootPrefix && isBelowRoot) {
                 sel = `${rule.rootPrefix} ${sel}`;
               }
 

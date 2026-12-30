@@ -110,8 +110,8 @@ A config in a subfolder adds to the ones above it, up to the nearest
 `package.json`. Below them all is the config that `@tastyle/core` ships, with
 Tasty's built-in tokens.
 
-`eslint --cache` doesn't notice a change of this config, and repeats the old
-reports. Delete `.eslintcache` after one.
+With `eslint --cache`, delete `.eslintcache` after a change of this config. ESLint
+doesn't notice the change, and repeats the old reports.
 
 List a module in `importSources` when it re-exports `tasty()`. The plugin checks a
 call only when `tasty` comes from a `@tastyle` package or from a listed module.

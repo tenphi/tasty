@@ -487,8 +487,8 @@ Browsers ignored some values that work now, so a style that did nothing can chan
 - `transition` takes names in camelCase, and a zero without a unit: `maxHeight 200ms`, `fill 0`.
 - `inherit`, `initial`, `unset`, `revert` and `revert-layer` work in every style, such as `paddingTop: 'inherit'`. In `border: 'inherit top'`, only the top inherits. Before, all four sides did.
 - `fill: 'none'` is a transparent background, `outline: 'auto'` is the focus ring of the browser, and `maxWidth: 'none'` removes the limit of `width: 'max 20x'`.
-- `'@property'` in a style and `useProperty()` win over the type that Tasty guesses from a value. So `inherits: false` or another `initialValue` can start to work.
-- `'@keyframes'` and `'@property'` work in the styles of a sub-element too.
+- `'@property'` in a style and `useProperty()` win over the type that Tasty guesses from a value. So `inherits: false` or another `initialValue` can start to work. An `initialValue` can be a hex color too.
+- `'@keyframes'`, `'@property'` and the other at-rules work in the styles of a sub-element too.
 
 ## What the command does for you
 
@@ -547,6 +547,7 @@ If you have code that removes the server style tags after hydration, delete that
 - Styles are in the `<head>` now. So a rule of yours with two classes, such as `.box.box`, can win over them: put its value in `styles` instead. And `:first-child`, `:nth-child()` and `+` do not count their tags anymore, so such a rule can match another element.
 - A `@property`, `@counter-style` or `@function` has one definition for the whole app. Give another definition another name.
 - A client component can't clone an element that is `as` a Server Component, such as `Link` of Next.js, for an `asChild` prop. Render it in a client component of your own, and pass that one.
+- With a `nonce`, all `tasty()` elements need a [`TastyRegistry`](ssr.md#csp-nonce) above them, also on a page without client components.
 - Import `computeStyles()` from `@tastyle/react`, not from `@tastyle/core`.
 
 Details are in [Using Tasty in Server Components](ssr.md#using-tasty-in-server-components).

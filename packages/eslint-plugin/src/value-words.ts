@@ -41,9 +41,10 @@ function scan(value: string): { words: ValueWord[]; opaque: Span[] } {
     const word = match[0];
     const offset = i;
     i += word.length;
-    const paren = /^\s*\(/.exec(value.slice(i));
-    if (word.toLowerCase() === 'url' && paren) {
-      i += paren[0].length;
+    // After a space, a parenthesis is a value of its own: `color ($slow, 1s)`.
+    const isFunction = value[i] === '(';
+    if (word.toLowerCase() === 'url' && isFunction) {
+      i++;
       while (i < value.length) {
         if (value[i] === '"' || value[i] === "'") skipQuote();
         else if (value[i] === '\\') i += 2;
@@ -53,7 +54,7 @@ function scan(value: string): { words: ValueWord[]; opaque: Span[] } {
       opaque.push({ start: offset, end: i });
       continue;
     }
-    words.push({ value: word, offset, isFunction: paren !== null });
+    words.push({ value: word, offset, isFunction });
   }
   return { words, opaque };
 }

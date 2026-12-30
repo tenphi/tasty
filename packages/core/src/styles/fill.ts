@@ -112,7 +112,11 @@ export function checkPlainColors(
     if (hasComma && colors.length <= max) {
       problem = 'this style reads no comma.';
     } else if (!hasComma && groups.some(({ parts }) => parts.length > 1)) {
-      problem = 'this style reads no slash. Write a space instead.';
+      problem =
+        'this style reads no slash. ' +
+        (max > 1 && !length
+          ? 'Write a space instead.'
+          : 'For an opacity, write "#name.5".');
     } else if (!hasComma && length) {
       problem = `this style doesn't take "${length}".`;
     } else if (

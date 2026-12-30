@@ -33,6 +33,7 @@ import {
 import { createServerStyleArtifact } from './artifacts';
 import type { ServerStyleArtifact, ServerStyleArtifactKind } from './artifacts';
 import { collectAtRule, getConfiguredStyles } from './collect-at-rules';
+import { formatWeakRule } from './format-at-rules';
 import { formatGlobalRules } from './format-global-rules';
 import { formatKeyframesCSS } from './format-keyframes';
 import {
@@ -376,7 +377,9 @@ export class ServerStyleCollector {
     for (const [kind, rules] of this.getSections()) {
       for (const [key, rule] of rules) {
         const css =
-          rules === this.typeRules ? formatPropertyTypes([rule]) : rule;
+          rules === this.typeRules
+            ? formatPropertyTypes([rule])
+            : this.formatRule(rule);
         artifacts.push(
           createServerStyleArtifact(kind, key, css, artifacts.length),
         );
@@ -407,6 +410,10 @@ export class ServerStyleCollector {
     });
   }
 
+  private formatRule(css: string): string {
+    return this.weakRules.has(css) ? formatWeakRule(css) : css;
+  }
+
   /** The CSS of the rules that `isIncluded` takes, with the types together. */
   private joinRules(
     isIncluded: (key: string, flushed: Set<string>) => boolean,
@@ -416,7 +423,7 @@ export class ServerStyleCollector {
     for (const [, rules, flushed] of this.getSections()) {
       const included: string[] = [];
       for (const [key, css] of rules) {
-        if (isIncluded(key, flushed)) included.push(css);
+        if (isIncluded(key, flushed)) included.push(this.formatRule(css));
       }
 
       if (included.length === 0) continue;

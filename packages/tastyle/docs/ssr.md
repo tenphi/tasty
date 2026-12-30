@@ -517,8 +517,8 @@ It is safe to pass the full configuration on both sides: global CSS that the ser
 ### Styles duplicated after hydration
 
 - **All classes are written again.** The browser didn't get the class names. In a setup of your own, call `hydrateTastyClasses()` before `hydrateRoot()`, and check the script: `push(...classNames)` adds each name, and `push(classNames)` adds one list that matches no class. In Astro with your own middleware, import `@tastyle/astro/client` in the islands.
-- **Global CSS is written again.** Tasty skips it when the page has a `<style>` or `<link>` with the attribute `data-tastyle-ssr`. Add the attribute to your own tag.
-- **A second `<style>` element is normal.** It has the styles that only the browser rendered. It also has the client components' own copy of a rule that a Server Component defines under a name you chose, such as `@font-face`, because another rule with that name can come after the one from the server. For the same reason, it has the rules of `useGlobalStyles()` and `useRawCSS()` again. Don't remove the server's tags after hydration, nor the `<style data-precedence="tasty">` tags of [Server Components](#using-tasty-in-server-components): the browser doesn't write the classes again that are there before its first style.
+- **The global CSS of `configure()` is written again.** Tasty skips it when the page has a `<style>` or `<link>` with the attribute `data-tastyle-ssr`. Add the attribute to your own tag.
+- **A second `<style>` element is normal.** It has the styles that only the browser rendered. It also has the client components' own copy of a rule that a Server Component defines under a name you chose, such as `@font-face`, because another rule with that name can come after the one from the server. It also has the rules of `useGlobalStyles()` and `useRawCSS()` again. Don't remove the server's tags after hydration, nor the `<style data-precedence="tasty">` tags of [Server Components](#using-tasty-in-server-components): the browser doesn't write the classes again that are there before its first style.
 
 ### `runWithCollector() needs AsyncLocalStorage`
 

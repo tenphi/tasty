@@ -1,4 +1,5 @@
 import { parseColor, parseStyle } from '../utils/styles';
+import { checkInDevEnv } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
 import { checkColorWord } from './fill';
@@ -33,7 +34,11 @@ function handleColor({ color }: { color?: string | boolean }) {
     ? parseStyle(color).groups[0]?.colors[0]
     : parseColor(color, true).color;
 
-  if (!resolved) checkColorWord('color', color);
+  const value = color;
+  checkInDevEnv(() => {
+    // `parseColor()` takes all that begins like a color function for a color.
+    if (!parseStyle(value).groups[0]?.colors[0]) checkColorWord('color', value);
+  });
   color = resolved || parseStyle(color).output;
   if (!color) return null;
 

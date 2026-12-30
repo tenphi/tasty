@@ -2,9 +2,9 @@ import {
   getConfig,
   getGlobalInjector,
   getNamePrefix,
-  connectServerStyles,
   isTestEnvironment,
   markStylesGenerated,
+  prepareKeyframes,
 } from '../config';
 import type { StyleResult } from '../pipeline';
 import { tastyClassRegex } from '../utils/name-prefix';
@@ -91,8 +91,7 @@ export function keyframes(
   steps: KeyframesSteps,
   nameOrOptions?: string | { root?: Document | ShadowRoot; name?: string },
 ): KeyframesResult {
-  // They can come before the first style, and refer to a configured token.
-  connectServerStyles();
+  prepareKeyframes();
 
   return getGlobalInjector().keyframes(steps, nameOrOptions);
 }

@@ -112,3 +112,11 @@ export function formatAtRules(
     }
   });
 }
+
+/**
+ * A configured rule, which gives way to one of a component with its name. A rule
+ * outside a layer wins over one inside, wherever it comes: React moves those of
+ * Server Components to the head, before the configured ones.
+ */
+export const formatWeakRule = (css: string): string =>
+  `@layer tastyle { ${css} }`;

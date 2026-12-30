@@ -41,6 +41,7 @@ import { registerPropHandler, resetPropHandlers } from './prop-handlers';
 import { injectAtRules } from './injector/at-rules';
 import { resetStyleBatch } from './injector/batch';
 import { StyleInjector } from './injector/injector';
+import { SheetManager } from './injector/sheet-manager';
 import { clearPipelineCache } from './pipeline';
 import { clearParseCache } from './pipeline/parseStateKey';
 import { getConfiguredStyles } from './ssr/collect-at-rules';
@@ -651,24 +652,26 @@ function warnAboutSecondCopy(): void {
   });
 }
 
+/** Whether the page has the CSS of the server, with the configured styles. */
+const hasServerStyles = () =>
+  typeof document !== 'undefined' &&
+  document.querySelector('[data-tastyle-ssr]') !== null;
+
 /**
- * On a page with the CSS of the server, the browser doesn't write the configured
- * styles. So what refers to one of their properties asks the configuration
- * whether that property has a type. This doesn't lock the configuration.
- *
- * @returns Whether the page has the CSS of the server
+ * What refers to a configured property asks the configuration whether it has a
+ * type, where the browser doesn't write the configured styles: on a page with
+ * the CSS of the server, and in another document.
  */
-export function connectServerStyles(): boolean {
-  if (
-    typeof document === 'undefined' ||
-    !document.querySelector('[data-tastyle-ssr]')
-  ) {
-    return false;
-  }
-  const { propertyGraph } =
-    getGlobalInjector()._sheetManager.getRegistry(document);
-  propertyGraph.getConfigured = () => getConfiguredStyles().graph;
-  return true;
+function connectConfiguredStyles(): void {
+  SheetManager.getConfiguredGraph = () => getConfiguredStyles().graph;
+}
+
+/**
+ * Keyframes can come before the first style, and don't lock the configuration.
+ * Without the CSS of the server, the first style corrects their types.
+ */
+export function prepareKeyframes(): void {
+  if (hasServerStyles()) connectConfiguredStyles();
 }
 
 /** The page that has the configured styles of this copy of the module. */
@@ -686,13 +689,14 @@ export function markStylesGenerated(): void {
   configuredPage = injector.page;
   if (markStylesGeneratedState()) warnAboutSecondCopy();
 
+  connectConfiguredStyles();
   const properties = getEffectivePropertiesByName();
 
   // When SSR styles are already in the document, the SSR collector's
   // collectInternals() already rendered tokens, @property, globalStyles,
   // @font-face, @counter-style, and @function. Skip client-side injection to
   // avoid duplicate CSS rules.
-  if (connectServerStyles()) {
+  if (hasServerStyles()) {
     // The server CSS defines them. The injector can't look there when it comes
     // from another origin.
     const { injectedProperties } = injector._sheetManager.getRegistry(document);
@@ -703,6 +707,10 @@ export function markStylesGenerated(): void {
   }
 
   const config = getStyleConfiguration();
+
+  // The rules below tell it the same, without a second render.
+  const { propertyGraph } = injector._sheetManager.getRegistry(document);
+  propertyGraph.getConfigured = undefined;
 
   // Inject all properties (defaults merged with user-configured overrides)
   for (const [cssName, definition] of properties) {

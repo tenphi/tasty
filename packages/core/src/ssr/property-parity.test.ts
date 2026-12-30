@@ -13,7 +13,9 @@ import {
   getCSSText,
   property,
 } from '../injector';
+import { SheetManager } from '../injector/sheet-manager';
 import type { PropertyDefinition } from '../injector/types';
+import { createPropertyGraph } from '../properties/infer-types';
 import { createRSCCache, rscAtRules } from '../rsc-cache';
 import { emitKeyframes } from '../style-functions/keyframes';
 import { emitProperty } from '../style-functions/property';
@@ -448,6 +450,7 @@ describe('a reference to a token that depends on the element', () => {
     'has no type in keyframes before the first style (server CSS: %s)',
     (hasServer) => {
       configure({ tokens: { '#text': text } });
+      SheetManager.getConfiguredGraph = createPropertyGraph;
       const collector = new ServerStyleCollector();
       if (hasServer) receive(serverRender([other], collector), collector);
 
@@ -459,6 +462,34 @@ describe('a reference to a token that depends on the element', () => {
       );
     },
   );
+
+  it('has no type in another document', () => {
+    configure({ tokens: { '#text': text } });
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const root = frame.contentDocument!;
+
+    computeStyles({ '#label': '#text' }, { root });
+
+    expect(syntaxesIn(getCSSText({ root }), '--label-color')).toBe('*');
+    // The page has its own references.
+    style({ '#text': 'red' })();
+    expect(syntaxesIn(getCSSText(), '--label-color')).toBe('');
+    frame.remove();
+  });
+
+  it('has no type in another injector', () => {
+    configure({ tokens: { '#text': text } });
+    other();
+    const injector = createInjector();
+    const rule = {
+      selector: 'p',
+      declarations: '--a-color: var(--text-color)',
+    };
+    injector.injectGlobal([rule]);
+
+    expect(syntaxesIn(injector.getCSSText(), '--a-color')).toBe('*');
+  });
 
   it('has no type for a shadow root', () => {
     const host = document.createElement('div');
@@ -536,7 +567,7 @@ describe('the at-rules of the server after hydration', () => {
       }
     }
 
-    it.each<[string, () => void]>([
+    it.each<[string, () => void, isServerRule?: boolean]>([
       [
         'the configuration',
         () => {
@@ -551,6 +582,7 @@ describe('the at-rules of the server after hydration', () => {
           receiveInline(own);
           hydrate(other);
         },
+        true,
       ],
       [
         'another page, after a Server Component with the same rule',
@@ -559,7 +591,7 @@ describe('the at-rules of the server after hydration', () => {
           receiveInline(others);
         },
       ],
-    ])('the rule of a component wins: %s', (_, receivePage) => {
+    ])('the rule of a component wins: %s', (_, receivePage, isServerRule) => {
       const box = document.createElement('div');
       box.innerHTML =
         '<p style="width: --times(10px)"></p>' +
@@ -571,12 +603,13 @@ describe('the at-rules of the server after hydration', () => {
       receivePage();
       other();
       expect(written()).toEqual([]);
-      expect(p.offsetWidth).toBe(10);
+      expect(p.offsetWidth).toBe(isServerRule ? 50 : 10);
       const { offsetWidth } = list;
 
       style({ ...own, order: 2 })();
       expect(p.offsetWidth).toBe(50);
-      expect(list.offsetWidth).toBeGreaterThan(offsetWidth);
+      if (isServerRule) expect(list.offsetWidth).toBe(offsetWidth);
+      else expect(list.offsetWidth).toBeGreaterThan(offsetWidth);
       expect(written()).toEqual(['@counter-style', '@font-face', '@function']);
       box.remove();
     });

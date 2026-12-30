@@ -339,14 +339,14 @@ describe('ServerStyleCollector', () => {
     const collector = new ServerStyleCollector();
 
     collector.collectCounterStyle('c', 'global', { weak: true });
-    expect(collector.flushCSS()).toBe('global');
+    expect(collector.flushCSS()).toBe('@layer tastyle { global }');
     collector.collectCounterStyle('c', 'global');
     expect(collector.flushCSS()).toBe('');
     collector.collectCounterStyle('c', 'other');
     expect(collector.flushCSS()).toBe('');
 
     collector.collectFunction('--f', 'weak', { weak: true });
-    expect(collector.flushCSS()).toBe('weak');
+    expect(collector.flushCSS()).toBe('@layer tastyle { weak }');
     collector.collectFunction('--f', 'local');
     expect(collector.flushCSS()).toBe('local');
     collector.collectFunction('--f', 'other');

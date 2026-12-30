@@ -144,8 +144,16 @@ describe('a plain CSS property for a color', () => {
       'this style reads no slash. Write a space instead.',
     ],
     [
-      { caretColor: '#a / 50%' },
-      'this style reads no slash. Write a space instead.',
+      { borderColor: '#a / 50%' },
+      'this style reads no slash. For an opacity, write "#name.5".',
+    ],
+    [
+      { caretColor: '#a / .5' },
+      'this style reads no slash. For an opacity, write "#name.5".',
+    ],
+    [
+      { color: 'rgb-brand' },
+      '"rgb-brand" is no color. A color token has a "#": "#rgb-brand".',
     ],
     [{ caretColor: '#a 4%' }, 'this style doesn\'t take "4%".'],
     [{ backgroundColor: '#a 4%' }, 'this style doesn\'t take "4%".'],
@@ -174,6 +182,14 @@ describe('a plain CSS property for a color', () => {
     const [[name, value]] = Object.entries(styles);
     expect(warn).toHaveBeenCalledExactlyOnceWith(
       `[Tasty] ${name}="${value}": ${problem}`,
+    );
+  });
+
+  it('says that a color function has no end', () => {
+    declarationsOf({ color: 'rgb(255, 0, 0' });
+
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('a ")" is missing'),
     );
   });
 

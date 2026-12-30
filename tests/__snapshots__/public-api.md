@@ -397,6 +397,7 @@ value      formatKeyframesCSS
 value      formatKeyframesSteps
 value      formatPropertyRule
 value      formatPropertyTypes
+value      formatWeakRule
 value      generateChunkCacheKey
 value      getAnimatedRules
 value      getEffectiveDefinition

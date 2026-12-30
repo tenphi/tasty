@@ -244,7 +244,7 @@ See [Font Face (`@font-face`)](dsl.md#font-face-font-face) for arrays of weights
 
 ## Counter Style
 
-`counterStyles` defines custom list-marker algorithms for the whole app. Keys are counter-style names; values are descriptor objects. The rules are injected with the first style.
+`counterStyles` defines custom list-marker algorithms for the whole app. Keys are counter-style names; values are descriptor objects. The rules are injected with the first style. If a component defines a counter style with the same name, that one applies on the whole page.
 
 ```ts
 configure({

@@ -37,9 +37,15 @@ afterEach(() => {
 /** What each bundler gets: the options of the plugin and of the CSS loader. */
 function bundlerOptions(options: TastyZeroNextOptions) {
   const config = withTastyZero(options)() as any;
-  const webpack = { module: { rules: [] as any[] } };
+  // Another wrapper can have a rule with the same loader.
+  const svg = {
+    test: /\.svg$/,
+    use: [{ loader: 'babel-loader', options: {} }],
+  };
+  const webpack = { module: { rules: [svg] as any[] } };
   config.webpack(webpack, { dir: appDir });
-  const [code, css] = webpack.module.rules;
+  const [, code, css] = webpack.module.rules;
+  expect(code.test.test('app/page.tsx')).toBe(true);
 
   return {
     turbopack: {

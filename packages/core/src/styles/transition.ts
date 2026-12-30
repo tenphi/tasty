@@ -132,6 +132,21 @@ function getTiming(name: string): string {
   return `var(${varName}, var(--transition))`;
 }
 
+/**
+ * Whether a property sets another one too, as `border` sets `border-top`. The
+ * names tell it, but for `row-gap`, a part of `gap`, and for the corners, which
+ * are parts of `border-radius` and not of `border-top`.
+ *
+ * It is also true for `outline` and `outline-offset`. That does no harm: a
+ * property has the same time before and after one that doesn't set it.
+ */
+function covers(style: string, part: string): boolean {
+  const name = part.replace(/^(border-|).+-(gap|radius)$/, '$1$2');
+  return (
+    style === 'all' || style === part || `${name}-`.startsWith(`${style}-`)
+  );
+}
+
 /** Warns about what CSS can't read as one transition of a list. */
 function checkTransition(
   value: StyleValue,
@@ -182,13 +197,14 @@ function handleTransition({ transition }: { transition?: StyleValue }) {
     return { transition: lowercase };
   }
 
-  const map: Record<string, string> = {};
-  // Properties set by an entry that names exactly one property. A group such
-  // as `theme` that also covers one of them keeps its timing, whatever the
-  // order: in `opacity 120ms ease-in-out, theme`, the opacity entry is the
-  // author's intent, not something `theme` should silently overwrite. Entries
-  // of the same kind still resolve last-wins, as CSS does.
-  const named = new Set<string>();
+  // In CSS the last one wins, so the order of the properties matters.
+  const result = new Map<string, string>();
+  const put = (style: string, value: string) => {
+    result.delete(style);
+    result.set(style, value);
+  };
+  // The properties that an entry names alone.
+  const named = new Map<string, string>();
 
   for (const group of processed.groups) {
     const { all } = group;
@@ -220,25 +236,25 @@ function handleTransition({ transition }: { transition?: StyleValue }) {
 
     const value = timing.join(' ');
     const styles = transitionProperties(name);
-    const isGroup = styles.length > 1;
+    const covered = [...named].filter(([style]) =>
+      styles.some((other) => covers(other, style)),
+    );
 
-    for (const style of styles) {
-      const earlier = map[style];
-      // To the end: in CSS the last one wins, and `border` also covers the
-      // `border-top` of an earlier entry.
-      if (earlier) delete map[style];
-      map[style] = isGroup && named.has(style) ? earlier : value;
-      if (!isGroup) named.add(style);
+    for (const style of styles) put(style, value);
+    if (styles.length > 1) {
+      // They keep their own times, whatever the order: in `opacity 120ms,
+      // theme`, the opacity is the author's intent.
+      for (const [style, own] of covered) put(style, own);
+    } else {
+      for (const [style] of covered) named.delete(style);
+      named.set(styles[0], value);
     }
   }
 
   // Maybe no group has a name.
-  const result = Object.keys(map)
-    .map((style) => `${style} ${map[style]}`)
-    .join(', ');
-  if (!result) return null;
+  if (!result.size) return null;
 
-  return { transition: result };
+  return { transition: [...result].map((entry) => entry.join(' ')).join(', ') };
 }
 
 export const transitionStyle = createHandler(['transition'], handleTransition);

@@ -349,13 +349,14 @@ export interface StylesInterface extends Omit<
    * Powerful shorthand for CSS transitions using semantic names and design tokens. Supports grouped transitions for common UI effects.
    *
    * A name is a style, such as `fill`, `image`, `radius`, `preset` or `gridColumns`, or the group `theme` or `text`. Any other name is a CSS property.
-   * Multiple transitions: separated by commas
+   * Multiple transitions: separated by commas. A single property wins over a group that covers it, in either order.
    *
    * Examples:
    * - `transition="fill, radius"` // transitions background-color and border-radius
    * - `transition="fade $transition ease-in"` // transitions mask with explicit timing token
    * - `transition="fill 0.2s ease-in 0.1s"` // the first time is the duration, the second is the delay
    * - `transition="theme"` // transitions all theme-related properties
+   * - `transition="borderTop 1s, theme"` // the top border keeps its own time
    * - `transition="preset"` // transitions typography properties
    */
   transition?: CSSProperties['transition'] | string;

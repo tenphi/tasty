@@ -130,6 +130,42 @@ describe('processTokens', () => {
     });
   });
 
+  it('has a warning for a value of another type than the property has', () => {
+    resetStyleWarnings();
+    vi.stubEnv('NODE_ENV', 'development');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {
+      /* noop */
+    });
+
+    processTokens({ $transition: '.2s', $gap: '1x', $other: '.2s ease-out' });
+    expect(warn).not.toHaveBeenCalled();
+
+    processTokens({ $transition: '.2s ease-out' });
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      '[Tasty] $transition=".2s ease-out": this property takes one <time>. ' +
+        'The browser ignores the value.',
+    );
+
+    // The type of `configure()` wins over the one of Tasty.
+    configure({
+      properties: {
+        $transition: { syntax: '*' },
+        $size: { syntax: '<length>', initialValue: '0px' },
+      },
+    });
+    resetStyleWarnings();
+    warn.mockClear();
+    processTokens({ $transition: '.2s ease-out', $size: '.2s' });
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      '[Tasty] $size=".2s": this property takes one <length>. ' +
+        'The browser ignores the value.',
+    );
+    resetConfig();
+
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+  });
+
   describe('custom property tokens', () => {
     it('processes $ tokens correctly', () => {
       const result = processTokens({

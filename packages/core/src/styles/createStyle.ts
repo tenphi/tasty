@@ -1,8 +1,4 @@
-import { getEffectivePropertiesByName } from '../config-resources';
-import { CSS_WIDE_KEYWORDS } from '../parser/const';
 import { readSigns } from '../parser/tokenizer';
-import type { ProcessedStyle } from '../parser/types';
-import { inferSyntaxFromValue } from '../properties';
 import { normalizeDslName, toSnakeCase } from '../utils/string';
 import {
   isOpaqueColor,
@@ -20,57 +16,26 @@ import type {
 import { checkInDevEnv } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
+import { checkTokenType } from './check-token-type';
 import { checkColorToken, checkPlainColors } from './fill';
 import { checkFontNames, warnValue } from './read-groups';
 import { withUnit } from './shared';
 
 const CACHE: Record<string, StyleHandler> = {};
 
-/** Warns about a value that goes to the page as it is, where CSS drops it. */
-function checkValue(
-  name: string,
-  cssName: string,
-  value: StyleValue,
-  { groups, output }: ProcessedStyle,
-): void {
+/** Warns about a sign that CSS doesn't take in the tracks of a grid. */
+function checkTracks(name: string, value: StyleValue, css: string): void {
   checkInDevEnv(() => {
-    if (!output) return;
-
-    if (/^grid-template-(columns|rows)$/.test(cssName)) {
-      readSigns(output, (sign) => {
-        if (sign === ',') warnValue(name, value, 'this style reads no comma.');
-        if (sign === '/') {
-          warnValue(
-            name,
-            value,
-            'this style reads no slash. Write a space instead.',
-          );
-        }
-      });
-      return;
-    }
-    if (!cssName.startsWith('--')) return;
-
-    // Such as `$transition`, which Tasty defines as a time.
-    const [, type] =
-      /^<(number|length|length-percentage|angle|time)>$/.exec(
-        getEffectivePropertiesByName().get(cssName)?.syntax ?? '',
-      ) ?? [];
-    const css = output.replace(/ !important$/, '');
-    const shown = inferSyntaxFromValue(css)?.syntax;
-    if (
-      type &&
-      (groups.length > 1 ||
-        groups[0].all.length > (css === output ? 1 : 2) ||
-        (shown && !shown.includes(type)) ||
-        (/^[a-z-]+$/i.test(css) && !CSS_WIDE_KEYWORDS.has(css)))
-    ) {
-      warnValue(
-        name,
-        value,
-        `this property takes one <${type}>. The browser ignores the value.`,
-      );
-    }
+    readSigns(css, (sign) => {
+      if (sign === ',') warnValue(name, value, 'this style reads no comma.');
+      if (sign === '/') {
+        warnValue(
+          name,
+          value,
+          'this style reads no slash. Write a space instead.',
+        );
+      }
+    });
   });
 }
 
@@ -150,8 +115,11 @@ export function createStyle(
         if (/^--(font-(sans|mono)|.*font-family)$/.test(finalCssStyle)) {
           checkFontNames(styleName, styleValue);
         }
+        if (/^grid-template-(columns|rows)$/.test(finalCssStyle)) {
+          checkTracks(styleName, styleValue, processed.output);
+        }
+        checkTokenType(styleName, styleValue, processed);
       });
-      checkValue(styleName, finalCssStyle, styleValue as StyleValue, processed);
 
       return { [finalCssStyle]: processed.output };
     };

@@ -1,3 +1,4 @@
+import { checkTokenType } from '../styles/check-token-type';
 import { checkColorToken } from '../styles/fill';
 import type { Tokens, TokenValue } from '../types';
 
@@ -58,8 +59,9 @@ function resolveTokenEntry(
     // CSS allows an empty value, which only `true` stands for.
     if (value === true) return [name, ''];
 
-    const { output } = parseStyle(value);
-    return output ? [name, output] : null;
+    const processed = parseStyle(value);
+    checkTokenType(key, value, processed);
+    return processed.output ? [name, processed.output] : null;
   }
 
   const colorValue = normalizeColorTokenValue(value);

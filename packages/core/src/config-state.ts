@@ -11,6 +11,9 @@ let globalPolyfills: { functions?: boolean } | null = null;
 
 const GTKEY_POLYFILLS = '__tastyle_cfg_polyfills__';
 
+/** Where the module graphs share what `configure({ properties })` got. */
+export const GTKEY_PROPERTIES = '__tastyle_cfg_properties__';
+
 export function hasStylesGenerated(): boolean {
   return stylesGenerated;
 }

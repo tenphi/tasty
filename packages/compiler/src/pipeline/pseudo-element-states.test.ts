@@ -239,7 +239,8 @@ describe('a direct selector that ends in a pseudo-element', () => {
     ]);
   });
 
-  it('renders the items of a selector list by what they end in', () => {
+  // A browser drops a list with a pseudo-element that it doesn't know.
+  it('gives each item of a selector list that ends in one its own rule', () => {
     expect(
       selectors(
         { color: { _: 'red', '[data-on]': 'blue' } },
@@ -248,7 +249,8 @@ describe('a direct selector that ends in a pseudo-element', () => {
     ).toEqual([
       '.b:where(:not([data-on]))',
       '.b:where([data-on])',
-      '.a::before, .c:after',
+      '.a::before',
+      '.c:after',
     ]);
     expect(warnings).toEqual(['PSEUDO_ELEMENT_STATE_IGNORED']);
   });

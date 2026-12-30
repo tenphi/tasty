@@ -1375,12 +1375,14 @@ export function renderStyles(
       });
 
     // A base that ends in a pseudo-element (`.card::before`) renders
-    // separately: its root states describe the pseudo-element.
+    // separately: its root states describe the pseudo-element. And each one gets
+    // its own rule, because a browser drops a list with one that it doesn't
+    // know, such as `::-moz-range-thumb`.
     const plain = bases.filter((base) => !base.pseudoElement);
     const pseudo = bases.filter((base) => base.pseudoElement);
     return mergeStyleResults([
       ...(plain.length > 0 ? toResults(rulesFor(false), plain) : []),
-      ...(pseudo.length > 0 ? toResults(rulesFor(true), pseudo) : []),
+      ...pseudo.flatMap((base) => toResults(rulesFor(true), [base])),
     ]);
   }
 

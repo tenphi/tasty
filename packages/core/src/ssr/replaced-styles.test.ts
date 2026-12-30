@@ -631,7 +631,8 @@ describe('raw CSS wins over a rule of the same weight', () => {
   /** Of a token, a configured global style, a global style and a component */
   const values = () => {
     getCSSText();
-    show(`<p class="x ${computeStyles(byTasty).className}">`);
+    show('<p class="x">');
+    box.firstElementChild!.className += ` ${computeStyles(byTasty).className}`;
     return PROPERTIES.map((name) => valueOf(name));
   };
   const WON = ['1', '1', '1', '0.1'];

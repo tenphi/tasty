@@ -79,7 +79,8 @@ describe('useRawCSS', () => {
     /** The color of an element with global styles, and of a component. */
     const colors = (className: string, root: HTMLElement | ShadowRoot) => {
       root.innerHTML = `<p class="tie-global"></p>
-        <div class="tie-parent"><p class="tie-component ${className}"></p></div>`;
+        <div class="tie-parent"><p class="tie-component"></p></div>`;
+      root.querySelector('.tie-component')!.className += ` ${className}`;
       return Array.from(
         root.querySelectorAll('p'),
         (element) => getComputedStyle(element).color,

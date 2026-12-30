@@ -161,7 +161,7 @@ const RGB_ALPHA_PATTERN = /\/\s*([0-9.]+)\)/;
 const RE_HEX_COLOR = /^#[0-9a-fA-F]{3,8}$/;
 /** A color function and nothing after it. A function in it can have no other. */
 const RE_COLOR_CALL =
-  /^(?:rgba?\(|hsla?\(|(?:ok)?lch\(|var\(--[a-z0-9-]+-color)(?:[^()]|\([^()]*\))*\)(?:\s*!important)?$/;
+  /^(?:rgba?\(|hsla?\(|(?:ok)?lch\(|var\(--[a-z0-9-]+-color(?=[,)]))(?:[^()]|\([^()]*\))*\)(?:\s*!important)?$/;
 /**
  * Something in a color function that only the parser can resolve: a `#token`, a
  * `$prop`, or a nested function other than `var()` and `calc()`, which can be

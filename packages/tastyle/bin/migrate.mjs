@@ -6,7 +6,7 @@
  * That is why it refuses what looks like Tasty 4, and why it needs git.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, join, relative, resolve } from 'node:path';
+import { basename, join, posix, relative, resolve } from 'node:path';
 import { fail, messageOf, parseArgs } from './cli.mjs';
 import { TOOL, V3_PACKAGE, V3_SETTING } from './migrate/entries.mjs';
 import {
@@ -108,7 +108,7 @@ function refuse() {
     ({ inTasty, owner }) =>
       inTasty &&
       packages.manifests.has(owner) &&
-      !texts.has(join(owner, 'package.json')),
+      !texts.has(posix.join(owner, 'package.json')),
   );
   if (outside) {
     const folder = relative('.', join(project.root, outside.owner)) || '.';

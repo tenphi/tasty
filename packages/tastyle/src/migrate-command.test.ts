@@ -544,6 +544,34 @@ catalogs:
     );
   });
 
+  it('finds the packages on Windows, where join() writes other paths than git', () => {
+    project({
+      'package.json': { name: 'root', private: true },
+      'packages/ui/package.json': manifest({ '@tenphi/tasty': '^3.27.1' }),
+      'packages/ui/Card.tsx': APP,
+    });
+    const windows = `import path from 'node:path';
+import { syncBuiltinESMExports } from 'node:module';
+const { isAbsolute, join, win32 } = path;
+path.posix = { ...path };
+path.join = (...parts) => (isAbsolute(parts[0]) ? join : win32.join)(...parts);
+path.dirname = win32.dirname;
+syncBuiltinESMExports();`;
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [
+        '--import',
+        `data:text/javascript,${encodeURIComponent(windows)}`,
+        BIN,
+        'migrate',
+      ],
+      { cwd: root, encoding: 'utf8' },
+    );
+    expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
+    expect(read('packages/ui/Card.tsx')).toBe(APP_V4);
+    expect(read('packages/ui/package.json')).toContain('@tastyle/react');
+  });
+
   describe('the compiler', () => {
     const COMPILER = { '@tastyle/compiler': `^${version}` };
     const REACT = { '@tastyle/react': `^${version}` };

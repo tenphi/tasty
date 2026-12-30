@@ -367,7 +367,7 @@ Border shorthand with directional and multi-group support. Use **comma-separated
 
 **Syntax:** `[width] [style] [color] [directions...]` — comma-separated for multiple groups
 
-**Widths:** a length, `thin`, `medium` or `thick`
+**Widths:** a length, `thin`, `medium` or `thick`. A `$token` is a width too. To give a whole line a name, as in `border: '$line'` with `'$line': '2bw dashed #purple'`, define it in [`replaceTokens`](configuration.md#replace-tokens-parse-time-substitution), not in `tokens`. `outline` works the same way
 
 **Defaults:** width = `1bw`, style = `solid`, color = `#border`, which is the text color (`currentColor`) until your tokens define `#border`
 

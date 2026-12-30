@@ -149,8 +149,8 @@ function isComponent(value: object): value is Component {
   );
 }
 
-/** The `styleProps` of each component made here, with those of its bases. */
-const stylePropsOf = new WeakMap<object, readonly string[]>();
+/** The options of each component made here, and of its bases. */
+const optionsOf = new WeakMap<object, readonly ComponentOptions[]>();
 
 /** `tasty({ … })` and `tasty(Base, { … })`, with `class` for `className`. */
 export function tasty(first: object, extension: Props = {}): VueTastyComponent {
@@ -169,7 +169,7 @@ export function tasty(first: object, extension: Props = {}): VueTastyComponent {
 
   let Result: VueTastyComponent;
   if (Base) {
-    const baseStyleProps = stylePropsOf.get(Base);
+    const bases = optionsOf.get(Base);
     let resolve: ReturnType<typeof createExtensionResolver> | undefined;
     Result = defineComponent(
       {
@@ -178,13 +178,11 @@ export function tasty(first: object, extension: Props = {}): VueTastyComponent {
         ...ownTypes,
       },
       (props) => {
-        resolve ??= createExtensionResolver(options, baseStyleProps);
+        resolve ??= createExtensionResolver(options, bases);
         return { type: Base, props: resolve(props) };
       },
     );
-    if (baseStyleProps) {
-      stylePropsOf.set(Result, [...baseStyleProps, ...(styleProps ?? [])]);
-    }
+    if (bases) optionsOf.set(Result, [options, ...bases]);
     // The sub-elements of the base. Vue's own names start with a small letter.
     for (const [name, value] of Object.entries(Base)) {
       if (/^[A-Z]/.test(name)) Result[name] = value;
@@ -194,7 +192,7 @@ export function tasty(first: object, extension: Props = {}): VueTastyComponent {
       { ...ELEMENT_PROPS, ...ownTypes },
       createElementResolver(options, requestScope),
     );
-    stylePropsOf.set(Result, styleProps ?? []);
+    optionsOf.set(Result, [options]);
   }
 
   for (const [name, definition] of Object.entries(elements)) {

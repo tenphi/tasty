@@ -65,20 +65,16 @@ export function createElementResolver(
   // A default for a mod prop is one of the `mods` of the options, so everything
   // from an instance goes over it. The same with tokens, and with styles below.
   const defaultMods = withTheme(
-    layerMaps(modsOption, undefined, takeModProps(optionProps)),
+    layerMaps(modsOption, takeModProps(optionProps)),
     themeOption,
   );
-  const defaultTokens = layerMaps(
-    tokensOption,
-    undefined,
-    takeTokenProps(optionProps),
-  );
+  const defaultTokens = layerMaps(tokensOption, takeTokenProps(optionProps));
 
   // `configure()` can run after the component was created, and `resetConfig()`
   // reopens the configuration. So a render sets these, and again when the names
   // that `baseStyleProps` adds change.
   let version = -1;
-  let stylePropNames: string[];
+  let stylePropNames: readonly string[];
   let getVariantStyles: ReturnType<typeof createVariants>;
   let defaultProps: Props;
   let defaultPropKeys: string[];

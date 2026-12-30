@@ -39,14 +39,14 @@ const MERGED_OPTIONS = new Set([
  * still selects the base's own variants. Other options are default props, with
  * `styles` and `*Styles` merged under instance ones.
  *
- * `baseStyleProps` are the `styleProps` of a `Base` that `tasty()` made. A
- * default for one of them, or for a style prop of every component, is a part of
- * the `styles` too. Leave them out for another `Base`, which can have props of
- * its own with these names.
+ * `bases` are the options of a `Base` that `tasty()` made, and of the bases of
+ * that one. A default for a prop that one of them lists, or for a style prop of
+ * every component, resolves here too. Leave them out for another `Base`, which
+ * can have props of its own with these names.
  */
 export function createExtensionResolver(
   options: ComponentOptions,
-  baseStyleProps?: readonly string[],
+  bases?: readonly ComponentOptions[],
 ): (props: Props) => Props {
   const {
     as: typeOption,
@@ -67,25 +67,26 @@ export function createExtensionResolver(
 
   // A default for a mod, token or style prop is a part of the `mods`, `tokens`
   // or `styles`, so everything from an instance goes over it.
-  const defaultMods = layerMaps(
-    defaultProps.mods,
-    undefined,
-    takeModProps(defaultProps),
-  );
-  const defaultTokens = layerMaps(
-    defaultProps.tokens,
-    undefined,
-    takeTokenProps(defaultProps),
-  );
-  const defaultStyles = takeProps(defaultProps, [
-    ...(styleProps ?? []),
-    ...(baseStyleProps ? getStylePropNames(baseStyleProps) : []),
-  ]);
-  if (defaultStyles) {
-    defaultProps.styles = mergeStyles(
-      defaultProps.styles,
-      defaultStyles as Styles,
+  let { mods: defaultMods, tokens: defaultTokens } = defaultProps;
+  const takers: ComponentOptions[] = bases
+    ? [options, ...bases, { styleProps: getStylePropNames() }]
+    : [options];
+  for (const taker of takers) {
+    defaultMods = layerMaps(
+      defaultMods,
+      createModProps(taker.modProps)(defaultProps),
     );
+    defaultTokens = layerMaps(
+      defaultTokens,
+      createTokenProps(taker.tokenProps)(defaultProps),
+    );
+    const defaultStyles = takeProps(defaultProps, taker.styleProps ?? []);
+    if (defaultStyles) {
+      defaultProps.styles = mergeStyles(
+        defaultProps.styles,
+        defaultStyles as Styles,
+      );
+    }
   }
 
   const getVariantStyles = createVariants(

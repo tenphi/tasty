@@ -396,6 +396,22 @@ export const componentCases: ComponentCase[] = [
     },
   },
   {
+    name: 'a default of an extension for a mod or token prop of its base',
+    options: [
+      { modProps: ['size', 'hide'], tokenProps: ['gap', 'opacity'] },
+      { size: 'large', hide: true, gap: '2px', opacity: 0.5 },
+      { mods: { size: 'small' } },
+    ],
+    props: { tokens: { $gap: '1px' } },
+    out: {
+      attributes: {
+        'data-size': 'small',
+        'data-hide': '',
+        style: '--gap:1px;--opacity:0.5',
+      },
+    },
+  },
+  {
     name: 'a mod prop with the name of a base style',
     options: [{ modProps: ['hide'], hide: true }],
     props: { hide: false },

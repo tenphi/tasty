@@ -31,13 +31,9 @@ export function takeProps(
  * every component has.
  */
 export function getStylePropNames(
-  styleProps: readonly string[] | undefined,
-): string[] {
-  return [
-    ...(styleProps ?? []),
-    ...BASE_STYLES,
-    ...baseStylePropsRegistry.list,
-  ];
+  styleProps: readonly string[] = [],
+): readonly string[] {
+  return [...styleProps, ...BASE_STYLES, ...baseStylePropsRegistry.list];
 }
 
 /** Returns the function that moves the `modProps` out of `props`. */
@@ -101,7 +97,7 @@ function assignDefined(target: Props, source: object | null | undefined): void {
 export function layerMaps<T extends object>(
   option: T | null | undefined,
   instance: T | null | undefined,
-  props: T | undefined,
+  props?: T,
 ): T | undefined {
   if (!instance && !props) return option ?? undefined;
   if (!option && !props) return instance ?? undefined;
@@ -121,7 +117,7 @@ export function withTheme(
   mods: Mods | null | undefined,
   theme: string | undefined,
 ): Mods | null | undefined {
-  return theme === undefined ? mods : layerMaps({ theme }, mods, undefined);
+  return theme === undefined ? mods : layerMaps({ theme }, mods);
 }
 
 /**
@@ -155,7 +151,7 @@ export function layerStyle(option: unknown, instance: unknown): unknown {
     instance &&
     typeof option === 'object' &&
     typeof instance === 'object'
-    ? layerMaps(option, instance, undefined)
+    ? layerMaps(option, instance)
     : (instance ?? option);
 }
 

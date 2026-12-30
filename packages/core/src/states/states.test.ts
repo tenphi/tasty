@@ -2,7 +2,7 @@
  * Tests for Advanced State Mapping functionality
  */
 
-import { resetConfig } from '../config';
+import { configure, resetConfig } from '../config';
 import { expandDimensionShorthands } from '../parser/state-key';
 import { renderStyles } from '../pipeline';
 import type { Styles } from '../styles/types';
@@ -236,6 +236,18 @@ describe('Advanced State Mapping', () => {
       const states = getGlobalPredefinedStates();
       expect(states['@mobile']).toBe('@media(w < 920px)');
       expect(states['@dark']).toBe('@root(theme=dark)');
+    });
+
+    it('replaces an alias without a warning, as every other option', () => {
+      vi.stubEnv('NODE_ENV', 'development');
+      const warn = vi.spyOn(console, 'warn').mockReturnValue();
+      configure({ states: { '@mobile': '@media(w < 920px)' } });
+      configure({ states: { '@mobile': '@media(w < 768px)' } });
+
+      expect(getGlobalPredefinedStates()['@mobile']).toBe('@media(w < 768px)');
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+      vi.unstubAllEnvs();
     });
 
     it('should reserve bare built-in names but allow shared prefixes', () => {

@@ -44,29 +44,12 @@ export function isAliasName(name: string): boolean {
 // Global predefined states storage
 let globalPredefinedStates: Record<string, string> = {};
 
-/**
- * Configure global predefined states
- */
+/** Adds aliases of `configure()`. A later value for the same name wins. */
 export function setGlobalPredefinedStates(
   states: Record<string, string>,
 ): void {
   for (const name of Object.keys(states)) {
-    const value = states[name];
-
-    if (!isAliasName(name)) continue;
-
-    // Check for duplicates
-    if (
-      globalPredefinedStates[name] &&
-      globalPredefinedStates[name] !== value
-    ) {
-      warnOnceDev(
-        `duplicate-state:${name}`,
-        `Duplicate predefined state '${name}' in configure(). The last definition will be used.`,
-      );
-    }
-
-    globalPredefinedStates[name] = value;
+    if (isAliasName(name)) globalPredefinedStates[name] = states[name];
   }
 }
 

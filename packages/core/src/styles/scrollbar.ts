@@ -99,8 +99,11 @@ function handleScrollbar({
   if (mods.includes('always')) {
     const result = effectiveOverflow({ overflow, textOverflow, scrollbar });
 
-    // scrollbar-gutter only applies with scroll/auto overflow
-    if (!style['scrollbar-gutter'] && /^(?:scroll|auto)$/i.test(result ?? '')) {
+    // A gutter needs an axis that scrolls: `hidden auto` has one.
+    if (
+      !style['scrollbar-gutter'] &&
+      /\b(?:scroll|auto)\b/i.test(result ?? '')
+    ) {
       style['scrollbar-gutter'] = 'stable';
     }
   }

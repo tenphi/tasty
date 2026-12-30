@@ -450,6 +450,37 @@ describe('inferPropertyTypes', () => {
       ).toEqual(['--a', '--b']);
     });
 
+    // `auto` is no length, so `--a` can't have that type.
+    it.each(['var(--b)', 'var(--b, 2px)', 'var(--c)'])(
+      'has no type when the target is a word: %s',
+      (value) => {
+        const word = '--b: auto';
+        const chain = '--c: var(--b)';
+        const type = '--a: 1px';
+        const reference = `--a: ${value}`;
+
+        for (const calls of [
+          [word, chain, type, reference],
+          [word, reference, chain, type],
+          [reference, type, word, chain],
+          [reference, chain, word, type],
+          [type, chain, reference, word],
+          [type, reference, word, chain],
+        ]) {
+          expect(untypedAfter(calls)).toEqual(['--a']);
+        }
+      },
+    );
+
+    it('can be a part of a color', () => {
+      for (const calls of [
+        ['--rgb: 1 2 3', '--a-color: rgb(var(--rgb) / .5)', '--a-color: red'],
+        ['--a-color: rgb(var(--rgb) / .5)', '--a-color: red', '--rgb: 1 2 3'],
+      ]) {
+        expect(untypedAfter(calls)).toEqual([]);
+      }
+    });
+
     it('gets no type from another call', () => {
       const graph = createPropertyGraph();
       inferPropertyTypes([{ declarations: '--b: 2s' }], graph);

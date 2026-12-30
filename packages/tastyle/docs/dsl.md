@@ -1126,7 +1126,7 @@ Here `$gradient-angle: '0deg'` is detected as `<angle>` and `#theme` as `<color>
 
 A bare `0` could be of any type, so write it with a unit: `'$offset': '0px'`.
 
-All values of a property count, on the whole page. When two have different types, or one is a word or several values, as in `$w: { _: '200px', wide: 'auto' }`, the property has no type: every value works, but none can animate. For an animation, keep to one type, such as `'100%'` in place of `'auto'`. A bare `0`, `calc(…)`, `var(…)` and `inherit` go with any type.
+All values of a property count, on the whole page. When two have different types, or one is a word or several values, as in `$w: { _: '200px', wide: 'auto' }`, the property has no type: every value works, but none can animate. For an animation, keep to one type, such as `'100%'` in place of `'auto'`. A bare `0`, `calc(…)` and `inherit` go with any type, and so does a reference to another property, unless that one is a word or several values.
 
 A value that depends on the element that uses it, as in the last row, leaves its property without a type on the whole page, because the browser computes a property with a type where you set it: `$pad: '1em'` on `:root` would be one length everywhere. A property that refers to it, anywhere in its value and in any component, has no type either: `'#label': '#text'` follows each element when `#text` is a `light-dark(…)`. If such a property has to animate, define its type with `@property` as below: an `em` length is then computed where you set it. Do the same for a property that refers to it.
 

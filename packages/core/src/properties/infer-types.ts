@@ -108,6 +108,9 @@ export const createPropertyGraph = (
 type Type = PropertyDefinition & { syntax: string };
 type Types = Map<string, Type>;
 
+/** What a word shows, or several values. */
+const NO_TYPE: Type = { syntax: '' };
+
 /**
  * The types that the values in `rules` show, by CSS name. A property has the
  * syntax `*` when a type would make one of its values invalid, or compute it for
@@ -148,6 +151,21 @@ export function inferPropertyTypes(
   const getSyntax = (name: string) =>
     graph.syntaxes.get(name) ?? getConfigured?.().syntaxes.get(name);
   const addUntyped = (name: string) => untyped.add(name);
+  /** What refers to a property without a type has none either. */
+  const follow = (element: string, name: string, target: string) => {
+    const syntax = getSyntax(target);
+    if (syntax === '*') addUntyped(name);
+    // A color can have it as a part, as in `rgb($channels / .5)`.
+    if (syntax === '' && !inferTypeFromName(name)) {
+      add(element, name, NO_TYPE);
+    }
+  };
+  const setSyntax = (element: string, name: string, syntax: string) => {
+    const visit = (referrer: string) => follow(element, referrer, name);
+    graph.syntaxes.set(name, syntax);
+    graph.referrers.get(name)?.forEach(visit);
+    getConfigured?.().referrers.get(name)?.forEach(visit);
+  };
 
   const add = (element: string, name: string, type: Type) => {
     let own = typesByElement.get(element);
@@ -156,7 +174,7 @@ export function inferPropertyTypes(
     if (type.syntax && !types.has(name)) types.set(name, type);
 
     const known = getSyntax(name);
-    if (known == null) graph.syntaxes.set(name, type.syntax);
+    if (known == null) setSyntax(element, name, type.syntax);
     else if (known !== type.syntax) addUntyped(name);
   };
 
@@ -195,7 +213,7 @@ export function inferPropertyTypes(
           let referrers = graph.referrers.get(target);
           if (!referrers) graph.referrers.set(target, (referrers = new Set()));
           referrers.add(name);
-          if (getSyntax(target) === '*') addUntyped(name);
+          follow(element, name, target);
         }
       }
 
@@ -206,7 +224,7 @@ export function inferPropertyTypes(
       } else if (target) {
         references.push([element, name, target]);
       } else if (!fitsAnyType(value)) {
-        add(element, name, { syntax: '' });
+        add(element, name, NO_TYPE);
       }
     }
   }
@@ -231,9 +249,7 @@ export function inferPropertyTypes(
     // The page has the rules for what refers to a configured one.
     if (isTyped(name) || getConfigured?.().syntaxes.get(name) === '*') continue;
 
-    graph.syntaxes.set(name, '*');
-    graph.referrers.get(name)?.forEach(addUntyped);
-    getConfigured?.().referrers.get(name)?.forEach(addUntyped);
+    setSyntax('', name, '*');
   }
 
   return types;

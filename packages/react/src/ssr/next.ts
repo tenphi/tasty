@@ -141,7 +141,8 @@ export function TastyRegistry({
   });
 
   useServerInsertedHTML(() => {
-    if (!server) return null;
+    // The bundlers of Next.js drop the rest for the browser, as above.
+    if (process.env.NEXT_RUNTIME === '' || !server) return null;
 
     const { collector, nonce } = server;
     const css = collector.flushCSS();

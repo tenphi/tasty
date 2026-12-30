@@ -147,7 +147,9 @@ function writeKeyframes(
         result.dispose();
         // The injector leaves a rule of the server on the page.
         const css = formatKeyframesCSS(providedName, steps);
-        getGlobalInjector().takeServerCSS('', css, options?.root)?.();
+        const injector = getGlobalInjector();
+        injector.takeServerCSS(providedName, '', css, options?.root);
+        injector.replaceServerCSS(providedName, undefined, options?.root);
       },
     });
   }

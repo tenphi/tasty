@@ -315,7 +315,7 @@ export class ServerStyleCollector {
     }
   }
 
-  /** The new one comes last, also in the page if streaming has sent the old. */
+  /** The new one takes the place of the old, or follows it if that was sent. */
   private replaceRule(
     rules: Map<string, string>,
     flushedKeys: Set<string>,
@@ -323,7 +323,6 @@ export class ServerStyleCollector {
     css: string,
   ): void {
     if (rules.get(key) === css) return;
-    rules.delete(key);
     rules.set(key, css);
     flushedKeys.delete(key);
   }

@@ -9,14 +9,12 @@ import {
   warnOnceInDevBuild,
 } from '../utils/warnings';
 
-import { getServerStyle } from './server-sheets';
+import { getServerStyle, replaceServerRules } from './server-sheets';
 import { HYDRATED_RULE_INDEX } from './types';
 import type {
   InjectionMode,
   KeyframesInfo,
   KeyframesSteps,
-  RawCSSInfo,
-  RawCSSResult,
   RootRegistry,
   RuleInfo,
   SheetInfo,
@@ -43,13 +41,6 @@ function wrapAtRules(css: string, atRules?: string[]): string {
 
 function rulesToCSS(sheet: CSSStyleSheet): string {
   return Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n');
-}
-
-function rawBlocksToCSS(blocks: Map<string, RawCSSInfo>): string {
-  return [...blocks.values()]
-    .sort((a, b) => a.startOffset - b.startOffset)
-    .map((block) => block.css)
-    .join('\n');
 }
 
 /**
@@ -165,13 +156,8 @@ export class SheetManager {
   >();
   /** Constructable sheets for raw CSS in adopted mode */
   private rawConstructableSheets = new WeakMap<ShadowRoot, CSSStyleSheet>();
-  /** Tracking for raw CSS blocks per root */
-  private rawCSSBlocks = new WeakMap<
-    Document | ShadowRoot,
-    Map<string, RawCSSInfo>
-  >();
-  /** Counter for generating unique raw CSS IDs */
-  private rawCSSCounter = 0;
+  /** The raw CSS of each root by its key, in the order of the page */
+  private rawCSS = new WeakMap<Document | ShadowRoot, Map<string, string>>();
 
   constructor(config: StyleInjectorConfig) {
     this.config = config;
@@ -202,9 +188,7 @@ export class SheetManager {
       rules.splice(idx, 1);
     }
 
-    if (removed.length > 0 && sheet.sheet) {
-      sheet.sheet.textContent = rules.length ? '\n' + rules.join('\n') : '';
-    }
+    if (removed.length > 0) this.writeText(sheet);
 
     return removed;
   }
@@ -279,6 +263,7 @@ export class SheetManager {
         localKeyframes: new Map(),
         touchCount: 0,
         serverAtRules: new Set(),
+        serverPlaces: new Map(),
         serverNamesRead: 0,
         rscStylesScanned: false,
         injectionMode: this.detectInjectionMode(root),
@@ -387,43 +372,57 @@ export class SheetManager {
     return style;
   }
 
-  /** Insert a rule after the others of its sheet. Returns its index. */
-  private appendRule(
+  /** Insert a rule, after the others of its sheet by default. Returns its index. */
+  private addRule(
     sheet: SheetInfo,
     styleSheet: CSSStyleSheet,
     css: string,
+    index = sheet.ruleCount,
   ): number {
     return styleSheet.insertRule(
       css,
-      Math.min(sheet.ruleCount, styleSheet.cssRules.length),
+      Math.min(index, styleSheet.cssRules.length),
     );
   }
 
   /**
-   * Append a rule to the text of a style element. Returns its index.
+   * The same for the text of a style element.
    *
    * `textContent` cannot be edited rule by rule, so a text-mode sheet keeps the
-   * texts in `textRules`: a deletion rebuilds the element from them.
+   * texts in `textRules`: a change before the end rebuilds the element from them.
    */
-  private appendTextRule(sheet: SheetInfo, css: string): number {
+  private addTextRule(
+    sheet: SheetInfo,
+    css: string,
+    index = sheet.ruleCount,
+  ): number {
     const style = sheet.sheet!;
-    style.textContent = (style.textContent || '') + '\n' + css;
-    sheet.textRules?.push(css);
+    sheet.textRules?.splice(index, 0, css);
+    if (index < sheet.ruleCount) this.writeText(sheet);
+    else style.textContent = (style.textContent || '') + '\n' + css;
 
-    return sheet.ruleCount;
+    return index;
+  }
+
+  private writeText({ sheet, textRules }: SheetInfo): void {
+    if (!sheet || !textRules) return;
+    sheet.textContent = textRules.length ? '\n' + textRules.join('\n') : '';
   }
 
   /**
-   * Insert CSS rules as a single block
+   * Insert CSS rules as a single block, before other rules or at the end
    */
   insertRule(
     registry: RootRegistry,
     flattenedRules: StyleRule[],
     className: string,
     root: Document | ShadowRoot,
+    before?: RuleInfo,
   ): RuleInfo | null {
     // Find or create a sheet with available space
-    let targetSheet = this.findAvailableSheet(registry);
+    let targetSheet = before
+      ? registry.sheets[before.sheetIndex]
+      : this.findAvailableSheet(registry);
 
     if (!targetSheet) {
       targetSheet = this.createSheet(registry, root);
@@ -462,6 +461,7 @@ export class SheetManager {
         targetSheet.ruleCount++;
         indices.push(index);
       };
+      const nextIndex = () => before && before.ruleIndex + indices.length;
 
       for (const rule of groupedRules.values()) {
         const declarations = rule.declarations;
@@ -477,7 +477,9 @@ export class SheetManager {
 
         if (!targetSheet.textMode && styleSheet) {
           try {
-            recordInsertion(this.appendRule(targetSheet, styleSheet, fullRule));
+            recordInsertion(
+              this.addRule(targetSheet, styleSheet, fullRule, nextIndex()),
+            );
           } catch (e) {
             // If the browser rejects the combined selector (e.g., vendor pseudo-elements),
             // try to split and insert each selector independently. Skip unsupported ones.
@@ -489,7 +491,12 @@ export class SheetManager {
 
                 try {
                   recordInsertion(
-                    this.appendRule(targetSheet, styleSheet, singleRule),
+                    this.addRule(
+                      targetSheet,
+                      styleSheet,
+                      singleRule,
+                      nextIndex(),
+                    ),
                   );
                 } catch (singleErr) {
                   warnAboutRejectedRule(
@@ -512,7 +519,7 @@ export class SheetManager {
             }
           }
         } else if (styleElement) {
-          recordInsertion(this.appendTextRule(targetSheet, fullRule));
+          recordInsertion(this.addTextRule(targetSheet, fullRule, nextIndex()));
         }
 
         // Report a detached style element only if there are issues and we're not using forceTextInjection
@@ -532,6 +539,13 @@ export class SheetManager {
         return null;
       }
 
+      if (before) {
+        const start = before.ruleIndex;
+        this.moveIndices(registry, sheetIndex, (index) =>
+          index < start ? index : index + indices.length,
+        );
+      }
+
       return {
         className,
         ruleIndex: indices[0],
@@ -549,7 +563,7 @@ export class SheetManager {
   }
 
   /**
-   * Insert global CSS rules
+   * Insert global CSS rules, in the place of those that the key had
    */
   insertGlobalRule(
     registry: RootRegistry,
@@ -558,7 +572,18 @@ export class SheetManager {
     root: Document | ShadowRoot,
   ): RuleInfo | null {
     // Insert the rule using the same mechanism as regular rules
-    const ruleInfo = this.insertRule(registry, flattenedRules, globalKey, root);
+    const old = registry.globalRules.get(globalKey);
+    const ruleInfo = this.insertRule(
+      registry,
+      // A rule without an effect keeps the place for the next ones.
+      flattenedRules.length
+        ? flattenedRules
+        : [{ selector: ':not(*)', declarations: '' }],
+      globalKey,
+      root,
+      old,
+    );
+    if (old) this.deleteGlobalRule(registry, globalKey);
 
     // Track global rules for index adjustment
     if (ruleInfo) {
@@ -605,16 +630,23 @@ export class SheetManager {
 
     deleted.sort((a, b) => a - b);
 
-    const shifted = (index: number): number => {
+    this.moveIndices(registry, sheetIndex, (index) => {
       let before = 0;
       while (before < deleted.length && deleted[before] < index) before++;
       return index - before;
-    };
+    });
+  }
 
+  /** Keeps the indices of the rules of a sheet right after a change in it. */
+  private moveIndices(
+    registry: RootRegistry,
+    sheetIndex: number,
+    moved: (index: number) => number,
+  ): void {
     const shiftRuleInfo = (info: RuleInfo): void => {
       if (info.sheetIndex !== sheetIndex || !info.indices?.length) return;
 
-      info.indices = info.indices.map(shifted);
+      info.indices = info.indices.map(moved);
       info.ruleIndex = info.indices[0];
       info.endRuleIndex = info.indices[info.indices.length - 1];
     };
@@ -624,7 +656,7 @@ export class SheetManager {
 
     for (const { info } of registry.keyframesCache.values()) {
       if (info.sheetIndex === sheetIndex) {
-        info.ruleIndex = shifted(info.ruleIndex);
+        info.ruleIndex = moved(info.ruleIndex);
       }
     }
   }
@@ -835,8 +867,8 @@ export class SheetManager {
       const styleSheet = this.getCSSSheet(targetSheet);
       const ruleIndex =
         !targetSheet.textMode && styleSheet
-          ? this.appendRule(targetSheet, styleSheet, fullRule)
-          : this.appendTextRule(targetSheet, fullRule);
+          ? this.addRule(targetSheet, styleSheet, fullRule)
+          : this.addTextRule(targetSheet, fullRule);
 
       targetSheet.ruleCount++;
 
@@ -921,10 +953,15 @@ export class SheetManager {
       this.rawStyleElements.delete(root);
     }
 
+    // What the browser wrote into the sheets of the server.
+    for (const { css, name } of registry.serverPlaces.values()) {
+      if (!name) replaceServerRules(css);
+    }
+
     // Clear registry
     this.rootRegistries.delete(root);
     this.activeRoots.delete(registry.root);
-    this.rawCSSBlocks.delete(root);
+    this.rawCSS.delete(root);
   }
 
   /**
@@ -948,9 +985,6 @@ export class SheetManager {
       // Prepend raw sheet before any tasty-managed sheets for cascade ordering
       root.adoptedStyleSheets = [sheet, ...root.adoptedStyleSheets];
       this.rawConstructableSheets.set(root, sheet);
-      if (!this.rawCSSBlocks.has(root)) {
-        this.rawCSSBlocks.set(root, new Map());
-      }
     }
 
     return sheet;
@@ -973,108 +1007,29 @@ export class SheetManager {
       next?.before(styleElement);
 
       this.rawStyleElements.set(root, styleElement);
-      this.rawCSSBlocks.set(root, new Map());
     }
 
     return styleElement;
   }
 
   /**
-   * Inject raw CSS text directly without parsing
-   * Returns a dispose function to remove the injected CSS
+   * Write the raw CSS of a key. It stays where the key had other CSS before.
+   * Without `css`, delete it.
    */
-  injectRawCSS(css: string, root: Document | ShadowRoot): RawCSSResult {
-    if (!css.trim()) {
-      return {
-        dispose: () => {
-          /* noop */
-        },
-      };
-    }
-
-    // Generate unique ID for this block
-    const id = `raw_${this.rawCSSCounter++}`;
-
-    if (this.isAdoptedMode(root)) {
-      this.getOrCreateRawAdoptedSheet(root as ShadowRoot);
-      const blocksMap = this.rawCSSBlocks.get(root)!;
-
-      const info: RawCSSInfo = {
-        id,
-        css,
-        startOffset: 0,
-        endOffset: css.length,
-      };
-      blocksMap.set(id, info);
-
-      // Rebuild full text and apply via replaceSync
-      this.rebuildRawAdoptedSheet(root as ShadowRoot);
+  setRawCSS(root: Document | ShadowRoot, key: string, css?: string): void {
+    let blocks = this.rawCSS.get(root);
+    if (css === undefined) {
+      if (!blocks?.delete(key)) return;
     } else {
-      const styleElement = this.getOrCreateRawStyleElement(root);
-      const blocksMap = this.rawCSSBlocks.get(root)!;
-      const currentContent = styleElement.textContent || '';
-      const cssWithNewline = (currentContent ? '\n' : '') + css;
-
-      styleElement.textContent = currentContent + cssWithNewline;
-      blocksMap.set(id, {
-        id,
-        css,
-        startOffset: currentContent.length,
-        endOffset: currentContent.length + cssWithNewline.length,
-      });
+      if (!blocks) this.rawCSS.set(root, (blocks = new Map()));
+      blocks.set(key, css);
     }
 
-    return {
-      dispose: () => {
-        this.disposeRawCSS(id, root);
-      },
-    };
-  }
-
-  /**
-   * Rebuild the raw CSS constructable sheet from all tracked blocks.
-   */
-  private rebuildRawAdoptedSheet(root: ShadowRoot): void {
-    const sheet = this.rawConstructableSheets.get(root);
-    const blocksMap = this.rawCSSBlocks.get(root);
-    if (!sheet || !blocksMap) return;
-
-    sheet.replaceSync(rawBlocksToCSS(blocksMap));
-  }
-
-  /**
-   * Remove a raw CSS block by ID
-   */
-  private disposeRawCSS(id: string, root: Document | ShadowRoot): void {
-    const blocksMap = this.rawCSSBlocks.get(root);
-    if (!blocksMap?.delete(id)) return;
-
-    // Adopted mode: rebuild via replaceSync
+    const text = this.getRawCSSText(root);
     if (this.isAdoptedMode(root)) {
-      this.rebuildRawAdoptedSheet(root as ShadowRoot);
-      return;
-    }
-
-    // Style-element mode: rebuild textContent
-    const styleElement = this.rawStyleElements.get(root);
-    if (!styleElement) return;
-
-    const remainingBlocks = Array.from(blocksMap.values());
-
-    if (remainingBlocks.length === 0) {
-      styleElement.textContent = '';
+      this.getOrCreateRawAdoptedSheet(root as ShadowRoot).replaceSync(text);
     } else {
-      remainingBlocks.sort((a, b) => a.startOffset - b.startOffset);
-      const newContent = remainingBlocks.map((block) => block.css).join('\n');
-      styleElement.textContent = newContent;
-
-      // Update offsets for remaining blocks
-      let offset = 0;
-      for (const block of remainingBlocks) {
-        block.startOffset = offset;
-        block.endOffset = offset + block.css.length;
-        offset = block.endOffset + 1; // +1 for newline
-      }
+      this.getOrCreateRawStyleElement(root).textContent = text;
     }
   }
 
@@ -1082,14 +1037,6 @@ export class SheetManager {
    * Get the raw CSS content
    */
   getRawCSSText(root: Document | ShadowRoot): string {
-    // In adopted mode, read from the blocks map (source of truth)
-    if (this.isAdoptedMode(root)) {
-      const blocksMap = this.rawCSSBlocks.get(root);
-      if (!blocksMap || blocksMap.size === 0) return '';
-      return rawBlocksToCSS(blocksMap);
-    }
-
-    const styleElement = this.rawStyleElements.get(root);
-    return styleElement?.textContent || '';
+    return [...(this.rawCSS.get(root)?.values() ?? [])].join('\n');
   }
 }

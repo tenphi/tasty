@@ -20,6 +20,7 @@ import {
   tastyClassRegex,
   validateNamePrefix,
 } from '../utils/name-prefix';
+import { formatGlobalRules } from '../ssr/format-global-rules';
 import {
   formatPropertyDeclarations,
   getPropertyLayer,
@@ -33,7 +34,7 @@ import {
 } from './batch';
 import type { QueuedWrite } from './batch';
 import { registerServerStyle } from './global-state';
-import { deleteServerRules, hasServerProperty } from './server-sheets';
+import { hasServerProperty, replaceServerRules } from './server-sheets';
 import { getDocument, SheetManager } from './sheet-manager';
 import { fontFaceContentHash, formatFontFaceDeclarations } from '../font-face';
 import { formatCounterStyleDeclarations } from '../counter-style';
@@ -249,30 +250,56 @@ export class StyleInjector {
 
   /**
    * Whether the server wrote this CSS for a place of a style function, such as
-   * a selector. If so, the place owns those rules, and gets the function that
-   * deletes them. A second copy would come after the classes of the server.
+   * a selector. If so, the place has it, and the browser doesn't write it again:
+   * a second copy would come after the classes of the server.
    *
+   * @param place - The key that `injectGlobal()` or `injectRawCSS()` gets
    * @param key - The place, as the collector names it
    */
   takeServerCSS(
+    place: string,
     key: string,
     css: string,
     root: Document | ShadowRoot = document,
-  ): (() => void) | undefined {
+  ): boolean {
     const registry = this.sheetManager.getRegistry(root);
     this.syncServerStyles(registry);
-    const { serverAtRules } = registry;
     const name = hashAtRule(key + css);
-    if (!serverAtRules.has(name)) return;
+    const isThere = registry.serverAtRules.has(name);
+    if (isThere) registry.serverPlaces.set(place, { css, name });
+    return isThere;
+  }
 
-    return () => {
-      deleteServerRules(css);
-      serverAtRules.delete(name);
+  /**
+   * Changes what the server wrote for a place. Returns whether it could.
+   *
+   * @param css - Without it, the place goes away too
+   */
+  replaceServerCSS(
+    place: string,
+    css?: string,
+    root: Document | ShadowRoot = document,
+  ): boolean {
+    const { serverPlaces, serverAtRules } = this.sheetManager.getRegistry(root);
+    const old = serverPlaces.get(place);
+    if (!old) return false;
+
+    if (old.name) {
+      serverAtRules.delete(old.name);
       // The next registry reads the list again.
       const names = window.__TASTY__ ?? [];
-      const index = names.indexOf(name);
+      const index = names.indexOf(old.name);
       if (index >= 0) names[index] = '@';
-    };
+    }
+
+    // A rule without an effect keeps the place. It is found by its text.
+    if (css !== undefined && !css.trim()) {
+      css = `:not(*) { --place: ${hashString(place)}; }`;
+    }
+    const isDone = replaceServerRules(old.css, css);
+    if (isDone && css) serverPlaces.set(place, { css });
+    else serverPlaces.delete(place);
+    return isDone;
   }
 
   constructor(config: StyleInjectorConfig = {}) {
@@ -585,26 +612,26 @@ export class StyleInjector {
 
   /**
    * Inject global styles (rules without a generated tasty class selector)
-   * This ensures we don't reserve a tasty class name (t{number}) for global rules,
-   * which could otherwise collide with element-level styles and break lookups.
+   *
+   * @param place - Rules take the place of the last ones with the same key
    */
   injectGlobal(
     rules: StyleResult[],
     options?: { root?: Document | ShadowRoot },
+    place?: string,
   ): GlobalInjectResult {
     const root = options?.root || document;
     const registry = this.sheetManager.getRegistry(root);
+    // Not the name of a class: it could collide with the one of an element.
+    const key = place ?? `${this.globalRuleCounter++}`;
 
-    if (!rules || rules.length === 0) {
+    if (!place && !rules?.length) {
       return {
         dispose: () => {
           /* noop */
         },
       };
     }
-
-    // Use a non-tasty identifier to avoid any collisions with .t{number} classes
-    const key = `global:${this.globalRuleCounter++}`;
 
     // The `@property` auto-registration inserts rules of its own, so it stays in
     // the same queue slot as the rules that triggered it. Global rules are style
@@ -614,6 +641,10 @@ export class StyleInjector {
     const applyWrite = (): RuleInfo | null => {
       // Auto-register @property for custom properties in global rules
       this.inferProperties(rules, { root });
+
+      if (this.replaceServerCSS(key, formatGlobalRules(rules), root)) {
+        return null;
+      }
 
       const inserted = this.sheetManager.insertGlobalRule(
         registry,
@@ -656,31 +687,28 @@ export class StyleInjector {
    * Inject raw CSS text directly without parsing
    * This is a low-overhead alternative to createGlobalStyle for raw CSS
    * The CSS is inserted into a separate style element to avoid conflicts with tasty's chunking
+   *
+   * @param place - CSS takes the place of the last one with the same key
    */
   injectRawCSS(
     css: string,
     options?: { root?: Document | ShadowRoot },
+    place = `${this.globalRuleCounter++}`,
   ): RawCSSResult {
     const root = options?.root || document;
 
-    if (!this.batching) {
-      return this.sheetManager.injectRawCSS(css, root);
-    }
-
     // Raw CSS is arbitrary and does take part in the cascade, so it goes through
     // the same FIFO as component and global rules.
-    let result: RawCSSResult | null = null;
-    const queued = enqueueStyleWrite(() => {
-      result = this.sheetManager.injectRawCSS(css, root);
+    const queued = this.writeSheet(() => {
+      if (!this.replaceServerCSS(place, css, root)) {
+        this.sheetManager.setRawCSS(root, place, css);
+      }
     });
 
     return {
       dispose: () => {
-        if (!queued.done) {
-          queued.cancelled = true;
-          return;
-        }
-        result?.dispose();
+        if (queued && !queued.done) queued.cancelled = true;
+        else this.sheetManager.setRawCSS(root, place);
       },
     };
   }

@@ -216,6 +216,11 @@ export interface RootRegistry {
   touchCount: number;
   /** The at-rules that the server wrote, by their `hashAtRule()` */
   serverAtRules: Set<string>;
+  /**
+   * What the server wrote for a place of a style function, by the key of the
+   * place. Without a `name`, the browser has replaced it.
+   */
+  serverPlaces: Map<string, { css: string; name?: string }>;
   /** How many entries of `window.__TASTY__` this registry has read */
   serverNamesRead: number;
   /** Whether the names of the `<style>` tags of Server Components have been read */
@@ -385,17 +390,6 @@ export interface CounterStyleDescriptors {
   fallback?: string;
   /** Speech synthesis hint. */
   speakAs?: string;
-}
-
-export interface RawCSSInfo {
-  /** Unique identifier for this raw CSS block */
-  id: string;
-  /** The raw CSS text */
-  css: string;
-  /** Start offset in the style element's textContent */
-  startOffset: number;
-  /** End offset in the style element's textContent */
-  endOffset: number;
 }
 
 export interface RawCSSResult {

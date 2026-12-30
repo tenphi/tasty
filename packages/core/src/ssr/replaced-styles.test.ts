@@ -233,13 +233,40 @@ describe.each([
     (z: number, id: string) => rawCSS(`.x { z-index: ${z} }`, id),
   ],
 ])('two calls of %s with one id', (_title, place) => {
-  it('leave the last one on the server, also after the others', () => {
+  it('keep the place of the first one', () => {
+    const calls = [place(1, 'a'), place(2, 'b'), place(3, 'a')];
     const collector = new ServerStyleCollector();
-    serverRender(collector, place(1, 'a'), place(2, 'b'), place(3, 'a'));
+    serverRender(collector, ...calls);
     receive(collector);
     show('<p class="x">');
+    expect(valueOf('z-index')).toBe('2');
 
-    expect(valueOf('z-index')).toBe('3');
+    reset();
+    show('<p class="x">');
+    for (const call of calls) call();
+    expect(valueOf('z-index')).toBe('2');
+  });
+
+  it.each([true, false])('keep the order of two (hydrated: %s)', (hydrated) => {
+    const [a, b] = [place(1, 'a'), place(2, 'b')];
+    if (hydrated) hydrate(a, b);
+    else for (const call of [a, b]) call();
+    show('<p class="x">');
+
+    for (const [change, z] of [
+      [place(3, 'a'), '2'],
+      [place(4, 'b'), '4'],
+      [place(5, 'a'), '4'],
+    ] as const) {
+      change();
+      expect(valueOf('z-index')).toBe(z);
+    }
+    destroy();
+    if (!hydrated) expect(valueOf('z-index')).toBe('auto');
+    // What replaced the server's went away with the rest.
+    a();
+    b();
+    expect(valueOf('z-index')).toBe('2');
   });
 
   it('stream the last one, and the browser can replace it', () => {

@@ -10,8 +10,8 @@ export const hasServerStyles = (): boolean =>
 
 /**
  * The first one in the head, on a page with the list of what the server wrote.
- * Without the list, {@link deleteServerRules} isn't called, and what the browser
- * writes has to come after the CSS of the server.
+ * Without the list, {@link replaceServerRules} isn't called, and what the
+ * browser writes has to come after the CSS of the server.
  */
 export const getServerStyle = (root: Document | ShadowRoot): Element | null =>
   root === document && window.__TASTY__
@@ -84,28 +84,36 @@ export function hasServerProperty(
   return false;
 }
 
-/**
- * Deletes the rules of this CSS that the server wrote. The configured styles
- * can have the same ones, and come first, so it takes the last.
- */
-export function deleteServerRules(css: string): void {
-  // The browser doesn't keep the text of a rule as it was.
-  const parsed = new CSSStyleSheet();
+/** The browser doesn't keep the text of a rule as it was. */
+function readRules(css: string): string[] {
+  const sheet = new CSSStyleSheet();
   // jsdom has none.
-  parsed.replaceSync?.(css);
-  const texts = Array.from(parsed.cssRules, (rule) => rule.cssText);
+  sheet.replaceSync?.(css);
+  return Array.from(sheet.cssRules, (rule) => rule.cssText);
+}
+
+/**
+ * Puts other rules in the place of those that the server wrote for this CSS.
+ * The configured styles can have the same ones, and come first, so it takes the
+ * last. Returns whether it found them.
+ */
+export function replaceServerRules(old: string, css = ''): boolean {
+  const before = readRules(old);
+  if (!before.length) return false;
 
   for (const sheet of getServerSheets(document).reverse()) {
     try {
       const { cssRules } = sheet;
-      for (let i = cssRules.length - texts.length; i >= 0; i--) {
-        if (texts.every((text, n) => cssRules[i + n].cssText === text)) {
-          texts.forEach(() => sheet.deleteRule(i));
-          return;
+      for (let i = cssRules.length - before.length; i >= 0; i--) {
+        if (before.every((text, n) => cssRules[i + n].cssText === text)) {
+          before.forEach(() => sheet.deleteRule(i));
+          readRules(css).forEach((text, n) => sheet.insertRule(text, i + n));
+          return true;
         }
       }
     } catch {
       // The sheet comes from another origin.
     }
   }
+  return false;
 }

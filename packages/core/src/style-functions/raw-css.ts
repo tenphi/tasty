@@ -22,14 +22,9 @@ export interface RawCSSOptions {
   id?: string;
 }
 
-interface ClientEntry {
-  css: string;
-  dispose: () => void;
-}
-
-/** By the key of a slot, which owns one injection. Without an `id` it stays. */
+/** The CSS of each place on the page. Without an `id`, the CSS names its own. */
 const getClientSlots = /* @__PURE__ */ createClientState(
-  () => new Map<string, ClientEntry>(),
+  () => new Map<string, string>(),
 );
 
 /**
@@ -90,16 +85,16 @@ function writeRawCSS(
     return css;
   }
 
-  const slots = getClientSlots(options?.root ?? document);
-  const existing = slots.get(key);
-  if (existing?.css === css) return css;
-  existing?.dispose();
+  const root = options?.root;
+  const slots = getClientSlots(root ?? document);
+  const last = slots.get(key);
+  // Empty CSS only takes the place of other CSS.
+  if (last === css || (last === undefined && !css.trim())) return css;
+  slots.set(key, css);
 
-  // Without CSS, it only takes the old one away.
   const injector = getGlobalInjector();
-  const dispose =
-    injector.takeServerCSS(key, css, options?.root) ??
-    injector.injectRawCSS(css, options).dispose;
-  slots.set(key, { css, dispose });
+  if (last !== undefined || !injector.takeServerCSS(key, key, css, root)) {
+    injector.injectRawCSS(css, options, key);
+  }
   return css;
 }

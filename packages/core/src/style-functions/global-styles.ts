@@ -37,7 +37,7 @@ export interface GlobalStylesOptions {
 
 interface ClientGlobalEntry {
   stylesKey: string;
-  dispose: () => void;
+  releaseKeyframes: () => void;
 }
 
 const getClientGlobalSlots = /* @__PURE__ */ createClientState(
@@ -102,15 +102,8 @@ export function emitGlobalStyles(
 
   const rendered = renderStyles(resolvedStyles, selector) as StyleResult[];
 
-  if (rendered.length === 0) {
-    // An update that renders no CSS must still clear the slot's previous
-    // injection, otherwise the stale rules keep applying to the selector.
-    if (slots) {
-      existing?.dispose();
-      slots.set(slotKey, { stylesKey, dispose: noop });
-    }
-    return;
-  }
+  // An update without CSS still takes the old rules away.
+  if (rendered.length === 0 && !existing) return;
 
   // Animated rules name keyframes that have to exist: emit them under the
   // resolved names the class path uses, and point the rules at those names.
@@ -161,25 +154,21 @@ export function emitGlobalStyles(
     // ones that survive the update are not deleted and re-inserted.
     const releaseKeyframes = holdKeyframes(keyframes, options?.root);
 
-    existing?.dispose();
-
     const injector = getGlobalInjector();
+    const place = `global:${slotKey}`;
     markStylesGenerated();
-    const deleteServerCSS = injector.takeServerCSS(key, css, options?.root);
-    // What injectGlobal() does with the rules that it writes.
-    if (deleteServerCSS) animatedRules.unshift(styleResults);
-    const dispose =
-      deleteServerCSS ?? injector.injectGlobal(styleResults, options).dispose;
+    if (!existing && injector.takeServerCSS(place, key, css, options?.root)) {
+      // What injectGlobal() does with the rules that it writes.
+      animatedRules.unshift(styleResults);
+    } else {
+      injector.injectGlobal(styleResults, options, place);
+    }
     for (const rules of animatedRules) {
       injector.inferProperties(rules, options);
     }
-    slots.set(slotKey, {
-      stylesKey,
-      dispose: () => {
-        dispose();
-        releaseKeyframes();
-      },
-    });
+
+    existing?.releaseKeyframes();
+    slots.set(slotKey, { stylesKey, releaseKeyframes });
   }
 }
 

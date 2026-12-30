@@ -47,6 +47,7 @@ These changes are less common:
 - An alias can't have a name of Tasty or CSS, such as `@layer`, and no preset can have the name `normal`.
 - Call `configure()` before `useGlobalStyles()` and `injectGlobal()`.
 - The CSS of `useRawCSS()` always comes before Tasty's rules, so `useGlobalStyles()` wins where a selector counts the same. With an `id`, an empty string removes the CSS.
+- When the styles of a `useGlobalStyles()` or `useRawCSS()` call change, they keep their place on the page. They no longer win over a later call that sets the same style.
 - A custom handler for several styles needs `defineHandler()`. One for `fill` no longer replaces `image` and the `background*` styles.
 - With `withTastyZero()`, remove the option `output` and the file `public/tasty.css`, and start each path in `url()` from the root. A page gets only the rules of the files it uses.
 - `tastyStatic()` stops the build when a key is a variable, or when the file in `configFile` has no default export.

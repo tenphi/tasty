@@ -20,7 +20,7 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - What Tasty 4 warns about, in the same words. In a value: unknown words, values and parts that a style doesn't take, an empty string, and a state that does nothing. Numbers are read too, such as `transition: 0.2`. Also a selector as a style key, such as `'&:hover'`, a `$` that Tasty can't read, and a name that a state alias or a recipe can't have.
 - The state key `''` of Tasty 3. The command renames it, not the linter.
 - Two colors in `fill`, as an error. The linter fixes most of them.
-- A second color in `color`, and wrong values of color tokens, such as `'#overlay': '#dark/50'`. Colors that Tasty 4 leaves out, such as `white+#dark.04`, are reported in every style.
+- A second color in `color` and in CSS properties such as `caretColor`, and wrong values of color tokens, such as `'#overlay': '#dark/50'`. Colors that Tasty 4 leaves out, such as `white+#dark.04`, are reported in every style.
 - Styles in more places: `configure({ recipes, globalStyles })`, `computeStyles()`, `renderStyles()`, keyframes steps, and objects with `satisfies Styles` or `as Styles`.
 - What Tasty ignores: an object at a key such as `'@media(…)'` or `'@fontFace'`, a keyframes step as a CSS string, a property name such as `--size`, and a preset modifier without a slash, such as `'h1 strong'`.
 - A media feature that CSS doesn't have, such as `'@media(dark)'`, also in a state alias.

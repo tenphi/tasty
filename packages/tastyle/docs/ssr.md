@@ -412,37 +412,51 @@ In a module that the browser loads too, import from `@tastyle/react/ssr/client`,
 
 ### Streaming SSR
 
-Use `flushCSS()`, which returns only the CSS that is new since its last call:
+`flushCSS()` and `getRenderedClassNames()` return only what is new since their last call. Write both before each part of the page, or a `<Suspense>` boundary that resolves early shows without its styles:
 
 ```tsx
-import { PassThrough } from 'node:stream';
+import { Writable } from 'node:stream';
 import { renderToPipeableStream } from 'react-dom/server';
 
 const collector = createServerStyleCollector();
 
-// React ends the stream it pipes into, so pipe into a PassThrough and
-// append the remaining styles and the class list after it ends.
-const body = new PassThrough();
-body.pipe(res, { end: false });
-body.on('end', () => {
-  // Styles collected after the shell (Suspense boundaries) + class list
+const writeStyles = () => {
   const css = collector.flushCSS();
   if (css) res.write(`<style data-tastyle-ssr>${css}</style>`);
 
   const classNames = collector.getRenderedClassNames();
-  res.end(
-    `</div><script>(window.__TASTY__=window.__TASTY__||[]).push(...${JSON.stringify(classNames)})</script></body></html>`,
-  );
+  if (classNames.length) {
+    res.write(
+      `<script>(window.__TASTY__=window.__TASTY__||[]).push(...${JSON.stringify(classNames)})</script>`,
+    );
+  }
+};
+
+// React writes a part of the page at once, but in several chunks, and a chunk
+// can end inside of a tag. So collect the chunks, and write them together.
+const chunks: Buffer[] = [];
+const writePart = () => {
+  writeStyles();
+  for (const chunk of chunks.splice(0)) res.write(chunk);
+};
+const body = new Writable({
+  write(chunk, _encoding, done) {
+    if (chunks.push(chunk) === 1) setImmediate(writePart);
+    done();
+  },
+  final(done) {
+    writePart();
+    res.end('</div></body></html>');
+    done();
+  },
 });
 
 runWithCollector(collector, () => {
   const { pipe } = renderToPipeableStream(<App />, {
     onShellReady() {
-      // Styles collected for the shell
-      const css = collector.flushCSS();
-      res.write(
-        `<!DOCTYPE html><html><head><style data-tastyle-ssr>${css}</style></head><body><div id="root">`,
-      );
+      res.write('<!DOCTYPE html><html><head>');
+      writeStyles();
+      res.write('</head><body><div id="root">');
       pipe(body);
     },
   });

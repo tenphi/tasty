@@ -326,10 +326,9 @@ function checkGroups(
         !CSS_WIDE_KEYWORDS.has(all[0])
       ) {
         return (
-          (syntax.isMacro
-            ? 'with a comma, each group needs a direction, such as '
-            : 'the group after a comma needs a direction, such as ') +
-          `"2x ${firstWord}". A decimal number has a dot: "1.5x".`
+          `${syntax.isMacro ? 'with a comma, each group' : 'the group after a comma'} ` +
+          `needs a direction, such as "2x ${firstWord}". ` +
+          'A decimal number has a dot: "1.5x".'
         );
       }
       if (slash && parts.length > 2) {

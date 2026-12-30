@@ -338,7 +338,7 @@ function resolveUntilStable(
  * the CSS after it, up to its end, would be a part of the value.
  */
 export function breaksCSS(value: string): boolean {
-  const end = /["'([/]/.test(value) && readSigns(value);
+  const end = readSigns(value);
   if (end) {
     checkInDevBuild(() =>
       warnOnceInDevBuild(

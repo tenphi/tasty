@@ -319,6 +319,34 @@ describe('resolveRecipes', () => {
   // Recipes over recipes
   // ============================================================================
 
+  it('gives the at-rules of sub-elements to the root', () => {
+    const fade = { to: { opacity: 0 } };
+    const blink = { to: { opacity: 1 } };
+    const size = { syntax: '<length>', initialValue: '4px' };
+    const styles = {
+      Panel: {
+        '@keyframes': { blink },
+        Icon: {
+          '@keyframes': { fade, blink: fade },
+          '@wide': '@media(w > 1x)',
+        },
+      },
+    };
+
+    expect(resolveRecipes(styles)).toEqual({
+      ...styles,
+      Panel: { ...styles.Panel, '@keyframes': { fade, blink } },
+      '@keyframes': { fade, blink },
+    });
+
+    configure({ recipes: { sized: { '@property': { $size: size } } } });
+
+    expect(resolveRecipes({ Icon: { recipe: 'sized' } })).toEqual({
+      Icon: { '@property': { $size: size } },
+      '@property': { $size: size },
+    });
+  });
+
   describe('a list of recipes', () => {
     const recipes: Record<string, RecipeStyles> = {
       card: { padding: '4x', fill: { _: '#surface', hovered: '#hover' } },

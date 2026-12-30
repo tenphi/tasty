@@ -198,6 +198,25 @@ export const componentCases: ComponentCase[] = [
     },
   },
   {
+    name: 'a variant with other steps for the keyframes of the base',
+    options: [
+      {
+        styles: {
+          animation: 'pulse 1s',
+          '@keyframes': { pulse: { to: { opacity: 0 } } },
+        },
+        variants: { calm: { '@keyframes': { pulse: { to: { opacity: 1 } } } } },
+      },
+    ],
+    props: { variant: 'calm' },
+    out: {
+      styles: {
+        animation: 'pulse 1s',
+        '@keyframes': { pulse: { to: { opacity: 1 } } },
+      },
+    },
+  },
+  {
     name: 'a variant without the sub-element of the base',
     options: [
       {

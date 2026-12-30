@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { configure, resetConfig } from '@tastyle/core/src/config';
 import { createServerStyleCollector } from '@tastyle/core/src/ssr/collector';
+import { withTastyZero } from '../zero/next';
 import { withTastyNext } from './next-config';
 
 const tempDirs: string[] = [];
@@ -307,6 +308,20 @@ describe('withTastyNext', () => {
     expect(
       files.some((name) => /^tasty\.shared\.[a-f\d]{12}\.css$/.test(name)),
     ).toBe(true);
+  });
+
+  // Next.js would get an object without the config.
+  it.each<[string, unknown]>([
+    ['a function', () => ({ basePath: '/docs' })],
+    ['a promise', Promise.resolve({ basePath: '/docs' })],
+  ])('refuses %s, also in development', (_, nextConfig) => {
+    vi.stubEnv('NODE_ENV', 'development');
+    expect(() => withTastyNext({ config: {} })(nextConfig as object)).toThrow(
+      '(phase) => withTastyNext(options)(getConfig(phase))',
+    );
+    expect(() => withTastyZero()(nextConfig as object)).toThrow(
+      '(phase) => withTastyZero(options)(getConfig(phase))',
+    );
   });
 
   it('returns the original config unchanged when disabled', () => {

@@ -33,7 +33,7 @@ import { fileURLToPath } from 'url';
 
 import type { TastyZeroConfig } from './babel';
 import type { BuildOptions } from './build-css';
-import { loadConfigFile } from './config-file';
+import { assertNextConfig, loadConfigFile } from './config-file';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -165,6 +165,8 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
   } = options;
 
   const wrap = (nextConfig: NextConfig = {}): NextConfig => {
+    assertNextConfig('withTastyZero', nextConfig);
+
     if (!enabled) {
       return nextConfig;
     }

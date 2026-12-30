@@ -23,7 +23,7 @@ import {
   configureZero,
   resetZeroConfig,
 } from '../zero/config';
-import { loadConfigFile } from '../zero/config-file';
+import { assertNextConfig, loadConfigFile } from '../zero/config-file';
 
 const ENV_KEY = 'TASTYLE_NEXT_SHARED_CSS_HREF';
 
@@ -206,6 +206,8 @@ function writeSharedCSS(outputDir: string, css: string): string {
  */
 export function withTastyNext(options: TastyNextOptions) {
   const wrap = (nextConfig: NextConfig = {}): NextConfig => {
+    assertNextConfig('withTastyNext', nextConfig);
+
     // A dev server reads its config once, so the file would keep the CSS from
     // before an edit. The registry writes it to the page instead.
     if (options.enabled === false || process.env.NODE_ENV === 'development') {

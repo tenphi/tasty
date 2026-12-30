@@ -469,8 +469,9 @@ export class StyleInjector {
   }
 
   /**
-   * Remove every style that is neither in the DOM nor referenced by an
-   * outstanding `inject()` handle, ignoring the GC capacity threshold.
+   * Remove the styles that are neither in the DOM nor referenced by an
+   * outstanding `inject()` handle, also below `capacity`. The ones that no
+   * earlier sweep has found unused, at least `grace` before, stay.
    */
   cleanup(root?: Document | ShadowRoot): void {
     this.gc({ root, force: true });

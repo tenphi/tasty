@@ -233,12 +233,7 @@ configure({ nonce: 'your-nonce-value' });
 
 Every `<style>`, `<link>` and `<script>` tag that Tasty renders gets it. The nonce belongs to the server process, like the rest of the configuration, not to one request.
 
-With a nonce, all styles of Server Components stay in a `<style data-tasty-rsc>` before the element, because React leaves the nonce out of a tag that it moves. So:
-
-- `:first-child` and `+` in the parent see that tag.
-- Each class is before the first element that needs it. If that element is in a `<Suspense>` fallback, its styles go away with it: render an element with the same styles before the boundary.
-- No element repeats a style that `computeStyles()` returned, so render its `css`.
-- Client components need a `TastyRegistry` above them. Without one, their tags are only in the HTML of the server, and hydration fails.
+With a nonce, the elements need a `TastyRegistry` above them, also in a page without client components. On the server, React leaves the nonce out of a tag that it moves, so the browser would block it. The registry writes these styles instead, in its own `<style data-tastyle-ssr>` tags.
 
 ---
 

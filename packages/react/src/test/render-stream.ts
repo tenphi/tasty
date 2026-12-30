@@ -2,6 +2,7 @@ import { PassThrough } from 'node:stream';
 
 import type { ReactNode } from 'react';
 import { renderToPipeableStream } from 'react-dom/server';
+import type { RenderToPipeableStreamOptions } from 'react-dom/server';
 
 /** The class names an HTML string puts on elements. */
 export function classesIn(html: string): string[] {
@@ -9,9 +10,13 @@ export function classesIn(html: string): string[] {
 }
 
 /** Streams `element` to the end, the way a request handler would. */
-export function renderStream(element: ReactNode): Promise<string> {
+export function renderStream(
+  element: ReactNode,
+  options?: Pick<RenderToPipeableStreamOptions, 'nonce'>,
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const stream = renderToPipeableStream(element, {
+      ...options,
       onAllReady() {
         const sink = new PassThrough();
         let html = '';

@@ -1,6 +1,7 @@
 import {
   createElement,
   Fragment,
+  lazy,
   Suspense,
   use,
   useContext,
@@ -23,6 +24,7 @@ import {
   useProperty,
   useRawCSS,
 } from '../hooks';
+import { createStyledElement } from '../inline-styles';
 import { computeStyles } from '../request-scope';
 import { tasty } from '../tasty';
 import { classesIn, renderStream, sleep } from '../test/render-stream';
@@ -640,5 +642,51 @@ describe('TastyRegistry collector lookup', () => {
 
     expect(collector.getRenderedClassNames()).toEqual(classesIn(html));
     expect(collector.getCSS()).toContain('padding: 16px');
+  });
+});
+
+describe('TastyRegistry with a nonce', () => {
+  /** An element of a Server Component, with a global rule of its page. */
+  const element = (name: string) =>
+    createStyledElement('div', { className: name }, [
+      { href: name, css: `.${name}.${name} { color: red; }` },
+      { css: `.of-${name} { margin: 0; }` },
+    ]);
+  const tag = (name: string) =>
+    `<style data-tastyle-ssr="" data-href="${name}" nonce="abc">.${name}.${name} { color: red; }</style>` +
+    `<script nonce="abc">(window.__TASTY__=window.__TASTY__||[]).push("${name}")</script>`;
+
+  it('writes the styles of Server Components outside of their elements', async () => {
+    configure({ nonce: 'abc', globalStyles: { body: { margin: '0' } } });
+    const flushed: string[] = [];
+    // Next.js asks for them before each part of the stream.
+    const Late = lazy(async () => {
+      await sleep(1);
+      flushed.push(flushInsertedHTML());
+      return { default: () => [element('t1'), element('t2')] };
+    });
+
+    const html = await renderStream(
+      createElement(
+        TastyRegistry,
+        null,
+        createElement(
+          Suspense,
+          { fallback: element('t1') },
+          createElement(Late),
+        ),
+      ),
+    );
+    flushed.push(flushInsertedHTML(), flushInsertedHTML());
+
+    // The CSS of the configuration comes first.
+    expect(flushed[0]).toMatch(
+      /^<style data-tastyle-ssr="" nonce="abc">[^]*\nbody { margin: 0; }<\/style>/,
+    );
+    expect(flushed[0].endsWith(tag('t1'))).toBe(true);
+    expect(flushed.slice(1)).toEqual([tag('t2'), '']);
+    expect(html).not.toContain('color: red');
+    // The page can lose a global rule with its element.
+    expect(html).toContain('<style data-tasty-rsc="" nonce="abc">.of-t2');
   });
 });

@@ -543,7 +543,7 @@ If you have code that removes the server style tags after hydration, delete that
 
 **Other changes in Server Components:**
 
-- Styles are in the `<head>` now, except with a `nonce`. So a rule of yours with two classes, such as `.box.box`, can win over them: put its value in `styles` instead. And `:first-child`, `:nth-child()` and `+` do not count their tags anymore, so such a rule can match another element.
+- Styles are in the `<head>` now. So a rule of yours with two classes, such as `.box.box`, can win over them: put its value in `styles` instead. And `:first-child`, `:nth-child()` and `+` do not count their tags anymore, so such a rule can match another element.
 - A `@property`, `@counter-style` or `@function` has one definition for the whole app. Give another definition another name.
 - A client component can't clone an element that is `as` a Server Component, such as `Link` of Next.js, for an `asChild` prop. Render it in a client component of your own, and pass that one.
 - Import `computeStyles()` from `@tastyle/react`, not from `@tastyle/core`.
@@ -628,7 +628,7 @@ Look for these in browser tests, CSP tools and scripts. The report lists only `d
 | Tasty 3                                         | Tasty 4                                                                                              |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `style[data-tasty-ssr]`                         | `style[data-tastyle-ssr]`                                                                            |
-| `style[data-tasty-rsc]`                         | `style[data-precedence="tasty"]`. Global rules, and all rules with a `nonce`, keep `data-tasty-rsc`. |
+| `style[data-tasty-rsc]`                         | `style[data-precedence="tasty"]`, or `style[data-tastyle-ssr]` with a `nonce`. Global rules keep `data-tasty-rsc`. |
 | Generated class names                           | Other names. Use `data-qa` or `data-element` in selectors.                                           |
 | Generated keyframes, `tk…`                      | `tkf…`                                                                                               |
 | Generated counter styles, `tc…`                 | `tcs…`                                                                                               |

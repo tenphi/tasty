@@ -664,7 +664,7 @@ function GlobalReset() {
 Raw CSS comes after all other styles, so it wins over a rule with the same weight, such as one in the [`globalStyles`](configuration.md#global-styles) of the configuration. A rule of a component weighs as much as two classes. On a page from a server, some styles still come later:
 
 - A part that the server streams later, such as a [`<Suspense>` boundary](#useglobalstyles).
-- In Next.js, the global styles of a Server Component, which are next to its element, and all its styles [with a CSP nonce](ssr.md#csp-nonce).
+- In Next.js, the global styles of a Server Component, which are next to its element.
 - A component that mounts in the browser, if only the server renders the raw CSS, as in a Server Component or outside of an Astro island.
 
 An `@import` works in each call, but not in a shadow root. On a server, it comes before all other styles, so give the rules that it loads more weight.

@@ -37,11 +37,11 @@ To be sure, check which JavaScript your page loads. Next.js can also load the co
 Server                                  Browser
 ──────                                  ───────
 tasty() renders                         hydrateTastyClasses() reads window.__TASTY__
-  └─ computeStyles()                      └─ marks the class names as written
+  └─ computeStyles()                      └─ marks the classes and at-rules as written
        └─ writes to the collector
                                         tasty() renders
 After the render:                         └─ computeStyles()
-  <style data-tastyle-ssr>                     └─ the class is there: writes nothing
+  <style data-tastyle-ssr>                     └─ all is there: writes nothing
   <script> adds to window.__TASTY__
 ```
 
@@ -100,7 +100,7 @@ If you call `configure()`, import the module that calls it in both files. Server
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `children` | `ReactNode` | - | The app |
-| `transferCache` | `boolean` | `true` | Sends the class names to the browser. With `false`, the HTML is smaller, but hydration writes the CSS again |
+| `transferCache` | `boolean` | `true` | Sends the class names and the keys of at-rules to the browser. With `false`, the HTML is smaller, but hydration writes the CSS again |
 | `sharedStylesheet` | `string \| false` | From `withTastyNext()` | The URL of the [shared stylesheet](#optional-shared-globals-stylesheet). `false` keeps the global CSS in the page |
 
 ### Configure only the server
@@ -200,8 +200,8 @@ The file has the built-in and configured `@property` rules, tokens and presets, 
 ### How it works
 
 - `TastyRegistry` is a client component only because `useServerInsertedHTML` needs one. It still renders on the server, and Server Components can be inside it. The code that only the server needs stays out of the browser.
-- It writes the CSS to the stream as `<style data-tastyle-ssr>`, before the HTML that needs it, also for each `<Suspense>` boundary that resolves later. A `<script>` next to it adds the class names to `window.__TASTY__`.
-- In the browser, importing `@tastyle/react/ssr/next` reads these names. There is nothing to call.
+- It writes the CSS to the stream as `<style data-tastyle-ssr>`, before the HTML that needs it, also for each `<Suspense>` boundary that resolves later. A `<script>` next to it adds the class names to `window.__TASTY__`, and a short key such as `@1kreuzn` for each `@keyframes`, `@font-face`, `@counter-style` and `@function` rule.
+- In the browser, importing `@tastyle/react/ssr/next` reads this list. There is nothing to call.
 - Call the style functions and `computeStyles()` while a component renders. At the top of a module, in an event handler or after an `await` there is no registry to find: on the server, `computeStyles()` then returns its CSS as `css`, and the CSS of a style function is lost. They are plain functions, so a condition, a loop or the callback of `useMemo()` is fine.
 - One registry is enough for an app. With nested ones, the nearest collects.
 
@@ -287,7 +287,7 @@ export default defineConfig({
 
 No page and no island has to import that module then. It runs on the server before a page renders, and in the browser before the first island hydrates. The browser doesn't load it on a page without islands. In a few cases, you still [import it by hand](#import-the-configuration-by-hand).
 
-The integration adds a middleware, which collects the CSS of all components of a page into one `<style data-tastyle-ssr>` before `</head>`. All style functions work. For [islands](https://docs.astro.build/en/concepts/islands/), it also sends the class names and adds a script that reads them before hydration.
+The integration adds a middleware, which collects the CSS of all components of a page into one `<style data-tastyle-ssr>` before `</head>`. All style functions work. For [islands](https://docs.astro.build/en/concepts/islands/), it also sends the class names and the keys of at-rules, and adds a script that reads them before hydration.
 
 After a navigation with [`<ClientRouter />`](https://docs.astro.build/en/guides/view-transitions/), the islands of the new page write their styles again. An island with `transition:persist` does so in its next render. Until then, it has only the styles that the server rendered for the new page.
 
@@ -405,7 +405,7 @@ hydrateTastyClasses(); // reads window.__TASTY__
 hydrateRoot(document.getElementById('root')!, <App />);
 ```
 
-Class names need no escaping. If you use a [CSP nonce](configuration.md#options), add it to both tags.
+These names need no escaping. If you use a [CSP nonce](configuration.md#options), add it to both tags.
 
 In a module that the browser loads too, import from `@tastyle/react/ssr/client`, which has no server code. `@tastyle/react/ssr` also works in a browser bundle, but `runWithCollector()` throws there.
 
@@ -473,7 +473,7 @@ Collects the CSS of one request. Create it with `createServerStyleCollector(name
 | --- | --- |
 | `getCSS()` | All the CSS, as a string |
 | `flushCSS()` | The CSS that is new since the last call, for streaming |
-| `getRenderedClassNames()` | The class names that are new since the last call. Push each batch to `window.__TASTY__` |
+| `getRenderedClassNames()` | What is new since the last call: the class names, and a key that starts with `@` for each at-rule except `@property`. Push each batch to `window.__TASTY__` |
 | `getArtifacts()` | The same rules as `getCSS()`, as a list of objects with an `id`, an `order`, a `kind` and the `css`. A `kind` is `property`, `font-face`, `counter-style`, `function`, `raw`, `global`, `chunk` or `keyframes` |
 
 Tasty calls the methods that add CSS. An integration of your own seldom needs them:
@@ -498,7 +498,7 @@ Runs `fn` and returns what it returns. Everything that renders in `fn`, also aft
 
 ### `hydrateTastyClasses(classes?)`
 
-Marks class names as written, so that the browser doesn't write their CSS again. Without an argument, it reads `window.__TASTY__`. Call it before `hydrateRoot()`.
+Marks the names from `getRenderedClassNames()` as written, so that the browser doesn't write their CSS again. Without an argument, it reads `window.__TASTY__`. Call it before `hydrateRoot()`.
 
 ---
 

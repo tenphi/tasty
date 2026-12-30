@@ -1,9 +1,9 @@
 /**
  * Client-side cache hydration for Astro islands.
  *
- * Reads the class name list from `window.__TASTY__` (populated by
- * inline scripts emitted during SSR) and pre-populates the injector
- * so island hydration skips the style pipeline entirely.
+ * Reads the list of what the server wrote from `window.__TASTY__` (populated
+ * by inline scripts emitted during SSR) and pre-populates the injector, so
+ * that island hydration writes none of it again.
  *
  * This module is browser-safe — it does NOT import node:async_hooks.
  *

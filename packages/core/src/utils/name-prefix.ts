@@ -95,12 +95,3 @@ function escapeRegex(str: string): string {
 export function tastyClassRegex(prefix: string): RegExp {
   return new RegExp(`^${escapeRegex(prefix)}[a-z0-9]+$`);
 }
-
-/**
- * Global regex extracting tasty class names from RSC-inlined CSS.
- * Looks for the doubled-specificity pattern `.cls.cls` that
- * `formatRules()` always emits, which makes extraction reliable.
- */
-export function rscClassRegexGlobal(prefix: string): RegExp {
-  return new RegExp(`\\.(${escapeRegex(prefix)}[a-z0-9]+)\\.\\1`, 'g');
-}

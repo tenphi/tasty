@@ -16,6 +16,7 @@ import {
   functionConfig,
   growing,
 } from '../test/function-cases';
+import { hashAtRule } from '../utils/hash';
 
 import { createServerStyleCollector } from './collector';
 
@@ -51,11 +52,14 @@ it.each(atRuleCases)(
     const defaults = new Set(getInternals());
     if (config) configure(config);
 
+    const styles = renderInline(renders).flat();
+    // The browser looks for its rules by this key, so that it writes none again.
+    for (const { href, css } of styles) {
+      if (href?.startsWith('@')) expect(href).toBe(hashAtRule(css));
+    }
+
     // React keeps one tag for each style.
-    const css = new Set([
-      ...getInternals(),
-      ...renderInline(renders).flatMap(cssOf),
-    ]);
+    const css = new Set([...getInternals(), ...cssOf(styles)]);
 
     expect(atRulesIn([...css].join('\n'), defaults)).toEqual(
       atRulesIn(serverComponents.join('\n')),

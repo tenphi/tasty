@@ -6,7 +6,13 @@
  */
 import { computeStyles } from '../compute-styles';
 import { configure, resetConfig } from '../config';
-import { createInjector, destroy, getCSSText, property } from '../injector';
+import {
+  cleanup,
+  createInjector,
+  destroy,
+  getCSSText,
+  property,
+} from '../injector';
 import type { PropertyDefinition } from '../injector/types';
 import { emitKeyframes } from '../style-functions/keyframes';
 import { emitProperty } from '../style-functions/property';
@@ -17,6 +23,7 @@ import { disableDevWarnings, enableDevWarnings } from '../test/dev-env';
 import { resetStyleWarnings } from '../utils/warnings';
 
 import { ServerStyleCollector } from './collector';
+import { hydrateTastyClasses } from './hydrate';
 import { registerSSRCollectorGetterGlobal } from './ssr-collector-ref';
 
 const style =
@@ -28,6 +35,10 @@ const define = (token: string, definition: PropertyDefinition): Render =>
   style({ '@property': { [token]: definition }, opacity: 0.5 });
 
 const other = style({ order: 1 });
+
+/** What the browser doesn't write when the server did. */
+const SERVER_RULES =
+  /@(?:property|font-face|counter-style|function|keyframes)[^{]*/;
 
 /** The values in the `@property` rules for a name, in the order of the rules. */
 function valuesIn(css: string, name: string): string[] {
@@ -263,7 +274,26 @@ describe.each(atRuleCases)(
 
       receive(css, collector);
       for (const render of renders) render();
-      expect(getCSSText()).not.toContain('@property');
+      expect(getCSSText()).not.toMatch(SERVER_RULES);
+    });
+
+    it('after hydration of a page that streams', () => {
+      const collector = new ServerStyleCollector();
+      for (const render of renders) {
+        receive(serverRender([render], collector), collector);
+      }
+
+      for (const render of renders) render();
+      expect(getCSSText()).not.toMatch(SERVER_RULES);
+    });
+
+    it('after hydration, with batched writes', () => {
+      configure({ ...config, batchInjection: 'always' });
+      const collector = new ServerStyleCollector();
+      receive(serverRender(renders, collector), collector);
+
+      for (const render of renders) render();
+      expect(getCSSText()).not.toMatch(SERVER_RULES);
     });
   },
 );
@@ -369,6 +399,137 @@ it('hydration keeps the definition of an extracted stylesheet', async () => {
 
   expect(valueOnPage('--rot')).toBe('10deg');
   URL.revokeObjectURL(href);
+});
+
+describe('the at-rules of the server after hydration', () => {
+  const mark = (symbols: string) => ({ system: 'cyclic', symbols });
+  const pulse = (opacity: number) =>
+    emitKeyframes({ to: { opacity } }, { name: 'pulse' });
+  const fading = style({
+    animation: 'fade 1s',
+    '@keyframes': { fade: { to: { opacity: 0 } } },
+    '@counter-style': { mark: mark('"-"') },
+    '@font-face': { Brand: { src: 'local("Arial")' } },
+    '@function': { $$double: { args: ['$value'], result: '(2 * $value)' } },
+  });
+  const AT_RULES = ['@counter-style', '@font-face', '@function', '@keyframes'];
+  const written = () =>
+    AT_RULES.filter((atRule) => getCSSText().includes(atRule));
+
+  function hydrate(...renders: Render[]): void {
+    const collector = new ServerStyleCollector();
+    receive(serverRender(renders, collector), collector);
+  }
+
+  it('named keyframes are written only while they differ', () => {
+    hydrate(() => pulse(0.1));
+    const p = document.createElement('p');
+    p.style.animation = 'pulse 1s linear infinite both';
+    document.body.append(p);
+    const end = () => {
+      const effect = p.getAnimations()[0].effect as KeyframeEffect;
+      return effect.getKeyframes().at(-1)!.opacity;
+    };
+
+    for (const opacity of [0.1, 0.2, 0.3, 0.1]) {
+      expect(pulse(opacity)).toBe('pulse');
+
+      expect(written()).toEqual(opacity === 0.1 ? [] : ['@keyframes']);
+      expect(end()).toBe(String(opacity));
+    }
+    p.remove();
+  });
+
+  it('a counter style of a component wins over the configured one', () => {
+    configure({ counterStyles: { mark: mark('"."') } });
+    hydrate(other);
+    const list = document.createElement('ol');
+    list.style.cssText = 'display: inline-block; list-style: inside mark';
+    list.append(document.createElement('li'));
+    document.body.append(list);
+
+    other();
+    const width = list.offsetWidth;
+    expect(written()).toEqual([]);
+
+    // Only the browser renders this one.
+    style({ '@counter-style': { mark: mark('"-----"') }, order: 2 })();
+    expect(written()).toEqual(['@counter-style']);
+    expect(list.offsetWidth).toBeGreaterThan(width);
+    list.remove();
+  });
+
+  it('are known where the browser can not read the stylesheet', () => {
+    const collector = new ServerStyleCollector();
+    serverRender([fading], collector);
+    receive('', collector);
+    fading();
+
+    expect(written()).toEqual([]);
+  });
+
+  it('are known from a list that comes after the first style', () => {
+    other();
+    const collector = new ServerStyleCollector();
+    serverRender([fading], collector);
+    hydrateTastyClasses(collector.getRenderedClassNames());
+    fading();
+
+    expect(written()).toEqual([]);
+  });
+
+  it('stay when the last class that uses them is collected', () => {
+    configure({ gc: { grace: 0 } });
+    const fade = { fade: { to: { opacity: 0 } } };
+    const late = style({ animation: 'fade 9s', '@keyframes': fade });
+    hydrate(fading);
+    late();
+    cleanup();
+    expect(getCSSText()).not.toContain('fade');
+
+    const css = document.querySelector('[data-tastyle-ssr]')!.textContent;
+    expect(css).toMatch(/@keyframes fade-/);
+    late();
+    expect(written()).toEqual([]);
+  });
+
+  it('are written to a shadow root, except @font-face', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = host.attachShadow({ mode: 'open' });
+    // jsdom gives a shadow root no list of its sheets.
+    Object.defineProperty(root, 'styleSheets', { value: undefined });
+    hydrate(fading);
+    computeStyles(
+      {
+        animation: 'fade 1s',
+        '@keyframes': { fade: { to: { opacity: 0 } } },
+        '@counter-style': { mark: mark('"-"') },
+        '@font-face': { Brand: { src: 'local("Arial")' } },
+      },
+      { root },
+    );
+
+    expect(getCSSText({ root })).toMatch(/@keyframes fade-/);
+    expect(getCSSText({ root })).toContain('@counter-style mark');
+    // It has no effect in a shadow root, so it goes to the document.
+    expect(getCSSText({ root })).not.toContain('@font-face');
+    expect(written()).toEqual([]);
+    host.remove();
+  });
+
+  it('are written again on a page without the CSS of the server', () => {
+    hydrate(fading);
+    fading();
+    expect(written()).toEqual([]);
+
+    // As after a navigation with the router of Astro.
+    document.querySelector('[data-tastyle-ssr]')!.remove();
+    window.__TASTY__ = [];
+    destroy();
+    fading();
+    expect(written()).toEqual(AT_RULES);
+  });
 });
 
 it('another document gets the configured definitions too', () => {

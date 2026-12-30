@@ -8,6 +8,15 @@ import type {
 import { act, render } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { computeStyles, configure, resetConfig } from '@tastyle/core';
+import { destroy, getCSSText } from '@tastyle/core/src/injector';
+import type { KeyframesSteps } from '@tastyle/core/src/injector/types';
+import {
+  createRSCCache,
+  rscAtRules,
+  rscHashedKeyframes,
+} from '@tastyle/core/src/rsc-cache';
+
 import { createStyledElement } from './inline-styles';
 
 /**
@@ -201,4 +210,56 @@ describe('createStyledElement', () => {
       expect(html).toBe(tag + renderToStaticMarkup(createElement(type, props)));
     },
   );
+});
+
+describe('the at-rules of Server Components', () => {
+  const steps: KeyframesSteps = { to: { opacity: 0 } };
+  const styles = {
+    '@property': {
+      '$inline-turn': { syntax: '<angle>', initialValue: '0deg' },
+    },
+    '@font-face': { Inline: { src: 'local("Arial")' } },
+    '@counter-style': { inline: { system: 'cyclic', symbols: '"-"' } },
+    '@function': { $$inline: { args: ['$value'], result: '(2 * $value)' } },
+    '@keyframes': { inline: steps },
+    animation: 'inline 1s',
+  };
+
+  /** A page with their HTML, which then renders the same in the browser. */
+  function hydrate(): string {
+    computeStyles(styles);
+    const [, name] = /@keyframes (\S+)/.exec(getCSSText())!;
+    destroy();
+
+    const cache = createRSCCache();
+    const page = document.createElement('div');
+    page.innerHTML = renderToStaticMarkup(
+      createStyledElement('p', {}, [
+        ...rscAtRules(cache, styles),
+        rscHashedKeyframes(cache, name, steps),
+      ]),
+    );
+    document.body.append(page);
+    computeStyles(styles);
+    page.remove();
+    return getCSSText();
+  }
+
+  const AT_RULES =
+    /@(?:property --inline-turn|font-face|counter-style|function|keyframes)/g;
+
+  afterEach(() => {
+    destroy();
+    resetConfig();
+  });
+
+  it('are not written again where React keeps their tags', () => {
+    expect(hydrate()).not.toMatch(AT_RULES);
+  });
+
+  it('are written with a nonce, because the tags leave with the element', () => {
+    configure({ nonce: 'abc' });
+
+    expect(hydrate().match(AT_RULES)).toHaveLength(5);
+  });
 });

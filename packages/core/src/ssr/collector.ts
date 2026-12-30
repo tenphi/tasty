@@ -18,7 +18,7 @@ import {
 } from '../config-resources';
 import type { StyleResult } from '../pipeline';
 import type { InferenceRule } from '../properties/infer-types';
-import { hashString } from '../utils/hash';
+import { hashAtRule, hashString } from '../utils/hash';
 import {
   DEFAULT_NAME_PREFIX,
   makeClassName,
@@ -426,18 +426,24 @@ export class ServerStyleCollector {
   private flushedClassNames = new Set<string>();
 
   /**
-   * Return class names rendered since the last call (for streaming).
-   * Used to emit lightweight class-list scripts for client hydration.
+   * Return what is new since the last call (for streaming): the class names,
+   * and a key for each at-rule. With this list, the browser doesn't write their
+   * CSS again. It finds the `@property` rules in the sheets.
    */
   getRenderedClassNames(): string[] {
-    const names: string[] = [];
-    for (const className of this.cacheKeyToClassName.values()) {
-      if (!this.flushedClassNames.has(className)) {
-        this.flushedClassNames.add(className);
-        names.push(className);
-      }
+    const names = new Set(this.cacheKeyToClassName.values());
+    for (const rules of [
+      this.fontFaceRules,
+      this.counterStyleRules,
+      this.functionRules,
+      this.keyframeRules,
+    ]) {
+      for (const css of rules.values()) names.add(hashAtRule(css));
     }
-    return names;
+
+    for (const name of this.flushedClassNames) names.delete(name);
+    for (const name of names) this.flushedClassNames.add(name);
+    return [...names];
   }
 }
 

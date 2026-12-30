@@ -5,8 +5,11 @@ import { pathToFileURL } from 'node:url';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { computeStyles, resetConfig } from '@tastyle/core';
+import { hashAtRule } from '@tastyle/core/src/utils/hash';
+
 import { createExtractionMetadata } from './astro-extraction';
-import { tastyIntegration } from './astro';
+import { tastyIntegration, tastyMiddleware } from './astro';
 import type {
   ServerStyleArtifact,
   ServerStyleArtifactKind,
@@ -432,6 +435,33 @@ describe('Astro build-wide CSS extraction', () => {
     expect(index).not.toContain('<style data-tastyle-ssr');
     expect(index.match(/<link rel="stylesheet"/g)).toHaveLength(2);
     expect(index.match(/data-tastyle-ssr nonce="abc"/g)).toHaveLength(2);
+  });
+
+  it('keeps the list of the classes and at-rules on the page', async () => {
+    resetConfig();
+    const onRequest = tastyMiddleware({ extractionMetadata: true } as object);
+    let className = '';
+    const response = await onRequest({ isPrerendered: true }, async () => {
+      ({ className } = computeStyles({
+        order: 1,
+        animation: 'fade 1s',
+        '@keyframes': { fade: { to: { opacity: 0 } } },
+      }));
+      return new Response('<head></head>', {
+        headers: { 'content-type': 'text/html' },
+      });
+    });
+    const root = await makeOutput({ 'index.html': await response.text() });
+    await runBuild(root, { css: { mode: 'extract' } });
+
+    const page = await read(root, 'index.html');
+    const css = await read(root, `_astro/${assetName(page, 'page')}`);
+    const keyframes = /@keyframes .*\}/.exec(css)![0];
+    const names = [...className.split(' '), hashAtRule(keyframes)];
+    expect(page).not.toContain('<style');
+    expect(page).toContain(
+      `.push(${names.map((name) => `"${name}"`).join(',')})</script></head>`,
+    );
   });
 
   it('extracts shared and page-only component CSS into ordered assets', async () => {

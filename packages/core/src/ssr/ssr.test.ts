@@ -476,6 +476,26 @@ describe('ServerStyleCollector', () => {
     expect(names2).toEqual([`t${hashString('key-c')}`]);
   });
 
+  it('getRenderedClassNames also returns a key for each new at-rule', () => {
+    const collector = new ServerStyleCollector();
+    const face = '@font-face { font-family: "A"; }';
+    const fade = '@keyframes fade { to { opacity: 0 } }';
+    const show = '@keyframes fade { to { opacity: 1 } }';
+
+    collector.allocateClassName('key-a');
+    collector.collectKeyframes('fade', fade);
+    collector.collectFontFace('A', face);
+    expect(collector.getRenderedClassNames()).toEqual([
+      `t${hashString('key-a')}`,
+      `@${hashString(face)}`,
+      `@${hashString(fade)}`,
+    ]);
+
+    collector.collectKeyframes('fade', show);
+    expect(collector.getRenderedClassNames()).toEqual([`@${hashString(show)}`]);
+    expect(collector.getRenderedClassNames()).toEqual([]);
+  });
+
   it('collectInternals includes configured tokens as :root CSS custom properties', () => {
     configure({
       tokens: {

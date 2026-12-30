@@ -4,6 +4,7 @@ import { computeStyles } from '@tastyle/core/src/compute-styles';
 import { configure, resetConfig } from '@tastyle/core/src/config';
 
 import { getSSRCollector } from '@tastyle/core/src/ssr/async-storage';
+import { hashAtRule } from '@tastyle/core/src/utils/hash';
 import { tastyMiddleware } from './astro';
 
 const PNG_MAGIC = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
@@ -49,6 +50,23 @@ describe('tastyMiddleware', () => {
     const result = await onRequest({}, next);
 
     expect(await result.text()).toBe(html);
+  });
+
+  it('lists the classes and the at-rules of the page', async () => {
+    const onRequest = tastyMiddleware();
+    let className = '';
+    const response = await onRequest({}, async () => {
+      ({ className } = computeStyles({
+        '@counter-style': { mark: { system: 'cyclic', symbols: '"-"' } },
+        order: 1,
+      }));
+      return makeResponse('<head></head>', 'text/html');
+    });
+
+    const rule = '@counter-style mark { system: cyclic; symbols: "-"; }';
+    const html = await response.text();
+    expect(html).toContain(rule);
+    expect(html).toContain(`.push("${className}","${hashAtRule(rule)}")`);
   });
 
   it('preserves the configured nonce on injected styles', async () => {

@@ -5,6 +5,7 @@ import type { QueuedWrite } from './batch';
 
 declare global {
   interface Window {
+    /** What the server wrote: class names, and `hashAtRule()` of at-rules. */
     __TASTY__?: string[];
   }
 }
@@ -211,9 +212,11 @@ export interface RootRegistry {
   >;
   /** Renders since the last scheduled sweep (per-root) */
   touchCount: number;
+  /** The at-rules that the server wrote, by their `hashAtRule()` */
+  serverAtRules: Set<string>;
   /** How many entries from `window.__TASTY__` have been synced into this registry */
   serverClassSyncIndex: number;
-  /** Whether the inline `<style>` tags of Server Components have been scanned for class names */
+  /** Whether the names of the `<style>` tags of Server Components have been read */
   rscStylesScanned: boolean;
   /** Whether this root uses adoptedStyleSheets or <style> elements */
   injectionMode: InjectionMode;

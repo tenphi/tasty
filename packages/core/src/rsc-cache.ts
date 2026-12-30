@@ -30,7 +30,7 @@ import {
 import { formatRules } from './ssr/format-rules';
 import { getRegisteredSSRCollector } from './ssr/ssr-collector-ref';
 import type { Styles } from './styles/types';
-import { hashString } from './utils/hash';
+import { hashAtRule, hashString } from './utils/hash';
 import { makeClassName } from './utils/name-prefix';
 import { warnNameConflict, warnOnceDev } from './utils/warnings';
 
@@ -184,7 +184,7 @@ export function rscAtRuleStyle(
 
   if (!style) {
     const css = getCSS();
-    style = { href: `@${hashString(css)}`, css };
+    style = { href: hashAtRule(css), css };
     rscCache.styles.set(key, style);
   }
 

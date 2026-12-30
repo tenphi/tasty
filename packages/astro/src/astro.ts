@@ -17,6 +17,7 @@ import {
 } from '@tastyle/core/internal/async-storage';
 import {
   getRuntimeConfigState,
+  hasConfiguredStyles,
   ServerStyleCollector,
 } from '@tastyle/core/internal/ssr';
 
@@ -51,6 +52,8 @@ export interface TastyMiddlewareOptions {
  * such a component.
  */
 const SERVER_ISLANDS = '/_server-islands/';
+
+const STYLE_TAG = '<style data-tastyle-ssr';
 
 interface InternalTastyMiddlewareOptions extends TastyMiddlewareOptions {
   extractionMetadata?: boolean;
@@ -134,15 +137,23 @@ export function tastyMiddleware(options?: TastyMiddlewareOptions) {
     // The status, its text and the headers come from the response of the page.
     if (!html) return new Response(null, response);
 
-    // So the page has that CSS, also when none of its own components has styles.
-    if (html.includes(SERVER_ISLANDS)) collector.collectInternals();
+    // A page has the CSS of the configuration, also when none of its components
+    // has styles. Only a partial is no document. After `Astro.rewrite()`, the
+    // middleware runs inside of another run, and the page has its tag already.
+    if (
+      !html.includes(STYLE_TAG) &&
+      (html.includes(SERVER_ISLANDS) ||
+        (/<(?:!doctype|html)\b/i.test(html) && hasConfiguredStyles()))
+    ) {
+      collector.collectInternals();
+    }
 
     const css = collector.flushCSS();
     if (!css) return new Response(html, response);
 
     const nonce = getRuntimeConfigState()?.nonce;
     const nonceAttr = nonce ? ` nonce="${nonce}"` : '';
-    const styleTag = `<style data-tastyle-ssr${nonceAttr}>${css}</style>`;
+    const styleTag = `${STYLE_TAG}${nonceAttr}>${css}</style>`;
     const metadataTag = extractionMetadata
       ? createExtractionMetadata(collector.getArtifacts())
       : '';
@@ -159,12 +170,12 @@ export function tastyMiddleware(options?: TastyMiddlewareOptions) {
     }
 
     const injection = styleTag + metadataTag + cacheTag;
-    const idx = html.indexOf('</head>');
-    if (idx !== -1) {
-      html = html.slice(0, idx) + injection + html.slice(idx);
-    } else {
-      html = injection + html;
-    }
+    // Astro adds no `<head>` to a page without one. The browser does, but it
+    // reads a doctype only at the start.
+    const index = html.includes('</head>')
+      ? html.indexOf('</head>')
+      : (/^\s*<!doctype[^>]*>/i.exec(html)?.[0].length ?? 0);
+    html = html.slice(0, index) + injection + html.slice(index);
 
     const result = new Response(html, response);
     result.headers.delete('content-length');

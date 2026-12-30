@@ -67,7 +67,7 @@ These changes are less common:
 - **Raw CSS** comes last on the server too, so a `body { margin: 0 }` no longer moves the page after it loads. An `@import` works in each `useRawCSS()` call.
 - **Your tokens** are on the page also when the server rendered only raw CSS, or no styles.
 - **Global styles for a list** with a pseudo-element that a browser doesn't know, such as `'input::-moz-range-thumb, input::-webkit-slider-thumb'`, work on a page from a server and with `tastyStatic()` too.
-- **Astro:** islands keep their styles after a navigation with `<ClientRouter />`. With `tastyIntegration({ setup: './src/tasty-setup.ts' })`, no page and no island has to import the module that calls `configure()`. A `server:defer` component no longer resets the page's `useGlobalStyles()` to your configuration when it arrives. The first page that you open in `astro dev` after an install no longer gets two copies of Tasty. A page keeps its `Astro.response.statusText`.
+- **Astro:** islands keep their styles after a navigation with `<ClientRouter />`. With `tastyIntegration({ setup: './src/tasty-setup.ts' })`, no page and no island has to import the module that calls `configure()`. A `server:defer` component no longer resets the page's `useGlobalStyles()` to your configuration when it arrives. The first page that you open in `astro dev` after an install no longer gets two copies of Tasty. A page keeps its `Astro.response.statusText`. A page without components has your tokens and global styles too. A page without a `<head>` keeps its doctype first, so the browser doesn't render it in quirks mode.
 - **An SVG with its own `<style>`** in a data URL no longer ends the CSS of the page.
 - **With a CSP nonce**, client components keep their styles after a navigation.
 

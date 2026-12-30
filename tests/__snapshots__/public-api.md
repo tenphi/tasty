@@ -434,6 +434,7 @@ value      validateNamePrefix
 
 value      findUnsafeCSSResource
 value      getRuntimeConfigState
+value      hasConfiguredStyles
 value+type ServerStyleCollector
 
 ## @tastyle/core/internal/state-keys

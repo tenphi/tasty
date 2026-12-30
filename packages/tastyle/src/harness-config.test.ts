@@ -130,6 +130,17 @@ describe('tasty:config queries', () => {
     ]);
   });
 
+  it('names the CSS variable as the engine writes it', async () => {
+    const ctx = await setupCtx({
+      tokens: { '#Brand': 'red', $2XL: '40px', $myGap: '4px' },
+    });
+    const names = tokens(ctx).map((entry: { cssVar?: string }) => entry.cssVar);
+
+    expect(names).toEqual(
+      expect.arrayContaining(['--brand-color', '--2xl', '--myGap']),
+    );
+  });
+
   it('answers an unknown name with the known ones, and exit code 1', async () => {
     const ctx = await setupCtx(config);
     const token = thrown(() => tokens(ctx, { name: '#brand' }));

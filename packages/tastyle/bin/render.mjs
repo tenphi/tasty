@@ -280,7 +280,8 @@ function valuesOf(styles, property) {
   return found;
 }
 
-function cssNameOf(token) {
+/** The CSS custom property that a `#color` or a `$token` becomes. */
+export function cssNameOf(token) {
   const sigil = token[0];
   if (sigil !== '#' && sigil !== '$') {
     return token.startsWith('--') ? token : `--${token}`;
@@ -289,7 +290,7 @@ function cssNameOf(token) {
   // digit up to its first hyphen.
   const name = token
     .slice(1)
-    .replace(/^(?:\d\w*|[A-Z])/, (start) => start.toLowerCase());
+    .replace(/^(?:\d\w*|.)/, (start) => start.toLowerCase());
   return `--${name}${sigil === '#' ? '-color' : ''}`;
 }
 

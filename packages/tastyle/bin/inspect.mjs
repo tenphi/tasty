@@ -6,6 +6,7 @@
  * source and the commands print them as text or JSON.
  */
 import { relative } from 'node:path';
+import { cssNameOf } from './render.mjs';
 
 /** A question the config cannot answer, such as an unknown name. */
 export class InspectError extends Error {
@@ -28,13 +29,6 @@ const PRESET_SUFFIXES = [
   'font-family',
   'font-style',
 ];
-
-/** The CSS custom property a `#color` or `$token` becomes. */
-export function cssVarOf(name) {
-  return name.startsWith('#')
-    ? `--${name.slice(1)}-color`
-    : `--${name.slice(1)}`;
-}
 
 /**
  * The preset a generated token belongs to, such as `h1` for `$h1-font-size`.
@@ -66,7 +60,7 @@ export function tokenEntries(ctx) {
     const preset = presetOf(name, config.presets);
     add(name, {
       name,
-      cssVar: cssVarOf(name),
+      cssVar: cssNameOf(name),
       value,
       source: preset ? `preset ${preset}` : 'tokens',
     });
@@ -82,7 +76,7 @@ export function tokenEntries(ctx) {
   for (const [name, definition] of Object.entries(config.properties)) {
     add(name, {
       name,
-      cssVar: cssVarOf(name),
+      cssVar: cssNameOf(name),
       value: definition.initialValue,
       source: builtInProperties.has(name) ? 'built-in' : 'properties',
     });

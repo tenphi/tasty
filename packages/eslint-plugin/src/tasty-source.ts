@@ -63,7 +63,7 @@ export {
   transitionProperties,
 } from '../../core/src/styles/transition.js';
 export {
-  getNamedColorHex,
+  isNamedColor,
   isColorKeyword,
 } from '../../core/src/utils/color-math.js';
 export { dropEmptyValue } from '../../core/src/utils/empty-values.js';

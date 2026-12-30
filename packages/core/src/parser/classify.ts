@@ -167,7 +167,8 @@ function isSingleColor(group: StyleDetails | undefined): boolean {
 
 /**
  * Classify the value of a replace token. An untyped reference in a `#name`, such
- * as `var(--brand)`, is meant as a color, so it can be read as one too.
+ * as `var(--brand)` or `if(…)`, is meant as a color, so it can be read as one
+ * too.
  */
 function classifyReplacement(
   name: string,
@@ -180,7 +181,7 @@ function classifyReplacement(
 
   return name[0] === '#' &&
     result.bucket === Bucket.Value &&
-    /^(var|light-dark)\(/.test(result.processed)
+    /^(var|light-dark|env|if|attr|inherit|--[\w-]+)\(/.test(result.processed)
     ? { ...result, bucket: Bucket.ColorValue }
     : result;
 }

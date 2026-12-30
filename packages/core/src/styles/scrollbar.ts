@@ -68,7 +68,8 @@ function handleScrollbar({
   }
 
   checkInDevEnv(() => {
-    if (values.some((value) => value !== 'auto')) {
+    // A `$name-color` is in both lists.
+    if (values.some((value) => value !== 'auto' && !colors.includes(value))) {
       warnValue(
         'scrollbar',
         scrollbar,

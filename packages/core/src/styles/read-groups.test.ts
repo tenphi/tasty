@@ -366,6 +366,7 @@ describe('a part that a style does not read', () => {
     { shadow: 'inset 0 1x 2x #a, 0 1x 2x 3x #b' },
     { shadow: 'none' },
     { scrollbar: 'auto stable #a #b' },
+    { scrollbar: 'thin $thumb-color $track-color' },
     { gap: 'normal', display: 'grid' },
     { gap: 'normal 1x', display: 'grid' },
     { padding: 16 },

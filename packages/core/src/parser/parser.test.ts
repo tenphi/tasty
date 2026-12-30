@@ -1701,6 +1701,24 @@ describe('Color keywords', () => {
     );
   });
 
+  test('an opacity suffix fades a token that only the browser can read', () => {
+    // The parser keeps its results, so each value needs its own name.
+    const tokens = {
+      '#from-var': 'var(--brand)',
+      '#from-if': 'if(style(--on): blue; else: red)',
+      '#from-attr': 'attr(data-color type(<color>), red)',
+      '#from-env': 'env(--brand, red)',
+      '#from-call': '--tint(red)',
+    };
+    setGlobalPredefinedTokens(tokens);
+
+    for (const [name, value] of Object.entries(tokens)) {
+      expect(parser.process(`${name}.5`).groups[0].colors).toEqual([
+        `color-mix(in oklab, ${value} 50%, transparent)`,
+      ]);
+    }
+  });
+
   test('an opacity suffix fades a token aliasing a color keyword', () => {
     setGlobalPredefinedTokens({ '#forced': 'Highlight' });
 

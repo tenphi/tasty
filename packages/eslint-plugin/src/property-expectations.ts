@@ -37,7 +37,14 @@ const OVERFLOW_MODS = [
   'auto',
   'overlay',
 ];
-const POSITION_MODS = ['static', 'relative', 'absolute', 'fixed', 'sticky'];
+const POSITION_MODS = [
+  'static',
+  'relative',
+  'absolute',
+  'fixed',
+  'sticky',
+  '-webkit-sticky',
+];
 
 const VALUE_ONLY: PropertyExpectation = {
   acceptsColor: false,
@@ -97,6 +104,8 @@ const DISPLAY_MODS = [
   // inside one.
   '-webkit-box',
   '-webkit-inline-box',
+  '-webkit-flex',
+  '-webkit-inline-flex',
 ];
 
 export const PROPERTY_EXPECTATIONS: Record<string, PropertyExpectation> = {

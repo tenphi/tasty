@@ -462,12 +462,14 @@ tester.run('valid-value', rule, {
         tasty({ styles: { display: { _: 'grid', '@supports(display: grid-lanes)': 'grid-lanes' } } });
       `,
     },
-    // The legacy box keywords `-webkit-line-clamp` still needs.
+    // `-webkit-line-clamp` still needs the old boxes. The others are for old
+    // versions of Safari.
     {
       code: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: { display: { _: 'block', clamped: '-webkit-box' } } });
-        tasty({ styles: { display: '-webkit-inline-box' } });
+        tasty({ styles: { display: '-webkit-inline-box', position: '-webkit-sticky' } });
+        tasty({ styles: { display: '-webkit-flex' } });
       `,
     },
     // <ratio> allows optional whitespace around the slash.
@@ -695,11 +697,12 @@ tester.run('valid-value', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { cursor: 'a)', gridColumns: 'a] 1fr' } });
+        tasty({ styles: { cursor: 'a)', gridColumns: 'a] 1fr', position: '-sticky' } });
       `,
       errors: [
         { messageId: 'unbalancedParens' },
         { messageId: 'unbalancedParens' },
+        { messageId: 'invalidMod' },
       ],
     },
     ...[

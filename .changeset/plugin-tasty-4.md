@@ -37,7 +37,7 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - `no-nested-selector` writes `'&::before': { … }` as a sub-element.
 - Fixes no longer delete the spreads and comments of a state map, write a key twice, turn `$current-color` into `#current`, which is another color, or `var(--Gap)` into `$Gap`, which is `--gap`. They no longer write a color token where a style takes no color, such as `#a` for `padding: '$a-color'`.
 - No more false reports:
-  - for values: `true` in `align`, `justify`, `place`, their longhands, `rowGap`, `fontStyle` and one side such as `paddingTop`, `flexBasis: 'content'`, `preset: '2XL'`, `svgFill: 'url(#g) #purple'`, which Tasty 4 reads, keywords, units and functions with capitals, and `/* … */` in a string or a URL.
+  - for values: `true` in `align`, `justify`, `place`, their longhands, `rowGap`, `fontStyle` and one side such as `paddingTop`, `flexBasis: 'content'`, `preset: '2XL'`, `svgFill: 'url(#g) #purple'`, which Tasty 4 reads, `position: '-webkit-sticky'`, keywords, units and functions with capitals, and `/* … */` in a string or a URL.
   - for functions: `okhsl()` and `okhst()`, your own ones such as `--tint()`, and new ones of CSS such as `if()`, `inherit()`, `sibling-index()` and `shape()`.
   - in `transition`: `maxHeight`, `-webkit-mask`, and styles such as `svgFill` and `gridColumns`.
   - for tokens such as `$fill-transition`, tokens in `light-dark()`, and those that only keyframes or `'@property'` define.

@@ -8,6 +8,8 @@ Reports a number with a unit that is neither a Tasty unit, a CSS unit, nor a uni
 
 Tasty expands its own units (`2x` becomes `16px`, or what your `units` make of it) and passes CSS units through. A unit it does not know reaches the browser as is, and the browser drops the declaration.
 
+A name that starts with a digit reads as such a number too: `$size: '2XL'` sets `2xl`. Quote it, as in `$size: '"2XL"'`. In `preset`, which takes names, `2XL` needs no quotes.
+
 ## Examples
 
 ```js

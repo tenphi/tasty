@@ -50,6 +50,7 @@ border: '1bw solid #red top'
 border: '1bw Highlight' // CSS named and system colors are colors
 width: 'min 200px'
 display: '-webkit-box' // with -webkit-line-clamp; also -webkit-inline-box
+position: '-webkit-sticky'
 aspectRatio: '16/10' // <ratio> allows optional whitespace: same as '16 / 10'
 svgFill: 'context-stroke'
 svgFill: 'url(#gradient) #purple' // a fallback after a url()

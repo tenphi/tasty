@@ -322,6 +322,12 @@ export function createLegacyVisitor(
     } else if (node.type === 'ObjectExpression') {
       readObject(node, parents);
     } else if (
+      node.type === 'NewExpression' &&
+      names.tastyName(node.callee) === 'StyleInjector'
+    ) {
+      // The type has the same name in Tasty 4, so an import says nothing.
+      note('removedExport', node, 'new StyleInjector(): use createInjector()');
+    } else if (
       node.type === 'CallExpression' &&
       names.tastyName(node.callee) === 'generateTypographyTokens'
     ) {

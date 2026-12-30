@@ -1432,6 +1432,15 @@ const { okhslFunction } = require('@tenphi/tasty/core');`;
     ]);
   });
 
+  it('reports the class of an injector, but not its type', () => {
+    const code = `import { StyleInjector } from '@tenphi/tasty';
+let injector: StyleInjector;
+injector = new StyleInjector({});`;
+    expect(migrate(code).notes).toEqual([
+      '3 removedExport new StyleInjector(): use createInjector()',
+    ]);
+  });
+
   it.each([
     [`configure({ devMode: true, tokens });`, `configure({ tokens });`],
     [

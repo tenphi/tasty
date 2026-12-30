@@ -509,6 +509,7 @@ describe('extractPropertiesFromStyles', () => {
 
   it('keeps the type that the configuration shows', () => {
     const configured = {
+      definitions: new Map(),
       properties: new Map(),
       types: new Map([['--turn', '']]),
     };
@@ -525,6 +526,7 @@ describe('extractPropertiesFromStyles', () => {
         { $turn },
         {
           configured: {
+            definitions: new Map(),
             properties: new Map(),
             types: new Map([['--turn', css]]),
           },

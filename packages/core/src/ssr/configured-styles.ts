@@ -61,7 +61,9 @@ export interface Configured {
   /** The at-rules, without inferred types. The first one with a name wins. */
   atRules: Parameters<WriteAtRule>[];
   styles: ConfiguredStyles[];
-  /** The `@property` rules of definitions, by CSS name. */
+  /** The defaults of Tasty and `configure({ properties })`, by CSS name. */
+  definitions: ReadonlyMap<string, PropertyDefinition>;
+  /** The `@property` rules of these and of the global styles, by CSS name. */
   properties: ReadonlyMap<string, string>;
   /** Those for the types that values show, before `formatPropertyTypes()`. */
   types: ReadonlyMap<string, string>;
@@ -72,17 +74,14 @@ export interface Configured {
 /**
  * The first definition of a property wins: the configured one, then the one of
  * a global style, then the type that a value shows.
- *
- * @param properties - The defaults of Tasty and `configure({ properties })`, by
- *   CSS name
  */
 export function formatConfiguredStyles(
   config: StyleConfiguration,
-  properties: ReadonlyMap<string, PropertyDefinition>,
+  definitions: Configured['definitions'],
   autoPropertyTypes: boolean,
 ): Configured {
   const atRules: Parameters<WriteAtRule>[] = [];
-  for (const [name, definition] of properties) {
+  for (const [name, definition] of definitions) {
     atRules.push(['property', name, formatPropertyRule(name, definition)]);
   }
   for (const styles of [
@@ -104,10 +103,9 @@ export function formatConfiguredStyles(
 
   const styles = renderConfiguredStyles(config);
   const graph = createPropertyGraph();
-  const isDefined = (name: string) => propertyRules.has(name);
   const infer = (rules: readonly InferenceRule[]) => {
-    for (const [name, type] of inferPropertyTypes(rules, graph, isDefined)) {
-      if (isDefined(name)) continue;
+    for (const [name, type] of inferPropertyTypes(rules, graph, definitions)) {
+      if (propertyRules.has(name)) continue;
       if (hasPropertyType(types.get(name), type.syntax!)) continue;
       types.set(name, formatPropertyRule(name, type));
     }
@@ -123,5 +121,12 @@ export function formatConfiguredStyles(
     }
   }
 
-  return { atRules, styles, properties: propertyRules, types, graph };
+  return {
+    atRules,
+    styles,
+    definitions,
+    properties: propertyRules,
+    types,
+    graph,
+  };
 }

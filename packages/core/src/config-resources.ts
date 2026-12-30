@@ -165,13 +165,8 @@ export function inferProperties(
   ) => void,
 ): void {
   const configured = getEffectivePropertiesByName();
-  const types = inferPropertyTypes(
-    rules,
-    graph,
-    (name) => configured.has(name) || getType(name) === 'definition',
-  );
 
-  for (const [name, type] of types) {
+  for (const [name, type] of inferPropertyTypes(rules, graph, configured)) {
     if (hasPropertyType(getType(name), type.syntax!)) continue;
     const definition = configured.get(name);
     define(name, definition ?? type, !definition);

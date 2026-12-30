@@ -104,13 +104,15 @@ type Types = Map<string, PropertyDefinition>;
  *   the sub-elements apart. A rule without a selector is a keyframes step, which
  *   belongs to each of them.
  * @param graph - What the page has already. The rules are added to it.
- * @param isDefined - Whether a property has a definition. Its type doesn't
- *   depend on its values, so it has no effect on what refers to it.
+ * @param definitions - The configured definitions. A property with a type here
+ *   is computed where it is set, so what refers to it can have a type too. A
+ *   definition in a style doesn't do that, because it can come after the
+ *   reference.
  */
 export function inferPropertyTypes(
   rules: readonly InferenceRule[],
   graph: PropertyGraph = createPropertyGraph(),
-  isDefined?: (name: string) => boolean,
+  definitions?: ReadonlyMap<string, PropertyDefinition>,
 ): Types {
   const types: Types = new Map();
   const typesByElement = new Map<string, Types>();
@@ -125,6 +127,9 @@ export function inferPropertyTypes(
   };
 
   const { getConfigured } = graph;
+  // Without a syntax, the browser drops the rule.
+  const isTyped = (name: string) =>
+    definitions?.get(name)?.syntax?.includes('*') === false;
   const isUntyped = (name: string) =>
     graph.untyped.has(name) || getConfigured?.().untyped.has(name);
   const addUntyped = (name: string) => untyped.add(name);
@@ -147,9 +152,8 @@ export function inferPropertyTypes(
         continue;
       }
 
-      // A definition keeps its type, whatever its value refers to. Every
-      // `color` sets `--current-color`, which has one.
-      if (!isDefined?.(name)) {
+      // Every `color` sets `--current-color`, which has a type.
+      if (!isTyped(name)) {
         for (const reference of value.match(VAR_REF) ?? []) {
           const target = reference.slice(reference.indexOf('--'));
           let referrers = graph.referrers.get(target);
@@ -190,7 +194,7 @@ export function inferPropertyTypes(
   for (const name of untyped) {
     types.set(name, { syntax: '*' });
     // The page has the rules for what refers to a configured one.
-    if (isDefined?.(name) || getConfigured?.().untyped.has(name)) continue;
+    if (isTyped(name) || getConfigured?.().untyped.has(name)) continue;
 
     graph.untyped.add(name);
     graph.referrers.get(name)?.forEach(addUntyped);

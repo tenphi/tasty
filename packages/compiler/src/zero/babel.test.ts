@@ -1488,6 +1488,28 @@ export const card = tastyStatic({ $pad: '${value}' });
         expect(after).toBe(before);
       });
 
+      it.each([
+        [{ '$text-color': { syntax: '*' } }, ['--link-color', '--label-color']],
+        [{ '#text': {} }, []],
+      ])('that is configured with %j', (properties, names) => {
+        const [css] = compile([[label]], { config: { ...config, properties } });
+
+        expect(untyped(css.replace(/^@property.*/gm, ''))).toEqual(names);
+      });
+
+      it('that a component defines, in any order', () => {
+        const defined = `tastyStatic({ '@property': { '#text': {} }, '#text': 'Canvas' })`;
+
+        for (const files of [
+          [[defined], [label], [link]],
+          [[link], [label], [defined]],
+        ]) {
+          expect(new Set(untyped(compile(files, {}).at(-1)!))).toEqual(
+            new Set(['--link-color', '--label-color']),
+          );
+        }
+      });
+
       it('writes nothing with autoPropertyTypes: false', () => {
         const [css] = compile([[text, link, label]], {
           config: { ...config, autoPropertyTypes: false },

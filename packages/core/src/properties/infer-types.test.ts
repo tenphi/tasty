@@ -1,3 +1,5 @@
+import type { PropertyDefinition } from '../injector/types';
+
 import { createPropertyGraph, inferPropertyTypes } from './infer-types';
 
 /** The syntax of each property that one or more rules give a type. */
@@ -257,11 +259,15 @@ describe('inferPropertyTypes', () => {
     function untypedAfter(
       calls: string[],
       graph = createPropertyGraph(),
-      isDefined?: (name: string) => boolean,
+      definitions?: ReadonlyMap<string, PropertyDefinition>,
     ): string[] {
       const syntaxes = new Map<string, string>();
       for (const declarations of calls) {
-        const types = inferPropertyTypes([{ declarations }], graph, isDefined);
+        const types = inferPropertyTypes(
+          [{ declarations }],
+          graph,
+          definitions,
+        );
         for (const [name, { syntax }] of types) {
           if (syntaxes.get(name) !== '*') syntaxes.set(name, syntax!);
         }
@@ -323,18 +329,23 @@ describe('inferPropertyTypes', () => {
       ]);
     });
 
-    it('has its type when the target has a definition', () => {
-      const isDefined = (name: string) => name === '--link-color';
+    it.each([
+      [{ syntax: '<color>' }, ['--text-color']],
+      [{ syntax: '*' }, ['--label-color', '--link-color', '--text-color']],
+      [{}, ['--label-color', '--link-color', '--text-color']],
+    ])(
+      'has its type when the target is defined with one: %j',
+      (link, names) => {
+        const definitions = new Map([['--link-color', link]]);
 
-      for (const calls of [
-        [TEXT, LINK, LABEL],
-        [LABEL, LINK, TEXT],
-      ]) {
-        expect(untypedAfter(calls, undefined, isDefined)).toEqual([
-          '--text-color',
-        ]);
-      }
-    });
+        for (const calls of [
+          [TEXT, LINK, LABEL],
+          [LABEL, LINK, TEXT],
+        ]) {
+          expect(untypedAfter(calls, undefined, definitions)).toEqual(names);
+        }
+      },
+    );
 
     it('gets no type from another call', () => {
       const graph = createPropertyGraph();

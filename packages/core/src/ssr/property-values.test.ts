@@ -186,6 +186,17 @@ const pages: Record<string, Page> = {
     config: { tokens: { $a: '1em', $pad: '$a', $width: '($pad * 2)' } },
     elements: [use, { ...use, order: 1 }],
   },
+  'references to a token in em that is defined without a type': {
+    config: {
+      properties: { $a: { syntax: '*' } },
+      tokens: { $a: '1em', $pad: '$a', '$title-line-height': '$a' },
+    },
+    elements: [
+      { ...use, lineHeight: '$title-line-height' },
+      { ...use, $pad: '10px' },
+      { lineHeight: '$text-line-height', '$text-line-height': '$a' },
+    ],
+  },
   'one name in em and in px': {
     elements: [
       { ...use, $pad: '1em' },
@@ -283,6 +294,24 @@ describe('a reference to such a token in another component', () => {
     'through other tokens of the configuration': {
       config: { tokens: { '#text': '#base', '#base': text } },
       elements: [{ '#label': '(#none, #text)', color: '#label' }, kid],
+    },
+    'of the configuration, defined without a type': {
+      config: {
+        properties: { '$text-color': { syntax: '*' } },
+        tokens: { '#text': text },
+      },
+      elements: [{ '#label': '#text', color: '#label' }, kid],
+    },
+    'of the same component, defined without a type': {
+      elements: [
+        {
+          '@property': { '$text-color': { syntax: '*' } },
+          '#text': text,
+          '#label': '#text',
+          color: '#label',
+        },
+        kid,
+      ],
     },
     'that three components set': {
       elements: [

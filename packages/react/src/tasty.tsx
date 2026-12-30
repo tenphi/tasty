@@ -215,6 +215,17 @@ export interface WithVariant<V extends VariantMap> {
   variant?: keyof V;
 }
 
+/**
+ * `Omit` for each member of a union. A plain `Omit` makes one type of the names
+ * that all members share, so `collapsible` of Radix's `Accordion.Root` is lost.
+ */
+type OmitEach<T, Keys extends PropertyKey> = T extends unknown
+  ? Omit<T, Keys>
+  : never;
+
+/** The names in every member of a union. `keyof` has only the shared ones. */
+type KeyOfEach<T> = T extends unknown ? keyof T : never;
+
 // ============================================================================
 // Sub-element types for compound components
 // ============================================================================
@@ -396,6 +407,22 @@ export type ResolveAsProps<AsType extends ElementType> =
       ? P
       : Record<string, never>;
 
+/**
+ * The prop names of a polymorphic `as` value, and its props without some names.
+ * Only a component keeps the members of a union: with the type of any tag, that
+ * takes TypeScript 5 and 6 a second for each component.
+ */
+type AsPropName<AsType extends ElementType> = [AsType] extends [
+  keyof JSX.IntrinsicElements,
+]
+  ? keyof ResolveAsProps<AsType>
+  : KeyOfEach<ResolveAsProps<AsType>>;
+type OmitAsProps<AsType extends ElementType, Keys extends PropertyKey> = [
+  AsType,
+] extends [keyof JSX.IntrinsicElements]
+  ? Omit<ResolveAsProps<AsType>, Keys>
+  : OmitEach<ResolveAsProps<AsType>, Keys>;
+
 /** The type of one prop of a polymorphic `as` value, if it has that prop. */
 type AsProp<
   AsType extends ElementType,
@@ -532,7 +559,7 @@ export type TastyElementProps<
   TP extends TokenPropsInput = readonly never[],
 > = Omit<
   AllBasePropsWithMods<K>,
-  Exclude<keyof ResolveAsProps<AsType>, TastyKeys<K, M, TP>> | 'style'
+  Exclude<AsPropName<AsType>, TastyKeys<K, M, TP>> | 'style'
 > &
   // A function too, where the component in `as` takes one.
   { style?: BaseProps['style'] | AsProp<AsType, 'style'> } &
@@ -543,9 +570,9 @@ export type TastyElementProps<
   WithVariant<V> &
   Omit<
     AllHTMLAttributes<HTMLElement>,
-    keyof ResolveAsProps<AsType> | TastyKeys<K, M, TP>
+    AsPropName<AsType> | TastyKeys<K, M, TP>
   > &
-  Omit<ResolveAsProps<AsType>, TastyKeys<K, M, TP>>;
+  OmitAsProps<AsType, TastyKeys<K, M, TP>>;
 
 /** Statics React itself reads, as a type (see `REACT_STATICS`). */
 type ReactStaticKey =
@@ -608,7 +635,7 @@ export type TastyExtensionProps<
   | keyof ResolveTokenProps<TP>,
 ] extends [never]
   ? TastyComponentPropsWithDefaults<Props, DefaultProps>
-  : Omit<
+  : OmitEach<
       TastyComponentPropsWithDefaults<Props, DefaultProps>,
       ExtensionClaimedKeys<K, V, M, TP>
     > &

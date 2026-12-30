@@ -786,6 +786,9 @@ export function classify(
     );
     if (!parsedInner) return BROKEN;
     checkMath(token, parsedInner, opts);
+    // The fallback of `var(--x,)` is empty, which is not the same as none.
+    const isEmptyFallback =
+      /^(var|env|attr)$/.test(fname) && /,\s*$/.test(inner);
     return {
       // A reference with a color fallback is a color, as `(#name, fallback)` is.
       bucket:
@@ -794,7 +797,7 @@ export function classify(
         isSingleColor(parsedInner.groups[1])
           ? Bucket.Color
           : Bucket.Value,
-      processed: `${canonicalFuncName(fname)}(${parsedInner.output.replaceAll(' \0', ';').replaceAll('\0', '')})`,
+      processed: `${canonicalFuncName(fname)}(${parsedInner.output.replaceAll(' \0', ';').replaceAll('\0', '')}${isEmptyFallback ? ',' : ''})`,
     };
   }
 

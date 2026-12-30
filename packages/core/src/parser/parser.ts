@@ -195,7 +195,11 @@ export class StyleParser {
 
         pushToken(classify(tok, this.opts, (sub) => this.parse(sub, true)));
       }
-      if (isSlash) endPart();
+      if (isSlash) {
+        // CSS leaves out a middle part this way: `30 / / 1x` in `borderImage`.
+        if (parts.length && !currentPart.all.length) parts.push(currentPart);
+        endPart();
+      }
       if (isComma) endGroup();
     });
 

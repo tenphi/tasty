@@ -1965,6 +1965,34 @@ describe('Compound colors', () => {
   });
 });
 
+describe('what CSS leaves out between separators', () => {
+  const parse = (value: string) =>
+    new StyleParser({ units: { x: '8px' } }).process(value);
+
+  test.each([
+    // Without the comma, the property has no value when `--x` has none.
+    ['var(--x,) 1x', 'var(--x,) 8px'],
+    ['var(--x, )', 'var(--x,)'],
+    ['env(x,)', 'env(x,)'],
+    // No browser reads this comma, so nothing is lost without it.
+    ['linear-gradient(red, 1x,)', 'linear-gradient(red, 8px)'],
+  ])('an empty fallback: %s', (value, expected) => {
+    expect(parse(value).output).toBe(expected);
+  });
+
+  test('a part between two slashes', () => {
+    const { output, groups } = parse('url(a) 30 / / 1x');
+
+    expect(output).toBe('url(a) 30 /  / 8px');
+    expect(groups[0].parts.map((part) => part.output)).toEqual([
+      'url(a) 30',
+      '',
+      '8px',
+    ]);
+    expect(groups[0].all).toEqual(['url(a) 30', '8px']);
+  });
+});
+
 describe('a value with a broken token', () => {
   let warn: ReturnType<typeof vi.spyOn>;
 

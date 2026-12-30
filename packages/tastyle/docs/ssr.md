@@ -290,7 +290,7 @@ export default defineConfig({
 
 No page and no island has to import that module then. It runs on the server before a page renders, and in the browser before the first island hydrates. The browser doesn't load it on a page without islands. In a few cases, you still [import it by hand](#import-the-configuration-by-hand).
 
-The integration adds a middleware, which collects the CSS of all components of a page into one `<style data-tastyle-ssr>` before `</head>`. All style functions work. For [islands](https://docs.astro.build/en/concepts/islands/), it also sends the class names and the keys of at-rules, and adds a script that reads them before hydration.
+The integration adds a middleware, which collects the CSS of all components of a page into one `<style data-tastyle-ssr>` in its head, after the CSS of the configuration. A page without components has the CSS of the configuration too. All style functions work. For [islands](https://docs.astro.build/en/concepts/islands/), it also sends the class names and the keys of at-rules, and adds a script that reads them before hydration.
 
 The CSS is in the head, so the middleware sends a page when all of it has rendered. Astro's HTML streaming has no effect then. Put a slow part of an on-demand page in a `server:defer` component.
 
@@ -314,7 +314,7 @@ After a navigation with [`<ClientRouter />`](https://docs.astro.build/en/guides/
 
 Import the module that calls `configure()` before all that uses Tasty:
 
-- **In a `<script>` of a page or a component**, if it uses Tasty. The option `setup` is only for the server and for islands.
+- **In a `<script>` of a page or a component**, if it uses Tasty. The option `setup` is only for the server and for islands. With `<ClientRouter />`, import `@tastyle/astro/client` there too, or the styles of the script are lost after a navigation.
 - **With [your own middleware](#your-own-middleware)**, which has no option `setup`: first in each page or layout, in each `server:defer` component and in the file of each island.
 - **In a site where few islands use Tasty**, or where they wait, as with `client:visible`. The option loads the module, and with it the style engine, up to 65 kB gzipped, as soon as a page with any island opens. To avoid that, leave the option out and do the same as with your own middleware. An island that doesn't use Tasty needs no import.
 
@@ -398,7 +398,7 @@ const css = collector.getCSS();
 const classNames = collector.getRenderedClassNames();
 
 // Embed in your HTML template:
-const fullHtml = `
+const fullHtml = `<!DOCTYPE html>
   <html>
     <head>
       <style data-tastyle-ssr>${css}</style>
@@ -500,7 +500,7 @@ Collects the CSS of one request. Create it with `createServerStyleCollector(name
 
 | Method | Description |
 | --- | --- |
-| `getCSS()` | All the CSS, as a string |
+| `getCSS()` | All the CSS, as the text of a `<style>` tag |
 | `flushCSS()` | The CSS that is new since the last call, for streaming |
 | `getRenderedClassNames()` | What is new since the last call: the class names, and a key that starts with `@` for each at-rule except `@property`, and for the CSS of each `useGlobalStyles()` and `useRawCSS()` call. Push each batch to `window.__TASTY__` |
 | `getArtifacts()` | The same rules as `getCSS()`, as a list of objects with an `id`, an `order`, a `kind` and the `css`. A `kind` is `property`, `font-face`, `counter-style`, `function`, `raw`, `global`, `chunk` or `keyframes` |

@@ -26,6 +26,8 @@ const HAS_STYLES = /styles|\wstyle\b|recipes|@\(\s*\$/i;
 /** An import of the engine of Tasty 4. Its ESLint plugin can come first. */
 const V4_IMPORT =
   /(?<=\b(from|import|require\()\s*)['"]@tastyle\/(?!eslint-plugin)/g;
+/** Styles in a file of another kind: a template for new files, or a rule for agents. */
+const USES_TASTY = /@tenphi\/tasty|\btasty(Static)?\(/;
 /** `'':` and `_:` as text. Not the end of `a ? '' : b` or `class="" :id="b"`. */
 const STATE_KEY =
   /(?<!\?\s*|case\s+|[\w='"\\])(?:''|"")\s*:(?!:)|(?<![\w$.'"])(['"]?)_\1\s*:/g;
@@ -138,7 +140,8 @@ export function migrateSource(text, path, project) {
     );
   const samples = [];
   const unread = [];
-  for (const index of isRead(path) ? findStateKeys(text) : []) {
+  const hasKeys = isRead(path) || USES_TASTY.test(text);
+  for (const index of hasKeys ? findStateKeys(text) : []) {
     const block = blockAt(index);
     if (block?.tree) {
       if (isShown(index)) samples.push(index);

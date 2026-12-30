@@ -186,7 +186,7 @@ Five things are left to you.
 
 `''` comes before `'@dark'` when you sort the keys, and `'_'` comes after it. If the default has to stay first, say so in the function that compares them.
 
-**3. Finish the files that the command reads only in part**, such as MDX, Astro, Vue and JSON files. The report lists lines with old keys under "Not read". If a line is part of a state map, rename `_` to `__` first, then `''` to `_`. Change only these lines: the rest of the file can have the new keys already.
+**3. Finish the files that the command reads only in part**, such as MDX, Astro, Vue and JSON files, and templates for new files. The report lists lines with old keys under "Not read". If a line is part of a state map, rename `_` to `__` first, then `''` to `_`. Change only these lines: the rest of the file can have the new keys already.
 
 **4. Check the variables that can be `undefined` or `null`.** For a state without a value, write `false`. `undefined` meant the same, and is now as if you did not write the state. So a map with `_: undefined` extends the one below it, and does not replace it. `null` removes a style or a state of the styles below, as before, but in the first styles of an element it was the same as `false`, which also keeps out the value of a `recipe`. The command writes `false` where the old CSS needs it, also in `isWide ? '20x' : undefined`, and lists what it can't decide. It doesn't see what a variable holds:
 
@@ -470,7 +470,7 @@ Tasty 3 guessed what they mean. Tasty 4 does not, so they do less than before. T
 - **Exports and options that are gone.** The report and TypeScript name [each one](#removed-exports-and-options). One option gives no message: `gc.touchInterval` counts renders now, so use a lower number to clean up as often as before.
 - **`cleanup()` and `gc()`** delete a style only when an earlier call has found it unused too, at least [`grace`](injector.md#unused-styles) before. Tasty 3 counted from when it wrote the style, so the first call could delete it.
 - **`boldFontWeight` is no style.** It never did anything: it is a field of a preset. The linter finds it, and TypeScript only in `styleProps`.
-- **`fill: null`** and the like remove the style of every base. Before, it did nothing if the component directly below did not set the style, but one further down did.
+- **`null`, `false` and `'@inherit'`** work through all the components that extend each other. Before, `null` and `'@inherit'` did nothing if the component directly below did not set the style or the state, but one further down did. And after `border: null` or `border: false`, a map without a default in the next component, such as `border: { hovered: true }`, brought the old border back. The same is true for a sub-element, as in `Icon: null`.
 - **`configure()` does nothing after `useGlobalStyles()` or `injectGlobal()`**, as after any other style. Call it first. A warning in development tells you. The rules of these two functions come after the `globalStyles` of `configure()`, so they win.
 - **Raw CSS comes last.** A rule of `useRawCSS()` or `injectRawCSS()` wins over any other with the same weight. For example, `.menu .item` wins over the styles of a component, which weigh as much as two classes. In Tasty 3, that depended on which one the page had first, and the server and the browser could differ. [Some styles from a server](react-api.md#userawcss) still come after it. With an `id`, an empty string removes the CSS. Before, it did nothing.
 - **New styles take the place of the old ones** in `useGlobalStyles()` and in `useRawCSS()` with an `id`. In Tasty 3 they went to the end, so of two calls with the same style, the one that changed last won. Now the order stays that of the first render, also after an update.
@@ -488,6 +488,7 @@ Browsers ignored some values that work now, so a style that did nothing can chan
 - `inherit`, `initial`, `unset`, `revert` and `revert-layer` work in every style, such as `paddingTop: 'inherit'`. In `border: 'inherit top'`, only the top inherits. Before, all four sides did.
 - `fill: 'none'` is a transparent background, `outline: 'auto'` is the focus ring of the browser, and `maxWidth: 'none'` removes the limit of `width: 'max 20x'`.
 - `'@property'` in a style and `useProperty()` win over the type that Tasty guesses from a value. So `inherits: false` or another `initialValue` can start to work.
+- `'@keyframes'` and `'@property'` work in the styles of a sub-element too.
 
 ## What the command does for you
 
@@ -509,7 +510,7 @@ Browsers ignored some values that work now, so a style that did nothing can chan
 | `tasty.config`                                         | `extends: '@tenphi/tasty'`, `funcs`  | `extends: '@tastyle/react'`, `functions`                   |
 | `trust` in `harnesspm.json`                            | `"@tenphi/tasty": true`              | `"tastyle": true`                                          |
 
-It does not install packages, change lockfiles or format code. The ESLint plugin always gets the range `^4.0.0`, also in the place of an exact version. In a catalog or an override, it keeps an old entry that something still needs: delete it when the last package is on Tasty 4.
+It does not install packages, change lockfiles or format code. The ESLint plugin always gets the range `^4.0.0`, also in the place of an exact version. In a catalog or an override, it keeps an old entry that something still needs: delete it when the last package is on Tasty 4. If you run it on one package of a workspace, that package gets versions in the place of `catalog:`.
 
 It only lists CI files, other scripts, paths and patterns that still have the old name. Change these by hand: `/@tenphi\/tasty/` in a test config is `/@tastyle\//`, and `npx tasty config-sync` is `npx tastyle config-sync`. With pnpm, first run `pnpm add -D tastyle`: the command does that only if a script in `package.json` uses it.
 

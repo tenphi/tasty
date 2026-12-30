@@ -65,9 +65,12 @@ tester.run('valid-custom-property', rule, {
     declared('<Progress tokens={{ $progress: `${percent}%` }} />;'),
     declared(`<Progress tokens={{ ['$progress']: value } as Tokens} />;`),
     declared(`<div style={{ '--progress': value }} />;`),
+    declared(`<div style={{ ['--progress' as string]: value }} />;`),
     declared(
       `tasty({ tokens: { $progress: '0%' }, styles: { fill: '#purple' } });`,
     ),
+    declared(`tasty({ tokenProps: ['progress'] as const, styles: {} });`),
+    declared(`tasty(Bar, { tokenProps: { value: '$progress' } });`),
     {
       code: `
         import { tastyStatic } from '@tastyle/compiler/static';
@@ -115,6 +118,7 @@ tester.run('valid-custom-property', rule, {
       `<Progress style={{ progress: value, $progress: value }} />;`,
       `<Progress data={{ $progress: value }} />;`,
       `notTasty({ tokens: { $progress: '0%' } });`,
+      `tasty({ tokenProps: ['progressColor', 'Progress'] });`,
     ].map((declaration) => ({
       ...declared(declaration),
       errors: [

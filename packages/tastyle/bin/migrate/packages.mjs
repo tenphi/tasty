@@ -3,7 +3,7 @@
  * about the version of Tasty they use.
  */
 import { existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { resolvePackageDir } from '../config-files.mjs';
 import { V3_PACKAGE } from './entries.mjs';
 import { findLintConfigs } from './lint-config.mjs';
@@ -27,7 +27,8 @@ export const NEEDED = {
 };
 
 /**
- * The packages around the files of a project, by their folder.
+ * The packages around the files of a project, by their folder. A folder is
+ * written as git does, with `/` on Windows too: join it with `posix`.
  *
  * @param {{ root: string, paths: string[] }} project
  */
@@ -197,7 +198,7 @@ export function readGroups(texts, packages) {
   const elements = readElements(code);
 
   const groups = [...byFolder].map(([folder, paths]) => {
-    const around = packages.around(join(folder, 'package.json'));
+    const around = packages.around(posix.join(folder, 'package.json'));
     const libraries = around.flatMap(packages.librariesOf);
     const listed = around.map((dir) => ({
       dir,

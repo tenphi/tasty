@@ -17,6 +17,7 @@ writeFileSync(
   JSON.stringify({ tokens: ['#surface'] }),
 );
 const filename = join(root, 'component.ts');
+const tsxFilename = join(root, 'component.tsx');
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -34,6 +35,7 @@ const tester = new RuleTester({
   languageOptions: {
     ecmaVersion: 2024,
     sourceType: 'module',
+    parserOptions: { ecmaFeatures: { jsx: true } },
   },
 });
 
@@ -76,6 +78,22 @@ tester.run('valid-color-token', rule, {
         ${declaration}
       `,
       filename,
+    })),
+    // So do the tokens and the token props of a component.
+    ...[
+      `tasty({ tokens: { '#glow': 'red' } });`,
+      `tasty(Base, { tokenProps: ['size', 'glowColor'] as const });`,
+      `tasty({ tokenProps: { tone: '#glow' } });`,
+      `<Card tokens={{ '#glow': color }} />;`,
+      `<Card tokens={{ ['#glow']: color } as Tokens} />;`,
+      `<Card style={{ ['--glow-color' as string]: color }} />;`,
+    ].map((declaration) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { fill: '#glow' } });
+        ${declaration}
+      `,
+      filename: tsxFilename,
     })),
     // An SVG paint server reference, not a color token.
     style('url(#gradient)', 'svgFill'),

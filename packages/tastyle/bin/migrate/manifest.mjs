@@ -263,6 +263,22 @@ function replacements(name, engine) {
   return name === PLUGIN_V3 ? [PLUGIN] : undefined;
 }
 
+/** Whether a file has a catalog of a workspace. Bun has it in package.json. */
+export function hasCatalog([path, text]) {
+  return (
+    /(^|\/)(pnpm-workspace\.yaml|\.yarnrc\.yml|package\.json)$/.test(path) &&
+    /(^|[\s{])(["']?)catalogs?\2\s*:/.test(text)
+  );
+}
+
+/** Puts a version in the place of `catalog:`, for a package.json. */
+export function leaveCatalog(text) {
+  return text.replace(
+    /("@tenphi\/(?:eslint-plugin-)?tasty"\s*:\s*)"catalog:[^"]*"/g,
+    '$1"^3.0.0"',
+  );
+}
+
 /**
  * Puts the new packages into `pnpm-workspace.yaml` or `.yarnrc.yml`: into
  * their catalogs, and into the overrides of pnpm.

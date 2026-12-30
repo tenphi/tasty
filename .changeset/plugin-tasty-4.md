@@ -42,7 +42,7 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
   - for functions: `okhsl()` and `okhst()`, your own ones such as `--tint()`, and new ones of CSS such as `if()`, `inherit()`, `sibling-index()` and `shape()`.
   - for new CSS properties, such as `interestDelay` and `ruleInset`.
   - in `transition`: `color ($slow, 1s)`, `maxHeight`, `-webkit-mask`, and styles such as `svgFill` and `gridColumns`.
-  - for tokens such as `$fill-transition`, tokens in `light-dark()`, and those that only keyframes or `'@property'` define.
+  - for tokens such as `$fill-transition`, tokens in `light-dark()`, those that only keyframes or `'@property'` define, and those that a component in the same file sets with `tokens`, `tokenProps` or an inline `style`.
   - for a map without a default in `hide`, in a style that `variants` set too, and in a longhand next to its shorthand.
   - for a variable as `recipe`, and for inline styles of React in a variable named `*Styles`.
   - for `@own()` in a prop such as `inputStyles` and in more shared styles, such as `const CELL = mergeStyles(…)`. They can go into a sub-element, where the fix changed the page.

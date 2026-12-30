@@ -544,6 +544,43 @@ catalogs:
     );
   });
 
+  it('finds the packages on Windows, where join() writes other paths than git', () => {
+    project({
+      'package.json': { name: 'root', private: true },
+      'packages/ui/package.json': manifest({ '@tenphi/tasty': '^3.27.1' }),
+      'packages/ui/Card.tsx': APP,
+      'node_modules/@acme/ui/package.json': {
+        name: '@acme/ui',
+        peerDependencies: { '@tenphi/tasty': '^3.0.0' },
+      },
+      'packages/app/package.json': manifest({ '@acme/ui': '^2.0.0' }),
+      'packages/app/Page.tsx': `import { Box } from '@acme/ui';
+export const page = <Box fill={{ '': '#surface', hovered: '#text' }} />;
+`,
+    });
+    const windows = `import path from 'node:path';
+import { syncBuiltinESMExports } from 'node:module';
+const { isAbsolute, join, win32 } = path;
+path.posix = { ...path };
+path.join = (...parts) => (isAbsolute(parts[0]) ? join : win32.join)(...parts);
+path.dirname = win32.dirname;
+syncBuiltinESMExports();`;
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [
+        '--import',
+        `data:text/javascript,${encodeURIComponent(windows)}`,
+        BIN,
+        'migrate',
+      ],
+      { cwd: root, encoding: 'utf8' },
+    );
+    expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
+    expect(read('packages/ui/Card.tsx')).toBe(APP_V4);
+    expect(read('packages/ui/package.json')).toContain('@tastyle/react');
+    expect(read('packages/app/Page.tsx')).toContain("{ _: '#surface'");
+  });
+
   describe('the compiler', () => {
     const COMPILER = { '@tastyle/compiler': `^${version}` };
     const REACT = { '@tastyle/react': `^${version}` };
@@ -767,6 +804,34 @@ packageExtensions:
     dependencies:
       '@tenphi/tasty': 3.27.0
 `);
+  });
+
+  it('gives one package of a workspace versions, and leaves its catalog', () => {
+    const catalog = `catalog:
+  '@tenphi/tasty': 3.27.1
+  react: ^19.0.0
+`;
+    const dependencies = { '@tenphi/tasty': 'catalog:', react: 'catalog:' };
+    project({
+      'pnpm-lock.yaml': '',
+      'pnpm-workspace.yaml': catalog,
+      'app/package.json': manifest(dependencies, {
+        devDependencies: { '@tenphi/eslint-plugin-tasty': 'catalog:lint' },
+        scripts: { check: 'tasty config-sync' },
+      }),
+      'app/Card.tsx': APP,
+      'site/package.json': manifest(dependencies),
+      'site/Card.tsx': APP,
+    });
+    expect(migrate('app')).toMatchObject({ status: 0 });
+    expect(JSON.parse(read('app/package.json'))).toMatchObject({
+      dependencies: { '@tastyle/react': `^${version}`, react: 'catalog:' },
+      devDependencies: {
+        '@tastyle/eslint-plugin': `^${version.split('.')[0]}.0.0`,
+        tastyle: `^${version}`,
+      },
+    });
+    expect(read('pnpm-workspace.yaml')).toBe(catalog);
   });
 
   describe('the package tastyle', () => {

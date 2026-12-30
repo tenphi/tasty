@@ -29,6 +29,7 @@ padding: '$spacign'
    - a `$name` key in any style object of the same file, including `tastyStatic(':root', { … })` and the steps of keyframes;
    - defined with `'@property'` in a style object or with `useProperty()` in the same file;
    - a `$name` key of a literal `tokens={{ … }}` JSX prop, or of the `tokens` option of `tasty()` or a configured options factory, in the same file;
+   - the token of a literal `tokenProps` option in the same file: `$progress` for `['progress']`, or for `{ value: '$progress' }`;
    - a `$name` key of the `tokens`, `replaceTokens` or `properties` of a `configure()` call in the same file;
    - a `'--name'` key of a literal inline `style={{ … }}` object in the same file, which declares `$name`.
 

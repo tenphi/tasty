@@ -52,6 +52,27 @@ describe('tastyMiddleware', () => {
     expect(await result.text()).toBe(html);
   });
 
+  it('keeps the status and the headers of the page', async () => {
+    const response = await tastyMiddleware()({}, async () => {
+      computeStyles({ order: 1 });
+      return new Response('<head></head>', {
+        status: 404,
+        statusText: 'No such book',
+        headers: [
+          ['content-type', 'text/html'],
+          ['content-length', '13'],
+          ['set-cookie', 'a=1'],
+          ['set-cookie', 'b=2'],
+        ],
+      });
+    });
+
+    expect(response.status).toBe(404);
+    expect(response.statusText).toBe('No such book');
+    expect(response.headers.getSetCookie()).toEqual(['a=1', 'b=2']);
+    expect(response.headers.has('content-length')).toBe(false);
+  });
+
   it('lists the classes and the at-rules of the page', async () => {
     const onRequest = tastyMiddleware();
     let className = '';

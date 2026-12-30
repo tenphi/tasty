@@ -248,7 +248,7 @@ Every rule has a page in [`docs/rules/`](docs/rules/) with examples and options.
 | Rule | Severity | Description |
 |------|----------|-------------|
 | [`tasty/known-property`](docs/rules/known-property.md) | warn | Unknown style property names (checked against the full MDN/W3C CSS property set), and a state with styles in it, such as `hovered: { … }` |
-| [`tasty/valid-value`](docs/rules/valid-value.md) | error | What Tasty cannot read in a value: unknown words, extra values, unbalanced parentheses, an empty string, a state with nothing to do |
+| [`tasty/valid-value`](docs/rules/valid-value.md) | error | What Tasty cannot read in a value: unknown words, extra values, a quote or a parenthesis without its pair, an empty string, a state with nothing to do |
 | [`tasty/valid-color-token`](docs/rules/valid-color-token.md) | error | Invalid color token syntax or unknown tokens |
 | [`tasty/valid-custom-unit`](docs/rules/valid-custom-unit.md) | error | Unknown custom units |
 | [`tasty/valid-boolean-property`](docs/rules/valid-boolean-property.md) | error | `true` on properties that don't support it, in a state map as well as on a direct value. Includes `fill`, which has no default color |

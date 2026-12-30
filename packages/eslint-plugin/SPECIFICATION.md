@@ -435,7 +435,7 @@ The plugin can't run the functions of the config. So a value that calls one gets
 
 #### Value Parser (`src/parsers/value-parser.ts`)
 
-Splits a value with Tasty's `scan()` and gives each token a type, for the rules that look for a token of one kind: raw colors, units, functions, durations. It reports unbalanced parentheses and unknown functions.
+Splits a value with Tasty's `scan()` and gives each token a type, for the rules that look for a token of one kind: raw colors, units, functions, durations. It reports a quote or a parenthesis without its pair, and unknown functions.
 
 #### State Key Parser (`src/parsers/state-key-parser.ts`)
 

@@ -108,7 +108,7 @@ These changes are less common:
 
 - **Default props:** a component takes a default for the style props, mod props and token props that it lists, as in `tasty({ modProps: ['size'], size: 'large' })`, and for a prop of a `propHandlers` plugin. Before, it became an attribute. In an extension, `styles`, `mods` and `tokens` win over such a default now: `<Title styles={{ preset: 'h2' }} />` for `tasty(Text, { preset: 'h1' })`.
 - **React Aria:** a function as `className` works together with `styles`, and one as `style` with `tokens`.
-- **TypeScript:** the types pass with `skipLibCheck: false`, and a library can publish types made of any documented function. With TypeScript 5 and 6, the first component takes less than a second to check, not about 10, so an editor suggests its props at once. A list in `modProps` needs no `as const`.
+- **TypeScript:** the types pass with `skipLibCheck: false`, and a library can publish types made of any documented function. With TypeScript 5 and 6, the first component takes less than a second to check, not about 10, so an editor suggests its props at once. A list in `modProps` needs no `as const`. A recipe in `configure()` takes `@keyframes` and the other at-rules.
 - **Batching:** with `batchInjection: true`, a render that React throws away no longer lets a later layout effect measure an element without its styles. The warning about a missing provider doesn't show when the provider is only further down.
 - **Collection of unused styles** no longer takes the styles of a component that is about to come back, as in a `<Suspense>` boundary. `cleanup()` deletes only what an earlier call found unused too.
 - **`useGlobalStyles()`** with an `id` follows a selector that changes while the styles stay the same.

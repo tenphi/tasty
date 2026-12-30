@@ -253,11 +253,17 @@ describe('the at-rules of Server Components', () => {
     resetConfig();
   });
 
-  it('are not written again where React keeps their tags', () => {
-    expect(hydrate()).not.toMatch(AT_RULES);
+  it('are written again only under a name that is no hash', () => {
+    // Another rule can have such a name, and come later on the page.
+    expect(hydrate().match(AT_RULES)).toEqual([
+      '@property --inline-turn',
+      '@font-face',
+      '@counter-style',
+      '@function',
+    ]);
   });
 
-  it('are written with a nonce, because the tags leave with the element', () => {
+  it('are all written with a nonce, because the tags leave with the element', () => {
     configure({ nonce: 'abc' });
 
     expect(hydrate().match(AT_RULES)).toHaveLength(5);

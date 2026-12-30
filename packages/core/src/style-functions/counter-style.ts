@@ -50,8 +50,11 @@ export function emitCounterStyle(
       const css = formatCounterStyleRule(name, descriptors);
       pushRSCAtRule(target.cache, rscNamedRule(target.cache, key, css));
     } else {
-      queueAtRule(target.cache, `__counter-style:${name}`, () =>
-        formatCounterStyleRule(name, descriptors),
+      queueAtRule(
+        target.cache,
+        `__counter-style:${name}`,
+        () => formatCounterStyleRule(name, descriptors),
+        true,
       );
     }
   } else {

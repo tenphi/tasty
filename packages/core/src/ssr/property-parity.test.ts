@@ -14,6 +14,7 @@ import {
   property,
 } from '../injector';
 import type { PropertyDefinition } from '../injector/types';
+import { createRSCCache, rscAtRules } from '../rsc-cache';
 import { emitKeyframes } from '../style-functions/keyframes';
 import { emitProperty } from '../style-functions/property';
 import type { Styles } from '../styles/types';
@@ -83,7 +84,9 @@ function reset(): void {
   destroy();
   resetConfig();
   delete window.__TASTY__;
-  for (const tag of document.querySelectorAll('[data-tastyle-ssr]')) {
+  for (const tag of document.querySelectorAll(
+    '[data-tastyle-ssr], [data-precedence]',
+  )) {
     tag.remove();
   }
 }
@@ -440,23 +443,85 @@ describe('the at-rules of the server after hydration', () => {
     p.remove();
   });
 
-  it('a counter style of a component wins over the configured one', () => {
-    configure({ counterStyles: { mark: mark('"."') } });
-    hydrate(other);
-    const list = document.createElement('ol');
-    list.style.cssText = 'display: inline-block; list-style: inside mark';
-    list.append(document.createElement('li'));
-    document.body.append(list);
+  describe('under a name that has another rule', () => {
+    const named = (symbols: string, factor: number): Styles => ({
+      '@counter-style': { mark: mark(symbols) },
+      '@font-face': { Brand: { src: `local("Font ${factor}")` } },
+      '@function': {
+        $$times: { args: ['$value'], result: `(${factor} * $value)` },
+      },
+    });
+    const own = named('"-----"', 5);
+    const others = named('"."', 1);
+    const configureOthers = () =>
+      configure({ globalStyles: { '.page': others } });
 
-    other();
-    const width = list.offsetWidth;
-    expect(written()).toEqual([]);
+    /** What React makes of the styles of a Server Component. */
+    function receiveInline(styles: Styles): void {
+      for (const { href, css } of rscAtRules(createRSCCache(), styles)) {
+        const tag = document.createElement('style');
+        tag.dataset.precedence = 'tasty';
+        tag.dataset.href = href;
+        tag.textContent = css;
+        document.head.append(tag);
+      }
+    }
 
-    // Only the browser renders this one.
-    style({ '@counter-style': { mark: mark('"-----"') }, order: 2 })();
-    expect(written()).toEqual(['@counter-style']);
-    expect(list.offsetWidth).toBeGreaterThan(width);
-    list.remove();
+    it.each<[string, () => void]>([
+      [
+        'the configuration',
+        () => {
+          configureOthers();
+          hydrate(other);
+        },
+      ],
+      [
+        'the configuration, after a Server Component with the same rule',
+        () => {
+          configureOthers();
+          receiveInline(own);
+          hydrate(other);
+        },
+      ],
+      [
+        'another page, after a Server Component with the same rule',
+        () => {
+          receiveInline(own);
+          receiveInline(others);
+        },
+      ],
+    ])('the rule of a component wins: %s', (_, receivePage) => {
+      const box = document.createElement('div');
+      box.innerHTML =
+        '<p style="width: --times(10px)"></p>' +
+        '<ol style="display: inline-block; list-style: inside mark"><li></ol>';
+      document.body.append(box);
+      const p = box.querySelector('p')!;
+      const list = box.querySelector('ol')!;
+
+      receivePage();
+      other();
+      expect(written()).toEqual([]);
+      expect(p.offsetWidth).toBe(10);
+      const { offsetWidth } = list;
+
+      style({ ...own, order: 2 })();
+      expect(p.offsetWidth).toBe(50);
+      expect(list.offsetWidth).toBeGreaterThan(offsetWidth);
+      expect(written()).toEqual(['@counter-style', '@font-face', '@function']);
+      box.remove();
+    });
+
+    it('the definition of a property wins over the one of another page', () => {
+      const turn = (initialValue: string): Styles => ({
+        '@property': { $rot: angle(initialValue) },
+      });
+      receiveInline(turn('10deg'));
+      receiveInline(turn('20deg'));
+      style(turn('10deg'))();
+
+      expect(valueOnPage('--rot')).toBe('10deg');
+    });
   });
 
   it('are known where the browser can not read the stylesheet', () => {

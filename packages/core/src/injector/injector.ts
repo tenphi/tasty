@@ -34,7 +34,7 @@ import {
 } from './batch';
 import type { QueuedWrite } from './batch';
 import { registerServerStyle } from './global-state';
-import { getDocument, SheetManager, wrapAtRules } from './sheet-manager';
+import { getDocument, SheetManager } from './sheet-manager';
 import { fontFaceContentHash, formatFontFaceDeclarations } from '../font-face';
 import { formatCounterStyleDeclarations } from '../counter-style';
 import {
@@ -239,8 +239,8 @@ export class StyleInjector {
     }
 
     // React moves the `<style>` tags of Server Components to the head, where
-    // they stay, and lists each `href` there. The ones next to an element,
-    // which a page with a nonce has, leave with it, so they don't count.
+    // they stay, and lists every `href` in an attribute. The ones next to an
+    // element, which a page with a nonce has, leave with it, so they don't count.
     if (!registry.rscStylesScanned) {
       registry.rscStylesScanned = true;
       for (const { dataset } of document.querySelectorAll<HTMLElement>(
@@ -274,9 +274,7 @@ export class StyleInjector {
     const css = `${rule.selector} { ${rule.declarations} }`;
 
     this.syncServerStyles(registry);
-    if (
-      registry.serverAtRules.has(hashAtRule(wrapAtRules(css, rule.atRules)))
-    ) {
+    if (registry.serverAtRules.has(hashAtRule(css))) {
       onApplied?.();
     } else if (this.batching) {
       onApplied?.();

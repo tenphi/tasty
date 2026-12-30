@@ -7,7 +7,9 @@ import { computeStyles, computeStylesWith } from '../compute-styles';
 import { configure, resetConfig } from '../config';
 import { createRSCCache } from '../rsc-cache';
 import type { InlineStyle } from '../rsc-cache';
+import { emitCounterStyle } from '../style-functions/counter-style';
 import { emitGlobalStyles } from '../style-functions/global-styles';
+import { emitKeyframes } from '../style-functions/keyframes';
 import { atRuleCases, atRulesIn } from '../test/at-rule-cases';
 import type { Render } from '../test/at-rule-cases';
 import {
@@ -52,20 +54,47 @@ it.each(atRuleCases)(
     const defaults = new Set(getInternals());
     if (config) configure(config);
 
-    const styles = renderInline(renders).flat();
-    // The browser looks for its rules by this key, so that it writes none again.
-    for (const { href, css } of styles) {
-      if (href?.startsWith('@')) expect(href).toBe(hashAtRule(css));
-    }
-
     // React keeps one tag for each style.
-    const css = new Set([...getInternals(), ...cssOf(styles)]);
+    const css = new Set([
+      ...getInternals(),
+      ...renderInline(renders).flatMap(cssOf),
+    ]);
 
     expect(atRulesIn([...css].join('\n'), defaults)).toEqual(
       atRulesIn(serverComponents.join('\n')),
     );
   },
 );
+
+it('the browser finds a rule by its href only if the name is a hash', () => {
+  const steps = { to: { $rot: '1turn' } };
+  const mark = { system: 'cyclic', symbols: '"-"' };
+  const styles = renderInline([
+    (scope) => emitKeyframes(steps, undefined, undefined, scope),
+    (scope) => emitCounterStyle(mark, undefined, scope),
+    (scope) =>
+      computeStylesWith(
+        {
+          animation: 'spin 1s',
+          '@keyframes': { spin: steps },
+          '@counter-style': { mark },
+          '@font-face': { Brand: { src: 'local("Arial")' } },
+          '@function': { $$same: { args: ['$value'], result: '$value' } },
+          '@property': { $lean: { syntax: '<angle>', initialValue: '0deg' } },
+        },
+        undefined,
+        scope,
+      ),
+  ]).flat();
+
+  const found = styles.filter(({ href, css }) => href === hashAtRule(css));
+  const names = found.map(({ css }) => /^@\S+ \S+/.exec(css)?.[0]);
+  expect([...new Set(names)]).toEqual([
+    expect.stringMatching(/^@keyframes tk\w+$/),
+    expect.stringMatching(/^@counter-style tcs\w+$/),
+    expect.stringMatching(/^@keyframes spin-\w+$/),
+  ]);
+});
 
 describe('the @property rules of Server Components', () => {
   const rotated =

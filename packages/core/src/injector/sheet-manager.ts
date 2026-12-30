@@ -32,7 +32,7 @@ const supportsConstructableSheets =
     }
   })();
 
-export function wrapAtRules(css: string, atRules?: string[]): string {
+function wrapAtRules(css: string, atRules?: string[]): string {
   return (
     atRules?.reduce((wrapped, atRule) => `${atRule} { ${wrapped} }`, css) ?? css
   );

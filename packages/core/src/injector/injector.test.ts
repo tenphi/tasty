@@ -1189,7 +1189,7 @@ describe('StyleInjector namePrefix', () => {
       document.head.appendChild(rscStyle);
 
       try {
-        // Injecting any cacheKey triggers syncServerClasses → RSC scan.
+        // The first new class reads the tags.
         rscInjector.inject(cssToStyleResults('&{ color: blue; }'), {
           cacheKey: 'force-rsc-sync',
         });

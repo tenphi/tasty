@@ -15,6 +15,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { resolveConfig } from 'vite';
+import type { InlineConfig } from 'vite';
 import { describe, expect, it } from 'vitest';
 
 import { getSSRCollector } from '@tastyle/core/src/ssr/async-storage';
@@ -121,25 +123,29 @@ describe('tastyIntegration', () => {
     expect(runConfigSetup({ islands: false }, 'dev').configs).toEqual([]);
   });
 
-  it('bundles every Tasty package in a server build', () => {
-    const [config] = runConfigSetup().configs as {
-      vite: {
-        environments: Record<string, { resolve: { noExternal: RegExp[] } }>;
-      };
-    }[];
-    const { environments } = config.vite;
+  it('bundles every Tasty package in a server build', async () => {
+    const [{ vite }] = runConfigSetup().configs as { vite: InlineConfig }[];
+    // Astro 6 makes its environments anew, without the options of an integration.
+    const { environments } = await resolveConfig(
+      {
+        ...vite,
+        configFile: false,
+        environments: { client: {}, prerender: {}, ssr: {}, astro: {} },
+      },
+      'build',
+    );
 
-    expect(Object.keys(environments)).toEqual(['prerender', 'ssr', 'astro']);
-    for (const { resolve } of Object.values(environments)) {
-      const [pattern] = resolve.noExternal;
+    for (const name of ['prerender', 'ssr', 'astro']) {
+      const [pattern] = environments[name].resolve.noExternal as RegExp[];
       expect('@tastyle/core/internal/ssr').toMatch(pattern);
       expect('@acme/tastyle').not.toMatch(pattern);
     }
+    expect(environments.client.resolve.noExternal).toEqual([]);
 
     // The dev server loads every package from its own importer.
-    expect(runConfigSetup({}, 'dev').configs).not.toContainEqual({
-      vite: { environments: expect.anything() },
-    });
+    expect(runConfigSetup({}, 'dev').configs).toEqual([
+      { vite: { optimizeDeps: expect.anything() } },
+    ]);
   });
 
   it.each([

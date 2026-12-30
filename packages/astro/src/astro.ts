@@ -322,11 +322,14 @@ export function tastyIntegration(options?: TastyIntegrationOptions) {
           };
           updateConfig({
             vite: {
-              environments: {
-                prerender: { resolve },
-                ssr: { resolve },
-                astro: { resolve },
-              },
+              plugins: [
+                {
+                  name: '@tastyle/astro/bundle',
+                  // Astro 6 drops the option `environments` of its own ones.
+                  configEnvironment: (name: string) =>
+                    name === 'client' ? null : { resolve },
+                },
+              ],
             },
           });
         }

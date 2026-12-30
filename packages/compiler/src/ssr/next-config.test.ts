@@ -2,7 +2,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { configure, resetConfig } from '@tastyle/core/src/config';
 import { createServerStyleCollector } from '@tastyle/core/src/ssr/collector';
@@ -17,6 +17,7 @@ async function makeTempDir(): Promise<string> {
 }
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   resetConfig();
   await Promise.all(
     tempDirs.splice(0).map((path) => rm(path, { recursive: true })),
@@ -312,6 +313,20 @@ describe('withTastyNext', () => {
     const nextConfig = { env: { EXISTING: 'yes' } };
 
     expect(withTastyNext({ enabled: false })(nextConfig)).toBe(nextConfig);
+  });
+
+  it('writes no file in development, where an edit would not change it', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const outputDir = await makeTempDir();
+    const nextConfig = {};
+    const wrapped = withTastyNext({
+      outputDir,
+      publicPath: '/assets/tasty',
+      config: { tokens: { $gap: '8px' } },
+    });
+
+    expect(wrapped(nextConfig)).toBe(nextConfig);
+    expect(await readdir(outputDir)).toEqual([]);
   });
 
   it('does not add an unsupported headers hook to static exports', async () => {

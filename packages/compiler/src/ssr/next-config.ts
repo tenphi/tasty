@@ -83,7 +83,12 @@ export interface TastyNextOptions {
    */
   publicPath?: string;
 
-  /** Whether to generate and register the shared stylesheet. @default true */
+  /**
+   * Whether to generate and register the shared stylesheet. `next dev` never
+   * does.
+   *
+   * @default true
+   */
   enabled?: boolean;
 }
 
@@ -206,7 +211,11 @@ function writeSharedCSS(outputDir: string, css: string): string {
  */
 export function withTastyNext(options: TastyNextOptions) {
   return (nextConfig: NextConfig = {}): NextConfig => {
-    if (options.enabled === false) return nextConfig;
+    // A dev server reads its config once, so the file would keep the CSS from
+    // before an edit. The registry writes it to the page instead.
+    if (options.enabled === false || process.env.NODE_ENV === 'development') {
+      return nextConfig;
+    }
 
     const projectDir = resolve(process.cwd(), options.rootDir ?? '.');
     const outputDir = resolve(projectDir, options.outputDir ?? 'public/_tasty');

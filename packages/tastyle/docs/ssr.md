@@ -193,6 +193,7 @@ The file has the built-in and configured `@property` rules, tokens and presets, 
 | `publicPath` | From `outputDir` | The URL of that folder, such as `/assets/tasty`. Required when `outputDir` is not in `public` |
 | `enabled` | `true` | `false` writes no file and leaves the Next.js config as it is |
 
+- In `next dev`, there is no file, and the CSS stays in the page. So an edit of the configuration shows after a reload.
 - The name of the file has a hash of its content: `tasty.shared.1a2b3c4d5e6f.css`. A Next.js server sends it with a cache time of one year. For a static export, set the cache headers at your host.
 - Files of older builds stay in the folder, so pages of the last build work during a deployment. Delete the folder when you don't need them.
 - `url()` in this CSS must be absolute, root-relative or a data URL. The build fails for a URL relative to the page, such as `url(../fonts/brand.woff2)`.

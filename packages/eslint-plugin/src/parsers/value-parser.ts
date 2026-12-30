@@ -184,6 +184,21 @@ const CSS_FUNCS = new Set([
   'scroll',
   'view',
   'symbols',
+  'if',
+  'progress',
+  'random',
+  'sibling-count',
+  'sibling-index',
+  'shape',
+  'superellipse',
+  'palette-mix',
+  // font-variant-alternates
+  'annotation',
+  'character-variant',
+  'ornaments',
+  'styleset',
+  'stylistic',
+  'swash',
 ]);
 
 const VALUE_KEYWORDS = new Set([

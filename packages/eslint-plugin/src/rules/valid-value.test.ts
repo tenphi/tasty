@@ -342,6 +342,23 @@ tester.run('valid-value', rule, {
         tasty({ styles: { fade: '#tabs-fade-left' } });
       `,
     },
+    // Functions that not every browser has yet
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({
+          styles: {
+            fill: 'if(style(--on: 1): #accent; else: #surface)',
+            '#own': 'if(media(print): #dark; else: #surface)',
+            width: 'calc(1x * sibling-index() / sibling-count())',
+            rotate: 'random(1deg, 5deg)',
+            opacity: 'progress(1rem, 0rem, 2rem)',
+            clipPath: 'shape(from 0 0, line to 100% 100%)',
+            cornerShape: 'superellipse(2)',
+          },
+        });
+      `,
+    },
     // calc-size() is a valid CSS function
     {
       code: `

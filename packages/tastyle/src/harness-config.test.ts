@@ -712,27 +712,29 @@ describe.runIf(runBuilt)(
       ]);
     });
 
-    it('loads a setup that has components in it', () => {
+    it.each(['tsx', 'jsx'])('loads a .%s setup with components', (ext) => {
       symlinkSync(
         dirname(createRequire(import.meta.url).resolve('react/package.json')),
         join(project, 'node_modules/react'),
         'dir',
       );
+      write('src/Mark.jsx', 'export const Mark = () => <b>new</b>;\n');
       write(
-        'src/App.tsx',
-        "import { configure } from '@tastyle/react';\nconfigure({ tokens: { '#primary': '#7a4cff' }, recipes: { card: { padding: '4x' } } });\nconst mark = <b>new</b>;\nexport const App = ({ name }: { name: string }) => <p>{mark} {name}</p>;\n",
+        `src/App.${ext}`,
+        "import { configure } from '@tastyle/react';\nimport { Mark } from './Mark';\nconfigure({ tokens: { '#primary': '#7a4cff' }, recipes: { card: { padding: '4x' } } });\nexport const app = <Mark />;\n",
       );
+      const setup = `./src/App.${ext}`;
       const { code, stdout, stderr } = run(
         'config-sync',
         '--setup',
-        './src/App.tsx',
+        setup,
         '--json',
       );
 
       expect(stderr).toBe('');
       expect(code).toBe(0);
       expect(JSON.parse(stdout).setup).toMatchObject([
-        { module: './src/App.tsx', configured: 'on import' },
+        { module: setup, configured: 'on import' },
       ]);
     });
 

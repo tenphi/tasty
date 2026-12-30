@@ -9,6 +9,7 @@ import {
   CSS_WIDE_KEYWORDS,
   DERIVED_COLOR_FUNCS,
   POLYMORPHIC_COLOR_FUNC,
+  RE_ANY_VALUE_FUNC,
   RE_COLOR_LAYER,
   RE_COLOR_NAME,
   RE_COLOR_VAR,
@@ -181,7 +182,7 @@ function classifyReplacement(
 
   return name[0] === '#' &&
     result.bucket === Bucket.Value &&
-    /^(var|light-dark|env|if|attr|inherit|--[\w-]+)\(/.test(result.processed)
+    RE_ANY_VALUE_FUNC.test(result.processed)
     ? { ...result, bucket: Bucket.ColorValue }
     : result;
 }

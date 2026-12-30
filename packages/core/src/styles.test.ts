@@ -683,7 +683,14 @@ describe('Tasty style tests', () => {
       }
       expect(warn).not.toHaveBeenCalled();
 
-      for (const value of ['calc(1px)', 'var(--a) var(--b)']) {
+      for (const value of [
+        'calc(1px)',
+        'var(--a) var(--b)',
+        'rbg(255 0 0)',
+        'linear-gradient(red, blue)',
+        'url(a.png)',
+        'scale(2)',
+      ]) {
         expect(handler({ '#brand': value })).toEqual({ '--brand-color': '' });
         expect(warn).toHaveBeenLastCalledWith(
           '[Tasty] unable to parse color:',

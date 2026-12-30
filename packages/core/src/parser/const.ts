@@ -63,6 +63,13 @@ export const COLOR_FUNCS = new Set([
  */
 export const POLYMORPHIC_COLOR_FUNC = 'light-dark';
 
+/**
+ * A function that the browser replaces with a value, such as `var()`, `if()` or
+ * a call of a `@function`. Where a color has to be, it can be one.
+ */
+export const RE_ANY_VALUE_FUNC =
+  /^(var|light-dark|env|if|attr|inherit|--[\w-]+)\(/;
+
 const NAME = String.raw`[\w\u0080-\uffff][\w\u0080-\uffff-]*`;
 /** A name after `$`, `$$` or `##`. */
 export const RE_NAME = new RegExp(`^${NAME}$`);

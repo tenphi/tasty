@@ -1,4 +1,4 @@
-import { CSS_WIDE_KEYWORDS } from '../parser/const';
+import { CSS_WIDE_KEYWORDS, RE_ANY_VALUE_FUNC } from '../parser/const';
 import { normalizeDslName, toSnakeCase } from '../utils/string';
 import {
   normalizeColorTokenValue,
@@ -14,7 +14,6 @@ import type {
 
 import { createHandler } from './create-handler';
 import { checkPlainColors } from './fill';
-import { isUntyped } from './read-groups';
 import { withUnit } from './shared';
 
 const CACHE: Record<string, StyleHandler> = {};
@@ -78,7 +77,9 @@ export function createStyle(
         // One value that can be a color, such as `var(--brand)` or an `if()`.
         !processed.groups.every(
           ({ all, colors }) =>
-            all.length === 1 && !colors.length && isUntyped(all[0]),
+            all.length === 1 &&
+            !colors.length &&
+            RE_ANY_VALUE_FUNC.test(all[0]),
         )
       ) {
         styleValue = styleValue.trim();

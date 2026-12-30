@@ -1,6 +1,11 @@
-import { CSS_WIDE_KEYWORDS, RE_ANY_VALUE_FUNC } from '../parser/const';
+import { getEffectivePropertiesByName } from '../config-resources';
+import { CSS_WIDE_KEYWORDS } from '../parser/const';
+import { readSigns } from '../parser/tokenizer';
+import type { ProcessedStyle } from '../parser/types';
+import { inferSyntaxFromValue } from '../properties';
 import { normalizeDslName, toSnakeCase } from '../utils/string';
 import {
+  isOpaqueColor,
   normalizeColorTokenValue,
   parseColor,
   parseStyle,
@@ -15,11 +20,59 @@ import type {
 import { checkInDevEnv } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
-import { checkPlainColors } from './fill';
-import { checkFontNames } from './read-groups';
+import { checkColorToken, checkPlainColors } from './fill';
+import { checkFontNames, warnValue } from './read-groups';
 import { withUnit } from './shared';
 
 const CACHE: Record<string, StyleHandler> = {};
+
+/** Warns about a value that goes to the page as it is, where CSS drops it. */
+function checkValue(
+  name: string,
+  cssName: string,
+  value: StyleValue,
+  { groups, output }: ProcessedStyle,
+): void {
+  checkInDevEnv(() => {
+    if (!output) return;
+
+    if (/^grid-template-(columns|rows)$/.test(cssName)) {
+      readSigns(output, (sign) => {
+        if (sign === ',') warnValue(name, value, 'this style reads no comma.');
+        if (sign === '/') {
+          warnValue(
+            name,
+            value,
+            'this style reads no slash. Write a space instead.',
+          );
+        }
+      });
+      return;
+    }
+    if (!cssName.startsWith('--')) return;
+
+    // Such as `$transition`, which Tasty defines as a time.
+    const [, type] =
+      /^<(number|length|length-percentage|angle|time)>$/.exec(
+        getEffectivePropertiesByName().get(cssName)?.syntax ?? '',
+      ) ?? [];
+    const css = output.replace(/ !important$/, '');
+    const shown = inferSyntaxFromValue(css)?.syntax;
+    if (
+      type &&
+      (groups.length > 1 ||
+        groups[0].all.length > (css === output ? 1 : 2) ||
+        (shown && !shown.includes(type)) ||
+        (/^[a-z-]+$/i.test(css) && !CSS_WIDE_KEYWORDS.has(css)))
+    ) {
+      warnValue(
+        name,
+        value,
+        `this property takes one <${type}>. The browser ignores the value.`,
+      );
+    }
+  });
+}
 
 export function createStyle(
   styleName: string,
@@ -68,7 +121,7 @@ export function createStyle(
         }
       }
 
-      const { groups, output } = parseStyle(
+      const processed = parseStyle(
         withUnit(finalCssStyle, styleValue as StyleValue),
       );
 
@@ -76,14 +129,7 @@ export function createStyle(
         typeof styleValue === 'string' &&
         finalCssStyle.startsWith('--') &&
         finalCssStyle.endsWith('-color') &&
-        !CSS_WIDE_KEYWORDS.has(output) &&
-        // One value that only the browser can read. It can be a color.
-        !(
-          groups.length === 1 &&
-          groups[0].all.length === 1 &&
-          !groups[0].colors.length &&
-          RE_ANY_VALUE_FUNC.test(output)
-        )
+        !isOpaqueColor(processed)
       ) {
         styleValue = styleValue.trim();
 
@@ -93,9 +139,9 @@ export function createStyle(
         // rewriting into a particular color space — opacity is applied with
         // `color-mix()`, which the browser resolves against whatever the value
         // turns out to be.
-        return {
-          [finalCssStyle]: parseColor(styleValue as string).color ?? '',
-        };
+        const { color } = parseColor(styleValue, true);
+        if (!color) checkColorToken(styleName, styleValue, processed);
+        return { [finalCssStyle]: color ?? '' };
       }
 
       checkPlainColors(styleName, finalCssStyle, styleValue);
@@ -105,8 +151,9 @@ export function createStyle(
           checkFontNames(styleName, styleValue);
         }
       });
+      checkValue(styleName, finalCssStyle, styleValue as StyleValue, processed);
 
-      return { [finalCssStyle]: output };
+      return { [finalCssStyle]: processed.output };
     };
 
     CACHE[key] = createHandler([styleName], styleHandler);

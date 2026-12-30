@@ -26,6 +26,36 @@ function str(val: string | boolean | undefined): string | null {
 /** A word that makes one value with the word after it, as in `safe center`. */
 const RE_FIRST_WORD = /\b(safe|unsafe|first|last|legacy)\n/gi;
 
+/** The values of the first group, which a style such as `place` reads. */
+function readValues(css: string): string[] {
+  const [{ all }] = parseStyle(css).groups;
+  return all.join('\n').replace(RE_FIRST_WORD, '$1 ').split('\n');
+}
+
+function checkPlace(
+  name: string,
+  value: string | boolean | undefined,
+  css: string,
+  max: number,
+): void {
+  checkInDevEnv(() => {
+    const values = readValues(css);
+    // `place` takes it for a value. The other styles write it as it is.
+    const isImportant = values.at(-1) === '!important';
+    const problem =
+      parseStyle(css).groups.length > 1
+        ? 'this style reads no comma.'
+        : css.includes('/')
+          ? 'this style reads no slash. Write a space instead.'
+          : max > 1
+            ? (isImportant || values.length > max) &&
+              'takes at most 2 values. The extra values are ignored.'
+            : values.length - Number(isImportant) > max &&
+              'takes one value. For both axes, write `place`.';
+    if (problem) warnValue(name, value, problem);
+  });
+}
+
 /** The values that a style such as `place` has for `align` and `justify`. */
 function readPlace(
   name: string,
@@ -34,22 +64,20 @@ function readPlace(
   const css = str(value);
   if (!css) return null;
 
-  const { groups } = parseStyle(css);
-  const [{ all }] = groups;
-  const values = all.join('\n').replace(RE_FIRST_WORD, '$1 ').split('\n');
-
-  checkInDevEnv(() => {
-    const problem =
-      groups.length > 1
-        ? 'this style reads no comma. What is after it is ignored.'
-        : css.includes('/')
-          ? 'this style reads no slash. Write a space instead.'
-          : values.length > 2 &&
-            'takes at most 2 values. The extra values are ignored.';
-    if (problem) warnValue(name, value, problem);
-  });
-  return values[0] ? [values[0], values[1] ?? values[0]] : null;
+  checkPlace(name, value, css, 2);
+  const [align, justify = align] = readValues(css);
+  return align ? [align, justify] : null;
 }
+
+/** The styles for one axis, with the properties that they set. */
+const AXIS_STYLES = {
+  align: ['align-items', 'align-content'],
+  justify: ['justify-items', 'justify-content'],
+  alignItems: ['align-items'],
+  alignContent: ['align-content'],
+  justifyItems: ['justify-items'],
+  justifyContent: ['justify-content'],
+} as const;
 
 /**
  * Unified placement handler replacing align, justify, and place.
@@ -59,66 +87,34 @@ function readPlace(
  * 2. placeItems, placeContent, align, justify (medium) — each sets 2 longhands
  * 3. alignItems, alignContent, justifyItems, justifyContent (highest) — each sets 1 longhand
  */
-function handlePlacement({
-  place,
-  placeItems,
-  placeContent,
-  align,
-  justify,
-  alignItems,
-  alignContent,
-  justifyItems,
-  justifyContent,
-}: PlacementStyleProps) {
+function handlePlacement(props: PlacementStyleProps) {
   checkInDevEnv(() => {
-    for (const [name, value] of Object.entries({ place, align, justify })) {
+    for (const [name, value] of Object.entries(props)) {
       const word = /(?<![\w$-])(between|around|evenly)\b/.exec(`${value}`)?.[0];
-      if (word) warnValue(name, `${value}`, `write "space-${word}".`);
+      if (word && !name.endsWith('Items')) {
+        warnValue(name, `${value}`, `write "space-${word}".`);
+      }
     }
   });
 
   const result: Record<string, string> = {};
 
-  const both = readPlace('place', place);
-  const items = readPlace('placeItems', placeItems) ?? both;
-  const content = readPlace('placeContent', placeContent) ?? both;
+  const both = readPlace('place', props.place);
+  const items = readPlace('placeItems', props.placeItems) ?? both;
+  const content = readPlace('placeContent', props.placeContent) ?? both;
 
   if (items) [result['align-items'], result['justify-items']] = items;
   if (content) [result['align-content'], result['justify-content']] = content;
 
-  const alignVal = str(align);
+  for (const name of Object.keys(AXIS_STYLES) as (keyof typeof AXIS_STYLES)[]) {
+    const css = str(props[name]);
+    if (!css) continue;
 
-  if (alignVal) {
-    result['align-items'] = alignVal;
-    result['align-content'] = alignVal;
+    checkPlace(name, props[name], css, 1);
+    for (const property of AXIS_STYLES[name]) result[property] = css;
   }
 
-  const justifyVal = str(justify);
-
-  if (justifyVal) {
-    result['justify-items'] = justifyVal;
-    result['justify-content'] = justifyVal;
-  }
-
-  const alignItemsVal = str(alignItems);
-
-  if (alignItemsVal) result['align-items'] = alignItemsVal;
-
-  const alignContentVal = str(alignContent);
-
-  if (alignContentVal) result['align-content'] = alignContentVal;
-
-  const justifyItemsVal = str(justifyItems);
-
-  if (justifyItemsVal) result['justify-items'] = justifyItemsVal;
-
-  const justifyContentVal = str(justifyContent);
-
-  if (justifyContentVal) result['justify-content'] = justifyContentVal;
-
-  if (Object.keys(result).length === 0) return null;
-
-  return result;
+  return Object.keys(result).length ? result : null;
 }
 
 export const placementStyle = createHandler(

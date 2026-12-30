@@ -438,7 +438,8 @@ shadow: '0 0 1x color-mix(in oklab, #dark 20%, #clear)',
 ```
 
 Tasty also ships `okhsl()` and `okhst()`, which compile to `rgb()` at parse
-time: `fill: 'okhsl(280 80% 50%)'` → `rgb(40% 38.5% 88.2%)`.
+time: `fill: 'okhsl(280 80% 50%)'` → `rgb(40% 38.5% 88.2%)`. So write their
+channels as numbers. Only the alpha can be a token: `okhsl(280 80% 50% / $fade)`.
 
 `light-dark()` is the one exception to "always a color": CSS lets it pick between
 values of any type, so it is treated as a color only when its arguments are

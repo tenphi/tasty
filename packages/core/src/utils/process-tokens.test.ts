@@ -95,6 +95,39 @@ describe('processTokens', () => {
       expect(processTokens({ '#t': value })).toEqual({ '--t-color': expected });
       expect(warn).not.toHaveBeenCalled();
     });
+
+    it.each([
+      [
+        'surface',
+        '"surface" is no color. A color token has a "#": "#surface".',
+      ],
+      ['none', '"none" is no color. Write "transparent", or false for no'],
+      ['1x', 'it is not a color.'],
+      ['$y $z', 'it is not a color.'],
+      ['linear-gradient(#a, #b)', 'it is not a color.'],
+    ])('has a warning for what is no color: %s', (value, text) => {
+      processTokens({ '#t': value });
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining(`[Tasty] #t="${value}": ${text}`),
+      );
+    });
+
+    it.each([
+      'red',
+      'Canvas',
+      'currentColor',
+      '#a.5',
+      '$x',
+      'inherit',
+      'if(style(--a: b): red; else: blue)',
+      'attr(data-color type(<color>), red)',
+      'light-dark(#a, $b)',
+      '--tint(red)',
+      'okhsl(280 80% 50%)',
+    ])('has none for a color: %s', (value) => {
+      expect(processTokens({ '#t': value })).toBeDefined();
+      expect(warn).not.toHaveBeenCalled();
+    });
   });
 
   describe('custom property tokens', () => {

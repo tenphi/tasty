@@ -278,6 +278,30 @@ function handlePreset({
         warnValue(name, value, 'a number needs a unit, such as "16px".');
       }
     }
+    for (const [name, value] of Object.entries({
+      fontSize,
+      lineHeight,
+      letterSpacing,
+      fontWeight,
+      fontStyle,
+    })) {
+      if (typeof value !== 'string') continue;
+
+      const { groups } = parseStyle(value);
+      const { all = [], values = [] } = groups[0] ?? {};
+      const [first = '', angle] = all;
+      let max = /^oblique$/i.test(first) && /^[-+.\d]|\(/.test(angle) ? 2 : 1;
+      // A value of words goes to the page as it is.
+      if (!values.length && all.at(-1) === '!important') max++;
+      if (groups.length > 1 || all.length > max || /^[^(]*\//.test(first)) {
+        warnValue(
+          name,
+          value,
+          'takes one value. Write each of the others in its own style, such as ' +
+            '`lineHeight` or `fontWeight`.',
+        );
+      }
+    }
   });
   checkFontNames('font', font);
   checkFontNames('fontFamily', fontFamily);

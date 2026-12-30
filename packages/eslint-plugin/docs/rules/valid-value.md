@@ -57,7 +57,7 @@ svgFill: 'url(#gradient) #purple' // a fallback after a url()
 
 ## What is checked
 
-- **Every style**, also `$name` and `#name`: what Tasty itself warns about, in text and in numbers.
+- **Every style**, also `$name` and `#name`: what Tasty itself warns about, in text and in numbers. The rule knows the types that Tasty gives to its own properties, such as a time to `$transition`, not the ones of your `configure({ properties })`.
 - **Styles that Tasty passes on to CSS**, such as `display`, `flow`, `opacity`, `zIndex` and `aspectRatio`: words and colors that they do not take.
 - **Functions** in any value, except in the styles that hold names, such as `animation` and `gridArea`. A function works in any letter case.
 - **CSS properties for a color**, such as `caretColor`: a word or a number that is no color, such as the `4%` in `'#dark 4%'`, and more colors than CSS takes, such as five in `borderColor`.

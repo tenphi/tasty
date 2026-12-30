@@ -48,6 +48,9 @@ tester.run('valid-value', rule, {
     ),
     ...[
       "flexBasis: 'content'",
+      "align: 'safe center'",
+      "fontStyle: 'oblique 10deg'",
+      "'@fontFace': { Brand: { src: 'url(/a.woff2)', fontWeight: '400 700' } }",
       "flex: '1 1 content'",
       'padding: 2',
       'top: -2',
@@ -803,6 +806,17 @@ tester.run('valid-value', rule, {
       ['image', 'url(/a.png) center'],
       ['justify', 'between'],
       ['fontSize', '10'],
+      ['fontSize', '14px / 20px'],
+      ['fontWeight', '700 italic'],
+      ['align', 'start end'],
+      ['justifyContent', 'center, start'],
+      ['outline', 'hidden'],
+      ['gridColumns', '1fr / 2fr'],
+      ['scrollbar', 'thin auto'],
+      ['$transition', '300ms ease-out'],
+      ["'#brand'", 'calc(1px)'],
+      ['fill', 'okhsl($hue 80% 50%)'],
+      ['fill', 'rgb(#dark / .5)'],
     ].map(([property, value]) => ({
       code: `
         import { tasty } from '@tastyle/react';

@@ -698,9 +698,9 @@ describe('Tasty style tests', () => {
         'scale(2)',
       ]) {
         expect(handler({ '#brand': value })).toEqual({ '--brand-color': '' });
+        // The key says which token it is.
         expect(warn).toHaveBeenLastCalledWith(
-          '[Tasty] unable to parse color:',
-          value,
+          `[Tasty] #brand="${value}": it is not a color.`,
         );
       }
 
@@ -719,8 +719,8 @@ describe('Tasty style tests', () => {
         '--brand-color': '',
       });
       expect(warn).toHaveBeenCalledExactlyOnceWith(
-        '[Tasty] unable to parse color:',
-        'not-a-color',
+        '[Tasty] #brand="not-a-color": "not-a-color" is no color. ' +
+          'A color token has a "#": "#not-a-color".',
       );
 
       warn.mockRestore();

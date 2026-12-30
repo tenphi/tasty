@@ -619,6 +619,17 @@ export function classify(
       // Process inner to expand nested colors or units.
       const parsedInner = parseInner(inner, recurse);
       if (!parsedInner) return BROKEN;
+      checkInDevBuild(() => {
+        // A `$name` can hold channels, and a derived function takes colors.
+        const [, name] = inner.match(/^\s*(#[^\s,/.]+)/) ?? [];
+        if (!name || DERIVED_COLOR_FUNCS.has(fname)) return;
+        warnOnceInDevBuild(
+          `color-channels:${token}`,
+          `"${token}": the browser can't read a color as the channels of ` +
+            `another one. Write "${name}.5" for an opacity, and ` +
+            `"rgb(from ${name} r g b)" for the channels.`,
+        );
+      });
       const argProcessed = parsedInner.output.replace(/,\s+/g, ','); // color funcs expect no spaces after commas
       const processed = `${canonicalFuncName(fname)}(${argProcessed})`;
       // `light-dark()` is not color-only — CSS lets it pick between values of

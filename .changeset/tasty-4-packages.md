@@ -98,7 +98,8 @@ These changes are less common:
 - **`dispose()`** of `inject()` and `keyframes()` works once, so a second call no longer releases the styles of another caller.
 - **Warnings in development** also show in Vite apps. There are new ones:
   - for a quote or a bracket that is not closed. Tasty drops the value, because it would break the CSS after it.
-  - for a color that CSS can't read, such as `#dark/50`, and for a second color where a style takes one.
+  - for a color that CSS can't read, such as `#dark/50`, `rgb(#dark / .5)` or `'surface'` in the `tokens` prop, for a channel of `okhsl()` that is no number, and for a second color where a style takes one.
+  - for more parts than a style takes, such as `align: 'start end'` or `fontSize: '14px / 20px'`.
   - for the name of a property in place of its value, such as `fill: '##purple'`.
   - for keys such as `h1` or `WebkitMask`, which are no styles, and for a size in `font`.
   - for two `useGlobalStyles()` calls with one selector on the server.

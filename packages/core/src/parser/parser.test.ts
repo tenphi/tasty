@@ -1369,6 +1369,38 @@ describe('#current color token', () => {
     vi.unstubAllEnvs();
   });
 
+  test('a color as the channels of a color function has a warning', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
+      /* noop */
+    });
+
+    for (const value of ['rgb(#a / .5)', 'hsl(#a)', 'rgba(#a.3, .5)']) {
+      parser.process(value);
+      expect(warnSpy).toHaveBeenLastCalledWith(
+        `[Tasty] "${value}": the browser can't read a color as the channels ` +
+          'of another one. Write "#a.5" for an opacity, and ' +
+          '"rgb(from #a r g b)" for the channels.',
+      );
+    }
+    warnSpy.mockClear();
+
+    // A `$name` can hold the channels, and these functions take colors.
+    for (const value of [
+      'rgb($a / .5)',
+      'rgb(from #a r g b / .5)',
+      'color-mix(in srgb, #a, #b)',
+      'light-dark(#a, #b)',
+      'contrast-color(#a)',
+    ]) {
+      parser.process(value);
+    }
+    expect(warnSpy).not.toHaveBeenCalled();
+
+    warnSpy.mockRestore();
+    vi.unstubAllEnvs();
+  });
+
   test('#current with opacity is allowed in predefined tokens', () => {
     vi.stubEnv('NODE_ENV', 'development');
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {

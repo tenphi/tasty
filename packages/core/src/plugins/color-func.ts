@@ -5,12 +5,15 @@ import type { StyleDetails } from '../parser/types';
 const clamp = (value: number, min: number, max: number): number =>
   Math.max(Math.min(value, max), min);
 
+const RE_ANGLE = /^([+-]?\d*\.?\d+)(deg|turn|rad)?$/;
+const RE_FACTOR = /^([+-]?\d*\.?\d+)%?$/;
+
 /**
  * Parse an angle value with optional unit.
  * Supports: deg, turn, rad, or unitless (treated as degrees).
  */
 const parseAngle = (value: string): number => {
-  const match = value.match(/^([+-]?\d*\.?\d+)(deg|turn|rad)?$/);
+  const match = value.match(RE_ANGLE);
   if (!match) return 0;
 
   const num = parseFloat(match[1]);
@@ -33,7 +36,7 @@ const parseAngle = (value: string): number => {
  * `okhsl(280 80% 52%)` are the same color.
  */
 const parsePercentage = (value: string): number => {
-  const match = value.match(/^([+-]?\d*\.?\d+)%?$/);
+  const match = value.match(RE_FACTOR);
   if (!match) return 0;
 
   const num = parseFloat(match[1]);
@@ -63,8 +66,9 @@ export function createColorFunc(
 
   return (groups: StyleDetails[]): string => {
     const group = groups[0];
+    const tokens = group?.parts[0]?.all ?? [];
 
-    if (!group || group.all.length < 3) {
+    if (tokens.length < 3) {
       checkInDevEnv(() => {
         const args = group?.output ?? '';
         warnOnceInDevBuild(
@@ -76,7 +80,24 @@ export function createColorFunc(
       return 'rgb(0% 0% 0%)';
     }
 
-    const tokens = group.all;
+    // It would be 0, which gives another color.
+    checkInDevEnv(() => {
+      const unread = tokens
+        .slice(0, 3)
+        .find(
+          (raw, i) =>
+            !(i ? RE_FACTOR : RE_ANGLE).test(raw) &&
+            raw.toLowerCase() !== 'none',
+        );
+      if (unread) {
+        warnOnceInDevBuild(
+          `${name}:${group.output}`,
+          `${name}(${group.output}): "${unread}" counts as 0. Tasty computes ` +
+            'this color before the browser knows a token or a calc(), so write ' +
+            'a number.',
+        );
+      }
+    });
 
     // A *unitless* channel above 1 cannot be a factor, so it is a missing `%`.
     // Clamping it quietly is the worst outcome: `okhsl(280 80 52)` renders as
@@ -98,10 +119,7 @@ export function createColorFunc(
       }
     });
 
-    const alpha =
-      group.parts.length > 1 && group.parts[1].all.length > 0
-        ? group.parts[1].output
-        : undefined;
+    const alpha = group.parts[1]?.output;
 
     const cacheKey =
       tokens.slice(0, 3).join(' ') + (alpha ? ` / ${alpha}` : '');

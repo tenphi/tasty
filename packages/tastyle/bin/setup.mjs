@@ -98,6 +98,8 @@ export async function openSetup({ cwd, projectDir = cwd, ownRoot }) {
         interopDefault: false,
         // The app's own Tasty, never a copy jiti compiled for itself.
         nativeModules: ['@tastyle'],
+        // An app can call configure() in a file with components.
+        jsx: { runtime: 'automatic' },
       });
       let mod;
       try {

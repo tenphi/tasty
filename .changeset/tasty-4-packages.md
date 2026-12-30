@@ -121,6 +121,6 @@ These changes are less common:
   - for the name of a property in place of its value, such as `fill: '##purple'`.
   - for keys such as `h1` or `WebkitMask`, which are no styles, and for a size in `font`.
   - for two `useGlobalStyles()` calls with one selector on the server.
-- **`tastyle styles`** knows the arguments and variables of a `@function`.
+- **`tastyle styles`** knows the arguments and variables of a `@function`. With `jiti`, the module in `setup` can have JSX.
 - **The functions polyfill** inlines a fallback with parentheses, such as `($size, $gap)`, and a default that uses another parameter.
 - **Restricted pages:** Tasty loads where `localStorage` is blocked, as in a sandboxed iframe.

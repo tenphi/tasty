@@ -16,8 +16,9 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { resolveTasty } from '../bin/config-files.mjs';
 import {
@@ -708,6 +709,30 @@ describe.runIf(runBuilt)(
       expect(code).toBe(0);
       expect(JSON.parse(stdout).setup).toMatchObject([
         { module: './src/tasty-setup.ts', configured: 'on import' },
+      ]);
+    });
+
+    it('loads a setup that has components in it', () => {
+      symlinkSync(
+        dirname(createRequire(import.meta.url).resolve('react/package.json')),
+        join(project, 'node_modules/react'),
+        'dir',
+      );
+      write(
+        'src/App.tsx',
+        "import { configure } from '@tastyle/react';\nconfigure({ tokens: { '#primary': '#7a4cff' }, recipes: { card: { padding: '4x' } } });\nconst mark = <b>new</b>;\nexport const App = ({ name }: { name: string }) => <p>{mark} {name}</p>;\n",
+      );
+      const { code, stdout, stderr } = run(
+        'config-sync',
+        '--setup',
+        './src/App.tsx',
+        '--json',
+      );
+
+      expect(stderr).toBe('');
+      expect(code).toBe(0);
+      expect(JSON.parse(stdout).setup).toMatchObject([
+        { module: './src/App.tsx', configured: 'on import' },
       ]);
     });
 

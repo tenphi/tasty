@@ -382,6 +382,42 @@ export const componentCases: ComponentCase[] = [
     },
   },
   {
+    name: 'a default of an extension for a style prop of its base',
+    config: { baseStyleProps: ['radius'] },
+    options: [
+      { styleProps: ['padding'] },
+      { modProps: ['size'] },
+      { padding: '1x', display: 'grid', radius: '1x', hide: true },
+      { styles: { padding: '2x' } },
+    ],
+    props: { styles: { display: 'flex', radius: '2x' }, hide: false },
+    out: {
+      styles: { padding: '2x', display: 'flex', radius: '2x', hide: false },
+    },
+  },
+  {
+    name: 'a default of an extension for a mod or token prop of its base',
+    options: [
+      { modProps: ['size', 'hide'], tokenProps: ['gap', 'opacity'] },
+      { size: 'large', hide: true, gap: '2px', opacity: 0.5 },
+      { mods: { size: 'small' } },
+    ],
+    props: { tokens: { $gap: '1px' } },
+    out: {
+      attributes: {
+        'data-size': 'small',
+        'data-hide': '',
+        style: '--gap:1px;--opacity:0.5',
+      },
+    },
+  },
+  {
+    name: 'a mod prop with the name of a base style',
+    options: [{ modProps: ['hide'], hide: true }],
+    props: { hide: false },
+    out: {},
+  },
+  {
     name: 'the theme option',
     options: [{ theme: 'calm' }],
     props: { theme: undefined },
@@ -392,6 +428,18 @@ export const componentCases: ComponentCase[] = [
     options: [{ theme: 'calm' }],
     props: { theme: 'danger', mods: { theme: 'success' } },
     out: { attributes: { 'data-theme': 'success' } },
+  },
+  {
+    name: 'the theme of an instance, next to an undefined one in its mods',
+    options: [{}, { theme: 'calm' }],
+    props: { theme: 'danger', mods: { theme: undefined } },
+    out: { attributes: { 'data-theme': 'danger' } },
+  },
+  {
+    name: 'the theme of an instance, over a theme in the mods of an extension',
+    options: [{}, { mods: { theme: 'calm' } }],
+    props: { theme: 'danger' },
+    out: { attributes: { 'data-theme': 'danger' } },
   },
   {
     name: 'is* props',
@@ -580,6 +628,19 @@ export const componentCases: ComponentCase[] = [
         'data-element': 'Icon',
         'data-qa': 'icon',
         'data-qaval': '2',
+      },
+    },
+  },
+  {
+    name: 'an empty qa of a sub-element, which does not replace the option',
+    options: [{ elements: { Icon: { qa: 'icon', qaVal: 'a' } } }],
+    part: 'Icon',
+    props: { qa: '', qaVal: '' },
+    out: {
+      attributes: {
+        'data-element': 'Icon',
+        'data-qa': 'icon',
+        'data-qaval': 'a',
       },
     },
   },
@@ -935,8 +996,7 @@ function readElement(html: string) {
         ? value.replace(/\s*([:;])\s*/g, '$1').replace(/;$/, '')
         : value;
   }
-  // Vue writes an empty class where React writes none.
-  const { class: className = '', ...others } = attributes;
+  const { class: className, ...others } = attributes;
   return { tag, className, attributes: others };
 }
 
@@ -980,7 +1040,9 @@ export async function checkComponentCase(
 
   expect(element).toEqual({
     tag: out.tag ?? 'div',
-    className: [out.className, className].filter(Boolean).join(' '),
+    // Without a class, no empty attribute.
+    className:
+      [out.className, className].filter(Boolean).join(' ') || undefined,
     attributes: out.attributes ?? {},
   });
   expect(collector.getCSS()).toBe(expected.getCSS());

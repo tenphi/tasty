@@ -377,6 +377,17 @@ export function registerHandlers(
   // A custom handler replaces a built-in one, so the built-ins come first.
   predefine();
 
+  // A handler with a style whose chunk is known goes first, because another one
+  // can take its chunk from it: `glowColor` starts with `glow`.
+  const waiting = [...registrations];
+  while (waiting.length) {
+    const next = waiting.findIndex(({ handler }) =>
+      handlerInputs(handler).some((name) => STYLE_TO_CHUNK.has(name)),
+    );
+    const [{ handler, options }] = waiting.splice(Math.max(next, 0), 1);
+    alignHandlerChunks(handler, options);
+  }
+
   // A name a displaced handler handled → the registration that displaced it.
   const displaced = new Map<string, HandlerRegistration>();
 
@@ -391,8 +402,6 @@ export function registerHandlers(
         `Handler ${name} handles no styles: its list of style names is empty.`,
       );
     }
-
-    alignHandlerChunks(handler, options);
 
     for (const styleName of handler.handles) {
       const previous = handlerOf(styleName);

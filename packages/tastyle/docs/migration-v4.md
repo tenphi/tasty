@@ -375,6 +375,7 @@ These win in the same way, in every state:
 
 - **A plain CSS property over a style of Tasty that writes it too**: `borderRadius` over `radius`, `borderColor` over `borderTop`, `marginInline` over `marginTop`. On most pages it won before too.
 - **A logical style of Tasty over the physical ones**: `inlineMargin` over `margin` and `marginTop`, `blockPadding` over `padding`. Before, the logical style did nothing on the element itself. Sizes are the exception: `width` wins over `inlineSize`, and `height` over `blockSize`.
+- **The variables that `preset` and `color` set**: `$bold-font-weight` and `$icon-size` over `preset`, `$current-color` over `color`.
 - **Every style over `all`**: `{ all: 'unset', padding: '1x' }` has a padding.
 
 Only two plain CSS properties for one edge, such as `borderTopColor` and `borderBlockColor`, have no fixed winner. Write one of them.
@@ -473,6 +474,7 @@ Tasty 3 guessed what they mean. Tasty 4 does not, so they do less than before. T
 - **`configure()` does nothing after `useGlobalStyles()` or `injectGlobal()`**, as after any other style. Call it first. A warning in development tells you. The rules of these two functions come after the `globalStyles` of `configure()`, so they win.
 - **Raw CSS comes last.** A rule of `useRawCSS()` or `injectRawCSS()` wins over any other with the same weight. For example, `.menu .item` wins over the styles of a component, which weigh as much as two classes. In Tasty 3, that depended on which one the page had first, and the server and the browser could differ. [Some styles from a server](react-api.md#userawcss) still come after it. With an `id`, an empty string removes the CSS. Before, it did nothing.
 - **New styles take the place of the old ones** in `useGlobalStyles()` and in `useRawCSS()` with an `id`. In Tasty 3 they went to the end, so of two calls with the same style, the one that changed last won. Now the order stays that of the first render, also after an update.
+- **A default for a style prop of the base**, as in `tasty(Text, { preset: 'h1' })`, gives way to the `styles` of an instance and of a further extension. In Tasty 3, it won over them. A default for a mod or token prop gives way to `mods` or `tokens` in the same way.
 - **A preset named `normal`** makes `configure()` throw an error, because the word is a [modifier](styles.md#preset). Tasty 3 never applied such a preset. Give it another name.
 - **A token that refers to another one**, as in `$a: '$b'`, gets its [type](dsl.md#properties-property) only from the styles and the keyframes of the same element. If such a token has to animate, define it with `@property`.
 - **A token with values of different kinds**, as in `$h: { _: '0px', open: 'none' }`, has no type, so each value works. In Tasty 3, `none` became `0px`. Such a token can't animate: [keep to one type](dsl.md#properties-property).

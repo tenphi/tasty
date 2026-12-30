@@ -11,52 +11,16 @@ import { extractLocalPredefinedStates } from '../states';
 import type { Styles } from '../styles/types';
 
 import { generateChunkCacheKey } from './cacheKey';
-import { CHUNK_NAMES } from './style-chunk-map';
 
-/**
- * Build a filtered styles object for a regular chunk.
- */
+/** The styles of one chunk, with the state aliases of all styles. */
 function buildFilteredStyles(styles: Styles, styleKeys: string[]): Styles {
-  const localPredefinedStates = extractLocalPredefinedStates(styles);
-  const filteredStyles: Styles = {};
-
-  for (const [key, value] of Object.entries(localPredefinedStates)) {
-    filteredStyles[key] = value;
-  }
+  const filteredStyles: Styles = { ...extractLocalPredefinedStates(styles) };
 
   for (const key of styleKeys) {
     const value = styles[key];
     if (value !== undefined) {
       filteredStyles[key] = value;
     }
-  }
-
-  return filteredStyles;
-}
-
-/**
- * Build a filtered styles object for the subcomponents chunk.
- */
-function buildSubcomponentFilteredStyles(
-  styles: Styles,
-  selectorKeys: string[],
-): Styles {
-  const localPredefinedStates = extractLocalPredefinedStates(styles);
-  const filteredStyles: Styles = {};
-
-  for (const [key, value] of Object.entries(localPredefinedStates)) {
-    filteredStyles[key] = value;
-  }
-
-  for (const key of selectorKeys) {
-    const value = styles[key];
-    if (value !== undefined) {
-      filteredStyles[key] = value;
-    }
-  }
-
-  if (styles.$ !== undefined) {
-    filteredStyles.$ = styles.$;
   }
 
   return filteredStyles;
@@ -95,10 +59,10 @@ export function renderStylesForChunk(
   }
 
   // Cache miss: build filtered styles and run pipeline
-  const filteredStyles =
-    chunkName === CHUNK_NAMES.SUBCOMPONENTS
-      ? buildSubcomponentFilteredStyles(styles, styleKeys)
-      : buildFilteredStyles(styles, styleKeys);
-
-  return renderStyles(filteredStyles, undefined, undefined, pipelineCacheKey);
+  return renderStyles(
+    buildFilteredStyles(styles, styleKeys),
+    undefined,
+    undefined,
+    pipelineCacheKey,
+  );
 }

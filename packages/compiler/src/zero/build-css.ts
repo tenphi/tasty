@@ -161,8 +161,8 @@ export function getBuild(
   const writer = shared?.writer ?? new CSSWriter(outputPath, { devMode });
   const configured = configuredStyles(config);
 
-  // The CSS of the configuration. In inject mode, each file has it: see
-  // `prepareFile()` in the plugin.
+  // The CSS of the configuration. In inject mode, `prepareFile()` in the plugin
+  // gives it to each file.
   if (!isInject) {
     for (const [name, css] of configured.properties) {
       writer.add(`@property:${name}`, css);

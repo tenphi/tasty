@@ -154,6 +154,29 @@ describe('custom handler registration', () => {
       );
     });
 
+    it('finds the chunk of a name from a handler that comes later', () => {
+      vi.stubEnv('NODE_ENV', 'development');
+
+      // `glowColor` starts with `glow`, whose handler reads `halo`, and that
+      // one's reads `shadow`.
+      configure({
+        handlers: {
+          glowColor: () => ({ 'box-shadow': '0 0 1px blue' }),
+          glow: defineHandler(['glow'], () => ({ 'box-shadow': 'none' }), {
+            reads: ['halo'],
+          }),
+          halo: defineHandler(['halo'], () => undefined, { reads: ['shadow'] }),
+        },
+      });
+
+      expect([
+        ...categorizeStyleKeys({ glow: 1, glowColor: 1, halo: 1, shadow: 1 }),
+      ]).toEqual([
+        [CHUNK_NAMES.APPEARANCE, ['glow', 'glowColor', 'halo', 'shadow']],
+      ]);
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
+
     it('restores built-in chunk assignments on resetConfig()', () => {
       configure({
         handlers: {
@@ -513,6 +536,25 @@ describe('custom handler registration', () => {
       const rules = renderStyles({ clamp: 3 }, '.num-test');
 
       expect(rules[0].declarations).toContain('-webkit-line-clamp: 3');
+    });
+
+    it.each([
+      ['& > a', ['.t.t > a']],
+      ['&:hover, & > :is(a, b)', ['.t.t:hover', '.t.t > :is(a, b)']],
+      ['::before, ::after', ['.t.t::before', '.t.t::after']],
+      [' .child', ['.t.t .child']],
+      [
+        ['', '& > a, & > b'],
+        ['.t.t', '.t.t > a', '.t.t > b'],
+      ],
+    ])('keeps every selector of `$` on the element: %j', ($, selectors) => {
+      configure({
+        handlers: { ring: ({ ring }) => ({ $, outline: String(ring) }) },
+      });
+
+      expect(
+        renderStyles({ ring: '1px' }, '.t.t').map((rule) => rule.selector),
+      ).toEqual(selectors);
     });
 
     it('warns when a handler returns a camelCase CSS property name', () => {

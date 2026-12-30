@@ -57,7 +57,7 @@ describe('a second color', () => {
     [{ border: '1bw #a #b.04' }, 'border: 1px solid var(--a-color);'],
     [{ borderTop: '1bw #a #b' }, 'border-top: 1px solid var(--a-color);'],
     [{ outline: '1ow #a #b.04' }, 'outline: 3px solid var(--a-color);'],
-    [{ shadow: '0 1x 2x #a #b' }, 'box-shadow:  0 8px 16px var(--a-color);'],
+    [{ shadow: '0 1x 2x #a #b' }, 'box-shadow: 0 8px 16px var(--a-color);'],
   ])('is left out of a line and a shadow: %o', (styles, expected) => {
     expect(declarationsOf(styles)).toBe(expected);
 
@@ -253,7 +253,7 @@ describe('a color that the parser drops', () => {
     [{ image: '#a/50' }, ''],
     [{ '#t': 'white+#b.04' }, ''],
     [{ border: '2bw #b.4%' }, 'border: 2px solid var(--border-color);'],
-    [{ shadow: '0 1x 2x (#a)' }, 'box-shadow:  0 8px 16px ;'],
+    [{ shadow: '0 1x 2x (#a)' }, 'box-shadow: 0 8px 16px;'],
   ])('leaves no broken CSS, and one warning: %o', (styles, expected) => {
     expect(declarationsOf(styles)).toBe(expected);
     expect(warn).toHaveBeenCalledExactlyOnceWith(
@@ -271,7 +271,7 @@ describe('`shadow`', () => {
     ],
   ])('writes the color of a property once: %s', (color, expected) => {
     expect(declarationsOf({ shadow: `0 0 1x ${color}` })).toBe(
-      `box-shadow:  0 0 8px ${expected};`,
+      `box-shadow: 0 0 8px ${expected};`,
     );
   });
 });

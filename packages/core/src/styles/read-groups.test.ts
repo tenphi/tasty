@@ -54,7 +54,7 @@ describe('the default', () => {
     [{ outline: 'dotted' }, 'outline: 3px dotted var(--outline-color);'],
     [{ gap: true, display: 'flex' }, 'gap: 8px; display: flex;'],
     [{ width: 'min' }, 'width: auto; min-width: 8px; max-width: initial;'],
-    [{ shadow: 'inset' }, 'box-shadow: inset var(--shadow) ;'],
+    [{ shadow: 'inset' }, 'box-shadow: inset var(--shadow);'],
   ])('is for a value of known words: %o', (styles, css) => {
     expect(declarationsOf(styles)).toBe(css);
     expect(warn).not.toHaveBeenCalled();
@@ -123,7 +123,7 @@ describe('a word that a style does not know', () => {
     ],
     [{ minHeight: 'none' }, 'min-height: none;'],
     [{ gap: 'foo', display: 'grid' }, 'gap: foo; display: grid;'],
-    [{ shadow: 'foo' }, 'box-shadow:  foo ;'],
+    [{ shadow: 'foo' }, 'box-shadow: foo;'],
     [{ textOverflow: 'foo' }, 'text-overflow: foo;'],
   ])('is the value when it is alone: %o', (styles, css) => {
     expect(declarationsOf(styles)).toBe(css);
@@ -269,6 +269,7 @@ describe('a part that a style does not read', () => {
     [{ border: '1bw solid dashed' }, '', 'one width, one line style'],
     [{ outline: '1ow / 1x 2x' }, '', 'outline="1ow / 1x 2x": only the offset'],
     [{ outline: 'auto dashed' }, 'outline: auto;', 'one line style'],
+    [{ outline: '2px Hidden #a' }, '', 'CSS has no "hidden" outline'],
     [
       { radius: '1r / 1r 2r 3r 4r 5r' },
       'border-radius: 6px / 6px 12px 18px 24px;',
@@ -479,7 +480,7 @@ describe('a part that a style does not read', () => {
     });
 
     expect(declarationsOf({ shadow: '$$glow(red), $$glow(blue)' })).toBe(
-      'box-shadow:  0 0 8px red , 0 0 8px blue ;',
+      'box-shadow: 0 0 8px red,0 0 8px blue;',
     );
     expect(warn).not.toHaveBeenCalled();
   });
@@ -490,7 +491,7 @@ describe('a part that a style does not read', () => {
     it.each<[Styles, string, string]>([
       [
         { shadow: '0 1x 2x 1x 1x' },
-        'box-shadow:  0 var(--gap) calc(2 * var(--gap)) var(--gap) ;',
+        'box-shadow: 0 var(--gap) calc(2 * var(--gap)) var(--gap);',
         'at most 4 values',
       ],
       [{ shadow: '1x' }, '', 'needs two offsets'],
@@ -506,7 +507,7 @@ describe('a part that a style does not read', () => {
 
     it('still takes a color that only the browser knows', () => {
       expect(declarationsOf({ shadow: '0 1x 2x 1x $ring' })).toBe(
-        'box-shadow:  0 var(--gap) calc(2 * var(--gap)) var(--gap) var(--ring) ;',
+        'box-shadow: 0 var(--gap) calc(2 * var(--gap)) var(--gap) var(--ring);',
       );
       expect(warn).not.toHaveBeenCalled();
     });

@@ -55,21 +55,16 @@ import { requestScope } from '../request-scope';
  * }
  * ```
  */
-
-// Overload 1: Static steps object
 export function useKeyframes(
   steps: KeyframesSteps,
   options?: KeyframesOptions,
 ): string;
-
-// Overload 2: Factory function with dependencies
+/** Takes a function that returns the steps, called when the `deps` change. */
 export function useKeyframes(
   factory: () => KeyframesSteps,
   deps: readonly unknown[],
   options?: KeyframesOptions,
 ): string;
-
-// Implementation
 export function useKeyframes(
   stepsOrFactory: KeyframesSteps | (() => KeyframesSteps),
   depsOrOptions?: readonly unknown[] | KeyframesOptions,

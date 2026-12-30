@@ -24,7 +24,7 @@ function toBoxShadow(group: StyleDetails): string {
     values = values.slice(0, colors.length || !values.some(isUntyped) ? 4 : 5);
   }
 
-  return [mods[0] || '', ...values, colors[0] ?? ''].join(' ');
+  return [mods[0], ...values, colors[0]].filter(Boolean).join(' ');
 }
 
 function handleShadow({ shadow }: { shadow?: string | boolean }) {

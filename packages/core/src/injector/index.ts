@@ -262,8 +262,9 @@ export function ownKeyframes(
 }
 
 /**
- * Remove every injected rule that is neither in the DOM nor held by an
- * outstanding `inject()` handle. Equivalent to `gc({ force: true })`.
+ * Remove the injected rules that are neither in the DOM nor held by an
+ * outstanding `inject()` handle. The ones unused for less than `gc.grace` stay
+ * (10 seconds by default). Equivalent to `gc({ force: true })`.
  */
 export function cleanup(root?: Document | ShadowRoot): void {
   return getGlobalInjector().cleanup(root);
@@ -281,7 +282,8 @@ export function touch(options?: { root?: Document | ShadowRoot }): void {
 /**
  * Synchronous garbage collection of unused styles — those no element carries
  * and no `inject()` handle references. Evicts the oldest ones once they exceed
- * capacity. With `{ force: true }`, removes all of them regardless of capacity.
+ * capacity, and with `{ force: true }` also below it. Styles unused for less than
+ * `gc.grace` stay.
  *
  * @returns Number of styles evicted.
  */

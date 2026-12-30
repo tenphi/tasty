@@ -501,12 +501,7 @@ class ConditionReader implements StateReader<ConditionNode> {
   ): ConditionNode {
     if (!content.trim()) return this.empty(raw);
 
-    // A key in @parent() has no place in the cache: a bare Group is an element
-    // there, and a modifier anywhere else.
-    const inner =
-      scope === 'parent'
-        ? new ConditionReader(this.options, scope).read(content)
-        : readStateKey(content, this.options);
+    const inner = readStateKey(content, this.options, scope);
     if (typeof inner === 'string') return this.fail(inner);
 
     if (!isOfElement(inner)) {
@@ -549,7 +544,7 @@ class ConditionReader implements StateReader<ConditionNode> {
       const at = outlineOf(condition).indexOf('>');
       if (at === -1) return;
       const [name = 'Group'] = [condition.slice(0, at), condition.slice(at + 1)]
-        .map((part) => part.trim())
+        .map((part) => part.replace(/^[\s,]+|[\s,]+$/g, ''))
         .filter(Boolean);
       this.fail(`for the direct parent, write @parent(${name}, >)`);
     });
@@ -653,6 +648,7 @@ class ConditionReader implements StateReader<ConditionNode> {
       const result = readStateKey(
         key,
         isLocal ? this.options : toGlobalScope(this.options),
+        this.scope,
       );
       if (typeof result !== 'string') return result;
 
@@ -696,7 +692,8 @@ class ConditionReader implements StateReader<ConditionNode> {
     const [, key, operator, value] = match;
     return createModifierCondition(
       `data-${camelToKebab(key)}`,
-      unquote(value),
+      // It goes between double quotes.
+      unquote(value).replace(/\\?"/g, '\\"'),
       operator as '=' | '^=' | '$=' | '*=',
     );
   }
@@ -752,8 +749,15 @@ export function parseStateKey(
 function readStateKey(
   stateKey: string,
   options: ParseStateKeyOptions,
+  scope: 'state' | 'parent' = 'state',
 ): ReadResult {
   const trimmed = stateKey.trim();
+
+  // A key in @parent() has no place in the cache: a bare Group is an element
+  // there, and a modifier anywhere else.
+  if (scope === 'parent') {
+    return new ConditionReader(options, scope).read(trimmed);
+  }
 
   // Build cache key including local predefined states (they affect parsing)
   // Global predefined states are set once at initialization and don't change

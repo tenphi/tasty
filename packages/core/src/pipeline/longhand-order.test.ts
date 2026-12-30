@@ -3,6 +3,7 @@
  * `styles/weaker-names.ts`. `chunks/longhands.test.ts` checks in a browser what
  * an element gets.
  */
+import { categorizeStyleKeys } from '../chunks/definitions';
 import { defineHandler, registerHandlers, resetHandlers } from '../styles';
 import type { Styles } from '../styles/types';
 
@@ -100,6 +101,17 @@ describe('a style whose name starts with the name of another style', () => {
     ).toEqual([
       '& { background: linear-gradient(red, blue); -webkit-background-clip: text; }',
     ]);
+  });
+
+  it('counts in kebab-case, as in CSS', () => {
+    const styles = {
+      // eslint-disable-next-line tasty/known-property -- as CSS writes it
+      'border-top': { _: '1px solid red', hovered: '2px solid red' },
+      borderTopColor: 'blue',
+    } as Styles;
+
+    expect(cssOf(styles).at(-1)).toBe('& { border-top-color: blue; }');
+    expect(cssOf(reversed(styles))).toEqual(cssOf(styles));
   });
 
   it('is not a token, which sets a property of its own', () => {
@@ -216,6 +228,26 @@ describe('a style whose name starts with the name of another style', () => {
       '& [data-element="Text"] { border-top-color: red; border-block-color: blue; }',
       '& [data-element="Icon"] { border-block-color: blue; border-top-color: red; }',
     ]);
+  });
+});
+
+describe('a variable that a style sets beside its property', () => {
+  it.each([
+    ['$bold-font-weight', 'preset', '--bold-font-weight: 600;'],
+    ['--bold-font-weight', 'preset', '--bold-font-weight: 600;'],
+    ['$icon-size', 'preset', '--icon-size: 1em;'],
+    ['$current-color', 'color', '--current-color: green;'],
+    ['#current', 'color', '--current-color: green;'],
+  ])('comes after every state of it: %s', (name, style, css) => {
+    const styles = {
+      [name]: css.slice(0, -1).split(': ')[1],
+      [style]: { _: 'red', hovered: 'blue' },
+    } as Styles;
+
+    expect(cssOf(styles).at(-1)).toBe(`& { ${css} }`);
+    expect(cssOf(reversed(styles))).toEqual(cssOf(styles));
+    // The page decides between two chunks.
+    expect(categorizeStyleKeys(styles).size).toBe(1);
   });
 });
 

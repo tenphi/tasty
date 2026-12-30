@@ -87,9 +87,7 @@ it('keeps the tokens of an element when its style is a function', () => {
     return <button style={style?.({})} />;
   }
   const Button = tasty({ as: AriaButton, tokens: { $gap: '4px' } });
-  // The type of `style` has no function, as in React's own elements.
-  const style = (() => ({ color: 'red' })) as unknown as Style;
-  const { container } = render(<Button style={style} />);
+  const { container } = render(<Button style={() => ({ color: 'red' })} />);
 
   expect(container.firstElementChild!.getAttribute('style')).toBe(
     '--gap: 4px; color: red;',

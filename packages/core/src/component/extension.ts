@@ -3,11 +3,13 @@ import { mergeStyles } from '../utils/merge-styles';
 import {
   createModProps,
   createTokenProps,
+  getStylePropNames,
   joinClassName,
   layerMaps,
   layerStyle,
   restoreDefaultProps,
   takeProps,
+  withTheme,
 } from './props';
 import { createVariants, getMergedStyles } from './styles';
 import type { MergedStylesCache } from './styles';
@@ -28,15 +30,23 @@ const MERGED_OPTIONS = new Set([
 /**
  * `tasty(Base, { … })` without a framework: from the props of an instance to the
  * props of `Base`, in a new object. A prop that is `undefined` in it is not set.
+ * Call it in the first render, because it reads the configuration, and what it
+ * returns in each render.
  *
  * `Base` still resolves its own options when it renders. The `styleProps`,
  * `modProps`, `tokenProps` and `variants` of the extension resolve here into the
  * `styles`, `mods` and `tokens` it passes on, and the `variant` it passes on
  * still selects the base's own variants. Other options are default props, with
  * `styles` and `*Styles` merged under instance ones.
+ *
+ * `bases` are the options of a `Base` that `tasty()` made, and of the bases of
+ * that one. A default for a prop that one of them lists, or for a style prop of
+ * every component, resolves here too. Leave them out for another `Base`, which
+ * can have props of its own with these names.
  */
 export function createExtensionResolver(
   options: ComponentOptions,
+  bases?: readonly ComponentOptions[],
 ): (props: Props) => Props {
   const {
     as: typeOption,
@@ -55,25 +65,29 @@ export function createExtensionResolver(
   const takeModProps = createModProps(modProps);
   const takeTokenProps = createTokenProps(tokenProps);
 
-  // A default for one of the extension's own props is a part of its `styles`,
-  // `mods` or `tokens`, so everything from an instance goes over it.
-  const defaultStyles = styleProps && takeProps(defaultProps, styleProps);
-  if (defaultStyles) {
-    defaultProps.styles = mergeStyles(
-      defaultProps.styles,
-      defaultStyles as Styles,
+  // A default for a mod, token or style prop is a part of the `mods`, `tokens`
+  // or `styles`, so everything from an instance goes over it.
+  let { mods: defaultMods, tokens: defaultTokens } = defaultProps;
+  const takers: ComponentOptions[] = bases
+    ? [options, ...bases, { styleProps: getStylePropNames() }]
+    : [options];
+  for (const taker of takers) {
+    defaultMods = layerMaps(
+      defaultMods,
+      createModProps(taker.modProps)(defaultProps),
     );
+    defaultTokens = layerMaps(
+      defaultTokens,
+      createTokenProps(taker.tokenProps)(defaultProps),
+    );
+    const defaultStyles = takeProps(defaultProps, taker.styleProps ?? []);
+    if (defaultStyles) {
+      defaultProps.styles = mergeStyles(
+        defaultProps.styles,
+        defaultStyles as Styles,
+      );
+    }
   }
-  const defaultMods = layerMaps(
-    defaultProps.mods,
-    undefined,
-    takeModProps(defaultProps),
-  );
-  const defaultTokens = layerMaps(
-    defaultProps.tokens,
-    undefined,
-    takeTokenProps(defaultProps),
-  );
 
   const getVariantStyles = createVariants(
     defaultProps.styles,
@@ -139,7 +153,12 @@ export function createExtensionResolver(
     // Like `styles`, the `mods` and `tokens` options merge under the instance's,
     // key by key, and mod and token props go on top.
     if (defaultMods || propMods) {
-      baseProps.mods = layerMaps(defaultMods, ownProps.mods, propMods);
+      baseProps.mods = layerMaps(
+        defaultMods,
+        // `Base` puts a `theme` under all of the `mods`.
+        withTheme(ownProps.mods, ownProps.theme),
+        propMods,
+      );
     }
     if (defaultTokens || propTokens) {
       baseProps.tokens = layerMaps(defaultTokens, ownProps.tokens, propTokens);

@@ -905,7 +905,7 @@ describe('Tasty style tests', () => {
     it('keeps a color function whole in a shadow layer', () => {
       // The commas belong to the color function, not to the shadow layer list.
       expect(shadowStyle({ shadow: `0 0 4px ${MIX}` })).toEqual({
-        'box-shadow': ` 0 0 4px ${MIX_CSS}`,
+        'box-shadow': `0 0 4px ${MIX_CSS}`,
       });
     });
 
@@ -913,7 +913,7 @@ describe('Tasty style tests', () => {
       expect(
         shadowStyle({ shadow: `0 0 4px ${MIX}, inset 0 1px 2px #dark` }),
       ).toEqual({
-        'box-shadow': ` 0 0 4px ${MIX_CSS},inset 0 1px 2px var(--dark-color)`,
+        'box-shadow': `0 0 4px ${MIX_CSS},inset 0 1px 2px var(--dark-color)`,
       });
     });
 

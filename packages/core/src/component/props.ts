@@ -5,6 +5,8 @@
  * returns runs in every render.
  */
 
+import { baseStylePropsRegistry } from '../styles/base-props';
+import { BASE_STYLES } from '../styles/list';
 import type { Mods, Tokens } from '../types';
 import type { PropNames, Props } from './types';
 
@@ -22,6 +24,16 @@ export function takeProps(
     }
   }
   return taken;
+}
+
+/**
+ * The names of the style props: those that a component lists, and those that
+ * every component has.
+ */
+export function getStylePropNames(
+  styleProps: readonly string[] = [],
+): readonly string[] {
+  return [...styleProps, ...BASE_STYLES, ...baseStylePropsRegistry.list];
 }
 
 /** Returns the function that moves the `modProps` out of `props`. */
@@ -85,7 +97,7 @@ function assignDefined(target: Props, source: object | null | undefined): void {
 export function layerMaps<T extends object>(
   option: T | null | undefined,
   instance: T | null | undefined,
-  props: T | undefined,
+  props?: T,
 ): T | undefined {
   if (!instance && !props) return option ?? undefined;
   if (!option && !props) return instance ?? undefined;
@@ -105,7 +117,7 @@ export function withTheme(
   mods: Mods | null | undefined,
   theme: string | undefined,
 ): Mods | null | undefined {
-  return theme === undefined ? mods : { theme, ...mods };
+  return theme === undefined ? mods : layerMaps({ theme }, mods);
 }
 
 /**
@@ -118,7 +130,7 @@ export function withTheme(
  * call.
  */
 export function joinClassName(first: unknown, second: unknown): unknown {
-  if (!first || !second) return first || second;
+  if (!first || !second) return first || second || undefined;
   if (typeof first !== 'function' && typeof second !== 'function') {
     return `${first as string} ${second as string}`;
   }
@@ -139,7 +151,7 @@ export function layerStyle(option: unknown, instance: unknown): unknown {
     instance &&
     typeof option === 'object' &&
     typeof instance === 'object'
-    ? layerMaps(option, instance, undefined)
+    ? layerMaps(option, instance)
     : (instance ?? option);
 }
 

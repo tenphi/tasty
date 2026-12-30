@@ -208,8 +208,10 @@ export interface StylesInterface extends Omit<
    * - `fade="3x 1x"` // all edges: top/bottom 3x, left/right 1x
    * - `fade="3x top, 1x bottom"` // top: 3x width, bottom: 1x width
    * - `fade="1x top #clear #solid"` // top edge with custom mask colors
-   * - `fade="top #red #blue, bottom #green #yellow"` // different colors per direction
-   * - `fade="2x top #a #b, 1x bottom #c #d"` // different widths and colors per direction
+   * - `fade="top #clear #black, bottom #black.5 #black"` // different colors per direction
+   * - `fade="2x top #clear #black, 1x bottom #black.5 #black"` // different widths and colors per direction
+   *
+   * Only the opacity of a color counts.
    */
   fade?: 'top' | 'right' | 'bottom' | 'left' | string | boolean;
   /**
@@ -436,7 +438,7 @@ export interface StylesInterface extends Omit<
    *
    * Examples:
    * - `gridRows="auto 1fr auto"` // header, content, footer layout
-   * - `gridRows={4}` // four equal rows (shorthand)
+   * - `gridRows={4}` // four `auto` rows, each as high as its content
    * - `gridRows="repeat(3, 100px)"` // three 100px rows
    */
   gridRows?: CSSProperties['gridTemplateRows'] | number;

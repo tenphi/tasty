@@ -158,6 +158,7 @@ const CASES: [key: string, problem: string][] = [
   ['@own(:hover &)', 'a state is missing at the end'],
   ['@parent(Group > Item)', 'for the direct parent, write @parent(Group, >)'],
   ['@parent(> .item)', 'for the direct parent, write @parent(.item, >)'],
+  ['@parent(alpha, >, 2)', 'for the direct parent, write @parent(alpha, >)'],
   ['@parent(alpha beta)', 'there is no operator before "beta"'],
   [
     '@own(:hover | @media(print))',

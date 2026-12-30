@@ -1,7 +1,6 @@
 import { propHandlerRegistry } from '../prop-handlers';
 import type { RequestScope } from '../rsc-cache';
 import { baseStylePropsRegistry } from '../styles/base-props';
-import { BASE_STYLES } from '../styles/list';
 import type { Styles } from '../styles/types';
 import { mergeStyles } from '../utils/merge-styles';
 import { modAttrs } from '../utils/mod-attrs';
@@ -9,6 +8,7 @@ import { processTokens } from '../utils/process-tokens';
 import {
   createModProps,
   createTokenProps,
+  getStylePropNames,
   handleIsProperties,
   joinClassName,
   joinStyle,
@@ -65,20 +65,16 @@ export function createElementResolver(
   // A default for a mod prop is one of the `mods` of the options, so everything
   // from an instance goes over it. The same with tokens, and with styles below.
   const defaultMods = withTheme(
-    layerMaps(modsOption, undefined, takeModProps(optionProps)),
+    layerMaps(modsOption, takeModProps(optionProps)),
     themeOption,
   );
-  const defaultTokens = layerMaps(
-    tokensOption,
-    undefined,
-    takeTokenProps(optionProps),
-  );
+  const defaultTokens = layerMaps(tokensOption, takeTokenProps(optionProps));
 
   // `configure()` can run after the component was created, and `resetConfig()`
   // reopens the configuration. So a render sets these, and again when the names
   // that `baseStyleProps` adds change.
   let version = -1;
-  let stylePropNames: string[];
+  let stylePropNames: readonly string[];
   let getVariantStyles: ReturnType<typeof createVariants>;
   let defaultProps: Props;
   let defaultPropKeys: string[];
@@ -86,11 +82,7 @@ export function createElementResolver(
   return (instanceProps) => {
     if (version !== baseStylePropsRegistry.version) {
       version = baseStylePropsRegistry.version;
-      stylePropNames = [
-        ...(styleProps ?? []),
-        ...BASE_STYLES,
-        ...baseStylePropsRegistry.list,
-      ];
+      stylePropNames = getStylePropNames(styleProps);
       defaultProps = { ...optionProps };
       const defaultStyles = takeProps(defaultProps, stylePropNames) as
         Styles | undefined;
@@ -143,11 +135,12 @@ export function createElementResolver(
       ...otherProps
     } = allProps as ComponentOptions;
 
-    // These move their props out of `otherProps`.
-    const propStyles = takeProps(otherProps, stylePropNames) as
-      Styles | undefined;
+    // These move their props out of `otherProps`. The style props come last,
+    // because a component can list a name of theirs, such as `hide`, as a mod.
     const propMods = takeModProps(otherProps);
     const propTokens = takeTokenProps(otherProps);
+    const propStyles = takeProps(otherProps, stylePropNames) as
+      Styles | undefined;
 
     const { className: ownClassName, inlineStyles } = getClassNames(
       getVariantStyles(variant),

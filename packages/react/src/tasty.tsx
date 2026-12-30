@@ -161,10 +161,13 @@ export type ResolveModPropDef<T> = T extends BooleanConstructor
         ? U
         : ModValue;
 
-/** Resolve an entire `modProps` definition to the component prop types it adds. */
+/**
+ * Resolve an entire `modProps` definition to the component prop types it adds.
+ * The names in a `string[]` are unknown, so any prop can be one of them.
+ */
 export type ResolveModProps<M extends ModPropsInput> =
   M extends readonly (infer K)[]
-    ? Partial<Record<K & string, ModValue>>
+    ? Partial<Record<K & string, string extends K ? unknown : ModValue>>
     : M extends Record<string, ModPropDef>
       ? { [key in keyof M & string]?: ResolveModPropDef<M[key]> }
       : // eslint-disable-next-line @typescript-eslint/no-empty-object-type
@@ -186,10 +189,13 @@ type TokenPropsMap = Readonly<Record<string, TokenPropKey>>;
 /** Either array or object form accepted by `tokenProps` option. */
 export type TokenPropsInput = TokenPropsList | TokenPropsMap;
 
-/** Resolve a `tokenProps` definition to the component prop types it adds. */
+/**
+ * Resolve a `tokenProps` definition to the component prop types it adds. The
+ * names in a `string[]` are unknown, so any prop can be one of them.
+ */
 export type ResolveTokenProps<TP extends TokenPropsInput> =
   TP extends readonly (infer K)[]
-    ? Partial<Record<K & string, TokenValue>>
+    ? Partial<Record<K & string, string extends K ? unknown : TokenValue>>
     : TP extends Record<string, TokenPropKey>
       ? Partial<Record<keyof TP & string, TokenValue>>
       : // eslint-disable-next-line @typescript-eslint/no-empty-object-type
@@ -367,14 +373,15 @@ export type TastyProps<
       | 'tokens'
       | 'variant'
       | K[number]
-      | ModPropsKeys<M>
-      | TokenPropsKeys<TP>
+      | ListedKeys<M>
+      | ListedKeys<TP>
     >
   > &
   // Defaults for the props that this component adds.
   Pick<Styles, K[number]> &
   ResolveModProps<M> &
-  ResolveTokenProps<TP>;
+  ResolveTokenProps<TP> &
+  Partial<Record<`data-${string}`, unknown>>;
 
 /**
  * Resolves the props of a polymorphic `as` value (intrinsic tag or component).
@@ -388,6 +395,14 @@ export type ResolveAsProps<AsType extends ElementType> =
     : AsType extends ComponentType<infer P>
       ? P
       : Record<string, never>;
+
+/** The type of one prop of a polymorphic `as` value, if it has that prop. */
+type AsProp<
+  AsType extends ElementType,
+  Name extends string,
+> = Name extends keyof ResolveAsProps<AsType>
+  ? ResolveAsProps<AsType>[Name]
+  : never;
 
 /**
  * TastyElementOptions is used for the element-creation overload of tasty().
@@ -421,17 +436,14 @@ export type TastyElementOptions<
      * library that targets a class; put Tasty's own CSS in `styles`. A function
      * where the component in `as` takes one.
      */
-    className?:
-      | string
-      | ('className' extends keyof ResolveAsProps<AsType>
-          ? ResolveAsProps<AsType>['className']
-          : never);
+    className?: string | AsProp<AsType, 'className'>;
     /**
      * Default inline style, merged under the instance's. Meant for a
      * third-party library that needs inline styles; put CSS in `styles`, and
-     * dynamic values in `tokens`.
+     * dynamic values in `tokens`. A function where the component in `as` takes
+     * one.
      */
-    style?: BaseProps['style'];
+    style?: BaseProps['style'] | AsProp<AsType, 'style'>;
   } & Record<string, unknown>;
 
 export type AllBasePropsWithMods<
@@ -469,14 +481,16 @@ type TastySpecificKeys =
   | 'tokens'
   | 'ref';
 
-/** Extract prop key names from a ModPropsInput (array elements or object keys). */
-type ModPropsKeys<M extends ModPropsInput> = M extends readonly (infer K)[]
-  ? K & string
-  : keyof M & string;
-
-/** Extract prop key names from a TokenPropsInput (array elements or object keys). */
-type TokenPropsKeys<TP extends TokenPropsInput> =
-  TP extends readonly (infer K)[] ? K & string : keyof TP & string;
+/**
+ * The known prop names in a `modProps` or `tokenProps` definition: the items of a
+ * list, or the keys of an object.
+ */
+type ListedKeys<L extends ModPropsInput | TokenPropsInput> =
+  L extends readonly (infer K)[]
+    ? string extends K
+      ? never
+      : K & string
+    : keyof L & string;
 
 /** The props whose types come from Tasty, not from the `as` props. */
 type TastyKeys<
@@ -488,8 +502,8 @@ type TastyKeys<
   | keyof TastyCustomProps
   | keyof ExtraBaseStyleProps
   | K[number]
-  | ModPropsKeys<M>
-  | TokenPropsKeys<TP>;
+  | ListedKeys<M>
+  | ListedKeys<TP>;
 
 /**
  * Props type for tasty elements that combines:
@@ -517,9 +531,15 @@ export type TastyElementProps<
   M extends ModPropsInput = readonly never[],
   TP extends TokenPropsInput = readonly never[],
 > = Omit<
-  AllBasePropsWithMods<K, M, TP>,
-  Exclude<keyof ResolveAsProps<AsType>, TastyKeys<K, M, TP>>
+  AllBasePropsWithMods<K>,
+  Exclude<keyof ResolveAsProps<AsType>, TastyKeys<K, M, TP>> | 'style'
 > &
+  // A function too, where the component in `as` takes one.
+  { style?: BaseProps['style'] | AsProp<AsType, 'style'> } &
+  // Not in the `Omit`: a `string[]` gives an index signature, and the names of
+  // the other props would be lost in it.
+  ResolveModProps<M> &
+  ResolveTokenProps<TP> &
   WithVariant<V> &
   Omit<
     AllHTMLAttributes<HTMLElement>,
@@ -566,8 +586,8 @@ type ExtensionClaimedKeys<
   TP extends TokenPropsInput,
 > =
   | K[number]
-  | ModPropsKeys<M>
-  | TokenPropsKeys<TP>
+  | ListedKeys<M>
+  | ListedKeys<TP>
   | (string extends keyof V ? never : 'variant');
 
 /**
@@ -582,7 +602,11 @@ export type TastyExtensionProps<
   V extends VariantMap = VariantMap,
   M extends ModPropsInput = readonly never[],
   TP extends TokenPropsInput = readonly never[],
-> = [ExtensionClaimedKeys<K, V, M, TP>] extends [never]
+> = [
+  | ExtensionClaimedKeys<K, V, M, TP>
+  | keyof ResolveModProps<M>
+  | keyof ResolveTokenProps<TP>,
+] extends [never]
   ? TastyComponentPropsWithDefaults<Props, DefaultProps>
   : Omit<
       TastyComponentPropsWithDefaults<Props, DefaultProps>,
@@ -645,16 +669,36 @@ export type TastyPolymorphicComponent<
 // What an editor suggests in options that don't match yet, such as an empty
 // name in `styleProps`: TypeScript takes the first overload for it. A component
 // has `call`, as every function does, and goes to the next one.
+//
+// `const M`: the names in `modProps` would be a `string[]`.
+/**
+ * Creates a component from styles. An option that `tasty()` doesn't know is a
+ * default prop.
+ *
+ * @example
+ * ```tsx
+ * const Card = tasty({ as: 'section', styles: { padding: '2x' } });
+ * ```
+ */
 export function tasty<
   K extends StyleList = readonly never[],
   V extends VariantMap = VariantMap,
   E extends ElementsDefinition = Record<string, never>,
   AsType extends ElementType = 'div',
-  M extends ModPropsInput = readonly never[],
+  const M extends ModPropsInput = readonly never[],
   TP extends TokenPropsInput = readonly never[],
 >(
   options: TastyElementOptions<K, V, E, AsType, M, TP> & { call?: never },
 ): TastyPolymorphicComponent<AsType, K, V, M, TP> & SubElementComponents<E>;
+
+/**
+ * Extends a component. The `styles` merge over the ones of `Component`.
+ *
+ * @example
+ * ```tsx
+ * const WideCard = tasty(Card, { styles: { padding: '2x 4x' } });
+ * ```
+ */
 export function tasty<
   Props extends PropsWithStyles,
   DefaultProps extends Partial<Props> = Partial<Props>,
@@ -662,7 +706,7 @@ export function tasty<
   V extends VariantMap = VariantMap,
   // `const`: the base's props in the options type would widen tag names.
   const E extends ElementsDefinition = Record<string, never>,
-  M extends ModPropsInput = readonly never[],
+  const M extends ModPropsInput = readonly never[],
   TP extends TokenPropsInput = readonly never[],
   C extends ComponentType<Props> = ComponentType<Props>,
 >(
@@ -671,17 +715,27 @@ export function tasty<
 ): ComponentType<TastyExtensionProps<Props, DefaultProps, K, V, M, TP>> &
   ComponentStatics<C> &
   (string extends keyof E ? unknown : SubElementComponents<E>);
+
 // The same as the first one, because TypeScript 7 reports only the errors of the
 // last one that takes as many arguments as the call.
 //
 // An omitted styleProps list must not infer the entire StyleList constraint:
 // that would claim every CSS name, including the `as` component's own props.
+/**
+ * Creates a component from styles. An option that `tasty()` doesn't know is a
+ * default prop.
+ *
+ * @example
+ * ```tsx
+ * const Card = tasty({ as: 'section', styles: { padding: '2x' } });
+ * ```
+ */
 export function tasty<
   K extends StyleList = readonly never[],
   V extends VariantMap = VariantMap,
   E extends ElementsDefinition = Record<string, never>,
   AsType extends ElementType = 'div',
-  M extends ModPropsInput = readonly never[],
+  const M extends ModPropsInput = readonly never[],
   TP extends TokenPropsInput = readonly never[],
 >(
   options: TastyElementOptions<K, V, E, AsType, M, TP>,
@@ -695,12 +749,23 @@ export function tasty(Component: any, options?: any): any {
     : tastyElement(Component);
 }
 
+/**
+ * The options of each component that `tasty()` made, and of its bases. Another
+ * component can have props of its own with the names that they list.
+ */
+const optionsOf = new WeakMap<object, readonly ComponentOptions[]>();
+
 function tastyWrap(Component: ComponentType<any>, options: ComponentOptions) {
-  const resolve = createExtensionResolver(options);
+  const bases = optionsOf.get(Component);
+  let resolve: ReturnType<typeof createExtensionResolver> | undefined;
 
   function TastyWrappedComponent(props: Props) {
+    // `configure()` can run after the component was created.
+    resolve ??= createExtensionResolver(options, bases);
     return createElement(Component, resolve(props));
   }
+
+  if (bases) optionsOf.set(TastyWrappedComponent, [options, ...bases]);
 
   nameComponent(
     TastyWrappedComponent,
@@ -742,6 +807,8 @@ function tastyElement(options: ComponentOptions) {
 
     return createElement(type as ElementType, elementProps);
   }
+
+  optionsOf.set(TastyComponent, [options]);
 
   nameComponent(
     TastyComponent,

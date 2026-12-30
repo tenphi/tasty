@@ -134,7 +134,7 @@ A handler returns a `CSSMap`, an array of them, or nothing:
 - Keys are **kebab-case** CSS property names (`'background-color'`, not `backgroundColor`) or `--custom-property` names. A camelCase key warns in development and is emitted verbatim, which the browser ignores.
 - Values are stringified, so numbers are fine (`{ '-webkit-line-clamp': 3 }`).
 - An array value emits one declaration per entry, in order, so the browser keeps the last one it supports: `{ width: ['-webkit-fill-available', '-moz-available', 'stretch'] }` emits three `width` declarations.
-- The reserved `$` key is a **selector suffix**: `{ $: '& > *:not(:last-child)', 'margin-right': gap }` applies the declarations to a nested selector. It accepts an array to fan out over several.
+- The reserved `$` key is a **selector suffix**: `{ $: '& > *:not(:last-child)', 'margin-right': gap }` applies the declarations to a nested selector. It accepts a list with commas, or an array, to fan out over several.
 - Return an array of maps to emit several declaration sets, each with its own `$`:
 
 ```ts
@@ -221,7 +221,7 @@ Without the `reads`, this `fill` would no longer give way to a `backgroundColor`
 
 Tasty renders and caches the CSS of an element in chunks, one class for each, so all the styles that a handler handles and reads must be in one chunk. Your own style names join the chunk of the built-in ones next to them. A handler for built-in styles of two chunks, such as `fill` and `padding`, gives a warning in development: it would run once for each chunk, with only a part of its styles.
 
-Built-in styles that set the same CSS property are in one chunk. Tasty doesn't know what your handler writes: if a handler for `glow` writes `box-shadow`, handle or read `shadow` too. Otherwise the winner between `glow` and `shadow` depends on what the page rendered first.
+Built-in styles that set the same CSS property are in one chunk. Tasty doesn't know what your handler writes: if a handler for `glow` writes `box-shadow`, handle `shadow` too, or read it and return nothing where it has a value. Otherwise the winner between `glow` and `shadow` depends on what the page rendered first, or on their states.
 
 In a chunk, [a style wins over the one that its name starts with](styles.md#recommended-props). That includes your names: `glowColor` wins over `glow`.
 

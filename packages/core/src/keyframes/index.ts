@@ -11,6 +11,7 @@ import type { StyleResult } from '../pipeline';
 import { isAnimationKeyword, scanAnimationNames } from '../styles/animation';
 import type { Styles } from '../styles/types';
 import { hashString } from '../utils/hash';
+import { parseStyle } from '../utils/styles';
 
 // ============================================================================
 // Constants
@@ -68,7 +69,9 @@ function extractAnimationNamesFromStyleValue(
   names: Set<string>,
 ): void {
   if (typeof value === 'string') {
-    for (const name of scanAnimationNames(property, value)) names.add(name);
+    // A `$name` can be a replace token.
+    const css = value.includes('$') ? parseStyle(value).output : value;
+    for (const name of scanAnimationNames(property, css)) names.add(name);
   } else if (Array.isArray(value)) {
     // Responsive array
     for (const v of value) {

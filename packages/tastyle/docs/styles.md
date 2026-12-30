@@ -346,7 +346,7 @@ Text color with design token support.
 | `"#ddd"`                      | Hex literal, read as the `#ddd` token with the literal as fallback: `var(--ddd-color, #ddd)`, as in every color style |
 | `true`                        | `currentColor`                                                                                                        |
 
-`color` also sets `$current-color` to the same color, for code that needs the inherited color as a color and not as the `currentcolor` keyword. A value that reads the inherited color itself, such as `#current`, `#current.5` or `currentColor`, doesn't set it.
+`color` also sets `$current-color` to the same color, for code that needs the inherited color as a color and not as the `currentcolor` keyword. A value that reads the inherited color itself, such as `#current`, `#current.5` or `currentColor`, doesn't set it. A `$current-color` on the same element wins over it.
 
 ### `svgFill`
 
@@ -474,11 +474,11 @@ Multiple shadows: `shadow="1x 1x 2x #dark.20, inset 0 0 4x #dark.10"`
 
 ### `preset`
 
-Typography preset that sets font-size, line-height, letter-spacing, font-weight, font-style, text-transform, and font-family (unless `font` or `fontFamily` is set) from named design tokens. It also sets the `--bold-font-weight` and `--icon-size` variables that `strong` and `icon` read.
+Typography preset that sets font-size, line-height, letter-spacing, font-weight, font-style, text-transform, and font-family (unless `font` or `fontFamily` is set) from named design tokens. It also sets the variables that `strong` and `icon` read, `$bold-font-weight` and `$icon-size`. Set one of them on the same element to change it: it wins over the preset.
 
 **Syntax:** `name`, `name / modifier...`, or `modifier...` (shorthand)
 
-Preset names are project-specific (e.g. `h1`–`h6`, `t1`–`t4`, `p1`–`p4`). Register them for autocomplete by augmenting `TastyPresetNames`. A preset is a name, never a `$name`: Tasty ignores a custom property there and warns. `preset: true` inherits every font value from the parent. To define presets, see [Typography](typography.md).
+Preset names are project-specific (e.g. `h1`–`h6`, `t1`–`t4`, `p1`–`p4`). Register them for autocomplete by augmenting `TastyPresetNames`. A preset is a name, never a `$name`: Tasty warns about a custom property there and takes `inherit`. `preset: true` inherits every font value from the parent. To define presets, see [Typography](typography.md).
 
 Use `/` to separate the preset name from one or more space-separated modifiers. When modifiers are used alone (without a name), the preset name defaults to `inherit`.
 
@@ -620,7 +620,7 @@ transition: 'none', // no transition at all, e.g. under @media(prefers-reduced-m
 ### `animation`
 
 `animation` is the CSS shorthand. Its value can have tokens, and it finds the
-[`@keyframes`](dsl.md#keyframes) of the same styles object by name, for example
+[`@keyframes`](dsl.md#keyframes) of the same component by name, for example
 `animation: 'pulse $animation-duration ease-in infinite'`.
 
 Use `animationDuration`, `animationTimeline`, `animationRange`, and other CSS
@@ -709,7 +709,7 @@ Write `'2x right bottom left'`.
 | `"2x #clear #dark"`         | All edges faded with `2x` width, from `#clear` to `#dark`                |
 | `"top #a #b, bottom #c #d"` | Top fades from `#a` to `#b`, bottom fades from `#c` to `#d`              |
 
-Colors are optional: first = transparent mask start, second = opaque mask end.
+Colors are optional: first = transparent mask start, second = opaque mask end. Only the opacity of a color counts.
 
 ---
 
@@ -755,7 +755,7 @@ Alias for `grid-template-rows`.
 | Value             | Effect                  |
 | ----------------- | ----------------------- |
 | `"auto 1fr auto"` | Header, content, footer |
-| `4` (number)      | Four equal `auto` rows  |
+| `4` (number)      | Four `auto` rows, each as high as its content |
 
 ### `gridAreas`
 

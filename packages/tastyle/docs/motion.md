@@ -23,7 +23,7 @@ const Button = tasty({
 
 ## 2. Animations
 
-Declare keyframes in the same styles object, and run them with the CSS `animation` shorthand:
+Declare keyframes in the styles of the component, and run them with the CSS `animation` shorthand:
 
 ```tsx
 const Spinner = tasty({
@@ -36,7 +36,7 @@ const Spinner = tasty({
 });
 ```
 
-- Tasty renames local keyframes (`spin` becomes `spin-6kq49h`), so the name works only in the styles object that declares it. Keyframes for the whole app go in the config. [Keyframes](dsl.md#keyframes)
+- Tasty renames local keyframes (`spin` becomes `spin-6kq49h`), so the name works only in the component that declares it. Keyframes for the whole app go in the config. [Keyframes](dsl.md#keyframes)
 - Take the duration from a token. `tasty/no-raw-motion-duration` reports a raw one, when the project turns that rule on.
 - To change one part of an animation in a state, set its longhand (`animationDuration`, `animationPlayState`): the shorthand resets the parts it leaves out. [`animation`](styles.md#animation)
 

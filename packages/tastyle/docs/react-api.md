@@ -140,6 +140,8 @@ function Field({ type }) {
 
 A style prop, a mod prop or a token prop that the component lists can have a default too: `tasty({ modProps: ['size'], size: 'large' })`. It counts as one of the `styles`, `mods` or `tokens` of the options, so `<Box size="small" />` and `<Box mods={{ size: 'small' }} />` both replace it.
 
+This is also so in an extension of a `tasty()` component, for the props that its base takes: `<Title styles={{ preset: 'h2' }} />` replaces the preset of `tasty(Text, { preset: 'h1' })`. Any other base gets such a default as a prop, and so does a client component that you extend in a Server Component.
+
 ---
 
 ## Style Props

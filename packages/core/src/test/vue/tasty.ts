@@ -149,6 +149,9 @@ function isComponent(value: object): value is Component {
   );
 }
 
+/** The options of each component made here, and of its bases. */
+const optionsOf = new WeakMap<object, readonly ComponentOptions[]>();
+
 /** `tasty({ … })` and `tasty(Base, { … })`, with `class` for `className`. */
 export function tasty(first: object, extension: Props = {}): VueTastyComponent {
   const Base = isComponent(first) ? first : undefined;
@@ -166,15 +169,20 @@ export function tasty(first: object, extension: Props = {}): VueTastyComponent {
 
   let Result: VueTastyComponent;
   if (Base) {
-    const resolve = createExtensionResolver(options);
+    const bases = optionsOf.get(Base);
+    let resolve: ReturnType<typeof createExtensionResolver> | undefined;
     Result = defineComponent(
       {
         ...ELEMENT_PROPS,
         ...typesOf((Base as { props?: unknown }).props),
         ...ownTypes,
       },
-      (props) => ({ type: Base, props: resolve(props) }),
+      (props) => {
+        resolve ??= createExtensionResolver(options, bases);
+        return { type: Base, props: resolve(props) };
+      },
     );
+    if (bases) optionsOf.set(Result, [options, ...bases]);
     // The sub-elements of the base. Vue's own names start with a small letter.
     for (const [name, value] of Object.entries(Base)) {
       if (/^[A-Z]/.test(name)) Result[name] = value;
@@ -184,6 +192,7 @@ export function tasty(first: object, extension: Props = {}): VueTastyComponent {
       { ...ELEMENT_PROPS, ...ownTypes },
       createElementResolver(options, requestScope),
     );
+    optionsOf.set(Result, [options]);
   }
 
   for (const [name, definition] of Object.entries(elements)) {

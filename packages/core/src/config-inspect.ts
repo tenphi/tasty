@@ -55,7 +55,10 @@ export interface TastyConfigInspection {
   units: Record<string, string | UnitHandler>;
   /** Units that are not built in. */
   customUnits: string[];
-  /** Parse functions, called as `name(…)` in style values. */
+  /**
+   * Parse functions, called as `name(…)` in style values. With the polyfill, also
+   * the `--name` of each CSS function.
+   */
   functions: string[];
   /** CSS `@function` definitions, by name (`$$name` in `configure()`). */
   cssFunctions: Record<string, FunctionDefinition>;

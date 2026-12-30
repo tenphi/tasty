@@ -8,7 +8,7 @@ Reports a styles object with the wrong shape: state keys at the top level, at-ru
 
 ## Why
 
-State maps go inside property values. Tasty ignores a state key at the top of a styles object, such as `'hovered & pressed': { fill: '#gray' }`, a misspelled at-rule key, such as `'@fontFace'`, a keyframes step written as a CSS string, and a `@property` name without `$` or `#`. It warns about them only during development, and about `_: { … }` never: that is a property name for CSS.
+State maps go inside property values. Tasty ignores a state key at the top of a styles object, such as `'hovered & pressed': { fill: '#gray' }`, a misspelled at-rule key, such as `'@fontFace'`, a keyframes step written as a CSS string, and a `@property` name without `$` or `#`. It warns about them only during development.
 
 ## Examples
 

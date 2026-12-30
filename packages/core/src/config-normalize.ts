@@ -16,7 +16,7 @@ import {
   normalizeHandlerDefinition,
   registerHandlers,
 } from './styles/predefined';
-import { resolveRecipesWith } from './utils/resolve-recipes-core';
+import { liftAtRules } from './utils/lift-at-rules';
 import {
   CUSTOM_UNITS,
   getGlobalParseFunctions,
@@ -270,7 +270,7 @@ function mergeGlobalStyles(
 
   for (const selector of Object.keys(source)) {
     // No recipe works here, but the at-rules of nested selectors do.
-    const styles = resolveRecipesWith(source[selector], null);
+    const styles = liftAtRules(source[selector]);
     target[selector] = target[selector]
       ? { ...target[selector], ...styles }
       : styles;

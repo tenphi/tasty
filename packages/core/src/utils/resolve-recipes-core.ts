@@ -18,8 +18,8 @@
 import type { RecipeStyles, Styles } from '../styles/types';
 
 import { isSelector } from './is-selector';
+import { liftAtRules } from './lift-at-rules';
 import { keepRemovedStates, mergeStyles } from './merge-styles';
-import { isStateMap } from './read-state-map';
 import { warnOnceDev } from './warnings';
 
 interface ParsedRecipeGroups {
@@ -121,8 +121,7 @@ function applyRecipes(
 
 /**
  * Resolve all `recipe` style properties in a styles object, those of its
- * sub-elements too. The at-rules of a sub-element, such as `@keyframes`, go to
- * the root: their names are for the whole page, and only the root is read.
+ * sub-elements too, and lift the at-rules of those to the root.
  *
  * @param styles - The styles object potentially containing `recipe` keys
  * @returns Resolved styles with recipe values merged in, or the original object
@@ -132,27 +131,10 @@ export function resolveRecipesWith(
   styles: Styles,
   recipes: Record<string, RecipeStyles> | null,
 ): Styles {
-  let result =
-    recipes && 'recipe' in styles ? applyRecipes(styles, recipes) : styles;
-
-  // Every render comes here. `for…in` makes no array of the keys.
-  for (const key in styles) {
-    if (!isSelector(key)) continue;
-    const nested = styles[key];
-    if (!nested || typeof nested !== 'object') continue;
-
-    const resolved = resolveRecipesWith(nested as Styles, recipes);
-    if (resolved !== nested) {
-      if (result === styles) result = { ...styles };
-      result[key] = resolved;
-    }
-    for (const name in resolved) {
-      const rules = resolved[name];
-      if (name[0] !== '@' || !isStateMap(rules)) continue;
-      if (result === styles) result = { ...styles };
-      result[name] = { ...rules, ...(result[name] as object) } as Styles;
-    }
-  }
-
-  return result;
+  return liftAtRules(
+    styles,
+    recipes
+      ? (own) => ('recipe' in own ? applyRecipes(own, recipes) : own)
+      : undefined,
+  );
 }

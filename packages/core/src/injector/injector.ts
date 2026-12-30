@@ -918,7 +918,8 @@ export class StyleInjector {
   }
 
   /**
-   * Check whether a given @property name was already injected by this injector.
+   * Check whether the page has a `@property` rule of Tasty for a name, from this
+   * injector or from the server.
    *
    * The name is a token: `$name` checks `--name`, and `#name` checks
    * `--name-color`.
@@ -933,7 +934,11 @@ export class StyleInjector {
 
     const property = getEffectiveDefinition(name, {});
 
-    return !!property && registry.injectedProperties.has(property.cssName);
+    return (
+      !!property &&
+      (registry.injectedProperties.has(property.cssName) ||
+        hasServerProperty(root, property.cssName, ''))
+    );
   }
 
   /**

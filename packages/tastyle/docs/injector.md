@@ -190,7 +190,7 @@ injectGlobal(
 | Function | Returns |
 | --- | --- |
 | `getCSSText(options?)` | All the CSS of the injector, without raw CSS and without what the server wrote |
-| `getCSSTextForNode(node, options?)` | The CSS of the classes in a part of the page, for example for a snapshot |
+| `getCSSTextForNode(node, options?)` | The CSS of the classes in a part of the page, without what the server wrote, for example for a snapshot |
 | `getRawCSSText(options?)` | The CSS of `injectRawCSS()` and `useRawCSS()`, without what the server wrote |
 | `isPropertyDefined(name, options?)` | Whether a custom property has an `@property` rule. `name` is a token, `$name` or `#name` |
 

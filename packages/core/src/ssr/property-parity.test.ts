@@ -11,6 +11,7 @@ import {
   createInjector,
   destroy,
   getCSSText,
+  isPropertyDefined,
   property,
 } from '../injector';
 import { SheetManager } from '../injector/sheet-manager';
@@ -383,6 +384,16 @@ it('hydration keeps a definition that only the server rendered', () => {
   style({ $rot: '30deg' })();
 
   expect(valueOnPage('--rot')).toBe('10deg');
+});
+
+it('isPropertyDefined() knows what only the server rendered', () => {
+  const collector = new ServerStyleCollector();
+  const renders = [define('$turn', angle('90deg')), style({ $size: '4px' })];
+  receive(serverRender(renders, collector), collector);
+
+  expect(isPropertyDefined('$turn')).toBe(true);
+  expect(isPropertyDefined('$size')).toBe(true);
+  expect(isPropertyDefined('$other')).toBe(false);
 });
 
 it('hydration keeps the definition of an extracted stylesheet', async () => {

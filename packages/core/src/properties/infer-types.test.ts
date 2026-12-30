@@ -149,14 +149,80 @@ describe('inferPropertyTypes', () => {
     });
   });
 
-  it('reads every declaration of every rule, and the first type wins', () => {
+  it('reads every declaration of every rule', () => {
     // The last declaration of a block can end with a line break.
     expect(
-      syntaxes('--a: 1; --b: 10px;', 'color: red', '\n  --c: 1s;\n  --a: 2s\n'),
+      syntaxes('--a: 1; --b: 10px;', 'color: red', '\n  --c: 1s;\n  --d: 2s\n'),
     ).toEqual({
       '--a': '<number>',
       '--b': '<length-percentage>',
       '--c': '<time>',
+      '--d': '<time>',
+    });
+  });
+
+  describe('values with no type in common', () => {
+    it.each([
+      ['10px', 'auto'],
+      ['10px', 'none'],
+      ['10px', '4px 8px'],
+      ['10px', '1px, 2px'],
+      ['10px', 'calc(1px * 2) var(--b)'],
+      ['10px', 'minmax(0, 1fr)'],
+      ['10px', '1fr'],
+      ['10px', 'url(a.png)'],
+      ['1', 'bold'],
+      ['1', '1px'],
+      ['1s', '1deg'],
+      ['100px', '"text"'],
+    ])('leave the property without a type: %s and %s', (a, b) => {
+      expect(syntaxes(`--a: ${a}`, `--a: ${b}`)).toEqual({ '--a': '*' });
+      expect(syntaxes(`--a: ${b}`, `--a: ${a}`)).toEqual({ '--a': '*' });
+    });
+
+    // The browser takes these for a property of every type, or finds out what
+    // they are.
+    it.each([
+      '50%',
+      '0',
+      '-0.0',
+      'inherit',
+      'revert-layer',
+      'calc(1px + (2px * 3))',
+      'max(1px, 2px)',
+      'var(--b)',
+      'var(--b, var(--c, 1px))',
+      'env(safe-area-inset-top)',
+      'if(media(print): 1px; else: 2px)',
+      '--double(2px)',
+    ])('are not a length and "%s"', (value) => {
+      for (const rules of [
+        ['--a: 1px', `--a: ${value}`],
+        [`--a: ${value}`, '--a: 1px'],
+      ]) {
+        expect(syntaxes(...rules)['--a']).toBe('<length-percentage>');
+      }
+    });
+
+    it('can come through a reference', () => {
+      for (const value of ['auto', '1s']) {
+        const types = inferPropertyTypes([
+          { selector: '.t', declarations: `--a: 1px; --b: ${value}` },
+          { selector: '.t:hover', declarations: '--a: var(--c)' },
+          { selector: '.t', declarations: '--c: var(--b)' },
+        ]);
+        expect(types.get('--a')!.syntax).toBe('*');
+        expect(types.get('--c')?.syntax).toBe(
+          value === '1s' ? '<time>' : undefined,
+        );
+      }
+    });
+
+    it('take the type of what refers to the property', () => {
+      expect(syntaxes('--a: 1px; --b: var(--a)', '--a: auto')).toEqual({
+        '--a': '*',
+        '--b': '*',
+      });
     });
   });
 
@@ -251,9 +317,7 @@ describe('inferPropertyTypes', () => {
       ).toEqual({ '--größe-color': '<color>', '--тень': '<color>' });
     });
 
-    // Two references can have two types. The value that comes first decides, not
-    // a name.
-    it('has the same type under any name', () => {
+    it('has no type when two references have two, under any name', () => {
       const typeOf = (name: string, [x, y]: string[]) =>
         syntaxes(
           [`--${name}: var(--${x})`, `--${x}: 2s`, `--${y}: 1px`]
@@ -263,8 +327,8 @@ describe('inferPropertyTypes', () => {
         )[`--${name}`];
 
       for (const name of ['a', 'm', 'z']) {
-        expect(typeOf(name, ['b', 'c'])).toBe('<time>');
-        expect(typeOf(name, ['c', 'b'])).toBe('<time>');
+        expect(typeOf(name, ['b', 'c'])).toBe('*');
+        expect(typeOf(name, ['c', 'b'])).toBe('*');
       }
     });
   });
@@ -366,6 +430,26 @@ describe('inferPropertyTypes', () => {
       },
     );
 
+    it('has no type when another call has a value of another kind', () => {
+      for (const calls of [
+        ['--a: 1px', '--a: auto', '--b: var(--a)'],
+        ['--b: var(--a)', '--a: auto', '--a: 1px'],
+        ['--a: 1', '--b: var(--a)', '--a: 1px'],
+      ]) {
+        expect(untypedAfter(calls)).toEqual(['--a', '--b']);
+      }
+      expect(untypedAfter(['--a: auto', '--a: 1px 2px', '--a: 0'])).toEqual([]);
+
+      const configured = createPropertyGraph();
+      untypedAfter(['--a: 1px; --b: var(--a)'], configured);
+      expect(
+        untypedAfter(
+          ['--a: auto'],
+          createPropertyGraph(() => configured),
+        ),
+      ).toEqual(['--a', '--b']);
+    });
+
     it('gets no type from another call', () => {
       const graph = createPropertyGraph();
       inferPropertyTypes([{ declarations: '--b: 2s' }], graph);
@@ -391,7 +475,7 @@ describe('inferPropertyTypes', () => {
       const getConfigured = vi.fn(createPropertyGraph);
       const graph = createPropertyGraph(() => getConfigured());
 
-      untypedAfter(['color: var(--text-color); --a: 1px'], graph);
+      untypedAfter(['color: var(--text-color); --a: 0'], graph);
       expect(getConfigured).not.toHaveBeenCalled();
 
       untypedAfter([LINK], graph);

@@ -1125,13 +1125,15 @@ Here `$gradient-angle: '0deg'` is detected as `<angle>` and `#theme` as `<color>
 
 A bare `0` could be of any type, so write it with a unit: `'$offset': '0px'`.
 
+All values of a property count, on the whole page. When two have different types, or one is a word or several values, as in `$w: { _: '200px', wide: 'auto' }`, the property has no type: every value works, but none can animate. For an animation, keep to one type, such as `'100%'` in place of `'auto'`. A bare `0`, `calc(…)`, `var(…)` and `inherit` go with any type.
+
 A value that depends on the element that uses it, as in the last row, leaves its property without a type on the whole page, because the browser computes a property with a type where you set it: `$pad: '1em'` on `:root` would be one length everywhere. A property that refers to it, anywhere in its value and in any component, has no type either: `'#label': '#text'` follows each element when `#text` is a `light-dark(…)`. If such a property has to animate, define its type with `@property` as below: an `em` length is then computed where you set it. Do the same for a property that refers to it.
 
 Tasty doesn't look into a `@function`, so `'#label': '$$pick(#text)'` is a `<color>`, computed where you set it. When the result depends on the element that uses it, as a `light-dark(…)` does, turn the type off: `'@property': { '$label-color': { syntax: '*' } }`. A `#label` there always has the type `<color>`.
 
 A token that refers to another one (`$a: '$b'`) gets the type of `$b` only when `$b` is set in the styles of the same element or in the keyframes that they animate. A sub-element is another element. Otherwise, define `$a` with `@property` if it has to animate. The reason is that a property with a type always has a value: where no style sets it, it has its initial value, such as `0px`, and a fallback as in `($a, 4x)` does not apply.
 
-Inference reads component styles, global styles, the keyframes that they animate, `useKeyframes()`, and the tokens of `configure()`. The browser, the server and the Babel plugin infer the same types. The `tokens` prop writes inline styles, which Tasty doesn't scan: give the token a default in `styles` too. An inferred property inherits, as any custom property does. In the browser it keeps the first type it gets, so reload the page after an edit that changes the type. To turn inference off, see [Auto Property Types](configuration.md#auto-property-types).
+Inference reads component styles, global styles, the keyframes that they animate, `useKeyframes()`, and the tokens of `configure()`. The browser, the server and the Babel plugin infer the same types. The `tokens` prop writes inline styles, which Tasty doesn't scan: give the token a default in `styles` too. An inferred property inherits, as any custom property does. In the browser, all values since the page loaded count, so reload the page after an edit that changes the type. To turn inference off, see [Auto Property Types](configuration.md#auto-property-types).
 
 Use explicit `@property` when you need non-default settings like `inherits: false`:
 
@@ -1154,7 +1156,7 @@ Two definitions don't always know each other, and neither do two inferred types.
 
 So define a property in `configure()` when its type or initial value matters to more than one component.
 
-A reference such as `'#label': '#text'` can miss its token in the same cases, except between `tastyStatic()` calls that share one CSS file. It also misses it when the server rendered one of the two components, and only the browser renders the other. Then `#label` is computed where you set it, and does not follow the elements inside. Every side knows the tokens of `configure()`, so set such a `#text` there.
+A reference such as `'#label': '#text'` can miss its token in the same cases, except between `tastyStatic()` calls that share one CSS file. It also misses it when the server rendered one of the two components, and only the browser renders the other. Then `#label` is computed where you set it, and does not follow the elements inside. In the same cases, a property can keep the type of one component when another one sets it to `auto`. Every side knows the tokens of `configure()`, so set such a `#text` there.
 
 ### Default properties
 

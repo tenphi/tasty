@@ -143,7 +143,7 @@ export class StyleInjector {
 
   /**
    * Register inferable custom properties used by a set of declarations. In a
-   * batch, it waits for the earlier writes: the first type of a property stays.
+   * batch, it waits for the earlier writes: a definition there stays.
    */
   inferProperties(
     rules: readonly InferenceRule[],

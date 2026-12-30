@@ -533,21 +533,38 @@ describe('extractPropertiesFromStyles', () => {
     },
   );
 
-  it('reads the keyframes that the styles animate, before their values', () => {
+  it('reads the keyframes that the styles animate, and their values', () => {
     const grow = { to: { $size: '30px' } };
     const keyframes = { spin: { to: { $turn: '1turn' } }, unused: grow };
 
     const properties = extractPropertiesFromStyles(
-      { animation: 'spin 1s', $turn: '30px', '@keyframes': { grow } },
+      { animation: 'spin 1s', $tilt: '$turn', '@keyframes': { grow } },
       { keyframes },
     );
 
-    expect(properties).toEqual([
-      {
-        name: '--turn',
-        css: '@layer tastyle.types { @property --turn { syntax: "<angle>"; inherits: true; initial-value: 0deg; } }',
-      },
-    ]);
+    expect(properties).toEqual(
+      ['--turn', '--tilt'].map((name) => ({
+        name,
+        css: `@layer tastyle.types { @property ${name} { syntax: "<angle>"; inherits: true; initial-value: 0deg; } }`,
+      })),
+    );
+  });
+
+  it('gives no type to a property whose values have none in common', () => {
+    const grow = { to: { $size: '30px' } };
+    const properties = extractPropertiesFromStyles({
+      animation: 'grow 1s',
+      '@keyframes': { grow },
+      $size: 'auto',
+      $lead: { _: '1.5', hovered: '20px' },
+    });
+
+    expect(properties).toEqual(
+      ['--size', '--lead'].map((name) => ({
+        name,
+        css: `@layer tastyle { @property ${name} { syntax: "*"; inherits: true; } }`,
+      })),
+    );
   });
 });
 

@@ -1611,7 +1611,7 @@ export const card = tastyStatic({ $pad: '${value}' });
       const animated = `
 import { tastyStatic } from '@tastyle/compiler/static';
 
-const card = tastyStatic({ animation: 'grow 1s', $size: '30deg', $lean: '1px' });
+const card = tastyStatic({ animation: 'grow 1s', $size: '3rem', $lean: '1deg' });
 `;
       const atRules = (css: string) =>
         css.match(
@@ -1624,7 +1624,7 @@ const card = tastyStatic({ animation: 'grow 1s', $size: '30deg', $lean: '1px' })
         configure(serverConfig);
         const collector = createServerStyleCollector();
         computeStylesWith(
-          { animation: 'grow 1s', $size: '30deg', $lean: '1px' },
+          { animation: 'grow 1s', $size: '3rem', $lean: '1deg' },
           undefined,
           { getCollector: () => collector },
         );

@@ -93,7 +93,7 @@ export default function RootLayout({
 }
 ```
 
-If you call `configure()`, import the module that calls it in both files. Server Components have their own copy of the modules, and need the same states, recipes and units.
+If you call `configure()`, import the module that calls it in both files. Server Components have their own copy of the modules, and need the same states, recipes and units. If a Server Action returns elements, import it in the file of the action too: on a new server, the action can run before the layout loads.
 
 `TastyRegistry` props:
 

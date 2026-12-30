@@ -470,7 +470,7 @@ Tasty 3 guessed what they mean. Tasty 4 does not, so they do less than before. T
 - **Exports and options that are gone.** The report and TypeScript name [each one](#removed-exports-and-options). One option gives no message: `gc.touchInterval` counts renders now, so use a lower number to clean up as often as before.
 - **`cleanup()` and `gc()`** delete a style only when an earlier call has found it unused too, at least [`grace`](injector.md#unused-styles) before. Tasty 3 counted from when it wrote the style, so the first call could delete it.
 - **`boldFontWeight` as a style** is a type error. It never did anything: it is a field of a preset.
-- **`fill: null`** and the like remove the style of every base. Before, it did nothing if the component directly below did not set the style, but one further down did.
+- **`null`, `false` and `'@inherit'`** work through all the components that extend each other. Before, `null` and `'@inherit'` did nothing if the component directly below did not set the style or the state, but one further down did. And after `border: null` or `border: false`, a map without a default in the next component, such as `border: { hovered: true }`, brought the old border back. The same is true for a sub-element, as in `Icon: null`.
 - **`configure()` does nothing after `useGlobalStyles()` or `injectGlobal()`**, as after any other style. Call it first. A warning in development tells you. The rules of these two functions come after the `globalStyles` of `configure()`, so they win.
 - **Raw CSS comes last.** A rule of `useRawCSS()` or `injectRawCSS()` wins over any other with the same weight. For example, `.menu .item` wins over the styles of a component, which weigh as much as two classes. In Tasty 3, that depended on which one the page had first, and the server and the browser could differ. [Some styles from a server](react-api.md#userawcss) still come after it. With an `id`, an empty string removes the CSS. Before, it did nothing.
 - **New styles take the place of the old ones** in `useGlobalStyles()` and in `useRawCSS()` with an `id`. In Tasty 3 they went to the end, so of two calls with the same style, the one that changed last won. Now the order stays that of the first render, also after an update.
@@ -488,6 +488,7 @@ Browsers ignored some values that work now, so a style that did nothing can chan
 - `inherit`, `initial`, `unset`, `revert` and `revert-layer` work in every style, such as `paddingTop: 'inherit'`. In `border: 'inherit top'`, only the top inherits. Before, all four sides did.
 - `fill: 'none'` is a transparent background, `outline: 'auto'` is the focus ring of the browser, and `maxWidth: 'none'` removes the limit of `width: 'max 20x'`.
 - `'@property'` in a style and `useProperty()` win over the type that Tasty guesses from a value. So `inherits: false` or another `initialValue` can start to work.
+- `'@keyframes'` and `'@property'` work in the styles of a sub-element too.
 
 ## What the command does for you
 

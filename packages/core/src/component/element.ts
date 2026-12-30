@@ -12,6 +12,7 @@ import {
   layerMaps,
   layerStyle,
   restoreDefaultProps,
+  takeProps,
   withTheme,
 } from './props';
 import { createClassNames, createVariants } from './styles';
@@ -48,6 +49,11 @@ export function createElementResolver(
     ref: _ref,
     ...defaultProps
   } = options;
+  // The mods go over these.
+  const defaultAttributeKeys = Object.keys(defaultProps).filter((name) =>
+    name.startsWith('data-'),
+  );
+  const defaultAttributes = takeProps(defaultProps, defaultAttributeKeys) ?? {};
   const defaultPropKeys = Object.keys(defaultProps);
   const defaultMods = withTheme(modsOption, themeOption);
 
@@ -61,7 +67,15 @@ export function createElementResolver(
   );
   const getClassNames = createClassNames(scope);
 
-  return (incomingProps) => {
+  return (instanceProps) => {
+    // First of all, because a default can be a style prop, a mod prop or a token
+    // prop, or one that a prop handler takes.
+    let incomingProps = instanceProps;
+    if (defaultPropKeys.length > 0) {
+      incomingProps = { ...defaultProps, ...instanceProps };
+      restoreDefaultProps(incomingProps, defaultProps, defaultPropKeys);
+    }
+
     // Global props middleware (`configure({ propHandlers })`). Runs before any
     // destructuring so a handler can rewrite every tasty prop — `styles`, `mods`,
     // `tokens`, `variant`, `as`, `element`, `qa` — and strip its own custom props
@@ -128,7 +142,7 @@ export function createElementResolver(
       'data-element': element || elementOption,
       'data-qa': qa || qaOption,
       'data-qaval': qaVal === 0 ? qaVal : qaVal || qaValOption,
-      ...defaultProps,
+      ...defaultAttributes,
       ...dataAttributes,
       ...otherProps,
       className: allClassNames,
@@ -136,7 +150,7 @@ export function createElementResolver(
     };
     if (ref) props.ref = ref;
 
-    restoreDefaultProps(props, defaultProps, defaultPropKeys);
+    restoreDefaultProps(props, defaultAttributes, defaultAttributeKeys);
 
     const type = as ?? typeOption;
     handleIsProperties(props, typeof type !== 'string');

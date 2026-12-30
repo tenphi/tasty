@@ -258,6 +258,25 @@ export const componentCases: ComponentCase[] = [
     out: { attributes: { 'data-size': 'b', 'data-tone': 'c' } },
   },
   {
+    name: 'defaults of style props, mod props and token props',
+    options: [
+      {
+        styleProps: ['padding'],
+        modProps: ['size'],
+        tokenProps: ['gap'],
+        padding: '1x',
+        display: 'flex',
+        size: 'large',
+        gap: '2px',
+      },
+    ],
+    props: { padding: undefined, display: 'grid' },
+    out: {
+      attributes: { 'data-size': 'large', style: '--gap:2px' },
+      styles: { padding: '1x', display: 'grid' },
+    },
+  },
+  {
     name: 'the theme option',
     options: [{ theme: 'calm' }],
     props: { theme: undefined },
@@ -397,6 +416,19 @@ export const componentCases: ComponentCase[] = [
     options: [{ mods: { active: true } }],
     props: { tone: 'warm' },
     out: { attributes: { 'data-active': '', 'data-tone': 'warm' } },
+  },
+  {
+    name: 'a prop handler, for a default prop',
+    config: {
+      propHandlers: {
+        tone: ({ tone, ...props }) => ({
+          ...props,
+          mods: { tone: tone as string },
+        }),
+      },
+    },
+    options: [{ tone: 'warm' }],
+    out: { attributes: { 'data-tone': 'warm' } },
   },
 
   // Sub-elements

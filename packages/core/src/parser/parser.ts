@@ -1,7 +1,9 @@
 import { foldDslCase, stripComments } from '../utils/string';
+import { getGlobalPredefinedTokens } from '../utils/styles';
 import { checkInDevBuild, warnOnceInDevBuild } from '../utils/warnings';
 
-import { classify } from './classify';
+import { BROKEN, classify } from './classify';
+import { RE_ANY_VALUE_FUNC } from './const';
 import { Lru } from './lru';
 import { scan } from './tokenizer';
 import type {
@@ -68,10 +70,21 @@ export class StyleParser {
   }
 
   /* ---------------- Internals ---------------- */
-  /** Reads a value, or what is in parentheses: there, every token counts. */
-  private parse(src: string, isInner: boolean): ProcessedStyle {
+  /**
+   * Reads a value, or what is in parentheses: there, every token counts.
+   *
+   * @param parents - The tokens that it is a part of
+   * @param isOwn - Whether the caller can change the groups, so that they can't
+   *   be the ones in the cache
+   */
+  private parse(
+    src: string,
+    isInner: boolean,
+    parents: readonly string[] = [],
+    isOwn = false,
+  ): ProcessedStyle {
     const key = isInner ? `\0${src}` : src;
-    const hit = this.cache.get(key);
+    const hit = isOwn ? undefined : this.cache.get(key);
     if (hit) return hit;
 
     // strip comments, then lowercase what has no case of its own
@@ -184,16 +197,55 @@ export class StyleParser {
       }
     };
 
-    scan(stripped, (tok, isComma, isSlash) => {
-      if (tok) {
-        // Accumulate raw token into currentGroup.input
-        if (currentGroup.input) {
-          currentGroup.input += ` ${tok}`;
-        } else {
-          currentGroup.input = tok;
-        }
+    let token = '';
+    /** Whether the tokens are what a `#name` stands for. */
+    let isColor = false;
+    const recurse = (sub: string, own?: boolean) =>
+      this.parse(sub, true, [...parents, token], own);
 
-        pushToken(classify(tok, this.opts, (sub) => this.parse(sub, true)));
+    const read = (tok: string, isComma: boolean, isSlash: boolean) => {
+      if (tok) {
+        token = tok;
+        const replacement =
+          (tok[0] === '$' || tok[0] === '#') && tok !== '#current'
+            ? getGlobalPredefinedTokens()[tok.toLowerCase()]
+            : undefined;
+
+        if (parents.includes(tok)) {
+          checkInDevBuild(() =>
+            warnOnceInDevBuild(
+              `circular:${tok}`,
+              `"${tok}" is ignored: a replace token or a unit can't stand for ` +
+                `itself, also not through another one.`,
+            ),
+          );
+          pushToken(BROKEN);
+        } else if (replacement === undefined) {
+          // Accumulate raw token into currentGroup.input
+          if (currentGroup.input) {
+            currentGroup.input += ` ${tok}`;
+          } else {
+            currentGroup.input = tok;
+          }
+
+          const result = classify(tok, this.opts, recurse);
+          // What a `#name` stands for is a color, also a `var(--brand)`, which
+          // has no type of its own.
+          pushToken(
+            isColor &&
+              result.bucket === Bucket.Value &&
+              RE_ANY_VALUE_FUNC.test(result.processed)
+              ? { ...result, bucket: Bucket.ColorValue }
+              : result,
+          );
+        } else {
+          // Its parts take the place of the name.
+          const outer = { parents, isColor };
+          parents = [...parents, tok];
+          isColor ||= tok[0] === '#';
+          scan(foldDslCase(stripComments(replacement)), read);
+          ({ parents, isColor } = outer);
+        }
       }
       if (isSlash) {
         // CSS leaves out a middle part this way: `30 / / 1x` in `borderImage`.
@@ -201,7 +253,8 @@ export class StyleParser {
         endPart();
       }
       if (isComma) endGroup();
-    });
+    };
+    scan(stripped, read);
 
     // push final group if not already
     if (currentPart.all.length || parts.length || hasDropped || !groups.length)
@@ -216,7 +269,7 @@ export class StyleParser {
     }
     const result: ProcessedStyle = { output, groups };
     Object.freeze(result);
-    this.cache.set(key, result);
+    if (!isOwn) this.cache.set(key, result);
     return result;
   }
 

@@ -1,7 +1,6 @@
 import { isLowerColorKeyword } from '../utils/color-math';
 import { isTransparent, mixColorAlpha } from '../utils/color-space';
 import { getGlobalPredefinedTokens } from '../utils/styles';
-import { foldDslCase } from '../utils/string';
 import { checkInDevBuild, warnOnceInDevBuild } from '../utils/warnings';
 
 import {
@@ -9,7 +8,6 @@ import {
   CSS_WIDE_KEYWORDS,
   DERIVED_COLOR_FUNCS,
   POLYMORPHIC_COLOR_FUNC,
-  RE_ANY_VALUE_FUNC,
   RE_COLOR_LAYER,
   RE_COLOR_NAME,
   RE_COLOR_VAR,
@@ -29,7 +27,6 @@ import {
   isCompound,
   readNameToken,
 } from './const';
-import { StyleParser } from './parser';
 import { readSigns, scan } from './tokenizer';
 import type {
   ClassifiedToken,
@@ -39,10 +36,13 @@ import type {
 } from './types';
 import { Bucket } from './types';
 
+/** Parses a part of a token. With `isOwn`, the caller can change the groups. */
+type Recurse = (str: string, isOwn?: boolean) => ProcessedStyle;
+
 /** A token that is left out: there is nothing in it, or it would be broken CSS. */
 const DROPPED: ClassifiedToken = { bucket: Bucket.Mod, processed: '' };
 /** A dropped token that leaves its group without a meaning. */
-const BROKEN: ClassifiedToken = { ...DROPPED, isBroken: true };
+export const BROKEN: ClassifiedToken = { ...DROPPED, isBroken: true };
 
 /**
  * Convert an opacity suffix to the percentage `color-mix()` needs, by shifting
@@ -80,28 +80,17 @@ function fadeColor(color: string, rawAlpha: string): string {
  *
  * Returns `null` when an operand is not a color.
  */
-function layerColors(
-  token: string,
-  opts: ParserOptions,
-  recurse: (str: string) => ProcessedStyle,
-): string | null {
+function layerColors(token: string, recurse: Recurse): string | null {
   const operands = token.split('+').map((part) => part.match(RE_COLOR_LAYER));
   if (operands.some((match) => !match)) return null;
 
-  const colorOf = (input: string) => {
-    const { bucket, processed } = classify(input, opts, recurse);
-    return bucket === Bucket.Color || bucket === Bucket.ColorValue
-      ? processed
-      : null;
-  };
-
   const [base, ...layers] = operands as RegExpMatchArray[];
-  let result = colorOf(base[0]);
-  if (result === null) return null;
+  let result = readColor(base[0], recurse);
+  if (!result) return null;
 
   for (const [, name, rawAlpha] of layers) {
-    const color = colorOf(name);
-    if (color === null) return null;
+    const color = readColor(name, recurse);
+    if (!color) return null;
 
     // A transparent layer paints nothing.
     if (isTransparent(color)) continue;
@@ -166,25 +155,98 @@ function isSingleColor(group: StyleDetails | undefined): boolean {
   return !!group && group.all.length === 1 && group.colors.length === 1;
 }
 
+/** The color that a value stands for, if it is a single one. */
+function readColor(value: string, recurse: Recurse): string | undefined {
+  const { groups } = recurse(value);
+  return groups.length < 2 && isSingleColor(groups[0])
+    ? groups[0].colors[0]
+    : undefined;
+}
+
 /**
- * Classify the value of a replace token. An untyped reference in a `#name`, such
- * as `var(--brand)` or `if(…)`, is meant as a color, so it can be read as one
- * too.
+ * A replace token (`configure({ replaceTokens })`) with an opacity suffix, such
+ * as `#name.5`. The parser itself reads one without a suffix.
+ *
+ * @param name - The token without the suffix
+ * @param value - What the token stands for
  */
-function classifyReplacement(
+function fadeReplacement(
+  token: string,
   name: string,
   value: string,
+  rawAlpha: string,
   opts: ParserOptions,
-  recurse: (str: string) => ProcessedStyle,
+  recurse: Recurse,
 ): ClassifiedToken {
-  // Fold the token value the same way the parser folds its input.
-  const result = classify(foldDslCase(value), opts, recurse);
+  // Another name of a token: the suffix goes to that token.
+  if (RE_COLOR_NAME.test(value)) {
+    const processed = readColor(`${value}.${rawAlpha}`, recurse);
+    return processed ? { bucket: Bucket.Color, processed } : DROPPED;
+  }
 
-  return name[0] === '#' &&
-    result.bucket === Bucket.Value &&
-    RE_ANY_VALUE_FUNC.test(result.processed)
-    ? { ...result, bucket: Bucket.ColorValue }
-    : result;
+  // A color function has channels, and so an alpha to write: a native one, or a
+  // parse function such as `okhsl()`. A derived one, such as `light-dark()`, and
+  // a `var()` have none.
+  const [, call = '', args = ''] = value.match(RE_FUNC_CALL) ?? [];
+  const func = call.toLowerCase();
+  // `rgba` and `hsla` are other names of `rgb` and `hsl`.
+  const nativeFunc = func.replace(/a$/, '');
+  const isNative = COLOR_FUNCS.has(nativeFunc);
+  if (
+    !DERIVED_COLOR_FUNCS.has(func) &&
+    (isNative || (opts.functions && func in opts.functions))
+  ) {
+    // The suffix replaces the alpha after a slash, or the last value between
+    // commas: `0, 0, 0, .5` or `var(--rgb), .5`.
+    const channels: string[] = [];
+    let start = 0;
+    readSigns(`${args},`, (sign, i) => {
+      if (start < 0 || (sign !== ',' && sign !== '/')) return;
+      channels.push(args.slice(start, i));
+      start = sign === '/' ? -1 : i + 1;
+    });
+    if (isNative && start > 0 && channels.length % 2 === 0) channels.pop();
+
+    const alpha =
+      rawAlpha[0] === '$'
+        ? `var(--${rawAlpha.slice(1)})`
+        : +rawAlpha && `.${rawAlpha}`;
+    const text = channels.join(' ');
+    // A parse function has to make CSS of it.
+    if (!isNative)
+      return classify(`${func}(${text} / ${alpha})`, opts, recurse);
+
+    const parsed = parseInner(text, recurse);
+    return parsed
+      ? {
+          bucket: Bucket.Color,
+          processed: `${nativeFunc}(${parsed.output} / ${alpha})`,
+        }
+      : BROKEN;
+  }
+
+  // A value with no alpha channel to write into is faded as a whole.
+  const color = readColor(name, recurse);
+  if (!color) {
+    checkInDevBuild(() => {
+      // What the parser dropped has a warning of its own.
+      if (!recurse(name).output) return;
+      warnOnceInDevBuild(
+        `dropped-color:${token}`,
+        `"${token}" is ignored: "${name}" holds "${value}", which is not a ` +
+          `color.`,
+      );
+    });
+    return DROPPED;
+  }
+
+  return {
+    bucket: Bucket.Color,
+    // A transparent color stays as it is: `#clear.5` is `#clear`.
+    processed: isTransparent(color)
+      ? 'transparent'
+      : fadeColor(color, rawAlpha),
+  };
 }
 
 /** Where the parenthesis that opens at `openIdx` closes. */
@@ -299,39 +361,11 @@ function markResolutions(args: string): string {
 /** Parse what is in parentheses. `null` when it lost a part. */
 function parseInner(
   inner: string,
-  recurse: (str: string) => ProcessedStyle,
+  recurse: Recurse,
+  isOwn?: boolean,
 ): ProcessedStyle | null {
-  const parsed = recurse(inner);
+  const parsed = recurse(inner, isOwn);
   return parsed.output || !inner.trim() ? parsed : null;
-}
-
-/**
- * Re-parses a value through the parser until it stabilizes (no changes)
- * or max iterations reached. This allows units to reference other units.
- * Example: { x: '8px', y: '2x' } -> '1y' resolves to '16px'
- */
-function resolveUntilStable(
-  value: string,
-  opts: ParserOptions,
-  recurse: (str: string) => ProcessedStyle,
-  maxIterations = 10,
-): string {
-  let current = value;
-  for (let i = 0; i < maxIterations; i++) {
-    // Check if the current value contains a custom unit that needs resolution
-    const unitMatch = current.match(RE_UNIT_NUM);
-    if (!unitMatch) break; // Not a unit number, no resolution needed
-
-    const unitName = unitMatch[1];
-    // Only recurse if the unit is a custom unit we know about
-    // Any unit not in opts.units is assumed to be a native CSS unit
-    if (!opts.units || !(unitName in opts.units)) break;
-
-    const result = recurse(current);
-    if (result.output === current) break; // Stable
-    current = result.output;
-  }
-  return current;
 }
 
 /**
@@ -357,7 +391,7 @@ export function breaksCSS(value: string): boolean {
 export function classify(
   raw: string,
   opts: ParserOptions,
-  recurse: (str: string) => ProcessedStyle,
+  recurse: Recurse,
 ): ClassifiedToken {
   const token = raw.trim();
   if (!token || breaksCSS(token)) return DROPPED;
@@ -383,15 +417,16 @@ export function classify(
     }
 
     const inner = nameToken.args.trim();
-    const parsedInner = parseInner(inner, recurse);
+    const parsedInner = parseInner(inner, recurse, true);
     if (!parsedInner) return BROKEN;
 
     // @function polyfill: when a compiled closure is registered for this
     // function, inline the call into plain CSS instead of emitting the
     // (limited-support) native `--name(...)` call.
     if (!isColor && opts.functions && cssName in opts.functions) {
-      const groups = inner ? new StyleParser(opts).process(inner).groups : [];
-      const funcResult = opts.functions[cssName](groups);
+      const funcResult = opts.functions[cssName](
+        inner ? parsedInner.groups : [],
+      );
       // Empty result signals a recursion-cycle bail: leave the call as-is.
       if (funcResult !== '') {
         const result = classify(
@@ -415,7 +450,7 @@ export function classify(
   // `#surface`. The `+` joins only color tokens, so with anything else the whole
   // token is dropped.
   if (isCompound(token)) {
-    const layered = layerColors(token, opts, recurse);
+    const layered = layerColors(token, recurse);
     if (layered !== null) return { bucket: Bucket.Color, processed: layered };
 
     checkInDevBuild(() =>
@@ -457,200 +492,6 @@ export function classify(
     };
   }
 
-  // 0c. Check for predefined tokens (configured via configure({ replaceTokens: {...} }))
-  // Must happen before default $ and # handling to allow overriding
-  if (token[0] === '$' || token[0] === '#') {
-    const predefinedTokens = getGlobalPredefinedTokens();
-    if (predefinedTokens) {
-      // Exact match. Keys are stored lowercase, and token names are matched
-      // case-insensitively even though the name they *emit* keeps its case.
-      const lookupKey = token.toLowerCase();
-      if (lookupKey in predefinedTokens) {
-        return classifyReplacement(
-          token,
-          predefinedTokens[lookupKey],
-          opts,
-          recurse,
-        );
-      }
-      // Check for color token with alpha suffix: #token.alpha or #token.$prop
-      if (token[0] === '#') {
-        const alphaMatch = token.match(RE_TOKEN_ALPHA);
-        if (alphaMatch) {
-          const [, baseToken, rawAlpha] = alphaMatch;
-          const baseKey = baseToken.toLowerCase();
-          if (baseKey in predefinedTokens) {
-            const resolvedValue = predefinedTokens[baseKey];
-
-            // Another name of a token: the suffix goes to that token.
-            if (RE_COLOR_NAME.test(resolvedValue)) {
-              return classify(
-                `${foldDslCase(resolvedValue)}.${rawAlpha}`,
-                opts,
-                recurse,
-              );
-            }
-
-            // A value with no alpha channel to write into is faded as a whole.
-            const fadeWhole = (): ClassifiedToken => {
-              const { bucket, processed } = classifyReplacement(
-                baseToken,
-                resolvedValue,
-                opts,
-                recurse,
-              );
-              if (bucket !== Bucket.Color && bucket !== Bucket.ColorValue) {
-                // An empty value was dropped with a warning of its own.
-                if (processed) {
-                  checkInDevBuild(() =>
-                    warnOnceInDevBuild(
-                      `dropped-color:${token}`,
-                      `"${token}" is ignored: "${baseToken}" holds ` +
-                        `"${resolvedValue}", which is not a color.`,
-                    ),
-                  );
-                }
-                return DROPPED;
-              }
-
-              return {
-                bucket: Bucket.Color,
-                // A transparent color stays as it is: `#clear.5` is `#clear`.
-                processed: isTransparent(processed)
-                  ? 'transparent'
-                  : fadeColor(processed, rawAlpha),
-              };
-            };
-
-            // For color functions like rgb(), rgba(), hsl(), hwb(), etc., inject alpha.
-            // This covers all standard CSS color functions plus any custom color
-            // function registered as a parse function (e.g. okhsl/okhst via plugins),
-            // so no function name is hardcoded here.
-            const funcMatch = resolvedValue.match(RE_FUNC_CALL);
-            if (funcMatch) {
-              const [, funcName, args] = funcMatch;
-              const lowerFunc = funcName.toLowerCase();
-              const isCustomFunc = !!(
-                opts.functions &&
-                lowerFunc in opts.functions &&
-                !COLOR_FUNCS.has(lowerFunc) &&
-                !COLOR_FUNCS.has(funcName.replace(/a$/i, '').toLowerCase())
-              );
-              // Native color function name with the legacy 'a' suffix dropped
-              // (rgba->rgb, hsla->hsl). Custom functions keep their original name.
-              const normalizedFunc = isCustomFunc
-                ? lowerFunc
-                : funcName.replace(/a$/i, '').toLowerCase();
-              // Only a native CSS color function or a registered custom parse
-              // function has channels, and so an alpha to write. A derived color
-              // function (color-mix, light-dark, …) and a `var()` have none.
-              const hasChannels =
-                (COLOR_FUNCS.has(normalizedFunc) ||
-                  COLOR_FUNCS.has(lowerFunc) ||
-                  isCustomFunc) &&
-                !DERIVED_COLOR_FUNCS.has(lowerFunc);
-              if (!hasChannels) return fadeWhole();
-              // Handle $prop syntax for custom property alpha
-              let alpha: string;
-              if (rawAlpha.startsWith('$')) {
-                const propName = rawAlpha.slice(1);
-                alpha = `var(--${propName})`;
-              } else {
-                alpha = rawAlpha === '0' ? '0' : `.${rawAlpha}`;
-              }
-              // Normalize to modern syntax: replace top-level commas with spaces
-              // Preserves commas inside nested functions like min(), max(), clamp()
-              const normalizeArgs = (a: string) => {
-                let result = '';
-                let depth = 0;
-                for (let i = 0; i < a.length; i++) {
-                  const c = a[i];
-                  if (c === '(') {
-                    depth++;
-                    result += c;
-                  } else if (c === ')') {
-                    depth = Math.max(0, depth - 1);
-                    result += c;
-                  } else if (c === ',' && depth === 0) {
-                    // Skip comma and any following whitespace at top level
-                    while (i + 1 < a.length && /\s/.test(a[i + 1])) i++;
-                    result += ' ';
-                  } else {
-                    result += c;
-                  }
-                }
-                return result;
-              };
-              // Helper: find last top-level occurrence of a character (ignores parentheses)
-              const findLastTopLevel = (str: string, ch: string) => {
-                let depth = 0;
-                for (let i = str.length - 1; i >= 0; i--) {
-                  const c = str[i];
-                  if (c === ')') depth++;
-                  else if (c === '(') depth = Math.max(0, depth - 1);
-                  else if (c === ch && depth === 0) return i;
-                }
-                return -1;
-              };
-
-              // Check if already has alpha:
-              // - Modern syntax: has `/` separator at top level (works with dynamic alpha like var()/calc())
-              // - Legacy syntax: function ends with 'a' (rgba, hsla) and has exactly 4 top-level comma-separated values
-              const slashIdx = findLastTopLevel(args, '/');
-              const hasModernAlpha = slashIdx !== -1;
-
-              // Count top-level commas to avoid commas inside nested functions
-              let topLevelCommaCount = 0;
-              let lastTopLevelComma = -1;
-              {
-                let depth = 0;
-                for (let i = 0; i < args.length; i++) {
-                  const c = args[i];
-                  if (c === '(') depth++;
-                  else if (c === ')') depth = Math.max(0, depth - 1);
-                  else if (c === ',' && depth === 0) {
-                    topLevelCommaCount++;
-                    lastTopLevelComma = i;
-                  }
-                }
-              }
-
-              const hasLegacyAlpha =
-                !hasModernAlpha &&
-                /a$/i.test(funcName) &&
-                topLevelCommaCount === 3;
-
-              const colorArgs =
-                hasModernAlpha || hasLegacyAlpha
-                  ? normalizeArgs(
-                      hasModernAlpha
-                        ? args.slice(0, slashIdx).trim()
-                        : args.slice(0, lastTopLevelComma).trim(),
-                    )
-                  : normalizeArgs(args);
-
-              const constructed = `${normalizedFunc}(${colorArgs} / ${alpha})`;
-
-              // Custom functions (not native CSS) must be re-classified
-              // so the function handler can convert them to valid CSS
-              if (
-                !COLOR_FUNCS.has(normalizedFunc) &&
-                opts.functions &&
-                normalizedFunc in opts.functions
-              ) {
-                return classify(constructed, opts, recurse);
-              }
-
-              return { bucket: Bucket.Color, processed: constructed };
-            }
-
-            return fadeWhole();
-          }
-        }
-      }
-    }
-  }
-
   // 0. Direct var(--*-color) token
   if (token.startsWith('var(') && RE_COLOR_VAR.test(token)) {
     return { bucket: Bucket.Color, processed: token };
@@ -682,6 +523,17 @@ export function classify(
     const alphaMatch = token.match(RE_TOKEN_ALPHA);
     if (alphaMatch) {
       const [, baseToken, rawAlpha] = alphaMatch;
+      const replacement = getGlobalPredefinedTokens()[baseToken.toLowerCase()];
+      if (replacement !== undefined) {
+        return fadeReplacement(
+          token,
+          baseToken,
+          replacement,
+          rawAlpha,
+          opts,
+          recurse,
+        );
+      }
       const base = baseToken.slice(1);
 
       // Opacity applies to the color variable as a whole. The token may hold
@@ -783,10 +635,9 @@ export function classify(
 
     // user function (provided via opts)
     if (opts.functions && fname in opts.functions) {
-      if (!parseInner(inner, recurse)) return BROKEN;
-      // A parser of its own, so that the function gets groups of its own.
-      const { groups } = new StyleParser(opts).process(inner);
-      const funcResult = opts.functions[fname](groups);
+      const parsedInner = parseInner(inner, recurse, true);
+      if (!parsedInner) return BROKEN;
+      const funcResult = opts.functions[fname](parsedInner.groups);
       // Re-classify the result to determine proper bucket (e.g., if it returns a color)
       // Pass functions: undefined to prevent infinite recursion if result matches a function pattern
       return classify(funcResult, { ...opts, functions: undefined }, recurse);
@@ -874,42 +725,26 @@ export function classify(
 
   // 9. Unit number
   const um = token.match(RE_UNIT_NUM);
-  if (um) {
-    const unit = um[1];
-    const numericPart = parseFloat(token.slice(0, -unit.length));
-    const handler = opts.units && opts.units[unit];
-    if (handler) {
-      if (typeof handler === 'string') {
-        // Check if this is a raw CSS unit (e.g., "8px", "1rem")
-        const rawMatch = handler.match(RE_RAW_UNIT);
-        if (rawMatch) {
-          // Raw unit: calculate directly instead of using calc()
-          const [, baseNum, cssUnit] = rawMatch;
-          const result = numericPart * parseFloat(baseNum);
-          const processed = `${result}${cssUnit}`;
-          // Re-parse to resolve any nested units (e.g., units referencing other units)
-          const resolved = resolveUntilStable(processed, opts, recurse);
-          return { bucket: Bucket.Value, processed: resolved };
-        }
+  const handler = um && opts.units?.[um[1]];
+  if (handler) {
+    const number = parseFloat(token);
+    let processed: string;
 
-        // Non-raw handler (e.g., "var(--gap)", "calc(...)"): use calc() wrapping
-        const base = handler;
-        if (numericPart === 1) {
-          return { bucket: Bucket.Value, processed: base };
-        }
-        return {
-          bucket: Bucket.Value,
-          processed: `calc(${numericPart} * ${base})`,
-        };
+    if (typeof handler !== 'string') {
+      processed = recurse(handler(number)).output;
+    } else {
+      const [, scale, unit] = handler.match(RE_RAW_UNIT) ?? [];
+      if (unit) {
+        processed = `${number * parseFloat(scale)}${unit}`;
+        // Most units stand for one of CSS.
+        if (unit in opts.units!) processed = recurse(processed).output;
       } else {
-        // Function units return complete CSS expressions, no wrapping needed
-        const inner = handler(numericPart);
-        return {
-          bucket: Bucket.Value,
-          processed: inner,
-        };
+        const { output } = recurse(handler);
+        processed =
+          number === 1 || !output ? output : `calc(${number} * ${output})`;
       }
     }
+    return processed ? { bucket: Bucket.Value, processed } : BROKEN;
   }
 
   // 9b. Unknown numeric+unit → treat as literal value (e.g., 1fr)

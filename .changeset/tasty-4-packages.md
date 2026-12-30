@@ -78,6 +78,7 @@ These changes are less common:
 **What gets better in styles**
 
 - **Values that did nothing work now:** `inherit` and `unset` in every style, `fill: 'none'`, `border: 1`, `gridTemplate: 3`, `gap` in keyframes, and capitals in keywords and in your own functions and units. In `transition`, `maxHeight` and every other name of a style, such as `svgFill`.
+- **Replace tokens** can have several parts, as in `$ring: '0 0 0 1bw #focus'`, and a custom unit can use tokens and other units.
 - **Color tokens** can have the value of another property, `'#brand': '$app-brand'`, or one with `if()` or `attr()`.
 - **Empty parts of a value stay**, as in `var(--ring,)` and `borderImage: 'url(a.png) 30 / / 1x'`.
 - **More CSS in the values:** `outline: 'auto'`, `radius: '1r / 2r'`, `border: 'thin'`, `padding: '2x inherit'`, tokens such as `$2xl`, and the states `@media(print)`, `@($size=2x)` and `[title='a"b']`.

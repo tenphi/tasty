@@ -2476,3 +2476,156 @@ describe('an opacity on a replace token', () => {
     },
   );
 });
+
+describe('what a replace token or a unit stands for', () => {
+  let styles: any;
+  let warn: ReturnType<typeof vi.spyOn>;
+
+  beforeAll(async () => {
+    styles = await vi.importActual<any>('../utils/styles');
+  });
+
+  beforeEach(async () => {
+    const { resetStyleWarnings } =
+      await vi.importActual<any>('../utils/warnings');
+    resetStyleWarnings();
+    vi.stubEnv('NODE_ENV', 'development');
+    warn = vi.spyOn(console, 'warn').mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    styles.resetGlobalPredefinedTokens();
+    vi.unstubAllEnvs();
+    warn.mockRestore();
+  });
+
+  /** What the value gives when the names of `tokens` stand for their text. */
+  function read(value: string, tokens: Record<string, string>) {
+    styles.setGlobalPredefinedTokens(tokens);
+    return new StyleParser({
+      units: { x: '8px', bw: 'var(--border-width)' },
+    }).process(value);
+  }
+
+  const parts = ({ groups }: ReturnType<typeof read>) =>
+    groups.map(({ colors, values, mods, all, parts }) => ({
+      colors,
+      values,
+      mods,
+      all,
+      parts: parts.map((part) => part.output),
+    }));
+
+  test.each([
+    ['1x 2x', '8px 16px'],
+    ['0 0 0 1bw #focus', '0 0 0 var(--border-width) var(--focus-color)'],
+    ['1x, 2x top', '8px, 16px top'],
+    ['a / 2x', 'a / 16px'],
+    ['1x /* a, b */ 2x', '8px 16px'],
+    ['1X #Focus', '8px var(--focus-color)'],
+  ])('reads each part of a token: %s', (held, css) => {
+    const result = read('$t', { $t: held });
+
+    expect(result.output).toBe(css);
+    // The groups are those of the same text without the token.
+    expect(parts(result)).toEqual(parts(read(held, {})));
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('puts the parts among those around the token', () => {
+    const tokens = { $pad: '1x 2x', $list: 'a, b', $deep: '$pad 3x' };
+
+    expect(read('$pad 3x, $list c', tokens).output).toBe(
+      '8px 16px 24px, a, b c',
+    );
+    expect(read('$deep', tokens).groups[0].values).toEqual([
+      '8px',
+      '16px',
+      '24px',
+    ]);
+    expect(read('max($list)', tokens).output).toBe('max(a, b)');
+  });
+
+  test('reads a unit made of tokens and other units', () => {
+    const units = {
+      x: '8px',
+      gap: '$gap',
+      sum: '(1x + 2px)',
+      twice: '2x',
+      fn: (n: number) => `${n}x`,
+      pair: (n: number) => `max(${n}twice, 1gap)`,
+    };
+    const css = (value: string) => new StyleParser({ units }).process(value);
+
+    expect(css('1gap').output).toBe('var(--gap)');
+    expect(css('2gap').output).toBe('calc(2 * var(--gap))');
+    expect(css('2sum').output).toBe('calc(2 * calc(8px + 2px))');
+    expect(css('2twice').output).toBe('32px');
+    expect(css('2fn').output).toBe('16px');
+    expect(css('2pair').output).toBe('max(32px, var(--gap))');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['$a', { $a: '$a' }, '$a'],
+    ['#a', { '#a': '#b', '#b': '#a' }, '#a'],
+    ['#a.5', { '#a': '#b', '#b': '#a' }, '#a.5'],
+    ['calc($a + 1px)', { $a: '($b * 2)', $b: 'max($a, 1px)' }, '$a'],
+  ])('ignores a token that stands for itself: %s', (value, tokens, name) => {
+    expect(read(value, tokens as any).output).toBe('');
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining(
+        `"${name}" is ignored: a replace token or a unit`,
+      ),
+    );
+  });
+
+  test('ignores a unit that stands for itself', () => {
+    const units = { a: '1b', b: '1a', c: '1c', d: (n: number) => `${n}d` };
+
+    for (const value of ['1a', '2b', '1c', '2d']) {
+      expect(new StyleParser({ units }).process(value).output).toBe('');
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining(`"${value}" is ignored`),
+      );
+    }
+  });
+
+  test('takes a name twice when it is not inside itself', () => {
+    expect(read('$a $a max($a, $b)', { $a: '1x', $b: '$a' }).output).toBe(
+      '8px 8px max(8px, 8px)',
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['rgb(0 0 0, .5)', 'rgb(0 0 0 / .3)'],
+    ['rgb(var(--rgb), .5)', 'rgb(var(--rgb) / .3)'],
+    ['rgb(0, 0, 0, .5)', 'rgb(0 0 0 / .3)'],
+    ['hsl(1, 2%, 3%, 50%)', 'hsl(1 2% 3% / .3)'],
+    ['rgb(min(1, 2), 3, 4, max(.1, .2))', 'rgb(min(1, 2) 3 4 / .3)'],
+    ['rgb(from #x r g b / .5)', 'rgb(from var(--x-color) r g b / .3)'],
+  ])('replaces the alpha of %s', (held, css) => {
+    expect(read('#c.3', { '#c': held }).output).toBe(css);
+  });
+});
+
+test('calls a function once, with groups of its own', () => {
+  const seen: StyleDetails[][] = [];
+  const own = new StyleParser({
+    functions: {
+      pick(groups) {
+        seen.push(groups);
+        // Changing them doesn't reach the next call.
+        const first = groups[0].values.shift();
+        return `max(${first}, 0px)`;
+      },
+    },
+    units: { x: '8px' },
+  });
+
+  expect(own.process('pick(1x 2x)').output).toBe('max(8px, 0px)');
+  expect(own.process('pick(1x 2x) 1x').output).toBe('max(8px, 0px) 8px');
+  expect(own.process('(1x 2x)').output).toBe('calc(8px 16px)');
+  expect(seen).toHaveLength(2);
+});

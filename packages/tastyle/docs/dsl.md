@@ -517,7 +517,7 @@ recognized.
 | `ow` | Outline width      | `3px`            | `1ow`   | `3px`            |
 | `sf` | Stable fraction    | `minmax(0, Nfr)` | `1sf`   | `minmax(0, 1fr)` |
 
-Units compile to plain values. Change the scale with `configure({ units: { x: '4px' } })`, or point a unit at a custom property when it must change at runtime: with `units: { x: 'var(--gap)' }`, `2x` compiles to `calc(2 * var(--gap))`. Setting a `$gap` or `$radius` token does not change the units. Register additional units the same way via [`configure()`](configuration.md#options).
+Units compile to plain values. Change the scale with `configure({ units: { x: '4px' } })`, or point a unit at a custom property when it must change at runtime: with `units: { x: 'var(--gap)' }`, `2x` compiles to `calc(2 * var(--gap))`. Setting a `$gap` or `$radius` token does not change the units. Register additional units the same way via [`configure()`](configuration.md#options). A unit can use tokens and other units: `m: '(1x + 2px)'`.
 
 These units, the units from `configure({ units })` and the CSS units are the only ones. In `image-set()`, `2x` is a resolution, as in CSS. Tasty passes any other unit (`2foo`) to CSS as written, where the browser drops the declaration; the linter's `valid-custom-unit` reports it.
 
@@ -547,7 +547,7 @@ const Card = tasty({
 });
 ```
 
-When a component uses `padding: '$card-padding'`, the parser replaces it with `'4x'` before generating CSS. When a component uses `fill: '#accent'`, it is replaced with `'#purple'`, which in turn resolves to `var(--purple-color)`. For how an opacity suffix applies to a replace token, see [CSS Color Functions](#css-color-functions) and [`#clear` is transparent](#clear-is-transparent).
+When a component uses `padding: '$card-padding'`, the parser replaces it with `'4x'` before generating CSS. When a component uses `fill: '#accent'`, it is replaced with `'#purple'`, which in turn resolves to `var(--purple-color)`. A value with several parts works like the same text in the style: `$ring: '0 0 0 1bw #focus'`. For how an opacity suffix applies to a replace token, see [CSS Color Functions](#css-color-functions) and [`#clear` is transparent](#clear-is-transparent).
 
 ---
 

@@ -17,6 +17,7 @@ import { isFunctionsPolyfillEnabled } from '../config-state';
 import type { FunctionDefinition, FunctionParameter } from '../injector/types';
 import type { StyleDetails } from '../parser/types';
 import type { Styles } from '../styles/types';
+import { checkTokenKey } from '../utils/check-token-key';
 import { normalizeDslName } from '../utils/string';
 import { customFunction, parseStyle, stringifyStyles } from '../utils/styles';
 
@@ -64,6 +65,7 @@ export function parseFunctionName(token: string): string {
  */
 export function parseParamName(token: string): string {
   if (token.startsWith('--')) return token;
+  checkTokenKey(token);
   return `--${normalizeDslName(token.replace(/^\$/, ''))}`;
 }
 

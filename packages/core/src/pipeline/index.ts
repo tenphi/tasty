@@ -29,6 +29,7 @@ import {
   extractLocalPredefinedStates,
 } from '../states';
 import type { Styles } from '../styles/types';
+import { checkTokenKey } from '../utils/check-token-key';
 import { dropEmptyValue, isDeclarationValue } from '../utils/empty-values';
 import { isSelector } from '../utils/is-selector';
 import { isStateMap, readWholeStateMap } from '../utils/read-state-map';
@@ -348,6 +349,7 @@ function processStyles(
       continue;
     }
     warnElementKey(key, styles[key]);
+    checkTokenKey(key);
 
     styleKeys.push(key);
   }

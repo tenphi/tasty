@@ -1004,13 +1004,6 @@ function mergeVariants(
 // matching `dedupe*Conditions` helpers live in `./materialize-contradictions`.
 // They're imported at the top of this file.
 
-const variantKeyCache = new WeakMap<SelectorVariant, string>();
-
-/**
- * Get a unique key for a variant (for deduplication).
- * Cached via WeakMap since variants are compared multiple times during
- * deduplication and sorting.
- */
 function getSelectorGroupKey(g: SelectorGroup): string {
   return `${g.negated ? '!' : ''}(${getBranchesKey(g.branches)})`;
 }
@@ -1053,6 +1046,13 @@ function getVariantContextKey(v: SelectorVariant): string {
   ].join('###');
 }
 
+const variantKeyCache = new WeakMap<SelectorVariant, string>();
+
+/**
+ * Get a unique key for a variant (for deduplication).
+ * Cached via WeakMap since variants are compared multiple times during
+ * deduplication and sorting.
+ */
 function getVariantKey(v: SelectorVariant): string {
   const cached = variantKeyCache.get(v);
   if (cached !== undefined) return cached;
@@ -1694,36 +1694,14 @@ function factorAndGroup(variants: SelectorVariant[]): SelectorVariant {
 
   // Try to factor branches into independent :is() groups per attribute
   // e.g. 4 branches for 2 attrs × 2 values → two :is() groups of 2
-  const factoredGroups = tryFactorIntoDimensions(branches);
-  if (factoredGroups) {
-    return {
-      modifierConditions: commonModifiers,
-      pseudoConditions: commonPseudos,
-      selectorGroups: [...variants[0].selectorGroups, ...factoredGroups],
-      ownGroups: [...variants[0].ownGroups],
-      mediaConditions: [...variants[0].mediaConditions],
-      containerConditions: [...variants[0].containerConditions],
-      supportsConditions: [...variants[0].supportsConditions],
-      rootGroups: [...variants[0].rootGroups],
-      parentGroups: [...variants[0].parentGroups],
-      startingStyle: variants[0].startingStyle,
-    };
-  }
-
+  const groups = tryFactorIntoDimensions(branches) ?? [
+    { branches, negated: false },
+  ];
   return {
+    ...variants[0],
     modifierConditions: commonModifiers,
     pseudoConditions: commonPseudos,
-    selectorGroups: [
-      ...variants[0].selectorGroups,
-      { branches, negated: false },
-    ],
-    ownGroups: [...variants[0].ownGroups],
-    mediaConditions: [...variants[0].mediaConditions],
-    containerConditions: [...variants[0].containerConditions],
-    supportsConditions: [...variants[0].supportsConditions],
-    rootGroups: [...variants[0].rootGroups],
-    parentGroups: [...variants[0].parentGroups],
-    startingStyle: variants[0].startingStyle,
+    selectorGroups: [...variants[0].selectorGroups, ...groups],
   };
 }
 

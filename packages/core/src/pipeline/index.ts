@@ -90,8 +90,6 @@ import {
 } from './sub-element-selector';
 import { emitWarning } from './warnings';
 
-/** Any uppercase letter — a CSS property name should never contain one. */
-
 /** Added to the `order` of `@starting-style` rules: more than any state has. */
 const STARTING_ORDER = 1e6;
 

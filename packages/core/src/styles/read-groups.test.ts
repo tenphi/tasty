@@ -305,6 +305,9 @@ describe('a part that a style does not read', () => {
     [{ padding: '16' }, 'padding: 16;', 'a number needs a unit'],
     [{ fontSize: '10' }, 'font-size: 10;', 'a number needs a unit'],
     [{ letterSpacing: '1' }, '', 'a number needs a unit'],
+    [{ font: 'bold 14px/1.5 Arial' }, '', 'takes names of fonts'],
+    [{ font: 'Source Sans 3, serif' }, '', 'Quote a name with a number'],
+    [{ fontFamily: 'Press Start 2P' }, '', 'takes names of fonts'],
     [{ border: '1 solid' }, '', 'a number needs a unit'],
     [{ width: '1x 20' }, '', 'a number needs a unit'],
     [{ outline: '1ow / 2' }, '', 'a number needs a unit'],
@@ -408,6 +411,8 @@ describe('a part that a style does not read', () => {
     { image: '$image' },
     { image: 'url("a (1) b.png"), linear-gradient(#a, #b)' },
     { fontSize: '1x', letterSpacing: '0', lineHeight: '1.5' },
+    { font: '"Source Sans 3", Font2, serif' },
+    { font: '$font-sans', fontFamily: '($font-sans, Arial)' },
   ])('has none in a right value: %o', (styles) => {
     declarationsOf(styles);
     expect(warn).not.toHaveBeenCalled();

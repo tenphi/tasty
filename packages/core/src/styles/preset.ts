@@ -276,6 +276,18 @@ function handlePreset({
         warnValue(name, value, 'a number needs a unit, such as "16px".');
       }
     }
+    // A name can't start with a digit, so the browser drops the whole value.
+    for (const [name, value] of Object.entries({ font, fontFamily })) {
+      const { groups } = parseStyle(value);
+      if (groups.some(({ all }) => all.some((word) => /^[.\d]/.test(word)))) {
+        warnValue(
+          name,
+          value,
+          'this style takes names of fonts. Quote a name with a number in it, ' +
+            `such as '"Source Sans 3"'. A size goes in "preset" or "fontSize".`,
+        );
+      }
+    }
   });
 
   // Handle individual font properties (work with or without preset)

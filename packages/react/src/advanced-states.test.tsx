@@ -10,11 +10,6 @@ describe('Advanced State Mapping - CSS Output', () => {
     // Reset config for clean tests (clears stylesGenerated flag)
     resetConfig();
     clearGlobalPredefinedStates();
-
-    // Configure injector for test environment with text injection
-    configure({
-      forceTextInjection: true,
-    });
   });
 
   afterEach(() => {

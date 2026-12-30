@@ -137,7 +137,7 @@ A rule is deleted only when no element has its class and nothing pins it. That h
 import { cleanup, configure, destroy, gc } from '@tastyle/react';
 
 gc(); // deletes unused styles above `capacity`, and returns how many
-gc({ force: true }); // deletes all unused styles
+gc({ force: true }); // deletes all unused styles, see `grace`
 cleanup(); // the same as gc({ force: true })
 destroy(); // deletes everything that the injector wrote
 
@@ -152,7 +152,7 @@ configure({
 ```
 
 - `gc: {}` turns automatic collection on with the defaults. It needs `requestIdleCallback`: a browser without it collects nothing by itself.
-- `grace` protects a render that has its class names but isn't on the page yet. It starts when a collection first finds the style unused, or when the style was written. `gc({ force: true })` and `cleanup()` respect it too, so they don't delete a style that went out of use a moment ago.
+- `grace` protects a render that has its class names but isn't on the page yet. It starts when a collection first finds the style unused, so a later collection deletes it, also with `gc({ force: true })` and `cleanup()`. With `grace: 0`, the first one does.
 - Global styles, raw CSS and permanent at-rules stay until you call `dispose()` or `destroy()`.
 - The CSS that the server rendered is never deleted. A style function can replace its own part of it, and `destroy()` puts that back.
 - A component whose styles were deleted writes them again in its next render. After `destroy()`, that render also writes the configured styles. A class name of `computeStyles()` that you keep between renders, also through `useMemo()` or the React Compiler, stays without styles: [use `useStyles()` or `inject()`](react-api.md#computestyles).

@@ -63,12 +63,8 @@ export interface QueuedWrite {
   done: boolean;
 }
 
-/**
- * FIFO of pending writes. Drained with a moving `head` index rather than
- * `shift()` so a large batch stays O(n) instead of O(n²).
- */
+/** FIFO of pending writes. */
 let queue: QueuedWrite[] = [];
-let head = 0;
 let microtaskScheduled = false;
 let flushing = false;
 
@@ -119,7 +115,7 @@ export function enqueueStyleWrite(run: () => void): QueuedWrite {
 
 /** Whether any write is still waiting to hit a stylesheet. */
 export function hasPendingStyleWrites(): boolean {
-  return head < queue.length;
+  return queue.length > 0;
 }
 
 /**
@@ -183,26 +179,21 @@ function scheduleMicrotaskFlush(): void {
  * `enqueueStyleWrite` rather than queued behind the rest of the batch.
  */
 export function flushStyles(): void {
-  if (head >= queue.length) return;
-  if (flushing) return;
+  if (!queue.length || flushing) return;
 
   flushing = true;
   try {
-    // `queue.length` is re-read every iteration so a write appended by anything
-    // reachable from `run()` that does not go through `enqueueStyleWrite` still
-    // gets drained by this loop instead of waiting for the next flush.
-    while (head < queue.length) {
-      const entry = queue[head++];
-      if (entry.cancelled) {
-        entry.done = true;
-        continue;
+    for (const entry of queue) {
+      try {
+        if (!entry.cancelled) entry.run();
+      } catch (error) {
+        // The other writes are for other components, so they go on.
+        console.error(error);
       }
-      entry.run();
       entry.done = true;
     }
   } finally {
     queue = [];
-    head = 0;
     flushing = false;
   }
 }
@@ -233,7 +224,6 @@ export function warnBatchProviderMissing(): void {
  */
 export function resetStyleBatch(): void {
   queue = [];
-  head = 0;
   microtaskScheduled = false;
   flushing = false;
   windowOpen = false;

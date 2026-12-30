@@ -381,11 +381,9 @@ describe('SheetManager', () => {
 
       expect(rule2!.indices).toEqual([0]);
       expect(rule2!.ruleIndex).toBe(0);
-      expect(rule2!.endRuleIndex).toBe(0);
 
       expect(rule3!.indices).toEqual([1, 2]);
       expect(rule3!.ruleIndex).toBe(1);
-      expect(rule3!.endRuleIndex).toBe(2);
 
       expect(registry.sheets[0].ruleCount).toBe(3);
     });

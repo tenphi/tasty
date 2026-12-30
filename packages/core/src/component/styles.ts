@@ -132,8 +132,8 @@ const STABLE_STYLES = { stableStyles: true };
  * - for instance styles that stay the same object between renders — an
  *   extension's defaults, a module-level constant, a memoized object.
  *
- * Both are dropped when the injector deletes rules (`gc()`, `cleanup()`,
- * `destroy()`) or is replaced, since a cached name may have lost its CSS.
+ * Both are dropped when the injector is replaced or destroyed, and when it finds
+ * a class that is out of use, since a cached name can lose its CSS then.
  *
  * On a server it keeps nothing: every request must collect or output its CSS.
  */

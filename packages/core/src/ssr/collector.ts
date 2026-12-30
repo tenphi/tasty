@@ -136,8 +136,8 @@ export class ServerStyleCollector {
   }
 
   /**
-   * Allocate a className for a cache key, server-side.
-   * Mirrors StyleInjector.allocateClassName but without DOM access.
+   * Allocate a className for a cache key, server-side. The injector gives the
+   * same one.
    */
   allocateClassName(cacheKey: string): {
     className: string;

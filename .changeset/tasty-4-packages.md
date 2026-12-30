@@ -94,6 +94,8 @@ These changes are less common:
 - **React Aria:** a function as `className` works together with `styles`, and one as `style` with `tokens`.
 - **TypeScript:** the types pass with `skipLibCheck: false`, and a library can publish types made of any documented function. With TypeScript 5 and 6, the first component takes less than a second to check, not about 10, so an editor suggests its props at once.
 - **Batching:** with `batchInjection: true`, a render that React throws away no longer lets a later layout effect measure an element without its styles. The warning about a missing provider doesn't show when the provider is only further down.
+- **Collection of unused styles** no longer takes the styles of a component that is about to come back, as in a `<Suspense>` boundary. `cleanup()` deletes only what an earlier call found unused too.
+- **`getCSSTextForNode()`** returns the right rules in jsdom with `forceTextInjection`.
 - **`dispose()`** of `inject()` and `keyframes()` works once, so a second call no longer releases the styles of another caller.
 - **Warnings in development** also show in Vite apps. There are new ones:
   - for a quote or a bracket that is not closed. Tasty drops the value, because it would break the CSS after it.

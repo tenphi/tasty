@@ -1083,6 +1083,28 @@ describe('StyleInjector getCSSTextForClasses (adopted mode)', () => {
   });
 });
 
+// The browser keeps fewer rules than the text has: jsdom drops most at-rules.
+it('getCSSTextForClasses() reads the text when the browser drops a rule', () => {
+  const injector = new StyleInjector({ forceTextInjection: true });
+  injector.inject([{ selector: '.a::-moz-x', declarations: 'order: 1' }]);
+  const [first, second] = [2, 3].map((order) =>
+    injector.inject([
+      { selector: '.b', declarations: `order: ${order}` },
+      { selector: '.b:hover', declarations: `order: ${order}0` },
+    ]),
+  );
+
+  expect(injector.getCSSTextForClasses([second.className])).toBe(
+    '.b { order: 3 }\n.b:hover { order: 30 }',
+  );
+  expect(
+    injector.getCSSTextForClasses([first.className, second.className]),
+  ).toBe(
+    '.b { order: 2 }\n.b:hover { order: 20 }\n.b { order: 3 }\n.b:hover { order: 30 }',
+  );
+  injector.destroy();
+});
+
 // ---------------------------------------------------------------------------
 // namePrefix — custom-prefix injector
 // ---------------------------------------------------------------------------

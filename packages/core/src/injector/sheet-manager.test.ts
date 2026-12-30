@@ -188,7 +188,7 @@ describe('SheetManager', () => {
 
       const registry = manager.getRegistry(document);
 
-      manager.insertRule(
+      const first = manager.insertRule(
         registry,
         [createStyleRule('.rule1', 'color: red;')],
         'rule1',
@@ -211,6 +211,16 @@ describe('SheetManager', () => {
       );
 
       expect(registry.sheets.length).toBe(2);
+
+      // The first sheet has room again, but its rules come before `.rule3`.
+      manager.deleteRule(registry, first!);
+      const last = manager.insertRule(
+        registry,
+        [createStyleRule('.rule4', 'color: gray;')],
+        'rule4',
+        document,
+      );
+      expect(last!.sheetIndex).toBe(1);
     });
 
     it('should append rules sequentially', () => {

@@ -669,25 +669,13 @@ export class SheetManager {
   }
 
   /**
-   * Find a sheet with available space or return null
+   * The last sheet, if it has space. The ones before it can have space too, but
+   * a new rule comes after all others.
    */
-  private findAvailableSheet(registry: RootRegistry): SheetInfo | null {
-    const maxRules = this.config.maxRulesPerSheet;
-
-    if (!maxRules) {
-      // No limit, use the last sheet if it exists
-      const lastSheet = registry.sheets[registry.sheets.length - 1];
-      return lastSheet || null;
-    }
-
-    // Find sheet with space
-    for (const sheet of registry.sheets) {
-      if (sheet.ruleCount < maxRules) {
-        return sheet;
-      }
-    }
-
-    return null; // No available sheet found
+  private findAvailableSheet(registry: RootRegistry): SheetInfo | undefined {
+    const sheet = registry.sheets.at(-1);
+    const max = this.config.maxRulesPerSheet || Infinity;
+    return sheet && sheet.ruleCount < max ? sheet : undefined;
   }
 
   /**

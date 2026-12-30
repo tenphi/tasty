@@ -238,7 +238,7 @@ border: '1bw $my-style'; // → 1px var(--my-style) var(--border-color)
 
 - Names keep their case, since CSS custom properties are case-sensitive: `$myVar` is `--myVar` and is referenced as `$myVar`. A leading capital is not supported and folds — `$Foo` and `#Purple` become `--foo` and `--purple-color` — so start names lowercase. A name that starts with a digit folds up to its first hyphen: `#2XL` is `--2xl-color`. Kebab-case (`$my-var`) remains the convention.
 - A `$name` reference is untyped: it fills the first free slot in a shorthand. Above, `$my-style` lands in the line style's slot, before the default color.
-- Write a color as `#name`. `$name-color` is only for pointing at a raw CSS custom property, one with no token behind it, that holds a color.
+- Write a color as `#name`. `$name-color` is only for pointing at a raw CSS custom property, one with no token behind it, that holds a color. A token can take its color from one: `'#brand': '$app-brand'`.
 - Nothing can join a `$name`. Write math in one pair of parentheses, with spaces: `($gap / 2)`, `(-1 * $gap)`, `((1x + $gap) / 2)`.
 - A value can have `;`, `{` and `}` only inside a string or `url()`, and `;` also in `if()`.
 - `preset` and `transition` take token _names_, not values, so a `$name` cannot stand in for one: Tasty warns in development and ignores it.

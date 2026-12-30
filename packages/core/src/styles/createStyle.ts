@@ -14,6 +14,7 @@ import type {
 
 import { createHandler } from './create-handler';
 import { checkPlainColors } from './fill';
+import { isUntyped } from './read-groups';
 import { withUnit } from './shared';
 
 const CACHE: Record<string, StyleHandler> = {};
@@ -73,7 +74,12 @@ export function createStyle(
         typeof styleValue === 'string' &&
         finalCssStyle.startsWith('--') &&
         finalCssStyle.endsWith('-color') &&
-        !CSS_WIDE_KEYWORDS.has(processed.output)
+        !CSS_WIDE_KEYWORDS.has(processed.output) &&
+        // One value that can be a color, such as `var(--brand)` or an `if()`.
+        !processed.groups.every(
+          ({ all, colors }) =>
+            all.length === 1 && !colors.length && isUntyped(all[0]),
+        )
       ) {
         styleValue = styleValue.trim();
 

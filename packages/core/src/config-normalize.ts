@@ -16,6 +16,7 @@ import {
   normalizeHandlerDefinition,
   registerHandlers,
 } from './styles/predefined';
+import { resolveRecipesWith } from './utils/resolve-recipes-core';
 import {
   CUSTOM_UNITS,
   getGlobalParseFunctions,
@@ -267,7 +268,9 @@ function mergeGlobalStyles(
 ): void {
   if (!source) return;
 
-  for (const [selector, styles] of Object.entries(source)) {
+  for (const selector of Object.keys(source)) {
+    // No recipe works here, but the at-rules of nested selectors do.
+    const styles = resolveRecipesWith(source[selector], null);
     target[selector] = target[selector]
       ? { ...target[selector], ...styles }
       : styles;

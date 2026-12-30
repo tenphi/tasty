@@ -67,7 +67,9 @@ describe('normalizeConfig', () => {
           fontWeight: 500,
         },
       },
-      globalStyles: { body: { fill: '#blue' } },
+      globalStyles: {
+        body: { fill: '#blue', App: { '@keyframes': { spin: { to: {} } } } },
+      },
     });
 
     expect(normalized.states['@shared']).toBe('focused');
@@ -95,6 +97,9 @@ describe('normalizeConfig', () => {
     expect(normalized.globalStyles.body).toEqual({
       color: 'red',
       fill: '#blue',
+      App: { '@keyframes': { spin: { to: {} } } },
+      // At-rules are read from the root.
+      '@keyframes': { spin: { to: {} } },
     });
   });
 

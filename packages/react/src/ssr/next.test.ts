@@ -11,6 +11,7 @@ import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { configure, resetConfig } from '@tastyle/core/src/config';
+import { hashAtRule } from '@tastyle/core/src/utils/hash';
 import {
   useCounterStyle,
   useFontFace,
@@ -57,6 +58,12 @@ function flushInsertedHTML(): string {
     .join('');
 }
 
+/** What the scripts in a part of the page add to `window.__TASTY__`. */
+const namesIn = (html: string): string[] =>
+  [...html.matchAll(/\.push\(([^)]*)\)/g)].flatMap(
+    ([, list]) => JSON.parse(`[${list}]`) as string[],
+  );
+
 function RouteArtifacts() {
   useProperty('$route-angle', {
     syntax: '<angle>',
@@ -90,7 +97,7 @@ describe('TastyRegistry shared stylesheet', () => {
     });
     const Box = tasty({ styles: { display: 'block', padding: '2px' } });
 
-    renderToString(
+    const html = renderToString(
       createElement(
         TastyRegistry,
         { sharedStylesheet: '/_tasty/tasty.shared.abc.css' },
@@ -118,9 +125,72 @@ describe('TastyRegistry shared stylesheet', () => {
     expect(first).toContain('.route-raw');
     expect(first).toContain('.route-global');
     expect(first).toContain('@keyframes route-fade');
-    expect(first).toContain('window.__TASTY__');
+    // The at-rules above, except @property, which the browser finds by itself.
+    const atRules = first.match(
+      /@(?:font-face|counter-style|function) [^{]*\{[^}]*\}|@keyframes .*\}/g,
+    )!;
+    expect(atRules).toHaveLength(4);
+    expect(namesIn(first)).toEqual([
+      ...classesIn(html).join(' ').split(' '),
+      ...atRules.map(hashAtRule),
+    ]);
 
-    expect(flushInsertedHTML()).not.toContain('rel="stylesheet"');
+    expect(flushInsertedHTML()).toBe('');
+  });
+
+  it('lists the at-rules of the shared stylesheet, also without new CSS', () => {
+    configure({
+      fontFaces: { Brand: { src: 'local("Courier")' } },
+      counterStyles: { mark: { system: 'cyclic', symbols: '"-"' } },
+    });
+    const flush = (transferCache?: boolean) => {
+      insertedHTML.length = 0;
+      renderToString(
+        createElement(TastyRegistry, {
+          sharedStylesheet: '/shared.css',
+          transferCache,
+          children: null,
+        }),
+      );
+      return flushInsertedHTML();
+    };
+
+    expect(flush()).not.toContain('<style');
+    expect(namesIn(flush())).toEqual([
+      hashAtRule('@font-face { font-family: "Brand"; src: local("Courier"); }'),
+      hashAtRule('@counter-style mark { system: cyclic; symbols: "-"; }'),
+    ]);
+    expect(flush(false)).toMatch(/^<link [^>]*>$/);
+  });
+
+  it('lists what each part of a stream adds', () => {
+    const fade = (to: number) => ({ to: { opacity: to } });
+    const Early = tasty({
+      styles: { animation: 'fade 1s', '@keyframes': { fade: fade(0) } },
+    });
+    const Late = tasty({
+      styles: { animation: 'fade 1s', '@keyframes': { fade: fade(1) } },
+    });
+    let collector!: ServerStyleCollector;
+    function Probe() {
+      collector = useContext(getTastySSRContext())!;
+      return null;
+    }
+
+    renderToString(createElement(TastyRegistry, null, createElement(Probe)));
+    const parts = [Early, Late].map((Box) => {
+      runWithCollector(collector, () => renderToString(createElement(Box)));
+      return flushInsertedHTML();
+    });
+
+    for (const part of parts) {
+      const atRules = part.match(/@keyframes .*\}/g)!;
+      expect(atRules).toHaveLength(1);
+      expect(namesIn(part)).toEqual([
+        expect.stringMatching(/^t\w+$/),
+        hashAtRule(atRules[0]),
+      ]);
+    }
   });
 
   it('keeps configured globals inline when shared output is disabled', () => {

@@ -549,6 +549,14 @@ catalogs:
       'package.json': { name: 'root', private: true },
       'packages/ui/package.json': manifest({ '@tenphi/tasty': '^3.27.1' }),
       'packages/ui/Card.tsx': APP,
+      'node_modules/@acme/ui/package.json': {
+        name: '@acme/ui',
+        peerDependencies: { '@tenphi/tasty': '^3.0.0' },
+      },
+      'packages/app/package.json': manifest({ '@acme/ui': '^2.0.0' }),
+      'packages/app/Page.tsx': `import { Box } from '@acme/ui';
+export const page = <Box fill={{ '': '#surface', hovered: '#text' }} />;
+`,
     });
     const windows = `import path from 'node:path';
 import { syncBuiltinESMExports } from 'node:module';
@@ -570,6 +578,7 @@ syncBuiltinESMExports();`;
     expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
     expect(read('packages/ui/Card.tsx')).toBe(APP_V4);
     expect(read('packages/ui/package.json')).toContain('@tastyle/react');
+    expect(read('packages/app/Page.tsx')).toContain("{ _: '#surface'");
   });
 
   describe('the compiler', () => {

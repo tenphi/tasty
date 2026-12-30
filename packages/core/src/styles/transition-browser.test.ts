@@ -32,15 +32,9 @@ describe('the times of a list', () => {
     ...['border', 'borderTop', 'borderColor', 'borderTopColor'],
     ...['border-block-start', 'inlineBorder', 'borderSpacing'],
     ...['radius', 'borderTopLeftRadius', 'outline', 'outlineColor'],
-    ...[
-      'outlineOffset',
-      'gap',
-      'rowGap',
-      'margin',
-      'marginTop',
-      'marginInline',
-    ],
-    ...['preset', 'font', 'fontSize', 'letterSpacing'],
+    ...['outlineOffset', 'gap', 'rowGap', 'margin', 'marginTop'],
+    ...['marginInline', 'preset', 'font', 'fontSize', 'letterSpacing'],
+    ...['flow', 'flex', 'flexFlow', 'flexDirection'],
   ];
   /** Every property that the names set, with a value that can change. */
   const stylesAt = (n: number) => {
@@ -52,7 +46,8 @@ describe('the times of a list', () => {
       border-spacing: ${n}px; box-shadow: 0 0 ${n}px ${color};
       outline: ${n}px solid ${color}; outline-offset: ${n}px;
       gap: ${n}px; margin: ${n}px;
-      font: ${n}00 ${n}px / ${n} serif; letter-spacing: ${n}px;`;
+      font: ${n}00 ${n}px / ${n} serif; letter-spacing: ${n}px;
+      flex: ${n}; flex-flow: ${n === 1 ? 'row nowrap' : 'column wrap'};`;
   };
   const element = document.createElement('div');
   document.body.append(element);
@@ -61,7 +56,9 @@ describe('the times of a list', () => {
   function run(transition: string): Map<string, number> {
     element.style.cssText = stylesAt(1);
     element.getBoundingClientRect();
-    element.style.cssText = `${stylesAt(9)} transition: ${transition}`;
+    // The words of `flex-flow` change only with `allow-discrete`.
+    element.style.cssText = `${stylesAt(9)}
+      transition: ${transition}; transition-behavior: allow-discrete`;
 
     return new Map(
       element.getAnimations().map((animation) => {
@@ -135,6 +132,8 @@ describe('the times of a list', () => {
     const lists = Array.from({ length: 600 }, (_, i) =>
       Array.from({ length: 3 + (i % 3) }, pick),
     );
+    // `flex` is no shorthand of `flex-flow`, so it takes nothing from it.
+    lists.push(['flexFlow', 'flex', 'flow']);
     expect(findWrong(lists)).toEqual([]);
   });
 });

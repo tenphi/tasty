@@ -134,16 +134,22 @@ function getTiming(name: string): string {
 
 /**
  * Whether a property sets another one too, as `border` sets `border-top`. The
- * names tell it, but for `row-gap`, a part of `gap`, and for the corners, which
- * are parts of `border-radius` and not of `border-top`.
+ * names tell it, except for these: `row-gap` is a part of `gap`, a corner is a
+ * part of `border-radius` and not of `border-top`, and `flex-direction` is one
+ * of `flex-flow` and not of `flex`.
  *
  * It is also true for `outline` and `outline-offset`. That does no harm: a
  * property has the same time before and after one that doesn't set it.
  */
 function covers(style: string, part: string): boolean {
-  const name = part.replace(/^(border-|).+-(gap|radius)$/, '$1$2');
+  const name = part
+    .replace(/^(border-|).+-(gap|radius)$/, '$1$2')
+    .replace(/^flex-(direction|wrap)$/, 'flex-flow');
   return (
-    style === 'all' || style === part || `${name}-`.startsWith(`${style}-`)
+    style === 'all' ||
+    style === part ||
+    // `flex` doesn't set `flex-flow`, and no group has what it does set.
+    (style !== 'flex' && `${name}-`.startsWith(`${style}-`))
   );
 }
 

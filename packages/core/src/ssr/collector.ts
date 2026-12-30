@@ -423,7 +423,8 @@ export class ServerStyleCollector {
     return parts.join('\n');
   }
 
-  private flushedClassNames = new Set<string>();
+  /** The class names and at-rules that `getRenderedClassNames()` returned. */
+  private listed = new Set<string>();
 
   /**
    * Return what is new since the last call (for streaming): the class names,
@@ -431,19 +432,24 @@ export class ServerStyleCollector {
    * CSS again. It finds the `@property` rules in the sheets.
    */
   getRenderedClassNames(): string[] {
-    const names = new Set(this.cacheKeyToClassName.values());
-    for (const rules of [
+    const classNames = this.cacheKeyToClassName;
+    const names: string[] = [];
+
+    for (const items of [
+      classNames,
       this.fontFaceRules,
       this.counterStyleRules,
       this.functionRules,
       this.keyframeRules,
     ]) {
-      for (const css of rules.values()) names.add(hashAtRule(css));
+      for (const item of items.values()) {
+        // Only a new rule is hashed: a font in a data URL is long.
+        if (this.listed.has(item)) continue;
+        this.listed.add(item);
+        names.push(items === classNames ? item : hashAtRule(item));
+      }
     }
-
-    for (const name of this.flushedClassNames) names.delete(name);
-    for (const name of names) this.flushedClassNames.add(name);
-    return [...names];
+    return names;
   }
 }
 

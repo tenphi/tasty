@@ -149,7 +149,7 @@ function writeKeyframes(
         const css = formatKeyframesCSS(providedName, steps);
         const injector = getGlobalInjector();
         injector.takeServerCSS(providedName, '', css, options?.root);
-        injector.replaceServerCSS(providedName, undefined, options?.root);
+        injector.replaceServerCSS(providedName, '', options?.root);
       },
     });
   }

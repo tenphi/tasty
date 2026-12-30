@@ -266,40 +266,36 @@ export class StyleInjector {
     this.syncServerStyles(registry);
     const name = hashAtRule(key + css);
     const isThere = registry.serverAtRules.has(name);
-    if (isThere) registry.serverPlaces.set(place, { css, name });
+    if (isThere) {
+      this.sheetManager.serverPlaces.set(place, { serverCSS: css, name, css });
+    }
     return isThere;
   }
 
   /**
-   * Changes what the server wrote for a place. Returns whether it could.
-   *
-   * @param css - Without it, the place goes away too
+   * Changes what the server wrote for a place, until `destroy()`. Returns
+   * whether it could.
    */
   replaceServerCSS(
     place: string,
-    css?: string,
+    css: string,
     root: Document | ShadowRoot = document,
   ): boolean {
-    const { serverPlaces, serverAtRules } = this.sheetManager.getRegistry(root);
+    const { serverPlaces } = this.sheetManager;
     const old = serverPlaces.get(place);
-    if (!old) return false;
+    if (!old || root !== document) return false;
 
-    if (old.name) {
-      serverAtRules.delete(old.name);
-      // The next registry reads the list again.
-      const names = window.__TASTY__ ?? [];
-      const index = names.indexOf(old.name);
-      if (index >= 0) names[index] = '@';
-    }
-
+    this.sheetManager.getRegistry(root).serverAtRules.delete(old.name);
     // A rule without an effect keeps the place. It is found by its text.
-    if (css !== undefined && !css.trim()) {
-      css = `:not(*) { --place: ${hashString(place)}; }`;
+    if (!css.trim()) css = `:not(*) { --place: ${hashString(place)}; }`;
+
+    const sheet = replaceServerRules(old.css, css);
+    if (sheet) {
+      serverPlaces.set(place, { ...old, css, sheet });
+    } else {
+      serverPlaces.delete(place);
     }
-    const isDone = replaceServerRules(old.css, css);
-    if (isDone && css) serverPlaces.set(place, { css });
-    else serverPlaces.delete(place);
-    return isDone;
+    return !!sheet;
   }
 
   constructor(config: StyleInjectorConfig = {}) {

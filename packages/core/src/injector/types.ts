@@ -216,11 +216,6 @@ export interface RootRegistry {
   touchCount: number;
   /** The at-rules that the server wrote, by their `hashAtRule()` */
   serverAtRules: Set<string>;
-  /**
-   * What the server wrote for a place of a style function, by the key of the
-   * place. Without a `name`, the browser has replaced it.
-   */
-  serverPlaces: Map<string, { css: string; name?: string }>;
   /** How many entries of `window.__TASTY__` this registry has read */
   serverNamesRead: number;
   /** Whether the names of the `<style>` tags of Server Components have been read */

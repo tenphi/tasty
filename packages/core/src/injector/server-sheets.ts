@@ -84,6 +84,17 @@ export function hasServerProperty(
   return false;
 }
 
+/** What a style function wrote on the server, and the browser can replace. */
+export interface ServerPlace {
+  serverCSS: string;
+  /** Its `hashAtRule()` */
+  name: string;
+  /** What is there now */
+  css: string;
+  /** The sheet that the browser wrote `css` into */
+  sheet?: CSSStyleSheet;
+}
+
 /** The browser doesn't keep the text of a rule as it was. */
 function readRules(css: string): string[] {
   const sheet = new CSSStyleSheet();
@@ -95,25 +106,29 @@ function readRules(css: string): string[] {
 /**
  * Puts other rules in the place of those that the server wrote for this CSS.
  * The configured styles can have the same ones, and come first, so it takes the
- * last. Returns whether it found them.
+ * last. Returns the sheet that has them.
  */
-export function replaceServerRules(old: string, css = ''): boolean {
+export function replaceServerRules(
+  old: string,
+  css: string,
+  sheets = getServerSheets(document).reverse(),
+): CSSStyleSheet | undefined {
   const before = readRules(old);
-  if (!before.length) return false;
+  if (!before.length) return undefined;
 
-  for (const sheet of getServerSheets(document).reverse()) {
+  for (const sheet of sheets) {
     try {
       const { cssRules } = sheet;
       for (let i = cssRules.length - before.length; i >= 0; i--) {
         if (before.every((text, n) => cssRules[i + n].cssText === text)) {
           before.forEach(() => sheet.deleteRule(i));
           readRules(css).forEach((text, n) => sheet.insertRule(text, i + n));
-          return true;
+          return sheet;
         }
       }
     } catch {
       // The sheet comes from another origin.
     }
   }
-  return false;
+  return undefined;
 }

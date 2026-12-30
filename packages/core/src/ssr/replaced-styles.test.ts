@@ -172,6 +172,36 @@ describe.each(places)('$title', ({ html, renders: [first, next] }) => {
     expect(valueOf('z-index')).toBe('1');
   });
 
+  it('replaces them after destroy() too', () => {
+    hydrate(first);
+    show(html);
+    for (const render of [next, next, first, next]) {
+      destroy();
+      render();
+      const isFirst = render === first;
+      expect(valueOf('z-index')).toBe(isFirst ? '1' : '3');
+      expect(valueOf('opacity') === '1').toBe(!isFirst);
+    }
+  });
+
+  // `<ClientRouter />` of Astro puts the new page there, then calls destroy().
+  it('keeps them on the next page of the server', () => {
+    hydrate(first);
+    show(html);
+    next();
+
+    for (const tag of document.querySelectorAll('[data-tastyle-ssr]')) {
+      tag.remove();
+    }
+    const collector = new ServerStyleCollector();
+    serverRender(collector, next);
+    receive(collector);
+    destroy();
+    next();
+
+    expect(valueOf('z-index')).toBe('3');
+  });
+
   it('writes nothing while it has what the server wrote', () => {
     hydrate(first);
 

@@ -10,6 +10,7 @@ import {
 } from '../utils/warnings';
 
 import { getServerStyle, replaceServerRules } from './server-sheets';
+import type { ServerPlace } from './server-sheets';
 import { HYDRATED_RULE_INDEX } from './types';
 import type {
   InjectionMode,
@@ -158,6 +159,11 @@ export class SheetManager {
   private rawConstructableSheets = new WeakMap<ShadowRoot, CSSStyleSheet>();
   /** The raw CSS of each root by its key, in the order of the page */
   private rawCSS = new WeakMap<Document | ShadowRoot, Map<string, string>>();
+  /**
+   * What the server wrote for a place of a style function, by the key of the
+   * place. It stays on the page after `destroy()`, so no registry has it.
+   */
+  serverPlaces = new Map<string, ServerPlace>();
 
   constructor(config: StyleInjectorConfig) {
     this.config = config;
@@ -263,7 +269,6 @@ export class SheetManager {
         localKeyframes: new Map(),
         touchCount: 0,
         serverAtRules: new Set(),
-        serverPlaces: new Map(),
         serverNamesRead: 0,
         rscStylesScanned: false,
         injectionMode: this.detectInjectionMode(root),
@@ -953,9 +958,15 @@ export class SheetManager {
       this.rawStyleElements.delete(root);
     }
 
-    // What the browser wrote into the sheets of the server.
-    for (const { css, name } of registry.serverPlaces.values()) {
-      if (!name) replaceServerRules(css);
+    // The server's rules come back, only in the sheet that has the new ones: in
+    // Astro, the page can be the next one, and have the same rules.
+    if (root === document) {
+      for (const place of this.serverPlaces.values()) {
+        const { css, serverCSS, sheet } = place;
+        if (sheet) replaceServerRules(css, serverCSS, [sheet]);
+        place.css = serverCSS;
+        place.sheet = undefined;
+      }
     }
 
     // Clear registry

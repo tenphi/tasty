@@ -183,30 +183,6 @@ describe('extractFunctionsFromStyles', () => {
     ]);
   });
 
-  it('merges global functions and lets local override on name conflict', () => {
-    const results = extractFunctionsFromStyles(
-      {
-        '@function': {
-          $$shared: { args: ['$x'], result: '(2 * $x)' },
-        },
-      },
-      {
-        $$global: { args: ['$x'], result: '$x' },
-        $$shared: { args: ['$x'], result: '$x' },
-      },
-    );
-    expect(results.map((r) => r.name)).toEqual(['--global', '--shared']);
-    // Another file can have the global rule after this one
-    expect(results[0].css).toBe(
-      '@layer tastyle { @function --global(--x) { result: var(--x); } }',
-    );
-    expect(results[1].css).not.toContain('@layer');
-    // Local definition wins for the shared name
-    expect(results.find((r) => r.name === '--shared')!.css).toContain(
-      'result: calc(2 * var(--x));',
-    );
-  });
-
   it('shares the configured function-polyfill state with zero extraction', () => {
     const styles = {
       '@function': {
@@ -227,24 +203,12 @@ describe('extractCounterStyleFromStyles', () => {
     expect(extractCounterStyleFromStyles({ display: 'block' })).toEqual([]);
   });
 
-  it('merges global counter styles and lets local override on name conflict', () => {
-    const results = extractCounterStyleFromStyles(
-      {
-        '@counter-style': {
-          shared: { system: 'cyclic', symbols: '"L"' },
-        },
-      },
-      {
-        global: { system: 'cyclic', symbols: '"G"' },
-        shared: { system: 'cyclic', symbols: '"X"' },
-      },
-    );
-    expect(results.map((r) => r.name)).toEqual(['global', 'shared']);
-    // Another file can have the global rule after this one
-    expect(results[0].css).toMatch(/^@layer tastyle \{ @counter-style global /);
-    expect(results[1].css).not.toContain('@layer');
-    // Local definition wins for the shared name
-    expect(results.find((r) => r.name === 'shared')!.css).toContain('"L"');
+  it('extracts local @counter-style rules', () => {
+    const results = extractCounterStyleFromStyles({
+      '@counter-style': { dash: { system: 'cyclic', symbols: '"-"' } },
+    });
+    expect(results.map((r) => r.name)).toEqual(['dash']);
+    expect(results[0].css).toMatch(/^@counter-style dash \{.*"-"/s);
   });
 });
 

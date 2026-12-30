@@ -15,7 +15,6 @@ import {
   formatGlobalRules,
   formatKeyframesCSS,
   formatPropertyTypes,
-  formatWeakRule,
 } from '@tastyle/core/internal/build';
 import type { ServerStyleArtifactKind } from '@tastyle/core/ssr';
 
@@ -116,7 +115,6 @@ function collectSharedCSS(config: TastyConfig): string {
       configureZero(config),
     );
 
-    // The first rule with a name stays, as at run time.
     const cssById = new Map<string, string>();
     const append = (
       kind: ServerStyleArtifactKind,
@@ -138,10 +136,7 @@ function collectSharedCSS(config: TastyConfig): string {
     // The browser looks for the `@property` rules at the top.
     for (const [name, css] of properties) append('property', name, css);
     append('property', 'types', formatPropertyTypes(types.values()));
-    for (const [kind, name, css] of atRules) {
-      const isWeak = kind === 'counter-style' || kind === 'function';
-      append(kind, name, isWeak ? formatWeakRule(css) : css);
-    }
+    for (const rule of atRules) append(...rule);
     for (const { key, rules, keyframes } of styles) {
       for (const [name, steps] of keyframes) {
         append('keyframes', name, formatKeyframesCSS(name, steps));

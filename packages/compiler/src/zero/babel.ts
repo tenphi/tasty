@@ -23,14 +23,7 @@ import * as path from 'path';
 import { declare } from '@babel/helper-plugin-utils';
 import * as t from '@babel/types';
 
-import type {
-  CounterStyleDescriptors,
-  FontFaceInput,
-  FunctionDefinition,
-  KeyframesSteps,
-  RecipeStyles,
-  Styles,
-} from '@tastyle/core';
+import type { KeyframesSteps, RecipeStyles, Styles } from '@tastyle/core';
 import {
   createPropertyGraph,
   DEFAULT_ZERO_NAME_PREFIX,
@@ -40,7 +33,6 @@ import {
 } from '@tastyle/core/internal/build';
 
 import {
-  extractAtRules,
   extractCSSFromStyles,
   getBuild,
   getConfigDeps,
@@ -50,7 +42,7 @@ import type { BuildOptions } from './build-css';
 import { CSSWriter } from './css-writer';
 import type { TastyZeroConfig } from './babel-types';
 export type { TastyZeroConfig } from './babel-types';
-import { functionsForExtraction, reapplyZeroConfig } from './config';
+import { reapplyZeroConfig } from './config';
 import type { ResolveImportOption } from './module-resolver';
 import type { WriterCacheEntry } from './writer-cache';
 import {
@@ -276,6 +268,7 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
       [
         ...entry.configured.properties.values(),
         formatPropertyTypes(entry.configured.types.values()),
+        ...entry.configured.atRules.map(([, , css]) => css),
       ]
         .filter(Boolean)
         .join('\n'),
@@ -284,11 +277,9 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
     for (const [selector, styles] of Object.entries(
       config.normalized.globalStyles,
     )) {
-      const css = [
-        ...extractAtRules(styles),
+      configCSS.push(
         extractCSSFromStyles(selector, styles, config.normalized.keyframes),
-      ].filter(Boolean);
-      configCSS.push(css.join('\n\n'));
+      );
     }
   }
 
@@ -472,9 +463,6 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
             state,
             mode,
             config.normalized.keyframes,
-            config.normalized.fontFaces,
-            config.normalized.counterStyles,
-            functionsForExtraction(config),
             config.normalized.recipes,
           );
         } else if (t.isObjectExpression(firstArg)) {
@@ -486,9 +474,6 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
             state,
             mode,
             config.normalized.keyframes,
-            config.normalized.fontFaces,
-            config.normalized.counterStyles,
-            functionsForExtraction(config),
             config.normalized.recipes,
           );
         } else if (t.isIdentifier(firstArg) || t.isMemberExpression(firstArg)) {
@@ -500,9 +485,6 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
             state,
             mode,
             config.normalized.keyframes,
-            config.normalized.fontFaces,
-            config.normalized.counterStyles,
-            functionsForExtraction(config),
             config.normalized.recipes,
           );
         } else {
@@ -663,9 +645,6 @@ function handleStylesMode(
   state: PluginState,
   mode: 'file' | 'inject',
   globalKeyframes?: Record<string, KeyframesSteps>,
-  globalFontFace?: Record<string, FontFaceInput>,
-  globalCounterStyle?: Record<string, CounterStyleDescriptors>,
-  globalFunction?: Record<string, FunctionDefinition>,
   globalRecipes?: Record<string, RecipeStyles>,
 ): void {
   const stylesArg = args[0];
@@ -686,7 +665,7 @@ function handleStylesMode(
   const styles = resolveRecipesWith(rawStyles, globalRecipes ?? null);
 
   // Extract @function rules. With the polyfill, the values below need them.
-  const functions = extractFunctionsFromStyles(styles, globalFunction);
+  const functions = extractFunctionsFromStyles(styles);
 
   // Extract keyframes (deduplicated by content)
   const { keyframes, nameMap } = extractKeyframesFromStyles(
@@ -698,13 +677,10 @@ function handleStylesMode(
   const properties = extractPropertiesFromStyles(styles, state.propertyOptions);
 
   // Extract @font-face rules
-  const fontFaces = extractFontFaceFromStyles(styles, globalFontFace);
+  const fontFaces = extractFontFaceFromStyles(styles);
 
   // Extract @counter-style rules
-  const counterStyles = extractCounterStyleFromStyles(
-    styles,
-    globalCounterStyle,
-  );
+  const counterStyles = extractCounterStyleFromStyles(styles);
 
   // Extract styles with chunking
   const chunks = extractChunks(styles, nameMap);
@@ -751,9 +727,6 @@ function handleExtensionMode(
   state: PluginState,
   mode: 'file' | 'inject',
   globalKeyframes?: Record<string, KeyframesSteps>,
-  globalFontFace?: Record<string, FontFaceInput>,
-  globalCounterStyle?: Record<string, CounterStyleDescriptors>,
-  globalFunction?: Record<string, FunctionDefinition>,
   globalRecipes?: Record<string, RecipeStyles>,
 ): void {
   if (args.length < 2) {
@@ -809,7 +782,7 @@ function handleExtensionMode(
   const mergedStyles = resolveRecipesWith(rawStyles, globalRecipes ?? null);
 
   // Extract @function rules. With the polyfill, the values below need them.
-  const functions = extractFunctionsFromStyles(mergedStyles, globalFunction);
+  const functions = extractFunctionsFromStyles(mergedStyles);
 
   // Extract keyframes (deduplicated by content)
   const { keyframes, nameMap } = extractKeyframesFromStyles(
@@ -824,13 +797,10 @@ function handleExtensionMode(
   );
 
   // Extract @font-face rules
-  const fontFaces = extractFontFaceFromStyles(mergedStyles, globalFontFace);
+  const fontFaces = extractFontFaceFromStyles(mergedStyles);
 
   // Extract @counter-style rules
-  const counterStyles = extractCounterStyleFromStyles(
-    mergedStyles,
-    globalCounterStyle,
-  );
+  const counterStyles = extractCounterStyleFromStyles(mergedStyles);
 
   // Extract styles with chunking
   const chunks = extractChunks(mergedStyles, nameMap);
@@ -902,9 +872,6 @@ function handleSelectorMode(
   state: PluginState,
   mode: 'file' | 'inject',
   globalKeyframes?: Record<string, KeyframesSteps>,
-  globalFontFace?: Record<string, FontFaceInput>,
-  globalCounterStyle?: Record<string, CounterStyleDescriptors>,
-  globalFunction?: Record<string, FunctionDefinition>,
   globalRecipes?: Record<string, RecipeStyles>,
 ): void {
   if (args.length < 2) {
@@ -938,7 +905,7 @@ function handleSelectorMode(
   const styles = resolveRecipesWith(rawStyles, globalRecipes ?? null);
 
   // Extract @function rules. With the polyfill, the values below need them.
-  const functions = extractFunctionsFromStyles(styles, globalFunction);
+  const functions = extractFunctionsFromStyles(styles);
 
   // Extract keyframes (deduplicated by content)
   const { keyframes, nameMap } = extractKeyframesFromStyles(
@@ -954,13 +921,10 @@ function handleSelectorMode(
   );
 
   // Extract @font-face rules
-  const fontFaces = extractFontFaceFromStyles(styles, globalFontFace);
+  const fontFaces = extractFontFaceFromStyles(styles);
 
   // Extract @counter-style rules
-  const counterStyles = extractCounterStyleFromStyles(
-    styles,
-    globalCounterStyle,
-  );
+  const counterStyles = extractCounterStyleFromStyles(styles);
 
   // Extract styles for selector; the keyframes above are emitted separately
   const selectorCSS = renderSelectorCSS(selector, styles, nameMap);

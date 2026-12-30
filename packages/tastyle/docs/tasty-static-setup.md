@@ -89,7 +89,7 @@ A tool that compiles each file by itself, such as `@babel/cli`, has no such prob
 
 ### The Build Config
 
-`config`, or the module `configFile` names, is a `TastyZeroConfig`: the options of [`configure()`](configuration.md#options), such as `tokens`, `states`, `units`, `recipes`, `presets`, `keyframes`, `fontFaces`, `globalStyles`, `handlers` and `plugins`. The plugin writes the tokens, `properties` and `globalStyles` at the top of the output. Differences from `configure()`:
+`config`, or the module `configFile` names, is a `TastyZeroConfig`: the options of [`configure()`](configuration.md#options), such as `tokens`, `states`, `units`, `recipes`, `presets`, `keyframes`, `fontFaces`, `globalStyles`, `handlers` and `plugins`. The plugin writes the tokens, `globalStyles`, `fontFaces` and the other at-rules at the top of the output, once. Differences from `configure()`:
 
 - `nonce`, `maxRulesPerSheet`, `forceTextInjection` and `gc` are not accepted: only the browser's injector uses them.
 - `devMode` adds a comment with the source file to each rule. Default `false`.
@@ -147,10 +147,10 @@ The options are those of [the Babel plugin](#plugin-options), without `output` a
 **The CSS:** every file with `tastyStatic()` imports its own CSS, so you import none yourself. Vite bundles it like any other CSS that a file imports:
 
 - A build has all the rules. A chunk that loads later brings its own CSS.
-- The `@property` rules, tokens and global styles of the config come first, once. The rules of a file come after those of the files it imports.
+- The CSS of the config, such as tokens, fonts and global styles, comes first, once. The rules of a file come after those of the files it imports.
 - Don't use this order to override a rule from another file. When two files have the same style, both have its rule, and the last one wins. A lazy chunk also brings its CSS later. Use `tastyStatic(base, styles)` or a more specific selector.
-- For the tokens and global styles on a page that uses no `tastyStatic()`, add `import '@tastyle/compiler/static'` to a file of the page. If only lazy files call `tastyStatic()`, add it to the entry file. Otherwise, a build can load the global styles after the rules of a lazy file, and then they win.
-- In `url()`, `/hero.png` is `public/hero.png`. A relative path starts at the folder of the file that calls `tastyStatic()`. So don't use one in a base that a file in another folder extends.
+- For the CSS of the config on a page that uses no `tastyStatic()`, add `import '@tastyle/compiler/static'` to a file of the page. If only lazy files call `tastyStatic()`, add it to the entry file. Otherwise, a build can load the global styles after the rules of a lazy file, and then they win.
+- In `url()`, `/hero.png` is `public/hero.png`. A relative path starts at the folder of the file that calls `tastyStatic()`, and in the config at the `root` of Vite. So don't use one in a base that a file in another folder extends.
 
 **In development**, an edit of a style shows without a reload, and you never restart the server yourself. If [the config](#the-build-config) is in a file of its own, you have two ways to pass it:
 
@@ -210,8 +210,8 @@ export default withTastyZero({
 **The CSS:** every file with `tastyStatic()` imports its own CSS, so you import none yourself. Next.js bundles it like any other CSS that a file imports:
 
 - A page loads the CSS of the files it uses. So put rules for every page, such as `tastyStatic('.heading', …)`, in a file that the root layout imports.
-- The `@property` rules, tokens and global styles of the config come first, once. Next.js orders the rest as it orders imported CSS files: the rules of a file mostly come after those of the files it imports, but [Next.js can merge them in another order](https://nextjs.org/docs/app/api-reference/config/next-config-js/cssChunking). When a file has to override another one, use `tastyStatic(base, styles)` or a more specific selector.
-- For the tokens and global styles on a page that uses no `tastyStatic()`, add `import '@tastyle/compiler/static'` to the root layout.
+- The CSS of the config, such as tokens, fonts and global styles, comes first, once. Next.js orders the rest as it orders imported CSS files: the rules of a file mostly come after those of the files it imports, but [Next.js can merge them in another order](https://nextjs.org/docs/app/api-reference/config/next-config-js/cssChunking). When a file has to override another one, use `tastyStatic(base, styles)` or a more specific selector.
+- For the CSS of the config on a page that uses no `tastyStatic()`, add `import '@tastyle/compiler/static'` to the root layout.
 - Nothing is written to your project, and a build with a restored `.next/cache` has all the CSS.
 - In `url()`, use a path from the root, such as `url(/hero.png)` for `public/hero.png`.
 
@@ -362,7 +362,7 @@ const button =
 _$i('.heading { font-size: var(--h1-font-size, …); … }');
 ```
 
-Each file that calls `tastyStatic()` starts with Tasty's default `@property` rules, and with the `properties`, tokens and global styles of your config. `injectCSS()` skips CSS that it has written already, so the page gets them once.
+Each file that calls `tastyStatic()` starts with Tasty's default `@property` rules, and with the at-rules, tokens and global styles of your config. `injectCSS()` skips CSS that it has written already, so the page gets them once.
 
 **Publishing a library:** list `@tastyle/compiler` in its `dependencies`. The built code imports `@tastyle/compiler/static/inject`, so the apps that install the library need it.
 

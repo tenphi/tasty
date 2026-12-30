@@ -1,9 +1,6 @@
 import { createHash } from 'crypto';
 
 import type {
-  CounterStyleDescriptors,
-  FontFaceInput,
-  FunctionDefinition,
   KeyframesSteps,
   PropertyDefinition,
   StyleResult,
@@ -20,7 +17,6 @@ import {
   formatKeyframesSteps,
   formatPropertyRule,
   formatPropertyTypes,
-  formatWeakRule,
   generateChunkCacheKey,
   getAnimatedRules,
   getEffectiveDefinition,
@@ -485,78 +481,46 @@ export function extractPropertiesFromStyles(
 }
 
 // ============================================================================
-// Rules with global ones
+// Fonts, counter styles and functions
 // ============================================================================
 
 /**
- * The global rules, then the ones that the styles define. With the same name,
- * the last one replaces the first. Another file has the global one again, so it
- * is weak, as at run time. The fonts of a family don't replace each other.
+ * The rules that the styles define. Those of the configuration are in its own
+ * CSS, once. With the same name, the last one replaces the first.
  */
 function extractRules(
   key: '@font-face' | '@counter-style' | '@function',
   styles: Styles,
-  globalRules: object | null | undefined,
 ): { name: string; css: string }[] {
   const rules = new Map<string, { name: string; css: string }>();
-  for (const source of [globalRules, styles[key]]) {
-    formatAtRules(
-      { [key]: source } as Styles,
-      getEffectiveDefinition,
-      (kind, name, css) => {
-        const isWeak = source === globalRules && kind !== 'font-face';
-        rules.set(name, { name, css: isWeak ? formatWeakRule(css) : css });
-      },
-    );
-  }
+  formatAtRules(
+    { [key]: styles[key] } as Styles,
+    getEffectiveDefinition,
+    (_kind, name, css) => rules.set(name, { name, css }),
+  );
   return [...rules.values()];
 }
-
-// ============================================================================
-// Font Face Extraction (zero-runtime)
-// ============================================================================
 
 export interface ExtractedFontFace {
   css: string;
 }
 
-/**
- * Extract @font-face rules from styles, merging with global config.
- * Deduplicates by content hash.
- */
-export function extractFontFaceFromStyles(
-  styles: Styles,
-  globalFontFace?: Record<string, FontFaceInput> | null,
-): ExtractedFontFace[] {
-  return extractRules('@font-face', styles, globalFontFace).map(({ css }) => ({
-    css,
-  }));
+/** The `@font-face` rules of styles, each content once. */
+export function extractFontFaceFromStyles(styles: Styles): ExtractedFontFace[] {
+  return extractRules('@font-face', styles).map(({ css }) => ({ css }));
 }
-
-// ============================================================================
-// Counter Style Extraction (zero-runtime)
-// ============================================================================
 
 export interface ExtractedCounterStyle {
   name: string;
   css: string;
 }
 
-/**
- * Extract @counter-style rules from styles, merging with global config.
- * Deduplicates by name; component-local definitions override global ones with
- * the same name (local wins).
- */
+/** The `@counter-style` rules of styles, by name. */
 export function extractCounterStyleFromStyles(
   styles: Styles,
-  globalCounterStyle?: Record<string, CounterStyleDescriptors> | null,
 ): ExtractedCounterStyle[] {
-  return extractRules('@counter-style', styles, globalCounterStyle);
+  return extractRules('@counter-style', styles);
 }
-
-// ============================================================================
-// Function Extraction (zero-runtime)
-// ============================================================================
 
 export interface ExtractedFunction {
   name: string;
@@ -564,15 +528,11 @@ export interface ExtractedFunction {
 }
 
 /**
- * Extract @function rules from styles, merging with global config.
- * Deduplicates by CSS function name; component-local definitions override
- * global ones with the same name (local wins).
+ * The `@function` rules of styles, by CSS name. With the polyfill, this
+ * registers the functions, and there are no rules.
  */
 export function extractFunctionsFromStyles(
   styles: Styles,
-  globalFunction?: Record<string, FunctionDefinition> | null,
 ): ExtractedFunction[] {
-  // With the polyfill, this registers the functions, also the global ones in
-  // case `configure()` ran in a separate module scope, and there are no rules.
-  return extractRules('@function', styles, globalFunction);
+  return extractRules('@function', styles);
 }

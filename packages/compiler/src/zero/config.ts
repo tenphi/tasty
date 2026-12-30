@@ -4,6 +4,7 @@ import type { FunctionDefinition } from '@tastyle/core';
 import {
   DEFAULT_PROPERTIES,
   formatConfiguredStyles,
+  formatWeakRule,
   indexPropertiesByName,
   resetStyleChunks,
   applyStyleConfig,
@@ -127,7 +128,7 @@ export function keepRuntimeConfig<T>(compile: () => T): T {
   }
 }
 
-export function functionsForExtraction(
+function functionsForExtraction(
   config: ResolvedZeroConfig,
 ): Record<string, FunctionDefinition> | undefined {
   return isFunctionsPolyfillEnabled() ? undefined : config.functions;
@@ -135,11 +136,12 @@ export function functionsForExtraction(
 
 /**
  * The styles of a configuration and its at-rules, with the types that its tokens
- * and global styles show, as the runtime writes them with the first style.
+ * and global styles show, as the runtime writes them with the first style. The
+ * `atRules` are the ones to write besides `properties` and `types`.
  */
 export function configuredStyles(config: ResolvedZeroConfig) {
   const { source, normalized } = config;
-  return formatConfiguredStyles(
+  const configured = formatConfiguredStyles(
     {
       ...normalized,
       atRules: {
@@ -151,4 +153,15 @@ export function configuredStyles(config: ResolvedZeroConfig) {
     indexPropertiesByName({ ...DEFAULT_PROPERTIES, ...normalized.properties }),
     source.autoPropertyTypes !== false,
   );
+
+  // The first rule with a name stays, as at run time.
+  const atRules = new Map<string, (typeof configured.atRules)[number]>();
+  for (const [kind, name, css] of configured.atRules) {
+    const key = `${kind} ${name}`;
+    if (kind === 'property' || atRules.has(key)) continue;
+    const isWeak = kind !== 'font-face';
+    atRules.set(key, [kind, name, isWeak ? formatWeakRule(css) : css]);
+  }
+
+  return { ...configured, atRules: [...atRules.values()] };
 }

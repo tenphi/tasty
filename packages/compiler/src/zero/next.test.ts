@@ -184,13 +184,21 @@ describe.each(['turbopack', 'webpack'] as const)(
     });
 
     it('imports the CSS of the configuration alone without a call', () => {
-      const { plugin, css } = bundlerOptions({})[bundler];
+      const { plugin, css } = bundlerOptions({
+        config: {
+          fontFaces: { Brand: { src: 'url(/brand.woff2)' } },
+          functions: { $$double: { args: ['$v'], result: '($v * 2)' } },
+          globalStyles: { h1: { font: 'Brand', textIndent: '$$double(1px)' } },
+        },
+      })[bundler];
       const page = pageCSS(
         [compile('a.js', `import '@tastyle/compiler/static';`, plugin[1])],
         css.options,
       );
       expect(page.css).toHaveLength(1);
       expect(page.css[0]).toContain('@property --gap');
+      expect(page.css[0]).toContain('@font-face');
+      expect(page.css[0]).toContain('@function --double');
       expect(compile('b.js', 'export const b = 1;', plugin[1])).not.toContain(
         'import',
       );

@@ -324,6 +324,20 @@ describe('ServerStyleCollector', () => {
     expect(collector.getCSS()).toBe('third\nsecond');
   });
 
+  it.each(['collectGlobalStyles', 'collectRawCSS'] as const)(
+    'sends the CSS of an id again when it changes between two flushes: %s',
+    (method) => {
+      const collector = new ServerStyleCollector();
+
+      collector[method]('theme', 'first', true);
+      expect(collector.flushCSS()).toBe('first');
+      collector[method]('theme', 'first', true);
+      expect(collector.flushCSS()).toBe('');
+      collector[method]('theme', 'second', true);
+      expect(collector.flushCSS()).toBe('second');
+    },
+  );
+
   it('sends keyframes again when they change between two flushes', () => {
     const collector = new ServerStyleCollector();
 

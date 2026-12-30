@@ -309,6 +309,10 @@ export class ServerStyleCollector {
   collectGlobalStyles(key: string, css: string, replace?: boolean): void {
     if (replace || !this.globalStyles.has(key)) {
       if (!replace) checkInDevBuild(() => this.warnAboutSharedSelector(key));
+      // Streaming can have sent the other one. The later rule wins on the page.
+      if (this.globalStyles.get(key) !== css) {
+        this.flushedGlobalKeys.delete(key);
+      }
       this.globalStyles.set(key, css);
     }
   }
@@ -342,6 +346,7 @@ export class ServerStyleCollector {
    */
   collectRawCSS(key: string, css: string, replace?: boolean): void {
     if (replace || !this.rawCSS.has(key)) {
+      if (this.rawCSS.get(key) !== css) this.flushedRawKeys.delete(key);
       this.rawCSS.set(key, css);
     }
   }

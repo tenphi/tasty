@@ -299,9 +299,6 @@ The `@tastyle/compiler/static` import becomes an import of the generated file (r
 .ts3f783b5e.ts3f783b5e {
   color: var(--white-color);
   --current-color: var(--white-color);
-}
-
-.ts3f783b5e.ts3f783b5e {
   background-color: var(--purple-color);
 }
 

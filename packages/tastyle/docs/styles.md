@@ -620,7 +620,7 @@ transition: 'none', // no transition at all, e.g. under @media(prefers-reduced-m
 ### `animation`
 
 `animation` is the CSS shorthand. Its value can have tokens, and it finds the
-[`@keyframes`](dsl.md#keyframes) of the same styles object by name, for example
+[`@keyframes`](dsl.md#keyframes) of the same component by name, for example
 `animation: 'pulse $animation-duration ease-in infinite'`.
 
 Use `animationDuration`, `animationTimeline`, `animationRange`, and other CSS
@@ -709,7 +709,7 @@ Write `'2x right bottom left'`.
 | `"2x #clear #dark"`         | All edges faded with `2x` width, from `#clear` to `#dark`                |
 | `"top #a #b, bottom #c #d"` | Top fades from `#a` to `#b`, bottom fades from `#c` to `#d`              |
 
-Colors are optional: first = transparent mask start, second = opaque mask end.
+Colors are optional: first = transparent mask start, second = opaque mask end. Only the opacity of a color counts.
 
 ---
 
@@ -755,7 +755,7 @@ Alias for `grid-template-rows`.
 | Value             | Effect                  |
 | ----------------- | ----------------------- |
 | `"auto 1fr auto"` | Header, content, footer |
-| `4` (number)      | Four equal `auto` rows  |
+| `4` (number)      | Four `auto` rows, each as high as its content |
 
 ### `gridAreas`
 

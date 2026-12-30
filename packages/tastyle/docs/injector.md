@@ -137,7 +137,7 @@ A rule is deleted only when no element has its class and nothing pins it. That h
 import { cleanup, configure, destroy, gc } from '@tastyle/react';
 
 gc(); // deletes unused styles above `capacity`, and returns how many
-gc({ force: true }); // deletes all unused styles
+gc({ force: true }); // deletes all styles unused for longer than `grace`
 cleanup(); // the same as gc({ force: true })
 destroy(); // deletes everything that the injector wrote
 

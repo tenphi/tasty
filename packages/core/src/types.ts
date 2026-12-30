@@ -93,7 +93,7 @@ export type Mods<
 /**
  * Token value: string or number (processed), boolean for special handling, undefined/null (skipped).
  * For color tokens (#name), boolean `true` is converted to `transparent`.
- * For non-color tokens ($name), boolean `true` results in an empty string value.
+ * For non-color tokens ($name), boolean `true` declares nothing.
  * Boolean `false` results in no CSS output (token is skipped).
  */
 export type TokenValue = string | number | boolean | undefined | null;

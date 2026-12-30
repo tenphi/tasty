@@ -273,7 +273,11 @@ export interface PropertyDefinition {
   syntax?: string;
   /** Whether the property inherits (default: true) */
   inherits?: boolean;
-  /** Initial value for the property */
+  /**
+   * Initial value for the property. A `$name` needs one when `syntax` is not
+   * `'*'`, or the browser drops the rule. The default of a `#name` is
+   * `transparent`.
+   */
   initialValue?: string | number;
 }
 

@@ -1,4 +1,4 @@
-import { findOpenEnd, scan } from '../tasty-source.js';
+import { readSigns, scan } from '../tasty-source.js';
 
 /**
  * Split on commas outside parentheses and quotes, so a comma inside a function
@@ -21,7 +21,9 @@ export function splitTopLevelCommas(src: string): string[] {
 /** Whether each quote and parenthesis of a value has a pair. */
 export function isBalanced(src: string): boolean {
   let hasExtra = false;
-  const end = findOpenEnd(src, () => (hasExtra = true));
+  const end = readSigns(src, (ch) => {
+    if (ch === ')') hasExtra = true;
+  });
   return !end && !hasExtra;
 }
 

@@ -30,7 +30,7 @@ import {
   readNameToken,
 } from './const';
 import { StyleParser } from './parser';
-import { findOpenEnd, scan } from './tokenizer';
+import { readSigns, scan } from './tokenizer';
 import type {
   ClassifiedToken,
   ParserOptions,
@@ -189,8 +189,8 @@ function classifyReplacement(
 /** Where the parenthesis that opens at `openIdx` closes. */
 function closingParen(token: string, openIdx: number): number {
   let end = -1;
-  findOpenEnd(token.slice(openIdx + 1), (index) => {
-    if (end < 0) end = openIdx + 1 + index;
+  readSigns(token.slice(openIdx + 1), (ch, index) => {
+    if (ch === ')' && end < 0) end = openIdx + 1 + index;
   });
   return end;
 }
@@ -338,19 +338,19 @@ function resolveUntilStable(
  * the CSS after it, up to its end, would be a part of the value.
  */
 export function breaksCSS(value: string): boolean {
-  const end = /["'([]|\/\*/.test(value) && findOpenEnd(value);
-  if (!end) return false;
-
-  checkInDevBuild(() =>
-    warnOnceInDevBuild(
-      `open-end:${value}`,
-      `"${value}" is ignored: ` +
-        (/["']/.test(end)
-          ? 'a quote is not closed on its line.'
-          : `a "${end}" is missing.`),
-    ),
-  );
-  return true;
+  const end = /["'([/]/.test(value) && readSigns(value);
+  if (end) {
+    checkInDevBuild(() =>
+      warnOnceInDevBuild(
+        `open-end:${value}`,
+        `"${value}" is ignored: ` +
+          (/["']/.test(end)
+            ? 'a quote is not closed on its line.'
+            : `a "${end}" is missing.`),
+      ),
+    );
+  }
+  return !!end;
 }
 
 export function classify(
@@ -359,9 +359,7 @@ export function classify(
   recurse: (str: string) => ProcessedStyle,
 ): ClassifiedToken {
   const token = raw.trim();
-  if (!token) return DROPPED;
-
-  if (breaksCSS(token)) return DROPPED;
+  if (!token || breaksCSS(token)) return DROPPED;
 
   // Quoted string literals should be treated as value tokens (e.g., "" for content)
   if (

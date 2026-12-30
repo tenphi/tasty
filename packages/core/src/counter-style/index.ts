@@ -6,24 +6,24 @@
  */
 
 import type { CounterStyleDescriptors } from '../injector/types';
-import { breaksCSS } from '../parser/classify';
+import { formatDescriptors } from '../utils/format-descriptors';
 
 // ============================================================================
 // CSS Formatting
 // ============================================================================
 
-const COUNTER_STYLE_DESCRIPTOR_MAP: Record<string, string> = {
-  system: 'system',
-  symbols: 'symbols',
-  additiveSymbols: 'additive-symbols',
-  prefix: 'prefix',
-  suffix: 'suffix',
-  negative: 'negative',
-  range: 'range',
-  pad: 'pad',
-  fallback: 'fallback',
-  speakAs: 'speak-as',
-};
+const DESCRIPTORS = [
+  'system',
+  'symbols',
+  'additiveSymbols',
+  'prefix',
+  'suffix',
+  'negative',
+  'range',
+  'pad',
+  'fallback',
+  'speakAs',
+] as const;
 
 /**
  * Format the inner declarations of a @counter-style rule (no wrapper).
@@ -32,16 +32,7 @@ const COUNTER_STYLE_DESCRIPTOR_MAP: Record<string, string> = {
 export function formatCounterStyleDeclarations(
   descriptors: CounterStyleDescriptors,
 ): string {
-  const parts: string[] = [];
-
-  for (const [key, cssName] of Object.entries(COUNTER_STYLE_DESCRIPTOR_MAP)) {
-    const value = descriptors[key as keyof CounterStyleDescriptors];
-    if (value !== undefined && !breaksCSS(String(value))) {
-      parts.push(`${cssName}: ${value};`);
-    }
-  }
-
-  return parts.join(' ');
+  return formatDescriptors(DESCRIPTORS, descriptors);
 }
 
 /**

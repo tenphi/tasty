@@ -2220,12 +2220,14 @@ describe('math without spaces or parentheses', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  test('keeps what is in brackets, and an escaped space, in one token', () => {
-    const { groups } = new StyleParser().process(String.raw`[a b] c\ d, e`);
+  test('keeps what is in brackets, and an escaped space, comma and quote in one token', () => {
+    const { groups } = new StyleParser().process(
+      String.raw`a\ b c\,d\"e [a, b], f\(g h`,
+    );
 
     expect(groups.map((group) => group.all)).toEqual([
-      ['[a b]', String.raw`c\ d`],
-      ['e'],
+      [String.raw`a\ b`, String.raw`c\,d\"e`, '[a, b]'],
+      [String.raw`f\(g`, 'h'],
     ]);
   });
 });

@@ -26,6 +26,8 @@ export default [
 ];
 ```
 
+In a CommonJS config, write `const tasty = require('@tastyle/eslint-plugin').default;`.
+
 For stricter checks:
 
 ```js

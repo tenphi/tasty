@@ -76,9 +76,23 @@ import type {
  */
 const DEFAULT_GC_GRACE = 10_000;
 
-/** Dispose handle handed back for injections that took no pin. */
+/** The dispose handle when there is nothing to release. */
 const noop = () => {
   /* nothing to release */
+};
+
+/** The handle of a write, which can still be in the queue. */
+const undoable = (queued: QueuedWrite | null, undo: () => void) => ({
+  dispose: () => {
+    if (queued && !queued.done) queued.cancelled = true;
+    else undo();
+  },
+});
+
+/** Of two calls, the second one would release what another owner holds. */
+const once = (release: () => void) => () => {
+  release();
+  release = noop;
 };
 
 /**
@@ -330,15 +344,7 @@ export class StyleInjector {
     // live case costs, which is nothing.
     registry.unusedSince.delete(className);
 
-    if (pin) {
-      const pins = registry.pinCounts.get(className) || 0;
-      registry.pinCounts.set(className, pins + 1);
-    }
-
-    return {
-      className,
-      dispose: pin ? () => this.unpin(className, registry) : noop,
-    };
+    return this.hold(registry, className, pin);
   }
 
   /**
@@ -354,9 +360,7 @@ export class StyleInjector {
     if (rules.length === 0) {
       return {
         className: '',
-        dispose: () => {
-          /* noop */
-        },
+        dispose: noop,
       };
     }
 
@@ -383,17 +387,7 @@ export class StyleInjector {
 
       // Check if this className was hydrated from server-rendered styles
       if (this.tryHydratedHit(registry, cacheKey, className)) {
-        if (pin) {
-          registry.pinCounts.set(
-            className,
-            (registry.pinCounts.get(className) || 0) + 1,
-          );
-        }
-
-        return {
-          className,
-          dispose: pin ? () => this.unpin(className, registry) : noop,
-        };
+        return this.hold(registry, className, pin);
       }
     } else {
       // No cache key — generate from the whole rules. Two of them can differ
@@ -483,9 +477,6 @@ export class StyleInjector {
       if (cacheKey) {
         registry.cacheKeyToClassName.set(cacheKey, className);
       }
-      if (pin) {
-        registry.pinCounts.set(className, 1);
-      }
       registry.unusedSince.set(className, Date.now());
 
       enqueueStyleWrite(() => {
@@ -499,30 +490,18 @@ export class StyleInjector {
         });
       });
 
-      return {
-        className,
-        dispose: pin ? () => this.unpin(className, registry) : noop,
-      };
+      return this.hold(registry, className, pin);
     }
 
     if (!applySheetWrite()) {
       return {
         className,
-        dispose: () => {
-          /* noop */
-        },
+        dispose: noop,
       };
     }
 
-    if (pin) {
-      registry.pinCounts.set(className, 1);
-    }
     registry.unusedSince.set(className, Date.now());
-
-    return {
-      className,
-      dispose: pin ? () => this.unpin(className, registry) : noop,
-    };
+    return this.hold(registry, className, pin);
   }
 
   /**
@@ -568,13 +547,9 @@ export class StyleInjector {
       );
     });
 
-    return {
-      dispose: () => {
-        // Cancel instead of deleting a rule that never made it into a sheet.
-        if (queued && !queued.done) queued.cancelled = true;
-        else this.sheetManager.deleteGlobalRule(registry, key);
-      },
-    };
+    return undoable(queued, () =>
+      this.sheetManager.deleteGlobalRule(registry, key),
+    );
   }
 
   /**
@@ -600,12 +575,7 @@ export class StyleInjector {
       this.sheetManager.setRawCSS(root, key, css);
     });
 
-    return {
-      dispose: () => {
-        if (queued && !queued.done) queued.cancelled = true;
-        else this.sheetManager.setRawCSS(root, key);
-      },
-    };
+    return undoable(queued, () => this.sheetManager.setRawCSS(root, key));
   }
 
   /**
@@ -674,16 +644,20 @@ export class StyleInjector {
   }
 
   /**
-   * Release one pin on a className. At zero pins the class is not deleted — it
+   * Count a caller that holds the class. At zero the class is not deleted: it
    * stays cached and collectible, and `gc()` decides when it actually goes.
    */
-  private unpin(className: string, registry: RootRegistry): void {
-    const pins = registry.pinCounts.get(className);
-    if (pins == null || pins <= 0) {
-      return;
-    }
+  private hold(
+    { pinCounts }: RootRegistry,
+    className: string,
+    pin: boolean,
+  ): InjectResult {
+    if (!pin) return { className, dispose: noop };
 
-    registry.pinCounts.set(className, pins - 1);
+    const count = (change: number) =>
+      pinCounts.set(className, (pinCounts.get(className) ?? 0) + change);
+    count(1);
+    return { className, dispose: once(() => count(-1)) };
   }
 
   /**
@@ -962,9 +936,7 @@ export class StyleInjector {
     if (Object.keys(steps).length === 0) {
       return {
         toString: () => '',
-        dispose: () => {
-          /* noop */
-        },
+        dispose: noop,
       };
     }
 
@@ -980,7 +952,7 @@ export class StyleInjector {
       existing.refCount++;
       return {
         toString: () => existing.name,
-        dispose: () => this.disposeKeyframes(cacheKey, registry),
+        dispose: once(() => this.disposeKeyframes(cacheKey, registry)),
       };
     }
 
@@ -1050,22 +1022,20 @@ export class StyleInjector {
 
       return {
         toString: () => actualName,
-        dispose: () => this.disposeKeyframes(cacheKey, registry),
+        dispose: once(() => this.disposeKeyframes(cacheKey, registry)),
       };
     }
 
     if (!applyWrite()) {
       return {
         toString: () => '',
-        dispose: () => {
-          /* noop */
-        },
+        dispose: noop,
       };
     }
 
     return {
       toString: () => actualName,
-      dispose: () => this.disposeKeyframes(cacheKey, registry),
+      dispose: once(() => this.disposeKeyframes(cacheKey, registry)),
     };
   }
 

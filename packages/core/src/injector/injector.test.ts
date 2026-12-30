@@ -417,6 +417,42 @@ describe('StyleInjector', () => {
       expect(document.head.querySelectorAll('[data-tasty]').length).toBe(1);
     });
 
+    it.each([true, false])(
+      'releases one reference, however often it runs (batched: %s)',
+      (isBatched) => {
+        const injector = new StyleInjector({
+          forceTextInjection: true,
+          batchInjection: isBatched && 'always',
+          gc: { grace: 0 },
+        });
+        const rules: StyleResult[] = [
+          { selector: '', declarations: 'color: red;', needsClassName: true },
+        ];
+        const steps = { from: { opacity: 0 } };
+        const [style, otherStyle] = [
+          injector.inject(rules),
+          injector.inject(rules),
+        ];
+        const [frames, otherFrames] = [
+          injector.keyframes(steps),
+          injector.keyframes(steps),
+        ];
+
+        style.dispose();
+        style.dispose();
+        frames.dispose();
+        frames.dispose();
+        injector.cleanup();
+        expect(injector.getCSSText()).toContain('color: red');
+        expect(injector.getCSSText()).toContain('@keyframes');
+
+        otherStyle.dispose();
+        otherFrames.dispose();
+        injector.cleanup();
+        expect(injector.getCSSText()).not.toMatch(/color: red|@keyframes/);
+      },
+    );
+
     it('should reuse hash-based class name for the same styles after dispose', () => {
       const css = '&{ color: red; }';
 

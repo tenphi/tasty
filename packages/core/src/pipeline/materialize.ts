@@ -284,22 +284,10 @@ export function pseudoToCSS(pseudo: ParsedPseudoCondition): string {
     return `:not(${p})`;
   }
 
-  if ((p.startsWith(':is(') || p.startsWith(':where(')) && !p.includes(',')) {
-    const inner = p.slice(p.indexOf('(') + 1, -1);
-    const ch = inner[0];
-
-    // Only unwrap when the inner content is a simple compound selector:
-    // must start with a compoundable character and contain no whitespace
-    // (whitespace implies combinators like `>`, `+`, `~`, or descendant).
-    if (
-      (ch === ':' || ch === '.' || ch === '[' || ch === '#') &&
-      !/\s/.test(inner)
-    ) {
-      return inner;
-    }
-  }
-
-  return p;
+  // What is in the parentheses joins the other selectors of the element. So it
+  // has to be one compound (a list or a combinator is not) without a tag, which
+  // can only come first.
+  return p.replace(/^:(?:is|where)\(([:.[#][^\s,>+~]*)\)$/, '$1');
 }
 
 /**
@@ -1491,15 +1479,7 @@ function negatedSelectorLeafToPositiveSelector(
   }
 
   if (node.type === 'pseudo') {
-    // `pseudo` may itself be a `:is(X)`/`:where(X)` wrapper (from a parsed
-    // `:not(X)`); unwrap so the recombined `:not(...)` stays compound-safe.
-    const p = node.pseudo;
-    if ((p.startsWith(':is(') || p.startsWith(':where(')) && !p.includes(',')) {
-      const inner = p.slice(p.indexOf('(') + 1, -1);
-      if (!/\s/.test(inner)) return inner;
-      return `:is(${inner})`;
-    }
-    return p;
+    return pseudoToCSS({ pseudo: node.pseudo, negated: false });
   }
 
   return null;

@@ -340,6 +340,7 @@ export default defineConfig({
 - **Order:** the shared file comes first, so the styles of a page win over it. In the inline mode, a rule that only one page has can come before a shared one. Use shared styles for defaults, and the styles of a page to override them.
 - **Other pages:** development, and pages that render on demand, keep the inline `<style>`.
 - **URLs in CSS:** use absolute URLs, data URLs, or root-relative ones such as `url(/fonts/brand.woff2)`. The build fails for a URL that is relative to the page or only a fragment, because it would point to another place from a file. With a `build.assetsPrefix` on another origin, it fails for a root-relative URL too. Set Astro's `site`, or Tasty takes every absolute prefix for another origin.
+- **Styles that change, with files on another origin:** the browser can't delete a rule from such a file. When the styles of `useGlobalStyles()` or `useRawCSS()` change in an island, the new ones win, but what only the old ones set stays. Set the same properties each time.
 
 ### Your own middleware
 

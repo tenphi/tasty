@@ -477,6 +477,23 @@ runWithCollector(collector, () => {
 });
 ```
 
+**When React renders the whole document**, as in React Router, the first part begins with `<!DOCTYPE html>`. A tag before it puts the page in quirks mode. So call only `pipe(body)` in `onShellReady()` and `res.end()` in `final()`, and write the first tags before `</head>`:
+
+```tsx
+let isFirst = true;
+const writePart = () => {
+  const html = Buffer.concat(chunks.splice(0)).toString();
+  const index = isFirst ? html.indexOf('</head>') : 0;
+  isFirst = false;
+
+  res.write(html.slice(0, index));
+  writeStyles();
+  res.write(html.slice(index));
+};
+```
+
+In `app/entry.server.tsx` of React Router, `res` is the `PassThrough` stream of the response. In the browser, call `hydrateTastyClasses()` in `app/entry.client.tsx`.
+
 ---
 
 ## API Reference

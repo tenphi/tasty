@@ -34,6 +34,7 @@ export function checkTokenType(
       groups.length > 1 ||
       groups[0].all.length > (css === output ? 1 : 2) ||
       (shown && !shown.includes(type)) ||
+      (type === 'length' && css.endsWith('%')) ||
       (/^[a-z-]+$/i.test(css) && !CSS_WIDE_KEYWORDS.has(css))
     ) {
       warnValue(

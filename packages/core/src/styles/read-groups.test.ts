@@ -329,6 +329,7 @@ describe('a part that a style does not read', () => {
     [{ $gap: 'auto' }, '', 'takes one <length>'],
     [{ $gap: '1x, 2x' }, '', 'takes one <length>'],
     [{ $gap: '5' }, '', 'takes one <length>'],
+    [{ $radius: '50%' }, '', 'takes one <length>'],
     [{ '$bold-font-weight': 'bold' }, '', 'takes one <number>'],
     // `!important` as a part of the value.
     [{ padding: '1x!important' }, '', 'write it without "!important"'],

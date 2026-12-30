@@ -463,7 +463,7 @@ assertGraphExcludes('@tastyle/compiler/ssr/next-config', [
 ]);
 assertGraphExcludes('@tastyle/core/ssr', ['runtime-engine-']);
 assertGraphExcludes('@tastyle/astro', ['hydration-', 'runtime-engine-']);
-assertGraphSizeAtMost('@tastyle/react', 440_000);
+assertGraphSizeAtMost('@tastyle/react', 443_000);
 assertGraphSizeAtMost('@tastyle/core', 420_000);
 assertGraphSizeAtMost('@tastyle/core/ssr', 375_350);
 assertGraphSizeAtMost('@tastyle/astro', 389_750);

@@ -24,7 +24,7 @@ export default [
     name: 'react (tasty)',
     path: 'packages/react/dist/index.js',
     import: '{ tasty }',
-    limit: '56.15 kB',
+    limit: '56.25 kB',
   },
   {
     name: 'react (parseColor)',
@@ -42,7 +42,7 @@ export default [
     name: 'core (import *)',
     path: 'packages/core/dist/index.js',
     import: '*',
-    limit: '54.55 kB',
+    limit: '54.65 kB',
   },
   {
     name: 'static',

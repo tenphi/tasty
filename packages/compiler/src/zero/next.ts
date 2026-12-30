@@ -164,7 +164,7 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
     mode,
   } = options;
 
-  return (nextConfig: NextConfig = {}): NextConfig => {
+  const wrap = (nextConfig: NextConfig = {}): NextConfig => {
     if (!enabled) {
       return nextConfig;
     }
@@ -358,4 +358,7 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
       },
     };
   };
+
+  // The type of a config is different in each version of Next.js.
+  return wrap as <T extends object = NextConfig>(nextConfig?: T) => T;
 }

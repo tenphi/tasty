@@ -210,7 +210,7 @@ function writeSharedCSS(outputDir: string, css: string): string {
  * `TastyRegistry` so App Router navigation and Suspense remain correct.
  */
 export function withTastyNext(options: TastyNextOptions) {
-  return (nextConfig: NextConfig = {}): NextConfig => {
+  const wrap = (nextConfig: NextConfig = {}): NextConfig => {
     // A dev server reads its config once, so the file would keep the CSS from
     // before an edit. The registry writes it to the page instead.
     if (options.enabled === false || process.env.NODE_ENV === 'development') {
@@ -271,4 +271,7 @@ export function withTastyNext(options: TastyNextOptions) {
       },
     };
   };
+
+  // The type of a config is different in each version of Next.js.
+  return wrap as <T extends object = NextConfig>(nextConfig?: T) => T;
 }

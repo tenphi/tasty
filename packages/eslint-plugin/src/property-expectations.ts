@@ -39,11 +39,6 @@ const OVERFLOW_MODS = [
 ];
 const POSITION_MODS = ['static', 'relative', 'absolute', 'fixed', 'sticky'];
 
-const COLOR_ONLY: PropertyExpectation = {
-  acceptsColor: true,
-  acceptsMods: false,
-};
-
 const VALUE_ONLY: PropertyExpectation = {
   acceptsColor: false,
   acceptsMods: false,
@@ -105,9 +100,6 @@ const DISPLAY_MODS = [
 ];
 
 export const PROPERTY_EXPECTATIONS: Record<string, PropertyExpectation> = {
-  caretColor: COLOR_ONLY,
-  accentColor: COLOR_ONLY,
-
   // Native logical CSS shorthands: one or two lengths. `blockPadding` and
   // `inlinePadding` are what take directions.
   paddingInline: VALUE_ONLY,

@@ -28,7 +28,7 @@ Tasty 4 has new package names and clearer state keys. Most of the generated CSS 
 - A selector is not a key of a styles object. In place of `'&::before': { … }`, write `Before: { $: '&::before', … }`. In `$`, a space means "inside", as in CSS: for an `h1` with a class, write `h1.active`, not `h1 .active`.
 - `paddingTop`, `maxWidth` and the like set only their side or limit. To reset the others too, write `padding: '2x top'` or `width: 'max 10x'`.
 - `fill` takes one color: `'#surface+#dark.04'`, not `'#surface #dark.04'` or `'#dark 4%, #surface'`.
-- In `transition`, the first time is the duration and the second is the delay: `'fill ease-in 0.1s'` takes 0.1 seconds. `transition: 'fill'` is only the color: for the image, add `image`. In `'border 1s, theme 2s'`, the border takes 2 seconds.
+- In `transition`, the first time is the duration and the second is the delay: `'fill ease-in 0.1s'` takes 0.1 seconds. `transition: 'fill'` is only the color: for the image, add `image`. In `'border 1s, theme 2s'`, the border takes 2 seconds, but in `'borderTop 1s, theme 2s'`, the top border keeps 1 second.
 - In `border: '2bw dashed, #red top'`, the top side is `2bw dashed` too.
 - A style wins over the one that its name starts with, in any order: `overflowX` over `overflow`. To drop the `overflowX` of any component below, write `overflowX: null`. In the same way, a plain CSS property and a logical style win over the style that also sets them: `borderRadius` over `radius`, `inlinePadding` over `padding`.
 - A number in `lineHeight` is a ratio. Write `'20px'`, not `20`.
@@ -66,6 +66,6 @@ These changes are less common:
 - **Shadow DOM:** states of the host work, custom properties can transition, and a root keeps its styles while its host is out of the page.
 - **React Aria:** a function as `className` works together with `styles`.
 - **TypeScript:** the types pass with `skipLibCheck: false`, and a library can publish types made of any documented function.
-- **Warnings in development** also show in Vite apps, and there are more of them: for a color that CSS can't read, such as `#dark/50`, for a second color in a style that takes one, for the name of a property in place of its value, such as `fill: '##purple'`, for keys such as `h1` or `WebkitMask`, which are no styles, and for two `useGlobalStyles()` calls with one selector on the server.
+- **Warnings in development** also show in Vite apps, and there are more of them: for a color that CSS can't read, such as `#dark/50`, for a second color in a style or a CSS property that takes one, for the name of a property in place of its value, such as `fill: '##purple'` or `caretColor: '##purple'`, for keys such as `h1` or `WebkitMask`, which are no styles, and for two `useGlobalStyles()` calls with one selector on the server.
 - **Tools:** `tastyle styles` knows the arguments and variables of a `@function`.
 - **Restricted pages:** Tasty loads where `localStorage` is blocked, as in a sandboxed iframe. With a CSP nonce, client components keep their styles after a navigation.

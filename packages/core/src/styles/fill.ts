@@ -1,9 +1,15 @@
 import type { ProcessedStyle } from '../parser/types';
 import { firstColorOf, isSpacedCompound, parseStyle } from '../utils/styles';
+import type { StyleValue } from '../utils/styles';
 import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
-import { describePropertyName, warnValue } from './read-groups';
+import {
+  describeExtraColors,
+  describePropertyName,
+  isLength,
+  warnValue,
+} from './read-groups';
 
 /** A CSS function that gives an image. A custom one, `--name()`, can give a color. */
 const RE_IMAGE = /^(?!--)(url|[\w-]*(image-set|cross-fade|gradient))\(/;
@@ -40,18 +46,30 @@ function isNotOneColor(
   return true;
 }
 
-/** Warns about a word that is no color, such as `surface` for `#surface`. */
-export function checkColorWord(name: string, value: string): void {
+/**
+ * Warns about a word that is no color, such as `surface` for `#surface`. A word
+ * next to a color has another warning, except in a plain CSS property.
+ */
+export function checkColorWord(
+  name: string,
+  value: string,
+  isPlain?: boolean,
+): void {
   checkInDevEnv(() => {
-    const [{ all, mods, colors }] = parseStyle(value).groups;
+    const { groups } = parseStyle(value);
+    const all = groups.flatMap((group) => group.all);
     const property = describePropertyName(all);
     if (property) return warnValue(name, value, property);
 
-    const word = all.find((item) => item.toLowerCase() === mods[0]);
-    // Next to a color, it has another warning.
-    if (!word || colors.length || !/^[a-z][\w.-]*$/i.test(word)) return;
+    const [mod] = groups.flatMap(({ mods }) => mods);
+    const word = all.find((item) => item.toLowerCase() === mod);
+    if (!word || !/^[a-z][\w.-]*$/i.test(word)) return;
+    if (!isPlain && groups.some(({ colors }) => colors.length)) return;
     // The words that an SVG paint can be.
-    if (name === 'svgFill' && /^(none|context-(fill|stroke))$/.test(mods[0])) {
+    if (
+      /^(svgFill|stroke)$/.test(name) &&
+      /^(none|context-(fill|stroke))$/.test(mod)
+    ) {
       return;
     }
 
@@ -59,10 +77,57 @@ export function checkColorWord(name: string, value: string): void {
       name,
       value,
       `"${word}" is no color. ` +
-        (mods[0] === 'none'
+        (mod === 'none'
           ? 'Write "transparent", or false for no value.'
           : `A color token has a "#": "#${word}".`),
     );
+  });
+}
+
+/**
+ * Warns about what a CSS property for a color can't read. Its value goes to the
+ * page as it is written, so nothing else tells that the browser drops it.
+ */
+export function checkPlainColors(
+  name: string,
+  property: string,
+  value: StyleValue,
+): void {
+  checkInDevEnv(() => {
+    if (!/-color$|^stroke$/.test(property) || typeof value !== 'string') return;
+    // The parser warns about this one.
+    if (isSpacedCompound(value)) return;
+
+    // After a warning here, the one below doesn't show: a value has only one.
+    checkColorWord(name, value, true);
+
+    const { groups } = parseStyle(value.replace(/\s*!important\s*$/i, ''));
+    const colors = groups.flatMap((group) => group.colors);
+    // `column-rule-color` and the like take a list, with a color for each line.
+    const hasComma = groups.length > 1 && !property.endsWith('rule-color');
+    const max =
+      property === 'border-color'
+        ? 4
+        : /^(border-(block|inline)|scrollbar)-color$/.test(property)
+          ? 2
+          : 1;
+    const length = groups.flatMap(({ values }) => values).find(isLength);
+    let problem: string | undefined;
+
+    if (hasComma && colors.length <= max) {
+      problem = 'this style reads no comma.';
+    } else if (
+      // Two colors with a comma can be a mix, such as `#dark 4%, #surface`.
+      hasComma ||
+      groups.some((group) => group.colors.length && group.all.length > max)
+    ) {
+      problem = describeExtraColors(max);
+    } else if (groups.some(({ parts }) => parts.length > 1)) {
+      problem = 'this style reads no slash. Write a space instead.';
+    } else if (length) {
+      problem = `this style doesn't take "${length}".`;
+    }
+    if (problem) warnValue(name, value, problem);
   });
 }
 

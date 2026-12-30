@@ -110,7 +110,7 @@ tester.run('valid-value', rule, {
         tasty({ styles: { '${property}': '#purple.5.5' } });
       `,
     })),
-    // svgFill takes colors like fill, plus the SVG paint values
+    // svgFill takes colors like fill, plus the SVG paint values. So does stroke.
     ...[
       '#purple.10',
       '#current',
@@ -129,10 +129,29 @@ tester.run('valid-value', rule, {
       'url(#gradient) #purple.5',
       'url(#gradient) #current',
       'url(#gradient) $icon-color',
-    ].map((value) => ({
+    ].flatMap((value) =>
+      ['svgFill', 'stroke'].map((property) => ({
+        code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: '${value}' } });
+      `,
+      })),
+    ),
+    // CSS says how many colors each of its properties takes.
+    ...[
+      ['caretColor', 'auto'],
+      ['caretColor', '-webkit-link'],
+      ['accentColor', '#purple.5'],
+      ['outlineColor', '$accent'],
+      ['borderColor', '#dark #purple.5 currentColor transparent'],
+      ['borderInlineColor', '#dark #purple'],
+      ['scrollbarColor', '#dark #purple'],
+      ['columnRuleColor', '#dark, #purple'],
+      ['willChange', '##purple'],
+    ].map(([property, value]) => ({
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { svgFill: '${value}' } });
+        tasty({ styles: { ${property}: '${value}' } });
       `,
     })),
     // Padding with directional mods
@@ -708,6 +727,43 @@ tester.run('valid-value', rule, {
         },
       ],
     })),
+    // The CSS properties for a color.
+    ...[
+      [
+        'caretColor',
+        '##purple',
+        '"--purple-color" is the name of a property. For its value, write "#purple".',
+      ],
+      [
+        'caretColor',
+        '#dark #purple',
+        'this style takes one color. To paint a color over another one, join them with a plus: "#surface+#dark.04".',
+      ],
+      [
+        'outlineColor',
+        '#dark 4%',
+        'this style takes one color. To paint a color over another one, join them with a plus: "#surface+#dark.04".',
+      ],
+      ['stroke', 'url(#gradient), red', 'this style reads no comma.'],
+      ['borderColor', '#a #b #c #d #e', 'this style takes at most 4 colors.'],
+      ['borderColor', '#dark 4%', 'this style doesn\'t take "4%".'],
+      [
+        'accentColor',
+        'purle',
+        '"purle" is no color. A color token has a "#": "#purle".',
+      ],
+    ].map(([property, value, problem]) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: '${value}' } });
+      `,
+      errors: [
+        {
+          messageId: 'tastyWarning' as const,
+          data: { warning: `${property}="${value}": ${problem}` },
+        },
+      ],
+    })),
     // What Tasty warns about in styles that take any other word.
     ...[
       ['content', 'Hello'],
@@ -750,17 +806,17 @@ tester.run('valid-value', rule, {
         },
       ],
     },
-    {
+    ...['svgFill', 'stroke'].map((property) => ({
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { svgFill: 'url(#gradient) none red' } });
+        tasty({ styles: { ${property}: 'url(#gradient) none red' } });
       `,
       errors: [
         {
-          messageId: 'multiplePaints',
-          data: { property: 'svgFill', value: 'url(#gradient) none red' },
+          messageId: 'multiplePaints' as const,
+          data: { property, value: 'url(#gradient) none red' },
         },
       ],
-    },
+    })),
   ],
 });

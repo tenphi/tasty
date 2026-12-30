@@ -200,6 +200,16 @@ export function describePropertyName(values: string[]): string | undefined {
   });
 }
 
+/** What is wrong with a value that has more colors than its style takes. */
+export function describeExtraColors(max: number): string | undefined {
+  return checkInDevBuild(() =>
+    max > 1
+      ? `this style takes at most ${max} colors.`
+      : 'this style takes one color. To paint a color over another one, ' +
+        'join them with a plus: "#surface+#dark.04".',
+  );
+}
+
 /**
  * Warns about the first thing in a value that the style doesn't read. All of it
  * is in one closure: a bundler drops that, and would keep a function next to it.
@@ -375,10 +385,7 @@ function checkGroups(
         return 'this style takes no color.';
       }
       if (maxColors && colors.length > maxColors) {
-        return maxColors > 1
-          ? `this style takes at most ${maxColors} colors.`
-          : 'this style takes one color. To paint a color over another one, ' +
-              'join them with a plus: "#surface+#dark.04".';
+        return describeExtraColors(maxColors);
       }
       if (mods.includes('dock') && !isDirected) {
         return '"dock" needs a side, such as "bottom dock".';

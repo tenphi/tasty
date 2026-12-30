@@ -13,6 +13,7 @@ import type {
 } from '../utils/styles';
 
 import { createHandler } from './create-handler';
+import { checkPlainColors } from './fill';
 import { withUnit } from './shared';
 
 const CACHE: Record<string, StyleHandler> = {};
@@ -86,6 +87,8 @@ export function createStyle(
           [finalCssStyle]: parseColor(styleValue as string).color ?? '',
         };
       }
+
+      checkPlainColors(styleName, finalCssStyle, styleValue);
 
       return { [finalCssStyle]: processed.output };
     };

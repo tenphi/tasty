@@ -465,13 +465,13 @@ describe('transitionStyle', () => {
       expect(transitionStyle({ transition: 'fill 0.2s, theme 0.5s' })).toEqual({
         transition: [
           'color 0.5s',
-          'background-color 0.2s',
           'background-image 0.5s',
           'box-shadow 0.5s',
           'border 0.5s',
           'border-radius 0.5s',
           'outline 0.5s',
           'opacity 0.5s',
+          'background-color 0.2s',
         ].join(', '),
       });
     });
@@ -484,7 +484,21 @@ describe('transitionStyle', () => {
       ],
       [
         'borderTop 1s, border 2s',
-        'border 2s, border-top 1s, border-right 2s, border-bottom 2s, border-left 2s',
+        'border 2s, border-right 2s, border-bottom 2s, border-left 2s, border-top 1s',
+      ],
+      [
+        'borderTop 1s, theme 2s',
+        'color 2s, background-color 2s, background-image 2s, box-shadow 2s, border 2s, border-radius 2s, outline 2s, opacity 2s, border-top 1s',
+      ],
+      [
+        'borderColor 1s, borderTop 2s, border 3s',
+        'border 3s, border-right 3s, border-bottom 3s, border-left 3s, border-color 1s, border-top 2s',
+      ],
+      ['rowGap 1s, gap 2s', 'gap 2s, margin 2s, row-gap 1s'],
+      // `all` replaces the time of the top border, and `theme` that of `all`.
+      [
+        'borderTop 1s, all 3s, theme 2s',
+        'border-top 1s, all 3s, color 2s, background-color 2s, background-image 2s, box-shadow 2s, border 2s, border-radius 2s, outline 2s, opacity 2s',
       ],
     ])('puts what wins last in `%s`', (transition, expected) => {
       expect(transitionStyle({ transition })).toEqual({ transition: expected });

@@ -221,7 +221,8 @@ export default createRule<[], MessageIds>({
       // What a style of the project takes is unknown.
       if (ctx.config.styles.includes(property)) return;
 
-      if (property === 'svgFill') checkPaint(result, value, property, node);
+      if (property === 'svgFill' || property === 'stroke')
+        checkPaint(result, value, property, node);
       checkTokens(result, property, node);
     }
 

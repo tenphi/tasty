@@ -1,4 +1,4 @@
-import { countOpenParens } from './tokenizer';
+import { readSigns } from './tokenizer';
 
 export const CSS_WIDE_KEYWORDS = new Set([
   'initial',
@@ -63,6 +63,14 @@ export const COLOR_FUNCS = new Set([
  */
 export const POLYMORPHIC_COLOR_FUNC = 'light-dark';
 
+/**
+ * A function that the browser replaces with a value of any type, such as
+ * `var()`, `if()` or a call of a `@function`. Where a color has to be, it is
+ * taken for one.
+ */
+export const RE_ANY_VALUE_FUNC =
+  /^(var|light-dark|env|if|attr|inherit|--[^(]+)\(/;
+
 const NAME = String.raw`[\w\u0080-\uffff][\w\u0080-\uffff-]*`;
 /** A name after `$`, `$$` or `##`. */
 export const RE_NAME = new RegExp(`^${NAME}$`);
@@ -118,9 +126,7 @@ export function isCompound(token: string): boolean {
 
   const plus = token.lastIndexOf('+#');
   return (
-    plus !== -1 &&
-    !/["'\\]/.test(token) &&
-    countOpenParens(token.slice(0, plus)) === 0
+    plus !== -1 && !/["'\\]/.test(token) && !readSigns(token.slice(0, plus))
   );
 }
 

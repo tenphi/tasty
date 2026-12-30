@@ -84,6 +84,22 @@ describe('value-parser', () => {
       });
     });
 
+    it('knows the functions of CSS, and those that are not', () => {
+      const errorsOf = (value: string) =>
+        parseValue(value).errors.map(({ message }) => message);
+
+      for (const value of [
+        'if(style(--x: 1): red; else: blue)',
+        '--Tint(#a)',
+        '-webkit-image-set(url(a) 1x)',
+        'shape(from 0 0, close)',
+        'reversed(section)',
+        'add(1)',
+      ])
+        expect(errorsOf(value)).toEqual([]);
+      expect(errorsOf('tint(#a)')).toEqual(["Unknown function 'tint()'."]);
+    });
+
     it('classifies !important', () => {
       const result = parseValue('#red !important');
       const tokens = flattenTokens(result);

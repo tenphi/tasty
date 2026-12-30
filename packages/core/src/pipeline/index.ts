@@ -28,20 +28,13 @@ import {
   createStateParserContext,
   extractLocalPredefinedStates,
 } from '../states';
-import { getStyleHandlers } from '../styles';
-import { handlerInputs } from '../styles/create-handler';
 import type { Styles } from '../styles/types';
-import { getWeakerNames } from '../styles/weaker-names';
+import { checkTokenKey } from '../utils/check-token-key';
 import { dropEmptyValue, isDeclarationValue } from '../utils/empty-values';
 import { isSelector } from '../utils/is-selector';
-import {
-  isLostInherit,
-  isStateMap,
-  readWholeStateMap,
-} from '../utils/read-state-map';
+import { isStateMap, readWholeStateMap } from '../utils/read-state-map';
 import {
   pseudoElementIndex,
-  rootStateIndex,
   skipSelectorLiteral,
   splitSelectorsSafely,
 } from '../utils/selector-transform';
@@ -68,6 +61,8 @@ import {
   mergeEntriesByValue,
   parseStyleEntries,
 } from './exclusive';
+import { buildHandlerQueue } from './handler-queue';
+import type { OrderedRule, QueuedHandler } from './handler-queue';
 import type { CSSRule, SelectorVariant } from './materialize-types';
 import {
   branchToCSS,
@@ -353,6 +348,7 @@ function processStyles(
       continue;
     }
     warnElementKey(key, styles[key]);
+    checkTokenKey(key);
 
     styleKeys.push(key);
   }
@@ -757,103 +753,6 @@ export { isSelector } from '../utils/is-selector';
 function normalizeSelectorSuffix(suffix: string): string {
   if (!suffix) return '';
   return suffix.startsWith('&') ? suffix.slice(1) : suffix;
-}
-
-/** A rule with its condition, to compare it with the rules of another handler. */
-type OrderedRule = [ConditionNode, CSSRule];
-
-/** A handler that has styles to handle on a selector. */
-interface QueuedHandler {
-  handler: AnyStyleHandler;
-  /** Every style name the handler receives. */
-  inputs: readonly string[];
-  styleMap: StyleMap;
-  /** How many of the handler's styles are state maps. */
-  stateMaps: number;
-  /** More than the level of its shorthands, or 0 without one. */
-  level: number;
-  /** Its rules, when it is the shorthand or the longhand of another handler. */
-  rules?: OrderedRule[];
-  /** The rules of the handlers whose styles it wins over. */
-  shorthands?: Set<OrderedRule[]>;
-}
-
-/** Build handler queue from style keys */
-function buildHandlerQueue(
-  styleKeys: string[],
-  styles: Styles,
-): QueuedHandler[] {
-  const queue: QueuedHandler[] = [];
-  const seenHandlers = new Set<AnyStyleHandler>();
-  const queueByInput = new Map<string, QueuedHandler[]>();
-
-  for (const styleName of styleKeys) {
-    for (const handler of getStyleHandlers(styleName)) {
-      if (seenHandlers.has(handler)) continue;
-      seenHandlers.add(handler);
-
-      const inputs = handlerInputs(handler);
-      const styleMap: StyleMap = {};
-      const queued = { handler, inputs, styleMap, stateMaps: 0, level: 0 };
-      queue.push(queued);
-
-      for (const name of inputs) {
-        const val = styles[name];
-        if (val !== undefined && !isLostInherit(val, name)) {
-          const others = queueByInput.get(name);
-          if (others) others.push(queued);
-          else queueByInput.set(name, [queued]);
-
-          styleMap[name] = dropEmptyValue(
-            name,
-            val as StyleValue | StyleValueStateMap,
-          );
-          if (isStateMap(val)) queued.stateMaps++;
-        }
-      }
-    }
-  }
-
-  return queue.length > 1 ? sortLonghands(queue, queueByInput) : queue;
-}
-
-/**
- * Put each shorthand before its longhands, and note which rules a longhand has
- * to win over: see `getWeakerNames()`. The other handlers keep their order.
- *
- * `queueByInput` counts a style that a handler only reads, because the handler
- * can write its property too: `overflow` is `hidden` for a `textOverflow`.
- */
-function sortLonghands(
-  queue: QueuedHandler[],
-  queueByInput: Map<string, QueuedHandler[]>,
-): QueuedHandler[] {
-  const sorted: QueuedHandler[] = [];
-
-  const visit = (queued: QueuedHandler): void => {
-    if (queued.shorthands) return;
-    queued.shorthands = new Set();
-
-    for (const name of queued.handler.handles) {
-      if (queued.styleMap[name] === undefined) continue;
-
-      for (const weakerName of getWeakerNames(name)) {
-        for (const shorthand of queueByInput.get(weakerName) ?? []) {
-          if (shorthand === queued) continue;
-
-          visit(shorthand);
-          queued.rules ??= [];
-          queued.shorthands.add((shorthand.rules ??= []));
-          queued.level = Math.max(queued.level, shorthand.level + 1);
-        }
-      }
-    }
-
-    sorted.push(queued);
-  };
-  queue.forEach(visit);
-
-  return sorted;
 }
 
 /**
@@ -1387,12 +1286,12 @@ export function renderStyles(
     const items = splitSelectorsSafely(classNameOrSelector);
     const bases = (items.length > 0 ? items : [classNameOrSelector]).map(
       (base) => {
-        // `rootAt`, when set, is never past the pseudo-element.
         const at = pseudoElementIndex(base);
         return {
           head: base.slice(0, at),
           pseudoElement: base.slice(at),
-          rootAt: rootStateIndex(base),
+          // Tags and classes, such as `body` or `.card`: below the root.
+          isBelowRoot: /^(?!html\b)[\w.-]+$/i.test(base.slice(0, at)),
           isHost:
             base.startsWith(':host') &&
             splitCompound(base).every((item) => /^:host(\(.*\))?$/.test(item)),
@@ -1414,13 +1313,18 @@ export function renderStyles(
 
         const finalSelector = selectorParts
           .flatMap((part, index) =>
-            group.map(({ head, pseudoElement, rootAt, isHost }) => {
-              // A selector that is itself the root takes root states directly:
-              // as an ancestor prefix they would ask for a root inside the root.
-              const joinsRoot = rule.rootState !== undefined && rootAt !== -1;
-              const base = joinsRoot
-                ? `${head.slice(0, rootAt)}${wrapWhere(rule.rootState!)}${head.slice(rootAt)}`
-                : head;
+            group.map(({ head, pseudoElement, isBelowRoot, isHost }) => {
+              const { rootState } = rule;
+              let base = head;
+              if (rootState !== undefined && !isBelowRoot) {
+                // The root can be any part of `html .card` or `.dark .card`, so
+                // the state is a test of its own, not an ancestor in front.
+                base += wrapWhere(
+                  head === ':root'
+                    ? rootState
+                    : `:root${rootState}, :root${rootState} *`,
+                );
+              }
               // Ancestor context before the base's pseudo-element, its own
               // states and the selector suffix after it.
               const at = rule.pseudoElementAt?.[index] ?? 0;
@@ -1441,7 +1345,7 @@ export function renderStyles(
               }
 
               // Handle root prefix for this selector
-              if (rule.rootPrefix && !joinsRoot) {
+              if (rule.rootPrefix && isBelowRoot) {
                 sel = `${rule.rootPrefix} ${sel}`;
               }
 

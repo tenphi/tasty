@@ -2,6 +2,7 @@ import type { Tokens, TokenValue } from '../types';
 
 import type { CSSProperties } from './css-types';
 
+import { checkTokenKey } from './check-token-key';
 import { normalizeDslName } from './string';
 import { firstColorOf, normalizeColorTokenValue, parseStyle } from './styles';
 import { warnOnceInDevBuild } from './warnings';
@@ -98,6 +99,7 @@ export function processTokens(
     }
 
     if (key[0] !== '$' && key[0] !== '#') continue;
+    checkTokenKey(key);
 
     const entry = resolveTokenEntry(key, value);
     if (!entry) continue;

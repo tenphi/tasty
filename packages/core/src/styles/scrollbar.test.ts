@@ -136,6 +136,16 @@ describe('scrollbarStyle', () => {
     expect(result['scrollbar-gutter']).toBe('stable');
   });
 
+  it.each(['hidden auto', 'scroll hidden', 'auto scroll'])(
+    'reserves the gutter for "always" with overflow="%s"',
+    (overflow) => {
+      const result = css({ scrollbar: 'always', overflow });
+
+      expect(result['overflow']).toBe(overflow);
+      expect(result['scrollbar-gutter']).toBe('stable');
+    },
+  );
+
   it('skips scrollbar-gutter when "always" is used with non-scrollable overflow', () => {
     const result = css({
       scrollbar: 'always',

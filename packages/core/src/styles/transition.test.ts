@@ -495,10 +495,14 @@ describe('transitionStyle', () => {
         'border 3s, border-right 3s, border-bottom 3s, border-left 3s, border-color 1s, border-top 2s',
       ],
       ['rowGap 1s, gap 2s', 'gap 2s, margin 2s, row-gap 1s'],
+      [
+        'alignItems 1s, placeItems 2s, place 3s',
+        'align-content 3s, justify-items 3s, justify-content 3s, align-items 1s, place-items 2s',
+      ],
       // `all` replaces the time of the top border, and `theme` that of `all`.
       [
         'borderTop 1s, all 3s, theme 2s',
-        'border-top 1s, all 3s, color 2s, background-color 2s, background-image 2s, box-shadow 2s, border 2s, border-radius 2s, outline 2s, opacity 2s',
+        'all 3s, color 2s, background-color 2s, background-image 2s, box-shadow 2s, border 2s, border-radius 2s, outline 2s, opacity 2s',
       ],
     ])('puts what wins last in `%s`', (transition, expected) => {
       expect(transitionStyle({ transition })).toEqual({ transition: expected });

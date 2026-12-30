@@ -159,7 +159,9 @@ export type StyleMap = Record<string, StyleValue | StyleValueStateMap>;
 const COLOR_VAR_PATTERN = /^var\(--([a-z0-9-]+)-color[,)]/;
 const RGB_ALPHA_PATTERN = /\/\s*([0-9.]+)\)/;
 const RE_HEX_COLOR = /^#[0-9a-fA-F]{3,8}$/;
-const RE_VAR_COLOR = /^var\(--[a-z0-9-]+-color/;
+/** A color function and nothing after it. A function in it can have no other. */
+const RE_COLOR_CALL =
+  /^(?:rgba?\(|hsla?\(|(?:ok)?lch\(|var\(--[a-z0-9-]+-color)(?:[^()]|\([^()]*\))*\)(?:\s*!important)?$/;
 /**
  * Something in a color function that only the parser can resolve: a `#token`, a
  * `$prop`, or a nested function other than `var()` and `calc()`, which can be
@@ -179,20 +181,12 @@ function isSimpleColorFast(val: string): boolean {
   switch (c0) {
     case 35: // '#'
       return RE_HEX_COLOR.test(val);
-    case 114: // 'r'
-      if (val.charCodeAt(1) === 103 && val.charCodeAt(2) === 98) return true; // 'rgb'
-      break;
     case 104: // 'h'
-      if (val.charCodeAt(1) === 115 && val.charCodeAt(2) === 108) return true; // 'hsl'
-      break;
     case 108: // 'l'
-      if (val.charCodeAt(1) === 99 && val.charCodeAt(2) === 104) return true; // 'lch'
-      break;
     case 111: // 'o'
-      if (val.startsWith('oklch(')) return true;
-      break;
+    case 114: // 'r'
     case 118: // 'v'
-      if (RE_VAR_COLOR.test(val)) return true;
+      if (RE_COLOR_CALL.test(val)) return true;
       break;
     case 99: // 'c'
       if (val === 'currentColor' || val === 'currentcolor') return true;
@@ -385,8 +379,8 @@ export function parseStyle(value: StyleValue): ProcessedStyle {
   return getOrCreateParser().process(str);
 }
 
-/** What only the parser can read: a `$name`, and a sign that breaks the value. */
-const RE_PARSED_SIGN = /[$;{}]/;
+/** What only the parser can read: a `$name`, and what can break the CSS. */
+const RE_PARSED_SIGN = /[$;{}"'([]|\/\*/;
 
 /**
  * Substitute custom-property references (`$ident` → `var(--ident)`) inside a
@@ -398,10 +392,8 @@ const RE_PARSED_SIGN = /[$;{}]/;
  * `display: '$my-display'` emitted `display: $my-display`, which the browser
  * drops as invalid.
  *
- * Values without a `$` skip the parser entirely, so pass-through behaviour (and
- * the parser's case folding) is unchanged for every value that was already
- * valid CSS. The result is empty for a value that the parser dropped, and an
- * empty declaration isn't written.
+ * Values with none of these signs skip the parser. The result is empty for a
+ * value that the parser dropped, and an empty declaration isn't written.
  */
 export function resolveCustomProperties(value: string): string {
   return RE_PARSED_SIGN.test(value) ? parseStyle(value).output : value;
@@ -432,7 +424,8 @@ export function firstColorOf(
     if (isSpacedCompound(value)) return;
 
     const isMix =
-      groups.flatMap(({ colors }) => colors).length > 1 || value.includes('%');
+      groups.flatMap(({ colors }) => colors).length > 1 ||
+      groups.some(({ values }) => values.some((part) => part.endsWith('%')));
     warnOnceInDevBuild(
       `first-color-only:${value}`,
       `"${value}": ` +
@@ -521,17 +514,39 @@ export function parseColor(val: string, ignoreError = false): ParsedColor {
 const stringified = new WeakMap<object, string>();
 
 /**
- * A string that identifies a styles object: the key of its rules in the cache
- * of `renderStyles()`. It keeps the order of the names, because the rules follow
- * it: after `borderTopColor`, a `borderColor` sets the same thing again.
+ * A string that identifies styles or one value of them, for the keys of the
+ * caches. An object keeps its string, so it is not read again.
+ *
+ * The order of the keys is significant. A state map resolves by it (later keys
+ * win), so `{ _: A, checked: B, disabled: C }` and
+ * `{ _: A, disabled: C, checked: B }` style a checked, disabled element
+ * differently and must not share a key. The rules of an element follow it:
+ * after `borderTopColor`, a `borderBlockColor` sets the same edge again.
+ *
+ * A key that is `undefined` is left out, as if it was not written. `NaN` is not
+ * `null`, as it is in JSON.
  */
-export function stringifyStyles(styles: unknown): string {
-  if (styles == null || typeof styles !== 'object') return '';
+export function stringifyStyles(value: unknown): string {
+  if (typeof value === 'string') return JSON.stringify(value);
+  if (value === null || typeof value !== 'object') return String(value);
 
-  let result = stringified.get(styles);
-  if (result === undefined) {
-    result = JSON.stringify(styles);
-    stringified.set(styles, result);
+  const cached = stringified.get(value);
+  if (cached !== undefined) return cached;
+
+  let result: string;
+  if (Array.isArray(value)) {
+    result = '[' + value.map(stringifyStyles).join(',') + ']';
+  } else {
+    const obj = value as Record<string, unknown>;
+    result = '{';
+    for (const key of Object.keys(obj)) {
+      if (obj[key] === undefined) continue;
+      if (result.length > 1) result += ',';
+      result += `${JSON.stringify(key)}:${stringifyStyles(obj[key])}`;
+    }
+    result += '}';
   }
+
+  stringified.set(value, result);
   return result;
 }

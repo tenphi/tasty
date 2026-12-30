@@ -42,6 +42,19 @@ export const STATIC_ATOMS: Readonly<Record<string, boolean>> = {
   '@supports(display: frobnicate)': false,
 };
 
+/**
+ * Selectors that hold for the styled element, a `div` in a `div`, in every
+ * state. They have a tag or a combinator, so none can follow another selector.
+ */
+export const SELECTOR_ATOMS: Readonly<Record<string, boolean>> = {
+  ':is(div)': true,
+  ':is(span)': false,
+  ':where(*)': true,
+  ':is(:not(a)>div)': true,
+  ':not(span)': true,
+  ':not(:not(a)>div)': false,
+};
+
 /** One state of the styled element and its surroundings. */
 export interface OracleState {
   /** Boolean modifiers set on the element. */
@@ -162,6 +175,7 @@ function parseKey(key: string): Expr {
 
 function evaluateAtom(atom: string, state: OracleState): boolean {
   if (atom in STATIC_ATOMS) return STATIC_ATOMS[atom];
+  if (atom in SELECTOR_ATOMS) return SELECTOR_ATOMS[atom];
   if ((ORACLE_MODS as readonly string[]).includes(atom)) {
     return state.mods.has(atom);
   }

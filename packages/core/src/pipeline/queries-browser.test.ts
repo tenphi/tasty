@@ -68,3 +68,32 @@ it.each([
     ),
   ).toBe(color);
 });
+
+it.each([
+  // [what the container has, what the element inside of it has, the state above]
+  [{ width: '500px' }, { $compact: '1' }, '@($compact)', '@(w < 200px)'],
+  [
+    { width: '500px', height: '100px', containerType: 'size' },
+    { width: '100px', containerType: 'inline-size' },
+    '@(w < 200px)',
+    '@(h > 200px)',
+  ],
+])(
+  'each query takes its own nearest container: %j %j',
+  (far, near, on, off) => {
+    const [outer, inner, element] = [
+      { containerType: 'inline-size', ...far },
+      near,
+      { color: { _: 'red', [on]: 'green', [off]: 'red' } },
+    ].map((styles) => {
+      const node = document.createElement('div');
+      node.className = computeStyles(styles as Styles).className;
+      return node;
+    });
+    outer.append(inner);
+    inner.append(element);
+    document.body.append(outer);
+
+    expect(getComputedStyle(element).color).toBe(GREEN);
+  },
+);

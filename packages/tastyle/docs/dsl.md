@@ -238,7 +238,7 @@ border: '1bw $my-style'; // → 1px var(--my-style) var(--border-color)
 
 - Names keep their case, since CSS custom properties are case-sensitive: `$myVar` is `--myVar` and is referenced as `$myVar`. A leading capital is not supported and folds — `$Foo` and `#Purple` become `--foo` and `--purple-color` — so start names lowercase. A name that starts with a digit folds up to its first hyphen: `#2XL` is `--2xl-color`. Kebab-case (`$my-var`) remains the convention.
 - A `$name` reference is untyped: it fills the first free slot in a shorthand. Above, `$my-style` lands in the line style's slot, before the default color.
-- Write a color as `#name`. `$name-color` is only for pointing at a raw CSS custom property, one with no token behind it, that holds a color.
+- Write a color as `#name`. `$name-color` is only for pointing at a raw CSS custom property, one with no token behind it, that holds a color. A token can take its color from one: `'#brand': '$app-brand'`.
 - Nothing can join a `$name`. Write math in one pair of parentheses, with spaces: `($gap / 2)`, `(-1 * $gap)`, `((1x + $gap) / 2)`.
 - A value can have `;`, `{` and `}` only inside a string or `url()`, and `;` also in `if()`.
 - `preset` and `transition` take token _names_, not values, so a `$name` cannot stand in for one: Tasty warns in development and ignores it.
@@ -410,7 +410,8 @@ later version can change it.
   to `#dark.04`.
 - A `+` joining anything but color tokens (`#surface+1x`, `white+#dark.04`) is
   not a compound: the token is dropped, with a development warning, and the
-  style renders as if that color were not there.
+  style renders as if that color were not there. A function that contains it is
+  dropped too.
 - A compound can be the fallback of a token, `(#brand, #surface+#dark.04)`, but
   not the first color in the parentheses.
 
@@ -796,6 +797,8 @@ const Panel = tasty({
 
 Container style queries use `$prop` (boolean) or `$prop=value` syntax, which maps to CSS `style(--prop)` or `style(--prop: value)`. Tasty reads the value as the value of a style, so `@($size=2x)` is `style(--size: 16px)`, which `$size: '2x'` sets. A word is emitted unquoted, so it matches a custom property set to the identifier `danger`, not the string `"danger"`. In CSS, `style(--prop)` does not match a property that has its initial value, such as `$gap: '0px'`: Tasty registers it with the initial value `0px`. To match that value, name it: `@($gap=0px)`.
 
+Without a name, each `@(…)` looks for the nearest container that can answer it, also when you combine several: in `@($compact) & @(w < 600px)`, the parent can answer the first, and only a container with a `containerType` the second. Queries with one name ask one container, and so does a single query: `@(($compact) and (w < 600px))`.
+
 Other size features pass through as written: `@(aspect-ratio > 1)` → `@container (aspect-ratio > 1)`, `@(orientation: portrait)` → `@container (orientation: portrait)`. They need a container with `containerType: 'size'`, since an `inline-size` container has no block size to compare against.
 
 ### `@supports(...)` — Feature Queries
@@ -916,6 +919,8 @@ color: {
 | `!@root(schema=dark)`  | `:root:not([data-schema="dark"])` |
 
 Root conditions are prepended to the component selector inside `:where()`: `:where(:root[data-schema="dark"]) .t0.t0 { ... }`.
+
+So `@root()` works for what is inside of `<html>`. In the styles of `<html>` itself, such as `<html className={className}>`, a map with `@root()` gives no value, not even the default. Write the state without it there: `schema=dark`.
 
 ### `@own(...)` — Sub-element's Own State
 
@@ -1083,11 +1088,11 @@ const Pulse = tasty({
 });
 ```
 
-Each step is a styles object, so tokens and units work in it. A step has no states: Tasty ignores a state map in it, and warns in development.
+Each step is a styles object, so tokens and units work in it. A step has no states: Tasty ignores a state map in it, and warns in development. It is only for the element itself, so `gap` in it is always the CSS property, for a flex or grid layout.
 
 Keyframes names are case-sensitive: `animation: 'fadeIn 1s'` matches `fadeIn`, and not `fadein`, defined here, in `configure({ keyframes })`, or in plain CSS.
 
-Tasty emits each keyframes block under its name plus a hash of its steps (`pulse` becomes `pulse-zx5e87`) and rewrites `animation` and `animationName` to match, so a local name works only in the styles object that declares it. Keyframes for the whole app go in [`configure({ keyframes })`](configuration.md#options); a local definition with the same name wins over the global one. Only the keyframes an `animation` or `animationName` references are injected. Names that match neither, such as `@keyframes` from plain CSS, pass through unchanged. To inject keyframes outside a styles object, [`useKeyframes()`](react-api.md#usekeyframes) returns the name it generates.
+Tasty emits each keyframes block under its name plus a hash of its steps (`pulse` becomes `pulse-zx5e87`) and rewrites `animation` and `animationName` to match, so a local name works only in the component that declares it. Keyframes for the whole app go in [`configure({ keyframes })`](configuration.md#options); a local definition with the same name wins over the global one. Only the keyframes an `animation` or `animationName` references are injected. Names that match neither, such as `@keyframes` from plain CSS, pass through unchanged. So does a name inside a function, as in `($enter, pulse 1s)` or `if(…)`: Tasty doesn't look for keyframes there. At-rules can also stand in the styles of a sub-element. A component has one definition for each name, so give two animations two names. To inject keyframes outside a styles object, [`useKeyframes()`](react-api.md#usekeyframes) returns the name it generates.
 
 ---
 
@@ -1121,6 +1126,8 @@ Here `$gradient-angle: '0deg'` is detected as `<angle>` and `#theme` as `<color>
 A bare `0` could be of any type, so write it with a unit: `'$offset': '0px'`.
 
 A value that depends on the element that uses it, as in the last row, leaves its property without a type on the whole page, because the browser computes a property with a type where you set it: `$pad: '1em'` on `:root` would be one length everywhere. A property that refers to it, anywhere in its value and in any component, has no type either: `'#label': '#text'` follows each element when `#text` is a `light-dark(…)`. If such a property has to animate, define its type with `@property` as below: an `em` length is then computed where you set it. Do the same for a property that refers to it.
+
+Tasty doesn't look into a `@function`, so `'#label': '$$pick(#text)'` is a `<color>`, computed where you set it. When the result depends on the element that uses it, as a `light-dark(…)` does, turn the type off: `'@property': { '$label-color': { syntax: '*' } }`. A `#label` there always has the type `<color>`.
 
 A token that refers to another one (`$a: '$b'`) gets the type of `$b` only when `$b` is set in the styles of the same element or in the keyframes that they animate. A sub-element is another element. Otherwise, define `$a` with `@property` if it has to animate. The reason is that a property with a type always has a value: where no style sets it, it has its initial value, such as `0px`, and a fallback as in `($a, 4x)` does not apply.
 

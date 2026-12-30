@@ -144,6 +144,27 @@ tester.run('no-raw-transition-duration', rule, {
       ],
     },
     {
+      // A comment doesn't hide what follows it.
+      code: wrap(`transition: 'fill $transition, /* slow */ border 200ms'`),
+      errors: [
+        {
+          messageId: 'rawTransitionDuration',
+          suggestions: [
+            {
+              messageId: 'useDurationToken',
+              output: wrap(
+                `transition: 'fill $transition, /* slow */ border $transition'`,
+              ),
+            },
+            {
+              messageId: 'useDefaultDuration',
+              output: wrap(`transition: 'fill $transition, /* slow */ border'`),
+            },
+          ],
+        },
+      ],
+    },
+    {
       // Removal takes the separating whitespace with it, so the easing does not
       // end up double-spaced.
       code: wrap(`transition: 'fill 0.2s ease-in'`),

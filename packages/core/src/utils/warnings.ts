@@ -3,6 +3,18 @@ import { isDevEnv } from './is-dev-env';
 /** The keys of the warnings given so far. */
 const emittedWarnings = new Set<string>();
 
+let isQuiet = false;
+
+/** Runs code that reads what can still change, such as the configuration. */
+export function withoutWarnings<T>(read: () => T): T {
+  isQuiet = true;
+  try {
+    return read();
+  } finally {
+    isQuiet = false;
+  }
+}
+
 /**
  * Warns a developer about their code, once for each key. Every such warning
  * goes through here, so all of them follow `isDevEnv()`.
@@ -12,7 +24,7 @@ export function warnOnceDev(
   message: string,
   details?: unknown[],
 ): void {
-  if (!isDevEnv() || emittedWarnings.has(key)) return;
+  if (isQuiet || !isDevEnv() || emittedWarnings.has(key)) return;
 
   console.warn(`[Tasty] ${message}`, ...(details ?? []));
   // Last, so a console that throws, as in some test setups, throws again from

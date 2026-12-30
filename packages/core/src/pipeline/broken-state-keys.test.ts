@@ -56,6 +56,7 @@ const CASES: [key: string, problem: string][] = [
   ['size=', '"=" needs a value right after it: size=large'],
   ['size = large', '"=" needs a value right after it: size=large'],
   ['size==large', 'write "=" instead of "=="'],
+  ['size="large', 'cannot read "=""'],
   ['size!=large', 'write "!size=large" instead of "size!=large"'],
   [
     'alpha & (size !== "a b")',

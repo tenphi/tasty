@@ -1,4 +1,4 @@
-import { CSS_WIDE_KEYWORDS } from '../parser/const';
+import { CSS_WIDE_KEYWORDS, RE_ANY_VALUE_FUNC } from '../parser/const';
 import { normalizeDslName, toSnakeCase } from '../utils/string';
 import {
   normalizeColorTokenValue,
@@ -12,8 +12,11 @@ import type {
   StyleValueStateMap,
 } from '../utils/styles';
 
+import { checkInDevEnv } from '../utils/warnings';
+
 import { createHandler } from './create-handler';
 import { checkPlainColors } from './fill';
+import { checkFontNames } from './read-groups';
 import { withUnit } from './shared';
 
 const CACHE: Record<string, StyleHandler> = {};
@@ -65,7 +68,7 @@ export function createStyle(
         }
       }
 
-      const processed = parseStyle(
+      const { groups, output } = parseStyle(
         withUnit(finalCssStyle, styleValue as StyleValue),
       );
 
@@ -73,7 +76,14 @@ export function createStyle(
         typeof styleValue === 'string' &&
         finalCssStyle.startsWith('--') &&
         finalCssStyle.endsWith('-color') &&
-        !CSS_WIDE_KEYWORDS.has(processed.output)
+        !CSS_WIDE_KEYWORDS.has(output) &&
+        // One value that only the browser can read. It can be a color.
+        !(
+          groups.length === 1 &&
+          groups[0].all.length === 1 &&
+          !groups[0].colors.length &&
+          RE_ANY_VALUE_FUNC.test(output)
+        )
       ) {
         styleValue = styleValue.trim();
 
@@ -89,8 +99,14 @@ export function createStyle(
       }
 
       checkPlainColors(styleName, finalCssStyle, styleValue);
+      checkInDevEnv(() => {
+        // The fonts of the presets and of `font` are tokens.
+        if (/^--(font-(sans|mono)|.*font-family)$/.test(finalCssStyle)) {
+          checkFontNames(styleName, styleValue);
+        }
+      });
 
-      return { [finalCssStyle]: processed.output };
+      return { [finalCssStyle]: output };
     };
 
     CACHE[key] = createHandler([styleName], styleHandler);

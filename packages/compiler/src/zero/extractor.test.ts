@@ -1,4 +1,7 @@
+import { computeStylesWith } from '@tastyle/core/src/compute-styles';
 import { configure, resetConfig } from '@tastyle/core/src/config';
+import { createServerStyleCollector } from '@tastyle/core/src/ssr/collector';
+
 import {
   extractCounterStyleFromStyles,
   extractFunctionsFromStyles,
@@ -629,6 +632,27 @@ describe('extractor namePrefix', () => {
   });
 });
 
+// In a component inside of the same one, `Icon` gets the rules for the states of
+// both. They have one specificity, so their order decides.
+it('orders the rules of a class as the server does', () => {
+  const styles = {
+    Icon: {
+      opacity: { _: '1', disabled: '.4' },
+      order: { _: '1', disabled: '2', hovered: '3' },
+      zIndex: { _: '1', hovered: '2', disabled: '3' },
+    },
+  };
+  const [chunk] = extractStylesWithChunks(styles);
+  const collector = createServerStyleCollector();
+  const { className } = computeStylesWith(styles, undefined, {
+    getCollector: () => collector,
+  });
+
+  expect(collector.getCSS()).toContain(
+    chunk.css.replaceAll(chunk.className, className),
+  );
+});
+
 it('wraps @starting values of a class in @starting-style', () => {
   const css = extractStylesWithChunks({
     opacity: { _: 1, '@starting': 0 },
@@ -636,7 +660,7 @@ it('wraps @starting values of a class in @starting-style', () => {
 
   expect(css).toHaveLength(1);
   expect(css[0]).toMatch(
-    /^\.(\S+) \{ opacity: 1; \}\n\n\.\1 \{ @starting-style \{ opacity: 0; \} \}$/,
+    /^\.(\S+) \{ opacity: 1; \}\n\.\1 \{ @starting-style \{ opacity: 0; \} \}$/,
   );
 });
 

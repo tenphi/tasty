@@ -183,6 +183,8 @@ injectGlobal(
 - A root keeps its styles while its host is out of the page. They go away together with the root.
 - Which style sheets Tasty makes in a root is not part of the API.
 
+The document of an iframe or a popup can be the `root` too. It has only the styles that you write to it, without the tokens, global styles and fonts of `configure()` and the default values of `#border` and others. Set the tokens that your styles use on its `:root` with `injectGlobal()`.
+
 ---
 
 ## Reading the CSS

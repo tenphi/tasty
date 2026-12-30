@@ -132,27 +132,6 @@ function getTiming(name: string): string {
   return `var(${varName}, var(--transition))`;
 }
 
-/**
- * Whether a property sets another one too, as `border` sets `border-top`. The
- * names tell it, except for these: `row-gap` is a part of `gap`, a corner is a
- * part of `border-radius` and not of `border-top`, and `flex-direction` is one
- * of `flex-flow` and not of `flex`.
- *
- * It is also true for `outline` and `outline-offset`. That does no harm: a
- * property has the same time before and after one that doesn't set it.
- */
-function covers(style: string, part: string): boolean {
-  const name = part
-    .replace(/^(border-|).+-(gap|radius)$/, '$1$2')
-    .replace(/^flex-(direction|wrap)$/, 'flex-flow');
-  return (
-    style === 'all' ||
-    style === part ||
-    // `flex` doesn't set `flex-flow`, and no group has what it does set.
-    (style !== 'flex' && `${name}-`.startsWith(`${style}-`))
-  );
-}
-
 /** Warns about what CSS can't read as one transition of a list. */
 function checkTransition(
   value: StyleValue,
@@ -203,13 +182,10 @@ function handleTransition({ transition }: { transition?: StyleValue }) {
     return { transition: lowercase };
   }
 
-  // In CSS the last one wins, so the order of the properties matters.
-  const result = new Map<string, string>();
-  const put = (style: string, value: string) => {
-    result.delete(style);
-    result.set(style, value);
-  };
-  // The properties that an entry names alone.
+  // In CSS the last one wins. So the properties of the groups come first, and
+  // those that an entry names alone keep their times, whatever the order: in
+  // `opacity 120ms, theme`, the time of the opacity is the author's intent.
+  const grouped = new Map<string, string>();
   const named = new Map<string, string>();
 
   for (const group of processed.groups) {
@@ -242,25 +218,29 @@ function handleTransition({ transition }: { transition?: StyleValue }) {
 
     const value = timing.join(' ');
     const styles = transitionProperties(name);
-    const covered = [...named].filter(([style]) =>
-      styles.some((other) => covers(other, style)),
-    );
-
-    for (const style of styles) put(style, value);
-    if (styles.length > 1) {
-      // They keep their own times, whatever the order: in `opacity 120ms,
-      // theme`, the opacity is the author's intent.
-      for (const [style, own] of covered) put(style, own);
-    } else {
-      for (const [style] of covered) named.delete(style);
-      named.set(styles[0], value);
+    const isAll = name === 'all';
+    if (isAll) {
+      // It is every property, so nothing before it counts.
+      grouped.clear();
+      named.clear();
+    }
+    const target = isAll || styles.length > 1 ? grouped : named;
+    for (const style of styles) {
+      target.delete(style);
+      target.set(style, value);
     }
   }
 
-  // Maybe no group has a name.
-  if (!result.size) return null;
+  let result = '';
+  const put = (timing: string, style: string) => {
+    result += `${result && ', '}${style} ${timing}`;
+  };
+  named.forEach((_, style) => grouped.delete(style));
+  grouped.forEach(put);
+  named.forEach(put);
 
-  return { transition: [...result].map((entry) => entry.join(' ')).join(', ') };
+  // Maybe no group has a name.
+  return result ? { transition: result } : null;
 }
 
 export const transitionStyle = createHandler(['transition'], handleTransition);

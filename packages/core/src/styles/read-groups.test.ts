@@ -201,7 +201,8 @@ describe('a part that a style does not read', () => {
     [{ gap: '1x, 2x', display: 'flex' }, 'gap: 8px; display: flex;', 'comma'],
     [{ padding: '1,5x' }, 'padding: 40px;', 'needs a direction'],
     [{ blockPadding: '1,5x' }, 'padding-block: 40px;', '"2x start"'],
-    [{ fade: '3x, 1x' }, '', 'needs a direction'],
+    [{ fade: '3x, 1x' }, '', 'with a comma, each group needs a direction'],
+    [{ fade: '2x, 0 top' }, '', 'with a comma, each group needs a direction'],
     // A slash.
     [{ padding: '1x / 2x' }, 'padding: 8px 16px;', 'reads no slash'],
     [{ outline: '1ow #a / 1x / 2x' }, '', 'reads one slash'],
@@ -253,6 +254,8 @@ describe('a part that a style does not read', () => {
     [{ image: 'url(a.png) center' }, '', 'takes only images'],
     [{ image: 'linear-gradient(#a, #b) center' }, '', 'takes only images'],
     [{ image: '#a' }, '', 'takes only images'],
+    [{ image: 'url(a.png) url("b.png")' }, '', 'takes only images'],
+    [{ image: 'url(a.png) rgb(1 2 3)' }, '', 'takes only images'],
     // A value too many.
     [{ padding: '1x 2x 3x 4x 5x' }, 'padding: 8px 16px 24px 32px;', 'most 4'],
     [{ radius: '1r 2r 3r 4r 5r' }, 'border-radius: 6px 12px 18px 24px;', '4'],
@@ -305,6 +308,11 @@ describe('a part that a style does not read', () => {
     [{ padding: '16' }, 'padding: 16;', 'a number needs a unit'],
     [{ fontSize: '10' }, 'font-size: 10;', 'a number needs a unit'],
     [{ letterSpacing: '1' }, '', 'a number needs a unit'],
+    [{ font: 'bold 14px/1.5 Arial' }, '', 'takes names of fonts'],
+    [{ font: 'Source Sans 3, serif' }, '', 'Quote a name with a number'],
+    [{ fontFamily: 'Press Start 2P' }, '', 'takes names of fonts'],
+    [{ '$font-sans': 'Exo 2, serif' }, '', '$font-sans="Exo 2, serif": this'],
+    [{ '$h9-font-family': 'Exo 2' }, '', 'takes names of fonts'],
     [{ border: '1 solid' }, '', 'a number needs a unit'],
     [{ width: '1x 20' }, '', 'a number needs a unit'],
     [{ outline: '1ow / 2' }, '', 'a number needs a unit'],
@@ -366,6 +374,7 @@ describe('a part that a style does not read', () => {
     { shadow: 'inset 0 1x 2x #a, 0 1x 2x 3x #b' },
     { shadow: 'none' },
     { scrollbar: 'auto stable #a #b' },
+    { scrollbar: 'thin $thumb-color $track-color' },
     { gap: 'normal', display: 'grid' },
     { gap: 'normal 1x', display: 'grid' },
     { padding: 16 },
@@ -408,8 +417,24 @@ describe('a part that a style does not read', () => {
     { image: '$image' },
     { image: 'url("a (1) b.png"), linear-gradient(#a, #b)' },
     { fontSize: '1x', letterSpacing: '0', lineHeight: '1.5' },
+    { font: '"Source Sans 3", Font2, serif' },
+    { font: '$font-sans', fontFamily: '($font-sans, Arial)' },
+    { '$font-mono': '"Exo 2", serif', '$gap-font-size': '2x' },
+    { font: String.raw`Exo\ 2, Bob\'s` },
   ])('has none in a right value: %o', (styles) => {
     declarationsOf(styles);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('has none for the result of a function', () => {
+    configure({
+      polyfills: { functions: true },
+      functions: { $$glow: { args: ['$color'], result: '0 0 1x $color' } },
+    });
+
+    expect(declarationsOf({ shadow: '$$glow(red), $$glow(blue)' })).toBe(
+      'box-shadow:  0 0 8px red , 0 0 8px blue ;',
+    );
     expect(warn).not.toHaveBeenCalled();
   });
 
@@ -439,6 +464,27 @@ describe('a part that a style does not read', () => {
       );
       expect(warn).not.toHaveBeenCalled();
     });
+  });
+
+  it.each<Styles>([
+    { fontFamily: "Bob's Font" },
+    { font: "Bob's Font" },
+    { display: 'flex"' },
+    { textTransform: 'uppercase"' },
+    { whiteSpace: 'nowrap /* a' },
+    { content: '"→' },
+    { textOverflow: '"…' },
+    { gridAreas: '"a b' },
+    { gridColumns: '[full-start 1fr' },
+    { image: 'url("a.png)' },
+    { shadow: "it's" },
+    { $quote: "it's" },
+    { '#quote': "it's" },
+  ])('leaves out a value that takes the next style with it: %o', (styles) => {
+    expect(declarationsOf({ ...styles, opacity: '1' })).toBe('opacity: 1;');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/ is ignored: a .+ is (missing|not closed)/),
+    );
   });
 
   it('has no warning in production', () => {

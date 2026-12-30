@@ -111,7 +111,7 @@ Each `StyleParser` instance maintains its own LRU cache.
    - Strip CSS comments `/* … */`, except in strings and `url()` addresses.
    - Lower-case what can't be a name: functions, units, hex colors (see §10).
 2. **Single-pass state machine**
-   - Track depth (parentheses), `inUrl`, and `inQuote` flags.
+   - Track depth (parentheses and brackets) and `inQuote`. A character after a `\` is a letter.
    - At depth 0 & outside quotes/url:
      - `,` → flush current token & end group.
      - Whitespace → flush token, collapse spaces.
@@ -126,6 +126,7 @@ Each `StyleParser` instance maintains its own LRU cache.
 
 | Order | Rule                                                                                       | Bucket   |
 |-------|--------------------------------------------------------------------------------------------|----------|
+| –     | Open end – a token with a quote, `(`, `[` or `/*` that nothing closes is dropped (dev warning): the CSS after it would be a part of the value. A quote also has to close on its line. | –        |
 | 0     | Double prefix (literal name) – `$$ident` → `--ident`; `##ident` → `--ident-color`. Function call form: `$$ident(args)` → `--ident(<processed args>)` (custom `@function` invocation; args parsed recursively). `##ident(args)` is broken (dev warning). **`@function` polyfill:** when a compiled closure is registered for `--ident` (via `configure({ polyfills: { functions: true } })`), the call is inlined into plain CSS instead of emitting `--ident(...)`; a recursion-cycle bail leaves the call untouched. | value    |
 | 0a    | Compound color – `#a+#b.N(+#c.N…)`: every `+`-separated operand is a hash token, with an optional opacity suffix. Matched before `#current` and replace-token lookup; each operand then goes through them (and the rules below) on its own. Operands are folded left to right into `color-mix(in srgb, <layer> N%, <below>)`. A layer that is visibly transparent (`transparent`, a `0%` fade, a zero alpha) or at `.0` is skipped, a layer over a transparent base is its fade, and a layer without a suffix replaces what is below it (dev warning). A token that joins anything else (`#a+1x`, `rgb(…)+#b.04`: a `#` token with a `+`, or a `+#` outside parentheses, strings and escapes) is dropped (dev warning). | color    |
 | 1     | URL – `url(` opens `inUrl`; everything to its `)` is a single token.                       | value    |

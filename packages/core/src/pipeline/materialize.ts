@@ -284,22 +284,10 @@ export function pseudoToCSS(pseudo: ParsedPseudoCondition): string {
     return `:not(${p})`;
   }
 
-  if ((p.startsWith(':is(') || p.startsWith(':where(')) && !p.includes(',')) {
-    const inner = p.slice(p.indexOf('(') + 1, -1);
-    const ch = inner[0];
-
-    // Only unwrap when the inner content is a simple compound selector:
-    // must start with a compoundable character and contain no whitespace
-    // (whitespace implies combinators like `>`, `+`, `~`, or descendant).
-    if (
-      (ch === ':' || ch === '.' || ch === '[' || ch === '#') &&
-      !/\s/.test(inner)
-    ) {
-      return inner;
-    }
-  }
-
-  return p;
+  // What is in the parentheses joins the other selectors of the element. So it
+  // has to be one compound (a list or a combinator is not) without a tag, which
+  // can only come first.
+  return p.replace(/^:(?:is|where)\(([:.[#][^\s,>+~]*)\)$/, '$1');
 }
 
 /**
@@ -386,6 +374,7 @@ function containerToParsed(
   state: ContainerCondition,
 ): ParsedContainerCondition {
   let condition: string;
+  let feature: string = state.subtype;
 
   if (state.subtype === 'style') {
     // Style query: style(--prop: value)
@@ -396,10 +385,12 @@ function containerToParsed(
   } else if (state.subtype === 'raw') {
     // Raw function query: passed through verbatim (e.g., scroll-state(stuck: top))
     condition = state.rawCondition!;
+    feature = condition;
   } else {
     // Dimension query
+    feature = state.dimension || 'width';
     condition = buildDimensionCondition(
-      state.dimension || 'width',
+      feature,
       state.lowerBound,
       state.upperBound,
       'width',
@@ -411,6 +402,7 @@ function containerToParsed(
     condition,
     negated: state.negated ?? false,
     subtype: state.subtype,
+    feature,
     property: state.property,
     propertyValue: state.propertyValue,
   };
@@ -701,9 +693,7 @@ export function optimizeGroups(groups: SelectorGroup[]): SelectorGroup[] {
 
 /**
  * Convert root groups to the state segment they put on the root element
- * (e.g. `[data-schema="dark"]`), without the `:root` anchor. Used where the
- * styled selector is the root itself, so the states join it instead of
- * becoming its ancestor.
+ * (e.g. `[data-schema="dark"]`), without the `:root` anchor.
  */
 export function rootGroupsToStateCSS(
   groups: SelectorGroup[],
@@ -1487,15 +1477,7 @@ function negatedSelectorLeafToPositiveSelector(
   }
 
   if (node.type === 'pseudo') {
-    // `pseudo` may itself be a `:is(X)`/`:where(X)` wrapper (from a parsed
-    // `:not(X)`); unwrap so the recombined `:not(...)` stays compound-safe.
-    const p = node.pseudo;
-    if ((p.startsWith(':is(') || p.startsWith(':where(')) && !p.includes(',')) {
-      const inner = p.slice(p.indexOf('(') + 1, -1);
-      if (!/\s/.test(inner)) return inner;
-      return `:is(${inner})`;
-    }
-    return p;
+    return pseudoToCSS({ pseudo: node.pseudo, negated: false });
   }
 
   return null;
@@ -1821,26 +1803,20 @@ export function buildAtRulesFromVariant(variant: SelectorVariant): string[] {
     atRules.push(`@media ${mediaFeatures.sort().join(' and ')}`);
   }
 
-  // Add container rules - group by container name and combine with "and"
-  if (variant.containerConditions.length > 0) {
-    // Group conditions by container name (undefined = unnamed/nearest)
-    const byName = new Map<string | undefined, ParsedContainerCondition[]>();
-    for (const cond of variant.containerConditions) {
-      const group = byName.get(cond.name) || [];
-      group.push(cond);
-      byName.set(cond.name, group);
-    }
-
-    // Build one @container rule per container name
-    for (const [name, conditions] of byName) {
-      // CSS Container Query syntax requires parentheses around negated conditions:
-      // @container (not style(--x)) and style(--y) - NOT @container not style(--x) and style(--y)
-      const conditionParts = conditions.map((c) =>
-        c.negated ? `(not ${c.condition})` : c.condition,
-      );
-      const namePrefix = name ? `${name} ` : '';
-      atRules.push(`@container ${namePrefix}${conditionParts.join(' and ')}`);
-    }
+  // One rule for each container name, and without a name for each feature. A
+  // browser takes the nearest container that can answer everything in a query,
+  // so `(width < 200px) and style(--a)` would look for `--a` on a farther
+  // element than `style(--a)`.
+  const containers = new Map<string, string[]>();
+  for (const c of variant.containerConditions) {
+    const key = c.name ?? `|${c.feature}`;
+    const condition = c.negated ? `(not ${c.condition})` : c.condition;
+    const query = containers.get(key);
+    if (query) query.push(condition);
+    else containers.set(key, [(c.name ? `${c.name} ` : '') + condition]);
+  }
+  for (const query of containers.values()) {
+    atRules.push(`@container ${query.join(' and ')}`);
   }
 
   // Add supports rules - combine all conditions with "and"

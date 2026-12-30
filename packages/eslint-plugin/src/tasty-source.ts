@@ -41,7 +41,7 @@ export {
   readStateQuery,
 } from '../../core/src/parser/state-query.js';
 export type { Query } from '../../core/src/parser/state-query.js';
-export { countOpenParens, scan } from '../../core/src/parser/tokenizer.js';
+export { readSigns, scan } from '../../core/src/parser/tokenizer.js';
 export {
   clearParseCache,
   parseStateKey,

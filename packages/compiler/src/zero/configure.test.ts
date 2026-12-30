@@ -90,7 +90,7 @@ describe('zero configure()', () => {
     });
 
     expect(css).toMatch(
-      /@keyframes tskf[a-f0-9]{8} \{ from \{ background-color: var\(--red-color\); transform: translateX\(8px\) \} \}/,
+      /@keyframes tskf[a-f0-9]{8} \{ from \{ transform: translateX\(8px\); background-color: var\(--red-color\) \} \}/,
     );
   });
 

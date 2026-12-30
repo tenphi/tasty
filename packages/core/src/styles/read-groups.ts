@@ -47,7 +47,8 @@ export interface ValueSyntax {
   isMacro?: boolean;
 }
 
-const RE_LENGTH = /^[-+]?\.?\d|^(calc|min|max|clamp|round|mod|rem|abs|hypot)\(/;
+const RE_LENGTH =
+  /^[-+]?\.?\d\S*$|^(calc|min|max|clamp|round|mod|rem|abs|hypot)\(/;
 
 /**
  * Whether a value can only be a length: a number, a function of math, or what a
@@ -177,11 +178,30 @@ export function warnValue(
   problem: string,
 ): void {
   checkInDevEnv(() => {
-    const key = dropVendorPrefix(name);
+    // A token keeps its name.
+    const key = name[0] === '$' ? name : dropVendorPrefix(name);
     warnOnceInDevBuild(
       `value:${key}:${value}`,
       `${key}="${value}": ${problem}`,
     );
+  });
+}
+
+/**
+ * Warns about a font name with a number outside of quotes. A name can't start
+ * with a digit, so the browser drops the whole value.
+ */
+export function checkFontNames(name: string, value: StyleValue): void {
+  checkInDevEnv(() => {
+    const { groups } = parseStyle(value);
+    if (groups.some(({ all }) => all.some((word) => /^[.\d]/.test(word)))) {
+      warnValue(
+        name,
+        value,
+        'this style takes names of fonts. Quote a name with a number in it, ' +
+          `such as '"Source Sans 3"'. A size goes in "preset" or "fontSize".`,
+      );
+    }
   });
 }
 
@@ -307,8 +327,9 @@ function checkGroups(
         !CSS_WIDE_KEYWORDS.has(all[0])
       ) {
         return (
-          'the group after a comma needs a direction, such as ' +
-          `"2x ${firstWord}". A decimal number has a dot: "1.5x".`
+          `${syntax.isMacro ? 'with a comma, each group' : 'the group after a comma'} ` +
+          `needs a direction, such as "2x ${firstWord}". ` +
+          'A decimal number has a dot: "1.5x".'
         );
       }
       if (slash && parts.length > 2) {

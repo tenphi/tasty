@@ -9,6 +9,7 @@ import {
   CSS_WIDE_KEYWORDS,
   DERIVED_COLOR_FUNCS,
   POLYMORPHIC_COLOR_FUNC,
+  RE_ANY_VALUE_FUNC,
   RE_COLOR_LAYER,
   RE_COLOR_NAME,
   RE_COLOR_VAR,
@@ -29,7 +30,7 @@ import {
   readNameToken,
 } from './const';
 import { StyleParser } from './parser';
-import { countOpenParens, scan } from './tokenizer';
+import { readSigns, scan } from './tokenizer';
 import type {
   ClassifiedToken,
   ParserOptions,
@@ -167,7 +168,8 @@ function isSingleColor(group: StyleDetails | undefined): boolean {
 
 /**
  * Classify the value of a replace token. An untyped reference in a `#name`, such
- * as `var(--brand)`, is meant as a color, so it can be read as one too.
+ * as `var(--brand)` or `if(…)`, is meant as a color, so it can be read as one
+ * too.
  */
 function classifyReplacement(
   name: string,
@@ -180,7 +182,7 @@ function classifyReplacement(
 
   return name[0] === '#' &&
     result.bucket === Bucket.Value &&
-    /^(var|light-dark)\(/.test(result.processed)
+    RE_ANY_VALUE_FUNC.test(result.processed)
     ? { ...result, bucket: Bucket.ColorValue }
     : result;
 }
@@ -188,8 +190,8 @@ function classifyReplacement(
 /** Where the parenthesis that opens at `openIdx` closes. */
 function closingParen(token: string, openIdx: number): number {
   let end = -1;
-  countOpenParens(token.slice(openIdx + 1), (index) => {
-    if (end < 0) end = openIdx + 1 + index;
+  readSigns(token.slice(openIdx + 1), (ch, index) => {
+    if (ch === ')' && end < 0) end = openIdx + 1 + index;
   });
   return end;
 }
@@ -332,24 +334,33 @@ function resolveUntilStable(
   return current;
 }
 
+/**
+ * Whether something in a value stays open, as in `drop-shadow(` and `"it`. Then
+ * the CSS after it, up to its end, would be a part of the value.
+ */
+export function breaksCSS(value: string): boolean {
+  const end = readSigns(value);
+  if (end) {
+    checkInDevBuild(() =>
+      warnOnceInDevBuild(
+        `open-end:${value}`,
+        `"${value}" is ignored: ` +
+          (/["']/.test(end)
+            ? 'a quote is not closed on its line.'
+            : `a "${end}" is missing.`),
+      ),
+    );
+  }
+  return !!end;
+}
+
 export function classify(
   raw: string,
   opts: ParserOptions,
   recurse: (str: string) => ProcessedStyle,
 ): ClassifiedToken {
   const token = raw.trim();
-  if (!token) return DROPPED;
-
-  // A `)` that is missing, as in `drop-shadow(`, would break the CSS after it.
-  if (token.includes('(') && countOpenParens(token) !== 0) {
-    checkInDevBuild(() =>
-      warnOnceInDevBuild(
-        `unmatched-parentheses:${token}`,
-        `"${token}" is ignored: a ")" is missing.`,
-      ),
-    );
-    return DROPPED;
-  }
+  if (!token || breaksCSS(token)) return DROPPED;
 
   // Quoted string literals should be treated as value tokens (e.g., "" for content)
   if (
@@ -383,7 +394,15 @@ export function classify(
       const funcResult = opts.functions[cssName](groups);
       // Empty result signals a recursion-cycle bail: leave the call as-is.
       if (funcResult !== '') {
-        return classify(funcResult, { ...opts, functions: undefined }, recurse);
+        const result = classify(
+          funcResult,
+          { ...opts, functions: undefined },
+          recurse,
+        );
+        // Several values, such as `0 1px red`, are not a word.
+        return result.bucket === Bucket.Mod && result.processed.includes(' ')
+          ? { ...result, bucket: Bucket.Value }
+          : result;
       }
     }
     return {
@@ -764,10 +783,10 @@ export function classify(
 
     // user function (provided via opts)
     if (opts.functions && fname in opts.functions) {
-      // split by top-level commas within inner
-      const tmp = new StyleParser(opts).process(inner); // fresh parser w/ same opts but no cache share issues
-      if (!tmp.output && inner.trim()) return BROKEN;
-      const funcResult = opts.functions[fname](tmp.groups);
+      if (!parseInner(inner, recurse)) return BROKEN;
+      // A parser of its own, so that the function gets groups of its own.
+      const { groups } = new StyleParser(opts).process(inner);
+      const funcResult = opts.functions[fname](groups);
       // Re-classify the result to determine proper bucket (e.g., if it returns a color)
       // Pass functions: undefined to prevent infinite recursion if result matches a function pattern
       return classify(funcResult, { ...opts, functions: undefined }, recurse);
@@ -785,6 +804,9 @@ export function classify(
     );
     if (!parsedInner) return BROKEN;
     checkMath(token, parsedInner, opts);
+    // The fallback of `var(--x,)` is empty, which is not the same as none.
+    const isEmptyFallback =
+      /^(var|env|attr)$/.test(fname) && /,\s*$/.test(inner);
     return {
       // A reference with a color fallback is a color, as `(#name, fallback)` is.
       bucket:
@@ -793,7 +815,7 @@ export function classify(
         isSingleColor(parsedInner.groups[1])
           ? Bucket.Color
           : Bucket.Value,
-      processed: `${canonicalFuncName(fname)}(${parsedInner.output.replaceAll(' \0', ';').replaceAll('\0', '')})`,
+      processed: `${canonicalFuncName(fname)}(${parsedInner.output.replaceAll(' \0', ';').replaceAll('\0', '')}${isEmptyFallback ? ',' : ''})`,
     };
   }
 

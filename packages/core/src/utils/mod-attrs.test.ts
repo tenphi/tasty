@@ -24,11 +24,11 @@ describe('modAttrs', () => {
     expect(modAttrs(undefined)).toBeNull();
   });
 
-  it('reuses the result for equivalent modifier maps', () => {
-    const first = modAttrs({ active: true, size: 'large' });
-    const second = modAttrs({ active: true, size: 'large' });
-
-    expect(second).toBe(first);
+  it('tells NaN and Infinity from null', () => {
+    expect(modAttrs({ top: Infinity })).toEqual({ 'data-top': 'Infinity' });
+    expect(modAttrs({ top: null })).toEqual({});
+    expect(modAttrs({ left: null })).toEqual({});
+    expect(modAttrs({ left: NaN })).toEqual({ 'data-left': 'NaN' });
   });
 
   it('recomputes attributes after a modifier map is mutated', () => {
@@ -46,7 +46,10 @@ describe('modAttrs', () => {
     vi.stubEnv('NODE_ENV', 'development');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-    expect(modAttrs({ invalid: {} as never })).toEqual({});
+    // As a React element, which has a reference to itself in development.
+    const invalid: Record<string, unknown> = {};
+    invalid.self = invalid;
+    expect(modAttrs({ invalid: invalid as never })).toEqual({});
     expect(warn).toHaveBeenCalledWith(
       '[Tasty] Invalid mod value for "invalid". Expected boolean, string, or number, got object',
     );

@@ -223,7 +223,7 @@ function handleImage({
           all.length > 1 ||
           colors.length ||
           // The parser joins what is after a `url()` to it.
-          /\([^]*[^)]$/.test(all[0]),
+          /^url\((?:"[^"]*"|'[^']*'|(?:\\.|[^"')\\])*)\)./.test(all[0]),
       )
     ) {
       warnValue(

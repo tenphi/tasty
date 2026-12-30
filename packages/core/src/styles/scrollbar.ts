@@ -68,7 +68,8 @@ function handleScrollbar({
   }
 
   checkInDevEnv(() => {
-    if (values.some((value) => value !== 'auto')) {
+    // A `$name-color` is in both lists.
+    if (values.some((value) => value !== 'auto' && !colors.includes(value))) {
       warnValue(
         'scrollbar',
         scrollbar,
@@ -99,8 +100,11 @@ function handleScrollbar({
   if (mods.includes('always')) {
     const result = effectiveOverflow({ overflow, textOverflow, scrollbar });
 
-    // scrollbar-gutter only applies with scroll/auto overflow
-    if (!style['scrollbar-gutter'] && /^(?:scroll|auto)$/i.test(result ?? '')) {
+    // A gutter needs an axis that scrolls: `hidden auto` has one.
+    if (
+      !style['scrollbar-gutter'] &&
+      /\b(?:scroll|auto)\b/i.test(result ?? '')
+    ) {
       style['scrollbar-gutter'] = 'stable';
     }
   }

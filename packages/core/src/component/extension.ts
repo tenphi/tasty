@@ -54,6 +54,27 @@ export function createExtensionResolver(
 
   const takeModProps = createModProps(modProps);
   const takeTokenProps = createTokenProps(tokenProps);
+
+  // A default for one of the extension's own props is a part of its `styles`,
+  // `mods` or `tokens`, so everything from an instance goes over it.
+  const defaultStyles = styleProps && takeProps(defaultProps, styleProps);
+  if (defaultStyles) {
+    defaultProps.styles = mergeStyles(
+      defaultProps.styles,
+      defaultStyles as Styles,
+    );
+  }
+  const defaultMods = layerMaps(
+    defaultProps.mods,
+    undefined,
+    takeModProps(defaultProps),
+  );
+  const defaultTokens = layerMaps(
+    defaultProps.tokens,
+    undefined,
+    takeTokenProps(defaultProps),
+  );
+
   const getVariantStyles = createVariants(
     defaultProps.styles,
     variants,
@@ -117,15 +138,11 @@ export function createExtensionResolver(
     if (variant !== undefined) baseProps.variant = variant;
     // Like `styles`, the `mods` and `tokens` options merge under the instance's,
     // key by key, and mod and token props go on top.
-    if (defaultProps.mods || propMods) {
-      baseProps.mods = layerMaps(defaultProps.mods, ownProps.mods, propMods);
+    if (defaultMods || propMods) {
+      baseProps.mods = layerMaps(defaultMods, ownProps.mods, propMods);
     }
-    if (defaultProps.tokens || propTokens) {
-      baseProps.tokens = layerMaps(
-        defaultProps.tokens,
-        ownProps.tokens,
-        propTokens,
-      );
+    if (defaultTokens || propTokens) {
+      baseProps.tokens = layerMaps(defaultTokens, ownProps.tokens, propTokens);
     }
     // A `className` option joins the instance's, a `style` option goes under it.
     baseProps.className = joinClassName(

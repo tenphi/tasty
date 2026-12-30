@@ -130,6 +130,25 @@ describe('inferPropertyTypes', () => {
     });
   });
 
+  it('reads a declaration with a `;` in its value to the end', () => {
+    expect(
+      syntaxes(
+        '--a-color: if(style(--b: 1): red; else: light-dark(red, blue)); --c: 1px',
+        '--d-line-height: if(style(--b: 1): 1.5; else: 2em); --e: 1s',
+        '--f: if(style(--b: 1): 1; else: var(--g)); --g: 1em',
+        `--h: ";"; --i: url("a;b"); --j: 1deg`,
+      ),
+    ).toEqual({
+      '--a-color': '*',
+      '--c': '<length-percentage>',
+      '--d-line-height': '*',
+      '--e': '<time>',
+      '--f': '*',
+      '--g': '*',
+      '--j': '<angle>',
+    });
+  });
+
   it('reads every declaration of every rule, and the first type wins', () => {
     // The last declaration of a block can end with a line break.
     expect(

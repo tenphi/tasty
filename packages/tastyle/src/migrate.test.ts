@@ -552,12 +552,40 @@ tasty({ styles: {
     borderColor: 'red', border: 0,
     width: 1, inlineSize: 2,
   },
+  Row: { borderTopColor: 'red', borderTop: 0 },
 } });`;
     expect(migrate(inTasty(code)).notes).toEqual([
       '3 otherWinner inlinePadding over padding',
       '5 otherWinner borderColor over border',
       '6 otherWinner width over inlineSize',
+      '8 otherWinner borderTopColor over borderTop',
     ]);
+  });
+
+  // On the element itself, Tasty 3 sorted the styles by name.
+  it.each([
+    [`borderColor: 'red', borderBottomColor: 'blue'`, true, false],
+    [`borderBottomColor: 'red', borderColor: 'blue'`, true, true],
+    [`borderTopColor: 'red', borderColor: 'blue'`, false, true],
+    [`alignSelf: 'end', placeSelf: 'start'`, true, true],
+    [`columnCount: 2, columns: 'auto'`, true, true],
+    [`flexDirection: 'row', flexFlow: 'column'`, true, true],
+    [`flexWrap: 'wrap', flexFlow: 'column'`, false, true],
+    [`columnRuleColor: 'red', ruleColor: 'blue'`, true, true],
+    [`gridColumns: '1fr', gridTemplate: '1fr / 2fr'`, true, true],
+    [`maskSize: '1px', '-webkit-mask': 'none'`, false, true],
+    // The CSS of a style of Tasty came first there.
+    [`borderRadius: '1px', radius: '2px'`, false, true],
+    // These set different things.
+    [`flexDirection: 'row', flex: 1`, false, false],
+    [`borderImageWidth: 1, borderWidth: 2`, false, false],
+    [`maskBorderMode: 'alpha', maskMode: 'alpha'`, false, false],
+  ])('asks about { %s }', (styles, onElement, inside) => {
+    const isAsked = (code: string) =>
+      migrate(inTasty(`tasty({ styles: { ${code} } });`)).notes.length > 0;
+
+    expect(isAsked(styles)).toBe(onElement);
+    expect(isAsked(`Icon: { ${styles} }`)).toBe(inside);
   });
 
   it('keeps and reports a map in a sub-element of a sub-element', () => {

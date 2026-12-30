@@ -80,7 +80,7 @@ Output: CSSRule[]
 
 **Post-pass:** After `processStyles` collects rules from every handler, `runPipeline` (`index.ts`) **stable-sorts rules by their cascade `order` hint (ascending source priority)** so lower-priority rules come first and higher-priority rules win, and drops repeated rules. The `order` of a `@starting-style` rule is higher than any priority, so it comes **after** all normal rules, except those of a raised longhand (below). Of identical rules (same `selector|declarations|atRules|rootPrefix|startingStyle`) the last one is kept: it overrides every rule between it and the earlier ones, so dropping those changes nothing, while dropping the last would hand its states to a rule in between. Each Stage 4 snapshot takes the highest source priority among its entries as its `order` hint, and counts the `__` floors among them. Rules overlap only through floors, and of the rules that match in a state, the one that must win carries the fewest: a floor stands in only where its style has no state that holds. So a handler emits its rules with more floors first (`floorsFirst`). The sort keeps that: a rule with more floors never has a higher `order` than one it overlaps, since it has a floor, at priority 0, where the other has a state. Only the handler's own rules move, so a floor keeps its place among the rules of other handlers. When Stage 6 merges same-output rules, the merged rule keeps the lowest `order` of its group, so a rule carrying the `__` floor's value keeps the floor's early position (threaded `ComputedRule → CSSRule`). A handler that combines several state maps merges only rules with the same number of floors and the same `order`: merged across them, a rule would move past one it must follow. This ordering is cascade-critical because Stage 7 equalizes specificity with `:where()`: once every state selector carries zero specificity, source order alone decides which of two overlapping rules wins — most importantly the `__` fallback floor (low order, emitted first) versus the states layered over it, and `@starting-style` versus its normal counterpart. Mutually-exclusive rules are unaffected by ordering (they never both match), so reordering them is safe.
 
-**Longhands:** A style wins over the one that its name starts with, because CSS resets `overflow-x` with every `overflow`. A plain CSS property also wins over a style of Tasty that writes it: `borderRadius` over `radius`, and `marginInline` over `marginTop`, whose handler writes the whole `margin` when both are set. So does a logical style over the physical ones: `inlineMargin` over `margin`. `getWeakerNames` (`../styles/weaker-names.ts`) knows all of these. `buildHandlerQueue` looks for such names on one selector. If there are any, `sortLonghands` puts `overflow` before `overflowX`, and `all` before everything. That is enough while the states of the two are the same or don't overlap. Otherwise `raiseLonghand` adds the highest `order` of the shorthand to the `order` of the longhand's rules:
+**Longhands:** A style wins over the one that its name starts with, because CSS resets `overflow-x` with every `overflow`. A CSS longhand also wins over a shorthand with another name: `borderTopColor` over `borderColor`, `alignSelf` over `placeSelf`. A plain CSS property also wins over a style of Tasty that writes it: `borderRadius` over `radius`, and `marginInline` over `marginTop`, whose handler writes the whole `margin` when both are set. So does a logical style over the physical ones: `inlineMargin` over `margin`. `getWeakerNames` (`../styles/weaker-names.ts`) knows all of these. `buildHandlerQueue` looks for such names on one selector. If there are any, `sortLonghands` puts `overflow` before `overflowX`, and `all` before everything. That is enough while the states of the two are the same or don't overlap. Otherwise `raiseLonghand` adds the highest `order` of the shorthand to the `order` of the longhand's rules:
 
 ```typescript
 // { overflowX: 'auto', overflow: { _: 'visible', hovered: 'hidden' } }
@@ -90,7 +90,7 @@ Output: CSSRule[]
 // .t { overflow-x: auto; }                                ← order 0, raised to 1
 ```
 
-The other rules don't move. The `order` counts for all of them, though: like the rule of a state, a raised rule comes after every rule with a lower `order`. That can be a rule of another selector that matches the same element, such as `.b` after `.a`. Only names are compared. The properties that a handler returns don't count, so a new style of Tasty that writes a CSS property under another name needs a line in `weaker-names.ts`.
+The other rules don't move. The `order` counts for all of them, though: like the rule of a state, a raised rule comes after every rule with a lower `order`. That can be a rule of another selector that matches the same element, such as `.b` after `.a`. Only names are compared. The properties that a handler returns don't count, so a new CSS shorthand or style of Tasty that sets a property with another name needs a line in `weaker-names.ts`.
 
 **Layers:** Rules that share a selector and at-rules are later merged into one rule, at the first one's place (`mergeStyleResults` for a direct selector, `formatRules` for SSR, `SheetManager.insertRule` at runtime). That moves a rule in front of every rule between the two, which matters when the moved rule has to win over one of those: over a rule of the same handler that carries more `__` floors, or over a rule of its shorthand. Such rules have the same `source`, and the one that has to win has the higher `level`. `assignLayers` (`index.ts`) finds these after the sort: such a rule starts a new `layer` for its selector, and later rules with that selector join the new layer. The three mergers merge only within a layer (`StyleResult.layer`, unset for the first one), so the rule stays a rule of its own after the one it wins over:
 
@@ -567,7 +567,7 @@ Converts condition trees into actual CSS selectors and at-rules.
    - the flat root modifiers + pseudos and the root element's `:is()`/`:not()` groups are combined into one `:where(...)` (`buildSelectorFromVariant`);
    - the sub-element (`@own`) groups are wrapped in a **separate** `:where(...)` so the sub-element's structural `[data-element="X"]` specificity is preserved while its states are zeroed. When the suffix ends in a pseudo-element, these are the pseudo-element's own states and stay after it (`::part(label):where(:hover)`). States a pseudo-element can't have (attributes, modifiers, classes, tree-structural pseudo-classes) are dropped with a `PSEUDO_ELEMENT_STATE_IGNORED` warning before Stage 0, using the CSS language alone, never per-browser support (`pseudo-element-states.ts`). A direct selector that ends in a pseudo-element (`.card::before`) is rendered separately: its root states are checked the same way and go after the pseudo-element, its `@parent` segments before it, at the `pseudoElementAt` each `CSSRule` records;
    - `@parent` ancestors (`parentGroupsToCSS`) become `:where(... *)` / `:where(:not(... *))`;
-   - the `@root` context prefix (`rootStateToPrefix`) becomes `:where(:root...)` (zeroing the `:root` pseudo too). When a direct selector can only match the root itself (`:root`, `html`, `:where(:root)`), the state segment joins it instead — `:root:where([data-schema="dark"])` — since an ancestor prefix would ask for a `:root` inside the root.
+   - the `@root` context prefix (`rootStateToPrefix`) becomes `:where(:root...)` (zeroing the `:root` pseudo too). A part of a direct selector can be the root itself, as in `html .card` or `[data-schema]`, and an ancestor prefix would ask for a `:root` around it. So the state is a test next to it, `html .card:where(:root[data-schema="dark"], :root[data-schema="dark"] *)`, and just `:root:where([data-schema="dark"])` for `:root`. Only tags and classes, such as `body` or `.card`, take the prefix.
 
    The only specificity anchors that remain are the doubled component class (`.tXX.tXX`, added by the injector) and sub-element `[data-element]` attributes. Because Stage 2b already makes ordinary rules mutually exclusive, zeroing specificity never changes _which_ rule matches — it only makes additive layering (`__` fallback floor, `@starting-style`) resolve deterministically by source order (see the post-pass). Canonical sorting/dedup/subsumption still run first; `:where()` is only the final wrapper, and both output paths (injector and direct-selector / SSR) consume the same wrapped fragments.
 
@@ -577,7 +577,7 @@ CSS has different mechanisms for different condition types:
 
 - Modifiers → attribute selectors
 - Media queries → `@media` blocks
-- Container queries → `@container` blocks
+- Container queries → `@container` blocks, one for each container name, and without a name one for each feature, because a browser takes the nearest container that can answer everything in a query
 - Root state → `:root` / root groups
 - Supports → `@supports` blocks
 
@@ -591,7 +591,7 @@ interface CSSRule {
   declarations: string; // CSS declarations (e.g. 'color: red;')
   atRules?: string[]; // Wrapping at-rules
   rootPrefix?: string; // Root state prefix
-  rootState?: string; // Root-state segment without its :root anchor; lets a root selector take states directly
+  rootState?: string; // Root-state segment without its :root anchor, for a direct selector that can be the root
   pseudoElementAt?: number[]; // Per selector fragment, where a direct selector's pseudo-element goes
   startingStyle?: boolean; // Wrap declarations in @starting-style
   layer?: number; // Rules with this selector merge only within a layer
@@ -796,7 +796,7 @@ An OR is handled where that is the simplest:
 
 ### 3. Cache Keys Keep the Order of States
 
-A state map resolves by key order, so `{ _: A, checked: B, disabled: C }` and `{ _: A, disabled: C, checked: B }` are different styles and must get different keys (and classes). So do the style names of a sub-element, because its rules follow their order: after `borderTopColor`, a `borderColor` sets the same thing again. Only the names at the top level of a chunk are sorted before they are rendered. `stringifyStyles` (pipeline cache) and `generateChunkCacheKey` (class allocation) both follow this rule.
+A state map resolves by key order, so `{ _: A, checked: B, disabled: C }` and `{ _: A, disabled: C, checked: B }` are different styles and must get different keys (and classes). So do the style names of a sub-element, because its rules follow their order: after `borderTopColor`, a `borderBlockColor` sets the same edge again. Only the names at the top level of a chunk are sorted before they are rendered. `stringifyStyles` (pipeline cache) and `generateChunkCacheKey` (class allocation) both follow this rule.
 
 ---
 

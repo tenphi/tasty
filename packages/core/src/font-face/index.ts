@@ -6,24 +6,26 @@
  */
 
 import type { FontFaceDescriptors } from '../injector/types';
+import { formatDescriptors } from '../utils/format-descriptors';
 
 // ============================================================================
 // CSS Formatting
 // ============================================================================
 
-const FONT_FACE_DESCRIPTOR_MAP: Record<string, string> = {
-  fontWeight: 'font-weight',
-  fontStyle: 'font-style',
-  fontStretch: 'font-stretch',
-  fontDisplay: 'font-display',
-  unicodeRange: 'unicode-range',
-  ascentOverride: 'ascent-override',
-  descentOverride: 'descent-override',
-  lineGapOverride: 'line-gap-override',
-  sizeAdjust: 'size-adjust',
-  fontFeatureSettings: 'font-feature-settings',
-  fontVariationSettings: 'font-variation-settings',
-};
+const DESCRIPTORS = [
+  'src',
+  'fontWeight',
+  'fontStyle',
+  'fontStretch',
+  'fontDisplay',
+  'unicodeRange',
+  'ascentOverride',
+  'descentOverride',
+  'lineGapOverride',
+  'sizeAdjust',
+  'fontFeatureSettings',
+  'fontVariationSettings',
+] as const;
 
 /**
  * Format the inner declarations of a @font-face rule (no wrapper).
@@ -33,19 +35,7 @@ export function formatFontFaceDeclarations(
   family: string,
   descriptors: FontFaceDescriptors,
 ): string {
-  const parts: string[] = [];
-
-  parts.push(`font-family: "${family}";`);
-  parts.push(`src: ${descriptors.src};`);
-
-  for (const [key, cssName] of Object.entries(FONT_FACE_DESCRIPTOR_MAP)) {
-    const value = descriptors[key as keyof FontFaceDescriptors];
-    if (value !== undefined) {
-      parts.push(`${cssName}: ${value};`);
-    }
-  }
-
-  return parts.join(' ');
+  return `font-family: "${family}"; ${formatDescriptors(DESCRIPTORS, descriptors)}`;
 }
 
 /**

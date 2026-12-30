@@ -1701,6 +1701,24 @@ describe('Color keywords', () => {
     );
   });
 
+  test('an opacity suffix fades a token that only the browser can read', () => {
+    // The parser keeps its results, so each value needs its own name.
+    const tokens = {
+      '#from-var': 'var(--brand)',
+      '#from-if': 'if(style(--on): blue; else: red)',
+      '#from-attr': 'attr(data-color type(<color>), red)',
+      '#from-env': 'env(--brand, red)',
+      '#from-call': '--tint(red)',
+    };
+    setGlobalPredefinedTokens(tokens);
+
+    for (const [name, value] of Object.entries(tokens)) {
+      expect(parser.process(`${name}.5`).groups[0].colors).toEqual([
+        `color-mix(in oklab, ${value} 50%, transparent)`,
+      ]);
+    }
+  });
+
   test('an opacity suffix fades a token aliasing a color keyword', () => {
     setGlobalPredefinedTokens({ '#forced': 'Highlight' });
 
@@ -1965,6 +1983,34 @@ describe('Compound colors', () => {
   });
 });
 
+describe('what CSS leaves out between separators', () => {
+  const parse = (value: string) =>
+    new StyleParser({ units: { x: '8px' } }).process(value);
+
+  test.each([
+    // Without the comma, the property has no value when `--x` has none.
+    ['var(--x,) 1x', 'var(--x,) 8px'],
+    ['var(--x, )', 'var(--x,)'],
+    ['env(x,)', 'env(x,)'],
+    // No browser reads this comma, so nothing is lost without it.
+    ['linear-gradient(red, 1x,)', 'linear-gradient(red, 8px)'],
+  ])('an empty fallback: %s', (value, expected) => {
+    expect(parse(value).output).toBe(expected);
+  });
+
+  test('a part between two slashes', () => {
+    const { output, groups } = parse('url(a) 30 / / 1x');
+
+    expect(output).toBe('url(a) 30 /  / 8px');
+    expect(groups[0].parts.map((part) => part.output)).toEqual([
+      'url(a) 30',
+      '',
+      '8px',
+    ]);
+    expect(groups[0].all).toEqual(['url(a) 30', '8px']);
+  });
+});
+
 describe('a value with a broken token', () => {
   let warn: ReturnType<typeof vi.spyOn>;
 
@@ -1984,7 +2030,9 @@ describe('a value with a broken token', () => {
   });
 
   const units = { x: '8px' };
-  const parse = (value: string) => new StyleParser({ units }).process(value);
+  const functions = { own: () => '1px' };
+  const parse = (value: string) =>
+    new StyleParser({ units, functions }).process(value);
 
   test.each([
     '-$gap',
@@ -2038,6 +2086,13 @@ describe('a value with a broken token', () => {
     ['linear-gradient(#a/50, #b)', '#a/50'],
     ['minmax(1x, calc(-$gap))', '-$gap'],
     ['if(media(print): -$gap; else: 1x)', '-$gap'],
+    // Next to another token, a color is just left out: not in a function.
+    ['linear-gradient(#a/50 10%, #b)', '#a/50'],
+    ['color-mix(in srgb, white+#b 50%, #c)', 'white+#b'],
+    ['drop-shadow(0 0 1x #a/50)', '#a/50'],
+    ['$$fn(#a/50 1x)', '#a/50'],
+    ['own(#a/50 1x)', '#a/50'],
+    ['($a, 1px solid #a/50)', '#a/50'],
   ])('breaks what is around it: %s', (value, broken) => {
     expect(parse(`2x ${value}`).output).toBe('');
     expect(warn).toHaveBeenCalledExactlyOnceWith(
@@ -2057,6 +2112,10 @@ describe('a value with a broken token', () => {
     expect(parse('1x solid #a/50').output).toBe('8px solid');
     expect(parse('solid #a/50').output).toBe('');
     expect(parse('1x, #a/50').groups).toHaveLength(2);
+
+    const parser = new StyleParser({ units });
+    expect(parser.process('fn(1x #a/50)').output).toBe('');
+    expect(parser.process('1x #a/50').output).toBe('8px');
   });
 
   test.each([
@@ -2148,6 +2207,46 @@ describe('math without spaces or parentheses', () => {
     expect(warn).toHaveBeenCalledExactlyOnceWith(
       '[Tasty] "rgb(" is ignored: a ")" is missing.',
     );
+  });
+
+  // Each one would take the CSS after it into the value.
+  test.each([
+    [`it's`, 'a quote is not closed on its line'],
+    ['"→', 'a quote is not closed on its line'],
+    ['"a\\"', 'a quote is not closed on its line'],
+    ['"a\nb"', 'a quote is not closed on its line'],
+    [`url(it's.png)`, 'a quote is not closed on its line'],
+    ['[full-start 1fr', 'a "]" is missing'],
+    ['rgb(0 0 [0)', 'a "]" is missing'],
+    ['/*', 'a "*/" is missing'],
+  ])('%s is not closed', (value, problem) => {
+    expect(new StyleParser().process(value).output).toBe('');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `[Tasty] "${value}" is ignored: ${problem}.`,
+    );
+  });
+
+  test.each([
+    String.raw`"it's" 'a "b"' "a\"b"`,
+    String.raw`Bob\'s Exo\ 2, a\(b`,
+    '"a\\\nb"',
+    '[a "(" b] 1fr [c]',
+    'url(a/*b.png)',
+    'a"]"',
+  ])('%s is closed', (value) => {
+    expect(new StyleParser().process(value).output).toBe(value);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('keeps what is in brackets, and an escaped space, comma and quote in one token', () => {
+    const { groups } = new StyleParser().process(
+      String.raw`a\ b c\,d\"e [a, b], f\(g h`,
+    );
+
+    expect(groups.map((group) => group.all)).toEqual([
+      [String.raw`a\ b`, String.raw`c\,d\"e`, '[a, b]'],
+      [String.raw`f\(g`, 'h'],
+    ]);
   });
 });
 
@@ -2347,6 +2446,8 @@ describe('an opacity on a replace token', () => {
   test.each([
     ['var(--brand)', 'var(--brand)'],
     ['light-dark(var(--a), var(--b))', 'light-dark(var(--a),var(--b))'],
+    ['attr(data-a type(<color>))', 'attr(data-a type(<color>))'],
+    ['$$tint(#b)', '--tint(var(--b-color))'],
   ])('takes a reference of any name for a color: %s', (held, color) => {
     setGlobalPredefinedTokens({ '#o': held });
     const parse = (value: string) => new StyleParser().process(value).groups[0];

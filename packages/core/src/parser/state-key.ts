@@ -41,7 +41,7 @@ const FUNCTION_START =
  * renders. A class is any name that CSS takes: `.is_open`, `.sm\\:flex`.
  */
 const SIMPLE_STATE =
-  /@media:[a-z]+|@[a-z][a-z0-9-]*|[a-z][a-z0-9-]*(?:\^=|\$=|\*=|=)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,&|!^()=][^\s,&|!^()]*)|[a-z][a-z0-9-]*|:[-a-z][a-z0-9-]*|\.(?!-?\d)(?:[\w\-\u0080-\uffff]|\\.)+/iy;
+  /@media:[a-z]+|@[a-z][a-z0-9-]*|[a-z][a-z0-9-]*(?:\^=|\$=|\*=|=)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,&|!^()="][^\s,&|!^()"]*)|[a-z][a-z0-9-]*|:[-a-z][a-z0-9-]*|\.(?!-?\d)(?:[\w\-\u0080-\uffff]|\\.)+/iy;
 
 /**
  * Split a key into operators and states. Text that is neither is skipped, and

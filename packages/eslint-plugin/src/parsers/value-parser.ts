@@ -19,11 +19,7 @@ import {
   stripComments,
 } from '../tasty-source.js';
 import { CSS_UNITS } from '../constants.js';
-import {
-  checkBracketBalance,
-  scanTokens,
-  splitTopLevelCommas,
-} from './utils.js';
+import { isBalanced, scanTokens, splitTopLevelCommas } from './utils.js';
 
 // ============================================================================
 // Types
@@ -184,6 +180,26 @@ const CSS_FUNCS = new Set([
   'scroll',
   'view',
   'symbols',
+  'if',
+  'progress',
+  'random',
+  'sibling-count',
+  'sibling-index',
+  'shape',
+  'superellipse',
+  'alpha',
+  'palette-mix',
+  'dynamic-range-limit-mix',
+  // font-variant-alternates
+  'annotation',
+  'character-variant',
+  'ornaments',
+  'styleset',
+  'stylistic',
+  'swash',
+  // math-depth and counter-reset
+  'add',
+  'reversed',
 ]);
 
 const VALUE_KEYWORDS = new Set([
@@ -562,7 +578,8 @@ function classifyCompoundColor(token: string): ValueToken {
  * name in lower case.
  */
 export function isBuiltInFunction(name: string): boolean {
-  return CSS_FUNCS.has(name) || isColorFunction(name);
+  // `--name()` is a function of the CSS, and `-webkit-name()` of a browser.
+  return name[0] === '-' || CSS_FUNCS.has(name) || isColorFunction(name);
 }
 
 /** Whether a function gives a color, by its name in lower case. */
@@ -625,10 +642,8 @@ export function parseValue(
     src = code;
   }
 
-  // Check bracket balance first
-  const bracketError = checkBracketBalance(src);
-  if (bracketError) {
-    errors.push({ message: bracketError });
+  if (!isBalanced(src)) {
+    errors.push({ message: 'A quote or a parenthesis has no pair.' });
     return { groups: [], errors };
   }
 

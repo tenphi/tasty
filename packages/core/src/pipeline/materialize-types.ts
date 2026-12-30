@@ -51,6 +51,8 @@ export interface ParsedContainerCondition {
   negated: boolean;
   /** Subtype for structured analysis */
   subtype: 'dimension' | 'style' | 'raw';
+  /** What it asks about: a dimension, `style`, or a raw query itself */
+  feature: string;
   /** For style queries: property name (without --) */
   property?: string;
   /** For style queries: property value (undefined = existence check) */
@@ -203,9 +205,8 @@ export interface CSSRule {
   atRules?: string[];
   rootPrefix?: string;
   /**
-   * The root-state segment `rootPrefix` wraps, without its `:root` anchor.
-   * Set together with `rootPrefix`; lets a selector that is itself the root
-   * take the states directly (`:root:where([data-schema="dark"])`).
+   * The root-state segment `rootPrefix` wraps, without its `:root` anchor. Set
+   * together with `rootPrefix`, for a selector that can be the root itself.
    */
   rootState?: string;
   /** When true, declarations are wrapped in @starting-style { ... } inside the selector rule */

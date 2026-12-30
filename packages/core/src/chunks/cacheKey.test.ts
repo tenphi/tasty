@@ -209,6 +209,14 @@ describe('generateChunkCacheKey', () => {
     ).toBe(generateChunkCacheKey({ Icon: missing }, 'subcomponents', ['Icon']));
   });
 
+  it('distinguishes NaN and Infinity from null', () => {
+    const keys = [NaN, Infinity, null].map((value) =>
+      generateChunkCacheKey({ $x: value } as Styles, 'x', ['$x']),
+    );
+
+    expect(new Set(keys).size).toBe(3);
+  });
+
   it('distinguishes a state without a value from no such state', () => {
     expect(
       generateChunkCacheKey({ gap: { _: '1x', hovered: false } }, 'layout', [
@@ -233,10 +241,10 @@ describe('generateChunkCacheKey', () => {
   it("keeps the order of a sub-element's style keys", () => {
     // The rules follow it, so these two are different styles.
     const blue = {
-      Icon: { borderTopColor: 'red', borderColor: 'blue' },
+      Icon: { borderTopColor: 'red', borderBlockColor: 'blue' },
     } as unknown as Styles;
     const red = {
-      Icon: { borderColor: 'blue', borderTopColor: 'red' },
+      Icon: { borderBlockColor: 'blue', borderTopColor: 'red' },
     } as unknown as Styles;
 
     expect(generateChunkCacheKey(red, 'subcomponents', ['Icon'])).not.toBe(

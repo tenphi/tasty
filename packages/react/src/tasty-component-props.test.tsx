@@ -81,6 +81,21 @@ describe('wrapped component prop forwarding', () => {
   });
 });
 
+it('keeps the tokens of an element when its style is a function', () => {
+  type Style = Record<string, string>;
+  function AriaButton({ style }: { style?: (state: object) => Style }) {
+    return <button style={style?.({})} />;
+  }
+  const Button = tasty({ as: AriaButton, tokens: { $gap: '4px' } });
+  // The type of `style` has no function, as in React's own elements.
+  const style = (() => ({ color: 'red' })) as unknown as Style;
+  const { container } = render(<Button style={style} />);
+
+  expect(container.firstElementChild!.getAttribute('style')).toBe(
+    '--gap: 4px; color: red;',
+  );
+});
+
 describe('a className that is a function', () => {
   type ClassName = (state: {
     isPressed: boolean;

@@ -43,11 +43,9 @@ To set one side or one limit and leave the rest as it is, use the style for it: 
 
 The `flex` row goes the other way, longhands over the shorthand, because `flex` resets the parts you leave out to values that are not their initial ones: `flex: '0'` sets `flex-basis: 0%`, and `flex` cannot say `flexShrink: 0` alone. The longhands also take separate state maps.
 
-A style whose name starts with the name of another style on the element wins over it, in every state and in any order: `overflowX` over `overflow`, `borderTopColor` over `borderTop` and `border`, `backgroundSize` over `background`. So an extension that sets only `overflow` keeps the `overflowX` of its base. `overflowX: null` drops it. Every style wins over `all`. A vendor prefix doesn't count: `-webkit-background-clip` wins over `background` too.
+A style whose name starts with the name of another style on the element wins over it, in every state and in any order: `overflowX` over `overflow`, `borderTopColor` over `borderTop` and `border`, `backgroundSize` over `background`. A CSS longhand wins over each of its shorthands in the same way: `borderTopColor` over `borderColor`, `alignSelf` over `placeSelf`. So an extension that sets only `overflow` keeps the `overflowX` of its base. `overflowX: null` drops it. Every style wins over `all`. A vendor prefix doesn't count: `-webkit-background-clip` wins over `background` too.
 
 A plain CSS property wins in the same way over a style of Tasty that writes it too: `borderRadius` over `radius`, `borderColor` over `borderTop`, `marginInline` over `margin`. The [logical styles](#logical-properties) of Tasty win over the physical ones: `inlineMargin` over `margin` and `marginTop`.
-
-Some pairs have no fixed winner, because their names don't show that they set the same thing, such as `borderColor` and `borderTopColor`, or `gap` and `gridRowGap`. There, the winner can change with the states, so write one style for both: `borderColor: '#accent #border #border'`.
 
 Some properties take one kind of value:
 
@@ -119,7 +117,7 @@ Spacing between child elements. Adapts to layout type.
 | `true`    | Default gap (`1x`)            |
 | Number    | Converted to `px`             |
 
-For flex/grid layouts, outputs native `gap`. For block layouts, emulates gap using `margin` on children based on `flow` direction: the row gap spaces a column (`margin-bottom`), the column gap spaces a row (`margin-right`), and a wrapping flow uses both.
+For flex/grid layouts, outputs native `gap`. For block layouts, emulates gap using `margin` on children based on `flow` direction: the row gap spaces a column (`margin-bottom`), the column gap spaces a row (`margin-right`), and a wrapping flow uses both, with a negative margin on the same sides of the element itself. When the children, or an element that wraps, need a `margin` of their own on these sides, use `display: 'flex'`.
 
 ### `padding`
 
@@ -270,7 +268,7 @@ The physical `scrollMargin` and `scrollPadding` shorthands support the same valu
 
 `writingMode`, `direction`, and `textOrientation` are standard CSS control properties. They use Tasty's normal value parser and need no special handler.
 
-A logical style wins over a physical one for the same edge, in every state: `{ padding: '2x', inlinePadding: '1x' }` is `1x` on the inline edges. Which edges these are depends on writing mode and direction. Sizes are the exception: `width` and `height` win over `inlineSize` and `blockSize`. So a component with an `inlineSize` of its own takes the `width` that you give it. Each of them sets the limits too, so use `minInlineSize` with `inlineSize`, not `minWidth`.
+A logical style wins over a physical one for the same edge, in every state: `{ padding: '2x', inlinePadding: '1x' }` is `1x` on the inline edges. Two plain CSS properties for one edge, such as `borderTopColor` and `borderBlockColor`, have no fixed winner, so write one of them. Which edges these are depends on writing mode and direction. Sizes are the exception: `width` and `height` win over `inlineSize` and `blockSize`. So a component with an `inlineSize` of its own takes the `width` that you give it. Each of them sets the limits too, so use `minInlineSize` with `inlineSize`, not `minWidth`.
 
 ---
 
@@ -598,7 +596,7 @@ The other styles of Tasty stand for the properties that they set. For example, `
 
 Any other name is a CSS property: `max-height` or `maxHeight`. A name is never a `$name`: Tasty ignores a custom property there and warns. To transition a custom property, name it with `$$name` (`--name`) or `##name` (`--name-color`).
 
-When two entries cover the same property, an entry that names one property wins over a group that covers it, in either order: `opacity 120ms ease-in-out, theme` keeps the opacity timing, and `borderTop 120ms, theme` keeps that of the top border. Otherwise the later entry wins, as in CSS.
+When two entries cover the same property, an entry that stands for one CSS property wins over a group of them, in either order: `opacity 120ms ease-in-out, theme` keeps the opacity timing, and `borderTop 120ms, theme` keeps that of the top border. Otherwise, and for `all`, the later entry wins, as in CSS.
 
 An entry without a duration takes it from a token: `$<name>-transition`, such as `$fill-transition` or `$max-height-transition`, if you define it, else `$transition`, which is `80ms` until you define it. In a token, a zero needs its unit: `0s`. For duration tokens and reduced motion, see [Motion](motion.md).
 
@@ -657,7 +655,7 @@ Scrollbar styling using CSS standard properties (`scrollbar-width`, `scrollbar-c
 | `both-edges` | Reserve space on both sides (`scrollbar-gutter: stable both-edges`)        |
 | `always`     | Force scrollbars visible (`overflow: scroll` + `scrollbar-gutter: stable`) |
 
-**Overflow:** one handler writes the `overflow` property: the `overflow` handler, which reads `textOverflow` and `scrollbar`. Truncating `textOverflow` (`ellipsis`, `clip`, with or without lines) sets `hidden`; otherwise `overflow` applies as written; otherwise `always` sets `scroll`. `always` reserves the gutter only when the result is `scroll` or `auto`.
+**Overflow:** one handler writes the `overflow` property: the `overflow` handler, which reads `textOverflow` and `scrollbar`. Truncating `textOverflow` (`ellipsis`, `clip`, with or without lines) sets `hidden`; otherwise `overflow` applies as written; otherwise `always` sets `scroll`. `always` reserves the gutter only when the result is `scroll` or `auto`. It doesn't look at `overflowX` and `overflowY`: next to `overflow: 'hidden'`, write `overflow: 'hidden auto'` in place of `overflowY: 'auto'`, or add `stable`.
 
 **Colors:** Up to 2 color values for thumb and track (optional), applied via `scrollbar-color`.
 
@@ -696,8 +694,10 @@ Gradient-based edge fading using CSS masks. Use **comma-separated groups** to se
 **Direction modifiers:** `top`, `right`, `bottom`, `left`
 
 A group that names edges takes a **single** width, applied to every edge it names — different
-widths per edge come from comma groups. A group that names no edge covers all four and keeps
-plain CSS shorthand order, like `padding`. See the [`padding` rule](#padding).
+widths per edge come from comma groups. A value without a comma and without an edge covers all four
+and keeps plain CSS shorthand order, like `padding`. See the [`padding` rule](#padding). With a comma,
+each group names its edges: Tasty ignores one that doesn't, so `'2x, 0 top'` is not "all but the top".
+Write `'2x right bottom left'`.
 
 | Value                       | Effect                                                                   |
 | --------------------------- | ------------------------------------------------------------------------ |
@@ -763,4 +763,4 @@ Alias for `grid-template-areas`. Pass-through string value.
 
 ### `gridTemplate`
 
-Alias for `grid-template`. Slash-separated rows/columns with number conversion. A number alone is the count of rows.
+Alias for `grid-template`. Slash-separated rows/columns with number conversion. A number alone is the count of rows. `gridColumns`, `gridRows` and `gridAreas` win over it, in any order.

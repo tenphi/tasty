@@ -20,6 +20,7 @@ import {
   formatKeyframesSteps,
   formatPropertyRule,
   formatPropertyTypes,
+  formatRules,
   generateChunkCacheKey,
   getAnimatedRules,
   getEffectiveDefinition,
@@ -171,12 +172,8 @@ export function extractChunks(
       baseKey,
     );
     const className = generateClassName(cacheKey);
-    const selector = `.${className}.${className}`;
 
-    // Format CSS
-    const css = formatRulesToCSS(rules, selector);
-
-    chunks.push({ className, css });
+    chunks.push({ className, css: formatRules(rules, className) });
   }
 
   return chunks;
@@ -232,55 +229,6 @@ export function renderSelectorCSS(
   const rules = renderStyles(styles, selector);
   // Format without re-prefixing - rules already have the full selector
   return formatRulesDirectly(applyKeyframeNames(rules, nameMap).rules);
-}
-
-/**
- * Format StyleResult[] to CSS string.
- * Prefixes each rule's selector with the base selector.
- * Used for chunked styles where rules have relative selectors.
- */
-function formatRulesToCSS(rules: StyleResult[], baseSelector: string): string {
-  return rules
-    .map((rule) => {
-      // `renderStyles()` joins the selectors of OR conditions with `|||`.
-      const selectorParts = rule.selector.split('|||');
-
-      // Prefix each selector part with the base selector
-      const fullSelector = selectorParts
-        .map((part) => {
-          // Build selector: [rootPrefix] baseSelector[part]
-          let selector: string;
-
-          // If part is empty, just use base selector
-          if (!part) {
-            selector = baseSelector;
-          } else if (part.startsWith(':') || part.startsWith('[')) {
-            // If part starts with a pseudo-class or pseudo-element, append to base
-            selector = `${baseSelector}${part}`;
-          } else if (
-            part.startsWith('>') ||
-            part.startsWith('+') ||
-            part.startsWith('~')
-          ) {
-            // If part starts with >, +, ~ combinator, append with space
-            selector = `${baseSelector}${part}`;
-          } else {
-            // Otherwise, combine base with part
-            selector = `${baseSelector}${part}`;
-          }
-
-          // Prepend rootPrefix if present (for @root() states)
-          if (rule.rootPrefix) {
-            selector = `${rule.rootPrefix} ${selector}`;
-          }
-
-          return selector;
-        })
-        .join(', ');
-
-      return formatRule(fullSelector, rule);
-    })
-    .join('\n\n');
 }
 
 /** The CSS of one rule for its full selector, inside its at-rules. */

@@ -4,9 +4,9 @@
  *
  * Two classes have the same specificity, so the one whose rules came to the
  * page last wins. Such styles therefore have to be in one chunk. In a chunk, a
- * style wins over the one that its name starts with, and a plain CSS property
- * over a style of Tasty that writes it. The pairs are asked from the browser, so
- * a property that is new there fails here until it has its place.
+ * longhand wins over its shorthand, and a plain CSS property over a style of
+ * Tasty that writes it. The pairs are asked from the browser, so a property that
+ * is new there fails here until it has its place.
  */
 import { computeStylesWith } from '../compute-styles';
 import { renderStyles } from '../pipeline';
@@ -15,6 +15,7 @@ import { predefine } from '../styles/predefined';
 import type { Styles } from '../styles/types';
 import { getWeakerNames } from '../styles/weaker-names';
 import { createRandom } from '../test/state-oracle';
+import { dropVendorPrefix } from '../utils/string';
 
 import { categorizeStyleKeys } from './definitions';
 
@@ -317,10 +318,14 @@ const VALUED = PAIRS.filter((pair) =>
 const isOneHandler = (...names: string[]) =>
   [...HANDLERS].some(({ handles }) => names.every((x) => handles.includes(x)));
 
+/** Whether a style wins over another one. A vendor prefix doesn't count. */
+const isStronger = (name: string, other: string) =>
+  getWeakerNames(name).includes(dropVendorPrefix(other));
+
 /** The other pairs with a winner, and a writing mode where they meet. */
 const RANKED = VALUED.flatMap((pair) =>
   [pair, [...pair].reverse()]
-    .filter(([outer, inner]) => getWeakerNames(inner.name).includes(outer.name))
+    .filter(([outer, inner]) => isStronger(inner.name, outer.name))
     .filter(([outer, inner]) => !isOneHandler(outer.name, inner.name))
     .map(([outer, inner]) => ({
       outer: outer.name,
@@ -489,10 +494,28 @@ describe('two styles that set the same property', () => {
           : [physical, logical],
       );
 
-    expect(
-      pairs.filter(([outer, inner]) => !getWeakerNames(inner).includes(outer)),
-    ).toEqual([]);
+    expect(pairs.filter(([outer, inner]) => !isStronger(inner, outer))).toEqual(
+      [],
+    );
     expect(pairs.length).toBeGreaterThan(80);
+  });
+
+  it('have a winner when both are styles of Tasty', () => {
+    const isTasty = (name: string) =>
+      [...HANDLERS].some(({ handles }) => handles.includes(name));
+
+    const open = PAIRS.map((pair) => pair.map(({ name }) => name)).filter(
+      ([one, two]) =>
+        isTasty(one) &&
+        isTasty(two) &&
+        !isOneHandler(one, two) &&
+        // `fill` and `image` give way to the plain CSS properties.
+        !['fill', 'image'].some((name) => name === one || name === two) &&
+        !isStronger(one, two) &&
+        !isStronger(two, one),
+    );
+
+    expect(open).toEqual([]);
   });
 
   it('have a winner when only one of them is plain CSS', () => {
@@ -500,11 +523,9 @@ describe('two styles that set the same property', () => {
     const isPlain = ({ name }: Style) =>
       name.startsWith('background') ||
       ![...HANDLERS].some(({ handles }) => handles.includes(name));
-    // Old names of properties that have a style, unless it writes them, and
-    // `grid`, which sets most of a layout.
+    // An old name of a property that has a style, unless the style writes it.
     const isOther = ({ name }: Style, other: Style) =>
-      /^grid((Row|Column)?Gap)?$/.test(name) ||
-      (name.startsWith('-webkit-') && !propertiesOf(other.name).has(name));
+      name.startsWith('-webkit-') && !propertiesOf(other.name).has(name);
 
     const open = PAIRS.filter(
       ([one, two]) =>
@@ -516,12 +537,41 @@ describe('two styles that set the same property', () => {
       .filter(
         ([one, two]) =>
           !['fill', 'image'].some((name) => name === one || name === two) &&
-          !getWeakerNames(one).includes(two) &&
-          !getWeakerNames(two).includes(one),
+          !isStronger(one, two) &&
+          !isStronger(two, one),
       );
 
     // A new pair needs a line in `styles/weaker-names.ts`.
     expect(open).toEqual([]);
+  });
+
+  it('have a winner when one is a part of the other one', () => {
+    const longhandsOf = (name: string) => LONGHANDS.get(toKebab(name)) ?? [];
+    // `-webkit-border-before`, which has other words now: `borderBlockStart`.
+    const isOldName = (name: string) =>
+      name.startsWith('-webkit-') &&
+      !LONGHANDS.has(toKebab(dropVendorPrefix(name)));
+
+    const parts = PAIRS.flatMap((pair) => [pair, [...pair].reverse()])
+      .map((pair) => pair.map(({ name }) => name))
+      .filter(([outer, inner]) => {
+        const all = longhandsOf(outer);
+        const own = longhandsOf(inner);
+        return (
+          isOldName(outer) === isOldName(inner) &&
+          // `placeItems` reads `alignItems`, so `-webkit-align-items` is old too.
+          !isOneHandler(dropVendorPrefix(outer), dropVendorPrefix(inner)) &&
+          own.length > 0 &&
+          own.length < all.length &&
+          own.every((long) => all.includes(long))
+        );
+      });
+
+    // A new pair needs a line in `styles/weaker-names.ts`.
+    expect(parts.filter(([outer, inner]) => !isStronger(inner, outer))).toEqual(
+      [],
+    );
+    expect(parts.length).toBeGreaterThan(500);
   });
 
   it('let the stronger one win, in every state', () => {

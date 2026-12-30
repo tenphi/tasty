@@ -16,6 +16,7 @@ import {
   normalizeHandlerDefinition,
   registerHandlers,
 } from './styles/predefined';
+import { liftAtRules } from './utils/lift-at-rules';
 import {
   CUSTOM_UNITS,
   getGlobalParseFunctions,
@@ -267,7 +268,9 @@ function mergeGlobalStyles(
 ): void {
   if (!source) return;
 
-  for (const [selector, styles] of Object.entries(source)) {
+  for (const selector of Object.keys(source)) {
+    // No recipe works here, but the at-rules of nested selectors do.
+    const styles = liftAtRules(source[selector]);
     target[selector] = target[selector]
       ? { ...target[selector], ...styles }
       : styles;

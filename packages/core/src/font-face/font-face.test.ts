@@ -39,6 +39,15 @@ describe('Font Face Utilities', () => {
       expect(css).not.toContain('font-display');
       expect(css).not.toContain('unicode-range');
     });
+
+    it('leaves out a descriptor that breaks the CSS after it', () => {
+      expect(
+        formatFontFaceRule('Brand Sans', {
+          src: 'url("/fonts/brand.woff2)',
+          fontWeight: 400,
+        }),
+      ).toBe('@font-face { font-family: "Brand Sans"; font-weight: 400; }');
+    });
   });
 
   describe('fontFaceContentHash', () => {

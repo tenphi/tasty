@@ -137,7 +137,28 @@ describe('formatKeyframesCSS', () => {
       to: { opacity: 1, fill: '#dark' },
     });
     expect(css).toBe(
-      '@keyframes fadeIn { from { opacity: 0 } to { background-color: var(--dark-color); opacity: 1 } }',
+      '@keyframes fadeIn { from { opacity: 0 } to { opacity: 1; background-color: var(--dark-color) } }',
+    );
+  });
+
+  it('orders the styles of a step as those of an element', () => {
+    const css = formatKeyframesCSS('order', {
+      from: { inlinePadding: '1x', padding: '2x' },
+      to: { columnCount: 3, columns: 2, borderRadius: 0, radius: '1r' },
+    });
+    expect(css).toBe(
+      '@keyframes order { from { padding: 16px; padding-inline: 8px } to { columns: 2; column-count: 3; border-radius: 6px; border-radius: 0 } }',
+    );
+  });
+
+  it('writes `gap` as the CSS property, not as margins of the children', () => {
+    const css = formatKeyframesCSS('grow', {
+      from: { gap: 0 },
+      '50%': { gap: '1x', display: 'grid' },
+      to: { gap: '1x 2x' },
+    });
+    expect(css).toBe(
+      '@keyframes grow { from { gap: 0px } 50% { gap: 8px; display: grid } to { gap: 8px 16px } }',
     );
   });
 
@@ -165,7 +186,7 @@ describe('formatKeyframesCSS', () => {
         {
           code: 'INVALID_KEYFRAMES_STEP',
           message:
-            'Keyframes ignore this: from { opacity: 0 } 50% { opacity: .4 } to { color: {"_":"red"} } to { padding: {"_":"2x","hovered":"3x"} }. A step is an object of styles, not a CSS string, and each style has one value, without states: { opacity: 0.4 }.',
+            'Keyframes ignore this: from { opacity: 0 } 50% { opacity: .4 } to { padding: {"_":"2x","hovered":"3x"} } to { color: {"_":"red"} }. A step is an object of styles, not a CSS string, and each style has one value, without states: { opacity: 0.4 }.',
         },
       ]);
     } finally {

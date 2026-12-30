@@ -5,8 +5,8 @@ import { CSS_SIZE_STYLES, LOGICAL_SIZE_HANDLER_STYLES } from './logical-list';
 const OVERFLOWS = ['overflowX', 'overflowY', 'overflowBlock', 'overflowInline'];
 
 /**
- * The styles of Tasty that write plain CSS properties with other names. The
- * names here have no vendor prefix.
+ * The styles that write what another style sets, when the names don't show it.
+ * The names here have no vendor prefix.
  */
 const WRITES: Record<string, string[]> = {
   shadow: ['boxShadow'],
@@ -17,14 +17,19 @@ const WRITES: Record<string, string[]> = {
     ...['lineClamp', 'boxOrient'],
     ...OVERFLOWS,
   ],
-  // `-webkit-user-select`
-  userSelect: ['userSelect'],
   scrollbar: OVERFLOWS,
   flow: ['flexFlow', 'flexDirection', 'flexWrap', 'gridAutoFlow'],
   gridArea: ['gridColumn', 'gridRow'],
-  gridColumns: ['gridTemplateColumns'],
-  gridRows: ['gridTemplateRows'],
-  gridAreas: ['gridTemplateAreas'],
+  gridTemplate: ['gridColumns', 'gridRows', 'gridAreas'],
+  grid: ['flow'],
+  gridGap: ['rowGap', 'columnGap'],
+  gap: ['gridGap', 'gridRowGap', 'gridColumnGap'],
+  rowGap: ['gridRowGap'],
+  columnGap: ['gridColumnGap'],
+  flexFlow: ['flexDirection', 'flexWrap'],
+  placeSelf: ['alignSelf', 'justifySelf'],
+  columns: ['columnCount', 'columnWidth', 'columnHeight', 'columnWrap'],
+  containIntrinsicSize: ['containIntrinsicWidth', 'containIntrinsicHeight'],
 };
 
 /** `borderColor` or `marginInline`, but not `marginTop`: Tasty handles sides. */
@@ -41,6 +46,9 @@ const AXIS = /^(?:block|inline)([A-Z])(.+)/;
 const SIZE = /^(min|max)?(width|height)$/i;
 const LOGICAL_SIZE = /^(min|max)?(block|inline)Size$/i;
 const SIZES = [...LOGICAL_SIZE_HANDLER_STYLES, ...CSS_SIZE_STYLES];
+
+/** Not after a word that makes it another thing: `borderImageWidth`. */
+const LAST_WORD = /(?<!Auto|Image|Rule|Scroll)[A-Z][a-z]+$/;
 
 const cache = new Map<string, readonly string[]>();
 
@@ -63,8 +71,26 @@ function getWriters(name: string, starts: string[]): readonly string[] {
     }
   }
 
-  // The name of a corner doesn't start with the one of its shorthand.
-  if (name.endsWith('Radius')) writers.push('borderRadius', 'radius');
+  if (name.endsWith('Radius')) writers.push('radius');
+
+  // `borderColor` for `borderTopColor`, and `gridRows` for `gridTemplateRows`,
+  // but not for `gridAutoRows`.
+  const last = LAST_WORD.exec(name);
+  if (last) writers.push(...starts.slice(1).map((start) => start + last));
+
+  // `ruleColor` for `columnRuleColor`.
+  const rule = name.replace(/^(column|row)R/, 'r');
+  if (rule !== name) writers.push(rule, ...getWeakerNames(rule));
+
+  // `cornerLeftShape` for `cornerTopLeftShape`.
+  const corner = /^corner(Top|Bottom|Start|End)(Left|Right|Start|End)/.exec(
+    name,
+  );
+  if (corner) {
+    for (const side of [corner[2], 'Block' + corner[1], 'Inline' + corner[2]]) {
+      writers.push(`corner${side}Shape`);
+    }
+  }
 
   for (const style in WRITES) {
     if ([name, ...starts].some((start) => WRITES[style].includes(start))) {
@@ -76,12 +102,16 @@ function getWriters(name: string, starts: string[]): readonly string[] {
 }
 
 /**
- * The names of the styles that a style wins over when both are on an element:
+ * The names of the styles that a style wins over when both are on an element,
+ * without their vendor prefix:
  *
  * - The names that its name starts with, and `all`: `overflow` for `overflowX`.
+ * - The other CSS shorthands that set it: `borderColor` for `borderTopColor`,
+ *   and `placeSelf` for `alignSelf`.
  * - For a plain CSS property, the styles of Tasty that write it: `radius` for
  *   `borderRadius`, and `marginTop`, which writes all of `margin` when both are
  *   set, for `marginInline`.
+ * - `gridTemplate` for `gridColumns`, `gridRows` and `gridAreas`.
  * - For a logical style of Tasty, the physical ones: `margin` and `marginTop`
  *   for `inlineMargin`. For `width` and `height`, `inlineSize` and `blockSize`.
  * - For each of these sizes, the CSS shorthand `size`, and `minSize`.
@@ -93,8 +123,14 @@ export function getWeakerNames(name: string): readonly string[] {
 
   if (!names) {
     const starts = getShorterNames(name);
+    const plainName = dropVendorPrefix(name);
     names = starts.length
-      ? [...starts, ...getWriters(dropVendorPrefix(name), starts)]
+      ? [
+          ...starts,
+          ...getWriters(plainName, starts),
+          // `userSelect` writes `-webkit-user-select`.
+          ...(name.startsWith('-webkit-') ? [plainName] : []),
+        ]
       : starts;
     cache.set(name, names);
   }

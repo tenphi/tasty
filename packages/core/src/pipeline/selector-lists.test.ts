@@ -94,32 +94,29 @@ describe('selector lists in direct selector mode', () => {
   });
 });
 
-describe('root states on a root selector', () => {
+describe('root states on a direct selector', () => {
   const styles = { $accent: { _: '#06f', '@root(scheme=dark)': '#49f' } };
+  const dark = '[data-scheme="dark"]';
+  /** The root with the state, or anything in it. */
+  const onRoot = (state: string) => `:where(:root${state}, :root${state} *)`;
 
-  it.each([
-    [':root', ':root'],
-    ['html', 'html'],
-    ['html.app', 'html.app'],
-  ])('joins the states to %s instead of nesting it', (selector, base) => {
-    expect(renderStyles(styles, selector).map((rule) => rule.selector)).toEqual(
-      [
-        `${base}:where(:not([data-scheme="dark"]))`,
-        `${base}:where([data-scheme="dark"])`,
-      ],
-    );
-  });
-
-  it('joins the states to a zero-specificity root', () => {
-    expect(
-      renderStyles(styles, ':where(:root)').map((rule) => rule.selector),
-    ).toEqual([
-      ':where(:root):where(:not([data-scheme="dark"]))',
-      ':where(:root):where([data-scheme="dark"])',
+  it('joins the states to `:root`', () => {
+    expect(renderStyles(styles, ':root').map((rule) => rule.selector)).toEqual([
+      `:root:where(:not(${dark}))`,
+      `:root:where(${dark})`,
     ]);
   });
 
-  it('doubles a leading class on joined and prefixed rules alike', () => {
+  it.each(['html', 'html.app', ':where(:root)', '.compact .card', '[lang]'])(
+    'tests the root next to %s, where a part of it can be the root',
+    (selector) => {
+      expect(
+        renderStyles(styles, selector).map((rule) => rule.selector),
+      ).toEqual([selector + onRoot(`:not(${dark})`), selector + onRoot(dark)]);
+    },
+  );
+
+  it('doubles a leading class before the root states', () => {
     expect(
       renderStyles(
         {
@@ -133,8 +130,8 @@ describe('root states on a root selector', () => {
         { doubleSelector: true },
       ).map((rule) => rule.selector),
     ).toEqual([
-      '.app.app:root:where(:not([data-scheme="dark"])):where(:not([data-hovered]))',
-      '.app.app:root:where([data-scheme="dark"]):where(:not([data-hovered]))',
+      `.app.app:root${onRoot(`:not(${dark})`)}:where(:not([data-hovered]))`,
+      `.app.app:root${onRoot(dark)}:where(:not([data-hovered]))`,
       '.app.app:root:where([data-hovered])',
     ]);
   });
@@ -146,8 +143,8 @@ describe('root states on a root selector', () => {
         'html::selection',
       ).map((rule) => rule.selector),
     ).toEqual([
-      'html:where(:not([data-scheme="dark"]))::selection',
-      'html:where([data-scheme="dark"])::selection',
+      `html${onRoot(`:not(${dark})`)}::selection`,
+      `html${onRoot(dark)}::selection`,
     ]);
   });
 
@@ -177,7 +174,7 @@ describe('root states on a root selector', () => {
     ]);
   });
 
-  it('still prefixes a selector the root is only an ancestor of', () => {
+  it('puts the root before a tag that is always inside of it', () => {
     expect(renderStyles(styles, 'body').map((rule) => rule.selector)).toEqual([
       ':where(:root:not([data-scheme="dark"])) body',
       ':where(:root[data-scheme="dark"]) body',

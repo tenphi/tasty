@@ -358,7 +358,7 @@ In a list such as `'fill 0.2s, theme 0.5s'`, `fill` keeps its own time now. Befo
 
 ### A longhand wins over its shorthand
 
-`overflowX` wins over `overflow` now, in every state and in any order. This is so for every style whose name starts with the name of another style on the element, such as `borderTopColor` next to `borderTop` or `border`. Before, the winner could depend on which component the page rendered first.
+`overflowX` wins over `overflow` now, in every state and in any order. This is so for every style whose name starts with the name of another style on the element, such as `borderTopColor` next to `borderTop` or `border`, and for every CSS longhand next to its shorthand, such as `borderTopColor` next to `borderColor`, or `alignSelf` next to `placeSelf`. Before, the winner could depend on which component the page rendered first.
 
 **An extension that sets only the shorthand keeps the longhand of its base.** To drop the longhand, set it to `null`:
 
@@ -376,8 +376,6 @@ These win in the same way, in every state:
 - **A plain CSS property over a style of Tasty that writes it too**: `borderRadius` over `radius`, `borderColor` over `borderTop`, `marginInline` over `marginTop`. On most pages it won before too.
 - **A logical style of Tasty over the physical ones**: `inlineMargin` over `margin` and `marginTop`, `blockPadding` over `padding`. Before, the logical style did nothing on the element itself. Sizes are the exception: `width` wins over `inlineSize`, and `height` over `blockSize`.
 - **Every style over `all`**: `{ all: 'unset', padding: '1x' }` has a padding.
-
-If the names don't show that two styles set the same thing, as for `borderColor` and `borderTopColor`, there is no fixed winner. Write one style for both, such as `borderColor: '#accent #border #border'`.
 
 - **Find it:** the report lists two such styles in one object, when the other one wins now. For styles that come together from two places, such as a component and its `styles` prop, compare screenshots. It is rare, because most elements have only one style of such a pair.
 - **If you miss it:** an element has the overflow, border or animation of the longhand where the shorthand won before. Tasty gives no message.
@@ -473,6 +471,7 @@ Tasty 3 guessed what they mean. Tasty 4 does not, so they do less than before. T
 - **A preset named `normal`** makes `configure()` throw an error, because the word is a [modifier](styles.md#preset). Tasty 3 never applied such a preset. Give it another name.
 - **A token that refers to another one**, as in `$a: '$b'`, gets its [type](dsl.md#properties-property) only from the styles and the keyframes of the same element. If such a token has to animate, define it with `@property`.
 - **A preset or a token in `em`** looks as you wrote it: `letterSpacing: '-0.045em'` in a preset is relative to the font size of the element. In the browser, Tasty 3 computed it on `:root`. The same is true for [other values that depend on the element](dsl.md#properties-property), such as `light-dark()`. Code that reads the token with `getComputedStyle()` gets `-0.045em` too, not a length in pixels. To animate such a token, define it with `@property`.
+- **Container queries without a name** each take the nearest container that can answer them, when `&` joins them or one map has them: `@(w < 600px) & @(h > 200px)`. Tasty 3 looked for one container that can answer both. It makes a difference only with a container in another one, such as an `inline-size` container, which knows no height, in a `size` container. To ask one container, write one query, `@((w < 600px) and (h > 200px))`, or name the container in both: `@(card, w < 600px) & @(card, h > 200px)`.
 
 Browsers ignored some values that work now, so a style that did nothing can change the page:
 

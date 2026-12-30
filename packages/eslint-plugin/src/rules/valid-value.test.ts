@@ -342,6 +342,23 @@ tester.run('valid-value', rule, {
         tasty({ styles: { fade: '#tabs-fade-left' } });
       `,
     },
+    // Functions that not every browser has yet
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({
+          styles: {
+            fill: 'if(style(--on: 1): #accent; else: #surface)',
+            '#own': 'if(media(print): #dark; else: #surface)',
+            width: 'calc(1x * sibling-index() / sibling-count())',
+            rotate: 'random(1deg, 5deg)',
+            opacity: 'progress(1rem, 0rem, 2rem)',
+            clipPath: 'shape(from 0 0, line to 100% 100%)',
+            cornerShape: 'superellipse(2)',
+          },
+        });
+      `,
+    },
     // calc-size() is a valid CSS function
     {
       code: `
@@ -429,6 +446,7 @@ tester.run('valid-value', rule, {
       'block flow-root',
       'list-item block',
       'inline flow list-item',
+      'TABLE-CAPTION',
     ].map((value) => ({
       code: `
         import { tasty } from '@tastyle/react';
@@ -678,6 +696,24 @@ tester.run('valid-value', rule, {
       `,
       errors: [{ messageId: 'unbalancedParens' }],
     },
+    ...[
+      ['fontFamily', "Bob's Font"],
+      ['gridAreas', '"a b'],
+      ['$quote', "it's"],
+    ].map(([property, value]) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: ${JSON.stringify(value)} } });
+      `,
+      errors: [
+        {
+          messageId: 'tastyWarning' as const,
+          data: {
+            warning: `"${value}" is ignored: a quote is not closed on its line.`,
+          },
+        },
+      ],
+    })),
     {
       code: `
         import { tasty } from '@tastyle/react';

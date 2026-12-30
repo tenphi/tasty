@@ -5,7 +5,7 @@ import { parseStyle, resolveCustomProperties } from '../utils/styles';
 import { PRESET_MODIFIERS } from '../utils/typography';
 import { checkInDevEnv } from '../utils/warnings';
 import { createHandler } from './create-handler';
-import { isBareNumber, warnValue } from './read-groups';
+import { checkFontNames, isBareNumber, warnValue } from './read-groups';
 import type { CSSMap } from '../utils/styles';
 
 // `$font-sans-fallback` / `$font-mono-fallback` are Tasty default properties
@@ -107,7 +107,9 @@ function resolveFontFamily(
   const { output } = parseStyle(font);
   if (CSS_WIDE_KEYWORDS.has(output)) return output;
 
-  return `${resolveCustomProperties(font)}, ${SANS_FONT}`;
+  const family = resolveCustomProperties(font);
+  // The parser dropped a value that breaks the CSS.
+  return family && `${family}, ${SANS_FONT}`;
 }
 
 /**
@@ -277,6 +279,8 @@ function handlePreset({
       }
     }
   });
+  checkFontNames('font', font);
+  checkFontNames('fontFamily', fontFamily);
 
   // Handle individual font properties (work with or without preset)
   const fontSizeVal = toCSS(fontSize, true);

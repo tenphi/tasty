@@ -1030,7 +1030,7 @@ const Card = tasty({
 
 ### `:is()`, `:has()` — CSS Structural Pseudo-classes
 
-Capitalized element names become `[data-element="…"]`. Lowercase tags, classes and attributes stay literal. A trailing combinator (`>`, `+`, `~`) implies `*`. Only `:has()` accepts a leading combinator.
+Capitalized element names become `[data-element="…"]`. Lowercase tags, classes and attributes stay literal. Nothing inside is a modifier or an alias: write `:has([data-open])`. A trailing combinator (`>`, `+`, `~`) implies `*`. Only `:has()` accepts a leading combinator.
 
 `:where()` and `:not()` are also supported but rarely needed — use `:is()` and `!` negation instead.
 
@@ -1090,7 +1090,7 @@ const Pulse = tasty({
 });
 ```
 
-Each step is a styles object, so tokens and units work in it. A step has no states: Tasty ignores a state map in it, and warns in development. It is only for the element itself, so `gap` in it is always the CSS property, for a flex or grid layout.
+Each step is a styles object, so tokens and units work in it. A step has no states: Tasty ignores a state map in it, and warns in development. It is only for the element itself, so `gap` in it is always the CSS property, for a flex or grid layout. A `width` or `height` in it [sets the limits too](styles.md#width), so repeat a `maxWidth` of the element in that step.
 
 Keyframes names are case-sensitive: `animation: 'fadeIn 1s'` matches `fadeIn`, and not `fadein`, defined here, in `configure({ keyframes })`, or in plain CSS.
 

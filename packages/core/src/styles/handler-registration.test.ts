@@ -538,6 +538,25 @@ describe('custom handler registration', () => {
       expect(rules[0].declarations).toContain('-webkit-line-clamp: 3');
     });
 
+    it.each([
+      ['& > a', ['.t.t > a']],
+      ['&:hover, & > :is(a, b)', ['.t.t:hover', '.t.t > :is(a, b)']],
+      ['::before, ::after', ['.t.t::before', '.t.t::after']],
+      [' .child', ['.t.t .child']],
+      [
+        ['', '& > a, & > b'],
+        ['.t.t', '.t.t > a', '.t.t > b'],
+      ],
+    ])('keeps every selector of `$` on the element: %j', ($, selectors) => {
+      configure({
+        handlers: { ring: ({ ring }) => ({ $, outline: String(ring) }) },
+      });
+
+      expect(
+        renderStyles({ ring: '1px' }, '.t.t').map((rule) => rule.selector),
+      ).toEqual(selectors);
+    });
+
     it('warns when a handler returns a camelCase CSS property name', () => {
       vi.stubEnv('NODE_ENV', 'development');
 

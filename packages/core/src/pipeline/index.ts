@@ -717,18 +717,13 @@ function invokeHandler(
 
       if (Object.keys(declarations).length === 0) continue;
 
-      // Handle $ suffixes
-      const suffixes = $
-        ? (Array.isArray($) ? $ : [$]).map(
-            (s) => selectorSuffix + normalizeSelectorSuffix(String(s)),
-          )
-        : [selectorSuffix];
+      const suffixes = $ ? [$].flat().flatMap(readSelectorSuffixes) : [''];
 
       for (const suffix of suffixes) {
         computedRules.push({
           condition: snapshot.condition,
           declarations,
-          selectorSuffix: suffix,
+          selectorSuffix: selectorSuffix + suffix,
           order: snapshot.order,
           floors: snapshot.floors,
         });
@@ -746,11 +741,14 @@ function invokeHandler(
 export { isSelector } from '../utils/is-selector';
 
 /**
- * Normalize selector suffix from $ property
+ * The suffixes in one `$` of a handler. Each selector of a list is one, or only
+ * the first would belong to the element. A space at the start of a single one
+ * stays: it is the combinator of ` .child`.
  */
-function normalizeSelectorSuffix(suffix: string): string {
-  if (!suffix) return '';
-  return suffix.startsWith('&') ? suffix.slice(1) : suffix;
+function readSelectorSuffixes(selector: string): string[] {
+  const text = String(selector);
+  const items = text.includes(',') ? splitSelectorsSafely(text) : [text];
+  return items.map((item) => item.replace(/^&/, ''));
 }
 
 /**

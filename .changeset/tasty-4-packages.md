@@ -58,6 +58,7 @@ These changes are less common:
 **What gets better on a server**
 
 - **Server Components** keep their styles when a `<Suspense>` fallback or another page had them first, and their state on `router.refresh()`. A client component can clone them (`asChild`). A page with only Server Components loads less than 1 kB of Tasty, not 48 kB, if you [configure only the server](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/ssr.md#configure-only-the-server).
+- **`tasty({ as: Image })`** with `next/image`, or another client component from a CommonJS file, no longer throws in a Server Component.
 - **Style functions**, such as `useGlobalStyles()`, no longer write to the page of another request.
 - **`cacheComponents` in Next.js:** the page has the CSS of `configure()` once, not three times, so it no longer wins over the global styles of the page.
 - **`withTastyNext()`:** an edit of the configuration shows in `next dev` without a restart.

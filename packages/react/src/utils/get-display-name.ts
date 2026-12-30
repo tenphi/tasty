@@ -17,12 +17,14 @@ function nameOf(type: unknown): string | undefined {
     return undefined;
   }
 
-  const { displayName, name, render, type: inner } = type as NamedType;
-  if (displayName) return displayName;
-  if (typeof type === 'function') return name || undefined;
+  const component = type as NamedType;
+  if (component.displayName) return component.displayName;
+  // In Server Components, a client component of a CommonJS file is a function
+  // that throws when someone reads another property.
+  if (typeof type === 'function') return component.name || undefined;
 
   // `forwardRef()` and `memo()` return objects; name them after what they wrap.
-  return nameOf(render) ?? nameOf(inner);
+  return nameOf(component.render) ?? nameOf(component.type);
 }
 
 /**

@@ -155,6 +155,7 @@ configure({
 - `grace` protects a render that has its class names but isn't on the page yet. It starts when a collection first finds the style unused, or when the style was written. `gc({ force: true })` and `cleanup()` respect it too, so they don't delete a style that went out of use a moment ago.
 - The CSS that the server rendered is never deleted. Neither are global styles, raw CSS and permanent at-rules, until you call `dispose()` or `destroy()`.
 - A component whose styles were deleted writes them again in its next render. After `destroy()`, that render also writes the configured styles.
+- It does so only if the render calls Tasty again. React Compiler and `useMemo()` keep the result of `computeStyles()`, and an element that gets its class back later then has no styles. If you collect unused styles, call `useStyles()` there: it runs in every render.
 - `gc()`, `cleanup()` and `destroy()` work on the document. For a shadow root, call `gc({ root })`, `cleanup(root)` or `destroy(root)`. Automatic collection covers every root.
 
 ---

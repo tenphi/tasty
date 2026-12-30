@@ -81,7 +81,8 @@ export function emitGlobalStyles(
       ? getClientGlobalSlots(options?.root ?? document)
       : null;
   const slotKey = options?.id ?? selector;
-  const stylesKey = slots ? JSON.stringify(styles) : '';
+  // With an `id`, the selector can change too.
+  const stylesKey = slots ? selector + JSON.stringify(styles) : '';
   const existing = slots?.get(slotKey);
 
   // Client fast path: skip resolveRecipes/renderStyles if styles haven't changed

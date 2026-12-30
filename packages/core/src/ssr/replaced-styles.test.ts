@@ -530,6 +530,20 @@ it.each([true, false])(
   },
 );
 
+it('styles with an `id` move to another selector', () => {
+  const element = document.createElement('p');
+  element.className = 'b';
+  document.body.append(element);
+
+  emitGlobalStyles('.a', { zIndex: 1 }, { id: 'layer' });
+  emitGlobalStyles('.b', { zIndex: 1 }, { id: 'layer' });
+
+  expect(getComputedStyle(element).zIndex).toBe('1');
+  element.className = 'a';
+  expect(getComputedStyle(element).zIndex).toBe('auto');
+  element.remove();
+});
+
 it('styles keep their place when the browser drops them', () => {
   const global = (selector: string, z: number, id: string) =>
     emitGlobalStyles(selector, { zIndex: z }, { id });

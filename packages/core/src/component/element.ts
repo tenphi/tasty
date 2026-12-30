@@ -1,10 +1,13 @@
 import { propHandlerRegistry } from '../prop-handlers';
 import type { RequestScope } from '../rsc-cache';
+import { baseStylePropsRegistry } from '../styles/base-props';
+import { BASE_STYLES } from '../styles/list';
+import type { Styles } from '../styles/types';
+import { mergeStyles } from '../utils/merge-styles';
 import { modAttrs } from '../utils/mod-attrs';
 import { processTokens } from '../utils/process-tokens';
 import {
   createModProps,
-  createStyleProps,
   createTokenProps,
   handleIsProperties,
   joinClassName,
@@ -47,29 +50,59 @@ export function createElementResolver(
     elements: _elements,
     // Not a default prop: all instances would share it.
     ref: _ref,
-    ...defaultProps
+    ...optionProps
   } = options;
   // The mods go over these.
-  const defaultAttributeKeys = Object.keys(defaultProps).filter((name) =>
+  const defaultAttributeKeys = Object.keys(optionProps).filter((name) =>
     name.startsWith('data-'),
   );
-  const defaultAttributes = takeProps(defaultProps, defaultAttributeKeys) ?? {};
-  const defaultPropKeys = Object.keys(defaultProps);
-  const defaultMods = withTheme(modsOption, themeOption);
+  const defaultAttributes = takeProps(optionProps, defaultAttributeKeys) ?? {};
 
-  const takeStyleProps = createStyleProps(styleProps);
   const takeModProps = createModProps(modProps);
   const takeTokenProps = createTokenProps(tokenProps);
-  const getVariantStyles = createVariants(
-    stylesOption,
-    variants,
-    variantOption,
-  );
   const getClassNames = createClassNames(scope);
 
+  // A default for a mod prop is one of the `mods` of the options, so everything
+  // from an instance goes over it. The same with tokens, and with styles below.
+  const defaultMods = withTheme(
+    layerMaps(modsOption, undefined, takeModProps(optionProps)),
+    themeOption,
+  );
+  const defaultTokens = layerMaps(
+    tokensOption,
+    undefined,
+    takeTokenProps(optionProps),
+  );
+
+  // `configure()` can run after the component was created, and `resetConfig()`
+  // reopens the configuration. So a render sets these, and again when the names
+  // that `baseStyleProps` adds change.
+  let version = -1;
+  let stylePropNames: string[];
+  let getVariantStyles: ReturnType<typeof createVariants>;
+  let defaultProps: Props;
+  let defaultPropKeys: string[];
+
   return (instanceProps) => {
-    // First of all, because a default can be a style prop, a mod prop or a token
-    // prop, or one that a prop handler takes.
+    if (version !== baseStylePropsRegistry.version) {
+      version = baseStylePropsRegistry.version;
+      stylePropNames = [
+        ...(styleProps ?? []),
+        ...BASE_STYLES,
+        ...baseStylePropsRegistry.list,
+      ];
+      defaultProps = { ...optionProps };
+      const defaultStyles = takeProps(defaultProps, stylePropNames) as
+        Styles | undefined;
+      defaultPropKeys = Object.keys(defaultProps);
+      getVariantStyles = createVariants(
+        defaultStyles ? mergeStyles(stylesOption, defaultStyles) : stylesOption,
+        variants,
+        variantOption,
+      );
+    }
+
+    // First of all, because a prop handler can take a default too.
     let incomingProps = instanceProps;
     if (defaultPropKeys.length > 0) {
       incomingProps = { ...defaultProps, ...instanceProps };
@@ -111,7 +144,8 @@ export function createElementResolver(
     } = allProps as ComponentOptions;
 
     // These move their props out of `otherProps`.
-    const propStyles = takeStyleProps(otherProps);
+    const propStyles = takeProps(otherProps, stylePropNames) as
+      Styles | undefined;
     const propMods = takeModProps(otherProps);
     const propTokens = takeTokenProps(otherProps);
 
@@ -130,7 +164,7 @@ export function createElementResolver(
       layerMaps(defaultMods, withTheme(mods, theme), propMods),
     );
     const inlineStyle = joinStyle(
-      processTokens(layerMaps(tokensOption, tokens, propTokens)),
+      processTokens(layerMaps(defaultTokens, tokens, propTokens)),
       layerStyle(styleOption, style),
     );
     const allClassNames = joinClassName(

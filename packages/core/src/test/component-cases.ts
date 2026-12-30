@@ -296,6 +296,92 @@ export const componentCases: ComponentCase[] = [
     },
   },
   {
+    name: 'an instance over those defaults, in `styles`, `mods` and `tokens`',
+    options: [
+      {
+        styleProps: ['padding'],
+        modProps: ['size'],
+        tokenProps: ['gap'],
+        styles: { padding: '3x', fill: '#a' },
+        mods: { size: 'huge' },
+        padding: { _: '1x', hovered: '2x' },
+        size: 'large',
+        gap: '2px',
+      },
+    ],
+    props: {
+      styles: { padding: { hovered: '4x' } },
+      mods: { size: 'small' },
+      tokens: { $gap: '1px' },
+    },
+    out: {
+      attributes: { 'data-size': 'small', style: '--gap:1px' },
+      styles: { padding: { _: '1x', hovered: '4x' }, fill: '#a' },
+    },
+  },
+  {
+    name: 'a variant over the default of a style prop',
+    config: { baseStyleProps: ['radius'] },
+    options: [
+      {
+        styleProps: ['padding'],
+        padding: '1x',
+        radius: '1x',
+        variants: { big: { padding: '9x' }, round: { radius: '9x' } },
+      },
+      { variants: { big: { radius: '9x' } } },
+    ],
+    props: { variant: 'big' },
+    out: { styles: { padding: '9x', radius: '9x' } },
+  },
+  {
+    name: 'an extension with the same props over those defaults',
+    options: [
+      {
+        styleProps: ['padding'],
+        modProps: ['size'],
+        tokenProps: ['gap'],
+        padding: '1x',
+        size: 'large',
+        gap: '2px',
+      },
+      { styleProps: ['padding'], modProps: ['size'], tokenProps: ['gap'] },
+    ],
+    props: { padding: '2x', size: 'small', gap: '1px' },
+    out: {
+      attributes: { 'data-size': 'small', style: '--gap:1px' },
+      styles: { padding: '2x' },
+    },
+  },
+  {
+    name: 'defaults of the props that an extension adds',
+    options: [
+      { styles: { padding: '1x' } },
+      {
+        styleProps: ['padding', 'fill'],
+        modProps: ['size', 'tone'],
+        tokenProps: ['gap'],
+        styles: { padding: '3x' },
+        mods: { active: true },
+        padding: '2x',
+        fill: '#a',
+        size: 'large',
+        tone: 'warm',
+        gap: '2px',
+      },
+    ],
+    props: { styles: { fill: '#b' }, mods: { size: 'small' }, tone: 'cold' },
+    out: {
+      attributes: {
+        'data-active': '',
+        'data-size': 'small',
+        'data-tone': 'cold',
+        style: '--gap:2px',
+      },
+      styles: { padding: '2x', fill: '#b' },
+    },
+  },
+  {
     name: 'the theme option',
     options: [{ theme: 'calm' }],
     props: { theme: undefined },

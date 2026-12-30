@@ -6,3 +6,7 @@ import { tasty } from '../src/index';
 import { Kit } from './kit';
 
 export const Extended = tasty(Kit, { styles: { padding: '2x' } });
+
+// The type of `width` comes from `csstype`, which only core can import.
+export const Sized = tasty(Kit, { styleProps: ['width'] as const });
+export const Wider = tasty(Sized, { styleProps: ['height'] as const });

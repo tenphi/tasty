@@ -128,7 +128,7 @@ Both forms take them, and the instance's values go on top:
 
 ### Other options are default props
 
-Any option without a merge of its own is a default prop, in both forms: `tasty({ as: 'button', type: 'submit' })` renders `type="submit"` until an instance passes its own `type`. It can be a style prop, a mod prop or a token prop too: `tasty({ styleProps: ['gap'], gap: '2x' })`. An instance value left `undefined` keeps the option, so a wrapper can forward its props unchanged; `null` clears it. In `tasty({ … })`, `qa`, `qaVal`, and `element` fall back to the option on any empty value, `null` included:
+Any option without a merge of its own is a default prop, in both forms: `tasty({ as: 'button', type: 'submit' })` renders `type="submit"` until an instance passes its own `type`. An instance value left `undefined` keeps the option, so a wrapper can forward its props unchanged; `null` clears it. In `tasty({ … })`, `qa`, `qaVal`, and `element` fall back to the option on any empty value, `null` included:
 
 ```jsx
 const Submit = tasty({ as: 'button', type: 'submit' });
@@ -137,6 +137,8 @@ function Field({ type }) {
   return <Submit type={type} />; // `type="submit"` while `type` is unset
 }
 ```
+
+A style prop, a mod prop or a token prop that the component lists can have a default too: `tasty({ modProps: ['size'], size: 'large' })`. It counts as one of the `styles`, `mods` or `tokens` of the options, so `<Box size="small" />` and `<Box mods={{ size: 'small' }} />` both replace it.
 
 ---
 

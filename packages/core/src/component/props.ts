@@ -5,9 +5,6 @@
  * returns runs in every render.
  */
 
-import { baseStylePropsRegistry } from '../styles/base-props';
-import { BASE_STYLES } from '../styles/list';
-import type { Styles } from '../styles/types';
 import type { Mods, Tokens } from '../types';
 import type { PropNames, Props } from './types';
 
@@ -25,34 +22,6 @@ export function takeProps(
     }
   }
   return taken;
-}
-
-/**
- * Returns the function that moves the style props out of `props`: the ones of
- * the `styleProps` option, `BASE_STYLES`, and what
- * `configure({ baseStyleProps })` adds.
- */
-export function createStyleProps(
-  option: readonly string[] | undefined,
-): (props: Props) => Styles | undefined {
-  const ownNames: readonly string[] = option
-    ? option.concat(BASE_STYLES)
-    : BASE_STYLES;
-
-  // `configure()` can run after the component was created, and `resetConfig()`
-  // reopens the configuration. So the names are read again when the version
-  // changes.
-  let names = ownNames;
-  let version = -1;
-
-  return (props) => {
-    if (version !== baseStylePropsRegistry.version) {
-      const promoted = baseStylePropsRegistry.list;
-      names = promoted.length === 0 ? ownNames : ownNames.concat(promoted);
-      version = baseStylePropsRegistry.version;
-    }
-    return takeProps(props, names) as Styles | undefined;
-  };
 }
 
 /** Returns the function that moves the `modProps` out of `props`. */

@@ -197,6 +197,15 @@ const pages: Record<string, Page> = {
       { lineHeight: '$text-line-height', '$text-line-height': '$a' },
     ],
   },
+  'tokens that inherit': {
+    config: {
+      tokens: { '#heading': 'inherit', '$heading-line-height': 'inherit' },
+    },
+    elements: [
+      { color: '#heading', lineHeight: '$heading-line-height' },
+      { '#heading': 'rgb(9 9 9)', color: '#heading' },
+    ],
+  },
   'one name in em and in px': {
     elements: [
       { ...use, $pad: '1em' },

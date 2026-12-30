@@ -4,12 +4,12 @@
  */
 
 import type { KeyframesSteps } from '../injector/types';
+import { buildHandlerQueue } from '../pipeline/handler-queue';
 import { emitWarning } from '../pipeline/warnings';
 import type { InferenceRule } from '../properties/infer-types';
-import { getStyleHandlers } from '../styles';
-import { handlerInputs } from '../styles/create-handler';
-import { dropEmptyValue, isDeclarationValue } from '../utils/empty-values';
-import type { CSSMap, StyleHandler, StyleValueStateMap } from '../utils/styles';
+import type { Styles } from '../styles/types';
+import { isDeclarationValue } from '../utils/empty-values';
+import type { CSSMap, StyleValueStateMap } from '../utils/styles';
 
 /**
  * Convert keyframes steps to a CSS string, plus every step's declarations for
@@ -32,55 +32,39 @@ export function formatKeyframesSteps(steps: KeyframesSteps): {
       continue;
     }
 
-    const styles = (value || {}) as StyleValueStateMap;
-    const styleNames = Object.keys(styles).sort();
-    const styleMap: StyleValueStateMap = {};
-    const handlerQueue: StyleHandler[] = [];
-    const seenHandlers = new Set<StyleHandler>();
-
-    styleNames.forEach((styleName) => {
-      const style = styles[styleName];
+    const styles: Styles = {};
+    for (const [name, style] of Object.entries(value ?? {})) {
       // A step has no states either. A handler would skip a map of them, or
       // give the property its default value.
       if (style && typeof style === 'object') {
-        ignored.push(`${key} { ${styleName}: ${JSON.stringify(style)} }`);
-        return;
+        ignored.push(`${key} { ${name}: ${JSON.stringify(style)} }`);
+      } else {
+        styles[name] = style;
       }
-      styleMap[styleName] = dropEmptyValue(styleName, style);
-      getStyleHandlers(styleName).forEach((handler) => {
-        if (!seenHandlers.has(handler)) {
-          seenHandlers.add(handler);
-          handlerQueue.push(handler);
-        }
-      });
-    });
+    }
 
     const declarationPairs: { prop: string; value: string }[] = [];
 
-    handlerQueue.forEach((handler) => {
-      const filteredMap: StyleValueStateMap = {};
-      for (const name of handlerInputs(handler)) {
-        const v = styleMap[name];
-        if (v !== undefined) filteredMap[name] = v;
-      }
+    for (const { handler, styleMap } of buildHandlerQueue(
+      Object.keys(styles),
+      styles,
+    )) {
+      // Without a `display`, this is the gap of a block: margins of its children.
+      if (styleMap.gap != null) styleMap.display ??= 'flex';
 
-      const result = handler(filteredMap);
-      if (!result) return;
+      const result = handler(styleMap as StyleValueStateMap);
+      for (const cssMap of Array.isArray(result) ? result : [result]) {
+        if (!cssMap || typeof cssMap !== 'object' || cssMap.$) continue;
 
-      const results = Array.isArray(result) ? result : [result];
-      results.forEach((cssMap) => {
-        if (!cssMap || typeof cssMap !== 'object') return;
-        const { $: _$, ...props } = cssMap as CSSMap;
-
-        Object.entries(props).forEach(([prop, val]) => {
+        for (const [prop, val] of Object.entries(cssMap as CSSMap)) {
           for (const v of Array.isArray(val) ? val : [val]) {
             if (isDeclarationValue(v)) {
               declarationPairs.push({ prop, value: String(v) });
             }
           }
-        });
-      });
-    });
+        }
+      }
+    }
 
     const declarations = declarationPairs
       .map((d) => `${d.prop}: ${d.value}`)

@@ -1084,7 +1084,7 @@ const Pulse = tasty({
 });
 ```
 
-Each step is a styles object, so tokens and units work in it. A step has no states: Tasty ignores a state map in it, and warns in development.
+Each step is a styles object, so tokens and units work in it. A step has no states: Tasty ignores a state map in it, and warns in development. It is only for the element itself, so `gap` in it is always the CSS property, for a flex or grid layout.
 
 Keyframes names are case-sensitive: `animation: 'fadeIn 1s'` matches `fadeIn`, and not `fadein`, defined here, in `configure({ keyframes })`, or in plain CSS.
 

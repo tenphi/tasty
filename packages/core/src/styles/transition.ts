@@ -150,8 +150,6 @@ function checkTransition(
 
     if (parts.length > 1) {
       problem = 'this style reads no slash. Write a space instead.';
-    } else if (words.some((word) => word.includes('!'))) {
-      problem = 'write it without "!important".';
     } else if (whole) {
       problem = `"${whole}" can only be the whole value.`;
     } else if (!count('name')) {

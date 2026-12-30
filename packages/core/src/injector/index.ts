@@ -243,7 +243,7 @@ export function holdKeyframes(
   names: Map<string, string>,
   options?: { root?: Document | ShadowRoot },
 ): Map<string, string> {
-  // The first type of a property wins, and keyframes can bring one.
+  // The configuration comes first: a property keeps its first definition.
   markStylesGenerated();
 
   return getGlobalInjector().holdKeyframes(steps, names, options);

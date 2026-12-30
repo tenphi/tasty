@@ -1,6 +1,7 @@
 import type { StyleValue } from '../utils/styles';
+import { checkInDevEnv } from '../utils/warnings';
 import { createHandler } from './create-handler';
-import { readGroups } from './read-groups';
+import { readGroups, warnValue } from './read-groups';
 import type { ValueSyntax } from './read-groups';
 import { LINE_WORDS, lineValue, readLine } from './shared';
 import type { Line } from './shared';
@@ -57,6 +58,14 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
     // The parser reads `auto` as a value, but here it is the line style of the
     // browser's own focus ring.
     const isAuto = line.values.includes('auto');
+    checkInDevEnv(() => {
+      if (!line.mods.includes('hidden')) return;
+      warnValue(
+        'outline',
+        outline,
+        'only a border can be "hidden". Write "none".',
+      );
+    });
     const { css } = readLine(
       'outline',
       outline,

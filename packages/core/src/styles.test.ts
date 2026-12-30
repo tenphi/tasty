@@ -1,6 +1,7 @@
 import tastyConfig from '../tasty.config';
 
-import { resetConfig } from './config';
+import { configure, resetConfig } from './config';
+import { renderStyles } from './pipeline';
 
 import { borderStyle } from './styles/border';
 import { colorStyle } from './styles/color';
@@ -15,6 +16,7 @@ import { paddingStyle } from './styles/padding';
 import { presetStyle } from './styles/preset';
 import { radiusStyle } from './styles/radius';
 import { shadowStyle } from './styles/shadow';
+import type { Styles } from './styles/types';
 import { resetStyleWarnings } from './utils/warnings';
 
 const SANS_FONT = 'var(--font-sans, var(--font-sans-fallback))';
@@ -696,9 +698,9 @@ describe('Tasty style tests', () => {
         'scale(2)',
       ]) {
         expect(handler({ '#brand': value })).toEqual({ '--brand-color': '' });
+        // The key says which token it is.
         expect(warn).toHaveBeenLastCalledWith(
-          '[Tasty] unable to parse color:',
-          value,
+          `[Tasty] #brand="${value}": it is not a color.`,
         );
       }
 
@@ -717,8 +719,8 @@ describe('Tasty style tests', () => {
         '--brand-color': '',
       });
       expect(warn).toHaveBeenCalledExactlyOnceWith(
-        '[Tasty] unable to parse color:',
-        'not-a-color',
+        '[Tasty] #brand="not-a-color": "not-a-color" is no color. ' +
+          'A color token has a "#": "#not-a-color".',
       );
 
       warn.mockRestore();
@@ -952,5 +954,45 @@ describe('Tasty style tests', () => {
         padding: 'light-dark(8px,16px)',
       });
     });
+  });
+});
+
+describe('configure() replaceTokens', () => {
+  afterEach(() => {
+    resetConfig();
+  });
+
+  const css = (styles: Styles) =>
+    renderStyles(styles, '.t').map(({ declarations }) => declarations);
+
+  // A style sorts the parts of a value, so it has to get them one by one.
+  it.each([
+    ['padding', '1x 2x'],
+    ['shadow', '0 0 0 1bw #focus, inset 0 1x #dark'],
+    ['gridColumns', '1fr 2sf'],
+    ['border', '2bw dashed #red'],
+    ['outline', '1ow #focus / 1x'],
+    ['radius', '1r 2r top'],
+    ['transition', 'opacity .2s, fill .1s'],
+    ['width', '10x 20x'],
+    ['preset', 'h1 / strong'],
+    ['place', 'start / end'],
+    ['image', 'linear-gradient(#a, #b), url(/A.png)'],
+    ['borderSpacing', '1x 2x'],
+    ['$own', '1x 2x'],
+    ['flexFlow', 'row wrap'],
+  ])('takes an alias with several parts in %s', (style, value) => {
+    configure({ replaceTokens: { $alias: value } });
+
+    expect(css({ [style]: '$alias' })).toEqual(css({ [style]: value }));
+    expect(css({ [style]: value })).not.toEqual([]);
+  });
+
+  it('puts the parts of an alias next to the rest of the value', () => {
+    configure({ replaceTokens: { $line: '2bw dashed', $sides: 'top left' } });
+
+    expect(css({ border: '$line #red $sides' })).toEqual(
+      css({ border: '2bw dashed #red top left' }),
+    );
   });
 });

@@ -76,11 +76,10 @@ tester.run('prefer-custom-property-syntax', rule, {
       `,
     },
     {
-      // `#token` expansion is still property-scoped: a dimension property passes
-      // `#accent` through verbatim, so the `#` rewrite stays suppressed here.
+      // A style that takes no color drops `#accent`, or passes it on as it is.
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { fontSize: 'var(--accent-color)' } });
+        tasty({ styles: { fontSize: 'var(--accent-color)', padding: '$accent-color', opacity: 'var(--accent-color)' } });
       `,
     },
     {
@@ -245,11 +244,11 @@ tester.run('prefer-custom-property-syntax', rule, {
       // Multiple var() in one value — both fixed in one --fix pass.
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { gap: 'var(--spacing) var(--accent-color)' } });
+        tasty({ styles: { border: 'var(--line) solid var(--accent-color)' } });
       `,
       output: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { gap: '$spacing #accent' } });
+        tasty({ styles: { border: '$line solid #accent' } });
       `,
       errors: [
         { messageId: 'preferCustomPropertySyntax' },
@@ -286,11 +285,11 @@ tester.run('prefer-custom-property-syntax', rule, {
       // `-color` at the end still converts.
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { gap: '$purple-color' } });
+        tasty({ styles: { shadow: '0 0 1x $purple-color' } });
       `,
       output: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { gap: '#purple' } });
+        tasty({ styles: { shadow: '0 0 1x #purple' } });
       `,
       errors: [{ messageId: 'preferColorToken' }],
     },
@@ -298,11 +297,11 @@ tester.run('prefer-custom-property-syntax', rule, {
       // A name can start with a digit.
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { gap: '$2xl-color' } });
+        tasty({ styles: { color: '$2xl-color' } });
       `,
       output: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { gap: '#2xl' } });
+        tasty({ styles: { color: '#2xl' } });
       `,
       errors: [{ messageId: 'preferColorToken' }],
     },

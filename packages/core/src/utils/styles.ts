@@ -1,3 +1,4 @@
+import { CSS_WIDE_KEYWORDS, RE_ANY_VALUE_FUNC } from '../parser/const';
 import { StyleParser } from '../parser/parser';
 import { registerDefaultFunctions } from '../plugins/defaults';
 
@@ -157,7 +158,9 @@ export type StyleMap = Record<string, StyleValue | StyleValueStateMap>;
 // not the color's own name — `color-mix(in oklab, var(--purple-color) 50%, …)`
 // is not named `purple`.
 const COLOR_VAR_PATTERN = /^var\(--([a-z0-9-]+)-color[,)]/;
-const RGB_ALPHA_PATTERN = /\/\s*([0-9.]+)\)/;
+/** The alpha of a color function, after a slash or as the fourth value. */
+const ALPHA_PATTERN =
+  /^(?:rgb|hsl|hwb|(?:ok)?l(?:ab|ch)|color\().*(?:\/|(?:,[^,]+){2},)\s*([\d.]+)(%?)\)$/;
 const RE_HEX_COLOR = /^#[0-9a-fA-F]{3,8}$/;
 /** A color function and nothing after it. A function in it can have no other. */
 const RE_COLOR_CALL =
@@ -439,6 +442,20 @@ export function firstColorOf(
 }
 
 /**
+ * Whether the value of a color token has no color that Tasty can see, but the
+ * browser can find one: a CSS-wide keyword, or one function such as `var()`.
+ */
+export function isOpaqueColor({ groups, output }: ProcessedStyle): boolean {
+  return (
+    CSS_WIDE_KEYWORDS.has(output) ||
+    (groups.length === 1 &&
+      groups[0].all.length === 1 &&
+      !groups[0].colors.length &&
+      RE_ANY_VALUE_FUNC.test(output))
+  );
+}
+
+/**
  * Parse color. Find it value, name and opacity.
  * Optimized to avoid heavy parseStyle calls for simple color patterns.
  */
@@ -487,17 +504,9 @@ export function parseColor(val: string, ignoreError = false): ParsedColor {
     // A `$prop` alpha (`calc(var(--prop) * 100%)`) has no number to report.
     const v = parseFloat(faded.percentage);
     if (!isNaN(v)) opacity = v;
-  } else if (
-    baseColor.startsWith('rgb') ||
-    baseColor.startsWith('hsl') ||
-    baseColor.startsWith('lch') ||
-    baseColor.startsWith('oklch')
-  ) {
-    const alphaMatch = baseColor.match(RGB_ALPHA_PATTERN);
-    if (alphaMatch) {
-      const v = parseFloat(alphaMatch[1]);
-      if (!isNaN(v)) opacity = v * 100;
-    }
+  } else {
+    const [, alpha, percent] = baseColor.match(ALPHA_PATTERN) ?? [];
+    if (alpha) opacity = percent ? +alpha : +alpha * 100;
   }
 
   return {

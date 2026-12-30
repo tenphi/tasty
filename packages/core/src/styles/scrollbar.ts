@@ -29,9 +29,6 @@ interface ScrollbarStyleProps {
  *
  * Width values: `thin` (default), `auto`, `none`
  * Modifiers: `stable`, `both-edges`, `always`
- *
- * Note: `auto` is classified as a VALUE_KEYWORD by the parser, so it lands
- * in `values` rather than `mods`. Both locations are checked for robustness.
  */
 function handleScrollbar({
   scrollbar,
@@ -46,9 +43,6 @@ function handleScrollbar({
   if (CSS_WIDE_KEYWORDS.has(output)) {
     return { 'scrollbar-width': output, 'scrollbar-color': output };
   }
-
-  const defaultThumbColor = 'var(--scrollbar-thumb-color)';
-  const defaultTrackColor = 'var(--scrollbar-track-color, transparent)';
 
   const style: Record<string, string> = {};
 
@@ -69,7 +63,8 @@ function handleScrollbar({
 
   checkInDevEnv(() => {
     // A `$name-color` is in both lists.
-    if (values.some((value) => value !== 'auto' && !colors.includes(value))) {
+    const rest = values.filter((value) => !colors.includes(value));
+    if (rest.some((value) => value !== 'auto' || mods.includes('thin'))) {
       warnValue(
         'scrollbar',
         scrollbar,
@@ -78,18 +73,11 @@ function handleScrollbar({
     }
   });
 
-  // `thin` is the default — accepted as a value for readability but always
-  // the fallback when neither `auto` nor `none` is specified.
-  // `auto` is a VALUE_KEYWORD in the parser, so it may land in `values`.
-  if (mods.includes('auto') || values.includes('auto')) {
-    style['scrollbar-width'] = 'auto';
-  } else {
-    style['scrollbar-width'] = 'thin';
-  }
-
-  const thumbColor = colors?.[0] || defaultThumbColor;
-  const trackColor = colors?.[1] || defaultTrackColor;
-  style['scrollbar-color'] = `${thumbColor} ${trackColor}`;
+  // The parser reads `auto` as a value.
+  style['scrollbar-width'] = values.includes('auto') ? 'auto' : 'thin';
+  style['scrollbar-color'] =
+    `${colors[0] ?? 'var(--scrollbar-thumb-color)'} ` +
+    (colors[1] ?? 'var(--scrollbar-track-color, transparent)');
 
   if (mods.includes('stable') || mods.includes('both-edges')) {
     style['scrollbar-gutter'] = mods.includes('both-edges')

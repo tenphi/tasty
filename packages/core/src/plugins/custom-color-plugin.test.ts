@@ -179,6 +179,39 @@ describe('custom color function plugin (no core special-casing)', () => {
       ]);
     });
 
+    it.each([
+      ['okhsl(280 80% / .5)', 'expected 3 values'],
+      ['okhsl(#a / .5)', 'expected 3 values'],
+      ['okhsl($hue 80% 50%)', '"var(--hue)" counts as 0'],
+      ['okhsl(280 $s 50%)', '"var(--s)" counts as 0'],
+      ['okhsl(280 80% var(--l))', '"var(--l)" counts as 0'],
+      ['okhsl((280 + 10) 80% 50%)', '"calc(280 + 10)" counts as 0'],
+      ['okhsl(280grad 80% 50%)', '"280grad" counts as 0'],
+    ])('warns about a channel that it cannot read: %s', (value, text) => {
+      vi.stubEnv('NODE_ENV', 'development');
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
+        /* noop */
+      });
+
+      parseStyle(value);
+      expect(warnSpy).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining(text),
+      );
+    });
+
+    it('takes `none`, and any alpha', () => {
+      vi.stubEnv('NODE_ENV', 'development');
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
+        /* noop */
+      });
+
+      expect(parseStyle('okhsl(none 0% 50% / $alpha)').output).toBe(
+        parseStyle('okhsl(0 0% 50% / $alpha)').output,
+      );
+      parseStyle('okhsl(.5turn 80% 50% / calc(1 / 2))');
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
+
     it('names only the offending channel', () => {
       vi.stubEnv('NODE_ENV', 'development');
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {

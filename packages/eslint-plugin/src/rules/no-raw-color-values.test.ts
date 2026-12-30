@@ -17,6 +17,13 @@ tester.run('no-raw-color-values', rule, {
       `,
     },
     {
+      // A name to transition and its duration, not the function `color()`.
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { transition: 'color ($slow, 1s)' } });
+      `,
+    },
+    {
       // `#purple` is a token — the `purple` substring must not be flagged as a
       // named color.
       code: `

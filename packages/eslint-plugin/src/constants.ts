@@ -1064,6 +1064,58 @@ export const EMERGING_CSS_PROPERTIES = [
   'cornerStartEndShape',
   'cornerEndStartShape',
   'cornerEndEndShape',
+  // The `border-shape` of CSS Borders and Box Decorations 4.
+  'borderShape',
+  // CSS Gap Decorations 1.
+  'columnRuleInset',
+  'columnRuleInsetCap',
+  'columnRuleInsetCapEnd',
+  'columnRuleInsetCapStart',
+  'columnRuleInsetEnd',
+  'columnRuleInsetJunction',
+  'columnRuleInsetJunctionEnd',
+  'columnRuleInsetJunctionStart',
+  'columnRuleInsetStart',
+  'columnRuleVisibilityItems',
+  'rowRuleInset',
+  'rowRuleInsetCap',
+  'rowRuleInsetCapEnd',
+  'rowRuleInsetCapStart',
+  'rowRuleInsetEnd',
+  'rowRuleInsetJunction',
+  'rowRuleInsetJunctionEnd',
+  'rowRuleInsetJunctionStart',
+  'rowRuleInsetStart',
+  'rowRuleVisibilityItems',
+  'ruleInset',
+  'ruleInsetCap',
+  'ruleInsetEnd',
+  'ruleInsetJunction',
+  'ruleInsetStart',
+  'ruleOverlap',
+  'ruleVisibilityItems',
+  // Animation Triggers 1.
+  'timelineTrigger',
+  'timelineTriggerActivationRange',
+  'timelineTriggerActivationRangeEnd',
+  'timelineTriggerActivationRangeStart',
+  'timelineTriggerActiveRange',
+  'timelineTriggerActiveRangeEnd',
+  'timelineTriggerActiveRangeStart',
+  'timelineTriggerName',
+  'timelineTriggerSource',
+  'triggerScope',
+  // Others that Chromium 159 has.
+  'flexLineCount',
+  'frameSizing',
+  'interestDelay',
+  'interestDelayEnd',
+  'interestDelayStart',
+  'scrollAxisLock',
+  'textDecorationInset',
+  'textFit',
+  'viewTransitionScope',
+  'windowDrag',
 ];
 
 /**
@@ -1186,9 +1238,18 @@ export const BOOLEAN_TRUE_PROPERTIES = new Set([
   'right',
   'bottom',
   'left',
+  'columnGap',
+  'rowGap',
   'align',
+  'alignContent',
+  'alignItems',
   'justify',
+  'justifyContent',
+  'justifyItems',
   'place',
+  'placeContent',
+  'placeItems',
+  'fontStyle',
   // Every enhanced logical *category* carries the same design-system default as
   // its physical counterpart: `1x` for spacing and scroll edges, `0` for inset,
   // `1bw` for border, a reset for the sizes. The limits, such as `minWidth` and
@@ -1975,36 +2036,4 @@ export const COLOR_BEARING_PROPERTIES = new Set<string>([
   'stopColor',
   'floodColor',
   'lightingColor',
-]);
-
-/**
- * Properties where tasty does NOT expand a `#name` colour token.
- *
- * Mostly dimension and keyword properties: `fontSize: '#accent'` is meaningless,
- * so the handler leaves the value alone and the declaration is dropped. Suggesting
- * `#x` for a `var(--x-color)` inside one of these would break it.
- *
- * `$name` has no such list: every property expands it.
- *
- * Derived from the runtime, not by hand: `constants.round-trip.test.ts` rebuilds
- * the set with Tasty and fails if it drifts.
- */
-export const PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION = new Set([
-  'align',
-  'alignContent',
-  'alignItems',
-  'display',
-  'font',
-  'fontFamily',
-  'fontSize',
-  'fontStyle',
-  'fontWeight',
-  'justify',
-  'justifyContent',
-  'justifyItems',
-  'letterSpacing',
-  'lineHeight',
-  'overflow',
-  'textTransform',
-  'whiteSpace',
 ]);

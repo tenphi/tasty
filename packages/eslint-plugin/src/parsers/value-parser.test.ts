@@ -90,6 +90,8 @@ describe('value-parser', () => {
 
       for (const value of [
         'if(style(--x: 1): red; else: blue)',
+        'inherit(--x)',
+        'ident("card" sibling-index())',
         '--Tint(#a)',
         '-webkit-image-set(url(a) 1x)',
         'shape(from 0 0, close)',
@@ -169,6 +171,13 @@ describe('value-parser', () => {
       const result = parseValue('rgb(255, 0, 0');
       expect(result.errors).toHaveLength(1);
       expect(result.errors[0].message).toContain('parenthes');
+    });
+
+    it('reports a bracket that closes nothing', () => {
+      for (const value of ['1fr)', 'a] 1fr', '[a] 1fr ]']) {
+        expect(parseValue(value).errors).toHaveLength(1);
+      }
+      expect(parseValue('[a] 1fr [b]').errors).toEqual([]);
     });
 
     it('reads any digit string as a color token opacity fraction', () => {

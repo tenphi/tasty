@@ -78,6 +78,9 @@ describe('KNOWN_CSS_PROPERTIES', () => {
       'textBox',
       'textWrapStyle',
       'cornerShape',
+      'interestDelay',
+      'ruleInset',
+      'timelineTrigger',
       'readingFlow',
       'itemFlow',
     ]) {

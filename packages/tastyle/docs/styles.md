@@ -502,7 +502,7 @@ preset: 'bold', // inherit preset with bold (shorthand)
 preset: 'bold italic', // inherit preset with bold + italic (shorthand)
 ```
 
-Individual typography props (`fontSize`, `lineHeight`, `letterSpacing`, `fontWeight`, `fontStyle`, `textTransform`) can be used alongside `preset` to override specific values, but using `preset` alone is recommended.
+Individual typography props (`fontSize`, `lineHeight`, `letterSpacing`, `fontWeight`, `fontStyle`, `textTransform`) can be used alongside `preset` to override specific values, but using `preset` alone is recommended. `fontStyle: true` is `italic`.
 
 ### `font`
 
@@ -521,7 +521,7 @@ Font family with design-system fallback. Preferred over `fontFamily`.
 
 ## Alignment
 
-`true` is `center` in the three shorthands. Use the individual CSS properties (`alignItems`, `alignContent`, `justifyItems`, `justifyContent`, `placeItems`, `placeContent`) for precise control. The shorthands below set both the `-items` and `-content` variants to the same value, which is convenient but less flexible.
+`true` is `center` in all of these styles. Use the individual CSS properties (`alignItems`, `alignContent`, `justifyItems`, `justifyContent`, `placeItems`, `placeContent`) for precise control. The shorthands below set both the `-items` and `-content` variants to the same value, which is convenient but less flexible.
 
 ### `align`
 

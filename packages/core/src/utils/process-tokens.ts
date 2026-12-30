@@ -1,11 +1,18 @@
+import { checkTokenType } from '../styles/check-token-type';
+import { checkColorToken } from '../styles/fill';
 import type { Tokens, TokenValue } from '../types';
 
 import type { CSSProperties } from './css-types';
 
 import { checkTokenKey } from './check-token-key';
 import { normalizeDslName } from './string';
-import { firstColorOf, normalizeColorTokenValue, parseStyle } from './styles';
-import { warnOnceInDevBuild } from './warnings';
+import {
+  firstColorOf,
+  isOpaqueColor,
+  normalizeColorTokenValue,
+  parseStyle,
+} from './styles';
+import { checkInDevEnv, warnOnceInDevBuild } from './warnings';
 
 /**
  * Check if a value is a valid token value (string, number, or boolean - not object).
@@ -52,8 +59,9 @@ function resolveTokenEntry(
     // CSS allows an empty value, which only `true` stands for.
     if (value === true) return [name, ''];
 
-    const { output } = parseStyle(value);
-    return output ? [name, output] : null;
+    const processed = parseStyle(value);
+    checkTokenType(key, value, processed);
+    return processed.output ? [name, processed.output] : null;
   }
 
   const colorValue = normalizeColorTokenValue(value);
@@ -64,7 +72,13 @@ function resolveTokenEntry(
   const processed = parseStyle(color);
 
   // The first color, as in a `#name` key of `styles`.
-  const output = firstColorOf(color, processed) ?? processed.output;
+  const found = firstColorOf(color, processed);
+  checkInDevEnv(() => {
+    if (!found && !isOpaqueColor(processed)) {
+      checkColorToken(key, color, processed);
+    }
+  });
+  const output = found ?? processed.output;
   return output ? [`${name}-color`, output] : null;
 }
 

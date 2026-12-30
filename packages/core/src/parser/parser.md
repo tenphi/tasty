@@ -112,6 +112,7 @@ Each `StyleParser` instance maintains its own LRU cache.
    - Lower-case what can't be a name: functions, units, hex colors (see §10).
 2. **Single-pass state machine**
    - Track depth (parentheses and brackets) and `inQuote`. A character after a `\` is a letter.
+   - A replace token is scanned in its place: its spaces, commas and slashes end parts and groups as if its text stood there. Inside its own text the name is broken (dev warning).
    - At depth 0 & outside quotes/url:
      - `,` → flush current token & end group.
      - Whitespace → flush token, collapse spaces.
@@ -172,7 +173,8 @@ group (`border`, `outline`) must place such a reference once, not in both slots.
 
 | Situation                | Replacement                                                                                  |
 |--------------------------|---------------------------------------------------------------------------------------------|
-| Custom unit (`2x`, `.75r`, `-3cr`) | `units[unit]`: • a length such as `8px` → the product (`2x` → `16px`) • another string → the replacement for `1x`, and `calc(n * replacement)` for any other number, `0x` included • a function → what it returns for the number. |
+| Custom unit (`2x`, `.75r`, `-3cr`) | `units[unit]`: • a length such as `8px` → the product (`2x` → `16px`) • another string → the replacement for `1x`, and `calc(n * replacement)` for any other number, `0x` included • a function → what it returns for the number.<br>What a unit stands for is parsed too, so it can use tokens and other units: `$gap`, `(1x + 2px)`. There, its own name is the unit of CSS. |
+| Replace token (`$pad`, `#brand`) | The parts of its text, each one classified as if it stood in the value: `$pad: '1x 2x'` → two values. The text of a `#name` is a color, so an untyped reference in it goes into both buckets (`Bucket.ColorValue`). With an opacity suffix, see below. |
 | Auto-calc parentheses    | Applies anywhere, nesting allowed.<br>Trigger = `(` whose previous non-space char is not `[a-z0-9_-]` and not `l` in `url(`.<br>Algorithm:<br>1. Strip outer parens.<br>2. Recursively parse inner text (so `2r`, `#fff`, nested auto-calc, etc., all expand).<br>3. Wrap in `calc( … )`. |
 | Color fallback           | `(#name, fallback)` → `var(--name-color, <processed fallback>)`<br>Fallback is recursively processed, supporting unlimited nesting: `(#a, (#b, #c))` → `var(--a-color, var(--b-color, var(--c-color)))`. |
 | Custom property          | `$ident` → `var(--ident)` \| `($ident,fallback)` → `var(--ident, <processed fallback>)`<br>If ident ends with `-color`, filed under both the color and value buckets. |
@@ -180,9 +182,9 @@ group (`border`, `outline`) must place such a reference once, not in both slots.
 | Opacity suffix           | `#name.5` → `color-mix(in oklab, var(--name-color) 50%, transparent)`. The percentage is derived by shifting the decimal point (`.05` → `5%`, `.0` → `0%`), not by multiplying, and `.$prop` → `calc(var(--prop) * 100%)`, so the property must hold a unitless number — a mix percentage cannot be a `<number>`.<br>Alpha applies to the color as a whole, so a token may hold any `<color>` — including one with no channels to decompose and one Tasty never defined.<br>The mix is premultiplied, so it **composes** with any alpha the color already carries: a token holding `rgb(255 0 0 / .8)` faded to `.5` is alpha `.4`.<br>The space is always `oklab` — it is unbounded, so a wide-gamut color is not clamped, and rectangular, so there is no hue to interpolate. `color-mix()` is Baseline widely available; relative color syntax is not. |
 | Transparent aliases      | The default replace token `#clear` → `transparent`, without a CSS variable or `@property` registration. Numeric and custom-property opacity suffixes are ignored (`#clear.5`, `#clear.$opacity` → `transparent`). User-defined replace tokens resolving to `transparent` behave the same way. Explicit replacements can override `#clear`; configuration resets restore the default. |
 | Opacity on `#current`    | `#current.5` → `color-mix(in oklab, currentcolor 50%, transparent)`, faded like any token. It **composes** with any alpha an ancestor already applied — `currentcolor` is inherited, so `.4` means "40% of what reaches me" and a nested `.18` under it lands at `.072`. |
-| Opacity on a replace token | The suffix goes to the color that the token holds. Another token name (`#a: '#b'`) takes it as its own. A color function is faded in place, since its channels are right there: a channel function takes the alpha after a slash (`#brand: 'hsl(220 90% 50%)'` → `#brand.5` → `hsl(220 90% 50% / .5)`), and that replaces an alpha it has. Everything else is faded as a whole: a derived function (`#brand: 'light-dark(#a, #b)'` → `color-mix(in oklab, light-dark(…) 50%, transparent)`), a fade, a compound, a keyword or a reference, also one of any name (`var(--brand)`): what a `#name` holds is a color. Anything else is dropped (dev warning). See §12.2. |
+| Opacity on a replace token | The suffix goes to the color that the token holds. Another token name (`#a: '#b'`) takes it as its own. A color function is faded in place, since its channels are right there: a channel function takes the alpha after a slash (`#brand: 'hsl(220 90% 50%)'` → `#brand.5` → `hsl(220 90% 50% / .5)`), and that replaces an alpha it has, after a slash or as the last value between commas (`rgb(0, 0, 0, .5)`, `rgb(var(--rgb), .5)`). Everything else is faded as a whole: a derived function (`#brand: 'light-dark(#a, #b)'` → `color-mix(in oklab, light-dark(…) 50%, transparent)`), a fade, a compound, a keyword or a reference, also one of any name (`var(--brand)`): what a `#name` holds is a color. Anything else is dropped (dev warning). See §12.2. |
 | Color functions          | Arguments are parsed, inner colors re-expanded; function name retained.                     |
-| User functions           | If `functions[name]` exists → call with parsed arg-`StyleDetails[]`, use return string.<br>Else rebuild `ident(<processed args>)`. |
+| User functions           | If `functions[name]` exists → call with parsed arg-`StyleDetails[]`, use return string. The function gets groups of its own, so changing them doesn't reach the cache.<br>Else rebuild `ident(<processed args>)`. |
 
 ---
 
@@ -199,6 +201,7 @@ group (`border`, `outline`) must place such a reference once, not in both slots.
 - Bounded LRU, keyed by the exact source string.
 - Capacity = `options.cacheSize ?? 1000`.
 - On hit, return the same `ProcessedStyle` object (no deep copy).
+- The arguments of a user function don't come from the cache, and don't go into it.
 
 ---
 

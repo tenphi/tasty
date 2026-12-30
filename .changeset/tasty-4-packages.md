@@ -81,13 +81,14 @@ These changes are less common:
 **What gets better in styles**
 
 - **Values that did nothing work now:** `inherit` and `unset` in every style, `fill: 'none'`, `border: 1`, `gridTemplate: 3`, `gap` in keyframes, and capitals in keywords and in your own functions and units. In `transition`, `maxHeight` and every other name of a style, such as `svgFill`.
+- **Replace tokens** can have several parts, as in `$ring: '0 0 0 1bw #focus'`, and a custom unit can use tokens and other units.
 - **Color tokens** can have the value of another property, `'#brand': '$app-brand'`, or one with `if()` or `attr()`.
 - **Empty parts of a value stay**, as in `var(--ring,)` and `borderImage: 'url(a.png) 30 / / 1x'`.
 - **More CSS in the values:** `outline: 'auto'`, `radius: '1r / 2r'`, `border: 'thin'`, `padding: '2x inherit'`, tokens such as `$2xl`, and the states `@media(print)`, `@($size=2x)` and `[title='a"b']`.
 - **At-rules in more places:** `@keyframes`, `@property` and the others work in the styles of a sub-element, also from a recipe, and a variant can replace the ones of the component.
 - **No mixed-up styles:** a map with `size=big` and `size^=b`, or `@($gap=0px)` and `@($gap)`, loses no rule. `[data-size=""]` and `size` are two states. A map with `:is(a) & hovered` keeps its default value. `width: '2rem'` and `width: '40em'` get two classes.
 - **Container queries without a name:** `@($compact)` and `@(w < 600px)` in one map each take their nearest container, not the nearest one that has both.
-- **Types of custom properties:** `'@property'` and `useProperty()` win over a type that Tasty guessed from a value. A token that refers to another one, as in `$a: '$b'`, gets its type from the styles and the keyframes of the same element, not from the order of components. A value such as `1em` or `light-dark()` has no type, so in a preset or a token it follows the element that uses it, and so does a token that refers to it, in any component.
+- **Types of custom properties:** `'@property'` and `useProperty()` win over a type that Tasty guessed from a value. A token that refers to another one, as in `$a: '$b'`, gets its type from the styles and the keyframes of the same element, not from the order of components. A property with values of different types, or with `auto` or `none` next to a length, has no type, so `$h: { _: '0px', open: 'none' }` works. A value such as `1em` or `light-dark()` has no type, so in a preset or a token it follows the element that uses it, and so does a token that refers to it, in any component.
 - **Global styles:** a map with `@root()` works in `useGlobalStyles('html .card', …)`, and in `'.compact .card'` with the class on `<html>`. It gave no value there, not even the default.
 - **Shadow DOM:** states of the host work, custom properties can transition, and a root keeps its styles while its host is out of the page.
 
@@ -103,9 +104,11 @@ These changes are less common:
 - **`dispose()`** of `inject()` and `keyframes()` works once, so a second call no longer releases the styles of another caller.
 - **Warnings in development** also show in Vite apps. There are new ones:
   - for a quote or a bracket that is not closed. Tasty drops the value, because it would break the CSS after it.
-  - for a color that CSS can't read, such as `#dark/50`, and for a second color where a style takes one.
+  - for a color that CSS can't read, such as `#dark/50`, `rgb(#dark / .5)` or `'surface'` in the `tokens` prop, for a channel of `okhsl()` that is no number, and for a second color where a style takes one.
+  - for more parts than a style takes, such as `align: 'start end'` or `fontSize: '14px / 20px'`.
   - for the name of a property in place of its value, such as `fill: '##purple'`.
   - for keys such as `h1` or `WebkitMask`, which are no styles, and for a size in `font`.
   - for two `useGlobalStyles()` calls with one selector on the server.
 - **`tastyle styles`** knows the arguments and variables of a `@function`.
+- **The functions polyfill** inlines a fallback with parentheses, such as `($size, $gap)`, and a default that uses another parameter.
 - **Restricted pages:** Tasty loads where `localStorage` is blocked, as in a sandboxed iframe.

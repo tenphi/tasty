@@ -1,6 +1,6 @@
 # tasty/valid-value
 
-Reports what Tasty cannot read in the value of a style: unknown words, extra values, colors where none belong, an empty string, a state with nothing to do, a quote or a parenthesis without its pair, and comments.
+Reports what Tasty cannot read in the value of a style: unknown words, extra values, colors where none belong, an empty string, a state with nothing to do, a quote, a parenthesis or a bracket without its pair, and comments.
 
 **Presets:** error in recommended and strict. **Fix:** none.
 
@@ -50,6 +50,7 @@ border: '1bw solid #red top'
 border: '1bw Highlight' // CSS named and system colors are colors
 width: 'min 200px'
 display: '-webkit-box' // with -webkit-line-clamp; also -webkit-inline-box
+position: '-webkit-sticky'
 aspectRatio: '16/10' // <ratio> allows optional whitespace: same as '16 / 10'
 svgFill: 'context-stroke'
 svgFill: 'url(#gradient) #purple' // a fallback after a url()
@@ -57,7 +58,7 @@ svgFill: 'url(#gradient) #purple' // a fallback after a url()
 
 ## What is checked
 
-- **Every style**, also `$name` and `#name`: what Tasty itself warns about, in text and in numbers.
+- **Every style**, also `$name` and `#name`: what Tasty itself warns about, in text and in numbers. The rule knows the types that Tasty gives to its own properties, such as a time to `$transition`, not the ones of your `configure({ properties })`.
 - **Styles that Tasty passes on to CSS**, such as `display`, `flow`, `opacity`, `zIndex` and `aspectRatio`: words and colors that they do not take.
 - **Functions** in any value, except in the styles that hold names, such as `animation` and `gridArea`. A function works in any letter case.
 - **CSS properties for a color**, such as `caretColor`: a word or a number that is no color, such as the `4%` in `'#dark 4%'`, and more colors than CSS takes, such as five in `borderColor`.

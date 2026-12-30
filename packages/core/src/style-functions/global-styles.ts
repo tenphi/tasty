@@ -184,7 +184,7 @@ function holdKeyframes(
   if (keyframes.size === 0) return noop;
 
   const injector = getGlobalInjector();
-  // The first type of a property wins, and keyframes can bring one.
+  // The configuration comes first: a property keeps its first definition.
   markStylesGenerated();
 
   const disposers = [...keyframes].map(

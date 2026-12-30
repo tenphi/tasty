@@ -3,7 +3,8 @@
  */
 
 import type { PropertyDefinition } from '../injector/types';
-import { readSigns } from '../parser/tokenizer';
+import { CSS_WIDE_KEYWORDS, RE_ANY_VALUE_FUNC } from '../parser/const';
+import { readSigns, scan } from '../parser/tokenizer';
 import { SYSTEM_COLOR_NAMES } from '../utils/color-math';
 
 import { inferSyntaxFromValue } from './index';
@@ -32,8 +33,23 @@ const FONT_NAME = /-(?:font-size|line-height)$/i;
 const ROOT_RELATIVE =
   /(?:^|[^\w-])(?:-?\d+r(?:em|ex|ch|cap|ic|lh)|normal)(?![\w-])/i;
 
+const RE_MATH_FUNC = /^(?:calc|min|max|clamp|round)\(/;
+
+/**
+ * Whether a value fits a property of any type: a zero, a CSS-wide keyword, or a
+ * function whose result has a type that it doesn't show.
+ */
+function fitsAnyType(value: string): boolean {
+  if (!RE_MATH_FUNC.test(value) && !RE_ANY_VALUE_FUNC.test(value)) {
+    return +value === 0 || CSS_WIDE_KEYWORDS.has(value);
+  }
+  let tokens = 0;
+  scan(value, () => tokens++);
+  return tokens < 2;
+}
+
 /** The type that a name stands for. The first one is for `#name` tokens. */
-function inferTypeFromName(name: string): PropertyDefinition | null {
+function inferTypeFromName(name: string): Type | null {
   if (name.endsWith('-color')) {
     return { syntax: '<color>', initialValue: 'transparent' };
   }
@@ -70,8 +86,11 @@ export interface InferenceRule {
  * refer to a property of another component, which can come later.
  */
 export interface PropertyGraph {
-  /** The properties whose values depend on the element that uses them. */
-  untyped: Set<string>;
+  /**
+   * The type that the values of each property have in common. It is empty for
+   * words and for several values, and `*` for what must not have a type.
+   */
+  syntaxes: Map<string, string>;
   /** For each property, those with a value that refers to it. */
   referrers: Map<string, Set<string>>;
   /** The graph of the configured styles, which is the same for many pages. */
@@ -81,19 +100,24 @@ export interface PropertyGraph {
 export const createPropertyGraph = (
   getConfigured?: () => PropertyGraph,
 ): PropertyGraph => ({
-  untyped: new Set(),
+  syntaxes: new Map(),
   referrers: new Map(),
   getConfigured,
 });
 
-type Types = Map<string, PropertyDefinition>;
+type Type = PropertyDefinition & { syntax: string };
+type Types = Map<string, Type>;
+
+/** What a word shows, or several values. */
+const NO_TYPE: Type = { syntax: '' };
 
 /**
- * The types that the values in `rules` show, by CSS name. The first value with
- * a type decides, unless a value depends on the element that uses it, itself or
- * through another property. Such a property has the syntax `*`. The properties
- * of the page that refer to it come with it, so the order of the rules doesn't
- * matter.
+ * The types that the values in `rules` show, by CSS name. A property has the
+ * syntax `*` when a type would make one of its values invalid, or compute it for
+ * the wrong element: the values have different types, or no type, as `auto`, or
+ * one of them depends on the element that uses it, itself or through another
+ * property. The properties of the page that refer to it come with it, so the
+ * order of the rules doesn't matter.
  *
  * A property that refers to another one gets its type only from the rules of
  * the same element. A property with a type has a value everywhere, so a
@@ -117,23 +141,42 @@ export function inferPropertyTypes(
 ): Types {
   const types: Types = new Map();
   const typesByElement = new Map<string, Types>();
-  const references: [element: string, name: string, target: string][] = [];
+  let references: [element: string, name: string, target: string][] = [];
   const untyped = new Set<string>();
-
-  const add = (element: string, name: string, type: PropertyDefinition) => {
-    let own = typesByElement.get(element);
-    if (!own) typesByElement.set(element, (own = new Map()));
-    if (!own.has(name)) own.set(name, type);
-    if (!types.has(name)) types.set(name, type);
-  };
 
   const { getConfigured } = graph;
   // Without a syntax, the browser drops the rule.
   const isTyped = (name: string) =>
     definitions?.get(name)?.syntax?.includes('*') === false;
-  const isUntyped = (name: string) =>
-    graph.untyped.has(name) || getConfigured?.().untyped.has(name);
+  const getSyntax = (name: string) =>
+    graph.syntaxes.get(name) ?? getConfigured?.().syntaxes.get(name);
   const addUntyped = (name: string) => untyped.add(name);
+  /** What refers to a property without a type has none either. */
+  const follow = (element: string, name: string, target: string) => {
+    const syntax = getSyntax(target);
+    if (syntax === '*') addUntyped(name);
+    // A color can have it as a part, as in `rgb($channels / .5)`.
+    if (syntax === '' && !inferTypeFromName(name)) {
+      add(element, name, NO_TYPE);
+    }
+  };
+  const setSyntax = (element: string, name: string, syntax: string) => {
+    const visit = (referrer: string) => follow(element, referrer, name);
+    graph.syntaxes.set(name, syntax);
+    graph.referrers.get(name)?.forEach(visit);
+    getConfigured?.().referrers.get(name)?.forEach(visit);
+  };
+
+  const add = (element: string, name: string, type: Type) => {
+    let own = typesByElement.get(element);
+    if (!own) typesByElement.set(element, (own = new Map()));
+    if (!own.has(name)) own.set(name, type);
+    if (type.syntax && !types.has(name)) types.set(name, type);
+
+    const known = getSyntax(name);
+    if (known == null) setSyntax(element, name, type.syntax);
+    else if (known !== type.syntax) addUntyped(name);
+  };
 
   for (const { selector, declarations } of rules) {
     if (!declarations?.includes('--')) continue;
@@ -170,46 +213,43 @@ export function inferPropertyTypes(
           let referrers = graph.referrers.get(target);
           if (!referrers) graph.referrers.set(target, (referrers = new Set()));
           referrers.add(name);
-          if (isUntyped(target)) addUntyped(name);
+          follow(element, name, target);
         }
       }
 
       const type = inferTypeFromName(name) ?? inferSyntaxFromValue(value);
+      const target = SINGLE_VAR_REF.exec(value)?.[1];
       if (type) {
         add(element, name, type);
-      } else {
-        const target = SINGLE_VAR_REF.exec(value)?.[1];
-        if (target) references.push([element, name, target]);
+      } else if (target) {
+        references.push([element, name, target]);
+      } else if (!fitsAnyType(value)) {
+        add(element, name, NO_TYPE);
       }
     }
   }
 
-  // One step of each chain at a time: the names must not decide which of two
-  // references comes first.
-  let found: Parameters<typeof add>[];
+  // One step of each chain at a time.
+  let count: number;
   do {
-    found = [];
-    for (const [element, name, target] of references) {
-      if (typesByElement.get(element)?.has(name)) continue;
-
+    count = references.length;
+    references = references.filter(([element, name, target]) => {
       const type = element
         ? (typesByElement.get(element)?.get(target) ??
           typesByElement.get('')?.get(target))
         : types.get(target);
-      if (type) found.push([element, name, type]);
-    }
-    for (const args of found) add(...args);
-  } while (found.length > 0);
+      if (type) add(element, name, type);
+      return !type;
+    });
+  } while (references.length < count);
 
   // The loop also visits what it adds.
   for (const name of untyped) {
     types.set(name, { syntax: '*' });
     // The page has the rules for what refers to a configured one.
-    if (isTyped(name) || getConfigured?.().untyped.has(name)) continue;
+    if (isTyped(name) || getConfigured?.().syntaxes.get(name) === '*') continue;
 
-    graph.untyped.add(name);
-    graph.referrers.get(name)?.forEach(addUntyped);
-    getConfigured?.().referrers.get(name)?.forEach(addUntyped);
+    setSyntax('', name, '*');
   }
 
   return types;

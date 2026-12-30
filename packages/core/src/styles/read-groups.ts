@@ -179,10 +179,14 @@ export function warnValue(
 ): void {
   checkInDevEnv(() => {
     // A token keeps its name.
-    const key = name[0] === '$' ? name : dropVendorPrefix(name);
+    const key = /^[$#]/.test(name) ? name : dropVendorPrefix(name);
     warnOnceInDevBuild(
       `value:${key}:${value}`,
-      `${key}="${value}": ${problem}`,
+      `${key}="${value}": ` +
+        // It can be the reason for the problem.
+        (/!\s*important/i.test(`${value}`)
+          ? 'write it without "!important".'
+          : problem),
     );
   });
 }

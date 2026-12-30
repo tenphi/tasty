@@ -403,6 +403,11 @@ it.each(['2X', '2q', '10PX', '1.5Rem', '3COLS'])(
 
 it('takes a preset that starts with a digit for a name', () => {
   expect(lint(`<Box preset="2XL" />;`, 'valid-custom-unit')).toEqual([]);
+  const token = (value: string) =>
+    lint(`<Box styles={{ $size: '${value}' }} />;`, 'valid-custom-unit');
+  expect(token('"2XL"')).toEqual([]);
+  // Tasty writes `2xl`, so the name needs quotes.
+  expect(token('2XL')).toHaveLength(1);
 });
 
 it('skips CSS function names while validating their token arguments', () => {

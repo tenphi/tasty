@@ -27,8 +27,19 @@ describe('parseColor with a faded color', () => {
     ).toBe(40);
   });
 
-  it('still reads a slash alpha off a static color function', () => {
-    expect(parseColor('rgb(255 0 0 / .25)').opacity).toBe(25);
+  it.each([
+    ['rgb(255 0 0 / .25)', 25],
+    ['rgb(0 0 0 / 50%)', 50],
+    ['rgba(0, 0, 0, .5)', 50],
+    ['hsla(0, 0%, 0%, 50%)', 50],
+    ['oklab(50% 0 0 / 0)', 0],
+    ['color(display-p3 1 0 0 / .5)', 50],
+    ['rgb(255 0 0)', undefined],
+    ['rgb(255, 0, 0)', undefined],
+    ['rgb(255 0 0 / $alpha)', undefined],
+    ['rgb(255 0 0 / calc(1 / 2))', undefined],
+  ])('reads the alpha of a color function: %s', (value, opacity) => {
+    expect(parseColor(value).opacity).toBe(opacity);
   });
 
   it('does not name a color after an operand of a color function', () => {

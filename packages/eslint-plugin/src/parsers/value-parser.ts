@@ -115,6 +115,8 @@ const CSS_FUNCS = new Set([
   'var',
   'env',
   'attr',
+  'inherit',
+  'ident',
   'counter',
   'counters',
   'image-set',
@@ -202,6 +204,7 @@ const CSS_FUNCS = new Set([
   'reversed',
 ]);
 
+/** Words of CSS and of Tasty, in lower case. */
 const VALUE_KEYWORDS = new Set([
   'auto',
   'none',
@@ -218,7 +221,6 @@ const VALUE_KEYWORDS = new Set([
   'stretch',
   'transparent',
   'currentcolor',
-  'currentColor',
   // display
   'block',
   'inline',
@@ -382,12 +384,8 @@ const VALUE_KEYWORDS = new Set([
   'thin',
   'always',
   'both-edges',
-  // width/height
-  'fixed',
   // shadow
   'inset',
-  // textOverflow
-  'clip',
   // other
   'ltr',
   'rtl',
@@ -531,11 +529,7 @@ function classifyToken(
   }
 
   // Known keyword, or the Tasty merge directive
-  if (
-    token === '@inherit' ||
-    VALUE_KEYWORDS.has(token) ||
-    VALUE_KEYWORDS.has(token.toLowerCase())
-  ) {
+  if (token === '@inherit' || VALUE_KEYWORDS.has(token.toLowerCase())) {
     return { type: 'keyword', value: token };
   }
 
@@ -643,7 +637,9 @@ export function parseValue(
   }
 
   if (!isBalanced(src)) {
-    errors.push({ message: 'A quote or a parenthesis has no pair.' });
+    errors.push({
+      message: 'A quote, a parenthesis or a bracket has no pair.',
+    });
     return { groups: [], errors };
   }
 

@@ -1,7 +1,6 @@
-import { createHash } from 'node:crypto';
-
 import {
-  getNamedColorHex,
+  isColorKeyword,
+  isNamedColor,
   okhslToSrgb,
   okhstToSrgb,
   srgbLinearToGamma,
@@ -11,23 +10,17 @@ import {
   fromTone,
 } from './color-math';
 
-describe('getNamedColorHex', () => {
-  it('returns the complete CSS named-color table with stable identity and order', () => {
-    const colors = getNamedColorHex();
+describe('color keywords', () => {
+  it('knows the named colors and the system colors of CSS', () => {
+    for (const name of ['aliceblue', 'grey', 'rebeccapurple', 'yellowgreen']) {
+      expect(isNamedColor(name)).toBe(true);
+    }
+    expect(isNamedColor('canvas')).toBe(false);
+    expect(isNamedColor('')).toBe(false);
 
-    expect(colors.size).toBe(148);
-    expect([...colors.keys()].slice(0, 2)).toEqual([
-      'aliceblue',
-      'antiquewhite',
-    ]);
-    expect(colors.get('rebeccapurple')).toBe('#663399');
-    expect(colors.get('yellowgreen')).toBe('#9acd32');
-    expect(
-      createHash('sha256')
-        .update(JSON.stringify([...colors]))
-        .digest('hex'),
-    ).toBe('2949c59aab6154988afb83744b954bd58146a06ada4d53831e6720ee01f64d0c');
-    expect(getNamedColorHex()).toBe(colors);
+    expect(isColorKeyword('AliceBlue')).toBe(true);
+    expect(isColorKeyword('Canvas')).toBe(true);
+    expect(isColorKeyword('surface')).toBe(false);
   });
 });
 

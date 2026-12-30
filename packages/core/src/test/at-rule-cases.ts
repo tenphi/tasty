@@ -258,9 +258,9 @@ export const atRuleCases: AtRuleCase[] = [
       tokens: { $rot: '30deg', '#tint': 'red', $gap: '2px' },
       globalStyles: { '.page': { $rot: '30px', $size: '30px' } },
     },
-    renders: [other, element({ $rot: '30px', '#tint': 'blue' })],
+    renders: [other, element({ $size: '3rem', '#tint': 'blue' })],
     rules: [
-      angleType,
+      untyped('--rot'),
       typed('<color>', 'transparent', '--tint-color'),
       typed('<length-percentage>', '0px', '--size'),
     ],
@@ -334,17 +334,54 @@ export const atRuleCases: AtRuleCase[] = [
   {
     title: 'keyframes and a value of another type in one style',
     renders: [element({ ...animated, $rot: '30px' })],
-    rules: [angleType],
+    rules: [untyped('--rot')],
   },
   {
     title: 'keyframes and a value of another type in useGlobalStyles()',
     renders: [globalStyles({ ...animated, $rot: '30px' })],
-    rules: [angleType],
+    rules: [untyped('--rot')],
   },
   {
     title: 'two styles with values of different types',
     renders: [element({ $rot: '30px' }), element({ $rot: '30deg' })],
-    rules: [lengthType],
+    rules: [untyped('--rot')],
+  },
+  {
+    title: 'a value with no type in another state',
+    renders: [
+      element({
+        $a: { _: '0px', hovered: 'auto' },
+        $b: { _: '1px 2px', hovered: '1px' },
+        $c: { _: '1px', hovered: '0', active: 'inherit', focused: '(1px * 2)' },
+      }),
+    ],
+    rules: [
+      untyped('--a'),
+      untyped('--b'),
+      typed('<length-percentage>', '0px', '--c'),
+    ],
+  },
+  {
+    title: 'a value with no type in another style',
+    config: {
+      tokens: { $a: '280px', $b: { _: '1px', '@media(print)': 'none' } },
+      presets: {
+        t1: {
+          fontSize: '16px',
+          lineHeight: 1.5,
+          fontWeight: { _: '400', '@media(print)': 'bold' },
+        },
+      },
+    },
+    renders: [
+      element({ $a: 'auto', $c: 'auto', $d: 'auto' }),
+      element({ $c: '1px', $e: '$c' }),
+    ],
+    rules: [
+      ...['--a', '--b', '--c', '--e', '--t1-font-weight'].map(untyped),
+      typed('<length-percentage>', '0px', '--t1-font-size'),
+      typed('<number> | <length-percentage>', '0', '--t1-line-height'),
+    ],
   },
 
   // A value that depends on the element that uses it.
@@ -559,17 +596,17 @@ export const atRuleCases: AtRuleCase[] = [
     renders: [
       element({ ...turning }),
       element({ ...turning, $rot: '30deg' }),
-      globalStyles({ ...turning, $rot: '30px' }),
+      globalStyles({ ...turning, $rot: '3rad' }),
     ],
     rules: [angleType, typed('<angle>', '0deg', '--a')],
   },
   {
-    title: 'keyframes that refer to a token with the type of an earlier style',
+    title: 'keyframes that refer to a token with another type in another style',
     renders: [
       element({ $rot: '30px' }),
       element({ ...turning, $rot: '30deg' }),
     ],
-    rules: [lengthType, typed('<angle>', '0deg', '--a')],
+    rules: ['--a', '--rot'].map(untyped),
   },
   {
     title: 'a reference to a token that only the keyframes of the element set',
@@ -595,7 +632,7 @@ export const atRuleCases: AtRuleCase[] = [
   {
     title: 'keyframes that refer to a token of the element, in global styles',
     config: { globalStyles: { '.page': { ...turning, $rot: '30px' } } },
-    renders: [globalStyles({ ...turning, $rot: '30deg' })],
+    renders: [globalStyles({ ...turning, $rot: '3rem' })],
     rules: [lengthType, typed('<length-percentage>', '0px', '--a')],
   },
   {

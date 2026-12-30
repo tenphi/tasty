@@ -438,7 +438,8 @@ shadow: '0 0 1x color-mix(in oklab, #dark 20%, #clear)',
 ```
 
 Tasty also ships `okhsl()` and `okhst()`, which compile to `rgb()` at parse
-time: `fill: 'okhsl(280 80% 50%)'` → `rgb(40% 38.5% 88.2%)`.
+time: `fill: 'okhsl(280 80% 50%)'` → `rgb(40% 38.5% 88.2%)`. So write their
+channels as numbers. Only the alpha can be a token: `okhsl(280 80% 50% / $fade)`.
 
 `light-dark()` is the one exception to "always a color": CSS lets it pick between
 values of any type, so it is treated as a color only when its arguments are
@@ -517,7 +518,7 @@ recognized.
 | `ow` | Outline width      | `3px`            | `1ow`   | `3px`            |
 | `sf` | Stable fraction    | `minmax(0, Nfr)` | `1sf`   | `minmax(0, 1fr)` |
 
-Units compile to plain values. Change the scale with `configure({ units: { x: '4px' } })`, or point a unit at a custom property when it must change at runtime: with `units: { x: 'var(--gap)' }`, `2x` compiles to `calc(2 * var(--gap))`. Setting a `$gap` or `$radius` token does not change the units. Register additional units the same way via [`configure()`](configuration.md#options).
+Units compile to plain values. Change the scale with `configure({ units: { x: '4px' } })`, or point a unit at a custom property when it must change at runtime: with `units: { x: 'var(--gap)' }`, `2x` compiles to `calc(2 * var(--gap))`. Setting a `$gap` or `$radius` token does not change the units. Register additional units the same way via [`configure()`](configuration.md#options). A unit can use tokens and other units: `m: '(1x + 2px)'`. In its own definition, a name is the unit of CSS, so you can change one: `` fr: (n) => `minmax(0, ${n}fr)` ``.
 
 These units, the units from `configure({ units })` and the CSS units are the only ones. In `image-set()`, `2x` is a resolution, as in CSS. Tasty passes any other unit (`2foo`) to CSS as written, where the browser drops the declaration; the linter's `valid-custom-unit` reports it.
 
@@ -547,7 +548,7 @@ const Card = tasty({
 });
 ```
 
-When a component uses `padding: '$card-padding'`, the parser replaces it with `'4x'` before generating CSS. When a component uses `fill: '#accent'`, it is replaced with `'#purple'`, which in turn resolves to `var(--purple-color)`. For how an opacity suffix applies to a replace token, see [CSS Color Functions](#css-color-functions) and [`#clear` is transparent](#clear-is-transparent).
+When a component uses `padding: '$card-padding'`, the parser replaces it with `'4x'` before generating CSS. When a component uses `fill: '#accent'`, it is replaced with `'#purple'`, which in turn resolves to `var(--purple-color)`. A value with several parts works like the same text in the style: `$ring: '0 0 0 1bw #focus'`. For how an opacity suffix applies to a replace token, see [CSS Color Functions](#css-color-functions) and [`#clear` is transparent](#clear-is-transparent).
 
 ---
 
@@ -1125,13 +1126,15 @@ Here `$gradient-angle: '0deg'` is detected as `<angle>` and `#theme` as `<color>
 
 A bare `0` could be of any type, so write it with a unit: `'$offset': '0px'`.
 
+All values of a property count, on the whole page. When two have different types, or one is a word or several values, as in `$w: { _: '200px', wide: 'auto' }`, the property has no type: every value works, but none can animate. For an animation, keep to one type, such as `'100%'` in place of `'auto'`. A bare `0`, `calc(…)` and `inherit` go with any type, and so does a reference to another property, unless that one is a word or several values.
+
 A value that depends on the element that uses it, as in the last row, leaves its property without a type on the whole page, because the browser computes a property with a type where you set it: `$pad: '1em'` on `:root` would be one length everywhere. A property that refers to it, anywhere in its value and in any component, has no type either: `'#label': '#text'` follows each element when `#text` is a `light-dark(…)`. If such a property has to animate, define its type with `@property` as below: an `em` length is then computed where you set it. Do the same for a property that refers to it.
 
 Tasty doesn't look into a `@function`, so `'#label': '$$pick(#text)'` is a `<color>`, computed where you set it. When the result depends on the element that uses it, as a `light-dark(…)` does, turn the type off: `'@property': { '$label-color': { syntax: '*' } }`. A `#label` there always has the type `<color>`.
 
 A token that refers to another one (`$a: '$b'`) gets the type of `$b` only when `$b` is set in the styles of the same element or in the keyframes that they animate. A sub-element is another element. Otherwise, define `$a` with `@property` if it has to animate. The reason is that a property with a type always has a value: where no style sets it, it has its initial value, such as `0px`, and a fallback as in `($a, 4x)` does not apply.
 
-Inference reads component styles, global styles, the keyframes that they animate, `useKeyframes()`, and the tokens of `configure()`. The browser, the server and the Babel plugin infer the same types. The `tokens` prop writes inline styles, which Tasty doesn't scan: give the token a default in `styles` too. An inferred property inherits, as any custom property does. In the browser it keeps the first type it gets, so reload the page after an edit that changes the type. To turn inference off, see [Auto Property Types](configuration.md#auto-property-types).
+Inference reads component styles, global styles, the keyframes that they animate, `useKeyframes()`, and the tokens of `configure()`. The browser, the server and the Babel plugin infer the same types. The `tokens` prop writes inline styles, which Tasty doesn't scan: give the token a default in `styles` too. An inferred property inherits, as any custom property does. In the browser, all values since the page loaded count, so reload the page after an edit that changes the type. To turn inference off, see [Auto Property Types](configuration.md#auto-property-types).
 
 Use explicit `@property` when you need non-default settings like `inherits: false`:
 
@@ -1154,7 +1157,7 @@ Two definitions don't always know each other, and neither do two inferred types.
 
 So define a property in `configure()` when its type or initial value matters to more than one component.
 
-A reference such as `'#label': '#text'` can miss its token in the same cases, except between `tastyStatic()` calls that share one CSS file. It also misses it when the server rendered one of the two components, and only the browser renders the other. Then `#label` is computed where you set it, and does not follow the elements inside. Every side knows the tokens of `configure()`, so set such a `#text` there.
+A reference such as `'#label': '#text'` can miss its token in the same cases, except between `tastyStatic()` calls that share one CSS file. It also misses it when the server rendered one of the two components, and only the browser renders the other. Then `#label` is computed where you set it, and does not follow the elements inside. In the same cases, a property can keep the type of one component when another one sets it to `auto`. Every side knows the tokens of `configure()`, so set such a `#text` there.
 
 ### Default properties
 

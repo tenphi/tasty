@@ -79,6 +79,22 @@ export function checkColorWord(name: string, value: string): void {
   });
 }
 
+/** Warns about the value of a `#name` token in which no color was found. */
+export function checkColorToken(
+  name: string,
+  value: string,
+  { output }: ProcessedStyle,
+): void {
+  checkInDevEnv(() => {
+    // What the parser dropped has a warning already.
+    if (!output) return;
+
+    // A value has only its first warning.
+    checkColorWord(name, value);
+    warnValue(name, value, 'it is not a color.');
+  });
+}
+
 /**
  * Warns about what a CSS property for a color can't read. Its value goes to the
  * page as it is written, so nothing else tells that the browser drops it.

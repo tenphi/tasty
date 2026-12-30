@@ -3,7 +3,7 @@
  * comment has only one way to match, or many of them would take forever.
  */
 const IMPORTS =
-  /^(?:(?:\s|\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/|@(?:charset|layer)\b[^;{]*;)*@import\b(?:"[^"]*"|'[^']*'|\([^)]*\)|[^"'({;])*;)+/i;
+  /^(?:(?:\s|\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/|@(?:charset|layer)\b[^;{]*;)*@import\b(?:"[^"]*"|'[^']*'|\((?:"[^"]*"|'[^']*'|[^"')])*\)|[^"'({;])*;)+/i;
 
 /**
  * Splits CSS after its last `@import`. A browser reads one only before all other

@@ -171,10 +171,12 @@ export function tastyMiddleware(options?: TastyMiddlewareOptions) {
 
     const injection = styleTag + metadataTag + cacheTag;
     // Astro adds no `<head>` to a page without one. The browser does, but it
-    // reads a doctype only at the start.
+    // reads a doctype only at the start, and the charset, which Astro adds to
+    // Markdown, has to be in the first 1024 bytes.
+    const start = /^\s*<!doctype[^>]*>(?:\s*<meta charset[^>]*>)?/i;
     const index = html.includes('</head>')
       ? html.indexOf('</head>')
-      : (/^\s*<!doctype[^>]*>/i.exec(html)?.[0].length ?? 0);
+      : (start.exec(html)?.[0].length ?? 0);
     html = html.slice(0, index) + injection + html.slice(index);
 
     const result = new Response(html, response);

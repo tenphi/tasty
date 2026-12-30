@@ -132,18 +132,20 @@ describe('tastyMiddleware', () => {
     );
   });
 
-  // Astro writes the doctype, but no `<head>`.
-  it('keeps the doctype first in a page without a head', async () => {
-    const page = '<!DOCTYPE html><html><body>$&</body></html>';
-    const response = await tastyMiddleware()({}, async () => {
-      computeStyles({ order: 1 });
-      return makeResponse(page, 'text/html');
-    });
+  // Astro writes these, but no `<head>`. The charset is on a page of Markdown.
+  it.each(['<!DOCTYPE html>', '<!DOCTYPE html>\n<meta charset="utf-8">'])(
+    'keeps %j first in a page without a head',
+    async (start) => {
+      const response = await tastyMiddleware()({}, async () => {
+        computeStyles({ order: 1 });
+        return makeResponse(`${start}<h1>$&</h1>`, 'text/html');
+      });
 
-    expect(await response.text()).toMatch(
-      /^<!DOCTYPE html><style.+<\/style><script.+<\/script><html><body>\$&<\/body><\/html>$/s,
-    );
-  });
+      const html = await response.text();
+      expect(html.startsWith(`${start}<style`)).toBe(true);
+      expect(html).toMatch(/<\/style><script.+<\/script><h1>\$&<\/h1>$/);
+    },
+  );
 
   it('gives the CSS of the configuration to a page without styles, not to a partial', async () => {
     configure({ tokens: { '$brand-size': '7px' } });

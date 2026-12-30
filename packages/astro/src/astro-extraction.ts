@@ -122,9 +122,9 @@ function validateExtractedURLs(
       if (unsafe) {
         const reason = unsafe.rootRelative
           ? `root-relative CSS URL "${unsafe.url}" would resolve against the external assetsPrefix "${externalPrefix}" instead of the page origin`
-          : `page-relative CSS URL "${unsafe.url}" cannot preserve its target`;
+          : `page-relative CSS URL "${unsafe.url}" would have another target in a file`;
         throw new Error(
-          `[Tasty] Astro CSS extraction cannot preserve ${reason} in ${page.path} (${artifact.kind} artifact ${artifact.id}). Use an absolute URL or a data URL${externalPrefix ? '' : ', or a root-relative URL such as url(/path/to/asset)'}.`,
+          `[Tasty] Astro can't extract the CSS of ${page.path}: the ${reason} (${artifact.kind} artifact ${artifact.id}). Use an absolute URL or a data URL${externalPrefix ? '' : ', or a root-relative URL such as url(/path/to/asset)'}.`,
         );
       }
     }

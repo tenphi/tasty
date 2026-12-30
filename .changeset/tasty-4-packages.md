@@ -58,6 +58,7 @@ These changes are less common:
 **What gets better on a server**
 
 - **Server Components** keep their styles when a `<Suspense>` fallback or another page had them first, and their state on `router.refresh()`. A client component can clone them (`asChild`). A page with only Server Components loads less than 1 kB of Tasty, not 48 kB, if you [configure only the server](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/ssr.md#configure-only-the-server).
+- **`tasty({ as: Image })`** with `next/image`, or another client component from a CommonJS file, no longer throws in a Server Component.
 - **Style functions**, such as `useGlobalStyles()`, no longer write to the page of another request.
 - **`cacheComponents` in Next.js:** the page has the CSS of `configure()` once, not three times, so it no longer wins over the global styles of the page.
 - **`withTastyNext()`:** an edit of the configuration shows in `next dev` without a restart.
@@ -65,7 +66,9 @@ These changes are less common:
 - **Hydration:** the server and the browser write the same `@property` rules and generated names. When two rules have one name, both keep the same one. The browser no longer writes the global styles and the at-rules of client components again, so a font that can't be cached doesn't load twice. When `useGlobalStyles()`, `useRawCSS()` or a named `useKeyframes()` changes, what the server wrote for it goes away.
 - **Raw CSS** comes last on the server too, so a `body { margin: 0 }` no longer moves the page after it loads. An `@import` works in each `useRawCSS()` call.
 - **Your tokens** are on the page also when the server rendered only raw CSS, or no styles.
-- **Astro:** islands keep their styles after a navigation with `<ClientRouter />`. With `tastyIntegration({ setup: './src/tasty-setup.ts' })`, no page and no island has to import the module that calls `configure()`. A `server:defer` component no longer resets the page's `useGlobalStyles()` to your configuration when it arrives. The first page that you open in `astro dev` after an install no longer gets two copies of Tasty. A page keeps its `Astro.response.statusText`.
+- **Global styles for a list** with a pseudo-element that a browser doesn't know, such as `'input::-moz-range-thumb, input::-webkit-slider-thumb'`, work on a page from a server and with `tastyStatic()` too.
+- **Astro:** islands keep their styles after a navigation with `<ClientRouter />`. With `tastyIntegration({ setup: './src/tasty-setup.ts' })`, no page and no island has to import the module that calls `configure()`. A `server:defer` component no longer resets the page's `useGlobalStyles()` to your configuration when it arrives. The first page that you open in `astro dev` after an install no longer gets two copies of Tasty. A page keeps its `Astro.response.statusText`. A page without components has your tokens and global styles too. A page without a `<head>` keeps its doctype first, so the browser doesn't render it in quirks mode.
+- **An SVG with its own `<style>`** in a data URL no longer ends the CSS of the page.
 - **With a CSP nonce**, client components keep their styles after a navigation.
 
 **What gets better at build time**
@@ -73,7 +76,7 @@ These changes are less common:
 - **`tastyVite()`** is a new plugin for `tastyStatic()` in Vite and Astro.
 - **`tastyStatic()`** keeps `@starting` values, `'@property'` rules and every call with the same selector. It writes the rules of a class in the order that a component has, takes `as const` and `satisfies Styles`, and works in every file of the Pages Router. An error points at the value that is not static.
 - **A counter style or a function of a component** wins over the one with the same name in the configuration, whichever file comes later.
-- **`withTastyZero()`** no longer loses rules, nor the default value next to a state such as `@media(600px <= w < 1200px)`. With Turbopack in Next.js 15, it no longer runs Babel on every package, which made builds slow or fail.
+- **`withTastyZero()`** no longer loses rules, nor the default value next to a state such as `@media(600px <= w < 1200px)`. With Turbopack in Next.js 15, it no longer runs Babel on every package, which made builds slow or fail. It keeps a Turbopack rule that you have for the same files. With webpack, a rule of another wrapper that uses `babel-loader` no longer keeps your calls from being compiled.
 
 **What gets better in styles**
 

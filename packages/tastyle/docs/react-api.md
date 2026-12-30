@@ -631,7 +631,7 @@ function ThemeStyles() {
 
 The styles take everything that a component's do: states, sub-elements, `@starting`, `@keyframes`, `@property` and the other at-rules. The selector:
 
-- It can be a list, such as `'.card, my-card'`. Every item gets the states and sub-elements.
+- It can be a list, such as `'.card, my-card'`. Every item gets the states and sub-elements. A pseudo-element that the browser doesn't know, such as `::-moz-range-thumb`, turns off only its own item. A pseudo-class that it doesn't know turns off the whole list on a page from a server, as in CSS.
 - `@root(...)` states work on every selector, also on `:root` and `html`, and in `'.compact .card'` with the class on `<html>`. Only a selector with nothing but classes, such as `'.card'`, doesn't work for a class of `<html>` itself.
 - On a selector that ends in a pseudo-element, a state such as `:hover` applies to the pseudo-element (`.card::part(label):where(:hover)`), and `@parent()` tests the ancestors of the element before it. A state of that element goes in the selector: `.card[data-open]::before`. A pseudo-element can't have modifiers or attributes, so those states are ignored, with a warning.
 

@@ -242,7 +242,8 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
           ...existingTurbopack,
           rules: {
             ...existingRules,
-            '*.{ts,tsx,js,jsx}': isNext16
+            // In an unusual order: a rule of the app can have the usual key.
+            '*.{tsx,ts,jsx,js}': isNext16
               ? { condition: { not: 'foreign' }, loaders }
               : { foreign: false, default: { loaders } },
             [CSS_FILE]: {
@@ -308,27 +309,8 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
           };
         }
 
-        const babelPluginConfig = [babelPluginPath, babelPluginOptions];
-
-        const existingRule = config.module?.rules?.find(
-          (rule: any) =>
-            rule.use?.loader === 'babel-loader' ||
-            rule.use?.some?.((u: any) => u.loader === 'babel-loader'),
-        );
-
-        if (existingRule) {
-          const babelUse = Array.isArray(existingRule.use)
-            ? existingRule.use.find((u: any) => u.loader === 'babel-loader')
-            : existingRule.use;
-
-          if (babelUse?.options) {
-            babelUse.options.plugins = babelUse.options.plugins || [];
-            babelUse.options.plugins.push(babelPluginConfig);
-          }
-        } else {
-          config.module = config.module || {};
-          config.module.rules = config.module.rules || [];
-          config.module.rules.push({
+        config.module.rules.push(
+          {
             test: /\.(tsx?|jsx?)$/,
             exclude: /node_modules/,
             use: [
@@ -340,17 +322,16 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
                   parserOpts: {
                     plugins: ['typescript', 'jsx', 'decorators-legacy'],
                   },
-                  plugins: [babelPluginConfig],
+                  plugins: [[babelPluginPath, babelPluginOptions]],
                 },
               },
             ],
-          });
-        }
-
-        config.module.rules.push({
-          test: cssFile,
-          use: [{ loader: cssLoaderPath, options: babelPluginOptions }],
-        });
+          },
+          {
+            test: cssFile,
+            use: [{ loader: cssLoaderPath, options: babelPluginOptions }],
+          },
+        );
 
         if (typeof nextConfig.webpack === 'function') {
           return nextConfig.webpack(config, context);

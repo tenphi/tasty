@@ -85,10 +85,15 @@ const clientFiles: Plugin = {
 };
 /** What the server says about each of those files. */
 const clientManifest = Object.fromEntries(
-  ['styled-element', 'link'].map((id) => [id, { id, chunks: [], name: '' }]),
+  ['styled-element', 'link', 'image'].map((id) => [
+    id,
+    { id, chunks: [], name: '' },
+  ]),
 );
-vi.stubGlobal('__webpack_require__', (id: string) =>
-  id === 'link' ? { Link: 'a' } : styledElement,
+vi.stubGlobal(
+  '__webpack_require__',
+  (id: string) =>
+    ({ link: { Link: 'a' }, image: { Image: 'img' } })[id] ?? styledElement,
 );
 
 /** What the browser gets from the output of Server Components. */
@@ -141,6 +146,7 @@ describe('the request cache in Server Components', () => {
       `
         import { createElement, Suspense } from 'react';
         import {
+          createClientModuleProxy,
           registerClientReference,
           renderToReadableStream,
         } from 'react-server-dom-webpack/server.node';
@@ -217,6 +223,9 @@ describe('the request cache in Server Components', () => {
         }
 
         const styles = { display: 'flex' };
+        // The reference of a CommonJS file, such as next/image. It throws when
+        // someone reads a property that it doesn't know.
+        const { Image } = createClientModuleProxy('image');
         const kinds = {
           first: Box,
           again: Box,
@@ -226,6 +235,7 @@ describe('the request cache in Server Components', () => {
             as: registerClientReference(() => {}, 'link', 'Link'),
             styles,
           }),
+          commonjs: tasty({ as: Image, styles }),
           part: tasty({ elements: { Part: 'b' } }).Part,
         };
 
@@ -305,6 +315,7 @@ describe('the request cache in Server Components', () => {
       'void',
       'unstyled',
       'client',
+      'commonjs',
       'part',
     ]);
   });

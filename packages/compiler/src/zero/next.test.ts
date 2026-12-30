@@ -37,14 +37,20 @@ afterEach(() => {
 /** What each bundler gets: the options of the plugin and of the CSS loader. */
 function bundlerOptions(options: TastyZeroNextOptions) {
   const config = withTastyZero(options)() as any;
-  const webpack = { module: { rules: [] as any[] } };
+  // Another wrapper can have a rule with the same loader.
+  const svg = {
+    test: /\.svg$/,
+    use: [{ loader: 'babel-loader', options: {} }],
+  };
+  const webpack = { module: { rules: [svg] as any[] } };
   config.webpack(webpack, { dir: appDir });
-  const [code, css] = webpack.module.rules;
+  const [, code, css] = webpack.module.rules;
+  expect(code.test.test('app/page.tsx')).toBe(true);
 
   return {
     turbopack: {
       plugin:
-        config.turbopack.rules['*.{ts,tsx,js,jsx}'].loaders[0].options
+        config.turbopack.rules['*.{tsx,ts,jsx,js}'].loaders[0].options
           .plugins[0],
       css: config.turbopack.rules['tastyle-static.css'].loaders[0],
       only: 'tastyle-static.css',
@@ -266,11 +272,17 @@ describe('withTastyZero with each version of Next.js', () => {
     );
     vi.spyOn(process, 'cwd').mockReturnValue(appDir);
     const { experimental, turbopack } = withTastyZero()();
-    return { experimental, rule: turbopack?.rules?.['*.{ts,tsx,js,jsx}'] };
+    return { experimental, rule: turbopack?.rules?.['*.{tsx,ts,jsx,js}'] };
   };
   const load = (loader: string) => [expect.objectContaining({ loader })];
 
   afterEach(() => vi.restoreAllMocks());
+
+  it('keeps the Turbopack rule of the app for the same files', () => {
+    const rules = { '*.{ts,tsx,js,jsx}': { loaders: ['own-loader'] } };
+    const config = withTastyZero()({ turbopack: { rules } });
+    expect(config.turbopack.rules).toMatchObject(rules);
+  });
 
   // Each version ignores the rule of the other one, and then Babel compiles
   // all packages.

@@ -12,9 +12,9 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { TastyConfig } from '@tastyle/core';
 import {
   findUnsafeCSSResource,
-  formatGlobalRules,
   formatKeyframesCSS,
   formatPropertyTypes,
+  formatRules,
 } from '@tastyle/core/internal/build';
 import type { ServerStyleArtifactKind } from '@tastyle/core/ssr';
 
@@ -141,7 +141,7 @@ function collectSharedCSS(config: TastyConfig): string {
       for (const [name, steps] of keyframes) {
         append('keyframes', name, formatKeyframesCSS(name, steps));
       }
-      append('global', key, formatGlobalRules(rules));
+      append('global', key, formatRules(rules));
     }
 
     return [...cssById.values()].join('\n');

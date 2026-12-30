@@ -25,7 +25,7 @@ import {
   makeClassName,
   validateNamePrefix,
 } from '../utils/name-prefix';
-import { splitImports } from '../utils/raw-css';
+import { splitImports, toTagText } from '../utils/raw-css';
 import {
   checkInDevBuild,
   warnNameConflict,
@@ -35,7 +35,6 @@ import { createServerStyleArtifact } from './artifacts';
 import type { ServerStyleArtifact, ServerStyleArtifactKind } from './artifacts';
 import { collectAtRule, getConfiguredStyles } from './collect-at-rules';
 import { formatWeakRule } from './format-at-rules';
-import { formatGlobalRules } from './format-global-rules';
 import { formatKeyframesCSS } from './format-keyframes';
 import {
   formatPropertyRule,
@@ -128,7 +127,7 @@ export class ServerStyleCollector {
       for (const [name, steps] of keyframes) {
         this.collectKeyframes(name, formatKeyframesCSS(name, steps));
       }
-      const css = formatGlobalRules(rules);
+      const css = formatRules(rules);
       if (css) this.collectGlobalStyles(key, css);
     }
 
@@ -431,7 +430,10 @@ export class ServerStyleCollector {
     return this.weakRules.has(css) ? formatWeakRule(css) : css;
   }
 
-  /** The CSS of the rules that `isIncluded` takes, with the types together. */
+  /**
+   * The CSS of the rules that `isIncluded` takes, with the types together, for a
+   * `<style>` tag.
+   */
   private joinRules(
     isIncluded: (key: string, flushed: Set<string>) => boolean,
   ): string {
@@ -448,7 +450,7 @@ export class ServerStyleCollector {
       else parts.push(...included);
     }
 
-    return parts.join('\n');
+    return toTagText(parts.join('\n'));
   }
 
   /** The class names and at-rules that `getRenderedClassNames()` returned. */

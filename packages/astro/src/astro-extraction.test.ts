@@ -471,6 +471,27 @@ describe('Astro build-wide CSS extraction', () => {
     );
   });
 
+  it('extracts CSS with `</style>` in it, from a page without a head', async () => {
+    resetConfig();
+    const onRequest = tastyMiddleware({ extractionMetadata: true } as object);
+    const image = `url("data:image/svg+xml,<svg><style></style></svg>")`;
+    const response = await onRequest({ isPrerendered: true }, async () => {
+      computeStyles({ image });
+      return new Response('<!DOCTYPE html><html><body></body></html>', {
+        headers: { 'content-type': 'text/html' },
+      });
+    });
+    const root = await makeOutput({ 'index.html': await response.text() });
+    await runBuild(root, { css: { mode: 'extract' } });
+
+    const page = await read(root, 'index.html');
+    expect(page).toMatch(/^<!DOCTYPE html><link [^>]+><script/);
+    expect(page).not.toContain('<style');
+    expect(await read(root, `_astro/${assetName(page, 'page')}`)).toContain(
+      image,
+    );
+  });
+
   it('extracts shared and page-only component CSS into ordered assets', async () => {
     const common = artifact('chunk:common', 'chunk', '.common{color:red}', 0);
     const one = artifact('chunk:one', 'chunk', '.one{display:block}', 1);

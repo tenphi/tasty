@@ -4,6 +4,7 @@
  */
 
 import {
+  getEffectiveProperties,
   getEffectivePropertiesByName,
   getSharedConfig,
   getStyleConfiguration,
@@ -11,6 +12,7 @@ import {
   resolveProperty,
 } from '../config-resources';
 import type { KeyframesSteps } from '../injector/types';
+import { DEFAULT_PROPERTIES } from '../properties/defaults';
 import type { Styles } from '../styles/types';
 
 import type { ServerStyleCollector } from './collector';
@@ -40,6 +42,16 @@ export function getConfiguredStyles(): Configured {
     };
   }
   return configured;
+}
+
+/** Whether `configure()` adds CSS to the properties that Tasty itself has. */
+export function hasConfiguredStyles(): boolean {
+  const { atRules, definitions, styles } = getConfiguredStyles();
+  return (
+    getEffectiveProperties() !== DEFAULT_PROPERTIES ||
+    atRules.length > definitions.size ||
+    styles.some(({ rules }) => rules.length > 0)
+  );
 }
 
 /** @param options - `weak` is for the rules of `configure()` */

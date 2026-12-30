@@ -853,6 +853,35 @@ describe('ServerStyleCollector with pipeline', () => {
 // hydrateTastyClasses
 // ============================================================================
 
+describe('CSS with `</style>` in it', () => {
+  // As drawing tools write it, with a style of its own.
+  const svg =
+    "<svg xmlns='http://www.w3.org/2000/svg'><style>rect{fill:red}</style></svg>";
+  const image = `url("data:image/svg+xml,${svg}")`;
+
+  const expectInTag = (css: string, className: string) => {
+    const page = document.createElement('div');
+    page.innerHTML = `<style>${css}</style><p class="${className}"></p>`;
+    document.body.append(page);
+
+    const { width, backgroundImage } = getComputedStyle(page.lastElementChild!);
+    expect(page.childNodes).toHaveLength(2);
+    expect(width).toBe('77px');
+    expect(backgroundImage).toBe(image);
+    page.remove();
+  };
+
+  it('stays in the tag of a server', () => {
+    const collector = new ServerStyleCollector();
+    registerSSRCollectorGetterGlobal(() => collector);
+    const { className } = computeStyles({ image, width: '77px' });
+    registerSSRCollectorGetterGlobal(() => null);
+
+    expectInTag(collector.getCSS(), className);
+    expectInTag(collector.flushCSS(), className);
+  });
+});
+
 describe('hydrateTastyClasses', () => {
   beforeEach(() => {
     resetConfig();

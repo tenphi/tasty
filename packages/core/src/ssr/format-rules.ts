@@ -9,7 +9,7 @@
 import type { StyleResult } from '../pipeline';
 
 /** The selector of a rule, with the class of the chunk and its root states. */
-function resolveSelector(rule: StyleResult, className: string): string {
+function resolveSelector(rule: StyleResult, className?: string): string {
   if (!rule.needsClassName) return rule.selector;
 
   // The class is written twice for its specificity, as in `inject()`.
@@ -27,8 +27,10 @@ function resolveSelector(rule: StyleResult, className: string): string {
  *
  * Rules with the same selector, at-rules and layer become one, at the place of
  * the first, as `SheetManager.insertRule()` does.
+ *
+ * @param className - For the rules of a class. Those of a selector have it all.
  */
-export function formatRules(rules: StyleResult[], className: string): string {
+export function formatRules(rules: StyleResult[], className?: string): string {
   const groups = new Map<string, [open: string, body: string, close: string]>();
 
   for (const rule of rules) {

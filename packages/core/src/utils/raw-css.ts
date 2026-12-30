@@ -22,3 +22,11 @@ export function joinCSS(texts: Iterable<string>): string {
     .filter(Boolean)
     .join('\n');
 }
+
+/**
+ * CSS as the text of a `<style>` tag. The first `</style` ends the tag, also one
+ * in an SVG in a data URL.
+ */
+export function toTagText(css: string): string {
+  return css.replace(/<\/(?=style)/gi, '<\\/');
+}

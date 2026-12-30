@@ -93,7 +93,7 @@ A tool that compiles each file by itself, such as `@babel/cli`, has no such prob
 
 - `nonce`, `maxRulesPerSheet`, `forceTextInjection` and `gc` are not accepted: only the browser's injector uses them.
 - `devMode` adds a comment with the source file to each rule. Default `false`.
-- `namePrefix` defaults to `'ts'`, so build-time classes never collide with `tasty()` classes (`'t'`) on the same page. If you change one prefix, change the other ([Name Prefix](configuration.md#coexistence-with-build-time-extraction)).
+- `namePrefix` defaults to `'ts'`, so build-time classes never collide with `tasty()` classes (`'t'`) on the same page. If you change one prefix, change the other ([Name Prefix](configuration.md#coexistence-with-build-time-extraction)). Give a library a prefix of its own, such as `'mylib'`: a class name comes from the styles as you write them, so in two builds with one prefix, `padding: '2x'` has the same class, also when `x` is another size in each.
 - `propHandlers`, `baseStyleProps` and `batchInjection` have no effect: `tastyStatic()` takes styles, not props, and nothing is injected at runtime.
 
 `tastyStatic()` doesn't read `configure()`, and `tasty()` doesn't read the build config. In an app with both, put the options in a module of its own, as its default export. Import it in the module that calls `configure()`, and give the plugin its path as `configFile`.
@@ -299,9 +299,6 @@ The `@tastyle/compiler/static` import becomes an import of the generated file (r
 .ts3f783b5e.ts3f783b5e {
   color: var(--white-color);
   --current-color: var(--white-color);
-}
-
-.ts3f783b5e.ts3f783b5e {
   background-color: var(--purple-color);
 }
 
@@ -366,13 +363,14 @@ _$i('.heading { font-size: var(--h1-font-size, …); … }');
 
 Each file that calls `tastyStatic()` starts with Tasty's default `@property` rules, and with the at-rules, tokens and global styles of your config. `injectCSS()` skips CSS that it has written already, so the page gets them once.
 
-**Publishing a library:** list `@tastyle/compiler` in its `dependencies`. The built code imports `@tastyle/compiler/static/inject`, so the apps that install the library need it.
+**Publishing a library:** list `@tastyle/compiler` in its `dependencies`. The built code imports `@tastyle/compiler/static/inject`, so the apps that install the library need it. Set [`namePrefix`](#the-build-config) in its `config`, or its classes can be those of the app or of another library.
 
 **Hot reload:** changed styles get a new class name, so their CSS is added. The old CSS stays in the page, and no element uses it. A call with a selector, such as `tastyStatic('body', { … })`, and a definition in `'@property'` keep their old rules until you reload the page: the new rules come after them.
 
 **Limits:**
 
 - **Only in the browser**: server-rendered HTML has none of this CSS. For an app that renders on a server, use `mode: 'file'` or `tasty()`.
+- **No relative URLs**: `url(./hero.svg)` starts at the address of the page, not at the folder of your file. Use a path from the root or a data URL.
 - **Larger JavaScript**: the CSS is part of it, and each file that calls `tastyStatic()` has the tokens and global styles of your config again. An app with many such files or tokens can load [a CSS file with a `<link>`](#the-css-file-in-a-bundler) instead.
 
 ---

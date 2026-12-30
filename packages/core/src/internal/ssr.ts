@@ -8,5 +8,6 @@
  */
 
 export { getRuntimeConfigState } from '../config-resources';
+export { hasConfiguredStyles } from '../ssr/collect-at-rules';
 export { ServerStyleCollector } from '../ssr/collector';
 export { findUnsafeCSSResource } from '../ssr/css-resources';

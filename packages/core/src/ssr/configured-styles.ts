@@ -9,8 +9,11 @@ import type { SelectorKeyframes } from '../keyframes';
 import { renderStyles } from '../pipeline';
 import type { StyleResult } from '../pipeline';
 import { getEffectiveDefinition } from '../properties';
-import { inferPropertyTypes } from '../properties/infer-types';
-import type { InferenceRule } from '../properties/infer-types';
+import {
+  createPropertyGraph,
+  inferPropertyTypes,
+} from '../properties/infer-types';
+import type { InferenceRule, PropertyGraph } from '../properties/infer-types';
 import type { ConfigTokens, Styles } from '../styles/types';
 
 import { formatAtRules } from './format-at-rules';
@@ -62,6 +65,8 @@ export interface Configured {
   properties: ReadonlyMap<string, string>;
   /** Those for the types that values show, before `formatPropertyTypes()`. */
   types: ReadonlyMap<string, string>;
+  /** Pages must not change it. */
+  graph: PropertyGraph;
 }
 
 /**
@@ -98,10 +103,12 @@ export function formatConfiguredStyles(
   }
 
   const styles = renderConfiguredStyles(config);
+  const graph = createPropertyGraph();
+  const isDefined = (name: string) => propertyRules.has(name);
   const infer = (rules: readonly InferenceRule[]) => {
-    for (const [name, type] of inferPropertyTypes(rules)) {
-      if (propertyRules.has(name)) continue;
-      if (hasPropertyType(types, name, type.syntax!)) continue;
+    for (const [name, type] of inferPropertyTypes(rules, graph, isDefined)) {
+      if (isDefined(name)) continue;
+      if (hasPropertyType(types.get(name), type.syntax!)) continue;
       types.set(name, formatPropertyRule(name, type));
     }
   };
@@ -116,5 +123,5 @@ export function formatConfiguredStyles(
     }
   }
 
-  return { atRules, styles, properties: propertyRules, types };
+  return { atRules, styles, properties: propertyRules, types, graph };
 }

@@ -69,6 +69,8 @@ type Write = (renders: (() => void)[]) => void;
 
 const inBrowser: Write = (renders) => renders.forEach((render) => render());
 
+const PARTLY_IN_BROWSER = 'on the server, and the last one in the browser';
+
 const PATHS: Record<string, Write> = {
   'in the browser': inBrowser,
   'on the server, and after hydration': (renders) => {
@@ -84,7 +86,7 @@ const PATHS: Record<string, Write> = {
       receive(collector);
     }
   },
-  'on the server, and the last one in the browser': (renders) => {
+  [PARTLY_IN_BROWSER]: (renders) => {
     const collector = new ServerStyleCollector();
     collector.collectInternals();
     serverRender(collector, () => inBrowser(renders.slice(0, -1)));
@@ -253,3 +255,100 @@ describe.each(Object.entries(PATHS))(
     });
   },
 );
+
+/** Every order of the numbers below `length`. */
+const orders = (length: number): number[][] =>
+  length === 0
+    ? [[]]
+    : orders(length - 1).flatMap((order) =>
+        [...order, 0].map((_, index) => order.toSpliced(index, 0, length - 1)),
+      );
+
+/**
+ * A token whose value depends on the element, one that refers to it, and an
+ * element inside that has another color scheme.
+ */
+describe('a reference to such a token in another component', () => {
+  const text = 'light-dark(black, white)';
+  const black = 'rgb(0, 0, 0)';
+  const white = 'rgb(255, 255, 255)';
+  const kid: Styles = { color: '#label', colorScheme: 'dark' };
+
+  /** Each element is inside of the one before, and the last one is `kid`. */
+  const trees: Record<string, Page & { isServerOnly?: boolean }> = {
+    'of the configuration': {
+      config: { tokens: { '#text': text } },
+      elements: [{ '#label': '#text', color: '#label' }, kid],
+    },
+    'through other tokens of the configuration': {
+      config: { tokens: { '#text': '#base', '#base': text } },
+      elements: [{ '#label': '(#none, #text)', color: '#label' }, kid],
+    },
+    'that three components set': {
+      elements: [
+        { '#text': text },
+        { '#link': '#text' },
+        { '#label': '#link', color: '#label' },
+        kid,
+      ],
+      isServerOnly: true,
+    },
+    'from a sub-element': {
+      elements: [
+        { '#text': text, Item: { '#label': '#text', color: '#label' } },
+        { order: 1 },
+        kid,
+      ],
+    },
+    'from keyframes': {
+      elements: [
+        { '#text': text },
+        {
+          color: '#label',
+          animation: 'label 1s infinite',
+          '@keyframes': {
+            label: { from: { '#label': '#text' }, to: { '#label': '#text' } },
+          },
+        },
+        kid,
+      ],
+      isServerOnly: true,
+    },
+  };
+
+  const cases = Object.entries(trees).flatMap(([title, tree]) =>
+    Object.keys(PATHS)
+      // The browser doesn't read the styles of a component of the server.
+      .filter((path) => path !== PARTLY_IN_BROWSER || !tree.isServerOnly)
+      .map((path) => ({ title, tree, path })),
+  );
+
+  it.each(cases)('$title is right $path', ({ tree, path }) => {
+    const { config, elements } = tree;
+
+    for (const order of orders(elements.length)) {
+      reset();
+      configure(config);
+
+      const classNames: string[] = [];
+      PATHS[path](
+        order.map((index) => () => {
+          classNames[index] = computeStyles(elements[index]).className;
+        }),
+      );
+
+      let node = document.body.appendChild(document.createElement('div'));
+      node.style.colorScheme = 'light';
+      for (const className of classNames) {
+        node = node.appendChild(document.createElement('div'));
+        node.className = className;
+        if (className !== classNames.at(-1)) node.dataset.element = 'Item';
+      }
+
+      const colors = [node.parentElement!, node].map(
+        (element) => getComputedStyle(element).color,
+      );
+      expect({ order, colors }).toEqual({ order, colors: [black, white] });
+    }
+  });
+});

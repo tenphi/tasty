@@ -18,7 +18,7 @@ import {
 } from '@tastyle/core/src/test/function-cases';
 
 import babelPlugin from './babel';
-import type { TastyZeroConfig } from './babel';
+import type { TastyZeroBabelOptions, TastyZeroConfig } from './babel';
 import {
   configure as configureZeroApi,
   resetConfig as resetZeroApi,
@@ -1407,6 +1407,94 @@ export const card = tastyStatic({ $pad: '${value}' });
 
       expect(css).toMatch(/^@layer tastyle\.types \{ @property --pad /m);
       expect(css).toMatch(/^@layer tastyle \{ @property --pad .*"\*"/m);
+    });
+
+    describe('of a reference to a token that depends on the element', () => {
+      const config: TastyZeroConfig = {
+        tokens: { '#text': 'light-dark(black, white)', '#link': '#text' },
+      };
+      const untyped = (css: string) =>
+        [...css.matchAll(/@property (--[\w-]+) \{ syntax: "\*"; inherits/g)]
+          .map(([, name]) => name)
+          .filter((name) => !name.includes('font'));
+
+      function compile(files: string[][], options: TastyZeroBabelOptions) {
+        clearWriterCache();
+        return files.map((calls) => {
+          const code = transformCode(
+            `import { tastyStatic } from '@tastyle/compiler/static';\n${calls.join(';\n')}`,
+            { output: outputPath, ...options },
+          );
+          return options.mode === 'inject'
+            ? code!.replaceAll('\\"', '"')
+            : fs.readFileSync(outputPath, 'utf-8');
+        });
+      }
+
+      const [text, link, label] = [
+        `tastyStatic({ '#text': 'light-dark(black, white)' })`,
+        `tastyStatic('.link', { '#link': '#text' })`,
+        `tastyStatic({ '#label': '#link', color: '#label' })`,
+      ];
+
+      it.each(['file', 'inject'] as const)(
+        'of the configuration, in %s mode',
+        (mode) => {
+          const [css] = compile([[label]], { mode, config });
+
+          expect(new Set(untyped(css))).toEqual(
+            new Set(['--text-color', '--link-color', '--label-color']),
+          );
+          // Each rule is there once.
+          expect(untyped(css)).toHaveLength(3);
+        },
+      );
+
+      it.each(['file', 'inject'] as const)(
+        'of the same file, in %s mode and any order',
+        (mode) => {
+          for (const calls of [
+            [text, link, label],
+            [label, text, link],
+            [link, label, text],
+            [label, link, text],
+          ]) {
+            const [css] = compile([calls], { mode });
+
+            expect(new Set(untyped(css))).toEqual(
+              new Set(['--text-color', '--link-color', '--label-color']),
+            );
+          }
+        },
+      );
+
+      it('of another file, when all files have one CSS file', () => {
+        for (const files of [
+          [[text], [link], [label]],
+          [[label], [link], [text]],
+        ]) {
+          expect(new Set(untyped(compile(files, {}).at(-1)!))).toEqual(
+            new Set(['--text-color', '--link-color', '--label-color']),
+          );
+        }
+      });
+
+      it('never depends on the other files when each has its own CSS', () => {
+        const [, , after] = compile([[text], [link], [label]], {
+          mode: 'inject',
+        });
+        const [before] = compile([[label]], { mode: 'inject' });
+
+        expect(after).toBe(before);
+      });
+
+      it('writes nothing with autoPropertyTypes: false', () => {
+        const [css] = compile([[text, link, label]], {
+          config: { ...config, autoPropertyTypes: false },
+        });
+
+        expect(css).not.toMatch(/@property --(?:text|link|label)-color/);
+      });
     });
 
     describe('from configured tokens, keyframes and global styles', () => {

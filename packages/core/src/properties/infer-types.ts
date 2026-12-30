@@ -15,7 +15,7 @@ import { inferSyntaxFromValue } from './index';
  */
 const CUSTOM_PROP_DECL = /^\s*(--[\w\u0080-\uffff-]+)\s*:\s*(\S|\S.*\S)\s*$/;
 const SINGLE_VAR_REF = /^var\((--[\w\u0080-\uffff-]+)\)$/i;
-const VAR_REF = /var\(\s*(--[\w\u0080-\uffff-]+)/gi;
+const VAR_REF = /var\(\s*--[\w\u0080-\uffff-]+/gi;
 
 /**
  * A value that depends on the element that uses it. The browser would compute it
@@ -64,12 +64,35 @@ export interface InferenceRule {
   declarations?: string;
 }
 
+/**
+ * What the values on a page say about its properties, by CSS name. A value can
+ * refer to a property of another component, which can come later.
+ */
+export interface PropertyGraph {
+  /** The properties whose values depend on the element that uses them. */
+  untyped: Set<string>;
+  /** For each property, those with a value that refers to it. */
+  referrers: Map<string, Set<string>>;
+  /** The graph of the configured styles, which is the same for many pages. */
+  getConfigured?: () => PropertyGraph;
+}
+
+export const createPropertyGraph = (
+  getConfigured?: () => PropertyGraph,
+): PropertyGraph => ({
+  untyped: new Set(),
+  referrers: new Map(),
+  getConfigured,
+});
+
 type Types = Map<string, PropertyDefinition>;
 
 /**
  * The types that the values in `rules` show, by CSS name. The first value with
  * a type decides, unless a value depends on the element that uses it, itself or
- * through another property. Such a property has the syntax `*`.
+ * through another property. Such a property has the syntax `*`. The properties
+ * of the page that refer to it come with it, so the order of the rules doesn't
+ * matter.
  *
  * A property that refers to another one gets its type only from the rules of
  * the same element. A property with a type has a value everywhere, so a
@@ -80,12 +103,18 @@ type Types = Map<string, PropertyDefinition>;
  * @param rules - The rules of a component or of a chunk, whose selectors tell
  *   the sub-elements apart. A rule without a selector is a keyframes step, which
  *   belongs to each of them.
+ * @param graph - What the page has already. The rules are added to it.
+ * @param isDefined - Whether a property has a definition. Its type doesn't
+ *   depend on its values, so it has no effect on what refers to it.
  */
-export function inferPropertyTypes(rules: readonly InferenceRule[]): Types {
+export function inferPropertyTypes(
+  rules: readonly InferenceRule[],
+  graph: PropertyGraph = createPropertyGraph(),
+  isDefined?: (name: string) => boolean,
+): Types {
   const types: Types = new Map();
   const typesByElement = new Map<string, Types>();
   const references: [element: string, name: string, target: string][] = [];
-  const declared: string[][] = [];
   const untyped = new Set<string>();
 
   const add = (element: string, name: string, type: PropertyDefinition) => {
@@ -94,6 +123,11 @@ export function inferPropertyTypes(rules: readonly InferenceRule[]): Types {
     if (!own.has(name)) own.set(name, type);
     if (!types.has(name)) types.set(name, type);
   };
+
+  const { getConfigured } = graph;
+  const isUntyped = (name: string) =>
+    graph.untyped.has(name) || getConfigured?.().untyped.has(name);
+  const addUntyped = (name: string) => untyped.add(name);
 
   for (const { selector, declarations } of rules) {
     if (!declarations?.includes('--')) continue;
@@ -105,13 +139,24 @@ export function inferPropertyTypes(rules: readonly InferenceRule[]): Types {
       if (!match) continue;
 
       const [, name, value] = match;
-      declared.push(match);
       if (
         RELATIVE.test(value) ||
         (FONT_NAME.test(name) && ROOT_RELATIVE.test(value))
       ) {
-        untyped.add(name);
+        addUntyped(name);
         continue;
+      }
+
+      // A definition keeps its type, whatever its value refers to. Every
+      // `color` sets `--current-color`, which has one.
+      if (!isDefined?.(name)) {
+        for (const reference of value.match(VAR_REF) ?? []) {
+          const target = reference.slice(reference.indexOf('--'));
+          let referrers = graph.referrers.get(target);
+          if (!referrers) graph.referrers.set(target, (referrers = new Set()));
+          referrers.add(name);
+          if (isUntyped(target)) addUntyped(name);
+        }
       }
 
       const type = inferTypeFromName(name) ?? inferSyntaxFromValue(value);
@@ -141,16 +186,16 @@ export function inferPropertyTypes(rules: readonly InferenceRule[]): Types {
     for (const args of found) add(...args);
   } while (found.length > 0);
 
-  // Each pass follows one more reference.
-  for (let size = 0; size < untyped.size;) {
-    size = untyped.size;
-    for (const [, name, value] of declared) {
-      for (const [, target] of value.matchAll(VAR_REF)) {
-        if (untyped.has(target)) untyped.add(name);
-      }
-    }
+  // The loop also visits what it adds.
+  for (const name of untyped) {
+    types.set(name, { syntax: '*' });
+    // The page has the rules for what refers to a configured one.
+    if (isDefined?.(name) || getConfigured?.().untyped.has(name)) continue;
+
+    graph.untyped.add(name);
+    graph.referrers.get(name)?.forEach(addUntyped);
+    getConfigured?.().referrers.get(name)?.forEach(addUntyped);
   }
-  for (const name of untyped) types.set(name, { syntax: '*' });
 
   return types;
 }

@@ -24,7 +24,6 @@ import {
 import {
   formatPropertyDeclarations,
   getPropertyLayer,
-  hasPropertyType,
 } from '../ssr/format-property';
 
 import {
@@ -251,8 +250,8 @@ export class StyleInjector {
     this.writeSheet(() => {
       inferProperties(
         rules,
-        (name, syntax) =>
-          hasPropertyType(registry.injectedProperties, name, syntax),
+        registry.propertyGraph,
+        (name) => registry.injectedProperties.get(name),
         (name, definition, isInferred) =>
           this.insertProperty(doc, name, definition, isInferred),
       );

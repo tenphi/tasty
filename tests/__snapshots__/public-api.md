@@ -385,6 +385,7 @@ value      clearGlobalPredefinedStates
 value      clearParseCache
 value      clearPipelineCache
 type       Configured
+value      createPropertyGraph
 value      CUSTOM_UNITS
 value      DEFAULT_PROPERTIES
 value      DEFAULT_ZERO_NAME_PREFIX
@@ -413,6 +414,7 @@ value      markStylesGeneratedState
 value      mergeStyles
 value      normalizeConfig
 type       NormalizedConfig
+type       PropertyGraph
 value      renderStyles
 value      renderStylesForChunk
 value      resetFunctionPolyfills

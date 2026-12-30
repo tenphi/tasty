@@ -71,7 +71,15 @@ const definition = { '@property': { $rot: angle('10deg') } };
 const spin = { from: { $rot: '0deg' }, to: { $rot: '1turn' } };
 const animated = { animation: 'spin 1s', '@keyframes': { spin } };
 const turn = { to: { $a: '$rot' } };
+const grow = { to: { $b: '1em' } };
 const turning = { animation: 'turn 1s', '@keyframes': { turn } };
+
+/** A token without a type, one that refers to it, and one that refers to that. */
+const chain = [
+  element({ '#text': 'light-dark(black, white)' }),
+  element({ '#link': '#text' }),
+  element({ '#label': '#link' }),
+];
 
 const mark = (symbols: string) => ({ system: 'cyclic', symbols });
 const font = { src: 'url(/brand.woff2)' };
@@ -380,6 +388,95 @@ export const atRuleCases: AtRuleCase[] = [
     ],
     rules: ['--a', '--b', '--c', '--d-color', '--e-color'].map(untyped),
   },
+  ...[
+    [0, 1, 2],
+    [0, 2, 1],
+    [1, 0, 2],
+    [1, 2, 0],
+    [2, 0, 1],
+    [2, 1, 0],
+  ].map((order) => ({
+    title: `references in three styles to such a value, in the order ${order}`,
+    renders: order.map((index) => chain[index]),
+    rules: ['--label-color', '--link-color', '--text-color'].map(untyped),
+  })),
+  {
+    title: 'references to a configured token with such a value',
+    config: {
+      tokens: { '#text': 'light-dark(black, white)', '#link': '#text' },
+    },
+    renders: [
+      useKeyframes({ to: { '#a': '#link' } }),
+      element({ '#b': 'color-mix(in oklab, red, #text)' }),
+      element({ Icon: { '#c': '#link.5' }, $d: '0 0 2px #b' }),
+      element({ '#e': '(#missing, #c)' }),
+      globalStyles({ '#f': '#link' }),
+    ],
+    rules: [
+      ...['--a', '--b', '--c', '--e', '--f', '--link', '--text'].map((name) =>
+        untyped(`${name}-color`),
+      ),
+      untyped('--d'),
+    ],
+  },
+  {
+    title: 'configured references to a token that gets such a value later',
+    config: { tokens: { '#link': '#text', '#text': 'black', $size: '$pad' } },
+    renders: [
+      useKeyframes({ to: { $pad: '1em' } }),
+      element({ '#label': '#link' }),
+      element({ '#text': 'light-dark(black, white)' }),
+    ],
+    rules: [
+      ...['--label-color', '--link-color', '--text-color'].map(untyped),
+      ...['--pad', '--size'].map(untyped),
+    ],
+  },
+  {
+    title: 'references in a circle, and one of them gets such a value',
+    renders: [
+      element({ '#a': '#b' }),
+      element({ '#b': '#a' }),
+      element({ '#c': '#c' }),
+      element({ '#b': 'Canvas' }),
+    ],
+    rules: [
+      ...['--a-color', '--b-color'].map(untyped),
+      typed('<color>', 'transparent', '--c-color'),
+    ],
+  },
+  {
+    title: 'a type from a reference to a property that has none later',
+    renders: [
+      element({ $a: '$b', $b: '1px' }),
+      globalStyles({ animation: 'grow 1s', '@keyframes': { grow } }),
+    ],
+    rules: ['--a', '--b'].map(untyped),
+  },
+  {
+    title: 'references to a defined property with such a value',
+    config: {
+      properties: { '#text': {}, $rot: angle('45deg') },
+      tokens: { '#text': 'light-dark(black, white)', '#link': '#text' },
+      globalStyles: { '.a': { '@property': { $b: angle('5deg') }, $b: '1em' } },
+    },
+    renders: [
+      element({ '#label': '#text' }),
+      element({ '@property': { $a: angle('10deg') }, $a: '1em' }),
+      element({ '#c': 'rgb(from red r g b / $a)' }),
+      element({ '#d': 'rgb(from red r g b / $b)' }),
+      element({ $rot: '1em', '#e': 'rgb(from red r g b / $rot)' }),
+    ],
+    rules: [
+      '@property --text-color { syntax: "<color>"; inherits: true; initial-value: transparent; }',
+      defined('45deg'),
+      defined('10deg', '--a'),
+      defined('5deg', '--b'),
+      ...['--c', '--d', '--e', '--label', '--link'].map((name) =>
+        typed('<color>', 'transparent', `${name}-color`),
+      ),
+    ],
+  },
 
   // A reference to another property.
   {
@@ -496,7 +593,7 @@ export const atRuleCases: AtRuleCase[] = [
     config: {
       autoPropertyTypes: false,
       keyframes: { spin },
-      tokens: { $a: '30deg', '#tint': 'red' },
+      tokens: { $a: '30deg', '#tint': 'red', '#link': '#text' },
       globalStyles: {
         '.a': { $b: '30deg', animation: 'spin 1s' },
         '.b': { '@property': { $c: angle('10deg') } },
@@ -508,6 +605,7 @@ export const atRuleCases: AtRuleCase[] = [
       element({ $d: '30deg', animation: 'spin 1s' }),
       globalStyles({ $e: '30deg', ...animated }),
       element({ '@property': { $f: angle('10deg') }, order: 1 }),
+      ...chain,
     ],
     rules: [defined('10deg', '--c'), defined('10deg', '--f')],
   },

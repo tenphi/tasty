@@ -17,16 +17,13 @@ import {
 } from './config-resources';
 import type { KeyframesSteps } from './injector/types';
 import type { StyleResult } from './pipeline';
-import type { InferenceRule } from './properties/infer-types';
+import { createPropertyGraph } from './properties/infer-types';
+import type { InferenceRule, PropertyGraph } from './properties/infer-types';
 import { getConfiguredStyles } from './ssr/collect-at-rules';
 import type { ServerStyleCollector } from './ssr/collector';
 import { formatAtRules } from './ssr/format-at-rules';
 import { formatKeyframesSteps } from './ssr/format-keyframes';
-import {
-  formatPropertyRule,
-  formatPropertyTypes,
-  hasPropertyType,
-} from './ssr/format-property';
+import { formatPropertyRule, formatPropertyTypes } from './ssr/format-property';
 import { formatRules } from './ssr/format-rules';
 import { getRegisteredSSRCollector } from './ssr/ssr-collector-ref';
 import type { Styles } from './styles/types';
@@ -62,6 +59,8 @@ export interface RSCStyleCache {
   taken: Set<InlineStyle>;
   /** The last `@keyframes` rule under each name that its author chose. */
   namedKeyframes: Map<string, string>;
+  /** Set by {@link rscPropertyTypes}: raw CSS doesn't load the style engine. */
+  propertyGraph?: PropertyGraph;
   emittedKeys: Set<string>;
   /** What the next `computeStyles()` returns besides its own styles. */
   queue: InlineStyle[];
@@ -238,16 +237,14 @@ export function rscPropertyTypes(
   const types = new Set<CachedStyle>();
   inferProperties(
     rules,
-    (name, syntax) => {
-      const first =
-        rscCache.styles.get(`__property:${name}`) ??
-        rscCache.styles.get(`__untyped:${name}`);
+    (rscCache.propertyGraph ??= createPropertyGraph(() => configured.graph)),
+    (name) => {
+      const defined = rscCache.styles.get(`__property:${name}`);
+      const first = defined ?? rscCache.styles.get(`__untyped:${name}`);
       if (first) types.add(first);
-      return (
-        !!first ||
-        configured.properties.has(name) ||
-        hasPropertyType(configured.types, name, syntax)
-      );
+      return defined || configured.properties.has(name)
+        ? 'definition'
+        : (first?.css ?? configured.types.get(name));
     },
     (name, definition) => {
       const css = formatPropertyRule(name, definition);

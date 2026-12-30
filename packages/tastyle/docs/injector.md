@@ -180,7 +180,7 @@ injectGlobal(
 - The type that Tasty registers for a custom property, and its initial value, are for the whole page, also when only a shadow root uses the property. So are the fonts of `@font-face`. They can change a page that uses the same name: `var(--icon, 40px)` then has a value and ignores its fallback. In a page that is not yours, set `configure({ autoPropertyTypes: false })`.
 - `@root()` in a shadow root and `@parent()` on the host give no value, not even the default: a selector doesn't see what is outside the root. Use a token, or a style query such as `@($schema=dark)`.
 - `:has()` on the host looks into the shadow tree. It needs `:host:has()`, which Chrome 131 and Safari 27 have, and Firefox not yet. Give such a style a [`__` value](dsl.md#__--fallback-floor), which applies in every browser.
-- A root keeps its styles while its host is out of the page. They go away together with the root.
+- A root keeps its styles while its host is out of the page. They go away together with the root. When the host moves to another document, such as that of an iframe, the browser drops them: call `destroy(root)`, and write them again.
 - Which style sheets Tasty makes in a root is not part of the API.
 
 ---

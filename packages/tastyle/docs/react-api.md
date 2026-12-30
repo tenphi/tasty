@@ -587,6 +587,8 @@ function Cell({ styles, isSelected, children }) {
 
 The style functions work in client components, in a server render with a collector, and in React Server Components, with no `'use client'` directive. They are plain functions, not React hooks, so the rules of hooks don't apply, in spite of the `use` prefix. On the server, call them while a component renders: that is how they find the `TastyRegistry` of the request. A server-only tree that uses them ships no Tasty styling runtime: see [Choosing a rendering mode](getting-started.md#choosing-a-rendering-mode).
 
+They write the CSS during the render, and it stays when the component unmounts. So in a React transition, global styles change before the rest of the update, and also when React drops that update.
+
 ### useStyles
 
 Returns the class names for a styles object. It is `computeStyles()`, except in a Server Component: there the CSS goes to the next `tasty()` element, as for the other style functions.

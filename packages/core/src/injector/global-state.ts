@@ -32,23 +32,19 @@ export function registerServerStyle(
   }
 }
 
-/** Register now when the runtime exists, otherwise defer until it initializes. */
+/**
+ * Adds to `window.__TASTY__`, the list that each registry reads, also the next
+ * one after `destroy()`. When the runtime exists, it registers them now.
+ */
 export function hydrateStoredGlobalInjector(classes: string[]): void {
   const storage = getStorage();
+  if (storage.__TASTY__ !== classes) {
+    (storage.__TASTY__ ??= []).push(...classes);
+  }
+
   const injector = storage[GLOBAL_INJECTOR_KEY];
+  if (!injector) return;
 
-  if (injector) {
-    const registry = injector._sheetManager.getRegistry(document);
-    for (const name of classes) registerServerStyle(registry, name);
-    return;
-  }
-
-  // `window.__TASTY__` is also what the runtime injector reads lazily. Keep an
-  // explicit list there until configuration creates the global injector.
-  if (storage.__TASTY__ === classes) return;
-  if (storage.__TASTY__) {
-    storage.__TASTY__.push(...classes);
-  } else {
-    storage.__TASTY__ = [...classes];
-  }
+  const registry = injector._sheetManager.getRegistry(document);
+  for (const name of classes) registerServerStyle(registry, name);
 }

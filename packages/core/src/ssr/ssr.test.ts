@@ -799,6 +799,16 @@ describe('hydrateTastyClasses', () => {
     expect(registry.rules.get('t-ready')?.ruleIndex).toBe(-2);
   });
 
+  it('keeps them for the time after destroy()', () => {
+    const instance = getGlobalInjector();
+    hydrateTastyClasses(['t-ready']);
+    instance.destroy();
+    instance.allocateClassName('any');
+
+    const registry = instance._sheetManager.getRegistry(document);
+    expect(registry.rules.get('t-ready')?.ruleIndex).toBe(-2);
+  });
+
   it('inject() treats hydrated entries as already injected', () => {
     const cacheKey = 'APPEARANCE:fill=#blue';
     const expectedClassName = `t${hashString(cacheKey)}`;

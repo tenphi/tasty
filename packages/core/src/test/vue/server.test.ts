@@ -82,13 +82,13 @@ describe('a template', () => {
   it('leaves out a Boolean prop that nobody passes', async () => {
     // Vue makes `false` of it, which would hide the option's `true`.
     expect(await renderTemplate('<Button />')).toBe(
-      '<button data-is-loading class=""></button>',
+      '<button data-is-loading></button>',
     );
   });
 
   it('turns a mod off', async () => {
     expect(await renderTemplate('<Button :is-loading="false" />')).toBe(
-      '<button class=""></button>',
+      '<button></button>',
     );
   });
 
@@ -103,7 +103,7 @@ describe('a template', () => {
 
   it('takes the props of the base on an extension', async () => {
     expect(await renderTemplate('<Extended is-primary is-active />')).toBe(
-      '<button data-is-loading data-is-active data-is-primary class=""></button>',
+      '<button data-is-loading data-is-active data-is-primary></button>',
     );
   });
 });

@@ -720,11 +720,27 @@ export function tasty(Component: any, options?: any): any {
     : tastyElement(Component);
 }
 
+/**
+ * The `styleProps` of each component that `tasty()` made, with those of its
+ * bases. Another component can have props of its own with the same names.
+ */
+const stylePropsOf = new WeakMap<object, readonly string[]>();
+
 function tastyWrap(Component: ComponentType<any>, options: ComponentOptions) {
-  const resolve = createExtensionResolver(options);
+  const baseStyleProps = stylePropsOf.get(Component);
+  let resolve: ReturnType<typeof createExtensionResolver> | undefined;
 
   function TastyWrappedComponent(props: Props) {
+    // `configure()` can run after the component was created.
+    resolve ??= createExtensionResolver(options, baseStyleProps);
     return createElement(Component, resolve(props));
+  }
+
+  if (baseStyleProps) {
+    stylePropsOf.set(TastyWrappedComponent, [
+      ...baseStyleProps,
+      ...(options.styleProps ?? []),
+    ]);
   }
 
   nameComponent(
@@ -767,6 +783,8 @@ function tastyElement(options: ComponentOptions) {
 
     return createElement(type as ElementType, elementProps);
   }
+
+  stylePropsOf.set(TastyComponent, options.styleProps ?? []);
 
   nameComponent(
     TastyComponent,

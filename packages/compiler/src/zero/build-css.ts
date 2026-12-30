@@ -162,7 +162,7 @@ export function getBuild(
   const configured = configuredStyles(config);
 
   // Emit the configured at-rules, tokens and global styles (file mode only;
-  // inject mode handles injection per-file in the post hook).
+  // in inject mode, `prepareFile()` gives them to each file).
   if (!isInject) {
     for (const [name, css] of configured.properties) {
       writer.add(`@property:${name}`, css);

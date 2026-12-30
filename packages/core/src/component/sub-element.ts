@@ -41,8 +41,8 @@ export function createSubElementResolver(
 
     const elementProps: Props = {
       'data-element': name,
-      'data-qa': qa ?? qaOption,
-      'data-qaval': qaVal ?? qaValOption,
+      'data-qa': qa || qaOption,
+      'data-qaval': qaVal === 0 ? qaVal : qaVal || qaValOption,
       'data-theme': theme,
       ...dataAttributes,
       ...otherProps,

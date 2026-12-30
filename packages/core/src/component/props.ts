@@ -5,6 +5,8 @@
  * returns runs in every render.
  */
 
+import { baseStylePropsRegistry } from '../styles/base-props';
+import { BASE_STYLES } from '../styles/list';
 import type { Mods, Tokens } from '../types';
 import type { PropNames, Props } from './types';
 
@@ -22,6 +24,20 @@ export function takeProps(
     }
   }
   return taken;
+}
+
+/**
+ * The names of the style props: those that a component lists, and those that
+ * every component has.
+ */
+export function getStylePropNames(
+  styleProps: readonly string[] | undefined,
+): string[] {
+  return [
+    ...(styleProps ?? []),
+    ...BASE_STYLES,
+    ...baseStylePropsRegistry.list,
+  ];
 }
 
 /** Returns the function that moves the `modProps` out of `props`. */
@@ -118,7 +134,7 @@ export function withTheme(
  * call.
  */
 export function joinClassName(first: unknown, second: unknown): unknown {
-  if (!first || !second) return first || second;
+  if (!first || !second) return first || second || undefined;
   if (typeof first !== 'function' && typeof second !== 'function') {
     return `${first as string} ${second as string}`;
   }

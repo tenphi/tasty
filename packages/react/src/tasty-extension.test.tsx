@@ -55,6 +55,22 @@ describe('extension options', () => {
     expect(getComputedStyle(el).paddingTop).toBe('24px');
   });
 
+  it('gives a default to a prop of another component as is', () => {
+    const Chart = ({ display }: { display?: string }) => <i>{display}</i>;
+    const Bars = tasty(tasty(Chart, { display: 'bars' }), {});
+    const { container } = render(<Bars />);
+
+    expect(container.innerHTML).toBe('<i>bars</i>');
+  });
+
+  it('reads the style props of a configuration that comes after it', () => {
+    const Card = tasty(tasty({}), { width: '10px' });
+    configure({ baseStyleProps: ['width'] });
+    const { container } = render(<Card styles={{ width: '20px' }} />);
+
+    expect(getComputedStyle(container.firstElementChild!).width).toBe('20px');
+  });
+
   it('turns its modProps into mods instead of DOM attributes', () => {
     const Card = tasty(Base, { modProps: ['isActive'] as const });
     const { container } = render(<Card isActive />);

@@ -17,12 +17,8 @@ import {
   targetVersion,
 } from './bump-website.mjs';
 
-const GROUP = [
-  '@tastyle/astro',
-  '@tastyle/compiler',
-  '@tastyle/react',
-  'tastyle',
-];
+// The packages of Tasty that the website lists
+const GROUP = ['@tastyle/compiler', '@tastyle/react', 'tastyle'];
 const PLUGIN = '@tastyle/eslint-plugin';
 const GLAZE = '@tenphi/glaze';
 const SNAPSHOT = '0.0.0-snapshot.abc1234';

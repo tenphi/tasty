@@ -67,8 +67,8 @@ export interface RSCStyleCache {
   emittedKeys: Set<string>;
   /** What the next `computeStyles()` returns besides its own styles. */
   queue: InlineStyle[];
-  /** Maps dedup key -> its slot in `queue`, so slot-keyed CSS can be replaced. */
-  keyToIndex: Map<string, number>;
+  /** By their dedup key, so that slot-keyed CSS in `queue` can be replaced */
+  slots: Map<string, InlineStyle>;
   /** Set once {@link checkRequestScope} has looked at this cache. */
   scopeChecked?: boolean;
 }
@@ -79,7 +79,7 @@ export const createRSCCache = (): RSCStyleCache => ({
   namedKeyframes: new Map(),
   emittedKeys: new Set(),
   queue: [],
-  keyToIndex: new Map(),
+  slots: new Map(),
 });
 
 /**
@@ -325,11 +325,8 @@ export function rscProperty(
 
 /** Returns what the style functions queued, and clears the queue. */
 export function flushQueue(rscCache: RSCStyleCache): InlineStyle[] {
-  if (rscCache.queue.length === 0) return [];
-  const queue = rscCache.queue;
+  const { queue } = rscCache;
   rscCache.queue = [];
-  // The slots are gone with the buffer; a later replace has to append instead.
-  rscCache.keyToIndex.clear();
   return queue;
 }
 
@@ -386,12 +383,14 @@ export function pushRSCCSS(
   css: string,
   replace?: boolean,
 ): boolean {
+  const { queue, slots } = rscCache;
   const style = { css, isRaw: key.startsWith('raw:') || undefined };
   if (replace) {
-    const pendingIndex = rscCache.keyToIndex.get(key);
+    const slot = slots.get(key);
 
-    if (pendingIndex !== undefined) {
-      rscCache.queue[pendingIndex] = style;
+    // `useStyles()` takes it out of the queue and puts it back.
+    if (slot && queue.includes(slot)) {
+      slot.css = css;
       return true;
     }
   } else if (rscCache.emittedKeys.has(key)) {
@@ -399,8 +398,8 @@ export function pushRSCCSS(
   }
 
   rscCache.emittedKeys.add(key);
-  rscCache.keyToIndex.set(key, rscCache.queue.length);
-  rscCache.queue.push(style);
+  slots.set(key, style);
+  queue.push(style);
   return true;
 }
 

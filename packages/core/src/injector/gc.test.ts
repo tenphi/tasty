@@ -166,6 +166,37 @@ describe('GC: touch / gc', () => {
       expect(swept).toBe(0);
     });
 
+    it('writes the sheet once, and keeps the other rules in reach', () => {
+      const count = 30;
+      const classes = Array.from({ length: count }, (_, i) =>
+        injector.inject([
+          createStyleRule(`.test-${i}`, `order: ${i}`),
+          createStyleRule(`.test-${i}:hover`, `order: ${i}`),
+        ]),
+      );
+      const spin = injector.keyframes({ to: { rotate: '1turn' } });
+      const last = injector.injectGlobal([createStyleRule('.last', 'top: 0')]);
+      for (const [i, { dispose }] of classes.entries()) if (i % 3) dispose();
+
+      const sheet = document.head.querySelector('[data-tasty]')!;
+      const write = vi.spyOn(sheet, 'textContent', 'set');
+      expect(injector.gc({ force: true })).toBe(20);
+      expect(write).toHaveBeenCalledTimes(1);
+
+      for (const [i, { className }] of classes.entries()) {
+        expect(injector.getCSSTextForClasses([className])).toBe(
+          i % 3
+            ? ''
+            : `.test-${i} { order: ${i} }\n.test-${i}:hover { order: ${i} }`,
+        );
+      }
+      spin.dispose();
+      expect(injector.getCSSText()).not.toContain('@keyframes');
+      expect(injector.getCSSText()).toContain('.last');
+      last.dispose();
+      expect(injector.getCSSText()).not.toContain('.last');
+    });
+
     it('should clean up registry entries after eviction', () => {
       const { className, dispose } = injector.inject(
         [createStyleRule('.t0.t0', 'color: red')],

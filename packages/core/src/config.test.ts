@@ -1,9 +1,21 @@
 import { computeStyles } from './compute-styles';
 import { configure, resetConfig, getNamePrefix } from './config';
 import { getGlobalConfigTokens, getGlobalStyles } from './config-resources';
-import { destroy, getCSSText } from './injector';
+import { createInjector, destroy, getCSSText } from './injector';
 import { emitGlobalStyles } from './style-functions/global-styles';
 import type { Styles } from './styles/types';
+
+it('createInjector() leaves the mode of the page alone', () => {
+  resetConfig();
+  const own = createInjector();
+  computeStyles({ opacity: 0.5 });
+
+  // `insertRule()` leaves no text in the element.
+  expect(document.querySelector('[data-tasty]')!.textContent).toBe('');
+  own.destroy();
+  destroy();
+  resetConfig();
+});
 
 describe('configure() presets', () => {
   beforeEach(() => {

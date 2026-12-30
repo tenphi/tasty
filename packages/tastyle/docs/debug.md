@@ -87,4 +87,4 @@ gc({ force: true }); // deletes the rules that no element uses
 - **`<style data-tasty>` looks empty in DevTools**, because Tasty adds the rules with `insertRule()`. `getCSSText()` shows them.
 - **In a shadow root**, pass it: `getCSSTextForNode(element, { root })`.
 
-`gc()` keeps a rule that went out of use a moment ago: [Unused styles](injector.md#unused-styles). For a snapshot of the CSS in a test, see [Tests](injector.md#tests).
+`gc()` deletes a rule only when an earlier call, at least 10 seconds before, found it unused too: [Unused styles](injector.md#unused-styles). For a snapshot of the CSS in a test, see [Tests](injector.md#tests).

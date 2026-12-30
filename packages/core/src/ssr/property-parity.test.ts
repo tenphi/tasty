@@ -20,6 +20,7 @@ import { createPropertyGraph } from '../properties/infer-types';
 import { createRSCCache, rscAtRules } from '../rsc-cache';
 import { emitKeyframes } from '../style-functions/keyframes';
 import { emitProperty } from '../style-functions/property';
+import { emitRawCSS } from '../style-functions/raw-css';
 import type { Styles } from '../styles/types';
 import { angle, atRuleCases, atRulesIn } from '../test/at-rule-cases';
 import type { Render } from '../test/at-rule-cases';
@@ -384,6 +385,21 @@ it('hydration keeps a definition that only the server rendered', () => {
   style({ $rot: '30deg' })();
 
   expect(valueOnPage('--rot')).toBe('10deg');
+});
+
+it('hydration keeps the definition of a page with an @import', () => {
+  const collector = new ServerStyleCollector();
+  const renders = [
+    () => emitRawCSS('@layer a, b; @import url("data:text/css,"); p {}'),
+    define('$rot', angle('10deg')),
+    style({ $size: '4px' }),
+  ];
+  receive(serverRender(renders, collector), collector);
+  define('$rot', angle('20deg'))();
+  style({ $size: '5px' })();
+
+  expect(valueOnPage('--rot')).toBe('10deg');
+  expect(getCSSText()).not.toContain('@property');
 });
 
 it('isPropertyDefined() knows what only the server rendered', () => {

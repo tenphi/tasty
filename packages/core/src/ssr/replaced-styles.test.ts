@@ -14,6 +14,7 @@ import { emitRawCSS } from '../style-functions/raw-css';
 import type { Styles } from '../styles/types';
 
 import { ServerStyleCollector } from './collector';
+import { hydrateTastyClasses } from './hydrate';
 import { registerSSRCollectorGetterGlobal } from './ssr-collector-ref';
 
 type Render = () => unknown;
@@ -477,6 +478,23 @@ it('two copies of Tasty know what the other one wrote', async () => {
 });
 
 it.each([true, false])(
+  'hydrateTastyClasses() can run again, for a second root (with a list: %s)',
+  (hasList) => {
+    const render = (z: number) => globalStyles({ zIndex: z }, 'a');
+    hydrate(render(1));
+    show('<p class="x">');
+    const list = hasList ? [...window.__TASTY__!] : undefined;
+    hydrateTastyClasses(list);
+
+    render(2)();
+    hydrateTastyClasses(list);
+    render(1)();
+    expect(valueOf('z-index')).toBe('1');
+    expect(window.__TASTY__).toHaveLength(1);
+  },
+);
+
+it.each([true, false])(
   'styles keep their place while they are empty (hydrated: %s)',
   (isHydrated) => {
     const global = (z: number | null, id: string) =>
@@ -511,6 +529,32 @@ it.each([true, false])(
     expect(valueOf('z-index')).toBe('3');
   },
 );
+
+it('styles with an `id` move to another selector', () => {
+  const element = document.createElement('p');
+  element.className = 'b';
+  document.body.append(element);
+
+  emitGlobalStyles('.a', { zIndex: 1 }, { id: 'layer' });
+  emitGlobalStyles('.b', { zIndex: 1 }, { id: 'layer' });
+
+  expect(getComputedStyle(element).zIndex).toBe('1');
+  element.className = 'a';
+  expect(getComputedStyle(element).zIndex).toBe('auto');
+  element.remove();
+});
+
+it('styles keep their place when the browser drops them', () => {
+  const global = (selector: string, z: number, id: string) =>
+    emitGlobalStyles(selector, { zIndex: z }, { id });
+  show('<p class="x">');
+  global('.x', 1, 'a');
+  global('.x', 2, 'b');
+  global('.x::-moz-x', 3, 'a');
+  global('.x', 4, 'a');
+
+  expect(valueOf('z-index')).toBe('2');
+});
 
 describe('raw CSS that only the browser writes', () => {
   const late = (z: number) => rawCSS(`.x { z-index: ${z} }`, 'late');

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { computeStyles } from '../compute-styles';
 import { configure, getGlobalInjector, resetConfig } from '../config';
-import { inject } from '../injector';
+import { getCSSText, inject } from '../injector';
+import { HYDRATED_RULE_INDEX } from '../injector/types';
 import { setWarningHandler } from '../pipeline/warnings';
 import { emitCounterStyle } from '../style-functions/counter-style';
 import { emitFontFace } from '../style-functions/font-face';
@@ -849,6 +850,16 @@ describe('ServerStyleCollector with pipeline', () => {
   });
 });
 
+/** The class that the browser gives to a chunk. */
+const injectChunk = (cacheKey: string) =>
+  inject([{ selector: '', declarations: 'color: red', needsClassName: true }], {
+    cacheKey,
+  }).className;
+
+const isFromServer = (className: string) =>
+  getGlobalInjector()._sheetManager.getRegistry(document).rules.get(className)
+    ?.ruleIndex === HYDRATED_RULE_INDEX;
+
 // ============================================================================
 // hydrateTastyClasses
 // ============================================================================
@@ -898,12 +909,8 @@ describe('hydrateTastyClasses', () => {
     hydrateTastyClasses([className]);
 
     expect((window as any).__tastyle_injector__).toBeUndefined();
-    expect(
-      getGlobalInjector().allocateClassName(cacheKey).isNewAllocation,
-    ).toBe(false);
-    const registry = getGlobalInjector()._sheetManager.getRegistry(document);
-    expect(registry.rules.has(className)).toBe(true);
-    expect(registry.rules.get(className)!.ruleIndex).toBe(-2);
+    expect(injectChunk(cacheKey)).toBe(className);
+    expect(isFromServer(className)).toBe(true);
   });
 
   it('reads from window.__TASTY__', () => {
@@ -913,30 +920,35 @@ describe('hydrateTastyClasses', () => {
 
     hydrateTastyClasses();
 
-    expect(
-      getGlobalInjector().allocateClassName(cacheKey).isNewAllocation,
-    ).toBe(false);
-    const registry = getGlobalInjector()._sheetManager.getRegistry(document);
-    expect(registry.rules.has(className)).toBe(true);
+    expect(injectChunk(cacheKey)).toBe(className);
+    expect(isFromServer(className)).toBe(true);
   });
 
-  it('registers immediately when the global injector already exists', () => {
-    const instance = getGlobalInjector();
-
+  it('works when the global injector already exists', () => {
+    injectChunk('any');
     hydrateTastyClasses(['t-ready']);
+    injectChunk('other');
 
-    const registry = instance._sheetManager.getRegistry(document);
-    expect(registry.rules.get('t-ready')?.ruleIndex).toBe(-2);
+    expect(isFromServer('t-ready')).toBe(true);
+  });
+
+  it('reads a list that replaces another one', () => {
+    window.__TASTY__ = ['t-one', 't-two'];
+    injectChunk('any');
+    window.__TASTY__ = ['t-ready'];
+    hydrateTastyClasses();
+    injectChunk('other');
+
+    expect(isFromServer('t-ready')).toBe(true);
   });
 
   it('keeps them for the time after destroy()', () => {
     const instance = getGlobalInjector();
     hydrateTastyClasses(['t-ready']);
     instance.destroy();
-    instance.allocateClassName('any');
+    injectChunk('any');
 
-    const registry = instance._sheetManager.getRegistry(document);
-    expect(registry.rules.get('t-ready')?.ruleIndex).toBe(-2);
+    expect(isFromServer('t-ready')).toBe(true);
   });
 
   it('inject() treats hydrated entries as already injected', () => {
@@ -966,12 +978,7 @@ describe('hydrateTastyClasses', () => {
 
     hydrateTastyClasses([expectedClassName]);
 
-    // allocateClassName finds the SSR entry via hash match
-    const alloc = getGlobalInjector().allocateClassName(cacheKey);
-    expect(alloc.className).toBe(expectedClassName);
-    expect(alloc.isNewAllocation).toBe(false);
-
-    // inject() with the same cacheKey hits the "already injected" path
+    // inject() finds the SSR entry via hash match
     const result = inject(
       [
         {
@@ -984,11 +991,13 @@ describe('hydrateTastyClasses', () => {
     );
     expect(result.className).toBe(expectedClassName);
     expect(typeof result.dispose).toBe('function');
+    expect(isFromServer(expectedClassName)).toBe(true);
+    expect(getCSSText()).not.toContain('purple');
 
-    // New className allocations produce a hash-based class
-    const newAlloc = getGlobalInjector().allocateClassName('NEW:chunk');
-    expect(newAlloc.isNewAllocation).toBe(true);
-    expect(newAlloc.className).toMatch(/^t[a-z0-9]+$/);
+    // A new key gives a class of the browser
+    const newClassName = injectChunk('NEW:chunk');
+    expect(newClassName).toMatch(/^t[a-z0-9]+$/);
+    expect(isFromServer(newClassName)).toBe(false);
   });
 
   it('RSC and client produce the same class name for the same cache key', () => {
@@ -1001,12 +1010,7 @@ describe('hydrateTastyClasses', () => {
     // Simulate hydration with the server's class list
     hydrateTastyClasses([serverAlloc.className]);
 
-    // Client allocates for the same cache key — should match
-    const clientAlloc = getGlobalInjector().allocateClassName(cacheKey);
-    expect(clientAlloc.className).toBe(serverAlloc.className);
-    expect(clientAlloc.isNewAllocation).toBe(false);
-
-    // inject() also reuses the hydrated class
+    // inject() reuses the hydrated class for the same cache key
     const result = inject(
       [
         {
@@ -1237,7 +1241,6 @@ describe('ServerStyleCollector namePrefix', () => {
     const collector = new ServerStyleCollector();
     const cacheKey = 'shared:cache:key';
     const serverAlloc = collector.allocateClassName(cacheKey);
-    const clientAlloc = getGlobalInjector().allocateClassName(cacheKey);
-    expect(serverAlloc.className).toBe(clientAlloc.className);
+    expect(injectChunk(cacheKey)).toBe(serverAlloc.className);
   });
 });

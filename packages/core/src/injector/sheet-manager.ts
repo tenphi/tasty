@@ -24,17 +24,6 @@ import type {
   StyleRule,
 } from './types';
 
-const supportsConstructableSheets =
-  typeof CSSStyleSheet !== 'undefined' &&
-  (() => {
-    try {
-      new CSSStyleSheet();
-      return true;
-    } catch {
-      return false;
-    }
-  })();
-
 function wrapAtRules(css: string, atRules?: string[]): string {
   return (
     atRules?.reduce((wrapped, atRule) => `${atRule} { ${wrapped} }`, css) ?? css
@@ -169,54 +158,9 @@ export class SheetManager {
   }
 
   /**
-   * Remove rule indices from a text-mode sheet and rewrite the element's text.
-   * Returns the indices that were actually removed.
-   */
-  private deleteTextRules(sheet: SheetInfo, indices: number[]): number[] {
-    const rules = sheet.textRules;
-    if (!rules) return [];
-
-    const removed = [...new Set(indices)]
-      .filter((idx) => idx >= 0 && idx < rules.length)
-      .sort((a, b) => b - a);
-
-    for (const idx of removed) {
-      rules.splice(idx, 1);
-    }
-
-    if (removed.length > 0) this.writeText(sheet);
-
-    return removed;
-  }
-
-  /**
-   * Delete the rules at `indices` from a CSSOM sheet. Returns the indices that
-   * were actually removed.
-   */
-  private deleteSheetRules(sheet: SheetInfo, indices: number[]): number[] {
-    const styleSheet = this.getCSSSheet(sheet);
-    if (!styleSheet) return [];
-
-    const removed: number[] = [];
-
-    // From the last one, so that the other indices still fit.
-    for (const index of [...indices].sort((a, b) => b - a)) {
-      if (index < 0 || index >= styleSheet.cssRules.length) continue;
-
-      try {
-        styleSheet.deleteRule(index);
-        removed.push(index);
-      } catch (error) {
-        console.warn(`[Tasty] Failed to delete rule at index ${index}:`, error);
-      }
-    }
-
-    return removed;
-  }
-
-  /**
-   * Determine the injection mode for a root.
-   * ShadowRoot uses adopted stylesheets when supported; Document uses <style> elements.
+   * Determine the injection mode for a root. A shadow root adopts its sheets,
+   * and a document has `<style>` elements. So has a shadow root in jsdom, where
+   * a sheet can be made but not adopted.
    */
   private detectInjectionMode(root: Document | ShadowRoot): InjectionMode {
     const doc = getDocument(root);
@@ -225,7 +169,7 @@ export class SheetManager {
       root !== doc &&
       // A document without a window has no sheets to adopt.
       doc.defaultView &&
-      supportsConstructableSheets &&
+      'adoptedStyleSheets' in root &&
       !this.config.forceTextInjection
     ) {
       return 'adopted';
@@ -377,35 +321,30 @@ export class SheetManager {
     return style;
   }
 
-  /** Insert a rule, after the others of its sheet by default. Returns its index. */
-  private addRule(
-    sheet: SheetInfo,
-    styleSheet: CSSStyleSheet,
-    css: string,
-    index = sheet.ruleCount,
-  ): number {
-    return styleSheet.insertRule(
-      css,
-      Math.min(index, styleSheet.cssRules.length),
-    );
-  }
-
   /**
-   * The same for the text of a style element.
+   * Insert a rule, after the others of its sheet by default. Returns its index.
    *
    * `textContent` cannot be edited rule by rule, so a text-mode sheet keeps the
    * texts in `textRules`: a change before the end rebuilds the element from them.
    */
-  private addTextRule(
+  private addRule(
     sheet: SheetInfo,
     css: string,
     index = sheet.ruleCount,
   ): number {
-    const style = sheet.sheet!;
-    sheet.textRules?.splice(index, 0, css);
-    if (index < sheet.ruleCount) this.writeText(sheet);
-    else style.textContent = (style.textContent || '') + '\n' + css;
-
+    const styleSheet = sheet.textMode ? null : this.getCSSSheet(sheet);
+    if (styleSheet) {
+      index = styleSheet.insertRule(
+        css,
+        Math.min(index, styleSheet.cssRules.length),
+      );
+    } else {
+      const style = sheet.sheet!;
+      sheet.textRules?.splice(index, 0, css);
+      if (index < sheet.ruleCount) this.writeText(sheet);
+      else style.textContent = (style.textContent || '') + '\n' + css;
+    }
+    sheet.ruleCount++;
     return index;
   }
 
@@ -424,18 +363,12 @@ export class SheetManager {
     root: Document | ShadowRoot,
     before?: RuleInfo,
   ): RuleInfo | null {
-    // Find or create a sheet with available space
-    let targetSheet = before
-      ? registry.sheets[before.sheetIndex]
-      : this.findAvailableSheet(registry);
-
-    if (!targetSheet) {
-      targetSheet = this.createSheet(registry, root);
-    }
-
-    const sheetIndex = registry.sheets.indexOf(targetSheet);
-
     try {
+      const targetSheet = before
+        ? registry.sheets[before.sheetIndex]
+        : this.getSheet(registry, root);
+      const sheetIndex = registry.sheets.indexOf(targetSheet);
+
       // Group rules by selector, at-rules, startingStyle and layer to combine
       // declarations. A later layer stays a rule of its own: see
       // `StyleResult.layer`.
@@ -462,82 +395,50 @@ export class SheetManager {
       // Insert grouped rules
       const indices: number[] = [];
 
-      const recordInsertion = (index: number): void => {
-        targetSheet.ruleCount++;
-        indices.push(index);
-      };
-      const nextIndex = () => before && before.ruleIndex + indices.length;
+      const insert = (rule: StyleRule, selector: string): void => {
+        const { declarations } = rule;
+        const css = wrapAtRules(
+          `${selector} { ${rule.startingStyle ? `@starting-style { ${declarations} }` : declarations} }`,
+          rule.atRules,
+        );
 
-      for (const rule of groupedRules.values()) {
-        const declarations = rule.declarations;
-        const innerContent = rule.startingStyle
-          ? `@starting-style { ${declarations} }`
-          : declarations;
-        const baseRule = `${rule.selector} { ${innerContent} }`;
-        const fullRule = wrapAtRules(baseRule, rule.atRules);
-
-        // Insert individual rule
-        const styleElement = targetSheet.sheet;
-        const styleSheet = this.getCSSSheet(targetSheet);
-
-        if (!targetSheet.textMode && styleSheet) {
-          try {
-            recordInsertion(
-              this.addRule(targetSheet, styleSheet, fullRule, nextIndex()),
-            );
-          } catch (e) {
-            // If the browser rejects the combined selector (e.g., vendor pseudo-elements),
-            // try to split and insert each selector independently. Skip unsupported ones.
-            const selectors = splitSelectorsSafely(rule.selector);
-            if (selectors.length > 1) {
-              for (const sel of selectors) {
-                const singleBase = `${sel} { ${innerContent} }`;
-                const singleRule = wrapAtRules(singleBase, rule.atRules);
-
-                try {
-                  recordInsertion(
-                    this.addRule(
-                      targetSheet,
-                      styleSheet,
-                      singleRule,
-                      nextIndex(),
-                    ),
-                  );
-                } catch (singleErr) {
-                  warnAboutRejectedRule(
-                    registry,
-                    styleSheet,
-                    sel,
-                    singleRule,
-                    singleErr,
-                  );
-                }
-              }
-            } else {
-              warnAboutRejectedRule(
-                registry,
-                styleSheet,
-                rule.selector,
-                fullRule,
-                e,
-              );
-            }
-          }
-        } else if (styleElement) {
-          recordInsertion(this.addTextRule(targetSheet, fullRule, nextIndex()));
-        }
-
-        // Report a detached style element only if there are issues and we're not using forceTextInjection
-        if (
-          styleElement &&
-          !styleElement.parentNode &&
-          !this.config.forceTextInjection
-        ) {
-          console.error(
-            '[Tasty] SheetManager: style element is not attached to the DOM; rules will not apply.',
-            { className },
+        try {
+          indices.push(
+            this.addRule(
+              targetSheet,
+              css,
+              before && before.ruleIndex + indices.length,
+            ),
           );
+        } catch (error) {
+          // The browser drops the rule for one selector that it doesn't know,
+          // such as the pseudo-element of another browser. The others stay.
+          const selectors = splitSelectorsSafely(selector);
+          if (selectors.length > 1) {
+            for (const single of selectors) insert(rule, single);
+          } else {
+            warnAboutRejectedRule(
+              registry,
+              this.getCSSSheet(targetSheet)!,
+              selector,
+              css,
+              error,
+            );
+          }
         }
+      };
+
+      for (const rule of groupedRules.values()) insert(rule, rule.selector);
+
+      // Report a detached style element only if there are issues and we're not using forceTextInjection
+      if (
+        targetSheet.sheet?.parentNode === null &&
+        !this.config.forceTextInjection
+      ) {
+        console.error(
+          '[Tasty] SheetManager: style element is not attached to the DOM; rules will not apply.',
+          { className },
+        );
       }
 
       if (indices.length === 0) {
@@ -555,7 +456,6 @@ export class SheetManager {
         className,
         ruleIndex: indices[0],
         sheetIndex,
-        endRuleIndex: indices[indices.length - 1],
         indices,
       };
     } catch (error) {
@@ -577,16 +477,15 @@ export class SheetManager {
     root: Document | ShadowRoot,
   ): RuleInfo | null {
     const old = registry.globalRules.get(globalKey);
-    const ruleInfo = this.insertRule(
-      registry,
-      // A rule without an effect keeps the place for the next ones.
-      flattenedRules.length
-        ? flattenedRules
-        : [{ selector: ':not(*)', declarations: '' }],
-      globalKey,
-      root,
-      old,
-    );
+    const insert = (rules: StyleRule[]) =>
+      this.insertRule(registry, rules, globalKey, root, old);
+    // Without rules, or when the browser drops all of them, one without an
+    // effect keeps the place for the next ones.
+    const ruleInfo =
+      insert(flattenedRules) ??
+      (old || !flattenedRules.length
+        ? insert([{ selector: ':not(*)', declarations: '' }])
+        : null);
     if (old) this.deleteGlobalRule(registry, globalKey);
 
     if (ruleInfo) registry.globalRules.set(globalKey, ruleInfo);
@@ -612,22 +511,31 @@ export class SheetManager {
     indices: number[],
   ): void {
     const sheet = registry.sheets[sheetIndex];
+    // Rules of the server have none.
     if (!sheet) return;
 
-    const deleted = sheet.textMode
-      ? this.deleteTextRules(sheet, indices)
-      : this.deleteSheetRules(sheet, indices);
-    if (deleted.length === 0) return;
+    const deleted = new Set(indices);
+    const moved: number[] = [];
+    let count = 0;
+    for (let i = 0; i < sheet.ruleCount; i++) {
+      moved.push(count);
+      if (!deleted.has(i)) count++;
+    }
+    sheet.ruleCount = count;
 
-    sheet.ruleCount = Math.max(0, sheet.ruleCount - deleted.length);
+    if (sheet.textRules) {
+      sheet.textRules = sheet.textRules.filter((_, i) => !deleted.has(i));
+      this.writeText(sheet);
+    } else {
+      const styleSheet = this.getCSSSheet(sheet);
+      // From the last one, so that the other indices still fit.
+      for (const index of [...deleted].sort((a, b) => b - a)) {
+        // A `<style>` that was moved in the page has lost its rules.
+        if (styleSheet?.cssRules[index]) styleSheet.deleteRule(index);
+      }
+    }
 
-    deleted.sort((a, b) => a - b);
-
-    this.moveIndices(registry, sheetIndex, (index) => {
-      let before = 0;
-      while (before < deleted.length && deleted[before] < index) before++;
-      return index - before;
-    });
+    this.moveIndices(registry, sheetIndex, (index) => moved[index]);
   }
 
   /** Keeps the indices of the rules of a sheet right after a change in it. */
@@ -641,7 +549,6 @@ export class SheetManager {
 
       info.indices = info.indices.map(moved);
       info.ruleIndex = info.indices[0];
-      info.endRuleIndex = info.indices[info.indices.length - 1];
     };
 
     registry.rules.forEach(shiftRuleInfo);
@@ -658,145 +565,58 @@ export class SheetManager {
    * Delete a CSS rule from the sheet. A class without `indices` has no rule in
    * a sheet: the server rendered it, or its rules are not written yet.
    */
-  deleteRule(registry: RootRegistry, ruleInfo: RuleInfo): void {
-    if (!ruleInfo.indices?.length) return;
-
-    try {
-      this.deleteIndices(registry, ruleInfo.sheetIndex, ruleInfo.indices);
-    } catch (error) {
-      console.warn('[Tasty] Failed to delete CSS rule:', error);
-    }
+  deleteRule(registry: RootRegistry, { sheetIndex, indices }: RuleInfo): void {
+    if (indices) this.deleteIndices(registry, sheetIndex, indices);
   }
 
   /**
-   * The last sheet, if it has space. The ones before it can have space too, but
-   * a new rule comes after all others.
+   * The last sheet, or a new one if it is full. The ones before it can have
+   * space too, but a new rule comes after all others.
    */
-  private findAvailableSheet(registry: RootRegistry): SheetInfo | undefined {
+  private getSheet(
+    registry: RootRegistry,
+    root: Document | ShadowRoot,
+  ): SheetInfo {
     const sheet = registry.sheets.at(-1);
     const max = this.config.maxRulesPerSheet || Infinity;
-    return sheet && sheet.ruleCount < max ? sheet : undefined;
+    return sheet && sheet.ruleCount < max
+      ? sheet
+      : this.createSheet(registry, root);
   }
 
   /**
-   * Delete the given classes: their rules leave the sheets and every registry
-   * entry pointing at them is dropped.
-   *
-   * Deciding *what* is unused belongs to `StyleInjector.gc()`, which owns the
-   * DOM scan and the capacity policy. This only re-checks that each class is
-   * still safe to delete, and reports how many were.
-   *
-   * @returns Number of classes actually deleted.
+   * Delete classes: their rules leave the sheets, and the registry forgets them.
+   * `StyleInjector.gc()` decides which ones can go.
    */
-  public deleteClasses(
-    registry: RootRegistry,
-    classNames: Iterable<string>,
-  ): number {
-    const selected = Array.from(classNames)
-      .map((className) => {
-        const ruleInfo = registry.rules.get(className);
-        return ruleInfo ? { className, ruleInfo } : null;
-      })
-      .filter((entry): entry is NonNullable<typeof entry> => entry != null);
+  deleteClasses(registry: RootRegistry, classNames: string[]): void {
+    const deleted = new Set(classNames);
+    // All rules of a sheet at once: each change of a text writes all of it.
+    const indices: number[][] = registry.sheets.map(() => []);
 
-    if (selected.length === 0) return 0;
+    for (const className of deleted) {
+      const info = registry.rules.get(className)!;
+      indices[info.sheetIndex].push(...info.indices!);
+      registry.rules.delete(className);
+      registry.pinCounts.delete(className);
+      registry.unusedSince.delete(className);
+    }
+    indices.forEach((list, sheetIndex) => {
+      if (list.length) this.deleteIndices(registry, sheetIndex, list);
+    });
 
-    const deleted = new Set<string>();
-
-    // Group by sheet for efficient deletion
-    const rulesBySheet = new Map<
-      number,
-      { className: string; ruleInfo: RuleInfo }[]
-    >();
-
-    // Calculate CSS size before deletion and group rules
-    for (const { className, ruleInfo } of selected) {
-      const sheetIndex = ruleInfo.sheetIndex;
-
-      const rules = rulesBySheet.get(sheetIndex);
-      if (rules) rules.push({ className, ruleInfo });
-      else rulesBySheet.set(sheetIndex, [{ className, ruleInfo }]);
+    for (const [key, className] of registry.cacheKeyToClassName) {
+      if (deleted.has(className)) registry.cacheKeyToClassName.delete(key);
     }
 
-    // Delete rules from each sheet (in reverse order to preserve indices)
-    for (const rulesInSheet of rulesBySheet.values()) {
-      // Sort by rule index in descending order for safe deletion
-      rulesInSheet.sort((a, b) => b.ruleInfo.ruleIndex - a.ruleInfo.ruleIndex);
-
-      for (const { className, ruleInfo } of rulesInSheet) {
-        // SAFETY 1: Never delete a class someone pinned
-        if ((registry.pinCounts.get(className) ?? 0) > 0) {
-          // Class was pinned again between collection and deletion
-          continue;
-        }
-
-        // SAFETY 2: Ensure rule wasn't replaced
-        // Between scheduling and execution a class may have been replaced with a new RuleInfo
-        const currentInfo = registry.rules.get(className);
-        if (currentInfo !== ruleInfo) {
-          // Rule was replaced; skip deletion of the old reference
-          continue;
-        }
-
-        // SAFETY 3: Verify the sheet entry is still valid and accessible
-        const sheetInfo = registry.sheets[ruleInfo.sheetIndex];
-        if (!sheetInfo || (!sheetInfo.sheet && !sheetInfo.constructableSheet)) {
-          // Sheet was removed or corrupted; skip this rule
-          continue;
-        }
-
-        // SAFETY 4: Verify the rule storage itself is accessible.
-        // Text-mode sheets are backed by `textRules`, not CSSOM, so a missing
-        // CSSStyleSheet is expected there and must not block cleanup.
-        const styleSheet = this.getCSSSheet(sheetInfo);
-        if (!sheetInfo.textMode && !styleSheet) {
-          // Stylesheet not available; skip this rule
-          continue;
-        }
-
-        // SAFETY 5: Verify rule index is still within valid range
-        const maxRuleIndex =
-          (sheetInfo.textMode
-            ? (sheetInfo.textRules?.length ?? 0)
-            : (styleSheet?.cssRules.length ?? 0)) - 1;
-        const startIdx = ruleInfo.ruleIndex;
-        const endIdx = ruleInfo.endRuleIndex ?? ruleInfo.ruleIndex;
-
-        if (startIdx < 0 || endIdx > maxRuleIndex || startIdx > endIdx) {
-          // Rule indices are out of bounds; skip this rule
-          continue;
-        }
-
-        // All safety checks passed - proceed with deletion
-        this.deleteRule(registry, ruleInfo);
-        registry.rules.delete(className);
-        registry.pinCounts.delete(className);
-        registry.unusedSince.delete(className);
-
-        // Last class animating these keyframes: nothing refers to them now.
-        for (const [key, entry] of registry.localKeyframes) {
-          if (!entry.owners.delete(className)) continue;
-          if (entry.owners.size === 0) {
-            entry.dispose();
-            registry.localKeyframes.delete(key);
-          }
-        }
-        deleted.add(className);
+    // With the last class that animates them, keyframes go too.
+    for (const [key, { owners, dispose }] of registry.localKeyframes) {
+      const { size } = owners;
+      for (const owner of owners) if (deleted.has(owner)) owners.delete(owner);
+      if (size && !owners.size) {
+        dispose();
+        registry.localKeyframes.delete(key);
       }
     }
-
-    // Cache keys are indexed by key, not by className, so finding the ones that
-    // point at a deleted class means scanning the map — once for the whole
-    // batch rather than once per class.
-    if (deleted.size > 0) {
-      for (const [key, mappedClassName] of registry.cacheKeyToClassName) {
-        if (deleted.has(mappedClassName)) {
-          registry.cacheKeyToClassName.delete(key);
-        }
-      }
-    }
-
-    return deleted.size;
   }
 
   /**
@@ -841,23 +661,13 @@ export class SheetManager {
         };
       }
 
-      const targetSheet =
-        this.findAvailableSheet(registry) ?? this.createSheet(registry, root);
-      const sheetIndex = registry.sheets.indexOf(targetSheet);
-
-      const styleSheet = this.getCSSSheet(targetSheet);
-      const ruleIndex =
-        !targetSheet.textMode && styleSheet
-          ? this.addRule(targetSheet, styleSheet, fullRule)
-          : this.addTextRule(targetSheet, fullRule);
-
-      targetSheet.ruleCount++;
+      const sheet = this.getSheet(registry, root);
 
       return {
         info: {
           name,
-          ruleIndex,
-          sheetIndex,
+          ruleIndex: this.addRule(sheet, fullRule),
+          sheetIndex: registry.sheets.indexOf(sheet),
         },
         declarations,
       };
@@ -871,11 +681,7 @@ export class SheetManager {
    * Delete keyframes rule
    */
   deleteKeyframes(registry: RootRegistry, info: KeyframesInfo): void {
-    try {
-      this.deleteIndices(registry, info.sheetIndex, [info.ruleIndex]);
-    } catch (error) {
-      console.warn('[Tasty] Failed to delete keyframes:', error);
-    }
+    this.deleteIndices(registry, info.sheetIndex, [info.ruleIndex]);
   }
 
   /**

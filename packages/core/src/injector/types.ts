@@ -23,7 +23,11 @@ export interface GlobalInjectResult {
 export interface StyleInjectorConfig {
   nonce?: string;
   maxRulesPerSheet?: number; // default: 8192
-  forceTextInjection?: boolean; // default: auto-detected (true in test environments, false otherwise)
+  /**
+   * Write rules as the text of a `<style>` element, not with `insertRule()`.
+   * @default false, and true for `createInjector()` in a test environment
+   */
+  forceTextInjection?: boolean;
   /**
    * Automatically infer and register CSS @property declarations
    * from custom property values. When false, only explicit @property are used.
@@ -111,22 +115,13 @@ export interface GCOptions {
 
 /** Sentinel for hydrated (server-rendered) rules not yet backed by a real sheet entry. */
 export const HYDRATED_RULE_INDEX = -2;
-/** Sentinel for pre-allocated class names whose CSS hasn't been injected yet. */
-export const PLACEHOLDER_RULE_INDEX = -1;
-/**
- * Sentinel for class names whose rules are queued for a batched sheet write.
- * Distinct from `PLACEHOLDER_RULE_INDEX`: a placeholder still needs its rules
- * built and inserted, whereas a pending entry already owns a queued write and
- * must not be injected twice.
- */
+/** Sentinel for class names whose rules are still on their way to a sheet. */
 export const PENDING_RULE_INDEX = -3;
 
 export interface RuleInfo {
   className: string;
   ruleIndex: number;
   sheetIndex: number;
-  /** Inclusive end index of the contiguous block of inserted rules for this className */
-  endRuleIndex?: number;
   /**
    * The index of each rule of this class, in ascending order. Absent while the
    * class has no rule in a sheet.
@@ -184,9 +179,9 @@ export interface RootRegistry {
   /** Global rules tracking for index adjustment */
   globalRules: Map<string, RuleInfo>; // globalKey -> rule info
   /**
-   * className -> when the class was first noticed to be carrying nothing:
-   * injection, or the first sweep that looked and did not find it on an
-   * element. Cleared the moment a sweep finds it rendered again.
+   * className -> when the class was first noticed to be carrying nothing: the
+   * first sweep that looked and did not find it on an element. Cleared the
+   * moment a sweep finds it rendered again, or a render asks for it.
    *
    * Deliberately "when it was noticed", not "when it stopped being rendered".
    * Nothing observes the moment an element leaves, so a class that unmounted
@@ -195,8 +190,9 @@ export interface RootRegistry {
    * grace window entirely. Starting the clock at the sighting gives every
    * class the same full window, whenever it actually went.
    *
-   * Written only by the sweep's own DOM scan and at injection, so rendering
-   * never pays for it.
+   * Set only by the sweep's own DOM scan, so rendering never pays for it.
+   * Component caches answer most renders, so the first sighting also drops
+   * those: see `StyleInjector.evictions`.
    */
   unusedSince: Map<string, number>;
   /**
@@ -218,7 +214,9 @@ export interface RootRegistry {
   touchCount: number;
   /** The at-rules that the server wrote, by their `hashAtRule()` */
   serverAtRules: Set<string>;
-  /** How many entries of `window.__TASTY__` this registry has read */
+  /** The `window.__TASTY__` that this registry read last */
+  serverNames?: string[];
+  /** How many entries of it this registry has read */
   serverNamesRead: number;
   /** Whether the names of the `<style>` tags of Server Components have been read */
   rscStylesScanned: boolean;
@@ -261,7 +259,7 @@ export interface KeyframesCacheEntry {
    * only between `keyframes()` and the flush; disposing in that window cancels
    * the write instead of deleting a rule that was never inserted.
    */
-  pending?: QueuedWrite;
+  pending?: QueuedWrite | null;
 }
 
 /**

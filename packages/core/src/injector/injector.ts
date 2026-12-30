@@ -8,11 +8,7 @@ import type { StyleResult } from '../pipeline';
 import { getEffectiveDefinition } from '../properties';
 import type { InferenceRule } from '../properties/infer-types';
 import { hashAtRule, hashString } from '../utils/hash';
-import {
-  checkInDevEnv,
-  warnNameConflict,
-  warnOnceDev,
-} from '../utils/warnings';
+import { checkInDevEnv, warnNameConflict } from '../utils/warnings';
 import {
   DEFAULT_NAME_PREFIX,
   makeClassName,
@@ -45,11 +41,7 @@ import {
   formatFunctionPrelude,
   parseFunctionName,
 } from '../functions';
-import {
-  HYDRATED_RULE_INDEX,
-  PENDING_RULE_INDEX,
-  PLACEHOLDER_RULE_INDEX,
-} from './types';
+import { PENDING_RULE_INDEX } from './types';
 import type {
   CounterStyleDescriptors,
   FontFaceDescriptors,
@@ -65,7 +57,6 @@ import type {
   PropertyDefinition,
   RawCSSResult,
   RootRegistry,
-  RuleInfo,
   StyleInjectorConfig,
   StyleRule,
 } from './types';
@@ -106,14 +97,6 @@ const EMPTY_KEYFRAMES_INFO = {
   sheetIndex: PENDING_RULE_INDEX,
 } as unknown as KeyframesInfo;
 
-/** A class name reserved by `allocateClassName()` whose CSS was never injected. */
-function isPreAllocated(ruleInfo: RuleInfo): boolean {
-  return (
-    ruleInfo.ruleIndex === PLACEHOLDER_RULE_INDEX &&
-    ruleInfo.sheetIndex === PLACEHOLDER_RULE_INDEX
-  );
-}
-
 export class StyleInjector {
   private sheetManager: SheetManager;
   private config: StyleInjectorConfig;
@@ -124,9 +107,10 @@ export class StyleInjector {
   private classRegex: RegExp;
 
   /**
-   * Bumped whenever class rules are deleted — by `gc()`, `cleanup()` or
-   * `destroy()` — so a cache of class names handed out earlier, such as a
-   * `tasty()` factory's, knows they may no longer have rules behind them.
+   * Bumped by `destroy()`, and when a sweep finds a class that went out of use:
+   * from then on its rules can go. A cache of class names handed out earlier,
+   * such as a `tasty()` factory's, starts again, so the next render asks
+   * `inject()` for the class, which keeps it.
    */
   evictions = 0;
 
@@ -242,112 +226,6 @@ export class StyleInjector {
   }
 
   /**
-   * Generate a deterministic class name from a cache key using content hash.
-   * The same cache key always produces the same class name across environments
-   * with the same `namePrefix`.
-   */
-  private generateClassName(cacheKey: string): string {
-    return makeClassName(this.namePrefix, hashString(cacheKey));
-  }
-
-  /**
-   * Check if `className` was hydrated from server-rendered styles and,
-   * if so, wire the cacheKey mapping. Returns true on hit.
-   */
-  private tryHydratedHit(
-    registry: RootRegistry,
-    cacheKey: string,
-    className: string,
-  ): boolean {
-    syncServerStyles(this.sheetManager, registry);
-    const rule = registry.rules.get(className);
-    if (
-      rule &&
-      rule.ruleIndex === HYDRATED_RULE_INDEX &&
-      rule.sheetIndex === HYDRATED_RULE_INDEX
-    ) {
-      registry.cacheKeyToClassName.set(cacheKey, className);
-      return true;
-    }
-    return false;
-  }
-
-  /**
-   * Allocate a className for a cacheKey without injecting styles yet.
-   * This allows separating className allocation (render phase) from style injection (insertion phase).
-   */
-  allocateClassName(
-    cacheKey: string,
-    options?: { root?: Document | ShadowRoot },
-  ): { className: string; isNewAllocation: boolean } {
-    const root = options?.root || document;
-    const registry = this.sheetManager.getRegistry(root);
-
-    // Check if we can reuse existing className for this cache key
-    if (registry.cacheKeyToClassName.has(cacheKey)) {
-      const className = registry.cacheKeyToClassName.get(cacheKey)!;
-      return {
-        className,
-        isNewAllocation: false,
-      };
-    }
-
-    // Generate deterministic className from cache key
-    const className = this.generateClassName(cacheKey);
-
-    // Check if this className was hydrated from server-rendered styles
-    if (this.tryHydratedHit(registry, cacheKey, className)) {
-      return { className, isNewAllocation: false };
-    }
-
-    // Hash collision guard: another cache key already owns this class name
-    const existingRule = registry.rules.get(className);
-    if (existingRule) {
-      warnOnceDev(
-        `hash-collision:${className}`,
-        `Hash collision: cache keys produce the same class "${className}". Styles may be incorrect.`,
-      );
-      // Treat as already allocated to avoid overwriting
-      registry.cacheKeyToClassName.set(cacheKey, className);
-      return { className, isNewAllocation: false };
-    }
-
-    // Create placeholder RuleInfo to reserve the className
-    const placeholderRuleInfo = {
-      className,
-      ruleIndex: PLACEHOLDER_RULE_INDEX,
-      sheetIndex: PLACEHOLDER_RULE_INDEX,
-    };
-
-    // Store RuleInfo only once by className, and map cacheKey separately
-    registry.rules.set(className, placeholderRuleInfo);
-    registry.cacheKeyToClassName.set(cacheKey, className);
-
-    return {
-      className,
-      isNewAllocation: true,
-    };
-  }
-
-  /**
-   * Hand a class that is already injected — or queued for a batched write — to
-   * another caller: record the reference, write nothing.
-   */
-  private reuseInjected(
-    registry: RootRegistry,
-    className: string,
-    pin: boolean,
-  ): InjectResult {
-    // Handing the class to a render makes it wanted again: clearing the cold
-    // mark puts it back in band 1/3, so a sweep cannot take it out from under
-    // a render that has not committed yet. A `delete` that misses is what the
-    // live case costs, which is nothing.
-    registry.unusedSince.delete(className);
-
-    return this.hold(registry, className, pin);
-  }
-
-  /**
    * Inject styles from StyleResult objects
    */
   inject(rules: StyleResult[], options?: InjectOptions): InjectResult {
@@ -364,144 +242,72 @@ export class StyleInjector {
       };
     }
 
-    // Rules are now in StyleRule format directly
-
-    // Check if we can reuse based on cache key
     const cacheKey = options?.cacheKey;
-    let className: string;
+    let className = cacheKey && registry.cacheKeyToClassName.get(cacheKey);
 
-    if (cacheKey && registry.cacheKeyToClassName.has(cacheKey)) {
-      // Reuse existing class for this cache key
-      className = registry.cacheKeyToClassName.get(cacheKey)!;
-
-      // Queued for a batched write or already in a sheet: record the
-      // reference. Injecting again would duplicate every rule. A placeholder
-      // means the name was pre-allocated but its CSS never injected, so that
-      // falls through and is injected now.
-      if (!isPreAllocated(registry.rules.get(className)!)) {
-        return this.reuseInjected(registry, className, pin);
-      }
-    } else if (cacheKey) {
-      // Generate deterministic className from cache key
-      className = this.generateClassName(cacheKey);
-
-      // Check if this className was hydrated from server-rendered styles
-      if (this.tryHydratedHit(registry, cacheKey, className)) {
-        return this.hold(registry, className, pin);
-      }
-    } else {
-      // No cache key — generate from the whole rules. Two of them can differ
-      // only in the condition: `atRules`, `rootPrefix` or `startingStyle`.
-      className = this.generateClassName(JSON.stringify(rules));
-
-      // The same rules name the same class, so this is a repeat: reuse it,
-      // as a cache key hit does, rather than write every rule a second time
-      // and reset the pins its earlier callers hold.
-      const existing = registry.rules.get(className);
-      if (existing && !isPreAllocated(existing)) {
-        return this.reuseInjected(registry, className, pin);
-      }
+    if (!className) {
+      syncServerStyles(this.sheetManager, registry);
+      // The same key gives the same name on a server with the same prefix.
+      // Without one, the whole rules name the class. Two of them can differ only
+      // in the condition: `atRules`, `rootPrefix` or `startingStyle`.
+      className = makeClassName(
+        this.namePrefix,
+        hashString(cacheKey || JSON.stringify(rules)),
+      );
+      if (cacheKey) registry.cacheKeyToClassName.set(cacheKey, className);
     }
 
-    // Process rules: handle needsClassName flag and apply specificity
-    const rulesToInsert = rules.map((rule) => {
-      let newSelector = rule.selector;
-
-      // If rule needs className prepended
-      if (rule.needsClassName) {
-        // Handle multiple selectors (separated by ||| for OR conditions)
-        const selectorParts = newSelector ? newSelector.split('|||') : [''];
-
-        const classPrefix = `.${className}.${className}`;
-
-        newSelector = selectorParts
-          .map((part) => {
-            const classSelector = part ? `${classPrefix}${part}` : classPrefix;
-
-            // If there's a root prefix, add it before the class selector
-            if (rule.rootPrefix) {
-              return `${rule.rootPrefix} ${classSelector}`;
-            }
-            return classSelector;
-          })
-          .join(', ');
-      }
-
-      return {
-        ...rule,
-        selector: newSelector,
-        needsClassName: undefined, // Remove the flag after processing
-        rootPrefix: undefined, // Remove rootPrefix after processing
-      };
-    });
-
-    // The sheet write, plus the `@property` auto-registration that the rules'
-    // declarations may trigger. Kept together in one closure so batching moves
-    // them as a unit and the sheet ends up in the same order either way.
-    const applySheetWrite = (): RuleInfo | null => {
-      // Auto-register @property for custom properties with inferable types.
-      // Colors are detected by --*-color name pattern, numeric types by value.
-      this.inferProperties(rulesToInsert, { root });
-
-      // Insert rules using existing sheet manager
-      const ruleInfo = this.sheetManager.insertRule(
-        registry,
-        rulesToInsert,
-        className,
-        root,
-      );
-
-      if (!ruleInfo) {
-        return null;
-      }
-
-      // Store in registry. Setting the cacheKey mapping is idempotent when the
-      // class was pre-allocated, so both paths can share one branch.
-      registry.rules.set(className, ruleInfo);
-      if (cacheKey) {
-        registry.cacheKeyToClassName.set(cacheKey, className);
-      }
-
-      return ruleInfo;
-    };
-
-    if (this.batching) {
-      // Reserve the class name before returning so a repeat inject() with the
-      // same cacheKey — very common, one per sibling component — takes the
-      // PENDING short-circuit above instead of queueing the same rules again.
-      registry.rules.set(className, {
-        className,
-        ruleIndex: PENDING_RULE_INDEX,
-        sheetIndex: PENDING_RULE_INDEX,
-      });
-      if (cacheKey) {
-        registry.cacheKeyToClassName.set(cacheKey, className);
-      }
-      registry.unusedSince.set(className, Date.now());
-
-      enqueueStyleWrite(() => {
-        if (applySheetWrite()) return;
-        // Insertion failed. Fall back to the "allocated but not injected"
-        // state so a later render retries, matching the unbatched path.
-        registry.rules.set(className, {
-          className,
-          ruleIndex: PLACEHOLDER_RULE_INDEX,
-          sheetIndex: PLACEHOLDER_RULE_INDEX,
-        });
-      });
-
+    // In a sheet, queued for one, or from the server: injecting again would
+    // duplicate every rule. Handing the class to a render makes it wanted again:
+    // clearing the cold mark puts it back in band 1/3, so a sweep cannot take it
+    // out from under a render that has not committed yet.
+    if (registry.rules.has(className)) {
+      registry.unusedSince.delete(className);
       return this.hold(registry, className, pin);
     }
 
-    if (!applySheetWrite()) {
-      return {
-        className,
-        dispose: noop,
-      };
-    }
+    const name = className;
+    const rulesToInsert = rules.map((rule) =>
+      rule.needsClassName
+        ? {
+            ...rule,
+            // `|||` separates the selectors of an OR condition.
+            selector: rule.selector
+              .split('|||')
+              .map(
+                (part) =>
+                  `${rule.rootPrefix ? `${rule.rootPrefix} ` : ''}.${name}.${name}${part}`,
+              )
+              .join(', '),
+          }
+        : rule,
+    );
 
-    registry.unusedSince.set(className, Date.now());
-    return this.hold(registry, className, pin);
+    // Until the rules are written, so that a sibling with the same class, which
+    // is very common, doesn't queue them again.
+    registry.rules.set(name, {
+      className: name,
+      ruleIndex: PENDING_RULE_INDEX,
+      sheetIndex: PENDING_RULE_INDEX,
+    });
+
+    // The types come first, and in the same queue slot, so batching keeps the
+    // order of the sheet.
+    this.writeSheet(() => {
+      this.inferProperties(rulesToInsert, { root });
+
+      const ruleInfo = this.sheetManager.insertRule(
+        registry,
+        rulesToInsert,
+        name,
+        root,
+      );
+      // Without a rule, a later render tries again.
+      if (ruleInfo) registry.rules.set(name, ruleInfo);
+      else registry.rules.delete(name);
+    });
+
+    return this.hold(registry, name, pin);
   }
 
   /**
@@ -663,8 +469,9 @@ export class StyleInjector {
   }
 
   /**
-   * Remove every style that is neither in the DOM nor referenced by an
-   * outstanding `inject()` handle, ignoring the GC capacity threshold.
+   * Remove the styles that are neither in the DOM nor referenced by an
+   * outstanding `inject()` handle, also below `capacity`. The ones that no
+   * earlier sweep has found unused, at least `grace` before, stay.
    */
   cleanup(root?: Document | ShadowRoot): void {
     this.gc({ root, force: true });
@@ -699,9 +506,10 @@ export class StyleInjector {
       if (!sheet) continue;
 
       const cssRules = this.sheetManager.getCSSSheet(sheet)?.cssRules;
-      const end = info.endRuleIndex ?? info.ruleIndex;
-      for (let i = info.ruleIndex; i <= end; i++) {
-        if (cssRules?.[i]) cssChunks.push(cssRules[i].cssText);
+      for (const i of info.indices ?? []) {
+        // The browser drops the rules of a text that it doesn't know.
+        const css = sheet.textRules?.[i] ?? cssRules?.[i]?.cssText;
+        if (css) cssChunks.push(css);
       }
     }
     return cssChunks.join('\n');
@@ -948,14 +756,16 @@ export class StyleInjector {
     const requestedName = providedName || generateName();
     const cacheKey = `${requestedName}\u0000${content}`;
 
+    const handle = (name: string): KeyframesResult => ({
+      toString: () => name,
+      dispose: once(() => this.disposeKeyframes(cacheKey, registry)),
+    });
+
     // Check if this exact content is already cached
     const existing = registry.keyframesCache.get(cacheKey);
     if (existing) {
       existing.refCount++;
-      return {
-        toString: () => existing.name,
-        dispose: once(() => this.disposeKeyframes(cacheKey, registry)),
-      };
+      return handle(existing.name);
     }
 
     let actualName = requestedName;
@@ -968,10 +778,16 @@ export class StyleInjector {
       registry.keyframesNameToContent.set(requestedName, cacheKey);
     }
 
-    // The insertion plus the `@property` scan over the resulting declarations.
-    // Returns false when the sheet rejected the rule, so the caller can leave
-    // the cache untouched and let a later call retry.
-    const applyWrite = (): boolean => {
+    // The entry comes first, so that a second call with the same content before
+    // the write takes the name and doesn't queue it again.
+    const entry: KeyframesCacheEntry = {
+      name: actualName,
+      refCount: 1,
+      info: EMPTY_KEYFRAMES_INFO,
+    };
+    registry.keyframesCache.set(cacheKey, entry);
+
+    entry.pending = this.writeSheet(() => {
       syncServerStyles(this.sheetManager, registry);
       const result = this.sheetManager.insertKeyframes(
         registry,
@@ -979,66 +795,16 @@ export class StyleInjector {
         actualName,
         root,
       );
-      if (!result) return false;
-
-      const { info, declarations } = result;
-
-      this.inferProperties([{ declarations }], { root });
-
-      const entry = registry.keyframesCache.get(cacheKey);
-      if (entry) {
-        // Batched path: the entry was reserved up front, fill in the real info.
-        entry.info = info;
-        entry.pending = undefined;
+      if (result) {
+        entry.info = result.info;
+        this.inferProperties([result], { root });
       } else {
-        registry.keyframesCache.set(cacheKey, {
-          name: actualName,
-          refCount: 1,
-          info,
-        });
+        // Without a rule, a later call tries again.
+        registry.keyframesCache.delete(cacheKey);
       }
+    });
 
-      return true;
-    };
-
-    if (this.batching) {
-      // Reserve the cache entry now so a second keyframes() call with the same
-      // content before the flush reuses the name instead of queueing again.
-      // `info` is a placeholder until the write lands; `pending` marks that, and
-      // disposeKeyframes() cancels rather than deleting a non-existent rule.
-      const entry: KeyframesCacheEntry = {
-        name: actualName,
-        refCount: 1,
-        info: EMPTY_KEYFRAMES_INFO,
-      };
-      registry.keyframesCache.set(cacheKey, entry);
-
-      entry.pending = enqueueStyleWrite(() => {
-        if (applyWrite()) return;
-        // Rejected: drop the reservation so a later call can retry, mirroring
-        // the unbatched path which never caches a failed insertion.
-        if (registry.keyframesCache.get(cacheKey) === entry) {
-          registry.keyframesCache.delete(cacheKey);
-        }
-      });
-
-      return {
-        toString: () => actualName,
-        dispose: once(() => this.disposeKeyframes(cacheKey, registry)),
-      };
-    }
-
-    if (!applyWrite()) {
-      return {
-        toString: () => '',
-        dispose: noop,
-      };
-    }
-
-    return {
-      toString: () => actualName,
-      dispose: once(() => this.disposeKeyframes(cacheKey, registry)),
-    };
+    return handle(actualName);
   }
 
   /**
@@ -1120,12 +886,12 @@ export class StyleInjector {
    * last of them is ever deleted:
    *
    * 1. rendered — some element carries the class right now
-   * 2. not ours — queued for a batched write, pre-allocated, or server-rendered
+   * 2. not ours — queued for a batched write, or server-rendered
    * 3. hot — nothing carries it, but that was noticed less than `grace` ago
    * 4. cached — cold, but within `capacity` when ordered by when it went cold
    * 5. the rest
    *
-   * This returns bands 4 and 5 together, most recently cold first; `gc()` draws
+   * This returns bands 5 and 4 together, most recently cold last; `gc()` draws
    * the capacity line through them. Band 3 is what makes collection safe
    * without a commit signal: a render can resolve a class and commit it a
    * little later, and during that gap nothing on the page carries it.
@@ -1149,7 +915,7 @@ export class StyleInjector {
 
     for (const [className, ruleInfo] of registry.rules) {
       // Band 2: a negative sheet index marks a rule this injector does not own
-      // — server rendered (hydrated), pre-allocated, or still queued.
+      // — server rendered (hydrated), or still queued.
       if (ruleInfo.sheetIndex < 0) continue;
 
       // Band 1.
@@ -1168,19 +934,16 @@ export class StyleInjector {
       if (since === undefined) {
         since = now;
         registry.unusedSince.set(className, now);
+        this.evictions++;
       }
       if (now - since < grace) continue;
 
       unused.push(className);
     }
 
-    // Most recently cold first, so `gc()` can keep that many and drop the tail.
-    unused.sort(
-      (a, b) =>
-        (registry.unusedSince.get(b) ?? 0) - (registry.unusedSince.get(a) ?? 0),
-    );
-
-    return unused;
+    // Of two that one sweep has found, the one that was written first is first.
+    const { unusedSince } = registry;
+    return unused.sort((a, b) => unusedSince.get(a)! - unusedSince.get(b)!);
   }
 
   /**
@@ -1213,27 +976,16 @@ export class StyleInjector {
     // capacity, so skip the DOM scan.
     if (!force && registry.rules.size <= capacity) return 0;
 
+    // Band 5, and with `force` also band 4. Band 3 is spared even then: an
+    // explicit cleanup is still no reason to take rules from a render that has
+    // not committed yet.
     const unused = this.collectUnused(registry, root);
+    const doomed = force
+      ? unused
+      : unused.slice(0, Math.max(0, unused.length - capacity));
 
-    let doomed: string[];
-
-    if (force) {
-      // Bands 4 and 5. Band 3 is spared even here: an explicit cleanup is still
-      // no reason to take rules from a render that has not committed yet.
-      doomed = unused;
-    } else if (unused.length > capacity) {
-      // Band 4 is the `capacity` classes that went cold most recently; band 5
-      // is everything behind them, and only band 5 goes.
-      doomed = unused.slice(capacity);
-    } else {
-      return 0;
-    }
-
-    if (doomed.length === 0) return 0;
-
-    const deleted = this.sheetManager.deleteClasses(registry, doomed);
-    if (deleted > 0) this.evictions++;
-    return deleted;
+    if (doomed.length) this.sheetManager.deleteClasses(registry, doomed);
+    return doomed.length;
   }
 
   /**

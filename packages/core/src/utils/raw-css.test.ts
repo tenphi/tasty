@@ -15,6 +15,7 @@ it.each([
     '@import url(https://a.b/css2?family=A:wght@400;700&family=B) layer(c);',
     '.a {}',
   ],
+  ['@import url("a.css?b=f(1);") c;@import url(\'d)\');', '.a {}'],
   [
     '\n/* a; */ @charset "utf-8"; @layer a, b;\n@IMPORT url("a.css") supports((a: b) and (c: d));',
     '\n.a {}',

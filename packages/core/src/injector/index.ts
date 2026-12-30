@@ -306,8 +306,8 @@ export function createInjector(
 
   const fullConfig: StyleInjectorConfig = {
     ...defaultConfig,
-    // Auto-enable forceTextInjection in test environments
-    forceTextInjection: config.forceTextInjection ?? isTestEnvironment(),
+    // A test can read the text of its own injector.
+    forceTextInjection: defaultConfig.forceTextInjection || isTestEnvironment(),
     ...config,
   };
 

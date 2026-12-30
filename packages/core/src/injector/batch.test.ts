@@ -480,6 +480,35 @@ describe('batched injection', () => {
     });
   });
 
+  it('writes the rest of the queue when one write fails', () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const host = frame.contentDocument!.createElement('div');
+    frame.contentDocument!.body.append(host);
+    const root = host.attachShadow({ mode: 'open' });
+
+    injector = makeInjector('always', { forceTextInjection: false });
+    injector.inject([classRule('order: 1')], { root, cacheKey: 'a' });
+    injector.injectRawCSS('p { order: 2 }', { root });
+    injector.inject([classRule('order: 3')], { cacheKey: 'b' });
+    // Its window is gone, and with it the sheets for a shadow root.
+    frame.remove();
+
+    expect(injector.getCSSText()).toContain('order: 3');
+    expect(hasPendingStyleWrites()).toBe(false);
+    expect(error.mock.calls.length + warn.mock.calls.length).toBe(2);
+
+    // The next style is written too.
+    injector.inject([classRule('order: 4')], { cacheKey: 'c' });
+    expect(injector.getCSSText()).toContain('order: 4');
+    error.mockRestore();
+    warn.mockRestore();
+  });
+
   it('drops the queue when the config is reset', () => {
     configure({ batchInjection: 'always' });
     computeStyles({ color: 'red' });

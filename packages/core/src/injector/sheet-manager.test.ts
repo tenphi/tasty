@@ -381,11 +381,9 @@ describe('SheetManager', () => {
 
       expect(rule2!.indices).toEqual([0]);
       expect(rule2!.ruleIndex).toBe(0);
-      expect(rule2!.endRuleIndex).toBe(0);
 
       expect(rule3!.indices).toEqual([1, 2]);
       expect(rule3!.ruleIndex).toBe(1);
-      expect(rule3!.endRuleIndex).toBe(2);
 
       expect(registry.sheets[0].ruleCount).toBe(3);
     });
@@ -702,6 +700,32 @@ describe('SheetManager (adopted mode)', () => {
     });
     const registry = forced.getRegistry(shadowRoot);
     expect(registry.injectionMode).toBe('style-element');
+  });
+
+  it('falls back to style-element without adoptedStyleSheets, as in jsdom', () => {
+    const { prototype } = ShadowRoot;
+    const name = 'adoptedStyleSheets';
+    const adopted = Object.getOwnPropertyDescriptor(prototype, name)!;
+    delete (prototype as Partial<ShadowRoot>)[name];
+    onTestFinished(() => {
+      Object.defineProperty(prototype, name, adopted);
+    });
+
+    const element = document.createElement('p');
+    element.className = 't0';
+    shadowRoot.append(element);
+    manager.insertRule(
+      manager.getRegistry(shadowRoot),
+      [createStyleRule('.t0', 'top: 1px')],
+      't0',
+      shadowRoot,
+    );
+    manager.setRawCSS(shadowRoot, 'raw', '.t0 { left: 2px }');
+    expect(getComputedStyle(element).top).toBe('1px');
+    expect(getComputedStyle(element).left).toBe('2px');
+
+    manager.cleanup(shadowRoot);
+    expect(getComputedStyle(element).top).toBe('auto');
   });
 
   it('createSheet pushes a constructable sheet to adoptedStyleSheets', () => {

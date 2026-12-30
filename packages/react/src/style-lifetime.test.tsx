@@ -199,6 +199,7 @@ describe('style lifetime', () => {
 
   it('never evicts server-rendered classes it does not own', () => {
     hydrateTastyClasses(['t-hydrated']);
+    inject([styleRule('.pinned.pinned', 'color: red')]);
 
     const registry = getRegistry();
     expect(registry.rules.get('t-hydrated')?.sheetIndex).toBe(
@@ -223,6 +224,39 @@ describe('style lifetime', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(getRegistry().rules.has(detached)).toBe(true);
   });
+
+  it.each([
+    ['a collection has found it unused', true],
+    ['no collection has seen it', false],
+  ])(
+    'leaves a class alone that has rendered but is not on the page, after %s',
+    (_, isSwept) => {
+      const GRACE = 10_000;
+      vi.useFakeTimers({ toFake: ['Date'] });
+      onTestFinished(() => void vi.useRealTimers());
+      configure({ gc: { touchInterval: 1_000_000, capacity: 0 } });
+
+      const Card = tasty({ qa: 'card', styles: { padding: '5x' } });
+      // React can hold a commit back, as for a <Suspense> boundary. Here the
+      // collection runs before React gets to it.
+      const Collect = () => {
+        gc();
+        return null;
+      };
+      const { rerender, getByTestId } = render(<Card />);
+      rerender(<div />);
+      if (isSwept) gc();
+      vi.setSystemTime(Date.now() + GRACE + 1);
+      rerender(
+        <>
+          <Card />
+          <Collect />
+        </>,
+      );
+
+      expect(getComputedStyle(getByTestId('card')).padding).toBe('40px');
+    },
+  );
 
   it('counts a render once, however many classes it produced', () => {
     configure({ gc: { touchInterval: 1_000_000 } });

@@ -137,8 +137,8 @@ export function resolveProperty(
 
   checkInDevBuild(() => {
     if (
-      formatPropertyDeclarations(property.definition) !==
-      formatPropertyDeclarations(configured)
+      formatPropertyDeclarations(property.cssName, property.definition) !==
+      formatPropertyDeclarations(property.cssName, configured)
     ) {
       warnNameConflict(`@property ${property.cssName}`, 'configured');
     }

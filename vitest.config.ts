@@ -52,6 +52,8 @@ const BROWSER_TESTS = [
   'packages/core/src/rsc-cache.test.ts',
   'packages/core/src/test/vue/browser.test.ts',
   'packages/compiler/src/static/inject.test.ts',
+  // The browser says which rules it takes.
+  'packages/core/src/ssr/format-property.test.ts',
   // SSR hydration reads styles back out of the document.
   'packages/core/src/ssr/ssr.test.ts',
   // They compare a server render against a client one, so they need both.

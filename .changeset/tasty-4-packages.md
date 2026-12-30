@@ -89,6 +89,7 @@ These changes are less common:
 
 - **Values that did nothing work now:** `inherit` and `unset` in every style, `fill: 'none'`, `border: 1`, `gridTemplate: 3`, `gap` in keyframes, and capitals in keywords and in your own functions and units. In `transition`, `maxHeight` and every other name of a style, such as `svgFill`.
 - **Replace tokens** can have several parts, as in `$ring: '0 0 0 1bw #focus'`, and a custom unit can use tokens and other units.
+- **A hex color as an `initialValue`** in `'@property'`, `useProperty()` and `configure({ properties })` works. Browsers ignored the rule, so the property could not animate.
 - **Color tokens** can have the value of another property, `'#brand': '$app-brand'`, or one with `if()` or `attr()`.
 - **A style handler** can return a selector list in `$`, such as `'&::before, &::after'`. The second selector was not one of the element.
 - **Empty parts of a value stay**, as in `var(--ring,)` and `borderImage: 'url(a.png) 30 / / 1x'`.
@@ -119,6 +120,7 @@ These changes are less common:
   - for a color that CSS can't read, such as `#dark/50`, `rgb(#dark / .5)` or `'surface'` in the `tokens` prop, for a channel of `okhsl()` that is no number, and for a second color where a style takes one.
   - for more parts than a style takes, such as `align: 'start end'` or `fontSize: '14px / 20px'`.
   - for the name of a property in place of its value, such as `fill: '##purple'`.
+  - for a definition of a property that browsers ignore, such as one with a token in `initialValue`.
   - for keys such as `h1` or `WebkitMask`, which are no styles, and for a size in `font`.
   - for two `useGlobalStyles()` calls with one selector on the server.
 - **`tastyle styles`** knows the arguments and variables of a `@function`.

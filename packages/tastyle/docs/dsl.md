@@ -1146,7 +1146,7 @@ Use explicit `@property` when you need non-default settings like `inherits: fals
 },
 ```
 
-Keys are tokens: `$name` registers `--name`, and `#name` registers `--name-color`, with the `<color>` syntax and, unless you give one, a `transparent` initial value. A `$name` with a `syntax` other than `'*'` needs an `initialValue`, or the browser drops the rule. To register a property for the whole app, use [`configure({ properties })`](configuration.md#auto-property-types), or from a component, [`useProperty()`](react-api.md#useproperty).
+Keys are tokens: `$name` registers `--name`, and `#name` registers `--name-color`, with the `<color>` syntax and, unless you give one, a `transparent` initial value. A `$name` with a `syntax` other than `'*'` needs an `initialValue`, or the browser drops the rule. The value can be no token and no relative length: write `'#fff'` or `'16px'`, not `'#surface'` or `'1em'`. To register a property for the whole app, use [`configure({ properties })`](configuration.md#auto-property-types), or from a component, [`useProperty()`](react-api.md#useproperty).
 
 A property has one definition for the whole page. The one in `configure({ properties })`, or in the [default properties](#default-properties) of Tasty, always wins. Without one, the first that renders wins.
 

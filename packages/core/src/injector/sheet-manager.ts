@@ -9,6 +9,7 @@ import {
   warnOnceInDevBuild,
 } from '../utils/warnings';
 
+import { getServerStyle } from './server-sheets';
 import { HYDRATED_RULE_INDEX } from './types';
 import type {
   InjectionMode,
@@ -966,6 +967,10 @@ export class SheetManager {
 
     if (!styleElement) {
       styleElement = this.createStyleElement(root, 'data-tasty-raw');
+      // The other rules come after it, as in the CSS of a server.
+      const next =
+        getServerStyle(root) ?? this.rootRegistries.get(root)?.sheets[0]?.sheet;
+      next?.before(styleElement);
 
       this.rawStyleElements.set(root, styleElement);
       this.rawCSSBlocks.set(root, new Map());

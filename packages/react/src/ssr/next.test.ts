@@ -11,7 +11,7 @@ import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { configure, resetConfig } from '@tastyle/core/src/config';
-import { hashAtRule } from '@tastyle/core/src/utils/hash';
+import { hashAtRule, hashString } from '@tastyle/core/src/utils/hash';
 import {
   useCounterStyle,
   useFontFace,
@@ -130,9 +130,19 @@ describe('TastyRegistry shared stylesheet', () => {
       /@(?:font-face|counter-style|function) [^{]*\{[^}]*\}|@keyframes .*\}/g,
     )!;
     expect(atRules).toHaveLength(4);
+    // A place of a style function, with its CSS.
+    const places = (
+      [
+        ['raw:', /\.route-raw .*\}/],
+        ['global:.route-global:', /\.route-global .*\}/],
+      ] as const
+    ).map(([place, pattern]) => {
+      const [css] = pattern.exec(first)!;
+      return `${place}${hashString(css)}${css}`;
+    });
     expect(namesIn(first)).toEqual([
       ...classesIn(html).join(' ').split(' '),
-      ...atRules.map(hashAtRule),
+      ...[...atRules, ...places].map(hashAtRule),
     ]);
 
     expect(flushInsertedHTML()).toBe('');

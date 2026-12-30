@@ -100,7 +100,7 @@ If you call `configure()`, import the module that calls it in both files. Server
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `children` | `ReactNode` | - | The app |
-| `transferCache` | `boolean` | `true` | Sends the class names and the keys of at-rules to the browser. With `false`, the HTML is smaller, but hydration writes the CSS again |
+| `transferCache` | `boolean` | `true` | Sends the class names and the keys of at-rules to the browser. With `false`, the HTML is smaller, but hydration writes the CSS again, and what the server wrote for `useGlobalStyles()`, `useRawCSS()` and a named `useKeyframes()` stays when they change |
 | `sharedStylesheet` | `string \| false` | From `withTastyNext()` | The URL of the [shared stylesheet](#optional-shared-globals-stylesheet). `false` keeps the global CSS in the page |
 
 ### Configure only the server
@@ -200,7 +200,7 @@ The file has the built-in and configured `@property` rules, tokens and presets, 
 ### How it works
 
 - `TastyRegistry` is a client component only because `useServerInsertedHTML` needs one. It still renders on the server, and Server Components can be inside it. The code that only the server needs stays out of the browser.
-- It writes the CSS to the stream as `<style data-tastyle-ssr>`, before the HTML that needs it, also for each `<Suspense>` boundary that resolves later. A `<script>` next to it adds the class names to `window.__TASTY__`, and a short key such as `@1kreuzn` for each `@keyframes`, `@font-face`, `@counter-style` and `@function` rule.
+- It writes the CSS to the stream as `<style data-tastyle-ssr>`, before the HTML that needs it, also for each `<Suspense>` boundary that resolves later. A `<script>` next to it adds the class names to `window.__TASTY__`, and a short key such as `@1kreuzn` for each `@keyframes`, `@font-face`, `@counter-style` and `@function` rule, and for the CSS of each `useGlobalStyles()` and `useRawCSS()` call.
 - In the browser, importing `@tastyle/react/ssr/next` reads this list. There is nothing to call.
 - Call the style functions and `computeStyles()` while a component renders. At the top of a module, in an event handler or after an `await` there is no registry to find: on the server, `computeStyles()` then returns its CSS as `css`, and the CSS of a style function is lost. They are plain functions, so a condition, a loop or the callback of `useMemo()` is fine.
 - One registry is enough for an app. With nested ones, the nearest collects.
@@ -473,7 +473,7 @@ Collects the CSS of one request. Create it with `createServerStyleCollector(name
 | --- | --- |
 | `getCSS()` | All the CSS, as a string |
 | `flushCSS()` | The CSS that is new since the last call, for streaming |
-| `getRenderedClassNames()` | What is new since the last call: the class names, and a key that starts with `@` for each at-rule except `@property`. Push each batch to `window.__TASTY__` |
+| `getRenderedClassNames()` | What is new since the last call: the class names, and a key that starts with `@` for each at-rule except `@property`, and for the CSS of each `useGlobalStyles()` and `useRawCSS()` call. Push each batch to `window.__TASTY__` |
 | `getArtifacts()` | The same rules as `getCSS()`, as a list of objects with an `id`, an `order`, a `kind` and the `css`. A `kind` is `property`, `font-face`, `counter-style`, `function`, `raw`, `global`, `chunk` or `keyframes` |
 
 Tasty calls the methods that add CSS. An integration of your own seldom needs them:
@@ -488,7 +488,7 @@ Tasty calls the methods that add CSS. An integration of your own seldom needs th
 | `collectFontFace(key, css)` | A `@font-face` rule. Once for each key |
 | `collectCounterStyle(name, css, options?)` | A `@counter-style` rule. The first one stays, and a different one gives a warning in development. With `{ weak: true }`, as for `configure()`, it gives way to another one |
 | `collectFunction(name, css, options?)` | A CSS `@function` rule, in the same way |
-| `collectGlobalStyles(key, css, replace?)` | The CSS of `useGlobalStyles()`. The first one with a key stays, unless `replace` is on |
+| `collectGlobalStyles(key, css, replace?)` | The CSS of `useGlobalStyles()`. The first one with a key stays, unless `replace` is on: then the last one does |
 | `collectRawCSS(key, css, replace?)` | The CSS of `useRawCSS()`, in the same way |
 | `collectInternals(options?)` | The styles of `configure()`: `@property`, the `:root` tokens and presets, `@font-face`, `@counter-style`, `@function` and `globalStyles`. Once for each request, with the first style. `{ defer: true }` waits for that style, or until the CSS is read |
 
@@ -518,7 +518,7 @@ It is safe to pass the full configuration on both sides: global CSS that the ser
 
 - **All classes are written again.** The browser didn't get the class names. In a setup of your own, call `hydrateTastyClasses()` before `hydrateRoot()`, and check the script: `push(...classNames)` adds each name, and `push(classNames)` adds one list that matches no class. In Astro with your own middleware, import `@tastyle/astro/client` in the islands.
 - **The global CSS of `configure()` is written again.** Tasty skips it when the page has a `<style>` or `<link>` with the attribute `data-tastyle-ssr`. Add the attribute to your own tag.
-- **A second `<style>` element is normal.** It has the styles that only the browser rendered. It also has the client components' own copy of a rule that a Server Component defines under a name you chose, such as `@font-face`, because another rule with that name can come after the one from the server. It also has the rules of `useGlobalStyles()` and `useRawCSS()` again. Don't remove the server's tags after hydration, nor the `<style data-precedence="tasty">` tags of [Server Components](#using-tasty-in-server-components): the browser doesn't write the classes again that are there before its first style.
+- **A second `<style>` element is normal.** It has the styles that only the browser rendered. It also has the client components' own copy of a rule that a Server Component defines under a name you chose, such as `@font-face`, because another rule with that name can come after the one from the server. Don't remove the server's tags after hydration, nor the `<style data-precedence="tasty">` tags of [Server Components](#using-tasty-in-server-components): the browser doesn't write the classes again that are there before its first style.
 
 ### `runWithCollector() needs AsyncLocalStorage`
 

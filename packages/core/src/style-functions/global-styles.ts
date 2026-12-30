@@ -1,6 +1,5 @@
 import { getGlobalInjector, markStylesGenerated } from '../config';
 import { getGlobalKeyframes } from '../config-resources';
-import { injectGlobal } from '../injector';
 import { injectAtRules } from '../injector/at-rules';
 import type { KeyframesSteps } from '../injector/types';
 import { resolveSelectorKeyframes } from '../keyframes';
@@ -121,19 +120,17 @@ export function emitGlobalStyles(
     getGlobalKeyframes(),
   );
   const animatedRules = getAnimatedRules(keyframes.values(), [styleResults]);
+  const css = formatGlobalRules(styleResults);
+  // A slot key (explicit `id`) replaces, matching client update tracking;
+  // content-hashed keys only dedup.
+  const key = `global:${options?.id || `${selector}:${hashString(css)}`}`;
 
   if (target.mode === 'ssr') {
     target.collector.collectInternals();
 
     collectUsedKeyframes(target.collector, keyframes);
 
-    const css = formatGlobalRules(styleResults);
     if (css) {
-      // A slot key (explicit `id`) replaces, matching client update tracking;
-      // content-hashed keys only dedup.
-      const key = options?.id
-        ? `global:${options.id}`
-        : `global:${selector}:${hashString(css)}`;
       target.collector.collectGlobalStyles(key, css, options?.id != null);
     }
 
@@ -148,13 +145,7 @@ export function emitGlobalStyles(
       target.cache.queue.push(rscHashedKeyframes(target.cache, name, steps));
     }
 
-    const css = formatGlobalRules(styleResults);
-    if (css) {
-      const key = options?.id
-        ? `__global:${options.id}`
-        : `__global:${selector}:${hashString(css)}`;
-      pushRSCCSS(target.cache, key, css, options?.id != null);
-    }
+    if (css) pushRSCCSS(target.cache, key, css, options?.id != null);
 
     for (const rules of [styleResults, ...animatedRules]) {
       for (const type of rscPropertyTypes(target.cache, rules) ?? []) {
@@ -172,9 +163,15 @@ export function emitGlobalStyles(
 
     existing?.dispose();
 
-    const { dispose } = injectGlobal(styleResults, { root: options?.root });
+    const injector = getGlobalInjector();
+    markStylesGenerated();
+    const deleteServerCSS = injector.takeServerCSS(key, css, options?.root);
+    // What injectGlobal() does with the rules that it writes.
+    if (deleteServerCSS) animatedRules.unshift(styleResults);
+    const dispose =
+      deleteServerCSS ?? injector.injectGlobal(styleResults, options).dispose;
     for (const rules of animatedRules) {
-      getGlobalInjector().inferProperties(rules, options);
+      injector.inferProperties(rules, options);
     }
     slots.set(slotKey, {
       stylesKey,

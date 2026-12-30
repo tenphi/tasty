@@ -629,7 +629,7 @@ The styles take everything that a component's do: states, sub-elements, `@starti
 - On `:root` or `html`, `@root(...)` states apply to that element.
 - On a selector that ends in a pseudo-element, a state such as `:hover` applies to the pseudo-element (`.card::part(label):where(:hover)`), and `@parent()` to the element before it. A pseudo-element can't have modifiers or attributes, so those states are ignored, with a warning.
 
-In the browser, two calls with one selector share one place, and the last render wins. Give each its own `id` to keep both: `useGlobalStyles('.card', styles, { id: 'theme' })`. Styles without CSS, such as `{}`, remove what is there. With `{ root }`, each shadow root has its own.
+In the browser, two calls with one selector share one place, and the last render wins. Give each its own `id` to keep both: `useGlobalStyles('.card', styles, { id: 'theme' })`. Styles without CSS, such as `{}`, remove what is there, and `undefined` leaves it as it is. With `{ root }`, each shadow root has its own.
 
 On a server, only calls with the same `id` replace each other, and `{}` removes nothing. So on a page that a server renders, use one call for each selector, or give each call its own `id`. In development, the server warns about two calls that have neither.
 
@@ -649,7 +649,9 @@ function GlobalReset() {
 }
 ```
 
-Without an `id` the CSS is permanent, and the same text is injected once. With an `id`, as in `useRawCSS(css, { id: 'theme' })`, new CSS replaces the old. `useRawCSS(() => css, [deps], { id })` calls the function only when the deps change.
+Without an `id` the CSS is permanent, and the same text is injected once. With an `id`, as in `useRawCSS(css, { id: 'theme' })`, new CSS replaces the old, and an empty string removes it. `useRawCSS(() => css, [deps], { id })` calls the function only when the deps change.
+
+Raw CSS comes before the rules of Tasty on the page. So where a selector counts the same, `useGlobalStyles()` and `configure({ globalStyles })` win.
 
 ### useKeyframes
 

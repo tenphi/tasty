@@ -32,7 +32,7 @@ function getFactories(
  * do the same as the browser, or the page would change on hydration.
  *
  * @param name - The name or `id` that its author chose, after the kind of rule
- * @param run - Runs the factory and writes its rule. Returns `''` for no rule
+ * @param run - Runs the factory and writes its rule
  */
 export function runFactory(
   target: StyleTarget,
@@ -46,7 +46,7 @@ export function runFactory(
   if (last && areDepsEqual(last.deps, deps)) return last.result;
 
   const result = run();
-  if (result) factories.set(name, { deps, result });
+  factories.set(name, { deps, result });
   return result;
 }
 

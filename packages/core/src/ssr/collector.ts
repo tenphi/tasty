@@ -307,10 +307,25 @@ export class ServerStyleCollector {
    * write must win to match the client's update-tracking behavior.
    */
   collectGlobalStyles(key: string, css: string, replace?: boolean): void {
-    if (replace || !this.globalStyles.has(key)) {
-      if (!replace) checkInDevBuild(() => this.warnAboutSharedSelector(key));
+    if (replace) {
+      this.replaceRule(this.globalStyles, this.flushedGlobalKeys, key, css);
+    } else if (!this.globalStyles.has(key)) {
+      checkInDevBuild(() => this.warnAboutSharedSelector(key));
       this.globalStyles.set(key, css);
     }
+  }
+
+  /** The new one comes last, also in the page if streaming has sent the old. */
+  private replaceRule(
+    rules: Map<string, string>,
+    flushedKeys: Set<string>,
+    key: string,
+    css: string,
+  ): void {
+    if (rules.get(key) === css) return;
+    rules.delete(key);
+    rules.set(key, css);
+    flushedKeys.delete(key);
   }
 
   /**
@@ -341,7 +356,9 @@ export class ServerStyleCollector {
    * write must win to match the client's update-tracking behavior.
    */
   collectRawCSS(key: string, css: string, replace?: boolean): void {
-    if (replace || !this.rawCSS.has(key)) {
+    if (replace) {
+      this.replaceRule(this.rawCSS, this.flushedRawKeys, key, css);
+    } else if (!this.rawCSS.has(key)) {
       this.rawCSS.set(key, css);
     }
   }
@@ -439,24 +456,32 @@ export class ServerStyleCollector {
 
   /**
    * Return what is new since the last call (for streaming): the class names,
-   * and a key for each at-rule. With this list, the browser doesn't write their
-   * CSS again. It finds the `@property` rules in the sheets.
+   * and a key for each at-rule and for the CSS of each place of
+   * `useGlobalStyles()` and `useRawCSS()`. With this list, the browser doesn't
+   * write their CSS again. It finds the `@property` rules in the sheets.
    */
   getRenderedClassNames(): string[] {
     const names: string[] = [];
+    const list = (item: string, isClass?: boolean) => {
+      // Only a new rule is hashed: a font in a data URL is long.
+      if (this.listed.has(item)) return;
+      this.listed.add(item);
+      names.push(isClass ? item : hashAtRule(item));
+    };
 
-    for (const items of [
-      this.cacheKeyToClassName,
+    for (const name of this.cacheKeyToClassName.values()) list(name, true);
+    for (const rules of [
       this.fontFaceRules,
       this.counterStyleRules,
       this.functionRules,
       this.keyframeRules,
     ]) {
-      for (const item of items.values()) {
-        // Only a new rule is hashed: a font in a data URL is long.
-        if (this.listed.has(item)) continue;
-        this.listed.add(item);
-        names.push(item[0] === '@' ? hashAtRule(item) : item);
+      for (const css of rules.values()) list(css);
+    }
+    for (const places of [this.rawCSS, this.globalStyles]) {
+      for (const [key, css] of places) {
+        // The browser doesn't ask for the configured ones.
+        if (!key.startsWith('__')) list(key + css);
       }
     }
     return names;

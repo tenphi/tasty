@@ -58,6 +58,7 @@ const BROWSER_TESTS = [
   'packages/core/src/ssr/keyframes-parity.test.ts',
   'packages/core/src/ssr/property-parity.test.ts',
   'packages/core/src/ssr/property-values.test.ts',
+  'packages/core/src/ssr/replaced-styles.test.ts',
   // Extracted shared/page stylesheet ordering needs the cascade engine.
   'packages/astro/src/astro-extraction-browser.test.ts',
   // Writes styles to a page that changes.

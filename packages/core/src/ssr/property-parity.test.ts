@@ -524,7 +524,7 @@ describe('the at-rules of the server after hydration', () => {
     receive(serverRender(renders, collector), collector);
   }
 
-  it('named keyframes are written only while they differ', () => {
+  it('named keyframes are written after a change', () => {
     hydrate(() => pulse(0.1));
     const p = document.createElement('p');
     p.style.animation = 'pulse 1s linear infinite both';
@@ -534,10 +534,10 @@ describe('the at-rules of the server after hydration', () => {
       return effect.getKeyframes().at(-1)!.opacity;
     };
 
-    for (const opacity of [0.1, 0.2, 0.3, 0.1]) {
+    for (const [i, opacity] of [0.1, 0.2, 0.3, 0.1].entries()) {
       expect(pulse(opacity)).toBe('pulse');
 
-      expect(written()).toEqual(opacity === 0.1 ? [] : ['@keyframes']);
+      expect(written()).toEqual(i === 0 ? [] : ['@keyframes']);
       expect(end()).toBe(String(opacity));
     }
     p.remove();

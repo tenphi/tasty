@@ -1,9 +1,10 @@
-import { getNamePrefix } from '../config';
+import { getGlobalInjector, getNamePrefix } from '../config';
 import { keyframes } from '../injector';
 import type { KeyframesSteps } from '../injector/types';
 import { getStyleTarget, rscHashedKeyframes, rscKeyframes } from '../rsc-cache';
 import type { RequestScope, StyleTarget } from '../rsc-cache';
 import { collectUsedKeyframes } from '../ssr/collect-at-rules';
+import { formatKeyframesCSS } from '../ssr/format-keyframes';
 import { createClientState } from '../utils/client-state';
 import { hashString } from '../utils/hash';
 import { makeKeyframeName } from '../utils/name-prefix';
@@ -140,7 +141,15 @@ function writeKeyframes(
   state.contentToName.set(cacheKey, name);
 
   if (providedName) {
-    state.namedSlots.set(providedName, { cacheKey, dispose: result.dispose });
+    state.namedSlots.set(providedName, {
+      cacheKey,
+      dispose: () => {
+        result.dispose();
+        // The injector leaves a rule of the server on the page.
+        const css = formatKeyframesCSS(providedName, steps);
+        getGlobalInjector().takeServerCSS('', css, options?.root)?.();
+      },
+    });
   }
 
   return name;

@@ -33,6 +33,7 @@ import {
 } from './batch';
 import type { QueuedWrite } from './batch';
 import { registerServerStyle } from './global-state';
+import { deleteServerRules, hasServerProperty } from './server-sheets';
 import { getDocument, SheetManager } from './sheet-manager';
 import { fontFaceContentHash, formatFontFaceDeclarations } from '../font-face';
 import { formatCounterStyleDeclarations } from '../counter-style';
@@ -87,69 +88,6 @@ const EMPTY_KEYFRAMES_INFO = {
   ruleIndex: PENDING_RULE_INDEX,
   sheetIndex: PENDING_RULE_INDEX,
 } as unknown as KeyframesInfo;
-
-/**
- * Which `@property` rule replaces which: a definition any type, and `*` any
- * other type. The kinds are those of `injectedProperties`.
- */
-const rankOf = (kind: string) =>
-  kind === 'definition' ? 2 : kind === '*' ? 1 : 0;
-
-interface ServerProperties {
-  /** How many rules the sheet had. The browser can still be loading it. */
-  size: number;
-  /** The highest rank for each property */
-  ranks: Map<string, number>;
-}
-
-/** Each sheet is read once, because every new property asks for it. */
-const serverProperties = new WeakMap<CSSStyleSheet, ServerProperties>();
-
-function readServerProperties(sheet: CSSStyleSheet): ServerProperties['ranks'] {
-  const { cssRules } = sheet;
-  const known = serverProperties.get(sheet);
-  if (known?.size === cssRules.length) return known.ranks;
-
-  const ranks: ServerProperties['ranks'] = new Map();
-  for (const rule of cssRules) {
-    const layer = (rule as Partial<CSSLayerBlockRule>).cssRules;
-    // The collector writes them before the other rules.
-    if (!('inherits' in (layer?.[0] ?? rule))) break;
-
-    for (const property of (layer ?? [rule]) as Iterable<CSSPropertyRule>) {
-      const { name, syntax } = property;
-      const rank = rankOf(layer ? syntax : 'definition');
-      ranks.set(name, Math.max(rank, ranks.get(name) ?? 0));
-    }
-  }
-  serverProperties.set(sheet, { size: cssRules.length, ranks });
-  return ranks;
-}
-
-/**
- * Whether the CSS of the server has a rule for a property that the new one
- * wouldn't replace. The browser can't know it otherwise: it doesn't read the
- * styles of a hydrated class, and a part of the page can have no component in
- * the browser.
- */
-function hasServerProperty(
-  root: Document,
-  cssName: string,
-  kind: string,
-): boolean {
-  for (const sheet of root.styleSheets) {
-    const owner = sheet.ownerNode as Element | null;
-    if (!owner?.hasAttribute?.('data-tastyle-ssr')) continue;
-
-    try {
-      const rank = readServerProperties(sheet).get(cssName);
-      if (rank !== undefined && rank >= rankOf(kind)) return true;
-    } catch {
-      // The sheet comes from another origin.
-    }
-  }
-  return false;
-}
 
 /** A class name reserved by `allocateClassName()` whose CSS was never injected. */
 function isPreAllocated(ruleInfo: RuleInfo): boolean {
@@ -307,6 +245,34 @@ export class StyleInjector {
     } else if (insert()) {
       onApplied?.();
     }
+  }
+
+  /**
+   * Whether the server wrote this CSS for a place of a style function, such as
+   * a selector. If so, the place owns those rules, and gets the function that
+   * deletes them. A second copy would come after the classes of the server.
+   *
+   * @param key - The place, as the collector names it
+   */
+  takeServerCSS(
+    key: string,
+    css: string,
+    root: Document | ShadowRoot = document,
+  ): (() => void) | undefined {
+    const registry = this.sheetManager.getRegistry(root);
+    this.syncServerStyles(registry);
+    const { serverAtRules } = registry;
+    const name = hashAtRule(key + css);
+    if (!serverAtRules.has(name)) return;
+
+    return () => {
+      deleteServerRules(css);
+      serverAtRules.delete(name);
+      // The next registry reads the list again.
+      const names = window.__TASTY__ ?? [];
+      const index = names.indexOf(name);
+      if (index >= 0) names[index] = '@';
+    };
   }
 
   constructor(config: StyleInjectorConfig = {}) {

@@ -1,4 +1,4 @@
-import { injectRawCSS } from '../injector';
+import { getGlobalInjector } from '../config';
 import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
 import type { RequestScope, StyleTarget } from '../rsc-cache';
 import { createClientState } from '../utils/client-state';
@@ -27,18 +27,9 @@ interface ClientEntry {
   dispose: () => void;
 }
 
-interface ClientRawCSSState {
-  /** id -> the single injection that slot currently owns */
-  entries: Map<string, ClientEntry>;
-  /** content hashes injected without an id (permanent, deduped) */
-  dedup: Set<string>;
-}
-
-const getClientState = /* @__PURE__ */ createClientState(
-  (): ClientRawCSSState => ({
-    entries: new Map(),
-    dedup: new Set(),
-  }),
+/** By the key of a slot, which owns one injection. Without an `id` it stays. */
+const getClientSlots = /* @__PURE__ */ createClientState(
+  () => new Map<string, ClientEntry>(),
 );
 
 /**
@@ -76,20 +67,20 @@ export function emitRawCSS(
   );
 }
 
-/** Returns the CSS that is on the page now, `''` when there was none. */
+/** Returns the CSS that is on the page now. */
 function writeRawCSS(
   target: StyleTarget,
   css: string,
   options?: RawCSSOptions,
 ): string {
-  if (!css.trim()) return '';
-
   const id = options?.id;
+  // A slot key (explicit `id`) replaces, matching client update tracking;
+  // content-hashed keys only dedup.
+  const key = `raw:${id || hashString(css)}`;
 
   if (target.mode !== 'client') {
-    // A slot key (explicit `id`) replaces, matching client update tracking;
-    // content-hashed keys only dedup.
-    const key = `${target.mode === 'rsc' ? '__' : ''}raw:${id || hashString(css)}`;
+    if (!css.trim()) return css;
+
     const replace = id != null;
     if (target.mode === 'ssr') {
       target.collector.collectRawCSS(key, css, replace);
@@ -99,22 +90,16 @@ function writeRawCSS(
     return css;
   }
 
-  const state = getClientState(options?.root ?? document);
+  const slots = getClientSlots(options?.root ?? document);
+  const existing = slots.get(key);
+  if (existing?.css === css) return css;
+  existing?.dispose();
 
-  if (id) {
-    const existing = state.entries.get(id);
-    if (existing) {
-      if (existing.css === css) return css;
-      existing.dispose();
-    }
-
-    const { dispose } = injectRawCSS(css, options);
-    state.entries.set(id, { css, dispose });
-  } else {
-    const contentKey = hashString(css);
-    if (state.dedup.has(contentKey)) return css;
-    state.dedup.add(contentKey);
-    injectRawCSS(css, options);
-  }
+  // Without CSS, it only takes the old one away.
+  const injector = getGlobalInjector();
+  const dispose =
+    injector.takeServerCSS(key, css, options?.root) ??
+    injector.injectRawCSS(css, options).dispose;
+  slots.set(key, { css, dispose });
   return css;
 }

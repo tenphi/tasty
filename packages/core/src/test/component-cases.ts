@@ -414,6 +414,12 @@ export const componentCases: ComponentCase[] = [
     out: { attributes: { 'data-theme': 'success' } },
   },
   {
+    name: 'the theme of an instance, next to an undefined one in its mods',
+    options: [{}, { theme: 'calm' }],
+    props: { theme: 'danger', mods: { theme: undefined } },
+    out: { attributes: { 'data-theme': 'danger' } },
+  },
+  {
     name: 'the theme of an instance, over a theme in the mods of an extension',
     options: [{}, { mods: { theme: 'calm' } }],
     props: { theme: 'danger' },

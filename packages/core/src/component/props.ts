@@ -121,7 +121,7 @@ export function withTheme(
   mods: Mods | null | undefined,
   theme: string | undefined,
 ): Mods | null | undefined {
-  return theme === undefined ? mods : { theme, ...mods };
+  return theme === undefined ? mods : layerMaps({ theme }, mods, undefined);
 }
 
 /**

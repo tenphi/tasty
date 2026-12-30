@@ -25,6 +25,7 @@ import {
   makeClassName,
   validateNamePrefix,
 } from '../utils/name-prefix';
+import { RAW_END, splitImports } from '../utils/raw-css';
 import {
   checkInDevBuild,
   warnNameConflict,
@@ -71,6 +72,8 @@ export class ServerStyleCollector {
   private flushedGlobalKeys = new Set<string>();
   private rawCSS = new Map<string, string>();
   private flushedRawKeys = new Set<string>();
+  /** Whether `flushCSS()` has returned CSS. */
+  private isStreaming = false;
   private fontFaceRules = new Map<string, string>();
   private flushedFontFaceKeys = new Set<string>();
   private counterStyleRules = new Map<string, string>();
@@ -362,17 +365,38 @@ export class ServerStyleCollector {
     }
   }
 
+  /**
+   * Whether to send the end of the raw CSS. In a stream only the first part has
+   * one: the others are in the body, after all rules of the browser.
+   */
+  private get hasRawEnd(): boolean {
+    return this.isStreaming
+      ? this.flushedRawKeys.has(RAW_END)
+      : this.rawCSS.size > 0;
+  }
+
   /** Everything collected, in the order of the final cascade. */
   private getSections(): Section[] {
     if (this.internals === 'deferred') this.collectInternals();
 
+    const imports = new Map<string, string>();
+    const raw = new Map<string, string>();
+    for (const [key, css] of this.rawCSS) {
+      const [start, rest] = splitImports(css);
+      if (start) imports.set(start, start);
+      if (rest.trim()) raw.set(key, rest);
+    }
+    if (this.hasRawEnd) raw.set(RAW_END, RAW_END);
+
     return [
+      // A browser ignores an `@import` after another rule.
+      ['raw', imports, this.flushedRawKeys],
       ['property', this.propertyRules, this.flushedPropertyKeys],
       ['property', this.typeRules, this.flushedTypeKeys],
       ['font-face', this.fontFaceRules, this.flushedFontFaceKeys],
       ['counter-style', this.counterStyleRules, this.flushedCounterStyleKeys],
       ['function', this.functionRules, this.flushedFunctionKeys],
-      ['raw', this.rawCSS, this.flushedRawKeys],
+      ['raw', raw, this.flushedRawKeys],
       ['global', this.globalStyles, this.flushedGlobalKeys],
       ['chunk', this.chunks, this.flushedKeys],
       ['keyframes', this.keyframeRules, this.flushedKeyframeKeys],
@@ -419,11 +443,13 @@ export class ServerStyleCollector {
    * Used for streaming SSR (renderToPipeableStream + useServerInsertedHTML).
    */
   flushCSS(): string {
-    return this.joinRules((key, flushed) => {
+    const css = this.joinRules((key, flushed) => {
       if (flushed.has(key)) return false;
       flushed.add(key);
       return true;
     });
+    this.isStreaming ||= css !== '';
+    return css;
   }
 
   private formatRule(css: string): string {
@@ -477,6 +503,7 @@ export class ServerStyleCollector {
     ]) {
       for (const css of rules.values()) list(css);
     }
+    if (this.hasRawEnd) list(RAW_END);
     for (const places of [this.rawCSS, this.globalStyles]) {
       for (const [key, css] of places) {
         // The browser doesn't ask for the configured ones.

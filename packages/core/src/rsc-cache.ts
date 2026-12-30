@@ -20,6 +20,7 @@ import type { StyleResult } from './pipeline';
 import { createPropertyGraph } from './properties/infer-types';
 import type { InferenceRule, PropertyGraph } from './properties/infer-types';
 import { getConfiguredStyles } from './ssr/collect-at-rules';
+import { joinCSS } from './utils/raw-css';
 import type { ServerStyleCollector } from './ssr/collector';
 import { formatAtRules } from './ssr/format-at-rules';
 import { formatKeyframesSteps } from './ssr/format-keyframes';
@@ -350,7 +351,7 @@ export function takeInlineCSS(
     parts.push(style.css);
   }
 
-  return parts.join('\n') || undefined;
+  return joinCSS(parts) || undefined;
 }
 
 /**

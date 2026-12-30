@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { configure, resetConfig } from '@tastyle/core/src/config';
 import { computeStylesWith } from '@tastyle/core/src/compute-styles';
 import { createRSCCache, takeInlineCSS } from '@tastyle/core/src/rsc-cache';
+import { emitGlobalStyles } from '@tastyle/core/src/style-functions/global-styles';
+import { emitRawCSS } from '@tastyle/core/src/style-functions/raw-css';
 import type { Styles } from '@tastyle/core/src/styles/types';
 import { tasty } from './tasty';
 
@@ -81,6 +83,17 @@ describe('computeStyles RSC ancillary resources', () => {
 
     expect(html).toMatch(
       /^<style data-precedence="tasty" data-href="(t[a-z0-9]+)">[^<]*display:\s*flex[^<]*<\/style><div class="\1"><\/div>$/,
+    );
+  });
+
+  it('puts an @import before the other global rules of the tag', () => {
+    const cache = createRSCCache();
+    const scope = { getInlineCache: () => cache };
+    emitGlobalStyles('.a', { padding: '1px' }, {}, scope);
+    emitRawCSS('@import "a.css"; .b {}', {}, {}, scope);
+
+    expect(takeInlineCSS(cache.queue, scope)).toMatch(
+      /^@import "a\.css";\n.*\.a \{ padding: 1px; \}\n \.b \{\}$/s,
     );
   });
 

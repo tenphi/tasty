@@ -5,6 +5,7 @@ import { createClientState } from '../utils/client-state';
 type Factories = Map<string, { deps: readonly unknown[]; result: string }>;
 
 const getPageFactories = /* @__PURE__ */ createClientState(
+  'factories',
   (): Factories => new Map(),
 );
 

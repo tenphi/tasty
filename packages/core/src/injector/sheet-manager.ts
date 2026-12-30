@@ -2,6 +2,7 @@ import { createPropertyGraph } from '../properties/infer-types';
 import type { PropertyGraph } from '../properties/infer-types';
 import { formatKeyframesSteps } from '../ssr/format-keyframes';
 import { hashAtRule } from '../utils/hash';
+import { joinCSS, RAW_END, splitImports } from '../utils/raw-css';
 import { splitSelectorsSafely } from '../utils/selector-transform';
 import {
   checkInDevBuild,
@@ -9,7 +10,12 @@ import {
   warnOnceInDevBuild,
 } from '../utils/warnings';
 
-import { getServerStyle, replaceServerRules } from './server-sheets';
+import {
+  getServerStyle,
+  replaceServerCSS,
+  replaceServerRules,
+  takeServerCSS,
+} from './server-sheets';
 import type { ServerPlace } from './server-sheets';
 import { HYDRATED_RULE_INDEX } from './types';
 import type {
@@ -159,10 +165,7 @@ export class SheetManager {
   private rawConstructableSheets = new WeakMap<ShadowRoot, CSSStyleSheet>();
   /** The raw CSS of each root by its key, in the order of the page */
   private rawCSS = new WeakMap<Document | ShadowRoot, Map<string, string>>();
-  /**
-   * What the server wrote for a place of a style function, by the key of the
-   * place. It stays on the page after `destroy()`, so no registry has it.
-   */
+  /** By the key of the place. `destroy()` leaves the CSS of the server. */
   serverPlaces = new Map<string, ServerPlace>();
 
   constructor(config: StyleInjectorConfig) {
@@ -267,6 +270,7 @@ export class SheetManager {
         globalRules: new Map(),
         unusedSince: new Map(),
         localKeyframes: new Map(),
+        clientState: {},
         touchCount: 0,
         serverAtRules: new Set(),
         serverNamesRead: 0,
@@ -908,8 +912,7 @@ export class SheetManager {
     // The rules of the server come back.
     if (root === document) {
       for (const place of this.serverPlaces.values()) {
-        if (place.rules) replaceServerRules(place, place.css);
-        place.rules = undefined;
+        if (!replaceServerRules(place, place.css)) place.rules = undefined;
       }
     }
 
@@ -980,10 +983,19 @@ export class SheetManager {
       blocks.set(key, css);
     }
 
-    const text = this.getRawCSSText(root);
+    let text = this.getRawCSSText(root);
     if (this.isAdoptedMode(root)) {
       this.getOrCreateRawAdoptedSheet(root as ShadowRoot).replaceSync(text);
-    } else {
+      return;
+    }
+
+    // With raw CSS of the server, the new one goes to the end of it.
+    takeServerCSS(this, RAW_END, RAW_END, RAW_END, root);
+    if (replaceServerCSS(this, RAW_END, text, root)) {
+      [text] = splitImports(text);
+    }
+
+    if (text || this.rawStyleElements.has(root)) {
       this.getOrCreateRawStyleElement(root).textContent = text;
     }
   }
@@ -992,6 +1004,6 @@ export class SheetManager {
    * Get the raw CSS content
    */
   getRawCSSText(root: Document | ShadowRoot): string {
-    return [...(this.rawCSS.get(root)?.values() ?? [])].join('\n');
+    return joinCSS(this.rawCSS.get(root)?.values() ?? []);
   }
 }

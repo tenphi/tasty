@@ -1,5 +1,6 @@
 import { getGlobalInjector, getNamePrefix } from '../config';
 import { keyframes } from '../injector';
+import { replaceServerCSS, takeServerCSS } from '../injector/server-sheets';
 import type { KeyframesSteps } from '../injector/types';
 import { getStyleTarget, rscHashedKeyframes, rscKeyframes } from '../rsc-cache';
 import type { RequestScope, StyleTarget } from '../rsc-cache';
@@ -30,6 +31,7 @@ interface ClientKeyframesState {
 }
 
 const getClientState = /* @__PURE__ */ createClientState(
+  'keyframes',
   (): ClientKeyframesState => ({
     contentToName: new Map(),
     namedSlots: new Map(),
@@ -134,9 +136,9 @@ function writeKeyframes(
 
     // The injector leaves a rule of the server on the page, where it can win.
     const css = formatKeyframesCSS(providedName, steps);
-    const injector = getGlobalInjector();
-    if (!injector.takeServerCSS(providedName, '', css, options?.root)) {
-      injector.replaceServerCSS(providedName, '', options?.root);
+    const page = getGlobalInjector()._sheetManager;
+    if (!takeServerCSS(page, providedName, css, css, options?.root)) {
+      replaceServerCSS(page, providedName, '', options?.root);
     }
   }
 

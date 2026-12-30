@@ -212,6 +212,8 @@ export interface RootRegistry {
     string,
     { name: string; dispose: () => void; owners: Set<string> }
   >;
+  /** What the style functions wrote: see `createClientState()` */
+  clientState: Record<string, object>;
   /** Renders since the last scheduled sweep (per-root) */
   touchCount: number;
   /** The at-rules that the server wrote, by their `hashAtRule()` */

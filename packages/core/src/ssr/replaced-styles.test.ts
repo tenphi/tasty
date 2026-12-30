@@ -126,17 +126,19 @@ describe.each(places)('$title', ({ html, renders: [first, next] }) => {
     },
   );
 
-  it('replaces them in a batch', () => {
+  it.each([
+    [1, [first, next, first]],
+    [3, [first, next, first, next]],
+    [1, [first, next, next, first]],
+  ])('ends a batch with the last ones (z-index %i)', (z, renders) => {
     configure({ batchInjection: 'always' });
     hydrate(first);
     show(html);
-    next();
-    first();
-    next();
+    for (const render of renders) render();
     getCSSText();
 
-    expect(valueOf('z-index')).toBe('3');
-    expect(valueOf('opacity')).toBe('1');
+    expect(valueOf('z-index')).toBe(`${z}`);
+    expect(valueOf('opacity') === '1').toBe(z === 3);
   });
 
   it('replaces them in an extracted stylesheet', async () => {
@@ -287,6 +289,44 @@ describe('the same CSS in two places', () => {
     expect(valueOf('opacity')).toBe('1');
   });
 
+  const raw = (z: number) => rawCSS(`.x { z-index: ${z}; }`, 'raw');
+  const other = (z: number) => rawCSS(`.x{z-index:${z}}`, 'other');
+  const global = (z: number) => globalStyles({ zIndex: z });
+  const byId = (z: number) => globalStyles({ zIndex: z }, 'id');
+
+  // On the server raw CSS comes first, whatever the order of the calls.
+  it.each([
+    { calls: [global, byId], first: global, last: byId },
+    { calls: [raw, other], first: raw, last: other },
+    { calls: [raw, global], first: raw, last: global },
+    { calls: [global, raw], first: raw, last: global },
+  ])('keeps its order in both (%#)', ({ calls, first, last }) => {
+    hydrate(...calls.map((call) => call(1)));
+    show('<p class="x">');
+    first(2)();
+    expect(valueOf('z-index')).toBe('1');
+    last(3)();
+    expect(valueOf('z-index')).toBe('3');
+    first(4)();
+    expect(valueOf('z-index')).toBe('3');
+  });
+
+  it('is found in the last sheet that has it', () => {
+    const collector = new ServerStyleCollector();
+    serverRender(collector, globalStyles({ zIndex: 1 }));
+    receive(collector);
+    serverRender(collector, globalStyles({ zIndex: 1 }, 'late'));
+    receive(collector, document.body);
+    show('<p class="x">');
+    globalStyles({ zIndex: 1 })();
+    globalStyles({ zIndex: 1 }, 'late')();
+
+    globalStyles({ zIndex: 2 })();
+    expect(valueOf('z-index')).toBe('1');
+    globalStyles({ zIndex: 3 }, 'late')();
+    expect(valueOf('z-index')).toBe('3');
+  });
+
   it('is written for a place that the server didn’t know', () => {
     hydrate(globalStyles(styles, 'a'));
     show('<p class="x">');
@@ -322,6 +362,14 @@ describe.each([
     show('<p class="x">');
     for (const call of calls) call();
     expect(valueOf('z-index')).toBe('2');
+  });
+
+  it('have no other copy in the browser', () => {
+    hydrate(place(1, 'a'), place(2, 'a'));
+    show('<p class="x">');
+    place(3, 'a')();
+    expect(valueOf('z-index')).toBe('3');
+    expect(getCSSText() + getRawCSSText()).toBe('');
   });
 
   it.each([true, false])('keep the order of two (hydrated: %s)', (hydrated) => {
@@ -360,6 +408,165 @@ describe.each([
       place(z, 'a')();
       expect(valueOf('z-index')).toBe(String(z));
     }
+  });
+});
+
+// The browser writes the longhands of such a shorthand without their values.
+it.each([
+  {
+    title: 'useGlobalStyles()',
+    property: 'border-top-width',
+    render: (order: number) =>
+      globalStyles({ border: true, borderBottom: 0, order }),
+  },
+  {
+    title: 'useRawCSS()',
+    property: 'padding-left',
+    render: (order: number) =>
+      rawCSS(
+        `.x { --p: 1px; padding: var(--p); padding-top: 0; order: ${order} }`,
+        'a',
+      ),
+  },
+])(
+  'a shorthand with var() before a longhand stays: $title',
+  ({ property, render }) => {
+    hydrate(render(1));
+    show('<p class="x">');
+    render(2)();
+    expect(valueOf(property)).toBe('1px');
+    expect(valueOf('order')).toBe('2');
+    destroy();
+    expect(valueOf(property)).toBe('1px');
+    expect(valueOf('order')).toBe('1');
+  },
+);
+
+it('two copies of Tasty know what the other one wrote', async () => {
+  const path = '../style-functions/global-styles.ts?copy';
+  const copy: { emitGlobalStyles: typeof emitGlobalStyles } = await import(
+    /* @vite-ignore */ path
+  );
+  expect(copy.emitGlobalStyles).not.toBe(emitGlobalStyles);
+
+  const styles = { zIndex: 1 };
+  show('<p class="x">');
+  emitGlobalStyles('.x', styles);
+  copy.emitGlobalStyles('.x', { opacity: 0.5 });
+  expect(valueOf('z-index')).toBe('auto');
+  emitGlobalStyles('.x', styles);
+  expect(valueOf('z-index')).toBe('1');
+});
+
+it('global styles keep their place while they are empty', () => {
+  show('<p class="x">');
+  const [a, b] = [1, 2].map((id) => (styles: Styles) => {
+    globalStyles(styles, `${id}`)();
+  });
+  a({ zIndex: 1 });
+  b({ zIndex: 2 });
+  a({});
+  a({ zIndex: 3 });
+  expect(valueOf('z-index')).toBe('2');
+});
+
+describe('raw CSS that only the browser writes', () => {
+  const late = (z: number) => rawCSS(`.x { z-index: ${z} }`, 'late');
+
+  it('comes after the raw CSS of the server, before its other rules', () => {
+    const collector = new ServerStyleCollector();
+    serverRender(
+      collector,
+      // The browser doesn't render this one.
+      rawCSS('.x { z-index: 1; opacity: 0.5; order: 1 }'),
+      globalStyles({ order: 2 }),
+    );
+    receive(collector);
+    globalStyles({ order: 2 })();
+    show('<p class="x">');
+
+    rawCSS('.x { z-index: 2; opacity: 0.2; order: 3 }')();
+    late(3)();
+    const values = () => ['z-index', 'opacity', 'order'].map(valueOf);
+    expect(values()).toEqual(['3', '0.2', '2']);
+    late(4)();
+    expect(values()).toEqual(['4', '0.2', '2']);
+    destroy();
+    expect(values()).toEqual(['1', '0.5', '2']);
+    late(5)();
+    expect(values()).toEqual(['5', '0.5', '2']);
+  });
+
+  it('comes after all of the server without its list', () => {
+    const collector = new ServerStyleCollector();
+    serverRender(collector, rawCSS('.x { z-index: 1 }'));
+    receive(collector);
+    delete window.__TASTY__;
+    show('<p class="x">');
+    late(2)();
+    expect(valueOf('z-index')).toBe('2');
+  });
+
+  it('comes after the head of a stream only', () => {
+    const collector = new ServerStyleCollector();
+    serverRender(collector, globalStyles({ order: 1, zIndex: 1 }));
+    receive(collector);
+    serverRender(collector, rawCSS('.x { order: 2 }'));
+    receive(collector, document.body);
+    show('<p class="x">');
+    late(2)();
+
+    expect(valueOf('z-index')).toBe('1');
+    expect(valueOf('order')).toBe('2');
+  });
+
+  it('can have a brace too much', () => {
+    hydrate(late(1));
+    show('<p class="x">');
+    rawCSS('.x { z-index: 2 } }', 'late')();
+    expect(valueOf('z-index')).toBe('2');
+  });
+});
+
+describe('an @import in raw CSS', () => {
+  const importOf = (css: string) =>
+    `/* 1 */ @import url("data:text/css;charset=utf-8,${css}")`;
+  const expectZ = (z: string) =>
+    vi.waitFor(() => expect(valueOf('z-index')).toBe(z));
+
+  it.each([true, false])('loads (hydrated: %s)', async (isHydrated) => {
+    const renders = [
+      rawCSS('.x { order: 1 }'),
+      rawCSS(`${importOf('.x{z-index:1}')}; .x { opacity: 0.5 }`, 'a'),
+      rawCSS(importOf('.y{}')),
+      rawCSS('.x { order: 2 }'),
+    ];
+    if (isHydrated) hydrate(...renders);
+    else for (const render of renders) render();
+    show('<p class="x">');
+    await expectZ('1');
+    expect(valueOf('order')).toBe('2');
+    expect(valueOf('opacity')).toBe('0.5');
+
+    // The one of the server stays, so nothing loads again.
+    rawCSS(`${importOf('.x{z-index:1}')}; .x { opacity: 0.6 }`, 'a')();
+    expect(valueOf('opacity')).toBe('0.6');
+    await expectZ('1');
+    expect(getRawCSSText() === '').toBe(isHydrated);
+
+    // Its URL starts with the one before.
+    rawCSS(`${importOf('.x{z-index:1}.x{z-index:2}')};`, 'a')();
+    await expectZ('2');
+    expect(valueOf('opacity')).toBe('1');
+
+    rawCSS('.x { order: 3 }', 'a')();
+    await expectZ('auto');
+    expect(valueOf('order')).toBe('2');
+
+    destroy();
+    for (const render of renders) render();
+    await expectZ('1');
+    expect(valueOf('opacity')).toBe('0.5');
   });
 });
 

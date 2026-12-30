@@ -1,4 +1,5 @@
 import { getGlobalInjector } from '../config';
+import { hasServerPlace } from '../injector/server-sheets';
 import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
 import type { RequestScope, StyleTarget } from '../rsc-cache';
 import { createClientState } from '../utils/client-state';
@@ -24,6 +25,7 @@ export interface RawCSSOptions {
 
 /** The CSS of each place on the page. Without an `id`, the CSS names its own. */
 const getClientSlots = /* @__PURE__ */ createClientState(
+  'raw',
   () => new Map<string, string>(),
 );
 
@@ -92,16 +94,16 @@ function writeRawCSS(
   if (last === css) return css;
 
   const injector = getGlobalInjector();
-  const isFromServer = injector.hasServerPlace(key, root);
   // Empty CSS only takes the place of other CSS.
-  if (last === undefined && !isFromServer && !css.trim()) return css;
-  slots.set(key, css);
-
   if (
-    (last !== undefined && !isFromServer) ||
-    !injector.takeServerCSS(key, key, css, root)
+    last === undefined &&
+    !css.trim() &&
+    !hasServerPlace(injector._sheetManager, key, root)
   ) {
-    injector.injectRawCSS(css, options, key);
+    return css;
   }
+
+  slots.set(key, css);
+  injector.injectRawCSS(css, options, key);
   return css;
 }

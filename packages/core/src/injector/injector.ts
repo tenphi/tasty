@@ -8,6 +8,7 @@ import type { StyleResult } from '../pipeline';
 import { getEffectiveDefinition } from '../properties';
 import type { InferenceRule } from '../properties/infer-types';
 import { hashAtRule, hashString } from '../utils/hash';
+import { splitImports } from '../utils/raw-css';
 import {
   checkInDevEnv,
   warnNameConflict,
@@ -20,7 +21,6 @@ import {
   tastyClassRegex,
   validateNamePrefix,
 } from '../utils/name-prefix';
-import { formatGlobalRules } from '../ssr/format-global-rules';
 import {
   formatPropertyDeclarations,
   getPropertyLayer,
@@ -33,8 +33,13 @@ import {
   warnBatchProviderMissing,
 } from './batch';
 import type { QueuedWrite } from './batch';
-import { registerServerStyle } from './global-state';
-import { hasServerProperty, replaceServerRules } from './server-sheets';
+import {
+  findServerImports,
+  hasServerProperty,
+  replaceServerCSS,
+  syncServerStyles,
+  takeServerCSS,
+} from './server-sheets';
 import { getDocument, SheetManager } from './sheet-manager';
 import { fontFaceContentHash, formatFontFaceDeclarations } from '../font-face';
 import { formatCounterStyleDeclarations } from '../counter-style';
@@ -185,39 +190,6 @@ export class StyleInjector {
   }
 
   /**
-   * Read what the server wrote since the last call. Streaming adds to it, so
-   * this runs before each new class and at-rule.
-   */
-  private syncServerStyles(registry: RootRegistry): void {
-    // The CSS of the server is in the page, where a shadow root doesn't see it.
-    if (
-      typeof window === 'undefined' ||
-      registry !== this.sheetManager.getRegistry(document)
-    ) {
-      return;
-    }
-
-    const names = window.__TASTY__ ?? [];
-    while (registry.serverNamesRead < names.length) {
-      registerServerStyle(registry, names[registry.serverNamesRead++]);
-    }
-
-    // React moves the `<style>` tags of Server Components to the head, where
-    // they stay, and lists every `href` in an attribute. The ones next to an
-    // element, which a page with a nonce has, leave with it, so they don't count.
-    if (!registry.rscStylesScanned) {
-      registry.rscStylesScanned = true;
-      for (const { dataset } of document.querySelectorAll<HTMLElement>(
-        'style[data-precedence="tasty"][data-href]',
-      )) {
-        for (const name of dataset.href!.split(' ')) {
-          registerServerStyle(registry, name);
-        }
-      }
-    }
-  }
-
-  /**
    * Insert an at-rule, honouring batching, unless the server wrote the same.
    *
    * `onApplied` records the caller's dedupe bookkeeping. When the write is
@@ -237,7 +209,7 @@ export class StyleInjector {
       this.sheetManager.insertGlobalRule(registry, [rule], key, root);
     const css = `${rule.selector} { ${rule.declarations} }`;
 
-    this.syncServerStyles(registry);
+    syncServerStyles(this.sheetManager, registry);
     if (registry.serverAtRules.has(hashAtRule(css))) {
       onApplied?.();
     } else if (this.batching) {
@@ -246,66 +218,6 @@ export class StyleInjector {
     } else if (insert()) {
       onApplied?.();
     }
-  }
-
-  /**
-   * Whether the server wrote this CSS for a place of a style function, such as
-   * a selector. If so, the place has it, and the browser doesn't write it again:
-   * a second copy would come after the classes of the server.
-   *
-   * @param place - The key that `injectGlobal()` or `injectRawCSS()` gets
-   * @param key - The place, as the collector names it
-   */
-  takeServerCSS(
-    place: string,
-    key: string,
-    css: string,
-    root: Document | ShadowRoot = document,
-  ): boolean {
-    const registry = this.sheetManager.getRegistry(root);
-    this.syncServerStyles(registry);
-    const name = hashAtRule(key + css);
-    const isThere = registry.serverAtRules.has(name);
-    if (isThere) {
-      const { serverPlaces } = this.sheetManager;
-      // A stream can have two for one place. The last one applies.
-      if ((serverPlaces.get(place)?.name ?? name) !== name) {
-        flushStyles();
-        this.replaceServerCSS(place, '', root);
-      }
-      serverPlaces.set(place, { css, name });
-    }
-    return isThere;
-  }
-
-  /** Whether the CSS of the server has this place, also after `destroy()`. */
-  hasServerPlace(
-    place: string,
-    root: Document | ShadowRoot = document,
-  ): boolean {
-    return root === document && this.sheetManager.serverPlaces.has(place);
-  }
-
-  /**
-   * Changes what the server wrote for a place, until `destroy()`. Returns
-   * whether it could.
-   */
-  replaceServerCSS(
-    place: string,
-    css: string,
-    root: Document | ShadowRoot = document,
-  ): boolean {
-    if (!this.hasServerPlace(place, root)) return false;
-
-    const { serverPlaces } = this.sheetManager;
-    const old = serverPlaces.get(place)!;
-    const { serverAtRules } = this.sheetManager.getRegistry(root);
-    // In Astro, the place can be one of the page before this one.
-    const isThere = serverAtRules.delete(old.name) || old.rules;
-    if (isThere && replaceServerRules(old, css)) return true;
-
-    serverPlaces.delete(place);
-    return false;
   }
 
   constructor(config: StyleInjectorConfig = {}) {
@@ -336,7 +248,7 @@ export class StyleInjector {
     cacheKey: string,
     className: string,
   ): boolean {
-    this.syncServerStyles(registry);
+    syncServerStyles(this.sheetManager, registry);
     const rule = registry.rules.get(className);
     if (
       rule &&
@@ -619,17 +531,18 @@ export class StyleInjector {
   /**
    * Inject global styles (rules without a generated tasty class selector)
    *
-   * @param place - Rules take the place of the last ones with the same key
+   * @param place - Its rules take the place of the last ones with the same key.
+   *   `text` and `css` are those of `takeServerCSS()`.
    */
   injectGlobal(
     rules: StyleResult[],
     options?: { root?: Document | ShadowRoot },
-    place?: string,
+    place?: { key: string; text: string; css: string },
   ): GlobalInjectResult {
     const root = options?.root || document;
     const registry = this.sheetManager.getRegistry(root);
     // Not the name of a class: it could collide with the one of an element.
-    const key = place ?? `${this.globalRuleCounter++}`;
+    const key = place?.key ?? `${this.globalRuleCounter++}`;
 
     if (!place && !rules?.length) return { dispose: noop };
 
@@ -642,14 +555,21 @@ export class StyleInjector {
       // Auto-register @property for custom properties in global rules
       this.inferProperties(rules, { root });
 
-      if (!this.replaceServerCSS(key, formatGlobalRules(rules), root)) {
-        this.sheetManager.insertGlobalRule(
-          registry,
-          rules as unknown as StyleRule[],
-          key,
-          root,
-        );
+      if (
+        place &&
+        (takeServerCSS(this.sheetManager, key, place.text, place.css, root) ||
+          replaceServerCSS(this.sheetManager, key, place.css, root))
+      ) {
+        this.sheetManager.deleteGlobalRule(registry, key);
+        return;
       }
+
+      this.sheetManager.insertGlobalRule(
+        registry,
+        rules as unknown as StyleRule[],
+        key,
+        root,
+      );
     });
 
     return {
@@ -666,27 +586,35 @@ export class StyleInjector {
    * This is a low-overhead alternative to createGlobalStyle for raw CSS
    * The CSS is inserted into a separate style element to avoid conflicts with tasty's chunking
    *
-   * @param place - CSS takes the place of the last one with the same key
+   * @param key - CSS takes the place of the last one with the same key
    */
   injectRawCSS(
     css: string,
     options?: { root?: Document | ShadowRoot },
-    place = `${this.globalRuleCounter++}`,
+    key = `${this.globalRuleCounter++}`,
   ): RawCSSResult {
     const root = options?.root || document;
 
     // Raw CSS is arbitrary and does take part in the cascade, so it goes through
     // the same FIFO as component and global rules.
     const queued = this.writeSheet(() => {
-      if (!this.replaceServerCSS(place, css, root)) {
-        this.sheetManager.setRawCSS(root, place, css);
+      const { sheetManager } = this;
+      let own: string | undefined = css;
+      if (
+        takeServerCSS(sheetManager, key, key + css, css, root) ||
+        replaceServerCSS(sheetManager, key, css, root)
+      ) {
+        own = findServerImports(css).length
+          ? undefined
+          : splitImports(css)[0] || undefined;
       }
+      sheetManager.setRawCSS(root, key, own);
     });
 
     return {
       dispose: () => {
         if (queued && !queued.done) queued.cancelled = true;
-        else this.sheetManager.setRawCSS(root, place);
+        else this.sheetManager.setRawCSS(root, key);
       },
     };
   }
@@ -1081,7 +1009,7 @@ export class StyleInjector {
     // Returns false when the sheet rejected the rule, so the caller can leave
     // the cache untouched and let a later call retry.
     const applyWrite = (): boolean => {
-      this.syncServerStyles(registry);
+      syncServerStyles(this.sheetManager, registry);
       const result = this.sheetManager.insertKeyframes(
         registry,
         steps,

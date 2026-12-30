@@ -273,17 +273,60 @@ describe('ServerStyleCollector', () => {
     }
 
     const artifacts = first.getArtifacts();
+    // The second one ends the raw CSS.
     expect(artifacts.map(({ kind }) => kind)).toEqual([
       'property',
       'raw',
+      'raw',
       'chunk',
     ]);
-    expect(artifacts.map(({ order }) => order)).toEqual([0, 1, 2]);
+    expect(artifacts.map(({ order }) => order)).toEqual([0, 1, 2, 3]);
     expect(artifacts[1].css).toBe('.raw {\n  color: red;\n}');
     expect(second.getArtifacts()).toEqual(artifacts);
 
     second.collectRawCSS('raw', '.raw { color: blue; }', true);
     expect(second.getArtifacts()[1].id).not.toBe(artifacts[1].id);
+  });
+
+  it('starts each part of a stream with its imports', () => {
+    const collector = new ServerStyleCollector();
+    collector.collectProperty('--a', '@property --a {}');
+    collector.collectRawCSS('a', '.a {}');
+    collector.collectRawCSS('b', '@import "b.css"; .b {}');
+    collector.collectRawCSS('c', '@import "c.css"');
+    collector.collectGlobalStyles('d', '.d {}');
+
+    expect(collector.flushCSS().split(/\n\s*/)).toEqual([
+      '@import "b.css";',
+      '@import "c.css";',
+      '@property --a {}',
+      '.a {}',
+      '.b {}',
+      '@media tasty-raw {}',
+      '.d {}',
+    ]);
+
+    collector.collectGlobalStyles('e', '.e {}');
+    collector.collectRawCSS('b', '@import "b.css"; .b { top: 0 }', true);
+    collector.collectRawCSS('f', '@import "f.css"; .f {}');
+    expect(collector.flushCSS().split(/\n\s*/)).toEqual([
+      '@import "f.css";',
+      '.b { top: 0 }',
+      '.f {}',
+      '.e {}',
+    ]);
+    expect(collector.flushCSS()).toBe('');
+  });
+
+  it('ends the raw CSS only in the first part of a stream', () => {
+    const collector = new ServerStyleCollector();
+    expect(collector.flushCSS()).toBe('');
+    collector.collectGlobalStyles('a', '.a {}');
+    expect(collector.flushCSS()).toBe('.a {}');
+    const names = collector.getRenderedClassNames();
+    collector.collectRawCSS('b', '.b {}');
+    expect(collector.flushCSS()).toBe('.b {}');
+    expect(names.concat(collector.getRenderedClassNames())).toHaveLength(2);
   });
 
   it('deduplicates chunks by cacheKey', () => {

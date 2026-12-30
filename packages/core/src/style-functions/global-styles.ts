@@ -1,6 +1,7 @@
 import { getGlobalInjector, markStylesGenerated } from '../config';
 import { getGlobalKeyframes } from '../config-resources';
 import { injectAtRules } from '../injector/at-rules';
+import { hasServerPlace } from '../injector/server-sheets';
 import type { KeyframesSteps } from '../injector/types';
 import { resolveSelectorKeyframes } from '../keyframes';
 import { renderStyles } from '../pipeline';
@@ -41,6 +42,7 @@ interface ClientGlobalEntry {
 }
 
 const getClientGlobalSlots = /* @__PURE__ */ createClientState(
+  'global',
   () => new Map<string, ClientGlobalEntry>(),
 );
 
@@ -107,7 +109,10 @@ export function emitGlobalStyles(
   if (
     rendered.length === 0 &&
     !existing &&
-    !(slots && getGlobalInjector().hasServerPlace(place, options?.root))
+    !(
+      slots &&
+      hasServerPlace(getGlobalInjector()._sheetManager, place, options?.root)
+    )
   ) {
     return;
   }
@@ -163,15 +168,11 @@ export function emitGlobalStyles(
 
     const injector = getGlobalInjector();
     markStylesGenerated();
-    if (
-      (!existing || injector.hasServerPlace(place, options?.root)) &&
-      injector.takeServerCSS(place, key, css, options?.root)
-    ) {
-      // What injectGlobal() does with the rules that it writes.
-      animatedRules.unshift(styleResults);
-    } else {
-      injector.injectGlobal(styleResults, options, place);
-    }
+    injector.injectGlobal(styleResults, options, {
+      key: place,
+      text: key + css,
+      css,
+    });
     for (const rules of animatedRules) {
       injector.inferProperties(rules, options);
     }

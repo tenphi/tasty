@@ -197,6 +197,7 @@ The file has the built-in and configured `@property` rules, tokens and presets, 
 - The name of the file has a hash of its content: `tasty.shared.1a2b3c4d5e6f.css`. A Next.js server sends it with a cache time of one year. For a static export, set the cache headers at your host.
 - Files of older builds stay in the folder, so pages of the last build work during a deployment. Delete the folder when you don't need them.
 - `url()` in this CSS must be absolute, root-relative or a data URL. The build fails for a URL relative to the page, such as `url(../fonts/brand.woff2)`.
+- If your Next.js config is a function, call the wrapper inside of it: `export default (phase) => withTastyNext({ config })(getConfig(phase))`.
 
 ### How it works
 

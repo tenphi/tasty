@@ -215,6 +215,8 @@ export default withTastyZero({
 - Nothing is written to your project, and a build with a restored `.next/cache` has all the CSS.
 - In `url()`, use a path from the root, such as `url(/hero.png)` for `public/hero.png`.
 
+If your Next.js config is a function, call the wrapper inside of it: `export default (phase) => withTastyZero(options)(getConfig(phase))`.
+
 Imports of a base from another file follow the `paths` in your `tsconfig.json` or `jsconfig.json`, the aliases Next.js itself reads, so `@/` imports need no extra setup.
 
 ---

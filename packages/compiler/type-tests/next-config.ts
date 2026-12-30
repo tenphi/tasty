@@ -19,3 +19,26 @@ export const inline: NextConfig = withTastyNext({ config: {} })({
 });
 
 export const empty: NextConfig = withTastyZero()();
+
+// The wrappers would lose these: they add to an object.
+const configs = {
+  fn: (_phase: string) => nextConfig,
+  asyncFn: async () => nextConfig,
+  promise: Promise.resolve(nextConfig),
+};
+// @ts-expect-error A function
+withTastyNext({ config: {} })(configs.fn);
+// @ts-expect-error An async function
+withTastyNext({ config: {} })(configs.asyncFn);
+// @ts-expect-error A promise
+withTastyNext({ config: {} })(configs.promise);
+// @ts-expect-error An array
+withTastyNext({ config: {} })([nextConfig]);
+// @ts-expect-error A function
+withTastyZero()(configs.fn);
+// @ts-expect-error An async function
+withTastyZero()(configs.asyncFn);
+// @ts-expect-error A promise
+withTastyZero()(configs.promise);
+// @ts-expect-error An array
+withTastyZero()([nextConfig]);

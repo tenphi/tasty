@@ -359,6 +359,11 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
     };
   };
 
-  // The type of a config is different in each version of Next.js.
-  return wrap as <T extends object = NextConfig>(nextConfig?: T) => T;
+  // The type of a config is different in each version of Next.js. A function or a
+  // promise is not one, because this adds to an object.
+  return wrap as <
+    T extends object & { length?: never; then?: never } = NextConfig,
+  >(
+    nextConfig?: T,
+  ) => T;
 }

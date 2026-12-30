@@ -151,7 +151,16 @@ export function tokens(ctx, { name, search } = {}) {
         2,
       );
     }
-    const entry = entries.find((e) => e.name === name);
+    // As the engine finds it: it folds the first letter of a name, and all of a
+    // replace token.
+    const cssVar = cssNameOf(name);
+    const entry =
+      entries.find((e) => e.name === name) ??
+      entries.find((e) =>
+        e.replacedAtParseTime
+          ? e.name === name.toLowerCase()
+          : e.cssVar === cssVar,
+      );
     if (!entry) {
       const sameKind = entries
         .filter((e) => e.name[0] === name[0] && !e.source.startsWith('preset'))

@@ -141,6 +141,20 @@ describe('tasty:config queries', () => {
     );
   });
 
+  it('finds a token by every name that the engine reads as it', async () => {
+    const ctx = await setupCtx({
+      tokens: { '#Brand': 'red', $myGap: '4px' },
+      replaceTokens: { $cardPadding: '4x' },
+    });
+    const find = (name: string) => tokens(ctx, { name })[0].name;
+
+    expect(find('#brand')).toBe('#Brand');
+    expect(find('$MyGap')).toBe('$myGap');
+    expect(find('$cardPadding')).toBe('$cardpadding');
+    // Another case after the first letter is another custom property.
+    expect(() => find('$mygap')).toThrow('Unknown token "$mygap"');
+  });
+
   it('answers an unknown name with the known ones, and exit code 1', async () => {
     const ctx = await setupCtx(config);
     const token = thrown(() => tokens(ctx, { name: '#brand' }));

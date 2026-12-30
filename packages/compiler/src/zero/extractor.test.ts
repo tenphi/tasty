@@ -3,8 +3,7 @@ import { configure, resetConfig } from '@tastyle/core/src/config';
 import { createServerStyleCollector } from '@tastyle/core/src/ssr/collector';
 
 import {
-  extractCounterStyleFromStyles,
-  extractFunctionsFromStyles,
+  extractRules,
   extractKeyframesFromStyles,
   extractPropertiesFromStyles,
   extractStylesForSelector,
@@ -165,15 +164,15 @@ describe('extractStylesWithChunks', () => {
   });
 });
 
-describe('extractFunctionsFromStyles', () => {
+describe('extractRules() for @function', () => {
   afterEach(() => resetConfig());
 
   it('returns empty array when no functions', () => {
-    expect(extractFunctionsFromStyles({ display: 'block' })).toEqual([]);
+    expect(extractRules('@function', { display: 'block' })).toEqual([]);
   });
 
   it('extracts local @function rules', () => {
-    const results = extractFunctionsFromStyles({
+    const results = extractRules('@function', {
       '@function': {
         $$negative: { args: ['$value'], result: '(-1 * $value)' },
       },
@@ -194,20 +193,20 @@ describe('extractFunctionsFromStyles', () => {
     };
 
     configure({ polyfills: { functions: true } });
-    expect(extractFunctionsFromStyles(styles)).toEqual([]);
+    expect(extractRules('@function', styles)).toEqual([]);
 
     resetConfig();
-    expect(extractFunctionsFromStyles(styles)).toHaveLength(1);
+    expect(extractRules('@function', styles)).toHaveLength(1);
   });
 });
 
-describe('extractCounterStyleFromStyles', () => {
+describe('extractRules() for @counter-style', () => {
   it('returns empty array when no counter styles', () => {
-    expect(extractCounterStyleFromStyles({ display: 'block' })).toEqual([]);
+    expect(extractRules('@counter-style', { display: 'block' })).toEqual([]);
   });
 
   it('extracts local @counter-style rules', () => {
-    const results = extractCounterStyleFromStyles({
+    const results = extractRules('@counter-style', {
       '@counter-style': { dash: { system: 'cyclic', symbols: '"-"' } },
     });
     expect(results.map((r) => r.name)).toEqual(['dash']);

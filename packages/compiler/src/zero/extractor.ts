@@ -416,8 +416,11 @@ export function extractPropertiesFromStyles(
 /**
  * The rules that the styles define. Those of the configuration are in its own
  * CSS, once. With the same name, the last one replaces the first.
+ *
+ * With the polyfill, `@function` only registers the functions: there are no
+ * rules.
  */
-function extractRules(
+export function extractRules(
   key: '@font-face' | '@counter-style' | '@function',
   styles: Styles,
 ): { name: string; css: string }[] {
@@ -428,40 +431,4 @@ function extractRules(
     (_kind, name, css) => rules.set(name, { name, css }),
   );
   return [...rules.values()];
-}
-
-export interface ExtractedFontFace {
-  css: string;
-}
-
-/** The `@font-face` rules of styles, each content once. */
-export function extractFontFaceFromStyles(styles: Styles): ExtractedFontFace[] {
-  return extractRules('@font-face', styles).map(({ css }) => ({ css }));
-}
-
-export interface ExtractedCounterStyle {
-  name: string;
-  css: string;
-}
-
-/** The `@counter-style` rules of styles, by name. */
-export function extractCounterStyleFromStyles(
-  styles: Styles,
-): ExtractedCounterStyle[] {
-  return extractRules('@counter-style', styles);
-}
-
-export interface ExtractedFunction {
-  name: string;
-  css: string;
-}
-
-/**
- * The `@function` rules of styles, by CSS name. With the polyfill, this
- * registers the functions, and there are no rules.
- */
-export function extractFunctionsFromStyles(
-  styles: Styles,
-): ExtractedFunction[] {
-  return extractRules('@function', styles);
 }

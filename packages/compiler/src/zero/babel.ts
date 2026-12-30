@@ -23,7 +23,7 @@ import * as path from 'path';
 import { declare } from '@babel/helper-plugin-utils';
 import * as t from '@babel/types';
 
-import type { KeyframesSteps, RecipeStyles, Styles } from '@tastyle/core';
+import type { Styles } from '@tastyle/core';
 import {
   createPropertyGraph,
   DEFAULT_ZERO_NAME_PREFIX,
@@ -56,24 +56,14 @@ import type { StaticBaseContext } from './static-base';
 import { evaluateObjectExpression, unwrap } from './static-eval';
 import type { Fail } from './static-eval';
 import {
-  extractCounterStyleFromStyles,
-  extractFontFaceFromStyles,
-  extractFunctionsFromStyles,
   extractKeyframesFromStyles,
   extractPropertiesFromStyles,
   extractChunks,
+  extractRules,
   renderSelectorCSS,
   setExtractorNamePrefix,
 } from './extractor';
-import type {
-  ExtractedChunk,
-  ExtractedCounterStyle,
-  ExtractedFontFace,
-  ExtractedFunction,
-  ExtractedKeyframes,
-  ExtractedProperty,
-  PropertyExtractionOptions,
-} from './extractor';
+import type { PropertyExtractionOptions } from './extractor';
 
 import type { NodePath, PluginPass } from '@babel/core';
 
@@ -325,6 +315,59 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
       );
   }
 
+  /**
+   * Compiles the styles of a call, for a selector or for classes. Their CSS goes
+   * to the writer, or to a call that injects it.
+   */
+  function compile(styles: Styles, state: PluginState, selector?: string) {
+    const { keyframes: globalKeyframes, recipes } = config.normalized;
+    const resolvedStyles = resolveRecipesWith(styles, recipes ?? null);
+
+    // First, because with the polyfill the values of the others need them.
+    const functions = extractRules('@function', resolvedStyles);
+    const { keyframes, nameMap } = extractKeyframesFromStyles(
+      resolvedStyles,
+      globalKeyframes,
+    );
+    const chunks =
+      selector === undefined ? extractChunks(resolvedStyles, nameMap) : [];
+    const blocks = [
+      ...keyframes,
+      ...extractPropertiesFromStyles(
+        resolvedStyles,
+        state.propertyOptions,
+        selector,
+      ),
+      ...extractRules('@font-face', resolvedStyles),
+      ...extractRules('@counter-style', resolvedStyles),
+      ...functions,
+    ].map(({ css }) => ({ key: css, css }));
+
+    for (const { className, css } of chunks) {
+      blocks.push({ key: className, css });
+    }
+    if (selector !== undefined) {
+      blocks.push({
+        // Many calls can have one selector. The key has the place of the call,
+        // so that a call that you edit replaces its old rules in a dev server.
+        key: `${state.sourcePath}:${state.selectorCalls++}:${selector}`,
+        css: renderSelectorCSS(selector, resolvedStyles, nameMap),
+      });
+    }
+
+    let inject: t.CallExpression | undefined;
+    if (mode === 'inject') {
+      inject = createInjectCallAST(blocks.map(({ css }) => css).join('\n'));
+    } else {
+      for (const { key, css } of blocks) {
+        state.cssWriter.add(key, css, state.sourceFile);
+      }
+    }
+
+    const className = chunks.map((chunk) => chunk.className).join(' ');
+    return { className, resolvedStyles, inject };
+  }
+
   return {
     name: 'tasty-zero',
 
@@ -440,59 +483,51 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
         prepareFile(path, state);
 
         const args = path.node.arguments.map(unwrap);
+        const [firstArg] = args;
+        const readStyles = (node: t.ObjectExpression) =>
+          evaluateObjectExpression(node, failAtValue(path)) as Styles;
 
-        if (args.length === 0) {
+        if (!firstArg) {
           throw path.buildCodeFrameError(
             'tastyStatic() requires at least one argument',
           );
         }
 
-        const firstArg = args[0];
-
         if (t.isStringLiteral(firstArg)) {
-          if (!firstArg.value.trim()) {
+          const selector = firstArg.value;
+          if (!selector.trim()) {
             throw path.buildCodeFrameError(
               "tastyStatic() got an empty selector. Write one, such as '.card'",
             );
           }
 
-          // Selector mode: tastyStatic(selector, styles)
-          handleSelectorMode(
-            path,
-            args,
-            state,
-            mode,
-            config.normalized.keyframes,
-            config.normalized.recipes,
-          );
-        } else if (t.isObjectExpression(firstArg)) {
-          // Styles mode: tastyStatic(styles)
-          handleStylesMode(
-            path,
-            args,
-            state.cssWriter,
-            state,
-            mode,
-            config.normalized.keyframes,
-            config.normalized.recipes,
-          );
+          const styles = readStyles(getStylesArgument(path, args, 'selector'));
+          replaceSelectorCall(path, compile(styles, state, selector).inject);
+          return;
+        }
+
+        let styles: Styles;
+
+        if (t.isObjectExpression(firstArg)) {
+          styles = readStyles(firstArg);
         } else if (t.isIdentifier(firstArg) || t.isMemberExpression(firstArg)) {
-          // Extension mode: tastyStatic(base, styles), tastyStatic(ns.base, styles)
-          handleExtensionMode(
-            path,
-            args,
-            state.cssWriter,
-            state,
-            mode,
-            config.normalized.keyframes,
-            config.normalized.recipes,
-          );
+          const stylesArg = getStylesArgument(path, args, 'base');
+          const baseStyles = readBaseStyles(path, firstArg, state);
+          keepBaseImport(firstArg, path.scope);
+          styles = mergeStyles(baseStyles, readStyles(stylesArg));
         } else {
           throw path.buildCodeFrameError(
             'tastyStatic() first argument must be an object (styles), ' +
               'identifier (base StaticStyle), or string (selector)',
           );
         }
+
+        const { className, resolvedStyles, inject } = compile(styles, state);
+        const staticStyle = createStaticStyleAST(className, resolvedStyles);
+        state.staticBase.written.set(staticStyle, styles);
+        path.replaceWith(
+          inject ? t.sequenceExpression([inject, staticStyle]) : staticStyle,
+        );
       },
     },
 
@@ -635,128 +670,40 @@ function failAtValue(path: NodePath): Fail {
       : path.buildCodeFrameError(message);
 }
 
-/**
- * Handle tastyStatic(styles) - returns StaticStyle object
- */
-function handleStylesMode(
+/** The `styles` of a call that has something before them. */
+function getStylesArgument(
   path: NodePath<t.CallExpression>,
   args: t.Node[],
-  cssWriter: CSSWriter,
-  state: PluginState,
-  mode: 'file' | 'inject',
-  globalKeyframes?: Record<string, KeyframesSteps>,
-  globalRecipes?: Record<string, RecipeStyles>,
-): void {
-  const stylesArg = args[0];
+  first: 'base' | 'selector',
+): t.ObjectExpression {
+  if (args.length < 2) {
+    throw path.buildCodeFrameError(
+      `tastyStatic(${first}, styles) requires two arguments`,
+    );
+  }
 
+  const stylesArg = args[1];
   if (!t.isObjectExpression(stylesArg)) {
     throw path.buildCodeFrameError(
-      'tastyStatic(styles) argument must be a static object literal',
+      `tastyStatic(${first}, styles) second argument must be a static object literal`,
     );
   }
 
-  // Evaluate styles object at build time
-  const rawStyles = evaluateObjectExpression(
-    stylesArg,
-    failAtValue(path),
-  ) as Styles;
-
-  // Resolve recipes before extraction
-  const styles = resolveRecipesWith(rawStyles, globalRecipes ?? null);
-
-  // Extract @function rules. With the polyfill, the values below need them.
-  const functions = extractFunctionsFromStyles(styles);
-
-  // Extract keyframes (deduplicated by content)
-  const { keyframes, nameMap } = extractKeyframesFromStyles(
-    styles,
-    globalKeyframes,
-  );
-
-  // Extract and add auto-inferred @property rules
-  const properties = extractPropertiesFromStyles(styles, state.propertyOptions);
-
-  // Extract @font-face rules
-  const fontFaces = extractFontFaceFromStyles(styles);
-
-  // Extract @counter-style rules
-  const counterStyles = extractCounterStyleFromStyles(styles);
-
-  // Extract styles with chunking
-  const chunks = extractChunks(styles, nameMap);
-
-  const className =
-    chunks.length > 0 ? chunks.map((c) => c.className).join(' ') : '';
-  const staticStyleObject = createStaticStyleAST(className, styles);
-  state.staticBase.written.set(staticStyleObject, rawStyles);
-
-  if (mode === 'inject') {
-    const allCSS = collectAllCSS(
-      keyframes,
-      properties,
-      fontFaces,
-      counterStyles,
-      functions,
-      chunks,
-    );
-    const injectCall = createInjectCallAST(allCSS);
-
-    path.replaceWith(t.sequenceExpression([injectCall, staticStyleObject]));
-  } else {
-    writeCSSToWriter(
-      cssWriter,
-      keyframes,
-      properties,
-      fontFaces,
-      counterStyles,
-      functions,
-      chunks,
-      state.sourceFile,
-    );
-    path.replaceWith(staticStyleObject);
-  }
+  return stylesArg;
 }
 
 /**
- * Handle tastyStatic(base, styles) - extends base with additional styles
+ * Finds the base through what its name refers to: a variable in scope, or an
+ * import followed to the module that exports it.
  */
-function handleExtensionMode(
+function readBaseStyles(
   path: NodePath<t.CallExpression>,
-  args: t.Node[],
-  cssWriter: CSSWriter,
+  base: t.Identifier | t.MemberExpression,
   state: PluginState,
-  mode: 'file' | 'inject',
-  globalKeyframes?: Record<string, KeyframesSteps>,
-  globalRecipes?: Record<string, RecipeStyles>,
-): void {
-  if (args.length < 2) {
-    throw path.buildCodeFrameError(
-      'tastyStatic(base, styles) requires two arguments',
-    );
-  }
-
-  const baseArg = args[0];
-  const stylesArg = args[1];
-
-  if (!t.isIdentifier(baseArg) && !t.isMemberExpression(baseArg)) {
-    throw path.buildCodeFrameError(
-      'tastyStatic(base, styles) first argument must be an identifier',
-    );
-  }
-
-  if (!t.isObjectExpression(stylesArg)) {
-    throw path.buildCodeFrameError(
-      'tastyStatic(base, styles) second argument must be a static object literal',
-    );
-  }
-
-  // Find the base through what its name refers to: a variable in scope, or
-  // an import followed to the module that exports it.
-  let baseStyles: Styles;
-
+): Styles {
   try {
-    baseStyles = resolveBaseStyles(
-      baseArg,
+    return resolveBaseStyles(
+      base,
       path.scope,
       state.sourcePath,
       state.staticBase,
@@ -767,73 +714,6 @@ function handleExtensionMode(
     }
 
     throw error;
-  }
-
-  keepBaseImport(baseArg, path.scope);
-
-  // Evaluate override styles
-  const overrideStyles = evaluateObjectExpression(
-    stylesArg,
-    failAtValue(path),
-  ) as Styles;
-
-  // Merge styles using mergeStyles, then resolve recipes
-  const rawStyles = mergeStyles(baseStyles, overrideStyles);
-  const mergedStyles = resolveRecipesWith(rawStyles, globalRecipes ?? null);
-
-  // Extract @function rules. With the polyfill, the values below need them.
-  const functions = extractFunctionsFromStyles(mergedStyles);
-
-  // Extract keyframes (deduplicated by content)
-  const { keyframes, nameMap } = extractKeyframesFromStyles(
-    mergedStyles,
-    globalKeyframes,
-  );
-
-  // Extract auto-inferred @property rules
-  const properties = extractPropertiesFromStyles(
-    mergedStyles,
-    state.propertyOptions,
-  );
-
-  // Extract @font-face rules
-  const fontFaces = extractFontFaceFromStyles(mergedStyles);
-
-  // Extract @counter-style rules
-  const counterStyles = extractCounterStyleFromStyles(mergedStyles);
-
-  // Extract styles with chunking
-  const chunks = extractChunks(mergedStyles, nameMap);
-
-  const className =
-    chunks.length > 0 ? chunks.map((c) => c.className).join(' ') : '';
-  const staticStyleObject = createStaticStyleAST(className, mergedStyles);
-  state.staticBase.written.set(staticStyleObject, rawStyles);
-
-  if (mode === 'inject') {
-    const allCSS = collectAllCSS(
-      keyframes,
-      properties,
-      fontFaces,
-      counterStyles,
-      functions,
-      chunks,
-    );
-    const injectCall = createInjectCallAST(allCSS);
-
-    path.replaceWith(t.sequenceExpression([injectCall, staticStyleObject]));
-  } else {
-    writeCSSToWriter(
-      cssWriter,
-      keyframes,
-      properties,
-      fontFaces,
-      counterStyles,
-      functions,
-      chunks,
-      state.sourceFile,
-    );
-    path.replaceWith(staticStyleObject);
   }
 }
 
@@ -863,175 +743,19 @@ function keepBaseImport(base: t.Node, scope: NodePath['scope']): void {
   }
 }
 
-/**
- * Handle tastyStatic(selector, styles) - removes the call entirely
- */
-function handleSelectorMode(
+/** `tastyStatic(selector, styles)` has no value: only its CSS is left. */
+function replaceSelectorCall(
   path: NodePath<t.CallExpression>,
-  args: t.Node[],
-  state: PluginState,
-  mode: 'file' | 'inject',
-  globalKeyframes?: Record<string, KeyframesSteps>,
-  globalRecipes?: Record<string, RecipeStyles>,
+  inject: t.CallExpression | undefined,
 ): void {
-  if (args.length < 2) {
-    throw path.buildCodeFrameError(
-      'tastyStatic(selector, styles) requires two arguments',
-    );
-  }
+  const parent = path.parentPath;
 
-  const selectorArg = args[0];
-  const stylesArg = args[1];
-
-  if (!t.isStringLiteral(selectorArg)) {
-    throw path.buildCodeFrameError(
-      'tastyStatic(selector, styles) first argument must be a string literal',
-    );
-  }
-
-  if (!t.isObjectExpression(stylesArg)) {
-    throw path.buildCodeFrameError(
-      'tastyStatic(selector, styles) second argument must be a static object literal',
-    );
-  }
-
-  const selector = selectorArg.value;
-  const rawStyles = evaluateObjectExpression(
-    stylesArg,
-    failAtValue(path),
-  ) as Styles;
-
-  // Resolve recipes before extraction
-  const styles = resolveRecipesWith(rawStyles, globalRecipes ?? null);
-
-  // Extract @function rules. With the polyfill, the values below need them.
-  const functions = extractFunctionsFromStyles(styles);
-
-  // Extract keyframes (deduplicated by content)
-  const { keyframes, nameMap } = extractKeyframesFromStyles(
-    styles,
-    globalKeyframes,
-  );
-
-  // Extract auto-inferred @property rules
-  const properties = extractPropertiesFromStyles(
-    styles,
-    state.propertyOptions,
-    selector,
-  );
-
-  // Extract @font-face rules
-  const fontFaces = extractFontFaceFromStyles(styles);
-
-  // Extract @counter-style rules
-  const counterStyles = extractCounterStyleFromStyles(styles);
-
-  // Extract styles for selector; the keyframes above are emitted separately
-  const selectorCSS = renderSelectorCSS(selector, styles, nameMap);
-
-  if (mode === 'inject') {
-    const cssParts: string[] = [];
-
-    for (const kf of keyframes) cssParts.push(kf.css);
-    for (const prop of properties) cssParts.push(prop.css);
-    for (const ff of fontFaces) cssParts.push(ff.css);
-    for (const cs of counterStyles) cssParts.push(cs.css);
-    for (const fn of functions) cssParts.push(fn.css);
-    cssParts.push(selectorCSS);
-
-    const injectCall = createInjectCallAST(cssParts.join('\n'));
-
-    const parent = path.parentPath;
-    if (parent && t.isExpressionStatement(parent.node)) {
-      parent.replaceWith(t.expressionStatement(injectCall));
-    } else {
-      path.replaceWith(injectCall);
-    }
+  if (!parent.isExpressionStatement()) {
+    path.replaceWith(inject ?? t.identifier('undefined'));
+  } else if (inject) {
+    parent.replaceWith(t.expressionStatement(inject));
   } else {
-    const { cssWriter, sourceFile, sourcePath } = state;
-
-    writeCSSToWriter(
-      cssWriter,
-      keyframes,
-      properties,
-      fontFaces,
-      counterStyles,
-      functions,
-      [],
-      sourceFile,
-    );
-    // Many calls can have one selector. The key has the place of the call, so
-    // that a call that you edit replaces its old rules in a dev server.
-    cssWriter.add(
-      `${sourcePath}:${state.selectorCalls++}:${selector}`,
-      selectorCSS,
-      sourceFile,
-    );
-
-    const parent = path.parentPath;
-    if (parent && t.isExpressionStatement(parent.node)) {
-      parent.remove();
-    } else {
-      path.replaceWith(t.identifier('undefined'));
-    }
-  }
-}
-
-/**
- * Collect all extracted CSS parts into a single string (for inject mode).
- */
-function collectAllCSS(
-  keyframes: ExtractedKeyframes[],
-  properties: ExtractedProperty[],
-  fontFaces: ExtractedFontFace[],
-  counterStyles: ExtractedCounterStyle[],
-  functions: ExtractedFunction[],
-  chunks: ExtractedChunk[],
-): string {
-  const parts: string[] = [];
-
-  for (const kf of keyframes) parts.push(kf.css);
-  for (const prop of properties) parts.push(prop.css);
-  for (const ff of fontFaces) parts.push(ff.css);
-  for (const cs of counterStyles) parts.push(cs.css);
-  for (const fn of functions) parts.push(fn.css);
-
-  for (const chunk of chunks) parts.push(chunk.css);
-
-  return parts.join('\n');
-}
-
-/**
- * Write all extracted CSS parts to a CSSWriter (for file mode).
- */
-function writeCSSToWriter(
-  cssWriter: CSSWriter,
-  keyframes: ExtractedKeyframes[],
-  properties: ExtractedProperty[],
-  fontFaces: ExtractedFontFace[],
-  counterStyles: ExtractedCounterStyle[],
-  functions: ExtractedFunction[],
-  chunks: ExtractedChunk[],
-  sourceFile?: string,
-): void {
-  for (const kf of keyframes) {
-    cssWriter.add(kf.css, kf.css, sourceFile);
-  }
-  for (const { css } of properties) {
-    cssWriter.add(css, css, sourceFile);
-  }
-  for (const ff of fontFaces) {
-    cssWriter.add(ff.css, ff.css, sourceFile);
-  }
-  for (const cs of counterStyles) {
-    cssWriter.add(cs.css, cs.css, sourceFile);
-  }
-  for (const fn of functions) {
-    cssWriter.add(fn.css, fn.css, sourceFile);
-  }
-
-  for (const chunk of chunks) {
-    cssWriter.add(chunk.className, chunk.css, sourceFile);
+    parent.remove();
   }
 }
 

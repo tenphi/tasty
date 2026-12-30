@@ -342,6 +342,18 @@ describe('parseStateKey()', () => {
     },
   );
 
+  it('reads an element name in an alias too', () => {
+    const context = {
+      localPredefinedStates: { '@card': 'Card' },
+      globalPredefinedStates: {},
+    };
+
+    expect(parseStateKey('@parent(@card)', { context })).toEqual(
+      parseStateKey('@parent(Card)'),
+    );
+    expect(parseStateKey('@card', { context })).toEqual(parseStateKey('Card'));
+  });
+
   it('matches the element name and modifier on one direct parent', () => {
     expect(parseStateKey('@parent(ControlGroup & hovered, >)')).toMatchObject({
       type: 'parent',
@@ -5519,6 +5531,14 @@ describe('Value mod partial-match operators', () => {
       expect(node.attribute).toBe('data-type');
       expect(node.value).toBe('screen');
       expect(node.operator).toBe('$=');
+    });
+
+    it('should escape a double quote in single quotes, as CSS does', () => {
+      for (const key of [`type='say "hi"'`, String.raw`type="say \"hi\""`]) {
+        expect(assertModifierCondition(parseStateKey(key)).value).toBe(
+          String.raw`say \"hi\"`,
+        );
+      }
     });
 
     it('should convert camelCase keys with operators', () => {

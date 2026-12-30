@@ -54,12 +54,6 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
   if (group) {
     const [first, offset] = group.parts;
     const line = offset ? first : group;
-    checkInDevEnv(() => {
-      if (line.mods.includes('hidden')) {
-        const problem = 'CSS has no "hidden" outline. Write "none".';
-        warnValue('outline', outline, problem);
-      }
-    });
 
     // The parser reads `auto` as a value, but here it is the line style of the
     // browser's own focus ring.
@@ -69,7 +63,7 @@ function handleOutline({ outline, outlineOffset }: OutlineStyleProps) {
       warnValue(
         'outline',
         outline,
-        'only a border can be "hidden". Write "none".',
+        'CSS has no "hidden" outline. Write "none".',
       );
     });
     const { css } = readLine(

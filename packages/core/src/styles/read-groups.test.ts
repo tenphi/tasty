@@ -269,6 +269,7 @@ describe('a part that a style does not read', () => {
     [{ border: '1bw solid dashed' }, '', 'one width, one line style'],
     [{ outline: '1ow / 1x 2x' }, '', 'outline="1ow / 1x 2x": only the offset'],
     [{ outline: 'auto dashed' }, 'outline: auto;', 'one line style'],
+    [{ outline: 'hidden' }, '', 'CSS has no "hidden" outline'],
     [{ outline: '2px Hidden #a' }, '', 'CSS has no "hidden" outline'],
     [
       { radius: '1r / 1r 2r 3r 4r 5r' },
@@ -295,8 +296,6 @@ describe('a part that a style does not read', () => {
     [{ justify: 'center, start' }, '', 'reads no comma'],
     [{ alignContent: 'start / end' }, '', 'reads no slash'],
     [{ justifyContent: 'between' }, '', 'write "space-between"'],
-    [{ outline: 'hidden' }, '', 'only a border can be "hidden"'],
-    [{ outline: '1ow hidden #a' }, '', 'only a border can be "hidden"'],
     [{ gridColumns: '1fr / 2fr' }, '', 'reads no slash'],
     [{ gridColumns: '1fr/2fr' }, '', 'reads no slash'],
     [{ gridRows: '1fr, 2fr' }, '', 'reads no comma'],

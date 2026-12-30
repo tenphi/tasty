@@ -1984,7 +1984,9 @@ describe('a value with a broken token', () => {
   });
 
   const units = { x: '8px' };
-  const parse = (value: string) => new StyleParser({ units }).process(value);
+  const functions = { own: () => '1px' };
+  const parse = (value: string) =>
+    new StyleParser({ units, functions }).process(value);
 
   test.each([
     '-$gap',
@@ -2038,6 +2040,13 @@ describe('a value with a broken token', () => {
     ['linear-gradient(#a/50, #b)', '#a/50'],
     ['minmax(1x, calc(-$gap))', '-$gap'],
     ['if(media(print): -$gap; else: 1x)', '-$gap'],
+    // Next to another token, a color is just left out: not in a function.
+    ['linear-gradient(#a/50 10%, #b)', '#a/50'],
+    ['color-mix(in srgb, white+#b 50%, #c)', 'white+#b'],
+    ['drop-shadow(0 0 1x #a/50)', '#a/50'],
+    ['$$fn(#a/50 1x)', '#a/50'],
+    ['own(#a/50 1x)', '#a/50'],
+    ['($a, 1px solid #a/50)', '#a/50'],
   ])('breaks what is around it: %s', (value, broken) => {
     expect(parse(`2x ${value}`).output).toBe('');
     expect(warn).toHaveBeenCalledExactlyOnceWith(
@@ -2057,6 +2066,10 @@ describe('a value with a broken token', () => {
     expect(parse('1x solid #a/50').output).toBe('8px solid');
     expect(parse('solid #a/50').output).toBe('');
     expect(parse('1x, #a/50').groups).toHaveLength(2);
+
+    const parser = new StyleParser({ units });
+    expect(parser.process('fn(1x #a/50)').output).toBe('');
+    expect(parser.process('1x #a/50').output).toBe('8px');
   });
 
   test.each([

@@ -764,10 +764,10 @@ export function classify(
 
     // user function (provided via opts)
     if (opts.functions && fname in opts.functions) {
-      // split by top-level commas within inner
-      const tmp = new StyleParser(opts).process(inner); // fresh parser w/ same opts but no cache share issues
-      if (!tmp.output && inner.trim()) return BROKEN;
-      const funcResult = opts.functions[fname](tmp.groups);
+      if (!parseInner(inner, recurse)) return BROKEN;
+      // A parser of its own, so that the function gets groups of its own.
+      const { groups } = new StyleParser(opts).process(inner);
+      const funcResult = opts.functions[fname](groups);
       // Re-classify the result to determine proper bucket (e.g., if it returns a color)
       // Pass functions: undefined to prevent infinite recursion if result matches a function pattern
       return classify(funcResult, { ...opts, functions: undefined }, recurse);

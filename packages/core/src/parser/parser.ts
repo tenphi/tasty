@@ -64,7 +64,13 @@ export class StyleParser {
 
   /* ---------------- Public API ---------------- */
   process(src: string): ProcessedStyle {
-    const key = String(src);
+    return this.parse(String(src), false);
+  }
+
+  /* ---------------- Internals ---------------- */
+  /** Reads a value, or what is in parentheses: there, every token counts. */
+  private parse(src: string, isInner: boolean): ProcessedStyle {
+    const key = isInner ? `\0${src}` : src;
     const hit = this.cache.get(key);
     if (hit) return hit;
 
@@ -87,7 +93,7 @@ export class StyleParser {
     }: ClassifiedToken) => {
       if (!processed) {
         hasDropped = true;
-        if (breaksGroup) isBroken = true;
+        if (breaksGroup || isInner) isBroken = true;
         return;
       }
 
@@ -187,7 +193,7 @@ export class StyleParser {
           currentGroup.input = tok;
         }
 
-        pushToken(classify(tok, this.opts, (sub) => this.process(sub)));
+        pushToken(classify(tok, this.opts, (sub) => this.parse(sub, true)));
       }
       if (isSlash) endPart();
       if (isComma) endGroup();

@@ -410,7 +410,8 @@ later version can change it.
   to `#dark.04`.
 - A `+` joining anything but color tokens (`#surface+1x`, `white+#dark.04`) is
   not a compound: the token is dropped, with a development warning, and the
-  style renders as if that color were not there.
+  style renders as if that color were not there. A function that contains it is
+  dropped too.
 - A compound can be the fallback of a token, `(#brand, #surface+#dark.04)`, but
   not the first color in the parentheses.
 

@@ -7,6 +7,7 @@ import { createHandler } from './create-handler';
 import {
   describeExtraColors,
   describePropertyName,
+  isLength,
   warnValue,
 } from './read-groups';
 
@@ -97,27 +98,36 @@ export function checkPlainColors(
     // The parser warns about this one.
     if (isSpacedCompound(value)) return;
 
-    // A value has only its first warning.
+    // After a warning here, the one below doesn't show: a value has only one.
     checkColorWord(name, value, true);
 
-    const { groups } = parseStyle(value);
+    const { groups } = parseStyle(value.replace(/\s*!important\s*$/i, ''));
+    const colors = groups.flatMap((group) => group.colors);
     // `column-rule-color` and the like take a list, with a color for each line.
-    const isList = property.endsWith('rule-color');
-    const counts = isList
-      ? groups.map(({ colors }) => colors.length)
-      : [groups.flatMap(({ colors }) => colors).length];
+    const hasComma = groups.length > 1 && !property.endsWith('rule-color');
     const max =
       property === 'border-color'
         ? 4
         : /^(border-(block|inline)|scrollbar)-color$/.test(property)
           ? 2
           : 1;
+    const length = groups.flatMap(({ values }) => values).find(isLength);
+    let problem: string | undefined;
 
-    if (counts.some((count) => count > max)) {
-      warnValue(name, value, describeExtraColors(max)!);
-    } else if (groups.length > 1 && !isList) {
-      warnValue(name, value, 'this style reads no comma.');
+    if (hasComma && colors.length <= max) {
+      problem = 'this style reads no comma.';
+    } else if (
+      // Two colors with a comma can be a mix, such as `#dark 4%, #surface`.
+      hasComma ||
+      groups.some((group) => group.colors.length && group.all.length > max)
+    ) {
+      problem = describeExtraColors(max);
+    } else if (groups.some(({ parts }) => parts.length > 1)) {
+      problem = 'this style reads no slash. Write a space instead.';
+    } else if (length) {
+      problem = `this style doesn't take "${length}".`;
     }
+    if (problem) warnValue(name, value, problem);
   });
 }
 

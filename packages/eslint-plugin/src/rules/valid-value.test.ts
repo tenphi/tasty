@@ -140,6 +140,7 @@ tester.run('valid-value', rule, {
     // CSS says how many colors each of its properties takes.
     ...[
       ['caretColor', 'auto'],
+      ['caretColor', '-webkit-link'],
       ['accentColor', '#purple.5'],
       ['outlineColor', '$accent'],
       ['borderColor', '#dark #purple.5 currentColor transparent'],
@@ -738,8 +739,14 @@ tester.run('valid-value', rule, {
         '#dark #purple',
         'this style takes one color. To paint a color over another one, join them with a plus: "#surface+#dark.04".',
       ],
+      [
+        'outlineColor',
+        '#dark 4%',
+        'this style takes one color. To paint a color over another one, join them with a plus: "#surface+#dark.04".',
+      ],
       ['stroke', 'url(#gradient), red', 'this style reads no comma.'],
       ['borderColor', '#a #b #c #d #e', 'this style takes at most 4 colors.'],
+      ['borderColor', '#dark 4%', 'this style doesn\'t take "4%".'],
       [
         'accentColor',
         'purle',

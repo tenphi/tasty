@@ -60,7 +60,7 @@ svgFill: 'url(#gradient) #purple' // a fallback after a url()
 - **Every style**, also `$name` and `#name`: what Tasty itself warns about, in text and in numbers.
 - **Styles that Tasty passes on to CSS**, such as `display`, `flow`, `opacity`, `zIndex` and `aspectRatio`: words and colors that they do not take.
 - **Functions** in any value, except in the styles that hold names, such as `animation` and `gridArea`. A function works in any letter case.
-- **CSS properties for a color**, such as `caretColor`: a word that is no color, and more colors than CSS takes, such as five in `borderColor`.
+- **CSS properties for a color**, such as `caretColor`: a word or a number that is no color, such as the `4%` in `'#dark 4%'`, and more colors than CSS takes, such as five in `borderColor`.
 - **`svgFill` and `stroke`** are paints of SVG, so they also take `context-fill` and `context-stroke`. A `url()` can have one fallback, without a comma.
 - **States with nothing to do.** `undefined` is reported in any state map. For the default state of a component without a base, [`tasty/require-default-state`](require-default-state.md) does it. `null`, which removes a state, and `'@inherit'`, which takes the value of the styles below, are reported in the styles of a component without a base: there are no styles below these. A map or styles with a spread or a `recipe` are left alone.
 

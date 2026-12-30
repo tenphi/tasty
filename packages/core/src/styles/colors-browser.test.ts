@@ -35,15 +35,19 @@ const VALUES = [
     Array(count).fill('red').join(', '),
   ]),
   ...['red blue, red', 'none', 'context-fill', 'purle', 'red purle'],
+  ...['4%', 'red 4%', '1px red', 'red, 4%', 'red / blue', 'red / 4%'],
 ];
 
-let warnings: string[] = [];
+/** The warnings by their keys: the console has one for each. */
+const warnings = new Map<string, string>();
 let restore: () => void;
 
 beforeEach(() => {
   resetStyleWarnings();
   enableDevWarnings();
-  restore = setStyleWarningHandler((_, message) => warnings.push(message));
+  restore = setStyleWarningHandler((key, message) =>
+    warnings.set(key, message),
+  );
 });
 afterEach(() => {
   restore();
@@ -58,12 +62,10 @@ it('warns about the colors that the browser drops', () => {
       // No style says that a color is missing.
       if (name === 'scrollbarColor' && value === 'red') continue;
 
-      warnings = [];
+      warnings.clear();
       for (const handler of getStyleHandlers(name)) handler({ [name]: value });
-      if (
-        warnings.length !== (CSS.supports(toSnakeCase(name), value) ? 0 : 1)
-      ) {
-        wrong.push(`${name}: ${value} (${warnings})`);
+      if (warnings.size !== (CSS.supports(toSnakeCase(name), value) ? 0 : 1)) {
+        wrong.push(`${name}: ${value} (${[...warnings.values()]})`);
       }
     }
   }

@@ -114,6 +114,11 @@ describe('a plain CSS property for a color', () => {
       { outlineColor: '#a 4%, #b' },
       'outline-color: var(--a-color) 4%, var(--b-color);',
     ],
+    [{ caretColor: '#a 4%' }, 'caret-color: var(--a-color) 4%;'],
+    [{ caretColor: '#a / 50%' }, 'caret-color: var(--a-color) / 50%;'],
+    [{ caretColor: '#a $b' }, 'caret-color: var(--a-color) var(--b);'],
+    [{ accentColor: 'red auto' }, 'accent-color: red auto;'],
+    [{ outlineColor: '1bw #a' }, 'outline-color: 1px var(--a-color);'],
     [{ borderTopColor: 'red blue' }, 'border-top-color: red blue;'],
     [
       { '-webkit-text-fill-color': 'red blue' },
@@ -137,6 +142,12 @@ describe('a plain CSS property for a color', () => {
     [{ scrollbarColor: '#a #b #a' }, 'this style takes at most 2 colors.'],
     [{ borderColor: '#a, #b' }, 'this style reads no comma.'],
     [{ stroke: 'url(#g), red' }, 'this style reads no comma.'],
+    [
+      { borderColor: '#a / #b' },
+      'this style reads no slash. Write a space instead.',
+    ],
+    [{ borderColor: '#a 4%' }, 'this style doesn\'t take "4%".'],
+    [{ columnRuleColor: '#a, 1px' }, 'this style doesn\'t take "1px".'],
     [
       { accentColor: 'surface' },
       '"surface" is no color. A color token has a "#": "#surface".',
@@ -168,6 +179,8 @@ describe('a plain CSS property for a color', () => {
         'Highlight',
       ],
       ...['if(media(print): red; else: blue)', 'red !important', '$$tint(#a)'],
+      // One of the two can be empty.
+      '$a $b',
     ].map((caretColor) => ({ caretColor })),
   )('takes one color: %o', (styles) => {
     declarationsOf(styles);
@@ -176,6 +189,7 @@ describe('a plain CSS property for a color', () => {
 
   it.each<Styles>([
     { borderColor: '#a #b #a #b' },
+    { borderColor: '#a #b #a $b !important' },
     { borderInlineColor: '#a #b' },
     { borderBlockColor: '$a $b' },
     { scrollbarColor: '#a #b' },

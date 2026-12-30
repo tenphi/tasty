@@ -291,6 +291,10 @@ No page and no island has to import that module then. It runs on the server befo
 
 The integration adds a middleware, which collects the CSS of all components of a page into one `<style data-tastyle-ssr>` before `</head>`. All style functions work. For [islands](https://docs.astro.build/en/concepts/islands/), it also sends the class names and the keys of at-rules, and adds a script that reads them before hydration.
 
+The CSS is in the head, so the middleware sends a page when all of it has rendered. Astro's HTML streaming has no effect then. Put a slow part of an on-demand page in a `server:defer` component.
+
+A partial (`export const partial = true`) brings the CSS of the configuration with it, because the page may not have it. If the page has it too, a configured global style then wins over one of the page with an equal selector. Use a more specific selector in the page.
+
 After a navigation with [`<ClientRouter />`](https://docs.astro.build/en/guides/view-transitions/), the browser reads the list of the new page. An island with `transition:persist` writes its styles again in its next render. Until then, it has only the styles that the server rendered for the new page.
 
 `tastyIntegration()` options:
@@ -362,6 +366,13 @@ export const onRequest = sequence(tastyMiddleware(), myOtherMiddleware);
 ### CSP nonce
 
 Call `configure({ nonce: '...' })` in the module that you name in `setup`. The `<style>` and `<script>` tags get it, and the links of the extraction too.
+
+Astro's own option [`security.csp`](https://docs.astro.build/en/reference/configuration-reference/#securitycsp), or `experimental.csp` in Astro 5, allows inline tags by their hash. It doesn't know the tags of Tasty, so the page loses their styles. Do one of these:
+
+- Add the nonce to the policy, as `'nonce-...'` next to `'self'`, in `resources` of both `styleDirective` and `scriptDirective`.
+- In a prerendered site without islands, set `islands: false` and `css: { mode: 'extract' }`. The CSS is in files then, and needs no nonce.
+
+Neither allows `style` attributes, which the `tokens` prop writes.
 
 ---
 

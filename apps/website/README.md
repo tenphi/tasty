@@ -118,9 +118,7 @@ app/
     ThemeSwitcher.tsx     # Light/dark toggle
     ContrastSwitcher.tsx  # Normal/high-contrast toggle
   playground/             # Playground and its examples
-  ui/                     # Reusable UI primitives
-    Button.tsx, Card.tsx, Badge.tsx, Tabs.tsx, Grid.tsx,
-    Text.tsx, Link.tsx, Space.tsx, CodeBlock.tsx, Switcher.tsx, ...
+  ui/                     # Reusable UI primitives (Button, Select, Switcher)
   lib/
     shiki.ts              # Shiki highlighter setup
     shiki-theme.ts        # Custom theme using Tasty color tokens

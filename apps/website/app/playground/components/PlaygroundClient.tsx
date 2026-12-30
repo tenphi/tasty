@@ -45,6 +45,7 @@ import { splitCSS, type CssSections } from '../lib/reorder-css';
 import {
   decodeHash,
   updateHashDebounced,
+  upgradeHash,
   isStateModified,
   EXAMPLES,
   findExample,
@@ -537,7 +538,9 @@ export default function PlaygroundClient() {
   }, []);
 
   useEffect(() => {
-    function handleHashChange() {
+    async function handleHashChange() {
+      await upgradeHash();
+
       const state = decodeHash(window.location.hash);
 
       codeRef.current = state.code;

@@ -1,5 +1,4 @@
 import { getGlobalInjector } from '../config';
-import { hasServerPlace } from '../injector/server-sheets';
 import { getStyleTarget, pushRSCCSS } from '../rsc-cache';
 import type { RequestScope, StyleTarget } from '../rsc-cache';
 import { createClientState } from '../utils/client-state';
@@ -88,22 +87,11 @@ function writeRawCSS(
     return css;
   }
 
-  const root = options?.root;
-  const slots = getClientSlots(root ?? document);
-  const last = slots.get(key);
-  if (last === css) return css;
-
-  const injector = getGlobalInjector();
-  // Empty CSS only takes the place of other CSS.
-  if (
-    last === undefined &&
-    !css.trim() &&
-    !hasServerPlace(injector._sheetManager, key, root)
-  ) {
-    return css;
-  }
+  const slots = getClientSlots(options?.root ?? document);
+  if (slots.get(key) === css) return css;
 
   slots.set(key, css);
-  injector.injectRawCSS(css, options, key);
+  // Also empty CSS: it can take the place of what the server wrote.
+  getGlobalInjector().injectRawCSS(css, options, key);
   return css;
 }

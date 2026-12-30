@@ -2,7 +2,7 @@ import { createPropertyGraph } from '../properties/infer-types';
 import type { PropertyGraph } from '../properties/infer-types';
 import { formatKeyframesSteps } from '../ssr/format-keyframes';
 import { hashAtRule } from '../utils/hash';
-import { joinCSS, RAW_END, splitImports } from '../utils/raw-css';
+import { joinCSS } from '../utils/raw-css';
 import { splitSelectorsSafely } from '../utils/selector-transform';
 import {
   checkInDevBuild,
@@ -10,12 +10,7 @@ import {
   warnOnceInDevBuild,
 } from '../utils/warnings';
 
-import {
-  getServerStyle,
-  replaceServerCSS,
-  replaceServerRules,
-  takeServerCSS,
-} from './server-sheets';
+import { getSheetParent, replaceServerRules } from './server-sheets';
 import type { ServerPlace } from './server-sheets';
 import { HYDRATED_RULE_INDEX } from './types';
 import type {
@@ -56,14 +51,6 @@ function rulesToCSS(sheet: CSSStyleSheet): string {
  */
 export function getDocument(root?: Document | ShadowRoot): Document {
   return root ? (root.ownerDocument ?? (root as Document)) : document;
-}
-
-/**
- * A sheet that `root` can adopt. It has to come from the window of the root,
- * which can be the one of an iframe.
- */
-function createAdoptedSheet(root: ShadowRoot): CSSStyleSheet {
-  return new root.ownerDocument.defaultView!.CSSStyleSheet();
 }
 
 /**
@@ -141,6 +128,13 @@ function engineSupportsAtProperty(
   });
 }
 
+interface RawCSS {
+  /** The last one of the root */
+  sheet: HTMLStyleElement | CSSStyleSheet;
+  /** By key, in the order of the page */
+  texts: Map<string, string>;
+}
+
 export class SheetManager {
   /**
    * What the configured styles say about the properties. The first style sets
@@ -156,15 +150,8 @@ export class SheetManager {
    */
   private activeRoots = new Set<WeakRef<Document | ShadowRoot>>();
   private config: StyleInjectorConfig;
-  /** Dedicated style elements for raw CSS per root */
-  private rawStyleElements = new WeakMap<
-    Document | ShadowRoot,
-    HTMLStyleElement
-  >();
-  /** Constructable sheets for raw CSS in adopted mode */
-  private rawConstructableSheets = new WeakMap<ShadowRoot, CSSStyleSheet>();
-  /** The raw CSS of each root by its key, in the order of the page */
-  private rawCSS = new WeakMap<Document | ShadowRoot, Map<string, string>>();
+  /** The raw CSS of each root */
+  private rawCSS = new WeakMap<Document | ShadowRoot, RawCSS>();
   /** By the key of the place. `destroy()` leaves the CSS of the server. */
   serverPlaces = new Map<string, ServerPlace>();
 
@@ -306,13 +293,7 @@ export class SheetManager {
    */
   createSheet(registry: RootRegistry, root: Document | ShadowRoot): SheetInfo {
     if (registry.injectionMode === 'adopted') {
-      const constructableSheet = createAdoptedSheet(root as ShadowRoot);
-
-      // Append after any existing raw CSS sheet
-      (root as ShadowRoot).adoptedStyleSheets = [
-        ...(root as ShadowRoot).adoptedStyleSheets,
-        constructableSheet,
-      ];
+      const constructableSheet = this.adoptSheet(root as ShadowRoot);
 
       const sheetInfo: SheetInfo = {
         sheet: null,
@@ -344,8 +325,19 @@ export class SheetManager {
   }
 
   /**
-   * Create a style element and append to document
+   * Add a sheet to a shadow root, before the one with raw CSS. It has to come
+   * from the window of the root, which can be the one of an iframe.
    */
+  private adoptSheet(root: ShadowRoot): CSSStyleSheet {
+    const sheet = new root.ownerDocument.defaultView!.CSSStyleSheet();
+    const sheets = [...root.adoptedStyleSheets];
+    const raw = sheets.indexOf(this.rawCSS.get(root)?.sheet as CSSStyleSheet);
+    sheets.splice(raw < 0 ? sheets.length : raw, 0, sheet);
+    root.adoptedStyleSheets = sheets;
+    return sheet;
+  }
+
+  /** Create a style element and add it to the document. */
   private createStyleElement(
     root: Document | ShadowRoot,
     attribute = 'data-tasty',
@@ -360,8 +352,12 @@ export class SheetManager {
 
     style.setAttribute(attribute, '');
 
-    // Documents inject into their head; shadow roots accept the style directly.
-    ('head' in root && root.head ? root.head : root).appendChild(style);
+    // Raw CSS stays after all other rules, as on the server. The page can have
+    // it before the first style, and from an injector before `configure()`.
+    const raw =
+      attribute === 'data-tasty' && root.querySelector('[data-tasty-raw]');
+    if (raw) raw.before(style);
+    else getSheetParent(root).appendChild(style);
 
     // Verify it was actually added - log only if there's a problem and we're not using forceTextInjection
     if (
@@ -892,21 +888,22 @@ export class SheetManager {
       return;
     }
 
+    const raw = this.rawCSS.get(root)?.sheet;
+    this.rawCSS.delete(root);
+
     if (registry.injectionMode === 'adopted') {
       // Leave the sheets that the page adopted itself
       const shadowRoot = root as ShadowRoot;
       const ownedSheets = new Set(
         registry.sheets.map((sheetInfo) => sheetInfo.constructableSheet),
-      ).add(this.rawConstructableSheets.get(shadowRoot));
+      ).add(raw as CSSStyleSheet);
       shadowRoot.adoptedStyleSheets = shadowRoot.adoptedStyleSheets.filter(
         (sheet) => !ownedSheets.has(sheet),
       );
-      this.rawConstructableSheets.delete(shadowRoot);
     } else {
       // Remove all <style> elements
       for (const { sheet } of registry.sheets) sheet?.remove();
-      this.rawStyleElements.get(root)?.remove();
-      this.rawStyleElements.delete(root);
+      (raw as HTMLStyleElement | undefined)?.remove();
     }
 
     // The rules of the server come back.
@@ -919,55 +916,6 @@ export class SheetManager {
     // Clear registry
     this.rootRegistries.delete(root);
     this.activeRoots.delete(registry.root);
-    this.rawCSS.delete(root);
-  }
-
-  /**
-   * Check if a root uses adopted injection mode.
-   */
-  private isAdoptedMode(root: Document | ShadowRoot): boolean {
-    const registry = this.rootRegistries.get(root);
-    if (registry) return registry.injectionMode === 'adopted';
-    return this.detectInjectionMode(root) === 'adopted';
-  }
-
-  /**
-   * Get or create a constructable CSSStyleSheet for raw CSS in adopted mode.
-   * The raw sheet is prepended to adoptedStyleSheets so it precedes tasty rules.
-   */
-  private getOrCreateRawAdoptedSheet(root: ShadowRoot): CSSStyleSheet {
-    let sheet = this.rawConstructableSheets.get(root);
-
-    if (!sheet) {
-      sheet = createAdoptedSheet(root);
-      // Prepend raw sheet before any tasty-managed sheets for cascade ordering
-      root.adoptedStyleSheets = [sheet, ...root.adoptedStyleSheets];
-      this.rawConstructableSheets.set(root, sheet);
-    }
-
-    return sheet;
-  }
-
-  /**
-   * Get or create a dedicated style element for raw CSS
-   * Raw CSS is kept separate from tasty-managed sheets to avoid index conflicts
-   */
-  private getOrCreateRawStyleElement(
-    root: Document | ShadowRoot,
-  ): HTMLStyleElement {
-    let styleElement = this.rawStyleElements.get(root);
-
-    if (!styleElement) {
-      styleElement = this.createStyleElement(root, 'data-tasty-raw');
-      // The other rules come after it, as in the CSS of a server.
-      const next =
-        getServerStyle(root) ?? this.rootRegistries.get(root)?.sheets[0]?.sheet;
-      next?.before(styleElement);
-
-      this.rawStyleElements.set(root, styleElement);
-    }
-
-    return styleElement;
   }
 
   /**
@@ -975,35 +923,34 @@ export class SheetManager {
    * Without `css`, delete it.
    */
   setRawCSS(root: Document | ShadowRoot, key: string, css?: string): void {
-    let blocks = this.rawCSS.get(root);
-    if (css === undefined) {
-      if (!blocks?.delete(key)) return;
-    } else {
-      if (!blocks) this.rawCSS.set(root, (blocks = new Map()));
-      blocks.set(key, css);
-    }
+    let raw = this.rawCSS.get(root);
 
-    let text = this.getRawCSSText(root);
-    if (this.isAdoptedMode(root)) {
-      this.getOrCreateRawAdoptedSheet(root as ShadowRoot).replaceSync(text);
+    if (css !== undefined) {
+      if (!raw) {
+        const isAdopted = this.getRegistry(root).injectionMode === 'adopted';
+        raw = {
+          sheet: isAdopted
+            ? this.adoptSheet(root as ShadowRoot)
+            : this.createStyleElement(root, 'data-tasty-raw'),
+          texts: new Map(),
+        };
+        this.rawCSS.set(root, raw);
+      }
+      raw.texts.set(key, css);
+    } else if (!raw?.texts.delete(key)) {
       return;
     }
 
-    // With raw CSS of the server, the new one goes to the end of it.
-    takeServerCSS(this, RAW_END, RAW_END, RAW_END, root);
-    if (replaceServerCSS(this, RAW_END, text, root)) {
-      [text] = splitImports(text);
-    }
-
-    if (text || this.rawStyleElements.has(root)) {
-      this.getOrCreateRawStyleElement(root).textContent = text;
-    }
+    const text = this.getRawCSSText(root);
+    const { sheet } = raw;
+    if ('replaceSync' in sheet) sheet.replaceSync(text);
+    else sheet.textContent = text;
   }
 
   /**
    * Get the raw CSS content
    */
   getRawCSSText(root: Document | ShadowRoot): string {
-    return joinCSS(this.rawCSS.get(root)?.values() ?? []);
+    return joinCSS(this.rawCSS.get(root)?.texts.values() ?? []);
   }
 }

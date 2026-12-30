@@ -1,10 +1,12 @@
 /**
  * `useGlobalStyles()`, `useRawCSS()` with an `id` and `useKeyframes()` with a
  * `name` have one place on the page, and new styles replace the old ones there,
- * also those that the server wrote. These tests read what an element gets.
+ * also those that the server wrote. Raw CSS comes after all other rules. These
+ * tests read what an element gets.
  */
+import { computeStyles } from '../compute-styles';
 import { configure, resetConfig } from '../config';
-import { destroy, getCSSText, getRawCSSText } from '../injector';
+import { destroy, getCSSText, injectRawCSS } from '../injector';
 import type { KeyframesSteps } from '../injector/types';
 import { emitGlobalStyles } from '../style-functions/global-styles';
 import { emitKeyframes } from '../style-functions/keyframes';
@@ -51,6 +53,13 @@ function show(html: string): void {
 
 const valueOf = (property: string) =>
   getComputedStyle(box.firstElementChild!).getPropertyValue(property);
+
+/** How many rules of the page have this text. */
+const countOf = (text: string) =>
+  Array.from(document.styleSheets)
+    .flatMap(({ cssRules }) => Array.from(cssRules, (rule) => rule.cssText))
+    .join('\n')
+    .split(text).length - 1;
 
 const globalStyles = (styles: Styles, id?: string) => () =>
   emitGlobalStyles('.x', styles, { id });
@@ -222,10 +231,19 @@ describe.each(places)('$title', ({ html, renders: [first, next] }) => {
     expect(valueOf('z-index')).toBe('3');
   });
 
-  it('writes nothing while it has what the server wrote', () => {
-    hydrate(first);
+  it('leaves the CSS of the server while it has the same', () => {
+    const collector = new ServerStyleCollector();
+    serverRender(collector, first);
+    receive(collector);
+    const { sheet } =
+      document.querySelector<HTMLStyleElement>('[data-tastyle-ssr]')!;
+    const rules = () => Array.from(sheet!.cssRules, (rule) => rule.cssText);
+    const before = rules();
+    first();
 
-    expect(getCSSText() + getRawCSSText()).toBe('');
+    expect(rules()).toEqual(before);
+    // Only raw CSS has a copy, which comes after the components of later.
+    expect(getCSSText()).toBe('');
   });
 });
 
@@ -294,12 +312,12 @@ describe('the same CSS in two places', () => {
   const global = (z: number) => globalStyles({ zIndex: z });
   const byId = (z: number) => globalStyles({ zIndex: z }, 'id');
 
-  // On the server raw CSS comes first, whatever the order of the calls.
+  // Raw CSS comes last, whatever the order of the calls.
   it.each([
     { calls: [global, byId], first: global, last: byId },
     { calls: [raw, other], first: raw, last: other },
-    { calls: [raw, global], first: raw, last: global },
-    { calls: [global, raw], first: raw, last: global },
+    { calls: [raw, global], first: global, last: raw },
+    { calls: [global, raw], first: global, last: raw },
   ])('keeps its order in both (%#)', ({ calls, first, last }) => {
     hydrate(...calls.map((call) => call(1)));
     show('<p class="x">');
@@ -364,12 +382,12 @@ describe.each([
     expect(valueOf('z-index')).toBe('2');
   });
 
-  it('have no other copy in the browser', () => {
+  it('leave nothing of the styles before', () => {
     hydrate(place(1, 'a'), place(2, 'a'));
     show('<p class="x">');
     place(3, 'a')();
     expect(valueOf('z-index')).toBe('3');
-    expect(getCSSText() + getRawCSSText()).toBe('');
+    expect([1, 2, 3].map((z) => countOf(`z-index: ${z}`))).toEqual([0, 0, 1]);
   });
 
   it.each([true, false])('keep the order of two (hydrated: %s)', (hydrated) => {
@@ -458,22 +476,31 @@ it('two copies of Tasty know what the other one wrote', async () => {
   expect(valueOf('z-index')).toBe('1');
 });
 
-it('global styles keep their place while they are empty', () => {
+it.each<[string, (z: number | null, id: string) => Render]>([
+  [
+    'useGlobalStyles()',
+    (z, id) => globalStyles(z === null ? {} : { zIndex: z }, id),
+  ],
+  [
+    'useRawCSS()',
+    (z, id) => rawCSS(z === null ? '' : `.x { z-index: ${z} }`, id),
+  ],
+])('%s keeps its place while it is empty, also at first', (_, place) => {
   show('<p class="x">');
-  const [a, b] = [1, 2].map((id) => (styles: Styles) => {
-    globalStyles(styles, `${id}`)();
-  });
-  a({ zIndex: 1 });
-  b({ zIndex: 2 });
-  a({});
-  a({ zIndex: 3 });
-  expect(valueOf('z-index')).toBe('2');
+  place(null, 'a')();
+  place(2, 'b')();
+  for (const z of [1, null, 3]) {
+    place(z, 'a')();
+    expect(valueOf('z-index')).toBe('2');
+  }
+  place(null, 'b')();
+  expect(valueOf('z-index')).toBe('3');
 });
 
 describe('raw CSS that only the browser writes', () => {
   const late = (z: number) => rawCSS(`.x { z-index: ${z} }`, 'late');
 
-  it('comes after the raw CSS of the server, before its other rules', () => {
+  it('comes after all of the server', () => {
     const collector = new ServerStyleCollector();
     serverRender(
       collector,
@@ -488,16 +515,16 @@ describe('raw CSS that only the browser writes', () => {
     rawCSS('.x { z-index: 2; opacity: 0.2; order: 3 }')();
     late(3)();
     const values = () => ['z-index', 'opacity', 'order'].map(valueOf);
-    expect(values()).toEqual(['3', '0.2', '2']);
+    expect(values()).toEqual(['3', '0.2', '3']);
     late(4)();
-    expect(values()).toEqual(['4', '0.2', '2']);
+    expect(values()).toEqual(['4', '0.2', '3']);
     destroy();
-    expect(values()).toEqual(['1', '0.5', '2']);
+    expect(values()).toEqual(['1', '0.5', '1']);
     late(5)();
-    expect(values()).toEqual(['5', '0.5', '2']);
+    expect(values()).toEqual(['5', '0.5', '1']);
   });
 
-  it('comes after all of the server without its list', () => {
+  it('comes after the server without its list', () => {
     const collector = new ServerStyleCollector();
     serverRender(collector, rawCSS('.x { z-index: 1 }'));
     receive(collector);
@@ -507,17 +534,18 @@ describe('raw CSS that only the browser writes', () => {
     expect(valueOf('z-index')).toBe('2');
   });
 
-  it('comes after the head of a stream only', () => {
+  it('comes before what a stream sends in a later part', () => {
     const collector = new ServerStyleCollector();
     serverRender(collector, globalStyles({ order: 1, zIndex: 1 }));
     receive(collector);
-    serverRender(collector, rawCSS('.x { order: 2 }'));
+    rawCSS('.x { z-index: 2; order: 2 }')();
+    serverRender(collector, rawCSS('.x { order: 3 }'));
     receive(collector, document.body);
     show('<p class="x">');
-    late(2)();
+    late(4)();
 
-    expect(valueOf('z-index')).toBe('1');
-    expect(valueOf('order')).toBe('2');
+    expect(valueOf('z-index')).toBe('4');
+    expect(valueOf('order')).toBe('3');
   });
 
   it('can have a brace too much', () => {
@@ -548,11 +576,9 @@ describe('an @import in raw CSS', () => {
     expect(valueOf('order')).toBe('2');
     expect(valueOf('opacity')).toBe('0.5');
 
-    // The one of the server stays, so nothing loads again.
     rawCSS(`${importOf('.x{z-index:1}')}; .x { opacity: 0.6 }`, 'a')();
-    expect(valueOf('opacity')).toBe('0.6');
     await expectZ('1');
-    expect(getRawCSSText() === '').toBe(isHydrated);
+    expect(valueOf('opacity')).toBe('0.6');
 
     // Its URL starts with the one before.
     rawCSS(`${importOf('.x{z-index:1}.x{z-index:2}')};`, 'a')();
@@ -570,22 +596,71 @@ describe('an @import in raw CSS', () => {
   });
 });
 
-it('raw CSS comes before the other rules, as on a server', () => {
-  const red = rawCSS('.x { color: red }');
-  const blue = globalStyles({ color: 'blue' });
-  show('<p class="x">');
-  blue();
-  red();
-  expect(valueOf('color')).toBe('rgb(0, 0, 255)');
+describe('raw CSS wins over a rule of the same weight', () => {
+  const PROPERTIES = ['--side', 'z-index', 'order', 'opacity'];
+  const raw = rawCSS(
+    ':root{--side:1} .x{z-index:1;order:1} .x.x{opacity:0.1}',
+    'a',
+  );
+  const byTasty = { opacity: 0.2 };
+  const component = () => computeStyles(byTasty);
+  const global = globalStyles({ order: 2 });
 
-  reset();
-  show('<p class="x">');
-  hydrate(blue, red);
-  expect(valueOf('color')).toBe('rgb(0, 0, 255)');
+  beforeEach(() => {
+    configure({
+      tokens: { $side: 2 },
+      globalStyles: { '.x': { zIndex: 2 } },
+    });
+  });
 
-  reset();
-  show('<p class="x">');
-  hydrate(blue);
-  red();
-  expect(valueOf('color')).toBe('rgb(0, 0, 255)');
+  /** Of a token, a configured global style, a global style and a component */
+  const values = () => {
+    getCSSText();
+    show(`<p class="x ${computeStyles(byTasty).className}">`);
+    return PROPERTIES.map((name) => valueOf(name));
+  };
+  const WON = ['1', '1', '1', '0.1'];
+
+  it.each<[string, Render[]]>([
+    ['after it', [global, component, raw]],
+    ['before it', [raw, global, component]],
+  ])('%s, without a server', (_, renders) => {
+    for (const render of renders) render();
+    expect(values()).toEqual(WON);
+  });
+
+  describe.each(['head', 'body'] as const)(
+    'of a server, in the %s',
+    (parent) => {
+      it.each<[string, Render[], Render[]]>([
+        ['before hydration', [raw, global, component], []],
+        ['after hydration', [raw, global, component], [raw, global, component]],
+        ['when it mounts later', [global, component], [global, component, raw]],
+        ['when the others mount later', [raw], [raw, global, component]],
+        ['when all mount later', [], [raw, global, component]],
+      ])('%s', (_, onServer, inBrowser) => {
+        const collector = new ServerStyleCollector();
+        collector.collectInternals();
+        serverRender(collector, ...onServer);
+        receive(collector, document[parent]);
+        for (const render of inBrowser) render();
+        expect(values()).toEqual(WON);
+        raw();
+        expect(values()).toEqual(WON);
+      });
+    },
+  );
+
+  it.each([true, false])(
+    'of injectRawCSS() in a module before configure() (hydrated: %s)',
+    (isHydrated) => {
+      const { dispose } = injectRawCSS('.x.x { opacity: 0.1; order: 1 }');
+      configure({ tokens: { $side: 3 } });
+      if (isHydrated) hydrate(global);
+      global();
+      expect(values()).toEqual(['3', '2', '1', '0.1']);
+      dispose();
+      expect(values()).toEqual(['3', '2', '2', '0.2']);
+    },
+  );
 });

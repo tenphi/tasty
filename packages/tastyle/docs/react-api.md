@@ -657,9 +657,15 @@ function GlobalReset() {
 }
 ```
 
-Without an `id` the CSS is permanent, and the same text is injected once. With an `id`, as in `useRawCSS(css, { id: 'theme' })`, new CSS takes the place of the old, and an empty string removes it. `useRawCSS(() => css, [deps], { id })` calls the function only when the deps change.
+Raw CSS comes after all other styles, so it wins over a rule with the same weight, such as one in the [`globalStyles`](configuration.md#global-styles) of the configuration. A rule of a component weighs as much as two classes. On a page from a server, some styles still come later:
 
-Raw CSS comes before the rules of Tasty on the page, except in a [late `<Suspense>` boundary](#useglobalstyles). An `@import` in it comes before everything else. So where a selector counts the same, `useGlobalStyles()` and the `globalStyles`, tokens and presets of `configure()` win. To change a token, call `useGlobalStyles(':root', { '#brand': '#purple' })`, or write `:root:root` in the raw CSS.
+- A part that the server streams later, such as a [`<Suspense>` boundary](#useglobalstyles).
+- In Next.js, the global styles of a Server Component, which are next to its element, and all its styles [with a CSP nonce](ssr.md#csp-nonce).
+- A component that mounts in the browser, if only the server renders the raw CSS, as in a Server Component or outside of an Astro island.
+
+An `@import` works in each call. On a server, it comes before all other styles, so give the rules that it loads more weight.
+
+Without an `id` the CSS is permanent, and the same text is injected once. With an `id`, as in `useRawCSS(css, { id: 'theme' })`, new CSS takes the place of the old, and an empty string removes it. `useRawCSS(() => css, [deps], { id })` calls the function only when the deps change.
 
 ### useKeyframes
 

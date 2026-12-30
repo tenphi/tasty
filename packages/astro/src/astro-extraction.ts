@@ -131,7 +131,10 @@ function validateExtractedURLs(
   }
 }
 
-/** Find artifacts emitted by every styled page, in the first page's order. */
+/**
+ * Find artifacts emitted by every styled page, in the first page's order. Raw
+ * CSS stays in the file of each page: it has to come after all other rules.
+ */
 function selectSharedArtifacts(
   pages: ExtractablePage[],
 ): ServerStyleArtifact[] {
@@ -142,7 +145,9 @@ function selectSharedArtifacts(
     .slice(1)
     .map((page) => new Set(page.artifacts.map(({ id }) => id)));
 
-  return source.filter(({ id }) => otherIds.every((ids) => ids.has(id)));
+  return source.filter(
+    ({ id, kind }) => kind !== 'raw' && otherIds.every((ids) => ids.has(id)),
+  );
 }
 
 function stylesheetHref(

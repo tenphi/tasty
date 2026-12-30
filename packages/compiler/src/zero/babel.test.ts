@@ -1266,6 +1266,71 @@ tastyStatic('.card', { padding: { _: '2u', '@narrow': '1u' } });
     });
   });
 
+  describe('the fonts, counter styles and functions of the configuration', () => {
+    let tempDir: string;
+
+    beforeEach(() => {
+      tempDir = createTempDir();
+    });
+
+    afterEach(() => {
+      clearWriterCache();
+      resetConfig();
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    });
+
+    const mark = (symbols: string) => ({ system: 'cyclic', symbols });
+
+    // The CSS minifier of Next.js keeps only the last counter style of a name,
+    // also when that one is in a layer.
+    it.each(['file', 'inject'] as const)(
+      'come once, before a rule of the same name, in %s mode',
+      (mode) => {
+        const output = path.join(tempDir, 'output.css');
+        const config: TastyZeroConfig = {
+          fontFaces: { Brand: { src: 'url(/brand.woff2)' } },
+          counterStyles: { mark: mark("'C'"), other: mark("'O'") },
+          functions: { $$double: { args: ['$v'], result: '($v * 2)' } },
+          globalStyles: {
+            '.page': { '@counter-style': { other: mark("'P'") } },
+          },
+        };
+        const compile = (call: string) =>
+          transformCode(
+            `import { tastyStatic } from '@tastyle/compiler/static';\n${call}`,
+            { output, mode, config },
+          )!;
+        const code = [
+          compile(
+            `tastyStatic({ '@counter-style': { mark: ${JSON.stringify(mark("'OWN'"))} } });`,
+          ),
+          compile(`tastyStatic({ padding: '1px' });`),
+        ];
+        const injected = code.flatMap((text) =>
+          Array.from(text.matchAll(/_\$i\("(.*)"\)/g), ([, css]) => css),
+        );
+        const css =
+          mode === 'file'
+            ? fs.readFileSync(output, 'utf8')
+            : [...new Set(injected)].join('\n');
+
+        expect(
+          css
+            .match(
+              /(?:@layer tastyle \{ )?@(?:font-face|counter-style|function)[^}]*/g,
+            )
+            ?.map((rule) => rule.replace(/\s+/g, ' ').trim()),
+        ).toEqual([
+          "@layer tastyle { @counter-style other { system: cyclic; symbols: 'P';",
+          expect.stringMatching(/^@font-face \{.*Brand/),
+          "@layer tastyle { @counter-style mark { system: cyclic; symbols: 'C';",
+          expect.stringMatching(/^@layer tastyle \{ @function --double/),
+          "@counter-style mark { system: cyclic; symbols: 'OWN';",
+        ]);
+      },
+    );
+  });
+
   describe('registered properties', () => {
     let tempDir: string;
     let outputPath: string;

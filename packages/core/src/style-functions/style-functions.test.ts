@@ -113,7 +113,7 @@ it('style functions share the request cache with computeStylesWith()', () => {
   );
   // The rules of a selector have no name to share one tag by.
   expect(inlineStyles).toEqual([
-    { css: '.raw { top: 0; }' },
+    { css: '.raw { top: 0; }', isRaw: true },
     { href: className, css: `.${className}.${className} { order: 3; }` },
   ]);
 });

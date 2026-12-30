@@ -30,17 +30,14 @@ function canRead(sheet: CSSStyleSheet): boolean {
 }
 
 /**
- * The first one in the head, on a page where {@link replaceServerRules} can
- * change them. Elsewhere, such as without the list of what the server wrote,
- * the raw CSS of the browser has to come after the one of the server to win
- * over it. What a stream sends later is in the body, after all of the head.
+ * Where the browser adds its sheets: after the CSS of the server, so the last
+ * style of two still wins. What a stream sends later comes after them.
  */
-export const getServerStyle = (root: Document | ShadowRoot): Element | null =>
-  root === document &&
-  window.__TASTY__ &&
-  getServerSheets(document).every(canRead)
-    ? document.head.querySelector(SERVER_CSS)
-    : null;
+export function getSheetParent(root: Document | ShadowRoot): Node {
+  const { head, body } = root as Document;
+  const server = root === document && document.querySelector(SERVER_CSS);
+  return server && !head.contains(server) ? body : (head ?? root);
+}
 
 /**
  * Which `@property` rule replaces which: a definition any type, and `*` any
@@ -161,14 +158,6 @@ const getServerRules = (): CSSRule[] =>
     .filter(canRead)
     .flatMap(({ cssRules }) => [...cssRules]);
 
-/** The `@import` rules of the server with a URL in this CSS. */
-export function findServerImports(css: string): CSSImportRule[] {
-  const urls = splitImports(css)[0].split(/["'()\s]+/);
-  return (getServerRules() as CSSImportRule[]).filter(
-    ({ href }) => href && urls.includes(href),
-  );
-}
-
 const indexOf = (rule: CSSRule): number =>
   Array.prototype.indexOf.call(rule.parentStyleSheet!.cssRules, rule);
 
@@ -193,8 +182,8 @@ function findServerRules(page: Page): void {
 
   for (const [, place] of [...serverPlaces]
     .reverse()
-    // `global:` before `raw:`, which the server writes first.
-    .sort(([a], [b]) => a.charCodeAt(0) - b.charCodeAt(0))) {
+    // `raw:` before `global:`, because the server writes raw CSS last.
+    .sort(([a], [b]) => b.charCodeAt(0) - a.charCodeAt(0))) {
     // Another page can have had the place.
     if (getSheet(place) || !serverAtRules.has(place.name)) continue;
 
@@ -231,64 +220,54 @@ export function replaceServerRules(place: ServerPlace, css: string): boolean {
   return true;
 }
 
-/** Whether the CSS of the server has this place, also after `destroy()`. */
-export const hasServerPlace = (
-  page: Page,
-  key: string,
-  root: Document | ShadowRoot = document,
-): boolean => root === document && page.serverPlaces.has(key);
+function deleteServerImports({ css }: ServerPlace): void {
+  const [imports] = splitImports(css);
+  if (!imports) return;
 
-/**
- * Whether the server wrote this CSS for a place. If so, the browser doesn't
- * write it again: a second copy would come after the classes of the server.
- *
- * @param text - What the collector lists: its key of the place, with the CSS
- */
-export function takeServerCSS(
-  page: Page,
-  key: string,
-  text: string,
-  css: string,
-  root: Document | ShadowRoot = document,
-): boolean {
-  const registry = page.getRegistry(root);
-  syncServerStyles(page, registry);
-  const name = hashAtRule(text);
-  if (!registry.serverAtRules.has(name)) return false;
-
-  if (page.serverPlaces.get(key)?.name !== name) {
-    // A stream can have two for one place. The last one applies.
-    replaceServerCSS(page, key, '', root);
-    page.serverPlaces.set(key, { css, name });
-  }
-  return true;
-}
-
-/**
- * Changes what the server wrote for a place, until `destroy()`. Returns
- * whether it could. The caller writes the `@import` rules that
- * `findServerImports()` doesn't find.
- */
-export function replaceServerCSS(
-  page: Page,
-  key: string,
-  css: string,
-  root: Document | ShadowRoot = document,
-): boolean {
-  if (!hasServerPlace(page, key, root)) return false;
-
-  const { serverPlaces } = page;
-  const place = serverPlaces.get(key)!;
-  if (!getSheet(place)) findServerRules(page);
-  page.getRegistry(root).serverAtRules.delete(place.name);
-  const imports = findServerImports(css);
-  for (const rule of findServerImports(place.css)) {
-    if (!imports.includes(rule)) {
+  const urls = imports.split(/["'()\s]+/);
+  for (const rule of getServerRules() as CSSImportRule[]) {
+    if (rule.href && urls.includes(rule.href)) {
       rule.parentStyleSheet!.deleteRule(indexOf(rule));
     }
   }
-  if (replaceServerRules(place, css)) return true;
+}
 
-  serverPlaces.delete(key);
-  return false;
+/**
+ * Tells the sheets of the server what a place has now. When the server wrote
+ * the same, its rules stay. If not, `next` takes their position until
+ * `destroy()`. Returns whether these sheets have the CSS then.
+ *
+ * @param text - What the collector lists: its key of the place, with the CSS
+ * @param next - Empty when the browser writes the CSS into a sheet of its own
+ */
+export function setServerCSS(
+  page: Page,
+  root: Document | ShadowRoot,
+  key: string,
+  css: string,
+  text = css,
+  next = '',
+): boolean {
+  const { serverPlaces } = page;
+  const registry = page.getRegistry(root);
+  syncServerStyles(page, registry);
+
+  const name = hashAtRule(text);
+  const isSame = registry.serverAtRules.has(name);
+  // A place stays known after `destroy()`.
+  const place = root === document && serverPlaces.get(key);
+  let isThere = isSame;
+
+  if (place) {
+    if (isSame && place.name === name) return true;
+
+    if (!getSheet(place)) findServerRules(page);
+    registry.serverAtRules.delete(place.name);
+    deleteServerImports(place);
+    // A stream can have two for one place. The last one applies.
+    isThere = replaceServerRules(place, isSame ? '' : next) || isSame;
+    if (!isThere) serverPlaces.delete(key);
+  }
+  if (isSame) serverPlaces.set(key, { css, name });
+  return isThere;
 }

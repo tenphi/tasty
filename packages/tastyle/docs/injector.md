@@ -72,7 +72,7 @@ In a component, use [`useGlobalStyles()`](react-api.md#useglobalstyles).
 
 ### `injectRawCSS(css, options?)`
 
-Writes CSS as it is, before the other rules of Tasty. `dispose()` deletes it:
+Writes CSS as it is, into a `<style>` element of its own, after the other ones. `dispose()` deletes it:
 
 ```ts
 import { injectRawCSS } from '@tastyle/react';
@@ -194,7 +194,7 @@ injectGlobal(
 | --- | --- |
 | `getCSSText(options?)` | All the CSS of the injector, without raw CSS and without what the server wrote |
 | `getCSSTextForNode(node, options?)` | The CSS of the classes in a part of the page, without what the server wrote, for example for a snapshot |
-| `getRawCSSText(options?)` | The CSS of `injectRawCSS()` and `useRawCSS()`, without what the server wrote |
+| `getRawCSSText(options?)` | The CSS of `injectRawCSS()` and `useRawCSS()` |
 | `isPropertyDefined(name, options?)` | Whether a custom property has an `@property` rule. `name` is a token, `$name` or `#name` |
 
 `options` takes a `root`. All of them write [batched rules](configuration.md#batched-injection) first, so the result is complete. To find out why a style looks wrong, see [Debugging Styles](debug.md).

@@ -266,6 +266,7 @@ describe('ServerStyleCollector', () => {
     for (const collector of [first, second]) {
       collector.collectProperty('color', '@property --color {}');
       collector.collectRawCSS('raw', '.raw {\n  color: red;\n}');
+      collector.collectGlobalStyles('global', '.raw { color: green; }');
       const { className } = collector.allocateClassName('shared');
       collector.collectChunk('shared', className, [
         { selector: '', declarations: 'display: flex', needsClassName: true },
@@ -273,19 +274,18 @@ describe('ServerStyleCollector', () => {
     }
 
     const artifacts = first.getArtifacts();
-    // The second one ends the raw CSS.
     expect(artifacts.map(({ kind }) => kind)).toEqual([
       'property',
-      'raw',
-      'raw',
+      'global',
       'chunk',
+      'raw',
     ]);
     expect(artifacts.map(({ order }) => order)).toEqual([0, 1, 2, 3]);
-    expect(artifacts[1].css).toBe('.raw {\n  color: red;\n}');
+    expect(artifacts[3].css).toBe('.raw {\n  color: red;\n}');
     expect(second.getArtifacts()).toEqual(artifacts);
 
     second.collectRawCSS('raw', '.raw { color: blue; }', true);
-    expect(second.getArtifacts()[1].id).not.toBe(artifacts[1].id);
+    expect(second.getArtifacts()[3].id).not.toBe(artifacts[3].id);
   });
 
   it('starts each part of a stream with its imports', () => {
@@ -300,10 +300,9 @@ describe('ServerStyleCollector', () => {
       '@import "b.css";',
       '@import "c.css";',
       '@property --a {}',
+      '.d {}',
       '.a {}',
       '.b {}',
-      '@media tasty-raw {}',
-      '.d {}',
     ]);
 
     collector.collectGlobalStyles('e', '.e {}');
@@ -311,22 +310,11 @@ describe('ServerStyleCollector', () => {
     collector.collectRawCSS('f', '@import "f.css"; .f {}');
     expect(collector.flushCSS().split(/\n\s*/)).toEqual([
       '@import "f.css";',
+      '.e {}',
       '.b { top: 0 }',
       '.f {}',
-      '.e {}',
     ]);
     expect(collector.flushCSS()).toBe('');
-  });
-
-  it('ends the raw CSS only in the first part of a stream', () => {
-    const collector = new ServerStyleCollector();
-    expect(collector.flushCSS()).toBe('');
-    collector.collectGlobalStyles('a', '.a {}');
-    expect(collector.flushCSS()).toBe('.a {}');
-    const names = collector.getRenderedClassNames();
-    collector.collectRawCSS('b', '.b {}');
-    expect(collector.flushCSS()).toBe('.b {}');
-    expect(names.concat(collector.getRenderedClassNames())).toHaveLength(2);
   });
 
   it('deduplicates chunks by cacheKey', () => {
@@ -372,6 +360,20 @@ describe('ServerStyleCollector', () => {
 
     expect(collector.getCSS()).toBe('third\nsecond');
   });
+
+  it.each(['collectGlobalStyles', 'collectRawCSS'] as const)(
+    'sends the CSS of an id again when it changes between two flushes: %s',
+    (method) => {
+      const collector = new ServerStyleCollector();
+
+      collector[method]('theme', 'first', true);
+      expect(collector.flushCSS()).toBe('first');
+      collector[method]('theme', 'first', true);
+      expect(collector.flushCSS()).toBe('');
+      collector[method]('theme', 'second', true);
+      expect(collector.flushCSS()).toBe('second');
+    },
+  );
 
   it('sends keyframes again when they change between two flushes', () => {
     const collector = new ServerStyleCollector();

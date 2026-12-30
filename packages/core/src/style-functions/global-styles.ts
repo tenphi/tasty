@@ -1,7 +1,6 @@
 import { getGlobalInjector, markStylesGenerated } from '../config';
 import { getGlobalKeyframes } from '../config-resources';
 import { injectAtRules } from '../injector/at-rules';
-import { hasServerPlace } from '../injector/server-sheets';
 import type { KeyframesSteps } from '../injector/types';
 import { resolveSelectorKeyframes } from '../keyframes';
 import { renderStyles } from '../pipeline';
@@ -104,18 +103,8 @@ export function emitGlobalStyles(
 
   const rendered = renderStyles(resolvedStyles, selector) as StyleResult[];
 
-  const place = `global:${slotKey}`;
-  // An update without CSS still takes the old rules away.
-  if (
-    rendered.length === 0 &&
-    !existing &&
-    !(
-      slots &&
-      hasServerPlace(getGlobalInjector()._sheetManager, place, options?.root)
-    )
-  ) {
-    return;
-  }
+  // In the browser, styles without CSS can take the place of others.
+  if (rendered.length === 0 && !slots) return;
 
   // Animated rules name keyframes that have to exist: emit them under the
   // resolved names the class path uses, and point the rules at those names.
@@ -169,7 +158,7 @@ export function emitGlobalStyles(
     const injector = getGlobalInjector();
     markStylesGenerated();
     injector.injectGlobal(styleResults, options, {
-      key: place,
+      key: `global:${slotKey}`,
       text: key + css,
       css,
     });

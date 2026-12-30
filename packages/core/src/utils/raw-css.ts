@@ -1,10 +1,4 @@
 /**
- * Ends the raw CSS of the server. What the browser adds later goes here: after
- * the raw CSS that is there, and before the other rules.
- */
-export const RAW_END = '@media tasty-raw {}';
-
-/**
  * The `@import` rules, with the comments and the rules that can precede one. A
  * comment has only one way to match, or many of them would take forever.
  */

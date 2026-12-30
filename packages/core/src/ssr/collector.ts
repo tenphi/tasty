@@ -25,7 +25,7 @@ import {
   makeClassName,
   validateNamePrefix,
 } from '../utils/name-prefix';
-import { RAW_END, splitImports } from '../utils/raw-css';
+import { splitImports } from '../utils/raw-css';
 import {
   checkInDevBuild,
   warnNameConflict,
@@ -72,8 +72,6 @@ export class ServerStyleCollector {
   private flushedGlobalKeys = new Set<string>();
   private rawCSS = new Map<string, string>();
   private flushedRawKeys = new Set<string>();
-  /** Whether `flushCSS()` has returned CSS. */
-  private isStreaming = false;
   private fontFaceRules = new Map<string, string>();
   private flushedFontFaceKeys = new Set<string>();
   private counterStyleRules = new Map<string, string>();
@@ -310,24 +308,14 @@ export class ServerStyleCollector {
    * write must win to match the client's update-tracking behavior.
    */
   collectGlobalStyles(key: string, css: string, replace?: boolean): void {
-    if (replace) {
-      this.replaceRule(this.globalStyles, this.flushedGlobalKeys, key, css);
-    } else if (!this.globalStyles.has(key)) {
-      checkInDevBuild(() => this.warnAboutSharedSelector(key));
+    if (replace || !this.globalStyles.has(key)) {
+      if (!replace) checkInDevBuild(() => this.warnAboutSharedSelector(key));
+      // Streaming can have sent the other one. The later rule wins on the page.
+      if (this.globalStyles.get(key) !== css) {
+        this.flushedGlobalKeys.delete(key);
+      }
       this.globalStyles.set(key, css);
     }
-  }
-
-  /** The new one takes the place of the old, or follows it if that was sent. */
-  private replaceRule(
-    rules: Map<string, string>,
-    flushedKeys: Set<string>,
-    key: string,
-    css: string,
-  ): void {
-    if (rules.get(key) === css) return;
-    rules.set(key, css);
-    flushedKeys.delete(key);
   }
 
   /**
@@ -358,21 +346,10 @@ export class ServerStyleCollector {
    * write must win to match the client's update-tracking behavior.
    */
   collectRawCSS(key: string, css: string, replace?: boolean): void {
-    if (replace) {
-      this.replaceRule(this.rawCSS, this.flushedRawKeys, key, css);
-    } else if (!this.rawCSS.has(key)) {
+    if (replace || !this.rawCSS.has(key)) {
+      if (this.rawCSS.get(key) !== css) this.flushedRawKeys.delete(key);
       this.rawCSS.set(key, css);
     }
-  }
-
-  /**
-   * Whether to send the end of the raw CSS. In a stream only the first part has
-   * one: the others are in the body, after all rules of the browser.
-   */
-  private get hasRawEnd(): boolean {
-    return this.isStreaming
-      ? this.flushedRawKeys.has(RAW_END)
-      : this.rawCSS.size > 0;
   }
 
   /** Everything collected, in the order of the final cascade. */
@@ -386,7 +363,6 @@ export class ServerStyleCollector {
       if (start) imports.set(start, start);
       if (rest.trim()) raw.set(key, rest);
     }
-    if (this.hasRawEnd) raw.set(RAW_END, RAW_END);
 
     return [
       // A browser ignores an `@import` after another rule.
@@ -396,10 +372,11 @@ export class ServerStyleCollector {
       ['font-face', this.fontFaceRules, this.flushedFontFaceKeys],
       ['counter-style', this.counterStyleRules, this.flushedCounterStyleKeys],
       ['function', this.functionRules, this.flushedFunctionKeys],
-      ['raw', raw, this.flushedRawKeys],
       ['global', this.globalStyles, this.flushedGlobalKeys],
       ['chunk', this.chunks, this.flushedKeys],
       ['keyframes', this.keyframeRules, this.flushedKeyframeKeys],
+      // As in the browser, which keeps raw CSS in the last sheet.
+      ['raw', raw, this.flushedRawKeys],
     ];
   }
 
@@ -443,13 +420,11 @@ export class ServerStyleCollector {
    * Used for streaming SSR (renderToPipeableStream + useServerInsertedHTML).
    */
   flushCSS(): string {
-    const css = this.joinRules((key, flushed) => {
+    return this.joinRules((key, flushed) => {
       if (flushed.has(key)) return false;
       flushed.add(key);
       return true;
     });
-    this.isStreaming ||= css !== '';
-    return css;
   }
 
   private formatRule(css: string): string {
@@ -503,7 +478,6 @@ export class ServerStyleCollector {
     ]) {
       for (const css of rules.values()) list(css);
     }
-    if (this.hasRawEnd) list(RAW_END);
     for (const places of [this.rawCSS, this.globalStyles]) {
       for (const [key, css] of places) {
         // The browser doesn't ask for the configured ones.

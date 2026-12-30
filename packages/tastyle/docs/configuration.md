@@ -415,6 +415,8 @@ configure({
 
 A key can be a selector list, such as `'.card, my-card'`. A value takes everything that `styles` does, except `recipe`: tokens, state maps, `@keyframes`, `@property` and the other at-rules, and nested selectors, such as `App: { $: '> .app', fill: '#surface' }`. Global styles are injected with the `:root` tokens, in the browser, on a server and by the Babel plugin.
 
+The class of a component weighs as much as two classes. So the styles of a component win over a rule with one class, and a rule with three wins over them. Don't write one with two, such as `.card .title`, for an element that is a component too: the order of the `<style>` tags decides then, and it differs between pages.
+
 `useGlobalStyles(selector, styles)` does the same from a component: [React API](react-api.md#useglobalstyles).
 
 ---

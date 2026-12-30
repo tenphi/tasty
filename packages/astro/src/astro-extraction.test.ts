@@ -68,6 +68,13 @@ async function runBuild(
   await buildDone({ dir: pathToFileURL(`${root}/`) });
 }
 
+/** The CSS of a file, without the raw CSS or with only that. */
+const cssOf = (artifacts: ServerStyleArtifact[], isRaw = false) =>
+  artifacts
+    .filter(({ kind }) => (kind === 'raw') === isRaw)
+    .map(({ css }) => css)
+    .join('\n');
+
 async function read(root: string, path: string): Promise<string> {
   return readFile(join(root, path), 'utf8');
 }
@@ -113,15 +120,15 @@ describe('Astro build-wide CSS extraction', () => {
         '@function --double(--value <number>) { result: calc(var(--value) * 2); }',
         3,
       ),
-      artifact('raw:shared', 'raw', '.raw { --shared: 1; }', 4),
-      artifact('global:shared', 'global', 'body { margin: 0; }', 5),
-      artifact('chunk:shared', 'chunk', '.shared { display: block; }', 6),
+      artifact('global:shared', 'global', 'body { margin: 0; }', 4),
+      artifact('chunk:shared', 'chunk', '.shared { display: block; }', 5),
       artifact(
         'keyframes:shared',
         'keyframes',
         '@keyframes shared { to { opacity: .5; } }',
-        7,
+        6,
       ),
+      artifact('raw:shared', 'raw', '.raw { --shared: 1; }', 7),
     ];
     const root = await makeOutput({
       'index.html': html(shared, 'abc'),
@@ -131,13 +138,14 @@ describe('Astro build-wide CSS extraction', () => {
     await runBuild(root, { css: { mode: 'extract' } });
 
     const index = await read(root, 'index.html');
-    expect(await read(root, `_astro/${assetName(index, 'shared')}`)).toBe(
-      shared.map(({ css }) => css).join('\n'),
-    );
-    expect(assetNames(index)).toEqual([assetName(index, 'shared')]);
+    const files = [assetName(index, 'shared'), assetName(index, 'page')];
+    expect(assetNames(index)).toEqual(files);
+    // Raw CSS comes after the shared file and the rules of the page.
+    expect(await read(root, `_astro/${files[0]}`)).toBe(cssOf(shared));
+    expect(await read(root, `_astro/${files[1]}`)).toBe(cssOf(shared, true));
     expect(index).toContain('data-tastyle-ssr nonce="abc"');
     expect(index).not.toContain('<style data-tastyle-ssr');
-    expect(index.match(/<link rel="stylesheet"/g)).toHaveLength(1);
+    expect(index.match(/<link rel="stylesheet"/g)).toHaveLength(2);
   });
 
   it.each(['images/icon.svg', '../fonts/brand.woff2', '#document-filter'])(
@@ -337,20 +345,20 @@ describe('Astro build-wide CSS extraction', () => {
         '@function --shared() { result: 1; }',
         3,
       ),
-      artifact('raw:shared', 'raw', '.raw-shared { --x: 1; }', 4),
       artifact(
         'global:shared',
         'global',
         '.global-shared { color: green; }',
-        5,
+        4,
       ),
-      artifact('chunk:shared', 'chunk', '.chunk-shared { display: block; }', 6),
+      artifact('chunk:shared', 'chunk', '.chunk-shared { display: block; }', 5),
       artifact(
         'keyframes:shared',
         'keyframes',
         '@keyframes shared { to { opacity: .5; } }',
-        7,
+        6,
       ),
+      artifact('raw:shared', 'raw', '.raw-shared { --x: 1; }', 7),
     ];
     const unique = (marker: string) => [
       artifact(
@@ -377,25 +385,25 @@ describe('Astro build-wide CSS extraction', () => {
         `@function --${marker}() { result: ${marker}; }`,
         3,
       ),
-      artifact(`raw:${marker}`, 'raw', `.raw-${marker} { --x: 1; }`, 4),
       artifact(
         `global:${marker}`,
         'global',
         `.global-${marker} { color: ${marker}; }`,
-        5,
+        4,
       ),
       artifact(
         `chunk:${marker}`,
         'chunk',
         `.chunk-${marker} { display: grid; }`,
-        6,
+        5,
       ),
       artifact(
         `keyframes:${marker}`,
         'keyframes',
         `@keyframes ${marker} { to { opacity: .5; } }`,
-        7,
+        6,
       ),
+      artifact(`raw:${marker}`, 'raw', `.raw-${marker} { --x: 1; }`, 7),
     ];
     const pageArtifacts = (marker: string) => {
       const pageOnly = unique(marker);
@@ -414,20 +422,19 @@ describe('Astro build-wide CSS extraction', () => {
     const index = await read(root, 'index.html');
     const about = await read(root, 'about.html');
     expect(await read(root, `_astro/${assetName(index, 'shared')}`)).toBe(
-      shared.map(({ css }) => css).join('\n'),
+      cssOf(shared),
     );
     const indexPageCSS = await read(root, `_astro/${assetName(index, 'page')}`);
     const aboutPageCSS = await read(root, `_astro/${assetName(about, 'page')}`);
-    expect(indexPageCSS).toBe(
-      unique('crimson')
-        .map(({ css }) => css)
-        .join('\n'),
-    );
-    expect(aboutPageCSS).toBe(
-      unique('navy')
-        .map(({ css }) => css)
-        .join('\n'),
-    );
+    for (const [css, marker] of [
+      [indexPageCSS, 'crimson'],
+      [aboutPageCSS, 'navy'],
+    ]) {
+      const own = unique(marker);
+      expect(css).toBe(
+        [cssOf(own), cssOf(shared, true), cssOf(own, true)].join('\n'),
+      );
+    }
     expect(index).not.toContain('crimson');
     expect(index).not.toContain('navy');
     expect(about).not.toContain('navy');

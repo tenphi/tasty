@@ -86,11 +86,11 @@ describe('computeStyles RSC ancillary resources', () => {
     );
   });
 
-  it('puts an @import before the other global rules of the tag', () => {
+  it('puts an @import first in the tag, and the other raw CSS last', () => {
     const cache = createRSCCache();
     const scope = { getInlineCache: () => cache };
-    emitGlobalStyles('.a', { padding: '1px' }, {}, scope);
     emitRawCSS('@import "a.css"; .b {}', {}, {}, scope);
+    emitGlobalStyles('.a', { padding: '1px' }, {}, scope);
 
     expect(takeInlineCSS(cache.queue, scope)).toMatch(
       /^@import "a\.css";\n.*\.a \{ padding: 1px; \}\n \.b \{\}$/s,

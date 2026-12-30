@@ -184,13 +184,21 @@ describe.each(['turbopack', 'webpack'] as const)(
     });
 
     it('imports the CSS of the configuration alone without a call', () => {
-      const { plugin, css } = bundlerOptions({})[bundler];
+      const { plugin, css } = bundlerOptions({
+        config: {
+          fontFaces: { Brand: { src: 'url(/brand.woff2)' } },
+          functions: { $$double: { args: ['$v'], result: '($v * 2)' } },
+          globalStyles: { h1: { font: 'Brand', textIndent: '$$double(1px)' } },
+        },
+      })[bundler];
       const page = pageCSS(
         [compile('a.js', `import '@tastyle/compiler/static';`, plugin[1])],
         css.options,
       );
       expect(page.css).toHaveLength(1);
       expect(page.css[0]).toContain('@property --gap');
+      expect(page.css[0]).toContain('@font-face');
+      expect(page.css[0]).toContain('@function --double');
       expect(compile('b.js', 'export const b = 1;', plugin[1])).not.toContain(
         'import',
       );
@@ -245,5 +253,45 @@ describe('withTastyZero in the dev server of webpack', () => {
     expect(isInFile(`${cssFile}?LmEge30`)).toBe(false);
     expect(isInFile(path.join(appDir, 'app.css'))).toBe(false);
     expect(isInFile(cssFile, 'javascript/auto')).toBe(false);
+  });
+});
+
+describe('withTastyZero with each version of Next.js', () => {
+  const configFor = (version: string) => {
+    const next = path.join(appDir, 'node_modules/next');
+    fs.mkdirSync(next, { recursive: true });
+    fs.writeFileSync(
+      path.join(next, 'package.json'),
+      JSON.stringify({ version }),
+    );
+    vi.spyOn(process, 'cwd').mockReturnValue(appDir);
+    const { experimental, turbopack } = withTastyZero()();
+    return { experimental, rule: turbopack?.rules?.['*.{ts,tsx,js,jsx}'] };
+  };
+  const load = (loader: string) => [expect.objectContaining({ loader })];
+
+  afterEach(() => vi.restoreAllMocks());
+
+  // Each version ignores the rule of the other one, and then Babel compiles
+  // all packages.
+  it('keeps Babel away from packages in Turbopack 16', () => {
+    expect(configFor('16.0.0-canary.1')).toEqual({
+      experimental: { turbopackUseBuiltinBabel: true },
+      rule: { condition: { not: 'foreign' }, loaders: load('babel-loader') },
+    });
+  });
+
+  it('keeps Babel away from packages in Turbopack 15', () => {
+    const loader = path.join(appDir, 'node_modules/babel-loader/index.js');
+    expect(configFor('15.3.0')).toEqual({
+      rule: {
+        foreign: false,
+        default: { loaders: load(fs.realpathSync(loader)) },
+      },
+    });
+  });
+
+  it('sets no option that Next.js would warn about', () => {
+    expect(configFor('15.2.9')).toEqual({});
   });
 });

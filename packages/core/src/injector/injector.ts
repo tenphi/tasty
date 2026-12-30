@@ -8,7 +8,6 @@ import type { StyleResult } from '../pipeline';
 import { getEffectiveDefinition } from '../properties';
 import type { InferenceRule } from '../properties/infer-types';
 import { hashAtRule, hashString } from '../utils/hash';
-import { splitImports } from '../utils/raw-css';
 import {
   checkInDevEnv,
   warnNameConflict,
@@ -34,11 +33,9 @@ import {
 } from './batch';
 import type { QueuedWrite } from './batch';
 import {
-  findServerImports,
   hasServerProperty,
-  replaceServerCSS,
+  setServerCSS,
   syncServerStyles,
-  takeServerCSS,
 } from './server-sheets';
 import { getDocument, SheetManager } from './sheet-manager';
 import { fontFaceContentHash, formatFontFaceDeclarations } from '../font-face';
@@ -532,7 +529,7 @@ export class StyleInjector {
    * Inject global styles (rules without a generated tasty class selector)
    *
    * @param place - Its rules take the place of the last ones with the same key.
-   *   `text` and `css` are those of `takeServerCSS()`.
+   *   `css` and `text` are those of `setServerCSS()`.
    */
   injectGlobal(
     rules: StyleResult[],
@@ -555,13 +552,12 @@ export class StyleInjector {
       // Auto-register @property for custom properties in global rules
       this.inferProperties(rules, { root });
 
-      if (
-        place &&
-        (takeServerCSS(this.sheetManager, key, place.text, place.css, root) ||
-          replaceServerCSS(this.sheetManager, key, place.css, root))
-      ) {
-        this.sheetManager.deleteGlobalRule(registry, key);
-        return;
+      if (place) {
+        const { css, text } = place;
+        if (setServerCSS(this.sheetManager, root, key, css, text, css)) {
+          this.sheetManager.deleteGlobalRule(registry, key);
+          return;
+        }
       }
 
       this.sheetManager.insertGlobalRule(
@@ -598,17 +594,10 @@ export class StyleInjector {
     // Raw CSS is arbitrary and does take part in the cascade, so it goes through
     // the same FIFO as component and global rules.
     const queued = this.writeSheet(() => {
-      const { sheetManager } = this;
-      let own: string | undefined = css;
-      if (
-        takeServerCSS(sheetManager, key, key + css, css, root) ||
-        replaceServerCSS(sheetManager, key, css, root)
-      ) {
-        own = findServerImports(css).length
-          ? undefined
-          : splitImports(css)[0] || undefined;
-      }
-      sheetManager.setRawCSS(root, key, own);
+      // The browser has its own copy, also of what the server wrote: it comes
+      // after the components that mount later.
+      setServerCSS(this.sheetManager, root, key, css, key + css);
+      this.sheetManager.setRawCSS(root, key, css);
     });
 
     return {

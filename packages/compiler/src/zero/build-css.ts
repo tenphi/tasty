@@ -1,5 +1,5 @@
 /**
- * The configuration of a build, and the CSS that comes from it: properties,
+ * The configuration of a build, and the CSS that comes from it: at-rules,
  * tokens and global styles. The Babel plugin and the loader of
  * `withTastyZero()` share it.
  */
@@ -11,7 +11,6 @@ import type { ConfigTokens, KeyframesSteps, Styles } from '@tastyle/core';
 import {
   createPropertyGraph,
   DEFAULT_ZERO_NAME_PREFIX,
-  formatAtRules,
   formatPropertyTypes,
 } from '@tastyle/core/internal/build';
 
@@ -162,14 +161,18 @@ export function getBuild(
   const writer = shared?.writer ?? new CSSWriter(outputPath, { devMode });
   const configured = configuredStyles(config);
 
-  // Emit registered properties, configured tokens and global styles (file
-  // mode only; inject mode handles injection per-file in the post hook).
+  // Emit the configured at-rules, tokens and global styles (file mode only;
+  // inject mode handles injection per-file in the post hook).
   if (!isInject) {
     for (const [name, css] of configured.properties) {
       writer.add(`@property:${name}`, css);
     }
     const types = formatPropertyTypes(configured.types.values());
     if (types) writer.add('@property', types);
+
+    for (const [kind, name, css] of configured.atRules) {
+      writer.add(`@${kind}:${name}`, css);
+    }
 
     const tokenCSS = extractCSSFromStyles(':root', config.normalized.tokens);
     if (tokenCSS) writer.add(':root:tokens', tokenCSS);
@@ -225,22 +228,8 @@ export function extractCSSFromStyles(
 }
 
 /**
- * The at-rules that configured global styles define. `@property` rules come
- * from `configuredStyles()`, and keyframes with the rules that animate them.
- */
-export function extractAtRules(styles: Styles): string[] {
-  const atRules: string[] = [];
-  formatAtRules(
-    styles,
-    () => null,
-    (_kind, _key, css) => atRules.push(css),
-  );
-  return atRules;
-}
-
-/**
- * Write a configured global selector's CSS, with its at-rules and the keyframes
- * it animates keyed by their CSS so selectors sharing one emit it once.
+ * Write a configured global selector's CSS, with the keyframes it animates keyed
+ * by their CSS so selectors sharing one emit it once.
  */
 function writeGlobalStyles(
   cssWriter: CSSWriter,
@@ -248,8 +237,6 @@ function writeGlobalStyles(
   styles: Styles,
   globalKeyframes: Record<string, KeyframesSteps>,
 ): void {
-  for (const css of extractAtRules(styles)) cssWriter.add(css, css);
-
   const { keyframes, nameMap } = extractKeyframesFromStyles(
     styles,
     globalKeyframes,

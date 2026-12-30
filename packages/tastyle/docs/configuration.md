@@ -479,7 +479,7 @@ import { inspectConfig } from '@tastyle/react';
 const { tokens, presets, recipes, states, customUnits } = inspectConfig();
 ```
 
-It returns copies and does not lock the configuration. The `TastyConfigInspection` it returns has `tokens` (with the ones presets generate), `presets` (names), `replaceTokens`, `recipes`, `states`, `units` (built-in ones included) and `customUnits`, `functions` (parse-function names), `cssFunctions` (CSS `@function` definitions), `keyframes`, `properties` (built-in ones included), `fontFaces`, `counterStyles`, `globalStyles`, `baseStyleProps`, and `namePrefix`. Style handlers and prop handlers are not in it.
+It returns copies and does not lock the configuration. The `TastyConfigInspection` it returns has `tokens` (with the ones presets generate), `presets` (names), `replaceTokens`, `recipes`, `states`, `units` (built-in ones included) and `customUnits`, `functions` (parse-function names, and the `--name` of each CSS function that Tasty [polyfills](#polyfills)), `cssFunctions` (CSS `@function` definitions), `keyframes`, `properties` (built-in ones included), `fontFaces`, `counterStyles`, `globalStyles`, `baseStyleProps`, and `namePrefix`. Style handlers and prop handlers are not in it.
 
 ## TypeScript
 
@@ -497,7 +497,7 @@ Component props are typed from the `tasty()` definition with no setup. Module au
 | `elements: { Title: 'h3' }` | `Card.Title`, with the `h3` props plus `qa`, `qaVal`, `mods`, `tokens`, `theme`, `isDisabled`, `isHidden`, `isChecked`, and a `ref` typed as `HTMLHeadingElement`; no `styles` |
 | `as: SomeComponent` | `SomeComponent`'s own props, required ones still required |
 
-Write the array forms with `as const`. Without it, `modProps: ['isLoading']` widens to `string[]` and every prop on the component is typed `ModValue`, so an `onClick` handler no longer type-checks. A `modProps` value list without `as const` widens to `string`.
+In the options of `tasty()`, these arrays also work without `as const`. An array in a variable needs it, because TypeScript knows no names in a `string[]`: the component then takes any other prop too.
 
 `tasty(Base, { … })` keeps `Base`'s prop types and sub-elements, and adds the props and sub-elements its own options above declare. Its `variant` accepts both its own variant names and `Base`'s. See [Extend an existing component](react-api.md#extend-an-existing-component).
 

@@ -3,16 +3,6 @@ import { emitRawCSS } from '@tastyle/core/internal/runtime';
 
 import { requestScope } from '../request-scope';
 
-// Overload 1: Static CSS string
-export function useRawCSS(css: string, options?: RawCSSOptions): void;
-
-// Overload 2: Factory function with dependencies
-export function useRawCSS(
-  factory: () => string,
-  deps: readonly unknown[],
-  options?: RawCSSOptions,
-): void;
-
 /**
  * Inject raw CSS text directly without parsing.
  * This is a low-overhead alternative for injecting global CSS that doesn't need tasty processing.
@@ -63,6 +53,13 @@ export function useRawCSS(
  * }
  * ```
  */
+export function useRawCSS(css: string, options?: RawCSSOptions): void;
+/** Injects the CSS that `factory` returns, and again when the `deps` change. */
+export function useRawCSS(
+  factory: () => string,
+  deps: readonly unknown[],
+  options?: RawCSSOptions,
+): void;
 export function useRawCSS(
   cssOrFactory: string | (() => string),
   depsOrOptions?: readonly unknown[] | RawCSSOptions,

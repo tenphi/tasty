@@ -53,6 +53,18 @@ export const raised = [
   <Raised.Title />,
 ];
 
+const Sizes = tasty({ modProps: { size: ['small', 'large'] } });
+const Busy = tasty({ modProps: ['isBusy'] });
+
+export const elements = [
+  <Sizes size="small" />,
+  // @ts-expect-error -- not one of the sizes
+  <Sizes size="huge" />,
+  <Busy isBusy onClick={() => {}} />,
+  // @ts-expect-error -- not one of the mod props
+  <Busy isBussy />,
+];
+
 const Named = tasty(Card, {
   styles: { padding: '1x' },
   modProps: names,

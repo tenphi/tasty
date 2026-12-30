@@ -669,16 +669,36 @@ export type TastyPolymorphicComponent<
 // What an editor suggests in options that don't match yet, such as an empty
 // name in `styleProps`: TypeScript takes the first overload for it. A component
 // has `call`, as every function does, and goes to the next one.
+//
+// `const M`: the names in `modProps` would be a `string[]`.
+/**
+ * Creates a component from styles. An option that `tasty()` doesn't know is a
+ * default prop.
+ *
+ * @example
+ * ```tsx
+ * const Card = tasty({ as: 'section', styles: { padding: '2x' } });
+ * ```
+ */
 export function tasty<
   K extends StyleList = readonly never[],
   V extends VariantMap = VariantMap,
   E extends ElementsDefinition = Record<string, never>,
   AsType extends ElementType = 'div',
-  M extends ModPropsInput = readonly never[],
+  const M extends ModPropsInput = readonly never[],
   TP extends TokenPropsInput = readonly never[],
 >(
   options: TastyElementOptions<K, V, E, AsType, M, TP> & { call?: never },
 ): TastyPolymorphicComponent<AsType, K, V, M, TP> & SubElementComponents<E>;
+
+/**
+ * Extends a component. The `styles` merge over the ones of `Component`.
+ *
+ * @example
+ * ```tsx
+ * const WideCard = tasty(Card, { styles: { padding: '2x 4x' } });
+ * ```
+ */
 export function tasty<
   Props extends PropsWithStyles,
   DefaultProps extends Partial<Props> = Partial<Props>,
@@ -686,7 +706,6 @@ export function tasty<
   V extends VariantMap = VariantMap,
   // `const`: the base's props in the options type would widen tag names.
   const E extends ElementsDefinition = Record<string, never>,
-  // `const`: a list of names would be a `string[]`.
   const M extends ModPropsInput = readonly never[],
   TP extends TokenPropsInput = readonly never[],
   C extends ComponentType<Props> = ComponentType<Props>,
@@ -696,17 +715,27 @@ export function tasty<
 ): ComponentType<TastyExtensionProps<Props, DefaultProps, K, V, M, TP>> &
   ComponentStatics<C> &
   (string extends keyof E ? unknown : SubElementComponents<E>);
+
 // The same as the first one, because TypeScript 7 reports only the errors of the
 // last one that takes as many arguments as the call.
 //
 // An omitted styleProps list must not infer the entire StyleList constraint:
 // that would claim every CSS name, including the `as` component's own props.
+/**
+ * Creates a component from styles. An option that `tasty()` doesn't know is a
+ * default prop.
+ *
+ * @example
+ * ```tsx
+ * const Card = tasty({ as: 'section', styles: { padding: '2x' } });
+ * ```
+ */
 export function tasty<
   K extends StyleList = readonly never[],
   V extends VariantMap = VariantMap,
   E extends ElementsDefinition = Record<string, never>,
   AsType extends ElementType = 'div',
-  M extends ModPropsInput = readonly never[],
+  const M extends ModPropsInput = readonly never[],
   TP extends TokenPropsInput = readonly never[],
 >(
   options: TastyElementOptions<K, V, E, AsType, M, TP>,

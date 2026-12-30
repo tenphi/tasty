@@ -253,6 +253,8 @@ describe('a part that a style does not read', () => {
     [{ image: 'url(a.png) center' }, '', 'takes only images'],
     [{ image: 'linear-gradient(#a, #b) center' }, '', 'takes only images'],
     [{ image: '#a' }, '', 'takes only images'],
+    [{ image: 'url(a.png) url("b.png")' }, '', 'takes only images'],
+    [{ image: 'url(a.png) rgb(1 2 3)' }, '', 'takes only images'],
     // A value too many.
     [{ padding: '1x 2x 3x 4x 5x' }, 'padding: 8px 16px 24px 32px;', 'most 4'],
     [{ radius: '1r 2r 3r 4r 5r' }, 'border-radius: 6px 12px 18px 24px;', '4'],

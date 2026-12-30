@@ -159,7 +159,9 @@ export type StyleMap = Record<string, StyleValue | StyleValueStateMap>;
 const COLOR_VAR_PATTERN = /^var\(--([a-z0-9-]+)-color[,)]/;
 const RGB_ALPHA_PATTERN = /\/\s*([0-9.]+)\)/;
 const RE_HEX_COLOR = /^#[0-9a-fA-F]{3,8}$/;
-const RE_VAR_COLOR = /^var\(--[a-z0-9-]+-color/;
+/** A color function and nothing after it. A function in it can have no other. */
+const RE_COLOR_CALL =
+  /^(?:rgba?\(|hsla?\(|(?:ok)?lch\(|var\(--[a-z0-9-]+-color)(?:[^()]|\([^()]*\))*\)(?:\s*!important)?$/;
 /**
  * Something in a color function that only the parser can resolve: a `#token`, a
  * `$prop`, or a nested function other than `var()` and `calc()`, which can be
@@ -179,20 +181,12 @@ function isSimpleColorFast(val: string): boolean {
   switch (c0) {
     case 35: // '#'
       return RE_HEX_COLOR.test(val);
-    case 114: // 'r'
-      if (val.charCodeAt(1) === 103 && val.charCodeAt(2) === 98) return true; // 'rgb'
-      break;
     case 104: // 'h'
-      if (val.charCodeAt(1) === 115 && val.charCodeAt(2) === 108) return true; // 'hsl'
-      break;
     case 108: // 'l'
-      if (val.charCodeAt(1) === 99 && val.charCodeAt(2) === 104) return true; // 'lch'
-      break;
     case 111: // 'o'
-      if (val.startsWith('oklch(')) return true;
-      break;
+    case 114: // 'r'
     case 118: // 'v'
-      if (RE_VAR_COLOR.test(val)) return true;
+      if (RE_COLOR_CALL.test(val)) return true;
       break;
     case 99: // 'c'
       if (val === 'currentColor' || val === 'currentcolor') return true;
@@ -432,7 +426,8 @@ export function firstColorOf(
     if (isSpacedCompound(value)) return;
 
     const isMix =
-      groups.flatMap(({ colors }) => colors).length > 1 || value.includes('%');
+      groups.flatMap(({ colors }) => colors).length > 1 ||
+      groups.some(({ values }) => values.some((part) => part.endsWith('%')));
     warnOnceInDevBuild(
       `first-color-only:${value}`,
       `"${value}": ` +

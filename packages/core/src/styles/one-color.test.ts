@@ -71,6 +71,13 @@ describe('a second color', () => {
     [{ color: '#a $b' }, 'color: var(--a-color);'],
     [{ color: '#a !important' }, 'color: var(--a-color);'],
     [{ svgFill: 'url(#gradient), red' }, 'fill: red;'],
+    // A color function is read without the parser, and only on its own.
+    [{ color: 'rgb(1 2 3) none' }, 'color: rgb(1 2 3);'],
+    [{ color: 'var(--a-color) none' }, 'color: var(--a-color);'],
+    [
+      { color: 'hsl(calc(1 * 2) 50% 50%) none' },
+      'color: hsl(calc(1 * 2) 50% 50%);',
+    ],
   ])('gets no advice on colors when it is none: %o', (styles, expected) => {
     expect(declarationsOf(styles)).toBe(expected);
     expect(warn).toHaveBeenCalledExactlyOnceWith(

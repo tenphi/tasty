@@ -3,6 +3,7 @@
  */
 
 import type { PropertyDefinition } from '../injector/types';
+import { findOpenEnd } from '../parser/tokenizer';
 import { SYSTEM_COLOR_NAMES } from '../utils/color-math';
 
 import { inferSyntaxFromValue } from './index';
@@ -138,8 +139,17 @@ export function inferPropertyTypes(
     if (!declarations?.includes('--')) continue;
 
     const element = elementOf(selector);
+    let start = '';
 
-    for (const declaration of declarations.split(';')) {
+    for (const part of declarations.split(';')) {
+      const declaration = start + part;
+      // An `if()` and a string can have a `;` too.
+      if (/if\(|["']/.test(declaration) && findOpenEnd(declaration)) {
+        start = `${declaration};`;
+        continue;
+      }
+      start = '';
+
       const match = CUSTOM_PROP_DECL.exec(declaration);
       if (!match) continue;
 

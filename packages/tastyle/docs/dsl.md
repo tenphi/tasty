@@ -1088,7 +1088,7 @@ Each step is a styles object, so tokens and units work in it. A step has no stat
 
 Keyframes names are case-sensitive: `animation: 'fadeIn 1s'` matches `fadeIn`, and not `fadein`, defined here, in `configure({ keyframes })`, or in plain CSS.
 
-Tasty emits each keyframes block under its name plus a hash of its steps (`pulse` becomes `pulse-zx5e87`) and rewrites `animation` and `animationName` to match, so a local name works only in the styles object that declares it. Keyframes for the whole app go in [`configure({ keyframes })`](configuration.md#options); a local definition with the same name wins over the global one. Only the keyframes an `animation` or `animationName` references are injected. Names that match neither, such as `@keyframes` from plain CSS, pass through unchanged. To inject keyframes outside a styles object, [`useKeyframes()`](react-api.md#usekeyframes) returns the name it generates.
+Tasty emits each keyframes block under its name plus a hash of its steps (`pulse` becomes `pulse-zx5e87`) and rewrites `animation` and `animationName` to match, so a local name works only in the styles object that declares it. Keyframes for the whole app go in [`configure({ keyframes })`](configuration.md#options); a local definition with the same name wins over the global one. Only the keyframes an `animation` or `animationName` references are injected. Names that match neither, such as `@keyframes` from plain CSS, pass through unchanged. So does a name inside a function, as in `($enter, pulse 1s)` or `if(…)`: Tasty doesn't look for keyframes there. To inject keyframes outside a styles object, [`useKeyframes()`](react-api.md#usekeyframes) returns the name it generates.
 
 ---
 

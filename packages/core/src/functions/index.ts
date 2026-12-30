@@ -74,6 +74,11 @@ export function parseParamName(token: string): string {
 // CSS Formatting
 // ============================================================================
 
+/** CSS takes a type with `|` or `*` only in `type()`, unlike `@property`. */
+function formatType(syntax: string): string {
+  return /^type\(|^[^|*]+$/.test(syntax) ? syntax : `type(${syntax})`;
+}
+
 /**
  * Format a single parameter (`--name <type>: default`).
  */
@@ -85,12 +90,12 @@ function formatParameter(token: string, param: FunctionParameter): string {
   }
 
   if (typeof param === 'string') {
-    return param ? `${name} ${param}` : name;
+    return param ? `${name} ${formatType(param)}` : name;
   }
 
   let out = name;
   if (param.syntax) {
-    out += ` ${param.syntax}`;
+    out += ` ${formatType(param.syntax)}`;
   }
   if (param.default !== undefined) {
     out += `: ${parseStyle(param.default).output}`;
@@ -117,7 +122,7 @@ export function formatFunctionPrelude(
       .join(', ');
   }
 
-  const returnsPart = returns ? ` returns ${returns}` : '';
+  const returnsPart = returns ? ` returns ${formatType(returns)}` : '';
 
   return `@function ${cssName}(${params})${returnsPart}`;
 }

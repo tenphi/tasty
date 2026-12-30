@@ -1334,7 +1334,7 @@ Generated CSS:
 | `returns`           | `string`                                          | Optional type of the whole result, e.g. `'<length>'`. Another result is invalid.         |
 | `$name` keys        | `string \| number`                                | Any `$name` key declares a local variable `--name` (value parsed).                       |
 
-A `FunctionParameter` is one of: `true` (bare param), a string CSS type shorthand (`'<length>'`), or `{ syntax?: string; default?: string | number }`. A `default` must have the type of its `syntax`: the browser drops a function with `default: 'inherit'` for a `<color>`.
+A `FunctionParameter` is one of: `true` (bare param), a string CSS type shorthand (`'<length>'` or `'<length> | auto'`), or `{ syntax?: string; default?: string | number }`. A `default` must have the type of its `syntax`: the browser drops a function with `default: 'inherit'` for a `<color>`.
 
 Functions can also be registered with the [`useFunction`](react-api.md#usefunction) style function or globally via [`configure({ functions })`](configuration.md#functions) (the same map also accepts bare-key parse functions).
 

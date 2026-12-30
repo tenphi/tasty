@@ -78,6 +78,28 @@ describe('the @property rules of Server Components', () => {
     expect(second).toContain(type);
   });
 
+  it('come with every element that takes the type of a reference', () => {
+    const themed =
+      (order: number): Render =>
+      (scope) =>
+        computeStylesWith(
+          { '#text': 'light-dark(black, white)', order },
+          undefined,
+          scope,
+        );
+    const [, first, second] = renderInline([
+      (scope) => computeStylesWith({ '#label': '#text' }, undefined, scope),
+      themed(1),
+      themed(2),
+    ]);
+    const rules = first.filter(({ css }) => css.includes('@property'));
+
+    expect(rules.map(({ css }) => css).join('\n')).toMatch(
+      /--text-color \{ syntax: "\*"[^]*--label-color \{ syntax: "\*"/,
+    );
+    expect(second).toEqual(expect.arrayContaining(rules));
+  });
+
   it('stay with the page when a style function shows the type', () => {
     const [styles] = renderInline([
       (scope) => emitGlobalStyles('.page', { $rot: '30deg' }, undefined, scope),

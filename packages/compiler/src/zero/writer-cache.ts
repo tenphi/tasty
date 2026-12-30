@@ -6,6 +6,8 @@
  * and its tests import from here directly.
  */
 
+import type { PropertyGraph } from '@tastyle/core/internal/build';
+
 import type { CSSWriter } from './css-writer';
 import type { configuredStyles, ResolvedZeroConfig } from './config';
 
@@ -22,6 +24,8 @@ export interface WriterCacheEntry {
   isEarlyReadReported?: boolean;
   /** What the configuration writes. */
   configured: ReturnType<typeof configuredStyles>;
+  /** What the styles of all files say about the custom properties. */
+  graph: PropertyGraph;
 }
 
 export const writerCache = new Map<string, WriterCacheEntry>();

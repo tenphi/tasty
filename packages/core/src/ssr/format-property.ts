@@ -37,19 +37,20 @@ export function formatPropertyTypes(rules: Iterable<string>): string {
 }
 
 /**
- * Whether a property doesn't need `rule`: the first type stays, and only a rule
- * without a type takes its place.
+ * Whether a property doesn't need `rule`: a definition or the first type stays,
+ * and only a rule without a type takes the place of a type.
  *
- * @param types - The inferred rules so far, by CSS name
+ * @param known - What the property has: `definition`, or an inferred rule
  * @param rule - An inferred rule, or only its syntax
  */
 export function hasPropertyType(
-  types: ReadonlyMap<string, string>,
-  name: string,
+  known: string | undefined,
   rule: string,
 ): boolean {
-  const known = types.get(name);
-  return known != null && (isUntyped(known) || !isUntyped(rule));
+  return (
+    known != null &&
+    (known === 'definition' || isUntyped(known) || !isUntyped(rule))
+  );
 }
 
 export function formatPropertyDeclarations(

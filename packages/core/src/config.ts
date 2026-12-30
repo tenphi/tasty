@@ -41,8 +41,10 @@ import { registerPropHandler, resetPropHandlers } from './prop-handlers';
 import { injectAtRules } from './injector/at-rules';
 import { resetStyleBatch } from './injector/batch';
 import { StyleInjector } from './injector/injector';
+import { SheetManager } from './injector/sheet-manager';
 import { clearPipelineCache } from './pipeline';
 import { clearParseCache } from './pipeline/parseStateKey';
+import { getConfiguredStyles } from './ssr/collect-at-rules';
 import { renderConfiguredStyles } from './ssr/configured-styles';
 import { getAnimatedRules } from './ssr/format-keyframes';
 import { clearGlobalPredefinedStates } from './states';
@@ -665,6 +667,7 @@ export function markStylesGenerated(): void {
   configuredPage = injector.page;
   if (markStylesGeneratedState()) warnAboutSecondCopy();
 
+  SheetManager.getConfiguredGraph = () => getConfiguredStyles().graph;
   const properties = getEffectivePropertiesByName();
 
   // When SSR styles are already in the document, the SSR collector's
@@ -685,6 +688,10 @@ export function markStylesGenerated(): void {
   }
 
   const config = getStyleConfiguration();
+
+  // The rules below tell it the same, without a second render.
+  const { propertyGraph } = injector._sheetManager.getRegistry(document);
+  propertyGraph.getConfigured = undefined;
 
   // Inject all properties (defaults merged with user-configured overrides)
   for (const [cssName, definition] of properties) {

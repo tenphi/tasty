@@ -12,6 +12,7 @@ import type {
 import {
   applyKeyframeNames,
   categorizeStyleKeys,
+  createPropertyGraph,
   DEFAULT_PROPERTIES,
   DEFAULT_ZERO_NAME_PREFIX,
   formatAtRules,
@@ -34,7 +35,7 @@ import {
   resolveRecipesWith,
   validateNamePrefix,
 } from '@tastyle/core/internal/build';
-import type { Configured } from '@tastyle/core/internal/build';
+import type { Configured, PropertyGraph } from '@tastyle/core/internal/build';
 
 import type { ResolvedZeroConfig } from './config';
 import {
@@ -390,7 +391,9 @@ export interface PropertyExtractionOptions {
    * What the configuration registers. Its definition of a property wins over
    * the one of the styles, and no type is inferred for its properties.
    */
-  configured?: Pick<Configured, 'properties' | 'types'>;
+  configured?: Pick<Configured, 'definitions' | 'properties' | 'types'>;
+  /** What the other styles of the same CSS say about the properties. */
+  graph?: PropertyGraph;
 }
 
 /**
@@ -433,7 +436,7 @@ export function extractPropertiesFromStyles(
   selector?: string,
 ): ExtractedProperty[] {
   const rules = new Map<string, ExtractedProperty>();
-  const { properties, types } = options?.configured ?? {};
+  const { definitions, properties, types } = options?.configured ?? {};
 
   // A definition comes before inference, and a configured one before both, as
   // at run time.
@@ -450,10 +453,12 @@ export function extractPropertiesFromStyles(
   if (options?.autoPropertyTypes !== false) {
     const defined = new Set(rules.keys());
     const inferred = new Map(types);
+    const graph = options?.graph ?? createPropertyGraph();
     const infer = (sources: Parameters<typeof inferPropertyTypes>[0]) => {
-      for (const [name, type] of inferPropertyTypes(sources)) {
+      const found = inferPropertyTypes(sources, graph, definitions);
+      for (const [name, type] of found) {
         if (defined.has(name) || properties?.has(name)) continue;
-        if (hasPropertyType(inferred, name, type.syntax!)) continue;
+        if (hasPropertyType(inferred.get(name), type.syntax!)) continue;
         const css = formatPropertyRule(name, type);
         inferred.set(name, css);
         rules.set(name, { name, css: formatPropertyTypes([css]) });

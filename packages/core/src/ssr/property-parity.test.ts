@@ -371,6 +371,87 @@ it('hydration keeps the definition of an extracted stylesheet', async () => {
   URL.revokeObjectURL(href);
 });
 
+describe('a reference to a token that depends on the element', () => {
+  const text = 'light-dark(black, white)';
+  const setText = style({ '#text': text });
+  const setLabel = style({ '#label': '#text' });
+
+  /** The syntax of each `@property` rule for a name. */
+  const syntaxesIn = (css: string, name: string) =>
+    [...css.matchAll(new RegExp(`@property ${name} \\{ syntax: "(.*?)"`, 'g'))]
+      .map((match) => match[1])
+      .join();
+
+  it('loses the type that streaming has sent', () => {
+    const collector = new ServerStyleCollector();
+
+    expect(
+      syntaxesIn(serverRender([setLabel], collector), '--label-color'),
+    ).toBe('<color>');
+    expect(
+      syntaxesIn(serverRender([setText], collector), '--label-color'),
+    ).toBe('*');
+    expect(
+      syntaxesIn(serverRender([setText, setLabel], collector), '--label-color'),
+    ).toBe('');
+  });
+
+  it('has no type in the browser when the server wrote the token', () => {
+    configure({ tokens: { '#text': text, '#link': '#pad' } });
+    const collector = new ServerStyleCollector();
+    receive(serverRender([other], collector), collector);
+    other();
+    expect(getCSSText()).not.toContain('@property');
+
+    setLabel();
+    style({ '#pad': 'Canvas' })();
+
+    for (const name of ['--label-color', '--pad-color', '--link-color']) {
+      expect(syntaxesIn(getCSSText(), name)).toBe('*');
+    }
+  });
+
+  it('has no type in another document', () => {
+    configure({ tokens: { '#text': text } });
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const root = frame.contentDocument!;
+
+    computeStyles({ '#label': '#text' }, { root });
+
+    expect(syntaxesIn(getCSSText({ root }), '--label-color')).toBe('*');
+    // The page has its own references.
+    style({ '#text': 'red' })();
+    expect(syntaxesIn(getCSSText(), '--label-color')).toBe('');
+    frame.remove();
+  });
+
+  it('has no type in another injector', () => {
+    configure({ tokens: { '#text': text } });
+    other();
+    const injector = createInjector();
+    const rule = {
+      selector: 'p',
+      declarations: '--a-color: var(--text-color)',
+    };
+    injector.injectGlobal([rule]);
+
+    expect(syntaxesIn(injector.getCSSText(), '--a-color')).toBe('*');
+  });
+
+  it('has no type for a shadow root', () => {
+    const host = document.createElement('div');
+    const root = host.attachShadow({ mode: 'open' });
+    document.body.append(host);
+
+    setLabel();
+    computeStyles({ '#text': text }, { root });
+
+    expect(syntaxesIn(getCSSText(), '--label-color')).toBe('<color>,*');
+    host.remove();
+  });
+});
+
 it('another document gets the configured definitions too', () => {
   const frame = document.createElement('iframe');
   document.body.append(frame);

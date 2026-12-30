@@ -71,7 +71,34 @@ const definition = { '@property': { $rot: angle('10deg') } };
 const spin = { from: { $rot: '0deg' }, to: { $rot: '1turn' } };
 const animated = { animation: 'spin 1s', '@keyframes': { spin } };
 const turn = { to: { $a: '$rot' } };
+const grow = { to: { $b: '1em' } };
 const turning = { animation: 'turn 1s', '@keyframes': { turn } };
+
+const tinted = (token: string) => `rgb(from red r g b / ${token})`;
+
+/** A token without a type, one that refers to it, and one that refers to that. */
+const chain = [
+  element({ '#text': 'light-dark(black, white)' }),
+  element({ '#link': '#text' }),
+  element({ '#label': '#link' }),
+];
+
+/** A definition, references to it, and a value that depends on the element. */
+const late = [
+  element({ '@property': { $a: angle('10deg') }, $a: '30deg' }),
+  element({ '#c': tinted('$a'), '#d': tinted('$b') }),
+  element({ $a: '1em' }),
+];
+
+/** Every order of three renders. */
+const orders = [
+  [0, 1, 2],
+  [0, 2, 1],
+  [1, 0, 2],
+  [1, 2, 0],
+  [2, 0, 1],
+  [2, 1, 0],
+];
 
 const mark = (symbols: string) => ({ system: 'cyclic', symbols });
 const font = { src: 'url(/brand.woff2)' };
@@ -380,6 +407,127 @@ export const atRuleCases: AtRuleCase[] = [
     ],
     rules: ['--a', '--b', '--c', '--d-color', '--e-color'].map(untyped),
   },
+  ...orders.map((order) => ({
+    title: `references in three styles to such a value, in the order ${order}`,
+    renders: order.map((index) => chain[index]),
+    rules: ['--label-color', '--link-color', '--text-color'].map(untyped),
+  })),
+  {
+    title: 'references to a configured token with such a value',
+    config: {
+      tokens: { '#text': 'light-dark(black, white)', '#link': '#text' },
+    },
+    renders: [
+      useKeyframes({ to: { '#a': '#link' } }),
+      element({ '#b': 'color-mix(in oklab, red, #text)' }),
+      element({ Icon: { '#c': '#link.5' }, $d: '0 0 2px #b' }),
+      element({ '#e': '(#missing, #c)' }),
+      globalStyles({ '#f': '#link' }),
+    ],
+    rules: [
+      ...['--a', '--b', '--c', '--e', '--f', '--link', '--text'].map((name) =>
+        untyped(`${name}-color`),
+      ),
+      untyped('--d'),
+    ],
+  },
+  {
+    title: 'configured references to a token that gets such a value later',
+    config: { tokens: { '#link': '#text', '#text': 'black', $size: '$pad' } },
+    renders: [
+      useKeyframes({ to: { $pad: '1em' } }),
+      element({ '#label': '#link' }),
+      element({ '#text': 'light-dark(black, white)' }),
+    ],
+    rules: [
+      ...['--label-color', '--link-color', '--text-color'].map(untyped),
+      ...['--pad', '--size'].map(untyped),
+    ],
+  },
+  {
+    title: 'references in a circle, and one of them gets such a value',
+    renders: [
+      element({ '#a': '#b' }),
+      element({ '#b': '#a' }),
+      element({ '#c': '#c' }),
+      element({ '#b': 'Canvas' }),
+    ],
+    rules: [
+      ...['--a-color', '--b-color'].map(untyped),
+      typed('<color>', 'transparent', '--c-color'),
+    ],
+  },
+  {
+    title: 'a type from a reference to a property that has none later',
+    renders: [
+      element({ $a: '$b', $b: '1px' }),
+      globalStyles({ animation: 'grow 1s', '@keyframes': { grow } }),
+    ],
+    rules: ['--a', '--b'].map(untyped),
+  },
+  {
+    title: 'references to a property with a configured type',
+    config: {
+      properties: { '#text': {}, $rot: angle('45deg') },
+      tokens: { '#text': 'light-dark(black, white)', '#link': '#text' },
+    },
+    renders: [
+      element({ '#label': '#text' }),
+      element({ $rot: '1em', '#a': tinted('$rot') }),
+    ],
+    rules: [
+      '@property --text-color { syntax: "<color>"; inherits: true; initial-value: transparent; }',
+      defined('45deg'),
+      ...['--a', '--label', '--link'].map((name) =>
+        typed('<color>', 'transparent', `${name}-color`),
+      ),
+    ],
+  },
+  {
+    title: 'references to a property that is defined without a type',
+    config: {
+      properties: { $pad: { syntax: '*' }, $gutter: { syntax: '*' } },
+      tokens: { $pad: '1em', $inner: '$pad' },
+    },
+    renders: [
+      element({ $inner: '10px' }),
+      element({ '$title-line-height': '$pad' }),
+      element({ '#a': tinted('$gutter') }),
+      element({ $gutter: '1em' }),
+      element({ '@property': { $b: { syntax: '*' } }, $b: '1em' }),
+      element({ '#c': tinted('$b') }),
+    ],
+    rules: [
+      ...['--b', '--gutter', '--pad'].map(
+        (name) => `@property ${name} { syntax: "*"; inherits: true; }`,
+      ),
+      ...['--a-color', '--c-color', '--inner', '--title-line-height'].map(
+        untyped,
+      ),
+    ],
+  },
+  {
+    title: 'a reference to a length that is defined without a type',
+    config: { properties: { $pad: { syntax: '*' } }, tokens: { $pad: '4px' } },
+    renders: [element({ '$title-line-height': '$pad' })],
+    rules: [
+      '@property --pad { syntax: "*"; inherits: true; }',
+      typed('<number> | <length-percentage>', '0', '--title-line-height'),
+    ],
+  },
+  // A definition of a component can come after the reference, so it has no say.
+  ...orders.map((order) => ({
+    title: `references to a property of '@property', in the order ${order}`,
+    config: {
+      globalStyles: { '.a': { '@property': { $b: angle('5deg') }, $b: '1em' } },
+    },
+    renders: order.map((index) => late[index]),
+    rules: [
+      defined('10deg', '--a'),
+      defined('5deg', '--b'),
+      ...['--c-color', '--d-color'].map(untyped),
+    ],
+  })),
 
   // A reference to another property.
   {
@@ -496,7 +644,7 @@ export const atRuleCases: AtRuleCase[] = [
     config: {
       autoPropertyTypes: false,
       keyframes: { spin },
-      tokens: { $a: '30deg', '#tint': 'red' },
+      tokens: { $a: '30deg', '#tint': 'red', '#link': '#text' },
       globalStyles: {
         '.a': { $b: '30deg', animation: 'spin 1s' },
         '.b': { '@property': { $c: angle('10deg') } },
@@ -508,6 +656,7 @@ export const atRuleCases: AtRuleCase[] = [
       element({ $d: '30deg', animation: 'spin 1s' }),
       globalStyles({ $e: '30deg', ...animated }),
       element({ '@property': { $f: angle('10deg') }, order: 1 }),
+      ...chain,
     ],
     rules: [defined('10deg', '--c'), defined('10deg', '--f')],
   },

@@ -17,6 +17,7 @@ import {
   inferProperties,
 } from '../config-resources';
 import type { StyleResult } from '../pipeline';
+import { createPropertyGraph } from '../properties/infer-types';
 import type { InferenceRule } from '../properties/infer-types';
 import { hashString } from '../utils/hash';
 import {
@@ -58,6 +59,10 @@ export class ServerStyleCollector {
   /** The types that values show, for properties without a definition. */
   private typeRules = new Map<string, string>();
   private flushedTypeKeys = new Set<string>();
+  private propertyGraph = createPropertyGraph(
+    () => getConfiguredStyles().graph,
+    true,
+  );
   private keyframeRules = new Map<string, string>();
   private flushedKeyframeKeys = new Set<string>();
   private globalStyles = new Map<string, string>();
@@ -174,17 +179,16 @@ export class ServerStyleCollector {
 
   /** Record a @property rule for a type, unless the property has a rule. */
   private collectPropertyType(name: string, css: string): void {
-    if (this.hasProperty(name, css)) return;
+    if (hasPropertyType(this.getType(name), css)) return;
     this.typeRules.set(name, css);
     // Streaming can have sent the type that this rule replaces.
     this.flushedTypeKeys.delete(name);
   }
 
-  private hasProperty(name: string, type: string): boolean {
-    return (
-      this.propertyRules.has(name) ||
-      hasPropertyType(this.typeRules, name, type)
-    );
+  private getType(name: string): string | undefined {
+    return this.propertyRules.has(name)
+      ? 'definition'
+      : this.typeRules.get(name);
   }
 
   /**
@@ -197,7 +201,8 @@ export class ServerStyleCollector {
 
     inferProperties(
       rules,
-      (name, syntax) => this.hasProperty(name, syntax),
+      this.propertyGraph,
+      (name) => this.getType(name),
       (name, definition, isInferred) => {
         const css = formatPropertyRule(name, definition);
         if (isInferred) this.collectPropertyType(name, css);

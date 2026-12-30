@@ -9,8 +9,11 @@ import type { SelectorKeyframes } from '../keyframes';
 import { renderStyles } from '../pipeline';
 import type { StyleResult } from '../pipeline';
 import { getEffectiveDefinition } from '../properties';
-import { inferPropertyTypes } from '../properties/infer-types';
-import type { InferenceRule } from '../properties/infer-types';
+import {
+  createPropertyGraph,
+  inferPropertyTypes,
+} from '../properties/infer-types';
+import type { InferenceRule, PropertyGraph } from '../properties/infer-types';
 import type { ConfigTokens, Styles } from '../styles/types';
 
 import { formatAtRules } from './format-at-rules';
@@ -58,26 +61,27 @@ export interface Configured {
   /** The at-rules, without inferred types. The first one with a name wins. */
   atRules: Parameters<WriteAtRule>[];
   styles: ConfiguredStyles[];
-  /** The `@property` rules of definitions, by CSS name. */
+  /** The defaults of Tasty and `configure({ properties })`, by CSS name. */
+  definitions: ReadonlyMap<string, PropertyDefinition>;
+  /** The `@property` rules of these and of the global styles, by CSS name. */
   properties: ReadonlyMap<string, string>;
   /** Those for the types that values show, before `formatPropertyTypes()`. */
   types: ReadonlyMap<string, string>;
+  /** Pages must not change it. */
+  graph: PropertyGraph;
 }
 
 /**
  * The first definition of a property wins: the configured one, then the one of
  * a global style, then the type that a value shows.
- *
- * @param properties - The defaults of Tasty and `configure({ properties })`, by
- *   CSS name
  */
 export function formatConfiguredStyles(
   config: StyleConfiguration,
-  properties: ReadonlyMap<string, PropertyDefinition>,
+  definitions: Configured['definitions'],
   autoPropertyTypes: boolean,
 ): Configured {
   const atRules: Parameters<WriteAtRule>[] = [];
-  for (const [name, definition] of properties) {
+  for (const [name, definition] of definitions) {
     atRules.push(['property', name, formatPropertyRule(name, definition)]);
   }
   for (const styles of [
@@ -98,10 +102,11 @@ export function formatConfiguredStyles(
   }
 
   const styles = renderConfiguredStyles(config);
+  const graph = createPropertyGraph();
   const infer = (rules: readonly InferenceRule[]) => {
-    for (const [name, type] of inferPropertyTypes(rules)) {
+    for (const [name, type] of inferPropertyTypes(rules, graph, definitions)) {
       if (propertyRules.has(name)) continue;
-      if (hasPropertyType(types, name, type.syntax!)) continue;
+      if (hasPropertyType(types.get(name), type.syntax!)) continue;
       types.set(name, formatPropertyRule(name, type));
     }
   };
@@ -116,5 +121,12 @@ export function formatConfiguredStyles(
     }
   }
 
-  return { atRules, styles, properties: propertyRules, types };
+  return {
+    atRules,
+    styles,
+    definitions,
+    properties: propertyRules,
+    types,
+    graph,
+  };
 }

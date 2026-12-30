@@ -9,6 +9,7 @@ import * as path from 'path';
 
 import type { ConfigTokens, KeyframesSteps, Styles } from '@tastyle/core';
 import {
+  createPropertyGraph,
   DEFAULT_ZERO_NAME_PREFIX,
   formatAtRules,
   formatPropertyTypes,
@@ -181,6 +182,7 @@ export function getBuild(
   }
 
   const entry: WriterCacheEntry = {
+    graph: createPropertyGraph(() => configured.graph),
     ...shared,
     writer,
     configKey,

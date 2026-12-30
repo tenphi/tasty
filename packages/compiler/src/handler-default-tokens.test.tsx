@@ -73,6 +73,7 @@ function mount(styles: Styles, path: RenderPath): HTMLElement {
       const declared = extractConfigProperties();
       const inferred = extractPropertiesFromStyles(styles, {
         configured: {
+          definitions: new Map(),
           properties: new Map(declared.map(({ name, css }) => [name, css])),
           types: new Map(),
         },

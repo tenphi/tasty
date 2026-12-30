@@ -29,7 +29,11 @@ export { clearPipelineCache, renderStyles } from '../pipeline';
 export { clearParseCache } from '../pipeline/parseStateKey';
 export { DEFAULT_PROPERTIES } from '../properties/defaults';
 export { getEffectiveDefinition, indexPropertiesByName } from '../properties';
-export { inferPropertyTypes } from '../properties/infer-types';
+export {
+  createPropertyGraph,
+  inferPropertyTypes,
+} from '../properties/infer-types';
+export type { PropertyGraph } from '../properties/infer-types';
 export { formatConfiguredStyles } from '../ssr/configured-styles';
 export type { Configured } from '../ssr/configured-styles';
 export { findUnsafeCSSResource } from '../ssr/css-resources';

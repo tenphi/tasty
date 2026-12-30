@@ -1,4 +1,5 @@
 import type { StyleResult } from '../pipeline';
+import type { PropertyGraph } from '../properties/infer-types';
 import type { NoOldDefaultState } from '../utils/styles';
 
 import type { QueuedWrite } from './batch';
@@ -171,6 +172,7 @@ export interface RootRegistry {
    * follow a type, and so can `*`, for a property without one.
    */
   injectedProperties: Map<string, string>;
+  propertyGraph: PropertyGraph;
   /** Content hashes of injected @font-face rules for deduplication */
   injectedFontFaces: Set<string>;
   /**

@@ -1,4 +1,6 @@
-import { inferPropertyTypes } from './infer-types';
+import type { PropertyDefinition } from '../injector/types';
+
+import { createPropertyGraph, inferPropertyTypes } from './infer-types';
 
 /** The syntax of each property that one or more rules give a type. */
 function syntaxes(...declarations: string[]): Record<string, string> {
@@ -245,6 +247,146 @@ describe('inferPropertyTypes', () => {
         expect(typeOf(name, ['b', 'c'])).toBe('<time>');
         expect(typeOf(name, ['c', 'b'])).toBe('<time>');
       }
+    });
+  });
+
+  describe('a reference in other rules of the page', () => {
+    const TEXT = '--text-color: light-dark(black, white)';
+    const LINK = '--link-color: var(--text-color)';
+    const LABEL = '--label-color: var(--link-color)';
+
+    /** The properties without a type after one call for each argument. */
+    function untypedAfter(
+      calls: string[],
+      graph = createPropertyGraph(),
+      definitions?: ReadonlyMap<string, PropertyDefinition>,
+    ): string[] {
+      const syntaxes = new Map<string, string>();
+      for (const declarations of calls) {
+        const types = inferPropertyTypes(
+          [{ declarations }],
+          graph,
+          definitions,
+        );
+        for (const [name, { syntax }] of types) {
+          if (syntaxes.get(name) !== '*') syntaxes.set(name, syntax!);
+        }
+      }
+      return [...syntaxes]
+        .filter(([, syntax]) => syntax === '*')
+        .map(([name]) => name)
+        .sort();
+    }
+
+    it.each([
+      [[TEXT, LINK, LABEL]],
+      [[TEXT, LABEL, LINK]],
+      [[LINK, TEXT, LABEL]],
+      [[LINK, LABEL, TEXT]],
+      [[LABEL, TEXT, LINK]],
+      [[LABEL, LINK, TEXT]],
+      [[`${LABEL}; ${TEXT}`, LINK]],
+    ])('has no type when the target has none: %j', (calls) => {
+      expect(untypedAfter(calls)).toEqual([
+        '--label-color',
+        '--link-color',
+        '--text-color',
+      ]);
+    });
+
+    it.each([
+      'color-mix(in oklab, red, var(--text-color))',
+      'var(--missing, var(--text-color))',
+      'VAR( --text-color )',
+    ])('can be anywhere in the value: %s', (value) => {
+      for (const calls of [
+        [`--a: ${value}`, TEXT],
+        [TEXT, `--a: ${value}`],
+      ]) {
+        expect(untypedAfter(calls)).toEqual(['--a', '--text-color']);
+      }
+    });
+
+    it('ends when the references go in a circle', () => {
+      const circle = ['--a: var(--b)', '--b: var(--c)', '--c: var(--a)'];
+
+      expect(untypedAfter(circle)).toEqual([]);
+      expect(untypedAfter([...circle, '--b: 1em'])).toEqual([
+        '--a',
+        '--b',
+        '--c',
+      ]);
+    });
+
+    it('comes with each later value of the target', () => {
+      const graph = createPropertyGraph();
+      untypedAfter([LABEL, LINK, TEXT], graph);
+
+      expect(untypedAfter(['--text-color: Canvas'], graph)).toEqual([
+        '--label-color',
+        '--link-color',
+        '--text-color',
+      ]);
+    });
+
+    it('comes once when one stylesheet keeps the rules', () => {
+      const graph = createPropertyGraph(undefined, true);
+      untypedAfter([LABEL, LINK, TEXT], graph);
+
+      expect(untypedAfter(['--text-color: Canvas'], graph)).toEqual([
+        '--text-color',
+      ]);
+      expect(untypedAfter(['--a: var(--label-color)'], graph)).toEqual(['--a']);
+    });
+
+    it.each([
+      [{ syntax: '<color>' }, ['--text-color']],
+      [{ syntax: '*' }, ['--label-color', '--link-color', '--text-color']],
+      [{}, ['--label-color', '--link-color', '--text-color']],
+    ])(
+      'has its type when the target is defined with one: %j',
+      (link, names) => {
+        const definitions = new Map([['--link-color', link]]);
+
+        for (const calls of [
+          [TEXT, LINK, LABEL],
+          [LABEL, LINK, TEXT],
+        ]) {
+          expect(untypedAfter(calls, undefined, definitions)).toEqual(names);
+        }
+      },
+    );
+
+    it('gets no type from another call', () => {
+      const graph = createPropertyGraph();
+      inferPropertyTypes([{ declarations: '--b: 2s' }], graph);
+
+      expect(
+        inferPropertyTypes([{ declarations: '--a: var(--b)' }], graph).size,
+      ).toBe(0);
+    });
+
+    it('can go to a configured property and back, and leaves its graph alone', () => {
+      const configured = createPropertyGraph();
+      untypedAfter([TEXT, LINK, '--size: var(--pad)'], configured);
+      const before = structuredClone(configured);
+      const graph = createPropertyGraph(() => configured);
+
+      expect(
+        untypedAfter([LABEL, '--gap: var(--pad)', '--pad: 1em'], graph),
+      ).toEqual(['--gap', '--label-color', '--pad', '--size']);
+      expect(configured).toEqual(before);
+    });
+
+    it('asks for the configured properties only when it needs them', () => {
+      const getConfigured = vi.fn(createPropertyGraph);
+      const graph = createPropertyGraph(() => getConfigured());
+
+      untypedAfter(['color: var(--text-color); --a: 1px'], graph);
+      expect(getConfigured).not.toHaveBeenCalled();
+
+      untypedAfter([LINK], graph);
+      expect(getConfigured).toHaveBeenCalled();
     });
   });
 });

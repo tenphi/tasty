@@ -32,6 +32,7 @@ import type {
   Styles,
 } from '@tastyle/core';
 import {
+  createPropertyGraph,
   DEFAULT_ZERO_NAME_PREFIX,
   formatPropertyTypes,
   mergeStyles,
@@ -183,6 +184,8 @@ interface PluginState extends PluginPass {
   selectorCalls: number;
   /** Collects the CSS of the build, or of this file alone with `cssFile` */
   cssWriter: CSSWriter;
+  /** How the types of custom properties are found in this file */
+  propertyOptions: PropertyExtractionOptions;
 }
 
 /**
@@ -260,7 +263,7 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
 
   // The properties of the configuration are registered once per output, as the
   // runtime registers them. A `tastyStatic()` call leaves them alone.
-  const propertyOptions: PropertyExtractionOptions = {
+  const propertyOptions = {
     autoPropertyTypes: sourceConfig.autoPropertyTypes,
     keyframes: config.normalized.keyframes,
     configured: entry.configured,
@@ -361,6 +364,14 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
       this.cssWriter = cssFile
         ? new CSSWriter(cssFile, { devMode })
         : entry.writer;
+      // The CSS of a file can't depend on which files are compiled before it.
+      this.propertyOptions = {
+        ...propertyOptions,
+        graph:
+          cssFile || mode === 'inject'
+            ? createPropertyGraph(() => entry.configured.graph)
+            : entry.graph,
+      };
       // Extract source filename for devMode comments
       if (devMode && this.filename) {
         // Get relative path or just filename
@@ -461,7 +472,6 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
             state,
             mode,
             config.normalized.keyframes,
-            propertyOptions,
             config.normalized.fontFaces,
             config.normalized.counterStyles,
             functionsForExtraction(config),
@@ -476,7 +486,6 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
             state,
             mode,
             config.normalized.keyframes,
-            propertyOptions,
             config.normalized.fontFaces,
             config.normalized.counterStyles,
             functionsForExtraction(config),
@@ -491,7 +500,6 @@ const plugin = declare<PluginState, BuildOptions>((api, options) => {
             state,
             mode,
             config.normalized.keyframes,
-            propertyOptions,
             config.normalized.fontFaces,
             config.normalized.counterStyles,
             functionsForExtraction(config),
@@ -655,7 +663,6 @@ function handleStylesMode(
   state: PluginState,
   mode: 'file' | 'inject',
   globalKeyframes?: Record<string, KeyframesSteps>,
-  propertyOptions?: PropertyExtractionOptions,
   globalFontFace?: Record<string, FontFaceInput>,
   globalCounterStyle?: Record<string, CounterStyleDescriptors>,
   globalFunction?: Record<string, FunctionDefinition>,
@@ -688,7 +695,7 @@ function handleStylesMode(
   );
 
   // Extract and add auto-inferred @property rules
-  const properties = extractPropertiesFromStyles(styles, propertyOptions);
+  const properties = extractPropertiesFromStyles(styles, state.propertyOptions);
 
   // Extract @font-face rules
   const fontFaces = extractFontFaceFromStyles(styles, globalFontFace);
@@ -744,7 +751,6 @@ function handleExtensionMode(
   state: PluginState,
   mode: 'file' | 'inject',
   globalKeyframes?: Record<string, KeyframesSteps>,
-  propertyOptions?: PropertyExtractionOptions,
   globalFontFace?: Record<string, FontFaceInput>,
   globalCounterStyle?: Record<string, CounterStyleDescriptors>,
   globalFunction?: Record<string, FunctionDefinition>,
@@ -812,7 +818,10 @@ function handleExtensionMode(
   );
 
   // Extract auto-inferred @property rules
-  const properties = extractPropertiesFromStyles(mergedStyles, propertyOptions);
+  const properties = extractPropertiesFromStyles(
+    mergedStyles,
+    state.propertyOptions,
+  );
 
   // Extract @font-face rules
   const fontFaces = extractFontFaceFromStyles(mergedStyles, globalFontFace);
@@ -893,7 +902,6 @@ function handleSelectorMode(
   state: PluginState,
   mode: 'file' | 'inject',
   globalKeyframes?: Record<string, KeyframesSteps>,
-  propertyOptions?: PropertyExtractionOptions,
   globalFontFace?: Record<string, FontFaceInput>,
   globalCounterStyle?: Record<string, CounterStyleDescriptors>,
   globalFunction?: Record<string, FunctionDefinition>,
@@ -941,7 +949,7 @@ function handleSelectorMode(
   // Extract auto-inferred @property rules
   const properties = extractPropertiesFromStyles(
     styles,
-    propertyOptions,
+    state.propertyOptions,
     selector,
   );
 

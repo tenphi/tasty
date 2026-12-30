@@ -19,9 +19,12 @@ import type { EffectiveDefinition } from './properties';
 import { getEffectiveDefinition, indexPropertiesByName } from './properties';
 import { DEFAULT_PROPERTIES } from './properties/defaults';
 import { inferPropertyTypes } from './properties/infer-types';
-import type { InferenceRule } from './properties/infer-types';
+import type { InferenceRule, PropertyGraph } from './properties/infer-types';
 import type { StyleConfiguration } from './ssr/configured-styles';
-import { formatPropertyDeclarations } from './ssr/format-property';
+import {
+  formatPropertyDeclarations,
+  hasPropertyType,
+} from './ssr/format-property';
 import type { ConfigTokens, Styles } from './styles/types';
 import { checkInDevBuild, warnNameConflict } from './utils/warnings';
 
@@ -148,20 +151,25 @@ export function resolveProperty(
  * Defines the properties whose types the values in `rules` show, one element at
  * a time. A name that keyframes or a style set can have a configured definition,
  * which wins over the type.
+ *
+ * @param getType - What the page has for a property, as in `hasPropertyType()`
  */
 export function inferProperties(
   rules: readonly InferenceRule[],
-  isDefined: (cssName: string, syntax: string) => boolean,
+  graph: PropertyGraph,
+  getType: (cssName: string) => string | undefined,
   define: (
     cssName: string,
     definition: PropertyDefinition,
     isInferred: boolean,
   ) => void,
 ): void {
-  for (const [name, type] of inferPropertyTypes(rules)) {
-    if (isDefined(name, type.syntax!)) continue;
-    const configured = getEffectivePropertiesByName().get(name);
-    define(name, configured ?? type, !configured);
+  const configured = getEffectivePropertiesByName();
+
+  for (const [name, type] of inferPropertyTypes(rules, graph, configured)) {
+    if (hasPropertyType(getType(name), type.syntax!)) continue;
+    const definition = configured.get(name);
+    define(name, definition ?? type, !definition);
   }
 }
 

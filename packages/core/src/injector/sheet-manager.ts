@@ -24,17 +24,6 @@ import type {
   StyleRule,
 } from './types';
 
-const supportsConstructableSheets =
-  typeof CSSStyleSheet !== 'undefined' &&
-  (() => {
-    try {
-      new CSSStyleSheet();
-      return true;
-    } catch {
-      return false;
-    }
-  })();
-
 function wrapAtRules(css: string, atRules?: string[]): string {
   return (
     atRules?.reduce((wrapped, atRule) => `${atRule} { ${wrapped} }`, css) ?? css
@@ -169,8 +158,9 @@ export class SheetManager {
   }
 
   /**
-   * Determine the injection mode for a root.
-   * ShadowRoot uses adopted stylesheets when supported; Document uses <style> elements.
+   * Determine the injection mode for a root. A shadow root adopts its sheets,
+   * and a document has `<style>` elements. So has a shadow root in jsdom, where
+   * a sheet can be made but not adopted.
    */
   private detectInjectionMode(root: Document | ShadowRoot): InjectionMode {
     const doc = getDocument(root);
@@ -179,7 +169,7 @@ export class SheetManager {
       root !== doc &&
       // A document without a window has no sheets to adopt.
       doc.defaultView &&
-      supportsConstructableSheets &&
+      'adoptedStyleSheets' in root &&
       !this.config.forceTextInjection
     ) {
       return 'adopted';

@@ -702,6 +702,32 @@ describe('SheetManager (adopted mode)', () => {
     expect(registry.injectionMode).toBe('style-element');
   });
 
+  it('falls back to style-element without adoptedStyleSheets, as in jsdom', () => {
+    const { prototype } = ShadowRoot;
+    const name = 'adoptedStyleSheets';
+    const adopted = Object.getOwnPropertyDescriptor(prototype, name)!;
+    delete (prototype as Partial<ShadowRoot>)[name];
+    onTestFinished(() => {
+      Object.defineProperty(prototype, name, adopted);
+    });
+
+    const element = document.createElement('p');
+    element.className = 't0';
+    shadowRoot.append(element);
+    manager.insertRule(
+      manager.getRegistry(shadowRoot),
+      [createStyleRule('.t0', 'top: 1px')],
+      't0',
+      shadowRoot,
+    );
+    manager.setRawCSS(shadowRoot, 'raw', '.t0 { left: 2px }');
+    expect(getComputedStyle(element).top).toBe('1px');
+    expect(getComputedStyle(element).left).toBe('2px');
+
+    manager.cleanup(shadowRoot);
+    expect(getComputedStyle(element).top).toBe('auto');
+  });
+
   it('createSheet pushes a constructable sheet to adoptedStyleSheets', () => {
     const registry = manager.getRegistry(shadowRoot);
     manager.createSheet(registry, shadowRoot);

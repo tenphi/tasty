@@ -39,6 +39,7 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - No more false reports:
   - for values: `true` in `align`, `justify`, `place`, their longhands, `rowGap`, `fontStyle` and one side such as `paddingTop`, `flexBasis: 'content'`, `preset: '2XL'`, `svgFill: 'url(#g) #purple'`, which Tasty 4 reads, `position: '-webkit-sticky'`, keywords, units and functions with capitals, and `/* … */` in a string or a URL.
   - for functions: `okhsl()` and `okhst()`, your own ones such as `--tint()`, and new ones of CSS such as `if()`, `inherit()`, `sibling-index()` and `shape()`.
+  - for new CSS properties, such as `interestDelay` and `ruleInset`.
   - in `transition`: `maxHeight`, `-webkit-mask`, and styles such as `svgFill` and `gridColumns`.
   - for tokens such as `$fill-transition`, tokens in `light-dark()`, and those that only keyframes or `'@property'` define.
   - for a map without a default in `hide`, in a style that `variants` set too, and in a longhand next to its shorthand.

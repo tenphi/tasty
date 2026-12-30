@@ -186,7 +186,7 @@ Five things are left to you.
 
 `''` comes before `'@dark'` when you sort the keys, and `'_'` comes after it. If the default has to stay first, say so in the function that compares them.
 
-**3. Finish the files that the command reads only in part**, such as MDX, Astro, Vue and JSON files. The report lists lines with old keys under "Not read". If a line is part of a state map, rename `_` to `__` first, then `''` to `_`. Change only these lines: the rest of the file can have the new keys already.
+**3. Finish the files that the command reads only in part**, such as MDX, Astro, Vue and JSON files, and templates for new files. The report lists lines with old keys under "Not read". If a line is part of a state map, rename `_` to `__` first, then `''` to `_`. Change only these lines: the rest of the file can have the new keys already.
 
 **4. Check the variables that can be `undefined` or `null`.** For a state without a value, write `false`. `undefined` meant the same, and is now as if you did not write the state. So a map with `_: undefined` extends the one below it, and does not replace it. `null` removes a style or a state of the styles below, as before, but in the first styles of an element it was the same as `false`, which also keeps out the value of a `recipe`. The command writes `false` where the old CSS needs it, also in `isWide ? '20x' : undefined`, and lists what it can't decide. It doesn't see what a variable holds:
 

@@ -1815,6 +1815,11 @@ describe('kinds of files', () => {
     ['a.mdx', `# A\n<A width={{ '': 1, _: 2 }} />`],
     ['a.astro', `---\n---<A width={{ '': 1, _: 2 }} />`],
     ['a.json', `{ "a": "{ '': 1 }",\n"$gap": { "": "1x", "_": 0 } }`],
+    ['a.hbs', `const {{a}} =\ntasty({ styles: { gap: { '': 1, _: 2 } } });`],
+    [
+      'a.mdc',
+      `\`\`\`tsx\ntasty({ styles: { gap: { '': 1, _: 2 } } });\n\`\`\``,
+    ],
   ])('says where it could not read %s', (path, text) => {
     expect(migrate(text, { path })).toMatchObject({ text, unread: [2, 2] });
   });

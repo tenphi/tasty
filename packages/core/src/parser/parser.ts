@@ -67,7 +67,8 @@ export class StyleParser {
 
   /* ---------------- Public API ---------------- */
   process(src: string): ProcessedStyle {
-    return this.parse(String(src), false);
+    const text = String(src);
+    return this.cache.get(text) ?? this.parse(text, false, []);
   }
 
   /* ---------------- Internals ---------------- */
@@ -81,7 +82,7 @@ export class StyleParser {
   private parse(
     src: string,
     isInner: boolean,
-    parents: readonly string[] = [],
+    parents: readonly string[],
     isOwn = false,
     opts = this.opts,
   ): ProcessedStyle {

@@ -195,7 +195,7 @@ Five things are left to you.
 + const Box = tasty({ styles: { width: { _: '10x', open: size ?? false } } });
 ```
 
-A state with `false` has the value of the floor `__` now. In Tasty 3, that depended on the style: `hide: { _: true, shown: false }` showed the element, and `paddingTop: { _: '2x', open: false }` went back to the `padding` next to it. In `hide`, the command keeps the `_`, which is the default now, so the element shows as before. The report lists these places. In another style, do the same if you need the old CSS.
+A state with `false` takes the value of the floor now, which is the key `__`. In Tasty 3, where the floor was `_`, that depended on the style: `hide: { _: true, shown: false }` showed the element, and `paddingTop: { _: '2x', open: false }` went back to the `padding` next to it. In `hide`, the command doesn't rename the `_`. It is the default now, so the element shows as before, and the report lists the place. In another style, do the same if you need the old CSS.
 
 [All values](dsl.md#resetting-properties-with-null-and-false) are in the reference.
 
@@ -376,6 +376,8 @@ These win in the same way, in every state:
 - **A plain CSS property over a style of Tasty that writes it too**: `borderRadius` over `radius`, `borderColor` over `borderTop`, `marginInline` over `marginTop`. On most pages it won before too.
 - **A logical style of Tasty over the physical ones**: `inlineMargin` over `margin` and `marginTop`, `blockPadding` over `padding`. Before, the logical style did nothing on the element itself. Sizes are the exception: `width` wins over `inlineSize`, and `height` over `blockSize`.
 - **Every style over `all`**: `{ all: 'unset', padding: '1x' }` has a padding.
+
+Only two plain CSS properties for one edge, such as `borderTopColor` and `borderBlockColor`, have no fixed winner. Write one of them.
 
 - **Find it:** the report lists two such styles in one object, when the other one wins now. For styles that come together from two places, such as a component and its `styles` prop, compare screenshots. It is rare, because most elements have only one style of such a pair.
 - **If you miss it:** an element has the overflow, border or animation of the longhand where the shorthand won before. Tasty gives no message.

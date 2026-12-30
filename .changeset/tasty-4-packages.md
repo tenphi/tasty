@@ -55,24 +55,51 @@ These changes are less common:
 - `tastyDebug`, its types and `configure({ devMode })` are gone. To see CSS, use the browser's DevTools, `getCSSTextForNode(element)` or `tastyle styles`: [why a style looks wrong](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/debug.md).
 - Some options and exports are gone: [what to use instead](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/migration-v4.md#removed-exports-and-options).
 
-**What gets better**
+**What gets better on a server**
 
-- **Next.js:** Server Components keep their styles when a `<Suspense>` fallback or another page had them first, and their state on `router.refresh()`. A client component can clone them (`asChild`). Style functions, such as `useGlobalStyles()`, no longer write to the page of another request. With `cacheComponents`, the page has the CSS of `configure()` once, not three times, so it no longer wins over the global styles of the page. With `withTastyNext()`, an edit of the configuration shows in `next dev` without a restart. A page with only Server Components loads less than 1 kB of Tasty, not 48 kB, if you [configure only the server](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/ssr.md#configure-only-the-server).
+- **Server Components** keep their styles when a `<Suspense>` fallback or another page had them first, and their state on `router.refresh()`. A client component can clone them (`asChild`). A page with only Server Components loads less than 1 kB of Tasty, not 48 kB, if you [configure only the server](https://github.com/tenphi/tasty/blob/main/packages/tastyle/docs/ssr.md#configure-only-the-server).
+- **Style functions**, such as `useGlobalStyles()`, no longer write to the page of another request.
+- **`cacheComponents` in Next.js:** the page has the CSS of `configure()` once, not three times, so it no longer wins over the global styles of the page.
+- **`withTastyNext()`:** an edit of the configuration shows in `next dev` without a restart.
+- **The Next.js wrappers** take and return the `NextConfig` type of your version, so a typed `next.config.ts` compiles. A config that is a function or a promise gives an error. Before, it was lost.
+- **Hydration:** the server and the browser write the same `@property` rules and generated names. When two rules have one name, both keep the same one. The browser no longer writes the global styles and the at-rules of client components again, so a font that can't be cached doesn't load twice. When `useGlobalStyles()`, `useRawCSS()` or a named `useKeyframes()` changes, what the server wrote for it goes away.
+- **Raw CSS** comes last on the server too, so a `body { margin: 0 }` no longer moves the page after it loads. An `@import` works in each `useRawCSS()` call.
+- **Your tokens** are on the page also when the server rendered only raw CSS, or no styles.
 - **Astro:** islands keep their styles after a navigation with `<ClientRouter />`. With `tastyIntegration({ setup: './src/tasty-setup.ts' })`, no page and no island has to import the module that calls `configure()`. A `server:defer` component no longer resets the page's `useGlobalStyles()` to your configuration when it arrives. The first page that you open in `astro dev` after an install no longer gets two copies of Tasty. A page keeps its `Astro.response.statusText`.
-- **CSS at build time:** `tastyVite()` is a new plugin for `tastyStatic()` in Vite and Astro. `tastyStatic()` keeps `@starting` values, `'@property'` rules and every call with the same selector, writes the rules of a class in the order that a component has, takes `as const` and `satisfies Styles`, and works in every file of the Pages Router. `withTastyZero()` no longer loses rules, nor the default value next to a state such as `@media(600px <= w < 1200px)` when Next.js uses webpack. With Turbopack in Next.js 15, it no longer runs Babel on every package, which made builds slow or fail. It and `withTastyNext()` take and return the `NextConfig` type of your version of Next.js, so a typed `next.config.ts` compiles. For a config that is a function or a promise, they throw an error in place of losing it. A component's own counter style or function wins over a configured one with the same name, whichever file comes later. An error points at the value that is not static.
-- **Hydration:** the server and the browser write the same `@property` rules and generated names. When two rules have one name, both keep the same rule. `useRawCSS()` comes last on both, so a `body { margin: 0 }` no longer moves the page after it loads, and an `@import` works in each call. The browser no longer writes the global styles and the `@keyframes`, `@font-face`, `@counter-style` and `@function` rules of client components again, so a font that can't be cached doesn't load twice. When `useGlobalStyles()`, `useRawCSS()` or a named `useKeyframes()` changes, what the server wrote for it goes away. Your tokens are on the page also when the server rendered only raw CSS, or no styles.
-- **Values that did nothing now work:** `inherit` and `unset` in every style, `fill: 'none'`, `border: 1`, `gridTemplate: 3`, `transition: 'maxHeight 200ms'`, `gap` in keyframes, any style in `transition`, such as `svgFill` or `gridColumns`, a color token with the value of another property, `'#brand': '$app-brand'`, or with `if()` or `attr()`, an empty fallback, as in `var(--ring,)`, and an empty part, as in `borderImage: 'url(a.png) 30 / / 1x'`, `[title='a"b']`, and capitals in keywords and in your own functions and units.
+- **With a CSP nonce**, client components keep their styles after a navigation.
+
+**What gets better at build time**
+
+- **`tastyVite()`** is a new plugin for `tastyStatic()` in Vite and Astro.
+- **`tastyStatic()`** keeps `@starting` values, `'@property'` rules and every call with the same selector. It writes the rules of a class in the order that a component has, takes `as const` and `satisfies Styles`, and works in every file of the Pages Router. An error points at the value that is not static.
+- **A counter style or a function of a component** wins over the one with the same name in the configuration, whichever file comes later.
+- **`withTastyZero()`** no longer loses rules, nor the default value next to a state such as `@media(600px <= w < 1200px)`. With Turbopack in Next.js 15, it no longer runs Babel on every package, which made builds slow or fail.
+
+**What gets better in styles**
+
+- **Values that did nothing work now:** `inherit` and `unset` in every style, `fill: 'none'`, `border: 1`, `gridTemplate: 3`, `gap` in keyframes, and capitals in keywords and in your own functions and units. In `transition`, `maxHeight` and every other name of a style, such as `svgFill`.
+- **Color tokens** can have the value of another property, `'#brand': '$app-brand'`, or one with `if()` or `attr()`.
+- **Empty parts of a value stay**, as in `var(--ring,)` and `borderImage: 'url(a.png) 30 / / 1x'`.
+- **More CSS in the values:** `outline: 'auto'`, `radius: '1r / 2r'`, `border: 'thin'`, `padding: '2x inherit'`, tokens such as `$2xl`, and the states `@media(print)`, `@($size=2x)` and `[title='a"b']`.
 - **At-rules in more places:** `@keyframes`, `@property` and the others work in the styles of a sub-element, also from a recipe, and a variant can replace the ones of the component.
-- **More CSS in the values:** `outline: 'auto'`, `radius: '1r / 2r'`, `border: 'thin'`, `padding: '2x inherit'`, tokens such as `$2xl`, and the states `@media(print)` and `@($size=2x)`.
-- **No mixed-up styles:** a map with `size=big` and `size^=b`, or `@($gap=0px)` and `@($gap)`, loses no rule. `[data-size=""]` and `size` are two states. `@($compact)` and `@(w < 600px)` in one map each take their nearest container, not the nearest one that has both. A map with `:is(a) & hovered` keeps its default value. `width: '2rem'` and `width: '40em'` get two classes.
+- **No mixed-up styles:** a map with `size=big` and `size^=b`, or `@($gap=0px)` and `@($gap)`, loses no rule. `[data-size=""]` and `size` are two states. A map with `:is(a) & hovered` keeps its default value. `width: '2rem'` and `width: '40em'` get two classes.
+- **Container queries without a name:** `@($compact)` and `@(w < 600px)` in one map each take their nearest container, not the nearest one that has both.
 - **Types of custom properties:** `'@property'` and `useProperty()` win over a type that Tasty guessed from a value. A token that refers to another one, as in `$a: '$b'`, gets its type from the styles and the keyframes of the same element, not from the order of components. A value such as `1em` or `light-dark()` has no type, so in a preset or a token it follows the element that uses it, and so does a token that refers to it, in any component.
-- **Global styles:** a map with `@root()` works in `useGlobalStyles('html .card', …)` and `'.compact .card'` with the class on `<html>`. It gave no value there, not even the default.
-- **Batching:** with `batchInjection: true`, a render that React throws away no longer lets a later layout effect measure an element without its styles. The warning about a missing provider doesn't show when the provider is only further down.
-- **`dispose()`** of `inject()` and `keyframes()` works once, so a second call no longer releases the styles of another caller.
+- **Global styles:** a map with `@root()` works in `useGlobalStyles('html .card', …)`, and in `'.compact .card'` with the class on `<html>`. It gave no value there, not even the default.
 - **Shadow DOM:** states of the host work, custom properties can transition, and a root keeps its styles while its host is out of the page.
+
+**What gets better in components and tools**
+
 - **Default props:** a component takes a default for the style props, mod props and token props that it lists, as in `tasty({ modProps: ['size'], size: 'large' })`, and for a prop of a `propHandlers` plugin. Before, it became an attribute.
 - **React Aria:** a function as `className` works together with `styles`, and one as `style` with `tokens`.
 - **TypeScript:** the types pass with `skipLibCheck: false`, and a library can publish types made of any documented function. With TypeScript 5 and 6, the first component takes less than a second to check, not about 10, so an editor suggests its props at once.
-- **Warnings in development** also show in Vite apps, and there are more of them: for a color that CSS can't read, such as `#dark/50`, for a quote or a bracket that is not closed, for a second color in a style or a CSS property that takes one, for the name of a property in place of its value, such as `fill: '##purple'` or `caretColor: '##purple'`, for keys such as `h1` or `WebkitMask`, which are no styles, for a size in `font`, and for two `useGlobalStyles()` calls with one selector on the server.
-- **Tools:** `tastyle styles` knows the arguments and variables of a `@function`.
-- **Restricted pages:** Tasty loads where `localStorage` is blocked, as in a sandboxed iframe. With a CSP nonce, client components keep their styles after a navigation.
+- **Batching:** with `batchInjection: true`, a render that React throws away no longer lets a later layout effect measure an element without its styles. The warning about a missing provider doesn't show when the provider is only further down.
+- **`dispose()`** of `inject()` and `keyframes()` works once, so a second call no longer releases the styles of another caller.
+- **Warnings in development** also show in Vite apps. There are new ones:
+  - for a quote or a bracket that is not closed. Tasty drops the value, because it would break the CSS after it.
+  - for a color that CSS can't read, such as `#dark/50`, and for a second color where a style takes one.
+  - for the name of a property in place of its value, such as `fill: '##purple'`.
+  - for keys such as `h1` or `WebkitMask`, which are no styles, and for a size in `font`.
+  - for two `useGlobalStyles()` calls with one selector on the server.
+- **`tastyle styles`** knows the arguments and variables of a `@function`.
+- **Restricted pages:** Tasty loads where `localStorage` is blocked, as in a sandboxed iframe.

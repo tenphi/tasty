@@ -5,7 +5,7 @@ import { parseStyle, resolveCustomProperties } from '../utils/styles';
 import { PRESET_MODIFIERS } from '../utils/typography';
 import { checkInDevEnv } from '../utils/warnings';
 import { createHandler } from './create-handler';
-import { isBareNumber, warnValue } from './read-groups';
+import { checkFontNames, isBareNumber, warnValue } from './read-groups';
 import type { CSSMap } from '../utils/styles';
 
 // `$font-sans-fallback` / `$font-mono-fallback` are Tasty default properties
@@ -278,19 +278,9 @@ function handlePreset({
         warnValue(name, value, 'a number needs a unit, such as "16px".');
       }
     }
-    // A name can't start with a digit, so the browser drops the whole value.
-    for (const [name, value] of Object.entries({ font, fontFamily })) {
-      const { groups } = parseStyle(value);
-      if (groups.some(({ all }) => all.some((word) => /^[.\d]/.test(word)))) {
-        warnValue(
-          name,
-          value,
-          'this style takes names of fonts. Quote a name with a number in it, ' +
-            `such as '"Source Sans 3"'. A size goes in "preset" or "fontSize".`,
-        );
-      }
-    }
   });
+  checkFontNames('font', font);
+  checkFontNames('fontFamily', fontFamily);
 
   // Handle individual font properties (work with or without preset)
   const fontSizeVal = toCSS(fontSize, true);

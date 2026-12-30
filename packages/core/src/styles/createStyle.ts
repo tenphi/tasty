@@ -12,8 +12,11 @@ import type {
   StyleValueStateMap,
 } from '../utils/styles';
 
+import { checkInDevEnv } from '../utils/warnings';
+
 import { createHandler } from './create-handler';
 import { checkPlainColors } from './fill';
+import { checkFontNames } from './read-groups';
 import { withUnit } from './shared';
 
 const CACHE: Record<string, StyleHandler> = {};
@@ -97,6 +100,12 @@ export function createStyle(
       }
 
       checkPlainColors(styleName, finalCssStyle, styleValue);
+      checkInDevEnv(() => {
+        // The fonts of the presets and of `font` are tokens.
+        if (/^--(font-(sans|mono)|.*font-family)$/.test(finalCssStyle)) {
+          checkFontNames(styleName, styleValue);
+        }
+      });
 
       return { [finalCssStyle]: processed.output };
     };

@@ -201,7 +201,8 @@ describe('a part that a style does not read', () => {
     [{ gap: '1x, 2x', display: 'flex' }, 'gap: 8px; display: flex;', 'comma'],
     [{ padding: '1,5x' }, 'padding: 40px;', 'needs a direction'],
     [{ blockPadding: '1,5x' }, 'padding-block: 40px;', '"2x start"'],
-    [{ fade: '3x, 1x' }, '', 'needs a direction'],
+    [{ fade: '3x, 1x' }, '', 'with a comma, each group needs a direction'],
+    [{ fade: '2x, 0 top' }, '', 'with a comma, each group needs a direction'],
     // A slash.
     [{ padding: '1x / 2x' }, 'padding: 8px 16px;', 'reads no slash'],
     [{ outline: '1ow #a / 1x / 2x' }, '', 'reads one slash'],
@@ -310,6 +311,8 @@ describe('a part that a style does not read', () => {
     [{ font: 'bold 14px/1.5 Arial' }, '', 'takes names of fonts'],
     [{ font: 'Source Sans 3, serif' }, '', 'Quote a name with a number'],
     [{ fontFamily: 'Press Start 2P' }, '', 'takes names of fonts'],
+    [{ '$font-sans': 'Exo 2, serif' }, '', '$font-sans="Exo 2, serif": this'],
+    [{ '$h9-font-family': 'Exo 2' }, '', 'takes names of fonts'],
     [{ border: '1 solid' }, '', 'a number needs a unit'],
     [{ width: '1x 20' }, '', 'a number needs a unit'],
     [{ outline: '1ow / 2' }, '', 'a number needs a unit'],
@@ -415,6 +418,7 @@ describe('a part that a style does not read', () => {
     { fontSize: '1x', letterSpacing: '0', lineHeight: '1.5' },
     { font: '"Source Sans 3", Font2, serif' },
     { font: '$font-sans', fontFamily: '($font-sans, Arial)' },
+    { '$font-mono': '"Exo 2", serif', '$gap-font-size': '2x' },
     { font: String.raw`Exo\ 2, Bob\'s` },
   ])('has none in a right value: %o', (styles) => {
     declarationsOf(styles);

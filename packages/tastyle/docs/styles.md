@@ -696,8 +696,10 @@ Gradient-based edge fading using CSS masks. Use **comma-separated groups** to se
 **Direction modifiers:** `top`, `right`, `bottom`, `left`
 
 A group that names edges takes a **single** width, applied to every edge it names — different
-widths per edge come from comma groups. A group that names no edge covers all four and keeps
-plain CSS shorthand order, like `padding`. See the [`padding` rule](#padding).
+widths per edge come from comma groups. A value without a comma and without an edge covers all four
+and keeps plain CSS shorthand order, like `padding`. See the [`padding` rule](#padding). With a comma,
+each group names its edges: Tasty ignores one that doesn't, so `'2x, 0 top'` is not "all but the top".
+Write `'2x right bottom left'`.
 
 | Value                       | Effect                                                                   |
 | --------------------------- | ------------------------------------------------------------------------ |

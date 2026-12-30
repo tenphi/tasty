@@ -15,6 +15,17 @@ const tester = new RuleTester({
 });
 const imports = `import { defineComponent, resolveComponentStyles, mergeStyles, extendComponent } from '@my-org/styling';\n`;
 
+/** The one report of `no-important`, with its suggestion. */
+const noImportantError = (code: string) => ({
+  messageId: 'noImportant' as const,
+  suggestions: [
+    {
+      messageId: 'removeImportant' as const,
+      output: code.replace(' !important', ''),
+    },
+  ],
+});
+
 tester.run('custom style functions: detection and fixes', noImportant, {
   valid: [
     // No name-only detection, and no inference through unconfigured modules.
@@ -72,26 +83,26 @@ tester.run('custom style functions: detection and fixes', noImportant, {
       `(defineComponent as Factory)('Card', { styles: { fill: 'red !important' } });`,
     ].map((code) => ({
       code: imports + code,
-      output: imports + code.replace(' !important', ''),
-      errors: [{ messageId: 'noImportant' as const }],
+      errors: [noImportantError(imports + code)],
     })),
     {
       code:
         imports +
         `mergeStyles({ fill: 'red !important' }, { color: 'blue !important' });`,
-      output: imports + `mergeStyles({ fill: 'red' }, { color: 'blue' });`,
-      errors: [{ messageId: 'noImportant' }, { messageId: 'noImportant' }],
+      errors: [
+        `mergeStyles({ fill: 'red' }, { color: 'blue !important' });`,
+        `mergeStyles({ fill: 'red !important' }, { color: 'blue' });`,
+      ].map((output) => ({
+        messageId: 'noImportant' as const,
+        suggestions: [
+          { messageId: 'removeImportant' as const, output: imports + output },
+        ],
+      })),
     },
-    {
-      code: `import { defineComponent as component } from '@my-org/styling'; component('Card', { styles: { fill: 'red !important' } });`,
-      output: `import { defineComponent as component } from '@my-org/styling'; component('Card', { styles: { fill: 'red' } });`,
-      errors: [{ messageId: 'noImportant' }],
-    },
-    {
-      code: `import { tasty } from '@tastyle/react'; tasty({ styles: { fill: 'red !important' } });`,
-      output: `import { tasty } from '@tastyle/react'; tasty({ styles: { fill: 'red' } });`,
-      errors: [{ messageId: 'noImportant' }],
-    },
+    ...[
+      `import { defineComponent as component } from '@my-org/styling'; component('Card', { styles: { fill: 'red !important' } });`,
+      `import { tasty } from '@tastyle/react'; tasty({ styles: { fill: 'red !important' } });`,
+    ].map((code) => ({ code, errors: [noImportantError(code)] })),
   ],
 });
 

@@ -67,7 +67,7 @@ When the overlay's alpha is not written on it, the rule cannot tell what the lay
 - three or more colors, or two around a slash;
 - a comma value that is no mix of two colors, such as `'#surface, url(/a.png)'`.
 
-The message is then the warning of Tasty. [`tasty/valid-value`](valid-value.md) reports an image in `fill`. A value with `!important` is checked once [`tasty/no-important`](no-important.md) has removed that.
+The message is then the warning of Tasty. [`tasty/valid-value`](valid-value.md) reports an image in `fill`. A value with `!important` is checked once that is gone: [`tasty/no-important`](no-important.md) reports it.
 
 ## Translucent mix parts
 

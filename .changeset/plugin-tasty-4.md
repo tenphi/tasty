@@ -35,6 +35,7 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - `no-unknown-state-alias` reports an alias only where it can see all of them: with `states` in the config, and not in styles that extend a component or have a spread.
 - A style that you list in `styles` has your own handler, also when Tasty has one of this name, so its values are not checked.
 - `no-nested-selector` writes `'&::before': { … }` as a sub-element.
+- `--fix` no longer removes `!important` or writes `display: 'none'` as `hide: true`, because another style can win then. An editor offers both changes.
 - Fixes no longer delete the spreads and comments of a state map, write a key twice, turn `$current-color` into `#current`, which is another color, or `var(--Gap)` into `$Gap`, which is `--gap`. They no longer write a color token where a style takes no color, such as `#a` for `padding: '$a-color'`.
 - No more false reports:
   - for values: `true` in `align`, `justify`, `place`, their longhands, `rowGap`, `fontStyle` and one side such as `paddingTop`, `flexBasis: 'content'`, `preset: '2XL'`, `svgFill: 'url(#g) #purple'`, which Tasty 4 reads, `position: '-webkit-sticky'`, keywords, units and functions with capitals, and `/* … */` in a string or a URL.

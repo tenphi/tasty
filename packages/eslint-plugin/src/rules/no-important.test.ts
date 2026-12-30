@@ -23,11 +23,22 @@ tester.run('no-important', rule, {
         import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: '#red !important' } });
       `,
-      output: `
+      // Without it, another style can win, so `--fix` leaves it.
+      output: null,
+      errors: [
+        {
+          messageId: 'noImportant',
+          suggestions: [
+            {
+              messageId: 'removeImportant',
+              output: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: { fill: '#red' } });
       `,
-      errors: [{ messageId: 'noImportant' }],
+            },
+          ],
+        },
+      ],
     },
     {
       // A sub-element's styles are a style object in their own right and are
@@ -37,11 +48,21 @@ tester.run('no-important', rule, {
         import { tasty } from '@tastyle/react';
         tasty({ styles: { Icon: { fill: '#red !important' } } });
       `,
-      output: `
+      output: null,
+      errors: [
+        {
+          messageId: 'noImportant',
+          suggestions: [
+            {
+              messageId: 'removeImportant',
+              output: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: { Icon: { fill: '#red' } } });
       `,
-      errors: [{ messageId: 'noImportant' }],
+            },
+          ],
+        },
+      ],
     },
     {
       // A genuine state map inside a sub-element is still reported.
@@ -49,11 +70,21 @@ tester.run('no-important', rule, {
         import { tasty } from '@tastyle/react';
         tasty({ styles: { Icon: { fill: { _: '#red !important' } } } });
       `,
-      output: `
+      output: null,
+      errors: [
+        {
+          messageId: 'noImportant',
+          suggestions: [
+            {
+              messageId: 'removeImportant',
+              output: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: { Icon: { fill: { _: '#red' } } } });
       `,
-      errors: [{ messageId: 'noImportant' }],
+            },
+          ],
+        },
+      ],
     },
   ],
 });

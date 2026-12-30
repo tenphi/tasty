@@ -23,11 +23,22 @@ tester.run('prefer-hide', rule, {
         import { tasty } from '@tastyle/react';
         tasty({ styles: { display: 'none' } });
       `,
-      output: `
+      // Not a fix, because `hide` also wins over the `display` of a variant.
+      output: null,
+      errors: [
+        {
+          messageId: 'preferHide',
+          suggestions: [
+            {
+              messageId: 'replaceWithHide',
+              output: `
         import { tasty } from '@tastyle/react';
         tasty({ styles: { hide: true } });
       `,
-      errors: [{ messageId: 'preferHide' }],
+            },
+          ],
+        },
+      ],
     },
     {
       // State-map case: report-only (no safe fix — parent key can't change).

@@ -3,7 +3,7 @@
  * what comes from Tasty or from a UI library built on it, which components
  * `tasty()` made here, and which code holds styles.
  */
-import { CONTAINER_STYLES, TEXT_STYLES } from '@tastyle/core';
+import { CONTAINER_STYLES, styleHandlers, TEXT_STYLES } from '@tastyle/core';
 import { isTasty, packageOf } from './entries.mjs';
 import {
   isCast,
@@ -27,8 +27,12 @@ const STYLES_FUNCTION =
 /** What a sub-element or a selector has as its key in styles. */
 const SELECTOR_KEY = /^[A-Z&.]/;
 
-/** The styles that Tasty's components take as props. */
-const STYLE_PROPS = new Set([...CONTAINER_STYLES, ...TEXT_STYLES]);
+/** The styles that components often take as props. */
+const STYLE_PROPS = new Set([
+  ...CONTAINER_STYLES,
+  ...TEXT_STYLES,
+  ...Object.values(styleHandlers).flatMap(({ handles }) => handles),
+]);
 
 /**
  * @param {import('@babel/parser').ParseResult[]} trees
@@ -179,8 +183,10 @@ export function readNames(trees, libraries) {
 
   /** What `placeOf()` says of all uses of a declaration together. */
   const placeOfUses = remember({ depth: 0 }, (declaration, keys) => {
-    const [first = { depth: 0 }, ...others] = follow(declaration, keys).map(
-      (use) => (use ? placeOf(use.node, use.parents, use.keys) : { depth: 0 }),
+    // Another file can use them: then only the keys in this one are known.
+    const unknown = { depth: depthOf(keys) };
+    const [first = unknown, ...others] = follow(declaration, keys).map((use) =>
+      use ? placeOf(use.node, use.parents, use.keys) : unknown,
     );
     return others.reduce(
       (all, place) => ({
@@ -257,6 +263,14 @@ export function readNames(trees, libraries) {
     return false;
   }
 
+  /** Whether a property or a prop, such as `width`, is a style. */
+  function isStyle(prop, parents) {
+    // The name of a prop says that it is a style, and that of a key does not.
+    return prop.type === 'JSXAttribute'
+      ? isInStyles(prop.value, [...parents, prop])
+      : isInStyles(prop, parents);
+  }
+
   /**
    * What the styles in an object go over, as far as the file says it.
    *
@@ -275,7 +289,7 @@ export function readNames(trees, libraries) {
       isOver: inside.every((key) => SELECTOR_KEY.test(key))
         ? isOver
         : undefined,
-      depth: inside.filter((key) => SELECTOR_KEY.test(key)).length,
+      depth: depthOf(inside),
       isGlobal,
       isSpread,
     });
@@ -355,6 +369,7 @@ export function readNames(trees, libraries) {
     entryOf: (callee) => entries.get(rootName(callee)),
     isNamespace: (local) => imported.get(local) === '*',
     isInStyles,
+    isStyle,
     placeOf,
     libraryOf,
   };
@@ -379,6 +394,11 @@ function remember(initial, find) {
     }
     return found.get(path);
   };
+}
+
+/** How many sub-elements and selectors are in a list of keys. */
+function depthOf(keys) {
+  return keys.filter((key) => SELECTOR_KEY.test(key)).length;
 }
 
 /** What `readUses()` has the uses of. */

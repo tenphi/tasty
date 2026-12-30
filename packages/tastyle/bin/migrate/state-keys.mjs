@@ -84,8 +84,8 @@ const STRING_METHOD =
  *   the `node` that shows a person what it is about, and one in a map has the
  *   `object` too: the report leaves out what is before the key. The `library`
  *   of a key is the UI library that the map is for. It also takes `keyNames`,
- *   the names of computed keys, and `constants`, notes on names for a ''. The
- *   two can be in different files.
+ *   the names of computed keys, and `constants`, notes on names for a '' or on
+ *   functions that join a key. The two can be in different files.
  */
 export function createStateKeyVisitor(file, out) {
   const { text, names, inTasty } = file;
@@ -140,9 +140,7 @@ export function createStateKeyVisitor(file, out) {
     if (!isRenamed) return;
     for (const prop of object.properties) {
       known.add(keyOf(prop));
-      if (prop.computed && lastName(prop.key)) {
-        out.keyNames.add(lastName(prop.key));
-      }
+      if (prop.computed && nameIn(prop.key)) out.keyNames.add(nameIn(prop.key));
     }
   }
 
@@ -273,18 +271,19 @@ export function createStateKeyVisitor(file, out) {
   }
 
   /**
-   * Keeps the names of computed keys, such as `[BASE]` and `[STATE.base]`, and
-   * those that stand for a '': `BASE = ''`, `{ base: '' }`, `enum { Base = '' }`.
+   * Keeps the names of computed keys, such as `[BASE]`, `[STATE.base]` and
+   * `[or(a, b)]`, and those that stand for a '': `BASE = ''`, `{ base: '' }`,
+   * `enum { Base = '' }`.
    */
   function readName(node, parents) {
     if (
       node.type === 'ObjectProperty' &&
       node.computed &&
-      lastName(node.key) &&
+      nameIn(node.key) &&
       node.value.type !== 'ObjectExpression' &&
       names.isInStyles(node, parents)
     ) {
-      out.keyNames.add(lastName(node.key));
+      out.keyNames.add(nameIn(node.key));
     }
     if (/^(ObjectProperty|VariableDeclarator|TSEnumMember)$/.test(node.type)) {
       const value = node.value ?? node.init ?? node.initializer;
@@ -546,6 +545,11 @@ function holderOf(object, parents) {
     child = node;
   }
   return null;
+}
+
+/** The name in a computed key: that of a constant, or of the function it calls. */
+function nameIn(key) {
+  return lastName(/CallExpression$/.test(key.type) ? key.callee : key);
 }
 
 function isKey(node, parent) {

@@ -410,7 +410,7 @@ This is what a number means in CSS and in the `style` of React. Before, it was i
 
 In `presets`, a number in `lineHeight` was a ratio before too.
 
-- **Find it:** the report. It misses style props, such as `<Text lineHeight={20} />`: use the search. Both miss a number in a variable.
+- **Find it:** the report. It misses the style props of your own components in other files, such as `<Text lineHeight={20} />`: use the search. Both miss a number in a variable.
 - **If you miss it:** the lines are far apart. Tasty gives no message.
 
 ### Keyframes steps are objects

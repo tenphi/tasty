@@ -870,6 +870,12 @@ describe('states with several operators', () => {
     ],
     ['[`a | ${SIZE} & c`]', '[`(a | ${SIZE}) & c`]'],
     ["['a | ' + SIZE + ' & c']", "['(a | ' + SIZE + ') & c']"],
+    ['[`${`a | b & c`}`]', '[`${`(a | b) & c`}`]'],
+    [
+      '[`${`a | ${SIZE}` as const} & c`]',
+      '[`${`(a | ${SIZE})` as const} & c`]',
+    ],
+    ["['c & ' + (`a | ` + 'b')]", "['c & ' + (`(a | ` + 'b)')]"],
   ])('get parentheses: %s', (before, after) => {
     const { text, mixed, notes, samples } = migrate(inKey(before));
     expect({ text, mixed, notes, samples }).toEqual({
@@ -1085,6 +1091,7 @@ const styles = { fill: { [\`${either} & c\`]: 1, [\`\${BOTH} & c\`]: 2 } };`;
       inKey('[`${state} | c`]'),
       'splitState',
     ],
+    ['one in another template', inKey('[`${`${state} | c`}`]'), 'splitState'],
   ])('reports %s', (_name, code, kind) => {
     const { text, mixed, notes } = migrate(code);
     expect({ text, mixed }).toEqual({ text: code, mixed: [] });
@@ -1316,9 +1323,53 @@ describe('what Tasty 4 does not read', () => {
     expect(migrate(code).notes).toEqual(['1 nextStatic']);
   });
 
-  it('reads files that do not import Tasty', () => {
-    const code = `export const keyframes = { spin: { to: 'rotate: 1turn' } };`;
-    expect(migrate(code).notes).toEqual(['1 keyframesString']);
+  it.each([
+    [
+      `export const keyframes = { spin: { to: 'rotate: 1turn' } };`,
+      'keyframesString',
+    ],
+    [`export const cardStyles = { lineHeight: 20 };`, 'lineHeight'],
+    [
+      `export const styles = { Row: { overflowX: 'auto', overflow: 'clip' } };`,
+      'otherWinner overflowX over overflow',
+    ],
+    [
+      `export const presets = { Normal: { fontSize: 16, lineHeight: 1.5 } };`,
+      'presetName',
+    ],
+    [
+      `import { Card } from '@acme/ui'; <Card lineHeight={20} />;`,
+      'lineHeight',
+    ],
+  ])('reads files that do not import Tasty: %s', (code, note) => {
+    expect(migrate(code).notes).toEqual([`1 ${note}`]);
+  });
+
+  it('changes styles in files that do not import Tasty', () => {
+    expect(
+      converted(`export const cardStyles = { width: { hovered: undefined } };`),
+    ).toBe(`export const cardStyles = { width: { hovered: false } };`);
+  });
+
+  it('reads all styles that a component can take as a prop', () => {
+    const code = (side: string, width: string) =>
+      `import { Card } from '@acme/ui';\n<Card borderTop="${side}" minWidth={{ hovered: ${width} }} />;`;
+    expect(migrate(code('1bw #a', 'undefined'))).toMatchObject({
+      text: code('1bw #a none', 'false'),
+      notes: ['2 borderSide borderTop: "1bw #a" → "1bw #a none"'],
+    });
+  });
+
+  it('reports a preset only with the name of a modifier', () => {
+    const presets = `{ normal: { fontSize: 16 }, 'Bold': { lineHeight: 1 }, body: { fontSize: 14 } }`;
+    for (const code of [
+      `configure({ presets: ${presets} });`,
+      `import { generateTypographyTokens as generate } from '@tenphi/tasty'; generate(${presets});`,
+    ]) {
+      expect(migrate(code).notes).toEqual(['1 presetName', '1 presetName']);
+    }
+    const others = `const presets = { normal: { title: 'Normal' } };`;
+    expect(migrate(others).notes).toEqual([]);
   });
 
   it.each([

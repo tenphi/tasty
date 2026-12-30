@@ -121,12 +121,7 @@ export function createStyleVisitor(file, elements, out) {
   function readStyle(prop, parents) {
     const name = keyOf(prop);
     if (!canChange(name)) return;
-    // The name of a prop says that it is a style, and that of a key does not.
-    const isInStyles =
-      prop.type === 'JSXAttribute'
-        ? names.isInStyles(prop.value, [...parents, prop])
-        : names.isInStyles(prop, parents);
-    if (!isInStyles) return;
+    if (!names.isStyle(prop, parents)) return;
     for (const node of valuesIn(prop.value)) readValue(name, node);
   }
 

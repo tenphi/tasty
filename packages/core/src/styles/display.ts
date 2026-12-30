@@ -75,7 +75,7 @@ export function textOverflowTruncates(textOverflow: StyleValue): boolean {
  * - `ellipsis`, or `true` — single-line truncation with ellipsis
  * - `ellipsis / 3` — multi-line clamping (3 lines) with ellipsis
  * - `clip` — single-line truncation with clip
- * - `clip / 2` — multi-line clip (2 lines)
+ * - `clip / 2` — as `ellipsis / 2`: browsers draw the ellipsis of a clamp in any case
  * - a CSS-wide keyword, such as `inherit`, or a string — as it is
  *
  * The `overflow: hidden` truncation needs comes from the overflow handler.

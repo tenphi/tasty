@@ -77,7 +77,7 @@ Text truncation with optional multi-line clamping.
 | `"ellipsis"`     | Single-line truncation with ellipsis, sets `overflow: hidden` and `white-space: nowrap`      |
 | `"ellipsis / 3"` | Multi-line clamp (3 lines) with ellipsis, sets `overflow: hidden` and `white-space: initial` |
 | `"clip"`         | Single-line truncation without ellipsis, sets `overflow: hidden` and `white-space: nowrap`   |
-| `"clip / 2"`     | Multi-line clip (2 lines), sets `overflow: hidden` and `white-space: initial`                |
+| `"clip / 2"`     | The same as `"ellipsis / 2"`: browsers end a clamped text with an ellipsis in any case       |
 | `true`           | The same as `"ellipsis"`                                                                     |
 | `'"…"'`          | A text of your own, as in CSS. It sets only `text-overflow`                                  |
 | `"initial"`      | Reset text-overflow. The other CSS-wide keywords, such as `"inherit"`, work too              |

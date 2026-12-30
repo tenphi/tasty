@@ -15,6 +15,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { resolveConfig } from 'vite';
+import type { EnvironmentOptions, InlineConfig } from 'vite';
 import { describe, expect, it } from 'vitest';
 
 import { getSSRCollector } from '@tastyle/core/src/ssr/async-storage';
@@ -115,31 +117,71 @@ describe('tastyIntegration', () => {
   });
 
   it('names the hydration script to the optimizer of Vite', () => {
-    const include = { optimizeDeps: { include: ['@tastyle/astro/client'] } };
+    const config = {
+      vite: { optimizeDeps: { include: ['@tastyle/astro/client'] } },
+    };
 
-    expect(runConfigSetup({}, 'dev').configs).toEqual([{ vite: include }]);
-    expect(runConfigSetup({ islands: false }, 'dev').configs).toEqual([]);
+    expect(runConfigSetup({}, 'dev').configs).toContainEqual(config);
+    expect(
+      runConfigSetup({ islands: false }, 'dev').configs,
+    ).not.toContainEqual(config);
   });
 
-  it('bundles every Tasty package in a server build', () => {
-    const [config] = runConfigSetup().configs as {
-      vite: {
-        environments: Record<string, { resolve: { noExternal: RegExp[] } }>;
-      };
+  /** The environments of Vite with the plugins of the integration. */
+  async function resolveEnvironments(
+    command: 'build' | 'dev',
+    options: EnvironmentOptions = {},
+  ) {
+    const [{ vite }] = runConfigSetup({}, command).configs as {
+      vite: InlineConfig;
     }[];
-    const { environments } = config.vite;
+    const { environments } = await resolveConfig(
+      {
+        plugins: vite.plugins,
+        configFile: false,
+        // Astro 6 makes its environments anew, without the options of an
+        // integration.
+        environments: {
+          client: options,
+          prerender: options,
+          ssr: options,
+          astro: options,
+        },
+      },
+      command === 'build' ? 'build' : 'serve',
+    );
+    return environments;
+  }
 
-    expect(Object.keys(environments)).toEqual(['prerender', 'ssr', 'astro']);
-    for (const { resolve } of Object.values(environments)) {
-      const [pattern] = resolve.noExternal;
+  const SERVER_ENVIRONMENTS = ['prerender', 'ssr', 'astro'];
+
+  it('bundles every Tasty package in a server build', async () => {
+    const environments = await resolveEnvironments('build');
+
+    for (const name of SERVER_ENVIRONMENTS) {
+      const [pattern] = environments[name].resolve.noExternal as RegExp[];
       expect('@tastyle/core/internal/ssr').toMatch(pattern);
       expect('@acme/tastyle').not.toMatch(pattern);
     }
+    expect(environments.client.resolve.noExternal).toEqual([]);
+  });
 
+  it('names the middleware to an optimizer of the dev server', async () => {
     // The dev server loads every package from its own importer.
-    expect(runConfigSetup({}, 'dev').configs).not.toContainEqual({
-      vite: { environments: expect.anything() },
+    const node = await resolveEnvironments('dev');
+    // The one of Cloudflare optimizes them for the server too.
+    const worker = await resolveEnvironments('dev', {
+      optimizeDeps: { noDiscovery: false },
     });
+
+    for (const name of SERVER_ENVIRONMENTS) {
+      expect(node[name].resolve.noExternal).toEqual([]);
+      expect(node[name].optimizeDeps.include ?? []).toEqual([]);
+      expect(worker[name].optimizeDeps.include).toEqual([
+        '@tastyle/astro/middleware',
+      ]);
+    }
+    expect(worker.client.optimizeDeps.include ?? []).toEqual([]);
   });
 
   it.each([

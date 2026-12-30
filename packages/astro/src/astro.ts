@@ -253,6 +253,11 @@ export interface TastyIntegrationOptions {
   css?: TastyIntegrationCSSOptions;
 }
 
+/** The options of an environment of Vite that the integration reads. */
+interface EnvironmentOptions {
+  optimizeDeps?: { noDiscovery?: boolean };
+}
+
 /**
  * Astro integration that automatically sets up Tasty SSR.
  *
@@ -309,28 +314,6 @@ export function tastyIntegration(options?: TastyIntegrationOptions) {
         ) => void;
         updateConfig: (config: { vite: Record<string, unknown> }) => unknown;
       }) => {
-        // A server build leaves an installed package external, but bundles one
-        // that only a linked package lists. Bundle Tasty and all that imports
-        // it, or some components run a second copy of Tasty, without the
-        // configuration and the nonce of the first.
-        if (command === 'build') {
-          const resolve = {
-            noExternal: [
-              TASTY_PACKAGE,
-              ...findTastyDependents(fileURLToPath(config.root)),
-            ],
-          };
-          updateConfig({
-            vite: {
-              environments: {
-                prerender: { resolve },
-                ssr: { resolve },
-                astro: { resolve },
-              },
-            },
-          });
-        }
-
         const middleware =
           cssMode === 'extract'
             ? islands
@@ -354,6 +337,37 @@ export function tastyIntegration(options?: TastyIntegrationOptions) {
           // `server:defer` component loads no page.
           injectScript('page-ssr', `import "${SETUP_MODULE}";`);
         }
+
+        // A server build leaves an installed package external, but bundles one
+        // that only a linked package lists. Bundle Tasty and all that imports
+        // it, or some components run a second copy of Tasty, without the
+        // configuration and the nonce of the first.
+        const resolve = command === 'build' && {
+          noExternal: [
+            TASTY_PACKAGE,
+            ...findTastyDependents(fileURLToPath(config.root)),
+          ],
+        };
+        updateConfig({
+          vite: {
+            plugins: [
+              {
+                name: '@tastyle/astro/bundle',
+                // Astro 6 drops the option `environments` of its own ones.
+                configEnvironment(name: string, options: EnvironmentOptions) {
+                  if (name === 'client') return null;
+                  if (resolve) return { resolve };
+                  // The dev server of Cloudflare optimizes the packages for the
+                  // server too, but finds the middleware only with a request.
+                  // It then starts again, and that page has two copies of Tasty.
+                  return options.optimizeDeps?.noDiscovery === false
+                    ? { optimizeDeps: { include: [middleware] } }
+                    : null;
+                },
+              },
+            ],
+          },
+        });
 
         addMiddleware({
           entrypoint: setup ? SETUP_MIDDLEWARE : middleware,

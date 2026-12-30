@@ -473,20 +473,22 @@ runWithCollector(collector, () => {
 });
 ```
 
-Here, the server writes `<html>`. If React renders it, as in React Router, nothing may come before the `<!DOCTYPE html>` of the first part. Put the first styles at the end of its `<head>`, and write no other HTML yourself:
+Here, the server writes `<html>`. If React renders it, as in React Router, the first part begins with `<!DOCTYPE html>`, and a tag before that puts the page in quirks mode. So call only `pipe(body)` in `onShellReady()` and `res.end()` in `final()`, and write the first tags before `</head>`:
 
 ```tsx
 let isFirst = true;
 const writePart = () => {
-  const part = Buffer.concat(chunks.splice(0)).toString();
-  const start = isFirst ? part.indexOf('</head>') : 0;
+  const html = Buffer.concat(chunks.splice(0)).toString();
+  const index = isFirst ? html.indexOf('</head>') : 0;
   isFirst = false;
 
-  res.write(part.slice(0, start));
+  res.write(html.slice(0, index));
   writeStyles();
-  res.write(part.slice(start));
+  res.write(html.slice(index));
 };
 ```
+
+In `app/entry.server.tsx` of React Router, `res` is the `PassThrough` stream of the response. In the browser, call `hydrateTastyClasses()` in `app/entry.client.tsx`.
 
 ---
 

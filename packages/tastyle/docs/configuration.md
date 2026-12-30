@@ -6,7 +6,7 @@ Call it **before any styles are generated**: at module scope in your entry file,
 
 Repeated `configure()` calls merge. Each call adds to what earlier calls registered, key by key, in every registry (`states`, `units`, `functions`, `handlers`, `propHandlers`, `baseStyleProps`, `tokens`, `replaceTokens`, `recipes`, `presets`, `keyframes`, `properties`, `fontFaces`, `counterStyles`); `globalStyles` merges per selector. A later value for the same key wins.
 
-`configure()` reaches only the copy of `@tastyle/core` it comes from. When a page loads two, a warning in development says so: check that every package that uses Tasty resolves `@tastyle/core` to the same files, for example with `npm ls @tastyle/core`.
+`configure()` reaches only the copy of `@tastyle/core` it comes from. When a page loads two, a warning in development says so: check that every package that uses Tasty resolves `@tastyle/core` to the same files, for example with `npm ls @tastyle/core`. Two apps on one page that are built apart, such as a page and a widget, need one copy too, and one configuration before the first of them renders. With two copies, a page from a server lacks the tokens and global styles of the second one. The configured global styles of the one that renders later can also override the `useGlobalStyles()` of the other.
 
 For a guided setup, see [Getting Started](getting-started.md). To package configuration as a plugin, see [Plugins](plugins.md).
 

@@ -61,8 +61,14 @@ interface TurbopackRuleConfig {
   condition?: unknown;
 }
 
+/** The rules of Next.js 15, by condition. */
+type TurbopackRulesByCondition = Record<string, TurbopackRuleConfig | false>;
+
 interface TurbopackConfig {
-  rules?: Record<string, TurbopackRuleConfig | TurbopackRuleConfig[]>;
+  rules?: Record<
+    string,
+    TurbopackRuleConfig | TurbopackRuleConfig[] | TurbopackRulesByCondition
+  >;
   [key: string]: unknown;
 }
 
@@ -122,6 +128,29 @@ export interface TastyZeroNextOptions {
   mode?: 'file' | 'inject';
 }
 
+/** The version of Next.js in the app: `[15, 3]` for 15.3.0. */
+function getNextVersion(projectRequire: NodeRequire): [number, number] {
+  try {
+    const { version } = projectRequire('next/package.json');
+    const [major, minor] = version.split('.');
+    return [Number(major), Number(minor)];
+  } catch {
+    return [Infinity, 0]; // The newest one
+  }
+}
+
+/**
+ * Next.js 15.3 also compiles files of its own with the loader, and looks for it
+ * from there. `next start` can do without it.
+ */
+function findBabelLoader(projectRequire: NodeRequire): string {
+  try {
+    return projectRequire.resolve('babel-loader');
+  } catch {
+    return 'babel-loader';
+  }
+}
+
 /**
  * Next.js configuration wrapper for tasty-zero.
  * Configures both webpack and Turbopack bundlers automatically.
@@ -178,6 +207,18 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
       plugins: [[babelPluginPath, turbopackPluginOptions]],
     };
 
+    // Next.js ignores what it doesn't know. So with the rule of another version
+    // Babel compiled all packages.
+    const projectRequire = createRequire(path.join(projectDir, 'package.json'));
+    const [major, minor] = getNextVersion(projectRequire);
+    const isNext16 = major >= 16;
+    const loaders = [
+      {
+        loader: isNext16 ? 'babel-loader' : findBabelLoader(projectRequire),
+        options: turbopackBabelOptions,
+      },
+    ];
+
     const existingTurbopack = nextConfig.turbopack || {};
     const existingRules = existingTurbopack.rules || {};
 
@@ -187,31 +228,29 @@ export function withTastyZero(options: TastyZeroNextOptions = {}) {
     return {
       ...nextConfig,
 
-      experimental: {
-        ...existingExperimental,
-        turbopackUseBuiltinBabel: true,
-      },
+      ...(isNext16 && {
+        experimental: {
+          ...existingExperimental,
+          turbopackUseBuiltinBabel: true,
+        },
+      }),
 
-      turbopack: {
-        ...existingTurbopack,
-        rules: {
-          ...existingRules,
-          '*.{ts,tsx,js,jsx}': {
-            condition: { not: 'foreign' },
-            loaders: [
-              {
-                loader: 'babel-loader',
-                options: turbopackBabelOptions,
-              },
-            ],
-          },
-          [CSS_FILE]: {
-            loaders: [
-              { loader: cssLoaderPath, options: turbopackPluginOptions },
-            ],
+      ...((major > 15 || minor >= 3) && {
+        turbopack: {
+          ...existingTurbopack,
+          rules: {
+            ...existingRules,
+            '*.{ts,tsx,js,jsx}': isNext16
+              ? { condition: { not: 'foreign' }, loaders }
+              : { foreign: false, default: { loaders } },
+            [CSS_FILE]: {
+              loaders: [
+                { loader: cssLoaderPath, options: turbopackPluginOptions },
+              ],
+            },
           },
         },
-      },
+      }),
 
       webpack(config: any, context: WebpackConfigContext) {
         const { dir } = context;

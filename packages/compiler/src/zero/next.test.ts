@@ -247,3 +247,43 @@ describe('withTastyZero in the dev server of webpack', () => {
     expect(isInFile(cssFile, 'javascript/auto')).toBe(false);
   });
 });
+
+describe('withTastyZero with each version of Next.js', () => {
+  const configFor = (version: string) => {
+    const next = path.join(appDir, 'node_modules/next');
+    fs.mkdirSync(next, { recursive: true });
+    fs.writeFileSync(
+      path.join(next, 'package.json'),
+      JSON.stringify({ version }),
+    );
+    vi.spyOn(process, 'cwd').mockReturnValue(appDir);
+    const { experimental, turbopack } = withTastyZero()();
+    return { experimental, rule: turbopack?.rules?.['*.{ts,tsx,js,jsx}'] };
+  };
+  const load = (loader: string) => [expect.objectContaining({ loader })];
+
+  afterEach(() => vi.restoreAllMocks());
+
+  // Each version ignores the rule of the other one, and then Babel compiles
+  // all packages.
+  it('keeps Babel away from packages in Turbopack 16', () => {
+    expect(configFor('16.0.0-canary.1')).toEqual({
+      experimental: { turbopackUseBuiltinBabel: true },
+      rule: { condition: { not: 'foreign' }, loaders: load('babel-loader') },
+    });
+  });
+
+  it('keeps Babel away from packages in Turbopack 15', () => {
+    const loader = path.join(appDir, 'node_modules/babel-loader/index.js');
+    expect(configFor('15.3.0')).toEqual({
+      rule: {
+        foreign: false,
+        default: { loaders: load(fs.realpathSync(loader)) },
+      },
+    });
+  });
+
+  it('sets no option that Next.js would warn about', () => {
+    expect(configFor('15.2.9')).toEqual({});
+  });
+});

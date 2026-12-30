@@ -689,4 +689,18 @@ describe('TastyRegistry with a nonce', () => {
     // The page can lose a global rule with its element.
     expect(html).toContain('<style data-tasty-rsc="" nonce="abc">.of-t2');
   });
+
+  it('writes no text that ends the tag', async () => {
+    configure({ nonce: 'abc' });
+    const css = `.t3 { background: url("data:image/svg+xml,<svg><style></style></svg>"); }`;
+    await renderStream(
+      createElement(
+        TastyRegistry,
+        null,
+        createStyledElement('div', {}, [{ href: 't3', css }]),
+      ),
+    );
+
+    expect(flushInsertedHTML().match(/<\/style>/g)).toHaveLength(2);
+  });
 });

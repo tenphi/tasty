@@ -203,11 +203,11 @@ export function TastyRegistry({
   );
 }
 
+/** React escapes a `</style` in the CSS, such as one in an SVG in a data URL. */
 function createStyle(css: string, nonce?: string, hrefs?: string): ReactNode {
-  return createElement('style', {
-    'data-tastyle-ssr': '',
-    'data-href': hrefs,
-    nonce,
-    dangerouslySetInnerHTML: { __html: css },
-  });
+  return createElement(
+    'style',
+    { 'data-tastyle-ssr': '', 'data-href': hrefs, nonce },
+    css,
+  );
 }

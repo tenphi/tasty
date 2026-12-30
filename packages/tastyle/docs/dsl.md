@@ -170,6 +170,8 @@ Examples below assume the sub-element key is **Cell** (i.e. `[data-element="Cell
 
 Tasty reads `$` as CSS reads a selector. A space means "inside", and a name, a tag, `*` or `@` needs a space or a combinator before it. `&` can only come first. A pseudo-class or pseudo-element needs what it belongs to: `&::before`, `@::before` or `h1::before`, not `::before`.
 
+Don't set one style in two sub-elements that select the same element, such as `Row: { $: '> div' }` and `Active: { $: '> div' }`. The one that you write last doesn't always win: in a component, it is the last name in the alphabet. Write a state map instead.
+
 Rules for key injection (`[data-element="..."]`):
 
 - **Trailing combinator** (`>`, `+`, `~`) — key is injected after it
@@ -241,7 +243,7 @@ border: '1bw $my-style'; // → 1px var(--my-style) var(--border-color)
 - Write a color as `#name`. `$name-color` is only for pointing at a raw CSS custom property, one with no token behind it, that holds a color. A token can take its color from one: `'#brand': '$app-brand'`.
 - Nothing can join a `$name`. Write math in one pair of parentheses, with spaces: `($gap / 2)`, `(-1 * $gap)`, `((1x + $gap) / 2)`.
 - A value can have `;`, `{` and `}` only inside a string or `url()`, and `;` also in `if()`.
-- `preset` and `transition` take token _names_, not values, so a `$name` cannot stand in for one: Tasty warns in development and ignores it.
+- `preset` and `transition` take token _names_, not values, so a `$name` cannot stand in for one: Tasty warns in development. `transition` ignores it, and `preset` takes `inherit`.
 - Inside `transition`, `$$name` and `##name` name the custom property itself, not its value: `$$angle` is `--angle`, and `##theme` is `--theme-color`.
 
 ### Modifier
@@ -1092,7 +1094,7 @@ Each step is a styles object, so tokens and units work in it. A step has no stat
 
 Keyframes names are case-sensitive: `animation: 'fadeIn 1s'` matches `fadeIn`, and not `fadein`, defined here, in `configure({ keyframes })`, or in plain CSS.
 
-Tasty emits each keyframes block under its name plus a hash of its steps (`pulse` becomes `pulse-zx5e87`) and rewrites `animation` and `animationName` to match, so a local name works only in the component that declares it. Keyframes for the whole app go in [`configure({ keyframes })`](configuration.md#options); a local definition with the same name wins over the global one. Only the keyframes an `animation` or `animationName` references are injected. Names that match neither, such as `@keyframes` from plain CSS, pass through unchanged. So does a name inside a function, as in `($enter, pulse 1s)` or `if(…)`: Tasty doesn't look for keyframes there. At-rules can also stand in the styles of a sub-element. A component has one definition for each name, so give two animations two names. To inject keyframes outside a styles object, [`useKeyframes()`](react-api.md#usekeyframes) returns the name it generates.
+Tasty emits each keyframes block under its name plus a hash of its steps (`pulse` becomes `pulse-zx5e87`) and rewrites `animation` and `animationName` to match, so a local name works only in the component that declares it. Keyframes for the whole app go in [`configure({ keyframes })`](configuration.md#options); a local definition with the same name wins over the global one. Only the keyframes an `animation` or `animationName` references are injected. Names that match neither, such as `@keyframes` from plain CSS, pass through unchanged. So does a name inside a function, as in `($enter, pulse 1s)` or `if(…)`, in a token, or in what a [style handler](plugins.md#custom-style-handlers) returns: Tasty doesn't look for keyframes there. At-rules can also stand in the styles of a sub-element. A component has one definition for each name, so give two animations two names. To inject keyframes outside a styles object, [`useKeyframes()`](react-api.md#usekeyframes) returns the name it generates.
 
 ---
 

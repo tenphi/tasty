@@ -306,6 +306,8 @@ describe('Keyframes Utilities', () => {
     const fadeIn = { from: { opacity: '0' }, to: { opacity: '1' } };
     const pulse = { '0%, 100%': { transform: 'scale(1)' } };
 
+    afterEach(resetConfig);
+
     it('returns null without keyframes', () => {
       expect(getUsedKeyframes({ animation: 'fadeIn 1s' })).toBeNull();
     });
@@ -328,6 +330,19 @@ describe('Keyframes Utilities', () => {
         fadeIn,
         pulse,
       });
+    });
+
+    it('finds a name in a replace token', () => {
+      configure({
+        replaceTokens: { $enter: 'fade 1s', $ease: 'ease-in' },
+        tokens: { $other: 'spin 1s' },
+      });
+      const fade = { from: { opacity: 0 } };
+      const spin = { to: { rotate: '1turn' } };
+
+      expect(
+        getUsedKeyframes({ animation: '$enter $ease, $other' }, { fade, spin }),
+      ).toEqual({ fade });
     });
 
     it('prefers the keyframes of the styles to the global ones', () => {

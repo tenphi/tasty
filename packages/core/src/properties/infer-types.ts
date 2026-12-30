@@ -75,14 +75,21 @@ export interface PropertyGraph {
   referrers: Map<string, Set<string>>;
   /** The graph of the configured styles, which is the same for many pages. */
   getConfigured?: () => PropertyGraph;
+  /**
+   * Whether one stylesheet keeps the rules, so that each one is needed once.
+   * With Server Components, every element brings all of its rules again.
+   */
+  keepsRules?: boolean;
 }
 
 export const createPropertyGraph = (
   getConfigured?: () => PropertyGraph,
+  keepsRules?: boolean,
 ): PropertyGraph => ({
   untyped: new Set(),
   referrers: new Map(),
   getConfigured,
+  keepsRules,
 });
 
 type Types = Map<string, PropertyDefinition>;
@@ -193,8 +200,14 @@ export function inferPropertyTypes(
   // The loop also visits what it adds.
   for (const name of untyped) {
     types.set(name, { syntax: '*' });
-    // The page has the rules for what refers to a configured one.
-    if (isTyped(name) || getConfigured?.().untyped.has(name)) continue;
+    if (
+      isTyped(name) ||
+      // The page has the rules for what refers to a configured one.
+      getConfigured?.().untyped.has(name) ||
+      (graph.keepsRules && graph.untyped.has(name))
+    ) {
+      continue;
+    }
 
     graph.untyped.add(name);
     graph.referrers.get(name)?.forEach(addUntyped);

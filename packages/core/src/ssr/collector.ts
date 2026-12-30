@@ -61,6 +61,7 @@ export class ServerStyleCollector {
   private flushedTypeKeys = new Set<string>();
   private propertyGraph = createPropertyGraph(
     () => getConfiguredStyles().graph,
+    true,
   );
   private keyframeRules = new Map<string, string>();
   private flushedKeyframeKeys = new Set<string>();

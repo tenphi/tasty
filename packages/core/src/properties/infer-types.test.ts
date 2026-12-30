@@ -329,6 +329,16 @@ describe('inferPropertyTypes', () => {
       ]);
     });
 
+    it('comes once when one stylesheet keeps the rules', () => {
+      const graph = createPropertyGraph(undefined, true);
+      untypedAfter([LABEL, LINK, TEXT], graph);
+
+      expect(untypedAfter(['--text-color: Canvas'], graph)).toEqual([
+        '--text-color',
+      ]);
+      expect(untypedAfter(['--a: var(--label-color)'], graph)).toEqual(['--a']);
+    });
+
     it.each([
       [{ syntax: '<color>' }, ['--text-color']],
       [{ syntax: '*' }, ['--label-color', '--link-color', '--text-color']],

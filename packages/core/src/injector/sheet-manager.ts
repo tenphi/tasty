@@ -266,8 +266,9 @@ export class SheetManager {
         keyframesCache: new Map(),
         keyframesNameToContent: new Map(),
         injectedProperties: new Map(),
-        propertyGraph: createPropertyGraph(() =>
-          SheetManager.getConfiguredGraph(),
+        propertyGraph: createPropertyGraph(
+          () => SheetManager.getConfiguredGraph(),
+          true,
         ),
         injectedFontFaces: new Set<string>(),
         namedRules: new Map(),

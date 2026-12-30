@@ -74,7 +74,7 @@ These changes are less common:
   - A page without a `<head>` keeps its doctype first, so the browser doesn't render it in quirks mode.
   - A `server:defer` component no longer resets the page's `useGlobalStyles()` to your configuration when it arrives.
   - A page keeps its `Astro.response.statusText`.
-  - The first page that you open in `astro dev` after an install no longer gets two copies of Tasty.
+  - The first page that you open in `astro dev` after an install no longer gets two copies of Tasty, also with the Cloudflare adapter.
 - **An SVG with its own `<style>`** in a data URL no longer ends the CSS of the page.
 - **With a CSP nonce**, client components keep their styles after a navigation.
 

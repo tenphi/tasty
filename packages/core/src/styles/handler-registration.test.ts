@@ -154,6 +154,29 @@ describe('custom handler registration', () => {
       );
     });
 
+    it('finds the chunk of a name from a handler that comes later', () => {
+      vi.stubEnv('NODE_ENV', 'development');
+
+      // `glowColor` starts with `glow`, whose handler reads `halo`, and that
+      // one's reads `shadow`.
+      configure({
+        handlers: {
+          glowColor: () => ({ 'box-shadow': '0 0 1px blue' }),
+          glow: defineHandler(['glow'], () => ({ 'box-shadow': 'none' }), {
+            reads: ['halo'],
+          }),
+          halo: defineHandler(['halo'], () => undefined, { reads: ['shadow'] }),
+        },
+      });
+
+      expect([
+        ...categorizeStyleKeys({ glow: 1, glowColor: 1, halo: 1, shadow: 1 }),
+      ]).toEqual([
+        [CHUNK_NAMES.APPEARANCE, ['glow', 'glowColor', 'halo', 'shadow']],
+      ]);
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
+
     it('restores built-in chunk assignments on resetConfig()', () => {
       configure({
         handlers: {

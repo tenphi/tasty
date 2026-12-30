@@ -11,12 +11,20 @@ export function dropVendorPrefix(name: string): string {
     .replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
 }
 
+/** The variables that a style sets: the first two by `preset`. */
+const SET_BY_STYLE =
+  /^(?:(?:\$|--)(?:(bold-font-weight|icon-size)|current-color)|#current)$/;
+
 /**
  * The style names that a name starts with, and `all`, which every other style
  * wins over: `borderTop`, `border` and `all` for `borderTopColor`. A token has
- * none, because each one sets a CSS property of its own.
+ * none, because each one sets a CSS property of its own. Only for a variable
+ * that a style sets too, it is that style: `preset` for `$icon-size`.
  */
 export function getShorterNames(name: string): string[] {
+  const variable = SET_BY_STYLE.exec(name);
+  if (variable) return [variable[1] ? 'preset' : 'color'];
+
   const words = /^[$#]/.test(name)
     ? []
     : dropVendorPrefix(name).split(/(?=[A-Z])/);

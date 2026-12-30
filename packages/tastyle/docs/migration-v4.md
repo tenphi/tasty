@@ -375,6 +375,7 @@ These win in the same way, in every state:
 
 - **A plain CSS property over a style of Tasty that writes it too**: `borderRadius` over `radius`, `borderColor` over `borderTop`, `marginInline` over `marginTop`. On most pages it won before too.
 - **A logical style of Tasty over the physical ones**: `inlineMargin` over `margin` and `marginTop`, `blockPadding` over `padding`. Before, the logical style did nothing on the element itself. Sizes are the exception: `width` wins over `inlineSize`, and `height` over `blockSize`.
+- **The variables that `preset` and `color` set**: `$bold-font-weight` and `$icon-size` over `preset`, `$current-color` over `color`.
 - **Every style over `all`**: `{ all: 'unset', padding: '1x' }` has a padding.
 
 Only two plain CSS properties for one edge, such as `borderTopColor` and `borderBlockColor`, have no fixed winner. Write one of them.

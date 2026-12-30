@@ -45,7 +45,7 @@ export function buildHandlerQueue(
 ): QueuedHandler[] {
   const queue: QueuedHandler[] = [];
   const seenHandlers = new Set<AnyStyleHandler>();
-  /** By the names of the styles without a vendor prefix. */
+  /** By the names of the styles in camelCase, without a vendor prefix. */
   const queueByInput = new Map<string, QueuedHandler[]>();
 
   for (const styleName of styleKeys) {
@@ -61,7 +61,7 @@ export function buildHandlerQueue(
       for (const name of inputs) {
         const val = styles[name];
         if (val !== undefined && !isLostInherit(val, name)) {
-          const key = name[0] === '-' ? dropVendorPrefix(name) : name;
+          const key = name.includes('-') ? dropVendorPrefix(name) : name;
           const others = queueByInput.get(key);
           if (others) others.push(queued);
           else queueByInput.set(key, [queued]);

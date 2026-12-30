@@ -537,6 +537,8 @@ export class StyleInjector {
           this.sheetManager.deleteGlobalRule(registry, key);
           return;
         }
+        // Without rules now and before, it has no place yet, as on a server.
+        if (!rules.length && !registry.globalRules.has(key)) return;
       }
 
       this.sheetManager.insertGlobalRule(

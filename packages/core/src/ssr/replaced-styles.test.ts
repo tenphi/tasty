@@ -476,26 +476,41 @@ it('two copies of Tasty know what the other one wrote', async () => {
   expect(valueOf('z-index')).toBe('1');
 });
 
-it.each<[string, (z: number | null, id: string) => Render]>([
-  [
-    'useGlobalStyles()',
-    (z, id) => globalStyles(z === null ? {} : { zIndex: z }, id),
-  ],
-  [
-    'useRawCSS()',
-    (z, id) => rawCSS(z === null ? '' : `.x { z-index: ${z} }`, id),
-  ],
-])('%s keeps its place while it is empty, also at first', (_, place) => {
-  show('<p class="x">');
-  place(null, 'a')();
-  place(2, 'b')();
-  for (const z of [1, null, 3]) {
-    place(z, 'a')();
-    expect(valueOf('z-index')).toBe('2');
-  }
-  place(null, 'b')();
-  expect(valueOf('z-index')).toBe('3');
-});
+it.each([true, false])(
+  'styles keep their place while they are empty (hydrated: %s)',
+  (isHydrated) => {
+    const global = (z: number | null, id: string) =>
+      globalStyles(z === null ? {} : { zIndex: z }, id)();
+    const raw = (z: number | null, id: string) =>
+      rawCSS(z === null ? '' : `.x { order: ${z} }`, id)();
+    // Raw CSS has one from its first call. Global styles get it with the first
+    // styles, because the server writes nothing before.
+    const first = [
+      () => global(1, 'a'),
+      () => global(2, 'b'),
+      () => raw(null, 'a'),
+      () => raw(2, 'b'),
+      () => global(null, 'c'),
+    ];
+    if (isHydrated) hydrate(...first);
+    else for (const render of first) render();
+    show('<p class="x">');
+
+    for (const z of [null, 3, 1]) {
+      global(z, 'a');
+      raw(z, 'a');
+      expect(valueOf('z-index')).toBe('2');
+      expect(valueOf('order')).toBe('2');
+    }
+    global(null, 'b');
+    raw(null, 'b');
+    expect(valueOf('z-index')).toBe('1');
+    expect(valueOf('order')).toBe('1');
+    global(3, 'c');
+    global(4, 'b');
+    expect(valueOf('z-index')).toBe('3');
+  },
+);
 
 describe('raw CSS that only the browser writes', () => {
   const late = (z: number) => rawCSS(`.x { z-index: ${z} }`, 'late');

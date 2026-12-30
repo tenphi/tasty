@@ -1,11 +1,12 @@
 'use client';
 
 import { createElement, Fragment } from 'react';
-import type { ElementType, ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 /** The props of the element, and what makes it one. */
 interface StyledElementProps {
-  tastyType: ElementType;
+  /** A tag, or an element of a client component */
+  tastyType: string | ReactElement;
   tastyTags: ReactNode;
 }
 
@@ -22,10 +23,6 @@ export function StyledElement({
   tastyTags,
   ...props
 }: StyledElementProps): ReactElement {
-  return createElement(
-    Fragment,
-    null,
-    tastyTags,
-    createElement(tastyType, props),
-  );
+  const type = typeof tastyType === 'string' ? tastyType : tastyType.type;
+  return createElement(Fragment, null, tastyTags, createElement(type, props));
 }

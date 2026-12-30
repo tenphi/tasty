@@ -44,7 +44,13 @@ export function createStyledElement(
 
   // The tags come before the children, which refer to them in the payload.
   return isClient
-    ? createElement(StyledElement, { tastyType: type, tastyTags, ...props })
+    ? createElement(StyledElement, {
+        // As a prop, a client component would hold up this element until its
+        // script has loaded. As the type of an element, it doesn't.
+        tastyType: typeof type === 'string' ? type : createElement(type),
+        tastyTags,
+        ...props,
+      })
     : createElement(Fragment, null, tastyTags, createElement(type, props));
 }
 

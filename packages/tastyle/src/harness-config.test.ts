@@ -568,6 +568,8 @@ describe.runIf(runBuilt)(
           cwd: project,
           encoding: 'utf8',
           env: { ...process.env, HARNESSPM_PROJECT_DIR: project },
+          // A command that never ends fails its test.
+          timeout: 20_000,
         },
       );
       return {
@@ -645,6 +647,17 @@ describe.runIf(runBuilt)(
 
       expect(JSON.parse(stdout).colorTokens).toEqual(['#primary']);
       expect(stderr).toContain('hello from the app');
+    });
+
+    it('ends when the setup leaves a timer running', () => {
+      write(
+        'src/setup.mjs',
+        "import { configure } from '@tastyle/core';\nconfigure({ tokens: { '#primary': '#fff' } });\nsetInterval(() => {}, 1000);\n",
+      );
+      const { code, stdout } = run('config-sync');
+
+      expect(code).toBe(1);
+      expect(stdout).toContain('recipes: not defined at runtime: card');
     });
 
     it('exits with 0 when tasty.config matches, and 1 when it drifts', () => {

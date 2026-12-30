@@ -47,3 +47,7 @@ if (!Object.hasOwn(COMMANDS, name)) {
 
 process.argv.splice(2, 1);
 await import(new URL(`./${name}.mjs`, import.meta.url).href);
+
+// The app's setup can leave a timer or a channel open, which would keep the
+// process alive. The callback runs when all the output is written.
+process.stdout.write('', () => process.exit());

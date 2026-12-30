@@ -383,7 +383,15 @@ export function classify(
       const funcResult = opts.functions[cssName](groups);
       // Empty result signals a recursion-cycle bail: leave the call as-is.
       if (funcResult !== '') {
-        return classify(funcResult, { ...opts, functions: undefined }, recurse);
+        const result = classify(
+          funcResult,
+          { ...opts, functions: undefined },
+          recurse,
+        );
+        // Several values, such as `0 1px red`, are not a word.
+        return result.bucket === Bucket.Mod && result.processed.includes(' ')
+          ? { ...result, bucket: Bucket.Value }
+          : result;
       }
     }
     return {

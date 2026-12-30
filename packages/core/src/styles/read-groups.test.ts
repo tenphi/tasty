@@ -413,6 +413,18 @@ describe('a part that a style does not read', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('has none for the result of a function', () => {
+    configure({
+      polyfills: { functions: true },
+      functions: { $$glow: { args: ['$color'], result: '0 0 1x $color' } },
+    });
+
+    expect(declarationsOf({ shadow: '$$glow(red), $$glow(blue)' })).toBe(
+      'box-shadow:  0 0 8px red , 0 0 8px blue ;',
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   describe('with a unit that is a custom property', () => {
     beforeEach(() => configure({ units: { x: 'var(--gap)' } }));
 

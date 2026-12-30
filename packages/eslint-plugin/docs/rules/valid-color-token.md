@@ -55,6 +55,8 @@ A token is known when it is:
 - one of Tasty's built-in color tokens: `#current`, `#clear`, `#white`, `#black`, `#border`, `#outline`, with or without an opacity;
 - listed in `tokens`;
 - defined as a `#name` key in any style object of the same file, such as a sibling `'#accent': '#purple'`, a key in `tastyStatic(':root', { … })` or a key in a step of keyframes;
+- a `#name` key of a literal `tokens={{ … }}` JSX prop, or of the `tokens` option of `tasty()` or a configured options factory, in the same file;
+- the token of a literal `tokenProps` option in the same file: `#accent` for `['accentColor']`, or for `{ tone: '#accent' }`;
 - defined as a `#name` key of the `tokens`, `replaceTokens` or `properties` of a `configure()` call in the same file;
 - defined with `'@property'` in a style object or with `useProperty()` in the same file.
 

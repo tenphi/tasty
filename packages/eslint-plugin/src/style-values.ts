@@ -3,6 +3,7 @@ import type { TastyContext } from './context.js';
 import { KNOWN_CSS_PROPERTIES, KNOWN_TASTY_PROPERTIES } from './constants.js';
 import { isSelectorKey } from './parsers/state-key-parser.js';
 import {
+  getKeyName,
   getStringValue,
   isUndefined,
   objectEntries,
@@ -13,8 +14,9 @@ interface ValueListenerOptions {
   /**
    * Gets each key that can declare a token, for the rules that check that a
    * token exists: the keys of every style object, of keyframe steps and of
-   * property definitions, those of `tokens` in `configure()`, and the name in
-   * `useProperty()`.
+   * property definitions, those of `tokens` in `configure()`, on an element and
+   * in the options of a component, the tokens of its `tokenProps`, and the name
+   * in `useProperty()`.
    */
   onDeclaration?: (name: string) => void;
   /** Rewrites that depend on Tasty semantics need evidence beyond the prop name. */
@@ -100,6 +102,39 @@ export function styleValueListeners(
     for (const { name } of objectEntries(node)) options.onDeclaration(name);
   }
 
+  /** The `tokens` of an element or a component. A key can be `['$size']`. */
+  function declareTokens(node: TSESTree.Node): void {
+    const tokens = unwrapExpression(node);
+    if (tokens.type !== 'ObjectExpression') return;
+    for (const prop of tokens.properties) {
+      if (prop.type !== 'Property') continue;
+      const name = prop.computed
+        ? getStringValue(unwrapExpression(prop.key))
+        : getKeyName(prop.key);
+      if (name) options.onDeclaration?.(name);
+    }
+  }
+
+  /**
+   * The tokens that props stand for: `{ size: '$card-size' }`, or a list, where
+   * `progress` is `$progress` and `accentColor` is `#accent`.
+   */
+  function declareTokenProps(node: TSESTree.Node): void {
+    if (node.type === 'ArrayExpression') {
+      for (const item of node.elements) {
+        const name = item && getStringValue(unwrapExpression(item));
+        if (name)
+          options.onDeclaration?.(
+            /.Color$/.test(name) ? `#${name.slice(0, -5)}` : `$${name}`,
+          );
+      }
+    }
+    for (const { value } of objectEntries(node)) {
+      const name = getStringValue(value);
+      if (name) options.onDeclaration?.(name);
+    }
+  }
+
   function visitStyles(styles: TSESTree.Node): void {
     declareKeys(styles);
     for (const { name, value } of objectEntries(styles)) {
@@ -137,6 +172,15 @@ export function styleValueListeners(
         const name = node.arguments[0] && getStringValue(node.arguments[0]);
         if (name) options.onDeclaration?.(name);
       }
+      if (
+        callee === 'tasty' ||
+        (callee && ctx.config.styleFunctions[callee]?.kind === 'options')
+      ) {
+        for (const { name, value } of node.arguments.flatMap(objectEntries)) {
+          if (name === 'tokens') declareTokens(value);
+          if (name === 'tokenProps') declareTokenProps(value);
+        }
+      }
       if (callee !== 'configure') return;
       for (const { name, value } of objectEntries(node.arguments[0])) {
         if (/^(?:tokens|replaceTokens|properties)$/.test(name))
@@ -144,6 +188,12 @@ export function styleValueListeners(
       }
     },
     JSXAttribute(node: TSESTree.JSXAttribute) {
+      if (
+        node.name.name === 'tokens' &&
+        node.value?.type === 'JSXExpressionContainer'
+      )
+        declareTokens(node.value.expression);
+
       const prop = readStyleProp(ctx, node);
       if (!prop) return;
       if (options.requireTastyJSX && !ctx.isTastyJSXComponent(node, prop.tag))

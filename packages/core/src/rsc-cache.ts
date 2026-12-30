@@ -29,7 +29,7 @@ import { getRegisteredSSRCollector } from './ssr/ssr-collector-ref';
 import type { Styles } from './styles/types';
 import { hashAtRule, hashString } from './utils/hash';
 import { makeClassName } from './utils/name-prefix';
-import { joinCSS } from './utils/raw-css';
+import { joinCSS, toTagText } from './utils/raw-css';
 import { warnNameConflict, warnOnceDev } from './utils/warnings';
 
 /** CSS for a `<style>` tag. */
@@ -354,7 +354,7 @@ export function takeInlineCSS(
     (style.isRaw ? raw : parts).push(style.css);
   }
 
-  return joinCSS([...parts, ...raw]) || undefined;
+  return toTagText(joinCSS([...parts, ...raw])) || undefined;
 }
 
 /**

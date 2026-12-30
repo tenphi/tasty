@@ -25,7 +25,7 @@ import {
   makeClassName,
   validateNamePrefix,
 } from '../utils/name-prefix';
-import { splitImports } from '../utils/raw-css';
+import { splitImports, toTagText } from '../utils/raw-css';
 import {
   checkInDevBuild,
   warnNameConflict,
@@ -430,7 +430,10 @@ export class ServerStyleCollector {
     return this.weakRules.has(css) ? formatWeakRule(css) : css;
   }
 
-  /** The CSS of the rules that `isIncluded` takes, with the types together. */
+  /**
+   * The CSS of the rules that `isIncluded` takes, with the types together, for a
+   * `<style>` tag.
+   */
   private joinRules(
     isIncluded: (key: string, flushed: Set<string>) => boolean,
   ): string {
@@ -447,7 +450,7 @@ export class ServerStyleCollector {
       else parts.push(...included);
     }
 
-    return parts.join('\n');
+    return toTagText(parts.join('\n'));
   }
 
   /** The class names and at-rules that `getRenderedClassNames()` returned. */

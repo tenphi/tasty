@@ -97,6 +97,20 @@ describe('computeStyles RSC ancillary resources', () => {
     );
   });
 
+  it('has no text that ends the tag', () => {
+    const cache = createRSCCache();
+    const scope = { getInlineCache: () => cache };
+    const { inlineStyles } = computeStylesWith(
+      { image: `url("data:image/svg+xml,<svg><style></style></svg>")` },
+      undefined,
+      scope,
+    );
+
+    expect(takeInlineCSS(inlineStyles, scope)).toContain(
+      `url("data:image/svg+xml,<svg><style><\\/style></svg>")`,
+    );
+  });
+
   it('keeps the tag next to the element with a nonce, which React would drop', () => {
     configure({ nonce: 'abc' });
     const Box = tasty({ styles: { display: 'flex' } });

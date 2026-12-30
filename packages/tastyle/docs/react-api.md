@@ -540,6 +540,8 @@ With a Content Security Policy, add the `nonce` to the tag.
 
 `computeStyles(styles, { root })` writes to a shadow root.
 
+**With the React Compiler, or in `useMemo()`,** the component keeps the class name and doesn't call the function again. If you also [delete unused styles](injector.md#unused-styles), an element that comes back with that name has no styles. In a component, call [`useStyles()`](#usestyles) instead, outside `useMemo()`: the compiler calls a hook in each render. Or use [`inject()`](injector.md#injectrules-options), which keeps its rules until `dispose()`.
+
 ---
 
 ## Helpers for Component Libraries
@@ -635,6 +637,10 @@ In the browser, two calls with one selector share one place, and the last render
 
 On a server, only calls with the same `id` replace each other, and `{}` removes nothing. So on a page that a server renders, use one call for each selector, or give each call its own `id`. In development, the server warns about two calls that have neither.
 
+On a page that streams, call `useGlobalStyles()` and `useRawCSS()` outside the `<Suspense>` boundaries. The CSS of a boundary that resolves late is in the `<body>`, after all rules in the `<head>`. So where a selector counts the same, it wins over them, also over what the browser writes later.
+
+The styles of a component count as two classes, and those of its sub-elements as three. To change them from outside, pass `styles` to the component, or use a selector that counts more, such as `.card.card.card`. With one that counts the same, the order of the rules decides, and it is not the same on every page.
+
 ### useRawCSS
 
 Injects CSS as you write it:
@@ -653,7 +659,7 @@ function GlobalReset() {
 
 Without an `id` the CSS is permanent, and the same text is injected once. With an `id`, as in `useRawCSS(css, { id: 'theme' })`, new CSS takes the place of the old, and an empty string removes it. `useRawCSS(() => css, [deps], { id })` calls the function only when the deps change.
 
-Raw CSS comes before the rules of Tasty on the page. So where a selector counts the same, `useGlobalStyles()` and `configure({ globalStyles })` win.
+Raw CSS comes before the rules of Tasty on the page, except in a [late `<Suspense>` boundary](#useglobalstyles). An `@import` in it comes before everything else. So where a selector counts the same, `useGlobalStyles()` and the `globalStyles`, tokens and presets of `configure()` win. To change a token, call `useGlobalStyles(':root', { '#brand': '#purple' })`, or write `:root:root` in the raw CSS.
 
 ### useKeyframes
 

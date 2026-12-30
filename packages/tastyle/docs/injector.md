@@ -72,7 +72,7 @@ In a component, use [`useGlobalStyles()`](react-api.md#useglobalstyles).
 
 ### `injectRawCSS(css, options?)`
 
-Writes CSS as it is, into a `<style>` element of its own, before the other rules of Tasty. `dispose()` deletes it:
+Writes CSS as it is, before the other rules of Tasty. `dispose()` deletes it:
 
 ```ts
 import { injectRawCSS } from '@tastyle/react';
@@ -153,8 +153,9 @@ configure({
 
 - `gc: {}` turns automatic collection on with the defaults. It needs `requestIdleCallback`: a browser without it collects nothing by itself.
 - `grace` protects a render that has its class names but isn't on the page yet. It starts when a collection first finds the style unused, or when the style was written. `gc({ force: true })` and `cleanup()` respect it too, so they don't delete a style that went out of use a moment ago.
-- The CSS that the server rendered is never deleted. A style function can replace its own part of it, and `destroy()` puts that back. Neither are global styles, raw CSS and permanent at-rules, until you call `dispose()` or `destroy()`.
-- A component whose styles were deleted writes them again in its next render. After `destroy()`, that render also writes the configured styles.
+- Global styles, raw CSS and permanent at-rules stay until you call `dispose()` or `destroy()`.
+- The CSS that the server rendered is never deleted. A style function can replace its own part of it, and `destroy()` puts that back.
+- A component whose styles were deleted writes them again in its next render. After `destroy()`, that render also writes the configured styles. A class name of `computeStyles()` that you keep between renders, also through `useMemo()` or the React Compiler, stays without styles: [use `useStyles()` or `inject()`](react-api.md#computestyles).
 - `gc()`, `cleanup()` and `destroy()` work on the document. For a shadow root, call `gc({ root })`, `cleanup(root)` or `destroy(root)`. Automatic collection covers every root.
 
 ---
@@ -182,6 +183,8 @@ injectGlobal(
 - `:has()` on the host looks into the shadow tree. It needs `:host:has()`, which Chrome 131 and Safari 27 have, and Firefox not yet. Give such a style a [`__` value](dsl.md#__--fallback-floor), which applies in every browser.
 - A root keeps its styles while its host is out of the page. They go away together with the root. When the host moves to another document, such as that of an iframe, the browser drops them: call `destroy(root)`, and write them again.
 - Which style sheets Tasty makes in a root is not part of the API.
+
+`root` can also be another document, such as that of an iframe or a new window. The tokens, presets, `@property` rules and `globalStyles` of `configure()` are only in the main document, so set the ones you need: `useGlobalStyles(':root', { '#brand': '#purple' }, { root })`.
 
 ---
 

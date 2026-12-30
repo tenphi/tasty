@@ -202,7 +202,7 @@ The file has the built-in and configured `@property` rules, tokens and presets, 
 - `TastyRegistry` is a client component only because `useServerInsertedHTML` needs one. It still renders on the server, and Server Components can be inside it. The code that only the server needs stays out of the browser.
 - It writes the CSS to the stream as `<style data-tastyle-ssr>`, before the HTML that needs it, also for each `<Suspense>` boundary that resolves later. A `<script>` next to it adds the class names to `window.__TASTY__`, and a short key such as `@1kreuzn` for each `@keyframes`, `@font-face`, `@counter-style` and `@function` rule, and for the CSS of each `useGlobalStyles()` and `useRawCSS()` call.
 - In the browser, importing `@tastyle/react/ssr/next` reads this list. There is nothing to call.
-- Call the style functions and `computeStyles()` while a component renders. At the top of a module, in an event handler or after an `await` there is no registry to find: on the server, `computeStyles()` then returns its CSS as `css`, and the CSS of a style function is lost. They are plain functions, so a condition, a loop or the callback of `useMemo()` is fine.
+- Call the style functions and `computeStyles()` while a component renders. At the top of a module, in an event handler or after an `await` there is no registry to find: on the server, `computeStyles()` then returns its CSS as `css`, and the CSS of a style function is lost. They are plain functions, so a condition or a loop is fine. So is the callback of `useMemo()`, if you don't [delete unused styles](react-api.md#computestyles) in the browser.
 - One registry is enough for an app. With nested ones, the nearest collects.
 
 ### Using Tasty in Server Components
@@ -490,7 +490,7 @@ Tasty calls the methods that add CSS. An integration of your own seldom needs th
 | `collectCounterStyle(name, css, options?)` | A `@counter-style` rule. The first one stays, and a different one gives a warning in development. With `{ weak: true }`, as for `configure()`, it gives way to another one |
 | `collectFunction(name, css, options?)` | A CSS `@function` rule, in the same way |
 | `collectGlobalStyles(key, css, replace?)` | The CSS of `useGlobalStyles()`. The first one with a key stays, unless `replace` is on: then the last one does |
-| `collectRawCSS(key, css, replace?)` | The CSS of `useRawCSS()`, in the same way |
+| `collectRawCSS(key, css, replace?)` | The CSS of `useRawCSS()`, in the same way. The rule `@media tasty-raw {}` ends it: there the browser adds its own |
 | `collectInternals(options?)` | The styles of `configure()`: `@property`, the `:root` tokens and presets, `@font-face`, `@counter-style`, `@function` and `globalStyles`. Once for each request, with the first style. `{ defer: true }` waits for that style, or until the CSS is read |
 
 ### `runWithCollector(collector, fn)`

@@ -59,14 +59,29 @@ export default {
       ],
       project: ['bin/**/*.mjs', 'src/**/*.{ts,mjs}'],
     },
+    'apps/website': {
+      // The playground's examples and the docs are read as text or by Cookbook.
+      entry: [
+        'app/playground/{examples,preview-src}/*.{ts,tsx}',
+        'docs/{astro,docs,tasty}.config.ts',
+        'docs/examples/*.{mjs,tsx}',
+        'scripts/*.mjs',
+      ],
+      project: ['{app,docs,scripts}/**/*.{ts,tsx,mjs}'],
+      // `pnpm build:previews` writes it, and git ignores it.
+      ignoreUnresolved: ['../lib/previews'],
+      // Only `scripts/playground-dependencies.mjs` names it, in a list.
+      ignoreDependencies: ['@uniaria/core'],
+      // Of `@tenphi/cookbook`. CI runs knip without the website's packages.
+      ignoreBinaries: ['cookbook'],
+    },
   },
-  ignoreWorkspaces: ['apps/website', 'packages/eslint-plugin'],
+  ignoreWorkspaces: ['packages/eslint-plugin'],
   // No file of `@tastyle/react` imports it: it is there for its command, docs
   // and rules.
   ignoreDependencies: ['tastyle'],
   ignoreExportsUsedInFile: true,
   // The code asks for optional peers on purpose, and says so when one is
-  // missing. The website uses a catalog of its own, and knip doesn't read its
-  // package.json.
-  exclude: ['optionalPeerDependencies', 'catalog'],
+  // missing.
+  exclude: ['optionalPeerDependencies'],
 };

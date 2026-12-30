@@ -3,7 +3,7 @@
 import { hashAtRule } from '../utils/hash';
 import { splitImports } from '../utils/raw-css';
 
-import { registerServerStyle } from './global-state';
+import { HYDRATED_RULE_INDEX } from './types';
 import type { RootRegistry } from './types';
 
 /** A `<link>` to extracted CSS, or a `<style>`. That one can have no CSS. */
@@ -63,8 +63,11 @@ function readServerProperties(sheet: CSSStyleSheet): ServerProperties['ranks'] {
 
   const ranks: ServerProperties['ranks'] = new Map();
   for (const rule of cssRules) {
+    // The `@import` and `@layer a, b` of raw CSS come first.
+    if ('href' in rule || 'nameList' in rule) continue;
+
     const layer = (rule as Partial<CSSLayerBlockRule>).cssRules;
-    // The collector writes them before the other rules.
+    // Then the collector writes the properties, before all other rules.
     if (!('inherits' in (layer?.[0] ?? rule))) break;
 
     for (const property of (layer ?? [rule]) as Iterable<CSSPropertyRule>) {
@@ -114,6 +117,19 @@ interface Page {
   getRegistry(root: Document | ShadowRoot): RootRegistry;
 }
 
+/** Marks what the server wrote: a class, or an at-rule by its `hashAtRule()`. */
+function registerServerStyle(registry: RootRegistry, name: string): void {
+  if (name[0] === '@') {
+    registry.serverAtRules.add(name);
+  } else if (!registry.rules.has(name)) {
+    registry.rules.set(name, {
+      className: name,
+      ruleIndex: HYDRATED_RULE_INDEX,
+      sheetIndex: HYDRATED_RULE_INDEX,
+    });
+  }
+}
+
 /**
  * Read what the server wrote since the last call. Streaming adds to it, so
  * this runs before each new class and at-rule.
@@ -128,6 +144,11 @@ export function syncServerStyles(page: Page, registry: RootRegistry): void {
   }
 
   const names = window.__TASTY__ ?? [];
+  // A page can start a new list.
+  if (names !== registry.serverNames) {
+    registry.serverNames = names;
+    registry.serverNamesRead = 0;
+  }
   while (registry.serverNamesRead < names.length) {
     registerServerStyle(registry, names[registry.serverNamesRead++]);
   }

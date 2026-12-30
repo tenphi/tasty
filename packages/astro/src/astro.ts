@@ -228,6 +228,9 @@ const MIDDLEWARE_ENTRYPOINT_EXTRACT = '@tastyle/astro/middleware-extract';
 const MIDDLEWARE_ENTRYPOINT_EXTRACT_STATIC =
   '@tastyle/astro/middleware-extract-static';
 
+/** Reads the list of the server before the first island hydrates. */
+const CLIENT_MODULE = '@tastyle/astro/client';
+
 export interface TastyIntegrationCSSOptions {
   /**
    * CSS delivery mode. Extraction only applies to prerendered builds.
@@ -373,7 +376,13 @@ export function tastyIntegration(options?: TastyIntegrationOptions) {
         });
 
         if (islands) {
-          injectScript('before-hydration', `import "@tastyle/astro/client";`);
+          injectScript('before-hydration', `import "${CLIENT_MODULE}";`);
+          // The dev server finds an injected import only when a page runs it.
+          // It then optimizes the packages again, and until a reload the page
+          // can have two copies of Tasty.
+          updateConfig({
+            vite: { optimizeDeps: { include: [CLIENT_MODULE] } },
+          });
           if (setup) {
             injectScript('before-hydration', `import "${SETUP_MODULE}";`);
           }

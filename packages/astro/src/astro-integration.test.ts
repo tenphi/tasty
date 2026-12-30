@@ -114,6 +114,13 @@ describe('tastyIntegration', () => {
     expect(runConfigSetup({ islands: false }).scripts).toEqual([]);
   });
 
+  it('names the hydration script to the optimizer of Vite', () => {
+    const include = { optimizeDeps: { include: ['@tastyle/astro/client'] } };
+
+    expect(runConfigSetup({}, 'dev').configs).toEqual([{ vite: include }]);
+    expect(runConfigSetup({ islands: false }, 'dev').configs).toEqual([]);
+  });
+
   it('bundles every Tasty package in a server build', () => {
     const [config] = runConfigSetup().configs as {
       vite: {
@@ -130,7 +137,9 @@ describe('tastyIntegration', () => {
     }
 
     // The dev server loads every package from its own importer.
-    expect(runConfigSetup({}, 'dev').configs).toEqual([]);
+    expect(runConfigSetup({}, 'dev').configs).not.toContainEqual({
+      vite: { environments: expect.anything() },
+    });
   });
 
   it.each([

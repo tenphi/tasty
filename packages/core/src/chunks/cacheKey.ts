@@ -15,8 +15,7 @@ import {
   extractPredefinedStateRefs,
 } from '../states';
 import type { Styles } from '../styles/types';
-
-const _stringifyCache = new WeakMap<object, string>();
+import { stringifyStyles } from '../utils/styles';
 
 interface ChunkKeyEntry {
   /**
@@ -72,45 +71,6 @@ function isEntryFresh(
 }
 
 /**
- * Serialize a style value or the styles of a sub-element. Uses a WeakMap cache
- * for object values to avoid re-serializing the same references.
- *
- * The order of the keys is significant. A state map resolves by it (later keys
- * win), so `{ _: A, checked: B, disabled: C }` and
- * `{ _: A, disabled: C, checked: B }` style a checked, disabled element
- * differently and must not share a key. The rules of a sub-element follow it:
- * after `borderTopColor`, a `borderColor` sets the same thing again.
- *
- * A key that is `undefined` is left out, as if it was not written.
- */
-function stringifyValue(value: unknown): string {
-  if (value === null || value === undefined) return String(value);
-  if (typeof value !== 'object') {
-    return JSON.stringify(value);
-  }
-
-  const cached = _stringifyCache.get(value);
-  if (cached !== undefined) return cached;
-
-  let result: string;
-  if (Array.isArray(value)) {
-    result = '[' + value.map(stringifyValue).join(',') + ']';
-  } else {
-    const obj = value as Record<string, unknown>;
-    result = '{';
-    for (const key of Object.keys(obj)) {
-      if (obj[key] === undefined) continue;
-      if (result.length > 1) result += ',';
-      result += `${JSON.stringify(key)}:${stringifyValue(obj[key])}`;
-    }
-    result += '}';
-  }
-
-  _stringifyCache.set(value, result);
-  return result;
-}
-
-/**
  * Generate a cache key for a specific chunk.
  *
  * Only includes the styles that belong to this chunk, allowing
@@ -163,7 +123,7 @@ export function generateChunkCacheKey(
   for (let at = 0; at < snapshot.length; at += 2) {
     const value = snapshot[at + 1];
     if (value !== undefined) {
-      const serialized = stringifyValue(value);
+      const serialized = stringifyStyles(value);
       key += `\0${snapshot[at] as string}:${serialized}`;
       chunkStylesStr += serialized;
     }

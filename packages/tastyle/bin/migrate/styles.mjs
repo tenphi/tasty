@@ -347,8 +347,8 @@ export function createStyleVisitor(file, elements, out) {
         out.styles++;
       } else {
         const { start } = first;
-        const line = text.slice(text.lastIndexOf('\n', start) + 1, start);
-        const space = line.trim() === '' ? `\n${line}` : ' ';
+        const before = text.slice(text.slice(0, start).trimEnd().length, start);
+        const space = /\r?\n[^\n]*$/.exec(before)?.[0] ?? ' ';
         edits.push({ start, end: start, text: `${base}: ${value},${space}` });
         out.styles++;
       }

@@ -345,6 +345,11 @@ describe('styles that Tasty 4 reads in another way', () => {
 } });`,
       ],
       [
+        'with the line break of the file',
+        `useStyles({\r\n  paddingTop: '1x',\r\n});\r\n`,
+        `useStyles({\r\n  padding: 0,\r\n  paddingTop: '1x',\r\n});\r\n`,
+      ],
+      [
         'with a value in every state',
         `useStyles({ minHeight: { '': '4x', big: a ? 1 : 2 } });`,
         `useStyles({ height: 'auto', minHeight: { _: '4x', big: a ? 1 : 2 } });`,

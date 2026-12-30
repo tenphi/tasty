@@ -403,7 +403,11 @@ describe('TastyRegistry collector lookup', () => {
       ),
     );
 
-    const css = (name: string) => collectors[name]?.getCSS().split('\n').sort();
+    const css = (name: string) =>
+      collectors[name]
+        ?.getCSS()
+        .match(/^.+ \{ top: 0; \}$/gm)
+        ?.sort();
     expect(css('outer')).toEqual([
       '.after-inner { top: 0; }',
       '.outer { top: 0; }',

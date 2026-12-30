@@ -88,6 +88,7 @@ function writeKeyframes(
 
   if (target.mode === 'ssr') {
     collectUsedKeyframes(target.collector, [[requestedName, steps]]);
+    target.collector.collectInternals({ defer: true });
     return requestedName;
   }
 

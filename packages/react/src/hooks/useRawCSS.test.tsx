@@ -61,6 +61,8 @@ describe('useRawCSS', () => {
     useRawCSS('.ssr-raw { color: red; }', { id: 'theme' });
     useRawCSS('.ssr-raw { color: blue; }', { id: 'theme' });
 
-    expect(collector.getCSS()).toBe('.ssr-raw { color: blue; }');
+    expect(collector.getCSS().match(/^\.ssr-raw .*$/gm)).toEqual([
+      '.ssr-raw { color: blue; }',
+    ]);
   });
 });

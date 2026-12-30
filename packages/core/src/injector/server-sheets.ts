@@ -1,7 +1,7 @@
 /** Which sheets of a page have the CSS of the server, and what they hold. */
 
-/** On a `<style>`, and on a `<link>` to extracted CSS. */
-const SERVER_CSS = '[data-tastyle-ssr]';
+/** A `<link>` to extracted CSS, or a `<style>`. That one can have no CSS. */
+const SERVER_CSS = 'link[data-tastyle-ssr],style[data-tastyle-ssr]:not(:empty)';
 
 /** Whether the page has the CSS of the server, with the configured styles. */
 export const hasServerStyles = (): boolean =>

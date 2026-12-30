@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { computeStyles } from '../compute-styles';
 import { configure, getGlobalInjector, resetConfig } from '../config';
 import { inject } from '../injector';
 import { setWarningHandler } from '../pipeline/warnings';
+import { emitCounterStyle } from '../style-functions/counter-style';
+import { emitFontFace } from '../style-functions/font-face';
+import { emitKeyframes } from '../style-functions/keyframes';
+import { emitRawCSS } from '../style-functions/raw-css';
 
 import { ServerStyleCollector } from './collector';
 import { formatRules } from './format-rules';
@@ -10,6 +15,7 @@ import { formatKeyframesCSS } from './format-keyframes';
 import { formatPropertyRule } from './format-property';
 import { hashString } from '../utils/hash';
 import { hydrateTastyClasses } from './hydrate';
+import { registerSSRCollectorGetterGlobal } from './ssr-collector-ref';
 
 // ============================================================================
 // formatRules
@@ -655,6 +661,35 @@ describe('SSR internals emission', () => {
     expect(css).toContain('--gap: 8px');
     expect(css).toContain('body');
     expect(css).toContain('red');
+  });
+
+  // The browser takes any CSS of a server for the one with the tokens.
+  it.each<[string, () => unknown]>([
+    ['nothing', () => undefined],
+    ['useRawCSS()', () => emitRawCSS('.a {}')],
+    ['useKeyframes()', () => emitKeyframes({ to: { opacity: 0 } })],
+    ['useFontFace()', () => emitFontFace('A', { src: 'local(A)' })],
+    [
+      'useCounterStyle()',
+      () => emitCounterStyle({ system: 'cyclic', symbols: '"-"' }),
+    ],
+  ])('a page has the tokens when its server only rendered %s', (_, render) => {
+    configure({ tokens: { $side: '7px' } });
+    const collector = new ServerStyleCollector();
+    registerSSRCollectorGetterGlobal(() => collector);
+    render();
+    registerSSRCollectorGetterGlobal(null as never);
+
+    const tag = document.createElement('style');
+    tag.setAttribute('data-tastyle-ssr', '');
+    tag.textContent = collector.getCSS();
+    document.head.append(tag);
+    computeStyles({ padding: '$side' });
+
+    expect(
+      getComputedStyle(document.documentElement).getPropertyValue('--side'),
+    ).toBe('7px');
+    tag.remove();
   });
 });
 

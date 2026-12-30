@@ -35,6 +35,7 @@ export function emitFontFace(
       const css = formatFontFaceRule(family, desc);
       target.collector.collectFontFace(hash, css);
     }
+    target.collector.collectInternals({ defer: true });
     return;
   }
 

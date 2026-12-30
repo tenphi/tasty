@@ -79,6 +79,7 @@ function writeRawCSS(
     const replace = id != null;
     if (target.mode === 'ssr') {
       target.collector.collectRawCSS(key, css, replace);
+      target.collector.collectInternals({ defer: true });
     } else {
       pushRSCCSS(target.cache, key, css, replace);
     }

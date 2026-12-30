@@ -97,7 +97,8 @@ it('style functions and computeStylesWith() collect for the framework', () => {
 
   expect(nearest.getCSS()).toContain('.raw { top: 0; }');
   expect(nearest.getCSS()).toContain('order: 3');
-  expect(bound.getCSS()).toBe('.late { top: 0; }');
+  expect(bound.getCSS()).toContain('.late { top: 0; }');
+  expect(bound.getCSS()).not.toMatch(/\.raw|order: 3/);
 });
 
 it('style functions share the request cache with computeStylesWith()', () => {

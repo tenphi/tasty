@@ -5,9 +5,11 @@ import {
   use,
   useContext,
   useMemo,
+  type ElementType,
   type ReactNode,
 } from 'react';
-import { renderToStaticMarkup, renderToString } from 'react-dom/server';
+import { renderToStaticMarkup, renderToString, resume } from 'react-dom/server';
+import { prerender } from 'react-dom/static';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { configure, resetConfig } from '@tastyle/core/src/config';
@@ -35,11 +37,14 @@ import {
 
 const insertedHTML: (() => ReactNode)[] = [];
 
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async () => ({
+  ServerInsertedHTMLContext: (await import('react')).createContext(null),
   useServerInsertedHTML(callback: () => ReactNode) {
     insertedHTML.push(callback);
   },
 }));
+
+import { ServerInsertedHTMLContext } from 'next/navigation';
 
 import { TastyRegistry } from './next';
 
@@ -237,6 +242,121 @@ describe('TastyRegistry shared stylesheet', () => {
   });
 });
 
+describe('TastyRegistry with cacheComponents', () => {
+  interface PageOptions {
+    sharedStylesheet?: string;
+    /** What the late part has around it */
+    Between?: ElementType<{ children: ReactNode }>;
+  }
+
+  const Early = tasty({ styles: { display: 'block' } });
+  const Late = tasty({ styles: { display: 'grid' } });
+
+  function Dynamic({ data }: { data: Promise<string> }) {
+    use(data);
+    useGlobalStyles('body', { margin: '1px' });
+    return createElement(Late);
+  }
+
+  /** The page of a new response: Next.js gives each one a function. */
+  function page(
+    data: Promise<string>,
+    { sharedStylesheet, Between = Fragment }: PageOptions = {},
+  ) {
+    insertedHTML.length = 0;
+    return createElement(
+      ServerInsertedHTMLContext!,
+      { value: () => undefined },
+      createElement(
+        'html',
+        null,
+        createElement(
+          'body',
+          null,
+          createElement(
+            TastyRegistry,
+            { sharedStylesheet },
+            createElement(Early),
+            createElement(
+              Suspense,
+              { fallback: 'loading' },
+              createElement(Between, null, createElement(Dynamic, { data })),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /** The part that the build renders, and the one that a request adds. */
+  async function render(options?: PageOptions) {
+    const build = new AbortController();
+    const shell = prerender(page(new Promise(() => undefined), options), {
+      signal: build.signal,
+      onError: () => undefined,
+    });
+    await sleep(0);
+    build.abort();
+    const { postponed } = await shell;
+    const head = flushInsertedHTML();
+
+    const { allReady } = await resume(
+      page(Promise.resolve('data'), options),
+      JSON.parse(JSON.stringify(postponed)),
+    );
+    await allReady;
+    return { head, body: flushInsertedHTML() };
+  }
+
+  it('writes the configured CSS only into the static shell', async () => {
+    configure({
+      nonce: 'nonce-value',
+      tokens: { '$shell-gap': '7px' },
+      globalStyles: { body: { margin: '0' } },
+      functions: { $$double: { args: ['$value'], result: '($value * 2)' } },
+    });
+
+    const { head, body } = await render();
+
+    expect(head.match(/--shell-gap: 7px/g)).toHaveLength(1);
+    expect(head).toContain('display: block');
+    // The rule for `body` would lose if the configured one came again.
+    expect(body).toMatch(
+      /^<style data-tastyle-ssr="" nonce="nonce-value">body \{ margin: 1px; \}\n\.\w+\.\w+ \{ display: grid; \}<\/style><script/,
+    );
+  });
+
+  it('links the shared stylesheet only in the static shell', async () => {
+    const { head, body } = await render({ sharedStylesheet: '/shared.css' });
+
+    expect(head.match(/<link /g)).toHaveLength(1);
+    expect(body).toContain('display: grid');
+    expect(body).not.toContain('<link ');
+  });
+
+  it('writes nothing twice when Next.js renders a response twice', () => {
+    configure({ tokens: { '$shell-gap': '7px' } });
+    const response = page(Promise.resolve('data'));
+
+    renderToString(response);
+    renderToString(response);
+
+    const html = flushInsertedHTML();
+    expect(html.match(/--shell-gap: 7px/g)).toHaveLength(1);
+    expect(html.match(/display: block/g)).toHaveLength(1);
+  });
+
+  it('writes the configured CSS once with a registry in the late part', async () => {
+    configure({ globalStyles: { body: { margin: '0' } } });
+
+    const { head, body } = await render({ Between: TastyRegistry });
+
+    expect(head).toContain('body { margin: 0; }');
+    expect(body).toContain('body { margin: 1px; }');
+    expect(body).not.toContain('body { margin: 0; }');
+  });
+});
+
 describe('TastyRegistry collector lookup', () => {
   function Late({
     ready,
@@ -393,7 +513,13 @@ describe('TastyRegistry collector lookup', () => {
       ),
     );
 
-    const css = (name: string) => collectors[name]?.getCSS().split('\n').sort();
+    // Each one starts with the configured CSS.
+    const css = (name: string) =>
+      collectors[name]
+        ?.getCSS()
+        .split('\n')
+        .filter((rule) => rule[0] === '.')
+        .sort();
     expect(css('outer')).toEqual([
       '.after-inner { top: 0; }',
       '.outer { top: 0; }',
@@ -479,7 +605,7 @@ describe('TastyRegistry collector lookup', () => {
 
       // The caller gets the CSS back, as in a script.
       expect(css).toContain('order: 7');
-      expect((collector as ServerStyleCollector | null)?.getCSS()).toBe('');
+      expect((collector as ServerStyleCollector | null)?.flushCSS()).toBe('');
       expect(error).not.toHaveBeenCalled();
       expect(String(warn.mock.calls[0]?.[0])).toContain(
         'without a style collector',

@@ -203,7 +203,8 @@ The file has the built-in and configured `@property` rules, tokens and presets, 
 - It writes the CSS to the stream as `<style data-tastyle-ssr>`, before the HTML that needs it, also for each `<Suspense>` boundary that resolves later. A `<script>` next to it adds the class names to `window.__TASTY__`, and a short key such as `@1kreuzn` for each `@keyframes`, `@font-face`, `@counter-style` and `@function` rule.
 - In the browser, importing `@tastyle/react/ssr/next` reads this list. There is nothing to call.
 - Call the style functions and `computeStyles()` while a component renders. At the top of a module, in an event handler or after an `await` there is no registry to find: on the server, `computeStyles()` then returns its CSS as `css`, and the CSS of a style function is lost. They are plain functions, so a condition, a loop or the callback of `useMemo()` is fine.
-- One registry is enough for an app. With nested ones, the nearest collects.
+- The CSS of `configure()` comes first, in a tag of its own, so the rules of a page win over it. With `cacheComponents`, it is in the static shell, and a request adds only the CSS of its own part.
+- One registry is enough for an app. If a page has more of them, they write to one collector.
 
 ### Using Tasty in Server Components
 

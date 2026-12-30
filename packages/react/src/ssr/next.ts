@@ -10,8 +10,11 @@
 
 /// <reference path="./next-navigation.d.ts" />
 
-import { createElement, Fragment, useState, type ReactNode } from 'react';
-import { useServerInsertedHTML } from 'next/navigation';
+import { createElement, Fragment, use, useState, type ReactNode } from 'react';
+import {
+  ServerInsertedHTMLContext,
+  useServerInsertedHTML,
+} from 'next/navigation';
 
 import {
   getRuntimeConfigState,
@@ -25,6 +28,30 @@ import { getTastySSRContext } from './context';
 // Reads the list in `window.__TASTY__` that the streaming scripts fill.
 if (typeof window !== 'undefined') {
   hydrateTastyClasses();
+}
+
+interface RegistryServer {
+  collector: ServerStyleCollector;
+  nonce?: string;
+  /** The CSS of `configure()`, for the page that doesn't have it yet. */
+  configuredCSS: string;
+  isPageStart: boolean;
+}
+
+/**
+ * By the function that Next.js gives to every render of a response. It renders
+ * a static shell twice, and writes what both inserted.
+ */
+const servers = new WeakMap<object, RegistryServer>();
+
+/**
+ * With `cacheComponents`, a request continues the page that the build started.
+ * `TastyRegistry` renders again for it, but not this element, which the build
+ * completed. So the registry knows which of them it renders for.
+ */
+function PageStart({ server }: { server: RegistryServer }): null {
+  server.isPageStart = true;
+  return null;
 }
 
 export interface TastyRegistryProps {
@@ -74,80 +101,90 @@ export function TastyRegistry({
   transferCache = true,
   sharedStylesheet = process.env.TASTYLE_NEXT_SHARED_CSS_HREF,
 }: TastyRegistryProps) {
-  const [server] = useState(() => {
+  // Next.js doesn't document the context, so it may be missing one day.
+  const response = ServerInsertedHTMLContext && use(ServerInsertedHTMLContext);
+
+  const [{ server, pageStart }] = useState(() => {
     // In the browser, Next.js replaces NEXT_RUNTIME with `''`. So its bundlers
     // drop this branch, and all of the style engine with it. In an installed
     // package they keep what is behind `typeof window`, which is here for jsdom.
     // The nonce is read here because its module brings the engine too.
     if (process.env.NEXT_RUNTIME !== '' && typeof window === 'undefined') {
+      const known = response && servers.get(response);
+      if (known) return { server: known };
+
+      // The configured CSS comes first and apart, as in the shared stylesheet:
+      // the styles of a page win over it.
       const collector = new ServerStyleCollector();
-
-      // The generated stylesheet already contains configured global artifacts.
-      // Mark that first batch as flushed so only request-specific styles stream.
-      if (sharedStylesheet) {
-        collector.collectInternals();
-        collector.flushCSS();
-      }
-
-      return {
+      collector.collectInternals();
+      const created: RegistryServer = {
         collector,
         nonce: getRuntimeConfigState()?.nonce,
-        isLinkMissing: Boolean(sharedStylesheet),
+        configuredCSS: collector.flushCSS(),
+        isPageStart: false,
+      };
+      if (response) servers.set(response, created);
+
+      return {
+        server: created,
+        pageStart: createElement(PageStart, { server: created }),
       };
     }
 
-    return null;
+    return {};
   });
 
   useServerInsertedHTML(() => {
     if (!server) return null;
 
     const { collector, nonce } = server;
-
-    // The styles of Server Components never get here, but they need the tokens
-    // and the other globals of `configure()`. A page can have no other styles.
-    collector.collectInternals();
     const css = collector.flushCSS();
     const names = transferCache ? collector.getRenderedClassNames() : [];
 
-    let linkEl = null;
-    if (server.isLinkMissing) {
-      server.isLinkMissing = false;
-      linkEl = createElement('link', {
-        key: 'tasty-shared-styles',
-        rel: 'stylesheet',
-        href: sharedStylesheet,
-        'data-tastyle-ssr': '',
-        nonce,
-      });
+    let configuredEl = null;
+    if (server.isPageStart) {
+      server.isPageStart = false;
+      configuredEl = sharedStylesheet
+        ? createElement('link', {
+            rel: 'stylesheet',
+            href: sharedStylesheet,
+            'data-tastyle-ssr': '',
+            nonce,
+          })
+        : createStyle(server.configuredCSS, nonce);
     }
 
-    const styleEl =
-      css &&
-      createElement('style', {
-        key: 'tasty-ssr-styles',
-        'data-tastyle-ssr': '',
-        nonce,
-        dangerouslySetInnerHTML: { __html: css },
-      });
-
-    // Without new CSS, it can list what is in the linked stylesheet.
+    // Without new CSS, it can list what is in the configured CSS.
     const scriptEl =
       names.length > 0 &&
       createElement('script', {
-        key: 'tasty-ssr-cache',
         nonce,
         dangerouslySetInnerHTML: {
           __html: `(window.__TASTY__=window.__TASTY__||[]).push(${names.map((name) => `"${name}"`).join(',')})`,
         },
       });
 
-    return createElement(Fragment, null, linkEl, styleEl, scriptEl);
+    return createElement(
+      Fragment,
+      null,
+      configuredEl,
+      css && createStyle(css, nonce),
+      scriptEl,
+    );
   });
 
   return createElement(
     getTastySSRContext(),
     { value: server?.collector ?? null },
+    pageStart,
     children,
   );
+}
+
+function createStyle(css: string, nonce?: string): ReactNode {
+  return createElement('style', {
+    'data-tastyle-ssr': '',
+    nonce,
+    dangerouslySetInnerHTML: { __html: css },
+  });
 }

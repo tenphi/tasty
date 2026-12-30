@@ -958,14 +958,11 @@ export class SheetManager {
       this.rawStyleElements.delete(root);
     }
 
-    // The server's rules come back, only in the sheet that has the new ones: in
-    // Astro, the page can be the next one, and have the same rules.
+    // The rules of the server come back.
     if (root === document) {
       for (const place of this.serverPlaces.values()) {
-        const { css, serverCSS, sheet } = place;
-        if (sheet) replaceServerRules(css, serverCSS, [sheet]);
-        place.css = serverCSS;
-        place.sheet = undefined;
+        if (place.rules) replaceServerRules(place, place.css);
+        place.rules = undefined;
       }
     }
 

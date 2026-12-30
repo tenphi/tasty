@@ -163,7 +163,10 @@ export function emitGlobalStyles(
 
     const injector = getGlobalInjector();
     markStylesGenerated();
-    if (!existing && injector.takeServerCSS(place, key, css, options?.root)) {
+    if (
+      (!existing || injector.hasServerPlace(place, options?.root)) &&
+      injector.takeServerCSS(place, key, css, options?.root)
+    ) {
       // What injectGlobal() does with the rules that it writes.
       animatedRules.unshift(styleResults);
     } else {

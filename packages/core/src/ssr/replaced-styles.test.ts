@@ -162,6 +162,21 @@ describe.each(places)('$title', ({ html, renders: [first, next] }) => {
     URL.revokeObjectURL(link.href);
   });
 
+  it('writes them after a stylesheet that the browser can not read', () => {
+    hydrate(first);
+    show(html);
+    const { sheet } =
+      document.querySelector<HTMLStyleElement>('[data-tastyle-ssr]')!;
+    Object.defineProperty(sheet, 'cssRules', {
+      get() {
+        throw new DOMException('Cannot access rules', 'SecurityError');
+      },
+    });
+    next();
+
+    expect(valueOf('z-index')).toBe('3');
+  });
+
   it('writes them again for an injector that comes later', () => {
     hydrate(first);
     show(html);
@@ -221,6 +236,24 @@ describe('the same CSS in two places', () => {
     hydrate(globalStyles(styles));
     show('<p class="x">');
     globalStyles({})();
+
+    expect(valueOf('opacity')).toBe('0.5');
+  });
+
+  it('stays in the configured styles of the next page', () => {
+    configure({ globalStyles: { '.x': styles } });
+    hydrate(globalStyles(styles, 'a'));
+    show('<p class="x">');
+
+    for (const tag of document.querySelectorAll('[data-tastyle-ssr]')) {
+      tag.remove();
+    }
+    window.__TASTY__ = [];
+    destroy();
+    const collector = new ServerStyleCollector();
+    serverRender(collector, globalStyles({ order: 1 }, 'b'));
+    receive(collector);
+    globalStyles({ zIndex: 1 }, 'a')();
 
     expect(valueOf('opacity')).toBe('0.5');
   });

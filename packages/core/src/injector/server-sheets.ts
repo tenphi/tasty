@@ -8,21 +8,32 @@ export const hasServerStyles = (): boolean =>
   typeof document !== 'undefined' &&
   document.querySelector(SERVER_CSS) !== null;
 
-/**
- * The first one in the head, on a page with the list of what the server wrote.
- * Without the list, {@link replaceServerRules} isn't called, and what the
- * browser writes has to come after the CSS of the server.
- */
-export const getServerStyle = (root: Document | ShadowRoot): Element | null =>
-  root === document && window.__TASTY__
-    ? document.head.querySelector(SERVER_CSS)
-    : null;
-
 function getServerSheets(root: Document): CSSStyleSheet[] {
   return Array.from(root.styleSheets).filter((sheet) =>
     (sheet.ownerNode as Element | null)?.matches?.(SERVER_CSS),
   );
 }
+
+/** A sheet from another origin throws. */
+function canRead(sheet: CSSStyleSheet): boolean {
+  try {
+    return !!sheet.cssRules;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The first one in the head, on a page where {@link replaceServerRules} can
+ * change them. Elsewhere, such as without the list of what the server wrote,
+ * what the browser writes has to come after the CSS of the server.
+ */
+export const getServerStyle = (root: Document | ShadowRoot): Element | null =>
+  root === document &&
+  window.__TASTY__ &&
+  getServerSheets(document).every(canRead)
+    ? document.head.querySelector(SERVER_CSS)
+    : null;
 
 /**
  * Which `@property` rule replaces which: a definition any type, and `*` any
@@ -73,26 +84,20 @@ export function hasServerProperty(
   cssName: string,
   kind: string,
 ): boolean {
-  for (const sheet of getServerSheets(root)) {
-    try {
-      const rank = readServerProperties(sheet).get(cssName);
-      if (rank !== undefined && rank >= rankOf(kind)) return true;
-    } catch {
-      // The sheet comes from another origin.
-    }
+  for (const sheet of getServerSheets(root).filter(canRead)) {
+    const rank = readServerProperties(sheet).get(cssName);
+    if (rank !== undefined && rank >= rankOf(kind)) return true;
   }
   return false;
 }
 
-/** What a style function wrote on the server, and the browser can replace. */
+/** What the server wrote for a place of a style function. */
 export interface ServerPlace {
-  serverCSS: string;
+  css: string;
   /** Its `hashAtRule()` */
   name: string;
-  /** What is there now */
-  css: string;
-  /** The sheet that the browser wrote `css` into */
-  sheet?: CSSStyleSheet;
+  /** The rules that the browser wrote instead */
+  rules?: CSSRule[];
 }
 
 /** The browser doesn't keep the text of a rule as it was. */
@@ -104,31 +109,40 @@ function readRules(css: string): string[] {
 }
 
 /**
- * Puts other rules in the place of those that the server wrote for this CSS.
- * The configured styles can have the same ones, and come first, so it takes the
- * last. Returns the sheet that has them.
+ * The configured styles can have the same rules, and come first, so it takes
+ * the last ones.
  */
-export function replaceServerRules(
-  old: string,
-  css: string,
-  sheets = getServerSheets(document).reverse(),
-): CSSStyleSheet | undefined {
-  const before = readRules(old);
-  if (!before.length) return undefined;
+function findServerRules(css: string): CSSRule[] {
+  const texts = readRules(css);
+  if (!texts.length) return [];
 
-  for (const sheet of sheets) {
-    try {
-      const { cssRules } = sheet;
-      for (let i = cssRules.length - before.length; i >= 0; i--) {
-        if (before.every((text, n) => cssRules[i + n].cssText === text)) {
-          before.forEach(() => sheet.deleteRule(i));
-          readRules(css).forEach((text, n) => sheet.insertRule(text, i + n));
-          return sheet;
-        }
+  for (const { cssRules } of getServerSheets(document)
+    .filter(canRead)
+    .reverse()) {
+    for (let i = cssRules.length - texts.length; i >= 0; i--) {
+      if (texts.every((text, n) => cssRules[i + n].cssText === text)) {
+        return texts.map((_, n) => cssRules[i + n]);
       }
-    } catch {
-      // The sheet comes from another origin.
     }
   }
-  return undefined;
+  return [];
+}
+
+/** Puts other rules in the same position. Returns whether it could. */
+export function replaceServerRules(place: ServerPlace, css: string): boolean {
+  const old = place.rules ?? findServerRules(place.css);
+  const sheet = old[0]?.parentStyleSheet;
+  // The tag can have left the page.
+  if (!sheet?.ownerNode) return false;
+
+  const index = Array.prototype.indexOf.call(sheet.cssRules, old[0]);
+  const texts = readRules(css);
+  // A rule without an effect keeps the position.
+  if (!texts.length) texts.push(':not(*) {}');
+
+  old.forEach(() => sheet.deleteRule(index));
+  place.rules = texts.map(
+    (text, n) => sheet.cssRules[sheet.insertRule(text, index + n)],
+  );
+  return true;
 }

@@ -267,7 +267,13 @@ export class StyleInjector {
     const name = hashAtRule(key + css);
     const isThere = registry.serverAtRules.has(name);
     if (isThere) {
-      this.sheetManager.serverPlaces.set(place, { serverCSS: css, name, css });
+      const { serverPlaces } = this.sheetManager;
+      // A stream can have two for one place. The last one applies.
+      if ((serverPlaces.get(place)?.name ?? name) !== name) {
+        flushStyles();
+        this.replaceServerCSS(place, '', root);
+      }
+      serverPlaces.set(place, { css, name });
     }
     return isThere;
   }
@@ -290,20 +296,16 @@ export class StyleInjector {
     root: Document | ShadowRoot = document,
   ): boolean {
     if (!this.hasServerPlace(place, root)) return false;
+
     const { serverPlaces } = this.sheetManager;
     const old = serverPlaces.get(place)!;
+    const { serverAtRules } = this.sheetManager.getRegistry(root);
+    // In Astro, the place can be one of the page before this one.
+    const isThere = serverAtRules.delete(old.name) || old.rules;
+    if (isThere && replaceServerRules(old, css)) return true;
 
-    this.sheetManager.getRegistry(root).serverAtRules.delete(old.name);
-    // A rule without an effect keeps the place. It is found by its text.
-    if (!css.trim()) css = `:not(*) { --place: ${hashString(place)}; }`;
-
-    const sheet = replaceServerRules(old.css, css);
-    if (sheet) {
-      serverPlaces.set(place, { ...old, css, sheet });
-    } else {
-      serverPlaces.delete(place);
-    }
-    return !!sheet;
+    serverPlaces.delete(place);
+    return false;
   }
 
   constructor(config: StyleInjectorConfig = {}) {

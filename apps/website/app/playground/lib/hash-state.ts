@@ -109,13 +109,18 @@ export async function upgradeHash(): Promise<void> {
 
   if (files.length === 0) return;
 
-  const { migrateTasty3 } = await import('./migrate-tasty-3.mjs');
-  const sources = migrateTasty3(files.map((file) => state[file]));
+  try {
+    const { migrateTasty3 } = await import('./migrate-tasty-3.mjs');
+    const sources = migrateTasty3(files.map((file) => state[file]));
 
-  files.forEach((file, i) => {
-    state[file] = sources[i];
-  });
-  replaceHash(encodeHash(state));
+    files.forEach((file, i) => {
+      state[file] = sources[i];
+    });
+    replaceHash(encodeHash(state));
+  } catch (error) {
+    // The page opens also with code that is not changed.
+    console.error('The code of this link stays that of Tasty 3:', error);
+  }
 }
 
 export function replaceHash(hash: string) {

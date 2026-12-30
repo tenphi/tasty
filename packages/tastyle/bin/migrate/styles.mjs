@@ -314,7 +314,8 @@ export function createStyleVisitor(file, elements, out) {
       properties.every(
         (prop) => prop.type === 'ObjectProperty' && keyOf(prop) !== 'recipe',
       );
-    for (const [base, all] of Map.groupBy(sides, baseOf)) {
+    for (const base of new Set(sides.map(baseOf))) {
+      const all = sides.filter((prop) => baseOf(prop) === base);
       // Browsers ignored a side such as `inherit`, with all others.
       const props = all.filter((prop) =>
         [...valuesIn(prop.value)].some(

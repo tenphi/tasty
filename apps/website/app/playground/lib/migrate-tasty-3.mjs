@@ -35,30 +35,41 @@ export function migrateTasty3(sources) {
   );
   const keyNames = new Set(files.flatMap((file) => [...file.keyNames]));
 
-  return files.map(({ text, notes, constants }, i) => {
+  return files.map(({ text, notes, constants, error }, i) => {
+    if (error) {
+      const change = `its code has an error (${error.message}), so only the names of the packages were changed.`;
+      return `${comment(change)}\n${text}`;
+    }
     const left = [
       ...notes.filter(({ isFixed }) => !isFixed),
       ...constants.filter(({ name }) => keyNames.has(name)),
     ];
-    return left.length > 0 ? `${comment(sources[i], left)}\n${text}` : text;
+    if (left.length === 0) return text;
+    const change =
+      'its code was changed as `tastyle migrate` does. It leaves these places to you.';
+    return `${comment(change, placesOf(left, sources[i]))}\n${text}`;
   });
 }
 
-/** The places by what to do there, as a comment. */
-function comment(source, notes) {
-  const places = Map.groupBy(notes, ({ kind, detail }) =>
+/** What is left to do, each with its places in the old code. */
+function placesOf(notes, source) {
+  // Not Map.groupBy(): Safari has it only since 17.4.
+  const texts = notes.map(({ kind, detail }) =>
     [NOTES[kind], detail].filter(Boolean).join(' '),
   );
-  const paragraphs = [...places].map(([text, notes]) => {
-    const lines = notes.map(
-      ({ start }) => `- ${source.slice(start).split('\n', 1)[0].trim()}`,
-    );
+  return [...new Set(texts)].map((text) => {
+    const lines = notes
+      .filter((_, i) => texts[i] === text)
+      .map(({ start }) => `- ${source.slice(start).split('\n', 1)[0].trim()}`);
     return [text, ...new Set(lines)].join('\n');
   });
+}
 
+/** The comment above the code: what was changed, and what is left to do. */
+function comment(change, places = []) {
   return [
-    'This link is from before Tasty 4, so its code was changed as `tastyle migrate` does. It leaves these places to you. The guide is https://tasty.style/docs/upgrade.',
-    ...paragraphs,
+    `This link is from before Tasty 4, and ${change} The guide is https://tasty.style/docs/upgrade.`,
+    ...places,
   ]
     .join('\n\n')
     .split('\n')

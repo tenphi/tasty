@@ -7,7 +7,8 @@
       "@tastyle/core/ssr/client": ["./packages/core/src/ssr/client.ts"],
       "@tastyle/core/internal/*": ["./packages/core/src/internal/*.ts"],
       "@tastyle/core/src/*": ["./packages/core/src/*"],
-      "@tastyle/*": ["./packages/*/src/index.ts"]
+      "@tastyle/*": ["./packages/*/src/index.ts"],
+      "tastyle/*": ["./packages/tastyle/*"]
     }
   },
   "include": ["packages/*/src", "packages/*/type-tests/*"],

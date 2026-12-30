@@ -649,7 +649,7 @@ function GlobalReset() {
 }
 ```
 
-Raw CSS comes after the [`globalStyles`](configuration.md#global-styles) of the configuration, so it wins over a rule there with the same weight.
+Raw CSS comes after all other styles, so it wins over a rule with the same weight, such as one in the [`globalStyles`](configuration.md#global-styles) of the configuration. A rule of a component weighs as much as two classes. Two kinds of styles from a server come after raw CSS: those of a part that it streams later, such as a `<Suspense>` boundary, and those of Server Components [with a CSP nonce](ssr.md#csp-nonce).
 
 Without an `id` the CSS is permanent, and the same text is injected once. With an `id`, as in `useRawCSS(css, { id: 'theme' })`, new CSS replaces the old. `useRawCSS(() => css, [deps], { id })` calls the function only when the deps change.
 

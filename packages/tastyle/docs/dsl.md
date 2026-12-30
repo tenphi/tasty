@@ -835,9 +835,9 @@ browser doesn't know, so `_` is enough beside it. It only detects a feature; it
 does not add an API for authoring the queried at-rule in a Tasty style object. For
 conditional stylesheet imports such as
 `@import url("scoped.css") supports(at-rule(@scope));`, use an ordinary CSS
-stylesheet or document-level `useRawCSS()`. Put imports before other rules in
-that stylesheet. Imports cannot be used in constructable stylesheets, including
-Tasty's adopted-sheet mode for Shadow DOM.
+stylesheet. An import in document-level `useRawCSS()` works only in the browser,
+because on a server other rules come first. Imports cannot be used in
+constructable stylesheets, including Tasty's adopted-sheet mode for Shadow DOM.
 
 ### `__` — Fallback Floor
 

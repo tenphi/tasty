@@ -271,15 +271,15 @@ describe('ServerStyleCollector', () => {
     expect(artifacts.map(({ kind }) => kind)).toEqual([
       'property',
       'global',
-      'raw',
       'chunk',
+      'raw',
     ]);
     expect(artifacts.map(({ order }) => order)).toEqual([0, 1, 2, 3]);
-    expect(artifacts[2].css).toBe('.raw {\n  color: red;\n}');
+    expect(artifacts[3].css).toBe('.raw {\n  color: red;\n}');
     expect(second.getArtifacts()).toEqual(artifacts);
 
     second.collectRawCSS('raw', '.raw { color: blue; }', true);
-    expect(second.getArtifacts()[2].id).not.toBe(artifacts[2].id);
+    expect(second.getArtifacts()[3].id).not.toBe(artifacts[3].id);
   });
 
   it('deduplicates chunks by cacheKey', () => {

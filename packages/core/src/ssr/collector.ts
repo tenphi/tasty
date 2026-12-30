@@ -362,9 +362,10 @@ export class ServerStyleCollector {
       ['counter-style', this.counterStyleRules, this.flushedCounterStyleKeys],
       ['function', this.functionRules, this.flushedFunctionKeys],
       ['global', this.globalStyles, this.flushedGlobalKeys],
-      ['raw', this.rawCSS, this.flushedRawKeys],
       ['chunk', this.chunks, this.flushedKeys],
       ['keyframes', this.keyframeRules, this.flushedKeyframeKeys],
+      // As in the browser, which keeps raw CSS in the last sheet.
+      ['raw', this.rawCSS, this.flushedRawKeys],
     ];
   }
 

@@ -72,7 +72,7 @@ In a component, use [`useGlobalStyles()`](react-api.md#useglobalstyles).
 
 ### `injectRawCSS(css, options?)`
 
-Writes CSS as it is, into a `<style>` element of its own. `dispose()` deletes it:
+Writes CSS as it is, into a `<style>` element of its own, after the other ones. `dispose()` deletes it:
 
 ```ts
 import { injectRawCSS } from '@tastyle/react';

@@ -782,15 +782,17 @@ describe('SheetManager (adopted mode)', () => {
     expect(text).toContain('.reset { padding: 0; }');
   });
 
-  it('raw CSS sheet precedes main tasty sheets in adoptedStyleSheets', () => {
+  it('keeps the raw CSS sheet after the ones before and after it', () => {
     const registry = manager.getRegistry(shadowRoot);
 
-    manager.createSheet(registry, shadowRoot);
-
+    const first = manager.createSheet(registry, shadowRoot);
     manager.injectRawCSS('.raw { color: red; }', shadowRoot);
+    const second = manager.createSheet(registry, shadowRoot);
 
-    expect(shadowRoot.adoptedStyleSheets.length).toBe(2);
-    const firstSheet = shadowRoot.adoptedStyleSheets[0];
-    expect(firstSheet.cssRules[0]?.cssText).toContain('.raw');
+    const sheets = shadowRoot.adoptedStyleSheets;
+    expect(sheets).toHaveLength(3);
+    expect(sheets[0]).toBe(first.constructableSheet);
+    expect(sheets[1]).toBe(second.constructableSheet);
+    expect(sheets[2].cssRules[0]?.cssText).toContain('.raw');
   });
 });

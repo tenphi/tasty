@@ -312,12 +312,7 @@ export class SheetManager {
   createSheet(registry: RootRegistry, root: Document | ShadowRoot): SheetInfo {
     if (registry.injectionMode === 'adopted') {
       const constructableSheet = createAdoptedSheet(root as ShadowRoot);
-
-      // Append after any existing raw CSS sheet
-      (root as ShadowRoot).adoptedStyleSheets = [
-        ...(root as ShadowRoot).adoptedStyleSheets,
-        constructableSheet,
-      ];
+      this.adoptSheet(root as ShadowRoot, constructableSheet);
 
       const sheetInfo: SheetInfo = {
         sheet: null,
@@ -348,6 +343,14 @@ export class SheetManager {
     return sheetInfo;
   }
 
+  /** Adopt a sheet, before the one with raw CSS. */
+  private adoptSheet(root: ShadowRoot, sheet: CSSStyleSheet): void {
+    const sheets = [...root.adoptedStyleSheets];
+    const raw = sheets.indexOf(this.rawConstructableSheets.get(root)!);
+    sheets.splice(raw < 0 ? sheets.length : raw, 0, sheet);
+    root.adoptedStyleSheets = sheets;
+  }
+
   /** Create a style element and add it to the document. */
   private createStyleElement(
     root: Document | ShadowRoot,
@@ -363,8 +366,8 @@ export class SheetManager {
 
     style.setAttribute(attribute, '');
 
-    // Raw CSS stays after the global styles of the configuration, as on the
-    // server, also when a page writes it first.
+    // Raw CSS stays after all other rules, as on the server, also when a page
+    // writes it first.
     const raw = this.rawStyleElements.get(root);
     if (raw?.parentNode) {
       raw.before(style);
@@ -942,15 +945,13 @@ export class SheetManager {
 
   /**
    * Get or create a constructable CSSStyleSheet for raw CSS in adopted mode.
-   * The raw sheet is prepended to adoptedStyleSheets so it precedes tasty rules.
    */
   private getOrCreateRawAdoptedSheet(root: ShadowRoot): CSSStyleSheet {
     let sheet = this.rawConstructableSheets.get(root);
 
     if (!sheet) {
       sheet = createAdoptedSheet(root);
-      // Prepend raw sheet before any tasty-managed sheets for cascade ordering
-      root.adoptedStyleSheets = [sheet, ...root.adoptedStyleSheets];
+      this.adoptSheet(root, sheet);
       this.rawConstructableSheets.set(root, sheet);
       if (!this.rawCSSBlocks.has(root)) {
         this.rawCSSBlocks.set(root, new Map());

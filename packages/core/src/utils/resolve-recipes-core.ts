@@ -18,7 +18,7 @@
 import type { RecipeStyles, Styles } from '../styles/types';
 
 import { isSelector } from './is-selector';
-import { mergeStyles } from './merge-styles';
+import { keepRemovedStates, mergeStyles } from './merge-styles';
 import { warnOnceDev } from './warnings';
 
 interface ParsedRecipeGroups {
@@ -107,6 +107,7 @@ function applyRecipes(
     // A `null` removes the value of the parent, and a recipe is no parent.
     else if (rest[key] !== null) own[key] = rest[key];
   }
+  keepRemovedStates(styles, own);
 
   // A recipe can't apply another one.
   const { recipe: _nested, ...merged } = mergeStyles(

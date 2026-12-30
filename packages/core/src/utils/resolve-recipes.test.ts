@@ -3,6 +3,7 @@
  */
 import { configure, getGlobalRecipes, resetConfig } from '../config';
 import type { RecipeStyles, Styles } from '../styles/types';
+import { createRandom } from '../test/state-oracle';
 
 import { mergeStyles } from './merge-styles';
 import { resolveRecipes } from './resolve-recipes';
@@ -356,6 +357,41 @@ describe('resolveRecipes', () => {
         padding: '4x',
         fill: false,
       });
+    });
+
+    it('puts a state where the styles over the recipe move it', () => {
+      const states = { _: '#a', x: '#b', y: '#c', z: '#d' };
+      configure({ recipes: { all: { fill: states } } });
+
+      const random = createRandom(3);
+      const pick = <T>(items: T[]): T =>
+        items[Math.floor(random() * items.length)];
+      const fill = () =>
+        Object.fromEntries(
+          Array.from({ length: 1 + Math.floor(random() * 3) }, () => [
+            pick(['_', 'x', 'y', 'y', 'z', 'z']),
+            pick([null, false, '#e', '#f', '@inherit', '@inherit']),
+          ]),
+        );
+      const recipe = 'all';
+      const nested = (style: Styles): Styles => ({ Title: { Icon: style } });
+
+      for (let i = 0; i < 500; i++) {
+        const layers = [fill(), fill(), fill()];
+        const all = [{ fill: states }, ...layers.map((map) => ({ fill: map }))];
+        const [, base, ...rest] = all as Styles[];
+        // Not `toEqual()`, which doesn't see the order.
+        const expected = JSON.stringify(mergeStyles(...(all as Styles[])).fill);
+        const over = mergeStyles({ recipe, ...base }, ...rest);
+        const inside = mergeStyles(
+          nested({ recipe, ...base }),
+          ...rest.map(nested),
+        );
+        const { Icon } = resolveRecipes(inside).Title as Record<string, Styles>;
+
+        expect(JSON.stringify(resolveRecipes(over).fill)).toBe(expected);
+        expect(JSON.stringify(Icon.fill)).toBe(expected);
+      }
     });
 
     it('adds a state to the style of an earlier recipe', () => {

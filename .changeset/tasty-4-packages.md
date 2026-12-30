@@ -65,7 +65,7 @@ These changes are less common:
 - **Types of custom properties:** `'@property'` and `useProperty()` win over a type that Tasty guessed from a value. A token that refers to another one, as in `$a: '$b'`, gets its type from the styles and the keyframes of the same element, not from the order of components. A value such as `1em` or `light-dark()` has no type, so in a preset or a token it follows the element that uses it, and so does a token that refers to it, in any component.
 - **Shadow DOM:** states of the host work, custom properties can transition, and a root keeps its styles while its host is out of the page.
 - **React Aria:** a function as `className` works together with `styles`.
-- **TypeScript:** the types pass with `skipLibCheck: false`, and a library can publish types made of any documented function.
+- **TypeScript:** the types pass with `skipLibCheck: false`, and a library can publish types made of any documented function. With TypeScript 5 and 6, the first component takes less than a second to check, not about 10, so an editor suggests its props at once.
 - **Warnings in development** also show in Vite apps, and there are more of them: for a color that CSS can't read, such as `#dark/50`, for a second color in a style or a CSS property that takes one, for the name of a property in place of its value, such as `fill: '##purple'` or `caretColor: '##purple'`, for keys such as `h1` or `WebkitMask`, which are no styles, and for two `useGlobalStyles()` calls with one selector on the server.
 - **Tools:** `tastyle styles` knows the arguments and variables of a `@function`.
 - **Restricted pages:** Tasty loads where `localStorage` is blocked, as in a sandboxed iframe. With a CSP nonce, client components keep their styles after a navigation.

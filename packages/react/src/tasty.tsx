@@ -4,7 +4,6 @@ import type {
   ElementType,
   FunctionComponent,
   JSX,
-  PropsWithoutRef,
   ReactNode,
   RefAttributes,
 } from 'react';
@@ -472,6 +471,19 @@ type ModPropsKeys<M extends ModPropsInput> = M extends readonly (infer K)[]
 type TokenPropsKeys<TP extends TokenPropsInput> =
   TP extends readonly (infer K)[] ? K & string : keyof TP & string;
 
+/** The props whose types come from Tasty, not from the `as` props. */
+type TastyKeys<
+  K extends StyleList,
+  M extends ModPropsInput,
+  TP extends TokenPropsInput,
+> =
+  | TastySpecificKeys
+  | keyof TastyCustomProps
+  | keyof ExtraBaseStyleProps
+  | K[number]
+  | ModPropsKeys<M>
+  | TokenPropsKeys<TP>;
+
 /**
  * Props type for tasty elements that combines:
  * - AllBasePropsWithMods for style props with strict tokens type
@@ -487,6 +499,9 @@ type TokenPropsKeys<TP extends TokenPropsInput> =
  * supply the authoritative attribute types. The `AllHTMLAttributes<HTMLElement>`
  * baseline is preserved so generic HTML attributes still work even when `as`
  * is a component type with a narrower prop API.
+ *
+ * One `Omit` for the baseline and one for the `as` props: around both at once,
+ * TypeScript 5 and 6 compare the props of every tag, for about 10 seconds.
  */
 export type TastyElementProps<
   K extends StyleList,
@@ -496,27 +511,14 @@ export type TastyElementProps<
   TP extends TokenPropsInput = readonly never[],
 > = Omit<
   AllBasePropsWithMods<K, M, TP>,
-  Exclude<
-    keyof ResolveAsProps<AsType>,
-    | TastySpecificKeys
-    | keyof TastyCustomProps
-    | keyof ExtraBaseStyleProps
-    | K[number]
-    | ModPropsKeys<M>
-    | TokenPropsKeys<TP>
-  >
+  Exclude<keyof ResolveAsProps<AsType>, TastyKeys<K, M, TP>>
 > &
   WithVariant<V> &
   Omit<
-    Omit<AllHTMLAttributes<HTMLElement>, keyof ResolveAsProps<AsType>> &
-      ResolveAsProps<AsType>,
-    | TastySpecificKeys
-    | keyof TastyCustomProps
-    | keyof ExtraBaseStyleProps
-    | K[number]
-    | ModPropsKeys<M>
-    | TokenPropsKeys<TP>
-  >;
+    AllHTMLAttributes<HTMLElement>,
+    keyof ResolveAsProps<AsType> | TastyKeys<K, M, TP>
+  > &
+  Omit<ResolveAsProps<AsType>, TastyKeys<K, M, TP>>;
 
 /** Statics React itself reads, as a type (see `REACT_STATICS`). */
 type ReactStaticKey =
@@ -630,10 +632,22 @@ export type TastyPolymorphicComponent<
   M extends ModPropsInput,
   TP extends TokenPropsInput,
 > = TastyFunctionComponent<
-  PropsWithoutRef<TastyElementProps<K, V, DefaultAs, M, TP>> &
-    RefAttributes<unknown>
+  TastyElementProps<K, V, DefaultAs, M, TP> & RefAttributes<unknown>
 >;
 
+// What an editor suggests in options that don't match yet, such as an empty
+// name in `styleProps`: TypeScript takes the first overload for it. A component
+// has `call`, as every function does, and goes to the next one.
+export function tasty<
+  K extends StyleList = readonly never[],
+  V extends VariantMap = VariantMap,
+  E extends ElementsDefinition = Record<string, never>,
+  AsType extends ElementType = 'div',
+  M extends ModPropsInput = readonly never[],
+  TP extends TokenPropsInput = readonly never[],
+>(
+  options: TastyElementOptions<K, V, E, AsType, M, TP> & { call?: never },
+): TastyPolymorphicComponent<AsType, K, V, M, TP> & SubElementComponents<E>;
 export function tasty<
   Props extends PropsWithStyles,
   DefaultProps extends Partial<Props> = Partial<Props>,
@@ -650,8 +664,8 @@ export function tasty<
 ): ComponentType<TastyExtensionProps<Props, DefaultProps, K, V, M, TP>> &
   ComponentStatics<C> &
   (string extends keyof E ? unknown : SubElementComponents<E>);
-// The last overload, because TypeScript 7 reports only the errors of the last
-// one that takes as many arguments as the call.
+// The same as the first one, because TypeScript 7 reports only the errors of the
+// last one that takes as many arguments as the call.
 //
 // An omitted styleProps list must not infer the entire StyleList constraint:
 // that would claim every CSS name, including the `as` component's own props.

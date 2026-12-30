@@ -130,6 +130,13 @@ function writeKeyframes(
       state.contentToName.delete(slot.cacheKey);
       state.namedSlots.delete(providedName);
     }
+
+    // The injector leaves a rule of the server on the page, where it can win.
+    const css = formatKeyframesCSS(providedName, steps);
+    const injector = getGlobalInjector();
+    if (!injector.takeServerCSS(providedName, '', css, options?.root)) {
+      injector.replaceServerCSS(providedName, '', options?.root);
+    }
   }
 
   const result = keyframes(steps, {
@@ -143,14 +150,7 @@ function writeKeyframes(
   if (providedName) {
     state.namedSlots.set(providedName, {
       cacheKey,
-      dispose: () => {
-        result.dispose();
-        // The injector leaves a rule of the server on the page.
-        const css = formatKeyframesCSS(providedName, steps);
-        const injector = getGlobalInjector();
-        injector.takeServerCSS(providedName, '', css, options?.root);
-        injector.replaceServerCSS(providedName, '', options?.root);
-      },
+      dispose: result.dispose,
     });
   }
 

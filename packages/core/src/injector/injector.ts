@@ -272,6 +272,14 @@ export class StyleInjector {
     return isThere;
   }
 
+  /** Whether the CSS of the server has this place, also after `destroy()`. */
+  hasServerPlace(
+    place: string,
+    root: Document | ShadowRoot = document,
+  ): boolean {
+    return root === document && this.sheetManager.serverPlaces.has(place);
+  }
+
   /**
    * Changes what the server wrote for a place, until `destroy()`. Returns
    * whether it could.
@@ -281,9 +289,9 @@ export class StyleInjector {
     css: string,
     root: Document | ShadowRoot = document,
   ): boolean {
+    if (!this.hasServerPlace(place, root)) return false;
     const { serverPlaces } = this.sheetManager;
-    const old = serverPlaces.get(place);
-    if (!old || root !== document) return false;
+    const old = serverPlaces.get(place)!;
 
     this.sheetManager.getRegistry(root).serverAtRules.delete(old.name);
     // A rule without an effect keeps the place. It is found by its text.

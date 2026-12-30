@@ -88,11 +88,14 @@ function writeRawCSS(
   const root = options?.root;
   const slots = getClientSlots(root ?? document);
   const last = slots.get(key);
-  // Empty CSS only takes the place of other CSS.
-  if (last === css || (last === undefined && !css.trim())) return css;
-  slots.set(key, css);
+  if (last === css) return css;
 
   const injector = getGlobalInjector();
+  const isNew = last === undefined && !injector.hasServerPlace(key, root);
+  // Empty CSS only takes the place of other CSS.
+  if (isNew && !css.trim()) return css;
+  slots.set(key, css);
+
   if (last !== undefined || !injector.takeServerCSS(key, key, css, root)) {
     injector.injectRawCSS(css, options, key);
   }

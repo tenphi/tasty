@@ -173,7 +173,10 @@ describe.each(places)('$title', ({ html, renders: [first, next] }) => {
   });
 
   it('replaces them after destroy() too', () => {
-    hydrate(first);
+    const collector = new ServerStyleCollector();
+    serverRender(collector, first);
+    receive(collector, document.body);
+    first();
     show(html);
     for (const render of [next, next, first, next]) {
       destroy();
@@ -237,6 +240,17 @@ describe('the same CSS in two places', () => {
     clearA();
     expect(valueOf('opacity')).toBe('0.5');
     clearB();
+    expect(valueOf('opacity')).toBe('1');
+  });
+
+  it.each([
+    [globalStyles(styles), globalStyles({})],
+    [rawCSS(css, 'a'), rawCSS('', 'a')],
+  ])('is emptied after destroy() too (%#)', (full, empty) => {
+    hydrate(full);
+    show('<p class="x">');
+    destroy();
+    empty();
     expect(valueOf('opacity')).toBe('1');
   });
 

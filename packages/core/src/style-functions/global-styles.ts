@@ -102,8 +102,15 @@ export function emitGlobalStyles(
 
   const rendered = renderStyles(resolvedStyles, selector) as StyleResult[];
 
+  const place = `global:${slotKey}`;
   // An update without CSS still takes the old rules away.
-  if (rendered.length === 0 && !existing) return;
+  if (
+    rendered.length === 0 &&
+    !existing &&
+    !(slots && getGlobalInjector().hasServerPlace(place, options?.root))
+  ) {
+    return;
+  }
 
   // Animated rules name keyframes that have to exist: emit them under the
   // resolved names the class path uses, and point the rules at those names.
@@ -155,7 +162,6 @@ export function emitGlobalStyles(
     const releaseKeyframes = holdKeyframes(keyframes, options?.root);
 
     const injector = getGlobalInjector();
-    const place = `global:${slotKey}`;
     markStylesGenerated();
     if (!existing && injector.takeServerCSS(place, key, css, options?.root)) {
       // What injectGlobal() does with the rules that it writes.

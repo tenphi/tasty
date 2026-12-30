@@ -30,7 +30,7 @@ import {
   readNameToken,
 } from './const';
 import { StyleParser } from './parser';
-import { countOpenParens, scan } from './tokenizer';
+import { findOpenEnd, scan } from './tokenizer';
 import type {
   ClassifiedToken,
   ParserOptions,
@@ -189,7 +189,7 @@ function classifyReplacement(
 /** Where the parenthesis that opens at `openIdx` closes. */
 function closingParen(token: string, openIdx: number): number {
   let end = -1;
-  countOpenParens(token.slice(openIdx + 1), (index) => {
+  findOpenEnd(token.slice(openIdx + 1), (index) => {
     if (end < 0) end = openIdx + 1 + index;
   });
   return end;
@@ -333,6 +333,26 @@ function resolveUntilStable(
   return current;
 }
 
+/**
+ * Whether something in a value stays open, as in `drop-shadow(` and `"it`. Then
+ * the CSS after it, up to its end, would be a part of the value.
+ */
+export function breaksCSS(value: string): boolean {
+  const end = /["'([]|\/\*/.test(value) && findOpenEnd(value);
+  if (!end) return false;
+
+  checkInDevBuild(() =>
+    warnOnceInDevBuild(
+      `open-end:${value}`,
+      `"${value}" is ignored: ` +
+        (/["']/.test(end)
+          ? 'a quote is not closed on its line.'
+          : `a "${end}" is missing.`),
+    ),
+  );
+  return true;
+}
+
 export function classify(
   raw: string,
   opts: ParserOptions,
@@ -341,16 +361,7 @@ export function classify(
   const token = raw.trim();
   if (!token) return DROPPED;
 
-  // A `)` that is missing, as in `drop-shadow(`, would break the CSS after it.
-  if (token.includes('(') && countOpenParens(token) !== 0) {
-    checkInDevBuild(() =>
-      warnOnceInDevBuild(
-        `unmatched-parentheses:${token}`,
-        `"${token}" is ignored: a ")" is missing.`,
-      ),
-    );
-    return DROPPED;
-  }
+  if (breaksCSS(token)) return DROPPED;
 
   // Quoted string literals should be treated as value tokens (e.g., "" for content)
   if (

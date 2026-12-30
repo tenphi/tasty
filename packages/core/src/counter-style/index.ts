@@ -6,6 +6,7 @@
  */
 
 import type { CounterStyleDescriptors } from '../injector/types';
+import { breaksCSS } from '../parser/classify';
 
 // ============================================================================
 // CSS Formatting
@@ -35,7 +36,7 @@ export function formatCounterStyleDeclarations(
 
   for (const [key, cssName] of Object.entries(COUNTER_STYLE_DESCRIPTOR_MAP)) {
     const value = descriptors[key as keyof CounterStyleDescriptors];
-    if (value !== undefined) {
+    if (value !== undefined && !breaksCSS(String(value))) {
       parts.push(`${cssName}: ${value};`);
     }
   }

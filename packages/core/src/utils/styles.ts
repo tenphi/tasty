@@ -379,8 +379,8 @@ export function parseStyle(value: StyleValue): ProcessedStyle {
   return getOrCreateParser().process(str);
 }
 
-/** What only the parser can read: a `$name`, and a sign that breaks the value. */
-const RE_PARSED_SIGN = /[$;{}]/;
+/** What only the parser can read: a `$name`, and what can break the CSS. */
+const RE_PARSED_SIGN = /[$;{}"'([]|\/\*/;
 
 /**
  * Substitute custom-property references (`$ident` → `var(--ident)`) inside a
@@ -392,10 +392,8 @@ const RE_PARSED_SIGN = /[$;{}]/;
  * `display: '$my-display'` emitted `display: $my-display`, which the browser
  * drops as invalid.
  *
- * Values without a `$` skip the parser entirely, so pass-through behaviour (and
- * the parser's case folding) is unchanged for every value that was already
- * valid CSS. The result is empty for a value that the parser dropped, and an
- * empty declaration isn't written.
+ * Values with none of these signs skip the parser. The result is empty for a
+ * value that the parser dropped, and an empty declaration isn't written.
  */
 export function resolveCustomProperties(value: string): string {
   return RE_PARSED_SIGN.test(value) ? parseStyle(value).output : value;

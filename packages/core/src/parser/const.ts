@@ -1,4 +1,4 @@
-import { countOpenParens } from './tokenizer';
+import { findOpenEnd } from './tokenizer';
 
 export const CSS_WIDE_KEYWORDS = new Set([
   'initial',
@@ -124,9 +124,7 @@ export function isCompound(token: string): boolean {
 
   const plus = token.lastIndexOf('+#');
   return (
-    plus !== -1 &&
-    !/["'\\]/.test(token) &&
-    countOpenParens(token.slice(0, plus)) === 0
+    plus !== -1 && !/["'\\]/.test(token) && !findOpenEnd(token.slice(0, plus))
   );
 }
 

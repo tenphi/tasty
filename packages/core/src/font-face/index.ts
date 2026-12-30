@@ -6,12 +6,14 @@
  */
 
 import type { FontFaceDescriptors } from '../injector/types';
+import { breaksCSS } from '../parser/classify';
 
 // ============================================================================
 // CSS Formatting
 // ============================================================================
 
 const FONT_FACE_DESCRIPTOR_MAP: Record<string, string> = {
+  src: 'src',
   fontWeight: 'font-weight',
   fontStyle: 'font-style',
   fontStretch: 'font-stretch',
@@ -36,11 +38,10 @@ export function formatFontFaceDeclarations(
   const parts: string[] = [];
 
   parts.push(`font-family: "${family}";`);
-  parts.push(`src: ${descriptors.src};`);
 
   for (const [key, cssName] of Object.entries(FONT_FACE_DESCRIPTOR_MAP)) {
     const value = descriptors[key as keyof FontFaceDescriptors];
-    if (value !== undefined) {
+    if (value !== undefined && !breaksCSS(String(value))) {
       parts.push(`${cssName}: ${value};`);
     }
   }

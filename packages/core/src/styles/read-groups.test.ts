@@ -415,6 +415,7 @@ describe('a part that a style does not read', () => {
     { fontSize: '1x', letterSpacing: '0', lineHeight: '1.5' },
     { font: '"Source Sans 3", Font2, serif' },
     { font: '$font-sans', fontFamily: '($font-sans, Arial)' },
+    { font: String.raw`Exo\ 2, Bob\'s` },
   ])('has none in a right value: %o', (styles) => {
     declarationsOf(styles);
     expect(warn).not.toHaveBeenCalled();
@@ -446,6 +447,27 @@ describe('a part that a style does not read', () => {
       );
       expect(warn).not.toHaveBeenCalled();
     });
+  });
+
+  it.each<Styles>([
+    { fontFamily: "Bob's Font" },
+    { font: "Bob's Font" },
+    { display: 'flex"' },
+    { textTransform: 'uppercase"' },
+    { whiteSpace: 'nowrap /* a' },
+    { content: '"→' },
+    { textOverflow: '"…' },
+    { gridAreas: '"a b' },
+    { gridColumns: '[full-start 1fr' },
+    { image: 'url("a.png)' },
+    { shadow: "it's" },
+    { $quote: "it's" },
+    { '#quote': "it's" },
+  ])('leaves out a value that takes the next style with it: %o', (styles) => {
+    expect(declarationsOf({ ...styles, opacity: '1' })).toBe('opacity: 1;');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/ is ignored: a .+ is (missing|not closed)/),
+    );
   });
 
   it('has no warning in production', () => {

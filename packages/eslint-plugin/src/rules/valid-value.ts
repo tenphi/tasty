@@ -88,7 +88,7 @@ export default createRule<[], MessageIds>({
         "The state '{{state}}' of '{{property}}' is undefined, so it does nothing. Remove it, or write false for a state without a value.",
       nullState:
         "The state '{{state}}' of '{{property}}' is null, which removes the state from the styles below. There are none here, so it does nothing. Remove it, or write false for a state without a value.",
-      unbalancedParens: 'Unbalanced parentheses in value.',
+      unbalancedParens: 'A quote or a parenthesis in the value has no pair.',
       unexpectedMod:
         "Unrecognized token '{{mod}}' in '{{property}}' value. This may be a typo.",
       unexpectedColor:
@@ -210,7 +210,7 @@ export default createRule<[], MessageIds>({
       if (property[0] === '$' || SKIP_PROPERTIES.has(property)) return;
 
       const result = parseValue(value, parserOptions);
-      // Only a value with unbalanced parentheses is not split into groups.
+      // Only a value with a quote or a parenthesis without a pair has no groups.
       if (result.groups.length === 0) {
         context.report({ node, messageId: 'unbalancedParens' });
         return;

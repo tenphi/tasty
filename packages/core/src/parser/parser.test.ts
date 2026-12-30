@@ -2190,6 +2190,44 @@ describe('math without spaces or parentheses', () => {
       '[Tasty] "rgb(" is ignored: a ")" is missing.',
     );
   });
+
+  // Each one would take the CSS after it into the value.
+  test.each([
+    [`it's`, 'a quote is not closed on its line'],
+    ['"→', 'a quote is not closed on its line'],
+    ['"a\\"', 'a quote is not closed on its line'],
+    ['"a\nb"', 'a quote is not closed on its line'],
+    [`url(it's.png)`, 'a quote is not closed on its line'],
+    ['[full-start 1fr', 'a "]" is missing'],
+    ['rgb(0 0 [0)', 'a "]" is missing'],
+    ['/*', 'a "*/" is missing'],
+  ])('%s is not closed', (value, problem) => {
+    expect(new StyleParser().process(value).output).toBe('');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `[Tasty] "${value}" is ignored: ${problem}.`,
+    );
+  });
+
+  test.each([
+    String.raw`"it's" 'a "b"' "a\"b"`,
+    String.raw`Bob\'s Exo\ 2, a\(b`,
+    '"a\\\nb"',
+    '[a "(" b] 1fr [c]',
+    'url(a/*b.png)',
+    'a"]"',
+  ])('%s is closed', (value) => {
+    expect(new StyleParser().process(value).output).toBe(value);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('keeps what is in brackets, and an escaped space, in one token', () => {
+    const { groups } = new StyleParser().process(String.raw`[a b] c\ d, e`);
+
+    expect(groups.map((group) => group.all)).toEqual([
+      ['[a b]', String.raw`c\ d`],
+      ['e'],
+    ]);
+  });
 });
 
 describe('broken color values', () => {

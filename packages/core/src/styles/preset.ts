@@ -107,7 +107,9 @@ function resolveFontFamily(
   const { output } = parseStyle(font);
   if (CSS_WIDE_KEYWORDS.has(output)) return output;
 
-  return `${resolveCustomProperties(font)}, ${SANS_FONT}`;
+  const family = resolveCustomProperties(font);
+  // The parser dropped a value that breaks the CSS.
+  return family && `${family}, ${SANS_FONT}`;
 }
 
 /**

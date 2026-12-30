@@ -1,4 +1,4 @@
-export { scanTokens, checkBracketBalance } from './utils.js';
+export { scanTokens, isBalanced } from './utils.js';
 export {
   parseValue,
   flattenTokens,

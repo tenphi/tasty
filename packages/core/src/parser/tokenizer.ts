@@ -16,7 +16,8 @@ const isWhitespace = (ch: string | undefined): boolean =>
  * - Whitespace separates tokens.
  * - A comma ends a group, and a slash with whitespace around it (`a / b`) ends a
  *   part. Any other slash (`center/cover`) stays in its token.
- * - Quoted strings and parentheses, with everything in them, stay whole.
+ * - Quoted strings, parentheses and brackets, with everything in them, stay
+ *   whole. A character after a `\` is a letter.
  */
 export function scan(src: string, cb: TokenCallback): void {
   let depth = 0;
@@ -44,10 +45,14 @@ export function scan(src: string, cb: TokenCallback): void {
   for (; i < src.length; i++) {
     const ch = src[i];
 
+    if (ch === '\\') {
+      i++;
+      continue;
+    }
+
     // quote mode
     if (inQuote) {
-      if (ch === '\\') i++;
-      else if (ch === inQuote) inQuote = 0;
+      if (ch === inQuote) inQuote = 0;
       continue;
     }
     if (ch === '"' || ch === "'") {
@@ -56,11 +61,11 @@ export function scan(src: string, cb: TokenCallback): void {
     }
 
     // Parenthesis tracking keeps separators inside any function together.
-    if (ch === '(') {
+    if (ch === '(' || ch === '[') {
       depth++;
       continue;
     }
-    if (ch === ')') {
+    if (ch === ')' || ch === ']') {
       if (depth) depth--;
       continue;
     }
@@ -94,29 +99,42 @@ export function scan(src: string, cb: TokenCallback): void {
 }
 
 /**
- * How many parentheses of `src` stay open at its end. Quoted ones don't count,
- * and one that closes nothing is ignored after `onExtraClose` gets its index.
+ * What closes the text that is still open at the end of `src`: a quote, `)`, `]`
+ * or a comment. It is empty when nothing is open. A quote stays open at the end
+ * of its line, as in CSS.
+ *
+ * A `)` that closes nothing is ignored after `onExtraClose` gets its index.
  */
-export function countOpenParens(
+export function findOpenEnd(
   src: string,
   onExtraClose?: (index: number) => void,
-): number {
-  let depth = 0;
-  let inQuote: string | 0 = 0;
+): string {
+  // The last one that opened comes first.
+  let ends = '';
+
   for (let i = 0; i < src.length; i++) {
     const ch = src[i];
+    const end = ends[0];
 
-    if (inQuote) {
-      if (ch === '\\') i++;
-      else if (ch === inQuote) inQuote = 0;
+    if (ch === '\\') {
+      i++;
+    } else if (ch === end) {
+      ends = ends.slice(1);
+    } else if (end === '"' || end === "'") {
+      if (ch === '\n') return end;
     } else if (ch === '"' || ch === "'") {
-      inQuote = ch;
+      ends = ch + ends;
     } else if (ch === '(') {
-      depth++;
+      ends = ')' + ends;
+    } else if (ch === '[') {
+      ends = ']' + ends;
     } else if (ch === ')') {
-      if (depth) depth--;
-      else onExtraClose?.(i);
+      onExtraClose?.(i);
+    } else if (ch === '/' && src[i + 1] === '*' && !end) {
+      // In parentheses, it can be the address of a `url()`.
+      return '*/';
     }
   }
-  return depth;
+
+  return ends[0] ?? '';
 }

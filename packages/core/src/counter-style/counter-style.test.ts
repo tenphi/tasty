@@ -21,8 +21,8 @@ describe('Counter Style Utilities', () => {
       const desc: CounterStyleDescriptors = {
         system: 'additive',
         additiveSymbols: '5 V, 4 IV, 1 I',
-        prefix: '(',
-        suffix: ')',
+        prefix: '"("',
+        suffix: '")"',
         range: '1 100',
         pad: '3 "0"',
         fallback: 'decimal',
@@ -31,8 +31,8 @@ describe('Counter Style Utilities', () => {
       const css = formatCounterStyleRule('roman', desc);
       expect(css).toContain('system: additive');
       expect(css).toContain('additive-symbols: 5 V, 4 IV, 1 I');
-      expect(css).toContain('prefix: (');
-      expect(css).toContain('suffix: )');
+      expect(css).toContain('prefix: "("');
+      expect(css).toContain('suffix: ")"');
       expect(css).toContain('range: 1 100');
       expect(css).toContain('pad: 3 "0"');
       expect(css).toContain('fallback: decimal');
@@ -49,6 +49,12 @@ describe('Counter Style Utilities', () => {
       expect(css).not.toContain('suffix');
       expect(css).not.toContain('range');
       expect(css).not.toContain('pad');
+    });
+
+    it('leaves out a descriptor that breaks the CSS after it', () => {
+      expect(
+        formatCounterStyleRule('stars', { system: 'cyclic', symbols: '"★' }),
+      ).toBe('@counter-style stars { system: cyclic; }');
     });
 
     it('should handle numeric system', () => {

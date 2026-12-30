@@ -19,11 +19,7 @@ import {
   stripComments,
 } from '../tasty-source.js';
 import { CSS_UNITS } from '../constants.js';
-import {
-  checkBracketBalance,
-  scanTokens,
-  splitTopLevelCommas,
-} from './utils.js';
+import { isBalanced, scanTokens, splitTopLevelCommas } from './utils.js';
 
 // ============================================================================
 // Types
@@ -644,10 +640,8 @@ export function parseValue(
     src = code;
   }
 
-  // Check bracket balance first
-  const bracketError = checkBracketBalance(src);
-  if (bracketError) {
-    errors.push({ message: bracketError });
+  if (!isBalanced(src)) {
+    errors.push({ message: 'A quote or a parenthesis has no pair.' });
     return { groups: [], errors };
   }
 

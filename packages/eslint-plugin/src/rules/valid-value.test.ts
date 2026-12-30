@@ -679,6 +679,24 @@ tester.run('valid-value', rule, {
       `,
       errors: [{ messageId: 'unbalancedParens' }],
     },
+    ...[
+      ['fontFamily', "Bob's Font", "Bob's Font"],
+      ['gridAreas', '"a b" "c', '"c'],
+      ['$quote', "it's", "it's"],
+    ].map(([property, value, part]) => ({
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { ${property}: ${JSON.stringify(value)} } });
+      `,
+      errors: [
+        {
+          messageId: 'tastyWarning' as const,
+          data: {
+            warning: `"${part}" is ignored: a quote is not closed on its line.`,
+          },
+        },
+      ],
+    })),
     {
       code: `
         import { tasty } from '@tastyle/react';

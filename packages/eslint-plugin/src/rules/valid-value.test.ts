@@ -695,9 +695,12 @@ tester.run('valid-value', rule, {
     {
       code: `
         import { tasty } from '@tastyle/react';
-        tasty({ styles: { cursor: 'a)' } });
+        tasty({ styles: { cursor: 'a)', gridColumns: 'a] 1fr' } });
       `,
-      errors: [{ messageId: 'unbalancedParens' }],
+      errors: [
+        { messageId: 'unbalancedParens' },
+        { messageId: 'unbalancedParens' },
+      ],
     },
     ...[
       ['fontFamily', "Bob's Font"],

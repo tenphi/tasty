@@ -1,6 +1,6 @@
 # tasty/valid-value
 
-Reports what Tasty cannot read in the value of a style: unknown words, extra values, colors where none belong, an empty string, a state with nothing to do, a quote or a parenthesis without its pair, and comments.
+Reports what Tasty cannot read in the value of a style: unknown words, extra values, colors where none belong, an empty string, a state with nothing to do, a quote, a parenthesis or a bracket without its pair, and comments.
 
 **Presets:** error in recommended and strict. **Fix:** none.
 

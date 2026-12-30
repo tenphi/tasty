@@ -18,11 +18,11 @@ export function splitTopLevelCommas(src: string): string[] {
   return parts;
 }
 
-/** Whether each quote and parenthesis of a value has a pair. */
+/** Whether each quote, parenthesis and bracket of a value has a pair. */
 export function isBalanced(src: string): boolean {
   let hasExtra = false;
   const end = readSigns(src, (ch) => {
-    if (ch === ')') hasExtra = true;
+    if (ch === ')' || ch === ']') hasExtra = true;
   });
   return !end && !hasExtra;
 }

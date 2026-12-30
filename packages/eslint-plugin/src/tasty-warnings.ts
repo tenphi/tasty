@@ -107,14 +107,38 @@ function ruleFor(
   return 'valid-value';
 }
 
+function runHandlers(style: string, value: string | number): unknown[] {
+  const styles = { [style]: dropEmptyValue(style, value) };
+  return getStyleHandlers(style).map((handler) => handler(styles));
+}
+
+/**
+ * Whether a fix can write a new value in place of the old one: the CSS is the
+ * same, with no new warning, or Tasty can't read the old value.
+ */
+export function canReplace(style: string, old: string, value: string): boolean {
+  const [before, after] = [old, value].map((text) => {
+    let css = '';
+    const { size } = collectWarnings(() => {
+      getGlobalParser().clearCache();
+      css = JSON.stringify(runHandlers(style, text));
+    });
+    // `currentColor` is `currentcolor`, and a space can follow a comma.
+    return { css: css.toLowerCase().replace(/\s/g, ''), warnings: size };
+  });
+  return (
+    after.warnings < before.warnings ||
+    (after.warnings === before.warnings && after.css === before.css)
+  );
+}
+
 const readValue = memoize((text): ValueWarning[] => {
   const [style, value] = JSON.parse(text) as [string, string | number];
 
   const warnings = collectWarnings(() => {
     // The parser is one for all styles, and warns about a text once.
     getGlobalParser().clearCache();
-    const styles = { [style]: dropEmptyValue(style, value) };
-    for (const handler of getStyleHandlers(style)) handler(styles);
+    runHandlers(style, value);
   });
   return [...warnings].map(([key, message]) => ({
     rule: ruleFor(style, value, key, message),

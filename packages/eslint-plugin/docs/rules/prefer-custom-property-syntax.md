@@ -46,7 +46,7 @@ outline: '#current'
 | `transparent` | `#clear` |
 | `currentColor` | `#current` |
 
-Every fix renders the same CSS. Tasty expands `#name` only in properties that take colors, so the rule stays quiet where a color token would not expand, such as `var(--accent-color)` in `fontSize`. It leaves `var(--Gap)` too, because `$Gap` is `--gap`.
+Every fix renders the same CSS. `#name` works only in a style that takes a color, so the rule stays quiet in the others, such as for `var(--accent-color)` in `fontSize` or `padding`. It leaves `var(--Gap)` too, because `$Gap` is `--gap`.
 
 ## Where it applies
 

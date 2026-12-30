@@ -35,10 +35,10 @@ The plugin is `@tastyle/eslint-plugin` now, and checks Tasty 4, the `@tastyle` p
 - `no-unknown-state-alias` reports an alias only where it can see all of them: with `states` in the config, and not in styles that extend a component or have a spread.
 - A style that you list in `styles` has your own handler, also when Tasty has one of this name, so its values are not checked.
 - `no-nested-selector` writes `'&::before': { … }` as a sub-element.
-- Fixes no longer delete the spreads and comments of a state map, write a key twice, turn `$current-color` into `#current`, which is another color, or `var(--Gap)` into `$Gap`, which is `--gap`.
+- Fixes no longer delete the spreads and comments of a state map, write a key twice, turn `$current-color` into `#current`, which is another color, or `var(--Gap)` into `$Gap`, which is `--gap`. They no longer write a color token where a style takes no color, such as `#a` for `padding: '$a-color'`.
 - No more false reports:
-  - for values: `true` in `align`, `justify`, `place` and one side such as `paddingTop`, `flexBasis: 'content'`, `preset: '2XL'`, `svgFill: 'url(#g) #purple'`, which Tasty 4 reads, keywords, units and functions with capitals, and `/* … */` in a string or a URL.
-  - for functions: `okhsl()` and `okhst()`, your own ones such as `--tint()`, and new ones of CSS such as `if()`, `sibling-index()` and `shape()`.
+  - for values: `true` in `align`, `justify`, `place`, their longhands, `rowGap`, `fontStyle` and one side such as `paddingTop`, `flexBasis: 'content'`, `preset: '2XL'`, `svgFill: 'url(#g) #purple'`, which Tasty 4 reads, keywords, units and functions with capitals, and `/* … */` in a string or a URL.
+  - for functions: `okhsl()` and `okhst()`, your own ones such as `--tint()`, and new ones of CSS such as `if()`, `inherit()`, `sibling-index()` and `shape()`.
   - in `transition`: `maxHeight`, `-webkit-mask`, and styles such as `svgFill` and `gridColumns`.
   - for tokens such as `$fill-transition`, tokens in `light-dark()`, and those that only keyframes or `'@property'` define.
   - for a map without a default in `hide`, in a style that `variants` set too, and in a longhand next to its shorthand.

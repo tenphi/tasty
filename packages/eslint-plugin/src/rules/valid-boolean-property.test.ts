@@ -36,6 +36,12 @@ tester.run('valid-boolean-property', rule, {
       `,
     },
     {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({ styles: { alignItems: true, justifyContent: true, placeItems: true, rowGap: true, fontStyle: true } });
+      `,
+    },
+    {
       // `false` is a tombstone on every property, `fill` included — only `true`
       // is restricted.
       code: `

@@ -2,9 +2,10 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../create-rule.js';
 import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
-import { PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION } from '../constants.js';
 import { replaceInStringValue } from '../fix-utils.js';
 import { normalizeDslName } from '../tasty-source.js';
+import { getExpectation } from '../property-expectations.js';
+import { canReplace } from '../tasty-warnings.js';
 import { maskValueLiterals } from '../value-words.js';
 
 type MessageIds =
@@ -92,36 +93,22 @@ export default createRule<[], MessageIds>({
   create(context) {
     const ctx = new TastyContext(context);
 
-    /**
-     * Whether rewriting to `suggestion` actually round-trips for `property`.
-     *
-     * Every rewrite this rule offers has to render to the same CSS as what it
-     * replaces. Tasty expands `#name` per property, not globally, so a suggestion
-     * that is correct on `fill` can silently delete the declaration on `fontSize`.
-     * Suppress the report entirely rather than offer a broken fix — the rule is
-     * autofixable and runs unattended in pre-commit hooks.
-     */
-    function roundTrips(property: string, suggestion: string): boolean {
-      if (suggestion.startsWith('#')) {
-        return !PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION.has(property);
-      }
-
-      // `(token, fallback)` auto-calc form — the token inside decides.
-      if (suggestion.startsWith('(')) {
-        const inner = suggestion.slice(1);
-
-        return roundTrips(property, inner);
-      }
-
-      return true;
-    }
-
     function checkValue(
       value: string,
       node: TSESTree.Node,
       property: string,
     ): void {
       const masked = maskValueLiterals(value);
+      // `#name` works only where a style takes a color. `--fix` runs without
+      // anyone reading it, so a fix must keep the CSS.
+      const canFix = (start: number, end: number, replacement: string) =>
+        (!replacement.includes('#') || getExpectation(property).acceptsColor) &&
+        canReplace(
+          property,
+          value,
+          value.slice(0, start) + replacement + value.slice(end),
+        );
+
       // Pass 1: var(--x) / var(--x, fallback) → $x / (#x, fallback).
       // Records spans so standalone keywords inside var() aren't double-reported.
       const varSpans: Span[] = [];
@@ -139,7 +126,7 @@ export default createRule<[], MessageIds>({
         const start = match.index;
         const end = start + raw.length;
 
-        if (!roundTrips(property, suggestion)) continue;
+        if (!canFix(start, end, suggestion)) continue;
 
         if (match.index !== undefined) {
           varSpans.push({
@@ -173,7 +160,7 @@ export default createRule<[], MessageIds>({
         const start = match.index;
         const end = start + raw.length;
 
-        if (!roundTrips(property, suggestion)) continue;
+        if (!canFix(start, end, suggestion)) continue;
 
         context.report({
           node,
@@ -200,7 +187,7 @@ export default createRule<[], MessageIds>({
         const lower = match[0].toLowerCase();
         const replacement = lower === 'transparent' ? '#clear' : '#current';
 
-        if (!roundTrips(property, replacement)) continue;
+        if (!canFix(start, end, replacement)) continue;
 
         context.report({
           node,

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as tasty from '@tastyle/react';
 import { renderStyles } from '@tastyle/react';
 import type { Styles } from '@tastyle/react';
+import { Linter } from 'eslint';
 
 import { categorizeStyleKeys } from '../../core/src/chunks/definitions.js';
 import { DEFAULT_PROPERTIES } from '../../core/src/properties/defaults.js';
@@ -22,27 +23,15 @@ import {
   KNOWN_TASTY_PROPERTIES,
   POSITION_STYLES,
   PRESET_MODIFIERS,
-  PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION,
   RADIUS_SHAPES,
   SHORTHAND_MAPPING,
   SPECIAL_STYLE_KEYS,
   TRANSITION_SEMANTIC_MAPPING,
 } from './constants.js';
 import { TASTY_FUNCTION_NAMES } from './context.js';
+import plugin from './index.js';
 import { isTransitionName } from './parsers/transition.js';
 import { importsFrom } from '../harness/dev.harnesspm/scripts/lint.mjs';
-
-/**
- * The sync guard for the expansion exceptions.
- *
- * `prefer-custom-property-syntax` suppresses a rewrite when the property does not
- * expand the token form it would produce. That list is an exception to tasty's
- * general behaviour, so it can only be right if it is derived from tasty itself —
- * a hand-maintained copy drifts the moment a style handler changes, and the
- * failure mode is an autofix that deletes a declaration with no error.
- *
- * If it fails, paste the printed set into `constants.ts` — do not edit it by hand.
- */
 
 const ALL_PROPERTIES = [
   ...new Set([...KNOWN_TASTY_PROPERTIES, ...KNOWN_CSS_PROPERTIES]),
@@ -61,29 +50,40 @@ function render(property: string, value: string): string | null {
   }
 }
 
-/**
- * A property "swallows" a token when the rendered CSS still contains the literal
- * `$name` / `#name`, meaning tasty passed it through instead of expanding it. That
- * is an invalid declaration, so any rewrite producing that form is unsafe.
- */
-function propertiesSwallowing(token: string): string[] {
-  return ALL_PROPERTIES.filter((property) => {
-    const out = render(property, token);
+describe('the fixes of prefer-custom-property-syntax', () => {
+  const linter = new Linter();
 
-    return out !== null && out.includes(token);
-  });
-}
-
-describe('token expansion exceptions', () => {
-  it('finds no property that swallows a $name custom property', () => {
-    // The rule writes `$name` for every property, so each has to expand it.
-    expect(propertiesSwallowing('$test-token')).toEqual([]);
-  });
-
-  it('matches the properties that swallow a #name color token', () => {
-    expect(propertiesSwallowing('#test-token')).toEqual(
-      [...PROPERTIES_WITHOUT_COLOR_TOKEN_EXPANSION].sort(),
+  // `--fix` runs unattended, so a fix must never change the page.
+  it.each([
+    'var(--a)',
+    'var(--a-color)',
+    'var(--a-color, var(--b, transparent))',
+    '$a-color',
+    '1px solid $a-color',
+    '0 0 4px transparent',
+    'currentColor',
+  ])('write the same CSS in every style: %s', (value) => {
+    const names = ALL_PROPERTIES.filter((name) => name !== 'recipe');
+    const styles = names.map((name) => `  ${name}: '${value}',\n`);
+    const { output } = linter.verifyAndFix(
+      `import { tasty } from '@tastyle/react';\ntasty({ styles: {\n${styles.join('')}} });\n`,
+      [
+        {
+          plugins: { tasty: plugin as never },
+          rules: { 'tasty/prefer-custom-property-syntax': 'error' },
+        },
+      ],
     );
+    const fixed = [...output.matchAll(/^ {2}(\w+): '(.*)',$/gm)];
+    expect(fixed).toHaveLength(names.length);
+    expect(fixed.some(([, , after]) => after !== value)).toBe(true);
+
+    for (const [, name, after] of fixed) {
+      const css = [value, after].map((text) =>
+        render(name, text)?.toLowerCase().replace(/,\s*/g, ','),
+      );
+      expect(css[1], `${name}: '${after}'`).toBe(css[0]);
+    }
   });
 
   it('confirms tasty substitutes $name in pass-through values', () => {
@@ -97,11 +97,6 @@ describe('token expansion exceptions', () => {
     expect(render('color', '$cui-text-color-secondary')).toContain(
       'color: var(--cui-text-color-secondary);',
     );
-  });
-
-  it('still passes a #name colour token through a dimension property', () => {
-    // This is the rewrite that the list suppresses.
-    expect(render('fontSize', '#test-token')).toBe('font-size: #test-token;');
   });
 });
 
@@ -442,19 +437,13 @@ describe('`true` support', () => {
     ).toEqual([]);
   });
 
-  it('is left out only where the docs name no default', () => {
-    // Their handlers read `true`: as `center`, as no limit…
+  it('is left out only for a limit, which has no default', () => {
+    // `true` removes it, and `'initial'` says so.
     expect(
       ALL_PROPERTIES.filter(
         (name) => !BOOLEAN_TRUE_PROPERTIES.has(name) && hasDefault(name),
       ),
     ).toEqual([
-      'alignContent',
-      'alignItems',
-      'columnGap',
-      'fontStyle',
-      'justifyContent',
-      'justifyItems',
       'maxBlockSize',
       'maxHeight',
       'maxInlineSize',
@@ -463,9 +452,6 @@ describe('`true` support', () => {
       'minHeight',
       'minInlineSize',
       'minWidth',
-      'placeContent',
-      'placeItems',
-      'rowGap',
     ]);
   });
 

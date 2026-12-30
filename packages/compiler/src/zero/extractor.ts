@@ -20,6 +20,7 @@ import {
   formatKeyframesSteps,
   formatPropertyRule,
   formatPropertyTypes,
+  formatWeakRule,
   generateChunkCacheKey,
   getAnimatedRules,
   getEffectiveDefinition,
@@ -489,7 +490,8 @@ export function extractPropertiesFromStyles(
 
 /**
  * The global rules, then the ones that the styles define. With the same name,
- * the last one replaces the first.
+ * the last one replaces the first. Another file has the global one again, so it
+ * is weak, as at run time. The fonts of a family don't replace each other.
  */
 function extractRules(
   key: '@font-face' | '@counter-style' | '@function',
@@ -501,7 +503,10 @@ function extractRules(
     formatAtRules(
       { [key]: source } as Styles,
       getEffectiveDefinition,
-      (_kind, name, css) => rules.set(name, { name, css }),
+      (kind, name, css) => {
+        const isWeak = source === globalRules && kind !== 'font-face';
+        rules.set(name, { name, css: isWeak ? formatWeakRule(css) : css });
+      },
     );
   }
   return [...rules.values()];

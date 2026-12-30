@@ -196,6 +196,11 @@ describe('extractFunctionsFromStyles', () => {
       },
     );
     expect(results.map((r) => r.name)).toEqual(['--global', '--shared']);
+    // Another file can have the global rule after this one
+    expect(results[0].css).toBe(
+      '@layer tastyle { @function --global(--x) { result: var(--x); } }',
+    );
+    expect(results[1].css).not.toContain('@layer');
     // Local definition wins for the shared name
     expect(results.find((r) => r.name === '--shared')!.css).toContain(
       'result: calc(2 * var(--x));',
@@ -235,6 +240,9 @@ describe('extractCounterStyleFromStyles', () => {
       },
     );
     expect(results.map((r) => r.name)).toEqual(['global', 'shared']);
+    // Another file can have the global rule after this one
+    expect(results[0].css).toMatch(/^@layer tastyle \{ @counter-style global /);
+    expect(results[1].css).not.toContain('@layer');
     // Local definition wins for the shared name
     expect(results.find((r) => r.name === 'shared')!.css).toContain('"L"');
   });

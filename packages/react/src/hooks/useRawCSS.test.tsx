@@ -1,3 +1,4 @@
+import { computeStyles } from '@tastyle/core/src/compute-styles';
 import { configure, resetConfig } from '@tastyle/core/src/config';
 import { getRawCSSText } from '@tastyle/core/src/injector';
 import { ServerStyleCollector } from '@tastyle/core/src/ssr/collector';
@@ -52,6 +53,49 @@ describe('useRawCSS', () => {
 
     expect(calls).toBe(2);
     expect(getRawCSSText()).toContain('--call: 2');
+  });
+
+  describe('wins over a configured rule of the same weight', () => {
+    const css = '.raw-tie { color: rgb(2, 0, 0); }';
+    let element: HTMLElement;
+
+    beforeEach(() => {
+      resetConfig();
+      configure({ globalStyles: { '.raw-tie': { color: 'rgb(1 0 0)' } } });
+      element = document.body.appendChild(document.createElement('p'));
+      element.className = 'raw-tie';
+    });
+
+    afterEach(() => element.remove());
+
+    it('in the browser, before the first style', () => {
+      useRawCSS(css);
+      computeStyles({ padding: '1x' });
+
+      expect(getComputedStyle(element).color).toBe('rgb(2, 0, 0)');
+    });
+
+    it('in the browser, after the first style', () => {
+      computeStyles({ padding: '1x' });
+      expect(getComputedStyle(element).color).toBe('rgb(1, 0, 0)');
+      useRawCSS(css);
+
+      expect(getComputedStyle(element).color).toBe('rgb(2, 0, 0)');
+    });
+
+    it('on a server', () => {
+      const collector = new ServerStyleCollector();
+      registerSSRCollectorGetterGlobal(() => collector);
+      useRawCSS(css);
+      computeStyles({ padding: '1x' });
+
+      const style = document.head.appendChild(document.createElement('style'));
+      style.textContent = collector.getCSS();
+      const { color } = getComputedStyle(element);
+      style.remove();
+
+      expect(color).toBe('rgb(2, 0, 0)');
+    });
   });
 
   it('preserves replacement semantics for SSR slots', () => {

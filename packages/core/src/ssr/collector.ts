@@ -361,8 +361,8 @@ export class ServerStyleCollector {
       ['font-face', this.fontFaceRules, this.flushedFontFaceKeys],
       ['counter-style', this.counterStyleRules, this.flushedCounterStyleKeys],
       ['function', this.functionRules, this.flushedFunctionKeys],
-      ['raw', this.rawCSS, this.flushedRawKeys],
       ['global', this.globalStyles, this.flushedGlobalKeys],
+      ['raw', this.rawCSS, this.flushedRawKeys],
       ['chunk', this.chunks, this.flushedKeys],
       ['keyframes', this.keyframeRules, this.flushedKeyframeKeys],
     ];

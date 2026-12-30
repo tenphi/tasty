@@ -348,9 +348,7 @@ export class SheetManager {
     return sheetInfo;
   }
 
-  /**
-   * Create a style element and append to document
-   */
+  /** Create a style element and add it to the document. */
   private createStyleElement(
     root: Document | ShadowRoot,
     attribute = 'data-tasty',
@@ -365,8 +363,15 @@ export class SheetManager {
 
     style.setAttribute(attribute, '');
 
-    // Documents inject into their head; shadow roots accept the style directly.
-    ('head' in root && root.head ? root.head : root).appendChild(style);
+    // Raw CSS stays after the global styles of the configuration, as on the
+    // server, also when a page writes it first.
+    const raw = this.rawStyleElements.get(root);
+    if (raw?.parentNode) {
+      raw.before(style);
+    } else {
+      // Documents inject into their head; shadow roots accept the style directly.
+      ('head' in root && root.head ? root.head : root).appendChild(style);
+    }
 
     // Verify it was actually added - log only if there's a problem and we're not using forceTextInjection
     if (

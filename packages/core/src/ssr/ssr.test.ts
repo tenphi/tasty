@@ -260,6 +260,7 @@ describe('ServerStyleCollector', () => {
     for (const collector of [first, second]) {
       collector.collectProperty('color', '@property --color {}');
       collector.collectRawCSS('raw', '.raw {\n  color: red;\n}');
+      collector.collectGlobalStyles('global', '.raw { color: green; }');
       const { className } = collector.allocateClassName('shared');
       collector.collectChunk('shared', className, [
         { selector: '', declarations: 'display: flex', needsClassName: true },
@@ -269,15 +270,16 @@ describe('ServerStyleCollector', () => {
     const artifacts = first.getArtifacts();
     expect(artifacts.map(({ kind }) => kind)).toEqual([
       'property',
+      'global',
       'raw',
       'chunk',
     ]);
-    expect(artifacts.map(({ order }) => order)).toEqual([0, 1, 2]);
-    expect(artifacts[1].css).toBe('.raw {\n  color: red;\n}');
+    expect(artifacts.map(({ order }) => order)).toEqual([0, 1, 2, 3]);
+    expect(artifacts[2].css).toBe('.raw {\n  color: red;\n}');
     expect(second.getArtifacts()).toEqual(artifacts);
 
     second.collectRawCSS('raw', '.raw { color: blue; }', true);
-    expect(second.getArtifacts()[1].id).not.toBe(artifacts[1].id);
+    expect(second.getArtifacts()[2].id).not.toBe(artifacts[2].id);
   });
 
   it('deduplicates chunks by cacheKey', () => {

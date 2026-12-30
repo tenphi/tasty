@@ -649,6 +649,8 @@ function GlobalReset() {
 }
 ```
 
+Raw CSS comes after the [`globalStyles`](configuration.md#global-styles) of the configuration, so it wins over a rule there with the same weight.
+
 Without an `id` the CSS is permanent, and the same text is injected once. With an `id`, as in `useRawCSS(css, { id: 'theme' })`, new CSS replaces the old. `useRawCSS(() => css, [deps], { id })` calls the function only when the deps change.
 
 ### useKeyframes

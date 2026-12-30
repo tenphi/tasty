@@ -101,7 +101,7 @@ exports[`Advanced State Mapping - CSS Output > @media query states > should hand
 `;
 
 exports[`Advanced State Mapping - CSS Output > @media query states > should handle media queries with range syntax 1`] = `
-"@media (not (600px <= width < 900px)) and (not (width >= 900px)) {
+"@media (not ((width >= 600px) and (width < 900px))) and (not (width >= 900px)) {
   .t1qb2lcd.t1qb2lcd { grid-template-columns: minmax(1px, 1fr); }
 }
 @media (600px <= width < 900px) {

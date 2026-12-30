@@ -2202,7 +2202,10 @@ describe('excluded bounds merged into ranges', () => {
       }),
     ).toContainEqual([
       'color: red',
-      ['@media (not (480px <= width < 640px)) and (not (width >= 800px))'],
+      [
+        // Not `(not (480px <= width < 640px))`, which Next.js breaks.
+        '@media (not ((width >= 480px) and (width < 640px))) and (not (width >= 800px))',
+      ],
     ]);
   });
 

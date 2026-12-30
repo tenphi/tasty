@@ -473,6 +473,21 @@ runWithCollector(collector, () => {
 });
 ```
 
+Here, the server writes `<html>`. If React renders it, as in React Router, nothing may come before the `<!DOCTYPE html>` of the first part. Put the first styles at the end of its `<head>`, and write no other HTML yourself:
+
+```tsx
+let isFirst = true;
+const writePart = () => {
+  const part = Buffer.concat(chunks.splice(0)).toString();
+  const start = isFirst ? part.indexOf('</head>') : 0;
+  isFirst = false;
+
+  res.write(part.slice(0, start));
+  writeStyles();
+  res.write(part.slice(start));
+};
+```
+
 ---
 
 ## API Reference

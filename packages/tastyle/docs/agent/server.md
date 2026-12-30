@@ -41,6 +41,6 @@ export function start(root: HTMLElement, app: ReactElement, classes: string[]) {
 }
 ```
 
-For [streaming](../ssr.md#streaming-ssr), flush new CSS with `flushCSS()` and send each new batch of names. `getRenderedClassNames()` consumes that batch. It has the class names and, for each at-rule, a key that starts with `@`: send both.
+For [streaming](../ssr.md#streaming-ssr), flush new CSS with `flushCSS()` and send each new batch of names. When React renders `<html>` itself, as in React Router, put the first batch before its `</head>`. `getRenderedClassNames()` consumes that batch. It has the class names and, for each at-rule, a key that starts with `@`: send both.
 
 Test two requests with different components, then load with JavaScript off and on. Expect styled HTML, isolated classes and no duplicate rules on hydration. [Diagnose failures](hydrate.md)

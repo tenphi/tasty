@@ -84,6 +84,7 @@ describe('a second color', () => {
     [{ '#t': '#a + #b.04' }, '#a+#b.04'],
     [{ border: '1bw #a + #b.04' }, '1bw #a+#b.04'],
     [{ fill: '#a + #b.04' }, '#a+#b.04'],
+    [{ caretColor: '#a + #b.04' }, '#a+#b.04'],
   ])('gets the right form when only spaces are wrong: %o', (styles, right) => {
     declarationsOf(styles);
     expect(warn).toHaveBeenCalledExactlyOnceWith(
@@ -102,6 +103,98 @@ describe('a second color', () => {
     { borderColor: '#a #b' },
   ])('is right where a style takes more: %o', (styles) => {
     declarationsOf(styles);
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('a plain CSS property for a color', () => {
+  it.each<[Styles, string]>([
+    [{ caretColor: '#a #b' }, 'caret-color: var(--a-color) var(--b-color);'],
+    [
+      { outlineColor: '#a 4%, #b' },
+      'outline-color: var(--a-color) 4%, var(--b-color);',
+    ],
+    [{ borderTopColor: 'red blue' }, 'border-top-color: red blue;'],
+    [
+      { '-webkit-text-fill-color': 'red blue' },
+      '-webkit-text-fill-color: red blue;',
+    ],
+    [{ stroke: 'red blue' }, 'stroke: red blue;'],
+    [{ columnRuleColor: 'red, red blue' }, 'column-rule-color: red, red blue;'],
+  ])('takes one, and keeps what is written: %o', (styles, expected) => {
+    expect(declarationsOf(styles)).toBe(expected);
+
+    const [[name, value]] = Object.entries(styles);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `[Tasty] ${name.replace('-webkit-text-fill-color', 'textFillColor')}=` +
+        `"${value}": this style takes one color. ${PLUS}`,
+    );
+  });
+
+  it.each<[Styles, string]>([
+    [{ borderColor: '#a #b #a #b #a' }, 'this style takes at most 4 colors.'],
+    [{ borderInlineColor: '#a #b #a' }, 'this style takes at most 2 colors.'],
+    [{ scrollbarColor: '#a #b #a' }, 'this style takes at most 2 colors.'],
+    [{ borderColor: '#a, #b' }, 'this style reads no comma.'],
+    [{ stroke: 'url(#g), red' }, 'this style reads no comma.'],
+    [
+      { accentColor: 'surface' },
+      '"surface" is no color. A color token has a "#": "#surface".',
+    ],
+    [
+      { borderColor: '#a top' },
+      '"top" is no color. A color token has a "#": "#top".',
+    ],
+    [
+      { caretColor: 'none' },
+      '"none" is no color. Write "transparent", or false for no value.',
+    ],
+  ])('says what is wrong: %o', (styles, problem) => {
+    declarationsOf(styles);
+
+    const [[name, value]] = Object.entries(styles);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `[Tasty] ${name}="${value}": ${problem}`,
+    );
+  });
+
+  it.each<Styles>(
+    [
+      ...['auto', 'currentColor', 'transparent', 'inherit', 'revert-layer'],
+      ...['#a', '#a.5', '#a+#b.04', '(#a, #b)', '$a', '$a-color', 'var(--a)'],
+      ...[
+        'light-dark(#a, #b)',
+        'color-mix(in srgb, #a 4%, white)',
+        'Highlight',
+      ],
+      ...['if(media(print): red; else: blue)', 'red !important', '$$tint(#a)'],
+    ].map((caretColor) => ({ caretColor })),
+  )('takes one color: %o', (styles) => {
+    declarationsOf(styles);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it.each<Styles>([
+    { borderColor: '#a #b #a #b' },
+    { borderInlineColor: '#a #b' },
+    { borderBlockColor: '$a $b' },
+    { scrollbarColor: '#a #b' },
+    { columnRuleColor: '#a, #b, repeat(2, red)' },
+    { stroke: 'url(#g) red' },
+    { stroke: 'none' },
+    { stroke: 'context-stroke' },
+    { strokeWidth: '2' },
+    { colorScheme: 'light dark' },
+  ])('takes what CSS takes: %o', (styles) => {
+    declarationsOf(styles);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('is left alone when the project has a handler for it', () => {
+    configure({ handlers: { caretColor: () => ({ 'caret-color': 'red' }) } });
+    expect(declarationsOf({ caretColor: 'brand ##x' })).toBe(
+      'caret-color: red;',
+    );
     expect(warn).not.toHaveBeenCalled();
   });
 });

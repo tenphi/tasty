@@ -1,9 +1,14 @@
 import type { ProcessedStyle } from '../parser/types';
 import { firstColorOf, isSpacedCompound, parseStyle } from '../utils/styles';
+import type { StyleValue } from '../utils/styles';
 import { checkInDevEnv, warnOnceInDevBuild } from '../utils/warnings';
 
 import { createHandler } from './create-handler';
-import { describePropertyName, warnValue } from './read-groups';
+import {
+  describeExtraColors,
+  describePropertyName,
+  warnValue,
+} from './read-groups';
 
 /** A CSS function that gives an image. A custom one, `--name()`, can give a color. */
 const RE_IMAGE = /^(?!--)(url|[\w-]*(image-set|cross-fade|gradient))\(/;
@@ -40,18 +45,30 @@ function isNotOneColor(
   return true;
 }
 
-/** Warns about a word that is no color, such as `surface` for `#surface`. */
-export function checkColorWord(name: string, value: string): void {
+/**
+ * Warns about a word that is no color, such as `surface` for `#surface`. A word
+ * next to a color has another warning, except in a plain CSS property.
+ */
+export function checkColorWord(
+  name: string,
+  value: string,
+  isPlain?: boolean,
+): void {
   checkInDevEnv(() => {
-    const [{ all, mods, colors }] = parseStyle(value).groups;
+    const { groups } = parseStyle(value);
+    const all = groups.flatMap((group) => group.all);
     const property = describePropertyName(all);
     if (property) return warnValue(name, value, property);
 
-    const word = all.find((item) => item.toLowerCase() === mods[0]);
-    // Next to a color, it has another warning.
-    if (!word || colors.length || !/^[a-z][\w.-]*$/i.test(word)) return;
+    const [mod] = groups.flatMap(({ mods }) => mods);
+    const word = all.find((item) => item.toLowerCase() === mod);
+    if (!word || !/^[a-z][\w.-]*$/i.test(word)) return;
+    if (!isPlain && groups.some(({ colors }) => colors.length)) return;
     // The words that an SVG paint can be.
-    if (name === 'svgFill' && /^(none|context-(fill|stroke))$/.test(mods[0])) {
+    if (
+      /^(svgFill|stroke)$/.test(name) &&
+      /^(none|context-(fill|stroke))$/.test(mod)
+    ) {
       return;
     }
 
@@ -59,10 +76,48 @@ export function checkColorWord(name: string, value: string): void {
       name,
       value,
       `"${word}" is no color. ` +
-        (mods[0] === 'none'
+        (mod === 'none'
           ? 'Write "transparent", or false for no value.'
           : `A color token has a "#": "#${word}".`),
     );
+  });
+}
+
+/**
+ * Warns about what a CSS property for a color can't read. Its value goes to the
+ * page as it is written, so nothing else tells that the browser drops it.
+ */
+export function checkPlainColors(
+  name: string,
+  property: string,
+  value: StyleValue,
+): void {
+  checkInDevEnv(() => {
+    if (!/-color$|^stroke$/.test(property) || typeof value !== 'string') return;
+    // The parser warns about this one.
+    if (isSpacedCompound(value)) return;
+
+    // A value has only its first warning.
+    checkColorWord(name, value, true);
+
+    const { groups } = parseStyle(value);
+    // `column-rule-color` and the like take a list, with a color for each line.
+    const isList = property.endsWith('rule-color');
+    const counts = isList
+      ? groups.map(({ colors }) => colors.length)
+      : [groups.flatMap(({ colors }) => colors).length];
+    const max =
+      property === 'border-color'
+        ? 4
+        : /^(border-(block|inline)|scrollbar)-color$/.test(property)
+          ? 2
+          : 1;
+
+    if (counts.some((count) => count > max)) {
+      warnValue(name, value, describeExtraColors(max)!);
+    } else if (groups.length > 1 && !isList) {
+      warnValue(name, value, 'this style reads no comma.');
+    }
   });
 }
 

@@ -75,6 +75,10 @@ describe('the name of a property', () => {
     [{ padding: '$$size' }, '--size', '$size'],
     [{ width: '$$size' }, '--size', '$size'],
     [{ gap: '1x $$size' }, '--size', '$size'],
+    [{ caretColor: '##dark' }, '--dark-color', '#dark'],
+    [{ borderColor: '#a ##dark' }, '--dark-color', '#dark'],
+    [{ stroke: '$$paint' }, '--paint', '$paint'],
+    [{ columnRuleColor: '#a, ##dark' }, '--dark-color', '#dark'],
   ])('is not its value: %o', (styles, name, token) => {
     const [[style, value]] = Object.entries(styles);
     declarationsOf(styles);

@@ -52,7 +52,7 @@ Some pairs have no fixed winner, because their names don't show that they set th
 Some properties take one kind of value:
 
 - **Value only, no color and no modifier:** `gap`, `columnGap`, `rowGap`, `opacity`, `zIndex`, `order`, `flexGrow`, `flexShrink`, `flexBasis`, `aspectRatio`, `lineClamp` and `tabSize`.
-- **One color only:** `fill`, `svgFill`, `color`, `caretColor` and `accentColor`.
+- **One color only:** `fill`, `svgFill`, `color`, and CSS properties such as `caretColor`, `accentColor` and `outlineColor`.
 
 ---
 

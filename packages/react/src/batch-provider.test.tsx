@@ -8,7 +8,7 @@
  * that ever regresses; asserting on CSS text would not catch it.
  */
 import { render } from '@testing-library/react';
-import { StrictMode, useLayoutEffect, useRef } from 'react';
+import { Fragment, StrictMode, useLayoutEffect, useRef } from 'react';
 
 import { TastyBatchProvider } from './batch-provider';
 import { configure, resetConfig } from '@tastyle/core/src/config';
@@ -17,6 +17,7 @@ import {
   hasPendingStyleWrites,
   resetStyleBatch,
 } from '@tastyle/core/src/injector';
+import { resetStyleWarnings } from '@tastyle/core/src/utils/warnings';
 import { tasty } from './tasty';
 
 const WIDTH = 321;
@@ -246,4 +247,32 @@ describe('TastyBatchProvider', () => {
     expect(measured).toBe(WIDTH);
     expect(hasPendingStyleWrites()).toBe(false);
   });
+
+  it.each([true, false])(
+    'warns only without a provider (with one: %s)',
+    (hasProvider) => {
+      vi.useFakeTimers();
+      localStorage.setItem('TASTY_DEBUG', 'true');
+      const warn = vi.spyOn(console, 'warn').mockReturnValue();
+      resetStyleWarnings();
+      configure({ batchInjection: true });
+      const Provider = hasProvider ? TastyBatchProvider : Fragment;
+      const Box = tasty({ styles: { width: '10px' } });
+
+      render(
+        <>
+          <Box />
+          <Provider>
+            <Box />
+          </Provider>
+        </>,
+      );
+      vi.runAllTimers();
+
+      expect(warn).toHaveBeenCalledTimes(hasProvider ? 0 : 1);
+      warn.mockRestore();
+      localStorage.removeItem('TASTY_DEBUG');
+      vi.useRealTimers();
+    },
+  );
 });

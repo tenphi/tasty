@@ -546,7 +546,7 @@ export class StyleInjector {
       }
       registry.unusedSince.set(className, Date.now());
 
-      const queued = enqueueStyleWrite(() => {
+      enqueueStyleWrite(() => {
         if (applySheetWrite()) return;
         // Insertion failed. Fall back to the "allocated but not injected"
         // state so a later render retries, matching the unbatched path.
@@ -559,26 +559,7 @@ export class StyleInjector {
 
       return {
         className,
-        dispose: pin
-          ? () => {
-              // Still queued and this was the only owner: drop the write and the
-              // reservation rather than leaving an orphan rule for GC to find.
-              if (
-                !queued.done &&
-                registry.pinCounts.get(className) === 1 &&
-                registry.rules.get(className)?.ruleIndex === PENDING_RULE_INDEX
-              ) {
-                queued.cancelled = true;
-                registry.rules.delete(className);
-                if (cacheKey) {
-                  registry.cacheKeyToClassName.delete(cacheKey);
-                }
-                registry.pinCounts.set(className, 0);
-                return;
-              }
-              this.unpin(className, registry);
-            }
-          : noop,
+        dispose: pin ? () => this.unpin(className, registry) : noop,
       };
     }
 

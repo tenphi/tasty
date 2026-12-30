@@ -64,6 +64,7 @@ These changes are less common:
 - **More CSS in the values:** `outline: 'auto'`, `radius: '1r / 2r'`, `border: 'thin'`, `padding: '2x inherit'`, tokens such as `$2xl`, and the states `@media(print)` and `@($size=2x)`.
 - **No mixed-up styles:** a map with `size=big` and `size^=b`, or `@($gap=0px)` and `@($gap)`, loses no rule. `[data-size=""]` and `size` are two states. `width: '2rem'` and `width: '40em'` get two classes.
 - **Types of custom properties:** `'@property'` and `useProperty()` win over a type that Tasty guessed from a value. A token that refers to another one, as in `$a: '$b'`, gets its type from the styles and the keyframes of the same element, not from the order of components. A value such as `1em` or `light-dark()` has no type, so in a preset or a token it follows the element that uses it, and so does a token that refers to it, in any component.
+- **Batching:** with `batchInjection: true`, a render that React throws away no longer lets a later layout effect measure an element without its styles. The warning about a missing provider doesn't show when the provider is only further down.
 - **Shadow DOM:** states of the host work, custom properties can transition, and a root keeps its styles while its host is out of the page.
 - **React Aria:** a function as `className` works together with `styles`.
 - **TypeScript:** the types pass with `skipLibCheck: false`, and a library can publish types made of any documented function.

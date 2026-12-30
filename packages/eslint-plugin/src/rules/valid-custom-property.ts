@@ -4,7 +4,6 @@ import { TastyContext } from '../context.js';
 import { stringStyleValueListeners } from '../style-values.js';
 import { BUILT_IN_CUSTOM_PROPERTIES } from '../constants.js';
 import { isTransitionName } from '../parsers/transition.js';
-import { objectEntries } from '../utils.js';
 import { scanValueWords } from '../value-words.js';
 
 type MessageIds = 'invalidSyntax' | 'unknownProperty';
@@ -70,7 +69,7 @@ export default createRule<[], MessageIds>({
       );
     }
 
-    const listeners = stringStyleValueListeners(ctx, checkValue, {
+    return stringStyleValueListeners(ctx, checkValue, {
       onDeclaration(name) {
         if (/^\$[^$]/.test(name)) fileCustomProperties.add(name);
       },
@@ -93,22 +92,5 @@ export default createRule<[], MessageIds>({
         }
       },
     });
-
-    return {
-      ...listeners,
-      // `'--progress'` in an inline `style` sets the property of `$progress`.
-      JSXAttribute(node: TSESTree.JSXAttribute) {
-        listeners.JSXAttribute(node);
-        if (
-          node.name.name !== 'style' ||
-          node.value?.type !== 'JSXExpressionContainer'
-        )
-          return;
-        for (const { name } of objectEntries(node.value.expression)) {
-          if (name.startsWith('--'))
-            fileCustomProperties.add('$' + name.slice(2));
-        }
-      },
-    };
   },
 });

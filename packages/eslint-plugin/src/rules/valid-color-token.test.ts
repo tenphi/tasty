@@ -86,6 +86,7 @@ tester.run('valid-color-token', rule, {
       `tasty({ tokenProps: { tone: '#glow' } });`,
       `<Card tokens={{ '#glow': color }} />;`,
       `<Card tokens={{ ['#glow']: color } as Tokens} />;`,
+      `<Card style={{ ['--glow-color' as string]: color }} />;`,
     ].map((declaration) => ({
       code: `
         import { tasty } from '@tastyle/react';

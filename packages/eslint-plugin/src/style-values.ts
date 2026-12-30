@@ -15,8 +15,8 @@ interface ValueListenerOptions {
    * Gets each key that can declare a token, for the rules that check that a
    * token exists: the keys of every style object, of keyframe steps and of
    * property definitions, those of `tokens` in `configure()`, on an element and
-   * in the options of a component, the tokens of its `tokenProps`, and the name
-   * in `useProperty()`.
+   * in the options of a component, the tokens of its `tokenProps` and of an
+   * inline `style`, and the name in `useProperty()`.
    */
   onDeclaration?: (name: string) => void;
   /** Rewrites that depend on Tasty semantics need evidence beyond the prop name. */
@@ -102,16 +102,18 @@ export function styleValueListeners(
     for (const { name } of objectEntries(node)) options.onDeclaration(name);
   }
 
-  /** The `tokens` of an element or a component. A key can be `['$size']`. */
+  /** The `tokens` of an element or a component. */
   function declareTokens(node: TSESTree.Node): void {
-    const tokens = unwrapExpression(node);
-    if (tokens.type !== 'ObjectExpression') return;
-    for (const prop of tokens.properties) {
-      if (prop.type !== 'Property') continue;
-      const name = prop.computed
-        ? getStringValue(unwrapExpression(prop.key))
-        : getKeyName(prop.key);
-      if (name) options.onDeclaration?.(name);
+    for (const name of literalKeys(node)) options.onDeclaration?.(name);
+  }
+
+  /** In an inline `style`, `--size` sets `$size`, `--accent-color` `#accent`. */
+  function declareInlineStyle(node: TSESTree.Node): void {
+    for (const name of literalKeys(node)) {
+      if (!name.startsWith('--')) continue;
+      options.onDeclaration?.(`$${name.slice(2)}`);
+      if (/^--.+-color$/.test(name))
+        options.onDeclaration?.(`#${name.slice(2, -6)}`);
     }
   }
 
@@ -188,11 +190,11 @@ export function styleValueListeners(
       }
     },
     JSXAttribute(node: TSESTree.JSXAttribute) {
-      if (
-        node.name.name === 'tokens' &&
-        node.value?.type === 'JSXExpressionContainer'
-      )
-        declareTokens(node.value.expression);
+      if (node.value?.type === 'JSXExpressionContainer') {
+        const { expression } = node.value;
+        if (node.name.name === 'tokens') declareTokens(expression);
+        if (node.name.name === 'style') declareInlineStyle(expression);
+      }
 
       const prop = readStyleProp(ctx, node);
       if (!prop) return;
@@ -203,6 +205,19 @@ export function styleValueListeners(
       visit(prop.name, prop.value ?? node, node);
     },
   };
+}
+
+/** The keys of an object, also those in brackets, as `['--size' as string]`. */
+function literalKeys(node: TSESTree.Node): string[] {
+  const object = unwrapExpression(node);
+  if (object.type !== 'ObjectExpression') return [];
+  return object.properties.flatMap((prop) => {
+    if (prop.type !== 'Property') return [];
+    const name = prop.computed
+      ? getStringValue(unwrapExpression(prop.key))
+      : getKeyName(prop.key);
+    return name ?? [];
+  });
 }
 
 /**

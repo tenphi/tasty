@@ -416,7 +416,7 @@ hydrateTastyClasses(); // reads window.__TASTY__
 hydrateRoot(document.getElementById('root')!, <App />);
 ```
 
-These names need no escaping. If you use a [CSP nonce](configuration.md#options), add it to both tags.
+These names need no escaping. If you use a [CSP nonce](configuration.md#options), add it to each of these tags.
 
 In a module that the browser loads too, import from `@tastyle/react/ssr/client`, which has no server code. `@tastyle/react/ssr` also works in a browser bundle, but `runWithCollector()` throws there.
 
@@ -432,7 +432,13 @@ const collector = createServerStyleCollector();
 
 const writeStyles = () => {
   const css = collector.flushCSS();
-  if (css) res.write(`<style data-tastyle-ssr>${css}</style>`);
+  // The script moves the tag to the head. When the HTML doesn't match what the
+  // browser renders, React empties the root, and a tag inside is lost.
+  if (css) {
+    res.write(
+      `<style data-tastyle-ssr>${css}</style><script>document.head.append(document.currentScript.previousSibling)</script>`,
+    );
+  }
 
   const classNames = collector.getRenderedClassNames();
   if (classNames.length) {

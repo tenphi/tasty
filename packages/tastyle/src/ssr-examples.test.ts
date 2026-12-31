@@ -1,8 +1,29 @@
 /** Runs the code of `docs/ssr.md` as a person copies it. */
 import { readFileSync } from 'node:fs';
 
+const docs = readFileSync(new URL('../docs/ssr.md', import.meta.url), 'utf8');
+
+it('the streaming example moves each <style> out of the root, which React can empty', () => {
+  const [, code] = /(const writeStyles = .*?\n};)/s.exec(docs)!;
+  const written: string[] = [];
+  const writeStyles = new Function(
+    'collector',
+    'res',
+    `${code}\nreturn writeStyles;`,
+  )(
+    { flushCSS: () => '.t1 {}', getRenderedClassNames: () => ['t1'] },
+    { write: (html: string) => written.push(html) },
+  ) as () => void;
+
+  writeStyles();
+  expect(written).toEqual([
+    '<style data-tastyle-ssr>.t1 {}</style>' +
+      '<script>document.head.append(document.currentScript.previousSibling)</script>',
+    '<script>(window.__TASTY__=window.__TASTY__||[]).push(...["t1"])</script>',
+  ]);
+});
+
 it('the streaming example for a page that React renders writes nothing after the end', () => {
-  const docs = readFileSync(new URL('../docs/ssr.md', import.meta.url), 'utf8');
   const [, code] = /```tsx\n(let isFirst = true;.*?)```/s.exec(docs)!;
 
   const chunks: Buffer[] = [];

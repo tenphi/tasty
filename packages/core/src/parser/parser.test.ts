@@ -1410,8 +1410,8 @@ describe('#current color token', () => {
     parser.process('repeat(auto-fill, minmax(32x, 1.5sf))');
     expect(warnSpy.mock.calls).toEqual([
       [
-        `[Tasty] "minmax(32x, 1.5sf)": the browser can't read a minmax() in ` +
-          'another, and "1.5sf" is one. Write "1.5fr".',
+        '[Tasty] "minmax(32x, 1.5sf)": "sf" is a minmax() too, and no browser ' +
+          'reads one in another. Write "fr".',
       ],
     ]);
     warnSpy.mockClear();

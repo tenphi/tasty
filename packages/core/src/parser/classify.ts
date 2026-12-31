@@ -674,12 +674,12 @@ export function classify(
     if (!parsedInner) return BROKEN;
     checkMath(token, parsedInner, opts);
     checkInDevBuild(() => {
-      const [unit] = (fname === 'minmax' && inner.match(/[\d.]+sf\b/)) || [];
-      if (unit && parsedInner.output.includes('minmax('))
+      const isStable = fname === 'minmax' && /\dsf\b/.test(inner);
+      if (isStable && parsedInner.output.includes('minmax('))
         warnOnceInDevBuild(
           `nested-minmax:${token}`,
-          `"${token}": the browser can't read a minmax() in another, and ` +
-            `"${unit}" is one. Write "${unit.replace('sf', 'fr')}".`,
+          `"${token}": "sf" is a minmax() too, and no browser reads one in ` +
+            'another. Write "fr".',
         );
     });
     // The fallback of `var(--x,)` is empty, which is not the same as none.

@@ -294,7 +294,7 @@ C & !A & !B  (third branch exclusive from first two)
 
 Each expanded branch gets a `stateKey` suffix like `[0]`, `[1]`, `[2]`. Branches that simplify to `FALSE` are dropped. Branches inherit the original entry's priority.
 
-This pass only moves the branches with a container query to the end: Stage 3 says why.
+This pass doesn't sort the branches: only an OR that comes from a negation needs that (Stage 3). A branch with a container query is not excluded: see [Container Queries](#container-queries-are-not-excluded).
 
 ### Why
 
@@ -360,7 +360,14 @@ being negated, swaps out cleanly. See [`_` or `__`](dsl.md#_-or-__).
 
 ### Why
 
-The rules of one style never overlap, so neither specificity nor the order of the rules decides which value applies.
+The rules of one style with different values never overlap, so neither specificity nor the order of the rules decides which value applies.
+
+### Container Queries Are Not Excluded
+
+A container query is unknown where the element has no such container, and so is its negation. So Tasty writes the negation only where the values differ. Rules with one value can overlap:
+
+- An entry doesn't exclude an earlier one that has the same value and a container query. For `{ _: A, hovered: B, '@(card, w < 40x)': A }`, the default is `!hovered`, so it applies outside of a card too.
+- No branch of an OR excludes one with a container query, here and in Stages 2a and 3. `@(card, w < 40x) | @(panel, w < 40x)` gives two plain rules, so the second applies in a panel that is in no card. For `{ _: A, 'hovered & @(card, w < 40x)': B }`, the default is `!query` and `!hovered`, not `!query` and `!hovered & query`.
 
 ### Example
 
@@ -378,7 +385,7 @@ The rules of one style never overlap, so neither specificity nor the order of th
 
 ## Stage 3: Expand De Morgan OR Branches
 
-**File:** `exclusive.ts` (`expandExclusiveOrs`), `materialize.ts` (`sortOrBranches`)
+**File:** `exclusive.ts` (`expandExclusiveOrs`), `materialize.ts` (`sortOrBranches`, `excludeEarlierBranches`)
 
 ### What It Does
 
@@ -388,14 +395,14 @@ This is the companion to **Stage 2a** (user-OR expansion). The split exists beca
 
 | Stage                   | Runs on                                  | Sees ORs from                                        | Sorts branches?              |
 | ----------------------- | ---------------------------------------- | ---------------------------------------------------- | ---------------------------- |
-| 2a `expandOrConditions` | `ParsedStyleEntry.condition`             | User-authored `\|` in state keys                     | Container queries last       |
+| 2a `expandOrConditions` | `ParsedStyleEntry.condition`             | User-authored `\|` in state keys                     | No — user order is stable    |
 | 3 `expandExclusiveOrs`  | `ExclusiveStyleEntry.exclusiveCondition` | De Morgan negation inside `buildExclusiveConditions` | Yes — at-rule branches first |
 
 ### How It Works
 
 1. Collect top-level OR branches of `exclusiveCondition`.
 2. If there is no OR (single branch), the entry is unchanged. Pure selector ORs with no at-rule context are also left alone (materialization handles them via `:is()` / variant merging).
-3. Otherwise `sortOrBranches` reorders branches by a rank — `@supports` branches first, then `@media` and `@starting`, then pure-selector branches, and each branch with a container query last. This is load-bearing for correctness (see below).
+3. Otherwise `sortOrBranches` reorders branches by a rank — `@supports` branches first, then other at-rule branches (media / container / starting), then pure-selector branches. This is load-bearing for correctness (see below).
 4. Each branch is made exclusive against prior branches: `branch & !prior[0] & !prior[1] & ...`, then simplified.
 5. Impossible branches are dropped; expanded entries get a synthetic `stateKey` suffix like `[or:0]`.
 
@@ -411,11 +418,9 @@ This is the companion to **Stage 2a** (user-OR expansion). The split exists beca
 - **Expanding `!C` first** emits a bare `@container (not scroll-state(...))` rule. In a browser without `scroll-state` support that query is unknown (not false), so it matches nothing and the default `inset` is never applied — a coverage hole.
 - **Expanding `!S` first** yields `!S | (S & !C)`: a bare `@supports (not (container-type: scroll-state))` fallback carrying the default, plus the dependent negation nested inside the supported scope. Full coverage, and the unsupported path never references the guarded query.
 
-Because `!S | (S & !R) ≡ !S | !R` in two-valued logic, this reordering is a no-op for cases without an `@supports` guard. `makeOrBranchesExclusive` (`materialize.ts`) also puts `@supports` first and container queries last, for ORs that survive nested inside an AND (e.g. `compact & (!S | !C)`).
+Because `!S | (S & !R) ≡ !S | !R` in two-valued logic, this reordering is a no-op for cases without an `@supports` guard. `makeOrBranchesExclusive` (`materialize.ts`) also puts `@supports` first, for ORs that survive nested inside an AND (e.g. `compact & (!S | !C)`).
 
-**Container queries last.** A container query is unknown where the element has no such container, and so is each branch that its negation is in. For `{ _: A, 'hovered & @(card, w < 40x)': B }`, the default is `!hovered | !query`. Written as `!hovered` and `hovered & !query`, it applies outside of a card too while the element is not hovered.
-
-For the rest, the pre-build Stage 2a pass doesn't need a sort because user-authored ORs aren't produced by negation and their branches are expected to apply in each branch's own scope.
+The pre-build Stage 2a pass doesn't need this because user-authored ORs aren't produced by negation and their branches are expected to apply in each branch's own scope.
 
 ### Example (conceptual)
 
@@ -786,7 +791,7 @@ Using `renderStyles(styles, '.t1', { doubleSelector: true })`. The injector doub
 
 ### 1. Exclusive Conditions Over CSS Specificity
 
-The pipeline writes rules that never overlap, rather than rely on the cascade. The exceptions are the `__` floor and `@starting-style`, which other rules layer over.
+The pipeline writes rules that never overlap, rather than rely on the cascade. The exceptions are the `__` floor and `@starting-style`, which other rules layer over, and [rules with one value](#container-queries-are-not-excluded).
 
 ### 2. OR Handling in Three Layers
 

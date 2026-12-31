@@ -15,6 +15,7 @@ import type { ConditionNode } from './conditions';
 import { and, isCompoundCondition, not, or, trueCondition } from './conditions';
 import {
   branchesProduceDifferentContexts,
+  excludeEarlierBranches,
   hasContainerQuery,
   sortOrBranches,
 } from './materialize';
@@ -89,7 +90,7 @@ export function buildExclusiveConditions(
   entries: ParsedStyleEntry[],
 ): ExclusiveStyleEntry[] {
   const result: ExclusiveStyleEntry[] = [];
-  const priorConditions: ConditionNode[] = [];
+  const priors: ParsedStyleEntry[] = [];
 
   // Pull the `__` fallback floor out of the negation cascade entirely. It
   // always applies (TRUE condition), never receives negation, and never
@@ -107,7 +108,10 @@ export function buildExclusiveConditions(
     // Build: condition & !prior[0] & !prior[1] & ...
     let exclusive: ConditionNode = entry.condition;
 
-    for (const prior of priorConditions) {
+    for (const { condition: prior, value } of priors) {
+      // Rules with one value can overlap: see `excludeEarlierBranches()`.
+      if (value === entry.value && hasContainerQuery(prior)) continue;
+
       // Cheap mutual-exclusivity pre-check: if this entry's own condition
       // already contradicts `prior` (e.g. `[theme=purple]` vs a prior
       // `[theme=green] & ...`), then `prior` can never match when this entry
@@ -148,7 +152,7 @@ export function buildExclusiveConditions(
     // it can apply, and negating it makes every lower entry FALSE. The
     // default state is TRUE too, but it is always the lowest priority, so
     // nothing comes after it.
-    priorConditions.push(entry.condition);
+    priors.push(entry);
   }
 
   // Re-append the fallback floor(s). Their exclusive condition is just their
@@ -683,8 +687,8 @@ export function expandOrConditions(
 /**
  * Expand a single entry's OR condition into multiple exclusive entries.
  *
- * Note: apart from the container queries, branches are NOT sorted here (unlike
- * the `expandExclusiveOrs` pass below). User-authored ORs in state keys aren't
+ * Note: branches are NOT sorted by at-rule context here (unlike the
+ * `expandExclusiveOrs` pass below). User-authored ORs in state keys aren't
  * the product of De Morgan negation, so each branch is expected to render
  * independently in its own scope and at-rule sort isn't load-bearing.
  * The post-build pass needs the sort because it has to preserve at-rule
@@ -716,44 +720,12 @@ function expandSingleEntry(entry: ParsedStyleEntry): ParsedStyleEntry[] {
     return [entry];
   }
 
-  // The container queries come last, as in `sortOrBranches()`.
-  orBranches.sort(
-    (a, b) => Number(hasContainerQuery(a)) - Number(hasContainerQuery(b)),
-  );
-
-  // Make each OR branch exclusive from prior branches
-  const result: ParsedStyleEntry[] = [];
-  const priorBranches: ConditionNode[] = [];
-
-  for (let i = 0; i < orBranches.length; i++) {
-    const branch = orBranches[i];
-
-    // Build: branch & !prior[0] & !prior[1] & ...
-    let exclusiveBranch: ConditionNode = branch;
-    for (const prior of priorBranches) {
-      exclusiveBranch = and(exclusiveBranch, not(prior));
-    }
-
-    // Simplify to detect impossible combinations
-    const simplified = simplifyCondition(exclusiveBranch);
-
-    // Skip impossible branches
-    if (simplified.kind === 'false') {
-      priorBranches.push(branch);
-      continue;
-    }
-
-    result.push({
-      ...entry,
-      stateKey: `${entry.stateKey}[${i}]`, // Mark as expanded branch
-      condition: simplified,
-      // Keep same priority - all branches from same entry have same priority
-    });
-
-    priorBranches.push(branch);
-  }
-
-  return result;
+  return excludeEarlierBranches(orBranches).map((condition, i) => ({
+    ...entry,
+    stateKey: `${entry.stateKey}[${i}]`, // Mark as expanded branch
+    condition,
+    // Keep same priority - all branches from same entry have same priority
+  }));
 }
 
 /**
@@ -828,7 +800,7 @@ export function expandExclusiveOrs(
 function expandExclusiveConditionOrs(
   entry: ExclusiveStyleEntry,
 ): ExclusiveStyleEntry[] {
-  let orBranches = collectOrBranches(entry.exclusiveCondition);
+  const orBranches = collectOrBranches(entry.exclusiveCondition);
 
   // If no OR (single branch), return as-is
   if (orBranches.length <= 1) {
@@ -847,39 +819,12 @@ function expandExclusiveConditionOrs(
     return [entry];
   }
 
-  orBranches = sortOrBranches(orBranches, true);
-
-  // Make each OR branch exclusive from prior branches
-  const result: ExclusiveStyleEntry[] = [];
-  const priorBranches: ConditionNode[] = [];
-
-  for (let i = 0; i < orBranches.length; i++) {
-    const branch = orBranches[i];
-
-    // Build: branch & !prior[0] & !prior[1] & ...
-    // This transforms: !A | !B  →  !A, !B & !!A  =  !A, (A & !B)
-    let exclusiveBranch: ConditionNode = branch;
-    for (const prior of priorBranches) {
-      exclusiveBranch = and(exclusiveBranch, not(prior));
-    }
-
-    // Simplify to detect impossible combinations and clean up double negations
-    const simplified = simplifyCondition(exclusiveBranch);
-
-    // Skip impossible branches
-    if (simplified.kind === 'false') {
-      priorBranches.push(branch);
-      continue;
-    }
-
-    result.push({
+  // `!A | !B` gives `!A` and `!B & A`.
+  return excludeEarlierBranches(sortOrBranches(orBranches, true)).map(
+    (exclusiveCondition, i) => ({
       ...entry,
       stateKey: `${entry.stateKey}[or:${i}]`, // Mark as expanded OR branch
-      exclusiveCondition: simplified,
-    });
-
-    priorBranches.push(branch);
-  }
-
-  return result;
+      exclusiveCondition,
+    }),
+  );
 }

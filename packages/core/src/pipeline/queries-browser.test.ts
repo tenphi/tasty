@@ -107,14 +107,29 @@ it.each([
   ],
   ['hovered', { _: 'red', '@(card, w < 40x) | hovered': 'green' }, GREEN],
   ['', { _: 'green', 'hovered & @(card, w < 40x)': 'red' }, GREEN],
-  ['hovered', { _: 'red', 'hovered & !@(w < 40x)': 'green' }, 'rgb(0, 0, 0)'],
+  // The page is a container, and there is no card.
+  ['', { _: 'red', '@(card, w < 40x) | @(page, w > 1px)': 'green' }, GREEN],
+  [
+    'hovered',
+    { hovered: 'green', active: 'red', 'hovered & @(card, w < 40x)': 'green' },
+    GREEN,
+  ],
+  ['', { _: 'green', hovered: 'red', '@(card, w < 40x)': 'green' }, GREEN],
+  [
+    'hovered',
+    { _: 'red', 'hovered & !@(card, w < 40x)': 'green' },
+    'rgb(0, 0, 0)',
+  ],
 ])(
   'only the states that need the container do nothing without it: "%s" %j',
   (state, color, expected) => {
+    const page = document.createElement('div');
+    page.style.container = 'page / inline-size';
     const element = document.createElement('div');
     element.className = computeStyles({ color } as Styles).className;
     if (state) element.setAttribute(`data-${state}`, '');
-    document.body.append(element);
+    page.append(element);
+    document.body.append(page);
 
     expect(getComputedStyle(element).color).toBe(expected);
   },

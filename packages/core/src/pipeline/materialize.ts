@@ -1346,29 +1346,20 @@ function multiplyVariants(
   return dedupeVariants(product);
 }
 
-/** Whether a container query is a part of the condition. */
-export function hasContainerQuery(node: ConditionNode): boolean {
-  return getConditionUniqueId(node).includes('container:');
-}
-
 /** The place of a branch of an OR in `sortOrBranches()`. */
 function orBranchRank(branch: ConditionNode, atRulesFirst?: boolean): number {
-  if (hasContainerQuery(branch)) return 3;
   const id = getConditionUniqueId(branch);
   if (id.includes('supports:')) return 0;
-  return atRulesFirst && /media:|starting/.test(id) ? 1 : 2;
+  return atRulesFirst && /media:|container:|starting/.test(id) ? 1 : 2;
 }
 
 /**
- * Sort the branches of an OR before each one excludes those before it:
- * `A | B` is written as `A` and `B & !A`.
+ * Sort the branches of an OR for `excludeEarlierBranches()`.
  *
- * A container query is unknown where the element has no such container, and so
- * is each branch that its negation is in. So these branches come last: for
- * `!(hovered & query)`, `!hovered` applies in every place. A query that depends
- * on a feature is unknown where the browser doesn't support it, so `@supports`
- * comes first: `!S | (S & !C)`. `atRulesFirst` puts the other at-rules before
- * the selectors. Both orders mean the same, but they give different CSS.
+ * A query that depends on a feature is unknown where the browser doesn't
+ * support it, so `@supports` comes first: `!S | (S & !C)`. `atRulesFirst` puts
+ * the other at-rules before the selectors. Both orders mean the same, but they
+ * give different CSS.
  */
 export function sortOrBranches(
   branches: ConditionNode[],
@@ -1377,6 +1368,34 @@ export function sortOrBranches(
   return [...branches].sort(
     (a, b) => orBranchRank(a, atRulesFirst) - orBranchRank(b, atRulesFirst),
   );
+}
+
+/** Whether a container query is a part of the condition. */
+export function hasContainerQuery(node: ConditionNode): boolean {
+  return getConditionUniqueId(node).includes('container:');
+}
+
+/**
+ * Let each branch of an OR exclude those before it: `A | B` gives `A` and
+ * `B & !A`. A branch that is impossible then is left out.
+ *
+ * None excludes a branch with a container query. Where the element has no such
+ * container, the query and its negation are unknown, so `B & !A` would never
+ * apply. The rules of `A` and `B` have one value, so they can overlap.
+ */
+export function excludeEarlierBranches(
+  branches: ConditionNode[],
+): ConditionNode[] {
+  const result: ConditionNode[] = [];
+  const excluded: ConditionNode[] = [];
+
+  for (const branch of branches) {
+    const exclusive = simplifyCondition(and(branch, ...excluded));
+    if (exclusive.kind !== 'false') result.push(exclusive);
+    if (!hasContainerQuery(branch)) excluded.push(not(branch));
+  }
+
+  return result;
 }
 
 /**
@@ -1401,26 +1420,9 @@ function makeOrBranchesExclusive(children: ConditionNode[]): ConditionNode[] {
     // produce the same context key, the :is() merging handles it.
     if (!branchesProduceDifferentContexts(child.children)) return child;
 
-    const sortedBranches = sortOrBranches(child.children);
-
-    const exclusiveBranches: ConditionNode[] = [];
-    const priorBranches: ConditionNode[] = [];
-
-    for (const branch of sortedBranches) {
-      if (priorBranches.length === 0) {
-        exclusiveBranches.push(branch);
-      } else {
-        let exclusive: ConditionNode = branch;
-        for (const prior of priorBranches) {
-          exclusive = and(exclusive, not(prior));
-        }
-        const simplified = simplifyCondition(exclusive);
-        if (simplified.kind !== 'false') {
-          exclusiveBranches.push(simplified);
-        }
-      }
-      priorBranches.push(branch);
-    }
+    const exclusiveBranches = excludeEarlierBranches(
+      sortOrBranches(child.children),
+    );
 
     if (exclusiveBranches.length === 0) {
       return child;

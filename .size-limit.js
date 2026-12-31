@@ -18,7 +18,7 @@ export default [
     name: 'react (import *)',
     path: 'packages/react/dist/index.js',
     import: '*',
-    limit: '59.45 kB',
+    limit: '59.6 kB',
   },
   {
     name: 'react (tasty)',

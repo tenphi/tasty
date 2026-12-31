@@ -11,6 +11,7 @@ import {
   outermostExpression,
 } from '../utils.js';
 import { isUnconditionalState } from '../parsers/state-key-parser.js';
+import { getWeakerNames } from '../tasty-source.js';
 
 type MessageIds = 'missingDefaultState' | 'emptyDefaultState';
 
@@ -39,13 +40,16 @@ function entriesOfVariants(
 
 /**
  * Whether one of the styles sets what `key` sets, as `fill` does for
- * `backgroundColor`. It is the default of `key` then.
+ * `backgroundColor`, and `padding` for `inlinePadding`. It is the default of
+ * `key` then.
  */
 function hasShorthand(key: string, styles: string[]): boolean {
   const shorthand = SHORTHAND_MAPPING[key]?.property;
   return (
     (shorthand !== undefined && styles.includes(shorthand)) ||
-    (/^font(?:Family)?$/.test(key) && styles.includes('preset'))
+    getWeakerNames(key).some((name) => styles.includes(name)) ||
+    (/^font(?:Family)?$/.test(key) && styles.includes('preset')) ||
+    (/^(?:align|justify)(?!Self)/.test(key) && styles.includes('place'))
   );
 }
 

@@ -11,7 +11,11 @@ const root = mkdtempSync(join(tmpdir(), 'tasty-custom-properties-'));
 writeFileSync(join(root, 'package.json'), '{}');
 writeFileSync(
   join(root, 'tasty.config.json'),
-  JSON.stringify({ tokens: ['$space'] }),
+  JSON.stringify({
+    tokens: ['$space'],
+    importSources: ['@my/ds'],
+    styleFunctions: { component: { argument: 0, kind: 'options' } },
+  }),
 );
 const filename = join(root, 'component.ts');
 const tsxFilename = join(root, 'component.tsx');
@@ -71,6 +75,9 @@ tester.run('valid-custom-property', rule, {
     ),
     declared(`tasty({ tokenProps: ['progress'] as const, styles: {} });`),
     declared(`tasty(Bar, { tokenProps: { value: '$progress' } });`),
+    // The options of a function that the project configures.
+    declared(`import { component } from '@my/ds';
+      component({ tokens: { $progress: '0%' }, styles: {} });`),
     {
       code: `
         import { tastyStatic } from '@tastyle/compiler/static';

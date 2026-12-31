@@ -1319,7 +1319,10 @@ tastyStatic('.card', { padding: { _: '2u', '@narrow': '1u' } });
           )!;
         const code = [
           compile(
-            `tastyStatic({ '@counter-style': { mark: ${JSON.stringify(mark("'OWN'"))} } });`,
+            `tastyStatic({
+              '@font-face': { Own: { src: 'url(/own.woff2)' } },
+              '@counter-style': { mark: ${JSON.stringify(mark("'OWN'"))} },
+            });`,
           ),
           compile(`tastyStatic({ padding: '1px' });`),
         ];
@@ -1342,6 +1345,7 @@ tastyStatic('.card', { padding: { _: '2u', '@narrow': '1u' } });
           expect.stringMatching(/^@font-face \{.*Brand/),
           "@layer tastyle { @counter-style mark { system: cyclic; symbols: 'C';",
           expect.stringMatching(/^@layer tastyle \{ @function --double/),
+          expect.stringMatching(/^@font-face \{.*Own/),
           "@counter-style mark { system: cyclic; symbols: 'OWN';",
         ]);
       },

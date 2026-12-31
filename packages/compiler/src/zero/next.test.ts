@@ -284,6 +284,15 @@ describe('withTastyZero with each version of Next.js', () => {
     expect(config.turbopack.rules).toMatchObject(rules);
   });
 
+  it('keeps the other options of the app', () => {
+    configFor('16.0.0');
+    const options = {
+      experimental: { ppr: true },
+      turbopack: { root: '/app' },
+    };
+    expect(withTastyZero()(options)).toMatchObject(options);
+  });
+
   // Each version ignores the rule of the other one, and then Babel compiles
   // all packages.
   it('keeps Babel away from packages in Turbopack 16', () => {

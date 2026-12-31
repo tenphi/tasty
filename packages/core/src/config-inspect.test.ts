@@ -36,7 +36,13 @@ describe('inspectConfig', () => {
       recipes: { card: { padding: '4x', fill: '#surface' } },
       keyframes: { spin: { to: { rotate: '360deg' } } },
       properties: { $angle: { syntax: '<angle>', initialValue: '0deg' } },
-      functions: { double: (groups) => `calc(2 * ${groups[0].output})` },
+      functions: {
+        double: (groups) => `calc(2 * ${groups[0].output})`,
+        $$half: { args: ['$value'], result: '($value / 2)' },
+      },
+      fontFaces: { Brand: { src: 'url(/brand.woff2)' } },
+      counterStyles: { dash: { system: 'cyclic', symbols: '"-"' } },
+      globalStyles: { body: { margin: 0 } },
       baseStyleProps: ['radius'],
       namePrefix: 'ds',
       plugins: [{ name: 'brand', tokens: { '#brand': '#ff0066' } }],
@@ -59,7 +65,11 @@ describe('inspectConfig', () => {
     expect(config.units.cols).toBe('calc(100% / 12)');
     expect(config.customUnits).toEqual(['cols']);
     expect(config.functions).toContain('double');
+    expect(Object.keys(config.cssFunctions)).toEqual(['$$half']);
     expect(Object.keys(config.keyframes)).toEqual(['spin']);
+    expect(Object.keys(config.fontFaces)).toEqual(['Brand']);
+    expect(Object.keys(config.counterStyles)).toEqual(['dash']);
+    expect(config.globalStyles).toEqual({ body: { margin: 0 } });
     expect(config.properties).toMatchObject({
       $angle: { syntax: '<angle>' },
       '#white': expect.any(Object),

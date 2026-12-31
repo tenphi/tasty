@@ -35,7 +35,7 @@ preset: 'h1/strong'
 
 A component can have a `preset` prop of its own, so in JSX the words are checked only when one of them is a modifier, or `presets` lists the name.
 
-A value made only of modifiers, such as `preset: 'normal'` or `preset: 'bold italic'`, is the modifier-only shorthand: its words are not checked against `presets`. CSS-wide keywords (`inherit`, `initial`, …) and `preset: true` are always valid. Without `presets` in the config, only the modifiers and the slash are checked.
+A value made only of modifiers, such as `preset: 'normal'` or `preset: 'bold italic'`, is the modifier-only shorthand: its words are not checked against `presets`. CSS-wide keywords (`inherit`, `initial`, …), `preset: true` and a state with `'@inherit'` are always valid. Without `presets` in the config, only the modifiers and the slash are checked.
 
 ## Options
 

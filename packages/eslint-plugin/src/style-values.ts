@@ -2,6 +2,7 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import type { TastyContext } from './context.js';
 import { KNOWN_CSS_PROPERTIES, KNOWN_TASTY_PROPERTIES } from './constants.js';
 import { isSelectorKey } from './parsers/state-key-parser.js';
+import { INHERIT_VALUE } from './tasty-source.js';
 import {
   getKeyName,
   getStringValue,
@@ -267,7 +268,9 @@ export function stringStyleValueListeners(
     ctx,
     (property, node) => {
       const value = getStringValue(node);
-      if (value !== null) check(value, node, property);
+      // The value of the base, which has no words to check here.
+      if (value === null || value === INHERIT_VALUE) return;
+      check(value, node, property);
     },
     options,
   );

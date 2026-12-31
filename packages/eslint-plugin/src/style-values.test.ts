@@ -92,6 +92,14 @@ for (const [rule, property, value, messageId] of cases) {
         ]);
       });
     }
+    it('leaves the value that a state takes from the base', () => {
+      const states = `${property}: { hovered: '${value}', pressed: '@inherit' }`;
+      const code = `const New = tasty(Base, { styles: { ${states} } });`;
+
+      expect(
+        lint(factory + code, rule).map((message) => message.messageId),
+      ).toEqual([messageId]);
+    });
     const native = `
         <svg ${property}="${value}" />;
         <div ${property}="${value}" />;`;

@@ -223,6 +223,41 @@ describe('SheetManager', () => {
       expect(last!.sheetIndex).toBe(1);
     });
 
+    it.each([false, true])(
+      'removes full sheets that lost all their rules (as text: %s)',
+      (forceTextInjection) => {
+        const manager = new SheetManager({
+          maxRulesPerSheet: 2,
+          forceTextInjection,
+        });
+        const registry = manager.getRegistry(document);
+        const insert = (name: string) => {
+          const rule = createStyleRule(`.${name}`, 'color: red;');
+          const info = manager.insertRule(registry, [rule], name, document)!;
+          registry.rules.set(name, info);
+        };
+        const classesOnPage = () =>
+          manager.getCSSText(registry).match(/\.\w+/g);
+
+        insert('kept');
+        const old = Array.from({ length: 20 }, (_, i) => `old${i}`);
+        old.forEach(insert);
+        manager.deleteClasses(registry, old);
+        ['a', 'b', 'c'].forEach(insert);
+
+        // The one with `.kept`, a full one and the last one.
+        expect(document.querySelectorAll('[data-tasty]')).toHaveLength(3);
+        expect(classesOnPage()).toEqual(['.kept', '.a', '.b', '.c']);
+
+        // The other rules are still found by the index of their sheet.
+        manager.deleteClasses(registry, ['kept', 'b']);
+        expect(classesOnPage()).toEqual(['.a', '.c']);
+
+        manager.cleanup(document);
+        expect(document.querySelector('[data-tasty]')).toBeNull();
+      },
+    );
+
     it('should append rules sequentially', () => {
       const registry = sheetManager.getRegistry(document);
 

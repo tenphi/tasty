@@ -39,8 +39,18 @@ export type TastyViteOptions = Omit<
 
 const CSS_FILE = 'tastyle-static.css';
 
+/** Code to compile. */
+const STATIC_CODE = /tastyStatic|@tastyle\/compiler\/static/;
+
 /** An import from compiled code. The query is the CSS of the file. */
 const CSS_IMPORT = /(?:^|\/)tastyle-static\.css(?:\?(.*))?$/;
+
+/** What Vitest 5 gives to a plugin, as far as this one needs it. */
+interface VitestContext {
+  defineCacheKeyGenerator?: (
+    getKey: (file: { sourceCode: string }) => false | undefined,
+  ) => void;
+}
 
 const withoutQuery = (id: string) => id.replace(/\?.*/, '');
 
@@ -78,7 +88,20 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
     }
   }
 
-  const plugin: Plugin = {
+  const getModules = (ids: string[], graph: DevEnvironment['moduleGraph']) =>
+    ids.flatMap((id) => graph.getModuleById(id) ?? []);
+
+  /** The files that have a base from this one. */
+  function getExtensions(file: string, graph: DevEnvironment['moduleGraph']) {
+    const changed = path.resolve(file);
+
+    return getModules(
+      [...baseFiles].flatMap(([id, files]) => (files.has(changed) ? id : [])),
+      graph,
+    );
+  }
+
+  const plugin: Plugin & { configureVitest(context: VitestContext): void } = {
     name: 'tasty-zero',
     enforce: 'pre',
 
@@ -100,6 +123,14 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
       }
     },
 
+    // Vitest keeps the compiled files between runs. But here they depend on the
+    // configuration and on other files, and their CSS is only in this process.
+    configureVitest({ defineCacheKeyGenerator }: VitestContext) {
+      defineCacheKeyGenerator?.(({ sourceCode }) =>
+        STATIC_CODE.test(sourceCode) ? false : undefined,
+      );
+    },
+
     // A dev server calls it for each of its environments when it closes.
     closeBundle() {
       environments.delete(this.environment as DevEnvironment);
@@ -111,7 +142,7 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
           include: /\.[cm]?[jt]sx?(?:\?|$)|\.astro$/,
           exclude: /\/node_modules\//,
         },
-        code: /tastyStatic|@tastyle\/compiler\/static/,
+        code: STATIC_CODE,
       },
       handler(code, id) {
         for (const file of getConfigDeps(buildOptions)) this.addWatchFile(file);
@@ -184,26 +215,25 @@ export function tastyVite(options: TastyViteOptions = {}): { name: string } {
 
     // Vite doesn't compile a file again when one that it imports has changed.
     // But a file that extends a base has the styles of that base in its CSS.
+    // Vitest watches the files too, but without hot updates.
+    watchChange(file) {
+      for (const { moduleGraph } of environments) {
+        for (const module of getExtensions(file, moduleGraph)) {
+          moduleGraph.invalidateModule(module);
+        }
+      }
+    },
+
     hotUpdate({ file, modules }) {
       const { config, moduleGraph } = this.environment;
-      const getModules = (ids: string[]) =>
-        ids.flatMap((id) => moduleGraph.getModuleById(id) ?? []);
-      const changed = path.resolve(file);
-      const extensions = getModules(
-        [...baseFiles].flatMap(([id, files]) => (files.has(changed) ? id : [])),
-      );
-      const updated = [...modules, ...extensions];
+      const updated = [...modules, ...getExtensions(file, moduleGraph)];
       if (config.consumer === 'client') return updated;
 
-      // On the server, Astro drops the modules that the browser has too. So do
-      // here what Vite did for the file itself.
-      for (const module of extensions) moduleGraph.invalidateModule(module);
-
       // Astro also keeps the CSS of a page until a CSS module changes.
-      const css = getConfigDeps(buildOptions).includes(changed)
+      const css = getConfigDeps(buildOptions).includes(path.resolve(file))
         ? [...styles.keys()]
         : updated.map(({ id }) => cssIdOf(id ?? ''));
-      return [...updated, ...getModules(css)];
+      return [...updated, ...getModules(css, moduleGraph)];
     },
   };
 

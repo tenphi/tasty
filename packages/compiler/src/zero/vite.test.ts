@@ -5,6 +5,7 @@ import * as path from 'path';
 
 import { build, createServer } from 'vite';
 import type { InlineConfig, Rolldown, Rollup, ViteDevServer } from 'vite';
+import { startVitest } from 'vitest/node';
 
 import { renderStyles } from '@tastyle/core';
 import { configure, resetConfig } from '@tastyle/core/src/config';
@@ -192,6 +193,34 @@ describe('tastyVite in a build', () => {
   });
 });
 
+// It keeps the compiled files between runs, and the plugin is new in each.
+it('compiles a file again in each run of Vitest', async () => {
+  writeFiles({
+    'wide.test.ts': `import { wide } from './wide';
+it('is compiled', ({ task }) => { task.meta.className = wide.className; });`,
+  });
+  const run = async () => {
+    const vitest = await startVitest(
+      'test',
+      [],
+      { root: appDir, watch: false, globals: true, reporters: [{}] },
+      viteConfig(),
+    );
+    await vitest.close();
+    const [file] = vitest.state.getTestModules();
+    expect(file.errors()).toEqual([]);
+    const [test] = file.children.allTests();
+    return (test.meta() as { className?: string }).className;
+  };
+
+  const before = await run();
+  expect(before).toBeTruthy();
+  expect(await run()).toBe(before);
+
+  writeFiles({ 'base.ts': APP['base.ts'].replace("'1px'", "'10px'") });
+  expect(await run()).not.toBe(before);
+});
+
 it('shows the source in an error', async () => {
   writeFiles({ 'card.tsx': APP['card.tsx'].replace("'#brand'", 'h as never') });
 
@@ -248,18 +277,22 @@ describe('tastyVite in a dev server', () => {
       ...viteConfig(options),
       ...config,
       // The tests tell which file has changed.
-      server: { host: 'localhost', port: 0, watch: null },
+      server: { host: 'localhost', port: 0, watch: null, ...config?.server },
       optimizeDeps: { noDiscovery: true },
     });
     await server.listen();
   }
 
-  /** Edits a file, and loads what the browser loads again. */
-  async function edit(name: string, from: string, to: string) {
+  function editFile(name: string, from: string, to: string): void {
     const file = path.join(appDir, name);
-    const send = vi.spyOn(server!.environments.client.hot, 'send');
     fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(from, to));
     server!.watcher.emit('change', file);
+  }
+
+  /** Edits a file, and loads what the browser loads again. */
+  async function edit(name: string, from: string, to: string) {
+    const send = vi.spyOn(server!.environments.client.hot, 'send');
+    editFile(name, from, to);
 
     const [{ updates }] = await vi.waitFor(() => {
       const call = send.mock.calls.find(([{ type }]: any[]) => type);
@@ -331,6 +364,17 @@ describe('tastyVite in a dev server', () => {
       'base.ts': 'padding: 10px,margin: 1px',
       'wide.ts': 'padding: 10px,width: 100%',
     });
+  });
+
+  // Vitest turns hot updates off, and runs the tests again in its watch mode.
+  it('compiles an extension again without hot updates', async () => {
+    await start({}, { server: { hmr: false } });
+    const className = async () =>
+      (await server!.ssrLoadModule('/wide.ts')).wide.className;
+    const before = await className();
+
+    editFile('base.ts', "'1px'", "'10px'");
+    await vi.waitFor(async () => expect(await className()).not.toBe(before));
   });
 
   // It drops the modules of the server that the browser has too, and keeps the

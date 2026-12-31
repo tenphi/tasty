@@ -21,8 +21,14 @@ interface Removals {
 /**
  * What merged styles remove from the styles that they go over later. Their own
  * keys can't say it: `{ border: null }` over `{ padding: '1x' }` is a padding.
+ *
+ * On `globalThis`, because the merges of one element can run in two copies of
+ * this file. In Next.js, Server Components have their own copy, and a prop
+ * handler that the other one configured merges styles for them too.
  */
-const removalsOf = new WeakMap<object, Removals>();
+const removalsOf = ((globalThis as Record<string, unknown>)[
+  '__tastyle_removals__'
+] ??= new WeakMap()) as WeakMap<object, Removals>;
 
 /** Those of the merge that runs, at the level that it is at. */
 let removals: Removals | null | undefined;

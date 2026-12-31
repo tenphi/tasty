@@ -30,6 +30,25 @@ afterEach(async () => {
 });
 
 describe('two copies of the engine', () => {
+  // A prop handler can be from the other copy: in Next.js, Server Components
+  // have their own, and all share the handlers.
+  it('know what null removes in styles that the other one merged', async () => {
+    vi.resetModules();
+    const first = await import('./utils/merge-styles');
+    vi.resetModules();
+    const second = await import('./utils/merge-styles');
+    expect(second.mergeStyles).not.toBe(first.mergeStyles);
+
+    const own = first.mergeStyles({ border: null }, { padding: '2x' });
+    const handled = second.mergeStyles({ fill: '#purple' }, own);
+
+    expect(first.mergeStyles({ border: true, radius: true }, handled)).toEqual({
+      radius: true,
+      fill: '#purple',
+      padding: '2x',
+    });
+  });
+
   it('warn once on a page when both are configured', async () => {
     stubPage();
     const first = await loadCopy();

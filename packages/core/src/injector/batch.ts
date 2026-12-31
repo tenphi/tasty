@@ -45,9 +45,10 @@
  *
  * 1. `<TastyBatchProvider>`'s `useInsertionEffect` — closes the window.
  * 2. A microtask — a backstop for a render that was aborted or suspended and
- *    therefore never reached its insertion effect. An aborted render mounts
- *    nothing, so nothing can measure what it queued. Microtasks also always
- *    drain before paint, so styles are never visually missing.
+ *    therefore never reached its insertion effect. Microtasks always drain
+ *    before paint, so styles are never visually missing. Only a layout effect of
+ *    the same commit, when a boundary above the provider shows its fallback, can
+ *    measure too early.
  * 3. `flushStyles()` — explicit, and called internally by every injector read
  *    API (`getCSSText`, `cleanup`, `gc`, `destroy`, ...).
  */

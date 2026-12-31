@@ -96,7 +96,7 @@ provider insertionEffect  -> FLUSH, window CLOSED
 layout effects run        -> rules are in the sheet
 ```
 
-With `batchInjection: true`, rules are queued only inside such a window. Everywhere else they are written at once, as without batching: in an update that doesn't render the provider again, in a layout effect, in an event handler and in an async callback. So mount the provider as high in the tree as you can.
+With `batchInjection: true`, rules are queued only inside such a window. Everywhere else they are written at once, as without batching: in an update that doesn't render the provider again, in a layout effect, in an event handler and in an async callback. So mount the provider as high in the tree as you can, above every `<Suspense>` and error boundary. A boundary above the provider can show its fallback in place of it. Then the rules of that update are written in a microtask, before the browser paints, and its layout effects can measure unstyled elements.
 
 ### Modes
 

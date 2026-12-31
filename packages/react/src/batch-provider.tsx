@@ -40,7 +40,8 @@ export interface TastyBatchProviderProps {
  * injections are written synchronously instead. That is the point: turning
  * `batchInjection: true` on can only ever make injection cheaper, never make a
  * measurement wrong. It also means batching applies to commits this provider
- * takes part in, so mount it as high in the tree as you can.
+ * takes part in, so mount it as high in the tree as you can, above every
+ * `<Suspense>` and error boundary.
  *
  * Requires `configure({ batchInjection: true })`; without it this component
  * only renders its children. `batchInjection: 'always'` does not need the
@@ -62,8 +63,8 @@ export function TastyBatchProvider({ children }: TastyBatchProviderProps) {
   // render, and this is the only phase that precedes them. It is idempotent and
   // has no other side effect, so StrictMode's double render costs nothing. A
   // render that is thrown away (aborted or suspended) leaves the window open,
-  // which the microtask backstop closes — and such a render mounts nothing, so
-  // nothing can measure what it queued.
+  // which the microtask backstop closes. A boundary above the provider can
+  // commit its fallback before that: configuration.md says so.
   openBatchWindow();
 
   // Fires in the mutation phase, before any layout effect. No dependency array:

@@ -2323,6 +2323,14 @@ describe('math without spaces or parentheses', () => {
       expect(parser.process(value).output).toBe(value);
   });
 
+  test('reads what is in parentheses by itself, whatever came before it', () => {
+    const parser = new StyleParser();
+    parser.process('\x00255 0 0');
+
+    expect(parser.process('rgb(255 0 0)').output).toBe('rgb(255 0 0)');
+    expect(parser.process('\x00255 0 0').output).toBe('\x00255 0 0');
+  });
+
   test('keeps what is in brackets, and an escaped space, comma and quote in one token', () => {
     const { groups } = new StyleParser().process(
       String.raw`a\ b c\,d\"e [a, b], f\(g h`,

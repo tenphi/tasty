@@ -68,7 +68,11 @@ export class StyleParser {
   /* ---------------- Public API ---------------- */
   process(src: string): ProcessedStyle {
     const text = String(src);
-    return this.cache.get(text) ?? this.parse(text, false, []);
+    // In the cache, a `\0` starts the key of what is in parentheses.
+    const isOwn = text[0] === '\0';
+    return (
+      (!isOwn && this.cache.get(text)) || this.parse(text, false, [], isOwn)
+    );
   }
 
   /* ---------------- Internals ---------------- */

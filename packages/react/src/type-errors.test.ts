@@ -138,6 +138,16 @@ it('suggests the names in the options of tasty()', () => {
   expect(extension).toContain('padding');
 }, 60_000);
 
+it('suggests the registered colors', () => {
+  const [colors] = suggest([
+    `{ styles: { fill: '|' } });
+    declare module '@tastyle/react' { interface TastyNamedColors { brand: true } }
+    tasty({}`,
+  ]);
+
+  expect(colors).toEqual(expect.arrayContaining(['#brand', '#brand.50']));
+}, 60_000);
+
 // With all the tags of HTML and SVG, it is 22,000 types and 10 seconds.
 it('compares only the props of the tag that a component has', () => {
   const { errors, types } = compile(`
@@ -148,4 +158,21 @@ it('compares only the props of the tag that a component has', () => {
 
   expect(errors).toEqual([]);
   expect(types).toBeLessThan(10_000);
+}, 60_000);
+
+// Each component goes through these types for each color in its styles.
+it('has few types for each registered color', () => {
+  const { errors, types } = compile(`
+    import { tasty } from '@tastyle/react';
+    type Digit = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+    declare module '@tastyle/react' {
+      interface TastyNamedColors extends Record<\`c\${Digit}\${Digit}\`, true> {}
+    }
+    export const Card = tasty({
+      styles: { fill: { _: '#c1', hovered: '#c1.05' } },
+    });
+  `);
+
+  expect(errors).toEqual([]);
+  expect(types).toBeLessThan(20_000);
 }, 60_000);

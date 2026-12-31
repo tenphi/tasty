@@ -52,6 +52,9 @@ export function createElementResolver(
     ref: _ref,
     ...optionProps
   } = options;
+  // Without `variants`, it is a prop like any other, such as one of `modProps`
+  // or of the component in `as`.
+  if (!variants && variantOption) optionProps.variant = variantOption;
   // The mods go over these.
   const defaultAttributeKeys = Object.keys(optionProps).filter((name) =>
     name.startsWith('data-'),
@@ -135,6 +138,9 @@ export function createElementResolver(
       ...otherProps
     } = allProps as ComponentOptions;
 
+    const passesVariant = !variants && variant !== undefined;
+    if (passesVariant) otherProps.variant = variant;
+
     // These move their props out of `otherProps`. The style props come last,
     // because a component can list a name of theirs, such as `hide`, as a mod.
     const propMods = takeModProps(otherProps);
@@ -182,9 +188,9 @@ export function createElementResolver(
     const type = as ?? typeOption;
     const isComponent = typeof type !== 'string';
     handleIsProperties(props, isComponent);
-    // Without `variants`, it is a prop of the component in `as`.
-    if (isComponent && !variants && (variant || variantOption)) {
-      props.variant = variant || variantOption;
+    // Only a custom element can have this attribute.
+    if (passesVariant && !isComponent && !type.includes('-')) {
+      delete props.variant;
     }
 
     return { type, props, inlineStyles };

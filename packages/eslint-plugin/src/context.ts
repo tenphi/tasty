@@ -1301,17 +1301,18 @@ export class TastyContext {
 
         const name = imp.importedName;
         const isStaticCall = name === 'tastyStatic';
+        const args = current.arguments.map(unwrapExpression);
 
         if (name === 'tasty') {
-          return this.getTastyCallContext(current, node);
+          return this.getTastyCallContext(args, node);
         }
 
         if (name === 'tastyStatic') {
-          return this.getTastyStaticCallContext(current, node);
+          return this.getTastyStaticCallContext(args, node);
         }
 
         if (ELEMENT_STYLE_FUNCTIONS.has(name)) {
-          if (current.arguments[0] === node) {
+          if (args[0] === node) {
             return {
               type: 'useStyles',
               isStaticCall: false,
@@ -1324,7 +1325,7 @@ export class TastyContext {
         }
 
         if (name === 'useGlobalStyles') {
-          if (current.arguments[1] === node) {
+          if (args[1] === node) {
             return {
               type: 'useGlobalStyles',
               isStaticCall,
@@ -1530,14 +1531,11 @@ export class TastyContext {
   }
 
   private getTastyCallContext(
-    call: TSESTree.CallExpression,
+    args: TSESTree.Node[],
     targetNode: TSESTree.Node,
   ) {
-    const args = call.arguments;
-
     // tasty({ styles: { ... } }) or tasty(Component, { styles: { ... } })
-    const isExtending =
-      args.length >= 2 && unwrapExpression(args[0]).type !== 'ObjectExpression';
+    const isExtending = args.length >= 2 && args[0].type !== 'ObjectExpression';
     const optionsArg = isExtending ? args[1] : args[0];
 
     if (
@@ -1623,11 +1621,9 @@ export class TastyContext {
   }
 
   private getTastyStaticCallContext(
-    call: TSESTree.CallExpression,
+    args: TSESTree.Node[],
     targetNode: TSESTree.Node,
   ) {
-    const args = call.arguments;
-
     // tastyStatic({ ... })
     if (args.length === 1 && args[0] === targetNode) {
       return {
@@ -1642,7 +1638,7 @@ export class TastyContext {
 
     // tastyStatic(base, { ... }) or tastyStatic('selector', { ... })
     if (args.length === 2 && args[1] === targetNode) {
-      const isSelectorMode = unwrapExpression(args[0]).type === 'Literal';
+      const isSelectorMode = args[0].type === 'Literal';
       return {
         type: 'tastyStatic' as const,
         isStaticCall: true,

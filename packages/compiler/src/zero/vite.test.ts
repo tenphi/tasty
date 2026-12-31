@@ -221,6 +221,41 @@ it('is compiled', ({ task }) => { task.meta.className = wide.className; });`,
   expect(await run()).not.toBe(before);
 });
 
+// It keeps them for its watch mode too.
+it('gives new CSS to the watch mode of Vitest', async () => {
+  writeFiles({
+    'wide.test.ts': `import './wide';
+it('has CSS', async ({ task }) => {
+  const css = await import('/wide.ts.tastyle-static.css?inline');
+  task.meta.css = css.default;
+});`,
+  });
+  const vitest = await startVitest(
+    'test',
+    [],
+    { root: appDir, watch: true, css: true, globals: true, reporters: [{}] },
+    viteConfig(),
+  );
+  const getCSS = () => {
+    const [file] = vitest.state.getTestModules();
+    const [test] = file.children.allTests();
+    return marks((test.meta() as { css: string }).css);
+  };
+
+  try {
+    expect(getCSS()).toEqual(['padding: 1px', 'width: 100%']);
+
+    writeFiles({ 'base.ts': APP['base.ts'].replace("'1px'", "'10px'") });
+    vitest.vite.watcher.emit('change', path.join(appDir, 'base.ts'));
+    await vi.waitFor(
+      () => expect(getCSS()).toEqual(['padding: 10px', 'width: 100%']),
+      { timeout: 3000 },
+    );
+  } finally {
+    await vitest.close();
+  }
+});
+
 it('shows the source in an error', async () => {
   writeFiles({ 'card.tsx': APP['card.tsx'].replace("'#brand'", 'h as never') });
 

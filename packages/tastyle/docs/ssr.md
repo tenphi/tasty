@@ -207,7 +207,7 @@ The file has the built-in and configured `@property` rules, tokens and presets, 
 - Call the style functions and `computeStyles()` while a component renders. At the top of a module, in an event handler or after an `await` there is no registry to find: on the server, `computeStyles()` then returns its CSS as `css`, and the CSS of a style function is lost. They are plain functions, so a condition or a loop is fine. So is the callback of `useMemo()`, if you don't [delete unused styles](react-api.md#computestyles) in the browser.
 - The CSS of `configure()` comes first, in a tag of its own, so the rules of a page win over it. With `cacheComponents`, it is in the static shell, and a request adds only the CSS of its own part.
 - One registry is enough for an app. If a page has more of them, they write to one collector.
-- In `next dev`, an edit of the configuration shows after a reload. After you remove something from it, restart the server.
+- In `next dev`, an edit of the configuration shows after a reload. After you remove something from it, restart the server. With Turbopack in Next.js 15, restart it after each edit: only the first page that you load then has the new values.
 
 ### Using Tasty in Server Components
 

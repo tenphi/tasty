@@ -15,21 +15,26 @@ import { isUnconditionalState } from '../parsers/state-key-parser.js';
 type MessageIds = 'missingDefaultState' | 'emptyDefaultState';
 
 /**
- * The styles that the `variants` next to a component's `styles` set. A map
- * without a default in `styles` extends the map of each variant.
+ * What the `variants` next to a component's `styles` set in the same element. A
+ * map without a default in `styles` extends the map of each variant.
  */
-function stylesOfVariants(node: TSESTree.ObjectExpression): string[] {
-  const styles = outermostExpression(node).parent;
+function entriesOfVariants(
+  node: TSESTree.ObjectExpression,
+): ReturnType<typeof objectEntries> {
+  const holder = outermostExpression(node).parent;
   if (
-    styles?.type !== 'Property' ||
-    getKeyName(styles.key) !== 'styles' ||
-    styles.parent.type !== 'ObjectExpression'
+    holder?.type !== 'Property' ||
+    holder.parent.type !== 'ObjectExpression'
   ) {
     return [];
   }
-  return objectEntries(findProperty(styles.parent, 'variants')?.value).flatMap(
-    ({ value }) => objectEntries(value).map(({ name }) => name),
-  );
+  const key = getKeyName(holder.key);
+  // Out of the sub-elements, up to the `styles`.
+  const outer =
+    key === 'styles'
+      ? objectEntries(findProperty(holder.parent, 'variants')?.value)
+      : entriesOfVariants(holder.parent).filter(({ name }) => name === key);
+  return outer.flatMap(({ value }) => objectEntries(value));
 }
 
 /**
@@ -84,7 +89,7 @@ export default createRule<[], MessageIds>({
       // Skip if extending (omitting '_' is intentional)
       if (styleCtx.isExtending) return;
 
-      const extended = stylesOfVariants(node);
+      const extended = entriesOfVariants(node).map(({ name }) => name);
       const names = objectEntries(node).map(({ name }) => name);
 
       for (const prop of node.properties) {

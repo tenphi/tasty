@@ -121,6 +121,12 @@ tester.run('require-default-state', rule, {
         });
       `,
     },
+    // The same in a sub-element.
+    `import { tasty } from '@tastyle/react';
+      tasty({
+        styles: { Row: { Icon: { color: { hovered: '#purple' } } } },
+        variants: { primary: { Row: { Icon: { color: '#white' } } } },
+      });`,
     // The map extends the one of the recipe next to it.
     `import { tasty } from '@tastyle/react';
       tasty({ styles: {
@@ -193,7 +199,17 @@ tester.run('require-default-state', rule, {
         import { tasty } from '@tastyle/react';
         tasty({
           styles: { border: { 'type=primary': '#clear' } },
-          variants: { primary: { fill: '#white' } },
+          variants: { primary: { fill: '#white', Icon: { border: true } } },
+        });
+      `,
+      errors: [{ messageId: 'missingDefaultState' }],
+    },
+    {
+      code: `
+        import { tasty } from '@tastyle/react';
+        tasty({
+          styles: { Icon: { border: { 'type=primary': '#clear' } } },
+          variants: { primary: { border: true, Title: { border: true } } },
         });
       `,
       errors: [{ messageId: 'missingDefaultState' }],

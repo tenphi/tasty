@@ -116,7 +116,10 @@ export default createRule<[], MessageIds>({
         );
         if (defaults.some(({ value }) => !isEmpty(value, node))) continue;
 
+        // The map extends the one of the recipe, which can have the default.
         const [empty] = defaults;
+        if (!empty && names.includes('recipe')) continue;
+
         context.report(
           empty
             ? {
